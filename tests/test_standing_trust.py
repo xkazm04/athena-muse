@@ -140,14 +140,14 @@ def test_a_site_onboarding_trusted_stays_when_its_schedules_are_removed(
     signing: Daemon, client: TestClient
 ) -> None:
     space = kept_project(signing)
-    signing.sites.add(space, ORIGIN, "Fixture", f"{ORIGIN}/account", "A chore")
+    signing.sites.add(space, ORIGIN, "Fixture", f"{ORIGIN}/account", "A page she uses")
     client.delete(f"/routines/{add(client, space)['id']}")
     assert signing.sites.trusted(space, ORIGIN)
     # trusted for a schedule first, then added by onboarding too: it is onboarding's now
     other = kept_project(signing, "Another")
     routine = add(client, other)
     signing.gate.resolve(waiting(signing)[0]["id"], "approve")
-    signing.sites.add(other, ORIGIN, "Fixture", f"{ORIGIN}/account", "A chore")
+    signing.sites.add(other, ORIGIN, "Fixture", f"{ORIGIN}/account", "A page she uses")
     client.delete(f"/routines/{routine['id']}")
     assert signing.sites.trusted(other, ORIGIN)
 

@@ -1,4 +1,4 @@
-// Her on her own page (ADR 0123). She is the one of the whole window (her/scene.ts), who sits here while the page is
+// Her on her own page (ADR 0128). She is the one of the whole window (her/scene.ts), who sits here while the page is
 // open; what is this page's own is where she stands for each question (the first meeting's places), the light that
 // breaks at the line, and what she says: her words are written, word by word, and her lips go with them; nothing is
 // heard here. Without her the page asks all the same.
@@ -7,9 +7,10 @@ import { flushSync } from "react-dom";
 import type { Came, Her as Alive } from "../her/scene";
 import { SKY } from "../meeting/lights";
 import { Daybreak } from "../meeting/stage/dawn";
+import { nearUnder } from "../meeting/stage/places";
 import { createPlaces, type PlaceId } from "../meeting/talk/places";
 import { wordsOf } from "../meeting/talk/speak";
-import type { AthenaForm, Light, Line, Stage } from "../meeting/types";
+import type { AthenaForm, Light, Line, Stage, StageGoals } from "../meeting/types";
 import type { ViewStore } from "../meeting/view";
 import { says } from "./lips";
 
@@ -57,17 +58,23 @@ const MEANS_MS = 260;
 /** Of the second and a half a light takes, as long as it needs to be where her words stand. */
 const BREAKS_MS = 700;
 
-const NOBODY = { stage: { to() {} }, line: { goto() {} } };
+const NOBODY: { stage: Pick<Stage, "to">; line: Pick<Line, "goto"> } = { stage: { to() {} }, line: { goto() {} } };
 const after = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 
 export function createHer(hosts: Hosts, view: ViewStore, { alive, light, calm, place }: HerHow): Her {
   const { root } = hosts;
   const { stage = null, line = null } = alive ?? {};
   const daybreak = new Daybreak(calm);
+  const size = () => ({ w: root.clientWidth || innerWidth, h: root.clientHeight || innerHeight });
+  /** The window's bar lies over her, with words in it, and the birds of the flock reach across the whole page: whoever
+   *  stands on the line begins under the bar, wherever the line is. */
+  const underBar = (lineY: number) => nearUnder(parseFloat(getComputedStyle(root).getPropertyValue("--lm-bar")) || 0, lineY * size().h);
+  const to = (goals: Partial<StageGoals>, speed?: number) =>
+    (stage ?? NOBODY.stage).to(goals.lineY === undefined ? goals : { ...goals, near: underBar(goals.lineY) }, speed);
   const places = createPlaces({
     view,
     // she takes her size from the element she sits in
-    out: { scene: { stage: stage ?? NOBODY.stage, line: line ?? NOBODY.line, resize() {} }, page: { size: () => ({ w: root.clientWidth || innerWidth, h: root.clientHeight || innerHeight }) } },
+    out: { scene: { stage: { to }, line: line ?? NOBODY.line, resize() {} }, page: { size } },
   });
   let closed = false;
   let wish: AthenaForm | null = null;
@@ -80,7 +87,7 @@ export function createHer(hosts: Hosts, view: ViewStore, { alive, light, calm, p
 
   const { line: share, her } = places.place(place);
   // where she stands sideways is the middle, unless the place says another
-  alive?.sit("avatar", hosts.behind, { line: share, her: { eyeX: 0.5, ...her } }, hosts.string);
+  alive?.sit("avatar", hosts.behind, { line: share, her: { eyeX: 0.5, ...her, near: underBar(share) } }, hosts.string);
   alive?.says(() => (since === null ? null : says((performance.now() - since) / 1000)));
   places.go(place);
   places.resize();

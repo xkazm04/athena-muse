@@ -23,6 +23,7 @@ from typing import Any
 
 from athena.app import Daemon
 from athena.contracts import REPLAY_MAX, REPLAY_TRIALS_MAX, ReplayRun
+from athena.copies import Unopened
 from athena.errors import ApiError
 from athena.keys import KeyStore
 from athena.replay import examples, savings
@@ -82,6 +83,9 @@ def _read(data_dir: Path, space_id: str, *, savings_too: bool) -> int:
     of it changed (ADR 0063). Safe beside a running app."""
     try:
         daemon = Daemon.open(data_dir, reading=True)
+    except Unopened as e:
+        print(e, file=sys.stderr)
+        return 2
     except sqlite3.Error as e:
         print(f"could not read the data folder: {e}", file=sys.stderr)
         return 2
@@ -126,7 +130,11 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     if args.examples or args.savings:
         return _read(args.data_dir, args.space_id, savings_too=not args.examples)
-    daemon = Daemon.open(args.data_dir)
+    try:
+        daemon = Daemon.open(args.data_dir)
+    except Unopened as e:
+        print(e, file=sys.stderr)
+        return 2
     try:
         spawn, replays.SPAWN = replays.SPAWN, lambda fn: fn()  # one process, one replay: wait for it
         try:

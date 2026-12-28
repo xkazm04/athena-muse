@@ -39,14 +39,16 @@ and the stored choice is shown again.
   page shows the key `locale.ar.draft` beside Arabic, since the Arabic is a draft no native speaker has
   reviewed. Under `ar`, her chat, build-up and report instructions carry one `## Language` section
   asking for Modern Standard Arabic; a twin's never do ([Arabic](arabic.md), ADR 0089).
+- **Effects (ADR 0120).** The look's row `effects`, `auto` by default, `full` or `light`: how much the main window draws.
+  With `auto` each window goes by how fast its own computer draws ([Lumen](lumen.md), "How much the window draws").
 - **Her form, and light by the clock (ADR 0109).** The look has two more rows: `form`, which of her eleven forms she
   has (`flock` by default; one this version does not know reads as `flock` and stays in its row), and `light_by`, `hand`
   or `clock`. By the clock the windows paint Pearl from 7, Dune from 17 and Lumen from 21 (`lumen/theme/clock.ts`), and
   `palette` stays what the person chose, so going back to the hand brings it back.
-- **The person's own colour (ADR 0122).** The look may carry `accent`, a hue from 0 to 359 on the OKLCH wheel; the palette
+- **The person's own colour (ADR 0127).** The look may carry `accent`, a hue from 0 to 359 on the OKLCH wheel; the palette
   decides how light and strong it is. The field is left out until somebody chooses, and `accent: "own"` in
   `POST /settings/look` leaves it out again. Without it the windows wear what her form brings, or the palette's own
-  (ADR 0126). A stored value that is no hue reads as none.
+  (ADR 0131). A stored value that is no hue reads as none.
 - **What she calls the person (ADR 0110).** `GET POST /settings/person` keeps one name, at most 40 characters, for every
   project. It goes into her chat instructions, her talk with a paired computer's Athena, a question's thread and the
   meeting's questions; never into the first message to an engine, a routine, a twin, a connected app or an answer that is
@@ -134,6 +136,14 @@ and the stored choice is shown again.
   to run `codex login`, and a sign-in with an API key is refused, because it bills per use. Tokens go
   on the ledger, cached input counted; no cost is reported. Verified by `tests/test_engine_codex.py`
   (captured streams) and live by `scripts/codex_seam.py` (5/5 on 2026-12-21, codex-cli 0.177.4).
+- **The strongest model of each maker** (`src/athena/engine/strongest.py`, ADR 0135) stands in one file, in
+  order, with the day it was looked up. A turn never runs on it unless the person chose it. A call may name how
+  hard the program is asked to think (`claude --effort`, Codex's `model_reasoning_effort`), and its ledger row then
+  says so (`effort`); a turn names none, as before.
+- **Claude Code answers on the model asked for, or not at all**: its own move to another model when that one is not
+  there is switched off (`CLAUDE_CODE_DISABLE_MODEL_ACCESS_FALLBACK=1`), and the call says which model answered.
+  **Fable** is offered for it only where the sign-in in use names a plan that includes it (Max, Ultra):
+  elsewhere `claude -p` bills it as extra usage without asking, while a plan's call shows as costing nothing.
 - **The Claude API** (`claude_api`, `src/athena/engine/claude_api.py`). Claude over Anthropic's
   Messages API on the person's own Anthropic key, streamed over httpx (no SDK), default model
   `claude-sonnet-5-5` (`ATHENA_MODEL` overrides). The turn's Chat Completions messages and tools are
@@ -179,7 +189,7 @@ and the stored choice is shown again.
     the card already filed. Nothing filed runs without its signature, a page action included.
   - Once a step that changes a page waits (a click, a field, a form), a later round files no further one:
     signed in another order, a form would go before it was filled in. She says what comes next instead.
-  - A design turn, a chore's turn and an engine that runs its own tools end as they did.
+  - A design turn and an engine that runs its own tools end as they did.
   - When she says nothing, she still says what she filed ("I filed 3 cards for you to sign.").
 - **Stop and the time limit** (`engine/cli.py` `CallLimits`, `engine/wire.py`, ADR NEXT-p). Stop reaches
   every engine: a CLI's process tree is killed, and an HTTP engine's read is made in 0.1 s slices with the
@@ -188,7 +198,7 @@ and the stored choice is shown again.
   the 10 s connect timeout only.
   - A turn the person stopped is kept: their question, the words that had come (or none), the line "You
     stopped it here." as the window said it, with its code (`Turn.stopped_code`), and what its calls cost; `turn_done` is published as for any
-    ended turn. A design or a chore's turn stores nothing. Like any stopped turn, the reply is not
+    ended turn. A design turn stores nothing. Like any stopped turn, the reply is not
     remembered as an exchange; her next turn reads it as below.
   - The Stop holds in the calls a need's reply in threads makes under its own limits too, so a silent
     model there ends as well. A turn a connected app asked for is ended by disconnecting the app, with
@@ -209,7 +219,7 @@ and the stored choice is shown again.
     it ends. Only a process that goes away leaves one, and only the daemon's start reads them (never a
     read-only open).
   - A question from before this was kept has no row and is left as it is: it cannot be told from a
-    design's or a chore's, which keep no reply. So are a design's, a chore's and a connected app's. A turn
+    design's, which keeps no reply. So are a design's and a connected app's. A turn
     that failed unexpectedly is not called closed: nothing is added for it.
   - A reply that ended in an error keeps what its calls cost, as a stopped one does.
   - A window that missed events (`resync`) reads again what it holds, and a reply it was waiting for.
@@ -262,10 +272,9 @@ and the stored choice is shown again.
   chosen the turn stops rather than answer simulated. The move from the plain file is monotonic (a
   sealed key always wins), and a delete that leaves the key behind says so
   ([ADR 0059](../adr/0059-engines-fail-closed.md)).
-- **Draft jobs (ADR 0020).** When a draft's background job (writing, the preview, the test run) ends while the app is not in focus, Athena shows one system notification (the Tauri notification plugin; permission is asked at the first such moment, never at start). In the app, a Project with an open draft carries a badge - Writing / Preparing cards / Testing, Ready to check, or Needs you - that opens the stage.
 - **Look.** `ui/look.ts` paints `data-theme` (through the theme's `applyTheme`), `data-type-scale`
-  and `data-motion` on the document; `ui/look.css` holds the large-text sizes and the calm rule. The
-  backdrop's current treats calm as reduced motion. Each window reads `/settings` at boot; a write
+  and `data-motion` on the document; `ui/look.css` holds the large-text sizes and the calm rule.
+  Each window reads `/settings` at boot; a write
   publishes `{type: "settings", look}` and both windows repaint.
 - **Page.** `apps/desktop/src/lumen/settings/` ([lumen-settings.md](lumen-settings.md)); its Voice reads the
   window's one voice store, `lumen/voice/status.ts`. The old shell's
@@ -366,9 +375,6 @@ and the stored choice is shown again.
 - The local model's address and model come from the environment (`ATHENA_LOCAL_URL`,
   `ATHENA_LOCAL_MODEL`); there is no Settings control for them yet, and the desktop has no switch
   for local-only (the route and the view field are there).
-
-- The chores' senses reader (`--reader meta`) builds its own client from `META_BASE_URL` and is not
-  yet held to the Muse manifest's hosts.
 
 - A window paints the default look until `/settings` answers on boot (a loopback round trip).
 - "Ready" for a CLI engine means the program is on PATH, not that it is signed in; the first turn

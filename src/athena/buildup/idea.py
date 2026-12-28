@@ -33,6 +33,7 @@ from athena import engine as engine_mod
 from athena import language
 from athena.buildup import adopt, rules, session
 from athena.buildup import blueprint as bp
+from athena.calls import call_model, first_object
 from athena.codes import said
 from athena.connectors._fence import wrap_untrusted
 from athena.contracts import (
@@ -50,11 +51,10 @@ from athena.contracts import (
     Picture,
     Profile,
 )
-from athena.drafts.author import call_model, first_object
 from athena.engine import Engine, EngineError
 from athena.errors import ApiError
 from athena.openwork import facts as facts_mod
-from athena.openwork import first
+from athena.openwork import first, versions
 from athena.openwork import store as roadmaps
 from athena.runs.git import Git, GitError, delete_tree
 
@@ -76,7 +76,7 @@ PATH_MAX = 200
 #: How long she waits before each further try to take back what another program holds.
 UNDO_AGAIN_S = (0.2, 0.5, 1.0)
 
-GITIGNORE = """# Keys, and what programs leave behind: none of it belongs in the history.
+GITIGNORE = """# Keys, data, and what programs leave behind: none of it belongs in the history.
 .env
 .env.*
 !.env.example
@@ -84,6 +84,12 @@ node_modules/
 .venv/
 __pycache__/
 *.log
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
 .DS_Store
 Thumbs.db
 """
@@ -651,7 +657,7 @@ def _make(root: Path, files: dict[str, str], git: Git) -> Callable[[], bool]:
                 f.write(text)
         (root / ".git").mkdir()  # refused when one is there: git would take it over
         put.append(root / ".git")
-        git.begin(root, "The idea, as it was told")
+        git.begin(root, versions.message(versions.FIRST, kind="first"))
     except (OSError, GitError) as e:
         reason = ((e.strerror or type(e).__name__) if isinstance(e, OSError) else str(e)).rstrip(".")
         if undo():

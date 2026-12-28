@@ -11,8 +11,8 @@ from pathlib import Path
 from typing import Any, NamedTuple, cast
 from urllib.parse import urlsplit
 
+from athena import copies, leftovers
 from athena import engine as engine_mod
-from athena import leftovers
 from athena.busy import Busy
 from athena.clock import mint, now_iso
 from athena.codes import Said, closed, said
@@ -27,7 +27,6 @@ from athena.contracts import (
     Character,
     CharacterAxes,
     CharacterBy,
-    DraftBadge,
     Palette,
     Phrase,
     PhraseValue,
@@ -48,12 +47,16 @@ from athena.store import (
     APP_TABLES,
     AUDIT_TABLES,
     BUILDUP_TABLES,
+    CONSULT_TABLES,
+    COUNTED,
     DEVELOP_TABLES,
     ERASED_SPACE,
     LAB_TABLES,
     LINK_TABLES,
     OPEN_TABLES,
+    PAGE_TABLES,
     PEOPLE_TABLES,
+    READ_TABLES,
     RECORD_TABLES,
     REPLAY_TABLES,
     RUN_TABLES,
@@ -77,7 +80,7 @@ class Marks(NamedTuple):
 
 #: Every project's memory counts, newest open draft and marks, and which are closed to the talk outside
 #: them, read once for the list (ADR 0061).
-Grouped = tuple[dict[str, SpaceCounts], dict[str, sqlite3.Row], Marks, dict[str, SightClosed]]
+Grouped = tuple[dict[str, SpaceCounts], Marks, dict[str, SightClosed]]
 
 #: A project's life: where each phase may go next. Closed goes nowhere (erase still removes it).
 PHASE_NEXT: dict[SpacePhase, tuple[SpacePhase, ...]] = {
@@ -89,6 +92,11 @@ PHASE_NEXT: dict[SpacePhase, tuple[SpacePhase, ...]] = {
 
 #: A project, as against a need not kept yet (LIFECYCLE.md), which the cap and the list leave out.
 PROJECT = "COALESCE(life, '') != 'once'"
+NEED = "life = 'once'"
+
+#: Which projects a grouped read is about: a condition over `space_id`, and its parameters.
+Scope = tuple[str, tuple[Any, ...]]
+EVERY: Scope = ("1", ())
 
 
 def _bad(reason: str) -> ApiError:
@@ -285,12 +293,11 @@ class Spaces:
     def __init__(self, store: Store, busy: Busy, data_dir: Path | None = None) -> None:
         self._store = store
         self._busy = busy
-        self._data_dir = data_dir  # where a draft's folder lives (ADR 0007); None = nothing on disk
+        self._data_dir = data_dir  # where an old draft's folder lives (ADR 0007); None = nothing on disk
 
-    def _counts(self, space_id: str | None) -> dict[str, SpaceCounts]:
-        """Memory and record counts per project: one project's, or every project's in one read each
-        (ADR 0061)."""
-        where, params = ("WHERE space_id = ? ", (space_id,)) if space_id is not None else ("", ())
+    def _counts(self, scope: Scope) -> dict[str, SpaceCounts]:
+        """Memory and record counts per project of `scope`, in one read each (ADR 0061)."""
+        where, params = f"WHERE {scope[0]} ", scope[1]
         out: dict[str, SpaceCounts] = {}
         for c in self._store.query(
             f"SELECT space_id, kind, COUNT(*) AS n FROM memory {where}GROUP BY space_id, kind", params
@@ -298,27 +305,17 @@ class Spaces:
             counts = out.setdefault(c["space_id"], {"episodes": 0, "facts": 0})
             counts["episodes" if c["kind"] == "episode" else "facts"] = c["n"]
         for c in self._store.query(
-            f"SELECT space_id, COUNT(DISTINCT kind || '/' || key) AS n FROM records {where}GROUP BY space_id",
+            "SELECT space_id, COUNT(*) AS n FROM (SELECT DISTINCT space_id, kind, key FROM records"
+            f" {where}AND {COUNTED}) GROUP BY space_id",
             params,
         ):
             out.setdefault(c["space_id"], {"episodes": 0, "facts": 0})["records"] = c["n"]
         return out
 
-    def _drafts(self, space_id: str | None) -> dict[str, sqlite3.Row]:
-        """Each project's newest open draft (ADR 0020): one project's, or every project's in one read."""
-        where, params = ("AND space_id = ? ", (space_id,)) if space_id is not None else ("", ())
-        rows = self._store.query(
-            "SELECT space_id, id, step, job FROM (SELECT space_id, id, step, job, ROW_NUMBER() OVER"
-            " (PARTITION BY space_id ORDER BY updated DESC, rowid DESC) AS nth FROM drafts"
-            f" WHERE step != 'saved' {where}) WHERE nth = 1",
-            params,
-        )
-        return {r["space_id"]: r for r in rows}
-
-    def _marked(self, space_id: str | None) -> Marks:
-        """What a project is marked with, one project's or all; one read for every mark, since the list has a
+    def _marked(self, scope: Scope) -> Marks:
+        """What the projects of `scope` are marked with; one read for every mark, since the list has a
         bound on its reads."""
-        where, params = (" WHERE space_id = ?", (space_id,)) if space_id is not None else ("", ())
+        where, params = f" WHERE {scope[0]}", scope[1]
         held = " UNION ".join(f"SELECT space_id FROM {t}{where}" for t in ("files", "sites", "apps", "twins"))
         rows = self._store.query(
             f"SELECT space_id, 'built' AS mark, 0 AS done, 0 AS n FROM workspaces{where}"
@@ -341,9 +338,8 @@ class Spaces:
                 of[r["mark"]].add(r["space_id"])
         return marks
 
-    def _grouped(self, space_id: str | None, rows: builtins.list[sqlite3.Row]) -> Grouped:
-        closed_to_talk = self.closed_to_talk(rows)
-        return self._counts(space_id), self._drafts(space_id), self._marked(space_id), closed_to_talk
+    def _grouped(self, scope: Scope, rows: builtins.list[sqlite3.Row]) -> Grouped:
+        return self._counts(scope), self._marked(scope), self.closed_to_talk(rows)
 
     def closed_to_talk(self, rows: builtins.list[sqlite3.Row]) -> dict[str, SightClosed]:
         """Which of these rows of `spaces` the conversation outside any project may not read, and why (ADR
@@ -372,9 +368,9 @@ class Spaces:
         return _stays(engine_id, settings.engine_model())
 
     def _summary(self, r: sqlite3.Row, grouped: Grouped | None = None) -> SpaceSummary:
-        """One project's summary. `grouped`: every project's memory counts, open drafts and marks, read once
+        """One project's summary. `grouped`: every project's memory counts and marks, read once
         for the list (ADR 0061); without it, this project's are read."""
-        counted, drafts, marks, closed_to_talk = grouped or self._grouped(r["id"], [r])
+        counted, marks, closed_to_talk = grouped or self._grouped(("space_id = ?", (r["id"],)), [r])
         counts: SpaceCounts = counted.get(r["id"]) or {"episodes": 0, "facts": 0}
         summary: SpaceSummary = {
             "id": r["id"],
@@ -422,27 +418,20 @@ class Spaces:
             summary["engine"] = r["engine"]
             if r["model"]:
                 summary["model"] = r["model"]
-        draft = drafts.get(r["id"])
-        if draft is not None:  # its open draft, for a badge (ADR 0020); omitted when none
-            badge: DraftBadge = {"id": draft["id"], "step": draft["step"]}
-            job = json.loads(draft["job"]) if draft["job"] else None
-            if isinstance(job, dict) and isinstance(job.get("state"), str):
-                badge["job"] = job["state"]
-            summary["draft"] = badge
         return summary
 
     def list(self) -> list[SpaceSummary]:
-        """Ordered by `updated` desc. Five reads, however many projects (ADR 0061). A need not kept
+        """Ordered by `updated` desc. Four reads, however many projects (ADR 0061). A need not kept
         yet is no project and is not listed (`needs` lists those)."""
-        return self._listed(f"WHERE {PROJECT}")
+        return self._listed(PROJECT, EVERY)  # what the needs hold is little, and cheaper read than left out
 
     def needs(self) -> builtins.list[SpaceSummary]:
         """The needs not kept yet (LIFECYCLE.md), the one last talked to first."""
-        return self._listed("WHERE life = 'once'")
+        return self._listed(NEED, (f"space_id IN (SELECT id FROM spaces WHERE {NEED})", ()))
 
-    def _listed(self, where: str) -> builtins.list[SpaceSummary]:
-        rows = self._store.query(f"SELECT * FROM spaces {where} ORDER BY updated DESC, rowid DESC")
-        grouped = self._grouped(None, rows)
+    def _listed(self, which: str, scope: Scope) -> builtins.list[SpaceSummary]:
+        rows = self._store.query(f"SELECT * FROM spaces WHERE {which} ORDER BY updated DESC, rowid DESC")
+        grouped = self._grouped(scope, rows)
         return [self._summary(r, grouped) for r in rows]
 
     def is_need(self, space_id: str) -> bool:
@@ -479,15 +468,14 @@ class Spaces:
     def stamp_used(self, summaries: builtins.list[SpaceSummary], space_id: str | None = None) -> None:
         """Sets `used` on each summary, its last turn, the person's last step in its lab (ADR 0101) or
         `updated`, the latest of them, in one read: of one project, or of every one (ADR NEXT-ag)."""
-        one, params = (" AND space_id = ?", (space_id,)) if space_id is not None else ("", ())
-        last = {
-            r["space_id"]: r["last"]
+        which, params = ("id = ?", (space_id,)) if space_id is not None else (PROJECT, ())
+        last = {  # each looked up at the end of its index, so a long talk costs what a short one does
+            r["id"]: r["last"]
             for r in self._store.query(
-                "SELECT space_id, MAX(last) AS last FROM ("
-                f"SELECT space_id, MAX(created) AS last FROM turns WHERE 1{one} GROUP BY space_id UNION ALL "
-                "SELECT space_id, MAX(created) FROM lab_rounds WHERE source NOT IN ('draft', 'page')"
-                f"{one} GROUP BY space_id) GROUP BY space_id",
-                params * 2,
+                "SELECT s.id, MAX(COALESCE((SELECT MAX(created) FROM turns WHERE space_id = s.id), ''),"
+                " COALESCE((SELECT MAX(created) FROM lab_rounds WHERE space_id = s.id"
+                f" AND source NOT IN ('draft', 'page')), '')) AS last FROM spaces s WHERE {which}",
+                params,
             )
         }
         for summary in summaries:
@@ -520,6 +508,10 @@ class Spaces:
         return self.get(space_id)
 
     def update(self, space_id: str, patch: dict[str, Any]) -> SpaceSummary:
+        with self._store.tx():  # what the patch leaves out is written back, so nothing comes between
+            return self._update(space_id, patch)
+
+    def _update(self, space_id: str, patch: dict[str, Any]) -> SpaceSummary:
         current = self.get(space_id)  # unknown_ref first
         name = _name(patch["name"]) if "name" in patch else current["name"]
         brief = _brief(patch["brief"]) if "brief" in patch else current["brief"]
@@ -651,20 +643,20 @@ class Spaces:
         return self.get(space_id)
 
     def erase(self, space_id: str) -> SpaceErased:
-        """Under `busy.closing`: deletes stamped memory (its trash too, ADR 0039), the conversation,
-        cards, drafts (rows, then their folders once the rows are gone), files, sites (ADR 0014),
-        records and the report (business Phase 1), every twin and its parts, its apps and their
+        """Under `busy.closing`: deletes stamped memory (its trash and its past too, ADR 0039), the
+        conversation, cards, drafts (rows, then their folders once the rows are gone), files, sites (ADR
+        0014), records and the report (business Phase 1), every twin and its parts, its apps and their
         sealed tokens (ADR 0025), the agents it connected and their notes, what connected apps did in
         it, the receipts of what was done in it (ADR 0041), the drafts the person judged (ADR 0053), the
         composer's draft (ADR 0050), the people it is shared with, its invitations, envelopes and outbox
         (ADR 0066), then the space.
         Its facts' ids are kept, no words, and its model calls stay on the ledger under no project
         (ADR 0058); once the rows are gone the log is emptied and the replication conflicts kept for its
-        memories go, so its words are in no file. What was said about it outside any project goes too: core's
-        memories and turns about it, what she said first of it, and the cards that would have done something
-        in it (ADR 0119); they are counted with its own. A file another program holds does not stop it:
-        `left` is answered and the folders stay owed (ADR NEXT-ag). A project's runs end after this, so their
-        folder waits for `settle`."""
+        memories go, with the copy made before an upgrade, so its words are in no file. What was said about
+        it outside any project goes too: core's memories and turns about it, what she said first of it, and
+        the cards that would have done something in it (ADR 0119); they are counted with its own. A file
+        another program holds does not stop it: `left` is answered and the folders stay owed (ADR NEXT-ag).
+        A project's runs end after this, so their folder waits for `settle`."""
         if space_id == "" or not self.exists(space_id):
             raise ApiError("unknown_ref", "no such project")
         from athena.links.store import unname  # imported here: the links store admits through this module
@@ -687,6 +679,7 @@ class Spaces:
                 )
             ]
             leftovers.owe(self._data_dir, space_id, drafts)  # ADR NEXT-ag: before the rows go
+            copies.owe(self._data_dir)  # ADR 0134: a copy made before an upgrade holds its words too
             keep_gone(db, space_id, now_iso())  # ADR 0058: its facts' ids, no words, no project
             also = forget_about(db, space_id, now_iso())  # ADR 0119: before the turns that name it go
             db.execute(f"DELETE FROM turns WHERE {its_turns}", {"id": space_id})
@@ -698,8 +691,10 @@ class Spaces:
             ).fetchall():
                 for table in PEOPLE_TABLES:
                     db.execute(f"DELETE FROM {table} WHERE share_id = ?", (share_id,))
-            kept = ("memory", "memory_trash", "turns", "cards", "page_reads", "drafts", "files", "sites")
+            kept = ("memory", "memory_trash", "memory_was", "turns", "cards", "page_reads", "drafts")
             erased = (
+                "files",
+                "sites",
                 *RECORD_TABLES,
                 *TWIN_TABLES,
                 *APP_TABLES,
@@ -713,6 +708,9 @@ class Spaces:
                 *RUN_TABLES,  # what agents did here (LIFECYCLE.md, 6); their folders go before this
                 *OPEN_TABLES,  # LIFECYCLE.md: its folder, roadmap and how it is worked
                 *LAB_TABLES,  # ADR 0101: its design and every round of it
+                *CONSULT_TABLES,  # ADR 0135: what others said to its questions
+                *READ_TABLES,  # ADR 0139: what she may read in it
+                *PAGE_TABLES,  # its own page: kinds, versions, changes and what was put in
                 "people_projects",  # ADR 0066: the link to its share, once the share's rows are gone
             )
             for table in (*kept, *erased):
@@ -733,6 +731,7 @@ class Spaces:
 
         forget_tokens(self._data_dir, sealed)
         left = leftovers.clear(self._data_dir, self._store, space_id, drafts, keep_work=True)
+        left = not copies.drop(self._data_dir) or left
         self._store.checkpoint()  # ADR 0058: secure delete zeroed the rows; the log held them too
         if self._data_dir is not None:
             drop_conflicts(conflicts_dir(self._data_dir), lambda ids: unheld(self._store, ids))

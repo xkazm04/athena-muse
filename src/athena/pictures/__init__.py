@@ -34,7 +34,6 @@ from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 
-from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
 from starlette.responses import Response
 from starlette.routing import BaseRoute, Route
@@ -59,8 +58,6 @@ PICTURE_PREFIX = "pic_"
 PICTURE_BYTES_MAX = 2_000_000  # of a page's own picture
 ALT_MAX = 200
 PROMPT_MAX = 1_200  # characters one picture is asked for in
-#: The media types kept, each known by its first bytes: never by what a site says it sent.
-KINDS = ("image/jpeg", "image/png", "image/webp")
 _ID = re.compile(r"pic_[0-9a-f]{16}\Z")
 
 #: Draws `n` pictures for a prompt: each one's bytes. What a test or a scripted play installs.
@@ -178,19 +175,13 @@ def _kept(daemon: Daemon, space_id: str, picture_id: str) -> dict[str, Any] | No
     return found if isinstance(found, dict) else None
 
 
-def picture(daemon: Daemon, space_id: str, picture_id: str) -> PictureRef | None:
-    """One kept picture's label; None when it is not one of this space's."""
-    found = _kept(daemon, space_id, picture_id)
-    if found is None:
-        return None
-    return {k: v for k, v in found.items() if k != "mime"}  # type: ignore[return-value]
-
-
 def from_page(daemon: Daemon, space_id: str, page: web.Page, shown: web.PagePicture) -> PictureRef | None:
     """One picture a page read shows, fetched and kept with the page's address; None when it may not be
     read, or is not a picture kept."""
     if all(p["src"] != shown["src"] for p in page["pictures"]):
         return None  # only a picture the page itself shows is the supplier's
+    if admission.may_read(daemon, space_id, admission.Source("web")) is not None:
+        return None
     try:
         _, _, data = web.fetch(shown["src"], "image/jpeg,image/png,image/webp;q=0.9", PICTURE_BYTES_MAX)
     except web.Refused as e:
@@ -364,7 +355,7 @@ def path_of(daemon: Daemon, space_id: str, picture_id: str) -> Path | None:
 def routes(daemon: Daemon) -> list[BaseRoute]:
     """GET /spaces/{id}/pictures/{picture_id}: its bytes with their media type."""
 
-    async def one(request: Request) -> Response:
+    def one(request: Request) -> Response:
         space_id, picture_id = str(request.path_params["id"]), str(request.path_params["picture_id"])
         if not daemon.spaces.exists(space_id):
             raise ApiError("unknown_ref", "no such project")
@@ -372,7 +363,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         where = path_of(daemon, space_id, picture_id)
         if found is None or where is None:
             raise ApiError("unknown_ref", said("pictures.unknown"))
-        data = await run_in_threadpool(where.read_bytes)
+        data = where.read_bytes()
         if kind_of(data) != found.get("mime"):
             raise ApiError("unknown_ref", said("pictures.unknown"))
         headers = {

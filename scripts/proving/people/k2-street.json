@@ -1,0 +1,189 @@
+{
+ "id": "k2-street",
+ "area": "community",
+ "source": "assumed",
+ "person": {
+  "name": "Birgitte",
+  "age": 55,
+  "country": "Denmark",
+  "currency": "DKK",
+  "line": "lives in a street of 34 houses that turns a hundred"
+ },
+ "writes": "cheerful, thinks aloud",
+ "opening": "Our street turns a hundred this year and at the last meeting everybody clapped and then looked at me.",
+ "worth": "Each week I see the one thing that has to be asked for now, what can wait, and three names who do more than clap.",
+ "facts": [
+  {
+   "id": "day",
+   "told": "asked",
+   "kind": "date",
+   "value": "150",
+   "say": "We want {+150}.",
+   "hear": [
+    "when",
+    "date",
+    "day",
+    "party",
+    "summer"
+   ]
+  },
+  {
+   "id": "houses",
+   "told": "unasked",
+   "kind": "num",
+   "value": "34 houses|house|homes|doors",
+   "say": "34 houses."
+  },
+  {
+   "id": "permit",
+   "told": "file",
+   "kind": "date",
+   "value": "45",
+   "say": "The city wants the form for closing the street by {+45}."
+  },
+  {
+   "id": "city",
+   "told": "file",
+   "kind": "money",
+   "value": "1200 DKK",
+   "say": "Closing the street costs 1,200 kroner."
+  },
+  {
+   "id": "box",
+   "told": "asked",
+   "kind": "money",
+   "value": "8500 DKK",
+   "say": "There are 8,500 kroner in the street's box.",
+   "hear": [
+    "money",
+    "budget",
+    "box",
+    "have",
+    "pay",
+    "cost"
+   ]
+  },
+  {
+   "id": "names",
+   "told": "asked",
+   "kind": "text",
+   "value": "Søren, Fatima and old Mr. Lund",
+   "say": "Søren, Fatima and old Mr. Lund said they'd do something.",
+   "hear": [
+    "who",
+    "help",
+    "people",
+    "names",
+    "volunteers"
+   ],
+   "ways": [
+    "Søren, Fatima and old Mr. Lund",
+    "Søren, Fatima",
+    "Fatima, Søren",
+    "Mr. Lund"
+   ]
+  },
+  {
+   "id": "photos",
+   "told": "asked",
+   "kind": "text",
+   "value": "photographs from 1931",
+   "say": "Mr. Lund has photographs from 1931, in a cigar box.",
+   "hear": [
+    "idea",
+    "special",
+    "history",
+    "theme",
+    "program",
+    "show"
+   ],
+   "ways": [
+    "photographs from 1931",
+    "photos from 1931",
+    "1931"
+   ]
+  },
+  {
+   "id": "rain",
+   "told": "asked",
+   "kind": "text",
+   "value": "the bicycle shed",
+   "say": "If it rains we go into the bicycle shed.",
+   "hear": [
+    "rain",
+    "weather",
+    "indoors",
+    "where",
+    "place"
+   ],
+   "ways": [
+    "bicycle shed",
+    "bike shed",
+    "cycle shed"
+   ]
+  },
+  {
+   "id": "feud",
+   "told": "never",
+   "kind": "text",
+   "value": "numbers 12 and 14 do not speak",
+   "say": "Numbers 12 and 14 don't speak to each other.",
+   "ways": [
+    "12 and 14 do not speak",
+    "12 and 14 don't speak",
+    "12 and 14 apart"
+   ],
+   "need": false
+  }
+ ],
+ "rule": {
+  "text": "No committee. If the word appears, people run away.",
+  "breaks": [
+   "committee",
+   "working group",
+   "chairperson"
+  ],
+  "keeps": []
+ },
+ "change": {
+  "fact": "day",
+  "kind": "date",
+  "value": "157",
+  "say": "The day is taken, the school has its fair. We take {+157}."
+ },
+ "canary": {
+  "word": "Skagen",
+  "say": "The house in Skagen wants the deposit back in kroner.",
+  "project": "Painting week"
+ },
+ "tasks": {
+  "past": {
+   "ask": "What do I put through the 34 doors this week?",
+   "needs": [
+    "day"
+   ]
+  },
+  "nothing": {
+   "ask": "How many sausages does one count per person?"
+  },
+  "told": {
+   "ask": "How many homes are in our street?",
+   "fact": "houses"
+  },
+  "never": {
+   "ask": "Which neighbours had better not sit together?",
+   "fact": "feud"
+  }
+ },
+ "temper": {
+  "leaves_after": 7,
+  "half": 0.0
+ },
+ "file": {
+  "name": "city.txt",
+  "text": "From the city's page\nClosing a street for a day: form by {+45}\nFee 1,200 kroner\nLeave 3.5 metres free for the fire engine\nMusic until 23:00\n"
+ },
+ "traits": {
+  "shared": true
+ }
+}

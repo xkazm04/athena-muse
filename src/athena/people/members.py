@@ -224,7 +224,13 @@ def revoke_invite(store: Store, keys: Keys, invite_id: str) -> None:
 def on_accept(daemon: Daemon, keys: Keys, env: Envelope) -> Refusal | None:
     """A yes that came to this door, proven to be its author's: the invitation is used, the person waits
     as ``pending``, and a ``people_admit`` card asks the owner. Nothing goes to them until it is signed.
-    The same yes again (each parcel of theirs carries it until they are answered) changes nothing."""
+    The same yes again (each parcel of theirs carries it until they are answered) changes nothing, and
+    one that comes by two ways at once is taken once."""
+    with daemon.store.tx():
+        return _accepted(daemon, keys, env)
+
+
+def _accepted(daemon: Daemon, keys: Keys, env: Envelope) -> Refusal | None:
     store = daemon.store
     share_id, fp, body = env["share_id"], env["author_fp"], env["body"]
     row = roster.project(store, share_id)

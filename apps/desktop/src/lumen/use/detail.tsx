@@ -11,6 +11,7 @@ import { create } from "zustand";
 import * as api from "../../lib/api";
 import type { Block, BlockValue, CheckItem, ChecklistValue, DetailOption, DetailStreamEvent, ItemDetail, PictureRef } from "../../lib/contract";
 import { DaemonError } from "../../lib/daemon";
+import { usePictureAt } from "../../lib/pictures";
 import { reasonOf } from "../../main/store";
 import { said } from "../locale/said";
 import { t } from "../locale/t";
@@ -72,34 +73,13 @@ export function retotal(value: ChecklistValue, items: CheckItem[], now: (i: Chec
 
 // ---------- pictures ----------
 
-const urls = new Map<string, Promise<string | null>>();
-
 /** The picture's id, from the address the daemon serves it at. */
 export const pictureIdOf = (src: string): string => src.slice(src.lastIndexOf("/") + 1);
 
 /** A kept picture, read with the bearer as an object URL; null until read, or when refused. */
 function usePicture(spaceId: string, picture: PictureRef | undefined): string | null {
-  const [url, setUrl] = useState<string | null>(null);
   const id = picture ? pictureIdOf(picture.src) : "";
-  useEffect(() => {
-    if (!id) return;
-    const key = `${spaceId}/${id}`;
-    let got = urls.get(key);
-    if (!got) {
-      got = api.spacePicture(spaceId, id).then(
-        (blob) => URL.createObjectURL(blob),
-        () => null,
-      );
-      urls.set(key, got);
-      void got.then((u) => u ?? urls.delete(key)); // a refusal is asked again next time
-    }
-    let live = true;
-    void got.then((u) => live && setUrl(u));
-    return () => {
-      live = false;
-    };
-  }, [spaceId, id]);
-  return url;
+  return usePictureAt(id ? `picture/${spaceId}/${id}` : null, () => api.spacePicture(spaceId, id));
 }
 
 /** A page's host, as a picture or a supplier says where it came from. */

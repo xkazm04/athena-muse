@@ -1,6 +1,7 @@
 // Types for app.mjs (the dev-mode launcher, ADR 0065), for the tests that import it.
 export declare const LIVES: string[];
 export declare const WORDS: string[];
+export declare const OWN_DATA: string;
 export declare const ENGINE_ENV: string[];
 export declare const EMPTY_ROOT: string;
 export declare const SHOWCASE_ROOT: string;
@@ -24,8 +25,9 @@ export interface Plan {
   /** browser: the window's dev server, instead of the app. */
   browser: { port: number; origin: string } | null;
 }
+export declare function isLinked(folder: string): boolean;
 export declare function plan(
   words: string[],
   env: Record<string, string | undefined>,
-  options?: { root?: string; now?: Date },
+  options?: { root?: string; now?: Date; linked?: boolean },
 ): Plan | { error: string };

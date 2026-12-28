@@ -409,10 +409,6 @@ def _block(raw: dict[str, Any], kinds: list[RecordKind], tiles: Collection[str] 
     return block
 
 
-#: An item's own fields a table may show as a column, beside the columns of its `cells`.
-ITEM_COLUMNS = ("text", "when", "order", "note")
-
-
 def _column(raw: Any, kind: str) -> str:
     """One column of a table: a field of the bound kind, or of an item its text, when or one of its cells
     (any name, digits too: a column's name is the table's own word, never a figure of the model's)."""

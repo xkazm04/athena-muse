@@ -148,6 +148,40 @@ screen, so places are the same in every language. What is drawn in the world thr
 
 Not there: tying two decisions with the keyboard, and more than one change of the design put back after an Undo.
 
+### What she says on the canvas
+
+What Athena says stands on the ground it is about (`lab/views/canvas/says.ts`, drawn through the canvas's three slots). All
+of it takes free ground of its own (`free.ts`): the design's own cards never move for it, and nothing of hers lies over a
+card, a name or another part. The names the canvas lays over a design from far away are reckoned with too (`far.ts`).
+
+- **Her question** is a card with its words from 40 % on, and from further away one sign with its word. "Show me where" in
+  the panel flies to it with what it touches; Escape and "Back" return to the view one had, unless a hand moved the ground.
+- **An answer pointed at** shows what it would do: what comes as a dashed card, other words on the card itself, what goes
+  crossed out, what to look at again with its tab, a new clash as a red tie with its reason. What is too far away to be read
+  says its name beside it where there is room; without room it is only counted in the sentence. What lies outside the window
+  is said at its edge, where that covers nothing or the least there is (`outside.ts`). One sentence counts all of it.
+  Once the answer is given, what was a ghost becomes real exactly there: its place is written into the settled places of the look.
+- **Asked first**, every part stands on the ground at once with its own Take and Leave, and is the same thing as its line in
+  the list. A part without room at its ghost, or without a place on the ground (the order, how it looks), is said and
+  answered in the list. A button takes no press for 0.7 s after it came under a pointer that lay still.
+- **What she did by herself** is lit until it was seen for two seconds, and gone to only when none of it is in sight, nobody
+  touched anything for four seconds and nobody writes. There is a way back.
+- **Looking again, clashes and drafts** are gone through one after the other on the ground, from the line under the design
+  (`walk.ts`, `Stops.tsx`). The view goes to each; the card beside it names every reason with the words before and now, and
+  has "It still holds", "Change it" and "Next". What the person's last step caused comes first. Undo brings one back and the
+  walk returns to it; Escape ends it where one is, and never throws typed words away.
+- **From nothing** the person's own sentence stands in the middle of the ground; with the first answer the design grows out
+  of it in 1.2 s (`grow.tsx`), and stands at once where motion is reduced.
+- **Heard**: a screen reader is told what her question touches, what an answer would do as it is pointed at, and by name what
+  she did by herself, once.
+
+At rest only her question's sign speaks from far away, and what she asks to be answered part by part; what she did is light. In
+a `calm` look her sentence is never written over the branches: without free ground it stands at the bottom, or the list has it.
+
+`node scripts/lab_says_walk.mjs` walks all of it with a real mouse and keys over a throwaway daemon and the scripted engine.
+`node scripts/lab_says_look.mjs OUT` counts on the four invented designs what lies over what, what moved and which letters
+are too small; with `--offer 0` for what she would change. Both fail when something is wrong.
+
 ## The two ways in the window
 
 Two buttons in the question box (`lab/Way.tsx`): "Change it directly" and "Ask me first", there also while she thinks.
@@ -155,7 +189,7 @@ What each means is said under the box the first time it is pressed (kept on this
 would change stands above her question (`lab/Offer.tsx`): her sentence, and a line for each part with a sign, its
 name, and for changed words the old beside the new. An answered line stays as done until the next step of another
 kind, and the keyboard goes to the next line, never onto its button. Over six lines the list scrolls inside.
-A part pointed at underlines on the canvas what it would change. While parts wait the panel does not make itself small
+A part pointed at is lit on the canvas, where it stands with its own Take and Leave. While parts wait the panel does not make itself small
 for the names on the cards.
 
 ## What she prepares
@@ -300,6 +334,9 @@ now, and which tool failed), `calls.py` (one model call: held, asked again, note
 sentence), `scripted.py` (the scripted engine's answers). Athena's side
 comes in through `session.ready` (questions), `session.add` (drafts, finds, ideas) and `session.words`. The searching
 and drawing themselves are `src/athena/web/`, `src/athena/pictures/` and `src/athena/engine/codex.py`.
+
+Pointing draws again only the cards the light comes to or leaves (`lab/Canvas.tsx`): the words that say why a point is
+marked are read once for each round.
 
 ## Simulated
 

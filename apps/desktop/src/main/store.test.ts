@@ -1,8 +1,10 @@
 // The window's store, where a test of the shell does not reach: what `turn_done` says ended.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../lib/api";
+import { DaemonError } from "../lib/daemon";
+import type { SpaceSummary } from "../lib/contract";
 import { notifyNudge } from "../lib/notify";
-import { resetMain, useMain } from "./store";
+import { HELD, resetMain, useMain } from "./store";
 
 vi.mock("../lib/api");
 vi.mock("../lib/notify");
@@ -47,6 +49,45 @@ describe("events were missed", () => {
   });
 });
 
+describe("a resync with many projects' routines held", () => {
+  it("reads them in one answer, each project with its own", async () => {
+    resetMain();
+    vi.clearAllMocks();
+    const ids = ["spc_0", "spc_1", "spc_2", "spc_3", "spc_4"];
+    const spaces = ids.map((id) => ({ id }) as never);
+    vi.mocked(api.spaces).mockResolvedValue(spaces);
+    vi.mocked(api.everyRoutine).mockResolvedValue([{ id: "rtn_1", space_id: "spc_1" } as never]);
+    useMain.setState({
+      spaces,
+      routines: Object.fromEntries(ids.map((id) => [id, { list: [], load: "ready" as const, problem: "" }])),
+    });
+    useMain.getState().handleEvent({ type: "resync" });
+    await vi.waitFor(() => expect(useMain.getState().routines["spc_1"]?.list).toHaveLength(1));
+    expect(useMain.getState().routines["spc_0"]).toEqual({ list: [], load: "ready", problem: "" });
+    expect(api.everyRoutine).toHaveBeenCalledTimes(1);
+    expect(api.spaceRoutines).not.toHaveBeenCalled();
+  });
+});
+
+describe("going through many projects", () => {
+  it("keeps the reports and sites of the last ones opened, the one on screen among them", async () => {
+    resetMain();
+    vi.clearAllMocks();
+    vi.mocked(api.spaceReport).mockImplementation(async (id) => ({ space_id: id, blocks: [] }) as never);
+    vi.mocked(api.spaceSites).mockResolvedValue([]);
+    for (let i = 0; i < 30; i++) {
+      await useMain.getState().loadReport(`spc_${i}`);
+      await useMain.getState().loadSites(`spc_${i}`);
+      await useMain.getState().loadReport("spc_first"); // looked at again in between
+    }
+    const { reports, sites } = useMain.getState();
+    expect(Object.keys(reports)).toHaveLength(HELD);
+    expect(reports["spc_first"]?.load).toBe("ready");
+    expect(reports["spc_29"]?.load).toBe("ready");
+    expect(Object.keys(sites)).toHaveLength(HELD);
+  });
+});
+
 describe("a site", () => {
   it("reads the projects again when it is the first thing in an empty one, and not otherwise", () => {
     resetMain();
@@ -77,7 +118,7 @@ describe("a card filed or resolved", () => {
     await Promise.resolve();
     useMain.getState().handleEvent({ type: "card_resolved", card: { ...card, state: "approved" } });
     await vi.waitFor(() => expect(api.spaces).toHaveBeenCalledTimes(2));
-    expect(useMain.getState().cardsRev).toBe(2);
+    await vi.waitFor(() => expect(useMain.getState().cardsRev).toBe(2));
   });
 
   it("reads one round for a pile of cards, and one more for those filed while it was on its way", async () => {
@@ -90,9 +131,74 @@ describe("a card filed or resolved", () => {
     expect(api.spaces).toHaveBeenCalledTimes(1);
     answer([]);
     await vi.waitFor(() => expect(api.spaces).toHaveBeenCalledTimes(2));
+    await vi.waitFor(() => expect(useMain.getState().cardsRev).toBe(2)); // the first at once, the rest together
     await new Promise((done) => setTimeout(done, 20));
     expect(api.spaces).toHaveBeenCalledTimes(2);
-    expect(useMain.getState().cardsRev).toBe(5);
+  });
+});
+
+describe("what an event names", () => {
+  const one = (id: string, more: Partial<SpaceSummary> = {}): SpaceSummary => ({ id, name: id, brief: "", apps: [], hue: 1, created: "", updated: "2027-01-01T10:00:00Z", counts: { episodes: 0, facts: 0 }, ...more });
+  const list = () => [one("spc_a"), one("spc_b"), one("spc_c"), one("spc_d"), one("spc_e")];
+  const say = (space_id: string) => useMain.getState().handleEvent({ type: "records_changed", space_id, kinds: ["request"], revisions: 1 });
+  beforeEach(() => {
+    resetMain();
+    vi.clearAllMocks();
+    vi.mocked(api.spaces).mockImplementation(async () => list());
+    useMain.setState({ spaces: list(), spacesLoad: "ready" });
+  });
+
+  it("is read by itself, and every other project stays the same object", async () => {
+    const before = useMain.getState().spaces;
+    vi.mocked(api.space).mockResolvedValue(one("spc_b", { name: "Garden", updated: "2027-01-02T10:00:00Z" }));
+    say("spc_b");
+    await vi.waitFor(() => expect(useMain.getState().spaces[0]!.name).toBe("Garden")); // changed last, so first
+    expect(useMain.getState().spaces.slice(1)).toEqual([before[0], before[2], before[3], before[4]]);
+    expect(useMain.getState().spaces[1]).toBe(before[0]);
+    expect(api.spaces).not.toHaveBeenCalled();
+  });
+
+  it("leaves the list itself alone when it says the same", async () => {
+    const before = useMain.getState().spaces;
+    vi.mocked(api.space).mockResolvedValue(one("spc_b"));
+    say("spc_b");
+    await vi.waitFor(() => expect(api.space).toHaveBeenCalled());
+    await Promise.resolve();
+    expect(useMain.getState().spaces).toBe(before);
+    await useMain.getState().loadSpaces();
+    expect(useMain.getState().spaces).toBe(before); // read whole, and still the same
+  });
+
+  it("is one read of the whole list for a burst over many projects", async () => {
+    vi.mocked(api.space).mockImplementation(async (id) => one(id));
+    for (const id of ["spc_a", "spc_b", "spc_c", "spc_d", "spc_e"]) say(id);
+    await vi.waitFor(() => expect(api.spaces).toHaveBeenCalledTimes(1));
+    expect(api.space).toHaveBeenCalledTimes(1); // the first, at once
+  });
+
+  it("moves the needs when it is one, or a project that was not known, and not for a project", async () => {
+    const needs = () => useMain.getState().needsRev;
+    vi.mocked(api.space).mockResolvedValueOnce(one("spc_a"));
+    await useMain.getState().followSpace("spc_a");
+    expect(needs()).toBe(0);
+    vi.mocked(api.space).mockResolvedValueOnce(one("spc_n", { life: "once" }));
+    await useMain.getState().followSpace("spc_n");
+    expect(needs()).toBe(1);
+    expect(useMain.getState().spaces.some((s) => s.id === "spc_n")).toBe(false);
+    vi.mocked(api.space).mockResolvedValueOnce(one("spc_n"));
+    await useMain.getState().followSpace("spc_n");
+    expect(needs()).toBe(2);
+    expect(useMain.getState().spaces.some((s) => s.id === "spc_n")).toBe(true);
+  });
+
+  it("takes a project that is gone off the list, and reads them all when one cannot be read", async () => {
+    vi.mocked(api.space).mockRejectedValueOnce(new DaemonError(404, "unknown_ref", "no such project"));
+    await useMain.getState().followSpace("spc_c");
+    expect(useMain.getState().spaces.map((s) => s.id)).toEqual(["spc_a", "spc_b", "spc_d", "spc_e"]);
+    vi.mocked(api.space).mockRejectedValueOnce(new DaemonError(500, "bad_request", "it broke"));
+    await useMain.getState().followSpace("spc_a");
+    expect(api.spaces).toHaveBeenCalledTimes(1);
+    expect(useMain.getState().spaces).toHaveLength(5);
   });
 });
 
@@ -185,6 +291,13 @@ describe("a project erased", () => {
     vi.mocked(api.eraseSpace).mockResolvedValue({ id: "spc_a", episodes: 0, facts: 0, turns: 0 });
     await useMain.getState().eraseSpace("spc_a");
     expect(useMain.getState().erasedLeft).toBe("");
+  });
+
+  it("a change of what core keeps reads no project: core is none", async () => {
+    vi.mocked(api.space).mockClear();
+    useMain.getState().handleEvent({ type: "space_changed", space_id: "" });
+    await new Promise((done) => setTimeout(done, 50));
+    expect(api.space).not.toHaveBeenCalled();
   });
 
   it("in the other window: the same follow from the event", async () => {

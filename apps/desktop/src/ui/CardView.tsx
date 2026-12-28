@@ -21,8 +21,6 @@ export const ACTION_WORDS: Record<Card["action"], string> = {
   propose_brief: "Change the brief",
   add_app: "Add an app",
   forget: "Forget a memory",
-  portal_read: "Read a page",
-  portal_act: "Act on a page",
   sketch: "Draw the sketch",
   ask: "Ask a question",
   // Read-only, offered to outside agents only (ADR 0021); never filed as a card, named for completeness.
@@ -51,6 +49,7 @@ export const ACTION_WORDS: Record<Card["action"], string> = {
   // A project's records (business Phase 1): a find is kept at once, anything else waits here.
   record_list: "Look through what the project keeps",
   record_put: "Keep this in the project",
+  page_tell: "Tell the page of the project",
   twin_send_web: "Send this message",
   // Apps by kind (ADR 0025, 0026): a read answers at once; anything else an app does waits here.
   app_read: "Look in an app",
@@ -69,7 +68,7 @@ export const ACTION_WORDS: Record<Card["action"], string> = {
   usage_status: "Look at your plans and budgets",
   usage_settings: "List the usage settings",
   usage_set: "Change a usage setting",
-  run_merge: "Merge an agent's work",
+  run_merge: "Put a finished piece into your project",
   schedule_fetch: "Set a schedule",
   goal_done: "Mark a goal done",
   look_into: "Look into a project",
@@ -77,6 +76,7 @@ export const ACTION_WORDS: Record<Card["action"], string> = {
   hand_over: "Hand a task to a project",
   begin: "Offer to begin something",
   site_trust: "Trust a site",
+  source_read: "Read a source",
 };
 
 /** A twin's draft (ADR 0009) carries its text, which the person may rewrite before signing. */

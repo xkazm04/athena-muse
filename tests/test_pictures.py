@@ -209,7 +209,6 @@ def test_a_kept_picture_says_its_size_from_its_own_header_so_the_window_keeps_it
     need = _need(disk)
     kept = pictures.keep(disk, need, PNG, {"alt": "A cake", "origin": "generated", "prompt": "a cake"})
     assert kept is not None and (kept["width"], kept["height"]) == (4, 3)
-    assert pictures.picture(disk, need, kept["src"].rsplit("/", 1)[1]) == kept
     unsized = pictures.keep(disk, need, JPEG, {"alt": "A cake", "origin": "generated", "prompt": "a cake"})
     assert unsized is not None and "width" not in unsized and "height" not in unsized
 

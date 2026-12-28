@@ -29,6 +29,8 @@ export interface DrawnStage extends Stage {
   size(width: number, height: number, ratio: number): void;
   /** How much is left out on a slow machine: 0 nothing, 1 some, 2 all that can be. */
   detail: number;
+  /** There is a graphics card to draw her with; without one nobody can be had. */
+  readonly card: boolean;
   /** Nothing but the processor draws here. */
   readonly soft: boolean;
   /** Nothing on it moves: it need not be drawn again. */
@@ -191,6 +193,9 @@ export function createStage(canvas: HTMLCanvasElement, how: StageHow): DrawnStag
       theatre.size(w, h, ratio);
     },
     detail: 0,
+    get card() {
+      return theatre.card;
+    },
     get soft() {
       return theatre.soft;
     },

@@ -13,10 +13,10 @@ from __future__ import annotations
 
 import json
 import time
-from collections.abc import Generator, Iterator
+from collections.abc import AsyncGenerator, Generator, Iterator
+from contextlib import aclosing
 from typing import TYPE_CHECKING, Any
 
-from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
 from starlette.responses import Response, StreamingResponse
 from starlette.routing import BaseRoute, Route
@@ -29,6 +29,7 @@ from athena.errors import ApiError
 from athena.needs import lifecycle as need_life
 from athena.needs import offer as offers
 from athena.needs import turn as need_turn
+from athena.offloop import body_of
 from athena.spend import Budget, SpendRefused
 
 if TYPE_CHECKING:
@@ -248,9 +249,9 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
 
     keys = KeyStore(daemon.data_dir)
 
-    async def ask_say(request: Request) -> Response:
+    def ask_say(request: Request) -> Response:
         try:
-            data = await request.json()
+            data = body_of(request.json)
         except ValueError:
             data = None
         if not isinstance(data, dict) or not isinstance(data.get("text"), str):
@@ -260,19 +261,14 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
             engine = engine_mod.for_daemon(daemon, keys, space_id=space_id, transport=routes_turn.TRANSPORT)
         except EngineError as e:
             raise ApiError("engine_unavailable", e.reason) from e
-        events = await run_in_threadpool(
-            say, daemon, engine, space_id, request.path_params["ask_id"], data["text"]
-        )
+        events = say(daemon, engine, space_id, request.path_params["ask_id"], data["text"])
         first = next(events)
         turn = daemon.turns.drive(first, events)
 
-        def lines() -> Generator[bytes]:
-            read = turn.events()
-            try:
-                for event in read:
+        async def lines() -> AsyncGenerator[bytes]:
+            async with aclosing(turn.heard()) as heard:
+                async for event in heard:
                     yield (json.dumps(event, ensure_ascii=False) + "\n").encode("utf-8")
-            finally:
-                read.close()
 
         return StreamingResponse(lines(), media_type="application/x-ndjson")
 

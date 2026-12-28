@@ -3,8 +3,7 @@
 A turn is tainted once an answer that may carry outside words enters its context, whatever the words
 say: a page or a tab in her browser, an answer from one of the project's apps (a tool server on this
 computer or on a paired device), the project's records or the report parts drawn from them (a routine
-writes records from pages and mail), in a chore's portal turn the chore's page, which is in her
-instructions from the start, and in a turn a connected app asked for, the app's own words. The door an
+writes records from pages and mail), and in a turn a connected app asked for, the app's own words. The door an
 answer came through decides (`turn.dispatch`), never its text: an answer from any door but her own
 memory and the project's own changes taints, unless the door filed a card instead of answering.
 
@@ -43,7 +42,6 @@ RECORDS = "this project's records"  # `record_list`, `record_put` and the report
 #: one: the records' door, which knows each record's origin, names whose words they are.
 MEMBER = "words from {}"
 ASKED = "what {} asked"  # a connected app's question, by the person's name for it: tainted from the start
-PORTAL = "the page of {}"  # a chore's portal, by its app's name
 TOOL = "a tool's answer"  # any other door: it taints all the same (fail closed)
 #: Who asked, when no running turn of hers did: what it read is out of Athena's sight (ADR 0064).
 AGENT = "an outside agent"  # an agent's lease (ADR 0027): its own reading and other agents' notes
@@ -185,9 +183,6 @@ THE_RECORDS = Fence(RECORDS, f"record_list and the report parts in her reply: {_
 AN_APPS_ASK = Fence(
     ASKED, "a connected app's own words, in an ask it caused: that turn is tainted from the start"
 )
-THE_PORTAL = Fence(
-    PORTAL, "a chore's page: in a portal turn's instructions, so the turn is tainted from the start"
-)
 A_TWIN = Fence(
     None, "a twin's own model call (a draft, its goals, its voice, its setup): it offers no remember"
 )
@@ -227,10 +222,21 @@ A_LAYER = Fence(
 A_DESIGN = Fence(
     None, "a lab's design call: it offers no tools; its answer is changes checked one by one, all undoable"
 )
+A_FILE = Fence(
+    None,
+    "a file the person brought, given to a step's own call: it offers no tools; its answer is checked part "
+    "by part and each keeps the place it came from",
+)
 A_LOOKUP = Fence(
     None,
     "public pages a design's look-up read: the call offers no tools and may name no search; its answer is "
     "draft points alone, told by name to a call that may search until the person keeps them",
+)
+
+A_SEAT = Fence(
+    None,
+    "another model's words in an answer to a build-up's question: the call that reads it offers no tools; "
+    "its answer is one of the question's own options",
 )
 
 #: Every place in `src/athena` that fences outside text, by module and qualified name (the module alone
@@ -250,25 +256,28 @@ FENCES: dict[str, Fence] = {
     "athena.buildup.idea.by_engine": AN_IDEA,  # ADR 0104: an idea that has no folder yet
     "athena.buildup.reading.about_project": A_GROWTH,  # the records and facts of a project being grown
     "athena.openwork.first._messages": A_FOLDER,  # its goals, drafted from the answers and the folder
-    "athena.chores.portal": THE_PORTAL,
-    "athena.chores.portal.Portal.frame": THE_PORTAL,
-    "athena.chores.portal.Portal._fenced": THE_PORTAL,
-    "athena.chores.portal.Portal.read": THE_PORTAL,
     "athena.connectors._fence._markers": THE_FENCE,
     "athena.connectors._fence.wrap_untrusted": THE_FENCE,
     "athena.connectors.service.fenced": A_TWIN,  # mail and Notion: only a twin reads a connector
     "athena.connectors.service.Service._attempt": A_TWIN,
     "athena.engine.scripted._samples": THE_FENCE,
     "athena.engine.scripted._twin_json": THE_FENCE,
+    "athena.buildup.session._words": A_SEAT,
+    "athena.consult.run": THE_FENCE,
+    "athena.consult.run._line": THE_FENCE,
+    "athena.consult.run.fenced": A_SEAT,
+    "athena.intake.reading.told": A_FILE,
     "athena.lab.lookup._look_up": A_LOOKUP,
     "athena.lab.prompts._user": A_DESIGN,  # a design's points, where a page's words may stand
     "athena.lab.prompts.scenes": A_DESIGN,
     "athena.mcp_views.as_text": AN_OUTSIDE_LEASE,  # the views an outside host reads
+    "athena.mcp_views.own_text": AN_OUTSIDE_LEASE,
     "athena.needs.detail._pages_text": A_LAYER,  # COMPOSITION.md 4: the suppliers a search found
     "athena.needs.overview._rows": AN_OVERVIEW,  # COMPOSITION.md 7: similar listings, read
     "athena.openwork.draft._messages": A_KEPT_NEED,  # LIFECYCLE.md, 6: a need kept as open-ended
     "athena.records.actions._fence": THE_RECORDS,
     "athena.records.actions._list": THE_RECORDS,
+    "athena.records.actions._tell": THE_RECORDS,
     "athena.report.chat._said": THE_RECORDS,
     "athena.routines.fetch.run": A_ROUTINE,
     "athena.routines.inbox._context": A_TWIN,  # a creator's message, handed to a twin's draft
@@ -277,7 +286,6 @@ FENCES: dict[str, Fence] = {
     "athena.routines.pages.fenced": A_ROUTINE,
     "athena.routines.stats.run": A_ROUTINE,
     "athena.routines.watch.run": A_ROUTINE,
-    "athena.told._line": THE_CARDS,
     "athena.told.cards": THE_CARDS,
     "athena.turn._asked_by_app": AN_APPS_ASK,
     "athena.twins.missions._answer": A_TWIN,

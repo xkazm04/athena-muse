@@ -6,7 +6,6 @@ import {
   CORE,
   CORE_ITEM,
   ROUTES,
-  type AccessBody,
   type ActiveSpace,
   type AgentConnect,
   type AgentLeaseNew,
@@ -17,17 +16,13 @@ import {
   type AppNew,
   type AppPatch,
   type AppRemoteNew,
-  type AuthorEvent,
   type AutonomyBody,
   type AwakeBody,
   type BackstopBody,
   type Card,
   type CardList,
   type ChannelKind,
-  type ChoreDetail,
-  type ChoreList,
   type ChoresBody,
-  type ConfirmBody,
   type ConnectBody,
   type ChatImport,
   type ConnectFlow,
@@ -35,9 +30,6 @@ import {
   type ConnectionList,
   type DecisionEdit,
   type DialsBody,
-  type Draft,
-  type DraftAbandoned,
-  type DropBody,
   type EngineChoiceBody,
   type EngineId,
   type EngineStatus,
@@ -47,8 +39,6 @@ import {
   type HomeView,
   type ImportBody,
   type InvitesAnswer,
-  type JobEvent,
-  type KeyBody,
   type Lab,
   type LabAnswerBody,
   type LabIdeaBody,
@@ -63,8 +53,14 @@ import {
   type LabRounds,
   type LabWayBody,
   type LabSayBody,
+  type Consult,
+  type ConsultAskBody,
+  type ConsultMakerBody,
+  type ConsultMakers,
+  type Consults,
+  type ConsultSurface,
+  type ConsultTakeBody,
   type KeyProvider,
-  type NotesBody,
   type OfferedList,
   type LedgerPage,
   type LookBody,
@@ -75,7 +71,6 @@ import {
   type MemoryDetail,
   type MemoryRow,
   type Mission,
-  type NewDraftBody,
   type NewMissionBody,
   type NewTwinBody,
   type PagesBody,
@@ -84,10 +79,11 @@ import {
   type PinsBody,
   type Probe,
   type ProjectsAnswer,
+  type ReadGrants,
+  type ReadKind,
   type RecordItem,
   type RecordKind,
   type RecordList,
-  type RehearsalEvent,
   type RehearseBody,
   type HostReport,
   type ReportView,
@@ -99,7 +95,6 @@ import {
   type RunList,
   type SamplesBody,
   type SentMessages,
-  type SayBody,
   type SettingsView,
   type SignInStarted,
   type Site,
@@ -133,7 +128,6 @@ import {
   type UsageSignIn,
   type UsageView,
   type Verdict,
-  type VerdictBody,
   // the routes the Lumen port wires (docs/concepts/next-gen-ui/PORT.md)
   type BundleAnswer,
   type BundleExportBody,
@@ -156,6 +150,7 @@ import {
   type ExampleList,
   type ExportBundle,
   type FileList,
+  type FileRead,
   type ForgetSourceBody,
   type ForgottenList,
   type ForgottenRow,
@@ -172,9 +167,12 @@ import {
   type MannerBody,
   type MembersAnswer,
   type MemoryConflicts,
+  type MemoryHoldBody,
   type MemoryMoveBody,
   type MemorySettingsBody,
   type MemoryText,
+  type MemoryUndoBody,
+  type MemoryUndone,
   type OfferAcceptBody,
   type OfferImportBody,
   type OfferItem,
@@ -292,8 +290,32 @@ import {
   type DetailStreamEvent,
   type ItemDetail,
   type OverviewSpec,
+  type RunWay,
+  type RunWayBody,
+  type Told,
+  type VersionChanges,
+  type VersionFileText,
+  type VersionLook,
+  type Versions,
+  type VersionsBody,
 } from "./contract";
 import { DaemonError, request, requestBlob, streamNdjson, UNREACHABLE } from "./daemon";
+import type {
+  FileItem,
+  Fill,
+  PageActBody,
+  PageActed,
+  PageCarried,
+  PageCarryBody,
+  PageChange,
+  PageCheckedBody,
+  PageSaid,
+  PageSays,
+  PageShowBody,
+  PageTakeBody,
+  PageVersion,
+  PageView,
+} from "./contract";
 import type { DeviceKind, DevicesView, Grant, JoinView, OverlayPeers, PairingWindow } from "./fleet";
 
 export interface SpaceDraft {
@@ -342,7 +364,7 @@ export const eraseSpace = (id: string) => request<SpaceErased>("DELETE", path(RO
 export const memory = (spaceIdOrCore: string, kind?: MemoryKind, limit?: number) =>
   request<MemoryPage>("GET", path(ROUTES.space_memory, { id: spaceRef(spaceIdOrCore) }) + query({ kind, limit }));
 export const makeCore = (spaceId: string, memId: string) =>
-  request<Pick<MemoryRow, "id" | "kind">>("POST", path(ROUTES.memory_core, { id: spaceRef(spaceId), mem_id: memId }));
+  request<Pick<MemoryRow, "id" | "kind" | "always">>("POST", path(ROUTES.memory_core, { id: spaceRef(spaceId), mem_id: memId }));
 // Memory the person can correct (ADR 0039): a fact in their words, new words, the trash and back.
 /** `replaces`: the fact of the same space the new one takes the place of. */
 export const addMemory = (spaceIdOrCore: string, text: string, replaces?: string) =>
@@ -356,6 +378,12 @@ export const editMemory = (spaceIdOrCore: string, memId: string, text: string) =
     path(ROUTES.memory_item, { id: spaceRef(spaceIdOrCore), mem_id: memId }),
     { text } satisfies MemoryText,
   );
+/** Pin a fact so that it always holds, or take the pin off (ADR 0137). */
+export const holdMemory = (spaceIdOrCore: string, memId: string, on: boolean) =>
+  request<MemoryRow>("POST", path(ROUTES.memory_always, { id: spaceRef(spaceIdOrCore), mem_id: memId }), { on } satisfies MemoryHoldBody);
+/** Take back what she kept in one press; `was`: the fact it took the place of, which stands again. */
+export const undoMemory = (spaceIdOrCore: string, memId: string, was?: string) =>
+  request<MemoryUndone>("POST", path(ROUTES.memory_undo, { id: spaceRef(spaceIdOrCore), mem_id: memId }), (was ? { was } : {}) satisfies MemoryUndoBody);
 /** Into the trash: restorable for a day (MEMORY_UNDO_S), then swept. */
 /** `withExchange`: the exchange a fact came from goes with it. */
 export const deleteMemory = (spaceIdOrCore: string, memId: string, withExchange = false) =>
@@ -450,11 +478,14 @@ export const setActiveSpace = (spaceId: string) =>
 
 // List routes answer wrapped (`{spaces}`, `{turns}`, `{cards}`); these unwrap them.
 export const conversation = async (spaceId: string) =>
-  (await request<TurnList>("GET", ROUTES.conversation + query({ space_id: spaceId }))).turns;
-/** `resolved` = approved or declined; omitted = every card. */
+  (await conversationPage(spaceId)).turns;
+/** The last turns, or the last before the turn `before`; `earlier` counts the questions before them. */
+export const conversationPage = (spaceId: string, before?: string) =>
+  request<TurnList>("GET", ROUTES.conversation + query({ space_id: spaceId, before }));
+/** `resolved` = approved or declined, the last decided first, `limit` of them; omitted = every card. */
 export type CardFilter = "waiting" | "resolved";
-export const cards = async (state?: CardFilter) =>
-  (await request<CardList>("GET", ROUTES.cards + query({ state }))).cards;
+export const cards = async (state?: CardFilter, of: { spaceId?: string; limit?: number } = {}) =>
+  (await request<CardList>("GET", ROUTES.cards + query({ state, space_id: of.spaceId, limit: of.limit }))).cards;
 /** `edited` is the person's words for a twin's draft, sent only when they changed it (ADR 0009). */
 export const decide = (cardId: string, verdict: Verdict, edited?: DecisionEdit) =>
   request<Card>("POST", path(ROUTES.decision, { card_id: cardId }), edited ? { verdict, edited } : { verdict });
@@ -466,43 +497,6 @@ export const ledger = (limit?: number, spaceId?: string, months?: number) =>
     ROUTES.ledger + query({ limit, space: spaceId === undefined ? undefined : spaceRef(spaceId), months }),
   );
 
-// Chores (ADR 0005): the library is read-only on the wire.
-export const chores = async () => (await request<ChoreList>("GET", ROUTES.chores)).chores;
-export const chore = (id: string) => request<ChoreDetail>("GET", path(ROUTES.chore, { id }));
-
-// Drafts (ADR 0007): a chore written in conversation. `say`, `write` and `rehearse` stream NDJSON.
-export const createDraft = (need: string) => request<Draft>("POST", ROUTES.drafts, { need } satisfies NewDraftBody);
-export const getDraft = (id: string) => request<Draft>("GET", path(ROUTES.draft, { id }));
-export const abandonDraft = (id: string) => request<DraftAbandoned>("DELETE", path(ROUTES.draft, { id }));
-export const draftSay = (id: string, body: SayBody, onEvent: (e: TurnEvent) => void, signal?: AbortSignal) =>
-  streamNdjson<TurnEvent>("POST", path(ROUTES.draft_say, { id }), body, onEvent, signal);
-export const draftConfirm = (id: string, nodeIds: string[]) =>
-  request<Draft>("POST", path(ROUTES.draft_confirm, { id }), { node_ids: nodeIds } satisfies ConfirmBody);
-export const draftDrop = (id: string, nodeIds: string[]) =>
-  request<Draft>("POST", path(ROUTES.draft_drop, { id }), { node_ids: nodeIds } satisfies DropBody);
-export const draftWrite = (id: string, onEvent: (e: AuthorEvent) => void, signal?: AbortSignal) =>
-  streamNdjson<AuthorEvent>("POST", path(ROUTES.draft_write, { id }), undefined, onEvent, signal);
-export const draftKey = (id: string, body: KeyBody) => request<Draft>("PUT", path(ROUTES.draft_key, { id }), body);
-export const draftRehearse = (id: string, onEvent: (e: RehearsalEvent) => void, signal?: AbortSignal) =>
-  streamNdjson<RehearsalEvent>("POST", path(ROUTES.draft_rehearse, { id }), undefined, onEvent, signal);
-export const draftVerdict = (id: string, body: VerdictBody) =>
-  request<Draft>("POST", path(ROUTES.draft_verdict, { id }), body);
-/**
- * The draft's background jobs (write, preview, test run). `draftPreviewJob` starts the preview as a
- * job; `draftFollow` re-attaches to the running or last job from event `after` (see `JobEvent` for the
- * protocol); leaving either stream changes nothing. `draftStopJob` ends the running job's model process.
- */
-export const draftPreviewJob = (id: string, onEvent: (e: JobEvent) => void, signal?: AbortSignal) =>
-  streamNdjson<JobEvent>("POST", path(ROUTES.draft_preview, { id }), undefined, onEvent, signal);
-export const draftFollow = (id: string, after: number, onEvent: (e: JobEvent) => void, signal?: AbortSignal) =>
-  streamNdjson<JobEvent>("GET", path(ROUTES.draft_job, { id }) + query({ after }), undefined, onEvent, signal);
-export const draftStopJob = (id: string) => request<Draft>("POST", path(ROUTES.draft_job_stop, { id }));
-export const draftNotes = (id: string, body: NotesBody) =>
-  request<Draft>("PUT", path(ROUTES.draft_notes, { id }), body);
-/** The access step (ADR 0014): sign in to one real site, look at it now, or skip it. */
-export const draftAccess = (id: string, body: AccessBody) =>
-  request<Draft>("POST", path(ROUTES.draft_access, { id }), body);
-
 // A project's sites (ADR 0014): listed (stale ones are looked at again, changes arrive as `site`),
 // looked at now, or opened in her browser for the person to sign in again.
 export const spaceSites = async (id: string) => (await request<SiteList>("GET", path(ROUTES.space_sites, { id }))).sites;
@@ -510,8 +504,23 @@ export const siteCheck = (id: string, origin: string) =>
   request<Site>("POST", path(ROUTES.space_site_check, { id }), { origin } satisfies SiteBody);
 export const siteSignIn = (id: string, origin: string) =>
   request<SignInStarted>("POST", path(ROUTES.space_site_sign_in, { id }), { origin } satisfies SiteBody);
+/** What was read of a file (ADR 0139): from `start` on, or the parts around the place `at`. */
+export const fileRead = (id: string, fileId: string, from: { at?: string; start?: number; limit?: number } = {}) =>
+  request<FileRead>("GET", path(ROUTES.space_file_read, { id, file_id: fileId }) + query(from));
+/** Reads a file, or reads again one that could not be read whole. */
+export const readFileAgain = (id: string, fileId: string) =>
+  request<FileItem>("POST", path(ROUTES.space_file_read, { id, file_id: fileId }));
+/** How a file writes its days with slashes, by the person's word: the day first or the month. */
+export const setFileDays = (id: string, fileId: string, days: "day_first" | "month_first") =>
+  request<FileItem>("POST", path(ROUTES.space_file_read, { id, file_id: fileId }) + query({ days }));
+/** What she may read in this project by a signed card (ADR 0139), and taking one of them back. */
+export const spaceReads = async (id: string) => (await request<ReadGrants>("GET", path(ROUTES.space_reads, { id }))).reads;
+export const takeBackRead = async (id: string, kind: ReadKind, ref: string) =>
+  (await request<ReadGrants>("DELETE", path(ROUTES.space_reads, { id }) + query({ kind, ref }))).reads;
 /** The files her browser and her apps left in the project, newest first. */
 export const spaceFiles = async (id: string) => (await request<FileList>("GET", path(ROUTES.space_files, { id }))).files;
+/** Takes a file out of a project, with everything that was made from it. */
+export const leaveFileOut = (id: string, fileId: string) => request<FileItem>("DELETE", path(ROUTES.space_file, { id, file_id: fileId }));
 /** One of the project's files, its bytes as kept (ADR 0098): a picture a build-up's material names. */
 export const spaceFile = (id: string, fileId: string, signal?: AbortSignal) =>
   requestBlob("GET", path(ROUTES.space_file, { id, file_id: fileId }), undefined, signal);
@@ -629,6 +638,8 @@ export const daemonStatus = () => request<DaemonStatus>("GET", ROUTES.status);
 // Run now answers the run it recorded (it may take a minute); the runs come newest first.
 export const spaceRoutines = async (id: string) =>
   (await request<RoutineList>("GET", path(ROUTES.space_routines, { id }))).routines;
+/** Every project's, in one answer. */
+export const everyRoutine = async () => (await request<RoutineList>("GET", ROUTES.routines)).routines;
 export const changeRoutine = (id: string, body: RoutineBody) =>
   request<Routine>("PATCH", path(ROUTES.routine, { id }), body);
 export const runRoutine = (id: string) => request<RoutineRun>("POST", path(ROUTES.routine_run, { id }));
@@ -845,7 +856,8 @@ export { peerTurn as turn } from "./relay";
 export const isNotBuilt = (e: unknown): e is DaemonError => e instanceof DaemonError && e.error === "not_built";
 
 // The project build-up (ADR 0080): one sentence, a few questions, one signature.
-export const buildUps = async () => (await request<BuildUpList>("GET", ROUTES.buildups)).buildups;
+/** The open ones: those that grow `project`, or with "none" those that belong to no project yet. */
+export const buildUps = async (project: string) => (await request<BuildUpList>("GET", ROUTES.buildups + query({ project }))).buildups;
 /** Starts from the sentence; `grows` names a project to grow, so only what changed is asked. Read it
  *  with `buildUpSay` next. */
 export const startBuildUp = (body: NewBuildUpBody) => request<BuildUp>("POST", ROUTES.buildups, body);
@@ -876,6 +888,22 @@ export const decideTheRest = (id: string) => request<BuildUp>("POST", path(ROUTE
 /** The one signature: `rev` is the revision whose signature the person saw (409 `review_stale` if not). */
 export const signBuildUp = (id: string, rev: number) =>
   request<BuildUpSigned>("POST", path(ROUTES.buildup_sign, { id }), { rev } satisfies BuildUpSignBody);
+// A question put to other makers' models (ADR 0135). Reading and `consultMakers` ask no model.
+/** Who may be asked about a question, what a press would send, and what was said, the newest first. */
+export const consults = (surface: ConsultSurface, ref: string) =>
+  request<Consults>("GET", `${ROUTES.consults}?${new URLSearchParams({ surface, ref })}`);
+export const askConsult = (surface: ConsultSurface, ref: string) =>
+  request<Consult>("POST", ROUTES.consults, { surface, ref } satisfies ConsultAskBody);
+export const stopConsult = (id: string) => request<Consult>("POST", path(ROUTES.consult_stop, { id }));
+export const takeConsult = (id: string, body: ConsultTakeBody) =>
+  request<Consult>("POST", path(ROUTES.consult_take, { id }), body);
+/** `whole`: with the models and efforts each may be asked with; `again`: look anew at what is here. */
+export const consultMakers = (how: { whole?: boolean; again?: boolean } = {}) =>
+  request<ConsultMakers>("GET", `${ROUTES.consult_makers}${how.again ? "?again=true" : how.whole ? "?whole=true" : ""}`);
+/** `on: true` is the person's yes to what the sheet says is sent. */
+export const setConsultMaker = (maker: KeyProvider, body: ConsultMakerBody) =>
+  request<ConsultMakers>("POST", path(ROUTES.consult_maker, { maker }), body);
+
 export const spaceWorkspace = (id: string) => request<WorkspaceSpec>("GET", path(ROUTES.space_workspace, { id }));
 
 // Think lab (ADR 0101). `id` is the lab's project. Every change answers the whole lab and its round.
@@ -1030,6 +1058,19 @@ export const agentRuns = (spaceId: string) =>
   request<AgentRuns>("GET", path(ROUTES.space_runs, { id: spaceId }));
 export const startRun = (spaceId: string, body: RunStartBody = {}) =>
   request<RunAnswer>("POST", path(ROUTES.space_runs, { id: spaceId }), body);
+/** The versions of a project's folder (ADR 0133): the list, keeping or going back, and what one holds. */
+export const versions = (spaceId: string) => request<Versions>("GET", path(ROUTES.space_versions, { id: spaceId }));
+export const changeVersions = (spaceId: string, body: VersionsBody) =>
+  request<Versions>("POST", path(ROUTES.space_versions, { id: spaceId }), body);
+export const versionChanges = (spaceId: string, version: string) =>
+  request<VersionChanges>("GET", path(ROUTES.space_version_changes, { id: spaceId, version }));
+export const versionLook = (spaceId: string, version: string) =>
+  request<VersionLook>("GET", path(ROUTES.space_version, { id: spaceId, version }));
+export const versionFile = (spaceId: string, version: string, file: string) =>
+  request<VersionFileText>("GET", `${path(ROUTES.space_version_file, { id: spaceId, version })}?path=${encodeURIComponent(file)}`);
+/** How a piece goes on that something of the person's stands in the way of; it never signs. */
+export const runWay = (runId: string, way: RunWay) =>
+  request<Told>("POST", path(ROUTES.run_way, { id: runId }), { way } satisfies RunWayBody);
 export const stopRun = (runId: string) => request<RunAnswer>("POST", path(ROUTES.run_stop, { id: runId }), {});
 /** Stop on a chat turn: a turn whose window left runs to its end and is kept (ADR NEXT-f); this ends it. */
 export const stopTurn = (turnId: string) => request<TurnStopped>("POST", path(ROUTES.turn_stop, { id: turnId }), {});
@@ -1054,3 +1095,44 @@ export const spacePicture = (spaceId: string, pictureId: string, signal?: AbortS
   requestBlob("GET", path(ROUTES.space_picture, { id: spaceId, picture_id: pictureId }), undefined, signal);
 /** The newest overview of a need's page; 404 (`DaemonError`) when none was drawn. */
 export const spaceOverview = (spaceId: string) => request<OverviewSpec>("GET", path(ROUTES.space_overview, { id: spaceId }));
+
+// A page of her own (docs/features/page-of-her-own.md). `page_shown` is the shell's alone. The kinds have no
+// route: they change in the interview and by what is typed under the page.
+/** The page as it stands: what it is built on, today's figures and lists, the version shown, what she is doing. */
+export const spacePage = (id: string) => request<PageView>("GET", path(ROUTES.space_page, { id }));
+/** The first page; `anew`: a whole new one, though there is one. */
+export const writePage = (id: string, anew = false) =>
+  request<PageView>("POST", path(ROUTES.space_page_write, { id }), anew ? { anew } : {});
+export const stopPage = (id: string) => request<PageView>("POST", path(ROUTES.space_page_stop, { id }), {});
+/** What was typed under the page; `about`: what the person had pointed at. Answers after seconds: a model reads it. */
+export const sayOnPage = (id: string, words: string, about?: string[]) =>
+  request<PageSaid>("POST", path(ROUTES.space_page_say, { id }), about?.length ? { words, about } : { words });
+export const actOnPage = (id: string, body: PageActBody) => request<PageActed>("POST", path(ROUTES.space_page_act, { id }), body);
+/** What the entries just made change elsewhere; without `change` when nothing else does. */
+export const carryOnPage = (id: string, changes: number[]) =>
+  request<PageCarried>("POST", path(ROUTES.space_page_carry, { id }), { changes } satisfies PageCarryBody);
+/** Her words of the day; the last ones again while nothing has moved. */
+export const pageSays = (id: string) => request<PageSays>("POST", path(ROUTES.space_page_says, { id }), {});
+/** What was done to the page, the newest first; `record` ("kind:key"): only what touched it. */
+export const pageChanges = async (id: string, record?: string) =>
+  (await request<{ changes: PageChange[] }>("GET", path(ROUTES.space_page_changes, { id }) + query({ record }))).changes;
+export const undoOnPage = (id: string, n: number) =>
+  request<PageActed>("POST", path(ROUTES.space_page_undo, { id, n: String(n) }), {});
+export const pageVersions = async (id: string) =>
+  (await request<{ versions: PageVersion[] }>("GET", path(ROUTES.space_page_versions, { id }))).versions;
+export const usePageVersion = (id: string, n: number) =>
+  request<PageView>("POST", path(ROUTES.space_page_use, { id, n: String(n) }), {});
+/** What the window found when it showed a version to nobody, and once more when it had used it. */
+export const pageChecked = (id: string, n: number, body: PageCheckedBody) =>
+  request<PageView>("POST", path(ROUTES.space_page_checked, { id, n: String(n) }), body);
+/** A ticket the shell brings to open the page once, within 30 seconds. */
+export const showPage = async (id: string, body: PageShowBody) =>
+  (await request<{ ticket: string }>("POST", path(ROUTES.space_page_show, { id }), body)).ticket;
+export const takeFromPage = async (id: string, body: PageTakeBody) =>
+  (await request<{ file: FileItem }>("POST", path(ROUTES.space_page_take, { id }), body)).file;
+export const pageFill = (id: string) => request<Fill>("GET", path(ROUTES.space_fill, { id }));
+export const startFill = (id: string) => request<Fill>("POST", path(ROUTES.space_fill, { id }), {});
+export const stopFill = (id: string) => request<Fill>("POST", path(ROUTES.space_fill_stop, { id }), {});
+/** A file the person brought, sent as its bytes. */
+export const bringFile = (id: string, name: string, bytes: Blob) =>
+  request<FileItem>("POST", path(ROUTES.space_files, { id }) + query({ name }), bytes);

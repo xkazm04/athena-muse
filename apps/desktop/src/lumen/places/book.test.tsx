@@ -25,7 +25,6 @@ import { openShell, type MainState } from "../../testing/shell";
 
 vi.mock("../../lib/api");
 vi.mock("../../lib/windows");
-vi.mock("../../theme/Backdrop", () => ({ Backdrop: () => null }));
 vi.mock("../../lib/daemon", async (real) => (await import("../../testing/quiet")).quietDaemon(await real()));
 
 const turn = (id: string, role: Turn["role"], text: string, created: string, over: Partial<Turn> = {}): Turn => ({ id, space_id: "", role, text, created, ...over });
@@ -56,7 +55,7 @@ beforeEach(() => {
   vi.mocked(api.cards).mockResolvedValue([]);
   vi.mocked(api.ledger).mockResolvedValue(LEDGER);
   vi.mocked(api.globalSpend).mockResolvedValue({ month: "2026-12", spent_usd: 0, held_usd: 0, cost_estimated: true, metered: ["muse", "claude_api", "openai_api"], unmetered: [] });
-  vi.mocked(api.conversation).mockResolvedValue([]);
+  vi.mocked(api.conversationPage).mockResolvedValue({ turns: [] });
   vi.mocked(api.setActiveSpace).mockImplementation(async (id) => ({ space_id: id }));
   // what a turn's end reads besides the book: the projects, the ledger and core's counts
   vi.mocked(api.spaces).mockResolvedValue([A, B]);
@@ -80,7 +79,7 @@ describe("a page of her book", () => {
   ];
 
   it("opens whole: what was asked, each step she took, her answer, how long it took and its cost (est.)", async () => {
-    vi.mocked(api.conversation).mockResolvedValue(CONVERSATION);
+    vi.mocked(api.conversationPage).mockResolvedValue({ turns: CONVERSATION });
     await open("#athena", { resolved: [card({ state: "approved", resolved: "2026-12-20T10:01:00Z" })] });
     const pages = panel("Pages");
     expect(within(pages).getByText("1 page, newest first")).toBeTruthy();
@@ -99,7 +98,7 @@ describe("a page of her book", () => {
   });
 
   it("#athena/p1 opens that page, and closing it returns the address to her book", async () => {
-    vi.mocked(api.conversation).mockResolvedValue(CONVERSATION);
+    vi.mocked(api.conversationPage).mockResolvedValue({ turns: CONVERSATION });
     await open("#athena/p1");
     expect(screen.getByRole("region", { name: "Page 1" })).toBeTruthy();
     await act(async () => void fireEvent.keyDown(window, { key: "Escape" }));
@@ -108,11 +107,11 @@ describe("a page of her book", () => {
   });
 
   it("says when a reply was stopped, and when a question was left without an answer", async () => {
-    vi.mocked(api.conversation).mockResolvedValue([
+    vi.mocked(api.conversationPage).mockResolvedValue({ turns: [
       turn("t1", "person", "Draft the letter", "2026-12-20T10:00:00Z"),
       turn("t2", "athena", "", "2026-12-20T10:00:05Z", { stopped: "the engine stopped answering", parts: [] }),
       turn("t3", "person", "Draft it again", "2026-12-21T10:00:00Z"),
-    ]);
+    ] });
     await open("#athena");
     const pages = panel("Pages");
     expect(within(pages).getByRole("button", { name: /Draft it again/ }).textContent).toContain("No answer kept");
@@ -120,10 +119,10 @@ describe("a page of her book", () => {
   });
 
   it("says a reply the person stopped in their own language, as they stopped it", async () => {
-    vi.mocked(api.conversation).mockResolvedValue([
+    vi.mocked(api.conversationPage).mockResolvedValue({ turns: [
       turn("t1", "person", "Draft the letter", "2026-12-20T10:00:00Z"),
       turn("t2", "athena", "Dear", "2026-12-20T10:00:05Z", { stopped: "You stopped it here.", stopped_code: { code: "engines.stopped", values: {} } }),
-    ]);
+    ] });
     await open("#athena");
     act(() => setLocale("ar"));
     const page = await screen.findByRole("button", { name: /Draft the letter/ });
@@ -132,21 +131,21 @@ describe("a page of her book", () => {
   });
 
   it("says why the conversation could not be read, and reads again on the retry", async () => {
-    vi.mocked(api.conversation).mockRejectedValueOnce(new DaemonError(0, "bad_request", "Athena's background service is not reachable"));
+    vi.mocked(api.conversationPage).mockRejectedValueOnce(new DaemonError(0, "bad_request", "Athena's background service is not reachable"));
     await open("#athena");
     const pages = panel("Pages");
     expect(within(pages).getByRole("alert").textContent).toContain("not reachable");
-    vi.mocked(api.conversation).mockResolvedValue(CONVERSATION);
+    vi.mocked(api.conversationPage).mockResolvedValue({ turns: CONVERSATION });
     await act(async () => void fireEvent.click(within(pages).getByRole("button", { name: "Try again" })));
     expect(within(panel("Pages")).getByRole("button", { name: /What is due in April/ })).toBeTruthy();
   });
 
   it("reads its pages again when a turn ends in the book's project", async () => {
     await open("#athena");
-    expect(api.conversation).toHaveBeenCalledTimes(1);
-    vi.mocked(api.conversation).mockResolvedValue(CONVERSATION);
+    expect(api.conversationPage).toHaveBeenCalledTimes(1);
+    vi.mocked(api.conversationPage).mockResolvedValue({ turns: CONVERSATION });
     await act(async () => useMain.getState().handleEvent({ type: "turn_done", space_id: "", turn_id: "turn_1" } as AppEvent));
-    expect(api.conversation).toHaveBeenCalledTimes(2);
+    expect(api.conversationPage).toHaveBeenCalledTimes(2);
     expect(within(panel("Pages")).getByRole("button", { name: /What is due in April/ })).toBeTruthy();
   });
 });
@@ -237,12 +236,12 @@ describe("whose book, and the book's addresses", () => {
   it("reads the active project's conversation, another one from the select, and an ask here goes to that project", async () => {
     await open("#athena", { active: "spc_b" });
     expect(h1()).toBe("Your conversation in Garden");
-    expect(api.conversation).toHaveBeenLastCalledWith("spc_b");
+    expect(api.conversationPage).toHaveBeenLastCalledWith("spc_b");
     const whose = within(panel("Whose conversation")).getByRole("combobox", { name: "Whose conversation" }) as HTMLSelectElement;
     expect(whose.value).toBe("spc_b");
     await act(async () => void fireEvent.change(whose, { target: { value: "spc_a" } }));
     expect(h1()).toBe("Your conversation in Taxes");
-    expect(api.conversation).toHaveBeenLastCalledWith("spc_a");
+    expect(api.conversationPage).toHaveBeenLastCalledWith("spc_a");
     expect(api.ledger).toHaveBeenLastCalledWith(50, "spc_a", 6);
     vi.mocked(daemon.streamRun).mockResolvedValue(undefined as never);
     fireEvent.change(screen.getByRole("textbox", { name: "Ask Athena" }), { target: { value: "What is still open?" } });
@@ -289,5 +288,35 @@ describe("whose book, and the book's addresses", () => {
   it("#athena/report opens the book's project in Use, which holds its report", async () => {
     await open("#athena/report", { active: "spc_a" });
     expect(useMain.getState().route).toEqual({ view: "lumen", id: "spc_a", phase: "use" });
+  });
+});
+
+describe("a long conversation", () => {
+  const talk = (from: number, to: number): Turn[] =>
+    Array.from({ length: to - from + 1 }, (_, i) => from + i).flatMap((n) => [
+      turn(`q${n}`, "person", `Question ${n}`, "2026-12-20T10:00:00Z"),
+      turn(`a${n}`, "athena", `Answer ${n}`, "2026-12-20T10:00:05Z", { answers: `q${n}` }),
+    ]);
+  const rows = () => [...panel("Pages").querySelectorAll(".lm-pm .lm-pl-page")].map((b) => b.querySelector("b")!.textContent);
+
+  it("is read back to its first word, and each page keeps its number", async () => {
+    vi.mocked(api.conversationPage).mockImplementation(async (_, before) =>
+      before === "q5" ? { turns: talk(3, 4), earlier: 2 } : before === "q3" ? { turns: talk(1, 2) } : { turns: talk(5, 6), earlier: 4 },
+    );
+    await open("#athena");
+    expect(within(panel("Pages")).getByText("6 pages, newest first")).toBeTruthy();
+    await act(async () => void fireEvent.click(within(panel("Pages")).getByRole("button", { name: "Open Pages" })));
+    expect(rows()).toEqual(["Question 6", "Question 5"]);
+    await act(async () => void fireEvent.click(within(panel("Pages")).getByRole("button", { name: "Read the 4 pages before" })));
+    expect(rows()).toEqual(["Question 6", "Question 5", "Question 4", "Question 3"]);
+    expect(within(panel("Pages")).getAllByText("Page 3")).toHaveLength(2); // in the panel and in its column
+    // a turn ends there: the last pages are read again, and the earlier ones stay
+    vi.mocked(api.conversationPage).mockResolvedValueOnce({ turns: talk(5, 7), earlier: 4 });
+    await act(async () => useMain.setState({ turnDone: { ...useMain.getState().turnDone, space: "", n: 9 } }));
+    expect(rows()[0]).toBe("Question 7");
+    expect(rows()).toHaveLength(5);
+    await act(async () => void fireEvent.click(within(panel("Pages")).getByRole("button", { name: "Read the 2 pages before" })));
+    expect(rows().at(-1)).toBe("Question 1");
+    expect(within(panel("Pages")).queryByRole("button", { name: /before/ })).toBeNull();
   });
 });

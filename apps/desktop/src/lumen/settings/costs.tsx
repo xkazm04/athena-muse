@@ -10,6 +10,7 @@ import { apartWords, billedFigure, callCost, costWords } from "../locale/cost";
 import { said } from "../locale/said";
 import { t, wordsDir, type MessageKey } from "../locale/t";
 import { engineName } from "./engine";
+import { ProjectPick } from "../places/ProjectPick";
 import { Field, Glance, Refused, Section, when } from "./parts";
 import { createRead, panelState, reasonOf } from "./reads";
 import { useSpend } from "./spend";
@@ -32,6 +33,20 @@ const SURFACE: Record<Surface, MessageKey> = {
   routine: "settings.costs.surface.routine",
   replay: "settings.costs.surface.replay",
   run: "runs.surface",
+  stand: "settings.costs.surface.stand",
+  page: "settings.costs.surface.page",
+  page_mend: "settings.costs.surface.page_mend",
+  page_live: "settings.costs.surface.page_live",
+  page_read: "settings.costs.surface.page_read",
+  page_say: "settings.costs.surface.page_say",
+  page_carry: "settings.costs.surface.page_carry",
+  page_says: "settings.costs.surface.page_says",
+  page_reread: "settings.costs.surface.page_reread",
+  trade: "settings.costs.surface.trade",
+  fill: "settings.costs.surface.fill",
+  fill_read: "settings.costs.surface.fill_read",
+  consult: "settings.costs.surface.consult",
+  reading_file: "settings.costs.surface.reading_file",
 };
 
 /** A month with no calls. */
@@ -128,15 +143,17 @@ function CostsDetail() {
       <Section title={t("settings.costs.months")} hint={t("settings.costs.months.hint")}>
         <Field label={t("settings.costs.project")}>
           {(p) => (
-            <select {...p} className="lm-st-select" value={space} onChange={(e) => setSpace(e.target.value)}>
-              <option value="">{t("settings.costs.every")}</option>
-              <option value="core">{t("settings.costs.core")}</option>
-              {spaces.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
+            <ProjectPick
+              {...p}
+              className="lm-st-select"
+              spaces={spaces}
+              value={space}
+              onPick={setSpace}
+              first={[
+                { id: "", label: t("settings.costs.every") },
+                { id: "core", label: t("settings.costs.core") },
+              ]}
+            />
           )}
         </Field>
         {months.length ? (

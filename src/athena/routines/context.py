@@ -26,6 +26,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
+from athena import admission
 from athena.codes import Said
 from athena.contracts import ChannelKind, RecordItem, RecordKind, Routine, SiteAccess, SkipReason
 from athena.usage.params import Params
@@ -182,7 +183,7 @@ class RunContext:
         host = sites.host_of(origin)
         if not daemon.relay.connected():
             raise Skip("no_browser", "Her browser is not open.")
-        if not daemon.sites.trusted(self.space_id, origin):
+        if admission.may_read(daemon, self.space_id, admission.Source("site", origin)) is not None:
             raise Partial(f"{host} is not one of this project's sites, so it was not read.")
         opened = daemon.relay.call("open", {"url": url, "hidden": True}, timeout=sites.OPEN_WAIT_S)
         if opened.get("reason") == "no_browser":
@@ -289,7 +290,7 @@ class RunContext:
         `key`. Adds its cost to `spent_usd`; raises CeilingReached before a call when the spend so far
         leaves no room (a call with no price counts as a tenth of the ceiling). `bare_list`: an answer
         that is the list itself, not wrapped under `key`, is taken as it is."""
-        from athena.drafts.author import first_object
+        from athena.calls import first_object
 
         self.check_ceiling()
         engine = self.engine()

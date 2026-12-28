@@ -6,6 +6,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
 import type { KindPayload, Question, QuestionOption } from "../../../lib/contract";
+import { PickedBy } from "../../consult/Voices";
 import { t, type MessageKey } from "../../locale/t";
 import { attr, Lock, useKindKeys } from "../parts";
 import { registerKind, type KindProps } from "../registry";
@@ -378,6 +379,7 @@ export function SortKind({ q, value, payload, busy, preview, answer, say, stille
                           </b>
                           {many ? null : <small>{mine ? (o.detail ?? "") : reasons.get(v) || o.detail || ""}</small>}
                         </span>
+                        <PickedBy option={v} />
                         {mine ? <i className="jr-sort__mine" aria-hidden="true" /> : null}
                       </button>
                     </li>

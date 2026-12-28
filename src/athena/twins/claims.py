@@ -224,12 +224,6 @@ def grounds(mine: Iterable[str], thread: Iterable[str], people: Iterable[str]) -
     return Grounds("\n".join(mine), "\n".join(thread), frozenset(found))
 
 
-def amounts(text: str) -> list[tuple[str, str]]:
-    """(as written, as compared) for every amount of money in the text, as `athena.money.find` reads
-    it: "$1.5k" is "1500"; "12,50 EUR", which reads two ways, is compared as "12,50"."""
-    return [(found.said, found.value) for found in money.find(text)]
-
-
 def _negated(text: str, start: int, end: int) -> bool:
     """Whether the words at `text[start:end]` sit under a negation: one earlier in their sentence with
     no "but" between ("never, under any circumstances, promise a refund"), or one later in their own

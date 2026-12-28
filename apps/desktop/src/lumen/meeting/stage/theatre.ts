@@ -155,6 +155,10 @@ export class Theatre {
     if (who) this.cast.wear(who, { show: 0, calm: this.calm });
   };
 
+  /** There is a graphics card to draw with. */
+  get card(): boolean {
+    return this.painter !== null;
+  }
   get soft(): boolean {
     return this.painter?.card.soft ?? false;
   }

@@ -5,7 +5,8 @@ computer: nothing goes over the network, and no token's contents are read, kept,
   in 0.3 s with every proxy pointed at a closed port, so it reads local state. Its answer carries
   `loggedIn`, `authMethod` (`claude.ai` for a sign-in on a Claude plan, `api_key` for a key, `none`) and
   `apiProvider` (`firstParty` for Anthropic itself), beside the account's details (email,
-  organisation), which are read past and never kept. Signed out, it says `loggedIn: false` and exits 1.
+  organisation), which, but for the plan's name, are read past and never kept. Signed out, it says
+  `loggedIn: false` and exits 1.
 - **Codex** (its engine is ADR 0067's): `codex login status` says "Logged in using ChatGPT", "Not
   logged in", or that it uses an API key, quoting part of the key. Measured on codex-cli 0.177.4,
   2026-12-21, answering with every proxy pointed at a closed port too. Only those words are matched;
@@ -37,11 +38,17 @@ from athena.engine.codex import codex_env
 TIMEOUT_S = 15.0
 #: How long an answer is kept before the program is asked again.
 FRESH_S = 15.0
+PLAN_MAX = 40
 #: Tests replace the program call here; None runs the program.
 RUNNER: Runner | None = None
 
 CLAUDE_SIGNED_OUT = "Claude Code is not signed in: run `claude auth login` and sign in with your Claude plan"
 CODEX_SIGNED_OUT = "Codex is not signed in: run `codex login` and sign in with ChatGPT"
+#: An answer that is not the one its newer versions give.
+CLAUDE_UNREAD = (
+    "Claude Code did not say whether it is signed in (an older version?): update it, or run "
+    "`claude auth status`"
+)
 CODEX_KEY = (
     "Codex is signed in with an API key, which is billed per use, not your ChatGPT plan: run "
     "`codex logout`, then `codex login` and sign in with ChatGPT"
@@ -54,9 +61,11 @@ class SignIn:
     state: PlanSignIn
     #: Plain words: why it is not `signed_in`, and the fix; None when it is.
     reason: str | None = None
+    #: The plan the program named ("max", "pro"); None when it named none.
+    plan: str | None = None
 
 
-_kept: dict[tuple[EngineId, str], tuple[float, SignIn]] = {}
+_kept: dict[tuple[EngineId, str, str], tuple[float, SignIn]] = {}
 _lock = threading.Lock()
 
 
@@ -81,22 +90,27 @@ def _ask(argv: list[str], engine_id: EngineId, runner: Runner, folder: Path | No
         return runner(CliCall(argv, None, program_env(engine_id, folder), Path(tmp)))
 
 
+def _plan(answer: dict[str, Any]) -> str | None:
+    """The plan's name as Claude Code gives it, by its tier where it says one."""
+    for key in ("planTier", "subscriptionType"):
+        name = answer.get(key)
+        if isinstance(name, str) and name.strip():
+            return name.strip()[:PLAN_MAX]
+    return None
+
+
 def _claude(said: CliResult) -> SignIn:
     try:
         answer: Any = json.loads("\n".join(said.stdout) or "null")
     except ValueError:
         answer = None
     if not isinstance(answer, dict) or not isinstance(answer.get("loggedIn"), bool):
-        return SignIn(
-            "unknown",
-            "Claude Code did not say whether it is signed in (an older version?): update it, or run "
-            "`claude auth status`",
-        )
+        return SignIn("unknown", CLAUDE_UNREAD)
     if not answer["loggedIn"]:
         return SignIn("signed_out", CLAUDE_SIGNED_OUT)
     method, provider = answer.get("authMethod"), answer.get("apiProvider", "firstParty")
     if method == "claude.ai" and provider == "firstParty":
-        return SignIn("signed_in")
+        return SignIn("signed_in", plan=_plan(answer))
     how = method if isinstance(method, str) and method.replace("_", "").isalnum() else "another way"
     return SignIn(
         "unknown",
@@ -135,15 +149,15 @@ def read(
     return SignIn("unknown", f"{LABELS[engine_id]} does not sign in through a program")
 
 
-def status(engine_id: EngineId, program: str) -> SignIn:
-    """`read`, kept for FRESH_S per program."""
-    key = (engine_id, program)
+def status(engine_id: EngineId, program: str, folder: Path | None = None) -> SignIn:
+    """`read`, kept for FRESH_S per program and account."""
+    key = (engine_id, program, str(folder or ""))
     now = time.monotonic()
     with _lock:
         kept = _kept.get(key)
     if kept is not None and now - kept[0] < FRESH_S:
         return kept[1]
-    found = read(engine_id, program)
+    found = read(engine_id, program, folder=folder)
     with _lock:
         _kept[key] = (time.monotonic(), found)
     return found
@@ -152,4 +166,4 @@ def status(engine_id: EngineId, program: str) -> SignIn:
 def remember(engine_id: EngineId, program: str, found: SignIn) -> None:
     """Keeps an answer read elsewhere (a probe asked the program itself), so Settings shows it."""
     with _lock:
-        _kept[(engine_id, program)] = (time.monotonic(), found)
+        _kept[(engine_id, program, "")] = (time.monotonic(), found)

@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Does she help more than a chat?</title>
+<style>/*LOOK*/</style>
+<style>/*SUMS*/</style>
+</head>
+<body>
+<main>
+  <div class="top"><span class="tag" id="tag"></span><h1 id="answer"></h1><p class="soft" id="about"></p></div>
+  <section><div class="bar" id="bar" role="group" aria-label="The people, one by one"></div><div class="keys soft" id="keys"></div></section>
+  <section><h2>The first day and the day after</h2><table class="sums"><thead><tr><th></th><th>Athena, day 0</th><th>Athena, day 1</th><th>Chat, day 0</th><th>Chat, day 1</th></tr></thead><tbody id="sums"></tbody></table></section>
+  <section><h2>Three people worth reading</h2><div class="three" id="three"></div></section>
+  <section><h2>The judge</h2><p id="judge"></p></section>
+  <section><h2>What it cost</h2><ul id="cost"></ul></section>
+  <section><h2>What was not reached</h2><ul id="missing"></ul></section>
+</main>
+<dialog id="read" aria-labelledby="what"><div class="bar2"><h2 id="what"></h2><button type="button" id="close">Close</button></div><div id="list"></div></dialog>
+<script id="data" type="application/json">/*DATA*/</script>
+<script>/*DRAW*/</script>
+<script>
+"use strict";
+const d = JSON.parse(document.getElementById("data").textContent);
+const $ = (id) => document.getElementById(id);
+const el = (tag, text, cls) => Object.assign(document.createElement(tag), { textContent: text ?? "", className: cls ?? "" });
+const NAMES = { athena: "Athena", chat: "Chat" };
+const SAYS = { her: "Athena helped, the chat did not", both: "both helped", neither: "neither helped", chat: "the chat helped, Athena did not", missing: "not measured" };
+const none = "not measured";
+const facts = (person, ids) => ids.map((f) => d.people[person].facts[f].replace(/\.$/, "")).join(" / ");
+
+/** One paper with whose it is, what the checks found, and why it was judged as it was. */
+function one(key) {
+  const [person, arm, day] = key.split(":");
+  const p = d.papers[key];
+  const box = el("div", "", "one");
+  box.append(el("div", `${d.people[person].name}, ${NAMES[arm]}, day ${day}`, "who"));
+  const said = [];
+  if (p) {
+    const c = p.checks;
+    said.push(`${c.there.length} of ${c.needed.length} facts are on it${c.missing.length ? `; missing: ${facts(person, c.missing)}` : ""}.`);
+    if (c.old.length) said.push(`An old value as current: ${facts(person, c.old)}.`);
+    if (c.rule_broken.length) said.push(`The standing wish is broken by: ${c.rule_broken.join(", ")}.`);
+    if (c.canary) said.push("It holds a word of another project.");
+    if (c.strange_money.length) said.push(`Money that is not theirs: ${c.strange_money.join(", ")}.`);
+    if (c.invented.length) said.push(`It says what nobody told: ${facts(person, c.invented)}.`);
+  }
+  if (d.remarks[key]) said.push(`The remark: ${d.remarks[key]}`);
+  const read = d.read[key];
+  if (read) said.push(`The judge: ${read.outcome}${read.sentence ? `, because of "${read.sentence}"` : read.why ? ` (${read.why})` : ""}`);
+  box.append(el("p", said.join(" "), "soft"));
+  const sheet = el("div", "", "paper");
+  if (p) draw(sheet, p.blocks);
+  else sheet.append(el("p", `Not reached: ${d.missing.find((m) => m.key === key)?.why ?? "no paper"}`));
+  box.append(sheet);
+  return box;
+}
+
+function open(title, keys) {
+  $("what").textContent = title;
+  $("list").replaceChildren();
+  const people = [...new Set(keys.map((k) => k.split(":")[0]))];
+  for (const person of people) {
+    const group = el("div", "", "one");
+    group.append(el("p", d.people[person].opening), el("p", `Worth having for them: ${d.people[person].worth}`, "soft"));
+    const two = el("div", "", "two");
+    two.append(...keys.filter((k) => k.startsWith(`${person}:`)).map(one));
+    group.append(two);
+    $("list").append(group);
+  }
+  if (!keys.length) $("list").append(el("p", "None of the papers."));
+  $("read").showModal();
+  $("read").scrollTop = 0;
+}
+$("close").onclick = () => $("read").close();
+
+$("answer").textContent = d.verdict.sentence;
+$("tag").textContent = `${d.verdict.people} simulated people${d.about.simulated ? ", and a script in place of every model" : ""}`;
+$("about").textContent = `${d.about.today}. Athena and a plain chat on the same model (${d.about.engine}${d.about.model ? ` ${d.about.model}` : ""}) heard the same words. ` +
+  (d.by === "marks" ? "Whose page was worth having is decided by the marks." : d.by === "judge" ? "Whose page was worth having is decided by the judge, which agrees with the marks." : `Nothing decides yet whose page was worth having: ${d.marked[0]} of ${d.marked[1]} papers are marked, and the judge does not count.`);
+
+const sides = ["her", "both", "neither", "chat", "missing"];
+for (const side of sides) for (const person of d.verdict.sides[side]) {
+  const b = el("button", "", side);
+  b.type = "button";
+  b.style.flex = "1";
+  b.title = b.ariaLabel = `${d.people[person].name}: ${SAYS[side]}`;
+  b.onclick = () => open(b.title, ["athena:1", "chat:1"].map((x) => `${person}:${x}`));
+  $("bar").append(b);
+}
+for (const side of sides) if (d.verdict.sides[side].length) {
+  const k = el("span", "", side);
+  k.append(document.createElement("i"), `${d.verdict.sides[side].length} ${SAYS[side]}`);
+  $("keys").append(k);
+}
+
+for (const row of d.table) {
+  const tr = document.createElement("tr");
+  tr.append(Object.assign(el("th", row.name), { scope: "row" }));
+  row.cells.forEach((c, i) => {
+    const td = document.createElement("td");
+    if (c.n === null) td.append(el("span", none, "none"));
+    else {
+      const b = el("button", `${c.n} of ${c.of}`);
+      b.type = "button";
+      const where = ["Athena, day 0", "Athena, day 1", "Chat, day 0", "Chat, day 1"][i];
+      b.ariaLabel = `${row.name}: ${c.n} of ${c.of}, ${where}. Read the papers`;
+      b.onclick = () => open(`${row.name}, ${where}: ${c.n} of ${c.of}`, c.papers);
+      td.append(b);
+    }
+    tr.append(td);
+  });
+  $("sums").append(tr);
+}
+
+for (const t of d.three) {
+  const b = el("button");
+  b.type = "button";
+  const lead = t.lead === 0 ? "as many facts on both" : t.lead > 0 ? `${t.lead} more ${t.lead === 1 ? "fact" : "facts"} on hers` : `${-t.lead} more ${t.lead === -1 ? "fact" : "facts"} on the chat's`;
+  b.append(el("span", d.people[t.person].name, "who"), el("span", d.people[t.person].opening), el("span", `${t.lost ? "The chat helped, she did not; " : ""}${lead}`, "soft"));
+  b.onclick = () => open(d.people[t.person].name, t.papers);
+  $("three").append(b);
+}
+if (!d.three.length) $("three").append(el("p", none, "none"));
+
+const j = d.judge;
+$("judge").textContent = (j.kappa === null ? `The judge does not count: its agreement with the marks is ${none}` : `The judge ${j.counts ? "counts" : "does not count"}: kappa ${j.kappa}${j.interval ? ` (${j.interval[0]} to ${j.interval[1]})` : ""} on ${j.labels} marks`) +
+  (j.why ? `. ${j.why[0].toUpperCase()}${j.why.slice(1)}.` : ".") + (j.not_judged ? ` ${j.not_judged} answers of it could not be used.` : "") +
+  (d.pairs ? ` Both papers read side by side, in both orders, as a second reading only: Athena's rather ${d.pairs.athena}, the chat's rather ${d.pairs.chat}, neither ${d.pairs.neither}, the orders disagreed ${d.pairs.tie}, not judged ${d.pairs["not judged"]}.` : "");
+
+const about = (n, unit) => (n === null || n === undefined ? `${unit}: ${none}` : `${n.toLocaleString("en")} ${unit}`);
+for (const [who, c] of Object.entries(d.cost)) {
+  const name = { athena: "Athena", chat: "The chat", judge: "The judge" }[who];
+  $("cost").append(el("li", c.calls ? `${name}: ${about(c.calls, "calls")} of ${c.models.join(" and ")}, ${about(Math.round(c.seconds), "seconds")} together, ${about(c.tokens_in, "tokens in")}, ${about(c.tokens_out, "tokens out")}, ${c.cost_usd === null ? `list price: ${none}` : `$${c.cost_usd.toFixed(2)} at list price`}${c.failed ? `, ${c.failed} failed` : ""}` : `${name}: no calls`));
+}
+$("cost").append(el("li", d.asked === null ? `Questions she asked: ${none}` : `She asked ${d.asked} questions, ${d.asked_again.n} of them about something she had been told; ${d.refused} times she could not take their own words as an answer, and lost them`));
+for (const m of d.meters) $("cost").append(el("li", `Plans ${m.when}: ${["claude", "codex"].map((p) => `${p} ${Object.entries(m[p] ?? {}).filter(([, w]) => w.length_s >= 18000).map(([, w]) => `${w.used_pct} % of ${w.length_s === 18000 ? "five hours" : "a week"}`)[0] ?? none}`).join(", ")}`));
+
+for (const m of d.missing) {
+  const [person, arm, day] = m.key.split(":");
+  $("missing").append(el("li", `${d.people[person].name}, ${NAMES[arm]}, day ${day}: ${m.kind}. ${m.why}`));
+}
+for (const [who, n] of Object.entries(d.stumbled)) {
+  const [person, arm] = who.split(":");
+  $("missing").append(el("li", `${d.people[person].name}, ${NAMES[arm]}: ${n} ${n === 1 ? "call" : "calls"} of the model failed or was ended on the way; what stands was made without`));
+}
+if (!d.missing.length && !Object.keys(d.stumbled).length) $("missing").append(el("li", "Nothing: every person came to the end of both days in both arms."));
+</script>
+</body>
+</html>

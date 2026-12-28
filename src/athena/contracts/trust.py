@@ -9,6 +9,8 @@ from athena.contracts.base import AnswerSource, EngineId, ErrorBody, FactSuggest
 MEMORY_LIMIT_DEFAULT = 50
 MEMORY_LIMIT_MAX = 200
 MEMORY_TEXT_MAX = 2000  # a memory in the person's own words (ADR 0039)
+#: Characters of the facts that always hold, in core and in each project (ADR 0137)
+ALWAYS_ROOM = 2000
 MEMORY_UNDO_S = 86400  # a deleted memory can be restored for a day, then it is swept (ADR 0039)
 EPISODE_DAYS_MAX = 3650  # the longest retention an exchange can be given, in days (ADR 0039)
 REVIEW_FACTS_MAX = 200  # facts a delivery review lists, newest first (projects.md)
@@ -24,7 +26,7 @@ CONFLICTS_LISTED = 200  # memory conflicts with a paired device one read lists, 
 MemoryKind = Literal["episode", "fact"]
 MemoryBy = Literal["person", "athena", "twin", "agent", "device"]  # who wrote a memory (ADR 0039)
 #: How a memory went into her instructions (ADR 0048): a fact kept for the space, or one recall found.
-RecallHow = Literal["kept", "found"]
+RecallHow = Literal["always", "kept", "found"]
 #: Why a paired device withdrew a core memory (ADR 0052): the person deleted it there, or changed its words.
 MarkWhy = Literal["deleted", "corrected"]
 ActionClass = Literal["auto", "gated"]
@@ -33,15 +35,38 @@ Verdict = Literal["approve", "decline"]
 #: What came of an action a receipt records (ADR 0041): `unknown` = it was sent and no answer came, so it
 #: may have happened; never read as failed, which would invite a second send.
 ReceiptOutcome = Literal["ok", "unknown", "failed"]
-Surface = Literal["turn", "probe", "design", "rehearsal", "twin", "report", "routine", "replay", "run"]
+Surface = Literal[
+    "turn",
+    "probe",
+    "design",
+    "rehearsal",
+    "twin",
+    "report",
+    "routine",
+    "replay",
+    "run",
+    # a page of her own (wave 1)
+    "stand",  # what the page stands on: kinds, values, figures, lists
+    "page",  # the page written
+    "page_mend",
+    "page_live",  # likely entries for two weeks
+    "page_read",  # the reader of those two weeks
+    "page_say",  # a sentence typed under the page
+    "page_carry",  # what follows from an entry
+    "page_says",  # her words of the day
+    "page_reread",  # read once more before the person comes
+    "trade",  # what people of the trade would ask first
+    "fill",
+    "fill_read",  # the second reader of what was put in
+    "consult",
+    "reading_file",
+]
 ActionName = Literal[
     "recall",
     "remember",
     "propose_brief",
     "add_app",
     "forget",
-    "portal_read",
-    "portal_act",
     "sketch",
     "ask",
     "twin_send",
@@ -64,6 +89,7 @@ ActionName = Literal[
     "setup_act",
     "record_list",
     "record_put",
+    "page_tell",
     "twin_send_web",
     "show_report",
     "show_blocks",
@@ -84,6 +110,7 @@ ActionName = Literal[
     "schedule_fetch",
     "goal_done",
     "site_trust",
+    "source_read",
     "look_into",
     "search_projects",
     "hand_over",
@@ -98,10 +125,7 @@ CATALOG: dict[ActionName, ActionClass] = {
     "propose_brief": "gated",
     "add_app": "gated",
     "forget": "gated",
-    # A chore's invented portals (ADR 0005): a READ tool answers at once, any other files a card.
-    "portal_read": "auto",
-    "portal_act": "gated",
-    # The stage (ADR 0007): offered only on a draft's design turn; they change the sketch, nothing else.
+    # Offered only on a design turn (a twin's setup, ADR 0010); they change the sketch, nothing else.
     "sketch": "auto",
     "ask": "auto",
     # Twins (ADR 0009): one Gmail message (in-thread when replying), one Notion append or create. A
@@ -109,7 +133,7 @@ CATALOG: dict[ActionName, ActionClass] = {
     "twin_send": "gated",
     "twin_note": "gated",
     # Her browser (ADR 0013). The class is the floor: a page hand on a tab whose site is not one of
-    # the project's sites (ADR 0014: set up only by a chore's onboarding) files a card whatever its
+    # the project's sites (ADR 0014) files a card whatever its
     # class says, and a signed card runs only on the tab and the page load it was asked on.
     "page_open": "auto",
     "page_read": "auto",
@@ -133,6 +157,10 @@ CATALOG: dict[ActionName, ActionClass] = {
     # a find (creator, track) runs at once, a put of any other kind files a card.
     "record_list": "auto",
     "record_put": "auto",
+    # A sentence told to the page of a project that keeps kinds of its own (ADR 0136), as if typed under
+    # it. Offered only there; what it changes is one line of the page's changes, which Undo takes back. After
+    # a turn read something from outside, or asked for by another program, it files a card (ADR 0064).
+    "page_tell": "auto",
     # A twin's message on a web channel (business Phase 2): Proton mail, a bio link or a comment, sent
     # through her browser. Always a card; never sent alone.
     "twin_send_web": "gated",
@@ -176,6 +204,9 @@ CATALOG: dict[ActionName, ActionClass] = {
     "goal_done": "auto",
     # Trusting the site a schedule reads, for its project. Filed by the daemon, never offered as a tool.
     "site_trust": "gated",
+    # Letting her read a source this project has no signature for (ADR 0139). Filed by the daemon when
+    # something asks to read it, never offered as a tool.
+    "source_read": "gated",
     # The conversation outside any project (ADR 0119). A look at a project answers at once and changes
     # nothing; `begin` only shows a button. A task goes over to a project once the person signs it, and
     # runs there under that project's own rules.
@@ -212,6 +243,71 @@ class MemoryRow(TypedDict):
     personal: NotRequired[Literal[True]]
     #: ADR 0119: the project a core exchange was about, which recalls it too. Omitted when none.
     about: NotRequired[str]
+    #: ADR 0137: it is before her in every turn it reaches. Omitted on any other.
+    always: NotRequired[Literal[True]]
+    #: What held right before it; on a page of facts only, omitted when nothing did.
+    was: NotRequired[MemoryWas]
+
+
+class MemoryWas(TypedDict):
+    """What a fact took the place of (ADR 0137): its words on one line, and from when until when they
+    held."""
+
+    line: str
+    since: str
+    until: str
+
+
+#: Why a fact takes the place of another: it `changed`, and the old one is kept as what held until then, or
+#: the old one `was_wrong`, and is deleted.
+MemoryBecause = Literal["changed", "was_wrong"]
+
+
+class AlwaysRoom(TypedDict):
+    """The characters that the facts holding always in one space take, and how many they may."""
+
+    used: int
+    of: int
+
+
+class MemoryHoldBody(TypedDict):
+    """POST /spaces/{id}/memory/{mem_id}/always: pin a fact so that it always holds, or take the pin off. With
+    no room for it the answer is 400 and it stays a plain fact."""
+
+    on: bool
+
+
+class KeptWas(TypedDict):
+    id: str
+    line: str
+
+
+class KeptMemory(TypedDict):
+    """What one `remember` of hers did, on its line in the reply (ADR 0137): the fact, where it is kept,
+    and the one it took the place of. The window's Undo names both back (MemoryUndoBody)."""
+
+    id: str
+    line: str
+    space_id: str
+    personal: NotRequired[Literal[True]]
+    always: NotRequired[Literal[True]]
+    was: NotRequired[KeptWas]
+    undone: NotRequired[Literal[True]]  # the person took it back
+
+
+class MemoryUndoBody(TypedDict):
+    """POST /spaces/{id}/memory/{mem_id}/undo: `was` is the fact this one took the place of, when it did."""
+
+    was: NotRequired[str]
+
+
+class MemoryUndone(TypedDict):
+    """`undone` is false when it had been taken back already; `row` is the older fact, standing again. 409
+    when the fact was changed, moved, replaced or forgotten since."""
+
+    id: str
+    undone: bool
+    row: NotRequired[MemoryRow]
 
 
 class MemoryConflict(TypedDict):
@@ -240,6 +336,10 @@ class MemoryPage(TypedDict):
     rows: list[MemoryRow]
     showing: int
     total: int
+    #: With facts only (ADR 0137): every fact that always holds here, core's too, however old, and the room
+    #: this space's own take.
+    standing: NotRequired[list[MemoryRow]]
+    room: NotRequired[AlwaysRoom]
 
 
 class KeepItem(TypedDict):
@@ -396,6 +496,7 @@ class LedgerRow(TypedDict):
     #: What the call was for within its surface: a report composition's `layout:<asked|shape>:<key>`,
     #: where the key changes only with the kinds that hold records, the pins or the brief.
     tag: NotRequired[str]
+    effort: NotRequired[str]  # how hard the program was asked to think; omitted at its own default
 
 
 class LedgerTotals(TypedDict):

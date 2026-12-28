@@ -16,8 +16,10 @@ import { settingsPeople } from "./en.settings.people";
 import { places } from "./en.places";
 import { runs } from "./en.runs";
 import { lab } from "./en.lab";
+import { consult } from "./en.consult";
 import { locale } from "./en.locale";
 import { meeting } from "./en.meeting";
+import { talk } from "./en.talk";
 import { partner } from "./en.partner";
 import { openwork } from "./en.openwork";
 import { setup } from "./en.setup";
@@ -34,9 +36,16 @@ import { overview } from "./en.overview";
 import { service } from "./en.service";
 import { home } from "./en.home";
 import { around } from "./en.around";
+// a page of her own (wave 1)
+import { frame } from "./en.frame";
+import { bring } from "./en.bring";
+import { pages } from "./en.pages";
+import { say } from "./en.say";
+import { interview } from "./en.interview";
+import { fill } from "./en.fill";
 
-export const en = { ...shell, ...setup, ...journey, ...use, ...develop, ...voice, ...settings, ...settingsDevices, ...settingsPeople, ...twins, ...places, ...golden, ...locale, ...figures, ...standing, ...once, ...runs, ...openwork, ...threads, ...character, ...gaps, ...decision, ...detail, ...overview, ...service, ...lab, ...meeting, ...home, ...around, ...partner, ...codes, ...avatar } as const;
+export const en = { ...shell, ...setup, ...journey, ...use, ...develop, ...voice, ...settings, ...settingsDevices, ...settingsPeople, ...twins, ...places, ...golden, ...locale, ...figures, ...standing, ...once, ...runs, ...openwork, ...threads, ...character, ...gaps, ...decision, ...detail, ...overview, ...service, ...lab, ...meeting, ...home, ...around, ...partner, ...codes, ...avatar,
+  // a page of her own (wave 1)
+  ...frame, ...bring, ...pages, ...say, ...interview, ...fill, ...consult, ...talk } as const;
 
 export type MessageKey = keyof typeof en;
-/** One English entry: plain words, or a form per plural category with "other" always. */
-export type Entry = string | { one?: string; other: string };

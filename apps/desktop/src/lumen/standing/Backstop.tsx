@@ -4,6 +4,7 @@
 import { said } from "../locale/said";
 import { t } from "../locale/t";
 import { Refusal } from "../places/parts";
+import { ClosingLine } from "./Closing";
 import { Offer, useAnswer } from "./Offer";
 import { useStanding } from "./state";
 
@@ -36,7 +37,7 @@ export function BackstopLine() {
   const problem = backstop?.problem ? said(backstop.problem, backstop.problem_code) : "";
   return (
     <div className="lm-pl-stack">
-      <p className="lm-pl-meta">{t("standing.tray")}</p>
+      <ClosingLine />
       {backstop?.available && backstop.answer ? (
         <div className="lm-sd-backstop">
           <p className="lm-pl-meta">

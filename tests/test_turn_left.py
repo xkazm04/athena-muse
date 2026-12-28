@@ -4,13 +4,16 @@ calls is on the ledger once. Stop still stops it: `POST /turns/{id}/stop`."""
 
 from __future__ import annotations
 
+import asyncio
 import json
+import threading
 from typing import Any
 
 import pytest
 from starlette.testclient import TestClient
 
 from athena.app import Daemon
+from athena.driven import Driven, Turns
 from athena.engine import EngineError
 from athena.engine.cli import STOPPED, current_limits
 from athena.needs import lifecycle
@@ -80,15 +83,18 @@ def test_stop_ends_a_turn_the_window_left_and_tells_its_engine_call(
 ) -> None:
     space = daemon.spaces.create({"name": "Studio"})["id"]
     told: list[bool] = []
+    inside = threading.Event()
 
     def blocked() -> None:
         cancel = current_limits().cancel
         assert cancel is not None, "a chat turn's calls run under its Stop"
-        told.append(cancel.wait(5))
+        inside.set()
+        told.append(cancel.wait(60))
         raise EngineError(STOPPED)
 
     _use(monkeypatch, Paid(then=blocked))
     first = _leave_after_first(client, {"text": "Plan the week", "space_id": space})
+    assert inside.wait(60)  # a Stop before that ends the turn between two events: the next test
     stopped = client.post(f"/turns/{first['turn_id']}/stop")
     assert stopped.status_code == 200 and stopped.json() == {"turn_id": first["turn_id"], "stopped": True}
     _settled(daemon, space)
@@ -100,6 +106,74 @@ def test_stop_ends_a_turn_the_window_left_and_tells_its_engine_call(
     assert row["ok"] is False and daemon.spend.view(space)["held_usd"] == 0
     again = client.post(f"/turns/{first['turn_id']}/stop")
     assert again.json() == {"turn_id": first["turn_id"], "stopped": False}  # it had ended
+
+
+def test_stop_between_two_events_ends_the_turn_before_its_call_goes_on(
+    daemon: Daemon, client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    space = daemon.spaces.create({"name": "Studio"})["id"]
+    pressed: list[bool] = []
+
+    def press() -> None:
+        [turn_id] = daemon.turns._live
+        pressed.append(daemon.turns.stop(turn_id))
+
+    _use(monkeypatch, Paid(then=press))
+    _leave_after_first(client, {"text": "Plan the week", "space_id": space})
+    _settled(daemon, space)
+    kept = daemon.conversation.list(space)[-1]
+    assert pressed == [True] and kept["stopped"] == "You stopped it here."
+    assert "the plan" not in kept["text"] and daemon.spend.view(space)["held_usd"] == 0
+
+
+def test_a_window_is_let_go_at_once_while_she_still_thinks(
+    daemon: Daemon, client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    space = daemon.spaces.create({"name": "Studio"})["id"]
+    go = threading.Event()
+    thought: list[bool] = []
+    _use(monkeypatch, Paid(then=lambda: thought.append(go.wait(60))))
+    with client.stream("POST", "/run", json={"text": "Plan the week", "space_id": space}) as reply:
+        lines = reply.iter_lines()
+        first, second = json.loads(next(lines)), json.loads(next(lines))
+        assert (first["type"], second["type"]) == ("start", "text")
+    assert not thought and daemon.turns.running(first["turn_id"]) is not None  # it left, and she goes on
+    go.set()
+    _settled(daemon, space)
+    assert thought == [True] and daemon.conversation.list(space)[-1]["text"] == "Here is the plan."
+
+
+def test_turns_read_at_once_hold_no_thread_and_lose_no_event() -> None:
+    many, each = 120, 30
+    turns = [Driven({"type": "start", "turn_id": f"turn_{n}"}) for n in range(many)]
+
+    async def read(turn: Driven) -> list[int]:
+        return [e["n"] async for e in turn.heard() if "n" in e]
+
+    async def all_of_them() -> tuple[int, list[list[int]]]:
+        readers = [asyncio.create_task(read(t)) for t in turns]
+        await asyncio.sleep(0.05)
+        waiting = threading.active_count()
+
+        def say(some: list[Driven]) -> None:
+            for n in range(each):
+                for turn in some:
+                    turn.put({"type": "text", "n": n})
+            for turn in some:
+                Turns()._run(turn, iter(()))  # it ends, as every turn does
+
+        voices = [threading.Thread(target=say, args=(turns[k::4],)) for k in range(4)]
+        for voice in voices:
+            voice.start()
+        got = await asyncio.wait_for(asyncio.gather(*readers), 60)
+        for voice in voices:
+            voice.join(60)
+        return waiting, got
+
+    before = threading.active_count()
+    waiting, got = asyncio.run(all_of_them())
+    assert waiting == before
+    assert got == [list(range(each))] * many
 
 
 def test_a_window_that_stays_reads_the_whole_turn_as_before(

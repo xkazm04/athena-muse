@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Literal, NotRequired, TypedDict
 
 from athena.contracts.base import FactSuggest, Phrase
-from athena.contracts.chores import CoverageValue, NodeOrigin
+from athena.contracts.sketch import CoverageValue, NodeOrigin
 from athena.contracts.stream import (
     CardEvent,
     DoneEvent,

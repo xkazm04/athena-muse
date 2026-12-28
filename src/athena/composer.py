@@ -57,6 +57,11 @@ def _selection(raw: Any) -> list[str]:
 def put(store: Store, space_id: str, body: dict[str, Any], *, closed: bool = False) -> ComposerDraft:
     """Replaces the draft's `text` and/or `selection` (an omitted one is kept). `closed`: the project
     takes no new words, so only a draft that clears is written."""
+    with store.tx():  # the half the body leaves out is written back, so nothing comes between
+        return _put(store, space_id, body, closed)
+
+
+def _put(store: Store, space_id: str, body: dict[str, Any], closed: bool) -> ComposerDraft:
     unknown = set(body) - {"text", "selection"}
     if unknown:
         raise ApiError("bad_request", f"a draft has no field {sorted(unknown)[0]}")

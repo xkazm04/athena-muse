@@ -1,4 +1,4 @@
-// The merge card's words on the sheet: what is merged where, what the checks said, and what the person
+// The merge card's words on the sheet: what a piece brings, what the checks said, and what the person
 // weighs before signing (a run without a sandbox, a project without checks).
 
 import { afterEach, describe, expect, it } from "vitest";
@@ -34,23 +34,28 @@ const card = (args: Record<string, unknown>): Card => ({
 afterEach(() => setLocale("en"));
 
 describe("the merge card", () => {
-  it("says what is merged where, what passed and the agent's own words", () => {
-    const view = describeRunCard(card({ paths: [".env", "README.md"] }))!;
-    expect(view.fields).toEqual([
-      ["Goal", "Describe the project"],
-      ["Into", "main"],
-      ["Branch", "athena/describe-the-project-1a2b3c"],
-      ["Agent", "Claude Code"],
+  it("says what is new, what was tried and who built it, and folds how it was made", () => {
+    const view = describeRunCard(card({ paths: [".env", "README.md"], committed: "5f3405a" }))!;
+    expect(view.fields.map(([k]) => k)).toEqual(["It becomes", "What is new", "Tried", "Built by"]);
+    expect(view.fields.slice(1).map(([, v]) => v)).toEqual(["I added a line.", "Passed: python check.py", "Claude Code"]);
+    expect(view.details).toEqual([
       ["Changed", "1 file · lines added 2, removed 0"],
       ["Files", ".env\nREADME.md"],
-      ["Check", "Passed: python check.py"],
-      ["The agent says", "I added a line."],
+      ["Branch", "athena/describe-the-project-1a2b3c"],
+      ["Into", "main"],
+      ["Commit", "5f3405a"],
     ]);
-    expect(view.action).toBe("Hold to merge");
-    expect(view.checks?.at(-1)?.text).toContain("If main holds anything this run did not start from");
+    expect([view.action, view.decline]).toEqual(["Hold to put it in", "Leave it out"]);
+    expect(view.checks?.at(-1)?.text).toContain("If your version holds anything this was not built on");
     expect(view.checks?.filter((c) => c.warn).map((c) => c.text)).toEqual([
-      "The agent ran without a sandbox, as you: it could do anything you can on this computer, approving this merge included.",
+      "The agent ran without a sandbox, as you: it could do anything you can on this computer, approving this piece included.",
     ]);
+  });
+
+  it("says what stays of the person's in a piece built again, and warns of what does not", () => {
+    const view = describeRunCard(card({ yours: ["index.html"], yours_gone: ["<p>Mine</p>"] }))!;
+    expect(view.checks!.map((c) => c.text)).toContain("It was built again on your version. What you had changed stays: index.html");
+    expect(view.checks).toContainEqual({ text: "Something you had written is not in it any more: <p>Mine</p>", warn: true });
   });
 
   it("names what was put back in the repository while it ran", () => {
@@ -63,7 +68,7 @@ describe("the merge card", () => {
   it("warns that no test ran, and that tests are gone", () => {
     const none = { command: "npm test", ok: true, tests: false };
     const view = describeRunCard(card({ sandboxed: true, checks: [none], tests_gone: ["app.test.js", "b.test.js"] }))!;
-    expect(view.fields).toContainEqual(["Check", "No test ran: npm test"]);
+    expect(view.fields).toContainEqual(["Tried", "No test ran: npm test"]);
     expect(view.checks!.filter((c) => c.warn).map((c) => c.text)).toEqual([
       "The checks ran no test, so nothing tested the change.",
       "It deleted test files: app.test.js, b.test.js",
@@ -72,7 +77,7 @@ describe("the merge card", () => {
     // one of the checks did test it
     const both = describeRunCard(card({ sandboxed: true, checks: [none, { command: "python check.py", ok: true, tests: true }] }))!;
     expect(both.checks!.filter((c) => c.warn)).toEqual([]);
-    expect(both.fields.filter(([name]) => name === "Check").map(([, said]) => said)).toEqual(["No test ran: npm test", "Passed: python check.py"]);
+    expect(both.fields.find(([name]) => name === "Tried")![1]).toBe("No test ran: npm test\nPassed: python check.py");
   });
 
   it("says what it was built on, the first to sign first", () => {
@@ -85,22 +90,22 @@ describe("the merge card", () => {
   it("warns that work under it was declined, and that its checks ran before that", () => {
     const taken_off = [{ run: "agrun_a", goal: "First" }];
     const said = describeRunCard(card({ taken_off }))!.checks!;
-    expect(said.filter((c) => c.warn).at(-1)!.text).toBe("It was built on work that was declined or taken back since, and now stands without it: First");
+    expect(said.filter((c) => c.warn).at(-1)!.text).toBe("It was built on work that was left out or taken back since, and now stands without it: First");
     expect(said.at(-1)!.text).toContain("The checks ran before that");
     // without checks there is nothing that ran before
-    expect(describeRunCard(card({ taken_off, checks: [] }))!.checks!.at(-1)!.text).toContain("It merges only when");
+    expect(describeRunCard(card({ taken_off, checks: [] }))!.checks!.at(-1)!.text).toContain("Nothing of yours is written over");
   });
 
   it("says what a decline does to the work that was built on it", () => {
     const upon = (run: string, goal: string) => card({ run, goal, builds_on: [{ run: "agrun_1", goal: "Describe the project" }] });
     const said = describeRunCard(card({}), [card({}), upon("agrun_2", "Second"), upon("agrun_3", "Third")])!.checks!.map((c) => c.text);
-    expect(said).toContain("Built on this one and waiting too: Second, Third. If you decline it, they are taken off its work, and one that does not stand without it ends.");
+    expect(said).toContain("Built on this one and waiting too: Second, Third. If you leave this one out, they are taken off its work, and one that does not stand without it ends.");
     expect(describeRunCard(card({}), [card({})])!.checks!.map((c) => c.text).join()).not.toContain("Built on this one");
   });
 
   it("warns when nothing tested the change, and not of a sandbox it ran in", () => {
     const view = describeRunCard(card({ sandboxed: true, checks: [], summary: "", files: 3 }))!;
-    expect(view.fields.map(([k]) => k)).toEqual(["Goal", "Into", "Branch", "Agent", "Changed"]);
+    expect(view.fields.map(([k]) => k)).toEqual(["It becomes", "What is new", "Built by"]);
     expect(view.checks?.filter((c) => c.warn).map((c) => c.text)).toEqual(["This project has no checks, so nothing tested the change."]);
   });
 
@@ -108,8 +113,8 @@ describe("the merge card", () => {
     setLocale("ar");
     const undo = registerRuns();
     const view = useRegistry.getState().cards.run_merge!(card({}))!;
-    expect(view.fields[0]![0]).toBe("الهدف");
-    expect(view.action).toBe("اضغط مطولًا للدمج");
+    expect(view.fields[0]![0]).toBe("يصير");
+    expect(view.action).toBe("اضغط مطولًا لإدخاله");
     undo();
   });
 });

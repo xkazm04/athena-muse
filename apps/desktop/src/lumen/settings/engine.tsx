@@ -12,6 +12,7 @@ import { useMain } from "../../main/store";
 import { comma } from "../locale/format";
 import { wordsOf } from "../locale/said";
 import { t, wordsDir, type MessageKey } from "../locale/t";
+import { WhoElse } from "../consult/WhoElse";
 import { Brand, Glyph } from "../setup/marks";
 import { Field, Glance, Refused, Section, Switch } from "./parts";
 import { reasonOf, useWrites, type Writes } from "./reads";
@@ -196,6 +197,7 @@ function EngineDetail() {
           ))}
         </ul>
       </Section>
+      <WhoElse />
       <Keys />
       <LocalOnly />
     </>

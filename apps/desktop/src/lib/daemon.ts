@@ -33,24 +33,39 @@ export const UNREACHABLE = "Athena's background service is not reachable";
 export type ServiceWhy = "folder" | "spawn" | "exited" | "stopped" | "stuck";
 const WHYS: readonly string[] = ["folder", "spawn", "exited", "stopped", "stuck"];
 
-/** The service is down until the person tries again. The window words `why`; `words` are the service's
- *  own last lines, shown as they are. */
+/** The service is down until the person tries again. The window words `why`, or `code` when the service said
+ *  itself why it does not open this data; `words` are its own last lines, shown as they are. */
 export class ServiceDown extends DaemonError {
   readonly why: ServiceWhy;
   readonly words: string;
 
-  constructor(why: ServiceWhy, words: string) {
-    super(0, "engine_unavailable", UNREACHABLE);
+  constructor(why: ServiceWhy, words: string, code?: Phrase) {
+    super(0, "engine_unavailable", UNREACHABLE, code);
     this.name = "ServiceDown";
     this.why = why;
     this.words = words;
   }
 }
 
+/** The line the service leaves when it does not open the data it was given (`athena.copies.REFUSED`). */
+const REFUSED = /athena-refused: (\{.*\})/;
+
+function refusedOf(words: string): Phrase | undefined {
+  try {
+    const found = JSON.parse(REFUSED.exec(words)?.[1] ?? "null") as Phrase | null;
+    return typeof found?.code === "string" ? found : undefined;
+  } catch {
+    return undefined; // cut short: the lines are shown as they are
+  }
+}
+
 function downOf(e: unknown): DaemonError {
   const said = e as { why?: unknown; words?: unknown } | null;
-  if (said && typeof said.why === "string" && WHYS.includes(said.why))
-    return new ServiceDown(said.why as ServiceWhy, typeof said.words === "string" ? said.words : "");
+  if (said && typeof said.why === "string" && WHYS.includes(said.why)) {
+    const words = typeof said.words === "string" ? said.words : "";
+    const code = refusedOf(words);
+    return new ServiceDown(said.why as ServiceWhy, code ? "" : words, code);
+  }
   return new DaemonError(0, "engine_unavailable", UNREACHABLE);
 }
 
@@ -274,11 +289,35 @@ export async function retryService(): Promise<void> {
   for (const kick of kicks) kick();
 }
 
+const heard = new Set<{ onEvent: (e: AppEvent) => void }>();
+let hangUp: (() => void) | null = null;
+
+/** The daemon's events, for as long as it is not undone. Everyone in a window hears one stream: a browser
+ *  keeps six connections to an address, and a stream holds one for good. */
+export function subscribe(onEvent: (e: AppEvent) => void): () => void {
+  const mine = { onEvent };
+  heard.add(mine);
+  hangUp ??= stream((e) => {
+    for (const one of [...heard]) {
+      try {
+        if (heard.has(one)) one.onEvent(e);
+      } catch (problem) {
+        console.error("an event was not taken in", e.type, problem); // the others still hear it
+      }
+    }
+  });
+  return () => {
+    if (!heard.delete(mine) || heard.size) return;
+    hangUp?.();
+    hangUp = null;
+  };
+}
+
 /**
- * The daemon's events, reconnecting with backoff. Each reconnect names the last event heard
+ * The one stream, reconnecting with backoff. Each reconnect names the last event heard
  * (`last_event_id`, ADR 0084), so the daemon sends what was missed, or `resync` when it cannot.
  */
-export function subscribe(onEvent: (e: AppEvent) => void): () => void {
+function stream(onEvent: (e: AppEvent) => void): () => void {
   let stopped = false;
   let last = "";
   let source: EventSource | null = null;

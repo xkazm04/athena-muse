@@ -32,7 +32,7 @@ import {
   type Provider,
 } from "./daemon";
 import { Brand, Glyph } from "./marks";
-import { answer, currentStep, decideRest, lm, sleep, speak, useRun } from "./run";
+import { answer, decideRest, lm, sleep, speak, useRun } from "./run";
 import { line } from "../voice/lines";
 import { Icon } from "../shell/parts";
 import { engineName } from "../settings/engine";
@@ -519,14 +519,14 @@ export function engineSign(): SignItem {
     [t("setup.engine.sign.f.engine"), engineWords],
     [t("setup.engine.sign.f.stored"), storedWords],
     [t("setup.engine.sign.f.spend"), spendWords],
-    [t("setup.engine.sign.f.private"), t("setup.engine.sign.v.private")],
+    [t("setup.engine.sign.f.out"), t("setup.engine.sign.v.out")],
     [t("setup.engine.sign.f.test"), testWords(tested)],
   ];
   const checks: SignItem["checks"] = [
     { text: keptCheck },
     { text: spendCheck },
     { text: t("setup.engine.sign.c.change") },
-    { text: t("setup.engine.sign.c.private"), warn: true },
+    { text: t("setup.engine.sign.c.out") },
     ...(accessOf(c) === "plan" ? [{ text: t("setup.engine.sign.c.terms"), warn: true }] : []),
     ...(tested?.ok ? [] : [{ text: tested?.ran ? t("setup.later.testBad", { why: tested.error ?? "" }) : t("setup.later.testNone"), warn: true }]),
     ...(held ? [{ text: t("setup.engine.sign.c.held", { why: held }), warn: true }] : []),
@@ -737,12 +737,7 @@ export function enginePhase(): PhaseDef {
       label: (v) => (v === "ok" ? t("setup.engine.test.label.ok") : t("setup.engine.test.label.bad")),
       said: () => line("setup.engine.test.said"),
       more: () => (
-        <>
-          <p className="lm-su-lead">{t("setup.engine.test.more.lead")}</p>
-          <ul>
-            <li>{t("setup.engine.test.more.private")}</li>
-          </ul>
-        </>
+        <p className="lm-su-lead">{t("setup.engine.test.more.lead")}</p>
       ),
     },
     {
@@ -791,9 +786,6 @@ export function enginePhase(): PhaseDef {
     ],
   };
 }
-
-/** The question on screen in the engine phase, for the summary's "Change" and tests. */
-export const engineCurrent = () => currentStep(enginePhase());
 
 // ---------- the blueprint's engine parts: two rows each; the rest opens on click ----------
 
@@ -873,15 +865,10 @@ export function engineParts(): PartDef[] {
       size: "sm",
       ph: "engine",
       at: { all: [50, 63], engine: [35, 74], "engine@center": [12, 73] },
-      title: t("setup.part.privacy"),
+      title: t("setup.part.out"),
       state: () => "default",
-      draw: () => ({ mark: "shield", label: t("setup.part.privacy.label"), value: t("setup.part.privacy.value") }),
-      open: () => (
-        <>
-          <p>{t("setup.part.privacy.open")}</p>
-          <p className="lm-su-note">{t("setup.part.privacy.planned")}</p>
-        </>
-      ),
+      draw: () => ({ mark: "shield", label: t("setup.part.out.label"), value: t("setup.part.out.value") }),
+      open: () => <p>{t("setup.part.out.open")}</p>,
     },
     {
       id: "spend",

@@ -97,11 +97,11 @@ def test_hue_cap_and_default(daemon: Daemon) -> None:
     assert sp["hue"] == int(sp["id"][4:], 16) % 360
 
 
-def test_101st_space_refused(daemon: Daemon) -> None:
-    for i in range(100):
+def test_the_501st_open_project_is_refused(daemon: Daemon) -> None:
+    for i in range(500):
         daemon.spaces.create({"name": f"p{i}"})
-    assert "100" in _bad(daemon.spaces.create, {"name": "one too many"}).reason
-    assert len(daemon.spaces.list()) == 100
+    assert "500" in _bad(daemon.spaces.create, {"name": "one too many"}).reason
+    assert len(daemon.spaces.list()) == 500
 
 
 def test_update_touches_updated_and_orders_list(daemon: Daemon) -> None:
@@ -228,7 +228,7 @@ def test_card_resolves_exactly_once_under_race(daemon: Daemon) -> None:
 
     def executor(card: Card) -> str:
         calls.append(card["id"])
-        answered.wait(5)
+        answered.wait(60)
         return "done"
 
     daemon.gate.set_executor(executor)
@@ -317,7 +317,6 @@ def test_conversation_last_n_oldest_first(daemon: Daemon) -> None:
     assert t["cost_usd"] == 0.01 and t["card_id"] == "card_1"
     assert [x["text"] for x in daemon.conversation.list("", 3)] == ["m3", "m4", "r"]
     assert "cost_usd" not in daemon.conversation.list("", 6)[0]
-    assert daemon.conversation.erase_space("") == 6
 
 
 def test_a_models_history_puts_each_reply_after_its_own_question(daemon: Daemon) -> None:

@@ -1,5 +1,5 @@
-// The three layers of colour over a palette (ADR 0122), as the frame wears them. The palette decides ground,
-// ink and what a colour means; the person's own colour is the accent (without one, what her form brings, ADR 0126); her
+// The three layers of colour over a palette (ADR 0127), as the frame wears them. The palette decides ground,
+// ink and what a colour means; the person's own colour is the accent (without one, what her form brings, ADR 0131); her
 // form is the light behind it all. A project's own stages wear the project's colour instead of both, as they always did.
 
 import type { CSSProperties } from "react";

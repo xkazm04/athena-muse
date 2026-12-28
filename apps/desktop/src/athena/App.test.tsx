@@ -5,6 +5,7 @@ import type { AppEvent, Card, EngineStatus, LocaleView, ShownBlocks, SpaceSummar
 import { streamRun } from "../lib/daemon";
 import { SETTLE_MS } from "../theme";
 import { DEFAULT_LOOK } from "../ui/look";
+import { frame } from "../testing/hands";
 import { App } from "./App";
 import { resetHer, useHer } from "./store";
 
@@ -43,15 +44,10 @@ vi.mock("../lib/daemon", async (importOriginal) => {
   };
 });
 
-let handOver: (text: string) => void = () => undefined;
 vi.mock("../lib/windows", () => ({
   isTauri: () => false,
   hideThisWindow: vi.fn().mockResolvedValue(undefined),
   startDrag: vi.fn().mockResolvedValue(undefined),
-  onHanded: vi.fn(async (fn: (text: string) => void) => {
-    handOver = fn;
-    return () => undefined;
-  }),
   onSetupStart: vi.fn(async () => () => undefined),
 }));
 
@@ -129,20 +125,6 @@ async function bootOnNewPage() {
 }
 
 describe("her window: the book folded to one page", () => {
-  it("takes the surface's handed words as a page, and keeps later ones for the next page", async () => {
-    await bootOnNewPage();
-    const stream = heldStream();
-    await act(async () => handOver("  Appeal my mother's plan denial  "));
-    expect(run).toHaveBeenCalledWith({ text: "Appeal my mother's plan denial", space_id: "spc_1" }, expect.any(Function), expect.any(AbortSignal));
-    await act(async () => handOver("And the pharmacy bill"));
-    expect(run).toHaveBeenCalledTimes(1);
-    m.conversation.mockResolvedValue([turn("t1", "person", "Appeal my mother's plan denial"), turn("t2", "athena", "Done.")]);
-    await stream.emit({ type: "done", turn_id: "turn_1", waiting: false });
-    await stream.end();
-    await waitFor(() => expect(composer().value).toBe("And the pharmacy bill"));
-    expect(book().getAttribute("data-page")).toBe("now");
-  });
-
   it("writes a page while you watch, then the page settles into the book and persists across reopen", async () => {
     const saved = [
       turn("t1", "person", "When are taxes due?"),
@@ -174,6 +156,7 @@ describe("her window: the book folded to one page", () => {
     await stream.emit({ type: "tool", name: "recall", label: "Looked through memory", class: "auto" });
     await stream.emit({ type: "text", delta: "By April" });
     await stream.emit({ type: "text", delta: " 15." });
+    await frame();
     expect(receipts()).toEqual(["Looked through memory", "Writing to you"]);
     // live moments are this window's own count, said in words
     expect(left().querySelector(".sp-rc-t")!.textContent).toMatch(/^after \d+ s$/);

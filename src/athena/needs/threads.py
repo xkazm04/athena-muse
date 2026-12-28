@@ -49,7 +49,7 @@ import typing
 from collections.abc import Callable, Generator, Iterator
 from typing import TYPE_CHECKING, Any, cast
 
-from athena import language, regions
+from athena import language, regions, told
 from athena.codes import said
 from athena.contracts import (
     CHARACTER_PRESETS,
@@ -379,6 +379,7 @@ def outline_messages(
         system += "\n\n" + OUTLINE_MODE
     if (words := language.json_lines(language.of(daemon.settings))) is not None:
         system += "\n\n" + words
+    system += "\n\n" + told.today()
     asked = ["## The need, as said so far\n" + quoted(daemon, space_id)]
     if answers and (picked := need_turn.answered(daemon, space_id, answers)):
         asked.append("## They just answered\n" + "\n".join(picked))
@@ -405,6 +406,7 @@ def build_messages(
     system = BUILD_FRAME.replace("{part}", _slot_line(slot)).replace("{lines}", lines)
     if (words := language.json_lines(language.of(daemon.settings))) is not None:
         system += "\n\n" + words
+    system += "\n\n" + told.today()
     asked = ["## The need, as said so far\n" + quoted(daemon, space_id)]
     if others:
         asked.append(OTHERS.format(others="\n".join(f"- {_slot_line(o)}" for o in others)))

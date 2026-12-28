@@ -29,6 +29,11 @@ People find things by where they are. That only works when a place is kept.
 6. **Places are not the design.** They make no round, she is not told them, and they are the same in every language: from
    right to left the ground is mirrored at the border to the screen and nowhere else.
 7. **What the hand does is done.** It is never asked about, stands there at once, and is put back when it is refused.
+8. **What she says stands on the ground it is about.** Her question, what an answer would do and what she asks to be
+   answered have free ground of their own over the design, which is not arranged for them: pointing at an answer moves
+   nothing. What becomes real keeps the ghost's place as a settled one, so it is no step, and "Tidy up" may move it.
+9. **Her words give way to the names of the canvas**, not the other way round. What finds no room in the window is answered
+   in the list. Going through what waits is a state of the window; nothing of it is kept with the design.
 
 ## Consequences
 
@@ -41,6 +46,10 @@ People find things by where they are. That only works when a place is kept.
   cards would lie over each other. `scripts/canvas_look.mjs` counts that.
 - In Islands the shores follow the card in the hand. Only the shore of its own land is reckoned anew; the lines of depth
   around all lands still are at each step.
+- What comes stands where there was room, not where a tidied design would have it: in Branches the limb of a new area can run
+  across another area until somebody tidies up.
+- Rejected for what an answer would do: arranging the design anew with the answer in it, which is exact and moves everything;
+  smaller buttons, or buttons over the design, where a part has no room.
 - Rejected: layers to be switched on and off (what is hidden is forgotten, and a clash runs across them); one window for all
   areas at once with a page for each (that was the overcrowding); a small map in the corner (from far away the canvas is
   that map, one press away); folding areas (a place that is gone is no place).

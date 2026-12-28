@@ -18,9 +18,9 @@ import threading
 from typing import Any, cast
 
 from athena.app import Daemon
+from athena.calls import call_model, first_object
 from athena.connectors.service import THREAD_CAP, fenced
 from athena.contracts import TEXT_MAX, TwinPreview
-from athena.drafts.author import call_model, first_object
 from athena.engine import Engine, EngineError
 from athena.errors import ApiError
 from athena.twins import style
@@ -67,10 +67,6 @@ def _last(daemon: Daemon, twin_id: str) -> dict[str, Any] | None:
     """The preview kept last, whatever voice it was written for."""
     rows = daemon.twins.rows("previews", twin_id)
     return rows[-1] if rows else None
-
-
-def forget(daemon: Daemon, twin_id: str) -> None:
-    daemon.twins.drop("previews", twin_id)
 
 
 def preview(daemon: Daemon, engine: Engine, twin_id: str) -> TwinPreview:

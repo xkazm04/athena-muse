@@ -850,6 +850,11 @@
   flex-wrap: wrap;
 }
 
+/* the rings of who chose a stop need the room: the point on the curve shows by itself that it moves */
+[data-lumen] .jr-cb-stops:has(.lm-cs-picks) > em {
+  display: none;
+}
+
 [data-lumen] .jr-cb-stops > span {
   font-size: var(--lm-fs-label);
   color: var(--lm-ink3);

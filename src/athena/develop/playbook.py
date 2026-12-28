@@ -46,6 +46,7 @@ from athena.develop import words as said_words
 from athena.develop.decisions import ANSWER
 from athena.develop.history import History
 from athena.errors import ApiError
+from athena.own import words as own_words
 from athena.rulebook import SIGNED
 
 if TYPE_CHECKING:
@@ -139,6 +140,20 @@ def _sources(h: History) -> list[PlanPart]:
 
 
 def _tiles(h: History) -> list[PlanPart]:
+    """The panels of its report, and one for each kind it keeps of its own: its name and nothing it holds."""
+    own: list[PlanPart] = [
+        {
+            "id": f"own-{n}",
+            "role": "tile",
+            "label": _cut(f"How many {name}", PART_LABEL_MAX),
+            "glyph": "list",
+        }
+        for n, (name, _) in enumerate(own_words.counts(h.own) if h.own else [], start=1)
+    ]
+    return [*_report_tiles(h), *own]
+
+
+def _report_tiles(h: History) -> list[PlanPart]:
     if h.report is None:
         return [
             {

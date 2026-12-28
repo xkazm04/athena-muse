@@ -23,13 +23,15 @@ import hashlib
 import json
 import logging
 import threading
+import time
 import weakref
 from collections.abc import Callable
-from datetime import UTC, datetime
+from datetime import datetime
 from typing import TYPE_CHECKING, Any, NamedTuple
 
-from athena import language, regions
+from athena import clock, language, regions
 from athena.buildup import decided as decisions
+from athena.calls import call_model, first_object
 from athena.clock import mint, now_iso
 from athena.codes import phrase
 from athena.contracts import (
@@ -51,7 +53,6 @@ from athena.contracts import (
     ReportVersionList,
     ReportView,
 )
-from athena.drafts.author import call_model, first_object
 from athena.engine import EngineError
 from athena.errors import ApiError
 from athena.records.store import ReadOnce
@@ -67,6 +68,10 @@ if TYPE_CHECKING:
 log = logging.getLogger(__name__)
 
 NO_RECORDS = "this project keeps no records"
+
+#: Records that follow each other within this many seconds arrive together; a page waits for them, at most
+#: `SETTLE_MAX_S`.
+SETTLE_S, SETTLE_MAX_S = 4.0, 60.0
 
 #: Runs a shape-triggered composition off the caller's thread. Tests swap it to run inline.
 SPAWN: Callable[[Callable[[], None]], None] = lambda fn: threading.Thread(  # noqa: E731
@@ -183,7 +188,7 @@ def _view(
         reasons, codes = now.reasons, now.codes
     if codes is None or len(codes) != len(reasons):
         codes = [phrase("common.text", text=r) for r in reasons]
-    cards = [c for c in daemon.gate.list("waiting") if c["space_id"] == space_id]
+    cards = daemon.gate.list("waiting", space_id)
     pins = set(_pins(daemon, space_id))
     files = files_of(daemon, space_id, spec["blocks"])
     records = ReadOnce(daemon.records)
@@ -583,7 +588,15 @@ def _age_s(iso: str) -> float:
         then = datetime.fromisoformat(iso.replace("Z", "+00:00"))
     except ValueError:
         return float("inf")
-    return (datetime.now(UTC) - then).total_seconds()
+    return (clock.now() - then).total_seconds()
+
+
+def _settled(daemon: Daemon, space_id: str) -> None:
+    """Waits until the records that arrive together are there: a reply, an app and a shared project each
+    write theirs one by one, and a page over the first alone would stand for `RECOMPOSE_MIN_S`."""
+    until, seen = time.monotonic() + SETTLE_MAX_S, -1
+    while seen != (seen := daemon.records.written(space_id)) and time.monotonic() < until:
+        time.sleep(SETTLE_S)
 
 
 def on_records_changed(
@@ -614,6 +627,7 @@ def on_records_changed(
 
     def run() -> None:
         try:
+            _settled(daemon, space_id)
             compose(daemon, engine(), space_id, trigger="shape")
         except Exception as e:  # off-thread: the last good report stands
             log.warning("report recompose for %s (%s changed shape): %s", space_id, kind, e)

@@ -1,7 +1,10 @@
 // @vitest-environment node
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { plan, runId, type Plan } from "../../../scripts/app.mjs";
+import { isLinked, plan, runId, type Plan } from "../../../scripts/app.mjs";
 
 const now = new Date("2026-12-21T15:04:05.678Z");
 const root = join("tmp", "athena-empty");
@@ -98,6 +101,33 @@ describe("the dev-mode launcher", () => {
     expect(plan(["browser"], shell)).toEqual({ error: "browser only goes with showcase, empty or a life." });
     expect(plan(["showcase", "keep-keys"], shell)).toEqual({ error: "keep-keys only goes with empty." });
   });
+
+  it("keeps a linked working copy off the person's own data, unless told so in words", () => {
+    const refused = { error: expect.stringContaining("app:empty") };
+    expect(plan([], shell, { linked: true })).toEqual(refused);
+    expect(plan(["inspect"], shell, { linked: true })).toEqual(refused);
+    expect(plan([], { ...shell, ATHENA_DATA_DIR: "" }, { linked: true })).toEqual(refused);
+    // a folder of its own is no one's data, and the words are said
+    expect(plan(["empty"], shell, { root, now, linked: true })).not.toHaveProperty("error");
+    expect(plan([], { ...shell, Athena_Data_Dir: "there" }, { linked: true })).not.toHaveProperty("error");
+    expect(plan(["inspect", "--own-data"], shell, { linked: true })).toMatchObject({ dataDir: null, args: ["dev", "--config", "src-tauri/tauri.inspect.conf.json"] });
+    expect(plan(["--own-data"], shell, { linked: false })).toMatchObject({ args: ["dev"] });
+  });
+
+  it("knows a linked working copy from the checkout it belongs to", () => {
+    const at = mkdtempSync(join(tmpdir(), "athena-linked-"));
+    try {
+      const git = (...args: string[]) => execFileSync("git", ["-C", at, "-c", "user.name=t", "-c", "user.email=t@example.com", ...args], { stdio: "ignore" });
+      expect(isLinked(at)).toBe(false); // no repository at all
+      git("init", "-q", "main");
+      git("-C", "main", "commit", "-q", "--allow-empty", "-m", "x");
+      git("-C", "main", "worktree", "add", "-q", "--detach", "../copy");
+      expect(isLinked(join(at, "main"))).toBe(false);
+      expect(isLinked(join(at, "copy"))).toBe(true);
+    } finally {
+      rmSync(at, { recursive: true, force: true });
+    }
+  }, 60_000);
 
   it("refuses a word it does not know, and keep-keys without empty", () => {
     expect(plan(["fresh"], shell)).toEqual({ error: expect.stringContaining("Unknown word: fresh") });

@@ -22,7 +22,7 @@ describe("the way from one page to the next", () => {
     ["#p/spc_1/develop", "#p/spc_1/build", "before"],
     ["#p/spc_1/use", "#p/spc_2/use", "across"],
     ["#settings", "#twins", "across"],
-    ["#athena", "#chores", "across"],
+    ["#athena", "#projects", "across"],
   ])("%s to %s is %s", (from, to, course) => {
     expect(way(from, to)).toBe(course);
   });
@@ -32,7 +32,6 @@ describe("the way from one page to the next", () => {
     expect(way("#athena", "#athena/costs")).toBeNull();
     expect(way("#setup/engine", "#setup/tone")).toBeNull();
     expect(way("#avatar", "#avatar/light")).toBeNull();
-    expect(way("#chores", "#chores/ch_1")).toBeNull();
     expect(samePage(parseHash("#start"), parseHash("#build/b1"))).toBe(true);
   });
 

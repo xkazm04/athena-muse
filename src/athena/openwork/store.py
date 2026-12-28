@@ -93,6 +93,16 @@ def folder_of(daemon: Daemon, space_id: str) -> Path | None:
     return Path(row[0]) if row is not None and row[0] else None
 
 
+def with_folder(daemon: Daemon) -> list[str]:
+    """The projects adopted from a folder that are not closed, the one last changed first: where a coding
+    agent can work. One read, however many projects there are."""
+    rows = daemon.store.query(
+        "SELECT s.id FROM open_projects p JOIN spaces s ON s.id = p.space_id"
+        " WHERE p.folder != '' AND COALESCE(s.phase, '') != 'closed' ORDER BY s.updated DESC, s.rowid DESC"
+    )
+    return [r["id"] for r in rows]
+
+
 def project_of(daemon: Daemon, folder: Path) -> str | None:
     """The project already adopted from `folder` (resolved), if one is."""
     for r in daemon.store.query("SELECT space_id, folder FROM open_projects WHERE folder != ''"):
@@ -536,7 +546,7 @@ def markdown(name: str, plan: Roadmap) -> str:
         held = "a sandbox"
     elif plan["unsandboxed_agreed"]:
         held = (
-            "none: a run is you on this computer and can do anything you can, approving its own merge "
+            "none: a run is you on this computer and can do anything you can, approving its own work "
             "included (you turned this on)"
         )
     else:

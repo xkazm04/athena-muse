@@ -25,7 +25,7 @@ read literally. The window says so wherever the language is chosen (`locale.ar.d
   | `ar.journey.ts` | 411 |
   | `ar.use.ts` | 353 |
   | `ar.develop.ts` | 183 |
-  | `ar.places.ts` (home, projects, a project's page, memory, her book, chores) | 505 |
+  | `ar.places.ts` (home, projects, a project's page, memory, her book) | 429 |
   | `ar.golden.ts` (a built-up project's workspace in Use: its panels waiting for a first reading) | 54 |
   | `ar.settings.ts` | 552 |
   | `ar.settings.devices.ts` | 274 |
@@ -55,6 +55,7 @@ read literally. The window says so wherever the language is chosen (`locale.ar.d
   - `ar.<track>.ts` beside each `en.<track>.ts`, joined in `ar.ts`.
   - `entry.ts`: the six-form plural type.
   - `check.ts`: the problems the catalog test looks for.
+  - `kept.ts`: each Intl formatter is made once per locale and options and kept.
   - `format.ts`: every Intl formatter (`numberFormat`, `dateFormat`, `relativeFormat`), `comma()`,
     `semicolon()` and `andList()`. Places, Settings and the twins format through it. `usdOf()` and
     `dollarsOf()` set a sum in dollars as one left-to-right unit under Arabic ("$1,234.50"; Arabic's own
@@ -108,7 +109,7 @@ read literally. The window says so wherever the language is chosen (`locale.ar.d
   for routes the showcase does not serve, and golden paths 3 and 5 built up on a fresh scripted daemon
   (Decide the rest, then the signature). 31 scenes at 1366 × 768 and 1920 × 1080, and the 24 dense
   ones at 1280 × 720: home, every project, a project's page (in Use and delivered), memory, her book,
-  the chores and a chore; Settings and each of its eleven items; the twins, a twin, its voice, a
+  the chores (since taken out); Settings and each of its eleven items; the twins, a twin, its voice, a
   mission, a draft and a new twin; the voice strip held; a built-up project's Use and its first
   panel at L1. In all three runs there was:
   - no text under 12 px;
@@ -347,7 +348,7 @@ every file) passed before this was committed.
 | draft / first sketch (a blueprint's) | مسودة / تصوّر أولي |
 | brief (a project's) | موجز |
 | channel / chat / email | قناة / الدردشة / البريد الإلكتروني |
-| limits (a twin's) / private matters | الحدود / الأمور الخاصة |
+| limits (a twin's) / what goes out | الحدود / ما يخرج |
 | Connected / connect / did not connect | متصل / ربط / تعذّر ربط |
 | Read-only | للقراءة فقط |
 | workspace | مساحة العمل |
@@ -358,8 +359,6 @@ every file) passed before this was committed.
 | archetypes: flow / pipeline / matrix / canvas / map / ledger / timeline | تدفق / خط مراحل / مصفوفة / لوحة رسم / خريطة / دفتر / خط زمني |
 | Try again / Back / Close / Send / Change / Start / Cancel / Save | إعادة المحاولة / رجوع / إغلاق / إرسال / تغيير / البدء / إلغاء / حفظ |
 | home | الرئيسية |
-| chore / chores | عمل جاهز / أعمال جاهزة |
-| the library / area / proven | المكتبة / مجال / مُجرَّب |
 | her book / page | كتابها / صفحة |
 | core (the place outside projects) / core memory | المساحة الأساسية / الذاكرة الأساسية |
 | mission (a twin's) | مهمة (a routine stays مهمة دورية) |
@@ -377,7 +376,6 @@ every file) passed before this was committed.
 | sealed / ledger | مختوم / دفتر الحسابات |
 | live / paused (a twin) / level: Review, Assist, Auto | نشط / متوقف مؤقتًا / المستوى: مراجعة، مساعدة، تلقائي |
 | bar (a twin's) / dress rehearsal / practice page | العتبة / تجربة تمهيدية / صفحة تدريب |
-| a chore's bench / rehearse it | المنصة / اختبار |
 | a panel "will show" / not read yet / feeds | ستعرض / لم تُقرأ بعد / تغذّي |
 
 ### Notes for the native pass
@@ -403,7 +401,7 @@ every file) passed before this was committed.
 - **The tracks merged later** (places, Settings, devices, people, the twins, voice). These need a
   native ear first:
   - `places.core` (المساحة الأساسية), a new place name; `places.book.title` (حديثك في {name}) beside
-    محادثة for memory's exchanges; `places.chore.unproven` (لم يُجرَّب بعد);
+    محادثة for memory's exchanges;
   - `twins.live.go` (إصداره, the wallet's "issue"; تفعيل is the alternative), `twins.practice`
     (تجربة تمهيدية; بروفة is the everyday word), `twins.doc.sub` (the pencil and the ink),
     `twins.mark.me` (تشبهني);

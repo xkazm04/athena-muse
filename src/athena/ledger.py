@@ -4,6 +4,8 @@ composition's layout marker, `layout:<asked|shape>:<key>`)."""
 from __future__ import annotations
 
 import sqlite3
+import threading
+from functools import reduce
 
 from athena.clock import now_iso
 from athena.codes import sentence
@@ -36,6 +38,8 @@ def _row(r: sqlite3.Row) -> LedgerRow:
             out["error_code"] = code
     if r["tag"] is not None:
         out["tag"] = r["tag"]
+    if r["effort"]:
+        out["effort"] = r["effort"]
     return out
 
 
@@ -73,9 +77,35 @@ def totals_of(r: sqlite3.Row) -> LedgerTotals:
     }
 
 
+def _added(a: LedgerTotals, b: LedgerTotals) -> LedgerTotals:
+    return {
+        "calls": a["calls"] + b["calls"],
+        "cost_usd": a["cost_usd"] + b["cost_usd"],
+        "cost_estimated": a["cost_estimated"] or b["cost_estimated"],
+        "unpriced": a["unpriced"] + b["unpriced"],
+        "plan_calls": a["plan_calls"] + b["plan_calls"],
+        "plan_usd": a["plan_usd"] + b["plan_usd"],
+    }
+
+
+NOTHING: LedgerTotals = {
+    "calls": 0,
+    "cost_usd": 0.0,
+    "cost_estimated": False,
+    "unpriced": 0,
+    "plan_calls": 0,
+    "plan_usd": 0.0,
+}
+
+
 class Ledger:
     def __init__(self, store: Store) -> None:
         self._store = store
+        # What every call up to `_upto` came to, by month. A row is only ever added, and erasing a project
+        # changes only whose it was, so later pages add up the calls since. Never kept in the store.
+        self._summed: dict[str, LedgerTotals] = {}
+        self._upto = 0
+        self._summing = threading.Lock()
 
     def record(
         self,
@@ -93,12 +123,14 @@ class Ledger:
         error: str | None = None,
         tag: str | None = None,
         at: str | None = None,
+        effort: str = "",
     ) -> LedgerRow:
         """`at` is the row's stamp (UTC ISO 8601, `clock.iso`); now when not given."""
         with self._store.tx() as db:
             cur = db.execute(
                 "INSERT INTO ledger(ts, surface, space_id, engine, model, input_tokens, output_tokens,"
-                " cost_usd, cost_estimated, latency_ms, ok, error, tag) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                " cost_usd, cost_estimated, latency_ms, ok, error, tag, effort)"
+                " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (
                     at or now_iso(),
                     surface,
@@ -113,6 +145,7 @@ class Ledger:
                     int(ok),
                     error,
                     tag,
+                    effort or None,
                 ),
             )
             row = db.execute("SELECT * FROM ledger WHERE id = ?", (cur.lastrowid,)).fetchone()
@@ -125,11 +158,34 @@ class Ledger:
         params: tuple[str, ...] = () if space_id is None else (space_id,)
         where = "" if space_id is None else " WHERE space_id = ?"
         rows = self._store.query(f"SELECT * FROM ledger{where} ORDER BY id DESC LIMIT ?", (*params, limit))
+        out: LedgerPage
+        if space_id is None:
+            by_month = self._everything()
+            out = {"rows": [_row(r) for r in rows], "totals": reduce(_added, by_month.values(), NOTHING)}
+            if months is not None:
+                newest = sorted(by_month, reverse=True)[:months]
+                out["months"] = [{"month": month, **by_month[month]} for month in newest]
+            return out
         total = self._store.query(f"SELECT {money_columns()} FROM ledger{where}", params)[0]
-        out: LedgerPage = {"rows": [_row(r) for r in rows], "totals": totals_of(total)}
+        out = {"rows": [_row(r) for r in rows], "totals": totals_of(total)}
         if months is not None:
             out["months"] = self._months(where, params, months)
         return out
+
+    def _everything(self) -> dict[str, LedgerTotals]:
+        """Every call's totals by month (UTC)."""
+        with self._summing:
+            newest = int(self._store.query("SELECT COALESCE(MAX(id), 0) AS n FROM ledger")[0]["n"])
+            if newest != self._upto:
+                rows = self._store.query(
+                    f"SELECT substr(ts, 1, 7) AS month, {money_columns()} FROM ledger"
+                    " WHERE id > ? AND id <= ? GROUP BY month",
+                    (self._upto, newest),
+                )
+                for r in rows:
+                    self._summed[r["month"]] = _added(self._summed.get(r["month"], NOTHING), totals_of(r))
+                self._upto = newest
+            return dict(self._summed)
 
     def _months(self, where: str, params: tuple[str, ...], months: int) -> list[LedgerMonth]:
         rows = self._store.query(

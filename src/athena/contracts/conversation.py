@@ -6,7 +6,6 @@ from typing import Literal, NotRequired, TypedDict
 
 from athena.contracts.base import NeedLife, Phrase, Region
 from athena.contracts.character import Character
-from athena.contracts.chores import Ask, Coverage, SketchOp
 from athena.contracts.partner import (
     BeginEvent,
     BeginPart,
@@ -27,7 +26,7 @@ from athena.contracts.stream import (
     ToolEvent,
     TurnStamp,
 )
-from athena.contracts.trust import ActionClass, ActionName, MemoryBy, MemoryKind, RecallHow
+from athena.contracts.trust import ActionClass, ActionName, KeptMemory, MemoryBy, MemoryKind, RecallHow
 
 RECALL_EXCLUDE_MAX = 50  # memories one turn may leave out of her instructions (ADR 0048)
 TOOL_ROUNDS_MAX = 6  # model calls per turn
@@ -77,6 +76,7 @@ ToolPart = TypedDict(
         "name": ActionName,
         "label": str,
         "class": ActionClass,
+        "memory": NotRequired[KeptMemory],
         "at_ms": NotRequired[int],
     },
 )
@@ -203,7 +203,12 @@ class OpeningAnswer(TypedDict):
 
 
 class TurnList(TypedDict):
+    """`GET /conversation?space_id=&before=<turn id>`: the last 200 turns, oldest first, or the last 200
+    before the one named. With earlier ones left it begins with a question."""
+
     turns: list[Turn]
+    #: Questions asked before the first of these turns; omitted when these are the first.
+    earlier: NotRequired[int]
 
 
 class BlocksEvent(TurnStamp):
@@ -252,24 +257,6 @@ class TurnStopped(TypedDict):
 
     turn_id: str
     stopped: bool
-
-
-class SketchEvent(TurnStamp):
-    """Stage turns only: the sketch changes this reply made, in order."""
-
-    type: Literal["sketch"]
-    ops: list[SketchOp]
-
-
-class AskEvent(TurnStamp):
-    type: Literal["ask"]
-    ask: Ask
-
-
-class CoverageEvent(TurnStamp):
-    type: Literal["coverage"]
-    coverage: Coverage
-    agreed: bool
 
 
 # --- how a need lives (docs/concepts/next-gen-ui/LIFECYCLE.md) -----------------------------------------
@@ -401,7 +388,7 @@ class SlotEvent(TurnStamp):
     reason_code: NotRequired[Phrase]  # the same, as a code the window translates
 
 
-#: POST /run (NDJSON): every line a chat turn may stream. The last three are a draft's stage turn's.
+#: POST /run (NDJSON): every line a chat turn may stream.
 TurnEvent = (
     StartEvent
     | TextEvent
@@ -418,9 +405,6 @@ TurnEvent = (
     | SlotEvent
     | FocusEvent
     | BeginEvent
-    | SketchEvent
-    | AskEvent
-    | CoverageEvent
 )
 
 

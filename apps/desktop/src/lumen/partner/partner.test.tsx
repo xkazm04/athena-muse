@@ -17,12 +17,12 @@ import { tidy } from "../../testing/tidy";
 import { homeIs } from "../home/testing/homes";
 import { FakeEngine } from "../journey/testing/engine";
 import { resetNeeds } from "../needs/store";
+import { resetRemembered } from "../places/Remembered";
 import { ask, done, heldRuns, runs, send, text } from "../shell/testing/runs";
 import { begin, resetPartner } from "./store";
 
 vi.mock("../../lib/api");
 vi.mock("../../lib/windows");
-vi.mock("../../theme/Backdrop", () => ({ Backdrop: () => null }));
 vi.mock("../voice/player", () => ({ claim: () => () => undefined, playBlob: vi.fn(async () => "played"), stopSound: vi.fn() }));
 vi.mock("../../lib/daemon", async (real) => (await import("../../testing/quiet")).quietDaemon(await real()));
 
@@ -74,7 +74,6 @@ beforeEach(() => {
   resetPartner();
   resetNeeds();
   vi.mocked(api.needs).mockResolvedValue({ needs: [] });
-  vi.mocked(api.chores).mockResolvedValue([]);
   vi.mocked(api.ledger).mockResolvedValue({ rows: [], totals: { calls: 0, cost_usd: 0, cost_estimated: true } });
   vi.mocked(api.memory).mockResolvedValue({ rows: [], showing: 0, total: 0 });
   vi.mocked(api.openDay).mockResolvedValue({});
@@ -94,6 +93,54 @@ describe("what is typed on home", () => {
     expect(api.startNeed).not.toHaveBeenCalled();
     expect(window.location.hash).toBe("#home");
     expect(within(thread()).getByText("Price my flat")).toBeTruthy();
+  });
+});
+
+describe("what she kept while she answered", () => {
+  const memory = { id: "mem_new", line: "The dentist is on Friday", space_id: "spc_r", was: { id: "mem_old", line: "The dentist is on Tuesday" } };
+  const line = () => document.querySelector<HTMLElement>(".lm-kept")!;
+  beforeEach(resetRemembered);
+
+  it("stands under her words with what held before, and one press takes both back, once", async () => {
+    await home();
+    const run = await ask("It is on Friday now", "turn_1");
+    await send(run, { type: "tool", name: "remember", label: "Remembered: The dentist is on Friday", class: "auto", memory });
+    await text(run, "turn_1", "Noted.");
+    expect(line().textContent).toContain("Remembered: The dentist is on Friday");
+    expect(line().textContent).toContain("Was: The dentist is on Tuesday");
+    const answer = deferred<{ id: string; undone: boolean }>();
+    vi.mocked(api.undoMemory).mockReturnValue(answer.promise);
+    const button = within(line()).getByRole<HTMLButtonElement>("button", { name: "Take it back" });
+    await click(button);
+    expect(button.disabled).toBe(true);
+    await act(async () => answer.resolve({ id: "mem_new", undone: true }));
+    expect(api.undoMemory).toHaveBeenCalledTimes(1);
+    expect(api.undoMemory).toHaveBeenCalledWith("spc_r", "mem_new", "mem_old");
+    expect(within(line()).getByRole("status").textContent).toBe("Taken back. What held before holds again.");
+    expect(within(line()).queryByRole("button")).toBeNull();
+  });
+
+  it("says why when it changed since, reads as taken back in a conversation read again, and says what always holds", async () => {
+    const kept = (m: object): TurnPart => ({ kind: "tool", name: "remember", label: "Remembered", class: "auto", memory: { ...memory, ...m } });
+    await home([...pair("1", "On Friday", [kept({ undone: true })]), ...pair("2", "Never before ten", [kept({ id: "mem_wish", line: "Never before ten", was: undefined, always: true })])]);
+    const [first, second] = [...document.querySelectorAll<HTMLElement>(".lm-kept")];
+    expect(within(first!).queryByRole("button")).toBeNull();
+    expect(second!.textContent).toContain("She will always hold to: Never before ten");
+    vi.mocked(api.undoMemory).mockRejectedValue(new DaemonError(409, "bad_request", "This changed since she kept it."));
+    await click(within(second!).getByRole("button", { name: "Take it back" }));
+    expect(within(second!).getByText("This changed since she kept it.")).toBeTruthy();
+    expect(within(second!).getByRole("button", { name: "Take it back" })).toBeTruthy();
+  });
+
+  it("in a project it stands under her voice", async () => {
+    await home();
+    vi.mocked(api.forgotten).mockResolvedValue([]);
+    await go("#projects/spc_r/memory");
+    const run = await ask("It is on Friday now", "turn_1");
+    await send(run, { type: "tool", name: "remember", label: "Remembered: The dentist is on Friday", class: "auto", memory });
+    await text(run, "turn_1", "Noted.");
+    await done(run, "turn_1");
+    expect(document.querySelector(".lm-voice .lm-kept")!.textContent).toContain("Was: The dentist is on Tuesday");
   });
 });
 
@@ -134,12 +181,12 @@ describe("a reply in the thread", () => {
     await home([], { spaces: [RELAY] });
     const run = await ask("How are you?", "turn_1");
     await text(run, "turn_1", "Awake and");
-    await go("#chores");
+    await go("#projects");
     expect(times("Awake and")).toBe(1); // the voice has it now
     await go("#home");
     expect(times("Awake and")).toBe(1);
     await done(run, "turn_1");
-    await go("#chores");
+    await go("#projects");
     expect(times("Awake and")).toBe(0);
   });
 
@@ -374,7 +421,7 @@ describe("what she says first", () => {
     await act(async () => void window.dispatchEvent(new Event("focus"))); // the same day, still here
     expect(api.openDay).toHaveBeenCalledTimes(1);
     const line = within(thread()).getByRole("button", { name: /Relay: 2 things wait for your signature/ });
-    await go("#chores");
+    await go("#projects");
     await go("#home");
     expect(api.openDay).toHaveBeenCalledTimes(2);
     expect(within(thread()).getAllByText("To open the day")).toHaveLength(1); // the same turn, once

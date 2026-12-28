@@ -31,6 +31,7 @@ Failing closed (ADR 0059):
 
 from __future__ import annotations
 
+import base64
 import copy
 import json
 import math
@@ -73,9 +74,8 @@ WAIT_MAX = 20.0
 FREE_BEFORE_OUTPUT = ("cyber", "cryptanalysis", "general_harms")
 #: Characters a token, for the words that came before a stream broke (as `spend` estimates them).
 CHARS_PER_TOKEN = 4
-#: Replies kept for their thinking beyond the live tool loop's (a bench or a replay reuses an engine).
+#: Replies kept for their thinking beyond the live tool loop's (a replay reuses an engine).
 SAID_MAX = 32
-REFUSED = ending.Told("engines.answer.refused.claude").reason
 WHO = "Anthropic"
 
 
@@ -388,10 +388,19 @@ class ClaudeApiEngine:
     ) -> Iterator[TextDelta | ToolCall | Usage]:
         return under(self._complete(messages, tools))
 
+    def see(self, picture: bytes, mime: str, system: str, words: str) -> Iterator[TextDelta | Usage]:
+        """One call with a picture before the words, and no tools (ADR 0139). Untried on the real API."""
+        body = self.request([{"role": "system", "content": system}, {"role": "user", "content": words}], [])
+        source = {"type": "base64", "media_type": mime, "data": base64.b64encode(picture).decode("ascii")}
+        body["messages"][0]["content"].insert(0, {"type": "image", "source": source})
+        return under(p for p in self._sent(body) if not isinstance(p, ToolCall))
+
     def _complete(
         self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]
     ) -> Iterator[TextDelta | ToolCall | Usage]:
-        body = self.request(messages, tools)
+        return self._sent(self.request(messages, tools))
+
+    def _sent(self, body: dict[str, Any]) -> Iterator[TextDelta | ToolCall | Usage]:
         body["stream"] = True
         url = f"{self._base}/v1/messages"
         client = self._client()
@@ -423,7 +432,7 @@ class ClaudeApiEngine:
         input_tokens: int | None = None
         output_tokens: int | None = None
         read = wrote = 0  # of the input, what the prompt cache served and wrote (counts are cumulative)
-        stop = category = ""
+        stop = category = answered = ""
         finished = False
         came = 0  # characters of output so far, thinking and tool input included
 
@@ -442,7 +451,9 @@ class ClaudeApiEngine:
 
         for kind, data in _events(unstopped(resp.iter_lines())):
             if kind == "message_start":
-                usage = (data.get("message") or {}).get("usage") or {}
+                message = data.get("message") or {}
+                answered = str(message.get("model") or "")
+                usage = message.get("usage") or {}
                 if usage.get("input_tokens") is not None:
                     input_tokens = _input_tokens(usage)
                     read, wrote = _cached(usage)
@@ -493,7 +504,13 @@ class ClaudeApiEngine:
         known = (
             None
             if input_tokens is None or output_tokens is None
-            else Usage(input_tokens, output_tokens, cache_read_tokens=read, cache_write_tokens=wrote)
+            else Usage(
+                input_tokens,
+                output_tokens,
+                cache_read_tokens=read,
+                cache_write_tokens=wrote,
+                model=answered or None,
+            )
         )
         yield from self._close([blocks[i] for i in sorted(blocks)], stop, known, category, came > 0)
 
@@ -506,7 +523,10 @@ class ClaudeApiEngine:
                 yield TextDelta(str(block["text"]))
         came = any(b.get("text") or b.get("thinking") or b.get("type") == "tool_use" for b in blocks)
         stop = str(data.get("stop_reason") or "")
-        yield from self._close(blocks, stop, _known_usage(data.get("usage")), _category(data), came)
+        known = _known_usage(data.get("usage"))
+        if known is not None:
+            known = replace(known, model=str(data.get("model") or "") or None)
+        yield from self._close(blocks, stop, known, _category(data), came)
 
     def _close(
         self, blocks: list[dict[str, Any]], stop: str, usage: Usage | None, category: str, came: bool

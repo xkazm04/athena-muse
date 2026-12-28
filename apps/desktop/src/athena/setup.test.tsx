@@ -30,7 +30,6 @@ vi.mock("../lib/windows", () => ({
   isTauri: () => false,
   hideThisWindow: vi.fn(),
   startDrag: vi.fn(),
-  onHanded: vi.fn(async () => () => undefined),
   onSetupStart: vi.fn(async (fn: () => void) => {
     startSetup = fn;
     return () => undefined;

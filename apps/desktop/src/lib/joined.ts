@@ -37,5 +37,33 @@ function begin(key: string, read: () => Promise<void>): Promise<void> {
   return mine.now;
 }
 
+/** How long the asks of events are gathered into one read, after the first was read at once. */
+export const GATHER_MS = 300;
+const gathering = new Map<string, { at: number; next: Promise<void> | null; timer: ReturnType<typeof setTimeout> | null }>();
+
+/** A read an event asks for: at once when none was in the last `GATHER_MS`, else one read for all who ask
+ *  before that is over. A routine that writes twenty facts one after another costs two reads, not twenty. */
+export function gathered(key: string, read: () => Promise<void>): Promise<void> {
+  const now = Date.now();
+  const last = gathering.get(key);
+  if (last?.next) return last.next;
+  const wait = last ? last.at + GATHER_MS - now : 0;
+  if (!last || wait <= 0 || wait > GATHER_MS) {
+    gathering.set(key, { at: now, next: null, timer: null });
+    return read();
+  }
+  last.next = new Promise<void>((done, failed) => {
+    last.timer = setTimeout(() => {
+      gathering.set(key, { at: Date.now(), next: null, timer: null });
+      read().then(done, failed);
+    }, wait);
+  });
+  return last.next;
+}
+
 /** Tests start with nothing on its way. */
-export const resetJoined = (): void => under.clear();
+export const resetJoined = (): void => {
+  under.clear();
+  for (const g of gathering.values()) if (g.timer) clearTimeout(g.timer);
+  gathering.clear();
+};

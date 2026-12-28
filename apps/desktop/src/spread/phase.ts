@@ -5,18 +5,6 @@
 import type { Live } from "../athena/store";
 
 export type Phase = "ask" | "writing" | "failed";
-export type PhaseEvent = "send" | "settle" | "fail" | "retry" | "again";
-
-/** Every legal move. An event a phase does not list leaves it where it is. */
-export const PHASE: Readonly<Record<Phase, Partial<Record<PhaseEvent, Phase>>>> = {
-  ask: { send: "writing" },
-  writing: { settle: "ask", fail: "failed" },
-  failed: { retry: "writing", again: "ask" },
-};
-
-export function nextPhase(p: Phase, e: PhaseEvent): Phase {
-  return PHASE[p][e] ?? p;
-}
 
 /** What each phase shows on the page. */
 export const SHOWS: Readonly<Record<Phase, { composer: boolean; stop: boolean; clock: boolean; retry: boolean }>> = {

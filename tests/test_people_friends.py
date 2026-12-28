@@ -22,6 +22,7 @@ from people_net_kit import Person, join_by_bundles, people, shared, typed
 __all__ = ["people", "two"]
 
 MINUTE = timedelta(minutes=1)
+ROUND_DUE = timedelta(seconds=delivery.HELLO_S + 1)  # the delivery tries everyone again, news or not
 
 
 class Clock:
@@ -62,6 +63,17 @@ def alone(*people: Person) -> None:
         assert person.host.bound is not None
     for person in people:  # as after a start, once the last parcel in hand arrived
         person.daemon.friends = Friends()
+
+
+def shares_nothing(person: Person, *, listens: bool) -> None:
+    """Every shared project is gone from this computer. Its listener then closes at the next tick, unless
+    something else holds it up (a paired phone; here the beacon)."""
+    assert person.host is not None
+    person.host.beacon = listens
+    person.store.run("DELETE FROM people_projects")
+    person.store.run("DELETE FROM people_offers")
+    person.host.reconcile()  # the tick, now: whether she listens is no race with the question
+    assert (person.host.bound is not None) is listens
 
 
 def seen(answer: FriendsAnswer) -> dict[str, FriendItem]:
@@ -251,13 +263,46 @@ def test_a_friend_that_refuses_is_named_so_and_left_to_the_delivery(
     pair: tuple[Person, Person, str], later: Clock, calls: list[str]
 ) -> None:
     olga, ada, share = pair
-    ada.store.run("DELETE FROM people_projects")
-    ada.store.run("DELETE FROM people_offers")
+    shares_nothing(ada, listens=True)
     assert ask(olga)["Ada"]["state"] == "refused" and len(calls) == 1
     held = links.link(olga.store, share, ada.fp)
     assert held.refused and held.next_at  # the delivery tries again, at its own pace
     later.ahead += MINUTE
     assert ask(olga)["Ada"]["state"] == "refused" and len(calls) == 1
+
+
+def test_a_refusal_stands_while_nobody_answers_and_ends_when_they_are_heard(
+    pair: tuple[Person, Person, str], later: Clock
+) -> None:
+    olga, ada, share = pair
+    assert olga.host is not None
+    kept = [tuple(r) for r in ada.store.query("SELECT * FROM people_projects")]
+    shares_nothing(ada, listens=True)
+    assert ask(olga)["Ada"]["state"] == "refused"
+    shares_nothing(ada, listens=False)
+    later.ahead += ROUND_DUE
+    assert delivery.Deliverer(olga.host, olga.daemon).round().unreachable == 1
+    assert look(olga)["Ada"]["state"] == "refused"  # not away: she said no, and nothing since
+    held = links.link(olga.store, share, ada.fp)
+    assert (held.why, held.tries) == ("unknown_member", 2)
+    assert olga.standing(share)["Ada"]["state"] == "refused"
+
+    marks = ", ".join("?" * len(kept[0]))
+    ada.store.run(f"INSERT INTO people_projects VALUES ({marks})", kept[0])
+    assert ada.host is not None
+    ada.host.reconcile()
+    later.ahead += ROUND_DUE
+    assert delivery.Deliverer(olga.host, olga.daemon).round().exchanged == 1
+    assert look(olga)["Ada"]["state"] == "online"
+
+
+def test_who_stopped_listening_before_a_question_never_refused(
+    pair: tuple[Person, Person, str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    olga, ada, _ = pair
+    monkeypatch.setattr(friends, "ASK_S", 0.4)
+    shares_nothing(ada, listens=False)
+    assert ask(olga)["Ada"]["state"] == "away"  # nobody is told of an erased project (ADR 0066)
 
 
 def test_the_persons_other_computer_is_no_friend(two: Two) -> None:

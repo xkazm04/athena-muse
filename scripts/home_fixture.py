@@ -713,7 +713,7 @@ class Life:
                         morning,
                         "run_merge",
                         {"goal": title, "where": "main", "agent": AGENT},
-                        said("runs.merge_card", goal=title, branch="main"),
+                        said("runs.merge_card", goal=title),
                     )
                 self.agent_run(space_id, goal, title, start, minutes, status, **more)
                 start += timedelta(minutes=minutes + 1)
@@ -798,7 +798,7 @@ def _studio(life: Life, space_id: str) -> None:
         space_id,
         "run_merge",
         {**args, "sandboxed": False, "paths": [], "checks": [{"command": CHECK, "ok": True}], "summary": ""},
-        said("runs.merge_card", goal=names[0], branch="main"),
+        said("runs.merge_card", goal=names[0]),
     )
     life.dated("cards", card["id"], second + timedelta(minutes=took), "created")
     row = next(row for row in life.rows["agent_runs"] if row["id"] == run_id)

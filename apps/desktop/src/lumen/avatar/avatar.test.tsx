@@ -1,4 +1,4 @@
-// Her page (ADR 0123): three questions under her line, each kept the moment it is answered and worn by the window at
+// Her page (ADR 0128): three questions under her line, each kept the moment it is answered and worn by the window at
 // once; what is only looked at is kept nowhere. She is the one the frame made (her/Her.tsx), over a stage that draws nothing
 // (meeting/testing/quiet.ts).
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
@@ -27,11 +27,14 @@ vi.mock("../../lib/daemon", async (real) => (await import("../../testing/quiet")
 
 /** Her files do not come. */
 let slow = false;
+/** There is no graphics card. */
+let cardless = false;
 const drawn = { size() {}, dispose() {} };
 const made: { stage: ReturnType<typeof quietStage>; gone: boolean }[] = [];
 vi.mock("../meeting/stage/stage", () => ({
   createStage: (_canvas: unknown, { light }: { light: Light }) => {
     const one = { stage: quietStage(light), gone: false };
+    one.stage.card = !cardless;
     if (slow) one.stage.have = () => new Promise(() => {});
     made.push(one);
     return Object.assign(one.stage, drawn, { move() {}, paint() {}, detail: 0, soft: false, drawing: false, dispose: () => void (one.gone = true) });
@@ -81,7 +84,7 @@ beforeEach(() => {
     },
   );
   useHer.setState({ her: null, seen: null, missing: null });
-  slow = false;
+  slow = cardless = false;
   setLocale("en");
   resetMain();
   useLocalPrefs.getState().reread();
@@ -107,6 +110,21 @@ describe("her page", () => {
       ["#avatar/light", "Her lightNight", null],
       ["#avatar/colour", "Your colourThe light's own", null],
     ]);
+  });
+
+  it("lets the birds of the flock begin under the bar, whatever is asked", async () => {
+    const bar = document.head.appendChild(document.createElement("style"));
+    bar.textContent = "[data-lumen] { --lm-bar: 58px }";
+    try {
+      await open("#avatar");
+      // the line is at .58 of the window for her form, and at .655 for her light
+      expect(scene().stage.goals.near).toBeCloseTo(1 - 58 / (0.58 * innerHeight), 5);
+      act(() => useMain.setState({ route: parseHash("#avatar/light") }));
+      await pass(500);
+      expect(scene().stage.goals.near).toBeCloseTo(1 - 58 / (0.655 * innerHeight), 5);
+    } finally {
+      bar.remove();
+    }
   });
 
   it("calls the form that is touched onto the stage, keeps it, and wears her light at once", async () => {
@@ -150,6 +168,13 @@ describe("her page", () => {
     await pass(1500);
     expect(scene().stage.form).toBe("stone");
     expect(says()).toBe(asks);
+  });
+
+  it("says that she cannot be drawn here, and not that this one is missing, without a graphics card", async () => {
+    cardless = true;
+    await open("#avatar");
+    expect(says()).toBe("This computer can't draw me right now. What you choose here, I keep.");
+    expect(foot().getAllByRole("link")).toHaveLength(3); // everything can be chosen all the same
   });
 
   it("asks without her when she takes too long", async () => {

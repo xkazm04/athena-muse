@@ -111,7 +111,7 @@ class FakeShell:
 
 
 def trust(daemon: Any, space_id: str, origin: str = ORIGIN, access: str = "signed_in") -> None:
-    """Makes `origin` one of the project's sites, as a chore's onboarding would (ADR 0014), and
+    """Makes `origin` one of the project's sites, as wiring a page on this computer would (ADR 0014), and
     stores a fresh look at it, so no hand looks again before acting."""
-    daemon.sites.add(space_id, origin, "Fixture", f"{origin}/account", "A test chore")
+    daemon.sites.add(space_id, origin, "Fixture", f"{origin}/account", "A test")
     daemon.sites.looked(space_id, origin, access, "set up by the test")

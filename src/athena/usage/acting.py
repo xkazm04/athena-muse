@@ -11,7 +11,6 @@ What was told is kept in `usage_notices`, written before it is answered, so a re
 
 from __future__ import annotations
 
-import logging
 import math
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING
@@ -38,8 +37,6 @@ from athena.usage.plans import Plans
 if TYPE_CHECKING:
     from athena.app import Daemon
     from athena.store import Store
-
-log = logging.getLogger(__name__)
 
 #: The windows every model of a plan counts against. A switch looks at these alone; `week:<model>` is one
 #: model's own limit inside the week.
@@ -188,9 +185,12 @@ class Acting:
         return self._holds(daemon, self._choosers(), now or clock.now())
 
     def _choosers(self) -> list[str]:
-        """Whose choice of an engine counts: Settings' (""), then each open project's that made its own."""
+        """Whose choice of an engine counts: Settings' (""), then the open projects' that made their own.
+        Projects on one engine and model run the same, so one of each is asked."""
         rows = self._store.query(
-            "SELECT id FROM spaces WHERE COALESCE(engine, '') != '' AND COALESCE(phase, '') != 'closed'"
+            "SELECT MIN(id) AS id FROM spaces WHERE COALESCE(engine, '') != ''"
+            " AND COALESCE(phase, '') != 'closed'"
+            " GROUP BY engine, COALESCE(model, '') ORDER BY MIN(rowid)"
         )
         return ["", *(r["id"] for r in rows)]
 
@@ -211,9 +211,10 @@ class Acting:
     def _held_routines(self, daemon: Daemon, now: datetime) -> list[UsageHold]:
         """The holds that keep a routine waiting now: one that is on, may wait and is in an open project."""
         rows = self._store.query(
-            "SELECT DISTINCT r.space_id AS id FROM routines r LEFT JOIN spaces s ON s.id = r.space_id"
+            "SELECT MIN(r.space_id) AS id FROM routines r LEFT JOIN spaces s ON s.id = r.space_id"
             " WHERE r.can_wait = 1 AND r.kind != 'twin' AND r.state != 'paused'"
             " AND COALESCE(s.phase, '') != 'closed'"
+            " GROUP BY COALESCE(s.engine, ''), COALESCE(s.model, '') ORDER BY MIN(r.rowid)"
         )
         return self._holds(daemon, [r["id"] for r in rows], now)
 

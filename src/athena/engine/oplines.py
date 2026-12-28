@@ -100,12 +100,6 @@ def parse_reply(text: str, *, first: int = 1) -> Parsed:
     return Parsed("\n".join(visible).strip(), calls, broken)
 
 
-def parse(text: str) -> tuple[str, list[ToolCall]]:
-    """(visible text, tool calls). Use `parse_reply` to also get the notes for unreadable lines."""
-    parsed = parse_reply(text)
-    return parsed.visible, parsed.calls
-
-
 def op_line(call: dict[str, Any]) -> str:
     """An OpenAI tool_call rendered back as the OP line the model would have written."""
     fn = call.get("function") or {}

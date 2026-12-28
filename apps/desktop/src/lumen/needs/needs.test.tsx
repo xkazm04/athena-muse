@@ -23,7 +23,6 @@ import { openShell } from "../../testing/shell";
 
 vi.mock("../../lib/api");
 vi.mock("../../lib/windows");
-vi.mock("../../theme/Backdrop", () => ({ Backdrop: () => null }));
 vi.mock("../../lib/daemon", async (real) => (await import("../../testing/quiet")).quietDaemon(await real()));
 
 const week = () => new Date(Date.now() + 7 * 86_400_000 - 60_000).toISOString();
@@ -86,7 +85,6 @@ beforeEach(() => {
   vi.mocked(api.startNeed).mockResolvedValue({ need });
   vi.mocked(api.conversation).mockResolvedValue([person, reply]);
   vi.mocked(api.cards).mockResolvedValue([]);
-  vi.mocked(api.chores).mockResolvedValue([]);
   vi.mocked(api.spaces).mockResolvedValue([]);
   vi.mocked(api.spaceReport).mockRejectedValue(new Error("not read here"));
   vi.mocked(api.memory).mockResolvedValue({ rows: [], showing: 0, total: 0 });
@@ -222,6 +220,35 @@ describe("a need's page", () => {
       ["12", "1"],
     ]);
     expect(panel("Venue").style.getPropertyValue("--lm-fit-w")).toBe(""); // not measured: no width of its own
+  });
+
+  it("measures a part once, and again only when what it holds changed; the stage says a need stands on it", async () => {
+    const stat = { id: "part-1", kind: "stat" as const, title: "Venue", span: 12, binding: { kind: "stat" as const, agg: "last" as const, field: "value" }, config: {} };
+    const list = { id: "part-2", kind: "list" as const, title: "Full split", span: 12, binding: { kind: "stat" as const }, config: { fields: ["metric", "value"] } };
+    const drew = (second: string): Turn => ({ ...reply, parts: [{ kind: "blocks", shown: { blocks: [stat, { ...list, title: second }], values: {}, dropped: 0, reasons: [] } }, ...(reply.parts ?? []).slice(1)] });
+    vi.mocked(api.conversation).mockResolvedValue([person, drew("Full split")]);
+    // a page 1000 by 600, every part 400 by 200 however wide it is asked
+    vi.stubGlobal("CSS", { escape: (s: string) => s });
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(1000);
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(600);
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 400, 200));
+    const set = vi.spyOn(Element.prototype, "setAttribute");
+    const measured = () => set.mock.calls.flatMap(([name, value], i) => (name === "data-measuring" && value === "width" ? [(set.mock.contexts[i] as HTMLElement).dataset.lmPanel] : []));
+    try {
+      await open("#p/spc_n/use");
+      expect(panel("Venue").style.getPropertyValue("--lm-fit-w")).not.toBe(""); // measured, and placed by it
+      expect(measured().sort()).toEqual(["need-part-0-part-1", "need-part-0-part-2"]);
+      expect(document.querySelector<HTMLElement>(".lm-stage__body")!.dataset.need).toBe("dock");
+
+      set.mockClear();
+      vi.mocked(api.conversation).mockResolvedValue([person, drew("The whole split")]);
+      await act(async () => useMain.setState({ turnDone: { space: "spc_n", n: 1 } }));
+      expect(panel("The whole split")).toBeTruthy();
+      expect(measured()).toEqual(["need-part-0-part-2"]);
+    } finally {
+      vi.restoreAllMocks();
+      vi.unstubAllGlobals();
+    }
   });
 
   it("sends a pick back as an answer", async () => {
@@ -671,5 +698,21 @@ describe("the decision panel on a need's page", () => {
     expect(within(within(decisions()).getByRole("list", { name: "What was said about it" })).getByText("Outdoors, by water")).toBeTruthy();
     expect(within(screen.getByRole("group", { name: "Where will you marry?" })).getAllByRole("button")).toHaveLength(3);
     expect(pageOf([person, asking, ...thread])).toMatchObject({ answer: asking.text, asks: [garden, style], threads: { [where.ask]: [{ said: "Outdoors, by water", reply: "A garden by the river, then." }] } });
+  });
+});
+
+describe("a list of thousands of needs", () => {
+  it("draws what may fit, counts the rest, and finds one by its words", async () => {
+    const needs = Array.from({ length: 1000 }, (_, i) => ({ ...need, id: `spc_n${i}`, name: `Price flat ${i}`, brief: "" }));
+    vi.mocked(api.needs).mockResolvedValue({ needs });
+    homeIs("panels");
+    await open("#home");
+    const list = screen.getByRole("region", { name: "Needs you have not kept" });
+    expect(list.querySelectorAll(".lm-on-item").length).toBeLessThan(61);
+    await act(async () => void fireEvent.change(within(list).getByRole("searchbox", { name: "Find a need" }), { target: { value: "flat 987" } }));
+    expect(list.querySelectorAll(".lm-on-item")).toHaveLength(1);
+    expect(within(list).getByText("Price flat 987")).toBeTruthy();
+    await act(async () => void fireEvent.change(within(list).getByRole("searchbox", { name: "Find a need" }), { target: { value: "zebra" } }));
+    expect(within(list).getByText("No need matches.")).toBeTruthy();
   });
 });

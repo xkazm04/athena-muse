@@ -128,7 +128,7 @@ function One({ name, setting, writes }: { name: Key; setting: UsageSetting; writ
 }
 
 /** A number within the daemon's range, kept once it is sent. */
-function Amount({ label, setting, busy, onSet }: { label: string; setting: UsageSetting; busy: boolean; onSet: (n: number) => Promise<unknown> }) {
+export function Amount({ label, setting, busy, onSet }: { label: string; setting: UsageSetting; busy: boolean; onSet: (n: number) => Promise<unknown> }) {
   const now = Number(setting.value);
   const [own, setOwn] = useState<string | null>(null);
   const n = Number(own);

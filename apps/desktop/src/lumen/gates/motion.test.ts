@@ -20,13 +20,13 @@ function sheets(dir: string): string[] {
 /** Moves while nothing happens. Each plays by `--ambient`, so it stops when the person is in another window. */
 const AMBIENT: Record<string, string[]> = {
   "lumen/shell/frame.css": ["lm-drift"], // the aurora's three lights, on one slow clock
-  "theme/base.css": ["lt-bloom", "lt-sway"], // the backdrop of the theme's preview pages
   "theme/coat.css": ["lt-orbit"], // her window's edge
   "theme/seal.css": ["seal-orbit", "seal-orbit"], // her window's seal: at rest, and while it waits
 };
 
 /** Moves only while something is under way, and is not drawn (or not matched) otherwise. */
 const WHILE: Record<string, string[]> = {
+  "lumen/consult/consult.css": ["lm-cs-turn"], // another maker's model thinks about a question
   "lumen/her/her.css": ["lm-her-round"], // she works: a light goes round her window in the corner
   "lumen/journey/archetypes/pipeline.css": ["lm-pp-flow"], // work passing from one stage to the next
   "lumen/journey/journey.css": ["lm-jr-breathe"], // she is thinking about the next step
@@ -44,7 +44,6 @@ const WHILE: Record<string, string[]> = {
   "lumen/shell/stage.css": ["lm-sweep", "lm-shim", "lm-breathe", "lm-flow"], // a lit panel, a waiting one, the lens, a thread
   "lumen/use/workspace.css": ["lm-w-wait"], // a tile whose figure is not read yet
   "lumen/voice/voice.css": ["lm-micwait", "lm-hearwait", "lm-readwave"], // hearing and reading aloud
-  "main/report/report.css": ["rp-breathe"], // a report being read
   "spread/spread.css": ["sp-pulse", "sp-pulse"], // a turn under way
   "theme/seal.css": ["seal-sway"], // she works
 };

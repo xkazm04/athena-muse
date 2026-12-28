@@ -5,7 +5,7 @@ hands it to the :class:`Gate`; the GPUs are asked only every :data:`~athena.vita
 because a GPU reading is a subprocess and the others are a few system calls. The latest reading is
 all that is kept: there is no history here, and nothing is written to disk.
 
-It runs in the served daemon only (``athena serve`` starts it, like the chores loop and the peer
+It runs in the served daemon only (``athena serve`` starts it, like the routines and the peer
 lifecycle), so a test or a second Athena built in the same process never spawns ``nvidia-smi``.
 A reading taken on demand (:meth:`Sampler.sample`) serves ``GET /vitals`` before the thread's first.
 """

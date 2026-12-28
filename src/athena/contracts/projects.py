@@ -6,7 +6,6 @@ from typing import Any, Literal, NotRequired, TypedDict
 
 from athena.contracts.base import EngineId, ExportLeftOut, NeedLife, Phrase, RecordKind
 from athena.contracts.character import Character
-from athena.contracts.chores import DraftBadge
 from athena.contracts.partner import SightClosed
 from athena.contracts.routines import SkipReason
 from athena.contracts.settings import Look, Manner, MemorySettings, Person
@@ -52,7 +51,6 @@ class SpaceSummary(TypedDict):
     updated: str
     counts: SpaceCounts
     kinds: NotRequired[list[RecordKind]]  # the record kinds it keeps; omitted when none
-    draft: NotRequired[DraftBadge]  # its open (not yet saved) draft; omitted when none
     #: ADR 0038: false when core's facts are kept out of its recall; omitted while they come in (the
     #: default). Of core's exchanges only those marked as about this project reach it (ADR 0119).
     core_recall: NotRequired[bool]
@@ -466,6 +464,10 @@ class AgentRun(TypedDict):
     merging: NotRequired[bool]
     #: What they last came to there; `already`: that one fails on the branch alone too.
     merged_checks: NotRequired[list[RunCheck]]
+    #: Built again on the person's version: the files whose changes of theirs its agent was told to keep.
+    yours: NotRequired[list[str]]
+    #: Lines of theirs that its work no longer holds all the same, at most 5; omitted when all are there.
+    yours_gone: NotRequired[list[str]]
 
 
 class Tonight(TypedDict):
@@ -527,3 +529,126 @@ class RunAnswer(TypedDict):
     """POST /spaces/{id}/runs and POST /runs/{id}/stop."""
 
     run: AgentRun
+
+
+#: What gets a finished piece on when something of the person's stands in its way (ADR 0133). `keep_both`:
+#: their file moves to a free name beside it; `take_piece`: theirs is kept in a version, then the piece's
+#: stands; `again`: the piece is left out and built once more on their version; `pick_up`: one that was left
+#: out waits for the signature again.
+RunWay = Literal["keep_both", "take_piece", "again", "pick_up"]
+
+
+class RunWayBody(TypedDict):
+    """POST /runs/{id}/way."""
+
+    way: RunWay
+
+
+class Told(TypedDict):
+    """What an act came to, in plain words."""
+
+    said: str
+    said_code: Phrase
+
+
+#: How a version came to be: the first one, a piece that was put in, what the person changed by hand, going
+#: back to an earlier one, or something another program wrote into the folder's history.
+VersionKind = Literal["first", "piece", "kept", "back", "other"]
+
+
+class Version(TypedDict):
+    id: str
+    #: Its number; omitted in a folder that had a history of its own before, where a number could lie.
+    n: NotRequired[int]
+    at: str
+    kind: VersionKind
+    by: Literal["you", "athena", "other"]
+    title: NotRequired[str]  # a piece's goal, or what another program wrote as the reason
+    files: NotRequired[list[str]]  # what the person changed, the first few
+    more_files: NotRequired[int]  # and how many beside them
+    back_to: NotRequired[int]  # the number it went back to
+    back_to_at: NotRequired[str]  # when that one was made
+
+
+class OwnChange(TypedDict):
+    """What the person changed by hand since the newest version."""
+
+    files: list[str]  # the first few
+    n: int  # all of them
+
+
+class LeftOut(TypedDict):
+    """A finished piece the person left out: its work is still there to pick up."""
+
+    run: str
+    title: str
+    at: str
+
+
+class Versions(TypedDict):
+    """GET and POST /spaces/{id}/versions, the newest first. The first is the one the folder shows."""
+
+    versions: list[Version]
+    more: NotRequired[bool]  # there are older ones than are listed
+    own: NotRequired[OwnChange]
+    #: Files that are never kept in a version (keys, a program's data, very large ones): the first few of
+    #: those that are there and not kept. Going back does not touch them.
+    never_kept: NotRequired[list[str]]
+    #: Another program shows a different state of the folder (`state`), or is in the middle of changing it
+    #: (`busy`): nothing is kept or put in until that is over.
+    apart: NotRequired[Literal["state", "busy"]]
+    left_out: list[LeftOut]
+    told: NotRequired[Told]  # what the act just asked for came to
+
+
+class VersionsBody(TypedDict):
+    """POST /spaces/{id}/versions. `keep`: what the person changed becomes a version; `back`: to the version
+    `to`, as a new one; `show`: the folder shows the project's main state again."""
+
+    act: Literal["keep", "back", "show"]
+    to: NotRequired[str]
+
+
+class ChangedLines(TypedDict):
+    at: int  # the line it stands at now
+    was: list[str]
+    now: list[str]
+
+
+class FileChange(TypedDict):
+    path: str
+    how: Literal["new", "gone", "changed"]
+    parts: list[ChangedLines]
+    #: More changed than is shown, or it is no text (a picture), or its name says that it holds a key.
+    unshown: NotRequired[Literal["more", "no_text", "key"]]
+
+
+class VersionChanges(TypedDict):
+    """GET /spaces/{id}/versions/{version}/changes: what a version changed against the one before. `version`
+    may also be `own` (what the person changed since the newest) or a waiting run's id (what it brings)."""
+
+    files: list[FileChange]
+    more: NotRequired[int]  # files beside them
+
+
+class VersionFile(TypedDict):
+    path: str
+    kind: Literal["page", "text", "picture", "other"]
+    size: int
+
+
+class VersionLook(TypedDict):
+    """GET /spaces/{id}/versions/{version}: the files of a version, or of a waiting run. Reading changes
+    nothing in the folder."""
+
+    files: list[VersionFile]
+    more: NotRequired[int]
+
+
+class VersionFileText(TypedDict):
+    """GET /spaces/{id}/versions/{version}/file?path=: one file as it was."""
+
+    path: str
+    text: NotRequired[str]
+    cut: NotRequired[bool]  # only its beginning is here
+    data: NotRequired[str]  # a picture, as a data address

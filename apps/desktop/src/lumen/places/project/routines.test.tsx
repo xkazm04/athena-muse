@@ -21,7 +21,6 @@ import { openShell } from "../../../testing/shell";
 
 vi.mock("../../../lib/api");
 vi.mock("../../../lib/windows");
-vi.mock("../../../theme/Backdrop", () => ({ Backdrop: () => null }));
 vi.mock("../../../lib/daemon", async (real) => (await import("../../../testing/quiet")).quietDaemon(await real()));
 
 // --- the daemon's own routines, generated through the real host (simulated) ---
@@ -224,7 +223,7 @@ describe("what Athena does on her own, on a project's page", () => {
     expect(rows()).toHaveLength(ROUTINES.length);
     cleanup();
     await open([]);
-    expect(within(routinesPanel()).getByText("Athena does nothing here on her own. A build-up or a chore sets it up.")).toBeTruthy();
+    expect(within(routinesPanel()).getByText("Athena does nothing here on her own. A build-up sets it up, or you add a schedule.")).toBeTruthy();
     expect(rows()).toHaveLength(0);
   });
 

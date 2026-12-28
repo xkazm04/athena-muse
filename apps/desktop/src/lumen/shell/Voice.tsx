@@ -11,12 +11,14 @@ import { useEffect, useLayoutEffect, useRef, useState, type Ref } from "react";
 import { createPortal } from "react-dom";
 import { create } from "zustand";
 import { getLocale, dirOf, t } from "../locale/t";
+import { talkRead } from "../home/store";
 import { useAim, type Aim } from "./attention";
 import { Seal } from "./parts";
 import { fitWholeLines } from "./lines";
 import { useLayers, useSheet } from "./state";
-import { finishTyping, useAway, useVoice } from "./words";
+import { finishTyping, stoodWhole, useAway, useThreadSpeaks, useVoice } from "./words";
 import { ReadControls } from "../voice/Mic";
+import { Remembered } from "../places/Remembered";
 import { ProseLines, proseText } from "../../ui/Prose";
 
 /** Her words without the line that says why they ended, which stands under them (`Why`); a reply that is
@@ -55,6 +57,24 @@ function Line({ clampRef }: { clampRef?: Ref<HTMLParagraphElement> }) {
   );
 }
 
+/** A reply counts as read once it stood here whole, in a window that could be seen. */
+function useStood(): void {
+  const seq = useVoice((s) => s.seq);
+  const whole = useVoice((s) => !s.speaking && !s.lost && s.full !== "" && s.shown >= s.full.length);
+  const talked = useThreadSpeaks();
+  useEffect(() => {
+    if (!whole) return;
+    const saw = () => {
+      if (document.hidden) return;
+      stoodWhole(seq);
+      if (talked) talkRead();
+    };
+    saw();
+    document.addEventListener("visibilitychange", saw);
+    return () => document.removeEventListener("visibilitychange", saw);
+  }, [seq, whole, talked]);
+}
+
 /** Her seal, her name, what she is doing, and her words. */
 export function VoiceBody({ compact = false, clampRef }: { compact?: boolean; clampRef?: Ref<HTMLParagraphElement> }) {
   const speaking = useVoice((s) => s.speaking);
@@ -62,6 +82,8 @@ export function VoiceBody({ compact = false, clampRef }: { compact?: boolean; cl
   const simulated = useVoice((s) => s.simulated);
   const typing = useVoice((s) => s.shown < s.full.length);
   const lost = useVoice((s) => s.lost);
+  const remembered = useVoice((s) => s.remembered);
+  useStood();
   return (
     <div className="lm-voice" data-speaking={speaking ? "" : undefined} data-compact={compact ? "" : undefined}>
       <Seal state={speaking ? "working" : "rest"} small />
@@ -84,6 +106,9 @@ export function VoiceBody({ compact = false, clampRef }: { compact?: boolean; cl
         </div>
         <Line clampRef={clampRef} />
         <Why />
+        {remembered.map((m) => (
+          <Remembered key={m.id} memory={m} />
+        ))}
       </div>
     </div>
   );
@@ -104,6 +129,9 @@ export function VoiceSlot() {
 }
 
 // ---------- Floating ----------
+
+/** On her own page no dock stands under it: only the way through the page, which it stays clear of. */
+const NO_DOCK = 72;
 
 const FOLD_MIN_MS = 3500;
 const FOLD_PER_CHAR_MS = 45;
@@ -246,7 +274,7 @@ export function Bubble({ slotted = false }: { slotted?: boolean }) {
       const p = placeBubble(
         { w: f.width },
         { w, h: el.offsetHeight },
-        { top: (bar ? bar.bottom - f.top : 64) + 10, bottom: (ask ? ask.top - f.top : f.height - 130) - 12, end },
+        { top: (bar ? bar.bottom - f.top : 64) + 10, bottom: (ask ? ask.top - f.top : f.height - NO_DOCK) - 12, end },
         aim,
         isFolded,
         rtl,
@@ -350,14 +378,15 @@ export function Island() {
 export function Corner() {
   const ref = useRef<HTMLParagraphElement>(null);
   const full = useVoice((s) => s.full);
-  const shown = useVoice((s) => s.shown);
+  const speaking = useVoice((s) => s.speaking);
   const away = useAway();
   const empty = useVoice((s) => !s.full && !s.you) || away;
+  // the whole of it as the tooltip is read once, when she has said it: not on every word she adds
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!el) return;
+    if (!el || speaking) return;
     if (el.scrollHeight > el.clientHeight + 2) el.title = proseText(full);
     else el.removeAttribute("title");
-  }, [full, shown]);
+  }, [full, speaking]);
   return <div className="lm-corner">{empty ? null : <VoiceBody clampRef={ref} />}</div>;
 }

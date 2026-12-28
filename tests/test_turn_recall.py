@@ -12,6 +12,7 @@ from athena import turn
 from athena.app import Daemon
 from athena.engine import EngineError, TextDelta, ToolCall, Usage
 from athena.memory import LINE_MAX
+from athena.memory_frame import EXCHANGES
 from athena.usage.params import Params
 from taint_kit import live
 
@@ -116,7 +117,7 @@ def test_the_history_is_not_recalled_and_older_rows_take_its_places(
         want = [i for i in ranked if not in_history(stored(daemon, i), messages)]
         overlap += sum(in_history(stored(daemon, i), messages) for i in got)
         older += sum(i in want for i in got)
-        reachable += len(want[:8])
+        reachable += len(want[:EXCHANGES])
         assert {i for i in before if i in want} <= set(got)  # no older row is lost
     assert overlap == 0
     assert older == reachable

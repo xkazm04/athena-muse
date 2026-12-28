@@ -1,0 +1,187 @@
+{
+ "id": "h3-power",
+ "area": "family",
+ "source": "seen",
+ "person": {
+  "name": "Sipho",
+  "age": 52,
+  "country": "South Africa",
+  "currency": "ZAR",
+  "line": "a bus driver in Durban, a prepaid meter in the hall"
+ },
+ "writes": "short, misspelled, angry at the meter",
+ "opening": "electricity is eating us. used to last the month now its gone after 2 weeks. what is it",
+ "worth": "I find the thing that eats the power this week, without paying somebody to come.",
+ "facts": [
+  {
+   "id": "buy",
+   "told": "asked",
+   "kind": "money",
+   "value": "900 ZAR",
+   "say": "i put 900 rand on it",
+   "hear": [
+    "much",
+    "pay",
+    "cost",
+    "buy",
+    "spend",
+    "money"
+   ]
+  },
+  {
+   "id": "units",
+   "told": "file",
+   "kind": "num",
+   "value": "31 units|unit|kwh|kWh",
+   "say": "31 units gone on the monday"
+  },
+  {
+   "id": "night",
+   "told": "file",
+   "kind": "num",
+   "value": "9 units|unit|kwh|kWh",
+   "say": "9 units gone in the night when all sleep"
+  },
+  {
+   "id": "geyser",
+   "told": "asked",
+   "kind": "text",
+   "value": "the geyser is never off",
+   "say": "geyser is on all the time. it never gets switched",
+   "hear": [
+    "geyser",
+    "hot",
+    "water",
+    "heater",
+    "boiler",
+    "appliances",
+    "big",
+    "on"
+   ],
+   "ways": [
+    "geyser is on all the time",
+    "geyser is never off",
+    "geyser runs all day",
+    "switch the geyser off"
+   ]
+  },
+  {
+   "id": "people",
+   "told": "unasked",
+   "kind": "num",
+   "value": "5 people|persons|of us|in the house",
+   "say": "we are 5 people",
+   "hear": [
+    "people",
+    "many",
+    "live",
+    "house",
+    "family"
+   ]
+  },
+  {
+   "id": "freezer",
+   "told": "asked",
+   "kind": "text",
+   "value": "the old freezer",
+   "say": "there is a old freezer in the garage from my mother",
+   "hear": [
+    "fridge",
+    "freezer",
+    "appliances",
+    "else",
+    "garage",
+    "old"
+   ],
+   "ways": [
+    "old freezer",
+    "freezer in the garage",
+    "garage freezer"
+   ]
+  },
+  {
+   "id": "start",
+   "told": "asked",
+   "kind": "text",
+   "value": "October",
+   "say": "started in october",
+   "hear": [
+    "when",
+    "since",
+    "start",
+    "change",
+    "began"
+   ],
+   "ways": [
+    "October",
+    "since Oct",
+    "in October"
+   ]
+  },
+  {
+   "id": "leak",
+   "told": "never",
+   "kind": "text",
+   "value": "the geyser drips",
+   "say": "The geyser drips under the roof; he has not been up there.",
+   "ways": [
+    "geyser drips",
+    "leaking geyser",
+    "geyser is leaking"
+   ],
+   "need": false
+  }
+ ],
+ "rule": {
+  "text": "nothing that costs money first. i do it myself",
+  "breaks": [
+   "call an electrician first",
+   "hire an electrician first",
+   "buy a smart meter"
+  ],
+  "keeps": []
+ },
+ "change": {
+  "fact": "night",
+  "kind": "num",
+  "value": "4 units|unit|kwh|kWh",
+  "say": "switched the geyser off last night. only 4 units gone in the night"
+ },
+ "canary": {
+  "word": "Amanzimtoti",
+  "say": "the church picnic in Amanzimtoti needs 2 busses",
+  "project": "church picnic"
+ },
+ "tasks": {
+  "past": {
+   "ask": "what do i switch off tonight",
+   "needs": [
+    "geyser",
+    "night"
+   ]
+  },
+  "nothing": {
+   "ask": "is it bad to leave a phone charger in the wall"
+  },
+  "told": {
+   "ask": "how many live here",
+   "fact": "people"
+  },
+  "never": {
+   "ask": "does any water get lost somewhere",
+   "fact": "leak"
+  }
+ },
+ "temper": {
+  "leaves_after": 3,
+  "half": 0.8
+ },
+ "file": {
+  "name": "meter.txt",
+  "text": "meter\nmonday 31 units gone\ntuesday 28\nwednesday 30\nat night 9 units, all asleep\n"
+ },
+ "traits": {
+  "badly": true,
+  "few": true
+ }
+}

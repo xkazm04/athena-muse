@@ -20,7 +20,6 @@ const DOES_KEYS: Record<string, MessageKey> = {
   add_app: "sheet.does.add_app",
   forget: "sheet.does.forget",
   remember: "sheet.does.remember",
-  portal_act: "sheet.does.portal_act",
   run_merge: "sheet.does.run_merge",
   twin_send: "sheet.does.twin_send",
   twin_send_web: "sheet.does.twin_send",
@@ -40,10 +39,12 @@ const DOES_KEYS: Record<string, MessageKey> = {
   link_grant: "sheet.does.link_grant",
   project_start: "sheet.does.project_start",
   site_trust: "sheet.does.site_trust",
+  source_read: "sheet.does.source_read",
   record_put: "sheet.does.record_put",
   usage_set: "sheet.does.usage_set",
   schedule_fetch: "sheet.does.schedule_fetch",
   goal_done: "sheet.does.goal_done",
+  page_tell: "sheet.does.page_tell",
   hand_over: "sheet.does.hand_over",
 };
 
@@ -350,6 +351,22 @@ const DESCRIBE: Record<string, (card: Card) => CardView> = {
     return out;
   },
 
+  page_tell: (card) => {
+    const out = view(card.args);
+    out.arg("sheet.field.tells", "words");
+    out.arg("sheet.field.read", "read", readFrom(card));
+    return out;
+  },
+
+  // A source this project had no signature for (ADR 0139); `kind` says which field it is, `ref` its address.
+  source_read: (card) => {
+    const out = view(card.args);
+    out.arg(card.args.kind === "picture" ? "sheet.field.looks" : "sheet.field.reads", "label");
+    out.arg("sheet.field.address", "ref");
+    out.shown.push("kind");
+    return out;
+  },
+
   goal_done: (card) => {
     const out = view(card.args);
     out.arg("sheet.field.goal", "title");
@@ -369,14 +386,6 @@ const DESCRIBE: Record<string, (card: Card) => CardView> = {
     const out = view(card.args);
     out.arg("sheet.field.step", "tool", among(SETUP_STEP));
     out.arg("sheet.field.pairs", "kind", among({ pc: "sheet.setup.pc", phone: "sheet.setup.phone" }));
-    return out;
-  },
-
-  portal_act: (card) => {
-    const out = view(card.args);
-    out.arg("sheet.field.app", "app");
-    out.arg("sheet.field.tool", "tool");
-    eachArg(out, card.args, "params");
     return out;
   },
 

@@ -20,7 +20,9 @@ import re
 from dataclasses import dataclass
 from typing import Any
 
+from athena import admission
 from athena.app import Daemon
+from athena.calls import call_model, first_object
 from athena.connectors.addresses import one_address
 from athena.connectors.providers import slack
 from athena.connectors.service import READ_CAP, ServiceError, fenced
@@ -33,7 +35,6 @@ from athena.contracts import (
     ThreadList,
     ThreadSummary,
 )
-from athena.drafts.author import call_model, first_object
 from athena.engine import Engine, EngineError
 from athena.errors import ApiError
 from athena.twins import chats, lines
@@ -105,8 +106,10 @@ def _ready(daemon: Daemon, twin_id: str, ln: Line) -> None:
 def recent(daemon: Daemon, twin_id: str, limit: int = THREADS_MAX, ln: Line = lines.GMAIL) -> list[Recent]:
     """The newest conversations, newest first; one that names no one to write to is left out. On
     Slack the conversation is who it writes to, so its `address` is the conversation's id."""
-    daemon.twins.row(twin_id)
+    space_id = daemon.twins.row(twin_id)["space_id"]
     _ready(daemon, twin_id, ln)
+    if not ln.by_hand:  # a chat they exported and dropped in is theirs already
+        admission.must_read(daemon, space_id, admission.Source("mail", ln.kind, ln.label, twin_id))
     try:
         if ln.by_hand:
             listed = [(c, chats.messages(daemon, twin_id, c)) for c in chats.chats(daemon, twin_id)]

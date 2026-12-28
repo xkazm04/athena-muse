@@ -2,14 +2,15 @@
 // suggestions in the middle, and the card for the trusted frame at the end. `/` focuses the box; Alt and
 // click on the stage points at a thing, and the question carries it.
 
-import { forwardRef, memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type Dispatch, type FormEvent, type RefObject, type SetStateAction } from "react";
+import { forwardRef, memo, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type FormEvent, type RefObject } from "react";
 import type { Card, SpaceSummary } from "../../lib/contract";
 import { useMain } from "../../main/store";
 import { clockOf } from "../locale/format";
 import { titleOf } from "../locale/said";
 import { t } from "../locale/t";
+import { dropUnsent, setDraft, useDrafts } from "./drafts";
 import { Icon } from "./parts";
-import { boxIn, closeSheet, dropRef, giveRefs, openSheet, setPointing, takeRefs, usePoint, useSheet, useStageHooks, useTyped, useWritten } from "./state";
+import { boxIn, closeSheet, dropRef, giveRefs, openSheet, setPointing, takeRefs, usePoint, useSheet, useStageHooks, useWritten, writeAsk } from "./state";
 import { runTurn, stopTurn, useComing } from "./turn";
 import type { Prompt } from "./types";
 import { Corner } from "./Voice";
@@ -35,10 +36,9 @@ export function withRefs(text: string, refs: string[]): string {
 
 export const Ask = forwardRef<AskHandle, { project: SpaceSummary | null }>(function Ask({ project }, handle) {
   const input = useRef<HTMLInputElement>(null);
-  const key = project?.id ?? "";
-  const text = useTyped((s) => s[key] ?? "");
-  const setText = useCallback<Dispatch<SetStateAction<string>>>((to) => useTyped.setState((s) => ({ [key]: typeof to === "function" ? to(s[key] ?? "") : to })), [key]);
-  useEffect(() => boxIn(key), [key]);
+  const place = project?.id ?? "";
+  const text = useDrafts((s) => s.texts[place] ?? "");
+  useEffect(() => boxIn(place), [place]);
   const refs = usePoint((s) => s.refs);
   const pointing = usePoint((s) => s.pointing);
   const stagePrompts = useStageHooks((s) => s.prompts);
@@ -51,9 +51,9 @@ export const Ask = forwardRef<AskHandle, { project: SpaceSummary | null }>(funct
   // What the person said goes into the box, after what they typed, for them to read and send (ADR 0096).
   const heard = useHear((s) => s.heard);
   const hearing = useHear((s) => s.phase !== "idle");
-  useAdded(heard, input, setText);
+  useAdded(heard, input, place);
   // and so does what the stage wrote for them
-  useAdded(useWritten(), input, setText);
+  useAdded(useWritten(), input, place);
 
   const prompts = (stagePrompts ?? defaultPrompts(project)).filter((p) => !ran.includes(p.label) && (!p.when || p.when())).slice(0, 3);
 
@@ -65,24 +65,25 @@ export const Ask = forwardRef<AskHandle, { project: SpaceSummary | null }>(funct
     const took = own ? await own(words, pointed) : false;
     if (took === "back") {
       // not taken: it stands in the box again, unless something else was written there meanwhile
-      setText((cur) => cur || words);
-      giveRefs(key, pointed);
+      setDraft(place, (cur) => cur || words);
+      giveRefs(place, pointed);
       return;
     }
     if (took) return;
-    await runTurn(q, project?.id);
+    await runTurn(q, project?.id, { typed: true });
   };
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const words = text.trim();
     if (!words && !refs.length) return;
-    setText("");
+    setDraft(place, "");
     void ask(words);
   };
 
   return (
     <form className="lm-ask" data-lm-ask="" onSubmit={submit} aria-label={t("ask.label")}>
+      <NotSent place={place} />
       <div className="lm-vrow">
         <ConversationSwitch />
         {hearing ? (
@@ -113,7 +114,7 @@ export const Ask = forwardRef<AskHandle, { project: SpaceSummary | null }>(funct
           ref={input}
           type="text"
           value={text}
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => setDraft(place, e.target.value)}
           placeholder={hint ?? (onHome ? t("partner.ask") : t("ask.placeholder"))}
           aria-label={t("ask.input")}
           autoComplete="off"
@@ -130,7 +131,7 @@ export const Ask = forwardRef<AskHandle, { project: SpaceSummary | null }>(funct
         >
           {Icon.point}
         </button>
-        <Stop space={project?.id ?? ""} after={() => input.current?.focus()} />
+        <Stop space={place} after={() => input.current?.focus()} />
         <button type="submit" className="lm-send" aria-label={t("ask.send")}>
           {Icon.send}
         </button>
@@ -139,19 +140,55 @@ export const Ask = forwardRef<AskHandle, { project: SpaceSummary | null }>(funct
   );
 });
 
+/** What never reached her and found the box written in: over it, each to be sent again or dropped. */
+function NotSent({ place }: { place: string }) {
+  const unsent = useDrafts((s) => s.unsent);
+  const here = unsent.filter((x) => x.place === place);
+  const again = (text: string) => void runTurn(text, place || undefined, { typed: true });
+  // what is pressed goes with its row: the keyboard goes on in the box
+  const then = (done: () => void) => () => {
+    done();
+    writeAsk();
+  };
+  return (
+    <div className="lm-unsent" aria-live="polite">
+      {here.length ? (
+        <>
+          <p>{t("ask.unsent.why")}</p>
+          <ul aria-label={t("ask.unsent")}>
+            {here.map((x) => (
+              <li key={x.id}>
+                <span dir="auto" title={x.text}>
+                  {x.text}
+                </span>
+                <button type="button" className="lm-link" aria-label={`${t("ask.unsent.again")}: ${x.text}`} onClick={then(() => again(x.text))}>
+                  {t("ask.unsent.again")}
+                </button>
+                <button type="button" className="lm-link" aria-label={`${t("ask.unsent.drop")}: ${x.text}`} onClick={then(() => dropUnsent(x.id))}>
+                  {t("ask.unsent.drop")}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
+    </div>
+  );
+}
+
 /** Words that came for the box: they stand after what is in it, and the box has the focus. */
-function useAdded(came: { text: string; seq: number }, input: RefObject<HTMLInputElement>, setText: Dispatch<SetStateAction<string>>): void {
+function useAdded(came: { text: string; seq: number }, input: RefObject<HTMLInputElement>, place: string): void {
   const seen = useRef(came.seq);
   useEffect(() => {
     if (came.seq === seen.current) return;
     seen.current = came.seq;
-    if (came.text) setText((cur) => (cur.trim() ? `${cur.trimEnd()} ${came.text}` : came.text));
+    if (came.text) setDraft(place, (cur) => (cur.trim() ? `${cur.trimEnd()} ${came.text}` : came.text));
     const el = input.current;
     if (el) {
       el.focus();
       requestAnimationFrame(() => el.setSelectionRange(el.value.length, el.value.length));
     }
-  }, [came, input, setText]);
+  }, [came, input, place]);
 }
 
 /** Ends her reply where it stands, while one is coming in this project; what she said stays. Gone with the

@@ -12,8 +12,10 @@ import { figures } from "./ar.figures";
 import { golden } from "./ar.golden";
 import { journey } from "./ar.journey";
 import { lab } from "./ar.lab";
+import { consult } from "./ar.consult";
 import { locale } from "./ar.locale";
 import { meeting } from "./ar.meeting";
+import { talk } from "./ar.talk";
 import { partner } from "./ar.partner";
 import { openwork } from "./ar.openwork";
 import { setup } from "./ar.setup";
@@ -35,11 +37,20 @@ import { overview } from "./ar.overview";
 import { service } from "./ar.service";
 import { home } from "./ar.home";
 import { around } from "./ar.around";
+// a page of her own (wave 1)
+import { frame } from "./ar.frame";
+import { bring } from "./ar.bring";
+import { pages } from "./ar.pages";
+import { say } from "./ar.say";
+import { interview } from "./ar.interview";
+import { fill } from "./ar.fill";
 import type { MessageKey } from "./en";
 import type { ArEntry } from "./entry";
 
 /** Each Arabic file, by the English file it mirrors (the catalog test and the missing-key list read it). */
-export const AR_FILES = { shell, setup, journey, use, develop, voice, settings, settingsDevices, settingsPeople, twins, places, golden, locale, figures, standing, once, runs, openwork, threads, character, gaps, decision, detail, overview, service, lab, meeting, home, around, partner, codes, avatar } as const;
+export const AR_FILES = { shell, setup, journey, use, develop, voice, settings, settingsDevices, settingsPeople, twins, places, golden, locale, figures, standing, once, runs, openwork, threads, character, gaps, decision, detail, overview, service, lab, meeting, home, around, partner, codes, avatar,
+  // a page of her own (wave 1)
+  frame, bring, pages, say, interview, fill, consult, talk } as const;
 
 export const ar: Partial<Record<MessageKey, ArEntry>> = {
   ...shell,
@@ -67,11 +78,19 @@ export const ar: Partial<Record<MessageKey, ArEntry>> = {
   ...detail,
   ...overview,
   ...service,
-  ...lab,
+  ...lab, ...consult,
   ...meeting,
+  ...talk,
   ...partner,
   ...avatar,
   ...home,
   ...around,
   ...codes,
+  // a page of her own (wave 1)
+  ...frame,
+  ...bring,
+  ...pages,
+  ...say,
+  ...interview,
+  ...fill,
 };

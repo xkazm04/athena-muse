@@ -4,6 +4,7 @@
 
 import type { ReactNode } from "react";
 import { create } from "zustand";
+import { resetDrafts } from "./drafts";
 import type { AskHandler, BackHandler, KeyHandler, PointedRef, Prompt, SheetRun, SignItem } from "./types";
 
 // ---------- layers ----------
@@ -167,10 +168,6 @@ export function dropRef(label: string): void {
   usePoint.setState({ refs: usePoint.getState().refs.filter((r) => r.label !== label) });
 }
 
-/** What stands in the question box of each place and is not sent: words written in one project stay with it while
- *  the person is in another. "" is the window without a project. */
-export const useTyped = create<Record<string, string>>()(() => ({}));
-
 /** What was pointed at in a place the person has left, until they come back to it. */
 const left = new Map<string, readonly PointedRef[]>();
 let place: string | null = null;
@@ -203,7 +200,7 @@ export function writeAsk(text = ""): void {
 
 // ---------- the open popover ----------
 
-export type PopName = "replies" | "look" | "pages" | "projects" | "character" | "ways" | "computers" | "friends" | "about";
+export type PopName = "replies" | "look" | "pages" | "projects" | "character" | "ways" | "computers" | "friends" | "about" | "consult" | "files";
 
 export const usePop = create<{ open: PopName | null }>()(() => ({ open: null }));
 
@@ -262,10 +259,10 @@ export function resetShell(): void {
   useLayers.setState({ focused: null, record: null, slot: null, after: null, blueprint: false });
   useSheet.setState({ open: false, at: null, local: [], receipts: {}, pulse: 0, runs: {}, edits: {} });
   usePoint.setState({ pointing: false, refs: [] });
-  useTyped.setState({}, true);
   left.clear();
   usePop.setState({ open: null });
   useStageHooks.setState({ prompts: null, ask: null, hint: null, key: null, beside: null });
   useHead.setState({ spec: null });
+  resetDrafts();
   backHandler = null;
 }

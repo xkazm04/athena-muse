@@ -55,6 +55,7 @@ export const use = {
   "use.kinds.rsvp": { one: "answer", other: "answers" },
   "use.kinds.note": { one: "note", other: "notes" },
   "use.kinds.item": { one: "line", other: "lines" },
+  "use.kinds.own": { one: "entry", other: "entries" },
 
   // figures and units
   "use.unit.code": "{v} {code}",
@@ -250,7 +251,6 @@ export const use = {
   "use.range.readings": "The readings",
 
   // a distribution
-  "use.bins.line": "Most between {low} and {high}",
   "use.bins.lead": { one: "{n} reading sorted into {bins} equal bins.", other: "{n} readings sorted into {bins} equal bins." },
   "use.bins.span": "{low} to {high}",
 
@@ -391,6 +391,7 @@ export const use = {
   "use.recall.left": { one: "{n} left out", other: "{n} left out" },
   "use.recall.ref": "Memory: {line}",
   "use.recall.not": "Not this one",
+  "use.recall.always": "She always holds to it",
   "use.recall.kept": "Kept for every turn",
   "use.recall.found": "Found for this question",
   "use.recall.fact": "a fact",

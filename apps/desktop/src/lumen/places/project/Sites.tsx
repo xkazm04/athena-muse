@@ -1,7 +1,8 @@
 // A project's sites (ADR 0014): each site Athena opens on her own here, with what the last look found, and
 // "Check again"; one the person is signed out of says what it blocks and offers "Sign in again": her
 // browser opens it in front, the person signs in, and she looks again when the page moves on (the `wheel`
-// event) or when they say they are done. Sites are set up only by a chore's onboarding or a build-up.
+// event) or when they say they are done. A site is trusted by a signed schedule that
+// reads it (standing/trust.py).
 
 import { useEffect, useRef, useState } from "react";
 import * as api from "../../../lib/api";

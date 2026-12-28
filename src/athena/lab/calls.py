@@ -9,9 +9,9 @@ from typing import TYPE_CHECKING, Any
 
 from athena import admission
 from athena import engine as engine_mod
+from athena.calls import call_model, keep_failed
 from athena.codes import Said, said, sentence
 from athena.contracts import LabDoingWhat, LabHeld, LabTrouble
-from athena.drafts.author import call_model, keep_failed
 from athena.engine import Engine, EngineError
 from athena.engine.cli import CLI_TIMEOUT_S, CallLimits, call_limits
 from athena.errors import ApiError

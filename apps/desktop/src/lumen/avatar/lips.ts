@@ -1,4 +1,4 @@
-// Her lips where no sound of hers reaches the window (ADR 0123): her replies are read or written there, so her
+// Her lips where no sound of hers reaches the window (ADR 0128): her replies are read or written there, so her
 // mouth says a sentence of its own, over and over. Sounds as meeting/stage/speech.ts reads them, about twelve a
 // second. Nothing is heard, and nothing claims to be.
 

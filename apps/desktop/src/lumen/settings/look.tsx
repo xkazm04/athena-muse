@@ -1,21 +1,22 @@
 // Settings · Look and language: the palette Lumen wears (Lumen, Pearl, Dune, or the one of the hour), her form
-// (ADR 0109), the person's own colour (ADR 0122), the language (English, and Arabic as a draft that waits for
+// (ADR 0109), the person's own colour (ADR 0127), the language (English, and Arabic as a draft that waits for
 // a native speaker's review), and, for her window and the classic pages, the theme, the text size and motion
 // (ADR 0012, 0082, 0086, 0087). The first four go through prefs.ts's `persistToSettings`, so both windows and
 // the next run agree; each is painted at once, and a refusal shows beside its control while the stored choice
 // shows again. `#avatar` asks for the first three with her on the stage (lumen/avatar).
 
-import { useState } from "react";
+import { type CSSProperties, useState } from "react";
 import * as api from "../../lib/api";
-import type { Look, MotionChoice, ThemeChoice, TypeScale } from "../../lib/contract";
+import type { Effects, Look, MotionChoice, ThemeChoice, TypeScale } from "../../lib/contract";
 import { useMain } from "../../main/store";
-import { MOTION_CHOICES, THEME_CHOICES, TYPE_SCALES, applyLook, motionStilled } from "../../ui/look";
+import { EFFECTS_CHOICES, MOTION_CHOICES, THEME_CHOICES, TYPE_SCALES, applyLook, motionStilled } from "../../ui/look";
 import { t, type Locale, type MessageKey } from "../locale/t";
 import { Hues } from "../avatar/Hues";
 import { useByClock, useKept } from "../avatar/now";
 import { ALL_FORMS, FORMS } from "../meeting/forms";
 import { LIGHT_OF } from "../meeting/lights";
 import { Seats } from "../meeting/Seats";
+import { fitting } from "../meeting/seats/row";
 import { inOtherLight } from "../motion/light";
 import { REPLY_PLACEMENTS, choosePref, letGo, useLocalPrefs, type ReplyPlacement } from "../prefs";
 import { PALETTES, PALETTE_INFO, type Palette } from "../theme/palette";
@@ -35,6 +36,11 @@ const SCALE: Record<TypeScale, [MessageKey, MessageKey]> = {
 const MOTION: Record<MotionChoice, [MessageKey, MessageKey]> = {
   system: ["settings.look.motion.system", "settings.look.motion.system.hint"],
   calm: ["settings.look.motion.calm", "settings.look.motion.calm.hint"],
+};
+const EFFECTS: Record<Effects, [MessageKey, MessageKey]> = {
+  auto: ["settings.look.effects.auto", "settings.look.effects.auto.hint"],
+  full: ["settings.look.effects.full", "settings.look.effects.full.hint"],
+  light: ["settings.look.effects.light", "settings.look.effects.light.hint"],
 };
 /** The bar's Replies chip words; the choice is the same local preference the chip sets (prefs.ts). */
 const REPLY: Record<ReplyPlacement, [MessageKey, MessageKey]> = {
@@ -145,7 +151,7 @@ function LookDetail() {
       </Section>
       <Section title={t("settings.look.form")} hint={t("settings.look.form.hint")}>
         {/* the row of the first meeting: the one who is with you has left her seat */}
-        <div className="lm-st-forms">
+        <div className="lm-st-forms" style={{ "--lm-st-forms": fitting(forms.length) } as CSSProperties}>
           <Seats
             forms={forms}
             light={LIGHT_OF[prefs.palette]}
@@ -222,6 +228,17 @@ function LookDetail() {
           onChoose={(v) => setLook("motion", v)}
         />
         <Refused reason={writes.refused.motion} what={t("settings.look.motion")} />
+      </Section>
+      <Section title={t("settings.look.effects")} hint={t("settings.look.effects.hint")}>
+        <Options
+          label={t("settings.look.effects")}
+          value={view.look.effects}
+          options={EFFECTS_CHOICES.map((v) => ({ value: v, label: t(EFFECTS[v][0]), hint: t(EFFECTS[v][1]) }))}
+          cols={3}
+          busy={writes.busy === "effects"}
+          onChoose={(v) => setLook("effects", v)}
+        />
+        <Refused reason={writes.refused.effects} what={t("settings.look.effects")} />
       </Section>
     </>
   );

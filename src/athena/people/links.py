@@ -145,8 +145,12 @@ def heard(store: Store, share_id: str, fp: str) -> None:
 
 
 def failed(store: Store, share_id: str, fp: str, why: str, *, refused: bool) -> None:
-    """A direct try that did not work. The next one waits twice as long, up to RETRY_MAX_S."""
-    tries = link(store, share_id, fp).tries + 1
+    """A direct try that did not work. The next one waits twice as long, up to RETRY_MAX_S. Silence takes no
+    refusal back: whoever shares nothing any more stops listening, so their no stands until they are heard."""
+    was = link(store, share_id, fp)
+    if was.refused and not refused:
+        why, refused = was.why or why, True
+    tries = was.tries + 1
     wait = min(RETRY_FIRST_S * 2 ** min(tries - 1, 10), RETRY_MAX_S)
     now = clock.now()
     _set(

@@ -49,8 +49,7 @@ SIGNED: dict[ActionName, tuple[str, str]] = {
     "propose_brief": ("Changing the project's brief", "The brief steers every turn here"),
     "add_app": ("Adding an app to the project", "An app is a new place she reads and acts in"),
     "forget": ("Forgetting something she was told", "What she forgets is yours to decide"),
-    "portal_act": ("Acting in a chore's practice app", "An act that changes something is yours to sign"),
-    "run_merge": ("Merging an agent's work into your code", "Your code changes only when you sign"),
+    "run_merge": ("Putting a finished piece into your project", "Your project changes only when you sign"),
     "twin_send": (
         "A twin's message (Gmail, Outlook, Slack) its channel does not let go alone",
         "A message in your name that its rules hold is yours to send",
@@ -94,6 +93,10 @@ SIGNED: dict[ActionName, tuple[str, str]] = {
     "hand_over": (
         "Handing a task to a project",
         "It starts work there under your name, so you say when",
+    ),
+    "source_read": (
+        "Letting her read a source in a project",
+        "She reads nothing there that you have not agreed to",
     ),
     "site_trust": (
         "Trusting the site a schedule reads",

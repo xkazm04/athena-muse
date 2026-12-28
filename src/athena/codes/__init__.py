@@ -36,13 +36,18 @@ from athena.codes import (
     cards,
     character,
     common,
+    consult,
+    data,
     detail,
     develop,
     engines,
+    files,
     lab,
     needs,
     openwork,
+    own,
     partner,
+    reads,
     refusals,
     report,
     retention,
@@ -63,6 +68,8 @@ AREAS: dict[str, Mapping[str, Entry]] = {
     "develop": develop.CODES,
     "cards": cards.CODES,
     "refusals": refusals.CODES,
+    "files": files.CODES,  # what of a file could not be read
+    "reads": reads.CODES,  # what a project may read, and the card that asks
     "retention": retention.CODES,
     "routines": routines.CODES,
     "engines": engines.CODES,
@@ -75,7 +82,10 @@ AREAS: dict[str, Mapping[str, Entry]] = {
     "runs": runs.CODES,
     "standing": standing.CODES,
     "lab": lab.CODES,
+    "data": data.CODES,  # a data folder this Athena does not open
     "partner": partner.CODES,
+    "own": own.CODES,
+    "consult": consult.CODES,
     "tools": tools.CODES,  # who searches the web, and who draws
 }
 

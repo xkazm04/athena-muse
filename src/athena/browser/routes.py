@@ -19,6 +19,8 @@ from athena.app import Daemon
 from athena.browser import sites
 from athena.contracts import ROUTES, FileItem, SignInStarted, WheelNote
 from athena.errors import ApiError
+from athena.intake import reading
+from athena.offloop import body_of
 
 
 async def _body(request: Request) -> dict[str, Any]:
@@ -40,8 +42,8 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         call = await run_in_threadpool(daemon.relay.next, wait)
         return JSONResponse({"call": call} if call is not None else {})
 
-    async def done(request: Request) -> Response:
-        data = await _body(request)
+    def done(request: Request) -> Response:
+        data = body_of(_body, request)
         call_id, result = data.get("id"), data.get("result")
         if not isinstance(call_id, str) or not isinstance(result, dict):
             raise ApiError("bad_request", "send the call's id and its result")
@@ -54,8 +56,8 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         accepted = daemon.relay.done(call_id, result)
         return JSONResponse({"accepted": accepted})
 
-    async def note(request: Request) -> Response:
-        data = await _body(request)
+    def note(request: Request) -> Response:
+        data = body_of(_body, request)
         tab, state = data.get("tab"), data.get("state")
         if not isinstance(tab, int) or state not in ("back", "closed", "timeout"):
             raise ApiError("bad_request", "send the tab and back, closed or timeout")
@@ -63,13 +65,13 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         daemon.events.publish({"type": "wheel", "wheel": wheel})
         return JSONResponse({})
 
-    async def files(request: Request) -> Response:
+    def files(request: Request) -> Response:
         space_id = request.path_params["id"]
         if not daemon.spaces.exists(space_id):
             raise ApiError("unknown_ref", "no such project")
         return JSONResponse({"files": daemon.files.list(space_id)})
 
-    async def file(request: Request) -> Response:
+    def file(request: Request) -> Response:
         """One file's bytes as kept, with its media type (ADR 0098). The path is the store's, found by
         the file's id in this project, never one the caller names; a file whose bytes are gone (erased,
         or a row without its folder) is `unknown_ref`."""
@@ -78,18 +80,18 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         where = daemon.files.path(item)
         if not where.is_file():
             raise ApiError("unknown_ref", "that file's bytes are not on this computer")
-        data = await run_in_threadpool(where.read_bytes)
+        data = where.read_bytes()
         headers = {"X-Content-Type-Options": "nosniff", "Cache-Control": "no-store"}
         return Response(data, media_type=item["mime"] or "application/octet-stream", headers=headers)
 
-    async def file_remove(request: Request) -> Response:
+    def file_remove(request: Request) -> Response:
         space_id, file_id = _space(request), str(request.path_params["file_id"])
 
         def run() -> FileItem:
             admission.admit(daemon, space_id, "nothing is removed from it")
-            return daemon.files.remove(space_id, file_id)
+            return reading.leave_out(daemon, space_id, file_id)
 
-        return JSONResponse(await run_in_threadpool(run))
+        return JSONResponse(run())
 
     def _space(request: Request) -> str:
         space_id = str(request.path_params["id"])
@@ -104,23 +106,23 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         daemon.sites.get(space_id, origin)  # unknown_ref for a site the project does not have
         return origin
 
-    async def site_list(request: Request) -> Response:
+    def site_list(request: Request) -> Response:
         space_id = _space(request)
         sites.refresh(daemon, space_id)  # stale sites are looked at again; a change arrives as `site`
         return JSONResponse({"sites": daemon.sites.list(space_id)})
 
-    async def site_check(request: Request) -> Response:
+    def site_check(request: Request) -> Response:
         space_id = _space(request)
-        origin = await _origin(request, space_id)
+        origin = body_of(_origin, request, space_id)
         if not daemon.relay.connected():
             raise ApiError("bad_request", "Her browser is not open; the desktop app runs it.")
-        site = await run_in_threadpool(lambda: sites.check(daemon, space_id, origin, force=True))
+        site = sites.check(daemon, space_id, origin, force=True)
         return JSONResponse(site)
 
-    async def site_sign_in(request: Request) -> Response:
+    def site_sign_in(request: Request) -> Response:
         space_id = _space(request)
-        origin = await _origin(request, space_id)
-        tab = await run_in_threadpool(sites.sign_in, daemon, space_id, origin)
+        origin = body_of(_origin, request, space_id)
+        tab = sites.sign_in(daemon, space_id, origin)
         started: SignInStarted = {"origin": origin, "tab": tab}
         return JSONResponse(started)
 

@@ -1,11 +1,12 @@
 # 0007 - A chore is written in conversation and tested against the user's own expectations
 
 Status: accepted
+Superseded by [0132](0132-chores-are-gone.md); its rules for shaping live on for the twins ([0010](0010-one-shaping-conversation-two-rubrics.md)).
 Date: 2026-10-28
 
 ## Context
 
-The four chores in `playbooks/` were written by hand ([ADR 0005](0005-chores-are-data-rehearsed-on-a-bench.md)). A person with a need none of them covers had no way in. [Chore onboarding v2](../features/chore-onboarding.md) designs the way in: the person describes the need in the main window, Athena asks one question at a time while a sketch of the process draws itself, then writes a real chore, previews the cards she expects to file, and runs a test that the person judges. Two things must not happen. A model must not decide that the conversation is complete, and Athena must not write her own answer key.
+The four chores in `playbooks/` were written by hand ([ADR 0005](0005-chores-are-data-rehearsed-on-a-bench.md)). A person with a need none of them covers had no way in. Chore onboarding v2 (`git show ff2050ee:docs/features/chore-onboarding.md`) designs the way in: the person describes the need in the main window, Athena asks one question at a time while a sketch of the process draws itself, then writes a real chore, previews the cards she expects to file, and runs a test that the person judges. Two things must not happen. A model must not decide that the conversation is complete, and Athena must not write her own answer key.
 
 ## Decision
 

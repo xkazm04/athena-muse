@@ -219,14 +219,3 @@ function Threads({ v, now }: { v: BlockValue; now: Date }) {
     </ul>
   );
 }
-
-/** A quiet frame while the report is first read: no fake numbers. */
-export function BlockSkeleton({ span }: { span: number }) {
-  return (
-    <div className="rp-block rp-block--wait" style={{ gridColumn: `span ${span}` }} aria-hidden="true">
-      <span className="rp-sk rp-sk--l" />
-      <span className="rp-sk" />
-      <span className="rp-sk rp-sk--s" />
-    </div>
-  );
-}

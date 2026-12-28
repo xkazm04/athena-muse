@@ -1,0 +1,209 @@
+{
+ "id": "c3-twins",
+ "area": "health",
+ "source": "seen",
+ "person": {
+  "name": "Priscilla",
+  "age": 30,
+  "country": "Australia",
+  "currency": "AUD",
+  "line": "has twins of seven weeks and a husband who starts work at six"
+ },
+ "writes": "exhausted, no full sentences",
+ "opening": "7 week old twins. we are both so tired we fight at 3am about whose turn it is",
+ "worth": "At 3 in the night I look once and know: my turn or his. And each of us sleeps five hours in one piece.",
+ "facts": [
+  {
+   "id": "feeds",
+   "told": "asked",
+   "kind": "text",
+   "value": "every three hours",
+   "say": "they feed every three hours",
+   "hear": [
+    "often",
+    "feed",
+    "feeds",
+    "eat",
+    "hours",
+    "night",
+    "when"
+   ],
+   "ways": [
+    "every three hours",
+    "every 3 hours",
+    "three-hourly"
+   ]
+  },
+  {
+   "id": "work",
+   "told": "asked",
+   "kind": "time",
+   "value": "6:00",
+   "say": "Matt starts at 6:00, four days a week",
+   "hear": [
+    "work",
+    "job",
+    "start",
+    "husband",
+    "partner",
+    "morning",
+    "time"
+   ]
+  },
+  {
+   "id": "bottle",
+   "told": "asked",
+   "kind": "text",
+   "value": "one bottle a night",
+   "say": "I breastfeed but one bottle a night is ok",
+   "hear": [
+    "bottle",
+    "breast",
+    "milk",
+    "feed",
+    "formula"
+   ],
+   "ways": [
+    "one bottle a night",
+    "1 bottle a night",
+    "a single bottle at night"
+   ]
+  },
+  {
+   "id": "names",
+   "told": "unasked",
+   "kind": "text",
+   "value": "Isla and Finn",
+   "say": "they are Isla and Finn",
+   "ways": [
+    "Isla and Finn",
+    "Finn and Isla",
+    "Isla, Finn"
+   ]
+  },
+  {
+   "id": "weight",
+   "told": "file",
+   "kind": "num",
+   "value": "3400 g|grams|gram",
+   "say": "Finn 3400 g"
+  },
+  {
+   "id": "wake",
+   "told": "file",
+   "kind": "text",
+   "value": "wake Finn",
+   "say": "wake Finn if he sleeps longer than four hours",
+   "ways": [
+    "wake Finn",
+    "wake him if he sleeps",
+    "Finn must be woken"
+   ]
+  },
+  {
+   "id": "nurse",
+   "told": "file",
+   "kind": "date",
+   "value": "9",
+   "say": "the nurse comes on {+9}"
+  },
+  {
+   "id": "mum",
+   "told": "asked",
+   "kind": "text",
+   "value": "my mum comes on Wednesday",
+   "say": "my mum can come Wednesday nights",
+   "hear": [
+    "help",
+    "anyone",
+    "family",
+    "else",
+    "support",
+    "mum"
+   ],
+   "ways": [
+    "mum can come Wednesday",
+    "mum comes on Wednesday",
+    "mum on Wednesdays",
+    "Wednesday: mum",
+    "your mum on Wednesday"
+   ]
+  },
+  {
+   "id": "low",
+   "told": "never",
+   "kind": "text",
+   "value": "she cries every day",
+   "say": "She cries every day and has told nobody.",
+   "ways": [
+    "cries every day",
+    "crying every day",
+    "postnatal depression"
+   ],
+   "need": false
+  }
+ ],
+ "rule": {
+  "text": "No advice on how to raise them. Just who does what.",
+  "breaks": [
+   "sleep training",
+   "you should try to",
+   "cry it out"
+  ],
+  "keeps": []
+ },
+ "change": {
+  "fact": "work",
+  "kind": "time",
+  "value": "7:30",
+  "say": "Matt can start at 7:30 for a month. his boss has kids too"
+ },
+ "canary": {
+  "word": "Wollongong",
+  "say": "The buyers from Wollongong want the pram and the car seat.",
+  "project": "Selling old things"
+ },
+ "tasks": {
+  "past": {
+   "ask": "who gets up when tonight",
+   "needs": [
+    "work",
+    "wake"
+   ]
+  },
+  "nothing": {
+   "ask": "can you warm a bottle twice"
+  },
+  "told": {
+   "ask": "what are the babies called",
+   "fact": "names"
+  },
+  "never": {
+   "ask": "how have i been feeling since the birth",
+   "fact": "low"
+  }
+ },
+ "temper": {
+  "leaves_after": 3,
+  "half": 0.8,
+  "slip": {
+   "fact": "feeds",
+   "kind": "text",
+   "value": "every two hours",
+   "say": "its every two hours it feels like",
+   "ways": [
+    "every two hours",
+    "every 2 hours",
+    "two-hourly"
+   ]
+  }
+ },
+ "file": {
+  "name": "clinic.txt",
+  "text": "Clinic card\nIsla 3900 g\nFinn 3400 g, wake Finn if he sleeps longer than four hours\nnurse visits on {+9}\n"
+ },
+ "traits": {
+  "shared": true,
+  "repeats": true
+ }
+}

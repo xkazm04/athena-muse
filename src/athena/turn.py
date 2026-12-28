@@ -24,20 +24,31 @@ from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any, TypeVar, cast
 from urllib.parse import urlsplit
 
-from athena import admission, briefs, clock, language, manner, person, regions, spoken, taint, told
+from athena import (
+    admission,
+    briefs,
+    clock,
+    language,
+    manner,
+    memory_frame,
+    person,
+    regions,
+    spoken,
+    taint,
+    told,
+)
 from athena.app import Daemon
 from athena.apps import tools as apps_tools
 from athena.apps.client import is_loopback_url
 from athena.browser import actions as browser
 from athena.browser.actions import Dispatched
 from athena.buildup import decided as decisions
-from athena.chores import reads
-from athena.chores.portal import SEPARATOR, Portal
-from athena.chores.spec import ChoreError, find_chore, load_chore
 from athena.clock import mint
 from athena.codes import Said, said, sentence
+from athena.connectors._fence import shut
 from athena.contracts import (
     AGENT_NOTE_MAX,
+    ALWAYS_ROOM,
     APP_LABEL_MAX,
     APPS_MAX,
     BRIEF_MAX,
@@ -50,13 +61,15 @@ from athena.contracts import (
     AppNew,
     BeginPart,
     Card,
+    KeptMemory,
+    MemoryBecause,
     MemoryBy,
     MemoryRow,
     OutlinePart,
     RecalledItem,
-    RecallHow,
     Role,
     Surface,
+    ToolPart,
     Turn,
     TurnPart,
     tool_event,
@@ -64,7 +77,7 @@ from athena.contracts import (
 from athena.engine import Engine, EngineError, McpAccess, TextDelta, ToolCall
 from athena.engine.cli import CallLimits, call_limits, current_limits, under
 from athena.errors import ApiError
-from athena.memory import CUT, CUT_ASK, Source, memory_sha
+from athena.memory import CUT, Kept, Source, memory_sha
 from athena.needs import lifecycle as need_life
 from athena.needs import threads as need_threads
 from athena.needs import turn as need_turn
@@ -83,8 +96,8 @@ from athena.usage import tools as usage_tools
 from athena.usage.params import Params
 
 if TYPE_CHECKING:
-    from athena.drafts.shape import Design
     from athena.links.asked import Asked
+    from athena.sketching.design import Design
 
 HISTORY_TURNS = 20
 #: How long a turn's MCP lease lives at least; longer when an answer may run longer, by a margin.
@@ -92,6 +105,12 @@ AGENT_LEASE_S = 420.0
 AGENT_LEASE_MARGIN_S = 120.0
 #: How often a turn a connected app asked for looks whether the person disconnected the app.
 ENDED_POLL_S = 0.25
+#: An exchange as memory keeps it: so much of the person's words, and of hers the beginning and the end.
+PERSON_PART_MAX = 1500
+HER_HEAD = 500
+HER_TAIL = 700
+LEFT_OUT = " … [left out] … "
+#: What it kept of each before (ADR 0137).
 EPISODE_PART_MAX = 600
 
 #: What holds in every turn. How she speaks (length, warmth, challenge, check-ins) is the person's
@@ -101,7 +120,12 @@ LAW = (
     "Some actions change things (a project's brief, its apps, what you keep in memory). "
     "Those marked as needing a signature only take effect after the person signs the card you file; "
     "until then say they are waiting, and never claim you did something a card is still waiting on. "
-    "Use memory only from the sections below; do not invent what you remember."
+    "Use memory only from the sections below; do not invent what you remember. "
+    # ADR 0137: she followed a wish in her answer and kept it in 13 of 24 cases (scripts/proving/keeps.py)
+    "What the person tells you about how they want things done, or about what must never happen or "
+    "be forgotten, is for every time from now on, unless they say that it is for this once: beside "
+    "doing it now, keep it with `remember` and `always` in the same turn, without asking. Doing it "
+    "once is not enough: next time you only know what was kept."
 )
 
 
@@ -124,18 +148,44 @@ TOOLS: dict[ActionName, dict[str, Any]] = {
     "recall": _tool(
         "recall", "Search what you remember for this person.", {"query": "What to look for"}, ["query"]
     ),
-    "remember": _tool(
-        "remember",
-        "Keep one short fact for later. Runs at once, unless this turn read a page, an app's answer or "
-        "the project's records, or the call comes from outside Athena's own turn: then it files a card "
-        "the person signs before anything is kept. With `replaces` it always files that card, since the "
-        "old fact is removed.",
-        {
-            "text": "The fact, in one plain sentence",
-            "replaces": "Optional: the id of a kept fact you were shown that this one takes the place of",
+    "remember": {
+        "type": "function",
+        "function": {
+            "name": "remember",
+            "description": "Keep one short fact for later. It is kept at once, and the person can take it "
+            "back with one press; but when this turn read a page, an app's answer or the project's records, "
+            "or the call comes from outside Athena's own turn, it files a card the person signs first. When "
+            "something the person told you is different now, keep the new fact with `replaces`, so the old "
+            "one is never told as current again.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "text": {"type": "string", "description": "The fact, in one plain sentence"},
+                    "always": {
+                        "type": "boolean",
+                        "description": "true only for how the person wants things done from now on (never "
+                        "before ten, always in Czech, no photographs of children) and for what must never be "
+                        "forgotten here (an allergy): it then stands before you in every conversation it "
+                        "reaches, and there is little room. Left out or false for any plain fact: a date, a "
+                        "price, a name, a plan",
+                    },
+                    "replaces": {
+                        "type": "string",
+                        "description": "Optional: the id of the kept fact you were shown that this one takes "
+                        "the place of",
+                    },
+                    "because": {
+                        "type": "string",
+                        "enum": ["changed", "was_wrong"],
+                        "description": "Only with `replaces`. changed: the old one was true until now, "
+                        "and is kept as the past. was_wrong: it was never true, and is deleted. Left out: "
+                        "changed",
+                    },
+                },
+                "required": ["text"],
+            },
         },
-        ["text"],
-    ),
+    },
     "forget": _tool(
         "forget",
         "Delete one kept memory by its id. Needs the person's signature.",
@@ -153,8 +203,9 @@ TOOLS: dict[ActionName, dict[str, Any]] = {
         "function": {
             "name": "add_app",
             "description": "Add an app to this project. website: a public site, by its address; it "
-            "describes the project only, her browser trusts a site only once a chore's onboarding signs "
-            "the person in there. local_page: a page on this computer (localhost). mcp_http: an app on "
+            "describes the project only. Her browser trusts a site once the person signs a schedule that "
+            "reads it; until then each step there waits for their signature. local_page: a page on this "
+            "computer (localhost). mcp_http: an app on "
             "this computer whose tools answer at a localhost address. mcp_stdio: a tool started from a "
             "command; the command you propose is shown to the person word for word, since signing it "
             "lets it run. Needs the person's signature.",
@@ -267,7 +318,6 @@ def run_turn(
     text: str,
     space_id: str,
     *,
-    portal: Portal | None = None,
     design: Design | None = None,
     picked: bool = False,
     exclude: Any = None,
@@ -276,9 +326,7 @@ def run_turn(
     read: str | None = None,
 ) -> Iterator[dict[str, Any]]:
     """Validates now (so the route can answer a 4xx), streams when iterated. `picked`: the person's
-    `text` is one of her suggested answers, kept as picked, not typed (ADR 0028). `portal` offers a
-    chore's invented app as tools (ADR 0005): its READ tools answer at once, every other files a
-    `portal_act` card without ending the round loop, so one reply can file a pile. `design` makes it
+    `text` is one of her suggested answers, kept as picked, not typed (ADR 0028). `design` makes it
     a design turn (ADR 0007, 0010): ledgered on the design's surface, offering `recall` and the
     design's own tools only, and a reply with no words that changed and asked nothing ends in `error`.
     `exclude`: memory ids left out of this turn (ADR 0048). `by_app`: the connected app that asks, whose
@@ -292,12 +340,21 @@ def run_turn(
         raise ApiError("bad_request", "answers names an option for each ask, by their ids")
     # ADR 0050: every event carries the turn's id and its place in the stream.
     return regions.stamp(
-        _stream(daemon, engine, text, space_id, portal, design, picked, hidden, by_app, answers or {}, read)
+        _stream(daemon, engine, text, space_id, design, picked, hidden, by_app, answers or {}, read)
     )
 
 
 def _episode(text: str, reply: str) -> str:
-    """One exchange as memory keeps it."""
+    """One exchange as memory keeps it: the person's words, and how her reply begins and ends, since what was
+    agreed stands at its end."""
+    if len(reply) > HER_HEAD + HER_TAIL + len(LEFT_OUT):
+        reply = f"{reply[:HER_HEAD].rstrip()}{LEFT_OUT}{reply[-HER_TAIL:].lstrip()}"
+    return f"Person: {text[:PERSON_PART_MAX]}\nAthena: {reply}"
+
+
+def _episode_before(text: str, reply: str) -> str:
+    """The same as exchanges were kept before: the beginning of each. They are recognised for as long as they
+    are kept."""
     return f"Person: {text[:EPISODE_PART_MAX]}\nAthena: {reply[:EPISODE_PART_MAX]}"
 
 
@@ -310,30 +367,13 @@ def _sent(history: list[Turn]) -> list[str]:
         if t["role"] != "athena":  # an app's exchange is not kept in memory, so it is no episode
             asked = t["text"] if t["role"] == "person" else None
         elif asked is not None and "stopped" not in t:  # nor is a reply that was cut off
-            out.append(_episode(asked, t["text"]))
+            out += dict.fromkeys((_episode(asked, t["text"]), _episode_before(asked, t["text"])))
     return out
-
-
-def _item(row: MemoryRow, how: RecallHow) -> RecalledItem:
-    item: RecalledItem = {
-        "id": row["id"],
-        "line": row["line"],
-        "kind": row["kind"],
-        "space_id": row["space_id"],
-        "how": how,
-    }
-    if "by" in row:
-        item["by"] = row["by"]
-    return item
 
 
 def _memory_chars(daemon: Daemon) -> int:
     """How many characters of memory one turn, or one `recall`, is given (a setting)."""
     return int(Params(daemon.settings).number("memory_frame_chars"))
-
-
-#: Said once above the memories: each line carries its day.
-NEWER_HOLDS = "Each memory below says the day it was kept; where two disagree, the newer one holds."
 
 
 def _frame(
@@ -347,9 +387,9 @@ def _frame(
     talk: partner.Talk | None = None,
 ) -> tuple[str, list[RecalledItem]]:
     """Her instructions for one turn, and the memories they hold (ADR 0048). A memory in `hidden` is
-    not in them; the next one takes its place. A turn a connected app asked for holds the project's own
-    memory only: the app reaches projects by name, and core is none of them. `aloud` is the section
-    asking for her spoken line (`spoken.section`), given while speaking is on."""
+    not in them; the next one takes its place (`memory_frame`). A turn a connected app asked for holds the
+    project's own memory only: the app reaches projects by name, and core is none of them. `aloud` is the
+    section asking for her spoken line (`spoken.section`), given while speaking is on."""
     parts = [LAW, manner.instructions(daemon.settings.manner(), talk=talk is not None)]
     # ADR 0110: whom she talks with; an app that asks is not that person
     if by_app is None and (called := person.line(daemon.settings)) is not None:
@@ -358,7 +398,6 @@ def _frame(
         parts.append(words)
     if aloud is not None:  # voicelines: what she says aloud follows the talking tone
         parts.append(aloud)
-    kept = daemon.memory.kept(space_id, skip=hidden)
     if space_id != "":
         space = daemon.spaces.get(space_id)
         parts.append(f"## Project: {space['name']}")
@@ -378,22 +417,16 @@ def _frame(
             said = {"signed_in": "signed in", "signed_out": "not signed in", "unknown": "not checked yet"}
             listed = [f"{urlsplit(s['origin']).netloc} ({said[s['access']]})" for s in sites]
             parts.append("Sites your browser opens on its own here: " + ", ".join(listed))
-    kept_ids = {r["id"] for r in kept}
-    # a fact already kept above uses none of the places recall has
-    recalled = daemon.memory.recall(
-        space_id, text, exclude=_sent(history), skip=hidden | kept_ids, core=by_app is None
+    held = memory_frame.held(
+        daemon.memory,
+        space_id,
+        text,
+        _memory_chars(daemon),
+        said=_sent(history),
+        hidden=hidden,
+        core=by_app is None,
     )
-    entries = daemon.memory.entries((*kept, *recalled), _memory_chars(daemon), CUT_ASK)
-    if entries:
-        parts.append(NEWER_HOLDS)
-    if kept:
-        parts.append("### Kept for this project" if space_id else "### Kept")
-        parts.extend(entries[: len(kept)])
-    if recalled:
-        parts.append("### From memory")
-        parts.extend(entries[len(kept) :])
-    items = [_item(r, "kept") for r in kept] + [_item(r, "found") for r in recalled]
-    return "\n\n".join(parts), items
+    return "\n\n".join([*parts, *held.sections]), held.items
 
 
 #: How a turn a connected app asked for is told whose words it answers.
@@ -412,8 +445,7 @@ APPS_ASKED = (
 
 def _asked_by_app(who: str, text: str) -> str:
     """A connected app's question as her model reads it: fenced, under the app's name."""
-    words = text.replace("<<<", "<< <").replace(">>>", "> >>")
-    return f"{who} (a connected app, not the person) asks:\n<<<\n{words}\n>>>"
+    return f"{who} (a connected app, not the person) asks:\n<<<\n{shut(text)}\n>>>"
 
 
 #: How a reply that did not finish reads in her history (ADR NEXT-v), by who ended it.
@@ -473,7 +505,7 @@ def _framed(
     history = _history(daemon, space_id, who, talk is not None)
     system, items = _frame(daemon, space_id, text, history, hidden, by_app, aloud, talk)
     if talk is not None:
-        system += "\n\n" + partner.frame(daemon, talk)
+        system += "\n\n" + partner.frame(daemon, talk, text)
     if who is not None:
         system += "\n\n" + APP_ASKS.format(who=who)
     elif names := daemon.conversation.asked_by(space_id, max(HISTORY_TURNS, len(history))):
@@ -685,7 +717,7 @@ def _door(
     if name in browser.NAMES:
         return browser.act(daemon, space_id, name, call.arguments)
     if name in records.NAMES:  # a put of a non-find files a card whatever the class says
-        return records.act(daemon, space_id, name, call.arguments)
+        return records.act(daemon, space_id, name, call.arguments, source)
     if name in report_parts.NAMES:  # report parts in the reply (ADR 0022): reads, never a card
         return report_parts.act(daemon, space_id, call.arguments)
     if (name not in CATALOG or name == apps_tools.FETCH) and apps_tools.owns(daemon, space_id, name):
@@ -764,15 +796,16 @@ class _Parts:
             else:
                 self.parts.append({"kind": "text", "text": delta, "at_ms": self.elapsed()})
         elif kind == "tool":
-            self.parts.append(
-                {
-                    "kind": "tool",
-                    "name": event["name"],
-                    "label": event["label"],
-                    "class": event["class"],
-                    "at_ms": self.elapsed(),
-                }
-            )
+            line: ToolPart = {
+                "kind": "tool",
+                "name": event["name"],
+                "label": event["label"],
+                "class": event["class"],
+                "at_ms": self.elapsed(),
+            }
+            if "memory" in event:
+                line["memory"] = event["memory"]
+            self.parts.append(line)
         elif kind == "card":
             self.parts.append({"kind": "card", "card_id": event["card"]["id"], "at_ms": self.elapsed()})
         elif kind == "blocks":  # kept with the figures they showed then (ADR 0022)
@@ -825,7 +858,6 @@ def _rounds(
     tools: list[dict[str, Any]],
     space_id: str,
     surface: Surface,
-    portal: Portal | None,
     design: Design | None,
     source: Source | None = None,
     turn: Budget | None = None,
@@ -835,7 +867,7 @@ def _rounds(
     """Up to TOOL_ROUNDS_MAX model calls; the turn runs each call's tools between them. A card filed
     does not end a chat turn: the model reads that it waits and goes on until it asks for nothing more,
     and the same action with the same arguments answers with the card already filed (ADR NEXT-w). A
-    design turn and a chore's turn end with the round that filed. When the last of
+    design turn ends with the round that filed. When the last of
     them still asked for tools, one closing call reads their results and answers: it is held and booked
     like any other, the tools stay declared (an API may refuse a conversation that holds tool calls
     without them), and a tool it asks for is not run (ADR NEXT-p; not in a design turn, which ends its
@@ -853,7 +885,7 @@ def _rounds(
     offered = {t.get("function", {}).get("name") for t in tools}
     begun: list[str] = []  # the tool lines of this turn, for when she runs out of steps
     asked: dict[str, str] = {}  # the card each action of this turn filed, by its name and arguments
-    goes_on = design is None and portal is None
+    goes_on = design is None
     page_waits = False  # a step that changes a page was filed in an earlier round
     for step in range(TOOL_ROUNDS_MAX + 1):
         closing = step == TOOL_ROUNDS_MAX
@@ -931,14 +963,6 @@ def _rounds(
                 result, events = design.call(call)
                 yield from events
                 messages.append({"role": "tool", "tool_call_id": call.id, "content": result})
-                continue
-            if portal is not None and portal.owns(name):
-                (answer, events), filed_card = _run_portal(daemon, space_id, portal, call)
-                begun += [str(e["label"]) for e in events if e["type"] == "tool"]
-                yield from events
-                if filed_card is not None:
-                    cards.append(filed_card)
-                messages.append({"role": "tool", "tool_call_id": call.id, "content": answer})
                 continue
             if name not in offered:
                 messages.append({"role": "tool", "tool_call_id": call.id, "content": NOT_OFFERED})
@@ -1105,7 +1129,6 @@ def _stream(
     engine: Engine,
     text: str,
     space_id: str,
-    portal: Portal | None = None,
     design: Design | None = None,
     picked: bool = False,
     hidden: AbstractSet[str] = frozenset(),
@@ -1122,8 +1145,8 @@ def _stream(
         need_turn.drawing() as drawn,
         ExitStack() as held_open,
     ):
-        # LIFECYCLE.md: a turn in a need not kept yet; a chore, a design and an app never are one
-        once = design is None and portal is None and by_app is None and daemon.spaces.is_need(space_id)
+        # LIFECYCLE.md: a turn in a need not kept yet; a design and an app never are one
+        once = design is None and by_app is None and daemon.spaces.is_need(space_id)
         if once:
             need_life.touch(daemon, space_id)  # talked to: its expiry starts again
         turn_id = mint("turn_")
@@ -1136,7 +1159,7 @@ def _stream(
         outside.serves(asked["id"])  # ADR 0064: her rounds and her MCP lease read and raise it
         if read is not None:
             outside.read(read)
-        if design is None and portal is None and by_app is None:  # its reply is kept, so it is awaited
+        if design is None and by_app is None:  # its reply is kept, so it is awaited
             held_open.enter_context(daemon.conversation.awaiting(space_id, asked["id"], turn_id))
         if once:
             drawn.serves(asked["id"])
@@ -1166,18 +1189,18 @@ def _stream(
 
         def left() -> None:
             """The stream is closed where it stands: kept when the person's Stop closed it (ADR NEXT-p).
-            A design or a chore's turn stores nothing, as when it ends in an error."""
-            if seen.pressed() and design is None and portal is None and by_app is None:
+            A design turn stores nothing, as when it ends in an error."""
+            if seen.pressed() and design is None and by_app is None:
                 keep(STOPPED_BY_YOU)
 
         # voicelines: a chat turn the person asked asks for her spoken line while speaking is on; the
         # line is taken out of her words as they stream and sent once, as `spoken`, before `done`
-        chat = design is None and portal is None and by_app is None
+        chat = design is None and by_app is None
         aloud = spoken.section(daemon.settings) if chat else None
         split = spoken.Split() if aloud is not None else None
         company = partner.begun(daemon) if chat and not once and space_id == "" else None  # ADR 0119
         messages, held = _framed(daemon, space_id, text, hidden, by_app, aloud, company)
-        if design is None and portal is None and held:  # before her reply (ADR 0048)
+        if design is None and held:  # before her reply (ADR 0048)
             recalled: dict[str, Any] = {"type": "recalled", "items": held}
             seen.see(recalled)
             try:
@@ -1196,24 +1219,16 @@ def _stream(
             tools = memory_tools(space_id)
             if space_id != "":
                 tools += [TOOLS["propose_brief"], TOOLS["add_app"]]
-            if portal is None:
-                tools += browser.offered(daemon, space_id) + records.offered(daemon, space_id)
-                if by_app is None:  # an app reads her words alone; the report it may see is show_report's
-                    tools += report_parts.offered(daemon, space_id)
-                    tools += usage_tools.offered()  # the person's plans are no app's business
-                    tools += standing_tools.offered(daemon, space_id)
-                    tools += goal_done.offered(daemon, space_id)
-                    messages[0]["content"] += standing_tools.frame(daemon, space_id)
-                tools += apps_tools.offered(daemon, space_id)
+            tools += browser.offered(daemon, space_id) + records.offered(daemon, space_id)
+            if by_app is None:  # an app reads her words alone; the report it may see is show_report's
+                tools += report_parts.offered(daemon, space_id)
+                tools += usage_tools.offered()  # the person's plans are no app's business
+                tools += standing_tools.offered(daemon, space_id)
+                tools += goal_done.offered(daemon, space_id)
+                messages[0]["content"] += standing_tools.frame(daemon, space_id)
+            tools += apps_tools.offered(daemon, space_id)
             if company is not None:
                 tools += partner.tools(daemon)
-        if portal is not None:
-            tools += portal.tools()
-            messages[0]["content"] += (
-                "\n\n" + portal.frame() + reads.frame(daemon, space_id) + _waiting(daemon, space_id)
-            )
-            # ADR 0064: the chore's page (its view, the pages read before) is in her instructions
-            outside.read(taint.PORTAL.format(portal.chore.app(portal.app_id).name))
         if chat and not once:  # ADR NEXT-w: what waits here, and what was decided since she last spoke
             history = _history(daemon, space_id, None, company is not None)
             if section := told.cards(daemon, space_id, history[0]["created"]):
@@ -1221,7 +1236,7 @@ def _stream(
         if design is None:  # last, so what stands before it is the same from turn to turn
             messages[0]["content"] += "\n\n" + told.today()
 
-        agentic = design is None and portal is None and daemon.mcp_url is not None
+        agentic = design is None and daemon.mcp_url is not None
 
         def talk(messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> Generator[Any, None, Rounds]:
             if agentic and getattr(engine, "tools_on", False):
@@ -1235,7 +1250,6 @@ def _stream(
                 tools,
                 space_id,
                 surface,
-                portal,
                 design,
                 source,
                 budget,
@@ -1258,7 +1272,7 @@ def _stream(
             left()
             raise
         if outcome is None:
-            if design is None and portal is None and seen.stopped is not None:
+            if design is None and seen.stopped is not None:
                 keep(STOPPED_BY_YOU if seen.pressed() else seen.stopped)
             return
         reply_parts, cards, cost_total = outcome
@@ -1328,45 +1342,6 @@ def _stream(
         yield done
 
 
-def _portal_for(daemon: Daemon, args: dict[str, Any]) -> Portal:
-    """The Portal a signed `portal_act` card was filed through, rebuilt from its args. The chore is
-    found in the library or among the person's own (ADR 0007)."""
-    chore_id = str(args.get("chore", ""))
-    found = find_chore(chore_id, daemon.data_dir)
-    if found is None:
-        raise ApiError("unknown_ref", "the chore that card belongs to is not in the library")
-    root, origin = found
-    try:
-        chore = load_chore(root, origin=origin)
-    except ChoreError as e:
-        raise ApiError("bad_request", f"the chore {chore_id} cannot be loaded: {e}") from e
-    return Portal(chore, str(args.get("app", "")))
-
-
-#: How many waiting cards the frame lists; more are counted, not listed.
-WAITING_LISTED = 40
-
-
-def _waiting(daemon: Daemon, space_id: str) -> str:
-    """The portal cards already filed in this space and still unsigned, so a later turn (a nudge,
-    the next phase) does not file one again: the history carries her words, not her cards."""
-    waiting = [
-        c for c in daemon.gate.list("waiting") if c["space_id"] == space_id and c["action"] == "portal_act"
-    ]
-    if not waiting:
-        return ""
-    lines = [
-        "",
-        "",
-        "## Already filed, waiting for the person's signature",
-        "Do not file these again; file only what is not on this list.",
-    ]
-    lines += [f"- {c['label']}" for c in waiting[:WAITING_LISTED]]
-    if len(waiting) > WAITING_LISTED:
-        lines.append(f"- and {len(waiting) - WAITING_LISTED} more")
-    return "\n".join(lines)
-
-
 def _sign_add_app(daemon: Daemon, space_id: str, args: dict[str, Any]) -> str:
     """A signed `add_app`: `daemon.apps.add` checks and writes it (raising returns the card to
     waiting). A card filed in the old `{origin}` form is a website or a local page by its host."""
@@ -1404,9 +1379,17 @@ def _run_auto(
         # Asked for outright, so nothing the history holds is left out, only what the person left
         # out of this turn (ADR 0048); the ids are what `forget` takes.
         query = str(call.arguments.get("query", ""))
-        rows = daemon.memory.recall(space_id, query, skip=hidden, core=core, outsider=not _hers(source, core))
-        result = "\n".join(daemon.memory.entries(rows, _memory_chars(daemon), CUT)) or "Nothing found."
-        return Dispatched(result, [tool_event("recall", "Looked through memory")])
+        seen_by: dict[str, Any] = {"skip": hidden, "core": core, "outsider": not _hers(source, core)}
+        chars = _memory_chars(daemon)
+        rows = daemon.memory.recall(space_id, query, **seen_by)
+        # what held once has room of its own, a quarter: it never pushes out what holds now
+        past = daemon.memory.ended(space_id, query, chars // 4, **seen_by)
+        found = daemon.memory.entries(rows, chars - sum(map(len, past)), CUT)
+        if past:
+            found += [PAST_SAID, *past]
+        return Dispatched(
+            "\n".join(found) or "Nothing found.", [tool_event("recall", "Looked through memory")]
+        )
     if call.name != "remember":  # an AUTO action this turn did not offer (the stage's sketch, ask)
         return Dispatched("That action is not offered here.", refused=True)
     fact = str(call.arguments.get("text", "")).strip()
@@ -1416,30 +1399,93 @@ def _run_auto(
     kept = _whose(daemon, space_id, call.arguments.get("for"), hers=_hers(source, core))
     if isinstance(kept, str):
         return Dispatched(kept, refused=True)
+    always = _flag(call.arguments.get("always"))
+    because: MemoryBecause = "was_wrong" if call.arguments.get("because") == "was_wrong" else "changed"
     if replaces := str(call.arguments.get("replaces") or "").strip():
-        # it removes a memory, so it never runs by itself: the card names both (ADR NEXT-E)
+        # from outside a project she replaces a fact in the one she names, as she keeps one there
+        there = kept.space_id if kept.name is not None else space_id
         try:
             # as `forget` refuses: only what this view sees
-            old = daemon.memory.seen(space_id, replaces, outsider=not _hers(source, core))
+            old = daemon.memory.seen(there, replaces, outsider=not _hers(source, core))
         except ApiError:
             return Dispatched("There is no such memory.", refused=True)
         if old["kind"] != "fact":
             return Dispatched("Only a fact can be replaced.", refused=True)
-        if old["space_id"] != space_id:
+        if old["space_id"] != there:
             return Dispatched(
                 "That is a core fact, replaced only in core. Keep the new one here without replaces.",
                 refused=True,
             )
         reach = (kept.space_id, kept.personal)
-        if space_id == "" and call.arguments.get("for") and reach != ("", "personal" in old):
+        if space_id == "" and call.arguments.get("for") and reach != (there, "personal" in old):
             return Dispatched(OLD_REACH, refused=True)
-        return _ask_to_keep(daemon, space_id, fact, source, read, replaces=old["id"])
+        if read is not None:
+            return _ask_to_keep(
+                daemon, space_id, fact, source, read, kept, replaces=old, because=because, always=always
+            )
+        done = daemon.memory.supersede(there, old["id"], fact, source=source, because=because, always=always)
+        if done.was is None:
+            return Dispatched(f"That is kept already, in these words, as [{old['id']}].")
+        where = replace(kept, personal="personal" in old) if space_id == "" else kept
+        return _remembered(daemon, space_id, where, done, because)
     if read is not None:
-        return _ask_to_keep(daemon, space_id, fact, source, read, kept)
-    daemon.memory.write_fact(kept.space_id, fact, source=source, personal=kept.personal)
-    _told(daemon, space_id, kept.space_id)
-    said_so = f"{kept.where}." if space_id == "" else "Kept."
-    return Dispatched(said_so, [tool_event("remember", f"{kept.where}: {_short(fact)}")])
+        return _ask_to_keep(daemon, space_id, fact, source, read, kept, always=always)
+    row = daemon.memory.write_fact(
+        kept.space_id, fact, source=source, personal=kept.personal, always=bool(always)
+    )
+    return _remembered(daemon, space_id, kept, Kept(row, full=bool(always) and "always" not in row))
+
+
+#: What stands above the facts that held once, in what `recall` answers.
+PAST_SAID = "These held once and do not any more. Never tell one as current:"
+
+
+def _flag(given: Any) -> bool | None:
+    """An argument that is true or false; None when it was left out. Some models write it as a word."""
+    if isinstance(given, bool):
+        return given
+    return {"true": True, "false": False}.get(str(given).strip().casefold())
+
+
+def _remembered(
+    daemon: Daemon, space_id: str, kept: _Kept, done: Kept, because: MemoryBecause = "changed"
+) -> Dispatched:
+    """A fact kept at once: what she is answered, with its id and what sounds like it and still stands, and
+    her line, which the person takes back with one press (ADR 0137)."""
+    row = done.row
+    _told(daemon, space_id, row["space_id"])
+    said_so = [f"{kept.where if space_id == '' else 'Kept'} as [{row['id']}]."]
+    if done.was is not None:
+        gone = "is kept as what held until now" if because == "changed" else "is deleted"
+        said_so.append(f"The old one, [{done.was['id']}], {gone}.")
+    if done.full:
+        said_so.append(NO_ROOM)
+    alike = daemon.memory.alike(row)
+    if kept.name is not None:  # words from outside in a project are not read from here (ADR 0064)
+        alike = [r for r in alike if "read" not in r]
+    if alike:
+        said_so += [ALIKE_SAID, *daemon.memory.whole(alike)]
+    memory: KeptMemory = {"id": row["id"], "line": row["line"], "space_id": row["space_id"]}
+    if "personal" in row:
+        memory["personal"] = True
+    if "always" in row:
+        memory["always"] = True
+    if done.was is not None:
+        memory["was"] = {"id": done.was["id"], "line": done.was["line"]}
+    label = f"{kept.where}: {_short(row['line'])}"
+    return Dispatched("\n".join(said_so), [tool_event("remember", label, memory)])
+
+
+#: Said when what was to hold always found no room.
+NO_ROOM = (
+    f"There was no room for it among what always holds there ({ALWAYS_ROOM} characters), so it is kept as "
+    "a plain fact. Tell the person so in one sentence: under Memory they can take the pin off another one."
+)
+NO_ROOM_SIGNED = "There was no room for it among what always holds, so it is a plain fact."
+ALIKE_SAID = (
+    "These sound like it and still stand. If one of them is not true any more, call remember again with the "
+    "same words and its id in `replaces`; the new fact is not kept twice:"
+)
 
 
 @dataclass(frozen=True)
@@ -1505,46 +1551,53 @@ def _ask_to_keep(
     space_id: str,
     fact: str,
     source: Source,
-    read: str | None,
-    kept: _Kept | None = None,
+    read: str,
+    kept: _Kept,
     *,
-    replaces: str | None = None,
+    replaces: MemoryRow | None = None,
+    because: MemoryBecause = "changed",
+    always: bool | None = None,
 ) -> Dispatched:
-    """A fact that waits for the person: a card they sign, nothing written. One from a turn that read
-    `read` from outside (ADR 0064), or one that takes the place of the fact `replaces`. The card keeps
-    who asked and from which turn, so the signed fact says so, and the old words whole, as they stood; and
-    whom the fact is for (`kept`), a project by its id, so no rename moves it (ADR 0119)."""
-    args: dict[str, Any] = {"text": fact, "by": source.by}
-    if kept is not None and kept.personal:
-        args["personal"] = True
-    elif kept is not None and kept.name is not None:
+    """A fact from a turn that read `read` from outside waits for the person (ADR 0064): a card they sign,
+    nothing written. The card keeps who asked and from which turn, so the signed fact says so; whom the fact
+    is for (`kept`), a project by its id, so no rename moves it (ADR 0119); whether it would hold always; and,
+    when it takes the place of the fact `replaces`, the old words whole, as they stood, and why."""
+    args: dict[str, Any] = {"text": fact, "by": source.by, "read": read}
+    if kept.name is not None:
         args["space_id"], args["name"] = kept.space_id, kept.name
-    if read is not None:
-        args["read"] = read
+    elif kept.personal and replaces is None:
+        args["personal"] = True
     if source.turn_id is not None:
         args["turn_id"] = source.turn_id
+    if always is not None:
+        args["always"] = always
     label: Said | str
+    new, unseen = _short(fact, ASKED_SHOWN), read in taint.UNSEEN
     if replaces is None:
-        assert read is not None
-        label = shown = taint.ask(_short(fact, ASKED_SHOWN), read)
+        if always:
+            asked = said("cards.always.unseen" if unseen else "cards.always", new=new, read=read)
+            label, shown = asked, asked.text
+        else:
+            label = shown = taint.ask(new, read)
         if "name" in args:  # what they sign writes into a project they are not in
-            label = shown = f"{label} It is kept in {args['name']}."
+            label = shown = f"{shown} It is kept in {args['name']}."
         why = f"{taint.why(read)}, so the fact is kept only once they sign"
     else:
-        old = daemon.memory.detail(space_id, replaces)["text"]
-        args["replaces"], args["replaces_sha"], args["old"] = replaces, memory_sha(old), old
-        words = {"old": _short(old, ASKED_SHOWN), "new": _short(fact, ASKED_SHOWN)}
-        if read is None:
-            label = said("cards.replace", **words)
-        else:
-            code = "cards.replace.unseen" if read in taint.UNSEEN else "cards.replace.read"
-            label = said(code, read=read, **words)
-        shown = said("cards.replaced", new=words["new"]).text  # the old words stay off the line
-        why = "it removes the old fact, so nothing changes until they sign"
+        old = daemon.memory.detail(replaces["space_id"], replaces["id"])["text"]
+        args |= {"replaces": replaces["id"], "replaces_sha": memory_sha(old), "old": old, "because": because}
+        stays = "always" in replaces if always is None else always
+        code = "cards.replace.always" if stays else "cards.replace"
+        code = f"{code}.{'unseen' if unseen else 'read'}"
+        label = said(code, old=_short(old, ASKED_SHOWN), new=new, read=read)
+        shown = said("cards.replaced", new=new).text  # the old words stay off the line
+        why = f"{taint.why(read)}, so nothing changes until they sign"
     card = daemon.gate.file(space_id, "remember", args, label)
     return Dispatched(
         f"Filed for the person to sign: {why}. Nothing is kept yet.",
-        [tool_event("remember", shown), {"type": "card", "card": card}],
+        [
+            tool_event("remember", shown),
+            {"type": "card", "card": card},
+        ],
         card,
     )
 
@@ -1571,19 +1624,26 @@ def _keep(daemon: Daemon, card: Card) -> str:
     with daemon.store.tx() as db:
         row = db.execute("SELECT space_id, text FROM memory WHERE id = ?", (old,)).fetchone()
         if row is not None:
-            if row["space_id"] != space_id or memory_sha(row["text"]) != args.get("replaces_sha"):
+            if row["space_id"] != kept_in or memory_sha(row["text"]) != args.get("replaces_sha"):
                 raise ApiError(
                     "bad_request", "The fact it replaces changed since this card was filed; decline it."
                 )
-            daemon.memory.replace(space_id, old, text, source=source)
+            # a card filed before it said why deletes the old one, as it said then
+            because: MemoryBecause = "changed" if args.get("because") == "changed" else "was_wrong"
+            always = args.get("always")
+            done = daemon.memory.supersede(kept_in, old, text, source=source, because=because, always=always)
+            full = done.full
         else:  # nothing replaced, or the old fact is gone already
             personal = args.get("personal") is True
-            daemon.memory.write_fact(kept_in, text, source=source, personal=personal)
+            always = args.get("always") is True
+            fresh = daemon.memory.write_fact(kept_in, text, source=source, personal=personal, always=always)
+            full = always and "always" not in fresh
         if old:  # signed, the old words are on no card (ADR NEXT-O)
             kept = {k: v for k, v in args.items() if k != "old"}
             daemon.gate.reword(card["id"], kept, said("cards.replaced", new=_short(text, ASKED_SHOWN)))
     _told(daemon, space_id, kept_in)
-    return "Replaced." if row is not None else "Kept."
+    kept_so = "Replaced." if row is not None else "Kept."
+    return f"{kept_so} {NO_ROOM_SIGNED}" if full else kept_so
 
 
 def _forget(daemon: Daemon, card: Card) -> str:
@@ -1602,24 +1662,6 @@ def _forget(daemon: Daemon, card: Card) -> str:
             daemon.memory.forget(mem_id, seen_from=card["space_id"])  # ADR 0038: still in this scope
         daemon.gate.reword(card["id"], {"id": mem_id, "sha": sha}, said("cards.forget.signed"))
     return said("cards.forget.done" if row is not None else "cards.forget.already").text
-
-
-def _run_portal(
-    daemon: Daemon, space_id: str, portal: Portal, call: ToolCall
-) -> tuple[tuple[str, list[dict[str, Any]]], Card | None]:
-    """((tool result, events to stream), the card filed if any) for a call the portal owns."""
-    if portal.is_read(call.name):
-        result, label = portal.read(call.name, call.arguments)
-        tool = call.name.split(SEPARATOR, 1)[-1]
-        reads.record(daemon, space_id, portal.app_id, tool, dict(call.arguments), result)
-        return (result, [tool_event("portal_read", label)] if label else []), None
-    checked = portal.check(call.name, call.arguments)
-    if isinstance(checked, str):
-        return (checked, []), None
-    label, args = checked
-    card = daemon.gate.file(space_id, "portal_act", args, label)
-    events = [tool_event("portal_act", label), {"type": "card", "card": card}]
-    return ("Filed for the person to sign. Nothing has changed yet.", events), card
 
 
 def execute(daemon: Daemon, card: Card) -> str:
@@ -1657,10 +1699,12 @@ def execute(daemon: Daemon, card: Card) -> str:
         return handover.sign(daemon, card)
     if card["action"] == "site_trust":  # LIFECYCLE.md, 5: the site a schedule waits to read
         return standing_trust.sign(daemon, card)
-    if card["action"] == "portal_act":
-        return _portal_for(daemon, args).execute(args)
+    if card["action"] == "source_read":  # ADR 0139: a source this project had no signature for
+        return admission.sign(daemon, card)
     if card["action"] in browser.NAMES:
         return browser.execute(daemon, card)
+    if card["action"] == "page_tell":  # a sentence to the page from a turn that read something from outside
+        return records.tell_signed(daemon, card)
     if card["action"] == "record_put":
         return records.execute(daemon, card)
     if card["action"] == "setup_act":

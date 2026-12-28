@@ -233,18 +233,13 @@ class Open:
     def __init__(self, monkeypatch: pytest.MonkeyPatch, daemon: Daemon) -> None:
         self.roads: dict[str, Roadmap] = {}
         self.folders: dict[str, Path] = {}
-        real = daemon.spaces.list
-
-        def listed() -> Any:
-            return [dict(s, life="open") if s["id"] in self.roads else s for s in real()]
-
-        monkeypatch.setattr(daemon.spaces, "list", listed)
         monkeypatch.setattr(openwork, "roadmap", lambda _, space: self.roads[space])
         monkeypatch.setattr(openwork, "folder_of", lambda _, space: self.folders.get(space))
 
     def project(self, daemon: Daemon, given: Roadmap, *, folder: bool = True) -> str:
         space = kept_project(daemon, "A repository")
         self.roads[space] = given
+        daemon.store.run("UPDATE spaces SET life = 'open' WHERE id = ?", (space,))
         if folder:
             self.folders[space] = Path("repo")
         return space

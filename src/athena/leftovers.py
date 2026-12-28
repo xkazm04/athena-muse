@@ -1,11 +1,12 @@
-"""The folders an erased project or an abandoned draft left on disk (ADR NEXT-ag).
+"""The folders an erased project or an old draft left on disk (ADR NEXT-ag).
 
 On Windows a file another program holds open cannot be deleted, so a removal is owed until it is done.
 The order is written under `<data_dir>/erased/` before the rows go: a file named after the project (or
 the draft), its drafts' ids inside, taken away once every folder is gone. A start tries what is owed
 again. Only an order removes anything, so a data folder whose database was lost keeps its files; and
 only `spaces/<id>` and `drafts/<id>` inside the data folder, for an id no row holds, reached through no
-link. A link found inside such a folder goes as a link: what it leads to is never touched."""
+link. A link found inside such a folder goes as a link: what it leads to is never touched. The copies made
+before an upgrade are owed the same way, under the name `copies`."""
 
 from __future__ import annotations
 
@@ -15,14 +16,16 @@ import re
 from collections.abc import Collection
 from pathlib import Path
 
+from athena import copies
 from athena.contracts import SPACE_PREFIX
-from athena.drafts import DRAFT_PREFIX
 from athena.runs.git import delete_tree
 from athena.store import Store
 
 log = logging.getLogger(__name__)
 
 ORDERS = "erased"
+#: How a draft's folder is named. Nothing writes one any more; an old one is still swept with its project.
+DRAFT_PREFIX = "drf_"
 #: What a folder's name must be, to say which of the two it is and which table would still hold it.
 _KINDS = (
     (re.compile(re.escape(SPACE_PREFIX) + r"[0-9A-Za-z]+"), "spaces"),
@@ -89,6 +92,8 @@ def clear(
     is left. An id a row still holds (an erase that
     did not go through) is left alone and its order dropped. `keep_work` leaves a project's `work`
     folder for the call that follows the end of its runs."""
+    if data_dir is not None and owner == copies.OWED.name:
+        return not copies.drop(data_dir)  # ADR 0134: they hold what was erased
     if data_dir is None or _kind(owner) is None:
         return False
     order = _inside(data_dir, ORDERS, owner)

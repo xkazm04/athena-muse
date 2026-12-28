@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from typing import Any, Literal, NotRequired, TypedDict
 
+from athena.contracts.base import Phrase
 from athena.contracts.trust import ActionClass
 
 # A project shared with other people (ADR 0066): the people protocol's answers and its envelope are
@@ -74,15 +75,15 @@ SiteAccess = Literal["signed_in", "signed_out", "unknown"]
 
 
 class Site(TypedDict):
-    """One of a project's sites (ADR 0014): the browser's trust list. Written only by a chore's
-    onboarding (its access step); a look (the overview, a hand, "Sign in again") changes only
+    """One of a project's sites (ADR 0014): the browser's trust list. Written by a signed
+    schedule or by wiring a page on this computer; a look (the overview, a hand, "Sign in again") changes only
     `access`, `checked_at` and `reason`. Erased with the project."""
 
     origin: str
     label: str
     probe_url: str  # the address a look opens
     access: SiteAccess
-    blocks: list[str]  # the kept chores that need it, by title
+    blocks: list[str]  # what needs it, by name
     checked_at: NotRequired[str]  # when it was last looked at; omitted = never
     reason: NotRequired[str]  # plain words: what the last look found
 
@@ -439,8 +440,60 @@ class FileItem(TypedDict):
     mime: str
     size: int
     sha256: str
-    origin: str  # the site it was downloaded from
+    origin: str  # the site it was downloaded from, or "you" for one the person brought
     created: str
+    #: How far she has read it into the project; omitted for a file nobody asked her to read.
+    reading: NotRequired[Literal["waiting", "read", "partly", "cannot"]]
+    unread: NotRequired[str]  # partly, cannot: what she could not read, in plain words
+    unread_code: NotRequired[list[Phrase]]  # the same, a sentence each
+    ask: NotRequired[str]  # the card that waits for a yes before an engine looks at its pictures
+    days: NotRequired[FileDays]  # only when a day in it can be read in two ways
+
+
+class FileDays(TypedDict):
+    """How the days written with slashes in a file are read: by the person's word, by another day of the same
+    file, or not yet (`ask`). The day itself always stays as it is printed."""
+
+    order: Literal["ask", "day_first", "month_first"]
+    shown: str  # the first that can be read in two ways: "05/06/2026"
+
+
+class FilePlace(TypedDict):
+    """Where a part stands in its file, as a window words it. A place names what its kind of file has."""
+
+    page: NotRequired[int]
+    line: NotRequired[int]  # on its page, on its slide, or in the file
+    paragraph: NotRequired[int]
+    table: NotRequired[int]  # the how-manieth table of a document
+    row: NotRequired[int]
+    sheet: NotRequired[str]
+    cell: NotRequired[str]
+    slide: NotRequired[int]
+    head: NotRequired[str]  # which line of a mail's head: "From"
+    #: Beside the text itself: a comment, a footnote, a page's header, a slide's notes, a form's field.
+    aside: NotRequired[Literal["comment", "footnote", "header", "footer", "notes", "field", "head"]]
+    within: NotRequired[list[str]]  # the attachment it stands in, the outermost first
+
+
+class FilePart(TypedDict):
+    """One line of a file. `at` names it for as long as the file is kept ("p3.2", "s1!7"); a cell of a table
+    is named by its column too ("s1!B7") and is found in its line."""
+
+    at: str
+    place: FilePlace
+    text: str
+    other: NotRequired[str]  # what a second reading of the picture has for this line, where it differs
+    cells: NotRequired[list[list[str]]]  # a table's line: the column and the words of each
+
+
+class FileRead(TypedDict):
+    """GET /spaces/{id}/files/{file_id}/read (`?start=&limit=`, or `?at=` for the parts around a place)."""
+
+    file: FileItem
+    parts: list[FilePart]
+    start: int
+    total: int
+    found: NotRequired[int]  # which part `at` names, counted like `start`
 
 
 class FileList(TypedDict):

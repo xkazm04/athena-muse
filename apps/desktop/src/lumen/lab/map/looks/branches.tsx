@@ -46,12 +46,12 @@ const Card = ({ thing, measured, says, distance, lit, picked, signs }: CardProps
       data-distance={distance}
     >
       {says !== "nothing" && (
-        <span className="lm-br-name" dir="auto" style={type(name.weight, set.size, set.line, "heading")}>
+        <span className="lm-br-called" dir="auto" style={type(name.weight, set.size, set.line, "heading")}>
           {thing.name}
         </span>
       )}
       {says === "all" && thing.text && thing.text !== thing.name && (
-        <span className="lm-br-text" dir="auto" style={type(text.weight, text.size, text.line)}>
+        <span className="lm-br-told" dir="auto" style={type(text.weight, text.size, text.line)}>
           {thing.text}
         </span>
       )}

@@ -1,5 +1,5 @@
 // @vitest-environment node
-// The three layers of colour (ADR 0122, theme/palettes.css). The palette alone decides ground, ink and what a colour
+// The three layers of colour (ADR 0127, theme/palettes.css). The palette alone decides ground, ink and what a colour
 // means; the person's colour is the accent, her form is the light behind everything. So the two layers may name the
 // properties listed here and no others, the accent reads on every ground at every hue, and no form's light takes a word
 // away from the page. Contrast is WCAG 2's.
@@ -86,7 +86,7 @@ describe("the person's own colour", () => {
 
 describe("the light of her form", () => {
   it("is what lies behind the page, and names nothing else", () => {
-    const may = ["--lm-aurora-1", "--lm-aurora-2", "--lm-aurora-3", "--lm-dots", "--lm-scroll", "--lm-scroll-hover", "--lm-her-ring"];
+    const may = ["--lm-aurora-1", "--lm-aurora-2", "--lm-aurora-3", "--lm-dots", "--lm-scroll", "--lm-scroll-hover"];
     for (const p of PALETTES) expect(Object.keys(rule(at(p, "[data-her]"))).sort(), p).toEqual([...may].sort());
   });
 

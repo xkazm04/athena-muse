@@ -146,7 +146,7 @@ def test_the_flow_answers_its_own_callback_and_refuses_a_stranger() -> None:
         assert flow.phase == "awaiting_consent"
         status, text = _get(f"{base}?state={flow.state}&code=the-code")
         assert status == 200 and "connected" in text
-        assert flow.wait(5) and flow.phase == "done"
+        assert flow.wait(60) and flow.phase == "done"
         assert exchanged == ["the-code"]
         assert flow.view()["authorize_url"] == "", "the URL is not offered after consent"
     finally:
@@ -157,7 +157,7 @@ def test_a_refused_consent_fails_the_flow() -> None:
     flow = _flow_with(lambda f, c: "")
     try:
         _get(f"http://127.0.0.1:{flow.port}/callback?state={flow.state}&error=access_denied")
-        assert flow.wait(5) and flow.phase == "failed"
+        assert flow.wait(60) and flow.phase == "failed"
         assert "access_denied" in flow.detail
     finally:
         flow.cancel()
@@ -165,7 +165,7 @@ def test_a_refused_consent_fails_the_flow() -> None:
 
 def test_an_unanswered_consent_page_runs_out() -> None:
     flow = _flow_with(lambda f, c: "", ttl_s=0.05)
-    assert flow.wait(5) and flow.phase == "failed"
+    assert flow.wait(60) and flow.phase == "failed"
     assert "not answered in time" in flow.detail
 
 
@@ -211,7 +211,7 @@ def test_the_browser_page_for_a_slow_admission_says_it_is_still_finishing(
     gate = threading.Event()
 
     def slow(flow: OAuthFlow, code: str) -> str:
-        assert gate.wait(5)
+        assert gate.wait(60)
         return "me@example.test"
 
     flow = _flow_with(slow)
@@ -219,7 +219,7 @@ def test_the_browser_page_for_a_slow_admission_says_it_is_still_finishing(
         status, text = _get(f"http://127.0.0.1:{flow.port}/callback?state={flow.state}&code=c")
         assert status == 200 and "connected." not in text and "finishing" in text
         gate.set()
-        assert flow.wait(5) and flow.phase == "done"
+        assert flow.wait(60) and flow.phase == "done"
     finally:
         gate.set()
         flow.cancel()

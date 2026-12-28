@@ -21,7 +21,6 @@ def hostile(tmp: Path) -> dict[str, str]:
         "ATHENA_LOCAL_URL": "http://192.0.2.12:11434/v1",
         "ATHENA_LOCAL_MODEL": "synthetic-model",
         "ATHENA_CLAUDE_TOOLS": "0",
-        "ATHENA_PLAYBOOKS": nowhere,
         "ATHENA_MUSE": nowhere,
         "ATHENA_CHROME": nowhere,
         "ATHENA_TOKEN": "synthetic-token",

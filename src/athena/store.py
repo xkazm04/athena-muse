@@ -1,21 +1,41 @@
 """One SQLite file (WAL) is the truth for spaces, memory, conversations, ledger, cards, settings, drafts,
 twins, files, sites, apps, the outside agents a project connected, the apps connected to Athena, the
 receipts of what was done and the drafts the person judged, the composer's draft in each project, and
-the spans the daemon could not run its checks in."""
+the spans the daemon could not run its checks in.
+
+A new table goes into `_TABLES`, a new column of a table that has shipped into `_ADDED`: no number changes.
+Anything else (rows rewritten, a table or column taken out of those lists) is a new function in `STEPS`."""
 
 from __future__ import annotations
 
+import json
 import logging
+import re
 import sqlite3
 import threading
 from collections.abc import Callable, Iterable, Iterator
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 from pathlib import Path
 from typing import Any
 
+from athena import copies
+from athena.codes import said
+
 log = logging.getLogger(__name__)
 
-SCHEMA_VERSION = 1
+#: Said the same way in an index below and in the read it serves, or SQLite does not use it.
+RUN_ENDED = "COALESCE(ended, started)"
+# An index over a body reads it on every write and when the index is made, so a body that is no JSON must
+# answer nothing there: it would otherwise refuse the write, or the opening of the whole store.
+RUN_NEWS = (
+    "CASE WHEN json_valid(body) THEN"
+    " COALESCE(json_extract(body, '$.new'), 0) + COALESCE(json_extract(body, '$.changed'), 0) ELSE 0 END"
+)
+# what cannot be read counts as open, so that whoever reads it can say so
+RECORD_OPEN = (
+    "CASE WHEN json_valid(body) THEN json_extract(body, '$.status') = 'open' OR (kind = 'event' AND"
+    " COALESCE(json_extract(body, '$.status'), '') != 'cancelled') ELSE 1 END"
+)
 
 _TABLES = """
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -31,6 +51,13 @@ CREATE TABLE IF NOT EXISTS memory_trash (
   by TEXT, turn_id TEXT, card_id TEXT, device TEXT, edited TEXT, at INTEGER NOT NULL, deleted TEXT NOT NULL,
   until TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS memory_trash_space ON memory_trash (space_id, until);
+CREATE TABLE IF NOT EXISTS memory_was (
+  id TEXT PRIMARY KEY, kind TEXT NOT NULL, text TEXT NOT NULL, space_id TEXT NOT NULL, created TEXT NOT NULL,
+  by TEXT, turn_id TEXT, card_id TEXT, device TEXT, edited TEXT, read TEXT, personal INTEGER, about TEXT,
+  always INTEGER, at INTEGER NOT NULL, now_id TEXT NOT NULL, ended TEXT NOT NULL, ended_by TEXT NOT NULL,
+  ended_turn TEXT, did TEXT);
+CREATE INDEX IF NOT EXISTS memory_was_now ON memory_was (now_id);
+CREATE INDEX IF NOT EXISTS memory_was_space ON memory_was (space_id);
 CREATE TABLE IF NOT EXISTS memory_gone (id TEXT PRIMARY KEY, gone TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS memory_marks (
   id TEXT PRIMARY KEY, kind TEXT NOT NULL, created TEXT NOT NULL, sha256 TEXT NOT NULL, why TEXT NOT NULL,
@@ -39,7 +66,7 @@ CREATE INDEX IF NOT EXISTS memory_marks_noted ON memory_marks (noted, id);
 CREATE TABLE IF NOT EXISTS turns (
   id TEXT PRIMARY KEY, space_id TEXT NOT NULL, role TEXT NOT NULL, text TEXT NOT NULL,
   created TEXT NOT NULL, cost_usd REAL, card_id TEXT);
-CREATE INDEX IF NOT EXISTS turns_space ON turns (space_id);
+CREATE INDEX IF NOT EXISTS turns_last ON turns (space_id, created);
 CREATE TABLE IF NOT EXISTS cards (
   id TEXT PRIMARY KEY, space_id TEXT NOT NULL, action TEXT NOT NULL, label TEXT NOT NULL,
   args TEXT NOT NULL, state TEXT NOT NULL, created TEXT NOT NULL, resolved TEXT);
@@ -153,6 +180,7 @@ CREATE TABLE IF NOT EXISTS receipts (
   actor TEXT NOT NULL, action TEXT NOT NULL, target TEXT NOT NULL, summary TEXT NOT NULL,
   idem_key TEXT NOT NULL, outcome TEXT NOT NULL, reason TEXT, card_id TEXT, lease_id TEXT);
 CREATE INDEX IF NOT EXISTS receipts_space ON receipts (space_id);
+CREATE INDEX IF NOT EXISTS receipts_card ON receipts (card_id) WHERE card_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS receipts_key ON receipts (idem_key);
 CREATE INDEX IF NOT EXISTS receipts_unknown ON receipts (space_id, idem_key) WHERE outcome = 'unknown';
 CREATE INDEX IF NOT EXISTS receipts_at ON receipts (at, outcome, actor, space_id);
@@ -235,6 +263,9 @@ CREATE TABLE IF NOT EXISTS buildups (
   id TEXT PRIMARY KEY, space_id TEXT, state TEXT NOT NULL, body TEXT NOT NULL, created TEXT NOT NULL,
   updated TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS buildups_space ON buildups (space_id);
+CREATE TABLE IF NOT EXISTS space_reads (
+  space_id TEXT NOT NULL, kind TEXT NOT NULL, ref TEXT NOT NULL, label TEXT NOT NULL, signed TEXT NOT NULL,
+  gone TEXT, PRIMARY KEY (space_id, kind, ref));
 CREATE TABLE IF NOT EXISTS workspaces (
   space_id TEXT PRIMARY KEY, buildup_id TEXT NOT NULL, spec TEXT NOT NULL, signed TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS develop_state (
@@ -255,8 +286,37 @@ CREATE TABLE IF NOT EXISTS labs (
 CREATE TABLE IF NOT EXISTS lab_rounds (
   id TEXT PRIMARY KEY, space_id TEXT NOT NULL, n INTEGER NOT NULL, rev INTEGER NOT NULL,
   source TEXT NOT NULL, body TEXT NOT NULL, created TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS lab_rounds_worked ON lab_rounds (space_id, created)
+  WHERE source NOT IN ('draft', 'page');
 CREATE UNIQUE INDEX IF NOT EXISTS lab_rounds_n ON lab_rounds (space_id, n);
 CREATE INDEX IF NOT EXISTS lab_rounds_created ON lab_rounds (created, space_id, source);
+CREATE TABLE IF NOT EXISTS consults (
+  id TEXT PRIMARY KEY, space_id TEXT NOT NULL, surface TEXT NOT NULL, ref TEXT NOT NULL,
+  body TEXT NOT NULL, state TEXT NOT NULL, started TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS consults_ref ON consults (surface, ref, started);
+CREATE TABLE IF NOT EXISTS own_sets (
+  space_id TEXT PRIMARY KEY, rev INTEGER NOT NULL, language TEXT NOT NULL, region TEXT,
+  readings TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS own_kinds (
+  space_id TEXT NOT NULL, key TEXT NOT NULL, spec TEXT NOT NULL, since TEXT NOT NULL, retired TEXT,
+  PRIMARY KEY (space_id, key));
+CREATE TABLE IF NOT EXISTS own_values (
+  space_id TEXT NOT NULL, key TEXT NOT NULL, spec TEXT NOT NULL, PRIMARY KEY (space_id, key));
+CREATE TABLE IF NOT EXISTS own_figures (
+  space_id TEXT NOT NULL, key TEXT NOT NULL, spec TEXT NOT NULL, signed TEXT, PRIMARY KEY (space_id, key));
+CREATE TABLE IF NOT EXISTS own_lists (
+  space_id TEXT NOT NULL, key TEXT NOT NULL, spec TEXT NOT NULL, PRIMARY KEY (space_id, key));
+CREATE TABLE IF NOT EXISTS pages (
+  space_id TEXT NOT NULL, n INTEGER NOT NULL, day TEXT NOT NULL, by TEXT NOT NULL, asked TEXT NOT NULL,
+  code TEXT NOT NULL, html TEXT NOT NULL, promise TEXT NOT NULL, found TEXT NOT NULL, read TEXT NOT NULL,
+  used INTEGER NOT NULL, PRIMARY KEY (space_id, n));
+CREATE TABLE IF NOT EXISTS page_changes (
+  space_id TEXT NOT NULL, n INTEGER NOT NULL, by TEXT NOT NULL, words TEXT NOT NULL, before TEXT,
+  page_before INTEGER, touched TEXT NOT NULL, of TEXT, day TEXT NOT NULL, undone TEXT,
+  PRIMARY KEY (space_id, n));
+CREATE TABLE IF NOT EXISTS fills (
+  space_id TEXT PRIMARY KEY, state TEXT NOT NULL, body TEXT NOT NULL, change INTEGER, started TEXT NOT NULL,
+  ended TEXT);
 """ + "".join(
     # A twin's parts, one table each: `owner` is the twin (a turn's is its mission), `body` the row's JSON;
     # a preview's id is the hash of the voice it was written for.
@@ -309,6 +369,10 @@ LINK_TABLES = ("link_uses",)
 #: space, like its cards.
 AUDIT_TABLES = ("receipts", "operations")
 
+#: What the person signed that Athena may read in a project, one row for each source, and when they took it
+#: back (ADR 0139): erased with the space.
+READ_TABLES = ("space_reads",)
+
 #: The space a `ledger` row is filed under once its project is erased (ADR 0058): each model call stays,
 #: so what was spent stays true, under no project and without its tag or error. Never a project's id.
 ERASED_SPACE = "erased"
@@ -357,6 +421,34 @@ DEVELOP_TABLES = ("develop_state",)
 RUN_TABLES = ("agent_runs",)
 #: A design worked on in Think lab and every round of it (ADR 0101), by `space_id`: erased with the space.
 LAB_TABLES = ("labs", "lab_rounds")
+#: The questions the person put to other makers' models, and what they said (ADR 0135): erased with the
+#: space. One asked in a build-up that is not signed yet has no project ("") until it is.
+CONSULT_TABLES = ("consults",)
+
+#: A page of her own: what the project keeps that is its own (`own_sets` holds the set's revision, language,
+#: region and readings; the four after it one row for each kind, value, figure and list), the page's versions
+#: with their code (`pages.html`; `code` is its sha256), every change to the page or its records with what
+#: stood before it (`before`: JSON by "kind:key"; NULL once a forgotten source took it), and what is being put
+#: in. All by `space_id`: erased with the space. The records themselves are rows of `records`, kind `own`.
+PAGE_TABLES = (
+    "own_sets",
+    "own_kinds",
+    "own_values",
+    "own_figures",
+    "own_lists",
+    "pages",
+    "page_changes",
+    "fills",
+)
+
+#: For a count of `records`: a row that stands for something kept. A value told for the whole project is no
+#: record, and nor is one of the project's own that was taken out.
+COUNTED = (
+    "(records.kind != 'own' OR (records.key NOT LIKE 'value:%' AND NOT EXISTS (SELECT 1 FROM records r"
+    " WHERE r.space_id = records.space_id AND r.kind = 'own' AND r.key = records.key AND r.rev = (SELECT"
+    " MAX(m.rev) FROM records m WHERE m.space_id = r.space_id AND m.kind = 'own' AND m.key = r.key)"
+    " AND json_extract(r.body, '$.gone'))))"
+)
 
 #: Every table a twin keeps, each with `space_id`: erasing a space empties them (spaces.erase).
 TWIN_TABLES = (
@@ -376,6 +468,10 @@ TWIN_TABLES = (
 # Columns added after a table first shipped: (table, column, type). `CREATE TABLE IF NOT EXISTS` leaves
 # an older table as it was, so migrate() adds each one that is missing.
 _ADDED = (
+    ("files", "reading", "TEXT"),  # ADR 0139: how far she has read it; NULL when nobody asked her to
+    ("files", "unread", "TEXT"),  # what she could not read of it, as phrases
+    ("files", "ask", "TEXT"),  # the card that asks whether an engine may look at its pictures
+    ("files", "days", "TEXT"),  # how its days with slashes are read (`FileDays`)
     ("drafts", "expected", "TEXT"),
     ("drafts", "views", "TEXT"),
     ("drafts", "ask", "TEXT"),
@@ -413,11 +509,14 @@ _ADDED = (
     ("memory_trash", "read", "TEXT"),  # a deleted row keeps every column (memory._COLUMNS)
     ("records", "origin_kind", "TEXT"),  # ADR 0042: where a revision came from (OriginKind)
     ("records", "origin_ref", "TEXT"),  # ADR 0042: that source's identity; "" when not named
+    # a row of kind `own`: the line of `page_changes` it was written under; -n: line n was taken back
+    ("records", "change", "INTEGER"),
     ("spaces", "spend_month_usd", "REAL"),  # ADR 0043: the project's monthly limit; NULL is none
     ("spaces", "spend_turn_usd", "REAL"),  # ADR 0043: its limit for one turn; NULL is none
     ("spaces", "replay_hold", "INTEGER"),  # ADR 0055: 1 replays before switching; NULL or 0 does not
     ("spaces", "replay_bar", "INTEGER"),  # ADR 0055: the agreement it asks of a replay; NULL is the default
     ("ledger", "tag", "TEXT"),  # what a call was for within its surface (a report's layout marker); NULL none
+    ("ledger", "effort", "TEXT"),  # how hard a program was asked to think (ADR 0135); NULL its default
     # ADR 0045: a report version's question and bound kinds (the layout catalogue's key), how each part
     # came to be there, why it was saved, whether a pin saved it, and the layout it reused; NULL on a
     # version saved before (a composition, every part composed).
@@ -446,6 +545,11 @@ _ADDED = (
     ("memory", "about", "TEXT"),  # the project a core exchange was about, which recalls it
     ("memory_trash", "personal", "INTEGER"),
     ("memory_trash", "about", "TEXT"),
+    # ADR 0137: 1 on a fact that is before her in every turn it reaches; NULL is not
+    ("memory", "always", "INTEGER"),
+    ("memory_trash", "always", "INTEGER"),
+    ("memory_trash", "now_id", "TEXT"),  # the fact that took the place of a wrong one; NULL: it was deleted
+    ("memory_trash", "did", "TEXT"),  # as `memory_was.did` (memory_past.py)
     ("spaces", "partner_sight", "INTEGER"),  # 0 closed to it, 1 opened by the person; NULL by its engine
     ("spaces", "character", "TEXT"),  # ADR NEXT-a (lumen.md): how its page wears Lumen, JSON; NULL is none
 )
@@ -454,8 +558,19 @@ _ADDED = (
 #: with `receipts_at` and `lab_rounds_created`, all that Home counts of the days, so that no row is read for
 #: them (docs/features/home.md has what they save and what they cost).
 _LATE = (
+    "DROP INDEX IF EXISTS turns_space",  # `turns_last` answers everything it did
+    # decided cards, in the order they were decided: they only ever grow, and a window shows the last ones
+    "CREATE INDEX IF NOT EXISTS cards_decided ON cards (COALESCE(resolved, created))"
+    " WHERE state != 'waiting'",
+    # the runs that found something, which are few beside those that found nothing
+    f"CREATE INDEX IF NOT EXISTS routine_runs_news ON routine_runs (space_id, {RUN_ENDED})"
+    f" WHERE {RUN_NEWS} > 0",
+    # what is still open, which is little beside what was ever asked or promised
+    f"CREATE INDEX IF NOT EXISTS records_open ON records (space_id, kind, key, rev) WHERE {RECORD_OPEN}",
     "CREATE INDEX IF NOT EXISTS records_unshared ON records (space_id) WHERE shared IS NULL",
     "CREATE INDEX IF NOT EXISTS files_unshared ON files (space_id) WHERE shared IS NULL",
+    # the few facts every turn is given whole
+    "CREATE INDEX IF NOT EXISTS memory_always ON memory (space_id) WHERE always = 1",
     "CREATE INDEX IF NOT EXISTS turns_created ON turns (created, space_id, app)",
     "CREATE INDEX IF NOT EXISTS records_created ON records (created, space_id, by, origin_ref)",
 )
@@ -465,25 +580,102 @@ _LATE = (
 #: (ADR 0070). Every project and record stays; only the link to the people it was shared with ends.
 _PEOPLE_V1 = "people_outbox"
 
-# External-content index over memory.text, kept current by triggers so a delete anywhere stays honest.
-_FTS = """
-CREATE VIRTUAL TABLE IF NOT EXISTS memory_fts USING fts5(text, content='memory', content_rowid='rowid');
-CREATE TRIGGER IF NOT EXISTS memory_ai AFTER INSERT ON memory BEGIN
+# External-content index over memory.text, kept current by triggers so a delete anywhere stays honest. One
+# statement each: `executescript` would end the transaction an upgrade runs in.
+_FTS = (
+    "CREATE VIRTUAL TABLE IF NOT EXISTS memory_fts USING fts5(text, content='memory', content_rowid='rowid')",
+    """CREATE TRIGGER IF NOT EXISTS memory_ai AFTER INSERT ON memory BEGIN
   INSERT INTO memory_fts(rowid, text) VALUES (new.rowid, new.text);
-END;
-CREATE TRIGGER IF NOT EXISTS memory_ad AFTER DELETE ON memory BEGIN
+END""",
+    """CREATE TRIGGER IF NOT EXISTS memory_ad AFTER DELETE ON memory BEGIN
   INSERT INTO memory_fts(memory_fts, rowid, text) VALUES ('delete', old.rowid, old.text);
-END;
-CREATE TRIGGER IF NOT EXISTS memory_au AFTER UPDATE OF text ON memory BEGIN
+END""",
+    """CREATE TRIGGER IF NOT EXISTS memory_au AFTER UPDATE OF text ON memory BEGIN
   INSERT INTO memory_fts(memory_fts, rowid, text) VALUES ('delete', old.rowid, old.text);
   INSERT INTO memory_fts(rowid, text) VALUES (new.rowid, new.text);
-END;
-"""
+END""",
+)
 
 #: The first SQLite whose FTS5 takes the persistent `secure-delete` option (ADR 0058): a delete removes
 #: its words from the index's pages instead of leaving them until a merge. An index with it set is not
 #: readable by an older FTS5 once a row was deleted, so it is set only from this version on.
 FTS_SECURE_DELETE = (3, 42, 0)
+
+
+#: The pages the connection keeps in memory: SQLite's own 2 MB is less than one read of a project list of
+#: hundreds goes through.
+CACHE_KB = 16_000
+
+
+_MAKES = re.compile(r"CREATE (UNIQUE INDEX|INDEX|TABLE) IF NOT EXISTS (\w+)")
+_MADE = [(m[1], m[2]) for m in _MAKES.finditer(_TABLES + ";".join(_LATE))]
+#: Every table, and every column added to one, that this Athena keeps something in. The data remembers the
+#: names of the Athena that used it last; one that is not here was made by a newer one.
+NAMES = frozenset({name for kind, name in _MADE if kind == "TABLE"} | {f"{t}.{c}" for t, c, _ in _ADDED})
+
+
+def _missing(db: sqlite3.Connection) -> bool:
+    """Whether the database lacks a table, a column or an index of this Athena's."""
+    have = {str(r[0]) for r in db.execute("SELECT name FROM sqlite_master")}
+    if _PEOPLE_V1 in have or not have.issuperset(name for _, name in _MADE):
+        return True
+    columns = {t: {r[1] for r in db.execute(f"PRAGMA table_info({t})")} for t in {t for t, _, _ in _ADDED}}
+    return any(column not in columns[table] for table, column, _ in _ADDED)
+
+
+def _add_what_is_missing(db: sqlite3.Connection) -> None:
+    """Adds each table, column and index the data does not have yet."""
+    names = {str(r[0]) for r in db.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+    if _PEOPLE_V1 in names:
+        for name in names:
+            if name.startswith("people_"):
+                db.execute(f"DROP TABLE {name}")
+    for stmt in _TABLES.split(";"):
+        if stmt.strip():
+            db.execute(stmt)
+    for table, column, kind in _ADDED:
+        if column not in {r[1] for r in db.execute(f"PRAGMA table_info({table})")}:
+            db.execute(f"ALTER TABLE {table} ADD COLUMN {column} {kind}")
+    for stmt in _LATE:
+        db.execute(stmt)
+
+
+#: What brings data from one version to the next, in order: the first takes it to 1, and its docstring says
+#: what it does. A step is only ever added at the end, and runs once, in the transaction of the whole upgrade.
+#: The first also runs whenever something is missing, whatever the version.
+STEPS: tuple[Callable[[sqlite3.Connection], None], ...] = (_add_what_is_missing,)
+SCHEMA_VERSION = len(STEPS)
+
+
+def _used_by(db: sqlite3.Connection) -> tuple[int, frozenset[str]]:
+    """The version of the data, and the names of the Athena that used it last: 0 and none before this was
+    kept. The version is `user_version`: an Athena from before that writes 1 over `meta.schema_version`."""
+    version = int(db.execute("PRAGMA user_version").fetchone()[0])
+    if version == 0:
+        return 0, frozenset()
+    row = db.execute("SELECT value FROM meta WHERE key = 'names'").fetchone()
+    return version, frozenset(json.loads(row[0])) if row else frozenset()
+
+
+def _refuse_newer(db: sqlite3.Connection, data: Path) -> None:
+    """Raises `copies.Unopened` for data a newer Athena used last. Names this one does not know say so only at
+    its own version: in older data they are what a step since then took out."""
+    version, names = _used_by(db)
+    if version > SCHEMA_VERSION or (version == SCHEMA_VERSION and not names <= NAMES):
+        raise copies.newer(data, f"{version}.{len(names)}")
+
+
+def _look(path: Path) -> sqlite3.Connection:
+    """A connection that only reads. While the app has the file open (its write-ahead log is beside it) it
+    reads through the log, so it sees the app's last writes. Otherwise it reads the file as it is and creates
+    nothing beside it (`immutable`)."""
+    live = path.with_name(path.name + "-wal").exists()
+    return sqlite3.connect(
+        f"{path.resolve().as_uri()}?mode=ro{'' if live else '&immutable=1'}",
+        uri=True,
+        check_same_thread=False,
+        isolation_level=None,
+    )
 
 
 def readable[R, T](what: str, rows: Iterable[R], read: Callable[[R], T | None]) -> list[T]:
@@ -503,43 +695,57 @@ def readable[R, T](what: str, rows: Iterable[R], read: Callable[[R], T | None]) 
 
 
 class Store:
-    """One connection, serialised by a lock; the daemon is the only writer."""
+    """One connection, serialised by a lock; the daemon is the only writer. A read that takes seconds has a
+    connection of its own (`snapshot`)."""
 
     def __init__(self, path: Path | str) -> None:
         self._lock = threading.RLock()
         self._depth = 0
+        self._logged = str(path) != ":memory:"  # a file keeps a write-ahead log; memory keeps none
+        self.data = Path(path).parent if self._logged else None  # the data folder, where its copies lie
+        if self.data is not None and Path(path).is_file() and Path(path).stat().st_size:
+            with closing(_look(Path(path))) as db:  # before anything is written, the log's file included
+                _refuse_newer(db, self.data)
         self._db = sqlite3.connect(str(path), check_same_thread=False, isolation_level=None)
         self._db.row_factory = sqlite3.Row
-        self._logged = str(path) != ":memory:"  # a file keeps a write-ahead log; memory keeps none
+        self._path = Path(path) if self._logged else None
+        self._reads = 0  # snapshots open now
+        self._owed = False  # a checkpoint they put off
         if self._logged:
             self._db.execute("PRAGMA journal_mode=WAL")
+            self._db.execute(f"PRAGMA cache_size=-{CACHE_KB}")
         self._db.execute("PRAGMA foreign_keys=ON")
         # ADR 0058: a delete overwrites what it removed, in its page and in a page it frees, so deleted
         # words are not left in the file. It costs some write speed (measured in the ADR).
         self._db.execute("PRAGMA secure_delete=ON")
         self.fts = False  # set by migrate(): whether FTS5 is compiled in
         self.read_only = False  # True only for `reading`: a part's start-up write is skipped
-        self.migrate()
+        try:
+            self.migrate()
+        except BaseException:
+            self._db.close()
+            raise
 
     @classmethod
     def reading(cls, path: Path) -> Store:
         """The store opened only to read (ADR 0063): no migration, no change of journal, and any write
-        raises. While the app has the file open (its write-ahead log is beside it) it reads through the
-        log, so it sees the app's last writes. Otherwise it reads the file as it is and creates nothing
-        beside it (`immutable`)."""
+        raises. Data a newer Athena used last is refused here too."""
         path = Path(path)
-        live = path.with_name(path.name + "-wal").exists()
         found = cls.__new__(cls)
         found._lock = threading.RLock()
         found._depth = 0
-        found._db = sqlite3.connect(
-            f"{path.resolve().as_uri()}?mode=ro{'' if live else '&immutable=1'}",
-            uri=True,
-            check_same_thread=False,
-            isolation_level=None,
-        )
+        found.data = path.parent
+        found._db = _look(path)
+        try:
+            _refuse_newer(found._db, path.parent)
+        except BaseException:
+            found._db.close()
+            raise
         found._db.row_factory = sqlite3.Row
         found._logged = False  # it writes nothing, so it has nothing to checkpoint
+        found._path = None
+        found._reads = 0
+        found._owed = False
         found.read_only = True
         found._db.execute("PRAGMA query_only=ON")
         try:  # whether recall has its index here, as `migrate` would have found it
@@ -565,12 +771,41 @@ class Store:
                 yield self._db
             except BaseException:
                 self._depth -= 1
-                if outer:
+                if outer and self._db.in_transaction:  # SQLite ends it itself on a full disk
                     self._db.execute("ROLLBACK")
                 raise
             self._depth -= 1
             if outer:
                 self._db.execute("COMMIT")
+
+    @contextmanager
+    def snapshot(self) -> Iterator[sqlite3.Connection]:
+        """A connection of its own that only reads, over the store as it stands now, for a read of seconds
+        (ADR 0124): it holds no lock, so everyone else reads and writes meanwhile, and none of what they
+        write shows in it. In memory there is one connection only, so there it is a transaction."""
+        if self._path is None:
+            with self.tx() as db:
+                yield db
+            return
+        db = sqlite3.connect(
+            f"{self._path.resolve().as_uri()}?mode=ro",
+            uri=True,
+            check_same_thread=False,
+            isolation_level=None,
+        )
+        with self._lock:
+            self._reads += 1
+        try:
+            db.row_factory = sqlite3.Row
+            db.execute("BEGIN")
+            db.execute("SELECT 1 FROM sqlite_master LIMIT 1").fetchone()  # the first read is what fixes it
+            yield db
+        finally:
+            db.close()
+            with self._lock:
+                self._reads -= 1
+                if self._owed:  # words deleted meanwhile are still in the log (ADR 0058)
+                    self.checkpoint()
 
     @contextmanager
     def still(self) -> Iterator[None]:
@@ -589,50 +824,90 @@ class Store:
         with self.tx() as db:
             return db.execute(sql, params).rowcount
 
+    def gone_for_good(self) -> None:
+        """Words were deleted for good and the delete is committed: takes the copies made before an
+        upgrade (ADR 0134) and the log (ADR 0058), which held them too. Inside a transaction it does
+        nothing: a delete that could still be undone costs no copy, and whoever commits calls it."""
+        with self._lock:
+            if not self._depth:
+                copies.drop(self.data)
+                self.checkpoint()
+
     def checkpoint(self) -> bool:
         """Copies the write-ahead log into the database file and empties the log (ADR 0058), so the
         words a delete removed are in neither. Only outside a transaction; False when it did not run
-        to the end (inside one, an in-memory store, or a reader holding the log)."""
+        to the end (inside one, an in-memory store, or a reader holding the log). While a snapshot is
+        read it is put off to its end: SQLite would wait seconds for the reader, and everyone with it."""
         with self._lock:
             if self._depth or not self._logged:
+                return False
+            self._owed = self._reads > 0
+            if self._owed:
                 return False
             busy = self._db.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()[0]
             return bool(busy == 0)
 
     def migrate(self) -> None:
+        """Brings the data to this Athena's version: a copy first (`copies.make`), then every step it has not
+        had, all in one transaction. Raises `copies.Unopened`, the data as it was, when either fails."""
         with self._lock:
-            names = {
-                str(r[0]) for r in self._db.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
-            }
-            if _PEOPLE_V1 in names:
-                for name in names:
-                    if name.startswith("people_"):
-                        self._db.execute(f"DROP TABLE {name}")
-            for stmt in _TABLES.split(";"):
-                if stmt.strip():
-                    self._db.execute(stmt)
-            for table, column, kind in _ADDED:
-                have = {r["name"] for r in self._db.execute(f"PRAGMA table_info({table})")}
-                if column not in have:
-                    self._db.execute(f"ALTER TABLE {table} ADD COLUMN {column} {kind}")
-            for stmt in _LATE:
-                self._db.execute(stmt)
-            try:
-                had = self._db.execute("SELECT 1 FROM sqlite_master WHERE name = 'memory_fts'").fetchone()
-                self._db.executescript(_FTS)
-                if had is None:  # a new index over rows already kept (FTS5 arrived later): fill it
-                    self._db.execute("INSERT INTO memory_fts(memory_fts) VALUES ('rebuild')")
-                self.fts = True
-            except sqlite3.OperationalError:  # FTS5 not compiled in: recall falls back to LIKE
-                self.fts = False
-            if self.fts and sqlite3.sqlite_version_info >= FTS_SECURE_DELETE:  # kept by the index itself
-                self._db.execute("INSERT INTO memory_fts(memory_fts, rank) VALUES ('secure-delete', 1)")
-            self._db.execute(
-                "INSERT INTO meta(key, value) VALUES ('schema_version', ?) "
-                "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-                (str(SCHEMA_VERSION),),
-            )
+            version, names = _used_by(self._db)
+            missing = _missing(self._db)
+            due = [n for n in range(1, SCHEMA_VERSION + 1) if n > version or (n == 1 and missing)]
+            if not due and names == NAMES:
+                self._index()
+                return
+            fresh = self._db.execute("SELECT 1 FROM sqlite_master LIMIT 1").fetchone() is None
+            copy: Path | None = None
+            with self.tx() as db:  # nothing else writes between the copy and the steps
+                if due and not fresh and self.data is not None:
+                    copy = copies.make(db, self.data, version)
+                for n in due:
+                    self._step(db, n, copy)
+                self._index()
+                db.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
+                kept = {"schema_version": str(SCHEMA_VERSION), "names": json.dumps(sorted(NAMES))}
+                db.executemany("INSERT OR REPLACE INTO meta(key, value) VALUES (?, ?)", kept.items())
+                if copy is not None:  # its starts and days are counted anew
+                    db.execute("DELETE FROM meta WHERE key = ?", (copies.COUNT,))
+            if copy is not None:
+                copies.keep_only(copy)
+
+    def _step(self, db: sqlite3.Connection, n: int, copy: Path | None) -> None:
+        step = STEPS[n - 1]
+        try:
+            step(db)
+        except Exception as e:
+            log.error("step %d of the upgrade did not go through (%s): %s", n, step.__doc__, e)
+            if copy is None:  # a new folder: there is nothing to keep
+                raise
+            raise copies.Unopened(said("data.step", step=n, copy=copy.name)) from e
+
+    def _index(self) -> None:
+        """The recall index, made when it is not there. FTS5 not compiled in: recall falls back to LIKE."""
+        db = self._db
+        had = db.execute("SELECT 1 FROM sqlite_master WHERE name = 'memory_fts'").fetchone()
+        try:
+            for stmt in _FTS:
+                db.execute(stmt)
+            if had is None:  # a new index over rows already kept (FTS5 arrived later): fill it
+                db.execute("INSERT INTO memory_fts(memory_fts) VALUES ('rebuild')")
+            self.fts = True
+        except sqlite3.OperationalError:
+            self.fts = False
+        if self.fts and sqlite3.sqlite_version_info >= FTS_SECURE_DELETE:  # kept by the index itself
+            db.execute("INSERT INTO memory_fts(memory_fts, rank) VALUES ('secure-delete', 1)")
+
+    def good_start(self) -> None:
+        """The daemon is up on this data: counted while a copy from before an upgrade is kept."""
+        if self.data is not None and (self.data / copies.FOLDER).is_dir():
+            with self.tx() as db:
+                copies.count_start(db, self.data)
 
     def close(self) -> None:
         with self._lock:
             self._db.close()
+
+
+if __name__ == "__main__":  # python -m athena.store restore <data folder>
+    raise SystemExit(copies.main())

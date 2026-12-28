@@ -25,9 +25,9 @@ from typing import TYPE_CHECKING, Any, cast
 from athena import engine as engine_mod
 from athena import language
 from athena.buildup import blueprint as bp
+from athena.calls import call_model, first_object
 from athena.connectors._fence import wrap_untrusted
 from athena.contracts import Answer, BuildUpPlan
-from athena.drafts.author import call_model, first_object
 from athena.engine import Engine, EngineError
 from athena.errors import ApiError
 from athena.keys import KeyStore
@@ -114,12 +114,6 @@ def drafted(kept: dict[str, Any]) -> list[dict[str, Any]] | None:
 def drafting(kept: dict[str, Any]) -> bool:
     now = basis(kept)
     return now is not None and kept.get("goals_drafting") == digest(now)
-
-
-def failed(kept: dict[str, Any]) -> bool:
-    """The last draft for the answers as they stand did not come: the goals are by rule."""
-    now = basis(kept)
-    return now is not None and kept.get("goals_failed") == digest(now)
 
 
 def after_answer(daemon: Daemon, kept: dict[str, Any]) -> dict[str, Any]:
@@ -264,7 +258,7 @@ def _messages(now: dict[str, Any], repo: reader.Repo | None, words: str | None) 
         parts = [f"Folder: {repo.name}", *parts, "Last commits:", wrap_untrusted(commits, "commits")]
         for doc in repo.docs:
             if doc.kind in READ_KINDS:
-                parts += [f"\nFile {doc.path}:", wrap_untrusted(doc.text, "file")]
+                parts += [f"\nFile {doc.named}:", wrap_untrusted(doc.text, "file")]
     system = (_idea_rules if repo is None else _rules)(len(now["features"]))
     if words is not None:
         system = f"{system}\n\n{words}"

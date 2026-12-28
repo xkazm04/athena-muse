@@ -5,11 +5,14 @@ A project closed to her is a name at every level, and `closed` is the one place 
 person or a model wrote inside a project (a brief, a goal, a fact) stands here on bounded lines of its own, a
 longer text quoted line by line, so none of it can read as a heading or an instruction of hers. Nothing here
 is from outside: a fact whose turn had read a page or an app is only counted, since it would taint every turn
-it stood in (ADR 0064), and a look finds it."""
+it stood in (ADR 0064), and a look finds it. The one exception is a fact that always holds there: it stands
+whole wherever its project is spoken of (ADR 0137), and one from such a turn holds only because the person
+signed those very words to hold."""
 
 from __future__ import annotations
 
 import json
+import re
 from typing import TYPE_CHECKING, Any
 
 from athena import clock, pending, told
@@ -221,12 +224,44 @@ def state(daemon: Daemon, project: SpaceSummary) -> str:
     cards = told.cards(daemon, space_id, _since(daemon))
     if cards:  # last, so its closing mark is put back after whatever the cut left of it
         parts.append(cards.replace("## Cards in this project", "### Cards there", 1).removesuffix(CLOSING))
+    if standing := _standing(daemon, project):  # whole, whatever the room: none of it is ever left out
+        head = f"{head}\n\n{standing}"
     room = look_chars(daemon) - len(head) - 2 * len(parts) - (len(CLOSING) if cards else 0)
-    return "\n\n".join([head, *fit(parts, room, CUT)]) + (CLOSING if cards else "")
+    return "\n\n".join([head, *fit(parts, max(0, room), CUT)]) + (CLOSING if cards else "")
 
 
 #: How `told.cards` closes the titles it lists.
 CLOSING = "\n>>>"
+
+
+def _standing(daemon: Daemon, project: SpaceSummary) -> str:
+    """What always holds in that project of its own; core's stands in her instructions already."""
+    rows = daemon.memory.standing(project["id"], core=False)
+    if not rows:
+        return ""
+    name = cut(project["name"], NAME_MAX)
+    head = f"### What always holds in {name}\nKeep to it in all you say or do about it."
+    return "\n".join([head, *daemon.memory.whole(rows)])
+
+
+#: So many projects named in one message bring what always holds there.
+NAMED_MAX = 3
+
+
+def standing_named(daemon: Daemon, before: Focus | None, text: str) -> str:
+    """What always holds in the open projects this message names, by their whole names, before she has said
+    what it is about. The project the talk is about already says it (`state`)."""
+    words = " ".join(text.split()).casefold()
+    about = before.get("space_id") if before is not None and before["kind"] == "project" else None
+    named = [
+        p
+        for p in visible(daemon)
+        if "partner_sight" not in p
+        and p["id"] != about
+        and len(name := " ".join(p["name"].split()).casefold()) >= PREFIX_MIN
+        and re.search(rf"(?<!\w){re.escape(name)}(?!\w)", words)
+    ]
+    return "\n\n".join(said for p in named[:NAMED_MAX] if (said := _standing(daemon, p)))
 
 
 def _plan(daemon: Daemon, space_id: str) -> str:
@@ -243,10 +278,13 @@ def _kept(daemon: Daemon, space_id: str) -> str:
     outside = [
         r["id"]
         for r in daemon.store.query(
-            "SELECT id FROM memory WHERE space_id = ? AND kind = 'fact' AND read IS NOT NULL", (space_id,)
+            "SELECT id FROM memory WHERE space_id = ? AND kind = 'fact' AND read IS NOT NULL"
+            " AND always IS NULL",
+            (space_id,),
         )
     ]
-    rows = daemon.memory.kept(space_id, skip=outside)
+    always = [r["id"] for r in daemon.memory.standing(space_id, core=False)]
+    rows = daemon.memory.kept(space_id, skip=[*outside, *always])
     lines = [f"- {r['line']} (kept {r.get('edited', r['created'])[:10]})" for r in rows]
     if n := len(outside):
         lines.append(

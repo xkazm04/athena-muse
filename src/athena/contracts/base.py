@@ -26,6 +26,7 @@ ErrorWord = Literal[
     "space_closed",
     "switch_held",  # ADR 0055: the project replays before switching, and the new engine has not passed
     "review_stale",  # ADR 0058: a delivery review's call names words that changed since, or no revision
+    "not_signed",  # ADR 0139: nobody signed that this project may read it; `reason_code` names what
     "not_built",  # ADR 0080: the contract names this route, and the track that builds it has not yet
 ]
 #: ADR 0083: `openai_api` (OpenAI's API on the person's key) and `codex` (the Codex CLI on their plan)
@@ -56,6 +57,9 @@ RecordKind = Literal[
     "note",
     "item",
 ]
+#: What a row of the records may be: a shared kind, or `own`, a record of a kind the project keeps for itself
+#: (its body is an `OwnBody`). Every reader that names one of the fifteen passes an own row by.
+StoredKind = RecordKind | Literal["own"]
 FactSuggest = Literal["keep", "drop"]
 
 

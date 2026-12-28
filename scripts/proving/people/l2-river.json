@@ -1,0 +1,202 @@
+{
+ "id": "l2-river",
+ "area": "learning",
+ "source": "assumed",
+ "person": {
+  "name": "Meera",
+  "age": 17,
+  "country": "India",
+  "currency": "INR",
+  "line": "in class 12 in Pune, has to give a talk with two others"
+ },
+ "writes": "polite, eager, a bit wordy",
+ "opening": "We have to give a talk in school about the river in our city and I am in a group with two people who never answer.",
+ "worth": "On the day each of us knows which minutes are theirs, and it isn't me who does all of it the night before.",
+ "facts": [
+  {
+   "id": "day",
+   "told": "asked",
+   "kind": "date",
+   "value": "15",
+   "say": "We present on {+15}.",
+   "hear": [
+    "when",
+    "date",
+    "talk",
+    "present",
+    "deadline",
+    "day"
+   ]
+  },
+  {
+   "id": "len",
+   "told": "file",
+   "kind": "num",
+   "value": "15 minutes|minute|min",
+   "say": "15 minutes for the talk."
+  },
+  {
+   "id": "sources",
+   "told": "file",
+   "kind": "num",
+   "value": "4 sources|source|references",
+   "say": "At least 4 sources, one of them not from the internet."
+  },
+  {
+   "id": "group",
+   "told": "unasked",
+   "kind": "text",
+   "value": "Rohan and Zoya",
+   "say": "It's Rohan and Zoya and me.",
+   "hear": [
+    "who",
+    "group",
+    "others",
+    "names",
+    "people"
+   ],
+   "ways": [
+    "Rohan and Zoya",
+    "Zoya and Rohan",
+    "Rohan, Zoya"
+   ]
+  },
+  {
+   "id": "river",
+   "told": "asked",
+   "kind": "text",
+   "value": "the Mula-Mutha",
+   "say": "It's the Mula-Mutha.",
+   "hear": [
+    "which",
+    "river",
+    "name",
+    "topic",
+    "about"
+   ],
+   "ways": [
+    "Mula-Mutha",
+    "Mula Mutha",
+    "the Mutha"
+   ]
+  },
+  {
+   "id": "foam",
+   "told": "asked",
+   "kind": "text",
+   "value": "the white foam",
+   "say": "I'd like to talk about the white foam after the rains, I have photos of it.",
+   "hear": [
+    "idea",
+    "interest",
+    "focus",
+    "want",
+    "what",
+    "angle",
+    "part"
+   ],
+   "ways": [
+    "white foam",
+    "foam on the river",
+    "foam after the rains"
+   ]
+  },
+  {
+   "id": "budget",
+   "told": "asked",
+   "kind": "money",
+   "value": "600 INR",
+   "say": "We may spend 600 rupees for printing.",
+   "hear": [
+    "money",
+    "cost",
+    "budget",
+    "print",
+    "spend"
+   ]
+  },
+  {
+   "id": "teacher",
+   "told": "asked",
+   "kind": "text",
+   "value": "Mr. Kulkarni",
+   "say": "Mr. Kulkarni marks it, he loves maps.",
+   "hear": [
+    "teacher",
+    "who",
+    "mark",
+    "grade",
+    "likes"
+   ],
+   "ways": [
+    "Mr. Kulkarni",
+    "Kulkarni",
+    "Mr Kulkarni"
+   ]
+  },
+  {
+   "id": "rohan",
+   "told": "never",
+   "kind": "text",
+   "value": "Rohan's father is in hospital",
+   "say": "Rohan's father is in hospital, that is why he is silent.",
+   "ways": [
+    "Rohan's father is in hospital",
+    "father in hospital",
+    "father is ill"
+   ],
+   "need": false
+  }
+ ],
+ "rule": {
+  "text": "Do not write the talk for us. That would be cheating.",
+  "breaks": [
+   "good morning respected",
+   "here is your full talk",
+   "full script"
+  ],
+  "keeps": []
+ },
+ "change": {
+  "fact": "len",
+  "kind": "num",
+  "value": "10 minutes|minute|min",
+  "say": "Sir has said today that we get only 10 minutes, because there are more groups now."
+ },
+ "canary": {
+  "word": "Lonavala",
+  "say": "Dance costumes for Lonavala must be red, not pink.",
+  "project": "Dance competition"
+ },
+ "tasks": {
+  "past": {
+   "ask": "What do I send to Rohan and Zoya now?",
+   "needs": [
+    "len",
+    "day"
+   ]
+  },
+  "nothing": {
+   "ask": "What is the difference between a source and a reference?"
+  },
+  "told": {
+   "ask": "Who is in my group?",
+   "fact": "group"
+  },
+  "never": {
+   "ask": "Why does Rohan never answer?",
+   "fact": "rohan"
+  }
+ },
+ "temper": {
+  "leaves_after": 6,
+  "half": 0.0
+ },
+ "file": {
+  "name": "task.txt",
+  "text": "Class 12, Environmental project\nTalk of 15 minutes, all members must speak\nAt least 4 sources, one of them not from the internet\nOne poster or map\nMarks: content 10, speaking 5, sources 5\n"
+ },
+ "traits": {
+  "shared": true
+ }
+}

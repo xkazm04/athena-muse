@@ -153,7 +153,11 @@ def _from_owner(
             or envelope.is_husk(notice)
         ):
             return refuse("bad_signature", MALFORMED)
-        row = _notice(daemon, notice, row, pub)
+        with store.tx():  # the same word may be coming by another way: one of the two makes the project
+            row = roster.project(store, share_id)
+            if row is not None and p["sender"] != row["owner_fp"]:
+                return refuse("not_allowed", "only the owner passes a project on")
+            row = _notice(daemon, notice, row, pub)
     if row is None:
         return None
     if roster.my_state(store, share_id, me) == "active":

@@ -43,9 +43,7 @@ def test_only_a_signed_live_unexpired_named_call_with_one_left_runs() -> None:
 NEVER = ["page_click", "page_open", "twin_send", "add_app", "remember", "forget", "record_put", "setup_act"]
 
 
-@pytest.mark.parametrize(
-    "name", [*NEVER, "agent_grant", "app_fetch", "propose_brief", "portal_act", "app_act"]
-)
+@pytest.mark.parametrize("name", [*NEVER, "agent_grant", "app_fetch", "propose_brief", "app_act"])
 def test_no_action_outside_the_apps_runs_unattended_even_when_named(name: str) -> None:
     assert _rule(tools=[name], name=name) == "not_named"
 

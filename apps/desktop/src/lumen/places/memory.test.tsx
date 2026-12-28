@@ -3,7 +3,7 @@
 // hold and restored from Forgotten, a core fact moved back into a project, what paired computers hold
 // otherwise, the core-recall switch, the select that changes whose memory, a read again on a change, and who
 // else finds what was kept from the talk outside any project.
-import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, within, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
 import type { AppEvent, ForgottenRow, MemoryKind, MemoryRow } from "../../lib/contract";
@@ -20,7 +20,6 @@ import { openShell, type MainState } from "../../testing/shell";
 
 vi.mock("../../lib/api");
 vi.mock("../../lib/windows");
-vi.mock("../../theme/Backdrop", () => ({ Backdrop: () => null }));
 vi.mock("../../lib/daemon", async (real) => (await import("../../testing/quiet")).quietDaemon(await real()));
 
 const row = (id: string, line: string, over: Partial<MemoryRow> = {}): MemoryRow => ({ id, kind: "fact", line, created: "2026-12-20T10:00:00Z", space_id: "", by: "person", ...over });
@@ -137,7 +136,7 @@ describe("core's memory and a project's", () => {
     expect(within(panel("Facts")).getByRole("button", { name: /The accountant is Ana/ })).toBeTruthy();
     const after = vi.mocked(api.memory).mock.calls.length;
     await act(async () => useMain.getState().handleEvent({ type: "turn_done", space_id: "spc_a", turn_id: "turn_1" } as AppEvent));
-    expect(vi.mocked(api.memory).mock.calls.length).toBeGreaterThan(after);
+    await waitFor(() => expect(vi.mocked(api.memory).mock.calls.length).toBeGreaterThan(after));
   });
 
   it("names a project that is not among the person's", async () => {
@@ -329,6 +328,63 @@ describe("one memory, one layer down", () => {
     const record = screen.getByRole("region", { name: "An exchange" });
     expect(within(record).getByRole("button", { name: "Hold to forget" })).toBeTruthy();
     expect(within(record).queryByRole("button", { name: "Make it core" })).toBeNull();
+  });
+});
+
+describe("what she always holds to", () => {
+  /** The daemon's page of facts with what stands and the room it takes. */
+  const holds = (facts: MemoryRow[], standing: MemoryRow[], used = 40) => {
+    remembers(facts);
+    vi.mocked(api.memory).mockImplementation(async (_ref, kind) => (kind === "fact" ? { ...page(facts), standing, room: { used, of: 2000 } } : page([])));
+  };
+  const pinned = (list: string) => within(panel(list)).getByRole("button", { name: "Always hold to this" });
+
+  it("stands first, core's too, with the room left; with nothing in it, one sentence says what to say to her", async () => {
+    holds([], []);
+    await open("#projects/spc_a/memory");
+    expect(within(panel("What she always holds to")).getByText(/^Nothing yet\. Tell her “Never before ten, from now on”/)).toBeTruthy();
+    cleanup();
+    resetShell();
+    holds([row("mem_1", "Never before ten.", { space_id: "spc_a", always: true })], [row("mem_1", "Never before ten.", { space_id: "spc_a", always: true }), row("mem_2", "Metric units.", { always: true })], 1960);
+    await open("#projects/spc_a/memory");
+    const always = panel("What she always holds to");
+    expect(document.querySelector(".lm-panel")).toBe(always);
+    expect(within(always).getByText("room for 40 more characters")).toBeTruthy();
+    expect(within(always).getByRole("button", { name: /Never before ten/ }).textContent).not.toContain("in every project");
+    expect(within(always).getByRole("button", { name: /Metric units/ }).textContent).toContain("in every project");
+  });
+
+  it("a press on the pin asks the daemon where the fact is kept, takes it off again, and a refusal is said", async () => {
+    const core = row("mem_2", "Metric units.", { always: true });
+    holds([row("mem_1", "Never before ten.", { space_id: "spc_a" })], [core]);
+    vi.mocked(api.holdMemory).mockResolvedValue(core);
+    await open("#projects/spc_a/memory");
+    expect(pinned("Facts").getAttribute("aria-pressed")).toBe("false");
+    await act(async () => void fireEvent.click(pinned("Facts")));
+    expect(api.holdMemory).toHaveBeenLastCalledWith("spc_a", "mem_1", true);
+    expect(pinned("What she always holds to").getAttribute("aria-pressed")).toBe("true");
+    await act(async () => void fireEvent.click(pinned("What she always holds to")));
+    expect(api.holdMemory).toHaveBeenLastCalledWith("", "mem_2", false);
+    vi.mocked(api.holdMemory).mockRejectedValue(new DaemonError(400, "bad_request", "There is no room for it."));
+    await act(async () => void fireEvent.click(pinned("Facts")));
+    expect(within(panel("What she always holds to")).getByText("There is no room for it.")).toBeTruthy();
+  });
+
+  it("says so when longer words left a pinned fact no room, and is quiet when they did not", async () => {
+    const wish = row("mem_1", "Never before ten.", { always: true });
+    holds([wish], [wish]);
+    vi.mocked(api.editMemory).mockResolvedValue(row("mem_1", "Longer."));
+    await open("#projects/core");
+    await act(async () => void fireEvent.click(within(panel("Facts")).getByRole("button", { name: /Never before ten/ })));
+    fireEvent.change(await screen.findByDisplayValue("Never before ten."), { target: { value: "Longer." } });
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Save the words" })));
+    expect(screen.getByText("There was no room for it among what she always holds to, so it is a plain fact now.")).toBeTruthy();
+  });
+
+  it("a fact that took another's place says quietly what held before, and until when", async () => {
+    holds([row("mem_1", "The party is on 28 January.", { was: { line: "21 January", since: "2026-12-01T10:00:00Z", until: "2026-12-28T10:00:00Z" } })], []);
+    await open("#projects/core");
+    expect(within(panel("Facts")).getByRole("button", { name: /The party/ }).textContent).toMatch(/was “21 January” until .*28/);
   });
 });
 

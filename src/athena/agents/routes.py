@@ -5,7 +5,6 @@ from __future__ import annotations
 
 from typing import Any
 
-from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import BaseRoute, Route
@@ -13,6 +12,7 @@ from starlette.routing import BaseRoute, Route
 from athena.app import Daemon
 from athena.contracts import ROUTES, AgentList, AgentNoteList
 from athena.errors import ApiError
+from athena.offloop import body_of
 
 
 async def _body(request: Request) -> Any:
@@ -25,22 +25,22 @@ async def _body(request: Request) -> Any:
 def routes(daemon: Daemon) -> list[BaseRoute]:
     agents = daemon.agents
 
-    async def index(request: Request) -> Response:
+    def index(request: Request) -> Response:
         space_id = str(request.path_params["id"])
         if request.method == "GET":
-            listed: AgentList = {"agents": await run_in_threadpool(agents.list, daemon, space_id)}
+            listed: AgentList = {"agents": agents.list(daemon, space_id)}
             return JSONResponse(listed)
-        body = await _body(request)
-        made = await run_in_threadpool(agents.connect, daemon, space_id, body)
+        body = body_of(_body, request)
+        made = agents.connect(daemon, space_id, body)
         return JSONResponse(made, status_code=201)
 
-    async def item(request: Request) -> Response:
+    def item(request: Request) -> Response:
         space_id, lease_id = str(request.path_params["id"]), str(request.path_params["lease_id"])
         if not daemon.spaces.exists(space_id):
             raise ApiError("unknown_ref", "no such project")
-        return JSONResponse(await run_in_threadpool(agents.revoke, daemon, space_id, lease_id))
+        return JSONResponse(agents.revoke(daemon, space_id, lease_id))
 
-    async def notes(request: Request) -> Response:
+    def notes(request: Request) -> Response:
         space_id = str(request.path_params["id"])
         if space_id == "" or not daemon.spaces.exists(space_id):
             raise ApiError("unknown_ref", "no such project")

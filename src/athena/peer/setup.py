@@ -77,7 +77,6 @@ __all__ = [
     "FIREWALL_RULE",
     "GATED",
     "NOT_HERE",
-    "PROBE_STATES",
     "READS",
     "SETUP_LISTEN_S",
     "SETUP_OPENING",
@@ -110,7 +109,6 @@ WINGET_ARGV: tuple[str, ...] = (
     "--accept-source-agreements",
     "--accept-package-agreements",
 )
-PROBE_STATES: tuple[str, ...] = ("no_overlay", "logged_out", "peer_unreachable", "athena_asleep", "ok")
 READS: tuple[str, ...] = ("overlay_status", "list_overlay_peers", "probe_peer")
 GATED: tuple[str, ...] = ("install_overlay", "overlay_login", "firewall_allow", "open_pairing")
 PEER_LIMIT = 20
@@ -750,7 +748,7 @@ class SetupDesign:
 
 
 def _cards_frame(daemon: Daemon) -> str:
-    cards = [c for c in daemon.gate.list() if c["space_id"] == SETUP_SPACE][:CARDS_LISTED]
+    cards = daemon.gate.list(space_id=SETUP_SPACE)[:CARDS_LISTED]
     if not cards:
         return ""
     lines = ["", "", "## Cards so far, newest first"]
@@ -807,7 +805,7 @@ def _stream(
             hidden = CONTINUE if daemon.conversation.list(SETUP_SPACE, 1) else SETUP_OPENING
         design = SetupDesign(daemon, service)
         outcome = yield from _rounds(
-            daemon, engine, _messages(daemon, hidden), tools(), SETUP_SPACE, "turn", None, design
+            daemon, engine, _messages(daemon, hidden), tools(), SETUP_SPACE, "turn", design
         )
         if outcome is None:
             return

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Literal, NotRequired, TypedDict
 
-from athena.contracts.base import ExportLeftOut, Phrase, RecordKind
+from athena.contracts.base import ExportLeftOut, Phrase, RecordKind, StoredKind
 from athena.contracts.settings import Look, Manner
 from athena.contracts.trust import Card
 
@@ -378,7 +378,7 @@ class RecordOrigin(TypedDict):
 class RecordItem(TypedDict):
     id: str  # `rec_...`, one per revision
     space_id: str
-    kind: RecordKind
+    kind: StoredKind
     key: str
     rev: int  # 1 for the first; a change is a new revision, never an edit
     body: dict[str, Any]
@@ -840,9 +840,10 @@ class SourceForgotten(TypedDict):
 
 class EvidenceBody(TypedDict):
     """`POST .../report/evidence` (ADR 0093): the binding of a report part, of one of its stages or sides,
-    or of a part she showed in a reply."""
+    or of a part she showed in a reply; or a figure of the project's own rules, by its id."""
 
-    binding: Binding
+    binding: NotRequired[Binding]
+    figure: NotRequired[str]  # `OwnFigureValue.id`; the records are its own rows (`own`)
 
 
 class EvidenceItem(TypedDict):

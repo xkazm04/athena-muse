@@ -15,8 +15,8 @@ import pytest
 from starlette.testclient import TestClient
 
 from athena.app import Daemon
+from athena.calls import call_model
 from athena.contracts import SpendView
-from athena.drafts.author import call_model
 from athena.engine import EngineError, TextDelta, ToolCall
 from athena.engine.meta import MAX_TOKENS, MuseEngine
 from athena.routines.context import CeilingReached, RunContext
@@ -129,7 +129,8 @@ def test_a_metered_call_with_no_usage_keeps_its_estimate_and_a_failed_one_releas
     # ADR 0062: the row carries the estimate, labelled est., with no tokens it never knew
     assert row["cost_usd"] == pytest.approx(0.425, abs=0.01) and row["cost_estimated"] is True
     assert "input_tokens" not in row
-    assert daemon.spend.view(space)["spent_usd"] == pytest.approx(row["cost_usd"])
+    # the view rounds to six places, so the two may differ by half of the last
+    assert daemon.spend.view(space)["spent_usd"] == pytest.approx(row["cost_usd"], abs=1e-6)
 
 
 def test_a_running_call_holds_its_estimate_against_a_second(daemon: Daemon) -> None:
@@ -145,7 +146,7 @@ def test_a_running_call_holds_its_estimate_against_a_second(daemon: Daemon) -> N
     assert daemon.spend.view(space)["held_usd"] == 0
 
 
-# --- another surface: a routine's read and a draft's step ---------------------------------------------
+# --- other callers: a routine's read and one call for JSON ---------------------------------------------
 
 
 def test_a_routine_stops_at_the_projects_limit_before_calling(daemon: Daemon) -> None:
@@ -159,7 +160,7 @@ def test_a_routine_stops_at_the_projects_limit_before_calling(daemon: Daemon) ->
     assert engine.calls == 0 and ctx.spent_usd is None
 
 
-def test_a_draft_step_refused_by_a_limit_is_an_engine_error_in_plain_words(daemon: Daemon) -> None:
+def test_a_call_refused_by_a_limit_is_an_engine_error_in_plain_words(daemon: Daemon) -> None:
     space = studio(daemon, turn_usd=0.1)
     engine = Metered()
     with pytest.raises(EngineError, match=r"limit of \$0\.10 a turn"):

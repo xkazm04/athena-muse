@@ -118,14 +118,14 @@
 [data-lumen] .lm-br-card[data-distance="far"] {
   box-shadow: inset 0 0 0 4px var(--br-line-colour);
 }
-[data-lumen] .lm-br-name {
+[data-lumen] .lm-br-called {
   display: block;
   letter-spacing: calc(var(--lm-heading-tracking) * 0.6);
 }
 [data-lumen] .lm-br-card[data-says="name"] {
   padding-block: 12px;
 }
-[data-lumen] .lm-br-text {
+[data-lumen] .lm-br-told {
   display: block;
   margin-block-start: 7px;
   color: var(--lm-ink2);
@@ -227,7 +227,7 @@
   outline-color: var(--lm-ink3);
   background: repeating-linear-gradient(135deg, color-mix(in oklab, var(--lm-ink) 9%, transparent) 0 1.5px, transparent 1.5px 9px), var(--br-ground);
 }
-[data-lumen] .lm-br-card[data-sign="ghost-out"] .lm-br-name {
+[data-lumen] .lm-br-card[data-sign="ghost-out"] .lm-br-called {
   text-decoration: line-through;
   text-decoration-thickness: 2px;
 }

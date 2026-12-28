@@ -6,7 +6,7 @@ from __future__ import annotations
 import os
 import re
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Protocol
 
@@ -65,6 +65,8 @@ class Usage:
     #: says (the Claude API); 0 where it does not. Priced at their own rates (ADR 0062).
     cache_read_tokens: int = 0
     cache_write_tokens: int = 0
+    #: The model that answered, where the engine says so. Two counts are the same whoever answered.
+    model: str | None = field(default=None, compare=False)
 
 
 @dataclass(frozen=True)
@@ -204,7 +206,7 @@ def decide(keys: KeyStore, stored: str = "") -> tuple[EngineId, EngineSource]:
     The engine chosen in Settings is the engine, whether or not it can run here: one that cannot
     stops the turn with the reason (`blocked`), it never hands the turn to another provider. A stored
     id this version does not know raises UnknownEngine (ADR 0059). With nothing chosen,
-    `ATHENA_ENGINE` pins one (the bench, the seams, a fresh data folder). With neither, the default:
+    `ATHENA_ENGINE` pins one (the seams, a fresh data folder). With neither, the default:
     Muse when a key is stored (typing the key into Athena is the choice), else `scripted`, labelled
     simulated. An installed CLI is never picked for the person."""
     unknown = unknown_choice(stored)
@@ -462,11 +464,6 @@ def _named_model(engine_id: EngineId, model: str) -> str:
     return engine_model(engine_id) if engine_id == "scripted" else (model.strip() or engine_model(engine_id))
 
 
-def model_name() -> str:
-    """The Muse API engine's model (kept for callers that ask without an engine)."""
-    return engine_model("muse")
-
-
 def build_engine(
     keys: KeyStore,
     *,
@@ -477,13 +474,15 @@ def build_engine(
     transport: httpx.BaseTransport | None = None,
     runner: Runner | None = None,
     claude_folder: Path | None = None,
+    effort: str = "",
 ) -> Engine:
     """Builds the chosen engine, or says in plain words why it cannot. `stored` is the Settings
     choice (ADR 0012), or with `project` the project's own, and `model` the one chosen with it, over the
     environment's (ADR 0032 as amended); `local_only` refuses any engine whose manifest sends the
     words off this computer (ADR 0034); `runner` replaces the CLI subprocess call (tests);
     `claude_folder` is the Claude Code folder of the account it runs on (ADR 0072), None the computer's
-    own. The daemon's surfaces build through `for_daemon`, which reads all of them from its rows."""
+    own; `effort` how hard a program that takes one is asked to think, "" its own default. The daemon's
+    surfaces build through `for_daemon`, which reads all of them from its rows."""
     from athena.engine.scripted import ScriptedEngine
 
     unknown = unknown_choice(stored, project=project)
@@ -497,7 +496,15 @@ def build_engine(
     )
     if why is not None:  # it stops the turn; no other engine takes it (ADR 0032, ADR 0034)
         raise EngineError(why)
-    return _construct(engine_id, keys, model, transport=transport, runner=runner, claude_folder=claude_folder)
+    return _construct(
+        engine_id,
+        keys,
+        model,
+        transport=transport,
+        runner=runner,
+        claude_folder=claude_folder,
+        effort=effort,
+    )
 
 
 def _construct(
@@ -509,6 +516,7 @@ def _construct(
     transport: httpx.BaseTransport | None = None,
     runner: Runner | None = None,
     claude_folder: Path | None = None,
+    effort: str = "",
 ) -> Engine:
     """The engine itself, once every rule that may refuse it has passed: its model (the engine's
     default when none), its address, and for a keyed engine `key`, else its provider's stored key."""
@@ -543,9 +551,9 @@ def _construct(
     if engine_id == "muse_code":
         return MuseCodeEngine(program, model=model, runner=runner)
     if engine_id == "codex":
-        return CodexEngine(program, model=model, runner=runner)
+        return CodexEngine(program, model=model, runner=runner, effort=effort)
     if engine_id == "claude_code":
-        return ClaudeCodeEngine(program, model=model, runner=runner, folder=claude_folder)
+        return ClaudeCodeEngine(program, model=model, runner=runner, folder=claude_folder, effort=effort)
     # A program with no adapter here (a planned engine) is never run as another engine's (ADR 0059).
     raise EngineError(PLANNED.get(engine_id) or f"{LABELS[engine_id]} has no adapter in this version")
 

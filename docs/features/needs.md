@@ -61,7 +61,9 @@ months, an open-ended project; anything else, a static one. Not said, no offer. 
 need from the quiet list, offer or none.
 
 **Filling a gap.** The page takes a text file (read in the window) or pasted words and sends them as the
-person's own message, so what she draws from them is theirs. Other file types cannot be read yet.
+person's own message, so what she draws from them is theirs. What is longer than one message (`TEXT_MAX`)
+is read from its beginning, and the message and the page say how much of it was. Other file types cannot be
+read yet.
 
 **Keeping** makes the space a project and keeps the page as it stands: the parts she last drew become its
 report, pinned, and the answer it was kept with stays beside them. Its overview is kept too, first and
@@ -73,8 +75,9 @@ default routine starts in it. Kept as open-ended, it opens on a roadmap she draf
 beside the answer it was kept with, and the whole page is a press away
 ([open-work.md](open-work.md#without-a-folder)): it has no folder for runs to work in.
 
-**Forgetting.** A turn pushes the expiry out again by `need_keep_days` (7 by default, 1 to 90, changeable
-in chat like any setting; a change reaches the needs already there). A sweep at start and every hour
+**Forgetting.** A turn, and every line kept, ticked or changed in it, pushes the expiry out again by
+`need_keep_days` (7 by default, 1 to 90, changeable in chat like any setting; a change reaches the needs
+already there): a list somebody ticks in the shop stays, though not a word is written to it. A sweep at start and every hour
 erases what is past it, as does reading the list. Erasing takes the conversation, records, files and
 cards; what a paid key cost stays on the ledger. "Forget now" is the same, at once.
 
@@ -265,6 +268,13 @@ says what it will hold and its tag says when, once. A milestone in a narrow pane
 date and how far off it is on one line, its words under them; a line's layer is a quiet link under its
 cost ("Options ›") rather than a pill beside it.
 
+Drawing the page costs what changed on it. A part whose words, look and room are as they were keeps the size it
+was measured at (`useCompose` in `NeedStage.tsx`), and the stage says that a need stands on it (`data-need`), where
+the sheet had asked the page for the decision panel with `:has()` at every change. Three golden asks played on the
+simulated engine, from Enter to a still page, a processor four times slower, medians of three (28 December 2026):
+cards measured 18 to 4 (dinners), 27 to 6 (trip, wedding); the window's own work 4.1 to 3.5 s, 6.6 to 3.8 s and 6.0 to
+4.2 s, on a computer that was doing other work. Every part stands where it stood, to the pixel.
+
 ## A reply in three threads
 
 A need's reply is three threads at once (`src/athena/needs/threads.py`): her words, a plan of the page
@@ -401,7 +411,9 @@ estimated $0.03, Claude Code reading the results on Haiku inside it.
   when the window stopped reading, so the threads' calls ran to their end, nothing of the turn was kept,
   and its busy hold lasted until the stream was collected. The owner chose "Tray, keeps working": every
   chat turn (`POST /run`, the single run and threads alike) runs on a thread of its own
-  (`src/athena/driven.py`). The window reads its events while it stays; once it leaves they are dropped,
+  (`src/athena/driven.py`). The window reads its events while it stays, and its request waits for the next one without holding a
+  thread (measured: 120 turns read at once, no thread more; before, each held one of the server's 40 until
+  she said something next, also after the window had left); once it leaves they are dropped,
   and the turn ends as it would have, is kept, its calls each on the ledger once, publishes `turn_done`
   as before, and a need's page reads itself again then. Stop still stops it: `POST /turns/{id}/stop`
   closes the turn where it stands and tells a CLI engine's call at once, leaving the question standing as

@@ -1,5 +1,5 @@
 // Home, every project and the old addresses as Lumen places (ADR 0099), over a mocked daemon: home's count of
-// what waits with the first cards and the signing sheet, its doors to her book, core memory, the chores and
+// what waits with the first cards and the signing sheet, its doors to her book, core memory and
 // the twins, devices and Settings; the newest projects with their life and what waits; every project
 // newest first with its facts, its column one layer up and Work here; the name form closed at the most
 // projects; and the addresses: an empty one lands home, and a stage address is rewritten in place.
@@ -23,7 +23,6 @@ import { openShell, type MainState } from "../../testing/shell";
 
 vi.mock("../../lib/api");
 vi.mock("../../lib/windows");
-vi.mock("../../theme/Backdrop", () => ({ Backdrop: () => null }));
 vi.mock("../../lib/daemon", async (real) => (await import("../../testing/quiet")).quietDaemon(await real()));
 
 const space = (over: Partial<SpaceSummary> = {}) => aProject({ name: "Taxes", brief: "File the year's return\nKeep the receipts", updated: "2026-12-10T10:00:00Z", counts: { episodes: 2, facts: 3 }, ...over });
@@ -48,8 +47,8 @@ beforeEach(() => {
   useSheet.setState({ open: false });
   vi.mocked(api.setActiveSpace).mockImplementation(async (id) => ({ space_id: id }));
   vi.mocked(api.cards).mockResolvedValue([]);
-  vi.mocked(api.chores).mockResolvedValue([]);
   vi.mocked(api.conversation).mockResolvedValue([]);
+  vi.mocked(api.conversationPage).mockResolvedValue({ turns: [] });
   vi.mocked(api.memory).mockResolvedValue({ rows: [], showing: 0, total: 0 });
   vi.mocked(api.forgotten).mockResolvedValue([]);
   vi.mocked(api.memoryConflicts).mockResolvedValue({ conflicts: [], total: 0 });
@@ -152,29 +151,13 @@ describe("home", () => {
     expect(useMain.getState().route).toEqual({ view: "athena" });
   });
 
-  it("opens core memory and the chores, counting each, and says when core's count is not known yet", async () => {
-    vi.mocked(api.chores).mockResolvedValue([
-      { id: "care-circle", title: "A parent's care circle", short_title: "A parent's care", promise: "", category: "family", job: "claim", senses: [], featured: "proven", origin: "library" },
-    ]);
+  it("opens core memory with its count, and says when the count is not known yet", async () => {
     await open("#home");
     expect(within(panel("Core memory")).getByText("What Athena keeps in core.")).toBeTruthy();
-    const chores = panel("Chores");
-    expect(within(chores).getByText("1 chore in the library, each with where it stands.")).toBeTruthy();
-    await act(async () => void fireEvent.click(within(chores).getByRole("button", { name: "Open the chores" })));
-    expect(useMain.getState().route).toEqual({ view: "chores" });
     cleanup();
     await open("#home", { coreCounts: { facts: 4, episodes: 9 } });
     await act(async () => void fireEvent.click(within(panel("Core memory")).getByRole("button", { name: "Open core memory" })));
     expect(useMain.getState().route).toEqual({ view: "core" });
-  });
-
-  it("says why the chores could not be read, and reads them again", async () => {
-    vi.mocked(api.chores).mockRejectedValueOnce(new DaemonError(0, "bad_request", "Athena's background service is not reachable"));
-    await open("#home");
-    const chores = panel("Chores");
-    expect(within(chores).getByRole("alert").textContent).toContain("not reachable");
-    await act(async () => void fireEvent.click(within(chores).getByRole("button", { name: "Try again" })));
-    expect(within(panel("Chores")).queryByRole("alert")).toBeNull();
   });
 
   it("reaches the twins, the devices and Settings, each on a page of its own", async () => {
@@ -203,7 +186,7 @@ describe("every project", () => {
     await open("#projects", { spaces: [A, { ...B, pending: pending(1) }] });
     expect(h1()).toBe("2 projects");
     const grid = screen.getByRole("region", { name: "Every project" });
-    expect([...grid.querySelectorAll(".lm-panel")].map((p) => p.getAttribute("aria-label"))).toEqual(["Start a project", "Work on a folder", "Garden", "Taxes", "Core memory"]);
+    expect([...grid.querySelectorAll(".lm-panel")].map((p) => p.getAttribute("aria-label"))).toEqual(["Start a project", "Work on a folder", "Garden", "Taxes", "Core memory", "What Athena does on her own, in every project"]);
     const taxes = panel("Taxes");
     expect(within(taxes).getByText("File the year's return")).toBeTruthy();
     expect(taxes.textContent).toContain("3 facts, 2 exchanges");
@@ -234,10 +217,10 @@ describe("every project", () => {
     expect(useMain.getState().route).toEqual({ view: "memory", id: "spc_a" });
   });
 
-  it("tags the project with a draft open and the one Athena works in, and says how each stands", async () => {
+  it("tags the project Athena works in, and says how each stands", async () => {
     const garden = { ...B, life: "open" as const, goals: { done: 2, of: 7 } };
-    await open("#projects", { spaces: [space({ draft: { id: "drf_1", step: "shape" }, empty: true }), garden], active: "spc_b" });
-    expect(panel("Taxes").querySelector(".lm-tag")?.textContent).toBe("Draft open");
+    await open("#projects", { spaces: [space({ empty: true }), garden], active: "spc_b" });
+    expect(panel("Taxes").querySelector(".lm-tag")).toBeNull();
     expect(panel("Garden").querySelector(".lm-tag")?.textContent).toBe("Athena works here");
     // in the line under the brief: beside the name there is no room for it next to a tag
     expect(panel("Taxes").querySelector(".lm-pl-meta")?.textContent).toMatch(/^Empty so far · /);
@@ -291,6 +274,19 @@ describe("finding a project", () => {
     expect(shown("مكتبة الأسرة")).toBeTruthy();
     await type("zebra");
     expect(screen.getByText("No project matches.")).toBeTruthy();
+  });
+
+  it("draws a list of hundreds part by part, what stood after them before them, and finds in all of it", async () => {
+    const hundreds = Array.from({ length: 200 }, (_, i) => space({ id: `spc_${i}`, name: `Plan ${i}`, brief: "", used: `2026-12-10T10:${String(59 - (i % 60)).padStart(2, "0")}:00Z` }));
+    await open("#projects", { spaces: [...hundreds, space({ id: "spc_old", name: "Old café", brief: "", phase: "closed" })] });
+    const drawn = () => screen.getAllByRole("region").filter((r) => /^Plan /.test(r.getAttribute("aria-label") ?? "")).length;
+    expect(drawn()).toBe(24);
+    expect(Boolean(panel("Closed").compareDocumentPosition(panel("Plan 0")) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "and 176 more" })));
+    expect(drawn()).toBe(48);
+    await type("plan 199");
+    expect(shown("Plan 199")).toBeTruthy();
+    expect(screen.getByText("1 project matches")).toBeTruthy();
   });
 
   it("shows no box while Home lists every project anyway", async () => {

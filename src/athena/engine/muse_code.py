@@ -1,4 +1,4 @@
-"""Muse Code on the person's plan: the pre-submission check of Athena on Muse, one `muse exec` per call.
+"""Muse Code on the person's plan: one `muse exec` per call.
 
 Measured on Muse Code 1.4.13, 2026-10-27: the prompt comes from `--prompt-file` (nothing is read on
 stdin); stdout is MSP JSON lines; every call carries about 15k input tokens of Muse Code's own
@@ -17,7 +17,6 @@ from athena.engine import EngineError, Usage
 from athena.engine.cli import CliCall, OpLineEngine, Reply, child_env
 from athena.engine.oplines import system_text, transcript
 
-DEFAULT_MODEL = "muse-spark-1.3"
 NOT_SIGNED_IN = "not logged in"
 
 
@@ -82,6 +81,8 @@ class MuseCodeEngine(OpLineEngine):
     id: EngineId = "muse_code"
     #: On the plan: no cost on the wire.
     cost_estimated = False
+    #: Fixed in `argv`: what more it takes has not been measured.
+    effort = "low"
 
     def _call(
         self, messages: list[dict[str, Any]], tools: list[dict[str, Any]], notes: list[str], workdir: Path

@@ -34,28 +34,31 @@ import json
 import logging
 import sqlite3
 import typing
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
 from contextvars import ContextVar
 from typing import Any, Protocol, cast
 
-from athena import regions
+from athena import copies, regions
 from athena.clock import mint, now_iso
 from athena.contracts import (
     RECORDS_PAGE_MAX,
     KindsBody,
     MayRender,
     OriginKind,
+    OwnBody,
     RecordBy,
     RecordItem,
     RecordKind,
     RecordOrigin,
+    StoredKind,
     TickBody,
     TrackVerdict,
     TrackVerdictBody,
 )
 from athena.errors import ApiError
 from athena.events import Events
+from athena.pages import forget
 from athena.records.kinds import (
     AS_OF,
     KINDS,
@@ -69,15 +72,23 @@ from athena.records.kinds import (
     older_key,
     validate,
 )
-from athena.store import Store, readable
+from athena.store import RECORD_OPEN, Store, readable
 
 log = logging.getLogger(__name__)
 
-#: The batch open on this call, if any: the Records it belongs to and, per project, how many revisions
-#: of each kind were appended inside it.
-_BATCH: ContextVar[tuple[Records, dict[str, dict[RecordKind, int]]] | None] = ContextVar(
-    "athena_records_batch", default=None
-)
+
+class _Pending:
+    """What a batch appended so far."""
+
+    def __init__(self) -> None:
+        #: Per project, how many revisions of each kind.
+        self.kinds: dict[str, dict[StoredKind, int]] = {}
+        #: Per project and kind, how many records there were before its first change, and are after its last.
+        self.counts: dict[tuple[str, RecordKind], tuple[int, int]] = {}
+
+
+#: The batch open on this call, if any: the Records it belongs to and what it holds.
+_BATCH: ContextVar[tuple[Records, _Pending] | None] = ContextVar("athena_records_batch", default=None)
 
 RECORD_PREFIX = "rec_"
 _BY: tuple[RecordBy, ...] = ("person", "athena", "routine", "daemon", "member")
@@ -198,29 +209,50 @@ class Records:
     @contextmanager
     def batch(self) -> Iterator[None]:
         """Every revision appended inside tells the windows once per project when the block ends, raise
-        or not (what was appended stays appended). A batch inside a batch joins the outer one."""
+        or not (what was appended stays appended), and the report's trigger hears each kind once, so a page
+        is composed over all of it and not over the first. A batch inside a batch joins the outer one."""
         open_now = _BATCH.get()
         if open_now is not None and open_now[0] is self:
             yield
             return
-        pending: dict[str, dict[RecordKind, int]] = {}
+        pending = _Pending()
         token = _BATCH.set((self, pending))
         try:
             yield
         finally:
             _BATCH.reset(token)
-            for space_id, kinds in pending.items():
+            for space_id, kinds in pending.kinds.items():
                 self._publish(space_id, kinds)
+            for (space_id, kind), (before, after) in pending.counts.items():
+                if before != after:
+                    self._tell_change(space_id, kind, before, after)
 
     def _appended(self, space_id: str, kind: RecordKind) -> None:
         open_now = _BATCH.get()
         if open_now is not None and open_now[0] is self:
-            kinds = open_now[1].setdefault(space_id, {})
+            kinds = open_now[1].kinds.setdefault(space_id, {})
             kinds[kind] = kinds.get(kind, 0) + 1
             return
         self._publish(space_id, {kind: 1})
 
-    def _publish(self, space_id: str, kinds: dict[RecordKind, int]) -> None:
+    def _changed(self, space_id: str, kind: RecordKind, before: int, after: int) -> None:
+        """A kind holds more or fewer records: told now, or once at the end of an open batch."""
+        open_now = _BATCH.get()
+        if open_now is not None and open_now[0] is self:
+            counts = open_now[1].counts
+            counts[space_id, kind] = (counts.get((space_id, kind), (before, after))[0], after)
+            return
+        self._tell_change(space_id, kind, before, after)
+
+    def _tell_change(self, space_id: str, kind: RecordKind, before: int, after: int) -> None:
+        if self.on_change is None:
+            return
+        try:
+            self.on_change(space_id, kind, before, after)
+        except Exception:  # the report's trigger never fails what was written
+            log.exception("records.on_change failed for %s %s", space_id, kind)
+
+    def _publish(self, space_id: str, kinds: dict[StoredKind, int]) -> None:
         if not kinds:
             return
         rev = regions.bump(self._store, space_id)  # ADR 0050: the project moves on, told or not
@@ -347,12 +379,74 @@ class Records:
                 ),
             )
         self._appended(space_id, kind)
-        if latest is None and self.on_change is not None:
-            try:
-                self.on_change(space_id, kind, before, before + 1)
-            except Exception:  # the report's trigger never fails a put
-                log.exception("records.on_change failed for %s %s", space_id, kind)
+        if latest is None:
+            self._changed(space_id, kind, before, before + 1)
         return self.get(record_id)
+
+    def put_own(
+        self,
+        space_id: str,
+        rows: Sequence[tuple[str, OwnBody]],
+        *,
+        by: RecordBy,
+        origin: RecordOrigin,
+        change: int,
+        at: str,
+    ) -> None:
+        """Appends one revision to each of these rows of the project's own kinds ("kind:key", body), all or
+        none, as a step of line `change`. What a body may hold was checked by the caller (`own/kinds.py`,
+        which alone writes them). The windows hear it once; `on_change` does not, for no report counts them,
+        and a shared project does not send them: they stay on this computer."""
+        if not rows:
+            return
+        self._space(space_id)
+        with self._store.tx() as db:
+            for key, body in rows:
+                last = db.execute(
+                    "SELECT MAX(rev) FROM records WHERE space_id = ? AND kind = 'own' AND key = ?",
+                    (space_id, key),
+                ).fetchone()[0]
+                db.execute(
+                    "INSERT INTO records(id, space_id, kind, key, rev, body, by, created, origin_kind,"
+                    " origin_ref, change) VALUES (?,?,'own',?,?,?,?,?,?,?,?)",
+                    (
+                        mint(RECORD_PREFIX),
+                        space_id,
+                        key,
+                        (last or 0) + 1,
+                        json.dumps(body, ensure_ascii=False, sort_keys=True),
+                        by,
+                        at,
+                        origin["kind"],
+                        origin["ref"],
+                        change,
+                    ),
+                )
+        open_now = _BATCH.get()
+        if open_now is not None and open_now[0] is self:
+            kinds = open_now[1].kinds.setdefault(space_id, {})
+            kinds["own"] = kinds.get("own", 0) + len(rows)
+        else:
+            self._publish(space_id, {"own": len(rows)})
+
+    def own_rows(self, space_id: str) -> list[sqlite3.Row]:
+        """Every revision of every row of the project's own kinds, in the order they were written."""
+        return self._store.query(
+            "SELECT key, body, by, created, origin_kind, origin_ref, change FROM records"
+            " WHERE space_id = ? AND kind = 'own' ORDER BY rowid",
+            (space_id,),
+        )
+
+    def own_items(self, space_id: str, keys: list[str]) -> list[RecordItem]:
+        """The newest revision of these rows of the project's own kinds, in that order."""
+        out = []
+        for key in keys:
+            out += self._store.query(
+                "SELECT * FROM records WHERE space_id = ? AND kind = 'own' AND key = ?"
+                " ORDER BY rev DESC LIMIT 1",
+                (space_id, key),
+            )
+        return [_item(r) for r in out]
 
     @staticmethod
     def _admit(
@@ -455,6 +549,8 @@ class Records:
         if kind is not None:
             where.append("kind = ?")
             params.append(check_kind(kind))
+        else:  # what a project keeps of its own has its own reader (`own/kinds.py`), which sees every one
+            where.append("kind != 'own'")
         if key is not None:
             where.append("key = ?")
             params.append(normalise_ref(key))
@@ -462,29 +558,37 @@ class Records:
             "SELECT r.* FROM records r JOIN ("
             f"  SELECT kind, key, MAX(rev) AS rev FROM records WHERE {' AND '.join(where)} GROUP BY kind, key"
             ") m ON r.kind = m.kind AND r.key = m.key AND r.rev = m.rev "
-            "WHERE r.space_id = ? ORDER BY r.rowid DESC LIMIT ?",
-            (*params, space_id, -1 if limit is None else limit),  # SQLite: a negative LIMIT is none
+            f"WHERE {' AND '.join(f'r.{w}' for w in where)} ORDER BY r.rowid DESC LIMIT ?",
+            (*params, *params, -1 if limit is None else limit),  # SQLite: a negative LIMIT is none
         )
         return [_item(r) for r in rows]
 
-    def open_everywhere(self, kinds: tuple[RecordKind, ...]) -> list[RecordItem]:
+    def open_everywhere(
+        self, kinds: tuple[RecordKind, ...], due_by: str = "", begins_from: str = ""
+    ) -> list[RecordItem]:
         """The latest revision of every key of these kinds that is still open (its status `open`; an event's,
         not cancelled), in every project that keeps the kind, in one read (ADR 0061): what the project list
-        counts as overdue, and what Home says is coming. Like `every`, never a wire answer. One whose row
-        cannot be read is left out and logged."""
+        counts as overdue, and what Home says is coming. With `due_by` (YYYY-MM-DD), without what is due or
+        begins on a later day; with `begins_from`, without an event that began on an earlier one. Like
+        `every`, never a wire answer. One whose row cannot be read is left out and logged."""
         marks = ",".join("?" * len(kinds))
-        status = "json_extract(r.body, '$.status')"
+        day = "json_extract(body, CASE kind WHEN 'event' THEN '$.starts_at' ELSE '$.due' END)"
         rows = self._store.query(
-            "SELECT r.* FROM records r JOIN ("
-            f"  SELECT space_id, kind, key, MAX(rev) AS rev FROM records WHERE kind IN ({marks})"
-            "  GROUP BY space_id, kind, key"
-            ") m ON r.space_id = m.space_id AND r.kind = m.kind AND r.key = m.key AND r.rev = m.rev "
-            "JOIN spaces s ON s.id = r.space_id "
-            f"WHERE CASE WHEN json_valid(r.body) THEN {status} = 'open' OR (r.kind = 'event' AND"
-            f" COALESCE({status}, '') != 'cancelled') ELSE 1 END AND EXISTS "
-            "(SELECT 1 FROM json_each(CASE WHEN json_valid(s.kinds) THEN s.kinds ELSE '[]' END) k"
-            " WHERE k.value = r.kind)",
-            tuple(check_kind(k) for k in kinds),
+            "SELECT * FROM (SELECT * FROM records"
+            f" WHERE {RECORD_OPEN} AND kind IN ({marks})"
+            f" AND CASE WHEN json_valid(body) AND ? != '' THEN {day} < ? AND (kind != 'event' OR {day} >= ?)"
+            f" OR {day} NOT GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]*' ELSE 1 END) r"
+            " WHERE NOT EXISTS (SELECT 1 FROM records n WHERE n.space_id = r.space_id AND n.kind = r.kind"
+            " AND n.key = r.key AND n.rev > r.rev)"
+            " AND EXISTS (SELECT 1 FROM spaces s,"
+            " json_each(CASE WHEN json_valid(s.kinds) THEN s.kinds ELSE '[]' END) k"
+            " WHERE s.id = r.space_id AND k.value = r.kind)",
+            (
+                *(check_kind(k) for k in kinds),
+                due_by,
+                due_by + "~",
+                begins_from,
+            ),  # "~": after any time of that day
         )
         return readable("a dated record", rows, _item)
 
@@ -506,9 +610,11 @@ class Records:
     def unshared(self, space_id: str, limit: int) -> list[RecordItem]:
         """The revisions a shared project has not considered sending yet, in the order written (ADR 0070).
         The mark is on the row itself, so a write is never missed: not by a crash after it, not by a
-        project shared later, not while this side was out of the project."""
+        project shared later, not while this side was out of the project. What is of a project's own kinds
+        is left out here: it stays on this computer."""
         rows = self._store.query(
-            "SELECT * FROM records WHERE space_id = ? AND shared IS NULL ORDER BY rowid LIMIT ?",
+            "SELECT * FROM records WHERE space_id = ? AND shared IS NULL AND kind != 'own'"
+            " ORDER BY rowid LIMIT ?",
             (space_id, limit),
         )
         return [_item(r) for r in rows]
@@ -602,16 +708,22 @@ class Records:
         where = "space_id = ? AND origin_kind = ? AND origin_ref = ?"
         params = (space_id, origin["kind"], origin["ref"])
         with self._store.tx() as db:
-            kinds: list[RecordKind] = [
+            kinds: list[StoredKind] = [
                 r[0] for r in db.execute(f"SELECT DISTINCT kind FROM records WHERE {where}", params)
             ]
-            before = {k: self._count(db, space_id, k) for k in kinds}
+            shared = [k for k in kinds if k != "own"]  # nobody counts or shares a project's own kind
+            before = {k: self._count(db, space_id, k) for k in shared}
             keys = [
                 (cast(RecordKind, r[0]), str(r[1]))
                 for r in db.execute(f"SELECT DISTINCT kind, key FROM records WHERE {where}", params)
+                if r[0] != "own"
             ]
+            on_page = forget.words_of(db, space_id, origin) if "own" in kinds else frozenset()
+            if "own" in kinds:
+                forget.fields(db, space_id, origin)
             gone = db.execute(f"DELETE FROM records WHERE {where}", params).rowcount
-            after = {k: self._count(db, space_id, k) for k in kinds}
+            forget.reach(db, space_id, on_page)
+            after = {k: self._count(db, space_id, k) for k in shared}
             for kind, key in keys if origin["kind"] != "member" else ():
                 left = db.execute(
                     "UPDATE records SET shared = NULL WHERE rowid = (SELECT rowid FROM records WHERE "
@@ -622,7 +734,10 @@ class Records:
                     self.on_removed(space_id, kind, key)
             if self.on_forgotten is not None:
                 self.on_forgotten(space_id, origin)
+            if gone:
+                copies.owe(self._store.data)
         if gone:
+            self._store.gone_for_good()  # the log and the copies held its words too
             rev = regions.bump(self._store, space_id)  # ADR 0050: a removal moves the project on too
             if self._events is not None:
                 self._events.publish(
@@ -635,12 +750,9 @@ class Records:
                         "region_rev": rev,
                     }
                 )
-        for kind in kinds:
-            if after[kind] != before[kind] and self.on_change is not None:
-                try:
-                    self.on_change(space_id, kind, before[kind], after[kind])
-                except Exception:  # the report's trigger never fails the person's act
-                    log.exception("records.on_change failed for %s %s", space_id, kind)
+        for kind in shared:
+            if after[kind] != before[kind]:
+                self._changed(space_id, kind, before[kind], after[kind])
         return gone
 
     def remove(self, record_id: str) -> RecordItem:
@@ -648,6 +760,8 @@ class Records:
         In a shared project it goes from everyone's copy (ADR 0070): that is written in the same
         transaction."""
         item = self.get(record_id)
+        if item["kind"] == "own":  # taken out on its page, where Undo brings it back
+            raise ApiError("bad_request", "take it out on the project's page")
         self.drop(item["space_id"], item["kind"], item["key"], tell=True)
         return item
 
@@ -664,12 +778,13 @@ class Records:
         if not gone:
             return False
         self._appended(space_id, kind)
-        if self.on_change is not None:
-            try:
-                self.on_change(space_id, kind, before, before - 1)
-            except Exception:  # the report's trigger never fails the person's act
-                log.exception("records.on_change failed for %s %s", space_id, kind)
+        self._changed(space_id, kind, before, before - 1)
         return True
+
+    def written(self, space_id: str) -> int:
+        """A number that grows with every revision written to the project, also inside an open batch."""
+        rows = self._store.query("SELECT MAX(rowid) AS n FROM records WHERE space_id = ?", (space_id,))
+        return int(rows[0]["n"] or 0)
 
     def erase(self, space_id: str) -> int:
         """Removes every record of the project; answers how many rows went (spaces.erase does this too)."""

@@ -1,4 +1,4 @@
-// The main window's own frame (ADR 0124). The system draws none around it, so the strip at its top moves it, a
+// The main window's own frame (ADR 0129). The system draws none around it, so the strip at its top moves it, a
 // double click there fills the screen, and the three controls stand at its end (WindowControls.tsx). Where the
 // system does draw one (macOS), and in a browser tab, nothing of this is there.
 

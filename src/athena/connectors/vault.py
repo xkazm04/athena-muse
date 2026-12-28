@@ -41,10 +41,11 @@ import urllib.request
 import webbrowser
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import asdict, dataclass, field
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, ClassVar, Protocol
 
+from athena import clock
 from athena.connectors import health
 from athena.connectors.health import is_quota_refusal, refresh_is_terminal
 from athena.connectors.oauth import FlowManager, OAuthFlow
@@ -52,7 +53,6 @@ from athena.connectors.seal import MemorySeal, SealPort, SealUnavailable, select
 from athena.connectors.spec import ConnectorSpec, load_builtin
 
 __all__ = [
-    "HEALTH",
     "MAX_RESPONSE_BYTES",
     "REQUEST_TIMEOUT_S",
     "CodeRefused",
@@ -78,9 +78,6 @@ REQUEST_TIMEOUT_S = 20.0
 MAX_RESPONSE_BYTES = 1_048_576
 #: Refresh ahead when under five minutes of a grant remain.
 REFRESH_FLOOR_S = 300.0
-#: Health is three-valued, rendered with its age, probed on events and never on render. A check
-#: that reached no verdict is an attempt beside it, never a fourth value (connectors/health.py).
-HEALTH: tuple[str, ...] = ("healthy", "broken", "unknown")
 #: A ``Retry-After`` the model is told is an integer of seconds, at most a day.
 RETRY_AFTER_CAP_S = 86_400
 RECORDS_FILENAME = "connections.json"
@@ -177,7 +174,7 @@ def _expires_in(grant: Mapping[str, Any], label: str, error: type[VaultError]) -
 
 
 def _now() -> datetime:
-    return datetime.now(UTC)
+    return clock.real_now()  # a real token expires on the real day
 
 
 def _iso(when: datetime | None) -> str:
@@ -264,7 +261,7 @@ class ConnectionRecord:
 
 
 class _KeptClientFlow(OAuthFlow):
-    """A consent flow started with the vault's own sealed client (portable ADR 0117). Its authorize URL
+    """A consent flow started with the vault's own sealed client (portable ADR 0125). Its authorize URL
     names the client id, so its view leaves the URL out: the daemon opened the browser, and the
     route and the surface learn the phase, never the client."""
 
@@ -456,7 +453,7 @@ class Vault:
 
     def client_kept(self, connector_id: str) -> bool:
         """Whether an OAuth client pair is sealed for this connector, so a reconnect can reuse it
-        (portable ADR 0117). The answer is a yes or a no; the value never leaves the seal by this door."""
+        (portable ADR 0125). The answer is a yes or a no; the value never leaves the seal by this door."""
         if self.spec(connector_id).auth.type != "oauth":
             return False
         try:
@@ -886,7 +883,7 @@ class Vault:
         they were.
 
         ``reuse_client`` with no pasted pair starts the flow with the pair this vault sealed at the
-        last admission (portable ADR 0117): the caller names the act and never the value, and the flow's
+        last admission (portable ADR 0125): the caller names the act and never the value, and the flow's
         view withholds its authorize URL, which carries the client id. A pasted pair always wins.
 
         The admission runs on the flow's own thread, under the vault's lock."""

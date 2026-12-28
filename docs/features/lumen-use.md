@@ -88,7 +88,8 @@ layers.
     fetched. The column lists the places, cheapest first.
   - **A gallery.** The project's pictures sit side by side with their captions, read through
     `GET /spaces/{id}/files/{file_id}`. The column lists them by caption, and a picture opens large at L2
-    over its record.
+    over its record. The window keeps the pictures on screen and the newest sixty others; the memory of an older one
+    is let go (`lib/pictures.ts`, also the build-up's pictures and those of a list's options).
   - **A trend's rows.** Signals are shown one row each, with a label, a spark and the latest reading.
 
   A graph, a gauge and a map keep left to right under Arabic; a matrix and a gallery mirror with the

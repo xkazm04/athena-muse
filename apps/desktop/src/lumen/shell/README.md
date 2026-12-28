@@ -4,14 +4,15 @@ Lumen is the main window's view of a project once the app has booted (ADR 0085).
 frame: the bar, the stage's head and panel grid, the dock, Athena's voice in its three places, the lens
 and threads, the signature sheet, the keyboard and the routes. A track owns a **stage**: the setup, a
 project's build-up, its Use workspace or Develop, or one of the **places** (home, every project, a
-project's own page, memory, her book, the chores; ADR 0099). The design is the prototype in
+project's own page, memory, her book; ADR 0099). The design is the prototype in
 `docs/concepts/next-gen-ui/` (`DESIGN.md`, `lumen/`); the port plan is `PORT.md` beside it.
 
 ## Where things are
 
 | Path | What it holds |
 | --- | --- |
-| `src/lumen/stages.tsx` | Who draws each stage. Replace your line with your owner here. |
+| `src/lumen/stages.tsx` | Who draws each stage, and that it comes later. Replace your line with your owner here. |
+| `src/lumen/sheets.ts` | Every stage's sheets, in order; they come with the window. Add yours here. |
 | `src/lumen/places/` | The places: `register.ts` registers them; `load.ts` (`useRead`, one daemon read in its states) and `parts.tsx` are theirs to share. |
 | `shell/types.ts` | The public types: `PanelDef`, `StageOwner`, `StageProps`, `SignItem`, `BlockRenderer`, `Prompt`, ... |
 | `shell/api.ts` | `useLumen()` and the stage hooks (`useStageHead`, `usePrompts`, `useAskHandler`, `useKeyHandler`, `useBackHandler`). |
@@ -48,8 +49,8 @@ registerStage({
 `StageProps` is `{ project, phase, step }`: the open project (`SpaceSummary`, null on the setup), its
 phase, and the setup's step from `#setup/<step>`. On a place, `project` is the project the address
 names (a project's page or memory) and `step` is the rest of it: `"core"` or the id for memory, the
-chore's id, the book's page. A place's route is the old view's (`#home`, `#projects[/<id>]`,
-`#projects/<id|core>/memory`, `#athena[/<page>]`, `#chores[/<id>]`); `placeOf(route)` in
+book's page. A place's route is the old view's (`#home`, `#projects[/<id>]`,
+`#projects/<id|core>/memory`, `#athena[/<page>]`); `placeOf(route)` in
 `LumenShell.tsx` names the stage. The shell re-renders your stage on every route change
 and resets the layers, threads, lens and any running turn when the stage or project changes.
 

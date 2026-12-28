@@ -17,6 +17,7 @@ import json
 import os
 import secrets
 import socket
+import sys
 from collections.abc import AsyncIterator, Mapping
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -37,13 +38,14 @@ from athena.app import Daemon
 from athena.apps import routes as routes_apps
 from athena.browser import routes as routes_browser
 from athena.buildup import routes as routes_buildup
-from athena.chores import routes_chores
 from athena.connectors import routes as routes_connectors
+from athena.consult import routes as routes_consult
 from athena.contracts import VERSION
+from athena.copies import Unopened
 from athena.develop import routes as routes_develop
-from athena.drafts import routes as routes_drafts
 from athena.engine import Engine
 from athena.errors import ApiError
+from athena.intake import routes as routes_intake
 from athena.keys import KeyStore
 from athena.lab import routes as routes_lab
 from athena.links import routes as routes_links
@@ -53,6 +55,7 @@ from athena.needs import lifecycle as needs
 from athena.needs import overview as need_overview
 from athena.needs import routes as routes_needs
 from athena.openwork import routes as routes_openwork
+from athena.pages import routes as routes_pages
 from athena.partner import routes as routes_partner
 from athena.peer import devices as peer_devices
 from athena.peer import wiring as peer_wiring
@@ -123,11 +126,10 @@ def create_app(daemon: Daemon, token: str, origins: tuple[str, ...] = APP_ORIGIN
         Route("/health", health),
         *routes_state.routes(daemon),
         *routes_turn.routes(daemon),
-        *routes_chores.routes(daemon),
-        *routes_drafts.routes(daemon),
         *routes_twins.routes(daemon),
         *routes_connectors.routes(daemon),
         *routes_browser.routes(daemon),
+        *routes_intake.routes(daemon),  # what a project may read
         *routes_mcp.routes(daemon),
         *routes_agents.routes(daemon),
         *routes_records.routes(daemon),
@@ -146,6 +148,7 @@ def create_app(daemon: Daemon, token: str, origins: tuple[str, ...] = APP_ORIGIN
         *routes_voice.routes(daemon),  # hearing the person, reading her words out
         *routes_buildup.routes(daemon),  # ADR 0080, 0091: a project from one sentence
         *routes_lab.routes(daemon),  # ADR 0101: Think lab, a large design from one sentence
+        *routes_consult.routes(daemon),  # ADR 0135: a question put to other makers' models
         *routes_develop.routes(daemon),  # ADR 0081, ADR 0094: after delivery, and the Reuse playbooks
         # How a page comes together (COMPOSITION.md): each package serves its own, none until it does.
         *need_asks.routes(daemon),  # panel: a question's own thread
@@ -153,6 +156,7 @@ def create_app(daemon: Daemon, token: str, origins: tuple[str, ...] = APP_ORIGIN
         *pictures.routes(daemon),  # detail: a picture's bytes
         *need_overview.routes(daemon),  # overview: the overview of a need's page
         *peer_wiring.install(daemon),
+        *routes_pages.routes(daemon),  # a page of her own: the page, a press, filling it, a file brought
         *routes_planned.routes(),  # ADR 0080: last, so a built route always matches first
     ]
 
@@ -186,6 +190,7 @@ def create_app(daemon: Daemon, token: str, origins: tuple[str, ...] = APP_ORIGIN
         if daemon.peers is not None:
             await asyncio.to_thread(daemon.peers.start)
         await asyncio.to_thread(daemon.voice.start)
+        await asyncio.to_thread(daemon.intake.start, daemon)  # files that still waited to be read
         reaper = asyncio.create_task(reap_apps(daemon))
         sweeper = asyncio.create_task(sweep_memory(daemon))
         try:
@@ -223,6 +228,8 @@ def create_app(daemon: Daemon, token: str, origins: tuple[str, ...] = APP_ORIGIN
                 await asyncio.to_thread(daemon.app_clients.shutdown)
             with contextlib.suppress(Exception):
                 await asyncio.to_thread(daemon.voice.shutdown)
+            with contextlib.suppress(Exception):
+                await asyncio.to_thread(daemon.intake.shutdown)  # one being read waits for the next start
             with contextlib.suppress(Exception):
                 await asyncio.to_thread(daemon.runs.shutdown)  # no agent outlives her
             daemon.awake.close()  # the computer sleeps again as it always did
@@ -266,7 +273,11 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--no-peer", action="store_true", help="turn the whole multi-device surface off")
     args = parser.parse_args(argv)
 
-    daemon = Daemon.open(args.data, peers=not args.no_peer, peer_port=args.peer_port)
+    try:
+        daemon = Daemon.open(args.data, peers=not args.no_peer, peer_port=args.peer_port)
+    except Unopened as e:  # ADR 0134: the window words it on its starting screen
+        print(e.line(), file=sys.stderr, flush=True)
+        raise SystemExit(3) from None
     serve(daemon, args.data, args.port)
 
 

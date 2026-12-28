@@ -99,7 +99,8 @@ def test_a_turn_with_nothing_remembered_says_nothing_of_it(daemon: Daemon, space
 def test_a_memory_left_out_reaches_the_engine_nowhere_and_the_next_takes_its_place(
     daemon: Daemon, space: str
 ) -> None:
-    facts = [daemon.memory.add(space, f"Bed {n} holds tomatoes") for n in range(13)]  # one more than kept
+    daemon.settings.set("usage.memory_frame_chars", "2000")
+    facts = [daemon.memory.add(space, f"Bed {n:02d} holds " + "tomatoes " * 21) for n in range(12)]
     secret = daemon.memory.add(space, "The spare key is under the blue pot")
     episode = daemon.memory.append_episode(space, "Person: the key?\nAthena: under the blue pot")
     engine = Engine("Fine.")
@@ -109,7 +110,8 @@ def test_a_memory_left_out_reaches_the_engine_nowhere_and_the_next_takes_its_pla
     listed = {i["id"] for i in events[1]["items"]}
     assert secret["id"] not in listed and episode["id"] not in listed
     kept = [i["id"] for i in events[1]["items"] if i["how"] == "kept"]
-    assert len(kept) == 12 and facts[1]["id"] in kept  # the next fact took the left-out one's place
+    # six fit in two thirds of the room, the left-out one's place taken by the next; then three older ones
+    assert kept == [f["id"] for f in (*facts[6:], *facts[3:6])]
     # only for this turn: the next one has it again
     again = Engine("Fine.")
     run(daemon, again, "where is the blue pot key", space)
@@ -117,28 +119,28 @@ def test_a_memory_left_out_reaches_the_engine_nowhere_and_the_next_takes_its_pla
 
 
 def test_her_recall_tool_does_not_find_a_memory_left_out_in_that_turn(daemon: Daemon, space: str) -> None:
-    secret = daemon.memory.add(space, "The alarm code is 4417")
+    secret = daemon.memory.add(space, "The alarm code is kingfisher")
     other = daemon.memory.add(space, "The alarm is in the shed")
     engine = Engine(ToolCall("t1", "recall", {"query": "alarm code"}), "I cannot find it.")
     run(daemon, engine, "remind me", space, exclude=[secret["id"]])
     tool_answer = next(m for m in engine.sent[1] if m["role"] == "tool")
-    assert "4417" not in engine.everything()
+    assert "kingfisher" not in engine.everything()
     assert other["id"] in tool_answer["content"]  # what is not left out is still found
 
 
 def test_a_turns_mcp_lease_leaves_out_what_its_turn_left_out(
     daemon: Daemon, client: TestClient, space: str
 ) -> None:
-    secret = daemon.memory.add(space, "The alarm code is 4417")
+    secret = daemon.memory.add(space, "The alarm code is kingfisher")
     daemon.mcp_url = "http://127.0.0.1:9/mcp"
     lease = daemon.mcp.mint(space, tools=frozenset({"recall"}), hidden=frozenset({secret["id"]}))
     body = {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "recall", "arguments": {}}}
     body["params"]["arguments"] = {"query": "alarm code"}
     got = client.post("/mcp", json=body, headers={"Authorization": f"Bearer {lease.token}"})
-    assert got.status_code == 200 and "4417" not in got.text
+    assert got.status_code == 200 and "kingfisher" not in got.text
     plain = daemon.mcp.mint(space, tools=frozenset({"recall"}))
     got = client.post("/mcp", json=body, headers={"Authorization": f"Bearer {plain.token}"})
-    assert "4417" in got.text
+    assert "kingfisher" in got.text
 
 
 def test_the_run_route_takes_the_memories_to_leave_out(

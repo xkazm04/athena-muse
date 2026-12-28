@@ -22,6 +22,10 @@ The launcher's words combine as
 `node scripts/app.mjs [inspect] [empty] [keep-keys] [showcase] [evening|month|years] [browser] [plan]`, run from
 `apps/desktop`. `plan` says what would start and starts nothing.
 
+**Not on your own data from a linked working copy.** `pnpm app` and `app:inspect` open your own data folder. In a copy made
+with `git worktree add` they refuse and name what to use instead: `app:empty`, `app:showcase`, or a folder in
+`ATHENA_DATA_DIR`. `pnpm -C apps/desktop app --own-data` opens it all the same.
+
 **Inspect.** In either window, press `;` then `i` to arm the inspector. Esc leaves it.
 
 | Action | What it does |
@@ -114,6 +118,18 @@ one of 500 decisions made of them (`design=big`). The app does not use it yet. `
 --count` takes its pictures and counts what overlaps and how long a frame takes; `node scripts/canvas_walk.mjs OUT` drags,
 picks, writes and finds there with a real mouse and real keys, checks what came of it and exits 1 at the first thing that is
 not so (13 to 20 s, 28 Dec 2026, one computer at full load).
+
+## See her after years of use
+
+`node scripts/perf/probe.mjs --scale 500 --slow 4` measures her with 500 projects, 3,000 needs, a talk of 5,000 turns and
+60,000 calls, on a processor four times slower than this one's.
+
+- `--scale N` fills the seeded showcase before the daemon starts (`scripts/scale_fixture.py`): copies of its projects under
+  new ids and invented lines that say simulated, dated over two years. `uv run python scripts/scale_fixture.py FOLDER`
+  fills a showcase folder made by hand. It fills no other folder, and none twice.
+- `--slow N` slows the page's processor, not the daemon's or the graphics.
+- `--only busy` posts 20 facts at a page that is open and says what each cost it; `--only hands` types and scrolls.
+- A page that does not answer in 90 s ends the run instead of holding it up.
 
 ## Run only the tests a change can reach
 

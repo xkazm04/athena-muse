@@ -297,6 +297,11 @@ def test_a_golden_path_runs_from_the_sentence_to_the_signature(
     assumed = {a["question"] for a in b["answers"] if a["source"] == "assumed"}
     assert {a["question"] for a in signature["assumptions"]} == assumed
     assert b["picture"]["understanding"] == bp.understanding(plan, b["answers"]) > bp.UNDERSTANDING_FLOOR
+    # No routine is made by a build-up: a panel is set up empty, and nothing says it is kept current.
+    tiles = [p["label"] for p in b["blueprint"]["parts"] if p["role"] == "tile"]
+    does = b["picture"]["does"]
+    assert sum("empty until something goes in: " + ", ".join(tiles) in line for line in does) == bool(tiles)
+    assert not any("current" in line for line in does if line.startswith("Keep "))
 
     stale = client.post(f"/buildups/{buildup_id}/sign", json={"rev": b["rev"] - 1})
     assert stale.status_code == 409 and stale.json()["error"] == "review_stale"

@@ -10,18 +10,16 @@ Project's ledger rows on surface `twin`.
 from __future__ import annotations
 
 import json
-import re
 import sqlite3
 from typing import Any, cast
 
 from athena.clock import mint, now_iso
 from athena.contracts import TWINS_MAX, Sketch, TwinAsk, TwinState
-from athena.drafts.sketch import empty
 from athena.errors import ApiError
+from athena.sketching.sketch import empty
 from athena.store import Store
 from athena.twins import TWIN_PREFIX
 
-TWIN_ID = re.compile(re.escape(TWIN_PREFIX) + r"[0-9a-f]{12}")
 PARTS = (
     "channels",
     "dials",

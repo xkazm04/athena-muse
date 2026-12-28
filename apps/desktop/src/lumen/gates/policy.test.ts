@@ -51,7 +51,8 @@ describe("what the sources may not do", () => {
   it("makes no script out of text, and writes no style into markup", () => {
     expect(files.length).toBeGreaterThan(300); // a reader that finds nothing proves nothing
     const refused = /new Function\(|\beval\(|text\/javascript|createElement\(["']style["']\)|<style[\s>]|\sstyle=["']/;
-    expect(files.filter(([, text]) => refused.test(text)).map(([f]) => f)).toEqual([]);
+    // a page of an earlier version is drawn as an image, a document of its own that the window never holds
+    expect(files.filter(([, text]) => refused.test(text)).map(([f]) => f)).toEqual(["lumen/openwork/still.ts"]);
   });
 
   it("gives each microphone helper to the browser as a file, under the name it is asked for", () => {

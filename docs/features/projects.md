@@ -22,7 +22,7 @@ first"). Asking for the phase it is already in changes nothing.
 **A closed project refuses**, with the error word `space_closed` (409) and a plain reason naming
 what was refused:
 
-- a new turn of any kind (chat, a draft's design turn, a twin's setup turn, a chore's portal):
+- a new turn of any kind (chat, a twin's setup turn):
   `turn.validate`;
 - a signed card filed there (a twin's send included): `turn.execute`; the card can still be
   declined;
@@ -364,10 +364,10 @@ in it moves it, and Home, Projects and the bar go by that, in both windows as a 
 what waits on the person first, then use; with more projects than Home lists it has a box that finds one
 by name or brief, ignoring case, accents and the written variants of Arabic letters. Closed projects
 are out of Home's and the bar's places, folded into one counted group on Projects, and still found. The
-limit counts open projects only and is the usage setting `projects_max` (100 by default, 10 to 500),
+limit counts open projects only and is the usage setting `projects_max` (500 by default, 10 to 2,000),
 changed in Settings under Your data or by asking; a delivered project counts, since it can grow again.
 A refused "Work here" says why beside the button. A core fact is not accepted into a closed project.
 Code: `Spaces.stamp_used` and `full`, `places/Projects.tsx`, `shell/Bar.tsx`, `settings/data.tsx`. Tests:
 `tests/test_projects_used.py`, `places/home.test.tsx`, `shell/shell.test.tsx`, `settings/data.test.tsx`.
-Not tried: a running app, and a list of hundreds on screen. Open: the memory place still offers a closed
+Not tried: a running app with a person's own hundreds; with 500 made ones, [scale.md](scale.md). Open: the memory place still offers a closed
 project as a destination, which the daemon then refuses.

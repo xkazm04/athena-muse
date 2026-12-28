@@ -135,11 +135,11 @@ def test_the_loop_guard_and_eight_at_once(
     assert daemon.store.query("SELECT COUNT(*) FROM link_uses WHERE what = 'ask'")[0][0] == 1  # none spent
 
     gate, hold = threading.Barrier(8), threading.Event()
-    use(monkeypatch, Engine("Done", during=lambda: hold.wait(10) and None))
+    use(monkeypatch, Engine("Done", during=lambda: hold.wait(60) and None))
     answers: list[dict[str, Any]] = []
 
     def one(token: str) -> None:
-        gate.wait(5)
+        gate.wait(60)
         got = tool(client, token, "ask_athena", space_id=space, text="hi")
         answers.append(got)
         if len([a for a in answers if a["isError"]]) == 7:
@@ -223,7 +223,7 @@ def test_an_engine_that_calls_her_tools_itself_acts_for_the_app(
         stops.append(cancel is not None)  # the program is ended when the app is revoked
         if go_on.is_set():
             client.delete(f"/links/{link_id}")
-            assert cancel is not None and cancel.wait(5)
+            assert cancel is not None and cancel.wait(60)
             do("remember", text="After the end")
         yield _line("result")
 

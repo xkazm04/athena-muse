@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../lib/api";
 import type { AppEvent, Card, EngineStatus, LedgerPage, SpaceSummary } from "../lib/contract";
@@ -50,6 +50,7 @@ function daemonAnswers(engine: EngineStatus, spaces: SpaceSummary[] = []) {
   vi.mocked(api.ledger).mockResolvedValue(emptyLedger);
   vi.mocked(api.memory).mockResolvedValue({ rows: [], showing: 0, total: 0 });
   vi.mocked(api.conversation).mockResolvedValue([]);
+  vi.mocked(api.conversationPage).mockResolvedValue({ turns: [] });
 }
 
 async function boot() {
@@ -181,7 +182,6 @@ describe("a meeting before this start", () => {
     window.location.hash = hash;
     resetMain();
     daemonAnswers(engine);
-    vi.mocked(api.chores).mockResolvedValue([]);
     vi.mocked(api.needs).mockResolvedValue({ needs: [] } as never);
     await boot();
   };
@@ -306,15 +306,18 @@ describe("the open project's report follows the daemon", () => {
     await send({ type: "records_changed", space_id: "spc_a" } as AppEvent);
     expect(reads()).toBe(1);
     await send({ type: "report", space_id: "spc_a" } as AppEvent);
-    expect(reads()).toBe(2);
+    await waitFor(() => expect(reads()).toBe(2)); // gathered with what else comes at once
     expect(useMain.getState().reports.spc_a?.view).toBe(view);
   });
 
   it("a card filed or resolved reads it again, for its cards part", async () => {
     await onUse(["track"]);
-    await send({ type: "card_filed", card: card() });
-    await send({ type: "card_resolved", card: card({ state: "approved" }) } as AppEvent);
-    expect(reads()).toBe(2);
+    await send({ type: "card_filed", card: card({ space_id: "spc_b" }) });
+    expect(reads()).toBe(0); // another project's is not in it
+    await send({ type: "card_filed", card: card({ space_id: "spc_a" }) });
+    expect(reads()).toBe(1);
+    await send({ type: "card_resolved", card: card({ space_id: "spc_a", state: "approved" }) } as AppEvent);
+    await waitFor(() => expect(reads()).toBe(2));
   });
 
   it("a change of the kinds it keeps reads it again; a change that leaves the kinds as they were does not", async () => {
@@ -323,7 +326,7 @@ describe("the open project's report follows the daemon", () => {
     expect(reads()).toBe(0);
     vi.mocked(api.spaces).mockResolvedValue([space("spc_a", "Taxes", { kinds: ["track", "offer"] as never })]);
     await send({ type: "space_changed", space_id: "spc_a" });
-    expect(reads()).toBe(1);
+    await waitFor(() => expect(reads()).toBe(1));
   });
 
   it("a refresh that fails keeps the report on screen and says why", async () => {
@@ -353,11 +356,8 @@ describe("the open project's report follows the daemon", () => {
     expect([r.view, r.composing, r.composeProblem]).toEqual([next, false, "Athena is arranging it already."]);
   });
 
-  it("a verdict goes to the daemon for that record, and a pin sends the whole pinned list", async () => {
+  it("a pin sends the whole pinned list", async () => {
     await onUse(["track"]);
-    vi.mocked(api.trackVerdict).mockResolvedValue(undefined as never);
-    await act(async () => void (await useMain.getState().verdict("rec_1", { verdict: "keep" } as never)));
-    expect(api.trackVerdict).toHaveBeenCalledWith("rec_1", { verdict: "keep" });
     useMain.setState({ reports: { spc_a: { ...useMain.getState().reports.spc_a!, view: { space_id: "spc_a", parts: [], pinned: ["b1"] } as never } } });
     vi.mocked(api.setReportPins).mockResolvedValue({ space_id: "spc_a", parts: [], pinned: ["b1", "b2"] } as never);
     await act(async () => useMain.getState().pinBlock("spc_a", "b2", true));
@@ -386,7 +386,6 @@ describe("routes", () => {
     "#projects/core/memory",
     "#athena",
     "#athena/p3",
-    "#chores",
     "#lab",
     "#start",
     "#twins",
@@ -404,6 +403,11 @@ describe("routes", () => {
     expect(parseHash("#twin/tw_1/draft/dr_2")).toEqual({ view: "twin_draft", id: "tw_1", draft: "dr_2" });
     expect(parseHash("#twin")).toEqual({ view: "twins" });
     expect(parseHash("#twin/tw_1/mission")).toEqual({ view: "twin", id: "tw_1" });
+  });
+
+  it.each(["#chores", "#/chores", "#chores/care-circle", "#chores/a%20b"])("sends %s, kept from before the chores went, to the list of projects", (hash) => {
+    expect(parseHash(hash)).toEqual({ view: "projects" });
+    expect(isRedirected(hash)).toBe(true);
   });
 
   it("sends the stage's old addresses to the build-up, which superseded it (ADR 0099)", () => {

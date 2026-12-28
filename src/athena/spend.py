@@ -161,11 +161,17 @@ def prompt_tokens(messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -
     return math.ceil(size / CHARS_PER_TOKEN)
 
 
-def guess(engine: Engine, messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> Guess:
+#: What one picture counts for in a call's estimate: the most an engine takes for one of the size she sends.
+PICTURE_TOKENS = 1600
+
+
+def guess(
+    engine: Engine, messages: list[dict[str, Any]], tools: list[dict[str, Any]], pictures: int = 0
+) -> Guess:
     """The call's estimate: input from the prompt, output from the engine's bound, the list's rate."""
     bound = getattr(engine, "max_tokens", None)
     output = bound if isinstance(bound, int) and bound > 0 else OUTPUT_TOKENS
-    inp = prompt_tokens(messages, tools)
+    inp = prompt_tokens(messages, tools) + pictures * PICTURE_TOKENS
     metered = engine.id in METERED
     cost = estimate(engine.model, inp, output) if metered else None
     return Guess(engine.model, inp, output, cost, metered)
@@ -254,6 +260,7 @@ class Hold:
     engine: EngineId
     cost_estimated: bool
     tag: str | None = None
+    effort: str = ""
     #: The hold's row in `spend_holds`; None when the call holds nothing (an engine not paid per call,
     #: or an unlisted rate).
     id: str | None = None
@@ -477,12 +484,13 @@ class Spend:
         *,
         surface: Surface,
         tag: str | None = None,
+        pictures: int = 0,
     ) -> Iterator[Hold]:
         """Checks the call against the project's caps and the one over every project and holds its
         estimate while it runs, or raises
         SpendRefused before anything is called. Leaving the block writes the call's ledger row on
         `surface` (with `tag`, what it was for) and releases the hold, together (the module's rules)."""
-        guessed = guess(engine, messages, tools)
+        guessed = guess(engine, messages, tools, pictures)
         month = month_of(clock.now())
         amount = guessed.cost_usd or 0.0
         hold_id = mint("hold_") if amount else None
@@ -531,6 +539,7 @@ class Spend:
             engine.id,
             engine.cost_estimated,
             tag=tag,
+            effort=str(getattr(engine, "effort", "")),
             id=hold_id,
             _reach=self._reached if hold_id is not None else None,
         )
@@ -603,6 +612,7 @@ class Spend:
             cost_estimated=hold.cost_estimated or (cost is not None and hold.usage is None),
             error=hold.error,
             tag=hold.tag,
+            effort=hold.effort,
             at=clock.iso(clock.now()),
         )
 
