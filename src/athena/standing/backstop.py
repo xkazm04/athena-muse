@@ -11,22 +11,29 @@ The entry starts the program the desktop shell named in `ATHENA_SHELL_EXE`. With
 by hand, a test, a run on a data folder of its own) or off Windows there is nothing to start and
 nothing is touched.
 
+An installed copy has an entry of its own beside a development copy's: the name follows the app's identity
+(`task_name`). The uninstaller takes it away with `python -m athena.standing.backstop --forget <program>
+--identity <identifier>`, and only when it starts that very program.
+
 `reconcile` is called after a change and on every tick of the routine host, so a schedule paused, a
 project closed or erased reaches the entry too."""
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import logging
 import os
+import re
 import subprocess
 import sys
 import threading
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
-from xml.sax.saxutils import escape
+from xml.sax.saxutils import escape, unescape
 
+from athena import identity
 from athena.codes import said
 from athena.contracts import BackstopState, Routine
 from athena.errors import ApiError
@@ -41,6 +48,7 @@ log = logging.getLogger(__name__)
 SHELL_ENV = "ATHENA_SHELL_EXE"
 #: A name of its own, so a test can stand in for Windows without changing `sys` for everyone.
 PLATFORM: str = sys.platform
+#: The development copy's entry; another identity stands behind it (`task_name`).
 TASK_NAME = "Athena\\Schedules"
 #: What the person said (`yes`, `no`, or nothing yet).
 ANSWER_KEY = "standing.backstop"
@@ -63,6 +71,7 @@ _LOCK = threading.Lock()
 class Ran:
     code: int
     err: str = ""
+    out: str = ""
 
 
 def run_schtasks(args: list[str]) -> Ran:
@@ -77,11 +86,21 @@ def run_schtasks(args: list[str]) -> Ran:
         )
     except (OSError, subprocess.SubprocessError) as e:
         return Ran(-1, type(e).__name__)
-    return Ran(done.returncode, done.stderr.decode("oem" if os.name == "nt" else "utf-8", "replace"))
+    said_in = "oem" if os.name == "nt" else "utf-8"
+    err, out = (text.decode(said_in, "replace") for text in (done.stderr, done.stdout))
+    return Ran(done.returncode, err, out)
 
 
 #: What runs a command; a test puts its own here, so no test touches the computer's tasks.
 RUNNER: Callable[[list[str]], Ran] = run_schtasks
+
+
+def task_name(who: str | None = None) -> str:
+    """The entry's name for this copy of Athena, or for the copy `who`."""
+    who = who or identity.current()
+    if who == identity.DEVELOPMENT:
+        return TASK_NAME
+    return f"{TASK_NAME} {re.sub(r'[^A-Za-z0-9.-]', '-', who)}"
 
 
 def app_exe() -> str:
@@ -168,7 +187,7 @@ def _make(daemon: Daemon, xml: str, mark: str) -> None:
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / "task.xml"
     path.write_text(xml, encoding="utf-16")
-    ran = RUNNER(["/Create", "/TN", TASK_NAME, "/XML", str(path), "/F"])
+    ran = RUNNER(["/Create", "/TN", task_name(), "/XML", str(path), "/F"])
     if ran.code != 0:
         daemon.settings.set(REFUSED_KEY, mark)
         _fail(daemon, "standing.backstop.refused", ran)
@@ -183,8 +202,8 @@ def _drop(daemon: Daemon) -> None:
     if not daemon.settings.get(TASK_KEY):
         daemon.settings.set(PROBLEM_KEY, "")
         return
-    if RUNNER(["/Query", "/TN", TASK_NAME]).code == 0:  # not there: the person removed it themselves
-        ran = RUNNER(["/Delete", "/TN", TASK_NAME, "/F"])
+    if RUNNER(["/Query", "/TN", task_name()]).code == 0:  # not there: the person removed it themselves
+        ran = RUNNER(["/Delete", "/TN", task_name(), "/F"])
         if ran.code != 0:
             _fail(daemon, "standing.backstop.kept", ran)
             return
@@ -242,3 +261,42 @@ def state(daemon: Daemon) -> BackstopState:
         out["problem"] = words.text
         out["problem_code"] = words.code
     return out
+
+
+def _as_said(text: str) -> str:
+    """`text` as `schtasks` prints it: in the console's own letters, the nearest one for a letter it lacks."""
+    return text.encode("oem", "replace").decode("oem", "replace") if os.name == "nt" else text
+
+
+def _same(one: str, other: str) -> bool:
+    """Two spellings of one file, such as Windows' short names."""
+    try:
+        return os.path.samefile(one, other)
+    except OSError:
+        return False
+
+
+def forget(program: str, who: str) -> bool:
+    """Takes the entry of the copy `who` away when `program` is what it starts; True when it did. One that
+    starts something else stays: it is not this copy's."""
+    name = task_name(who)
+    found = RUNNER(["/Query", "/TN", name, "/XML"])
+    command = re.search(r"<Command>(.*?)</Command>", found.out, re.DOTALL) if found.code == 0 else None
+    if command is None:
+        return False
+    starts = unescape(command[1], {"&quot;": '"'}).strip().strip('"')
+    if starts.casefold() != _as_said(program).casefold() and not _same(starts, program):
+        return False
+    return RUNNER(["/Delete", "/TN", name, "/F"]).code == 0
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description="Takes Athena's Task Scheduler entry away.")
+    parser.add_argument("--forget", required=True, metavar="PROGRAM", help="only when it starts this program")
+    parser.add_argument("--identity", required=True, help="the app identifier of the copy it belongs to")
+    args = parser.parse_args(argv)
+    print("taken away" if forget(args.forget, args.identity) else "nothing of this copy's was there")
+
+
+if __name__ == "__main__":
+    main()

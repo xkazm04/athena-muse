@@ -92,7 +92,7 @@ stopped and thrown away before the new one is made.
 | Messages pasted for the twin | Read once by the engine, then kept here, with the twin. One that is taken out is erased. |
 | The last sent messages of a connected account | Shown to the person first; nothing is read or stored before their yes. Then the engine reads them once: their own words, to whom, the subject and the date. The twin keeps how the last ones begin. |
 | A key | Into the daemon's own store on this computer. It is never shown again, and goes to its company only. |
-| Her recorded voice, her ears | Files on this computer. Ears are downloaded only after a yes (88 MB). |
+| Her recorded voice, her ears | Files on this computer. Her ears (88 MB) and her quick voice (99 MB) are downloaded only after a yes to a card that names the size of both. |
 
 A twin that works already is left alone: the question is not asked again.
 
@@ -196,9 +196,8 @@ window had there too.
 - **The app's own window**, and the installed app: not opened. Nor a weaker graphics card, a computer on its battery, or
   another browser.
 - **Which forms stay.** All eleven are offered until the owner cuts some.
-- **A public address for her quick voice.** Without one an installed app says every recorded line, and writes what only the
-  moment knows: a name, a wish read back, and what her engine thinks.
 - **Memory.** Hearing and the quick voice together take about 2 GB while the meeting is open (0.8 GB in the window, 1.15 GB on
-  the graphics card; 2.4 GB for a moment while they load). Small computers may be better off without the quick voice.
+  the graphics card; 2.4 GB for a moment while they load). A computer that reports less
+  than 8 GB is therefore offered her ears alone, and says the recorded lines; that limit is a guess nobody has tried.
 - **The size.** The app grows by about 81 MB: the beings and their films 48.7 MB, her recordings and how words are spoken
   32.5 MB.

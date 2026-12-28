@@ -1,0 +1,7 @@
+[
+  { "name": "ONNX Runtime Web", "version": "1.31.1", "from": "https://github.com/microsoft/onnxruntime", "licence": "MIT", "at": "apps/desktop/src/lumen/meeting/live/vendor", "text": "scripts/release/licences/onnxruntime-web.txt" },
+  { "name": "Moonshine's list of word pieces", "from": "https://github.com/moonshine-ai/moonshine", "licence": "MIT", "at": "apps/desktop/public/meeting/pieces.json", "text": "scripts/release/licences/moonshine.txt" },
+  { "name": "Kokoro-82M (recordings made with it)", "from": "https://huggingface.co/hexgrad/Kokoro-82M", "licence": "Apache-2.0", "at": "apps/desktop/public/meeting/voices", "text": "LICENSE" },
+  { "name": "misaki (its dictionaries, and its English rules in another language)", "from": "https://github.com/hexgrad/misaki", "licence": "Apache-2.0", "at": "apps/desktop/public/meeting/words", "text": "LICENSE" },
+  { "name": "ICT-FaceKit Light (the outline of a head)", "from": "https://github.com/ICT-VGL/ICT-FaceKit", "licence": "MIT", "at": "apps/desktop/src/lumen/meeting/stage/profile.ts", "text": "apps/desktop/src/lumen/meeting/stage/profile.LICENSE.txt" }
+]

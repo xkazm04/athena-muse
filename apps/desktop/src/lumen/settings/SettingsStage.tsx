@@ -28,6 +28,7 @@ import { StandingChip } from "./parts";
 import { usePeopleItem } from "./people/item";
 import { useSpendItem } from "./spend";
 import { ITEMS, isItem, type Item, type ItemDef } from "./types";
+import { useVersionItem } from "./version";
 import { useVoiceItem } from "./voice";
 import "./settings.css";
 
@@ -46,6 +47,7 @@ function useItems(): ItemDef[] {
     useLabItem(),
     useCostsItem(),
     useDataItem(),
+    useVersionItem(),
   ];
   return ITEMS.map((id) => items.find((i) => i.id === id)!);
 }

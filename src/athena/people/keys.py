@@ -7,6 +7,10 @@ fingerprint, the short code, ``sign`` and ``unseal``, and nothing that reads the
 
 The same key opens what others seal for this install (ADR 0070): a parcel is a libsodium sealed box to
 the Curve25519 form of its receiver's signing key, so no second key has to be exchanged or read aloud.
+
+A key that is there and does not open here (the folder came from another computer, or from another account
+on this one) is never replaced (ADR 0185): it is how the others know this Athena. It is kept byte for
+byte, and whoever asks for the key gets ``IdentityUnopened``, which says why sharing is off.
 """
 
 from __future__ import annotations
@@ -17,10 +21,19 @@ from pathlib import Path
 
 from nacl import public, signing
 
-from athena.connectors.seal import MemorySeal, SealPort, select_seal
+from athena.codes import said
+from athena.connectors.seal import MemorySeal, SealPort, SealUnavailable, select_seal
+from athena.errors import ApiError
 from athena.people.wire import FINGERPRINT_CODE_GROUPS
 
 SEAL_NAME = "people.signing"
+
+
+class IdentityUnopened(ApiError):
+    """The install's key is there and does not open here, so sharing is off. Nothing was changed."""
+
+    def __init__(self) -> None:
+        super().__init__("bad_request", said("people.unopened"))
 
 
 def b64(raw: bytes) -> str:
@@ -76,13 +89,20 @@ class Keys:
 
 
 def load_or_mint(data_dir: Path | None, *, seal: SealPort | None = None) -> Keys:
-    """The install's key: unsealed when there is one, else minted and sealed. A key that cannot be
-    sealed (no seal can work here) raises ``SealUnavailable`` rather than living unsealed."""
+    """The install's key: unsealed when there is one, else minted and sealed. One that is there and does
+    not open raises ``IdentityUnopened`` and stays as it is. A key that cannot be sealed (no seal can work
+    here) raises ``SealUnavailable`` rather than living unsealed."""
     if seal is None:
         seal = MemorySeal() if data_dir is None else select_seal(Path(data_dir) / "people" / "sealed")
-    held = seal.unseal(SEAL_NAME)
-    if held:
-        return Keys(unb64(held))
+    try:
+        held = seal.unseal(SEAL_NAME)
+        if held:
+            return Keys(unb64(held))
+        there = seal.holds(SEAL_NAME)
+    except (SealUnavailable, OSError, ValueError) as e:  # a locked keystore, or what opened is no key
+        raise IdentityUnopened from e
+    if there:
+        raise IdentityUnopened
     seed = signing.SigningKey.generate().encode()
     seal.seal(SEAL_NAME, b64(seed))
     return Keys(seed)

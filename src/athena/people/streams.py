@@ -19,6 +19,8 @@ Nothing is sent from a store's hook. A row is marked on itself once considered (
 crash, or once a project that held things for months is shared. A side that may not add now (a viewer,
 someone who left, a closed project) leaves its rows unmarked, and they go out if it ever may again.
 Only a removal is written at once, in its own transaction, since the row that would remember it is gone.
+One made while this install's key does not open (ADR 0185) is said once it does: the project is
+remembered (``UNSAID``), and ``publish`` compares what is here with what the others were sent.
 """
 
 from __future__ import annotations
@@ -57,6 +59,8 @@ SENT_BY: frozenset[RecordBy] = frozenset({"person", "athena", "routine", "daemon
 STAYS: frozenset[str] = frozenset({"site", "connector", "member"})
 ASK_MAX = 2000  # a request, in characters
 BATCH = 200  # rows considered in one transaction
+#: The setting row: the shares something was removed or declined in while the key did not open.
+UNSAID = "people_unsaid"
 
 
 def sent_home(item: RecordItem) -> bool:
@@ -81,7 +85,8 @@ def publish(daemon: Daemon, space_id: str) -> bool:
             keys = roster.keys_for(daemon)
             if not roster.may_add(store, row, keys.fingerprint):
                 return wrote
-            done = _files(daemon, keys, row)
+            done = _said_late(daemon, keys, row)
+            done = _files(daemon, keys, row) or done
             revisions = daemon.records.unshared(space_id, BATCH)
             for item in revisions:
                 done = _record(store, keys, row, item) or done
@@ -92,6 +97,27 @@ def publish(daemon: Daemon, space_id: str) -> bool:
                     done = _character(daemon, keys, row) or done
                 return wrote or done
             wrote = wrote or done
+
+
+def _unsaid(daemon: Daemon) -> set[str]:
+    return set(filter(None, daemon.settings.get(UNSAID).split(",")))
+
+
+def _remember_unsaid(daemon: Daemon, share_id: str) -> None:
+    with daemon.store.tx():
+        daemon.settings.set(UNSAID, ",".join(sorted(_unsaid(daemon) | {share_id})))
+
+
+def _said_late(daemon: Daemon, keys: Keys, row: sqlite3.Row) -> bool:
+    """What was removed or declined here while the key did not open, now that it does."""
+    share_id, unsaid = str(row["share_id"]), _unsaid(daemon)
+    if share_id not in unsaid:
+        return False
+    catch_up(daemon.store, keys, row)
+    if roster.owns(row):
+        members.declined_meanwhile(daemon, keys, share_id)
+    daemon.settings.set(UNSAID, ",".join(sorted(unsaid - {share_id})))
+    return True
 
 
 def publish_all(daemon: Daemon) -> None:
@@ -294,7 +320,10 @@ def attach(daemon: Daemon) -> None:
         row = roster.project_of_space(store, space_id)
         if row is None:
             return None
-        keys = roster.keys_for(daemon)
+        keys = roster.opened(daemon)
+        if keys is None:  # the removal stands here, and the others hear of it once the key opens
+            _remember_unsaid(daemon, str(row["share_id"]))
+            return None
         return (keys, row) if roster.may_add(store, row, keys.fingerprint) else None
 
     def record_removed(space_id: str, kind: RecordKind, key: str) -> None:
@@ -333,7 +362,10 @@ def attach(daemon: Daemon) -> None:
         if kind == "card_resolved":
             card: Any = event.get("card")
             if card["action"] == "people_admit" and card["state"] == "declined":
-                members.on_declined(daemon, card)
+                if roster.opened(daemon) is None:
+                    _remember_unsaid(daemon, str(card["args"]["share_id"]))
+                else:
+                    members.on_declined(daemon, card)
         elif kind in ("records_changed", "report", "space_changed"):
             links.nudge(store)
 

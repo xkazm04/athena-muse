@@ -1,0 +1,20 @@
+{
+  "identifier": "ai.athena.desktop",
+  "mainBinaryName": "Athena",
+  "bundle": {
+    "targets": ["nsis"],
+    "publisher": "Athena",
+    "copyright": "Apache License 2.0",
+    "license": "Apache-2.0",
+    "licenseFile": "../../../LICENSE",
+    "category": "Productivity",
+    "shortDescription": "Athena",
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "installerIcon": "icons/icon.ico",
+        "installerHooks": "windows/hooks.nsh"
+      }
+    }
+  }
+}

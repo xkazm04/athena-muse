@@ -147,7 +147,7 @@ def test_the_pins_are_the_same_files_on_every_system(system: str, monkeypatch: p
     ears, voice = manifest.package("ears"), manifest.package("voice")
     assert ears is not None and voice is not None
     assert tuple(d.keep[0] for d in ears.downloads) == EARS and ears.size_mb == 88 and ears.offered
-    assert tuple(d.keep[0] for d in voice.downloads) == VOICE and voice.size_mb == 99 and not voice.offered
+    assert tuple(d.keep[0] for d in voice.downloads) == VOICE and voice.size_mb == 99 and voice.offered
     for pack in (ears, voice):
         assert pack.program is None and pack.unpacked == pack.size == pack.room
         assert all(d.kind == "file" and len(d.sha256) == 64 and d.size > 0 for d in pack.downloads)
@@ -155,7 +155,10 @@ def test_the_pins_are_the_same_files_on_every_system(system: str, monkeypatch: p
     assert all(
         "@1.31.1/" in d.url or len(d.url.split("/resolve/")[-1].split("/")[0]) == 40 for d in ears.downloads
     )
-    assert all(d.url.startswith("https://") for d in ears.downloads)
+    assert all(d.url.startswith("https://") for d in (*ears.downloads, *voice.downloads))
+    # Ours are a release of files alone, each under its own name (scripts/release/voice.mjs).
+    ours = "https://github.com/xkazm04/athena-muse/releases/download/voice-1/"
+    assert all(d.url == f"{ours}{d.keep[0]}" for d in voice.downloads[1:])
     assert voice.downloads[0] == ears.downloads[0]  # one runtime for both
 
 
@@ -254,10 +257,10 @@ def test_a_full_disk_is_told_before_anything_is_fetched(
     assert refused.status_code == 503 and "not enough room" in refused.json()["reason"] and not house.fetched
 
 
-# --- her quick voice, which has no address yet ----------------------------------------------------------
+# --- a part with no address (the house gives her quick voice none) ---------------------------------------
 
 
-def test_the_quick_voice_is_not_offered_and_its_download_is_refused(house: House) -> None:
+def test_a_part_with_no_address_is_not_offered_and_its_download_is_refused(house: House) -> None:
     size = house.packs["voice"].size_mb
     absent = {"state": "absent", "size_mb": size, "offered": False, "reason": install.NO_ADDRESS}
     assert house.status()["voice"] == absent
@@ -266,7 +269,7 @@ def test_the_quick_voice_is_not_offered_and_its_download_is_refused(house: House
     assert not house.fetched and not house.left() and house.status()["voice"] == absent
 
 
-def test_the_quick_voice_works_where_its_files_are(house: House) -> None:
+def test_a_part_with_no_address_works_where_its_files_are(house: House) -> None:
     place = house.lay("voice", VOICE)
     size = house.packs["voice"].size_mb
     assert house.status()["voice"] == {"state": "ready", "size_mb": size, "offered": False}

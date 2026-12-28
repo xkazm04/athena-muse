@@ -95,6 +95,7 @@ import {
   type SamplesBody,
   type SentMessages,
   type SettingsView,
+  type UpdateView,
   type SignInStarted,
   type Site,
   type SiteBody,
@@ -462,6 +463,12 @@ export const chooseEngine = (engine: EngineId, override?: boolean, model?: strin
 /** Local-only keeps every turn on this computer (ADR 0034); a chosen cloud engine then stops with why. */
 export const setLocalOnly = (on: boolean) =>
   request<SettingsView>("POST", ROUTES.settings_local_only, { local_only: on } satisfies LocalOnlyBody);
+
+/** Whether a newer version is out, as last read; asks nobody. */
+export const updates = () => request<UpdateView>("GET", ROUTES.updates);
+
+/** Asks the release page now. */
+export const checkUpdates = () => request<UpdateView>("POST", ROUTES.updates_check);
 /** Athena's manner (ADR 0040): any of the four; an omitted one keeps what is stored. */
 export const setManner = (body: MannerBody) => request<SettingsView>("POST", ROUTES.settings_manner, body);
 /** How long an exchange is kept, in days; null keeps every one (ADR 0039). */

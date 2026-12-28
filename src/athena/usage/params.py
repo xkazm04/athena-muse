@@ -224,6 +224,9 @@ CATALOGUE: tuple[Param, ...] = (
     Param(
         "options_max", "Options one question offers, at most", "number", 6.0, 2, OPTIONS_CEILING, "options"
     ),
+    # A newer version of Athena herself (updates.py): one question, only from an installed copy.
+    Param("update_check", "Look for a newer version of Athena", "flag", True),
+    Param("update_check_hours", "Hours between looks for a newer version", "number", 24.0, 6, 720, "hours"),
     Param("read_sites", "Read public pages of real sites, never signed in", "flag", True),
     Param("pages_read_max", "Pages read for one turn, at most", "number", 6.0, 1, 20, "pages"),
     Param(

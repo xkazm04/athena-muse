@@ -51,6 +51,9 @@ class Seal:
     def unseal(self, name: str) -> str | None:
         return self.values.get(name)
 
+    def holds(self, name: str) -> bool:
+        return name in self.values
+
     def destroy(self, name: str) -> None:
         self.values.pop(name, None)
 
