@@ -68,9 +68,11 @@ export const WORDS: MapWords = {
 /** A test's page has no pointer of its own: a mouse with an id. */
 class Pointer extends MouseEvent {
   readonly pointerId: number;
+  readonly movementX: number;
   constructor(type: string, init: PointerEventInit = {}) {
     super(type, init);
     this.pointerId = init.pointerId ?? 0;
+    this.movementX = init.movementX ?? 0;
   }
 }
 

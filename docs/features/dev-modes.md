@@ -94,6 +94,14 @@ says what the console said and which words do not fit. No waiting time has to be
 
 A first look took 19 s and one at an app left up 11 s (24 Dec 2026, one computer, other work running).
 
+## The lab's canvas by itself
+
+`apps/desktop/bench/canvas.html` shows the canvas a design will stand on, without a daemon, over four invented designs and
+one of 500 decisions made of them (`design=big`). The app does not use it yet. `node scripts/canvas_look.mjs OUT --look plain
+--count` takes its pictures and counts what overlaps and how long a frame takes; `node scripts/canvas_walk.mjs OUT` drags,
+picks, writes and finds there with a real mouse and real keys, checks what came of it and exits 1 at the first thing that is
+not so (13 to 20 s, 28 Dec 2026, one computer at full load).
+
 ## Run only the tests a change can reach
 
 `node scripts/gates.mjs --changed` runs the gates and the tests that what you changed since the last full run can

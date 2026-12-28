@@ -48,6 +48,9 @@ describe("picking several", () => {
     fireEvent.click(m.thing("z"), { shiftKey: true });
     fireEvent.click(m.thing("x"), { shiftKey: true });
     expect(m.shown()).toEqual(["y", "z"]);
+    // a pointer over another one does not put back those that are picked
+    fireEvent.pointerOver(m.thing("o"));
+    expect((m.thing("y").firstElementChild as HTMLElement).style.opacity).toBe("1");
     fireEvent.click(m.thing("z"));
     expect(m.shown()).toEqual(["z"]);
     // it only looks at it: again changes nothing

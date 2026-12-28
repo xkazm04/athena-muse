@@ -116,6 +116,21 @@ describe("the keyboard on the map", () => {
     expect([...m.onPicked.mock.lastCall![0]].sort()).toEqual(["w", "x", "y", "z"]);
   });
 
+  it("is not lit over by a mouse that only lies there, until it moves again", () => {
+    const m = setup();
+    const faint = (id: string) => (m.thing(id).firstElementChild as HTMLElement).style.opacity;
+    fireEvent.pointerOver(m.thing("w"));
+    expect([faint("x"), faint("w")]).toEqual(["0.35", "1"]);
+    m.stand("x");
+    m.key("ArrowDown");
+    expect(faint("x")).toBe("1");
+    // the ground went by under it
+    fireEvent.pointerOver(m.thing("z"));
+    expect(faint("x")).toBe("1");
+    fireEvent.pointerMove(m.thing("z"), { movementX: 3 });
+    expect(faint("w")).toBe("0.35");
+  });
+
   it("does not pick with a Space that moved the ground", () => {
     const m = setup();
     m.stand("x");

@@ -1,6 +1,6 @@
 // The lab's canvas by itself: no daemon, no shell. For drawing its looks, comparing them on the same designs and
 // measuring them. The four designs were made by simulated people in December 2026 (invented; nobody real said them).
-// In the address: `design` (clinic, bakery, train, school), `look`, `light` (night, dusk, day), `bare` (no buttons), `at` (x,y,zoom),
+// In the address: `design` (clinic, bakery, train, school, big), `look`, `light` (night, dusk, day), `bare` (no buttons), `at` (x,y,zoom),
 // `picked` (ids), `signs` (gives some decisions a sign, to see them). Everything else hangs on `window.bench`.
 
 import "../../src/theme/base.css";
@@ -13,10 +13,14 @@ import type { Spot } from "../../src/lumen/canvas/types";
 import { LabMap } from "../../src/lumen/lab/map/LabMap";
 import type { Look } from "../../src/lumen/lab/map/look";
 import { marksOf } from "../../src/lumen/lab/model";
+import { big } from "./big";
 import { WORDS } from "./words";
 import { reachOf } from "../../src/lumen/lab/views/reach";
 
 const designs = import.meta.glob<{ default: Lab }>("./designs/*.json");
+/** `big`: 500 decisions, or as many as `n` in the address says. */
+const read = async (design: string): Promise<Lab> =>
+  design === "big" ? big(await Promise.all(Object.values(designs).map((get) => get().then((m) => m.default))), Number(asked.get("n") ?? 500)) : (await designs[`./designs/${design}.json`]!()).default;
 // each look is a file of its own: another one appears here by being there
 const looks = import.meta.glob<Record<string, Look>>("../../src/lumen/lab/map/looks/*.tsx");
 const nameOf = (path: string) => /([^/]+)\.\w+$/.exec(path)![1]!;
@@ -39,7 +43,7 @@ function Bench() {
   const [look, setLook] = useState<Look | null>(null);
   const [fonts, setFonts] = useState(0);
   const api = useRef<CanvasApi | null>(null);
-  useEffect(() => void designs[`./designs/${design}.json`]!().then((m) => (setLab(m.default), setPlaces(new Map()))), [design]);
+  useEffect(() => void read(design).then((lab) => (setLab(lab), setPlaces(new Map()))), [design]);
   useEffect(() => void looks[Object.keys(looks).find((p) => nameOf(p) === name)!]!().then((m) => setLook(Object.values(m).find((v) => v && typeof v === "object" && "arrange" in v)!)), [name]);
   useEffect(() => {
     const came = () => setFonts((n) => n + 1);
@@ -74,7 +78,7 @@ function Bench() {
       {!asked.has("bare") && (
         <div data-panel style={{ position: "absolute", insetBlockEnd: 12, insetInlineEnd: 12, display: "flex", gap: 6, padding: 6, borderRadius: 10, background: "var(--lm-pop)", border: "1px solid var(--lm-line2)", font: "500 13px var(--lm-sans)", color: "var(--lm-ink)" }}>
           {[
-            [["clinic", "bakery", "train", "school"], design, setDesign] as const,
+            [["clinic", "bakery", "train", "school", "big"], design, setDesign] as const,
             [all, name, setName] as const,
             [["night", "dusk", "day"], light, setLight as (v: string) => void] as const,
           ].map(([row, on, set], i) => (

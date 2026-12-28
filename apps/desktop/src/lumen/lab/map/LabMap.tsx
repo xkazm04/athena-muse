@@ -2,7 +2,7 @@
 // thing. How it looks is the look's (looks/), where it is seen from the canvas's (../../canvas). It draws from a scene
 // and never from the daemon.
 
-import { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type MouseEvent, type PointerEvent } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentType, type CSSProperties, type MouseEvent, type PointerEvent } from "react";
 import type { Lab } from "../../../lib/contract";
 import { Canvas, Pinned, inSight, standsAt, type CanvasApi, type Seen } from "../../canvas/Canvas";
 import { around, mid, toScreen } from "../../canvas/camera";
@@ -18,7 +18,7 @@ import { Field, NEW_HIGH } from "./Field";
 import { useFinding } from "./find";
 import { Finder } from "./Finder";
 import { Guides } from "./Guides";
-import type { Arrangement, AreaPlace, HeadProps, Lit, Look, Signs } from "./look";
+import type { Arrangement, AreaPlace, CardProps, HeadProps, Lit, Look, Signs } from "./look";
 import { measureAll, saysAt } from "./measure";
 import { Corner, Edges } from "./Over";
 import { PickBar, type PickActs } from "./PickBar";
@@ -82,6 +82,52 @@ const Lines = memo(function Lines({ look, scene, arranged, spots, at, store, dis
       <look.Ground scene={scene} at={live} distance={distance} quiet={!!eye} />
       {eye && <look.Ties scene={scene} at={live} distance={distance} quiet of={eye} lit={lit} />}
     </>
+  );
+});
+
+/** What the pointer does to a thing: the same object, whatever is drawn. */
+interface Hand {
+  enter: (id: string) => void;
+  leave: (id: string) => void;
+  press: (id: string, e: MouseEvent) => void;
+  twice: (id: string) => void;
+}
+interface StandingProps extends CardProps {
+  Card: ComponentType<CardProps>;
+  /** Where it stands now; `box` is where it stood before it was carried. */
+  x: number;
+  y: number;
+  among: boolean;
+  put: boolean;
+  hit: string | undefined;
+  /** The keyboard is here. */
+  stop: boolean;
+  heard: string;
+  hand: Hand;
+}
+/** A card with what the map knows of it. Of hundreds only those are drawn again about which something changed. */
+const Standing = memo(function Standing({ Card, x, y, among, put, hit, stop, heard, hand, ...card }: StandingProps) {
+  const { thing, box, picked } = card;
+  return (
+    <div
+      className="lm-lm-thing"
+      data-thing={thing.id}
+      data-hue={thing.hue === null ? undefined : ""}
+      data-put={put ? "" : undefined}
+      data-hit={hit}
+      data-among={among ? "" : undefined}
+      role="button"
+      tabIndex={stop ? 0 : -1}
+      aria-label={heard}
+      aria-pressed={picked}
+      style={{ ...standsAt({ ...box, x, y }), ...(thing.hue === null ? {} : { "--lm-hue": thing.hue }) }}
+      onPointerEnter={() => hand.enter(thing.id)}
+      onPointerLeave={() => hand.leave(thing.id)}
+      onClick={(e) => hand.press(thing.id, e)}
+      onDoubleClick={() => hand.twice(thing.id)}
+    >
+      <Card {...card} />
+    </div>
   );
 });
 
@@ -190,7 +236,7 @@ export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, t
   const [over, setOver] = useState<string | null>(null);
   // several picked are a handful to do something with, and nothing is looked at
   // while one looks for something the pointer lights nothing
-  const of = finding.lit ? null : over ?? (picked.size === 1 ? [...picked][0]! : null);
+  const of = finding.lit || picked.size > 1 ? null : over ?? (picked.size === 1 ? [...picked][0]! : null);
   const eye = of && scene.things.has(of) ? of : null;
   const looked = useMemo(() => {
     const m = new Map<string, Lit>();
@@ -239,9 +285,23 @@ export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, t
   const can = [onOpen && "open", onReword && "reword", onOut && "out", onAdd && "add"].filter(Boolean).join(" ");
   // drawn again only when something about it changed: a step of the camera changes nothing on most cards
   const Card = useMemo(() => memo(look.Card), [look]);
+  /** The keys have it: a mouse that only lies there lights nothing, though the ground moves under it. */
+  const typing = useRef(false);
   // what is carried stays what is looked at, though the pointer belongs to the canvas now
-  const enter = useCallback((id: string) => void (!store.get() && setOver(id)), [store]);
+  const enter = useCallback((id: string) => void (!store.get() && !typing.current && setOver(id)), [store]);
   const leave = useCallback((id: string) => void (!store.get() && setOver((o) => (o === id ? null : o))), [store]);
+  const presses = useRef<Hand>({ enter, leave, press: () => undefined, twice: () => undefined });
+  presses.current = {
+    enter,
+    leave,
+    press: (id, e) => {
+      if (e.detail > 1) return;
+      finding.stay();
+      press(id, e);
+    },
+    twice: reword,
+  };
+  const hand = useMemo<Hand>(() => ({ enter, leave, press: (id, e) => presses.current.press(id, e), twice: (id) => presses.current.twice(id) }), [enter, leave]);
   const waits = useMemo(() => {
     const n = new Map<string, number>();
     for (const t of scene.things.values()) if (t.area && (t.state === "draft" || again?.has(t.id) || marks.clash.has(t.id))) n.set(t.area, (n.get(t.area) ?? 0) + 1);
@@ -266,30 +326,26 @@ export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, t
         const measured = sizes.get(id);
         if (!thing || !measured || (!inSight(see, box) && id !== eye && id !== cursor && !from)) return null;
         return (
-          <div
+          <Standing
             key={id}
-            className="lm-lm-thing"
-            data-thing={id}
-            data-hue={thing.hue === null ? undefined : ""}
-            data-put={spots.has(id) ? "" : undefined}
-            data-hit={finding.lit && lit.get(id) !== "dim" ? (id === finding.now ? "now" : "") : undefined}
-            data-among={picked.size > 1 && picked.has(id) ? "" : undefined}
-            role="button"
-            tabIndex={id === cursor ? 0 : -1}
-            aria-label={heard.get(id)}
-            aria-pressed={picked.has(id)}
-            style={{ ...standsAt(box), ...(thing.hue === null ? {} : { "--lm-hue": thing.hue }) }}
-            onPointerEnter={() => enter(id)}
-            onPointerLeave={() => leave(id)}
-            onClick={(e) => {
-              if (e.detail > 1) return;
-              finding.stay();
-              press(id, e);
-            }}
-            onDoubleClick={() => reword(id)}
-          >
-            <Card thing={thing} box={stood} measured={measured} says={saysAt(measured, look.card, see.camera.z)} distance={see.distance} lit={lit.get(id) ?? null} picked={picked.has(id)} signs={signs.get(id)!} />
-          </div>
+            Card={Card}
+            thing={thing}
+            x={box.x}
+            y={box.y}
+            box={stood}
+            measured={measured}
+            says={saysAt(measured, look.card, see.camera.z)}
+            distance={see.distance}
+            lit={lit.get(id) ?? null}
+            picked={picked.has(id)}
+            among={picked.size > 1 && picked.has(id)}
+            put={spots.has(id)}
+            hit={finding.lit && lit.get(id) !== "dim" ? (id === finding.now ? "now" : "") : undefined}
+            stop={id === cursor}
+            heard={heard.get(id)!}
+            signs={signs.get(id)!}
+            hand={hand}
+          />
         );
       })}
     </>
@@ -373,7 +429,17 @@ export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, t
             e.preventDefault();
             e.stopPropagation();
             finding.leave();
-          } else keys.onKeyDown(e);
+          } else {
+            typing.current = true;
+            setOver(null);
+            keys.onKeyDown(e);
+          }
+        }}
+        onPointerMoveCapture={(e) => {
+          if (!typing.current || (!e.movementX && !e.movementY)) return;
+          typing.current = false;
+          const id = (e.target as Element).closest<HTMLElement>("[data-thing]")?.dataset.thing;
+          if (id) enter(id);
         }} onKeyUp={keys.onKeyUp} onSpace={keys.onSpace} onFocus={keys.onFocus} onBlur={keys.onBlur} onTwice={(p) => add(p)} onGround={(_at, e) => !e.shiftKey && pick([])} onGrab={grab} className="lm-lm" data-look={look.id}>
         <Guides store={store} canvas={canvas} />
         {frame}
