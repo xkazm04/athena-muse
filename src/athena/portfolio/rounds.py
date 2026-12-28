@@ -33,12 +33,16 @@ TICK_S = 60.0
 AGAIN = timedelta(hours=6)
 #: settings: how many projects were read on which day, and what came to nothing: `{space_id: [used, when]}`.
 KEY = "portfolio_round"
+#: In the place of `used`, for a project she is to read again because something of it was forgotten: that is a
+#: reason of its own, and is tried whatever came to nothing before.
+FORGOTTEN = "forgotten"
 #: settings: how far the page of each of the last days is, by the day: a `Page`.
 PAGES_KEY = "portfolio_pages"
 PAGES_KEPT = 7
 #: Held while one look decides and works, among the routines' claims, so two hosts do not do it twice.
 CLAIM = "portfolio:round"
 _NOTHING = said("portfolio.reading.nothing").code
+_MOVED = said("portfolio.journal.erased").code
 
 
 async def watch(daemon: Daemon) -> None:
@@ -100,8 +104,8 @@ def _read(daemon: Daemon, now: datetime) -> bool:
         i: t for i, t in (kept.get("tried") or {}).items() if _lately(t[1], now, AGAIN)
     }
     engines: dict[tuple[str, str], Engine | None] = {}
-    for project in _due(daemon, now, timedelta(minutes=params.number("portfolio_quiet_min"))):
-        space_id, used = project["id"], project["used"]
+    for project, used in _due(daemon, now, timedelta(minutes=params.number("portfolio_quiet_min"))):
+        space_id = project["id"]
         if tried.get(space_id, [""])[0] == used or daemon.busy.running(space_id):
             continue
         own = (str(project.get("engine", "")), project.get("model", ""))
@@ -132,19 +136,23 @@ def _read(daemon: Daemon, now: datetime) -> bool:
     return False
 
 
-def _due(daemon: Daemon, now: datetime, quiet: timedelta) -> list[SpaceSummary]:
-    """The projects to read, the last used first."""
+def _due(daemon: Daemon, now: datetime, quiet: timedelta) -> list[tuple[SpaceSummary, str]]:
+    """The projects to read, each with why: when it was used, the last used first. Before them, and with no
+    quiet to wait for, those whose reading went with something the person forgot (FORGOTTEN)."""
     projects = daemon.spaces.list()
     daemon.spaces.stamp_used(projects)
     readings = store.read_at(daemon.store)
-    due: list[SpaceSummary] = []
+    due: list[tuple[SpaceSummary, str]] = []
     for project in projects:
-        at, made_up = readings.get(project["id"], ("", False))
-        if at and not made_up and (project.get("phase") == "closed" or at >= project["used"]):
+        read = readings.get(project["id"], store.ReadAt())
+        if read.owed:
+            due.append((project, FORGOTTEN))
+            continue
+        if read.at and not read.made_up and (project.get("phase") == "closed" or read.at >= project["used"]):
             continue
         if not _lately(project["used"], now, quiet):
-            due.append(project)
-    return sorted(due, key=lambda p: p["used"], reverse=True)
+            due.append((project, project["used"]))
+    return sorted(due, key=lambda d: (d[1] == FORGOTTEN, d[0]["used"]), reverse=True)
 
 
 # --- the page of a day ------------------------------------------------------------------------------
@@ -183,6 +191,8 @@ def _write(daemon: Daemon, now: datetime) -> bool:
         journal.write_one(daemon, one, engine)
     except ApiError as e:
         log.info("the page of a day was not written (%s)", e.error)
+        if e.code == _MOVED:  # what was forgotten is not in the next one, so it need not wait
+            note({"at": "", "failed": True})
         return False
     note({"at": clock.iso(now)})
     return True

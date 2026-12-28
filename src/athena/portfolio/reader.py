@@ -15,12 +15,14 @@ their words would leave them."""
 
 from __future__ import annotations
 
+import contextlib
 import json
 import re
 import unicodedata
+from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast, get_args
 
-from athena import clock, language
+from athena import clock, language, memory_told
 from athena.calls import first_object, keep_failed
 from athena.codes import said
 from athena.connectors._fence import wrap_untrusted
@@ -67,12 +69,16 @@ def read_one(daemon: Daemon, space_id: str, engine: Engine | None = None) -> Non
         raise ApiError("space_busy", said("portfolio.reading.busy"))
     try:
         # What is said from here on is not in it: the project is stale again then, and read once more.
-        at = clock.now_iso()
+        at, worded = clock.now_iso(), memory_told.worded(daemon.store)
+        given: frozenset[str] = frozenset()
         if engine.id == "scripted":
             category, stand, steps = _by_rule(daemon)
         else:
-            category, stand, steps = _by_engine(daemon, engine, project)
-        if not store.put_reading(daemon.store, space_id, category, stand, steps, at):
+            turns, given = _given(daemon, space_id)
+            category, stand, steps = _by_engine(daemon, engine, project, turns, given, worded)
+        if not store.put_reading(
+            daemon.store, space_id, category, stand, steps, at, given=given, worded=worded
+        ):
             raise ApiError("unknown_ref", "no such project")  # erased while she read it
     finally:
         daemon.routines.release(CLAIM + space_id)
@@ -92,13 +98,32 @@ def _by_rule(daemon: Daemon) -> tuple[str, str, list[ReadingStep]]:
 # --- what she is given ------------------------------------------------------------------------------
 
 
-def _material(daemon: Daemon, project: SpaceSummary) -> tuple[str, str]:
-    """What the daemon and the person say of the project, and what may hold words from outside."""
+def _given(daemon: Daemon, space_id: str) -> tuple[frozenset[str], frozenset[str]]:
+    """The turns of its talk she may be told, and the ids of all she may be given words of: those exchanges,
+    and every fact that is kept there or was asked for on a card there. What was forgotten is not told, nor is
+    what was said around it (`memory_told`)."""
+    turns = daemon.store.query(
+        "SELECT id, answers, text, parts, untold FROM turns WHERE space_id = ? AND app IS NULL"
+        " ORDER BY rowid DESC LIMIT ?",
+        (space_id, int(Params(daemon.settings).number("partner_history_turns"))),
+    )
+    told = memory_told.exchanges(turns, memory_told.lost(daemon.store))
+    facts = daemon.store.query(
+        "SELECT id FROM memory WHERE kind = 'fact' AND (space_id = ? OR card_id IN"
+        " (SELECT id FROM cards WHERE space_id = ?))",
+        (space_id, space_id),
+    )
+    return frozenset(told), frozenset(r["id"] for r in facts).union(*told.values())
+
+
+def _material(daemon: Daemon, project: SpaceSummary, turns: frozenset[str]) -> tuple[str, str]:
+    """What the daemon and the person say of the project, and what may hold words from outside; of its talk
+    only these turns."""
     space_id = project["id"]
     # its own engine reads it, whatever the talk outside it may see
     open_to_it = cast("SpaceSummary", {k: v for k, v in project.items() if k != "partner_sight"})
     daemon.spaces.stamp_used([open_to_it], space_id)
-    outside = [d.result for d in (looks.talk(daemon, project), looks.kept(daemon, project)) if d.read]
+    outside = [d.result for d in (looks.talk(daemon, project, turns), looks.kept(daemon, project)) if d.read]
     rows = daemon.store.query(
         "SELECT text FROM memory WHERE space_id = ? AND kind = 'fact' AND read IS NOT NULL AND always IS NULL"
         " ORDER BY rowid DESC LIMIT ?",
@@ -159,9 +184,16 @@ for you to do."""
 # --- what she answers -------------------------------------------------------------------------------
 
 
-def _by_engine(daemon: Daemon, engine: Engine, project: SpaceSummary) -> tuple[str, str, list[ReadingStep]]:
+def _by_engine(
+    daemon: Daemon,
+    engine: Engine,
+    project: SpaceSummary,
+    turns: frozenset[str],
+    given: frozenset[str],
+    worded: frozenset[tuple[str, str]],
+) -> tuple[str, str, list[ReadingStep]]:
     space_id = project["id"]
-    stands, outside = _material(daemon, project)
+    stands, outside = _material(daemon, project, turns)
     if "\n" not in stands and not outside:  # its name and that it is empty
         raise ApiError("bad_request", said("portfolio.reading.nothing"))
     every, told = _kinds(daemon, space_id)
@@ -174,7 +206,7 @@ def _by_engine(daemon: Daemon, engine: Engine, project: SpaceSummary) -> tuple[s
     answer = ask.once(daemon, engine, space_id, system, user, "reading")
     found = checked(first_object(answer, "category"), every, full, f"{stands}\n{outside}", goals)
     if found is None:
-        _keep(daemon, space_id, answer)
+        _keep(daemon, space_id, answer, given, worded)
         raise ApiError("engine_unavailable", said("portfolio.reading.unreadable"))
     return found
 
@@ -238,11 +270,29 @@ def _steps(value: Any, material: str) -> list[ReadingStep] | None:
     return sorted(steps, key=lambda s: _ORDER.index(s["state"]))
 
 
-def _keep(daemon: Daemon, space_id: str, answer: str) -> None:
+def _folder(data_dir: Path, space_id: str) -> Path:
+    return data_dir / "spaces" / space_id / "reading"
+
+
+def _keep(
+    daemon: Daemon,
+    space_id: str,
+    answer: str,
+    given: frozenset[str],
+    worded: frozenset[tuple[str, str]],
+) -> None:
     """The raw answer that could not be used, beside the project's files and erased with them: an erase waits
-    for the file, and none is written once it began."""
+    for the file, and none is written once it began. It goes when something of the project is forgotten, and
+    is not written when that was done while she read."""
     if daemon.data_dir is None:
         return
-    with daemon.busy.turn(space_id):
-        if daemon.spaces.exists(space_id):
-            keep_failed(daemon.data_dir / "spaces" / space_id / "reading", answer)
+    with daemon.busy.turn(space_id), daemon.store.tx() as db:  # nothing is forgotten until it is written
+        if daemon.spaces.exists(space_id) and not memory_told.moved(db, given, worded):
+            keep_failed(_folder(daemon.data_dir, space_id), answer)
+
+
+def drop_failed(data_dir: Path, space_id: str) -> None:
+    """The raw answers that were kept of this project go: they may hold words that were forgotten."""
+    for kept in _folder(data_dir, space_id).glob("failed-*.txt"):
+        with contextlib.suppress(OSError):
+            kept.unlink()

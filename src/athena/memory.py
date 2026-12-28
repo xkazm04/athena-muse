@@ -29,7 +29,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any, cast
 
-from athena import clock, copies, memory_past, memory_scrub, recall_terms
+from athena import clock, copies, memory_past, memory_scrub, memory_told, recall_terms
 from athena.clock import mint, now_iso
 from athena.codes import said
 from athena.contracts import (
@@ -794,9 +794,10 @@ class Memory:
         """Moves a row into the trash in the open transaction. The delete trigger drops it from the
         index, so recall stops finding it at once. A core row is marked deleted for paired devices
         unless `mark` is False (a paired device's marker is being applied)."""
-        if mark:
-            row = db.execute("SELECT * FROM memory WHERE id = ?", (mem_id,)).fetchone()
-            if row is not None:
+        row = db.execute("SELECT * FROM memory WHERE id = ?", (mem_id,)).fetchone()
+        if row is not None:
+            memory_told.tell(self._store, db, row)
+            if mark:
                 self._mark(db, row, "deleted")
         now = self._now()
         until = now + timedelta(seconds=MEMORY_UNDO_S)
@@ -820,6 +821,8 @@ class Memory:
             if row["text"] == clean:
                 return _row(row)
             self._mark(db, row, "corrected")
+            memory_told.tell(self._store, db, row)
+            memory_told.gone(db, [row], _stamp(self._now()))
             db.execute("UPDATE memory SET text = ?, edited = ? WHERE id = ?", (clean, now_iso(), mem_id))
             self._in_room(db, mem_id)
         return self.get(mem_id)
@@ -865,6 +868,7 @@ class Memory:
         """The person wants these words here: a marker withdrawing them, this computer's or a peer's, is no
         longer served, and one offered again is not applied (ADR 0052). A marker for words an edit replaced
         stands."""
+        memory_told.tell(self._store, db, row)
         db.execute(
             "UPDATE memory_marks SET restored = ? WHERE id = ? AND sha256 = ?",
             (_stamp(self._now()), row["id"], memory_sha(row["text"])),
@@ -917,9 +921,10 @@ class Memory:
         """Ends what the person's rules say has ended: deleted memories past their undo window (their
         ids are kept, no words, so a paired device cannot bring them back) and exchanges older than
         the retention setting. Never a fact. The copies of their words that cards, receipts and the
-        conversation's lines hold go with them (`memory_scrub`). When it ended any, the log is checkpointed
-        and emptied (ADR 0058) and the copy made before an upgrade goes: with secure delete on, the words are
-        then in no byte of the database's files."""
+        conversation's lines hold go with them (`memory_scrub`), and with a deleted one what she wrote out of
+        it (`memory_told`). When it ended any, the log is checkpointed and emptied (ADR 0058) and the copy
+        made before an upgrade goes: with secure delete on, the words are then in no byte of the database's
+        files."""
         now = _stamp(self._now())
         days = self._settings.episode_days()
         with self._store.tx() as db:
@@ -928,12 +933,18 @@ class Memory:
                 (now, now),
             )
             went = db.execute(
-                "SELECT id, text, card_id FROM memory_trash WHERE until <= ?", (now,)
+                "SELECT t.id, t.text, t.card_id, t.turn_id, m.id AS same FROM memory_trash t"
+                " LEFT JOIN memory m ON m.id = t.now_id AND m.text = t.text WHERE t.until <= ?",
+                (now,),
             ).fetchall()
             past = memory_past.drop(db, [r["id"] for r in went])
             db.executemany(
                 "INSERT OR IGNORE INTO memory_gone(id, gone) VALUES (?, ?)", [(r["id"], now) for r in past]
             )
+            for r in went:
+                if r["same"] is not None:
+                    memory_told.renamed(db, r["id"], r["same"])
+            memory_told.gone(db, [*(r for r in went if r["same"] is None), *past], now)
             went += past
             trash = db.execute("DELETE FROM memory_trash WHERE until <= ?", (now,)).rowcount
             episodes = 0

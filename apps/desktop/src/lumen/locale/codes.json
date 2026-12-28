@@ -3174,7 +3174,7 @@
     "slots": []
   },
   "portfolio.journal.erased": {
-    "en": "A project of that day was erased while she wrote. Try again.",
+    "en": "Something of that day was erased or forgotten while she wrote. Try again.",
     "slots": []
   },
   "portfolio.journal.nothing": {

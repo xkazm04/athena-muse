@@ -15,6 +15,6 @@ CODES: dict[str, Entry] = {
     "portfolio.journal.nothing": "Nothing happened on that day that she could write about",
     "portfolio.journal.ahead": "That day has not come yet",
     "portfolio.journal.busy": "She is writing a page just now",
-    "portfolio.journal.erased": "A project of that day was erased while she wrote. Try again.",
+    "portfolio.journal.erased": "Something of that day was erased or forgotten while she wrote. Try again.",
     "portfolio.journal.unreadable": "What she wrote could not be used, so the page is as it was. Try again.",
 }

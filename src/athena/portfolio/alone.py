@@ -45,7 +45,8 @@ _NO_END = "9999"
 @dataclass(frozen=True)
 class Done:
     """One thing she did. `what` as words with their code where the daemon wrote them; `personal`, a fact that
-    is between her and the person alone (ADR 0119); `about`, the project a fact kept outside any is about."""
+    is between her and the person alone (ADR 0119); `about`, the project a fact kept outside any is about;
+    `given`, the memories whose words `what` holds."""
 
     id: str
     kind: AloneKind
@@ -57,6 +58,7 @@ class Done:
     undo: bool = False
     personal: bool = False
     about: str = ""
+    given: tuple[str, ...] = ()
 
     def wire(self) -> AloneItem:
         out: AloneItem = {
@@ -214,7 +216,10 @@ def _looks(store: Store, span: Span) -> list[Done]:
 #: A fact she kept by herself, with no card of the person's. One another computer sent is `by` that device.
 _HERS = "m.kind = 'fact' AND m.by = 'athena' AND m.card_id IS NULL"
 #: What the fact `m` took the place of when she kept it, while that may still be shown.
-_WAS = "(SELECT w.text FROM memory_was w WHERE w.now_id = m.id AND w.did = 'made' LIMIT 1) AS was"
+_WAS = ", ".join(
+    f"(SELECT w.{column} FROM memory_was w WHERE w.now_id = m.id AND w.did = 'made' LIMIT 1) AS {name}"
+    for column, name in (("text", "was"), ("id", "was_id"))
+)
 #: Taking `m` back takes away no more than she did: nothing gave way to it after it stood already, and nobody
 #: worded it anew (`Memory.take_back`).
 _UNDONE_WHOLE = " AND ".join(
@@ -255,8 +260,18 @@ def _kept(r: sqlite3.Row) -> Done:
     else:
         what = said("alone.memory.kept", fact=fact)
     undo, personal, about = bool(r["undo"]), bool(r["personal"]), r["about"] or ""
+    given = (r["id"], *([r["was_id"]] if r["was_id"] else []))
     return Done(
-        r["id"], "memory", r["at"], what, "ok", r["space_id"], undo=undo, personal=personal, about=about
+        r["id"],
+        "memory",
+        r["at"],
+        what,
+        "ok",
+        r["space_id"],
+        undo=undo,
+        personal=personal,
+        about=about,
+        given=given,
     )
 
 
@@ -264,7 +279,17 @@ def _let_go(r: sqlite3.Row) -> Done:
     what = said("alone.memory.ended", fact=line(r["text"]))
     done_id = f"{r['id']}:ended"  # that she kept it once is an item too
     personal, about = bool(r["personal"]), r["about"] or ""
-    return Done(done_id, "memory", r["at"], what, "ok", r["space_id"], personal=personal, about=about)
+    return Done(
+        done_id,
+        "memory",
+        r["at"],
+        what,
+        "ok",
+        r["space_id"],
+        personal=personal,
+        about=about,
+        given=(r["id"],),
+    )
 
 
 def _memory(store: Store, span: Span) -> list[Done]:

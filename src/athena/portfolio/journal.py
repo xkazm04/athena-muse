@@ -12,7 +12,9 @@ keep or corrected. A day with none of it has no page.
 **Whose words she may use.** A page is written on the engine of the talk outside any project, so it holds what
 that talk may hold: nothing of a project closed to it (`sight.closed`), and a personal fact as one between her
 and the person. No turn, project or other computer reads a page. It names every project whose words it was
-given, whether she speaks of it or not, since erasing one takes the page along."""
+given, whether she speaks of it or not, since erasing one takes the page along; and beside them, off the wire,
+the memories and exchanges whose words it was given, since forgetting one hides the page and then takes it
+(`memory_told`). What was forgotten is not told, nor is what was said around it."""
 
 from __future__ import annotations
 
@@ -22,7 +24,7 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import TYPE_CHECKING
 
-from athena import clock, language, manner
+from athena import clock, language, manner, memory_told
 from athena.codes import said
 from athena.connectors._fence import wrap_untrusted
 from athena.contracts import JournalDay
@@ -49,12 +51,14 @@ _WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday",
 
 @dataclass(frozen=True)
 class Thing:
-    """One thing of a day: `space_id` the project it is about, "" for none."""
+    """One thing of a day: `space_id` the project it is about, "" for none; `given` the memories and exchanges
+    whose words it holds."""
 
     at: str
     space_id: str
     words: str
     talk: bool = False  # said, not done
+    given: frozenset[str] = frozenset()
 
 
 def write_one(daemon: Daemon, day: str, engine: Engine | None = None) -> JournalDay:
@@ -67,18 +71,18 @@ def write_one(daemon: Daemon, day: str, engine: Engine | None = None) -> Journal
     if not daemon.routines.claim(CLAIM):
         raise ApiError("space_busy", said("portfolio.journal.busy"))
     try:
+        worded = memory_told.worded(daemon.store)
         found = _fitting(things(daemon, since, before))
         if not found:
             raise ApiError("bad_request", said("portfolio.journal.nothing"))
+        about, given = set[str](), frozenset[str]()
         if engine.id == "scripted":
-            page, about = (
-                f"(Simulated) No model is connected. On this day {len(found)} things happened.",
-                set(),
-            )
+            page = f"(Simulated) No model is connected. On this day {len(found)} things happened."
         else:
             about = {t.space_id for t in found} - {""}
+            given = given.union(*(t.given for t in found))
             page = _page(ask.once(daemon, engine, "", _rules(daemon, day), _told(daemon, found), "journal"))
-        written = store.put_page(daemon.store, day, page, sorted(about))
+        written = store.put_page(daemon.store, day, page, sorted(about), given=given, worded=worded)
         if written is None:  # its words are in it
             raise ApiError("space_busy", said("portfolio.journal.erased"))
         return written
@@ -123,22 +127,26 @@ def _alone(daemon: Daemon, since: str, before: str) -> Iterable[Thing]:
         what = done.what if isinstance(done.what, str) else done.what.text
         why = f" (for: {done.why})" if done.why else ""
         between = " (between the two of you)" if done.personal else ""
-        yield Thing(done.at, done.space_id or done.about, f"you, on your own: {line(what)}{why}{between}")
+        words = f"you, on your own: {line(what)}{why}{between}"
+        yield Thing(done.at, done.space_id or done.about, words, given=frozenset(done.given))
 
 
 def _said(daemon: Daemon, since: str, before: str) -> Iterable[Thing]:
     """The person's words and her replies to them; neither an app's, nor a reply that was cut off, nor what
-    she said first."""
+    she said first, nor an exchange out of which something was forgotten."""
     rows = daemon.store.query(
-        "SELECT space_id, focus_space, role, text, created FROM turns WHERE created >= ? AND created < ?"
+        "SELECT id, answers, parts, untold, space_id, focus_space, role, text, created FROM turns"
+        " WHERE created >= ? AND created < ?"
         " AND app IS NULL AND stopped IS NULL AND (role = 'person' OR answers IS NOT NULL) ORDER BY rowid",
         (since, before),
     )
+    given = memory_told.exchanges(rows, memory_told.lost(daemon.store))
     for r in rows:
-        if words := " ".join(r["text"].split()):
+        if r["id"] in given and (words := " ".join(r["text"].split())):
             who = "the person" if r["role"] == "person" else "you, answering"
             about = r["space_id"] or r["focus_space"] or ""
-            yield Thing(r["created"], about, f"{who}: {sight.clipped(words, SAID_CHARS)}", True)
+            told = f"{who}: {sight.clipped(words, SAID_CHARS)}"
+            yield Thing(r["created"], about, told, True, given[r["id"]])
 
 
 def _signed(daemon: Daemon, since: str, before: str) -> Iterable[Thing]:
@@ -155,8 +163,9 @@ def _facts(daemon: Daemon, since: str, before: str) -> Iterable[Thing]:
     """The facts the person kept, signed for or put in other words. Hers are among what she did alone. What
     one was put right from lies in the trash, and its words are to go: they are not said."""
     rows = daemon.store.query(
-        "SELECT m.text, m.space_id, m.about, m.personal, m.edited, COALESCE(m.edited, m.created) AS at,"
+        "SELECT m.id, m.text, m.space_id, m.about, m.personal, m.edited, COALESCE(m.edited, m.created) AS at,"
         " (SELECT w.text FROM memory_was w WHERE w.now_id = m.id ORDER BY w.ended DESC LIMIT 1) AS was,"
+        " (SELECT w.id FROM memory_was w WHERE w.now_id = m.id ORDER BY w.ended DESC LIMIT 1) AS was_id,"
         " EXISTS (SELECT 1 FROM memory_trash t WHERE t.now_id = m.id) AS righted"
         " FROM memory m WHERE m.kind = 'fact' AND COALESCE(m.edited, m.created) >= ?"
         " AND COALESCE(m.edited, m.created) < ?"
@@ -168,7 +177,8 @@ def _facts(daemon: Daemon, since: str, before: str) -> Iterable[Thing]:
         was = f" (before: {line(r['was'])})" if r["was"] else ""
         between = " (between the two of you)" if r["personal"] else ""
         about = r["space_id"] or r["about"] or ""
-        yield Thing(r["at"], about, f"the person {did}: {line(r['text'])}{was}{between}")
+        given = frozenset(i for i in (r["id"], r["was_id"]) if i)
+        yield Thing(r["at"], about, f"the person {did}: {line(r['text'])}{was}{between}", given=given)
 
 
 def _fitting(found: list[Thing]) -> list[Thing]:
