@@ -342,7 +342,7 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
         data-home={home}
         // A project's own stages wear its tint, the accent from its hue (palettes.css), as the prototype
         // tints each project; the setup, Settings, the twins and the other places wear the person's own colour
-        // and the light of her form instead (ADR 0122).
+        // and the light of her form instead (ADR 0127).
         // A need's or a project's character is worn there too, on six axes and its own hue (ADR NEXT-a).
         data-tint={project ? "" : undefined}
         {...wornBy(project?.character)}

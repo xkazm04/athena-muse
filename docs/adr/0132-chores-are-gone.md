@@ -1,4 +1,4 @@
-# NEXT-ch - Chores are gone, and what she does on her own stands with the projects
+# 0132 - Chores are gone, and what she does on her own stands with the projects
 
 Status: accepted
 Date: 2026-12-28

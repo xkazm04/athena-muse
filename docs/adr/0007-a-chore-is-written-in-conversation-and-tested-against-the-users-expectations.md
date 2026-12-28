@@ -1,7 +1,7 @@
 # 0007 - A chore is written in conversation and tested against the user's own expectations
 
 Status: accepted
-Superseded by [NEXT-ch](NEXT-ch-chores-are-gone.md); its rules for shaping live on for the twins ([0010](0010-one-shaping-conversation-two-rubrics.md)).
+Superseded by [0132](0132-chores-are-gone.md); its rules for shaping live on for the twins ([0010](0010-one-shaping-conversation-two-rubrics.md)).
 Date: 2026-10-28
 
 ## Context

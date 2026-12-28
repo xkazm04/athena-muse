@@ -152,7 +152,7 @@ pub fn run() {
             if let Err(e) = app.global_shortcut().register(shortcut) {
                 eprintln!("could not register Ctrl+Shift+Space: {e}");
             }
-            // The app draws the main window's frame itself (ADR 0124); on macOS the system's stays.
+            // The app draws the main window's frame itself (ADR 0129); on macOS the system's stays.
             #[cfg(target_os = "macos")]
             if let Some(main) = app.get_webview_window("main") {
                 let _ = main.set_decorations(true);

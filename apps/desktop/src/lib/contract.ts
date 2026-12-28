@@ -1103,7 +1103,7 @@ export interface Look {
   light_by: LightBy;
   /** ADR 0109 */
   form: AthenaForm;
-  /** ADR 0122: an OKLCH hue, 0 to HUE_MAX; omitted: the palette's own */
+  /** ADR 0127: an OKLCH hue, 0 to HUE_MAX; omitted: the palette's own */
   accent?: number;
 }
 
