@@ -27,9 +27,11 @@ afterwards what was decided without the person. The design is in `docs/concepts/
    person's code without a yes that names it (ADR 0032, 0135). So it is of another family than the worker where
    the project's engine is one. A scripted engine drafts a plan that says Simulated, and cannot sign one.
    It gets what the planner and the agents get: the files the goal names, what the tests are for, and that a
-   build's tests are another agent's. It sends work back only for a fault, all of them at once. **Tests go back
-   twice at most:** a reader finds a finer wish every round, and a wrong test is found by the build anyway,
-   after which she has it written anew. The first real swarms on this repository showed all of this.
+   build's tests are another agent's. It sends work back only for a fault, all of them at once. **A piece
+   goes back twice at most.** The third version goes in when its tests hold, and what the reader still says
+   against it stands on the chapter's card before the signature. A reader finds a rarer fault every round: the
+   measured swarm dropped its best part that way, with every test passing. The person can weigh an objection,
+   and cannot weigh what was thrown away.
 5. **Athena alone writes the swarm's branch.** A piece starts from what is joined, and its tests and those of all
    joined pieces pass on the joined tree before it goes in.
 6. **Chapters are ordinary finished runs**, written in the transaction that ends the swarm, stacked as ADR 0102
@@ -50,4 +52,7 @@ afterwards what was decided without the person. The design is in `docs/concepts/
 - Two chapters that change the same place of a file hang together: when the first is declined, the second ends
   with it and says why, as with any two runs.
 - Where the project's engine is of the same family as the workers, the reader is too.
-- **Open:** the limits' defaults are guesses until the first real swarm.
+- A chapter can go in with a known fault. It is named where it is signed, in the reader's words.
+- One agent did the measured goal whole for about an eighth of the tokens (`docs/concepts/swarms`, Measured). The plan
+  therefore says when one agent would do.
+- **Open:** for which goals a swarm pays at all, and with it the limits' defaults.

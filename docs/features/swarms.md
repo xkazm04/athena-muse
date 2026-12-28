@@ -11,6 +11,11 @@ has its swarm look something up instead: [Research](#research-a-question-for-a-s
 Only Codex on a ChatGPT plan builds, and only on Windows, in its sandbox. Where that cannot run no swarm starts and the
 window says why.
 
+**When to use one.** Not for a goal that one agent can hold. Measured on this repository
+([numbers](../concepts/swarms/README.md#a-real-swarm-against-one-agent)), one agent wrote five modules whole in 8
+minutes for 1 million tokens; two swarms took 26 and 37 minutes and 8 to 9 million, and neither finished. The plan says
+when one agent would do (`Swarm.alone`), and it can be signed all the same.
+
 ## The plan and what becomes of it
 
 What happens is decided in `athena.swarm` ([ADR 0179](../adr/0179-one-signed-plan-many-agents-chapters-at-the-end.md)).
@@ -40,9 +45,12 @@ a guess.
 
 **Sent back.** The reader sends work back only for a fault that must be mended before anybody relies on it, and names
 all of them at once; a wish is said and accepted. The next version is read first for what was asked before. Tests on
-which that is done are accepted, and so is their third version (`judge.SENT_BACK_MAX`), whatever finer wish the reader
-has by then: such a wish is found every round, and the build meets a wrong test. On this computer the next agent goes on with the files that were sent back, as far as they
-lie in its area; on a paired one, after another plan, or where several agents try one piece, it begins anew.
+which that is done are accepted, since the build meets a wrong one. Any piece is sent back twice at most
+(`judge.SENT_BACK_MAX`; several agents at once are one time): the third version goes in when its tests hold. What the
+reader still says against it is kept (`review.open`); of a build it stands on the chapter's run and on its card, as a
+warning before the signature (`AgentRun.objections`). On this computer the next agent goes on with the files that were
+sent back, as far as they lie in its area; on a paired one, after another plan, or where several agents try one piece,
+it begins anew.
 
 **What goes in.** A piece starts when the ones it follows are in and no agent works where it may write. What comes
 back is judged without the agent's words: is every file in its area (one that nobody holds widens it), are the

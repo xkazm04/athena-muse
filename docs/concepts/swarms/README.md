@@ -107,6 +107,46 @@ A run's contained path uses `unelevated` today, so this changes it for ordinary 
 `uv sync` (17 s), `pnpm install` without links (7 s), the type check, the linter, 216 desktop tests and 74
 Python tests passed. The whole test suite has not run there.
 
+### A real swarm against one agent
+
+28 December 2026, on a clone of this repository, on one ChatGPT plan, every agent and the reader on Codex. The goal
+was the same in each run: five new modules that carry a project's files in an export, read it back, compare two, show
+one as a page, and a command line for them, from one page of description in the repository. 49 tests were written before
+any run and shown to none.
+
+| | One agent | Swarm, first | Swarm, from the start on corrected code |
+|---|---|---|---|
+| Time | **8 min** | 37 min | 26 min |
+| Tokens | **1.0 million** | 9.1 million | 7.8 million |
+| Hidden tests passed | **49 of 49** | 46 of 49 | 8 of 49 |
+| Not done | nothing | the command line | the export, reading back, the command line |
+| Ended by | itself | its 30 tries | its 8 million tokens |
+
+The first swarm was stopped once and went on after its reader had been corrected, so its numbers mix two versions.
+One run each: this shows a direction, not a rate.
+
+**One agent was better at this size in everything that was counted.** Its five modules, some 500 lines, fit into
+one sitting. A swarm reads the repository anew for every piece, writes tests in one piece and passes them in another, and
+has each of them read once more.
+
+**What the swarm had that one agent had not:** its reader found faults the tests had not looked for, such as a file
+that is swapped for a link while it is read. Three of them were tried afterwards on the first swarm's work and on the
+one agent's: `NaN` taken for JSON, a packed file that unpacks past the limit, and two files whose names become one. The
+swarm's held for all three; the agent's took `NaN` and held for the other two. So the gain was small here too.
+
+**Where the tokens went:** into work sent back. The reader names a real but rarer case every time it looks. In the last
+run the part that writes the export passed its tests three times, was sent back three times, and was dropped at the
+limit. That is why any piece is now sent back twice at most and goes in the third time with what is still said
+against it on the card that is signed. **No real swarm has run with this last rule**; only tests have.
+
+What follows from it:
+
+- The planner says in the plan when one agent would do, and the window shows it where the person signs.
+- A swarm is not for a goal like this one. Where it does pay is not shown yet: a goal that one agent cannot hold, or
+  parts that are each large. That is the next thing to measure, before anything is added to it.
+- Research is another matter. A question was answered with four findings, each with its page and words, in under a
+  minute for 117,000 tokens.
+
 ## Packages
 
 | | What | Proof |
@@ -128,7 +168,7 @@ agents that talk to each other, model keys billed by use, the final look, and th
 
 ## Risks
 
-- A swarm may cost more than it brings. Package 6 measures that, and the result is written here whatever it is.
+- A swarm may cost more than it brings. On the goal it was measured with it did ([above](#a-real-swarm-against-one-agent)).
 - `mxc` is new and its profiles are called beta by their maker. The refusal probes run before each swarm.
 - One provider's plan carries all building.
 - Everything an agent may read in the copy goes to its provider, as with one run today.
