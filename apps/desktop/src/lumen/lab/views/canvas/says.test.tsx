@@ -2,7 +2,7 @@
 
 import { act, fireEvent } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import type { Lab, LabAsk } from "../../../../lib/contract";
+import type { Lab, LabAsk, LabChange } from "../../../../lib/contract";
 import { useAttention } from "./attention";
 import { DESIGNS } from "../../map/testing/designs";
 import { onAPage, rest } from "../../map/testing/map";
@@ -91,6 +91,23 @@ describe("while an answer is pointed at", () => {
     });
     expect(view.q(".lm-say-head")!.textContent).toContain("Weather");
     expect(view.q('.lm-say-word[data-how="new"]')!.textContent).toBe("Rain");
+  });
+
+  it("and becomes real just there, name and all, without moving anything else", async () => {
+    const does: LabChange[] = [
+      { do: "area_add", id: "n", name: "Weather", about: "" },
+      { do: "point_add", id: "x", area: "n", name: "Rain", text: "" },
+      { do: "point_add", id: "y", area: first.area, name: "A new thing", text: "" },
+    ];
+    const view = await viewOf(lab, { does });
+    await rest();
+    const stood = view.stands();
+    const ghost = (id: string) => view.q(`.lm-say-ghost[data-ghost-of="${id}"]`)!.style.transform;
+    const [x, y] = [ghost("x"), ghost("y")];
+    const like = lab.points[0]!;
+    const add = (id: string, area: string, name: string) => ({ ...like, id, area, name, text: "" });
+    await view.show({ ...lab, rev: lab.rev + 1, areas: [...lab.areas, { ...lab.areas[0]!, id: "n", name: "Weather" }], points: [...lab.points, add("x", "n", "Rain"), add("y", first.area!, "A new thing")] }, {});
+    expect(view.stands()).toEqual({ ...stood, x, y });
   });
 
   it("what gets other words shows the new ones, and what goes is crossed out", async () => {

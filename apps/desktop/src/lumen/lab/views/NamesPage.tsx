@@ -1,8 +1,8 @@
 // The page behind a number: every name it counts, by area, with its reason and what can be done about it, over the
 // view as every page is. The names are one Tab stop and the arrows walk them; what can be done stands behind each.
 
-import { Fragment, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
-import type { Lab, LabChange, LabPoint, LabRound } from "../../../lib/contract";
+import { Fragment, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import type { Lab, LabChange, LabRound } from "../../../lib/contract";
 import { t } from "../../locale/t";
 import { halves } from "../AreaPage";
 import type { Room } from "../fit";
@@ -10,12 +10,15 @@ import { ideaOf, nameOf, pointOf } from "../model";
 import { LIST_STEPS, Page } from "../Page";
 import { useRoving } from "../roving";
 import type { Again, Was } from "./again";
-import { pieces, reads, type Piece } from "./before";
-import { reword, saysMore, SENTENCE, takeOut, TEXT, wordsOf } from "./hand";
+import { besides, type Side } from "./before";
+import { reword, takeOut } from "./hand";
 import { listKey, rowsOf, type ListOf, type Row } from "./names";
 import { LIST, titleOf, WHY } from "./names.words";
 import type { Reach } from "./reach";
+import { Reword } from "./Reword";
 import "./names.css";
+
+const HEAD: Record<Side["is"], string> = { before: LIST.before, now: LIST.now, said: LIST.said, fresh: LIST.fresh };
 
 export interface NamesPageProps {
   lab: Lab;
@@ -58,18 +61,7 @@ export function NamesPage({ lab, reach, again, was, of, room, turn, waits, focus
     return [halves(text)[0]];
   };
   /** The old words beside the new ones: whether a decision still holds hangs on them. They are long, so they open when asked for. */
-  const became = (row: Row): { of: string; head: string; words: Piece[] }[] =>
-    of !== "again"
-      ? []
-      : row.about.slice(0, 2).flatMap((id) => {
-          const r = reads(was?.get(id), pointOf(lab, id) ?? null);
-          if (!r) return [];
-          const both = pieces(r.was, r.now);
-          return [
-            ...(r.was ? [{ of: `${id}/was`, head: r.now ? LIST.before : LIST.said, words: both.was }] : []),
-            ...(r.now ? [{ of: `${id}/now`, head: r.was ? LIST.now : LIST.fresh, words: both.now }] : []),
-          ];
-        });
+  const became = (row: Row) => (of === "again" ? besides(lab, was, row.about) : []);
   const acts = (row: Row): ReactNode => {
     if (of === "again")
       return (
@@ -161,8 +153,8 @@ export function NamesPage({ lab, reach, again, was, of, room, turn, waits, focus
                     <details className="lm-names__was">
                       <summary tabIndex={tab(row.id)}>{LIST.whatChanged}</summary>
                       {became(row).map((side) => (
-                        <p key={side.of} dir="auto">
-                          <small>{side.head}</small>{" "}
+                        <p key={`${side.of}/${side.is}`} dir="auto">
+                          <small>{HEAD[side.is]}</small>{" "}
                           {side.words.map((p, i) => (
                             <Fragment key={i}>
                               {i ? " " : null}
@@ -204,46 +196,5 @@ function Act({ of, tab, words, main, waits, onAct }: { of: Row; tab: 0 | -1; wor
     <button type="button" className="lm-link" tabIndex={tab} data-main={main ? "" : undefined} aria-disabled={waits ? true : undefined} aria-label={`${words}: ${of.name}`} onClick={() => (waits ? undefined : onAct())}>
       {words}
     </button>
-  );
-}
-
-/** New words in place of the old ones. Where the text says more than the name, it stands under it and can be changed too:
- *  otherwise the old sentence would be left under a new name. */
-function Reword({ of, waits, onDone, onLeave }: { of: LabPoint; waits: boolean; onDone: (words: string, text?: string) => void; onLeave: () => void }) {
-  const more = saysMore(of);
-  const [words, setWords] = useState(wordsOf(of));
-  const [text, setText] = useState(of.text);
-  const input = useRef<HTMLInputElement>(null);
-  useEffect(() => input.current?.select(), []);
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    if (!waits) onDone(words, more ? text : undefined);
-  };
-  const leave = (e: KeyboardEvent) => {
-    if (e.key !== "Escape") return;
-    e.preventDefault();
-    e.stopPropagation();
-    onLeave();
-  };
-  return (
-    <form className="lm-names__reword" onSubmit={submit}>
-      <input
-        ref={input}
-        value={words}
-        maxLength={SENTENCE}
-        aria-label={LIST.name(of.name)}
-        dir="auto"
-        autoFocus
-        onChange={(e) => setWords(e.target.value)}
-        onKeyDown={leave}
-      />
-      {more ? <textarea value={text} rows={3} maxLength={TEXT} aria-label={LIST.text(of.name)} dir="auto" onChange={(e) => setText(e.target.value)} onKeyDown={leave} /> : null}
-      <button type="submit" className="lm-link" data-main="">
-        {LIST.save}
-      </button>
-      <button type="button" className="lm-link" onClick={onLeave}>
-        {LIST.stay}
-      </button>
-    </form>
   );
 }

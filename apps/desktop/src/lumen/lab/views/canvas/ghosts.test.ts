@@ -2,7 +2,7 @@
 // all three looks.
 
 import { describe, expect, it } from "vitest";
-import { grow, meet } from "../../../canvas/camera";
+import { grow, meet, mid } from "../../../canvas/camera";
 import type { Box } from "../../../canvas/types";
 import { measureAll } from "../../map/measure";
 import { LOOKS } from "../../map/looks";
@@ -12,7 +12,7 @@ import { measureIn } from "../../text";
 import { reachOf } from "../reach";
 import { wouldOf } from "../would";
 import { AIR, free, groundOf, isFree } from "./free";
-import { becomes, cutTo, ghostsOf } from "./ghosts";
+import { becomes, cutTo, ghostsOf, keptAs } from "./ghosts";
 import { linesOn, namesOn, rowsOf, wayTo } from "./lines";
 
 const measure = measureIn("x");
@@ -77,10 +77,19 @@ describe("what was a ghost", () => {
   it("gives its place to the real one, though that has another id", () => {
     const after = { ...lab, areas: [...lab.areas, { id: "a_new_2", name: "Weather", about: "", state: "kept" as const, hue: 90 }], points: [...lab.points, aPoint("x_2", "a_new_2", { name: "Rain" }), aPoint("y_2", "a", { name: "Prices" })] };
     const put = becomes(ghosts, after, ["a_new_2", "x_2", "y_2"]);
-    // the area takes along what stands in it
-    expect([...put.keys()]).toEqual(["a_new_2", "y_2"]);
-    const y = ghosts.cards.find((c) => c.id === "y")!.box;
-    expect(put.get("y_2")).toEqual({ x: y.x, y: y.y });
+    expect([...put.keys()].sort()).toEqual(["a_new_2", "x_2", "y_2"]);
+    const [y, x] = ["y", "x"].map((id) => ghosts.cards.find((c) => c.id === id)!.box);
+    expect(put.get("y_2")).toEqual({ ...y, area: "a" });
+    expect(put.get("x_2")).toEqual({ ...x, area: "a_new_2" });
+    expect(put.get("a_new_2")!.head).toEqual(ghosts.areas[0]!.place.head);
+    // the middle of it lies on that side of the middle to which its things go
+    const place = ghosts.areas[0]!.place;
+    if (place.side) expect(Math.sign(mid(place.box).x - mid(at.heart).x)).toBe(place.side);
+  });
+  it("is kept beside what the person moved: an area they carried takes the new card along", () => {
+    const y = { x: 100, y: 40, w: 10, h: 10, area: "a" };
+    const settled = new Map([["a", { x: 0, y: 0, w: 500, h: 500, head: { x: 5, y: 5 } }]]);
+    expect(keptAs(new Map([["y", y]]), settled, new Map([["a", { x: 35, y: 5 }]])).get("y")).toEqual({ ...y, x: 70 });
   });
   it("puts nothing for what the round did not bring", () => expect(becomes(ghosts, lab, []).size).toBe(0));
 });

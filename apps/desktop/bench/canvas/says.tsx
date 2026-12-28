@@ -71,6 +71,15 @@ function Stage() {
   );
 }
 
+/** The design once the person said the decision most rests on in other words, and the rounds that tell it. */
+function reworded(lab: Lab): { lab: Lab; rounds: unknown[] } {
+  const { by } = reachOf(lab);
+  const of = [...lab.points].sort((a, b) => (by.get(b.id)?.length ?? 0) - (by.get(a.id)?.length ?? 0))[0]!;
+  const said = { name: `${of.name}, but later`, text: `${of.text} Not before the autumn, once the first month was looked at.` };
+  const round = { n: lab.rounds + 1, source: "hand", at: new Date().toISOString(), changed: [{ id: of.id, what: "changed", was: { name: of.name, text: of.text } }] };
+  return { lab: { ...lab, rev: lab.rev + 1, rounds: round.n, last: round, points: lab.points.map((p) => (p.id === of.id ? { ...p, ...said } : p)) } as unknown as Lab, rounds: [round] };
+}
+
 async function begin() {
   const { default: lab } = await designs[`./designs/${asked.get("design") ?? "clinic"}.json`]!();
   setLocale(asked.get("lang") === "ar" ? "ar" : "en");
@@ -79,7 +88,13 @@ async function begin() {
   const on = asked.has("offer") ? lab.asks[Number(asked.get("offer"))]! : null;
   const offer = on && { id: "o", why: "own", at: "", basis_rev: lab.rev, parts: partsOf(on.options[0]!.changes) };
   const empty = { areas: [], points: [], links: [], clashes: [], ideas: [], asks: [], rounds: 0 };
-  const start = { ...lab, ...(asked.has("begun") ? empty : {}), ...(offer ? { offer } : {}) } as unknown as Lab;
+  const { lab: as, rounds } = asked.has("again") ? reworded(lab) : { lab, rounds: [] };
+  // no daemon: only its rounds are answered
+  sessionStorage.setItem("athena.connection", JSON.stringify({ port: 1, token: "bench" }));
+  const own = window.fetch.bind(window);
+  window.fetch = async (to, how) => (String(to instanceof Request ? to.url : to).includes("/rounds") ? new Response(JSON.stringify({ rounds }), { headers: { "content-type": "application/json" } }) : own(to, how));
+  const clashes = asked.has("clash") ? [{ id: "c_bench", a: lab.points[4]!.id, b: lab.points[30]!.id, why: "Both cannot be done by the same person in the same week." }] : lab.clashes;
+  const start = { ...as, clashes, ...(asked.has("begun") ? empty : {}), ...(offer ? { offer } : {}) } as unknown as Lab;
   useLab.setState({ id: lab.space_id, lab: start, ask: start.asks[0]?.id ?? null });
   Object.assign(window, {
     bench: {

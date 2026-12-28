@@ -217,6 +217,7 @@
   color: var(--lm-ink2);
 }
 [data-lumen] .lm-say-below {
+  inline-size: max-content;
   padding: 0;
 }
 [data-lumen] .lm-say-below button {

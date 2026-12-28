@@ -1,10 +1,10 @@
 // What stands on the ground and is not of the design yet: her question with what it would decide, and what an answer would
 // do. All of it is drawn with the look's own cards, so a ghost is what the real one will be.
 
-import { memo, type CSSProperties } from "react";
+import { memo, type CSSProperties, type ReactNode } from "react";
 import { t } from "../../../locale/t";
 import { Pinned, inSight, standsAt, type Seen } from "../../../canvas/Canvas";
-import { grow, mid, middle } from "../../../canvas/camera";
+import { grow, mid } from "../../../canvas/camera";
 import type { Lab } from "../../../../lib/contract";
 import type { Box } from "../../../canvas/types";
 import { marksAt } from "../../map/edge";
@@ -14,11 +14,11 @@ import type { Area, Scene } from "../../map/scene";
 import { Chevron } from "../../map/signs";
 import { ASK, asksAt, type Asked, type Put } from "./asked";
 import type { Ghosts } from "./ghosts";
-import { namesOn, pathOf, wayTo } from "./lines";
+import { CORNER, namesOn, pathOf, wayTo } from "./lines";
 import "./says.css";
 
 /** The world has no reading direction: what is drawn over all of it begins at its zero in every language. */
-const ZERO: CSSProperties = { left: 0 };
+export const ZERO: CSSProperties = { left: 0 };
 const NONE: Signs = { again: false, clash: false, fresh: false, asked: false, ghost: null };
 const hued = (hue: number | null | undefined): object => (hue === null || hue === undefined ? {} : { "data-hue": "" });
 const hue = (of: number | null | undefined): CSSProperties => (of === null || of === undefined ? {} : ({ "--lm-hue": of } as CSSProperties));
@@ -159,14 +159,31 @@ export function Outside({ see, boxes, name }: { see: Seen; boxes: ReadonlyMap<st
   );
 }
 
-/** The way back, at the bottom of the ground. */
-export function Below({ see, onBack }: { see: Seen; onBack: () => void }) {
-  const m = middle(see.view);
+/** At the bottom of the ground, beside its own buttons: the way back, or what somebody can do who goes through a list. */
+function Below({ see: { view }, children }: { see: Seen; children: ReactNode }) {
+  const free = { from: view.insets.left + CORNER.w, to: view.size.w - view.insets.right };
   return (
-    <div className="lm-say-below" data-panel="" style={{ left: 0, transform: `translate(${m.x}px, ${see.view.size.h - see.view.insets.bottom - 14}px) translate(-50%, -100%)` }}>
-      <button type="button" onClick={onBack}>
-        {t("lab.says.back")}
-      </button>
+    <div className="lm-say-below" data-panel="" style={{ left: 0, transform: `translate(${(free.from + free.to) / 2}px, ${view.size.h - view.insets.bottom - 14}px) translate(-50%, -100%)` }}>
+      {children}
     </div>
   );
+}
+/** What stands there now: one thing at a time. */
+export function Bottom({ see, bar, said, back }: { see: Seen; bar: ReactNode; said: string; back: (() => void) | null }) {
+  if (bar) return <Below see={see}>{bar}</Below>;
+  if (said)
+    return (
+      <Below see={see}>
+        <span role="status" dir="auto">
+          {said}
+        </span>
+      </Below>
+    );
+  return back ? (
+    <Below see={see}>
+      <button type="button" onClick={back}>
+        {t("lab.says.back")}
+      </button>
+    </Below>
+  ) : null;
 }

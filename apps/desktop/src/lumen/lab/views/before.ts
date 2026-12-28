@@ -1,7 +1,9 @@
 // Old words beside new ones: only the sentences that differ, so that somebody who has to say whether something still
 // holds sees at once what became of it.
 
-import type { LabWords } from "../../../lib/contract";
+import type { Lab, LabWords } from "../../../lib/contract";
+import { pointOf } from "../model";
+import type { Was } from "./again";
 
 /** Sentences, each with its own end. "Dr. Weiss" is no end, and a line break is one. */
 export function sentences(text: string): string[] {
@@ -65,4 +67,20 @@ export function pieces(was: string, now: string): { was: Piece[]; now: Piece[] }
     return out;
   };
   return { was: side(a, shared[0]), now: side(b, shared[1]) };
+}
+
+/** One side of what became of something: what it said before and says now, or only one of the two. */
+export interface Side {
+  of: string;
+  is: "before" | "now" | "said" | "fresh";
+  words: Piece[];
+}
+/** The old words beside the new ones of what something rests on. They are long, so of many the first `most`. */
+export function besides(lab: Lab, was: Was | undefined, about: readonly string[], most = 2): Side[] {
+  return about.slice(0, most).flatMap((of) => {
+    const r = reads(was?.get(of), pointOf(lab, of) ?? null);
+    if (!r) return [];
+    const both = pieces(r.was, r.now);
+    return [...(r.was ? [{ of, is: r.now ? ("before" as const) : ("said" as const), words: both.was }] : []), ...(r.now ? [{ of, is: r.was ? ("now" as const) : ("fresh" as const), words: both.now }] : [])];
+  });
 }

@@ -120,7 +120,7 @@ export function inFront(look: Look, at: Arrangement): Box {
 }
 
 /** Px the ground's own buttons take in its corner. */
-export const CORNER: Size = { w: 210, h: 64 };
+export const CORNER: Size = { w: 344, h: 64 };
 /** That corner in the world, as one sees it then: nothing comes to stand under it. */
 export function cornerOf(look: Look, at: Arrangement): Box {
   const z = farthest(look, at);

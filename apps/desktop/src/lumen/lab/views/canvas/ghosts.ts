@@ -3,11 +3,13 @@
 // becomes real where it was shown. Pure.
 
 import type { Lab, LabArea, LabPoint } from "../../../../lib/contract";
-import { around } from "../../../canvas/camera";
+import { around, mid } from "../../../canvas/camera";
 import type { Box, Size, Spot } from "../../../canvas/types";
 import type { Arrangement, AreaPlace, Look } from "../../map/look";
 import { measureCard, type Measured } from "../../map/measure";
+import type { Spots } from "../../map/place";
 import { sceneOf, type Area, type Scene, type Thing } from "../../map/scene";
+import type { Settled, Stood } from "../../map/stand";
 import { linesOf, piecesOf, type Measure } from "../../text";
 import { reachOf } from "../reach";
 import type { Would } from "../would";
@@ -102,12 +104,15 @@ export function ghostsOf(lab: Lab, would: Would, look: Look, measure: Measure, a
     for (const area of next.areas) {
       const place = fresh.has(area.id) ? later.areas.get(area.id) : undefined;
       if (!place) continue;
-      const own = area.things.flatMap((id) => (later.boxes.has(id) ? [[id, later.boxes.get(id)!] as const] : []));
-      const whole = around([place.box, nameOn(look, area, place, farthest(look, at)), ...own.map(([, b]) => b)]);
+      const block = { place, own: area.things.flatMap((id) => (later.boxes.has(id) ? [[id, later.boxes.get(id)!] as const] : [])) };
+      const whole = around([place.box, nameOn(look, area, place, farthest(look, at)), ...block.own.map(([, b]) => b)]);
       const to = settle(standing(look, scene, at, NOTHING, undefined, put), whole, whole, was?.areas.find((a) => a.area.name === area.name)?.whole);
       const by: Spot = { x: to.x - whole.x, y: to.y - whole.y };
       const shift = (b: Box): Box => ({ ...b, x: b.x + by.x, y: b.y + by.y });
-      areas.push({ area, whole: to, place: { ...place, box: shift(place.box), head: { x: place.head.x + by.x, y: place.head.y + by.y } } });
+      // where a name has a side, what hangs from it goes away from the middle
+      const out = mid(to).x < mid(at.heart).x ? -1 : 1;
+      const { place: is, own } = place.side && place.side !== out ? turned(whole, block.place, block.own) : block;
+      areas.push({ area, whole: to, place: { ...is, box: shift(is.box), head: { x: is.head.x + by.x, y: is.head.y + by.y } } });
       boxes.set(area.id, to);
       put.push(to);
       for (const [id, b] of own) {
@@ -149,26 +154,42 @@ export function ghostsOf(lab: Lab, would: Would, look: Look, measure: Measure, a
   return { cards, areas, outs, again, clashes: would.clashes.filter((c) => (boxes.has(c.a) || at.boxes.has(c.a)) && (boxes.has(c.b) || at.boxes.has(c.b))), links: would.links, sizes: new Map(again.map((id) => [id, measureCard(scene.things.get(id)!, look.card, measure)])), boxes, none: would.none };
 }
 
+/** The other way round, within the room it takes: a name goes to the other end, and what hangs from it with it. */
+function turned(whole: Box, place: AreaPlace, own: readonly (readonly [string, Box])[]): { place: AreaPlace; own: (readonly [string, Box])[] } {
+  const over = (x: number, w = 0) => 2 * whole.x + whole.w - x - w;
+  return { place: { box: { ...place.box, x: over(place.box.x, place.box.w) }, head: { x: over(place.head.x), y: place.head.y }, side: place.side < 0 ? 1 : -1 }, own: own.map(([id, b]) => [id, { ...b, x: over(b.x, b.w) }] as const) };
+}
+
 /** Where what was a ghost stands now that it is real: `added` is what is new, under the ids the design gave it. A name
- *  finds its own, and of two alike each takes the one that comes in its turn. An area takes along all that stands in it. */
-export function becomes(ghosts: Pick<Ghosts, "cards" | "areas">, lab: Lab, added: readonly string[]): Map<string, Spot> {
-  const out = new Map<string, Spot>();
+ *  finds its own, and of two alike each takes the one that comes in its turn. An area stands there with its name and all
+ *  that is in it. */
+export function becomes(ghosts: Pick<Ghosts, "cards" | "areas">, lab: Lab, added: readonly string[]): Map<string, Stood> {
+  const out = new Map<string, Stood>();
   const fresh = new Set(added);
   const find = (rows: readonly { id: string; name: string }[], id: string, name: string) => {
     const left = rows.filter((r) => fresh.has(r.id) && !out.has(r.id));
     return left.find((r) => r.id === id && r.name === name) ?? left.find((r) => r.name === name);
   };
-  const inside = new Set<string>();
   for (const { area, place } of ghosts.areas) {
     const real = find(lab.areas, area.id, area.name);
-    if (!real) continue;
-    out.set(real.id, { x: place.box.x, y: place.box.y });
-    for (const id of area.things) inside.add(id);
+    if (real) out.set(real.id, { ...place.box, head: place.head });
   }
   for (const c of ghosts.cards) {
-    if (c.how === "changed" || inside.has(c.id)) continue;
+    if (c.how === "changed") continue;
     const real = c.how === "moved" ? { id: c.id } : find(lab.points, c.id, c.thing.name);
-    if (real) out.set(real.id, { x: c.box.x, y: c.box.y });
+    const point = real && lab.points.find((p) => p.id === real.id);
+    if (point) out.set(point.id, { ...c.box, area: point.area });
+  }
+  return out;
+}
+
+/** The same places as the table keeps them: beside what the person moved, so counted from where an area stood before it was
+ *  carried. */
+export function keptAs(stood: ReadonlyMap<string, Stood>, settled: Settled, spots: Spots): Settled {
+  const out = new Map(settled);
+  for (const [id, b] of stood) {
+    const [to, from] = [b.area ? spots.get(b.area) : undefined, b.area ? settled.get(b.area)?.head : undefined];
+    out.set(id, to && from ? { ...b, x: b.x - to.x + from.x, y: b.y - to.y + from.y } : b);
   }
   return out;
 }

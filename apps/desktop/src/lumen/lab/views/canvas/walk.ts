@@ -1,6 +1,6 @@
 // Going through what waits for the person, one after the other, on the ground: what to look at again, what does not go
 // together, her drafts. The line under the design begins it. Here is what comes next and where one stands then; how a
-// stop looks is Walk.tsx. Everything but the store is pure.
+// stop looks is Stops.tsx. Everything but the store is pure.
 
 import { create } from "zustand";
 import type { Lab } from "../../../../lib/contract";
@@ -66,35 +66,44 @@ const NEAR = [0.8, 0.7, 0.6, 0.5, 0.42, 0.34, 0.28, 0.22, 0.17, 0.13, 0.1, 0.07]
 const GAP = 18;
 const EDGE = 16;
 
+/** How many steps further away one goes so that the card hides one thing less, and how many at most for all of them; and
+ *  one name less: whoever stands far away finds their way by the names. */
+const HIDES = 2;
+const AWAY = 6;
+const NAMED = 5;
+/** Px at the bottom that the ground's buttons take. */
+const BAR = 56;
+
 /** Where one stands to see all of `things` with a card of `size` px beside them, and the card's corner in the world: beside
- *  or under them where nothing else stands, else where it hides the least, and never over them. */
-export function standAt(things: readonly Box[], others: Iterable<Box>, size: Size, view: View): { camera: Camera; card: Spot } {
+ *  or under them where nothing else stands, else where it hides the least, and never over them. `others`: what stands there
+ *  too, at a zoom, since names keep their size on the screen. */
+export function standAt(things: readonly Box[], others: (z: number) => { things: readonly Box[]; names: readonly Box[] }, size: Size, view: View): { camera: Camera; card: Spot } {
   const own = around(things);
-  const room = { w: view.size.w - view.insets.left - view.insets.right - 2 * EDGE, h: view.size.h - view.insets.top - view.insets.bottom - 2 * EDGE };
-  const all = [...others];
-  for (const z of NEAR) {
+  const room = { w: view.size.w - view.insets.left - view.insets.right - 2 * EDGE, h: view.size.h - view.insets.top - view.insets.bottom - BAR - 2 * EDGE };
+  let best: { cost: number; z: number; b: Box } | null = null;
+  NEAR.forEach((z, i) => {
+    if (best && best.cost <= i) return;
     const [w, h, gap] = [size.w / z, size.h / z, GAP / z];
-    const m = mid(own);
-    const sides: Spot[] = [
-      { x: own.x + own.w + gap, y: own.y },
-      { x: own.x - gap - w, y: own.y },
-      { x: own.x, y: own.y + own.h + gap },
-      { x: own.x, y: own.y - gap - h },
-      { x: own.x + own.w + gap, y: m.y - h / 2 },
-      { x: own.x - gap - w, y: m.y - h / 2 },
-    ];
-    const fits = sides
-      .map((s) => ({ ...s, w, h }))
-      .filter((b) => {
+    const all = others(z);
+    // beside each of them, and beside all of them together
+    for (const o of things.length > 1 ? [own, ...things] : things) {
+      const m = mid(o);
+      const [xs, ys] = [[o.x, o.x + o.w - w, m.x - w / 2], [o.y, o.y + o.h - h, m.y - h / 2]];
+      const sides = [...ys.flatMap((y) => [{ x: o.x + o.w + gap, y }, { x: o.x - gap - w, y }]), ...xs.flatMap((x) => [{ x, y: o.y + o.h + gap }, { x, y: o.y - gap - h }])];
+      for (const s of sides) {
+        const b = { ...s, w, h };
         const both = around([own, b]);
-        return both.w * z <= room.w && both.h * z <= room.h;
-      })
-      .map((b) => ({ b, hides: all.filter((o) => meet(o, b)).length }))
-      .sort((a, b) => a.hides - b.hides);
-    const best = fits[0];
-    if (!best) continue;
-    const c = mid(around([own, best.b]));
-    return { camera: { x: c.x, y: c.y, z }, card: { x: best.b.x, y: best.b.y } };
+        if (both.w * z > room.w || both.h * z > room.h || things.some((t) => meet(t, b, gap / 2))) continue;
+        const under = (row: readonly Box[]) => row.filter((x) => meet(x, b)).length;
+        const cost = i + Math.min(AWAY, HIDES * under(all.things)) + NAMED * under(all.names);
+        if (!best || cost < best.cost) best = { cost, z, b };
+      }
+    }
+  });
+  const found = best as { z: number; b: Box } | null;
+  if (found) {
+    const c = mid(around([own, found.b]));
+    return { camera: { x: c.x, y: c.y + BAR / 2 / found.z, z: found.z }, card: { x: found.b.x, y: found.b.y } };
   }
   // not even from far away: the card in a corner of the window, over whatever is there
   const camera = fit(own, view);

@@ -6,6 +6,7 @@ import type { Lab } from "../../../../lib/contract";
 import { around } from "../../../canvas/camera";
 import type { MapApi } from "../../map/LabMap";
 import type { ViewProps } from "../types";
+import { useWalking } from "./walk";
 
 /** Ms something stands in the window before it was seen, and how often that is looked at. */
 export const SEEN = 2000;
@@ -40,7 +41,7 @@ function useHand(): () => boolean {
       for (const k of all) window.removeEventListener(k, on, true);
     };
   }, []);
-  return useCallback(() => performance.now() - last.current < IDLE || !!document.querySelector(".lm-cv[data-hand], .lm-cv textarea, .lm-lm-find"), []);
+  return useCallback(() => performance.now() - last.current < IDLE || !!useWalking.getState().which || !!document.querySelector(".lm-cv[data-hand], .lm-cv textarea, .lm-lm-find"), []);
 }
 
 export interface News {
