@@ -11,6 +11,13 @@
   cursor: pointer;
 }
 
+/* where the keyboard is */
+[data-lumen] .lm-lm-thing:focus-visible {
+  outline: calc(3px / var(--lm-zoom, 1)) solid var(--lm-a1);
+  outline-offset: calc(4px / var(--lm-zoom, 1));
+  border-radius: var(--lm-r-sm);
+}
+
 [data-lumen] .lm-lm-name,
 [data-lumen] .lm-lm-head {
   white-space: nowrap;

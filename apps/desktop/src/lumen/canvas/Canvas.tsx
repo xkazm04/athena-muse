@@ -85,6 +85,10 @@ export interface CanvasProps extends Omit<HTMLAttributes<HTMLDivElement>, "child
   onSeen?: (see: Seen) => void;
   /** What a press takes hold of; null: what stands there is pressed, or the ground is moved. */
   onGrab?: (e: PointerEvent<HTMLElement>) => Grab | null;
+  /** The space bar was let go and the ground was not moved with it. */
+  onSpace?: () => void;
+  /** Whether it is a stop in the page's tab order itself; not while something on it is. */
+  stop?: boolean;
   /** Without flights: the person asked for less movement. */
   calm?: boolean;
   /** What a turn of the wheel does without a key, as in Figma: it moves the ground. Two fingers always do. */
@@ -135,7 +139,7 @@ export const notches = (e: Pick<WheelEvent, "deltaMode" | "deltaX" | "deltaY">):
   return e.deltaX === 0 && turned !== 0 && turned % 120 === 0 && turned !== -3 * e.deltaY ? -turned / 120 : 0;
 };
 
-export const Canvas = forwardRef<CanvasApi, CanvasProps>(function Canvas({ label, bounds, insets = NO_INSETS, start, world, pins, children, onGround, onTwice, onSeen, onGrab, calm = false, wheel: turns = "pan", className, onKeyDown, ...rest }, api) {
+export const Canvas = forwardRef<CanvasApi, CanvasProps>(function Canvas({ label, bounds, insets = NO_INSETS, start, world, pins, children, onGround, onTwice, onSeen, onGrab, onSpace, stop: stops = true, calm = false, wheel: turns = "pan", className, onKeyDown, onKeyUp, ...rest }, api) {
   const root = useRef<HTMLDivElement>(null);
   const ground = useRef<HTMLDivElement>(null);
   const plane = useRef<HTMLDivElement>(null);
@@ -320,7 +324,8 @@ export const Canvas = forwardRef<CanvasApi, CanvasProps>(function Canvas({ label
     return () => el.removeEventListener("wheel", wheel);
   }, [by, on, turns]);
 
-  const space = useRef(false);
+  /** Held: the ground is moved by a press anywhere. `used` once it was. */
+  const space = useRef<"held" | "used" | null>(null);
   /** A drag has just ended, or was given up with the button still down: the click that follows is none. */
   const dragged = useRef(false);
   const edging = useRef(0);
@@ -384,7 +389,8 @@ export const Canvas = forwardRef<CanvasApi, CanvasProps>(function Canvas({ label
     dragged.current = false;
     const target = e.target as Element;
     if (target.closest("[data-panel], input, textarea, [contenteditable]")) return;
-    const grounds = e.button === 1 || (e.button === 0 && space.current);
+    const grounds = e.button === 1 || (e.button === 0 && !!space.current);
+    if (space.current) space.current = "used";
     const grab = !grounds && e.button === 0 ? (onGrab?.(e) ?? null) : null;
     if (!grounds && !grab && (e.button !== 0 || target.closest(HELD))) return;
     const at = on(e);
@@ -420,8 +426,8 @@ export const Canvas = forwardRef<CanvasApi, CanvasProps>(function Canvas({ label
   const keys = (e: KeyboardEvent<HTMLDivElement>) => {
     onKeyDown?.(e);
     if (e.defaultPrevented || (e.target as Element).closest("input, textarea, [contenteditable]")) return;
-    if (e.key === " " && e.target === root.current) {
-      space.current = true;
+    if (e.key === " " && !(e.target as Element).closest("[data-panel], button")) {
+      space.current ??= "held";
       e.preventDefault();
     } else if (e.ctrlKey || e.metaKey || e.altKey) return;
     else if (e.key === "+" || e.key === "=") self.zoom(1);
@@ -442,7 +448,7 @@ export const Canvas = forwardRef<CanvasApi, CanvasProps>(function Canvas({ label
       className={`lm-cv${className ? ` ${className}` : ""}`}
       role="application"
       aria-label={label}
-      tabIndex={0}
+      tabIndex={stops ? 0 : -1}
       data-distance={drawn?.distance}
       onPointerDown={down}
       onPointerMove={move}
@@ -451,7 +457,12 @@ export const Canvas = forwardRef<CanvasApi, CanvasProps>(function Canvas({ label
       onLostPointerCapture={(e) => e.target === root.current && up(e)}
       onClickCapture={(e) => dragged.current && (e.stopPropagation(), e.preventDefault())}
       onKeyDown={keys}
-      onKeyUp={(e) => void (e.key === " " && (space.current = false))}
+      onKeyUp={(e) => {
+        onKeyUp?.(e);
+        if (e.key !== " ") return;
+        if (space.current === "held") onSpace?.();
+        space.current = null;
+      }}
       onClick={(e) => bare(e) && onGround?.(self.under(e), e)}
       onDoubleClick={(e) => bare(e) && onTwice?.(self.under(e), e)}
     >

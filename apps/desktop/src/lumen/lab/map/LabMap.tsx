@@ -12,6 +12,7 @@ import type { Marks } from "../model";
 import { measureIn } from "../text";
 import type { Reach } from "../views/reach";
 import { useCarry, useCarrying, useSpots, type CarryStore } from "./carry";
+import { useKeys } from "./keys";
 import { useFrame } from "./Frame";
 import { Field, NEW_HIGH } from "./Field";
 import { Guides } from "./Guides";
@@ -81,7 +82,7 @@ const Lines = memo(function Lines({ look, scene, arranged, spots, at, store, dis
 });
 
 /** An area's name: what one takes hold of to move the area. */
-function Head({ look, store, place, onAddTo, ...head }: Omit<HeadProps, "place"> & { look: Look; store: CarryStore; place: AreaPlace; onAddTo: (area: string) => void }) {
+function Head({ look, store, place, stop, onAddTo, ...head }: Omit<HeadProps, "place"> & { look: Look; store: CarryStore; place: AreaPlace; stop: boolean; onAddTo: (area: string) => void }) {
   const { area } = head;
   const by = useSyncExternalStore(store.on, () => {
     const carry = store.get();
@@ -89,7 +90,7 @@ function Head({ look, store, place, onAddTo, ...head }: Omit<HeadProps, "place">
   });
   const at: Spot = by ? { x: place.head.x + by.x, y: place.head.y + by.y } : place.head;
   return (
-    <Pinned at={at} least={look.head.least} most={look.head.most} className="lm-lm-head" data-hold="" data-area={area.id} data-hue="" style={{ "--lm-hue": area.hue } as CSSProperties} onDoubleClick={() => onAddTo(area.id)}>
+    <Pinned at={at} least={look.head.least} most={look.head.most} className="lm-lm-head" data-hold="" data-area={area.id} role="button" tabIndex={stop ? 0 : -1} aria-label={area.name} data-hue="" style={{ "--lm-hue": area.hue } as CSSProperties} onDoubleClick={() => onAddTo(area.id)}>
       <look.Head {...head} place={place} />
     </Pinned>
   );
@@ -118,7 +119,8 @@ export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, t
     },
     [pick],
   );
-  const { store, grab: carry } = useCarrying({ root, canvas, scene, at: stands, spots, picked, onPlace, put });
+  const carrying = useCarrying({ root, canvas, scene, at: stands, spots, picked, onPlace, put });
+  const { store, grab: carry } = carrying;
   const { grab: draw, frame } = useFrame(root, canvas, stands, useCallback((ids: string[]) => pick([...chosen.current, ...ids]), [pick]));
   const grab = useCallback(
     (e: PointerEvent<HTMLElement>) => carry(e) ?? (e.shiftKey && !(e.target as Element).closest("[data-thing], button, [data-panel]") ? draw(canvas.current!.under(e)) : null),
@@ -166,6 +168,8 @@ export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, t
     const i = scene.areas.findIndex((a) => a.id === writing.area);
     pen.into(scene.areas[(i + step + scene.areas.length) % scene.areas.length]!.id);
   };
+  const keys = useKeys({ root, canvas, scene, reach, look, at, picked, pick, toggle, carrying, movable: !!onPlace, addTo, reword, onOpen });
+  const { cursor } = keys;
   const goes = writing?.kind === "new" ? (scene.areas.find((a) => a.id === writing.area) ?? null) : null;
 
   const [over, setOver] = useState<string | null>(null);
@@ -215,7 +219,7 @@ export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, t
         const box = from ? { ...from, x: from.x + carry!.by.x, y: from.y + carry!.by.y } : stood;
         const thing = scene.things.get(id);
         const measured = sizes.get(id);
-        if (!thing || !measured || (!inSight(see, box) && id !== eye && !from)) return null;
+        if (!thing || !measured || (!inSight(see, box) && id !== eye && id !== cursor && !from)) return null;
         return (
           <div
             key={id}
@@ -225,7 +229,7 @@ export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, t
             data-put={spots.has(id) ? "" : undefined}
             data-among={picked.size > 1 && picked.has(id) ? "" : undefined}
             role="button"
-            tabIndex={-1}
+            tabIndex={id === cursor ? 0 : -1}
             aria-label={`${thing.name}. ${thing.text}`}
             aria-pressed={picked.has(id)}
             style={{ ...standsAt(box), ...(thing.hue === null ? {} : { "--lm-hue": thing.hue }) }}
@@ -265,7 +269,7 @@ export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, t
     return (
       <>
         {heads.map(({ area, place }) => (
-          <Head key={area.id} onAddTo={addTo} look={look} store={store} area={area} place={place} distance={see.distance} count={area.things.length} waits={waits.get(area.id) ?? 0} quiet={!!eye} />
+          <Head key={area.id} stop={cursor === area.id} onAddTo={addTo} look={look} store={store} area={area} place={place} distance={see.distance} count={area.things.length} waits={waits.get(area.id) ?? 0} quiet={!!eye} />
         ))}
         {names.map((id) => {
           const thing = scene.things.get(id)!;
@@ -309,7 +313,7 @@ export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, t
   );
   return (
     <div ref={root} className="lm-lm-all">
-      <Canvas ref={taken} label={label} bounds={at.bounds} insets={insets} world={world} pins={pins} calm={calm} onTwice={(p) => add(p)} onGround={(_at, e) => !e.shiftKey && pick([])} onGrab={grab} className="lm-lm" data-look={look.id}>
+      <Canvas ref={taken} label={label} bounds={at.bounds} insets={insets} world={world} pins={pins} calm={calm} stop={!cursor} onKeyDown={keys.onKeyDown} onKeyUp={keys.onKeyUp} onSpace={keys.onSpace} onFocus={keys.onFocus} onBlur={keys.onBlur} onTwice={(p) => add(p)} onGround={(_at, e) => !e.shiftKey && pick([])} onGrab={grab} className="lm-lm" data-look={look.id}>
         <Guides store={store} canvas={canvas} />
         {frame}
         {picked.size > 1 && (onMove || onAsk || onOut) && <PickBar canvas={canvas} box={around([...picked].flatMap((id) => at.boxes.get(id) ?? []))} ids={[...picked]} words={words} onMove={onMove} onAsk={onAsk} onOut={onOut} />}
