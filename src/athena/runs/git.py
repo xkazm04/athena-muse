@@ -712,6 +712,19 @@ class Git:
         self._unlinked(copy, self._listed(copy, "--cached"))  # before anything is written there
         self._out(["reset", "-q", "--hard", sha], cwd=copy.root, copy=copy)
 
+    def restore(self, copy: Copy, ref: str, paths: list[str]) -> None:
+        """Makes `paths` in the copy what `ref` holds, whatever stands there now."""
+        if not paths:
+            return
+        self._unlinked(copy, paths)
+        for path in paths:
+            at = copy.root / path
+            if _is_link(at) or at.is_dir():
+                delete_tree(at)
+        listed = ["--pathspec-from-file=-", "--pathspec-file-nul"]
+        back = ["--literal-pathspecs", "checkout", "-q", ref, *listed]
+        self._out(back, cwd=copy.root, copy=copy, feed="\0".join(paths))
+
     def move_branch(self, top: Path, branch: str, sha: str) -> None:
         """Moves a branch whose copy is gone. Git refuses it for one that is checked out anywhere."""
         self._out(["branch", "-f", branch, sha], cwd=top)
