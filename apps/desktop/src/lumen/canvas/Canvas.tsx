@@ -66,6 +66,8 @@ export interface CanvasApi {
   under(client: { clientX: number; clientY: number }): Spot;
   /** Moves the ground just as far that one sees a box, at the zoom one has. */
   show(box: Box): void;
+  /** The keyboard comes here without a ring around all of it: an arrow or Tab shows where one is. */
+  take(): void;
   /** What stands on the ground moves by itself for so many ms: a pointer that lies still presses nothing until it is seen. */
   slid(ms: number): void;
   /** Told at every step of the camera, for what follows it by style alone. */
@@ -149,7 +151,7 @@ export const notches = (e: Pick<WheelEvent, "deltaMode" | "deltaX" | "deltaY">):
   return e.deltaX === 0 && turned !== 0 && turned % 120 === 0 && turned !== -3 * e.deltaY ? -turned / 120 : 0;
 };
 
-export const Canvas = forwardRef<CanvasApi, CanvasProps>(function Canvas({ label, bounds, insets = NO_INSETS, start, world, pins, children, onGround, onTwice, onSeen, onGrab, onSpace, stop: stops = true, calm = false, wheel: turns = "pan", className, onKeyDown, onKeyUp, ...rest }, api) {
+export const Canvas = forwardRef<CanvasApi, CanvasProps>(function Canvas({ label, bounds, insets = NO_INSETS, start, world, pins, children, onGround, onTwice, onSeen, onGrab, onSpace, stop: stops = true, calm = false, wheel: turns = "pan", className, onKeyDown, onKeyUp, onBlur, ...rest }, api) {
   const root = useRef<HTMLDivElement>(null);
   const ground = useRef<HTMLDivElement>(null);
   const plane = useRef<HTMLDivElement>(null);
@@ -288,6 +290,10 @@ export const Canvas = forwardRef<CanvasApi, CanvasProps>(function Canvas({ label
       show: (box) => {
         const to = bring(live.current, view.current, box);
         if (to !== live.current) go(to, false);
+      },
+      take: () => {
+        root.current?.setAttribute("data-unseen", "");
+        root.current?.focus({ preventScroll: true });
       },
       slid: (ms) => void (slides.current = performance.now() + ms),
       watch: (step) => {
@@ -461,6 +467,7 @@ export const Canvas = forwardRef<CanvasApi, CanvasProps>(function Canvas({ label
   const bare = (e: MouseEvent) => !(e.target as Element).closest(HELD);
 
   const keys = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === "Tab" || e.key.startsWith("Arrow")) root.current?.removeAttribute("data-unseen");
     onKeyDown?.(e);
     if (e.defaultPrevented || (e.target as Element).closest("input, textarea, [contenteditable]")) return;
     if (e.key === " " && !(e.target as Element).closest("[data-panel], button")) {
@@ -494,6 +501,10 @@ export const Canvas = forwardRef<CanvasApi, CanvasProps>(function Canvas({ label
       onLostPointerCapture={(e) => e.target === root.current && up(e)}
       onClickCapture={(e) => dragged.current && (e.stopPropagation(), e.preventDefault())}
       onKeyDown={keys}
+      onBlur={(e) => {
+        if (e.target === root.current) root.current.removeAttribute("data-unseen");
+        onBlur?.(e);
+      }}
       onKeyUp={(e) => {
         onKeyUp?.(e);
         if (e.key !== " ") return;

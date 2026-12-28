@@ -97,15 +97,11 @@ export const islands: Look = {
   id: "islands",
   name: "Islands",
   face: "var(--lm-sans)",
-  card: { width: { 0: CITY, 1: CARD, 2: CARD }, name: NAME, text: TEXT, pad: { x: 20, y: 18 }, gap: 6, foot: 0, alone: { 0: [84, 80, 74], 1: [40, 36, 32], 2: [34, 30, 28] } },
+  card: { width: { 0: CITY, 1: CARD, 2: CARD }, name: NAME, text: TEXT, pad: { x: 20, y: 18 }, gap: 6, foot: 0, alone: { 0: [92, 88, 84], 1: [40, 36, 32], 2: [34, 30, 28] } },
   head: { least: NAME_LEAST, most: NAME_MOST },
   headSize: (a) => {
     const size = nameBox(a, 2);
     return { w: size.w, h: size.h, dx: 0, dy: -size.h };
-  },
-  nameSize: (t) => {
-    const w = Math.min(248, t.name.length * 7.4 + 22);
-    return { w, h: 26, dx: -w / 2, dy: -13 };
   },
   arrange,
   steps: STEPS,
@@ -199,9 +195,9 @@ export const islands: Look = {
       {distance !== "far" && scene.sentence && <p dir="auto">{scene.sentence}</p>}
     </div>
   ),
-  Name: ({ thing }) => (
-    <span className="lm-isl-name" dir="auto" style={type({ "--lm-fs-isl-pill": 13 })}>
-      {thing.name}
+  Name: ({ thing, size }) => (
+    <span className="lm-lm-far lm-isl-name" dir="auto" style={{ inlineSize: size.w, blockSize: size.h }}>
+      <span>{thing.name}</span>
     </span>
   ),
 };

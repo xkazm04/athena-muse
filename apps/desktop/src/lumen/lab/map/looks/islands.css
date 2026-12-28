@@ -395,15 +395,8 @@
   stroke-dasharray: none;
 }
 [data-lumen] .lm-isl-name {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  max-inline-size: 248px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  padding-inline: 10px;
   border: 1px solid var(--isl-c, var(--lm-ink3));
   border-radius: 6px;
-  font: 500 var(--lm-fs-isl-pill) / 24px var(--lm-sans);
   color: var(--lm-ink);
   background: var(--lm-pop);
 }

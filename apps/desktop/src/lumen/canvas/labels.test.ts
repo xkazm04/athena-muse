@@ -1,0 +1,40 @@
+import { describe, expect, it } from "vitest";
+import { grow, meet, toScreen } from "./camera";
+import { roomy, within, type Label } from "./labels";
+import type { View } from "./types";
+
+const view: View = { size: { w: 1000, h: 700 }, insets: { top: 0, right: 300, bottom: 44, left: 0 } };
+const at = { x: 350, y: 328, z: 1 };
+const label = (id: string, x: number, y: number, over: Partial<Label> = {}): Label => ({ id, of: { x, y, w: 40, h: 20 }, w: 120, h: 24, rank: 1, ...over });
+const boxesOf = (labels: Label[], got: ReturnType<typeof roomy>) => labels.flatMap((l) => {
+  const p = got.get(l.id);
+  if (!p) return [];
+  const s = toScreen(at, view, p);
+  return [{ x: s.x - l.w / 2, y: s.y - l.h / 2, w: l.w, h: l.h }];
+});
+
+describe("the names that have room", () => {
+  it("stand over what they name, and one step aside where that is taken", () => {
+    const labels = [label("a", 300, 300, { rank: 5 }), label("b", 310, 305), label("c", 320, 310)];
+    const got = roomy(labels, at, view);
+    expect(got.get("a")).toEqual({ x: 320, y: 310 });
+    const boxes = boxesOf(labels, got);
+    expect(boxes).toHaveLength(3);
+    for (const [i, a] of boxes.entries()) for (const b of boxes.slice(i + 1)) expect(meet(a, b)).toBe(false);
+  });
+  it("stay away when there is none near enough, the lightest first", () => {
+    const labels = Array.from({ length: 12 }, (_, i) => label(`l${i}`, 300, 300, { rank: 12 - i, away: 0 }));
+    const got = roomy(labels, at, view);
+    expect(got.size).toBeLessThan(12);
+    expect([...got.keys()]).toEqual(labels.slice(0, got.size).map((l) => l.id));
+    for (const b of boxesOf(labels, got)) expect(meet(grow(labels[0]!.of, 1), b)).toBe(true);
+  });
+  it("cover nothing that is taken, and lie whole in what is free", () => {
+    const taken = [{ x: 280, y: 280, w: 100, h: 60 }];
+    const labels = [label("a", 300, 300), label("b", 695, 100), label("c", -30, 690)];
+    const boxes = boxesOf(labels, roomy(labels, at, view, { taken }));
+    expect(boxes).toHaveLength(3);
+    expect(meet(boxes[0]!, taken[0]!)).toBe(false);
+    for (const b of boxes) expect(within(b, view)).toEqual(b);
+  });
+});

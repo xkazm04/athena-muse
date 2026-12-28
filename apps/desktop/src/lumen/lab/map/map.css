@@ -25,6 +25,36 @@
 [data-lumen] .lm-lm-name {
   pointer-events: none;
 }
+/* a name over the design: set in the middle of the box it was measured for (names.ts), on two lines at most */
+[data-lumen] .lm-lm-far {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  box-sizing: border-box;
+  display: grid;
+  place-content: center;
+  padding: var(--lm-lm-pad);
+  background: var(--lm-pop);
+  font: var(--lm-lm-weight) var(--lm-fs-lm-far) / var(--lm-lm-line) var(--lm-sans);
+  color: var(--lm-ink);
+  text-align: center;
+  white-space: normal;
+}
+[data-lumen] .lm-lm-far > span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  text-wrap: balance;
+}
+[data-lumen] .lm-lm-left {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 3px 9px;
+  border-radius: var(--lm-r-xs);
+  background: linear-gradient(var(--lm-pop), var(--lm-pop)), var(--lm-bg2);
+  font: 500 var(--lm-fs-ui) var(--lm-sans);
+  color: var(--lm-ink2);
+}
 [data-lumen] .lm-lm-head {
   cursor: grab;
 }

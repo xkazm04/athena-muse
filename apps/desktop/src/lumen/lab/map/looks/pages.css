@@ -397,17 +397,6 @@
 
 /* a name laid over cards too small to say it */
 [data-lumen] .lm-pg-far {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  box-sizing: border-box;
-  inline-size: max-content;
-  padding: 3px 8px;
-  white-space: normal;
-  text-align: center;
-  text-wrap: balance;
-  font-family: var(--lm-sans);
-  font-weight: 500;
-  line-height: 17px;
   color: var(--lm-ink);
   background: var(--lm-bg);
   outline: 1px solid var(--lm-ink3);

@@ -1,0 +1,46 @@
+// The name of what is looked at, where its card is too small to say it: all of it can be read, wherever the card stands.
+import { act, fireEvent } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import { tidy } from "../../../testing/tidy";
+import { mid } from "../../canvas/camera";
+import { farBox } from "./names";
+import { aLab, aPoint } from "./testing/designs";
+import { HIGH, WIDE, mapOf, onAPage } from "./testing/map";
+
+onAPage();
+tidy();
+
+const lab = aLab({ points: [aPoint("x", "a", { name: "A name of some length that needs its room" })] });
+const EDGE = 8;
+
+describe.each([
+  ["left to right, without her panel", { top: 0, bottom: 44, left: 0, right: 0 }],
+  ["left to right, beside her panel", { top: 0, bottom: 44, left: 0, right: 392 }],
+  ["right to left, beside her panel", { top: 0, bottom: 44, left: 392, right: 0 }],
+] as const)("a name %s", (_how, insets) => {
+  it.each([
+    ["left", insets.left + 2, 300],
+    ["right", WIDE - insets.right - 2, 300],
+    ["top", 500, 2],
+    ["bottom", 500, HIGH - insets.bottom - 2],
+    ["under the panel", insets.left ? 100 : WIDE - 100, 300],
+  ])("stands whole in what is free, with its card at the edge: %s", (_side, x, y) => {
+    const m = mapOf(lab, { insets });
+    const box = m.api().at().boxes.get("x")!;
+    const z = 0.1;
+    const { size } = m.api().view();
+    // the camera under which the card's middle is at (x, y)
+    const middle = { x: (insets.left + size.w - insets.right) / 2, y: (insets.top + size.h - insets.bottom) / 2 };
+    act(() => m.api().fly({ x: mid(box).x - (x - middle.x) / z, y: mid(box).y - (y - middle.y) / z, z }, { jump: true }));
+    expect(m.on(mid(box)).x).toBeCloseTo(x);
+    fireEvent.pointerEnter(m.thing("x"));
+    const name = m.container.querySelector<HTMLElement>(".lm-lm-name")!;
+    const [, tx, ty] = /translate\((-?[\d.e-]+)px, (-?[\d.e-]+)px\)/.exec(name.style.transform)!;
+    const n = farBox(lab.points[0]!.name, (words) => words.length / 2);
+    const [left, top] = [Number(tx) - n.w / 2, Number(ty) - n.h / 2];
+    expect(left).toBeGreaterThanOrEqual(insets.left + EDGE - 0.01);
+    expect(left + n.w).toBeLessThanOrEqual(WIDE - insets.right - EDGE + 0.01);
+    expect(top).toBeGreaterThanOrEqual(insets.top + EDGE - 0.01);
+    expect(top + n.h).toBeLessThanOrEqual(HIGH - insets.bottom - EDGE + 0.01);
+  });
+});

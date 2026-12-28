@@ -188,14 +188,9 @@ const Heart = ({ scene, distance }: HeartProps) => (
   </div>
 );
 
-/** A far name stands on two lines when it is long, so that it covers less beside it. */
-const farName = (name: string) => {
-  const w = name.length * 7.1;
-  return w <= 146 ? { w: w + 24, h: 26 } : { w: 168, h: w <= 250 ? 42 : 59 };
-};
-const Name = ({ thing }: NameProps) => (
-  <span className="lm-br-far" dir="auto" style={type(520, 13, 17)}>
-    {thing.name}
+const Name = ({ thing, size }: NameProps) => (
+  <span className="lm-lm-far lm-br-far" dir="auto" style={{ inlineSize: size.w, blockSize: size.h }}>
+    <span>{thing.name}</span>
   </span>
 );
 
@@ -218,9 +213,5 @@ export const branches: Look = {
     const { w, h } = headRoom(a);
     const k = HEAD_SIZE / HEAD.line;
     return { w: w * k, h: h * k, dx: 0, dy: -h * k };
-  },
-  nameSize: (x) => {
-    const { w, h } = farName(x.name);
-    return { w, h, dx: -w / 2, dy: -h / 2 };
   },
 };

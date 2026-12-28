@@ -122,16 +122,9 @@ function Heart({ scene, box }: HeartProps) {
   );
 }
 
-/** A far name is set in a narrow slip, so that it covers little and stays in the window at the wall's edge. */
-const SLIP = { size: 13, line: 17, wide: 148, pad: 8 };
-const slip = (name: string) => {
-  const lines = Math.ceil((name.length * SLIP.size * 0.56) / (SLIP.wide - 2 * SLIP.pad));
-  const w = lines > 1 ? SLIP.wide : name.length * SLIP.size * 0.56 + 2 * SLIP.pad;
-  return { w, h: lines * SLIP.line + 6, dx: -w / 2, dy: -(lines * SLIP.line + 6) / 2 };
-};
-const Name = ({ thing }: NameProps) => (
-  <span className="lm-pg-far" dir="auto" style={{ fontSize: SLIP.size, maxInlineSize: SLIP.wide }}>
-    {thing.name}
+const Name = ({ thing, size }: NameProps) => (
+  <span className="lm-lm-far lm-pg-far" dir="auto" style={{ inlineSize: size.w, blockSize: size.h }}>
+    <span>{thing.name}</span>
   </span>
 );
 
@@ -150,7 +143,6 @@ export const pages: Look = {
   },
   head: { least: 0.17, most: 2 },
   headSize: (a) => ({ w: a.name.length * 40 + 120, h: 120, dx: 0, dy: 0 }),
-  nameSize: (t) => slip(t.name),
   arrange,
   steps: STEPS,
   Ground,

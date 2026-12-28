@@ -38,12 +38,12 @@ export function CanvasView(props: ViewProps) {
   const looksAgain = useMemo(() => new Set(again.keys()), [again]);
 
   // ---------- by hand ----------
-  const add = (area: string | null, words: string, to: Spot) => {
+  const add = async (area: string | null, words: string, to: Spot): Promise<string | null> => {
     const { name, text } = said(words);
-    void onChange(area ? addPoint(area, name, text ? { text } : {}) : [addArea(name)]).then((round) => {
-      const id = round?.changed.find((c) => c.what === "new")?.id;
-      if (id) give(new Map([[id, to]]));
-    });
+    const round = await onChange(area ? addPoint(area, name, text ? { text } : {}) : [addArea(name)]);
+    const id = round?.changed.find((c) => c.what === "new")?.id ?? null;
+    if (id) give(new Map([[id, to]]));
+    return id;
   };
   const change = (id: string, words: Words) => {
     const p = lab.points.find((x) => x.id === id);

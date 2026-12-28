@@ -4,12 +4,11 @@
 import { act, fireEvent, render } from "@testing-library/react";
 import { afterAll, beforeEach, vi } from "vitest";
 import type { Lab } from "../../../../lib/contract";
-import type { CanvasApi } from "../../../canvas/Canvas";
 import { toScreen } from "../../../canvas/camera";
 import type { Spot } from "../../../canvas/types";
 import { marksOf } from "../../model";
 import { reachOf } from "../../views/reach";
-import { LabMap, type LabMapProps } from "../LabMap";
+import { LabMap, type LabMapProps, type MapApi } from "../LabMap";
 import { plain } from "../looks/plain";
 import type { MapWords } from "../words";
 
@@ -97,7 +96,7 @@ export const frame = () => act(async () => void (await new Promise((r) => reques
 export const rest = () => act(async () => void (await new Promise((r) => setTimeout(r, 170))));
 
 export function mapOf(lab: Lab, over: Partial<LabMapProps> = {}) {
-  let api: CanvasApi | null = null;
+  let api: MapApi | null = null;
   const props = (lab: Lab, more: Partial<LabMapProps> = {}): LabMapProps => ({
     lab,
     reach: reachOf(lab),

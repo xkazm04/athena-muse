@@ -2,7 +2,7 @@
 // moved it, and how each part is drawn at each distance. It never hears of the camera, the wheel or the daemon.
 
 import type { ComponentType } from "react";
-import type { Box, Distance, Spot } from "../../canvas/types";
+import type { Box, Distance, Size, Spot } from "../../canvas/types";
 import type { CardStyle, Measured, Says, Sizes } from "./measure";
 import type { Area, Scene, Thing } from "./scene";
 
@@ -74,10 +74,11 @@ export interface HeartProps {
   distance: Distance;
 }
 /** The name of what is looked at and of what it is tied to, where their cards are too small to say it: over the canvas,
- *  in its own size on the screen. At rest there is none. */
+ *  in its own size on the screen (names.ts); at rest of the heaviest. */
 export interface NameProps {
   thing: Thing;
-  box: Box;
+  /** Its box on the screen: the words were measured for it. */
+  size: Size;
 }
 
 /** The measures a look arranges with, in px at 100 %: what comes later is set in as the rest was. */
@@ -118,6 +119,4 @@ export interface Look {
    *  zooms and keeps its size below and above them. `headSize` is its box in px at 100 % from that place. */
   head: { least: number; most: number };
   headSize: (area: Area) => { w: number; h: number; dx: number; dy: number };
-  /** The size of a far name on the screen, so that none covers another. */
-  nameSize: (thing: Thing) => { w: number; h: number; dx: number; dy: number };
 }
