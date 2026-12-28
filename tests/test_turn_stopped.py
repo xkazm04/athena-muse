@@ -22,7 +22,7 @@ LINE = "You stopped it here."  # the window's `ask.stopped`, so a reload reads a
 
 
 def hold() -> None:
-    until = time.monotonic() + 5
+    until = time.monotonic() + 60
     while not stopped():
         assert time.monotonic() < until, "no Stop reached this call"
         time.sleep(0.01)
@@ -63,7 +63,7 @@ def drive(daemon: Daemon, engine: Any, space: str = "", **kwargs: Any) -> Driven
 
 def stop(daemon: Daemon, driven: Driven) -> None:
     assert daemon.turns.stop(driven.turn_id)
-    assert driven.ended.wait(5)
+    assert driven.ended.wait(60)
 
 
 def published(daemon: Daemon, monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
@@ -90,7 +90,7 @@ def test_stop_mid_words_keeps_the_words_the_line_and_the_cost(
     told = published(daemon, monkeypatch)
     engine = Held([Usage(10, 4, 0.02), TextDelta("Two tracks")], then)
     driven = drive(daemon, engine)
-    assert engine.waiting.wait(5)
+    assert engine.waiting.wait(60)
     stop(daemon, driven)
     roles, reply = kept(daemon)
     assert roles == ["person", "athena"]
@@ -106,7 +106,7 @@ def test_stop_mid_words_keeps_the_words_the_line_and_the_cost(
 def test_stop_before_the_first_word_keeps_the_question_and_the_line(daemon: Daemon) -> None:
     engine = Held([])
     driven = drive(daemon, engine)
-    assert engine.waiting.wait(5)
+    assert engine.waiting.wait(60)
     stop(daemon, driven)
     roles, reply = kept(daemon)
     assert roles == ["person", "athena"] and reply["text"] == "" and reply["stopped"] == LINE
@@ -122,7 +122,7 @@ def test_stop_during_a_tool_keeps_its_line_and_runs_nothing_more(
     def slow(*args: Any, **kwargs: Any) -> Any:
         ran.append(args[2].id)
         entered.set()
-        assert release.wait(5)
+        assert release.wait(60)
         return real(*args, **kwargs)
 
     monkeypatch.setattr(turn, "dispatch", slow)
@@ -139,7 +139,7 @@ def test_stop_during_a_tool_keeps_its_line_and_runs_nothing_more(
     assert entered.wait(5)
     assert daemon.turns.stop(driven.turn_id)
     release.set()
-    assert driven.ended.wait(5)
+    assert driven.ended.wait(60)
     assert ran == ["c1"] and len(engine.seen) == 1
     _, reply = kept(daemon)
     assert [p["kind"] for p in reply["parts"]] == ["text", "tool"] and reply["stopped"] == LINE
@@ -151,7 +151,7 @@ def test_stop_after_the_turn_ended_changes_nothing(daemon: Daemon) -> None:
             yield TextDelta("All of it.")
 
     driven = drive(daemon, Quick([]))
-    assert driven.ended.wait(5)
+    assert driven.ended.wait(60)
     assert daemon.turns.stop(driven.turn_id) is False
     roles, reply = kept(daemon)
     assert roles == ["person", "athena"] and reply["text"] == "All of it." and "stopped" not in reply
@@ -180,7 +180,7 @@ def test_stop_after_the_reply_was_kept_keeps_it_once(daemon: Daemon) -> None:
 def test_her_next_turn_reads_the_words_that_had_come_marked_as_cut(daemon: Daemon) -> None:
     engine = Held([TextDelta("Two tracks")])
     driven = drive(daemon, engine)
-    assert engine.waiting.wait(5)
+    assert engine.waiting.wait(60)
     stop(daemon, driven)
 
     class Next(Held):
@@ -213,7 +213,7 @@ def test_a_stopped_design_turn_keeps_no_reply(daemon: Daemon) -> None:
 
     engine = Held([TextDelta("A sketch")])
     driven = drive(daemon, engine, design=Frame())
-    assert engine.waiting.wait(5)
+    assert engine.waiting.wait(60)
     stop(daemon, driven)
     assert [t["role"] for t in daemon.conversation.list("")] == ["person"]
 

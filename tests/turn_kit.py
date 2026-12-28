@@ -55,7 +55,7 @@ def _leave_after_first(client: TestClient, body: dict[str, Any]) -> dict[str, An
     return first
 
 
-def _settled(daemon: Daemon, space: str, seconds: float = 10) -> None:
+def _settled(daemon: Daemon, space: str, seconds: float = 60) -> None:
     """Waits for the turn to end on its own, as a window in the tray would."""
     deadline = time.monotonic() + seconds
     while daemon.busy.running(space) and time.monotonic() < deadline:

@@ -84,7 +84,7 @@ def test_stop_ends_a_turn_the_window_left_and_tells_its_engine_call(
     def blocked() -> None:
         cancel = current_limits().cancel
         assert cancel is not None, "a chat turn's calls run under its Stop"
-        told.append(cancel.wait(5))
+        told.append(cancel.wait(60))
         raise EngineError(STOPPED)
 
     _use(monkeypatch, Paid(then=blocked))

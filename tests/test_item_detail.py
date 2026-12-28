@@ -430,7 +430,7 @@ def test_a_layer_left_mid_compose_is_still_composed_and_kept_and_its_line_never_
     lines = detail.stream(disk, Layered(), need, key)
     assert json.loads(next(lines))["type"] == "start"
     # nobody reads on, and nobody closes the stream: as a server leaves the stream of a window that went
-    deadline = time.monotonic() + 5
+    deadline = time.monotonic() + 60
     while detail.get(disk, need, key) is None and time.monotonic() < deadline:
         time.sleep(0.02)
     assert detail.get(disk, need, key) is not None

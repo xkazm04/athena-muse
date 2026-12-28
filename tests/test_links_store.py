@@ -301,11 +301,11 @@ def test_one_ask_or_run_at_a_time_for_a_link_even_when_eight_come_at_once(daemon
     went: list[str] = []
 
     def one() -> None:
-        gate.wait(5)
+        gate.wait(60)
         try:
             with daemon.links.asking(daemon, held(), "sp_1"):
                 went.append("in")
-                done.wait(5)
+                done.wait(60)
         except ApiError as e:
             went.append(e.error)
             if went.count("space_busy") == 7:

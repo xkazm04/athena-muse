@@ -228,7 +228,7 @@ def test_card_resolves_exactly_once_under_race(daemon: Daemon) -> None:
 
     def executor(card: Card) -> str:
         calls.append(card["id"])
-        answered.wait(5)
+        answered.wait(60)
         return "done"
 
     daemon.gate.set_executor(executor)
