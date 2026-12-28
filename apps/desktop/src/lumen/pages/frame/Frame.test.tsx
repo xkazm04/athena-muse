@@ -240,7 +240,7 @@ describe("the levels of a page", () => {
   it("the window hears where the page stands, and opens a view or goes back in it", async () => {
     const onView = vi.fn(), { say, told, view, props } = await open({ onView });
     await say({ type: "view", at: "tenant:novak" });
-    expect(onView).toHaveBeenCalledWith("tenant:novak");
+    expect(onView).toHaveBeenCalledWith("tenant:novak", false);
     for (const to of ["tenant:kral", ""]) await act(async () => (view.rerender(<Frame {...props} onView={onView} go={{ to }} />), void (await new Promise((done) => setTimeout(done, 30)))));
     expect(told.filter((t) => t.type === "open" || t.type === "back")).toEqual([{ type: "open", to: "tenant:kral" }, { type: "back" }]);
   });

@@ -12,12 +12,14 @@ export interface FindProps {
   /** Opens a view of the page (`Frame.go`). */
   onOpen: (to: string) => void;
   onClose: () => void;
+  /** No page is shown: what was found is only named, nothing opens. */
+  plain?: boolean;
 }
 
 /** So long the typing rests before it is looked up. */
 const REST_MS = 120;
 
-export const Find: FC<FindProps> = ({ space, onOpen, onClose }) => {
+export const Find: FC<FindProps> = ({ space, onOpen, onClose, plain }) => {
   const [words, setWords] = useState("");
   const [found, setFound] = useState<{ words: string; all: PageFound[] } | null>(null);
   const [late, setLate] = useState("");
@@ -61,7 +63,7 @@ export const Find: FC<FindProps> = ({ space, onOpen, onClose }) => {
         {all.map((f, n) => (
           <li key={f.of} id={`${id}-${n}`} role="option" aria-selected={n === at && f.opens} aria-disabled={!f.opens} onClick={() => open(f)}>
             <b dir="auto">{f.title}</b>
-            <small>{f.opens ? f.kind : t("frame.find.shut", { kind: f.kind })}</small>
+            <small>{f.opens || plain ? f.kind : t("frame.find.shut", { kind: f.kind })}</small>
             {f.field ? <span dir="auto">{t("frame.find.field", { field: f.field, text: f.text ?? "" })}</span> : null}
           </li>
         ))}

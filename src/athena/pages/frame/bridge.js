@@ -77,7 +77,7 @@
   // The keyboard is the page's once the person pressed on it or came to it with Tab, until they go to something of the window's. A letter that lands here without
   // that was meant for Athena's own box: it goes back there, and nothing on the page hears it.
   let invited = !framed || trial !== "";
-  addEventListener("pointerdown", (e) => { if (real(e)) invited = true; }, true);
+  addEventListener("pointerdown", (e) => { if (real(e)) { invited = true; send("hand"); } }, true);
   for (const type of ["keydown", "keypress", "keyup", "beforeinput"]) addEventListener(type, (e) => {
     if (invited || !e.isTrusted) return;
     e.preventDefault(); e.stopImmediatePropagation();
@@ -667,6 +667,8 @@
     for (const e of view.querySelectorAll("[data-opens],[data-takes]")) if (!e.matches("a[href],button,summary,input,select,textarea")) { if (!e.hasAttribute("tabindex")) e.setAttribute("tabindex", "0"); if (/^(TR|LI)$/.test(e.tagName) && !e.hasAttribute("aria-label")) e.setAttribute("aria-label", [...(e.tagName === "TR" ? e.children : [e])].map(wordsOf).filter(Boolean).join(", ")); /* a row has no name of its own */ if (!e.hasAttribute("role") && !/^(TR|TD|TH|LI)$/.test(e.tagName) && !e.querySelector(CAN)) e.setAttribute("role", "button"); }
     return view;
   };
+  /** Tells the window where the page stands, and whether the line of places is over it: its corners are free for the window then. */
+  const stands = () => send("view", { at: hereNow(), ...(shell?.places.length ? { places: true } : {}) });
   /** Puts it up with everything it had when it was left. `to`: what has the focus then. */
   const settle = (now, to) => {
     const id = hereNow(), kept = left.get(id);
@@ -698,7 +700,7 @@
     let now;
     try { now = build(); } catch (e) { gave.clear(); return void send("error", { words: String(e?.message ?? e).slice(0, 300) }); }
     settle(now, hereNow() === was ? (kept) => kept?.spot && (spotIn(now, kept.spot) ?? now) : pressedOn(now, was));
-    if (hereNow() !== was) send("view", { at: hereNow() });
+    if (hereNow() !== was) stands();
     if (!still()) for (const e of now.querySelectorAll("[data-moves]")) { const a = places.get(e.dataset.moves), b = e.getBoundingClientRect(); if (a && Math.hypot(a.x - b.x, a.y - b.y) > 2) e.animate([{ translate: `${a.x - b.x}px ${a.y - b.y}px` }, { translate: "0px 0px" }], { duration: 420, easing: "cubic-bezier(.2,.8,.2,1)" }); }
   }
   addEventListener("compositionstart", () => { writing = true; }, true);
@@ -724,7 +726,7 @@
       moving = t;
       t.ready.catch(() => {}); t.finished.catch(() => {}).then(() => { if (moving === t) moving = null; if (b) b.style.viewTransitionName = ""; });
     }
-    send("view", { at: hereNow() });
+    stands();
   }
   // While the browser moves one view into the other nothing on the page can be hit. A press of the person ends the movement and
   // counts for what stands under it then.
@@ -930,7 +932,7 @@
       const places = more?.places ?? [];
       for (const p of places) if (!has(all, p) || p === "home" || p === "record" || !names[p]) throw new Error(`athena.views: the place "${p}" is a view with a name of its own`);
       shell = more ? { places: [...places], foot: typeof more.foot === "function" ? more.foot : null } : null;
-      views = all; called = names; where = []; room = document.getElementById("a-root") ?? document.body.appendChild(el("div", { id: "a-root" })); settle(build(), () => null);
+      views = all; called = names; where = []; room = document.getElementById("a-root") ?? document.body.appendChild(el("div", { id: "a-root" })); settle(build(), () => null); stands();
     },
     notes({ kind, text: into_, day, who, writers, asks }) {
       known(KINDS, kind, "kind"); may(kind, "+");

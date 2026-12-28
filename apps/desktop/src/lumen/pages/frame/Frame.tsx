@@ -46,7 +46,7 @@ export interface FrameProps {
   /** Opens a view of the page ("view:key"), or goes one level back (""). A new object each time. */
   go?: { to: string };
   /** The page stands somewhere else now: "home" or "view:key". */
-  onView?: (at: string) => void;
+  onView?: (at: string, places: boolean) => void;
   /** One press on the page; rejects with the reason when it was not kept. */
   onAct: (act: PageActBody) => Promise<PageActed>;
   onUndo: () => void;
@@ -174,6 +174,7 @@ export const Frame: FC<FrameProps> = (props) => {
     const hear = (m: Heard) => {
       if (over) return;
       alive?.beat();
+      if (m.type === "hand") return keyboard.current?.pressed();
       if (m.type === "stray") return keyboard.current?.stray(m.key);
       if (trial) return; // nothing that is done on a trial goes anywhere
       switch (m.type) {
@@ -210,7 +211,7 @@ export const Frame: FC<FrameProps> = (props) => {
         case "out":
           return void wish(m, () => put({ is: "out", id: m.id, leaving: m.leaving }));
         case "view":
-          return latest.current.onView?.(m.at);
+          return latest.current.onView?.(m.at, m.places === true);
         case "past":
           return void (async () => {
             if (!(await presses.was(m.press)) || over) return;

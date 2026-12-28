@@ -93,6 +93,18 @@ test("what is typed in a place is there again, whichever way one leaves it, and 
   assert.equal((await said(FIELDS)).ok, "yes");
   assert.match((await said(FIELDS.replace('{ name: "name", "aria-label"', '{ id: "f" + Math.random(), "aria-label"'))).line, /Name.*then/); // a field with another name each time is really lost
 });
+test("the window hears at once where the page stands, and that the corners beside its places are free", async () => {
+  await show({ kase: CASE, html: PAGE, trial: "today" });
+  assert.deepEqual((await w.heard("view")).map(({ at, places }) => [at, places]), [["home", true]]);
+});
+test("a sign in the page's own link at the foot stays small, and nothing it holds moves the places out of sight", async () => {
+  const html = PAGE.replace(/foot: \(\) => .*"The first note"\)/, `foot: () => el("button", { type: "button", id: "tall", "data-opens": "notes" }, "The first talk", el("svg", { viewBox: "0 0 16 16" }, el("path", { d: "m6 3.5 4.5 4.5L6 12.5" })), el("i", { style: "display:block;height:300px" }))`);
+  assert.notEqual(html, PAGE);
+  await show({ kase: CASE, html, trial: "today" });
+  assert.equal(await w.inside(`document.querySelector("#tall svg").getBoundingClientRect().height`), 16);
+  await w.inside(`document.querySelector("#p-text").focus(), document.querySelector("#tall").scrollIntoView({ block: "end" }), 1`);
+  assert.equal(await w.inside(`document.querySelector(".p-top").getBoundingClientRect().top`), 0);
+});
 test("words a day field could not read stay, also when a button beside it writes something else", async () => {
   const kase = { ...CASE, records: CASE.records.map((r) => (r.key === "first" ? { ...r, fields: { ...r.fields, day: "2027-01-20" }, guessed: ["day"] } : r)) };
   const html = PAGE.replace("notes: () =>", `notes: () => el("form", { id: "f", onsubmit: (e) => e.preventDefault() }, el("button", { type: "button", id: "right", onclick: () => athena.keep("note", "first") }, "That day is right"), athena.field("day", { label: "Another day", id: "other", value: athena.get("note", "first").day, onchange: (day) => athena.put("note", "first", { day }) })), all_notes: () =>`);

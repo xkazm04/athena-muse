@@ -36,6 +36,7 @@ import type { Phase, PlaceKey, StageKey, StageProps } from "./types";
 import { useTalking } from "../interview/here";
 import { Bubble } from "./Voice";
 import { Files, FilesChip } from "../pages/Files";
+import { usePaged } from "../pages/here";
 import { LookChip } from "./Look";
 import { leaveStage, setHere, useVoice } from "./words";
 import { useVoiceFront } from "../voice/Mic";
@@ -334,7 +335,8 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
   const showStage = setup || inSettings || building || twins || !!place || !!project;
   // a talk that begins a project has the window for itself (interview/here.ts)
   const talking = useTalking((s) => s.on > 0) && stage === "build";
-  const whole = (design || !!owner?.whole || !!home || talking) && showStage;
+  const paged = usePaged((s) => s.on > 0) && stage === "use";
+  const whole = (design || paged || !!owner?.whole || !!home || talking) && showStage;
 
   return (
     <LumenContext.Provider value={frame}>
@@ -383,7 +385,7 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
           onBlueprintKey={pressBlueprint}
         />
         <ServiceLine />
-        <main ref={stageRef} key={`stage:${locale}`} className="lm-stage" aria-label={t("stage.label")} data-whole={whole ? "" : undefined}>
+        <main ref={stageRef} key={`stage:${locale}`} className="lm-stage" aria-label={t("stage.label")} data-whole={whole ? "" : undefined} data-own={paged ? "" : undefined}>
           {whole ? null : <Head stepper={stepper} fallback={fallback} look={project ? <ProjectChips project={project} /> : null} />}
           <div className="lm-stage__body">
             {showStage && Stage ? (

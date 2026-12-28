@@ -14,10 +14,10 @@ export const throwaway = (name = "frame") => mkdtempSync(join(tmpdir(), `athena-
 export const example = () => ({ case: JSON.parse(readFileSync(join(ROOT, "src/athena/pages/example/exam.json"), "utf8")), html: readFileSync(join(ROOT, "src/athena/pages/example/exam.html"), "utf8") });
 
 /** The daemon, and `lay(page)`, which puts another page there: `{ case, html }`, each as the example has it. */
-export async function startPage({ data = throwaway(), origin, port = 0, ways = false } = {}) {
+export async function startPage({ data = throwaway(), origin, port = 0, ways = false, real = false } = {}) {
   const at = port || (await freePort());
   mkdirSync(join(data, "page"), { recursive: true });
-  const child = start(python(), ["-X", "utf8", "scripts/frame_fixture.py", data, "--port", String(at), "--origin", origin, ...(ways ? ["--ways"] : [])], { cwd: ROOT, env: { ...cleanEnv(), PYTHONUNBUFFERED: "1" } });
+  const child = start(python(), ["-X", "utf8", "scripts/frame_fixture.py", data, "--port", String(at), "--origin", origin, ...(ways ? ["--ways"] : []), ...(real ? ["--real"] : [])], { cwd: ROOT, env: { ...cleanEnv(), PYTHONUNBUFFERED: "1" } });
   let out = "";
   child.stdout.on("data", (d) => (out += d));
   child.stderr.on("data", (d) => (out += d));

@@ -14,12 +14,15 @@
 //                                     is told; at two sizes, by night and day, one in Arabic
 //   node scripts/frame.mjs drop       a page may drag, and a file let go over it or over the window opens nothing
 //   node scripts/frame.mjs still      a page scrolls inside itself, and nothing around it moves
+//   node scripts/frame.mjs real       a page in its project: opened from the project, a field changed on its record, Undo,
+//                                     closed and opened, nine days later; `--page <folder>` holds case.json, page.html and,
+//                                     where there are any, drawings.json and says.json; without it the kept example
 //   node scripts/frame.mjs pictures   the kept page and the card over it, by night, dusk and day, in both languages
 // `--port 1550` the dev server's port, `--name` part of a way's name. The app must have been built once (`cargo build` in
 // apps/desktop/src-tauri). It writes what it found to runs/frame/<word>.json.
 
 import { createSocket } from "node:dgram";
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
@@ -27,7 +30,7 @@ import { ROOT, WIN, cleanEnv, endAll, freePort, sleep, start } from "./stage.mjs
 import { example, startPage, throwaway } from "./frame_stage.mjs";
 import { PIECES } from "../tests/pages/pieces.mjs";
 
-const { values: opt, positionals } = parseArgs({ allowPositionals: true, options: { port: { type: "string", default: "1550" }, name: { type: "string", default: "" }, rounds: { type: "string", default: "1" } } });
+const { values: opt, positionals } = parseArgs({ allowPositionals: true, options: { port: { type: "string", default: "1550" }, name: { type: "string", default: "" }, rounds: { type: "string", default: "1" }, page: { type: "string", default: "" } } });
 const [word = "ways"] = positionals;
 const OUT = join(ROOT, "runs", "frame");
 mkdirSync(OUT, { recursive: true });
@@ -35,9 +38,10 @@ const DESKTOP = join(ROOT, "apps", "desktop");
 const PORT = Number(opt.port);
 
 /** The app, with a DevTools door, on a folder of this run. */
-async function startApp({ args = "", ways = false } = {}) {
+async function startApp({ args = "", ways = false, laid = null } = {}) {
   const data = throwaway("frame");
-  const d = await startPage({ data, origin: `http://localhost:${PORT}`, ways });
+  if (laid) cpSync(laid, join(data, "page"), { recursive: true });
+  const d = await startPage({ data, origin: `http://localhost:${PORT}`, ways, real: !!laid });
   start(process.execPath, ["node_modules/vite/bin/vite.js", "--port", String(PORT), "--strictPort"], { cwd: DESKTOP, env: { ...process.env, VITE_ATHENA_SHOWCASE: "1" }, stdio: "ignore" });
   const cdp = await freePort();
   // What the browser saves goes to a folder of this run, never to the person's own. Through the profile, before the browser
@@ -709,7 +713,116 @@ async function levels() {
   return walks.every((x) => Object.values(x.did).every((d) => (typeof d === "object" ? d.good : d) === true));
 }
 
-const RUNS = { ways, walls, save, hang, memory, keyboard, press, still, drop, pictures, levels };
+// ---- a page in its project ---------------------------------------------------------------------------------------------
+async function real() {
+  let page = opt.page;
+  if (!page) {
+    page = join(throwaway("page"), "page");
+    mkdirSync(page);
+    writeFileSync(join(page, "case.json"), JSON.stringify(example().case));
+    writeFileSync(join(page, "page.html"), example().html);
+  }
+  const s = await startApp({ laid: page });
+  const { d, w } = s, did = {};
+  w.wrong = [];
+  const ok = (what, good, more = {}) => ((did[what] = { good: good === true, ...more }), console.log(good === true ? "yes" : "NO ", what, good === true ? "" : JSON.stringify(more).slice(0, 600)));
+  const inside = (code) => w.run(code, w.kid()), size = (width, height) => w.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
+  const shot = async (name) => {
+    await sleep(900);
+    writeFileSync(join(OUT, `real-${name}.png`), Buffer.from((await w.send("Page.captureScreenshot", { format: "png" })).result.data, "base64"));
+  };
+  const open = async () => {
+    w.kids.clear();
+    await w.run(`location.hash = "#p/${d.space}/use", 1`);
+    await w.until(`document.querySelector('.lm-page[data-state="open"]')`, 60_000);
+    await find(w);
+    await sleep(900);
+  };
+  const leave = async () => (await w.run(`location.hash = "#projects", 1`), await w.until(`!document.querySelector(".lm-page")`, 20_000));
+  const pressIn = async (code) => {
+    const r = await inside(`(() => { const e = ${code}; if (!e) return null; e.scrollIntoView({ block: "center" }); const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
+    if (!Array.isArray(r)) throw new Error(`not on the page: ${code}`);
+    const [x, y] = await w.run(`(() => { const r = document.querySelector(".lm-page__in").getBoundingClientRect(); return [r.x, r.y]; })()`);
+    await w.press(x + r[0], y + r[1]);
+    await sleep(700);
+  };
+  const said = () => w.run(`document.querySelector(".lm-own__said")?.textContent ?? ""`);
+  const records = async () => d.ask(`/spaces/${d.space}/page/changes`).then((r) => r.changes);
+  await size(1440, 900);
+  await open();
+  ok("the project shows its page, and no head over it", (await w.run(`!!document.querySelector(".lm-stage[data-own] .lm-page") && !document.querySelector(".lm-head")`)) === true);
+  ok("the window's own name and Find lie on nothing of the page", (await w.run(`(() => { const o = document.querySelector(".lm-own"), top = document.querySelector(".lm-page").getBoundingClientRect().top; return o.dataset.places !== undefined || [...o.querySelectorAll(".lm-own__name, .lm-own__more")].every((e) => e.getBoundingClientRect().bottom <= top + 1); })()`)) === true);
+  await shot("night-1440");
+  await size(1280, 720);
+  await shot("night-1280");
+  await size(1440, 900);
+  await sleep(900);
+  const first = (await records())[0]?.n ?? 0;
+  // a note in the line at the foot is an act of its own on every page that has one; else the first thing that can be ticked
+  const line = (await inside(`!!document.querySelector("#p-text")`)) === true;
+  const words = "Ask about chairs";
+  const note = async () => {
+    await pressIn(`document.querySelector("#p-text")`);
+    for (const c of words) await w.send("Input.insertText", { text: c });
+    await sleep(150);
+    ok("what is typed stands in the line", (await inside(`document.querySelector("#p-text").value`)) === words, { at: await inside(`document.activeElement?.id`) });
+    await w.tap("Enter");
+    await sleep(1200);
+  };
+  if (line) {
+    await note();
+    const all = await records();
+    ok("a note is written: one line, by the person", all[0].n > first && all[0].by === "person", { line: all[0], said: await said() });
+    ok("the window says it, with Undo", (await w.run(`!!document.querySelector(".lm-own__said:not([hidden]) button")`)) === true, { said: await said() });
+    await shot("noted");
+    await leave();
+    await open();
+    const found = (at) => d.ask(`/spaces/${d.space}/page/find?words=${encodeURIComponent(at)}`).then((r) => r.found);
+    ok("closed and opened, it is there", (await found("chairs")).length === 1);
+    await d.ask(`/spaces/${d.space}/page/changes/${all[0].n}/undo`, {});
+    ok("taken back, it is gone", (await found("chairs")).length === 0 && (await records())[0].undone === true);
+    await leave();
+    await open();
+    await note();
+    ok("written again, it is there", (await found("chairs")).length === 1);
+    const [x, y] = await w.run(`(() => { const r = document.querySelector(".lm-own__said button")?.getBoundingClientRect(); return r ? [r.x + r.width / 2, r.y + r.height / 2] : [0, 0]; })()`);
+    await w.press(x, y);
+    await sleep(900);
+    ok("Undo in the window takes it back on the open page", (await found("chairs")).length === 0 && !((await inside(`document.body.innerText`)) ?? "").includes(words), { said: await said() });
+  }
+  // Find opens a record in the page
+  await w.run(`[...document.querySelectorAll(".lm-own__more button")][0].click(), 1`);
+  await w.until(`document.querySelector(".lm-find input")`, 5000);
+  const some = await d.ask(`/spaces/${d.space}/page/find?words=${encodeURIComponent("e")}`).then((r) => r.found.find((f) => f.opens && f.title.length > 3));
+  if (some && line) {
+    await w.run(`document.querySelector(".lm-find input").focus(), 1`);
+    await w.send("Input.insertText", { text: some.title });
+    await w.until(`document.querySelector('.lm-find [role="option"][aria-selected="true"]')`, 5000);
+    await w.tap("Enter");
+    await sleep(900);
+    const at = await inside(`(document.querySelector(".a-view")?.dataset.view ?? "") + "|" + document.body.innerText`);
+    ok("Find opens the record on the page", at.startsWith("record") && at.includes(some.title), { looked: some.title, at: at.slice(0, 200) });
+    await shot("record");
+  }
+  await leave();
+  writeFileSync(join(d.data, "page", "ahead"), "9");
+  await open();
+  const boot = await d.ask(`/spaces/${d.space}/page`);
+  ok("nine days later it opens", !!boot.version);
+  await shot("nine-days");
+  await d.ask("/settings/look", { palette: "pearl" }); // the person's own choice in Settings
+  await w.until(`document.documentElement.dataset.palette === "pearl" || document.querySelector('[data-palette="pearl"]')`, 10_000);
+  await sleep(900);
+  ok("by day the page is light too", (await inside(`document.documentElement.dataset.look`)) === "light");
+  await shot("day-1440");
+  await size(1280, 720);
+  await shot("day-1280");
+  ok("nothing wrong on the page", !w.wrong.length, { wrong: w.wrong.slice(0, 5) });
+  written({ version: s.version, did });
+  return Object.values(did).every((x) => x.good);
+}
+
+const RUNS = { real, ways, walls, save, hang, memory, keyboard, press, still, drop, pictures, levels };
 if (!WIN) console.log("tried on Windows alone; elsewhere the browser is another one");
 let good = false;
 // ended from outside it would leave its app behind
