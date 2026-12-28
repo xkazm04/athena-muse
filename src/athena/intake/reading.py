@@ -337,6 +337,17 @@ def ask_again(daemon: Daemon, space_id: str, item: FileItem) -> None:
         admission.ask(daemon, space_id, look.source(engine.id))
 
 
+def leave_out(daemon: Daemon, space_id: str, file_id: str) -> FileItem:
+    """Takes a file back at the person's word: its reading ends, every line made from it goes, then what was
+    read of it and its bytes. The lines go first, so that none is left naming a file that is not there."""
+    daemon.files.get(space_id, file_id)
+    daemon.intake.stop(file_id)
+    daemon.records.forget_source(space_id, {"kind": "file", "ref": file_id})
+    item = daemon.files.remove(space_id, file_id)
+    daemon.events.publish({"type": "space_changed", "space_id": space_id})
+    return item
+
+
 def order_days(daemon: Daemon, space_id: str, file_id: str, order: str) -> FileItem:
     """The person says how a file writes its days: the day first, or the month."""
     item = daemon.files.get(space_id, file_id)

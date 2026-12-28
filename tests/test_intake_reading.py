@@ -11,7 +11,7 @@ from starlette.testclient import TestClient
 
 import files_kit as kit
 from athena.app import Daemon
-from athena.contracts import FileItem
+from athena.contracts import FileItem, RecordOrigin
 from athena.errors import ApiError
 from athena.intake import office, parts, reading
 from athena.server import create_app
@@ -266,6 +266,28 @@ def test_the_words_go_with_the_file(disk: Daemon, space: str) -> None:
     assert [f.name for f in folder.iterdir()] == [f"{item['id']}.jsonl"]
     disk.files.remove(space, item["id"])
     assert list(folder.iterdir()) == []
+
+
+def test_leaving_a_file_out_takes_what_was_made_from_it(
+    disk: Daemon, space: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    item, _ = read(disk, space, "plan.txt", b"Anatomy on 12 January")
+    other, _ = read(disk, space, "other.txt", b"Physics on 14 January")
+    made: list[tuple[FileItem, str]] = [(item, "a"), (item, "b"), (other, "c")]
+    for file, key in made:
+        origin: RecordOrigin = {"kind": "file", "ref": file["id"]}
+        disk.records.put(space, "note", {"key": key, "title": key, "text": key}, "athena", origin)
+    disk.records.put(space, "note", {"key": "b", "title": "by hand", "text": "b"}, "person")
+    heard: list[str] = []
+    monkeypatch.setattr(disk.events, "publish", lambda e: heard.append(e["type"]))
+    with TestClient(create_app(disk, TOKEN), base_url="http://127.0.0.1") as client:
+        client.headers["Authorization"] = f"Bearer {TOKEN}"
+        left = client.delete(f"/spaces/{space}/files/{item['id']}")
+    assert left.status_code == 200 and "space_changed" in heard
+    kept = {r["key"]: r["body"]["title"] for r in disk.records.every(space, "note")}
+    assert kept == {"b": "by hand", "c": "c"}  # what a person wrote over it stays theirs
+    assert [f["id"] for f in disk.files.list(space)] == [other["id"]]
+    assert not disk.files.path(item).exists() and not reading._kept(disk, space, item["id"]).exists()
 
 
 def test_only_a_file_somebody_asked_her_to_read_is_read(disk: Daemon, space: str) -> None:

@@ -487,6 +487,8 @@ export const takeBackRead = async (id: string, kind: ReadKind, ref: string) =>
   (await request<ReadGrants>("DELETE", path(ROUTES.space_reads, { id }) + query({ kind, ref }))).reads;
 /** The files her browser and her apps left in the project, newest first. */
 export const spaceFiles = async (id: string) => (await request<FileList>("GET", path(ROUTES.space_files, { id }))).files;
+/** Takes a file out of a project, with everything that was made from it. */
+export const leaveFileOut = (id: string, fileId: string) => request<FileItem>("DELETE", path(ROUTES.space_file, { id, file_id: fileId }));
 /** One of the project's files, its bytes as kept (ADR 0098): a picture a build-up's material names. */
 export const spaceFile = (id: string, fileId: string, signal?: AbortSignal) =>
   requestBlob("GET", path(ROUTES.space_file, { id, file_id: fileId }), undefined, signal);

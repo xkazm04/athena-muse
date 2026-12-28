@@ -28,7 +28,8 @@
   a card was signed: one for a project and an engine. Until then the file says how many of its pictures wait, and
   signing reads them. Up to 20 pictures a file; the rest are named by their pages.
 - What is sent: the picture alone, upright, grey and at most 1,568 pixels long when it had to be drawn anew. What the
-  camera wrote beside a photo (where and when it was taken) is taken off a JPEG first. The call is on the ledger as `reading_file` and held to the limits before.
+  camera wrote beside a photo (where and when it was taken) is taken off a JPEG first. The call is on the ledger as
+  `reading_file` and held to the limits before.
 - `Engine.see` is an optional ability like `search`: Claude Code and the Claude API have it, the scripted engine reads what an
   invented picture carries. Any other says so. **Neither real engine has been asked yet**; the forms are held by tests.
 - Pictures inside a Word file or beside the words of a page (a logo, a chart) are counted and not looked at.
@@ -36,6 +37,20 @@
   invented papers what a second reading finds and what it costs.
 - **A day written 05/06/2026 stays as it is printed.** When another day in the file settles the order (25/06/2026) the file
   says so (`FileItem.days`); else the person is asked once, and a call is told to copy it as printed.
+
+## Bringing one, and taking it back
+
+- A file is dropped anywhere on the window, pasted, or chosen behind "Files" in a project's head (`lumen/pages/Files.tsx`). Cells
+  copied from a table come as words and as a picture at once: they stay words. A folder says to bring the files in it.
+- The main window turns Tauri's own drag and drop off (`dragDropEnabled: false`); with it on, WebView2 never tells the page.
+  A file dropped where no project stands does nothing, where the window would otherwise show it instead of the app.
+- Each file has one line: whole, in part, not at all, or waiting for a yes, with a sentence for each thing not read, the day
+  that has to be asked, and the card about its pictures. Only the trusted frame gives that yes.
+- `showFile(file, at)` opens a file at the place a line came from and marks it. A record made from a file has "See it in the
+  file". A place that is gone after another reading is said, and the file is shown from its start.
+- **Leave it out** waits eight seconds with Undo, then takes the file, what was read of it and every line made from it
+  (`intake.reading.leave_out`). What a person wrote over such a line stays. Closing the app before that keeps the file.
+- Below the files stands what was signed for in this project, and each can be taken back.
 
 ## What was not signed is not read
 

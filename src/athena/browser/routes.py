@@ -19,6 +19,7 @@ from athena.app import Daemon
 from athena.browser import sites
 from athena.contracts import ROUTES, FileItem, SignInStarted, WheelNote
 from athena.errors import ApiError
+from athena.intake import reading
 
 
 async def _body(request: Request) -> dict[str, Any]:
@@ -87,7 +88,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
 
         def run() -> FileItem:
             admission.admit(daemon, space_id, "nothing is removed from it")
-            return daemon.files.remove(space_id, file_id)
+            return reading.leave_out(daemon, space_id, file_id)
 
         return JSONResponse(await run_in_threadpool(run))
 
