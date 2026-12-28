@@ -497,7 +497,8 @@
 
 [data-lumen] .lm-ppd-form input {
   inline-size: min(22em, 100%);
-  padding: 0.5em 0.1em;
+  padding-block: 0.2em 0.3em;
+  padding-inline: 0.1em;
   border: 0;
   border-block-end: 1px solid var(--lm-mt-faint);
   background: transparent;
@@ -523,11 +524,18 @@
   min-block-size: 0;
 }
 
+[data-lumen] .lm-ppd-adding:focus {
+  outline: none;
+}
+
 [data-lumen] .lm-ppd-talk {
   display: grid;
   gap: 12px;
   max-block-size: 34vh;
+  padding-block-start: 18px;
+  margin-block-start: -18px;
   overflow-y: auto;
+  mask-image: linear-gradient(transparent, var(--lm-mt-ink) 18px);
   overscroll-behavior: contain;
   scrollbar-width: none;
 }
@@ -631,6 +639,11 @@
   aspect-ratio: 1;
   overflow: hidden;
   border-radius: 14px;
+}
+
+/* a line around its squares would close the code */
+[data-lumen] .lm-ppd-qr svg {
+  stroke: none;
 }
 
 [data-lumen] .lm-ppd-left {

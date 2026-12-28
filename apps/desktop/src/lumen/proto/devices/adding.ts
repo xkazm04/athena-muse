@@ -36,7 +36,7 @@ export interface AddingDeps {
   /** Tells the rest of the app of a card, so the sheet can show it. */
   card: (card: Card) => void;
   /** A step she filed earlier that still waits: she files no second one. */
-  waits: () => Card | undefined;
+  waits: (kind: DeviceKind) => Card | undefined;
 }
 const LIVE: AddingDeps = {
   open: openSetup,
@@ -46,7 +46,11 @@ const LIVE: AddingDeps = {
   door: (kind) => useDevices.getState().opened[kind] !== undefined,
   sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
   card: (card) => useMain.setState((s) => (s.waiting.some((c) => c.id === card.id) ? s : { waiting: [...s.waiting, card] })),
-  waits: () => useMain.getState().waiting.find((c) => c.action === "setup_act"),
+  waits: (kind) =>
+    useMain.getState().waiting.find((c) => {
+      const of = (c.args as { kind?: unknown }).kind;
+      return c.action === "setup_act" && (of === undefined || of === kind);
+    }),
 };
 let deps = LIVE;
 
@@ -106,8 +110,8 @@ export const useAdding = create<Adding>()((set, get) => {
       broke ||= sentenceOf(e);
     }
     if (mine !== way) return;
-    const before = deps.waits();
-    if (before && get().step?.id !== before.id) files(before);
+    const before = get().step ? undefined : deps.waits(get().kind!);
+    if (before) files(before);
     set((s) => ({ busy: false, said: s.said.filter((x) => x.text.trim()) }));
     const { step, kind } = get();
     if (broke) get().fail({ by: "refused", words: broke });

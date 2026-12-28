@@ -103,14 +103,14 @@ function Cards({ page, cw, line, onPress }: { page: Page; cw: number; line: numb
   };
   const over = line * OVER;
   return (
-    <div className="lm-ppd-cards" aria-hidden={at ? true : undefined}>
+    <div className="lm-ppd-cards" {...(at ? { inert: "" } : {})}>
       <ul ref={ref} aria-label={t("pp.devices.list")} onScroll={read} onWheel={wheel} onKeyDown={key}>
         {all.map((d, i) => {
           const yours = waitsForYou(d);
           const wide = yours ? cw * WIDE : cw;
           return (
             <li key={d.key} data-look={lookOf(d)} style={{ inlineSize: wide, "--ppd-i": Math.min(i, 5) } as CSSProperties}>
-              <button type="button" className="lm-ppd-door" tabIndex={at ? -1 : 0} onClick={(e) => onPress(e.currentTarget, { what: "device", key: d.key })}>
+              <button type="button" className="lm-ppd-door" onClick={(e) => onPress(e.currentTarget, { what: "device", key: d.key })}>
                 <Stands form={d.form} w={wide * BESIDE} h={over}>
                   <Drawing form={d.form} look={lookOf(d)} birds={d.form === "phone" ? 26 : 38} />
                   {d.standing === "asking" ? <Knocks /> : null}
@@ -126,7 +126,7 @@ function Cards({ page, cw, line, onPress }: { page: Page; cw: number; line: numb
         })}
         {(["phone", "pc"] as const).map((kind, i) => (
           <li key={kind} data-look="outline" style={{ inlineSize: cw * 0.86, "--ppd-i": Math.min(all.length + i, 6) } as CSSProperties}>
-            <button type="button" className="lm-ppd-door" tabIndex={at ? -1 : 0} onClick={(e) => onPress(e.currentTarget, { what: "add", kind })}>
+            <button type="button" className="lm-ppd-door" onClick={(e) => onPress(e.currentTarget, { what: "add", kind })}>
               <Stands form={comesAs(kind)} w={cw * 0.86 * BESIDE} h={over * 0.86}>
                 <Drawing form={comesAs(kind)} look="outline" />
               </Stands>

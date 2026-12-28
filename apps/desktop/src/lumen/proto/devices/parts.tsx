@@ -2,6 +2,8 @@
 // added with her in place, doing it by hand once that failed, and the facts and acts of one device. Each version lays
 // them out and pictures them its own way. The acts are those of Settings (settings/devices/store.ts).
 
+// the code a phone scans looks as it does in Settings: dark on light, whatever the palette
+import "../../settings/devices/devices.css";
 import { type FormEvent, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { GRANTS, type DeviceKind, type DevicesView } from "../../../lib/fleet";
 import { useMain } from "../../../main/store";
@@ -11,7 +13,7 @@ import { groupCode, isLive, joinPicks, msLeft, WINDOW_MS } from "../../settings/
 import { QrSvg, qrPicture } from "../../settings/devices/QrSvg";
 import { isArmed, startDevices, useDevices } from "../../settings/devices/store";
 import { joinWords } from "../../settings/devices/words";
-import { useAskHandler, useStageHead } from "../../shell/api";
+import { useAskHandler, useBackHandler, useStageHead } from "../../shell/api";
 import { focusPanel, openSheet, unfocus, useLayers } from "../../shell/state";
 import { failedThere, farOf, MILES, useAdding } from "./adding";
 import { type Device, devicesOf, mayOf } from "./model";
@@ -280,6 +282,18 @@ export function Acts({ of }: { of: Device }) {
   const busy = useDevices((s) => !!s.busy[of.standing === "self" ? "rename" : of.key]);
   const error = useDevices((s) => s.errors[of.standing === "self" ? "rename" : of.key]);
   const go = useMain((s) => s.navigate);
+  // Escape gives up the question before it leaves the device, and the keyboard goes back to what asked it
+  const ask = useRef<HTMLButtonElement>(null);
+  const asked = useRef(false);
+  useBackHandler(() => {
+    if (!doing) return false;
+    setDoing(null);
+    return true;
+  });
+  useEffect(() => {
+    if (!doing && asked.current) ask.current?.focus({ preventScroll: true });
+    asked.current = !!doing;
+  }, [doing]);
   if (of.standing === "asking") return null;
   const self = of.standing === "self";
   const rename = async (e: FormEvent) => {
@@ -292,7 +306,15 @@ export function Acts({ of }: { of: Device }) {
   return (
     <div className="lm-ppd-acts">
       {doing === "rename" ? (
-        <form className="lm-ppd-form" onSubmit={(e) => void rename(e)}>
+        <form
+          className="lm-ppd-form"
+          onSubmit={(e) => void rename(e)}
+          onKeyDown={(e) => {
+            if (e.key !== "Escape") return;
+            e.stopPropagation();
+            setDoing(null);
+          }}
+        >
           <label>
             <span>{t("pp.devices.rename.label")}</span>
             <input value={name} maxLength={60} autoFocus dir="auto" onChange={(e) => setName(e.target.value)} />
@@ -322,6 +344,7 @@ export function Acts({ of }: { of: Device }) {
         <div className="lm-ppd-deeds">
           {self ? (
             <button
+              ref={ask}
               type="button"
               className="lm-ppd-deed"
               onClick={() => {
@@ -332,7 +355,7 @@ export function Acts({ of }: { of: Device }) {
               {t("pp.devices.rename")}
             </button>
           ) : (
-            <button type="button" className="lm-ppd-deed" onClick={() => setDoing("remove")}>
+            <button ref={ask} type="button" className="lm-ppd-deed" onClick={() => setDoing("remove")}>
               {t("pp.devices.remove")}
             </button>
           )}
@@ -375,6 +398,19 @@ export function useWay(page: Page): Way | null {
 
 const onWindows = () => /windows/i.test(navigator.userAgent);
 
+/** One state of the way. What was pressed may be gone with the state before it: the keyboard then stands here. */
+function Now({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (document.activeElement === document.body) ref.current?.focus({ preventScroll: true });
+  });
+  return (
+    <div ref={ref} className="lm-ppd-adding" tabIndex={-1}>
+      {children}
+    </div>
+  );
+}
+
 /** Her words, her step, the code, the device that asks: whatever is next, and nothing beside it. */
 export function Adding({ page, way }: { page: Page; way: Way }) {
   const { kind, said, busy, step, underway, failed, byHand } = useAdding();
@@ -412,26 +448,26 @@ export function Adding({ page, way }: { page: Page; way: Way }) {
   if (!kind) return null;
   if (way.done)
     return (
-      <div className="lm-ppd-adding">
+      <Now>
         <p className="lm-ppd-says">{t("pp.devices.add.done", { name: way.done.name })}</p>
         <div className="lm-ppd-deeds">
           <button type="button" className="lm-ppd-deed" data-main="" autoFocus onClick={page.close}>
             {t("pp.devices.add.good")}
           </button>
         </div>
-      </div>
+      </Now>
     );
   if (way.asks)
     return (
-      <div className="lm-ppd-adding">
+      <Now>
         <p className="lm-ppd-says">{t(way.asks.pending?.pair_back ? "pp.devices.say.asksBack" : "pp.devices.say.asks", { name: way.asks.name })}</p>
         <Answer key={way.asks.key} of={way.asks} />
-      </div>
+      </Now>
     );
   if (byHand) return <ByHand page={page} kind={kind} />;
   if (failed)
     return (
-      <div className="lm-ppd-adding">
+      <Now>
         <p className="lm-ppd-says">{t("pp.devices.add.failed.title")}</p>
         <p className="lm-ppd-why" role="alert">
           {failed.words}
@@ -444,14 +480,14 @@ export function Adding({ page, way }: { page: Page; way: Way }) {
             {t("pp.devices.add.hand")}
           </button>
         </div>
-      </div>
+      </Now>
     );
 
   const live = isLive(opened, second, []);
   const last = said.at(-1);
   const goes = !!step && underway === step.id && approved && !busy && step.tool !== "open_pairing";
   return (
-    <div className="lm-ppd-adding">
+    <Now>
       <div ref={words} className="lm-ppd-talk" aria-live="polite">
         {said.slice(0, -1).map((x, i) => (
           <p key={i} data-who={x.who} dir="auto">
@@ -488,7 +524,7 @@ export function Adding({ page, way }: { page: Page; way: Way }) {
           {t("pp.devices.add.stuck")}
         </button>
       </footer>
-    </div>
+    </Now>
   );
 }
 
@@ -566,7 +602,7 @@ function ByHand({ page, kind }: { page: Page; kind: DeviceKind }) {
     if (!isLive(useDevices.getState().opened[kind], Date.now(), [])) void useDevices.getState().openPairing(kind);
   }, [side, kind]);
   return (
-    <div className="lm-ppd-adding">
+    <Now>
       <p className="lm-ppd-says">{t(side === null ? "pp.devices.hand.which" : kind === "phone" ? "pp.devices.add.phone" : "pp.devices.add.pc")}</p>
       {side === null ? (
         <div className="lm-ppd-deeds">
@@ -587,7 +623,7 @@ function ByHand({ page, kind }: { page: Page; kind: DeviceKind }) {
           {t("pp.devices.add.retry")}
         </button>
       </footer>
-    </div>
+    </Now>
   );
 }
 

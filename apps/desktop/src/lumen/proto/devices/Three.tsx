@@ -4,7 +4,7 @@
 // that is added is dark, and the light spreads in its picture from the screen outwards as far as the way has come.
 
 import "./devices.css";
-import { type CSSProperties, useEffect, useState } from "react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { frameOf } from "../../home/poses";
 import { t } from "../../locale/t";
 import { useKeyHandler, useLumen } from "../../shell/api";
@@ -26,10 +26,14 @@ export default function Three() {
   const day = useLumen().palette === "pearl";
   const [key, setKey] = useState<string | null>(null);
   const on = all.find((d) => d.key === key) ?? all[0];
+  const root = useRef<HTMLDivElement>(null);
   const step = (by: 1 | -1) => {
     const i = all.findIndex((d) => d === on) + by;
-    if (all[i]) setKey(all[i]!.key);
-    return !!all[i];
+    if (!all[i]) return false;
+    setKey(all[i]!.key);
+    // the words change with the picture: the keyboard goes along the row instead
+    root.current?.querySelectorAll<HTMLElement>(".lm-ppd-small button")[i]?.focus({ preventScroll: true });
+    return true;
   };
   // the arrows go from device to device
   useKeyHandler((e) => {
@@ -37,10 +41,24 @@ export default function Three() {
     if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return false;
     return step((e.key === "ArrowRight") !== page.mirror ? 1 : -1);
   });
+  // the words and the row are gone while one is open whole, so the keyboard is put back where it went in
+  const last = useRef<string | null>(null);
+  const came = way?.done?.key;
+  const to = at || way ? (way && !came ? `[data-adds="${way.kind}"]` : ".lm-ppd-says3 .lm-ppd-deed") : null;
+  useEffect(() => {
+    const was = last.current;
+    last.current = to;
+    if (to || !was || (document.activeElement && document.activeElement !== document.body)) return;
+    root.current?.querySelector<HTMLElement>(was)?.focus({ preventScroll: true });
+  }, [to]);
+  // the one that was just added is the one that hangs here next
+  useEffect(() => {
+    if (came) setKey(came);
+  }, [came]);
   const form = way ? (way.done?.form ?? way.asks?.form ?? comesAs(way.kind)) : (open ?? on)?.form;
   const look: Look = way ? (way.done ? "lit" : way.asks ? "asking" : "coming") : open || on ? lookOf((open ?? on)!) : "dim";
   return (
-    <div className="lm-pp" data-lm-pp="devices" data-v="three" data-at={at?.what} style={{ "--ppd-top": `${bar}px`, "--ppd-ly": `${h - dock - ROW}px` } as CSSProperties}>
+    <div ref={root} className="lm-pp" data-lm-pp="devices" data-v="three" data-at={at?.what} style={{ "--ppd-top": `${bar}px`, "--ppd-ly": `${h - dock - ROW}px` } as CSSProperties}>
       <h1 className="lm-ppd-hear">{t("pp.devices.title")}</h1>
       {page.view && on && form ? (
         <>
@@ -129,7 +147,7 @@ function Row({ page, on, day, onPick }: { page: Page; on: Device; day: boolean; 
       ))}
       {(["phone", "pc"] as const).map((kind) => (
         <li key={kind}>
-          <button type="button" data-look="outline" title={t("pp.devices.add.hint")} onClick={() => page.show({ what: "add", kind })}>
+          <button type="button" data-look="outline" data-adds={kind} title={t("pp.devices.add.hint")} onClick={() => page.show({ what: "add", kind })}>
             <span>
               <img src={pictureOf(comesAs(kind), day)} alt="" draggable={false} data-form={comesAs(kind)} />
               <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">

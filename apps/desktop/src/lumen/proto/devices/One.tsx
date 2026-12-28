@@ -101,7 +101,7 @@ export default function One() {
               return <Thread key={x.key} of={on ? "coming" : x.look} far={on ? (way?.far ?? 0) : 1} from={[hx, hy]} to={[px, top]} />;
             })}
           </svg>
-          <ul className="lm-ppd-row" aria-label={t("pp.devices.list")} aria-hidden={at ? true : undefined}>
+          <ul className="lm-ppd-row" aria-label={t("pp.devices.list")} {...(at ? { inert: "" } : {})}>
             {shown.map((x, i) => {
               const p = placed[i]!;
               const on = picked === x.key;
@@ -112,7 +112,7 @@ export default function One() {
               const move = (goal - mid) * (mirror ? -1 : 1);
               return (
                 <li key={x.key} data-on={on || undefined} style={{ insetInlineStart: mid - p.slot / 2, inlineSize: p.slot, insetBlockStart: ly - p.h, "--ppd-i": i } as CSSProperties}>
-                  <button type="button" data-look={x.look} data-hers={x.device?.standing === "self" || undefined} tabIndex={at ? -1 : 0} onClick={() => page.show(x.add ? { what: "add", kind: x.add } : { what: "device", key: x.key })}>
+                  <button type="button" data-look={x.look} data-hers={x.device?.standing === "self" || undefined} onClick={() => page.show(x.add ? { what: "add", kind: x.add } : { what: "device", key: x.key })}>
                     <span className="lm-ppd-pic" style={{ inlineSize: p.w, blockSize: p.h, transform: on ? `translateX(${move.toFixed(1)}px) scale(${big.toFixed(4)})` : undefined, "--ppd-k": on ? big.toFixed(3) : 1 } as CSSProperties}>
                       <Drawing form={x.form} look={coming ? (way?.done ? "lit" : way?.asks ? "asking" : "coming") : x.look} far={coming ? (way?.far ?? 0) : 0} birds={on ? undefined : Math.max(9, Math.round(Math.sqrt(p.w * p.h) / 5))} />
                       {x.look === "asking" ? <Knocks /> : null}
