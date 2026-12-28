@@ -9,7 +9,7 @@ import { lumenRoute } from "../../main/route";
 import { reasonOf, useMain } from "../../main/store";
 import { useAppEvents } from "../../ui";
 import type { PictureLoader } from "../needs/Decision";
-import { useAskBeside, useAskHandler, usePrompts, useStageHead } from "../shell/api";
+import { useAskBeside, useAskHandler, useHeardHandler, usePrompts, useStageHead } from "../shell/api";
 import { withRefs } from "../shell/Dock";
 import { PanelGrid } from "../shell/Panel";
 import { addRef, writeAsk, type HeadSpec } from "../shell/state";
@@ -19,6 +19,8 @@ import { t } from "../locale/t";
 import { ago } from "../places/load";
 import { Fit } from "../places/parts";
 import { LabStage } from "./LabStage";
+import { obey, useWished } from "./mind/obey";
+import { Wished } from "./mind/Wished";
 import { areaOf, nameOf, pointOf } from "./model";
 import { picturesOf } from "./pictures";
 import { choose, LabNote, LabPanel, LabPill, Now } from "./Panel";
@@ -71,9 +73,13 @@ function Design({ space }: { space: SpaceSummary }) {
   useAskHandler(async (text, refs) => {
     const now = useLab.getState().lab;
     if (!now || !text) return "back";
+    // where to on the map is done at once; words about something pointed at are for her
+    if (!refs.length && obey(text)) return true;
     const { ids, names } = aboutOf(now, refs);
     return (await say(withRefs(text, names), ids)) || "back";
   }, t("lab.ask.hint"));
+  useHeardHandler((text) => obey(text, true));
+  const wished = useWished((s) => s.line !== null);
 
   const picture = useMemo<PictureLoader>(() => picturesOf((ref) => api.spacePicture(id, ref.src.split("/").pop() ?? "")), [id]);
   const about = useCallback((of: string) => {
@@ -144,7 +150,7 @@ function Design({ space }: { space: SpaceSummary }) {
         panel={has ? (fold, looks) => <LabPanel onClose={fold} over={over} onOver={setOver} onOffer={setPart} onLooks={looks} picture={picture} /> : undefined}
         pill={(open) => <LabPill onOpen={open} />}
         begin={has ? null : <Now lab={lab} />}
-        brief={(panel) => <LabNote panel={panel} drawn={has} />}
+        brief={(panel) => (wished ? <Wished /> : <LabNote panel={panel} drawn={has} />)}
         onKeep={(ids, on) => void keep(ids, on)}
         onIdea={(idea, take) => void decide(idea, take)}
         onAbout={about}

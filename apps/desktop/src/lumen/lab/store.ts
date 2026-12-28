@@ -309,14 +309,18 @@ export async function setWay(way: ChangeWay): Promise<void> {
   }
 }
 export const undo = () => make({ kind: "undo" }, (id) => api.undoInLab(id));
-/** Takes the newest step back, by its button or by its key: things that were moved, or a change of the design, in the order
- *  it happened. One from before this sitting is asked about first. */
-export function stepBack(): void {
+/** Takes the newest step back, by its button, by its key or by a word: things that were moved, or a change of the design, in
+ *  the order it happened. One from before this sitting is asked about first. Answers which it was, null for none. */
+export function stepBack(): "place" | "older" | "round" | null {
   const { lab, entered } = useLab.getState();
-  if (lab && placeBack(lab.last?.n ?? 0)) return;
-  if (!lab?.last) return;
-  if (lab.last.n <= entered) useLab.setState({ older: lab.last.n });
-  else void undo();
+  if (lab && placeBack(lab.last?.n ?? 0)) return "place";
+  if (!lab?.last) return null;
+  if (lab.last.n <= entered) {
+    useLab.setState({ older: lab.last.n });
+    return "older";
+  }
+  void undo();
+  return "round";
 }
 /** What was taken back last stands again. */
 export const redo = async (): Promise<boolean> => placeAhead() || make({ kind: "undo" }, (id) => api.againInLab(id));

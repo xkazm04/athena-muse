@@ -5,7 +5,7 @@
 import type { ReactNode } from "react";
 import { create } from "zustand";
 import { resetDrafts } from "./drafts";
-import type { AskHandler, BackHandler, KeyHandler, PointedRef, Prompt, SheetRun, SignItem } from "./types";
+import type { AskHandler, BackHandler, HeardHandler, KeyHandler, PointedRef, Prompt, SheetRun, SignItem } from "./types";
 
 // ---------- layers ----------
 
@@ -248,11 +248,12 @@ interface StageHooks {
   /** What the question box says while it is empty, where its words go somewhere of the stage's own. */
   hint: string | null;
   key: KeyHandler | null;
+  heard: HeardHandler | null;
   /** What stands in the question box beside its own buttons: how the stage takes what is written there. */
   beside: ReactNode;
 }
 
-export const useStageHooks = create<StageHooks>()(() => ({ prompts: null, ask: null, hint: null, key: null, beside: null }));
+export const useStageHooks = create<StageHooks>()(() => ({ prompts: null, ask: null, hint: null, key: null, heard: null, beside: null }));
 
 /** Tests start from a clean shell. */
 export function resetShell(): void {
@@ -261,7 +262,7 @@ export function resetShell(): void {
   usePoint.setState({ pointing: false, refs: [] });
   left.clear();
   usePop.setState({ open: null });
-  useStageHooks.setState({ prompts: null, ask: null, hint: null, key: null, beside: null });
+  useStageHooks.setState({ prompts: null, ask: null, hint: null, key: null, heard: null, beside: null });
   useHead.setState({ spec: null });
   resetDrafts();
   backHandler = null;

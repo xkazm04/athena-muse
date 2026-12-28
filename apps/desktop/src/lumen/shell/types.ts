@@ -95,6 +95,10 @@ export interface PointedRef {
  *  it was not taken: the words and what they pointed at stand in the box again. */
 export type AskHandler = (text: string, refs: PointedRef[]) => boolean | "back" | Promise<boolean | "back">;
 
+/** What was heard, before it stands in an empty question box; true when the track did it already, so it does not. Only for
+ *  what changes nothing: heard words are read before they do more than that (ADR 0096). */
+export type HeardHandler = (text: string) => boolean;
+
 /** A track's own key; true when it used it, so the shell's keymap does not. */
 export type KeyHandler = (e: KeyboardEvent) => boolean;
 

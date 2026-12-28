@@ -96,6 +96,8 @@ The dock in Lumen ([lumen](lumen.md)) is where the person talks; her replies are
   changes it, held 150 ms; with another key it is a shortcut). While held: a level meter and the seconds.
   On letting go her words are written down and put in the question box after what is typed, never sent.
   Escape cancels. A hold under 0.3 s is not sent ("keep it held"); 60 s is the most.
+- **In Think lab a wish to look is done at once.** "Show me the money" moves the design's map and does not stand in the box
+  ([think-lab](think-lab.md#where-to-in-words)); all other heard words do.
 - **What it says instead.** Off: the key does nothing, and the microphone says where to choose. Not
   downloaded: the size, and Download for the person to press (then the progress). The daemon's refusal in
   its own words, and the window's for a microphone that was not allowed, is missing or is busy.

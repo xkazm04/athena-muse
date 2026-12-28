@@ -182,6 +182,20 @@ a `calm` look her sentence is never written over the branches: without free grou
 `node scripts/lab_says_look.mjs OUT` counts on the four invented designs what lies over what, what moved and which letters
 are too small; with `--offer 0` for what she would change. Both fail when something is wrong.
 
+## Where to, in words
+
+The person types or says where to look, and the map goes there at once, without a model
+([ADR 0176](../adr/0176-the-map-is-moved-in-words-by-lists-of-words-and-at-once.md)): "show me the money", "further out", "the
+whole map", "back", "main decisions", "everything", "open the hand basin", "read it", "close it", "what waits for me", "undo", and
+the same in Arabic. One line under the map says where it went, also to a screen reader. When two names fit equally both are
+shown, she asks which, and a name or "the second one" answers. A sentence that holds a thought too goes to her whole; where a
+name was understood, "Say it to Athena" sends her the words after all. Heard words that only look are done at once; all others,
+"undo" too, wait in the question box. Without a map on the screen the line says so.
+
+Code: `lab/mind/wish.ts` (what a sentence means), `obey.ts` (doing it, over `Lead` in `lead.ts`, which the map sets while it
+stands), `Wished.tsx` (the line). Invented sentences, not heard from people, are in `lab/mind/testing/wishes.ts` with how many were
+right when each list was first run. No name, text or question of the four invented designs is taken for a wish.
+
 ## The two ways in the window
 
 Two buttons in the question box (`lab/Way.tsx`): "Change it directly" and "Ask me first", there also while she thinks.

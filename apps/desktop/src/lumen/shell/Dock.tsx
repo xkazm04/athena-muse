@@ -51,7 +51,8 @@ export const Ask = forwardRef<AskHandle, { project: SpaceSummary | null }>(funct
   // What the person said goes into the box, after what they typed, for them to read and send (ADR 0096).
   const heard = useHear((s) => s.heard);
   const hearing = useHear((s) => s.phase !== "idle");
-  useAdded(heard, input, place);
+  // unless the stage did it already: a wish to look somewhere changes nothing. What follows words of theirs belongs to them
+  useAdded(heard, input, place, (words) => !text.trim() && !refs.length && (useStageHooks.getState().heard?.(words) ?? false));
   // and so does what the stage wrote for them
   useAdded(useWritten(), input, place);
 
@@ -177,11 +178,14 @@ function NotSent({ place }: { place: string }) {
 }
 
 /** Words that came for the box: they stand after what is in it, and the box has the focus. */
-function useAdded(came: { text: string; seq: number }, input: RefObject<HTMLInputElement>, place: string): void {
+function useAdded(came: { text: string; seq: number }, input: RefObject<HTMLInputElement>, place: string, done?: (words: string) => boolean): void {
   const seen = useRef(came.seq);
+  const taken = useRef(done);
+  taken.current = done;
   useEffect(() => {
     if (came.seq === seen.current) return;
     seen.current = came.seq;
+    if (came.text && taken.current?.(came.text)) return;
     if (came.text) setDraft(place, (cur) => (cur.trim() ? `${cur.trimEnd()} ${came.text}` : came.text));
     const el = input.current;
     if (el) {

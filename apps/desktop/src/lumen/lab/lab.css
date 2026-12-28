@@ -907,6 +907,11 @@
   white-space: nowrap;
 }
 
+/* what a wish did stands alone there: names and a question need more room */
+[data-lumen] .lm-lab-note[data-wished] .lm-lab-foot__words {
+  max-inline-size: 44em;
+}
+
 [data-lumen] .lm-lab-foot__drafts {
   white-space: nowrap;
   font: inherit;
