@@ -1,0 +1,5 @@
+/* What was pressed keeps no ring (`ring.ts`); the caret says where one writes. The line stays there without a colour,
+   so a system with high contrast draws it all the same. */
+:root[data-by="pointer"] :focus-visible {
+  outline-color: transparent !important;
+}
