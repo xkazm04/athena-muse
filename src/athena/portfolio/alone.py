@@ -65,6 +65,8 @@ class Done:
             "what": self.what if isinstance(self.what, str) else self.what.text,
             "outcome": self.outcome,
         }
+        if not isinstance(self.what, str):
+            out["what_code"] = self.what.code
         if self.why:
             out["why"] = self.why
         if self.space_id:

@@ -2661,8 +2661,10 @@ export interface AloneItem {
   kind: AloneKind;
   /** when it ended, or began while it still goes on (ISO 8601 UTC) */
   at: string;
-  /** in plain words, in the person's language */
+  /** in plain words */
   what: string;
+  /** the same in the app's language, where the app wrote it */
+  what_code?: Phrase;
   /** what had her do it: a schedule's name, a goal; omitted when nothing says it */
   why?: string;
   /** omitted for what belongs to no project */
