@@ -17,6 +17,8 @@ export const avatar = {
   "avatar.line.colour.own": "إذن يقرر الضوء.",
   "avatar.line.colour.hers": "إذن لوني أنا.",
 
+  "avatar.line.undrawn": "لا يستطيع هذا الحاسوب رسمي الآن. ما تختاره هنا أحتفظ به.",
+
   "avatar.wheel": "لونك، على امتداد الخط",
   "avatar.hues": "ألوان لها أسماء",
   "avatar.hue.own": "لون الضوء نفسه",

@@ -27,11 +27,14 @@ vi.mock("../../lib/daemon", async (real) => (await import("../../testing/quiet")
 
 /** Her files do not come. */
 let slow = false;
+/** There is no graphics card. */
+let cardless = false;
 const drawn = { size() {}, dispose() {} };
 const made: { stage: ReturnType<typeof quietStage>; gone: boolean }[] = [];
 vi.mock("../meeting/stage/stage", () => ({
   createStage: (_canvas: unknown, { light }: { light: Light }) => {
     const one = { stage: quietStage(light), gone: false };
+    one.stage.card = !cardless;
     if (slow) one.stage.have = () => new Promise(() => {});
     made.push(one);
     return Object.assign(one.stage, drawn, { move() {}, paint() {}, detail: 0, soft: false, drawing: false, dispose: () => void (one.gone = true) });
@@ -81,7 +84,7 @@ beforeEach(() => {
     },
   );
   useHer.setState({ her: null, seen: null, missing: null });
-  slow = false;
+  slow = cardless = false;
   setLocale("en");
   resetMain();
   useLocalPrefs.getState().reread();
@@ -165,6 +168,13 @@ describe("her page", () => {
     await pass(1500);
     expect(scene().stage.form).toBe("stone");
     expect(says()).toBe(asks);
+  });
+
+  it("says that she cannot be drawn here, and not that this one is missing, without a graphics card", async () => {
+    cardless = true;
+    await open("#avatar");
+    expect(says()).toBe("This computer can't draw me right now. What you choose here, I keep.");
+    expect(foot().getAllByRole("link")).toHaveLength(3); // everything can be chosen all the same
   });
 
   it("asks without her when she takes too long", async () => {

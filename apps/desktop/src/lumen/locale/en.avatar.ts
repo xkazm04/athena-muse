@@ -18,6 +18,8 @@ export const avatar = {
   "avatar.line.colour.own": "Then the light decides.",
   "avatar.line.colour.hers": "Then wear mine.",
 
+  "avatar.line.undrawn": "This computer can't draw me right now. What you choose here, I keep.",
+
   "avatar.wheel": "Your colour, along the line",
   "avatar.hues": "Colours with a name",
   "avatar.hue.own": "The light's own",

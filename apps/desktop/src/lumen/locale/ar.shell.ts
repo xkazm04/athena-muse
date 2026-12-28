@@ -131,6 +131,12 @@ export const shell = {
 
   // the shell's stand-in Use stage (shell/UseStage.tsx), superseded by src/lumen/use; its words are in en.use.ts
   // planned stages
+  // a page that broke
+  "page.failed.title": "حدث خطأ هنا",
+  "page.failed": "تعذّر عرض هذه الصفحة الآن.",
+  "page.failed.again": "عرضها مجددًا",
+  "page.failed.home": "الذهاب إلى الصفحة الرئيسية",
+
   // the dock
   "ask.label": "اسأل Athena",
   "ask.input": "اسأل Athena",
@@ -143,6 +149,10 @@ export const shell = {
   "ask.stopping": "يجري الإيقاف…",
   "ask.stopped": "توقّف هنا بطلبك.",
   "ask.unreachable": "تعذّر الوصول إلى خدمة Athena في الخلفية",
+  "ask.unsent": "لم يُرسَل",
+  "ask.unsent.why": "لم يُرسَل لأنه تعذّر الوصول إليها",
+  "ask.unsent.again": "إرسال مجددًا",
+  "ask.unsent.drop": "حذف",
   "ask.lost": "انقطع الاتصال قبل أن يكتمل ردّها. إن أكملته فسيظهر هنا.",
   "ask.lost.retry": "جلب ردّها",
   "ask.lost.unread": "ردّها ليس في المحادثة بعد.",

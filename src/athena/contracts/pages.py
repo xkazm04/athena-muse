@@ -1,0 +1,242 @@
+"""A project's own page: what it promises, its versions, what a press does, what became of a sentence."""
+
+from typing import Any, Literal, NotRequired, TypedDict
+
+from athena.contracts.base import Phrase
+from athena.contracts.own import OwnFigureValue, OwnListed, OwnSet, OwnSource
+
+PAGE_BYTES_MAX = 200_000
+PAGE_BRIDGE = 1
+
+
+class PageLeaves(TypedDict):
+    label: str
+    does: Literal["ask", "propose", "take"]
+    to: NotRequired[str]
+
+
+#: What is known not to be counted yet; the page says it beside the answer it changes.
+class PageOpen(TypedDict):
+    what: str
+    changes: str
+
+
+class PagePromise(TypedDict):
+    bridge: int
+    question: str
+    answer: str  # the key of the figure or of the list that answers it
+    reads: dict[str, list[str]]  # own kind -> the fields the page is given, and no other
+    figures: list[str]  # keys out of OwnSet
+    lists: list[str]
+    #: Own kind -> fields a press may change, "+" a new one, "-" take one out; "value" -> keys of values.
+    changes: dict[str, list[str]]
+    leaves: list[PageLeaves]
+    open: list[PageOpen]
+
+
+#: What she is doing. What is SHOWN is `version`, and without one the plain view.
+PageState = Literal["none", "plain", "writing", "checking", "reading", "in_use"]
+PageBy = Literal["athena", "person", "file", "back"]
+
+
+class PageFinding(TypedDict):
+    check: str
+    ok: Literal["yes", "no", "not_tried"]
+    line: NotRequired[str]  # as she is told it, to mend by
+    line_code: NotRequired[Phrase]
+
+
+PageDay = Literal["today", "first", "tomorrow", "week", "two weeks"]
+
+
+#: What the reader of two weeks found, and what became of it.
+class PageRead(TypedDict):
+    day: PageDay
+    where: str
+    what: str
+    should: str
+    weight: Literal["high", "low"]
+    mended: NotRequired[bool]
+
+
+class PageVersion(TypedDict):
+    n: int
+    day: str
+    by: PageBy
+    asked: str
+    code: str  # sha256 of page.html
+    bytes: int
+    promise: PagePromise
+    found: list[PageFinding]
+    read: list[PageRead]
+    used: bool
+
+
+#: What Athena says on a page, written for one day and for what the records hold on it. The page gives it
+#: room (`data-says="today"` or `"kind:key"`) and writes no such sentence itself.
+class PageWord(TypedDict):
+    text: str  # keeps {left}; the window puts the numbers in, in the page's language
+    about: list[str]  # "kind:key": it may stand beside these too
+
+
+class PageSays(TypedDict):
+    day: str
+    turn: int  # the last change she knew of: behind the records', and she is asked anew
+    words: list[PageWord]  # at most three; none: there is nothing to say today
+
+
+#: What a record held before, as it stood from that change on. Its fields lie apart: a project may well have
+#: one of its own called `day`.
+class PageWas(TypedDict):
+    day: str
+    turn: int  # that change's place among all of the project, as `PageRecord.turn`
+    fields: dict[str, Any]
+
+
+#: A record as the page and its rules get it, made of all its revisions.
+class PageRecord(TypedDict):
+    kind: str  # `value`: a value of the project, fields {value: x}
+    key: str
+    fields: dict[str, Any]
+    guessed: NotRequired[list[str]]
+    usual: NotRequired[dict[str, str]]
+    source: OwnSource  # where it came from first
+    sources: NotRequired[dict[str, OwnSource]]  # field -> where that came from, when it is another place
+    changed: str  # the day of its last change; the rules read this one
+    asked: NotRequired[str]  # the day its passed day was answered for (`OwnBody.asked`); `passed` skips it
+    turn: int  # that change's place among all of the project: a day holds many, a told total counts by it
+    was: NotRequired[list[PageWas]]  # what it held before, the oldest first, at most OWN_WAS_MAX
+
+
+class PageView(TypedDict):
+    space_id: str
+    state: PageState
+    own: OwnSet
+    figures: list[OwnFigureValue]
+    lists: list[OwnListed]
+    passed: list[str]  # "kind:key" of those whose passed day asks today
+    #: While no version is shown: the window draws the plain view itself. A page of hers is given its records
+    #: by the frame, and no list of them goes over the wire.
+    records: NotRequired[list[PageRecord]]
+    version: NotRequired[PageVersion]
+    new: NotRequired[PageVersion]
+    says: NotRequired[PageSays]
+    began: NotRequired[str]  # day and hour of its first page: what lay before is neither late nor missed
+    reason: NotRequired[str]
+    reason_code: NotRequired[Phrase]
+    cost_usd: NotRequired[float]
+    simulated: NotRequired[bool]
+
+
+#: What a press changes of a record, or what is to be put there.
+class PageRow(TypedDict):
+    kind: str
+    key: str  # the frame makes a new one, so that the same act can point to it; one that is taken is refused
+    fields: NotRequired[dict[str, Any]]
+    empty: NotRequired[list[str]]  # fields to empty: made of every null, for null never stands on the wire
+    was: NotRequired[dict[str, Any]]  # how it was counted while it had no name: not counted a second time
+
+
+#: One press, one call, one Undo, however many rows and whatever is done to them: a new name is both, rows
+#: put and a row taken out. Each record stands in it once, as it is at the end of the act.
+class PageActBody(TypedDict):
+    n: int  # the version it was pressed on
+    says: NotRequired[str]  # what it did, in the page's words; stands beside Undo
+    put: NotRequired[list[PageRow]]
+    keep: NotRequired[list[PageRow]]  # "That's right": these fields are no drafts any more
+    remove: NotRequired[list[str]]  # "kind:key"
+    sure: NotRequired[Literal[True]]  # the frame asked about a `careful` field; without it: 409
+
+
+#: What stands after a press, or after an Undo.
+class PageActed(TypedDict):
+    change: int  # what Undo takes back; after an Undo: the line that was taken back
+    rows: list[PageRecord]
+    removed: list[str]
+    figures: list[OwnFigureValue]
+    lists: list[OwnListed]
+    passed: list[str]
+    anew: NotRequired[Literal[True]]  # rules or the page itself went back too: it is shown anew
+
+
+#: The entries the person has just made, once they have stopped for a moment.
+class PageCarryBody(TypedDict):
+    changes: list[int]
+
+
+#: What she carried on from them to every other place they change: a line of its own, so that Undo takes
+#: it back alone.
+class PageCarried(TypedDict):
+    change: NotRequired[int]  # left out when nothing else changes
+    say: NotRequired[str]
+    rows: list[PageRecord]
+    removed: list[str]
+    figures: list[OwnFigureValue]
+    lists: list[OwnListed]
+    passed: list[str]
+
+
+#: One line of what was done to the page or its records. `of`: hers was carried on from these; taking one
+#: of them back takes hers back too.
+class PageChange(TypedDict):
+    n: int
+    day: str
+    by: PageBy
+    words: str
+    touched: list[str]  # "kind:key"
+    of: NotRequired[list[int]]
+    undone: NotRequired[Literal[True]]
+
+
+#: What she advises, ready to be put on the page with one press.
+class PageOffer(TypedDict):
+    label: str
+    rows: list[PageRow]
+
+
+class PageSaid(TypedDict):
+    what: Literal["told", "wished", "asked", "elsewhere", "not_done"]  # the last two changed nothing
+    say: str  # keeps {left} and {cost:jawa}; the window puts the numbers in, in the page's language
+    rows: list[PageRecord]
+    figures: list[OwnFigureValue]
+    lists: list[OwnListed]
+    touched: list[str]  # "kind:key"
+    removed: list[str]
+    stands: list[str]  # the keys of kinds, values, figures and lists that changed
+    offers: list[PageOffer]
+    change: NotRequired[int]
+    page: NotRequired[int]  # the new version
+    cost_usd: NotRequired[float]
+
+
+#: `odd`: names of a hundred letters, markup, line breaks, a sum in a name, "about ten" where a number is.
+PageTrial = Literal["empty", "one", "many", "drafts", "gaps", "odd"]
+
+
+class PageShowBody(TypedDict):
+    n: NotRequired[int]
+    look: Literal["dark", "light"]
+    trial: NotRequired[PageTrial | PageDay]
+    later: NotRequired[int]  # so many days from today; with `trial` or alone, always on a copy
+
+
+#: What the page says on one of its five days; only the reader reads it.
+class PageLived(TypedDict):
+    day: PageDay
+    words: str
+    leaves: list[str]
+
+
+#: Comes when it was looked at, and once more when it was used.
+class PageCheckedBody(TypedDict):
+    found: NotRequired[list[PageFinding]]
+    days: NotRequired[list[PageLived]]
+    used: NotRequired[list[PageFinding]]
+    seconds: float
+
+
+class PageTakeBody(TypedDict):
+    name: str
+    kind: Literal["text", "table", "calendar", "print"]
+    body: str
+    list: NotRequired[str]  # the signed list it carries, "key" or "key:day"

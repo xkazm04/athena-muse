@@ -86,7 +86,7 @@ describe("the person's own colour", () => {
 
 describe("the light of her form", () => {
   it("is what lies behind the page, and names nothing else", () => {
-    const may = ["--lm-aurora-1", "--lm-aurora-2", "--lm-aurora-3", "--lm-dots", "--lm-scroll", "--lm-scroll-hover", "--lm-her-ring"];
+    const may = ["--lm-aurora-1", "--lm-aurora-2", "--lm-aurora-3", "--lm-dots", "--lm-scroll", "--lm-scroll-hover"];
     for (const p of PALETTES) expect(Object.keys(rule(at(p, "[data-her]"))).sort(), p).toEqual([...may].sort());
   });
 

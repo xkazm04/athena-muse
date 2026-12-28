@@ -1,0 +1,30 @@
+{"id": "nurse", "simulated": true, "today": "2027-01-11",
+"stand": {"question": "Who is due for a visit today, so that nobody is forgotten?",
+"answer": "due",
+"values": [],
+"reads": {"village":["name"],"visit":["who","what","village","rhythm","days","by","last","next"]},
+"changes": {"village":["name","+","-"],"visit":["who","what","village","rhythm","days","by","last","next","+","-"]},
+"leaves": [{"label":"Take today's round with me","does":"take","to":"you, on your phone or on paper"}],
+"kinds": [
+{"key":"village","name":"village","plural":"villages","title":"name","fields":[{"key":"name","label":"village","type":"words"}]},
+{"key":"visit","name":"regular visit","plural":"regular visits","title":"who","fields":[{"key":"who","label":"patient or errand","type":"words"},{"key":"what","label":"what is done","type":"words"},{"key":"village","label":"village","type":"link","kind":"village"},{"key":"rhythm","label":"how often","type":"choice","choices":["every day","every second day","set weekdays","every two weeks","every month"]},{"key":"days","label":"set weekdays","type":"words"},{"key":"by","label":"must be done before","type":"time"},{"key":"last","label":"last visit","type":"day"},{"key":"next","label":"next due","type":"day"}]}],
+"figures": [
+{"key":"today","label":"due today","unit":"visits","says":"The regular visits whose next due day is today.","rule":{"count":"visit","where":[{"field":"next","within_days":1}]}},
+{"key":"overdue","label":"overdue","unit":"visits","says":"The regular visits whose next due day is already past.","rule":{"count":"visit","where":[{"field":"next","before":"today"}]}},
+{"key":"undated","label":"with no next day","unit":"visits","says":"The regular visits that have no next due day written, so they cannot come up as due.","rule":{"count":"visit","where":[{"field":"next","filled":false}]}},
+{"key":"timed","label":"due with a time limit","unit":"visits","says":"The visits due today or overdue that must be done before a set time.","rule":{"count":"visit","where":[{"field":"by","filled":true},{"any":[{"field":"next","before":"today"},{"field":"next","within_days":1}]}]}},
+{"key":"by_village","label":"due in each village","unit":"visits","says":"For each village, the visits there that are due today or overdue.","rule":{"count":"visit","where":[{"any":[{"field":"next","before":"today"},{"field":"next","within_days":1}]}],"each":"visit.village"}},
+{"key":"week","label":"due in seven days","unit":"visits","says":"The regular visits whose next due day is today or in the six days after it, each counted once even if it repeats in that time.","rule":{"count":"visit","where":[{"field":"next","within_days":7}]}},
+{"key":"next_day","label":"next due day from the rhythm","unit":"day","says":"The page does not work out the next due day from how often a visit comes round; you set it when you record a visit.","rule":{"none":"these rules cannot add a rhythm or set weekdays to the last visit day"}}],
+"lists": [
+{"key":"due","label":"due today and overdue","kind":"visit","where":[{"any":[{"field":"next","before":"today"},{"field":"next","within_days":1}]}]},
+{"key":"no_day","label":"no next day written","kind":"visit","where":[{"field":"next","filled":false}]},
+{"key":"coming","label":"today and the six days after","kind":"visit","where":[{"field":"next","within_days":7}]}]},
+"records": [
+{"kind":"village","key":"dolni","name":"Dolni","source":{"from":"you, in the first talk","day":"2027-01-11"}},
+{"kind":"village","key":"horni","name":"Horni","source":{"from":"you, in the first talk","day":"2027-01-11"}},
+{"kind":"village","key":"lhota","name":"Lhota","source":{"from":"you, in the first talk","day":"2027-01-11"}},
+{"kind":"visit","key":"bh-insulin","who":"B.H.","what":"insulin, every morning","village":"dolni","rhythm":"every day","by":"08:00","next":"2027-01-11","source":{"from":"you, in the first talk","day":"2027-01-11"}},
+{"kind":"visit","key":"blood","what":"blood, taken to the laboratory","rhythm":"set weekdays","days":"Tuesday and Friday","by":"10:00","next":"2027-01-12","source":{"from":"drafted by Athena","day":"2027-01-11"},"assumed":true},
+{"kind":"visit","key":"km-dressing","who":"K.M.","what":"dressing","village":"horni","rhythm":"every second day","source":{"from":"you, in the first talk","day":"2027-01-11"}},
+{"kind":"visit","key":"js-dressing","who":"J.S.","what":"dressing","village":"lhota","rhythm":"set weekdays","days":"Monday and Thursday","next":"2027-01-11","source":{"from":"you, in the first talk","day":"2027-01-11"}}]}

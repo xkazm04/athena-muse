@@ -210,9 +210,19 @@
   backdrop-filter: none;
 }
 
+/* the edge that lights up round the box elsewhere: here there is no box */
+[data-lumen][data-home] .lm-field::before {
+  display: none;
+}
+
 [data-lumen][data-home] .lm-field:focus-within {
   border-color: transparent;
   box-shadow: 0 1.5px 0 var(--lm-mt-you);
+}
+
+/* what was not sent stands where the suggestions would, so that her words above it can still be read */
+[data-lumen][data-home] .lm-unsent {
+  inset-block-end: calc(var(--lm-field-h) + 8px);
 }
 
 [data-lumen][data-home] .lm-suggest {
@@ -369,15 +379,33 @@
   opacity: 0;
 }
 
-/* what she offers is in sight, however long her words are and however low the window */
+/* what she offers is in sight, however long her words are and however low the window: it stands 8 px over the sheet's edge,
+ * its padding left out */
 [data-lumen] .lm-hreply .lm-tk-begin {
   position: sticky;
-  inset-block-end: 8px;
+  inset-block-end: -12px;
   flex-wrap: nowrap;
   align-self: stretch;
+  margin-block-start: 12px;
   padding-block: 6px;
   padding-inline: 14px 8px;
-  background: var(--lm-mt-bg);
+  border-color: transparent;
+  outline: 1px solid var(--lm-line2);
+  outline-offset: -1px;
+  background: none;
+}
+
+/* the sheet's own ground behind it, from side to side and down to the edge: no line of hers shows under it, and over it
+ * they fade. Where all of them are in sight the fade lies in the space between */
+[data-lumen] .lm-hreply .lm-tk-begin::before {
+  content: "";
+  position: absolute;
+  inset-block: -21px -9px;
+  inset-inline: -25px -47px;
+  z-index: var(--lm-z-texture);
+  background: linear-gradient(var(--lm-mt-glass) 0 0), var(--lm-mt-bg);
+  mask-image: linear-gradient(transparent, var(--lm-mask) 20px);
+  pointer-events: none;
 }
 
 [data-lumen] .lm-hreply .lm-tk-begin > button {
@@ -398,8 +426,14 @@
   }
 
   [data-lumen] .lm-hreply .lm-tk-begin {
-    inset-block-end: 2px;
+    inset-block-end: -8px;
+    margin-block-start: 9px;
     padding-block: 3px;
+  }
+
+  [data-lumen] .lm-hreply .lm-tk-begin::before {
+    inset-block: -15px -3px;
+    mask-image: linear-gradient(transparent, var(--lm-mask) 14px);
   }
 }
 

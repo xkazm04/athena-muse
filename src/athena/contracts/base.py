@@ -56,6 +56,9 @@ RecordKind = Literal[
     "note",
     "item",
 ]
+#: What a row of the records may be: a shared kind, or `own`, a record of a kind the project keeps for itself
+#: (its body is an `OwnBody`). Every reader that names one of the fifteen passes an own row by.
+StoredKind = RecordKind | Literal["own"]
 FactSuggest = Literal["keep", "drop"]
 
 

@@ -640,7 +640,6 @@
   --lm-dots: oklch(0.96 calc(0.04 * var(--lm-her-c, 1)) var(--lm-her-3, 212) / 0.075);
   --lm-scroll: oklch(0.81 calc(0.09 * var(--lm-her-c, 1)) var(--lm-her-1, 270) / 0.22);
   --lm-scroll-hover: oklch(0.81 calc(0.09 * var(--lm-her-c, 1)) var(--lm-her-1, 270) / 0.42);
-  --lm-her-ring: oklch(0.82 calc(0.1 * var(--lm-her-c, 1)) var(--lm-her-3, 212) / 0.4);
 }
 
 [data-lumen][data-palette="pearl"][data-her] {
@@ -650,7 +649,6 @@
   --lm-dots: oklch(0.3 calc(0.05 * var(--lm-her-c, 1)) var(--lm-her-3, 70) / 0.09);
   --lm-scroll: oklch(0.5 calc(0.07 * var(--lm-her-c, 1)) var(--lm-her-1, 88) / 0.25);
   --lm-scroll-hover: oklch(0.5 calc(0.07 * var(--lm-her-c, 1)) var(--lm-her-1, 88) / 0.45);
-  --lm-her-ring: oklch(0.48 calc(0.08 * var(--lm-her-c, 1)) var(--lm-her-2, 184) / 0.35);
 }
 
 [data-lumen][data-palette="dune"][data-her] {
@@ -660,7 +658,6 @@
   --lm-dots: oklch(0.88 calc(0.06 * var(--lm-her-c, 1)) var(--lm-her-3, 82) / 0.07);
   --lm-scroll: oklch(0.83 calc(0.1 * var(--lm-her-c, 1)) var(--lm-her-3, 82) / 0.22);
   --lm-scroll-hover: oklch(0.83 calc(0.1 * var(--lm-her-c, 1)) var(--lm-her-3, 82) / 0.42);
-  --lm-her-ring: oklch(0.83 calc(0.09 * var(--lm-her-c, 1)) var(--lm-her-2, 180) / 0.4);
 }
 
 /* When another of her stands there, she comes first, and her light goes over the page behind her once she is there:

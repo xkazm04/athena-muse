@@ -263,6 +263,29 @@ CREATE TABLE IF NOT EXISTS lab_rounds (
   source TEXT NOT NULL, body TEXT NOT NULL, created TEXT NOT NULL);
 CREATE UNIQUE INDEX IF NOT EXISTS lab_rounds_n ON lab_rounds (space_id, n);
 CREATE INDEX IF NOT EXISTS lab_rounds_created ON lab_rounds (created, space_id, source);
+CREATE TABLE IF NOT EXISTS own_sets (
+  space_id TEXT PRIMARY KEY, rev INTEGER NOT NULL, language TEXT NOT NULL, region TEXT,
+  readings TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS own_kinds (
+  space_id TEXT NOT NULL, key TEXT NOT NULL, spec TEXT NOT NULL, since TEXT NOT NULL, retired TEXT,
+  PRIMARY KEY (space_id, key));
+CREATE TABLE IF NOT EXISTS own_values (
+  space_id TEXT NOT NULL, key TEXT NOT NULL, spec TEXT NOT NULL, PRIMARY KEY (space_id, key));
+CREATE TABLE IF NOT EXISTS own_figures (
+  space_id TEXT NOT NULL, key TEXT NOT NULL, spec TEXT NOT NULL, signed TEXT, PRIMARY KEY (space_id, key));
+CREATE TABLE IF NOT EXISTS own_lists (
+  space_id TEXT NOT NULL, key TEXT NOT NULL, spec TEXT NOT NULL, PRIMARY KEY (space_id, key));
+CREATE TABLE IF NOT EXISTS pages (
+  space_id TEXT NOT NULL, n INTEGER NOT NULL, day TEXT NOT NULL, by TEXT NOT NULL, asked TEXT NOT NULL,
+  code TEXT NOT NULL, html TEXT NOT NULL, promise TEXT NOT NULL, found TEXT NOT NULL, read TEXT NOT NULL,
+  used INTEGER NOT NULL, PRIMARY KEY (space_id, n));
+CREATE TABLE IF NOT EXISTS page_changes (
+  space_id TEXT NOT NULL, n INTEGER NOT NULL, by TEXT NOT NULL, words TEXT NOT NULL, before TEXT,
+  page_before INTEGER, touched TEXT NOT NULL, of TEXT, day TEXT NOT NULL, undone TEXT,
+  PRIMARY KEY (space_id, n));
+CREATE TABLE IF NOT EXISTS fills (
+  space_id TEXT PRIMARY KEY, state TEXT NOT NULL, body TEXT NOT NULL, change INTEGER, started TEXT NOT NULL,
+  ended TEXT);
 """ + "".join(
     # A twin's parts, one table each: `owner` is the twin (a turn's is its mission), `body` the row's JSON;
     # a preview's id is the hash of the voice it was written for.
@@ -363,6 +386,22 @@ DEVELOP_TABLES = ("develop_state",)
 RUN_TABLES = ("agent_runs",)
 #: A design worked on in Think lab and every round of it (ADR 0101), by `space_id`: erased with the space.
 LAB_TABLES = ("labs", "lab_rounds")
+
+#: A page of her own: what the project keeps that is its own (`own_sets` holds the set's revision, language,
+#: region and readings; the four after it one row for each kind, value, figure and list), the page's versions
+#: with their code (`pages.html`; `code` is its sha256), every change to the page or its records with what
+#: stood before it (`before`: JSON by "kind:key"; NULL once a forgotten source took it), and what is being put
+#: in. All by `space_id`: erased with the space. The records themselves are rows of `records`, kind `own`.
+PAGE_TABLES = (
+    "own_sets",
+    "own_kinds",
+    "own_values",
+    "own_figures",
+    "own_lists",
+    "pages",
+    "page_changes",
+    "fills",
+)
 
 #: Every table a twin keeps, each with `space_id`: erasing a space empties them (spaces.erase).
 TWIN_TABLES = (

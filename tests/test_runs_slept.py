@@ -6,6 +6,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import sys
+from collections.abc import Callable
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -86,10 +87,24 @@ def short_runs(kit: Kit, monkeypatch: pytest.MonkeyPatch, seconds: float) -> Non
     )
 
 
+def counted_from(monkeypatch: pytest.MonkeyPatch, there: Callable[[], bool]) -> None:
+    """The time a run may take counts from when `there` is true, once the program that will hang does: what
+    comes before it (git, the agent's own start, a busy computer) takes none."""
+    real, at_first, since = clock.awake_s, clock.awake_s(), list[float]()
+
+    def awake_s() -> float:
+        if not since and there():
+            since.append(real())
+        return at_first + (real() - since[0] if since else 0.0)
+
+    monkeypatch.setattr(clock, "awake_s", awake_s)
+
+
 def test_an_agent_never_heard_of_again_after_the_sleep_is_not_said_to_be_slow(
     kit: Kit, naps: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    short_runs(kit, monkeypatch, 4)
+    short_runs(kit, monkeypatch, 1)
+    counted_from(monkeypatch, lambda: bool(Path(naps).read_text(encoding="utf-8")))
     kit.fakes.set("claude_code", files=WORK, add={naps: "z"}, hang=str(tmp_path / "pids"))
     run = kit.run()
     assert code(run) == "runs.slept" and first(kit)["continues"] == run["id"]
@@ -121,10 +136,14 @@ def test_a_check_that_failed_across_the_sleep_is_asked_once_more(kit: Kit, naps:
 def test_a_command_that_never_answers_after_the_sleep_ends_the_run_and_not_its_goal(
     kit: Kit, naps: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, part: str, slept: bool
 ) -> None:
-    short_runs(kit, monkeypatch, 6)
-    script = tmp_path / "waits.py"
-    nap = f"from pathlib import Path\nPath({naps!r}).write_text('z')\n" if slept else ""
-    script.write_text(f"import time\n{nap}time.sleep(60)\n", encoding="utf-8")
+    short_runs(kit, monkeypatch, 1)
+    script, waits = tmp_path / "waits.py", tmp_path / "waits"
+    counted_from(monkeypatch, waits.exists)
+    nap = f"Path({naps!r}).write_text('z')\n" if slept else ""
+    script.write_text(
+        f"import time\nfrom pathlib import Path\n{nap}Path({str(waits)!r}).touch()\ntime.sleep(60)\n",
+        encoding="utf-8",
+    )
     kit.road.update({part: [f'"{sys.executable}" "{script}"']})  # type: ignore[misc]
     kit.fakes.set("claude_code", fixture="runs_claude.jsonl", files=WORK)
     run = kit.run()
