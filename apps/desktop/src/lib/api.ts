@@ -274,6 +274,7 @@ import {
   type ScheduleBody,
   type SeenAnswer,
   type SeenBody,
+  type AloneDays,
   type AloneList,
   type CategoryList,
   type JournalDay,
@@ -1164,11 +1165,14 @@ export const setReading = (spaceId: string, body: ReadingBody) => request<Readin
 export const dropReading = (spaceId: string) => request<ReadingAnswer>("DELETE", path(ROUTES.space_reading, { id: spaceId }));
 export const readAgain = (spaceId: string) => request<ReadingAnswer>("POST", path(ROUTES.space_reading_again, { id: spaceId }));
 export const categories = () => request<CategoryList>("GET", ROUTES.categories);
-const page = (before?: string, limit?: number) => {
-  const q = new URLSearchParams({ ...(before ? { before } : {}), ...(limit ? { limit: String(limit) } : {}) }).toString();
+const page = (before?: string, limit?: number, day?: string) => {
+  const q = new URLSearchParams({ ...(before ? { before } : {}), ...(limit ? { limit: String(limit) } : {}), ...(day ? { day } : {}) }).toString();
   return q ? `?${q}` : "";
 };
 export const journal = (before?: string, limit?: number) => request<JournalPages>("GET", ROUTES.journal + page(before, limit));
 export const writeJournal = (day: string) => request<JournalDay>("POST", path(ROUTES.journal_day, { day }));
 export const dropJournal = (day: string) => request<JournalRemoved>("DELETE", path(ROUTES.journal_day, { day }));
-export const alone = (before?: string, limit?: number) => request<AloneList>("GET", ROUTES.alone + page(before, limit));
+/** With `day`, only what the page of that day tells of. */
+export const alone = (before?: string, limit?: number, day?: string) => request<AloneList>("GET", ROUTES.alone + page(before, limit, day));
+/** How much came to what on each day before the day `before`. */
+export const aloneDays = (before?: string, limit?: number) => request<AloneDays>("GET", ROUTES.alone_days + page(before, limit));
