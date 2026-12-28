@@ -233,6 +233,7 @@ def ticket(daemon: Daemon, space_id: str, body: PageShowBody) -> str:
         dress=body.get("dress"),
         more=more,
         beside=compose.checks() if on_trial else "",
+        drawings=versions.drawings(daemon, space_id, n),
     )
     given, now = secrets.token_hex(24), clock.monotonic_ms() / 1000
     with _lock:

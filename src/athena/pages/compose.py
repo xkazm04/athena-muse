@@ -104,6 +104,22 @@ def scripts_of(code: str) -> list[str]:
     return [m[2] for m in _SCRIPT.finditer(code) if not _OTHER.search(m[1])]
 
 
+#: The scene and four small ones.
+DRAWINGS_MAX = 5
+_DRAWING = re.compile(r"[a-z][a-z0-9-]{0,30}")
+
+
+def drawing_scripts(drawings: Mapping[str, str]) -> list[str]:
+    """Each drawing in a script of its own, so that one that cannot be read takes no other with it, and a last
+    one that takes the way in away again before her code comes. What could end its script is left out."""
+    out = []
+    for name, code in list(drawings.items())[:DRAWINGS_MAX]:
+        code = code.replace("\r\n", "\n").replace("\r", "\n").strip().rstrip(";")
+        if _DRAWING.fullmatch(name) and code and not re.search(r"</script|<!--", code, re.IGNORECASE):
+            out.append(f"athenaDrawing({json.dumps(name)}, {code}\n);")
+    return [*out, "delete window.athenaDrawing;"]
+
+
 def policy(scripts: Iterable[str]) -> str:
     """Runs these scripts, word for word, and nothing else; loads nothing from anywhere."""
     return "; ".join(
@@ -208,11 +224,12 @@ def page(
     more: Mapping[str, Any] | None = None,
     beside: str = "",
     first: str = "",
+    drawings: Mapping[str, str] | None = None,
 ) -> tuple[bytes, dict[str, str]]:
     """The whole document and its headers, for the shell alone to load. `records` are written into it as they
     are given (`given`). `dress`: the window's colours. `more`: what else the bridge is told (its promise,
     her words, the person, a trial). `beside`: a script of ours that runs after the bridge, before hers;
-    `first`: one before it."""
+    `first`: one before it. `drawings`: name -> `(p) => {...}`, each a file of its own that a page keeps."""
     code = html.replace("\r\n", "\n").replace("\r", "\n")
     language = own["language"] if re.fullmatch(r"[a-z]{2,3}", own["language"]) else "en"
     worn = {k: v for k, v in (dress or {}).items() if re.fullmatch(r"[a-z0-9-]{1,20}", k)}
@@ -224,7 +241,8 @@ def page(
         "paper": _part("paper.css"),
     }
     # strict, all of it: otherwise a stack or `caller` hands her code the functions in here
-    ours = "\n".join(('"use strict";', first, _part("rules.js"), _part("bridge.js"), beside))
+    ours = "\n".join(('"use strict";', first, _part("rules.js"), _part("pen.js"), _part("bridge.js"), beside))
+    drawn = drawing_scripts(drawings or {})
     turned = "rtl" if language in ("ar", "fa", "he", "ur") else "ltr"
     light = "light" if look == "light" else "dark"
     head = (
@@ -232,11 +250,11 @@ def page(
         f'{" data-calm" if calm else ""}><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1">'
         f"<style>{_faces(language)}</style><style>{_part('look.css')}</style>"
-        f"<style>:root:root{{{colours}}}</style>"
+        f"<style>{_part('shell.css')}</style><style>:root:root{{{colours}}}</style>"
         f'<script type="application/json" id="athena-boot">{_data(boot)}</script>'
-        f"<script>{ours}</script></head><body>"
+        f"<script>{ours}</script>{''.join(f'<script>{one}</script>' for one in drawn)}</head><body>"
     )
-    headers = {**SHUT, "Content-Security-Policy": policy([ours, *scripts_of(code)])}
+    headers = {**SHUT, "Content-Security-Policy": policy([ours, *drawn, *scripts_of(code)])}
     return f"{head}{code}</body></html>".encode(), headers
 
 

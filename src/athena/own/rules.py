@@ -35,6 +35,10 @@ class Unread(Exception):
     """A rule that cannot be read, in words of ours."""
 
 
+class Untold(Exception):
+    """A condition leans on something nobody has told: what it picks is not known, and never "none"."""
+
+
 def _wrong(words: str) -> NoReturn:
     raise Unread(words)
 
@@ -764,7 +768,24 @@ class _Work:
             return []
         if not isinstance(where, list):
             _wrong('"where" is a list of conditions')
-        return [self.test(kind, w) for w in where]
+        read = [self.test(kind, w) for w in where]
+        self.leans(where)
+        return read
+
+    def leans(self, where: list[Any]) -> None:
+        """Raises `Untold` where a condition leans on a value nobody has told or a day not known yet."""
+        for w in where:
+            if _whole(w, "any"):
+                self.leans(w["any"])
+            for x in (w[ask] for ask in ("before", "after", "falls_on", "over", "under") if ask in w):
+                if not isinstance(x, dict) or _whole(x, "field"):
+                    continue
+                if _whole(x, "value"):
+                    if empty((self.find("value", "key", x["value"]) or {}).get("value")):
+                        spec = self.values[x["value"]]
+                        raise Untold(f"{spec.get('label') or spec['key']} is not told yet")
+                elif empty((day := self.named(x["figure"], []).values[""]).v):
+                    raise Untold(day.why or "a part of it is not known")
 
     def rows(self, kind: Any, where: Any) -> list[Rec]:
         if kind not in self.kinds:
@@ -789,7 +810,11 @@ class _Work:
             _wrong(f'no figure "{key}"')
         if key in path:
             _wrong(f'"{key}" stands on itself')
-        out = self._done[key] = self.ruled(f.get("rule") or {"none": "it has no rule"}, [*path, key])
+        try:
+            out = self.ruled(f.get("rule") or {"none": "it has no rule"}, [*path, key])
+        except Untold as e:
+            out = _single(None, [], str(e))
+        self._done[key] = out
         return out
 
     def part(self, p: Any, path: list[str]) -> Worked:
@@ -1244,8 +1269,26 @@ def figures(own: Mapping[str, Any], records: Sequence[Rec], today: str) -> dict[
 def shown(
     own: Mapping[str, Any], records: Sequence[Rec], today: str, key: str, day: str | None = None
 ) -> Any:
-    """Who or what is on a list, in its order; of a list of days, the days. Raises `Unread`."""
-    return _Work(own, records, today, day).listed(key)
+    """Who or what is on a list, in its order; of a list of days, the days. Empty where it is not known
+    (`unsure`). Raises `Unread`."""
+    try:
+        return _Work(own, records, today, day).listed(key)
+    except Untold:
+        return []
+
+
+def unsure(own: Mapping[str, Any], records: Sequence[Rec], today: str) -> dict[str, str]:
+    """The lists that are empty because something is not told yet, and what."""
+    work = _Work(own, records, today)
+    out: dict[str, str] = {}
+    for key in work.lists:
+        try:
+            work.listed(key)
+        except Untold as e:
+            out[key] = str(e)
+        except Exception:  # what a rule says instead of a rule can be anything
+            continue
+    return out
 
 
 def lists(own: Mapping[str, Any], records: Sequence[Rec], today: str) -> dict[str, list[Any]]:

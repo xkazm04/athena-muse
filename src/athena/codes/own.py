@@ -18,6 +18,7 @@ CODES: Mapping[str, str | tuple[str, str]] = {
     "own.holds.value": "“{name}” still holds something, so it stays.",
     # why a figure is not known, where the project does not say it in its own words
     "own.why.untold": "Nobody has said it yet.",
+    "own.why.untold_of": "{what}: nobody has said it yet.",
     "own.why.none": "There is none yet.",
     "own.why.nothing": "Nothing of it is known yet.",
     "own.why.part": "A part of it is not known yet.",

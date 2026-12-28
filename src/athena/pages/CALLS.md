@@ -6,7 +6,12 @@ One file: a `<style>`, then a `<script>`. Plain CSS and JavaScript. No library, 
 athena.views({
   home() { return athena.el("main", ...) },           // the first view; each function answers one element that fills the room it is given
   day(key) { return athena.el("section", ...) },       // opened with a record's key, or any short text of your own
-}, { home: "The fortnight" })                           // the names of the views, as they stand on the way back
+  record(kind, key) { return ... or null },            // a record by itself, opened with data-opens="record:visit:eva-1"; the frame has a plain view of every record, also for null
+}, { home: "The fortnight", money: "Money" },           // the names of the views, as they stand on the way back
+   { places: ["money"], foot: () => one quiet link or null })   // the views that are places: the frame draws the line of them over every view. Without places leave this out
+athena.notes({ kind: "note", text: "text", day: "day", who: "who", writers: ["Front desk", "Workshop"], asks: "Write down whatever comes to mind…" })   // the writing line at the foot of every view: which kind and
+                                                        // fields it fills; day, who, writers and asks may be left out. The frame draws it, keeps what is half typed and writes it with an Undo
+athena.scene("scene")                                   // your drawing as an element, by night and by day; where there is none the project's name over a line of light. Any other name: a small drawing, or null
 athena.papers({
   wall() { return { name: "For the kitchen wall", as: "print", body: athena.el("div", ...), why: "Hangs beside the fridge." } },
   chat() { return { name: "To the family chat", as: "text", body: "Hello you two, ..." } },
@@ -25,7 +30,9 @@ athena.remove("visit", key)
 athena.figure("open_nights")       // { value, in_words, says, missing, assumed, why }: worked out by the rule they signed. in_words is its sentence now, or is not there;
                                    // assumed: how many of the records behind it are drafts of yours; say it ("nine, all still to be confirmed").
                                    // value is undefined while something is not known: then say so. A figure for each of several: athena.figure("room", key)
-athena.shown("this_week")          // the records on a signed list, in its order (of a list of days: the days); its .drafts says how many of them are drafts
+athena.shown("this_week")          // the records on a signed list, in its order (of a list of days: the days); its .drafts says how many of them are drafts,
+                                   // its .in_words is the sentence of the list ("Five things to do") when it has `states`; with a day it speaks of that day.
+                                   // Where its rule leans on a value nobody has told it is empty and .why says so
 athena.passed("bill")              // those whose day went by and that ask today what became of them
 athena.value("rate"), athena.told("rate")   // what holds for the whole project, and { value, day, from }: when it was told. athena.set("rate", 25) changes it
 athena.stands("visit", key), athena.next("visit", key), athena.falls("visit", key, from, to)   // of what comes again and again: { state, day, since, words }, the next day, the days it falls on
@@ -60,7 +67,7 @@ athena.project, athena.person, athena.sentence, athena.answers, athena.today /* 
   you counted. "Who comes today" is `athena.shown`, never a filter of your own, or the page and the paper say two things.
 - **What stands on `data-figure` has to say its figure**, and the frame reads: a number as it is rounded there, with "," "." or a space between the thousands, also as per cent, in thousands ("4.7 k"), in hours for
   minutes, in weeks for days; a day as "2027-01-20", "20 January", "Jan 20", "20.1.", "in 9 days", "today", "tomorrow"; a month as "2027-02", "2/2027" or its name in the project's language, and further than eleven months from today with its year.
-- **A signed list that is shortened says so with a number**: inside its `data-list` stands how many are left out ("and 7 more"), or, of more than twelve, how many there are ("all 24"). "Show more" alone says nothing.
+- **A signed list that is shortened says so with a number**: inside its `data-list` stands how many are left out ("and 7 more"), of more than twelve, how many there are ("all 24"), or the list's own sentence, `.in_words`, in it or right beside it. "Show more" alone says nothing.
 - A day in a record is "2027-01-11". Show it with `new Intl.DateTimeFormat(athena.language, { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(day + "T00:00Z"))`, with `year` on paper.
 - After `put` the view is drawn again from the records. Keep no copy of them outside your functions.
 - A field that is typed into writes on `change`. Give it an `id`. Fields that belong together stand in a `<form>` and are written by its `onsubmit`; what is

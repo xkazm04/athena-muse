@@ -21,6 +21,7 @@
 //        that the rule itself cannot be read, which no kept set may have; `parts` is what each of `records` brings
 //   shown(own: Own, records: Rec[], today: Day, key: string, day?: Day)
 //     -> Rec[] in the order of the list; of a list of days Day[]. `day`: for a list that is asked for one day
+//   unsure(own, records, today, key, day?) -> why a list is empty because something is not told yet, or undefined
 //   days(field: Field, record: Rec, from: Day, to: Day, today: Day) -> Day[] the rhythm falls on, both ends too
 //   next(field: Field, record: Rec, today: Day) -> Day|undefined, the one due next, or was due when it was missed
 //   passed(own: Own, records: Rec[], today: Day)
@@ -34,6 +35,8 @@
 (function (g) {
   /** A rule that cannot be read, in words of ours; whatever else goes wrong in one is told as `UNREAD`. */
   const wrong = (words) => { throw Object.assign(new Error(words), { ours: true }); }, UNREAD = "it cannot be read";
+  /** A condition leans on something nobody has told: what it picks is not known, and never "none". */
+  const untold = (why) => { throw { untold: why }; };
   const told_ = (e) => (e && e.ours ? e.message : UNREAD);
   const DAY = /^[1-9]\d{3}-\d{2}-\d{2}$/, noted = (f) => { const m = new Map(); return (x) => { let y = m.get(x); if (y === undefined) { if (m.size > 2e4) m.clear(); m.set(x, (y = f(x))); } return y; }; };
   // the same few thousand days and rhythms are read again and again, and a date is slow to make
@@ -109,7 +112,8 @@
   function days(f, r, from, to, today) { const out = new Set(); for (const d of falls(f, r, today)) { const on = d < today ? today : d; if (on > to) break; if (on >= from) out.add(on); } return [...out]; }
   function next(f, r, today) { for (const d of falls(f, r, today)) return d; return undefined; }
   function figures(stand, records, today) { return worked(stand, records, today).all(); }
-  function shown(stand, records, today, key, day) { return worked(stand, records, today, day).list(key); }
+  function shown(stand, records, today, key, day) { try { return worked(stand, records, today, day).list(key); } catch (e) { if (e && e.untold) return []; throw e; } }
+  function unsure(stand, records, today, key, day) { try { worked(stand, records, today, day).list(key); } catch (e) { if (e && e.untold) return e.untold; } return undefined; }
   function worked(stand, records, today, day) {
     const kinds = {}, fields = {}; for (const k of stand.kinds || []) { kinds[k.key] = k; const by = (fields[k.key] = Object.create(null)); for (const f of k.fields) by[f.key] ??= f; }
     const sorted = new Map(); for (const r of records) { const l = sorted.get(r.kind); if (l) l.push(r); else sorted.set(r.kind, [r]); }
@@ -183,14 +187,16 @@
       if ("filled" in w && typeof w.filled !== "boolean") wrong('"filled" is true or false');
       known.add(w);
     };
-    const checked = (kind, where) => { if (where === undefined) return; if (!Array.isArray(where)) wrong('"where" is a list of conditions'); for (const w of where) check(kind, w); };
+    const checked = (kind, where) => { if (where === undefined) return; if (!Array.isArray(where)) wrong('"where" is a list of conditions'); for (const w of where) check(kind, w); leans(where); };
+    const leans = (where) => { for (const w of where) { if (w.any) leans(w.any); for (const k of ["before", "after", "falls_on", "over", "under"]) { const x = w[k]; if (!x || typeof x !== "object" || x.field) continue; if (x.value) { if (empty(at1("value", x.value))) { const d = (stand.values || []).find((y) => y.key === x.value); untold(`${d.label || d.key} is not told yet`); } } else { const f = named(x.figure, []).values.get(""); if (empty(f.v)) untold(f.why || "a part of it is not known"); } } } };
     const by = {}; for (const f of stand.figures || []) by[f.key] = f;
     const done = {}, single = (v, rs, more) => ({ each: null, values: new Map([["", Object.assign({ v, rs: rs || [], missing: 0 }, more)]]) });
     const named = (key, path) => {
       if (done[key]) return done[key];
       const f = by[key]; if (!f) wrong(`no figure "${key}"`);
       if (path.includes(key)) wrong(`"${key}" stands on itself`);
-      return (done[key] = ruled(f.rule || { none: "it has no rule" }, path.concat(key)));
+      try { return (done[key] = ruled(f.rule || { none: "it has no rule" }, path.concat(key))); }
+      catch (e) { if (!e || !e.untold) throw e; return (done[key] = single(undefined, [], { why: e.untold })); }
     };
     const part = (p, path) => (typeof p === "number" ? single(p) : typeof p === "string" ? named(p, path) : ruled(p, path));
     const grouped = (kind, rows, each, f) => {
@@ -344,5 +350,5 @@
   function ofRow(row) {
     return { ...row.fields, kind: row.kind, key: row.key, ...(row.guessed && row.guessed.length ? { assumed: true } : {}), ...(row.asked ? { asked: row.asked } : {}), source: { from: row.source.origin, day: row.changed, turn: row.turn }, ...(row.was ? { was: row.was } : {}) };
   }
-  g.athenaRules = { figures, shown, days, next, passed, stands, worded, ofRow, losses, beat };
+  g.athenaRules = { figures, shown, unsure, days, next, passed, stands, worded, ofRow, losses, beat };
 })(globalThis);

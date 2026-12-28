@@ -1105,6 +1105,7 @@ export const codes = {
   "codes.own.holds.kind": { zero: "لا شيء محفوظ من «{name}»، لكنه يبقى.", one: "ما زال واحد من «{name}» محفوظًا، لذلك يبقى.", two: "ما زال اثنان من «{name}» محفوظين، لذلك يبقى.", few: "ما زالت {n} من «{name}» محفوظة، لذلك يبقى.", many: "ما زال {n} من «{name}» محفوظًا، لذلك يبقى.", other: "ما زال {n} من «{name}» محفوظًا، لذلك يبقى." },
   "codes.own.holds.value": "ما زال «{name}» يحفظ شيئًا، لذلك يبقى.",
   "codes.own.why.untold": "لم يذكره أحد بعد.",
+  "codes.own.why.untold_of": "{what}: لم يذكره أحد بعد.",
   "codes.own.why.none": "لا يوجد شيء منه بعد.",
   "codes.own.why.nothing": "لا شيء منه معروف بعد.",
   "codes.own.why.part": "جزء منه غير معروف بعد.",
