@@ -62,6 +62,17 @@ def test_on_change_fires_on_a_new_key_only_never_on_a_revision_or_a_verdict(daem
     assert seen == [(space, "track", 0, 1), (space, "track", 1, 2)]
 
 
+def test_a_batch_tells_each_kind_that_grew_once_at_its_end(daemon: Daemon) -> None:
+    sid = project(daemon)
+    seen: list[tuple[str, str, int, int]] = []
+    daemon.records.on_change = lambda s, k, b, a: seen.append((s, k, b, a))
+    with daemon.records.batch():
+        for n in range(10):
+            daemon.records.put(sid, "note", {"title": f"Note {n}", "text": "."}, "person")
+        assert seen == []
+    assert seen == [(sid, "note", 0, 10)]
+
+
 def test_a_failing_on_change_never_fails_the_put(daemon: Daemon) -> None:
     space = project(daemon)
 
