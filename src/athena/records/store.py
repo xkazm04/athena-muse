@@ -467,24 +467,32 @@ class Records:
         )
         return [_item(r) for r in rows]
 
-    def open_everywhere(self, kinds: tuple[RecordKind, ...], due_by: str = "") -> list[RecordItem]:
+    def open_everywhere(
+        self, kinds: tuple[RecordKind, ...], due_by: str = "", begins_from: str = ""
+    ) -> list[RecordItem]:
         """The latest revision of every key of these kinds that is still open (its status `open`; an event's,
         not cancelled), in every project that keeps the kind, in one read (ADR 0061): what the project list
-        counts as overdue, and what Home says is coming. With `due_by` (YYYY-MM-DD), without what is due on a
-        later day. Like `every`, never a wire answer. One whose row cannot be read is left out and logged."""
+        counts as overdue, and what Home says is coming. With `due_by` (YYYY-MM-DD), without what is due or
+        begins on a later day; with `begins_from`, without an event that began on an earlier one. Like
+        `every`, never a wire answer. One whose row cannot be read is left out and logged."""
         marks = ",".join("?" * len(kinds))
+        day = "json_extract(body, CASE kind WHEN 'event' THEN '$.starts_at' ELSE '$.due' END)"
         rows = self._store.query(
             "SELECT * FROM (SELECT * FROM records"
             f" WHERE {RECORD_OPEN} AND kind IN ({marks})"
-            " AND CASE WHEN json_valid(body) AND ? != '' THEN json_extract(body, '$.due') < ?"
-            " OR json_extract(body, '$.due') NOT GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]*'"
-            " ELSE 1 END) r"
+            f" AND CASE WHEN json_valid(body) AND ? != '' THEN {day} < ? AND (kind != 'event' OR {day} >= ?)"
+            f" OR {day} NOT GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]*' ELSE 1 END) r"
             " WHERE NOT EXISTS (SELECT 1 FROM records n WHERE n.space_id = r.space_id AND n.kind = r.kind"
             " AND n.key = r.key AND n.rev > r.rev)"
             " AND EXISTS (SELECT 1 FROM spaces s,"
             " json_each(CASE WHEN json_valid(s.kinds) THEN s.kinds ELSE '[]' END) k"
             " WHERE s.id = r.space_id AND k.value = r.kind)",
-            (*(check_kind(k) for k in kinds), due_by, due_by + "~"),  # "~": after any time of that day
+            (
+                *(check_kind(k) for k in kinds),
+                due_by,
+                due_by + "~",
+                begins_from,
+            ),  # "~": after any time of that day
         )
         return readable("a dated record", rows, _item)
 

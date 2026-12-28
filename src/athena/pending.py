@@ -393,14 +393,15 @@ class Everywhere:
 
     cards: list[Card]  # waiting for a signature, the oldest first
     unknown: list[Receipt]  # what may have happened, one per action
-    records: list[RecordItem]  # requests, promises and events still open, whenever they are due or begin
+    records: list[RecordItem]  # requests, promises and events still open: late, or to come by the time asked
     standings: list[Standing]  # the routines of every project that is not closed
 
 
-def everywhere(daemon: Daemon) -> Everywhere:
+def everywhere(daemon: Daemon, now: datetime, until: datetime) -> Everywhere:
     """What `gather` reads of one project, read of every space in grouped reads (ADR 0061), by the same rules:
     for Home, which lists what `counts_all` counts. A row that cannot be read is left out and logged. Which of
-    the records are late is `report.compute.overdue`'s to say, and which routine waits its standing's."""
+    the records are late is `report.compute.overdue`'s to say, and which routine waits its standing's. Of the
+    records only those that may be late at `now` or come by `until`."""
     cards = daemon.gate.waiting()
     receipts = daemon.receipts.unknown()
     waiting: dict[str, set[str]] = {}
@@ -425,9 +426,16 @@ def everywhere(daemon: Daemon) -> Everywhere:
     return Everywhere(
         cards=cards,
         unknown=unknown,
-        records=daemon.records.open_everywhere(("request", "commitment", "event")),
+        records=daemon.records.open_everywhere(("request", "commitment", "event"), *_days_around(now, until)),
         standings=daemon.routines.standing(),
     )
+
+
+def _days_around(now: datetime, until: datetime) -> tuple[str, str]:
+    """The last day and the first that a record read for `now` to `until` may name, with a margin each way
+    for the places its time can be written in; `overdue`, and Home, decide."""
+    margin = timedelta(days=2)
+    return (until + margin).date().isoformat(), (now - margin).date().isoformat()
 
 
 def counts_all(daemon: Daemon, now: datetime) -> dict[str, PendingCounts]:
@@ -445,8 +453,7 @@ def counts_all(daemon: Daemon, now: datetime) -> dict[str, PendingCounts]:
         add(r["space_id"], "twin_draft" if r["twin"] else "card", int(r["n"]))
     for r in store.query(UNKNOWN):
         add(r["space_id"], "unknown", int(r["n"]))
-    # a day's margin each way for the places a due time can be written in; `overdue` decides
-    late = (now + timedelta(days=2)).date().isoformat()
+    late, _ = _days_around(now, now)
     for item in daemon.records.open_everywhere(("request", "commitment"), late):
         if item["space_id"] and overdue(item["body"], now):
             add(item["space_id"], "overdue_commitment" if item["kind"] == "commitment" else "overdue_request")
