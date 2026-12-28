@@ -18,7 +18,7 @@ At the top a drawn place that belongs to this project alone stands on a lit line
    Which parts, in which order and how wide is your decision: it follows from what they do most. A shop lives by its day, a wedding by its answers and its day in June, care by who comes this week.
 5. **The writing line** at the foot (the frame draws it): whatever comes to mind is written down there.
 
-All of it stands in the window without scrolling, at 1440 by 772 and at 1280 by 592. When it does not fit, take out a line, never make the type smaller.
+All of it stands in the window without scrolling, in the room the app leaves a page: 1440 by 711 on a usual screen, 1280 by 628 as the app opens, 1280 by 548 in its smallest window. When it does not fit, take out a line, never make the type smaller.
 
 ## What makes it calm
 - **Few words, and the right ones.** "Greta · 11 windows" and under it "€7,000 due on delivery". A title has two to five words, the line under it at most nine. No sentence twice. What they would say aloud, not what a system would print: never the name of a field, a state or a key.
