@@ -7,6 +7,7 @@ keeps no line from the browser to a program that is no more. The window does the
 
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 import webbrowser
@@ -27,5 +28,7 @@ def show(url: str) -> bool:
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
         creationflags=subprocess.CREATE_NO_WINDOW,
+        # the browser stands where it was started from, and Windows removes no folder a program stands in
+        cwd=os.environ.get("SYSTEMROOT"),
     )
     return True

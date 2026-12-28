@@ -8,7 +8,8 @@
 // data folder and a browser profile of its own, and is taken away again whatever happens. It refuses to run where an
 // Athena is installed: the entry in Windows' list of apps is one per person, not one per folder.
 //
-// `--browser` adds the rung in which Athena opens a web page: it leaves a tab in the browser of whoever runs it.
+// `--browser` adds the rung in which Athena opens a web page: it leaves a tab in a browser that is open already, and
+// ends one that it started.
 //
 // `--as-administrator` is for a computer where everything runs with an administrator's rights, as on GitHub's: the
 // browser in the window does not listen to the environment there, and is told by a policy of Windows how the ladder
@@ -25,7 +26,7 @@ import { basename, dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { IDENTITY, PROGRAM, filesIn, hostArch, readJson, sha256, sizeOf } from "./cells.mjs";
 import { machineOf } from "./pe.mjs";
-import { TASK, callerAt, cameFrom, crashOf, found, hasTask, isRunning, listenerAt, runningFrom, sleep, system, traces, windowOf } from "./windows.mjs";
+import { TASK, callerAt, cameFrom, crashOf, found, hasTask, isRunning, startedSince, listenerAt, runningFrom, sleep, system, traces, windowOf } from "./windows.mjs";
 
 /** An installer or uninstaller that takes longer has stopped at something. */
 const INSTALL_MS = 10 * 60_000;
@@ -207,6 +208,7 @@ let app = null;
 let service = null;
 let door = 0;
 let browser = null;
+let opened = null;
 /** Starts the installed program as a double click does, except that it finds nothing on its path but Windows. */
 async function start() {
   door = await freePort();
@@ -273,6 +275,7 @@ async function close() {
 /** A link in the window, as a click on it: the page is asked for by a browser, and that is no child of Athena's, or
  *  the installer would end it with her, and itself when it was started from there. */
 async function opensPage() {
+  const since = new Date();
   let caller = null;
   const pages = createPages((ask, answer) => {
     caller ??= callerAt(ask.socket.remotePort);
@@ -288,6 +291,7 @@ async function opensPage() {
     await until("a browser that is on its own", 15_000, () => !cameFrom(browser).includes(app.pid)).catch(() => {
       throw new Error(`the browser (process ${browser}) is Athena's child, and would be ended with her`);
     });
+    opened = startedSince(browser, since);
     return `process ${browser} asked for it, and is not hers`;
   } finally {
     pages.closeAllConnections();
@@ -561,6 +565,8 @@ async function clean() {
   });
   await step(async () => {
     for (const p of runningFrom(root)) system("taskkill.exe", ["/PID", String(p.pid), "/T", "/F"]);
+    // a browser that only the ladder's page started has its own things in the ladder's TEMP; one that ran before stays
+    if (opened) system("taskkill.exe", ["/PID", String(opened), "/T", "/F"]);
     // the browser lets go of its profile a moment after the window
     await until("the end of the ladder's own folder", GONE_MS, () => {
       try {
@@ -569,6 +575,8 @@ async function clean() {
         return false;
       }
       return !existsSync(root);
+    }).catch((e) => {
+      throw new Error(`${e.message}; still there: ${several(readdirSync(root, { recursive: true }).slice(0, 9)) || "the empty folder"}`);
     });
   });
   return wrong;

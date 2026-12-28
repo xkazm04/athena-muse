@@ -41,7 +41,14 @@ pub fn open_link(url: String) -> Result<(), String> {
         return Err("only a web page is opened in the browser".into());
     }
     let own = std::env::current_exe().map_err(|e| e.to_string())?;
-    Command::new(own).args([WORD, &url]).spawn().map(drop).map_err(|e| e.to_string())
+    let mut asks = Command::new(own);
+    asks.args([WORD, &url]);
+    // A browser stands where it was started from, and Windows removes no folder a program stands in: not in the install
+    // folder, or it would be left behind when Athena is removed.
+    if let Some(windows) = std::env::var_os("SystemRoot") {
+        asks.current_dir(windows);
+    }
+    asks.spawn().map(drop).map_err(|e| e.to_string())
 }
 
 #[cfg(test)]

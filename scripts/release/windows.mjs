@@ -39,6 +39,14 @@ export const crashOf = (program, since) =>
       `Where-Object { $_.Properties[0].Value -eq '${program}' } | ForEach-Object { ($_.Properties | Select-Object -First 8 | ForEach-Object { [string]$_.Value }) -join ' ' })`,
   )[0] ?? null;
 
+/** The first process of the program `pid` belongs to, when that one was started after `since`; else null. */
+export function startedSince(pid, since) {
+  const all = new Map(asked("@(Get-CimInstance Win32_Process | Select-Object ProcessId, ParentProcessId, ExecutablePath, @{ n = 'At'; e = { ([DateTimeOffset]$_.CreationDate).ToUnixTimeMilliseconds() } })").map((p) => [p.ProcessId, p]));
+  let one = all.get(pid);
+  for (let up = all.get(one?.ParentProcessId); up && up.ExecutablePath === one.ExecutablePath; up = all.get(one.ParentProcessId)) one = up;
+  return one && one.At >= since.getTime() ? one.ProcessId : null;
+}
+
 /** Whether a process still runs. */
 export const isRunning = (pid) => asked(`@(Get-Process -Id ${Number(pid)} -ErrorAction SilentlyContinue | ForEach-Object { $_.Id })`).length > 0;
 
