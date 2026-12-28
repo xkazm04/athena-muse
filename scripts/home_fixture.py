@@ -16,7 +16,8 @@ every project's engine is the scripted one; its twin has no account to write fro
 the night's work only looks like a repository: git refuses it before an agent is started. `--serve` also
 keeps the routines, the twin and the night from running at all (`ATHENA_TWIN_POLL=0`), or the first of them
 would change what is on the page. Set it too when the folder is opened another way. What stands in the bar
-(plans, computers, friends) is made up in the served process (`home_around.py`).
+(plans, computers, friends) is made up in the served process (`home_around.py`), and what the calls came to
+agrees with it (`home_ledger.py`).
 """
 
 from __future__ import annotations
@@ -33,7 +34,6 @@ from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
-
 
 from athena import clock
 from athena.app import Daemon
@@ -1064,10 +1064,12 @@ def fill(daemon: Daemon, life: str, now: datetime | None = None) -> dict[str, st
     sys.path.insert(
         0, str(Path(__file__).parent)
     )  # it stands beside this file, which a test loads by its path
+    import home_ledger
     import home_portfolio
 
     names = {name.removesuffix(f" {MARK}"): space_id for name, space_id in ids.items()}
     home_portfolio.put(daemon, names, made.now)
+    home_ledger.put(daemon, life, made.now)
     return ids
 
 

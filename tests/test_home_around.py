@@ -14,6 +14,7 @@ from typing import Any
 
 import pytest
 
+from athena import clock
 from athena.app import Daemon
 from athena.contracts import FriendsAnswer, UsageAcross
 from athena.server import create_app
@@ -124,3 +125,32 @@ def test_the_years_have_every_way_and_every_state(
     assert [(s["name"], s["online"]) for s in ways["silent"]] == [("Attic PC", False)]
     assert daemon.peers is not None and {r.kind for r in daemon.peers.registry.rows()} == {"pc", "phone"}
     assert (friends["online"], len(friends["items"])) == (7, 23)
+
+
+@pytest.mark.usefixtures("nothing_leaves")
+@pytest.mark.parametrize("life", ["month", "years"])
+@pytest.mark.parametrize("when", ["2026-12-28T17:00:00+00:00", "2027-01-01T00:20:00+00:00"])
+def test_the_calls_come_to_what_the_keys_have_spent(
+    scripts: tuple[ModuleType, ModuleType],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    life: str,
+    when: str,
+) -> None:
+    """Whatever day of the month it is, on its first morning too."""
+    fixture, around = scripts
+    monkeypatch.setattr(fixture, "EXCHANGES", {"month": 60, "years": 300})
+    now = datetime.fromisoformat(when)
+    monkeypatch.setattr(clock, "now", lambda: now)
+    daemon = fixture.open_new(tmp_path / life)
+    fixture.fill(daemon, life, now)
+    said = {k["provider"]: k["spent_usd"] for k in around.LIVES[life](now).keys}
+    kept = {k["provider"]: k["spent_usd"] for k in daemon.usage.money.view(daemon, now) if k["spent_usd"]}
+    assert kept == pytest.approx(said, abs=0.004)
+    page = daemon.ledger.page(500, months=24)
+    this, *before = page["months"]
+    assert this["month"] == when[:7] and this["cost_usd"] == pytest.approx(sum(said.values()), abs=0.004)
+    assert this["unpriced"] == 0 and len(before) == {"month": 1, "years": 23}[life]
+    stamps = [r["ts"] for r in page["rows"]]  # the newest first, as the page lists them
+    assert stamps == sorted(stamps, reverse=True) and stamps[0] <= clock.iso(now)
+    daemon.store.close()
