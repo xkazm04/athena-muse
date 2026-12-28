@@ -20,8 +20,9 @@ class Applied:
 
 
 def parsed(answer: str) -> list[Edit]:
-    """The changes in her answer, each between FIND and END (`<<<<<<< FIND`, `=======`, `>>>>>>> END`)
-    (W1.3)."""
+    """The changes in her answer, each an old and a new text between the marks FIND and END, as the
+    study's `how3.md` has them (W1.3). Its opening mark reads like a fence around outside text, so
+    `taint.FENCES` wants a line for this function then."""
     return []
 
 

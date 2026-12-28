@@ -80,8 +80,11 @@ def five_turns(engine: EngineId) -> str:
     list(setup.say(daemon, told, setup.create(daemon, ""), "answers my landlord", None))
     daemon.store.close()
     assert len(told.turns) >= 5
-    text = re.sub(r"\b([a-z]{2,6})_[0-9a-zA-Z]{8,}\b", r"\1_id", json.dumps(told.turns, sort_keys=True))
-    return re.sub(r"\d{4}-\d\d-\d\d(T[\d:]+Z?)?", "day", text)
+    text = "\n".join(json.dumps(sent, sort_keys=True) for sent in told.turns)
+    text = re.sub(r"\b([a-z]{2,6})_[0-9a-zA-Z]{8,}\b", r"\1_id", text)
+    text = re.sub(r"\d{4}-\d\d-\d\d(T[\d:]+Z?)?", "day", text)
+    # A need plans its page beside its first answer, on a thread of its own: either may be sent first.
+    return "\n".join(sorted(text.splitlines()))
 
 
 @pytest.mark.parametrize("engine", ["scripted", "muse"])
