@@ -13,7 +13,6 @@ CODES: dict[str, Entry] = {
     "consult.local_only": "Local-only is on in Settings, so no question leaves this computer.",
     "consult.local_project": "This runs on a model on this computer, so its questions stay here.",
     "consult.folder": "This question names what is in a folder on this computer, so it stays here.",
-    "consult.nobody": "Nobody else can be asked here yet. Settings, Engine, says what each one needs.",
     "consult.gone": "That question is not open any more.",
     # Why one of them is not.
     "consult.off": "You have not switched this one on.",

@@ -8,6 +8,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import type { KindPayload, MaterialItem, MaterialMark, Question, QuestionOption } from "../../../lib/contract";
+import { PickedBy } from "../../consult/Voices";
 import { comma } from "../../locale/format";
 import { t, type MessageKey } from "../../locale/t";
 import { Lock, useKindKeys } from "../parts";
@@ -415,6 +416,7 @@ export function PickLens({ q, buildup, value, suggest, busy, preview, answer, sa
                     </em>
                   ) : null}
                 </span>
+                <PickedBy option={x.value} />
               </button>
             );
           })}
@@ -616,6 +618,7 @@ export function PickSize({ q, value, suggest, busy, preview, answer, stilled }: 
               >
                 <b>{x.short || x.label}</b>
                 {extra.places?.[x.value] ? <small>{extra.places[x.value]}</small> : null}
+                <PickedBy option={x.value} />
               </button>
             ))}
           </div>

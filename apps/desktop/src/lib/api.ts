@@ -58,6 +58,13 @@ import {
   type LabNew,
   type LabRounds,
   type LabSayBody,
+  type Consult,
+  type ConsultAskBody,
+  type ConsultMakerBody,
+  type ConsultMakers,
+  type Consults,
+  type ConsultSurface,
+  type ConsultTakeBody,
   type KeyProvider,
   type NotesBody,
   type OfferedList,
@@ -871,6 +878,22 @@ export const decideTheRest = (id: string) => request<BuildUp>("POST", path(ROUTE
 /** The one signature: `rev` is the revision whose signature the person saw (409 `review_stale` if not). */
 export const signBuildUp = (id: string, rev: number) =>
   request<BuildUpSigned>("POST", path(ROUTES.buildup_sign, { id }), { rev } satisfies BuildUpSignBody);
+// A question put to other makers' models (ADR NEXT-co). Reading and `consultMakers` ask no model.
+/** Who may be asked about a question, what a press would send, and what was said, the newest first. */
+export const consults = (surface: ConsultSurface, ref: string) =>
+  request<Consults>("GET", `${ROUTES.consults}?${new URLSearchParams({ surface, ref })}`);
+export const askConsult = (surface: ConsultSurface, ref: string) =>
+  request<Consult>("POST", ROUTES.consults, { surface, ref } satisfies ConsultAskBody);
+export const stopConsult = (id: string) => request<Consult>("POST", path(ROUTES.consult_stop, { id }));
+export const takeConsult = (id: string, body: ConsultTakeBody) =>
+  request<Consult>("POST", path(ROUTES.consult_take, { id }), body);
+/** `whole`: with the models and efforts each may be asked with; `again`: look anew at what is here. */
+export const consultMakers = (how: { whole?: boolean; again?: boolean } = {}) =>
+  request<ConsultMakers>("GET", `${ROUTES.consult_makers}${how.again ? "?again=true" : how.whole ? "?whole=true" : ""}`);
+/** `on: true` is the person's yes to what the sheet says is sent. */
+export const setConsultMaker = (maker: KeyProvider, body: ConsultMakerBody) =>
+  request<ConsultMakers>("POST", path(ROUTES.consult_maker, { maker }), body);
+
 export const spaceWorkspace = (id: string) => request<WorkspaceSpec>("GET", path(ROUTES.space_workspace, { id }));
 
 // Think lab (ADR 0101). `id` is the lab's project. Every change answers the whole lab and its round.

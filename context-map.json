@@ -8,7 +8,7 @@
   },
   "stats": {
     "contexts": 45,
-    "files": 2035
+    "files": 2045
   },
   "groups": [
     {
@@ -890,6 +890,16 @@
         "consent"
       ],
       "file_paths": [
+        "apps/desktop/src/lumen/consult/Consent.tsx",
+        "apps/desktop/src/lumen/consult/ConsultButton.tsx",
+        "apps/desktop/src/lumen/consult/Voices.tsx",
+        "apps/desktop/src/lumen/consult/WhoElse.tsx",
+        "apps/desktop/src/lumen/consult/consult.css",
+        "apps/desktop/src/lumen/consult/consult.test.tsx",
+        "apps/desktop/src/lumen/consult/store.ts",
+        "apps/desktop/src/lumen/consult/words.ts",
+        "apps/desktop/src/lumen/locale/ar.consult.ts",
+        "apps/desktop/src/lumen/locale/en.consult.ts",
         "scripts/consult_try.py",
         "src/athena/codes/consult.py",
         "src/athena/consult/__init__.py",

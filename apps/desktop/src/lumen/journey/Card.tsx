@@ -8,8 +8,11 @@ import type { BuildUp, KindPayload, Question, QuestionOption } from "../../lib/c
 import { t } from "../locale/t";
 import { motionStilled } from "../../ui/look";
 import { Lock, useKindKeys } from "./parts";
+import { consultRef } from "./session";
 import { usePictures } from "./files";
 import { useKind } from "./registry";
+import { ConsultButton } from "../consult/ConsultButton";
+import { PickedBy, Verdict } from "../consult/Voices";
 import { answerTo, optionOf, sameValues, toggled, withRequired } from "./rules";
 import { say } from "../shell/words";
 
@@ -80,6 +83,7 @@ function Option({
         <b dir="auto">{o.label}</b>
         {locked ? <small dir="auto">{o.locked}</small> : o.detail ? <small dir="auto">{o.detail}</small> : null}
       </span>
+      <PickedBy option={o.value} />
       {locked ? <Lock title={o.locked} /> : needed ? <span className="jr-rec">{t("journey.card.neededTag")}</span> : suggested ? <span className="jr-rec">{t("journey.card.suggested")}</span> : null}
     </button>
   );
@@ -91,15 +95,20 @@ export function QuestionCard(props: CardProps) {
   const drawn = usePictures(b, q); // the project's own pictures its material names
   const current = answerTo(b, q.id);
   const suggest = q.suggest;
+  const signed = b.state === "signed";
   const first = suggest[0] ? optionOf(q, suggest[0]) : undefined;
   const builtIn = !kind;
   const [sel, setSel] = useState<string[] | null>(null);
   const [other, setOther] = useState(false);
+  // another maker's own answer, put into the person's words for them to change and send
+  const [taken, setTaken] = useState("");
+  const asks = consultRef(b.id, q.id);
   const enter = useRef<HTMLDivElement>(null);
   // A new question starts clean: no selection in progress, "Not quite" closed.
   useEffect(() => {
     setSel(null);
     setOther(false);
+    setTaken("");
     enter.current?.scrollTo?.({ top: 0 });
   }, [q.id]);
 
@@ -226,6 +235,7 @@ export function QuestionCard(props: CardProps) {
             >
               <i aria-hidden="true" />
               <span>{x.short || x.label}</span>
+              <PickedBy option={x.value} />
             </button>
           ))}
         </div>
@@ -312,16 +322,42 @@ export function QuestionCard(props: CardProps) {
           <bdi>{q.why}</bdi>
         </p>
       </div>
+      {signed ? null : <Verdict />}
       {body}
       {because}
-      {noteOpen ? <OwnWords q={q} busy={busy} onSend={ownWords} onClose={() => setNoteOpen(false)} /> : null}
+      {noteOpen ? (
+        <OwnWords
+          key={taken}
+          start={taken}
+          q={q}
+          busy={busy}
+          onSend={ownWords}
+          onClose={() => {
+            setTaken("");
+            setNoteOpen(false);
+          }}
+        />
+      ) : null}
+      {/* after the answers for the keyboard, at the end of the question's line for the eye */}
+      {signed ? null : (
+        <span className="jr-others">
+          <ConsultButton
+            surface="interview"
+            about={asks}
+            onTake={(text) => {
+              setTaken(text);
+              setNoteOpen(true);
+            }}
+          />
+        </span>
+      )}
     </div>
   );
 }
 
 /** "In my own words": a note Athena reads as the answer. */
-function OwnWords({ q, busy, onSend, onClose }: { q: Question; busy: boolean; onSend: (text: string) => void; onClose: () => void }) {
-  const [text, setText] = useState("");
+function OwnWords({ q, start, busy, onSend, onClose }: { q: Question; start: string; busy: boolean; onSend: (text: string) => void; onClose: () => void }) {
+  const [text, setText] = useState(start);
   const ref = useRef<HTMLInputElement>(null);
   useEffect(() => ref.current?.focus(), []);
   const submit = (e: FormEvent) => {

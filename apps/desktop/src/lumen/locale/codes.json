@@ -666,10 +666,6 @@
     "en": "This runs on a model on this computer, so its questions stay here.",
     "slots": []
   },
-  "consult.nobody": {
-    "en": "Nobody else can be asked here yet. Settings, Engine, says what each one needs.",
-    "slots": []
-  },
   "consult.nobody_on": {
     "en": "Switch on who may be asked first.",
     "slots": []

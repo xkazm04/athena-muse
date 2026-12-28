@@ -28,7 +28,14 @@
   min-inline-size: 0;
 }
 
+/* at the end of the question's line, which here is the column's and not the card's */
+[data-lumen] .jr-qcard[data-kind="pick"] > .jr-others {
+  grid-column: 1 / 2;
+  inset-inline-end: 0;
+}
+
 @container (inline-size < 720px) {
+  [data-lumen] .jr-qcard[data-kind="pick"] > .jr-others,
   [data-lumen] .jr-qcard[data-kind="pick"] > *,
   [data-lumen] .jr-qcard[data-kind="pick"] .jr-pk-stage,
   [data-lumen] .jr-qcard[data-kind="pick"] .jr-pk-side {
@@ -537,7 +544,7 @@
 [data-lumen] .jr-pk-lt {
   position: relative;
   display: grid;
-  grid-template-columns: 22px minmax(0, 1fr);
+  grid-template-columns: 22px minmax(0, 1fr) auto;
   align-items: start;
   gap: 10px;
   text-align: start;

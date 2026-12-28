@@ -93,7 +93,7 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
 - **The keyboard keeps its place** (ADR NEXT-P). The sheet and a popover take the focus as they open and
   give it back to what opened them, or to the dock's card; a decision that brings the next card keeps it on
   the sheet; a card filed meanwhile is announced once, politely, and takes no focus. Panels behind the open
-  one are `inert`. B, U, D and `/` go by the key's place where the layout types no Latin letter or sign, so
+  one are `inert`. B, U, D, `C` (asks other models about the open question, [consult.md](consult.md)) and `/` go by the key's place where the layout types no Latin letter or sign, so
   AZERTY and Dvorak keep their own. A resting reply keeps Stop reading, Read again and Fetch her reply.
   Escape's order is unchanged; stopping her voice has its button and no place in it.
 - **Looks and languages.** Lumen, Pearl or Dune, the one the person chose, in every place; each project in

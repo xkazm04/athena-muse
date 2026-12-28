@@ -35,7 +35,29 @@ question stays theirs to answer, before, during and after.
 - **After a restart** one that was still asking says it was stopped.
 - **Simulated**: while Athena herself is simulated the seats are too, and each reason says so.
 
+## In the window
+
+`apps/desktop/src/lumen/consult/`; the words are in `locale/{en,ar}.consult.ts`.
+
+- **The button** (`ConsultButton`): two open rings that touch, at the end of the question's line and after its answers for the
+  keyboard. `C` presses it while no field has the focus. The first press opens the sheet; once somebody is on, a press asks at
+  once; once something was said, a press opens it, and "Ask again" is a press of its own there.
+- **The sheet** (`Consent`): a switch per maker, what is sent, what it uses, and the exact words under "What would be sent".
+- **While they think** each maker's ring is open and turns. The person can answer; then the others are stopped. Leaving the page
+  stops nobody.
+- **What came back** (`Voices`): the ring of whoever chose an answer stands on it, in the ink's colour and never in Athena's
+  accent. One line under the question is written by code. The maker Athena thinks with is named after it and not counted. "Why"
+  opens each reason, warning and own answer, and what was sent. "Put it in my own words" fills the field; the person sends it.
+  Where a question draws no list of answers (the pictures kept or left out), the line alone names the choice.
+- **Off**: the button stays, dashed, and says why and where to change it.
+- **Settings, Engine**, "Who else she may ask" (`WhoElse`): each maker's state, the one command that installs or signs in its
+  program, a switch, its model and effort, "Check again", and how many are asked and how long they are waited for.
+
 ## Another surface
+
+In the window: `<ConsultButton surface about onTake />` after the answers, `<Verdict />` under the question and
+`<PickedBy option />` on each answer; `about` is the `ref` below (React keeps that name). One question is open at a time.
+
 
 A surface registers how its question is read: `packet.place("lab", fn)`, where `fn(daemon, ref)` answers an `Asked`, None when the
 question is gone, or a `Said` with the reason it stays on this computer.
@@ -43,5 +65,8 @@ question is gone, or a `Said` with the reason it stays on this computer.
 ## How it was verified
 
 `tests/test_consult.py` (every call an engine got is written down: none without a yes and a press),
-`tests/test_engine_strongest.py`, `tests/test_consult_try.py`. No real model has been asked: how often a second maker adds
+`tests/test_engine_strongest.py`, `tests/test_consult_try.py`, `apps/desktop/src/lumen/consult/consult.test.tsx`. Looked at on
+the seeded app: once through with the scripted seats, the other states with the daemon's answers written by hand. In English by
+night at 1440x900 and 1280x720, by day at 1440x900 and by dusk at 1280x720; in Arabic by night at both; with 2, 4 and 6 answers.
+The rings on the sorting, papers, lens, size and samples questions were not looked at. No real model has been asked: how often a second maker adds
 something, how long the hardest effort takes and what it costs are not known. `scripts/consult_try.py --yes-real` measures it.

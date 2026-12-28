@@ -258,3 +258,6 @@ export async function placeSoftware(body: BuildUpFolderBody): Promise<boolean> {
 export function dismissFailure(): void {
   useSession.setState({ failed: null });
 }
+
+/** How a build-up's question is named to those who may be asked about it (docs/features/consult.md). */
+export const consultRef = (id: string, question: string): string => `${id}:${question}`;

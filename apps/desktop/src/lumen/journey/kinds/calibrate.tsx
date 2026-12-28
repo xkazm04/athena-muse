@@ -8,6 +8,7 @@
 
 import { useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent, type PointerEvent as ReactPointerEvent } from "react";
 import type { KindPayload, MaterialItem, Question } from "../../../lib/contract";
+import { PickedBy } from "../../consult/Voices";
 import { comma } from "../../locale/format";
 import { t } from "../../locale/t";
 import { Lock, useKindKeys } from "../parts";
@@ -354,6 +355,7 @@ export function CalibrateSamples({ q, value, payload, suggest, busy, preview, an
                   <b>{o.label}</b>
                   {o.locked ? <small>{o.locked}</small> : o.detail ? <small>{o.detail}</small> : null}
                 </span>
+                <PickedBy option={o.value} />
                 {o.locked ? <Lock title={o.locked} /> : suggest.includes(o.value) ? <span className="jr-rec">{t("journey.calibrate.suggested")}</span> : null}
               </button>
             ))}
