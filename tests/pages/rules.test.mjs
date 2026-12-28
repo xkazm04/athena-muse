@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync, readdirSync } from "node:fs";
 import "../../src/athena/pages/frame/rules.js";
-const { beat, days, figures, losses, next, ofRow, passed, shown, stands } = globalThis.athenaRules;
+const { beat, days, figures, losses, next, ofRow, passed, shown, stands, worded } = globalThis.athenaRules;
 const MON = "2027-01-11"; // a Monday
 const F = { key: "often", type: "rhythm", last: "seen", next: "fixed", until: "end", paused: "away" };
 const r = (often, more = {}) => ({ kind: "patient", key: "x", often, ...more });
@@ -312,6 +312,50 @@ test("a row of the wire is read by the day of its last change, not by where it c
   const row = { kind: "exam", key: "law", fields: { left: 60 }, guessed: ["left"], source: { origin: "file", day: "2027-01-04" }, changed: MON, turn: 7, was: [{ day: "2027-01-04", turn: 1, fields: { left: 80 } }] };
   assert.deepEqual(ofRow(row), { kind: "exam", key: "law", left: 60, assumed: true, source: { from: "file", day: MON, turn: 7 }, was: [{ day: "2027-01-04", turn: 1, fields: { left: 80 } }] });
   assert.equal(ofRow({ kind: "value", key: "rate", fields: { value: 20 }, source: { origin: "you", day: MON }, changed: MON, turn: 1 }).value, 20);
+});
+test("a rule that cannot be read is found before there is a record, and says why", () => {
+  const why = (rule, more = {}) => figures({ ...help, ...more, figures: [{ key: "n", rule }] }, [], MON).get("n").error;
+  const where = (w) => why({ count: "turn", where: [w] });
+  assert.match(where({ field: "says", is: true }), /no field "says"/);
+  assert.match(where({ field: "day", over: { value: "limit" } }), /"over" takes a number/);
+  assert.match(where({ field: "day", before: "soon" }), /"before" takes a day/);
+  assert.match(where({ field: "day", before: { value: "end" } }), /no value "end"/);
+  assert.match(where({ field: "yes" }), /unknown condition/);
+  assert.match(where({ any: [{ field: "who", falls_on: "today" }] }), /"who" is no rhythm/);
+  assert.match(why({ plus: [] }), /takes a list of figures/);
+  assert.match(why({ count: "turn", where: { field: "yes", is: true } }), /a list of conditions/);
+  assert.equal(why("open"), "it cannot be read"); // in no words of the browser's
+});
+test("a link that leads nowhere takes one record off a list, not the list off the page", () => {
+  const own = { kinds: [{ key: "place", title: "name", fields: [{ key: "name", type: "words" }, { key: "often", type: "rhythm" }] }, { key: "turn", title: "who", fields: [{ key: "who", type: "words" }, { key: "place", type: "link", kind: "place" }] }], figures: [{ key: "n", rule: { count: "turn", where: [{ field: "place.often", falls_on: "today" }] } }] };
+  const n = figures(own, [{ kind: "place", key: "a", name: "A", often: "mon" }, { kind: "turn", key: "1", who: "me", place: "a" }, { kind: "turn", key: "2", who: "you" }], MON).get("n");
+  assert.deepEqual([n.value, n.error], [1, undefined]);
+});
+test("a day moved too far, and a day there is not, are not known", () => {
+  const own = { kinds: [{ key: "op", title: "on", fields: [{ key: "on", type: "day" }] }], values: [{ key: "on", type: "day" }], figures: [{ key: "far", rule: { later: { value: "on" }, by: 900000, unit: "weeks" } }, { key: "to_go", rule: { days_to: { value: "on" } } }] };
+  const at = (value) => figures(own, [{ kind: "value", key: "on", value }], MON);
+  assert.deepEqual([at(MON).get("far").value, at(MON).get("far").why], [undefined, "no day yet"]);
+  assert.equal(at("2027-13-01").get("to_go").why, "no day yet");
+  for (const on of ["2027-02-30", "2027-13-01", "0202-01-11"]) assert.deepEqual(losses(own, [{ kind: "op", key: "a", on }]).map((x) => x.field), ["on"]);
+});
+test("somebody who is not away and has no day is not known, also when the page wrote no", () => {
+  const km = { ...people.at(-1), away: "no" };
+  assert.equal(figures(stand, [km], MON).get("week").missing, 1);
+});
+test("a figure says what each of its records brings, unless one of them says nothing", () => {
+  const p = (key, amount) => ({ kind: "payment", key, what: key, amount, on: "2027-01-13" }), sum = { ...house, figures: [{ key: "all", rule: { sum: "payment", of: ["amount"] } }, house.figures[3]] };
+  const all = figures(sum, [...totals, p("a", 18), p("b", 12.5)], MON);
+  assert.deepEqual([all.get("all").parts, all.get("by_day").parts, all.get("by_day").records], [[18, 12.5], [1150, 18, 12.5], ["value:collected", "payment:a", "payment:b"]]);
+  assert.equal(figures(sum, [p("a", 18), p("b")], MON).get("all").parts, undefined);
+});
+test("the sentence for what a figure is now, and no minus in it", () => {
+  const s = { known: "Room for {n} more", zero: "It is full", under: "{n} too many", unknown: "Nobody knows yet" };
+  assert.deepEqual([3, 0, -1, undefined].map((v) => worded(s, v)), [{ words: s.known, n: 3 }, { words: s.zero, n: 0 }, { words: s.under, n: 1 }, { words: s.unknown }]);
+  assert.deepEqual(worded({ known: s.known }, 0), { words: s.known, n: 0 });
+  assert.equal(worded(undefined, 3), undefined);
+});
+test("the day it was asked about is no field of a record", () => {
+  assert.deepEqual(losses({ kinds: [{ key: "pot", title: "name", fields: [{ key: "name", type: "words" }] }] }, [{ kind: "pot", key: "a", name: "A", asked: MON }]), []);
 });
 const CASES = new URL("cases/", import.meta.url);
 for (const file of readdirSync(CASES).filter((f) => f.endsWith(".json"))) {

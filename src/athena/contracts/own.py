@@ -16,6 +16,7 @@ OWN_RESERVED = (
     "kind",
     "key",
     "assumed",
+    "asked",
     "source",
     "sources",
     "changed",

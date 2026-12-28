@@ -137,7 +137,7 @@ export const OWN_LISTS_MAX = 20;
 export const OWN_READINGS_MAX = 12;
 export const OWN_WAS_MAX = 40;
 /** never the key of a field; no kind is called `value` either */
-export const OWN_RESERVED = ["kind", "key", "assumed", "source", "sources", "changed", "was"];
+export const OWN_RESERVED = ["kind", "key", "assumed", "asked", "source", "sources", "changed", "was"];
 
 export type OwnFieldType =
   | "words"
