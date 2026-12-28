@@ -1,5 +1,5 @@
 """The copy of a data folder's database that is made before an upgrade changes it, and the way back to it
-(ADR NEXT-up).
+(ADR 0134).
 
 `<data>/copies/athena-v<n>-<day>.db` is the database as the older Athena left it, made with SQLite's own
 backup: the log beside the file can hold more than the file. One is kept, the newest, until `KEEP_STARTS`

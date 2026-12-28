@@ -58,7 +58,7 @@ def test_erasing_a_project_leaves_its_id_in_no_table(daemon: Daemon) -> None:
 
 
 def test_erasing_a_project_takes_the_copy_made_before_an_upgrade_with_it(tmp_path: Path) -> None:
-    """ADR NEXT-up: the copy holds the project as it was, and what a way back replaced holds it too."""
+    """ADR 0134: the copy holds the project as it was, and what a way back replaced holds it too."""
     data = old_database(tmp_path / "data")
     secret = word()
     db = sqlite3.connect(data / "athena.db")

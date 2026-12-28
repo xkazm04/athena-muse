@@ -669,7 +669,7 @@ class Spaces:
                 )
             ]
             leftovers.owe(self._data_dir, space_id, drafts)  # ADR NEXT-ag: before the rows go
-            copies.owe(self._data_dir)  # ADR NEXT-up: a copy made before an upgrade holds its words too
+            copies.owe(self._data_dir)  # ADR 0134: a copy made before an upgrade holds its words too
             keep_gone(db, space_id, now_iso())  # ADR 0058: its facts' ids, no words, no project
             also = forget_about(db, space_id, now_iso())  # ADR 0119: before the turns that name it go
             db.execute(f"DELETE FROM turns WHERE {its_turns}", {"id": space_id})

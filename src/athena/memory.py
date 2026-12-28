@@ -620,7 +620,7 @@ class Memory:
             if trash or episodes:
                 copies.owe(self._store.data)
         if trash or episodes:
-            copies.drop(self._store.data)  # ADR NEXT-up: a copy made before an upgrade holds the words too
+            copies.drop(self._store.data)  # ADR 0134: a copy made before an upgrade holds the words too
             self._store.checkpoint()
         return Swept(trash=trash, episodes=episodes)
 

@@ -1,4 +1,4 @@
-"""Nobody's data is lost by an upgrade (ADR NEXT-up): a copy first, every step in one transaction, newer data
+"""Nobody's data is lost by an upgrade (ADR 0134): a copy first, every step in one transaction, newer data
 refused before anything is written, and a way back. The old data is de0b5e6f's own (`old_data_kit`)."""
 
 from __future__ import annotations

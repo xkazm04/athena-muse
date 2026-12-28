@@ -31,8 +31,8 @@ The desktop shell starts Athena's service (`uv run athena-daemon`), watches it a
   crashed left behind) is used and not ended at quit; one that holds the port and does not answer blocks a second
   start. A launcher that ends while the service still answers is not a stop. The daemon takes no lock of its own,
   so this holds only for starts the shell makes.
-- **ADR NEXT-up: an upgrade copies the data first, and newer data is refused**
-  ([decision](../adr/NEXT-up-an-upgrade-is-copied-first-and-newer-data-is-refused.md)).
+- **ADR 0134: an upgrade copies the data first, and newer data is refused**
+  ([decision](../adr/0134-an-upgrade-is-copied-first-and-newer-data-is-refused.md)).
 - The waits, the three restarts and the two window delays are constants, not settings: the settings are read from
   the service that is missing.
 

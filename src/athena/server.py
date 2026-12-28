@@ -268,7 +268,7 @@ def main(argv: list[str] | None = None) -> None:
 
     try:
         daemon = Daemon.open(args.data, peers=not args.no_peer, peer_port=args.peer_port)
-    except Unopened as e:  # ADR NEXT-up: the window words it on its starting screen
+    except Unopened as e:  # ADR 0134: the window words it on its starting screen
         print(e.line(), file=sys.stderr, flush=True)
         raise SystemExit(3) from None
     serve(daemon, args.data, args.port)

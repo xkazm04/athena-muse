@@ -631,7 +631,7 @@ class Records:
             if gone:
                 copies.owe(self._store.data)
         if gone:
-            copies.drop(self._store.data)  # ADR NEXT-up: a copy made before an upgrade holds its words too
+            copies.drop(self._store.data)  # ADR 0134: a copy made before an upgrade holds its words too
             rev = regions.bump(self._store, space_id)  # ADR 0050: a removal moves the project on too
             if self._events is not None:
                 self._events.publish(
