@@ -1,4 +1,4 @@
-# NEXT-sw-d - A claim is kept when its words stand on its page
+# 0182 - A claim is kept when its words stand on its page
 
 Status: accepted
 Date: 2026-12-28

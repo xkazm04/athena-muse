@@ -1,6 +1,6 @@
 # Swarms: many agents on one goal, Athena decides
 
-Designed 28 December 2026. Not built yet. The person signs one plan; several contained agents work on it, here
+Designed and built 28 December 2026: [how it works](../../features/swarms.md). ADRs 0179 to 0182. The person signs one plan; several contained agents work on it, here
 and on paired computers; Athena judges, joins and replans within what was signed; the person gets chapters.
 
 ## What the owner chose
@@ -24,7 +24,8 @@ and on paired computers; Athena judges, joins and replans within what was signed
    weaker mode. Claude Code builds in no swarm on Windows; it can think for her (planning and review are calls without tools).
 2. **A worker's "done" counts for nothing.** She puts the yardstick's files back as they were, runs the checks
    herself in a fresh contained process, then has the change reviewed by a call that sees the goal and the
-   diff, never the worker's words. The reviewer is another model family than the worker where one is set up.
+   diff, never the worker's words. The reviewer is the project's own engine: another model family would see the
+   project's work without the person having chosen it (ADRs 0032, 0135). So it can share a blind spot with the worker.
 3. **A check must fail first.** The yardstick's tests run on the start commit. One that passes there, or runs no
    test, is written again; after `swarm_tries` she asks. Correcting it later is done by an agent that builds
    nothing in this swarm, and every correction stands in the report with its before and after.
@@ -64,8 +65,8 @@ One account's computers share one plan: a second computer adds speed and memory,
 For a project without a folder a piece is a question. A contained Codex agent in an empty folder searches
 through its provider and answers with claims, each with an address and the exact words. Its yardstick is
 decidable: Athena reads the page herself and looks for the words. A claim whose words are not there is not
-kept. What stands becomes `finding` records marked as from the web, and chapters become report parts to keep
-or leave.
+kept. What stands becomes `finding` records marked as from the web; a chapter shows them with a short text written from them
+alone.
 
 ## Wire
 

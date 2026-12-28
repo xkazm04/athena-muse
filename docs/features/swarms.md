@@ -3,9 +3,9 @@
 Built 28 December 2026. The person signs one plan; several contained agents work on its pieces at once, here and on
 paired computers; Athena judges, joins and replans within what was signed; the person gets chapters to sign one by one.
 Why it is so, and what was turned down: [the design](../concepts/swarms/README.md), ADRs
-[NEXT-sw-a](../adr/NEXT-sw-a-one-signed-plan-many-agents-chapters-at-the-end.md),
-[NEXT-sw-b](../adr/NEXT-sw-b-a-paired-computer-works-only-where-it-agreed.md) and
-[NEXT-sw-c](../adr/NEXT-sw-c-agents-work-in-a-sandbox-that-is-asked-first.md). A project without a folder
+[0179](../adr/0179-one-signed-plan-many-agents-chapters-at-the-end.md),
+[0180](../adr/0180-a-paired-computer-works-only-where-it-agreed.md) and
+[0181](../adr/0181-agents-work-in-a-sandbox-that-is-asked-first.md). A project without a folder
 has its swarm look something up instead: [Research](#research-a-question-for-a-swarm).
 
 Only Codex on a ChatGPT plan builds, and only on Windows, in its sandbox. Where that cannot run no swarm starts and the
@@ -13,7 +13,7 @@ window says why.
 
 ## The plan and what becomes of it
 
-What happens is decided in `athena.swarm` ([ADR NEXT-sw-a](../adr/NEXT-sw-a-one-signed-plan-many-agents-chapters-at-the-end.md)).
+What happens is decided in `athena.swarm` ([ADR 0179](../adr/0179-one-signed-plan-many-agents-chapters-at-the-end.md)).
 
 **The plan.** From a goal of the roadmap, one call of the project's engine without tools drafts pieces, areas, an
 order, two to six chapters and the way one test file is run. A file of the repository that the goal names is
@@ -79,7 +79,7 @@ them are stand-ins.
 ## The sandbox, and one contained try
 
 Code: `src/athena/runs/box.py` (the sandbox), `src/athena/swarm/here.py` (this computer's hands and her
-instrument), `src/athena/swarm/brief.py` (what an agent is told). Decision: ADR NEXT-sw-c.
+instrument), `src/athena/swarm/brief.py` (what an agent is told). Decision: ADR 0181.
 
 **One try.** An order becomes a working copy in a place of its own (`<data>/box/01` to `60`), on no branch, at
 the commit it builds on. The roadmap's setup runs, then a contained Codex works. Its test files are put back
@@ -119,7 +119,7 @@ Measured on this repository in the sandbox (Windows 11 ARM, 28 December 2026): `
 
 ## Work on a paired computer
 
-Decision: [ADR NEXT-sw-b](../adr/NEXT-sw-b-a-paired-computer-works-only-where-it-agreed.md).
+Decision: [ADR 0180](../adr/0180-a-paired-computer-works-only-where-it-agreed.md).
 
 A second computer of the same person can work on pieces of a swarm. It needs three things:
 
@@ -200,7 +200,7 @@ one answer. A look-up used about 82,000 tokens in both real tries (28 Dec 2026).
 Where it is: `swarm/research.py` (its way through the conductor, `swarm/ways.py`), `swarm/claims.py` (reading,
 checking, uniting, telling), `swarm/questions.py` (the plan), `web/__init__.py` (`look`),
 `lumen/openwork/question.tsx`. Decision:
-[ADR NEXT-sw-d](../adr/NEXT-sw-d-a-claim-is-kept-when-its-words-stand-on-its-page.md).
+[ADR 0182](../adr/0182-a-claim-is-kept-when-its-words-stand-on-its-page.md).
 
 ## In the window
 

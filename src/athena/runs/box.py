@@ -1,5 +1,5 @@
 """The sandbox an agent and a project's commands run in: Codex's own on Windows (`mxc`), with a profile of
-Athena's (ADR NEXT-sw-c).
+Athena's (ADR 0181).
 
 What runs inside writes in its working copy, a temp folder of its own and, during setup, the package store.
 It has no network after setup and never reads Athena's data, sign-ins and keys, or the person's own files.

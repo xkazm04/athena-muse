@@ -241,13 +241,13 @@ A_SEAT = Fence(
 
 AN_ORDER = Fence(
     None,
-    "a paired computer's words for a contained coding agent (ADR NEXT-sw-b): no turn reads them, only "
+    "a paired computer's words for a contained coding agent (ADR 0180): no turn reads them, only "
     "the agent they are handed to",
 )
 
 A_SWARM = Fence(
     None,
-    "a swarm's own calls (ADR NEXT-sw-a): they offer no tools; a plan comes back checked and waits for the "
+    "a swarm's own calls (ADR 0179): they offer no tools; a plan comes back checked and waits for the "
     "signature, a review is one of three verdicts, and what an agent changed or claimed is only read",
 )
 

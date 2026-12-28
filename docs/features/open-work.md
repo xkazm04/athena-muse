@@ -409,7 +409,7 @@ Athena's.
   - Git goes through a Windows junction as through a folder. Before it restores or takes anything in a copy,
     a run whose folder became a link fails: what lies behind it is not the copy's.
 - `sandbox` runs Codex on Windows in the sandbox that swarms use ([Swarms](swarms.md#the-sandbox-and-one-contained-try),
-  ADR NEXT-sw-c): it writes in its copy only, and Athena's data, the person's documents and sign-ins, their other
+  ADR 0181): it writes in its copy only, and Athena's data, the person's documents and sign-ins, their other
   projects, other programs of this computer and the internet are closed. The setup has the network, the agent and
   the checks do not. What is still readable stands there too. Before a run a probe asks for what must be refused, and
   nothing starts when one answer is wrong. Claude Code has no command sandbox on Windows and is refused with that reason.

@@ -1,4 +1,4 @@
-# NEXT-sw-a - One signed plan, several agents, chapters at the end
+# 0179 - One signed plan, several agents, chapters at the end
 
 Status: accepted
 Date: 2026-12-28

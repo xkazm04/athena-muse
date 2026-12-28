@@ -96,7 +96,7 @@ class Daemon:
     intake: ReadingDesk = field(default_factory=ReadingDesk)  # files being read (ADR 0139)
     lab: Desk = field(default_factory=Desk)  # what she is on in each lab now (ADR 0101)
     friends: Friends = field(default_factory=Friends)  # whose Athenas are there now (ADR 0118)
-    helping: Help = field(default_factory=Help)  # work done here for a paired computer (ADR NEXT-sw-b)
+    helping: Help = field(default_factory=Help)  # work done here for a paired computer (ADR 0180)
     away: Away = field(default_factory=Away)  # work given to a paired computer, being followed
 
     @classmethod
