@@ -49,4 +49,21 @@ three weeks, whatever is entered in between, and says what it leaves out. Under 
   the daemon and 13 to 19 ms in the page's file under node (medians of 31 runs each); the quickest runs 19 to 30 ms
   and 10 to 15 ms.
 
+## Who else reads them
+
+`Records.latest` and `Records.every` leave own rows out unless they are asked for by kind; whoever needs them reads
+`own/words.py`, which says them by their names and takes every number from `own/figures.py`.
+
+- Her conversation (`record_list`) and the partner's look read each record by its fields' labels, what nobody told marked
+  as such, and what is worked out from them.
+- Another program (`show_report`) is shown the figures and lists beside the kit's report, or alone where the project keeps
+  no shared kind. As soon as the person has chosen what such a program may see, these are not among it.
+- A delivery begins with the figure or list that answers the page's question; a playbook keeps the names of the kinds; a
+  growth is told names, counts and what is worked out.
+- A figure leads to its records: `POST /spaces/{id}/report/evidence` with `{figure: id}`.
+- A count of records leaves out values and what was taken out (`store.COUNTED`).
+- A day in a record of its own does not reach Home, "What waits", "What changed" or a reminder yet.
+- With 5,000 records reading them all takes about 0.13 seconds and one press about 0.11 (medians of 9, all processors
+  busy).
+
 The decision behind it: [NEXT-ow](../adr/NEXT-ow-a-project-keeps-kinds-of-its-own-as-data.md).

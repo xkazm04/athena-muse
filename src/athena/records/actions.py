@@ -21,6 +21,7 @@ from athena.browser.actions import Dispatched
 from athena.codes import said
 from athena.contracts import Card, RecordBy, RecordItem, RecordKind, RecordOrigin, tool_event
 from athena.errors import ApiError
+from athena.own import words
 from athena.records.kinds import FINDS, KINDS, NAMED_KEY, about, older_key
 
 if TYPE_CHECKING:
@@ -125,6 +126,8 @@ def _list(daemon: Daemon, space_id: str, args: dict[str, Any]) -> Dispatched:
         )
     found = daemon.records.latest(space_id, kind, str(key) if key is not None else None)
     lines = [_line(r) for r in found[:LIST_SHOWN]]
+    if kind is None and (held := words.held(daemon, space_id)) is not None:
+        lines += _own(held, str(key) if key is not None else None)
     if len(found) > LIST_SHOWN:
         lines.append(f"and {len(found) - LIST_SHOWN} more; narrow by kind or key")
     what = f"{kind} records" if kind else "records"
@@ -133,6 +136,15 @@ def _list(daemon: Daemon, space_id: str, args: dict[str, Any]) -> Dispatched:
         [tool_event("record_list", LOOKED.get(kind, LOOKED_ALL) if kind else LOOKED_ALL)],
         read=_whose(daemon, space_id, found[:LIST_SHOWN]),
     )
+
+
+def _own(held: words.Held, key: str | None) -> list[str]:
+    """What the project keeps of its own, by its names and never as it lies in the table, with what it works
+    out."""
+    said = words.record_lines(held, key)
+    more = [f"and {len(said) - LIST_SHOWN} more of its own"] if len(said) > LIST_SHOWN else []
+    worked = ["What it works out from them:", *words.lines(held)] if key is None else []
+    return [*said[:LIST_SHOWN], *more, *worked]
 
 
 def _whose(daemon: Daemon, space_id: str, shown: list[RecordItem]) -> str | None:

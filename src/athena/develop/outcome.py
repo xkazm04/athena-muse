@@ -18,6 +18,7 @@ from athena.codes import Said, codes, day, of, phrase, said, texts
 from athena.contracts import OUTCOME_FACTS_MAX, Block, Outcome, OutcomeFact, Receipt
 from athena.develop import words
 from athena.develop.history import History
+from athena.own import words as own_words
 
 #: Receipts a fact cites at most, newest first; its value counts them all.
 CITED_MAX = 12
@@ -44,6 +45,16 @@ def _answer(h: History) -> tuple[Block, Said] | None:
         if shown is not None:
             return block, shown
     return None
+
+
+def _own_answer(h: History) -> OutcomeFact | None:
+    """What the project's own page answers, by a rule of its own (ADR NEXT-ow)."""
+    found = own_words.answer(h.own) if h.own is not None else None
+    if found is None:
+        return None
+    label, value, unit, records = found
+    shown = words.figure_said({"value": value, **({"unit": unit} if unit else {})})
+    return None if shown is None else _fact(label, shown, [], said("develop.outcome.answer.own", n=records))
 
 
 def _cited(receipts: list[Receipt]) -> list[str]:
@@ -105,8 +116,10 @@ def facts(h: History) -> tuple[list[OutcomeFact], list[Said]]:
     """Every fact the project can back, in order, and what it lacks, in plain words."""
     out: list[OutcomeFact] = []
     missing: list[Said] = []
-    answer = _answer(h)
-    if answer is not None:
+    own, answer = _own_answer(h), _answer(h)
+    if own is not None and (answer is None or (h.report is not None and h.report["default"])):
+        out.append(own)  # the layout every project begins with answers no question of this one
+    elif answer is not None:
         block, shown = answer
         binding = block.get("binding")
         how = (
@@ -191,7 +204,9 @@ def facts(h: History) -> tuple[list[OutcomeFact], list[Said]]:
                 said(
                     "develop.outcome.records.value",
                     n=h.record_count,
-                    kinds=words.counted("count.kind", len(h.kinds) or 1),
+                    kinds=words.counted(
+                        "count.kind", len(h.kinds) + (len(own_words.counts(h.own)) if h.own else 0) or 1
+                    ),
                 ),
                 [],
                 said("develop.outcome.records.basis"),

@@ -19,6 +19,7 @@ from athena.contracts import (
     PageRecord,
     PageRow,
     RecordBy,
+    RecordItem,
     RecordOrigin,
 )
 from athena.errors import ApiError
@@ -86,6 +87,15 @@ def records(daemon: Daemon, space_id: str, *, day: str | None = None) -> list[Pa
 def _shown(kept: Mapping[Ref, Kept], refs: list[Ref]) -> list[PageRecord]:
     told = {k.now.turn for (kind, _), k in kept.items() if kind == "value" and k.now is not None}
     return [past.record(ref, kept[ref], told) for ref in refs]
+
+
+def items(daemon: Daemon, space_id: str, refs: list[str]) -> list[RecordItem]:
+    """The newest row of each of these records ("kind:key"), for a reader of rows."""
+    kept = _kept(daemon, space_id, of(daemon, space_id))
+    there = [
+        kept[(kind, key)].row for kind, _, key in (r.partition(":") for r in refs) if (kind, key) in kept
+    ]
+    return daemon.records.own_items(space_id, there)
 
 
 def careful(own: OwnSet, there: list[PageRecord], rows: list[PageRow]) -> list[tuple[str, str]]:

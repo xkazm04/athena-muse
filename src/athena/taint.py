@@ -255,6 +255,7 @@ FENCES: dict[str, Fence] = {
     "athena.lab.prompts._user": A_DESIGN,  # a design's points, where a page's words may stand
     "athena.lab.prompts.scenes": A_DESIGN,
     "athena.mcp_views.as_text": AN_OUTSIDE_LEASE,  # the views an outside host reads
+    "athena.mcp_views.own_text": AN_OUTSIDE_LEASE,
     "athena.needs.detail._pages_text": A_LAYER,  # COMPOSITION.md 4: the suppliers a search found
     "athena.needs.overview._rows": AN_OVERVIEW,  # COMPOSITION.md 7: similar listings, read
     "athena.openwork.draft._messages": A_KEPT_NEED,  # LIFECYCLE.md, 6: a need kept as open-ended

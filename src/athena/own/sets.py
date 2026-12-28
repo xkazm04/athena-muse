@@ -231,3 +231,11 @@ def before(store: Store, space_id: str, line: int) -> OwnSet | None:
     rows = store.query("SELECT before FROM page_changes WHERE space_id = ? AND n = ?", (space_id, line))
     held = json.loads(rows[0]["before"]) if rows and rows[0]["before"] else {}
     return cast(OwnSet, held["own"]) if "own" in held else None
+
+
+# --- for readers that count rows -----------------------------------------------------------------------
+
+
+def has(store: Store, space_id: str) -> bool:
+    """Whether the project keeps anything of its own. Asked by a turn, so it reads one row and no more."""
+    return bool(store.query("SELECT 1 FROM own_sets WHERE space_id = ?", (space_id,)))

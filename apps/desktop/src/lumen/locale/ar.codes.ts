@@ -66,6 +66,7 @@ export const codes = {
   "codes.develop.outcome.missing.panels": "لا رقم في اللوحات: لم تقرأ لوحات مساحة العمل شيئًا بعد.",
   "codes.develop.outcome.missing.figure": "لا رقم في تقريره بعد.",
   "codes.develop.outcome.answer.records": "محسوب الآن من سجلات {kind} فيه.",
+  "codes.develop.outcome.answer.own": { zero: "محسوب الآن بقاعدة خاصة بالمشروع، دون أي سجل.", one: "محسوب الآن بقاعدة خاصة بالمشروع، من سجل واحد.", two: "محسوب الآن بقاعدة خاصة بالمشروع، من سجلين.", few: "محسوب الآن بقاعدة خاصة بالمشروع، من {n} سجلات.", many: "محسوب الآن بقاعدة خاصة بالمشروع، من {n} سجلًا.", other: "محسوب الآن بقاعدة خاصة بالمشروع، من {n} سجل." },
   "codes.develop.outcome.answer.report": "مقروء من التقرير كما هو الآن.",
   "codes.develop.outcome.done.label": "ما نُفّذ نيابةً عنك",
   "codes.develop.outcome.done.ok": "نُفّذ: {n}",

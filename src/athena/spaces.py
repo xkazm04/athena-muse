@@ -47,6 +47,7 @@ from athena.store import (
     APP_TABLES,
     AUDIT_TABLES,
     BUILDUP_TABLES,
+    COUNTED,
     DEVELOP_TABLES,
     ERASED_SPACE,
     LAB_TABLES,
@@ -298,7 +299,8 @@ class Spaces:
             counts = out.setdefault(c["space_id"], {"episodes": 0, "facts": 0})
             counts["episodes" if c["kind"] == "episode" else "facts"] = c["n"]
         for c in self._store.query(
-            f"SELECT space_id, COUNT(DISTINCT kind || '/' || key) AS n FROM records {where}GROUP BY space_id",
+            "SELECT space_id, COUNT(DISTINCT kind || '/' || key) AS n FROM records"
+            f" {where + 'AND' if where else 'WHERE'} {COUNTED} GROUP BY space_id",
             params,
         ):
             out.setdefault(c["space_id"], {"episodes": 0, "facts": 0})["records"] = c["n"]

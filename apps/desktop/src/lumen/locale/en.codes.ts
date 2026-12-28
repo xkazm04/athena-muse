@@ -39,6 +39,7 @@ export const codes = {
   "codes.develop.outcome.missing.panels": "No panel figure: the workspace's panels have read nothing yet.",
   "codes.develop.outcome.missing.figure": "Its report has no figure yet.",
   "codes.develop.outcome.answer.records": "Counted now from its {kind} records.",
+  "codes.develop.outcome.answer.own": { one: "Worked out now by a rule of its own, from {n} record.", other: "Worked out now by a rule of its own, from {n} records." },
   "codes.develop.outcome.answer.report": "Read from the report as it stands.",
   "codes.develop.outcome.done.label": "Done on your behalf",
   "codes.develop.outcome.done.ok": "{n} done",

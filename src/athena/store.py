@@ -397,6 +397,15 @@ PAGE_TABLES = (
     "fills",
 )
 
+#: For a count of `records`: a row that stands for something kept. A value told for the whole project is no
+#: record, and nor is one of the project's own that was taken out.
+COUNTED = (
+    "(records.kind != 'own' OR (records.key NOT LIKE 'value:%' AND NOT EXISTS (SELECT 1 FROM records r"
+    " WHERE r.space_id = records.space_id AND r.kind = 'own' AND r.key = records.key AND r.rev = (SELECT"
+    " MAX(m.rev) FROM records m WHERE m.space_id = r.space_id AND m.kind = 'own' AND m.key = r.key)"
+    " AND json_extract(r.body, '$.gone'))))"
+)
+
 #: Every table a twin keeps, each with `space_id`: erasing a space empties them (spaces.erase).
 TWIN_TABLES = (
     "twins",

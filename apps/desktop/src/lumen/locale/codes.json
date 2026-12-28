@@ -1056,6 +1056,15 @@
     "en": "web pages",
     "slots": []
   },
+  "develop.outcome.answer.own": {
+    "en": {
+      "one": "Worked out now by a rule of its own, from {n} record.",
+      "other": "Worked out now by a rule of its own, from {n} records."
+    },
+    "slots": [
+      "n"
+    ]
+  },
   "develop.outcome.answer.records": {
     "en": "Counted now from its {kind} records.",
     "slots": [

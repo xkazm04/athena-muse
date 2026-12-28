@@ -6070,10 +6070,12 @@ export interface SourceForgotten {
 
 /**
  * `POST .../report/evidence` (ADR 0093): the binding of a report part, of one of its stages or sides,
- * or of a part she showed in a reply.
+ * or of a part she showed in a reply; or a figure of the project's own rules, by its id.
  */
 export interface EvidenceBody {
-  binding: Binding;
+  binding?: Binding;
+  /** `OwnFigureValue.id`; the records are its own rows (`own`) */
+  figure?: string;
 }
 
 /** One record a figure reads, and what it gives the figure when the binding names a field. */

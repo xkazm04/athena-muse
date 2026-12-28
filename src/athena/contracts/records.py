@@ -840,9 +840,10 @@ class SourceForgotten(TypedDict):
 
 class EvidenceBody(TypedDict):
     """`POST .../report/evidence` (ADR 0093): the binding of a report part, of one of its stages or sides,
-    or of a part she showed in a reply."""
+    or of a part she showed in a reply; or a figure of the project's own rules, by its id."""
 
-    binding: Binding
+    binding: NotRequired[Binding]
+    figure: NotRequired[str]  # `OwnFigureValue.id`; the records are its own rows (`own`)
 
 
 class EvidenceItem(TypedDict):

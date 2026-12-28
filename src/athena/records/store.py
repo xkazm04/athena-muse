@@ -411,6 +411,17 @@ class Records:
             (space_id,),
         )
 
+    def own_items(self, space_id: str, keys: list[str]) -> list[RecordItem]:
+        """The newest revision of these rows of the project's own kinds, in that order."""
+        out = []
+        for key in keys:
+            out += self._store.query(
+                "SELECT * FROM records WHERE space_id = ? AND kind = 'own' AND key = ?"
+                " ORDER BY rev DESC LIMIT 1",
+                (space_id, key),
+            )
+        return [_item(r) for r in out]
+
     @staticmethod
     def _admit(
         db: sqlite3.Connection,
@@ -512,6 +523,8 @@ class Records:
         if kind is not None:
             where.append("kind = ?")
             params.append(check_kind(kind))
+        else:  # what a project keeps of its own has its own reader (`own/kinds.py`), which sees every one
+            where.append("kind != 'own'")
         if key is not None:
             where.append("key = ?")
             params.append(normalise_ref(key))
