@@ -411,7 +411,7 @@ Athena's.
 | --- | --- | --- |
 | `run_tail_lines` | 40 | lines kept of a failed command's output (5 to 200) |
 | `adopt_read_kb` | 96 | how much of a folder she reads, altogether |
-| `adopt_file_kb` | 24 | how much of one file |
+| `adopt_file_kb` | 24 | how much of one file; one that is longer says so where it is named, to the person and to her |
 | `adopt_commits` | 30 | how many of the last commits |
 | `roadmap_draft_priorities` | 4 | priorities in a roadmap drafted for a kept need (1 to 8) |
 | `roadmap_draft_goals` | 3 | goals under each of them (1 to 6) |

@@ -125,6 +125,15 @@ class Doc:
     text: str
     cut: bool = False  # the file was longer than the limit
 
+    @property
+    def named(self) -> str:
+        """Its path, and how much of it was read where that is not all of it."""
+        return (
+            f"{self.path} (only its first {round(len(self.text.encode()) / 1024)} KB)"
+            if self.cut
+            else self.path
+        )
+
 
 @dataclass
 class Repo:

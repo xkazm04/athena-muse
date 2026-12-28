@@ -273,7 +273,7 @@ def _messages(repo: reader.Repo, words: str | None, wish: str = "") -> list[dict
         parts = ["What they want:", wrap_untrusted(wish, "request"), *parts]
     for doc in repo.docs:
         if doc.kind != "plan":
-            parts += [f"\nFile {doc.path}:", wrap_untrusted(doc.text, "file")]
+            parts += [f"\nFile {doc.named}:", wrap_untrusted(doc.text, "file")]
     system = "\n\n".join(x for x in (_RULES, _WISH if wish else "", words) if x)
     return [{"role": "system", "content": system}, {"role": "user", "content": "\n".join(parts)}]
 
@@ -384,7 +384,7 @@ def _sources(found: facts_mod.Facts, repo: reader.Repo) -> list[dict[str, Any]]:
     out = []
     for kind, label in labels.items():
         if docs := repo.of(cast("reader.FileKind", kind)):
-            detail = ", ".join(d.path for d in docs)
+            detail = ", ".join(d.named for d in docs)
             out.append(_part(f"src_{kind}", "source", label, kind="file", detail=facts_mod.cut(detail, 240)))
     if found["commits"]:
         out.append(

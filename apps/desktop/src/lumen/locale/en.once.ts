@@ -37,6 +37,8 @@ export const once = {
   "once.add.unread": "That file could not be read.",
   "once.add.cut": "It is long, so only the first part will be sent.",
   "once.add.message": "Here is what I have (from {name}):",
+  "once.add.message.cut": "Here is the beginning of what I have (from {name}): the first {read} characters, about {pct} of it.",
+  "once.add.read": "{name} is long. Only its beginning was read: {read} characters, about {pct} of it. To have more of it read, paste the next part here.",
   "once.add.pasted": "pasted text",
   "once.list": "Needs you have not kept",
   "once.list.sub": { one: "{n} need", other: "{n} needs" },

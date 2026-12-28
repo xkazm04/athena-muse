@@ -726,6 +726,10 @@ def test_the_reading_limits_are_the_persons(home: tuple[Daemon, TestClient], rep
     found = reader.read(repo.resolve(), adopt.limits(daemon))
     doc = found.doc("README.md")
     assert doc is not None and doc.cut and len(doc.text) <= 4096
+    # both the person and she are told that it was not all of it
+    _, _, built = _start(client, repo)
+    assert "README.md (only its first 4 KB)" in json.dumps(built)
+    assert "File README.md (only its first 4 KB):" in adopt._messages(found, None)[1]["content"]
 
 
 def test_the_window_has_every_fixed_line_the_onboarding_writes(

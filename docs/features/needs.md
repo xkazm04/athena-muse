@@ -61,7 +61,9 @@ months, an open-ended project; anything else, a static one. Not said, no offer. 
 need from the quiet list, offer or none.
 
 **Filling a gap.** The page takes a text file (read in the window) or pasted words and sends them as the
-person's own message, so what she draws from them is theirs. Other file types cannot be read yet.
+person's own message, so what she draws from them is theirs. What is longer than one message (`TEXT_MAX`)
+is read from its beginning, and the message and the page say how much of it was. Other file types cannot be
+read yet.
 
 **Keeping** makes the space a project and keeps the page as it stands: the parts she last drew become its
 report, pinned, and the answer it was kept with stays beside them. Its overview is kept too, first and
