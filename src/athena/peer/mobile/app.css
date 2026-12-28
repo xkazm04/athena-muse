@@ -172,12 +172,22 @@
   --dur-base: 220ms;
 }
 
-/* The look's two attributes, as ui/look.css has them: large text is one step up under the headings,
- * calm stills everything. */
+/* The look's two attributes, as ui/look.css has them: each larger text size raises every step, headings
+ * too; calm stills everything. */
 :root[data-type-scale="large"] {
   --fs-xs: 14px;
   --fs-sm: 15px;
   --fs-md: 17px;
+  --fs-lg: 20px;
+  --fs-xl: 26px;
+}
+
+:root[data-type-scale="largest"] {
+  --fs-xs: 16px;
+  --fs-sm: 17px;
+  --fs-md: 19px;
+  --fs-lg: 22px;
+  --fs-xl: 29px;
 }
 
 :root[data-motion="calm"] *,

@@ -268,6 +268,15 @@ describe("the cap, the look and the manner", () => {
     expect(screen.getByText(/The cap must be more than nothing\./)).toBeTruthy();
   });
 
+  it("offers three text sizes and sends the one chosen", async () => {
+    vi.mocked(api.setLook).mockImplementation(async (b) => view({ look: lookAfter(view().look, b) }));
+    await open("#settings/look");
+    for (const name of [/^Standard/, /^Large(?!st)/]) expect(screen.getByRole("radio", { name })).toBeTruthy();
+    await act(async () => void fireEvent.click(screen.getByRole("radio", { name: /^Largest/ })));
+    expect(api.setLook).toHaveBeenLastCalledWith({ type_scale: "largest" });
+    await waitFor(() => expect(screen.getByRole("radio", { name: /^Largest/ }).getAttribute("aria-checked")).toBe("true"));
+  });
+
   it("paints a palette at once, and brings the stored one back when Athena refuses it", async () => {
     const persist = vi.fn().mockRejectedValue(new DaemonError(400, "bad_request", "That palette is not known here."));
     await open("#settings/look");
