@@ -1,5 +1,7 @@
 // Settings in the whole window, over a mocked daemon: found by everyday words, changed where it stands, refused in the
 // daemon's own words, and reached by its address. What each control does in its own view: ../settings.test.tsx.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../../lib/api";
@@ -177,6 +179,23 @@ describe("everything there is", () => {
     await escape(); // out of the group, not into the part before
     expect(window.location.hash).toBe("#settings");
     expect(field()).toBeTruthy();
+  });
+
+  it("lights the part that was pressed over what is in it too, and no other", async () => {
+    await open();
+    const lit = () => [...document.querySelectorAll(".lm-set-part[data-here] > h3")].map((x) => x.textContent);
+    for (const name of ["New", "Nights"]) {
+      if (window.location.hash === "#settings") await press(within(map()).getByRole("button", { name }));
+      else await press(screen.getByRole("tab", { name }));
+      expect(document.querySelectorAll(".lm-set-part > h3")).toHaveLength(2); // both fit, so both are shown
+      expect(screen.getByRole("tab", { selected: true }).textContent).toBe(name);
+      expect(lit()).toEqual([name]);
+    }
+    // one rule for both places, lit and not: they cannot come to say two things
+    const css = readFileSync(join(process.cwd(), "src/lumen/settings/ask/ask.css"), "utf8");
+    expect(css).toMatch(/\.lm-set-parts button,\s*\[data-lumen\] \.lm-set-part > h3 \{\s*color: var\(--lm-mt-dim\);/);
+    expect(css).toMatch(/\[aria-selected="true"\]\),\s*\[data-lumen\] \.lm-set-part\[data-here\] > h3 \{\s*color: var\(--lm-mt-hot\);/);
+    expect(css.match(/\.lm-set-part(\[data-here\])? > h3 \{[^}]*(?<![-\w])color:/g)).toHaveLength(2);
   });
 
   it("keeps the presses of a number together", async () => {

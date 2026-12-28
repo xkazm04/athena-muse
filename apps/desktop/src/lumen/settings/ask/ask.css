@@ -981,15 +981,22 @@
   padding-block: 7px;
   font-size: var(--lm-fs-lead);
   line-height: 1.3;
+}
+
+/* a part's name, in the row and over what is in it: dim, and lit in both places for the one that was pressed */
+[data-lumen] .lm-set-parts button,
+[data-lumen] .lm-set-part > h3 {
   color: var(--lm-mt-dim);
 }
 
-[data-lumen] .lm-set-parts button:is(:hover, [aria-selected="true"]) {
+[data-lumen] .lm-set-parts button:is(:hover, [aria-selected="true"]),
+[data-lumen] .lm-set-part[data-here] > h3 {
   color: var(--lm-mt-hot);
 }
 
 /* the open one is underlined by a hair of light */
-[data-lumen] .lm-set-parts button::after {
+[data-lumen] .lm-set-parts button::after,
+[data-lumen] .lm-set-part[data-here] > h3::after {
   content: "";
   position: absolute;
   inset-block-end: 3px;
@@ -1003,7 +1010,8 @@
     scale 0.3s var(--lm-home-ease);
 }
 
-[data-lumen] .lm-set-parts [aria-selected="true"]::after {
+[data-lumen] .lm-set-parts [aria-selected="true"]::after,
+[data-lumen] .lm-set-part[data-here] > h3::after {
   opacity: 1;
   scale: 1 1;
 }
@@ -1031,15 +1039,12 @@
 }
 
 [data-lumen] .lm-set-part > h3 {
-  padding-block-end: 4px;
+  position: relative;
+  inline-size: fit-content;
+  margin-block-end: 6px;
+  padding-block-end: 7px;
   font-size: var(--lm-fs-lead);
   font-weight: 470;
-  color: var(--lm-mt-cool);
-}
-
-/* the one that was pressed, among its neighbours */
-[data-lumen] .lm-set-part[data-here] > h3 {
-  color: var(--lm-mt-hot);
 }
 
 [data-lumen] .lm-set-part + .lm-set-part {
