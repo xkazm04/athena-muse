@@ -4943,6 +4943,8 @@ export interface ConsultMaker {
   ready: boolean;
   /** why it is not */
   why_code?: Phrase;
+  /** ready as far as can be told: what its program does not say */
+  note_code?: Phrase;
   /** the one command that installs its program or signs it in */
   command?: string;
   /** what else of this maker's may be asked; in Settings alone */

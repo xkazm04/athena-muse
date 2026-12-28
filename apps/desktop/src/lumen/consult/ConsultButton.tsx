@@ -4,7 +4,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
-import type { ConsultSurface } from "../../lib/contract";
+import type { ConsultSurface, KeyProvider } from "../../lib/contract";
 import { useAppEvents } from "../../ui/useAppEvents";
 import { said } from "../locale/said";
 import { t } from "../locale/t";
@@ -17,6 +17,9 @@ import "./consult.css";
 
 const GAP = 8;
 const EDGE = 12;
+/** As wide as it likes to be, and as narrow as it still reads. */
+const WIDE = 360;
+const NARROW = 300;
 
 /** Two open rings that touch: two minds on one question. */
 const Rings = () => (
@@ -27,7 +30,7 @@ const Rings = () => (
   </svg>
 );
 
-export function ConsultButton({ surface, about, onTake }: { surface: ConsultSurface; about: string; /** A maker's own answer goes into the person's own words, to change and send. */ onTake?: (text: string) => void }) {
+export function ConsultButton({ surface, about, onTake }: { surface: ConsultSurface; about: string; /** A maker's own answer goes into the person's own words, to change and send. */ onTake?: (text: string, from: KeyProvider) => void }) {
   const ref = useRef<HTMLButtonElement>(null);
   const view = useConsult((s) => s.view);
   const busy = useConsult((s) => s.busy);
@@ -65,7 +68,7 @@ export function ConsultButton({ surface, about, onTake }: { surface: ConsultSurf
 }
 
 /** The panel, beside the button and always whole in the window: the card it belongs to scrolls and would cut it. */
-function Float({ from, onTake }: { from: React.RefObject<HTMLButtonElement>; onTake?: (text: string) => void }) {
+function Float({ from, onTake }: { from: React.RefObject<HTMLButtonElement>; onTake?: (text: string, from: KeyProvider) => void }) {
   const panel = useConsult((s) => s.panel);
   const box = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState<CSSProperties>({ visibility: "hidden" });
@@ -74,16 +77,14 @@ function Float({ from, onTake }: { from: React.RefObject<HTMLButtonElement>; onT
       const b = from.current?.getBoundingClientRect();
       const p = box.current;
       if (!b || !p) return;
-      const { offsetWidth: w, offsetHeight: h } = p;
       const rtl = getComputedStyle(p).direction === "rtl";
-      // past the button, so the question and its answers stay in sight; under it where there is no room
-      const past = rtl ? b.left - GAP - w : b.right + GAP;
-      const fits = past >= EDGE && past + w <= window.innerWidth - EDGE;
-      const under = rtl ? b.left : b.right - w;
-      setAt({
-        left: fits ? past : Math.max(EDGE, Math.min(under, window.innerWidth - w - EDGE)),
-        top: Math.max(EDGE, Math.min(fits ? b.top : b.bottom + GAP, window.innerHeight - h - EDGE)),
-      });
+      // beside the whole question, narrower where it must be, so that no answer it speaks about is covered; at the
+      // window's own edge where the question leaves no room at all
+      const q = (from.current!.closest("[data-asks]") ?? from.current!).getBoundingClientRect();
+      const room = (rtl ? q.left : window.innerWidth - q.right) - GAP - EDGE;
+      const w = room >= NARROW ? Math.min(WIDE, room) : WIDE;
+      const left = room < NARROW ? (rtl ? EDGE : window.innerWidth - w - EDGE) : rtl ? q.left - GAP - w : q.right + GAP;
+      setAt({ left, inlineSize: w, top: Math.max(EDGE, Math.min(room < NARROW ? b.bottom + GAP : q.top, window.innerHeight - p.offsetHeight - EDGE)) });
     };
     place();
     const sees = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(place);

@@ -3,7 +3,8 @@ the strongest model the maker really offers here (`engine/strongest.py`).
 
 A maker is asked only once the person has switched it on. That is their consent to what is sent, to whom and
 on whose plan, kept with its day and with the way it was given for: a plan whose sign-in ends is not replaced
-by a key that is billed (ADR 0032). Off, a maker's program is not run for a question; Settings alone looks."""
+by a key that is billed (ADR 0032). Off, a maker's program is not run for a question;
+Settings and the first sheet alone look at it."""
 
 from __future__ import annotations
 
@@ -36,6 +37,8 @@ INSTALL: dict[EngineId, str] = {
     "claude_code": "npm install -g @anthropic-ai/claude-code",
     "codex": "npm install -g @openai/codex",
 }
+#: And the one that brings an older one up to date.
+UPDATE: dict[EngineId, str] = {"claude_code": "claude update", "codex": "npm install -g @openai/codex@latest"}
 SIGN_IN: dict[EngineId, str] = {"claude_code": "claude auth login", "codex": "codex login"}
 LISTED_S = 24 * 3600.0
 
@@ -55,7 +58,7 @@ class Way:
     engine: EngineId
     wanted: tuple[str, ...]
     why: Phrase | None = None  # it cannot be asked
-    unsure: bool = False  # its program says whether it is signed in only when it runs (ADR 0071)
+    note: Phrase | None = None  # its program cannot say that it is signed in on a plan, and why (ADR 0071)
     command: str | None = None
 
     @property
@@ -67,19 +70,33 @@ def _folder(daemon: Daemon, engine_id: EngineId) -> Any:
     return daemon.usage.accounts.folder() if engine_id == "claude_code" else None
 
 
+def _missing(engine_id: EngineId) -> Phrase:
+    """That a program is not here and what puts it here, without the words meant for a developer."""
+    if (command := INSTALL.get(engine_id)) is None:
+        return phrase("consult.not_installed_muse")
+    return phrase("consult.not_installed", program=engine_mod.LABELS[engine_id], command=command)
+
+
+def _old(engine_id: EngineId) -> Phrase:
+    return phrase("consult.old", program=engine_mod.LABELS[engine_id], command=UPDATE[engine_id])
+
+
 def _way(daemon: Daemon, keys: KeyStore, engine_id: EngineId, wanted: tuple[str, ...]) -> Way:
     why = engine_mod.why_not(daemon, keys, engine_id)
     if engine_id not in PROGRAMS:
         return Way(engine_id, wanted, _coded(why) if why is not None else None)
     program = cli.which(PROGRAMS[engine_id])
+    if program is None and (why is None or why == engine_mod.NOT_INSTALLED[engine_id]):
+        return Way(engine_id, wanted, _missing(engine_id), command=INSTALL.get(engine_id))
     if why is not None or program is None:
-        reason = why or engine_mod.NOT_INSTALLED[engine_id]
-        return Way(engine_id, wanted, _coded(reason), command=None if program else INSTALL.get(engine_id))
+        return Way(engine_id, wanted, _coded(why or engine_mod.NOT_INSTALLED[engine_id]))
     found = sign_in.status(engine_id, program, _folder(daemon, engine_id))
     if found.state == "signed_out":
         why_code = _coded(found.reason or engine_mod.NOT_INSTALLED[engine_id])
         return Way(engine_id, wanted, why_code, command=SIGN_IN.get(engine_id))
-    return Way(engine_id, wanted, unsure=found.state != "signed_in")
+    if found.reason == sign_in.CLAUDE_UNREAD:
+        return Way(engine_id, wanted, _old(engine_id), command=UPDATE[engine_id])
+    return Way(engine_id, wanted, note=_coded(found.reason) if found.reason else None)
 
 
 def _ways(daemon: Daemon, keys: KeyStore, maker: KeyProvider) -> list[Way]:
@@ -89,7 +106,7 @@ def _ways(daemon: Daemon, keys: KeyStore, maker: KeyProvider) -> list[Way]:
 def _best(ways: list[Way]) -> Way:
     """A program known to be signed in, a key, a program that cannot say; else what is nearest to one."""
     open_ways = [w for w in ways if w.why is None]
-    sure = [w for w in open_ways if not w.unsure]
+    sure = [w for w in open_ways if w.note is None]
     return (sure or open_ways or [w for w in ways if w.command and cli.which(PROGRAMS[w.engine])] or ways)[0]
 
 
@@ -160,6 +177,8 @@ def _model(daemon: Daemon, keys: KeyStore, way: Way, chosen: str) -> tuple[str, 
         return chosen, None
     try:
         offered = _offered(daemon, keys, way.engine)
+    except strongest.Unlisted:
+        return chosen or way.wanted[0], _old(way.engine)
     except EngineError as e:
         return chosen or way.wanted[0], _coded(e.reason)
     if chosen:
@@ -308,8 +327,13 @@ def _maker(
     if simulated:  # nothing real is asked, so nothing real is missing
         way = replace(way, why=None, command=None)
     model, why = str(kept.get("model") or way.wanted[0]), way.why
-    if why is None and not simulated and (on or whole) and not daemon.settings.local_only():
+    # its program is asked for its models on the sheet too, so that an older one says so before the yes; a
+    # maker's own server is asked only by a person who allowed it, or in Settings
+    look = on or whole or way.engine in PROGRAMS
+    if why is None and not simulated and look and not daemon.settings.local_only():
         model, why = _model(daemon, keys, way, str(kept.get("model") or ""))
+        if why is not None and why["code"] == "consult.old":
+            way = replace(way, command=UPDATE[way.engine])
     taken, left = counts.get(maker, (0, 0))
     out: ConsultMaker = {
         "maker": maker,
@@ -327,6 +351,8 @@ def _maker(
         out["why_code"] = why
     if way.command is not None:
         out["command"] = way.command
+    if why is None and way.note is not None and not simulated:
+        out["note_code"] = way.note
     if whole and why is None and not simulated:
         out["models"] = list(_offered(daemon, keys, way.engine))
         out["efforts"] = list(_efforts(way.engine, model))

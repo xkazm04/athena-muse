@@ -15,7 +15,7 @@ import { resetTurn } from "../shell/turn";
 import { resetVoice } from "../shell/words";
 import { onConsultEvent, resetConsult, useConsult } from "./store";
 import { WhoElse } from "./WhoElse";
-import { thinking, verdict } from "./words";
+import { aside, thinking, verdict } from "./words";
 
 vi.mock("../../lib/api");
 vi.mock("../../lib/windows");
@@ -97,9 +97,13 @@ describe("the line under a question", () => {
   });
 
   it("does not count the maker Athena thinks with", () => {
-    const lines = verdict(consult([saidBy("openai", "hit"), saidBy("anthropic", "hit", {}, { same: true })]));
-    expect(lines[0]).toBe("GPT, asked alone, chose The odds.");
-    expect(lines[1]).toContain("not counted");
+    const c = consult([saidBy("openai", "hit"), saidBy("anthropic", "hit", {}, { same: true })]);
+    expect(verdict(c)).toEqual(["GPT, asked alone, chose The odds."]);
+    expect(aside(c)).toBe("Claude is not counted: Athena thinks with it.");
+    // asked alone it still says what it chose, and that it does not count
+    const alone = consult([saidBy("anthropic", "hit", {}, { same: true })]);
+    expect(verdict(alone)).toEqual(["Claude, asked alone, chose The odds."]);
+    expect(aside(alone)).toContain("not counted");
   });
 
   it("names several answers in any order as one choice only when they are the same", () => {
@@ -195,9 +199,30 @@ describe("what comes back", () => {
     expect(within(panel).getByText("Because of openai.")).toBeTruthy();
     expect(within(panel).getByText("Every word that left.")).toBeTruthy();
     await click(within(panel).getByRole("button", { name: "Put it in my own words" }));
-    expect(await screen.findByDisplayValue("Both, in one page")).toBeTruthy();
+    const field = await screen.findByDisplayValue("Both, in one page");
+    // it is GPT's until the person makes it theirs
+    expect(document.getElementById(field.getAttribute("aria-describedby")!)!.textContent).toContain("GPT proposed this.");
+    act(() => void fireEvent.change(field, { target: { value: "Both, on two pages" } }));
+    expect(screen.queryByText(/GPT proposed this/)).toBeNull();
+    expect(field.getAttribute("aria-describedby")).toBeNull();
     expect(api.takeConsult).toHaveBeenCalledWith("con_1", { seat: "codex", took: true });
     expect(api.buildUpSay).toHaveBeenCalledTimes(1); // her reading of the sentence, and nothing since
+  });
+
+  it("lights the answer a maker chose and the maker of an answer, by pointer and by keyboard", async () => {
+    await asked(view({ consults: [consult([saidBy("openai", "status"), saidBy("meta", "hit")])] }));
+    await click(button());
+    const panel = await screen.findByRole("dialog", { name: "What they said" });
+    const [gpt, muse] = within(panel).getAllByRole("listitem") as [HTMLElement, HTMLElement];
+    const ringsOf = (v: string) => card().querySelector(`.jr-opt[data-v="${v}"] .lm-cs-picks`)!;
+    act(() => gpt.focus());
+    expect(ringsOf("status").hasAttribute("data-lit")).toBe(true);
+    expect(ringsOf("hit").hasAttribute("data-lit")).toBe(false);
+    act(() => void fireEvent.mouseEnter(muse));
+    expect(ringsOf("hit").hasAttribute("data-lit")).toBe(true);
+    act(() => card().querySelector<HTMLElement>('.jr-opt[data-v="status"]')!.focus());
+    expect(gpt.hasAttribute("data-lit")).toBe(true);
+    expect(muse.hasAttribute("data-lit")).toBe(false);
   });
 
   it("lets the person answer while they think, and stops them then", async () => {

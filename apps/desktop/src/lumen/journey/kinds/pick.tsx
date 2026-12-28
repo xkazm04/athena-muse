@@ -415,8 +415,8 @@ export function PickLens({ q, buildup, value, suggest, busy, preview, answer, sa
                       {x.locked}
                     </em>
                   ) : null}
+                  <PickedBy option={x.value} />
                 </span>
-                <PickedBy option={x.value} />
               </button>
             );
           })}

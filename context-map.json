@@ -8,7 +8,7 @@
   },
   "stats": {
     "contexts": 45,
-    "files": 2045
+    "files": 2046
   },
   "groups": [
     {
@@ -892,6 +892,7 @@
       "file_paths": [
         "apps/desktop/src/lumen/consult/Consent.tsx",
         "apps/desktop/src/lumen/consult/ConsultButton.tsx",
+        "apps/desktop/src/lumen/consult/Told.tsx",
         "apps/desktop/src/lumen/consult/Voices.tsx",
         "apps/desktop/src/lumen/consult/WhoElse.tsx",
         "apps/desktop/src/lumen/consult/consult.css",

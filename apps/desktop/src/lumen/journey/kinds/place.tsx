@@ -419,7 +419,6 @@ export function PapersKind({ q, value, suggest, busy, preview, answer, say }: Ki
                   <b>{o.label}</b>
                   <small>{o.detail ?? it?.detail ?? ""}</small>
                 </span>
-                <PickedBy option={o.value} />
                 <span className="jr-place__padd">
                   <span className="jr-place__ps">{on ? t("journey.place.papers.have") : t("journey.place.papers.missing")}</span>
                   {on ? (
@@ -432,6 +431,7 @@ export function PapersKind({ q, value, suggest, busy, preview, answer, say }: Ki
                     </>
                   )}
                   {o.required ? <small className="jr-place__req">{t("journey.place.papers.needed")}</small> : null}
+                  <PickedBy option={o.value} />
                 </span>
               </button>
             </li>

@@ -44,6 +44,11 @@ RUNNER: Runner | None = None
 
 CLAUDE_SIGNED_OUT = "Claude Code is not signed in: run `claude auth login` and sign in with your Claude plan"
 CODEX_SIGNED_OUT = "Codex is not signed in: run `codex login` and sign in with ChatGPT"
+#: An answer that is not the one its newer versions give.
+CLAUDE_UNREAD = (
+    "Claude Code did not say whether it is signed in (an older version?): update it, or run "
+    "`claude auth status`"
+)
 CODEX_KEY = (
     "Codex is signed in with an API key, which is billed per use, not your ChatGPT plan: run "
     "`codex logout`, then `codex login` and sign in with ChatGPT"
@@ -100,11 +105,7 @@ def _claude(said: CliResult) -> SignIn:
     except ValueError:
         answer = None
     if not isinstance(answer, dict) or not isinstance(answer.get("loggedIn"), bool):
-        return SignIn(
-            "unknown",
-            "Claude Code did not say whether it is signed in (an older version?): update it, or run "
-            "`claude auth status`",
-        )
+        return SignIn("unknown", CLAUDE_UNREAD)
     if not answer["loggedIn"]:
         return SignIn("signed_out", CLAUDE_SIGNED_OUT)
     method, provider = answer.get("authMethod"), answer.get("apiProvider", "firstParty")

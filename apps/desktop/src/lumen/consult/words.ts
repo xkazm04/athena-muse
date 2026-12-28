@@ -36,12 +36,17 @@ export function pickWords(c: Consult, s: ConsultSaid): string {
 /** The seats that chose this answer. */
 export const pickedBy = (c: Consult | null, option: string): ConsultSaid[] => (c?.said ?? []).filter((s) => picksOf(s).includes(option));
 
+/** That the maker Athena thinks with is told and not counted: said after the result, in a quieter ink. */
+export function aside(c: Consult): string {
+  return c.said.filter((s) => s.state === "said" && s.seat.same).map((s) => t("consult.own", { name: makerName(s.seat.maker) })).join(" ");
+}
+
 /** The sentences under the question, once nobody thinks any more. */
 export function verdict(c: Consult): string[] {
   const out: string[] = [];
   const said = c.said.filter((s) => s.state === "said");
-  const own = said.filter((s) => s.seat.same);
-  const theirs = said.filter((s) => !s.seat.same);
+  const others = said.filter((s) => !s.seat.same);
+  const theirs = others.length ? others : said;
   const first = theirs[0];
   const one = new Set(theirs.map((s) => [...picksOf(s)].sort().join("\n"))).size === 1;
   if (first && theirs.length === 1)
@@ -51,7 +56,6 @@ export function verdict(c: Consult): string[] {
     const list = theirs.map((s, i) => t(i ? "consult.differ.next" : "consult.differ.first", { name: makerName(s.seat.maker), pick: pickWords(c, s) }));
     out.push(t("consult.differ", { list: list.join(comma()) }));
   }
-  for (const s of own) out.push(t("consult.own", { name: makerName(s.seat.maker), pick: pickWords(c, s) }));
   const silent = c.said.filter((s) => s.state === "failed");
   if (silent.length) out.push(t("consult.silent", { names: names(silent) }));
   const stopped = c.said.filter((s) => s.state === "stopped");

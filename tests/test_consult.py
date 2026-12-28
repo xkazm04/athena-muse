@@ -11,6 +11,7 @@ from typing import Any
 import pytest
 from starlette.testclient import TestClient
 
+from athena import codes
 from athena.app import Daemon
 from athena.buildup import reading, session
 from athena.codes import phrase
@@ -559,6 +560,30 @@ def test_a_makers_state_here_and_the_one_command_that_changes_it(client: TestCli
     assert rows["anthropic"]["command"] == "claude auth login" and not rows["anthropic"]["ready"]
     assert rows["openai"]["command"] == "npm install -g @openai/codex" and "command" not in rows["meta"]
     assert rows["meta"]["ready"] and rows["meta"]["engine"] == "muse_code"
+    assert rows["meta"]["note_code"]["code"] == "engines.muse_unread"
+    assert makers.built == 0
+
+
+def test_what_is_missing_and_what_to_do_is_one_sentence_without_a_developers_words(
+    client: TestClient, makers: Makers, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def older(_: str) -> dict[str, str]:
+        raise strongest.Unlisted("Codex did not list its models")
+
+    def rows() -> dict[str, Any]:
+        return {m["maker"]: m for m in client.get("/consult/makers").json()["makers"]}
+
+    makers.programs = set()
+    for row in rows().values():
+        assert not row["ready"] and "PATH" not in codes.english(row["why_code"])
+    assert "npm install -g @openai/codex" in codes.english(rows()["openai"]["why_code"])
+    makers.programs = {"claude", "codex"}
+    makers.signed["claude_code"] = sign_in.SignIn("unknown", sign_in.CLAUDE_UNREAD)
+    monkeypatch.setattr(strongest, "codex_offers", older)
+    found = rows()
+    assert why(found["anthropic"]) == why(found["openai"]) == "consult.old"  # before anybody said yes
+    assert found["anthropic"]["command"] == "claude update"
+    assert found["openai"]["command"] == "npm install -g @openai/codex@latest"
     assert makers.built == 0
 
 

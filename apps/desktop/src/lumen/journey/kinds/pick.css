@@ -544,7 +544,7 @@
 [data-lumen] .jr-pk-lt {
   position: relative;
   display: grid;
-  grid-template-columns: 22px minmax(0, 1fr) auto;
+  grid-template-columns: 22px minmax(0, 1fr);
   align-items: start;
   gap: 10px;
   text-align: start;
@@ -770,6 +770,11 @@
   flex: none;
   block-size: 64px;
   margin-inline: 34px;
+}
+
+/* who chose a size stands under its name */
+[data-lumen] .jr-pk-slider:has(.lm-cs-picks) {
+  block-size: 94px;
 }
 
 [data-lumen] .jr-pk-track {

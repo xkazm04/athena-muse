@@ -674,6 +674,17 @@
     "en": "There is no such question to the others.",
     "slots": []
   },
+  "consult.not_installed": {
+    "en": "{program} is not installed here: run `{command}` once.",
+    "slots": [
+      "command",
+      "program"
+    ]
+  },
+  "consult.not_installed_muse": {
+    "en": "Muse Code is not installed here: install it from Meta's page, or add your Meta key in Settings.",
+    "slots": []
+  },
   "consult.not_offered": {
     "en": "{model} is not among the models this maker offers you here.",
     "slots": [
@@ -687,6 +698,13 @@
   "consult.off": {
     "en": "You have not switched this one on.",
     "slots": []
+  },
+  "consult.old": {
+    "en": "This {program} is an older one that cannot be asked this way: run `{command}` once.",
+    "slots": [
+      "command",
+      "program"
+    ]
   },
   "consult.other_model": {
     "en": "{answered} answered, not {asked}, so this does not count.",

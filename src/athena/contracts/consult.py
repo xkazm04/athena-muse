@@ -103,6 +103,7 @@ class ConsultMaker(TypedDict):
     plan: bool  # on the person's plan; false: their key, billed for each call
     ready: bool
     why_code: NotRequired[Phrase]  # why it is not
+    note_code: NotRequired[Phrase]  # ready as far as can be told: what its program does not say
     command: NotRequired[str]  # the one command that installs its program or signs it in
     models: NotRequired[list[str]]  # what else of this maker's may be asked; in Settings alone
     efforts: NotRequired[list[str]]

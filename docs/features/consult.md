@@ -43,11 +43,17 @@ question stays theirs to answer, before, during and after.
   keyboard. `C` presses it while no field has the focus. The first press opens the sheet; once somebody is on, a press asks at
   once; once something was said, a press opens it, and "Ask again" is a press of its own there.
 - **The sheet** (`Consent`): a switch per maker, what is sent, what it uses, and the exact words under "What would be sent".
+  A maker that cannot be asked says what is missing and what to do in one sentence: its program is not installed, not signed in,
+  or an older one (Claude Code that does not say whether it is signed in, Codex that does not list its models). Muse Code says
+  neither before it runs, and its row says that. "Check again" looks anew.
 - **While they think** each maker's ring is open and turns. The person can answer; then the others are stopped. Leaving the page
   stops nobody.
 - **What came back** (`Voices`): the ring of whoever chose an answer stands on it, in the ink's colour and never in Athena's
-  accent. One line under the question is written by code. The maker Athena thinks with is named after it and not counted. "Why"
-  opens each reason, warning and own answer, and what was sent. "Put it in my own words" fills the field; the person sends it.
+  accent. One line under the question is written by code. That the maker Athena thinks with is not counted
+  stands after it in a quieter ink. "Why"
+  opens each reason, warning and own answer, and what was sent, beside the question
+  and not over its answers. Pointing at a maker there, or reaching it with Tab, lights the answer it chose, and an answer lights
+  its makers. "Put it in my own words" fills the field, which says whose proposal it is until the person changes or sends it.
   Where a question draws no list of answers (the pictures kept or left out), the line alone names the choice.
 - **Off**: the button stays, dashed, and says why and where to change it.
 - **Settings, Engine**, "Who else she may ask" (`WhoElse`): each maker's state, the one command that installs or signs in its
@@ -68,5 +74,6 @@ question is gone, or a `Said` with the reason it stays on this computer.
 `tests/test_engine_strongest.py`, `tests/test_consult_try.py`, `apps/desktop/src/lumen/consult/consult.test.tsx`. Looked at on
 the seeded app: once through with the scripted seats, the other states with the daemon's answers written by hand. In English by
 night at 1440x900 and 1280x720, by day at 1440x900 and by dusk at 1280x720; in Arabic by night at both; with 2, 4 and 6 answers.
-The rings on the sorting, papers, lens, size and samples questions were not looked at. No real model has been asked: how often a second maker adds
+The rings on the sorting, papers, lens, size, samples and curve questions were looked at by night at 1440x900, on the example
+questions of the tests. What a missing, signed-out or older program says was read from a real daemon with stand-in programs. No real model has been asked: how often a second maker adds
 something, how long the hardest effort takes and what it costs are not known. `scripts/consult_try.py --yes-real` measures it.

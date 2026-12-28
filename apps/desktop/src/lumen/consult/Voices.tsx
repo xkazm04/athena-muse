@@ -2,38 +2,66 @@
 // code wrote, and the reasons behind it. The rings are all alike and cool: that two stand on an answer is not
 // Athena's advice, which alone wears the accent. Nothing here answers the question.
 
-import type { ConsultSaid } from "../../lib/contract";
+import { useEffect, useRef } from "react";
+import type { ConsultSaid, KeyProvider } from "../../lib/contract";
 import { said as phrased } from "../locale/said";
 import { t } from "../locale/t";
 import { Pop } from "../shell/Pop";
-import { closePop } from "../shell/state";
-import { askNow, cameOf, latest, openPanel, stopNow, useConsult } from "./store";
-import { makerName, makerSign, namesOf, pickedBy, pickWords, thinking, verdict } from "./words";
+import { closePop, usePop } from "../shell/state";
+import { askNow, cameOf, latest, light, openPanel, stopNow, useConsult } from "./store";
+import { aside, makerName, makerSign, namesOf, pickedBy, picksOf, pickWords, thinking, verdict } from "./words";
 
 /** A maker's ring with its letter: open while it thinks, dashed when it gave no answer. */
-export function Ring({ s }: { s: ConsultSaid }) {
-  return (
-    <span className="lm-cs-ring" data-s={s.state} data-same={s.seat.same ? "" : undefined} aria-hidden="true">
-      <svg viewBox="0 0 24 24">
-        <circle cx="12" cy="12" r="10.5" pathLength="100" />
-      </svg>
-      <b>{makerSign(s.seat.maker)}</b>
-    </span>
-  );
-}
+const Sign = ({ maker, state, same }: { maker: KeyProvider; state: ConsultSaid["state"]; same?: boolean }) => (
+  <span className="lm-cs-ring" data-s={state} data-same={same ? "" : undefined} aria-hidden="true">
+    <svg viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="10.5" pathLength="100" />
+    </svg>
+    <b>{makerSign(maker)}</b>
+  </span>
+);
+
+const Ring = ({ s }: { s: ConsultSaid }) => <Sign maker={s.seat.maker} state={s.state} same={s.seat.same} />;
 
 /** On an answer: who chose it. */
 export function PickedBy({ option }: { option: string }) {
   const c = useConsult(latest);
   const by = pickedBy(c, option);
+  const ref = useRef<HTMLSpanElement>(null);
+  const open = usePop((s) => s.open === "consult");
+  const lit = useConsult((s) => !!s.lit?.maker && by.some((x) => x.seat.maker === s.lit!.maker));
+  // the answer is its question's own to draw, so it is listened to from here
+  const listens = open && by.length > 0;
+  useEffect(() => {
+    const answer = ref.current?.closest("button") ?? ref.current?.parentElement;
+    if (!listens || !answer) return;
+    const on = () => light({ option });
+    const out = () => light(null);
+    const all = [["mouseenter", on], ["focus", on], ["mouseleave", out], ["blur", out]] as const;
+    for (const [name, f] of all) answer.addEventListener(name, f);
+    return () => {
+      for (const [name, f] of all) answer.removeEventListener(name, f);
+      out();
+    };
+  }, [listens, option]);
   if (!by.length) return null;
   const words = t("consult.picked", { names: namesOf(by.map((s) => s.seat.maker)) });
   return (
-    <span className="lm-cs-picks" role="img" aria-label={words} title={words}>
+    <span ref={ref} className="lm-cs-picks" data-lit={open && lit ? "" : undefined} role="img" aria-label={words} title={words}>
       {by.map((s) => (
         <Ring key={s.seat.maker} s={s} />
       ))}
     </span>
+  );
+}
+
+/** Over the person's own words while they are still another maker's. */
+export function Proposed({ id, from }: { id: string; from: KeyProvider }) {
+  return (
+    <p id={id} className="lm-cs-proposed">
+      <Sign maker={from} state="said" />
+      {t("consult.proposed", { name: makerName(from) })}
+    </p>
   );
 }
 
@@ -44,6 +72,7 @@ export function Verdict() {
   const busy = useConsult((s) => s.busy);
   const asking = c?.state === "asking";
   const lines = c && !asking ? verdict(c) : [];
+  const quiet = c && !asking ? aside(c) : "";
   return (
     <div className="lm-cs-line" data-empty={c || problem ? undefined : ""}>
       {c ? (
@@ -57,6 +86,7 @@ export function Verdict() {
       <p role="status" dir="auto">
         {c?.simulated && lines.length ? <em>{t("consult.simulated")}</em> : null}
         {lines.length ? lines.join(" ") : problem && !c ? t("consult.failed", { reason: problem }) : ""}
+        {quiet ? <small> {quiet}</small> : null}
       </p>
       {asking ? (
         <button type="button" className="lm-link" disabled={busy} onClick={() => void stopNow()}>
@@ -72,7 +102,8 @@ export function Verdict() {
 }
 
 /** Per maker: what it chose and why, what to watch out for, and an answer of its own when it has one. */
-export function Reasons({ onTake }: { onTake?: (text: string) => void }) {
+export function Reasons({ onTake }: { onTake?: (text: string, from: KeyProvider) => void }) {
+  const lit = useConsult((s) => s.lit?.option);
   const c = useConsult(latest);
   const busy = useConsult((s) => s.busy);
   const problem = useConsult((s) => s.problem);
@@ -81,7 +112,16 @@ export function Reasons({ onTake }: { onTake?: (text: string) => void }) {
     <Pop name="consult" label={t("consult.reasons")} aside={c.simulated ? <span className="lm-cs-tag">{t("consult.simulated")}</span> : null}>
       <ul className="lm-cs-said">
         {c.said.map((s) => (
-          <li key={s.seat.maker}>
+          // one stop of the keyboard for each maker, so its answer can be lit without a pointer
+          <li
+            key={s.seat.maker}
+            tabIndex={picksOf(s).length ? 0 : undefined}
+            data-lit={lit && picksOf(s).includes(lit) ? "" : undefined}
+            onMouseEnter={() => light({ maker: s.seat.maker })}
+            onMouseLeave={() => light(null)}
+            onFocus={() => light({ maker: s.seat.maker })}
+            onBlur={() => light(null)}
+          >
             <Ring s={s} />
             <div>
               <b>{makerName(s.seat.maker)}</b> <bdi className="lm-cs-model">{s.seat.model}</bdi>
@@ -104,7 +144,7 @@ export function Reasons({ onTake }: { onTake?: (text: string) => void }) {
                         onClick={() => {
                           const text = s.new_option!;
                           closePop();
-                          onTake(text);
+                          onTake(text, s.seat.maker);
                           void cameOf(c, s.seat.engine, true);
                         }}
                       >

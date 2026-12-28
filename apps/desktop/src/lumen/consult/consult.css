@@ -126,6 +126,11 @@
   position: absolute;
 }
 
+[data-lumen] .lm-cs-line small {
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink3);
+}
+
 [data-lumen] .lm-cs-line em,
 [data-lumen] .lm-cs-tag {
   margin-inline-end: 6px;
@@ -142,7 +147,6 @@
 [data-lumen] .lm-popwrap.lm-cs-float {
   position: fixed;
   z-index: var(--lm-z-pop);
-  inline-size: 360px;
 }
 
 [data-lumen] .lm-cs-float > .lm-pop {
@@ -174,6 +178,20 @@
   display: flex;
   align-items: flex-start;
   gap: 10px;
+  margin: -6px;
+  padding: 6px;
+  border-radius: var(--lm-r-sm);
+}
+
+/* pointed at on one side, lit on the other: a line of ink, since the accent is Athena's advice */
+[data-lumen] .lm-cs-said li[data-lit],
+[data-lumen] button:has(.lm-cs-picks[data-lit]) {
+  outline: 1.5px solid var(--lm-ink2);
+  outline-offset: -1px;
+}
+
+[data-lumen] .lm-cs-said li[data-lit] {
+  background: var(--lm-hover);
 }
 
 [data-lumen] .lm-cs-said li > div {
@@ -224,6 +242,19 @@
   margin-inline-start: 0;
 }
 
+[data-lumen] .lm-link.lm-cs-again {
+  justify-self: start;
+  align-self: flex-start;
+  min-block-size: 24px;
+  margin-inline-start: 42px;
+}
+
+[data-lumen] .lm-cs-code {
+  font: inherit;
+  white-space: nowrap;
+  color: var(--lm-ink);
+}
+
 [data-lumen] .lm-cs-sent summary {
   inline-size: fit-content;
   min-block-size: 24px;
@@ -242,6 +273,22 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   color: var(--lm-ink2);
+}
+
+/* ---------- another maker's answer in the person's own words, until it is theirs ---------- */
+
+[data-lumen] .lm-cs-proposed {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 -4px;
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-cs-proposed + form input {
+  border-style: dashed;
+  border-color: var(--lm-ink3);
 }
 
 /* ---------- Settings ---------- */

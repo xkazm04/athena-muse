@@ -47,6 +47,12 @@ EFFORTS = ("low", "medium", "high", "xhigh", "max")
 #: What `claude --help` lists for `--effort` (2.1.358, 2026-12-28), none of them marked experimental.
 CLAUDE_EFFORT = "max"
 FABLE = "fable"
+
+
+class Unlisted(EngineError):
+    """A program that does not list its models, as older ones do not."""
+
+
 #: The plans Anthropic names as including Fable (its help page, read 2026-12-27). A team's premium seat has it
 #: too, but its sign-in does not say which seat it is, so it counts as not included.
 _WITH_FABLE = re.compile(r"(?:claude[ _-]?)?(?:max|ultra)(?![a-z])", re.I)
@@ -87,7 +93,7 @@ def _read(catalog: str) -> dict[str, str]:
     try:
         rows: Any = json.loads(catalog)["models"]
     except (ValueError, KeyError, TypeError) as e:
-        raise EngineError("Codex did not list its models: update Codex, or run `codex login` again") from e
+        raise Unlisted("Codex did not list its models: update Codex, or run `codex login` again") from e
     return {
         str(r["slug"]): highest(r.get("supported_reasoning_levels"))
         for r in rows

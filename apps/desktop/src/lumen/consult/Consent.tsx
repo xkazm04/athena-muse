@@ -8,7 +8,8 @@ import { isolated, t } from "../locale/t";
 import { Switch } from "../settings/parts";
 import { Pop } from "../shell/Pop";
 import { closePop } from "../shell/state";
-import { allow, asked, askNow, useConsult } from "./store";
+import { allow, asked, askNow, lookAgain, useConsult } from "./store";
+import { Told } from "./Told";
 import { makerName, wayWords } from "./words";
 
 export function toSettings(): void {
@@ -46,6 +47,11 @@ export function Consent() {
       ) : problem ? null : (
         <p className="lm-cs-p">{t("consult.sheet.loading")}</p>
       )}
+      {makers?.makers.some((m) => !m.ready) ? (
+        <button type="button" className="lm-link lm-cs-again" disabled={busy} onClick={() => void lookAgain()}>
+          {t("consult.set.check")}
+        </button>
+      ) : null}
       <p className="lm-cs-p">{t("consult.sheet.sent")}</p>
       <p className="lm-cs-p">
         {t("consult.sheet.uses")} {t("consult.sheet.stays")}
@@ -76,10 +82,10 @@ export function Consent() {
 
 function Maker({ m, seat, busy }: { m: ConsultMaker; seat?: ConsultSeat; busy: boolean }) {
   const why = m.why_code ? said("", m.why_code) : "";
-  const more = [seat?.same ? t("consult.sameMaker") : "", seat?.note_code ? said("", seat.note_code) : ""].filter(Boolean);
+  const more = [seat?.same ? t("consult.sameMaker") : "", m.note_code ? said("", m.note_code) : "", seat?.note_code ? said("", seat.note_code) : ""].filter(Boolean);
   return (
     <li>
-      <Switch on={m.on} label={makerName(m.maker)} hint={why || [wayWords(m.engine), ...more].map(isolated).join(" · ")} onChange={(on) => void allow(m.maker, { on })} busy={busy || (!m.ready && !m.on)} />
+      <Switch on={m.on} label={makerName(m.maker)} hint={<Told text={why || [wayWords(m.engine), ...more].map(isolated).join(" · ")} />} onChange={(on) => void allow(m.maker, { on })} busy={busy || (!m.ready && !m.on)} />
     </li>
   );
 }

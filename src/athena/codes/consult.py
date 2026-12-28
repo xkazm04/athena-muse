@@ -19,6 +19,11 @@ CODES: dict[str, Entry] = {
     "consult.nobody_on": "Switch on who may be asked first.",
     "consult.none": "There is no such question to the others.",
     "consult.other_model": "{answered} answered, not {asked}, so this does not count.",
+    "consult.not_installed": "{program} is not installed here: run `{command}` once.",
+    "consult.not_installed_muse": (
+        "Muse Code is not installed here: install it from Meta's page, or add your Meta key in Settings."
+    ),
+    "consult.old": "This {program} is an older one that cannot be asked this way: run `{command}` once.",
     "consult.not_offered": "{model} is not among the models this maker offers you here.",
     "consult.fable": (
         "The plan you are signed in with is not known to include Fable, which would then be billed on top."

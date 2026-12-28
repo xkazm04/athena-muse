@@ -23,9 +23,11 @@ interface State {
   /** Why the last read or press did not work. */
   problem: string;
   busy: boolean;
+  /** Pointed at, or in focus: a maker in the panel lights the answers it chose, an answer lights its makers. */
+  lit: { maker?: KeyProvider; option?: string } | null;
 }
 
-const EMPTY: State = { about: null, view: null, makers: null, panel: "who", problem: "", busy: false };
+const EMPTY: State = { about: null, view: null, makers: null, panel: "who", problem: "", busy: false, lit: null };
 
 export const useConsult = create<State>()(() => ({ ...EMPTY }));
 
@@ -92,19 +94,24 @@ function put(c: Consult | undefined): void {
   useConsult.setState({ view: { ...view, consults: [...rest.slice(0, at), c, ...rest.slice(at)] } });
 }
 
+export const light = (lit: State["lit"]): void => useConsult.setState({ lit });
+
 export function openPanel(panel: State["panel"]): void {
   useConsult.setState({ panel });
   usePop.setState({ open: "consult" });
   if (panel === "who") void readMakers();
 }
 
-export async function readMakers(): Promise<void> {
+export async function readMakers(again = false): Promise<void> {
   try {
-    useConsult.setState({ makers: (await api.consultMakers()) ?? null });
+    useConsult.setState({ makers: (await api.consultMakers({ again })) ?? null });
   } catch (e) {
     useConsult.setState({ problem: refusal(e, t("settings.problem.unknown")) });
   }
 }
+
+/** The person installed or signed in a program meanwhile. */
+export const lookAgain = (): Promise<void> => doing(() => readMakers(true));
 
 /** Asks everybody who is switched on. */
 export const askNow = (): Promise<void> =>
@@ -124,6 +131,8 @@ export function press(): void {
   const s = useConsult.getState();
   if (!s.about) return;
   if (usePop.getState().open === "consult") return void closePop();
+  // pressed before it was read who is on: that is read first, so nobody who said yes is asked again
+  if (!s.view && !s.problem) return void readConsults(s.about).then(() => (useConsult.getState().view ? press() : openPanel("who")));
   if (s.view?.off_code) return openPanel("who");
   if (latest(s)) return openPanel("said");
   if (!asked(s.view).some((x) => x.can)) return openPanel("who");

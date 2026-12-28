@@ -535,6 +535,8 @@ export function CalibrateCurve({ q, value, payload, suggest, busy, preview, answ
   const digits = extra.digits ?? 2;
   const fmt = (n: number) => n.toFixed(digits);
   const near = (v: number) => pts.reduce((a, p) => (Math.abs(p.t - v) < Math.abs(a.t - v) ? p : a), pts[0]!)?.t ?? v;
+  /** The answer that means this point of the curve; none where a stop is only a place on it. */
+  const answerAt = (t: number) => q.options.find((o) => extra.at?.[o.value] !== undefined && near(extra.at[o.value]!) === t)?.value ?? "";
   const start = payload?.point ?? (value?.[0] !== undefined ? extra.at?.[value[0]] : undefined) ?? extra.suggest ?? extra.at?.[suggest[0] ?? ""] ?? pts[0]?.t ?? 0;
   const [v, setV] = useState(() => (pts.length ? near(start) : start));
   const chart = useRef<HTMLDivElement>(null);
@@ -741,6 +743,7 @@ export function CalibrateCurve({ q, value, payload, suggest, busy, preview, answ
             >
               <b>{s.label}</b>
               <span>{fmt(s.t)}</span>
+              <PickedBy option={answerAt(near(s.t))} />
             </button>
           ))}
           <em>{t("journey.calibrate.drag")}</em>

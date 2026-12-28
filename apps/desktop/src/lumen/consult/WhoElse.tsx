@@ -11,6 +11,7 @@ import { t, type MessageKey } from "../locale/t";
 import { Amount, useLabSettings } from "../settings/lab";
 import { CopyButton, Field, Refused, Section, Switch } from "../settings/parts";
 import { createRead, useWrites } from "../settings/reads";
+import { Told } from "./Told";
 import { makerName, wayWords } from "./words";
 import "./consult.css";
 
@@ -86,7 +87,11 @@ function Maker({ m, off, busy, refused, onPut }: { m: ConsultMaker; off: boolean
           </span>
         </b>
         <small>{wayWords(m.engine)}</small>
-        {m.why_code ? <small>{said("", m.why_code)}</small> : null}
+        {m.why_code ?? m.note_code ? (
+          <small>
+            <Told text={said("", (m.why_code ?? m.note_code)!)} />
+          </small>
+        ) : null}
         {m.since ? <small>{t("consult.set.since", { day: stampOf(m.since, { dateStyle: "medium" }) })}</small> : null}
         {m.taken ? <small>{t("consult.set.taken", { n: m.taken })}</small> : null}
       </span>

@@ -3,8 +3,8 @@
 // on hover. The engine's four kinds are drawn here (choice, multi, scale, assume); a registered kind draws
 // its own material (registry.ts). Three ways out stay at the panel's foot (Ways).
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import type { BuildUp, KindPayload, Question, QuestionOption } from "../../lib/contract";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import type { BuildUp, KeyProvider, KindPayload, Question, QuestionOption } from "../../lib/contract";
 import { t } from "../locale/t";
 import { motionStilled } from "../../ui/look";
 import { Lock, useKindKeys } from "./parts";
@@ -12,7 +12,7 @@ import { consultRef } from "./session";
 import { usePictures } from "./files";
 import { useKind } from "./registry";
 import { ConsultButton } from "../consult/ConsultButton";
-import { PickedBy, Verdict } from "../consult/Voices";
+import { PickedBy, Proposed, Verdict } from "../consult/Voices";
 import { answerTo, optionOf, sameValues, toggled, withRequired } from "./rules";
 import { say } from "../shell/words";
 
@@ -101,14 +101,14 @@ export function QuestionCard(props: CardProps) {
   const [sel, setSel] = useState<string[] | null>(null);
   const [other, setOther] = useState(false);
   // another maker's own answer, put into the person's words for them to change and send
-  const [taken, setTaken] = useState("");
+  const [taken, setTaken] = useState<Taken | null>(null);
   const asks = consultRef(b.id, q.id);
   const enter = useRef<HTMLDivElement>(null);
   // A new question starts clean: no selection in progress, "Not quite" closed.
   useEffect(() => {
     setSel(null);
     setOther(false);
-    setTaken("");
+    setTaken(null);
     enter.current?.scrollTo?.({ top: 0 });
   }, [q.id]);
 
@@ -309,7 +309,7 @@ export function QuestionCard(props: CardProps) {
   ) : null;
 
   return (
-    <div ref={enter} className="jr-qcard" data-kind={q.kind} data-wide={kind?.side ? "" : undefined} aria-busy={busy || undefined}>
+    <div ref={enter} className="jr-qcard" data-asks="" data-kind={q.kind} data-wide={kind?.side ? "" : undefined} aria-busy={busy || undefined}>
       <div className="jr-qhead">
         <div className="jr-qn">
           <span>{reopened ? t("journey.card.changing") : t("journey.card.number", { n: index, total })}</span>
@@ -327,13 +327,13 @@ export function QuestionCard(props: CardProps) {
       {because}
       {noteOpen ? (
         <OwnWords
-          key={taken}
-          start={taken}
+          key={taken?.text}
+          taken={taken}
           q={q}
           busy={busy}
           onSend={ownWords}
           onClose={() => {
-            setTaken("");
+            setTaken(null);
             setNoteOpen(false);
           }}
         />
@@ -344,8 +344,8 @@ export function QuestionCard(props: CardProps) {
           <ConsultButton
             surface="interview"
             about={asks}
-            onTake={(text) => {
-              setTaken(text);
+            onTake={(text, from) => {
+              setTaken({ text, from });
               setNoteOpen(true);
             }}
           />
@@ -355,11 +355,18 @@ export function QuestionCard(props: CardProps) {
   );
 }
 
-/** "In my own words": a note Athena reads as the answer. */
-function OwnWords({ q, start, busy, onSend, onClose }: { q: Question; start: string; busy: boolean; onSend: (text: string) => void; onClose: () => void }) {
-  const [text, setText] = useState(start);
+interface Taken {
+  text: string;
+  from: KeyProvider;
+}
+
+/** "In my own words": a note Athena reads as the answer. What another maker proposed says so until it is changed. */
+function OwnWords({ q, taken, busy, onSend, onClose }: { q: Question; taken: Taken | null; busy: boolean; onSend: (text: string) => void; onClose: () => void }) {
+  const [text, setText] = useState(taken?.text ?? "");
+  const proposed = !!taken && text === taken.text;
   const ref = useRef<HTMLInputElement>(null);
   useEffect(() => ref.current?.focus(), []);
+  const note = useId();
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const v = text.trim();
@@ -369,20 +376,24 @@ function OwnWords({ q, start, busy, onSend, onClose }: { q: Question; start: str
     onClose();
   };
   return (
-    <form className="jr-note" onSubmit={submit}>
-      <input
-        ref={ref}
-        type="text"
-        value={text}
-        maxLength={600}
-        placeholder={t("journey.card.ownPlaceholder")}
-        aria-label={t("journey.card.ownLabel", { name: q.short || q.ask })}
-        onChange={(e) => setText(e.target.value)}
-        onKeyDown={(e) => e.key === "Escape" && onClose()}
-      />
-      <button type="submit" className="jr-btn" disabled={busy || !text.trim()}>
-        {t("journey.card.ownSend")}
-      </button>
-    </form>
+    <>
+      {proposed ? <Proposed id={note} from={taken.from} /> : null}
+      <form className="jr-note" onSubmit={submit}>
+        <input
+          ref={ref}
+          type="text"
+          value={text}
+          aria-describedby={proposed ? note : undefined}
+          maxLength={600}
+          placeholder={t("journey.card.ownPlaceholder")}
+          aria-label={t("journey.card.ownLabel", { name: q.short || q.ask })}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => e.key === "Escape" && onClose()}
+        />
+        <button type="submit" className="jr-btn" disabled={busy || !text.trim()}>
+          {t("journey.card.ownSend")}
+        </button>
+      </form>
+    </>
   );
 }
