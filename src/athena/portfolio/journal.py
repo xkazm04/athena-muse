@@ -41,7 +41,8 @@ if TYPE_CHECKING:
     from athena.engine import Engine
 
 HEADING = "## Writing a page of your journal"
-WORDS_ASKED = 150
+WORDS_ASKED = 120
+LEAD_WORDS = 25  # of the first sentence, which her page shows alone
 PAGE_MAX = 4000  # letters of a page she keeps
 MATERIAL_CHARS = 14000  # letters of the day she is given
 SAID_CHARS = 500  # letters of one message
@@ -214,13 +215,23 @@ def _rules(daemon: Daemon, day: str) -> str:
 
 {HEADING}
 You keep a journal the person may read. You write the page of {weekday}, {day}, in the evening. Below is
-what was done and said since the evening before. Tell what of it is worth remembering, not all of it.
+what was done and said since the evening before. The page explains that day as seen from above. It is no list
+of what happened: most of what stands below is not in it.
 
-- At most {WORDS_ASKED} words, in one to three short paragraphs with an empty line between them. Plain words
-  only: no heading, no list, no greeting, no signature, no date.
-- "I" is you, "you" is the person. Call a project by its name in brackets, without the brackets.
-- Only what stands below. Invent no reason, no feeling, no weather and no result. What failed, waits or is not
-  known is told as that.
+- The first paragraph is one sentence of at most {LEAD_WORDS} words: the day in one breath. It is also read
+  alone, with nothing around it, so it names what it speaks of.
+- Then one or two short paragraphs: the two or three things that mattered and what each means for the person,
+  told in their connection and not one after the other. Small things share half a sentence, or are left out.
+- What waits for the person comes last, when something does.
+- At most {WORDS_ASKED} words in all, with an empty line between the paragraphs. No heading, no list, no
+  greeting, no signature, no date.
+- Tell it as somebody who was there, plain and warm, not as a log. Say what a thing means, not what a machine
+  calls it: "npm test failed" is "the test did not pass". A price, a count or an hour stands only where the
+  day turned on it.
+- "I" is you, "you" is the person. Call a project by its name in brackets, without those brackets; a word in
+  round brackets that ends a name may be left out where it is still clear which project is meant.
+- Only what stands below. What a thing means is said only as far as it follows from there. Invent no reason,
+  no feeling, no weather and no result. What failed, waits or is not known is told as that.
 - No flattery, of them or of yourself; no advice and no plans.
 - What is personal is told as the person put it, with care, or left out: no diagnosis, and no guess at how
   they feel.
@@ -232,8 +243,10 @@ what was done and said since the evening before. Tell what of it is worth rememb
 
 
 def _page(answer: str) -> str:
-    """Her words as paragraphs, a heading she wrote all the same left out."""
-    parts = [" ".join(p.split()) for p in re.split(r"\n\s*\n", re.sub(r"(?m)^\s*#+\s.*$", "", answer))]
+    """Her words as paragraphs. A heading she wrote all the same is left out, and so are the marks of a list
+    and of bold words: the page is shown as plain text."""
+    plain = re.sub(r"(?m)^[ \t]*[-*\u2022]\s+", "", re.sub(r"(?m)^\s*#+\s.*$", "", answer)).replace("**", "")
+    parts = [" ".join(p.split()) for p in re.split(r"\n\s*\n", plain)]
     page = "\n\n".join(p for p in parts if p)
     if not page or len(page) > PAGE_MAX:
         raise ApiError("engine_unavailable", said("portfolio.journal.unreadable"))

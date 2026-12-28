@@ -244,6 +244,28 @@ def test_she_writes_in_her_manner_and_the_persons_language(
     assert "Be warm and encouraging" in engine.system() and "Modern Standard Arabic" in engine.system()
 
 
+def test_she_is_asked_for_the_day_from_above(hands: Hands, daemon: Daemon, engine: Model) -> None:
+    flat(daemon)
+    _write(daemon, engine)
+    asked = " ".join(engine.system().split())
+    for words in (
+        "It is no list of what happened",
+        "The first paragraph is one sentence of at most 25 words",
+        "the two or three things that mattered and what each means for the person",
+        "What waits for the person comes last",
+        "At most 120 words in all",
+        "plain and warm, not as a log",
+        "Invent no reason, no feeling",
+    ):
+        assert words in asked, words
+
+
+def test_a_list_she_wrote_all_the_same_is_shown_as_plain_words(hands: Hands, daemon: Daemon) -> None:
+    flat(daemon)
+    page = _write(daemon, Model("**The bank** answered.\n\n- One flat is left.\n* It has a well-kept lift."))
+    assert page["page"] == "The bank answered.\n\nOne flat is left. It has a well-kept lift."
+
+
 def test_a_page_is_paragraphs_and_no_heading(hands: Hands, daemon: Daemon) -> None:
     flat(daemon)
     page = _write(daemon, Model("# Tuesday\n\nOne\nline.\n \n\n\nTwo.\n"))["page"]
