@@ -16,7 +16,7 @@ import type { PartScope } from "./context";
 import { FitList } from "./fit";
 import { partPanel } from "./panel";
 
-const HOW: Record<RecallHow, MessageKey> = { kept: "use.recall.kept", found: "use.recall.found" };
+const HOW: Record<RecallHow, MessageKey> = { always: "use.recall.always", kept: "use.recall.kept", found: "use.recall.found" };
 const BY: Record<MemoryBy, MessageKey> = {
   person: "use.recall.by.person",
   athena: "use.recall.by.athena",

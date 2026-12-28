@@ -641,9 +641,9 @@ class Spaces:
         return self.get(space_id)
 
     def erase(self, space_id: str) -> SpaceErased:
-        """Under `busy.closing`: deletes stamped memory (its trash too, ADR 0039), the conversation,
-        cards, drafts (rows, then their folders once the rows are gone), files, sites (ADR 0014),
-        records and the report (business Phase 1), every twin and its parts, its apps and their
+        """Under `busy.closing`: deletes stamped memory (its trash and its past too, ADR 0039), the
+        conversation, cards, drafts (rows, then their folders once the rows are gone), files, sites (ADR
+        0014), records and the report (business Phase 1), every twin and its parts, its apps and their
         sealed tokens (ADR 0025), the agents it connected and their notes, what connected apps did in
         it, the receipts of what was done in it (ADR 0041), the drafts the person judged (ADR 0053), the
         composer's draft (ADR 0050), the people it is shared with, its invitations, envelopes and outbox
@@ -689,8 +689,10 @@ class Spaces:
             ).fetchall():
                 for table in PEOPLE_TABLES:
                     db.execute(f"DELETE FROM {table} WHERE share_id = ?", (share_id,))
-            kept = ("memory", "memory_trash", "turns", "cards", "page_reads", "drafts", "files", "sites")
+            kept = ("memory", "memory_trash", "memory_was", "turns", "cards", "page_reads", "drafts")
             erased = (
+                "files",
+                "sites",
                 *RECORD_TABLES,
                 *TWIN_TABLES,
                 *APP_TABLES,

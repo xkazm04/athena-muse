@@ -22,6 +22,8 @@ from athena.memory import Source, memory_sha
 from athena.routines import host
 from memory_kit import Clock, holders, later, word
 
+PAGE = "the page on example.com"
+
 
 class Calls(ScriptedEngine):
     """Makes one call, then answers in words that name no memory."""
@@ -44,8 +46,8 @@ def daemon_here(tmp_path: Path) -> Daemon:
     return d
 
 
-def said_in_turn(d: Daemon, call: ToolCall, text: str = "about the safe") -> Card:
-    events = list(turn.run_turn(d, Calls(call), text, ""))
+def said_in_turn(d: Daemon, call: ToolCall, text: str = "about the safe", read: str | None = None) -> Card:
+    events = list(turn.run_turn(d, Calls(call), text, "", read=read))
     return next(e["card"] for e in events if e["type"] == "card")
 
 
@@ -129,8 +131,9 @@ def test_signed_forgetting_leaves_no_word_and_restores_whole(daemon_here: Daemon
 def test_a_replaced_fact_leaves_no_word_either(daemon_here: Daemon, tmp_path: Path) -> None:
     secret = word()
     old = daemon_here.memory.add("", f"the safe code is {secret}")
-    call = ToolCall("r", "remember", {"text": "the safe code is on paper now", "replaces": old["id"]})
-    card = said_in_turn(daemon_here, call, "the safe code changed")
+    asked = {"text": "the safe code is on paper now", "replaces": old["id"], "because": "was_wrong"}
+    call = ToolCall("r", "remember", asked)
+    card = said_in_turn(daemon_here, call, "the safe code changed", read=PAGE)
     assert secret in card["label"]  # while it waits the card names both
     assert card["args"]["old"] == f"the safe code is {secret}"
     lines = [
@@ -162,7 +165,7 @@ def test_a_replacement_card_holds_the_old_fact_whole_until_it_is_signed_or_gone(
     long = "the gate code is 4411\n" + "and the alarm word is heron " * 20
     old = daemon_here.memory.add("", long)
     call = ToolCall("r", "remember", {"text": "the gate code is on paper", "replaces": old["id"]})
-    card = said_in_turn(daemon_here, call, "the gate code changed")
+    card = said_in_turn(daemon_here, call, "the gate code changed", read=PAGE)
     kept = daemon_here.memory.detail("", old["id"])["text"]
     assert card["args"]["old"] == kept
     daemon_here.gate.resolve(card["id"], "decline")

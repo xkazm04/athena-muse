@@ -391,6 +391,7 @@ export const use = {
   "use.recall.left": { one: "{n} left out", other: "{n} left out" },
   "use.recall.ref": "Memory: {line}",
   "use.recall.not": "Not this one",
+  "use.recall.always": "She always holds to it",
   "use.recall.kept": "Kept for every turn",
   "use.recall.found": "Found for this question",
   "use.recall.fact": "a fact",

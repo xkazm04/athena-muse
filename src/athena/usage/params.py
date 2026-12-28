@@ -186,7 +186,7 @@ CATALOGUE: tuple[Param, ...] = (
     ),
     Param(
         "memory_frame_chars",
-        "Characters of memory one turn is given, at most",
+        "Characters of memory one turn is given beside what always holds, at most",
         "number",
         6_000.0,
         2_000,

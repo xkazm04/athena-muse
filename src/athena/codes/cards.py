@@ -59,6 +59,30 @@ CODES: dict[str, Entry] = {
         "This card was made before Athena kept the whole memory on it. Decline it and ask again."
     ),
     "cards.replaced": 'Replace a kept fact with "{new}"',
+    # The same where the fact would hold always (ADR 0137), in the place of another or on its own.
+    "cards.always": (
+        'Keep to this in every conversation it reaches? "{new}" It came from a turn that read {read}.'
+    ),
+    "cards.always.unseen": (
+        'Keep to this in every conversation it reaches? "{new}" It came from {read}, and Athena cannot see '
+        "what it read."
+    ),
+    "cards.replace.always.read": (
+        'Replace "{old}" with "{new}", and keep to it in every conversation it reaches? It came from a turn '
+        "that read {read}."
+    ),
+    "cards.replace.always.unseen": (
+        'Replace "{old}" with "{new}", and keep to it in every conversation it reaches? It came from {read}, '
+        "and Athena cannot see what it read."
+    ),
+    # What always holds, and taking back what she kept (memory.py, ADR 0137).
+    "memory.always.full": (
+        "There is no room for it among what always holds here ({of} characters), so it stays a plain fact. "
+        "Take the pin off another one first."
+    ),
+    "memory.undo.changed": (
+        "This changed since she kept it, so nothing was taken back. You can change it under Memory."
+    ),
     # A card or a line that quoted a memory now gone for good (memory_scrub.py).
     "cards.memory.gone": "About a memory that is gone",
     # A signed app action that did not go through (apps/tools.py); `said` is the app's own words.

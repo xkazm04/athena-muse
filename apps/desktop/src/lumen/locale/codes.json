@@ -119,6 +119,20 @@
     "en": "That agent's access was ended, so nothing was allowed.",
     "slots": []
   },
+  "cards.always": {
+    "en": "Keep to this in every conversation it reaches? \"{new}\" It came from a turn that read {read}.",
+    "slots": [
+      "new",
+      "read"
+    ]
+  },
+  "cards.always.unseen": {
+    "en": "Keep to this in every conversation it reaches? \"{new}\" It came from {read}, and Athena cannot see what it read.",
+    "slots": [
+      "new",
+      "read"
+    ]
+  },
   "cards.app.command": {
     "en": "Let this project start a tool with the command: {command}",
     "slots": [
@@ -330,6 +344,22 @@
     "slots": [
       "new",
       "old"
+    ]
+  },
+  "cards.replace.always.read": {
+    "en": "Replace \"{old}\" with \"{new}\", and keep to it in every conversation it reaches? It came from a turn that read {read}.",
+    "slots": [
+      "new",
+      "old",
+      "read"
+    ]
+  },
+  "cards.replace.always.unseen": {
+    "en": "Replace \"{old}\" with \"{new}\", and keep to it in every conversation it reaches? It came from {read}, and Athena cannot see what it read.",
+    "slots": [
+      "new",
+      "old",
+      "read"
     ]
   },
   "cards.replace.read": {
@@ -2192,6 +2222,16 @@
     "en": "Athena could not turn this into changes, so nothing changed. Say it another way.",
     "slots": []
   },
+  "memory.always.full": {
+    "en": "There is no room for it among what always holds here ({of} characters), so it stays a plain fact. Take the pin off another one first.",
+    "slots": [
+      "of"
+    ]
+  },
+  "memory.undo.changed": {
+    "en": "This changed since she kept it, so nothing was taken back. You can change it under Memory.",
+    "slots": []
+  },
   "needs.not_one": {
     "en": "That is not a need waiting to be kept.",
     "slots": []
@@ -2995,6 +3035,10 @@
     "en": "on this computer, until you erase the project",
     "slots": []
   },
+  "retention.kept.past": {
+    "en": "until you delete the fact that took their place or erase the project",
+    "slots": []
+  },
   "retention.kept.runs": {
     "en": "the last {n} of each routine, until you erase the project",
     "slots": [
@@ -3100,6 +3144,10 @@
   },
   "retention.what.notes": {
     "en": "notes left by agents",
+    "slots": []
+  },
+  "retention.what.past": {
+    "en": "facts that held before others",
     "slots": []
   },
   "retention.what.receipts": {

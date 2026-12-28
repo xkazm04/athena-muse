@@ -192,6 +192,21 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
             remembered(space_id)
         return JSONResponse(row)
 
+    def memory_always(request: Request) -> Response:
+        """ADR 0137: the person pins a fact so that it always holds, or takes the pin off."""
+        space_id = _known(request.path_params["id"])
+        row = memory.hold(space_id, request.path_params["mem_id"], body_of(_body, request).get("on"))
+        remembered(space_id)
+        return JSONResponse(row)
+
+    def memory_undo(request: Request) -> Response:
+        """ADR 0137: the person takes back what she kept or replaced by herself."""
+        space_id = _known(request.path_params["id"])
+        done = memory.take_back(space_id, request.path_params["mem_id"], body_of(_body, request).get("was"))
+        if done["undone"]:
+            remembered(space_id)
+        return JSONResponse(done)
+
     def memory_forgotten(request: Request) -> Response:
         """ADR 0039: this space's deleted memories that can still be restored."""
         return JSONResponse({"rows": memory.forgotten(_known(request.path_params["id"]))})
@@ -207,7 +222,8 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         row = memory.make_core(source, request.path_params["mem_id"])
         remembered(source)
         events.publish({"type": "memory_changed", "space_id": CORE})
-        return JSONResponse({"id": row["id"], "kind": row["kind"]})
+        # `always` is gone when core had no room for it: the window says so
+        return JSONResponse({k: row[k] for k in ("id", "kind", "always") if k in row})
 
     def space_draft(request: Request) -> Response:
         """ADR 0050: the composer's draft and selection in this project (core's under `core`)."""
@@ -401,6 +417,8 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         Route("/spaces/{id}/memory/{mem_id}", memory_item, methods=["GET", "POST", "DELETE"]),
         Route("/spaces/{id}/memory/{mem_id}/core", memory_core, methods=["POST"]),
         Route("/spaces/{id}/memory/{mem_id}/move", memory_move, methods=["POST"]),
+        Route(ROUTES["memory_always"], memory_always, methods=["POST"]),
+        Route(ROUTES["memory_undo"], memory_undo, methods=["POST"]),
         Route("/spaces/{id}/forgotten", memory_forgotten, methods=["GET"]),
         Route("/spaces/{id}/forgotten/{mem_id}/restore", memory_restore, methods=["POST"]),
         Route("/spaces/{id}/core-recall", core_recall, methods=["POST"]),

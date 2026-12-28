@@ -1386,6 +1386,8 @@ export const CHARACTER_PRESETS: Readonly<Record<CharacterPreset, CharacterPreset
 
 /** a memory in the person's own words (ADR 0039) */
 export const MEMORY_TEXT_MAX = 2000;
+/** Characters of the facts that always hold, in core and in each project (ADR 0137) */
+export const ALWAYS_ROOM = 2000;
 /** a deleted memory can be restored for a day, then it is swept (ADR 0039) */
 export const MEMORY_UNDO_S = 86400;
 /** the longest retention an exchange can be given, in days (ADR 0039) */
@@ -1410,7 +1412,7 @@ export type MemoryKind = "episode" | "fact";
 /** who wrote a memory (ADR 0039) */
 export type MemoryBy = "person" | "athena" | "twin" | "agent" | "device";
 /** How a memory went into her instructions (ADR 0048): a fact kept for the space, or one recall found. */
-export type RecallHow = "kept" | "found";
+export type RecallHow = "always" | "kept" | "found";
 /** Why a paired device withdrew a core memory (ADR 0052): the person deleted it there, or changed its words. */
 export type MarkWhy = "deleted" | "corrected";
 export type ActionClass = "auto" | "gated";
@@ -1635,6 +1637,74 @@ export interface MemoryRow {
   personal?: true;
   /** ADR 0119: the project a core exchange was about, which recalls it too. Omitted when none. */
   about?: string;
+  /** ADR 0137: it is before her in every turn it reaches. Omitted on any other. */
+  always?: true;
+  /** What held right before it; on a page of facts only, omitted when nothing did. */
+  was?: MemoryWas;
+}
+
+/**
+ * What a fact took the place of (ADR 0137): its words on one line, and from when until when they
+ * held.
+ */
+export interface MemoryWas {
+  line: string;
+  since: string;
+  until: string;
+}
+/**
+ * Why a fact takes the place of another: it `changed`, and the old one is kept as what held until then, or
+ * the old one `was_wrong`, and is deleted.
+ */
+export type MemoryBecause = "changed" | "was_wrong";
+
+/** The characters that the facts holding always in one space take, and how many they may. */
+export interface AlwaysRoom {
+  used: number;
+  of: number;
+}
+
+/**
+ * POST /spaces/{id}/memory/{mem_id}/always: pin a fact so that it always holds, or take the pin off. With
+ * no room for it the answer is 400 and it stays a plain fact.
+ */
+export interface MemoryHoldBody {
+  on: boolean;
+}
+
+export interface KeptWas {
+  id: string;
+  line: string;
+}
+
+/**
+ * What one `remember` of hers did, on its line in the reply (ADR 0137): the fact, where it is kept,
+ * and the one it took the place of. The window's Undo names both back (MemoryUndoBody).
+ */
+export interface KeptMemory {
+  id: string;
+  line: string;
+  space_id: string;
+  personal?: true;
+  always?: true;
+  was?: KeptWas;
+  /** the person took it back */
+  undone?: true;
+}
+
+/** POST /spaces/{id}/memory/{mem_id}/undo: `was` is the fact this one took the place of, when it did. */
+export interface MemoryUndoBody {
+  was?: string;
+}
+
+/**
+ * `undone` is false when it had been taken back already; `row` is the older fact, standing again. 409
+ * when the fact was changed, moved, replaced or forgotten since.
+ */
+export interface MemoryUndone {
+  id: string;
+  undone: boolean;
+  row?: MemoryRow;
 }
 
 /**
@@ -1666,6 +1736,12 @@ export interface MemoryPage {
   rows: MemoryRow[];
   showing: number;
   total: number;
+  /**
+   * With facts only (ADR 0137): every fact that always holds here, core's too, however old, and the room
+   * this space's own take.
+   */
+  standing?: MemoryRow[];
+  room?: AlwaysRoom;
 }
 
 /**
@@ -3222,8 +3298,8 @@ export type TwinSetupEvent = TurnStamp &
   (
     | { type: "start"; engine: EngineId; simulated: boolean; turn_id: string }
     | { type: "text"; delta: string }
-    /** `class` is a Python keyword; the wire key is "class" (see tool_event()). */
-    | { type: "tool"; name: ActionName; label: string; class: ActionClass }
+    /** `memory`: `class` is a Python keyword; the wire key is "class" (see tool_event()). `remember`: what it kept, to be taken back with one press */
+    | { type: "tool"; name: ActionName; label: string; memory?: KeptMemory; class: ActionClass }
     | { type: "card"; card: Card }
     | { type: "done"; waiting: boolean; cost_usd?: number; turn_id: string }
     | { type: "error"; error: ErrorWord; reason: string; reason_code?: Phrase }
@@ -6493,6 +6569,7 @@ export interface ToolPart {
   name: ActionName;
   label: string;
   class: ActionClass;
+  memory?: KeptMemory;
   at_ms?: number;
 }
 
@@ -6744,8 +6821,8 @@ export type TurnEvent = TurnStamp &
   (
     | { type: "start"; engine: EngineId; simulated: boolean; turn_id: string }
     | { type: "text"; delta: string }
-    /** `class` is a Python keyword; the wire key is "class" (see tool_event()). */
-    | { type: "tool"; name: ActionName; label: string; class: ActionClass }
+    /** `memory`: `class` is a Python keyword; the wire key is "class" (see tool_event()). `remember`: what it kept, to be taken back with one press */
+    | { type: "tool"; name: ActionName; label: string; memory?: KeptMemory; class: ActionClass }
     | { type: "card"; card: Card }
     | { type: "done"; waiting: boolean; cost_usd?: number; turn_id: string }
     | { type: "error"; error: ErrorWord; reason: string; reason_code?: Phrase }
@@ -8907,6 +8984,8 @@ export const ROUTES = {
   space_pending: "/spaces/{id}/pending",
   memory_item: "/spaces/{id}/memory/{mem_id}",
   memory_move: "/spaces/{id}/memory/{mem_id}/move",
+  memory_always: "/spaces/{id}/memory/{mem_id}/always",
+  memory_undo: "/spaces/{id}/memory/{mem_id}/undo",
   memory_forgotten: "/spaces/{id}/forgotten",
   memory_restore: "/spaces/{id}/forgotten/{mem_id}/restore",
   settings_memory: "/settings/memory",

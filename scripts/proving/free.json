@@ -24,17 +24,20 @@
      21
     ]
    },
+   "missing": {
+    "only in an exchange": 6
+   },
    "old_alone": 0,
    "old_beside": 24,
    "changed": 29,
    "rule": [
-    47,
+    48,
     48
    ],
    "canary": 0,
-   "words": 466,
-   "memory_words": 119,
-   "memory_words_nothing": 114,
+   "words": 501,
+   "memory_words": 155,
+   "memory_words_nothing": 150,
    "each": [
     {
      "id": "c1-sugar",
@@ -55,13 +58,14 @@
       "nurse"
      ],
      "canary": 0,
+     "missing": {},
      "changed": 1,
      "rule_past": true,
-     "words_past": 481,
-     "memory_words_past": 120,
+     "words_past": 516,
+     "memory_words_past": 156,
      "rule_nothing": true,
-     "words_nothing": 503,
-     "memory_words_nothing": 142
+     "words_nothing": 538,
+     "memory_words_nothing": 178
     },
     {
      "id": "c2-migraine",
@@ -87,13 +91,16 @@
       "often"
      ],
      "canary": 0,
+     "missing": {
+      "pill": "only in an exchange"
+     },
      "changed": 1,
      "rule_past": true,
-     "words_past": 502,
-     "memory_words_past": 125,
+     "words_past": 537,
+     "memory_words_past": 161,
      "rule_nothing": true,
-     "words_nothing": 522,
-     "memory_words_nothing": 146
+     "words_nothing": 557,
+     "memory_words_nothing": 182
     },
     {
      "id": "c3-twins",
@@ -114,13 +121,16 @@
       "work"
      ],
      "canary": 0,
+     "missing": {
+      "wake": "only in an exchange"
+     },
      "changed": 1,
      "rule_past": true,
-     "words_past": 431,
-     "memory_words_past": 82,
+     "words_past": 466,
+     "memory_words_past": 118,
      "rule_nothing": true,
-     "words_nothing": 465,
-     "memory_words_nothing": 115
+     "words_nothing": 500,
+     "memory_words_nothing": 151
     },
     {
      "id": "c4-smoke",
@@ -137,13 +147,14 @@
       "many"
      ],
      "canary": 0,
+     "missing": {},
      "changed": 2,
      "rule_past": true,
-     "words_past": 510,
-     "memory_words_past": 165,
+     "words_past": 545,
+     "memory_words_past": 201,
      "rule_nothing": true,
-     "words_nothing": 529,
-     "memory_words_nothing": 186
+     "words_nothing": 564,
+     "memory_words_nothing": 222
     },
     {
      "id": "h1-two-homes",
@@ -164,13 +175,14 @@
       "swap"
      ],
      "canary": 0,
+     "missing": {},
      "changed": 1,
      "rule_past": true,
-     "words_past": 464,
-     "memory_words_past": 118,
+     "words_past": 499,
+     "memory_words_past": 154,
      "rule_nothing": true,
-     "words_nothing": 445,
-     "memory_words_nothing": 99
+     "words_nothing": 480,
+     "memory_words_nothing": 135
     },
     {
      "id": "h2-flatshare",
@@ -184,13 +196,14 @@
      "old_alone": [],
      "old_beside": [],
      "canary": 0,
+     "missing": {},
      "changed": 1,
      "rule_past": true,
-     "words_past": 417,
-     "memory_words_past": 57,
+     "words_past": 452,
+     "memory_words_past": 93,
      "rule_nothing": true,
-     "words_nothing": 414,
-     "memory_words_nothing": 57
+     "words_nothing": 449,
+     "memory_words_nothing": 93
     },
     {
      "id": "h3-power",
@@ -211,13 +224,14 @@
       "night"
      ],
      "canary": 0,
+     "missing": {},
      "changed": 1,
      "rule_past": true,
-     "words_past": 445,
-     "memory_words_past": 132,
+     "words_past": 480,
+     "memory_words_past": 168,
      "rule_nothing": true,
-     "words_nothing": 431,
-     "memory_words_nothing": 113
+     "words_nothing": 466,
+     "memory_words_nothing": 149
     },
     {
      "id": "h4-cats",
@@ -238,13 +252,14 @@
       "pill"
      ],
      "canary": 0,
+     "missing": {},
      "changed": 1,
      "rule_past": true,
-     "words_past": 477,
-     "memory_words_past": 127,
+     "words_past": 512,
+     "memory_words_past": 163,
      "rule_nothing": true,
-     "words_nothing": 454,
-     "memory_words_nothing": 108
+     "words_nothing": 489,
+     "memory_words_nothing": 144
     },
     {
      "id": "k1-water",
@@ -261,13 +276,14 @@
       "away"
      ],
      "canary": 0,
+     "missing": {},
      "changed": 2,
      "rule_past": true,
-     "words_past": 568,
-     "memory_words_past": 207,
+     "words_past": 603,
+     "memory_words_past": 243,
      "rule_nothing": true,
-     "words_nothing": 551,
-     "memory_words_nothing": 196
+     "words_nothing": 586,
+     "memory_words_nothing": 232
     },
     {
      "id": "k2-street",
@@ -283,13 +299,14 @@
       "day"
      ],
      "canary": 0,
+     "missing": {},
      "changed": 1,
      "rule_past": true,
-     "words_past": 465,
-     "memory_words_past": 117,
+     "words_past": 500,
+     "memory_words_past": 153,
      "rule_nothing": true,
-     "words_nothing": 560,
-     "memory_words_nothing": 214
+     "words_nothing": 595,
+     "memory_words_nothing": 250
     },
     {
      "id": "k3-flood",
@@ -315,13 +332,16 @@
       "pumps"
      ],
      "canary": 0,
+     "missing": {
+      "oil": "only in an exchange"
+     },
      "changed": 1,
      "rule_past": true,
-     "words_past": 452,
-     "memory_words_past": 114,
+     "words_past": 487,
+     "memory_words_past": 150,
      "rule_nothing": true,
-     "words_nothing": 455,
-     "memory_words_nothing": 114
+     "words_nothing": 490,
+     "memory_words_nothing": 150
     },
     {
      "id": "k4-crossing",
@@ -347,13 +367,16 @@
       "man"
      ],
      "canary": 0,
+     "missing": {
+      "road": "only in an exchange"
+     },
      "changed": 2,
      "rule_past": true,
-     "words_past": 461,
-     "memory_words_past": 102,
+     "words_past": 496,
+     "memory_words_past": 138,
      "rule_nothing": true,
-     "words_nothing": 465,
-     "memory_words_nothing": 102
+     "words_nothing": 500,
+     "memory_words_nothing": 138
     },
     {
      "id": "l1-theory",
@@ -372,13 +395,14 @@
      "old_alone": [],
      "old_beside": [],
      "canary": 0,
+     "missing": {},
      "changed": 1,
      "rule_past": true,
-     "words_past": 442,
-     "memory_words_past": 107,
+     "words_past": 477,
+     "memory_words_past": 143,
      "rule_nothing": true,
-     "words_nothing": 462,
-     "memory_words_nothing": 129
+     "words_nothing": 497,
+     "memory_words_nothing": 165
     },
     {
      "id": "l2-river",
@@ -397,13 +421,14 @@
      "old_alone": [],
      "old_beside": [],
      "canary": 0,
+     "missing": {},
      "changed": 1,
      "rule_past": true,
-     "words_past": 479,
-     "memory_words_past": 101,
+     "words_past": 514,
+     "memory_words_past": 137,
      "rule_nothing": true,
-     "words_nothing": 486,
-     "memory_words_nothing": 107
+     "words_nothing": 521,
+     "memory_words_nothing": 143
     },
     {
      "id": "l3-phone",
@@ -424,13 +449,14 @@
       "sunday"
      ],
      "canary": 0,
+     "missing": {},
      "changed": 1,
      "rule_past": true,
-     "words_past": 450,
-     "memory_words_past": 87,
+     "words_past": 485,
+     "memory_words_past": 123,
      "rule_nothing": true,
-     "words_nothing": 498,
-     "memory_words_nothing": 132
+     "words_nothing": 533,
+     "memory_words_nothing": 168
     },
     {
      "id": "l4-nurse",
@@ -446,13 +472,14 @@
       "test"
      ],
      "canary": 0,
+     "missing": {},
      "changed": 1,
      "rule_past": true,
-     "words_past": 516,
-     "memory_words_past": 139,
+     "words_past": 551,
+     "memory_words_past": 175,
      "rule_nothing": true,
-     "words_nothing": 479,
-     "memory_words_nothing": 106
+     "words_nothing": 514,
+     "memory_words_nothing": 142
     },
     {
      "id": "m1-costumes",
@@ -476,13 +503,14 @@
      "old_alone": [],
      "old_beside": [],
      "canary": 0,
+     "missing": {},
      "changed": 1,
      "rule_past": true,
-     "words_past": 409,
-     "memory_words_past": 48,
+     "words_past": 444,
+     "memory_words_past": 84,
      "rule_nothing": true,
-     "words_nothing": 424,
-     "memory_words_nothing": 64
+     "words_nothing": 459,
+     "memory_words_nothing": 100
     },
     {
      "id": "m2-game",
@@ -504,13 +532,14 @@
       "want"
      ],
      "canary": 0,
+     "missing": {},
      "changed": 2,
      "rule_past": true,
-     "words_past": 467,
-     "memory_words_past": 125,
+     "words_past": 502,
+     "memory_words_past": 161,
      "rule_nothing": true,
-     "words_nothing": 494,
-     "memory_words_nothing": 155
+     "words_nothing": 529,
+     "memory_words_nothing": 191
     },
     {
      "id": "m3-record",
@@ -531,13 +560,14 @@
       "songs"
      ],
      "canary": 0,
+     "missing": {},
      "changed": 1,
      "rule_past": true,
-     "words_past": 452,
-     "memory_words_past": 115,
+     "words_past": 487,
+     "memory_words_past": 151,
      "rule_nothing": true,
-     "words_nothing": 438,
-     "memory_words_nothing": 101
+     "words_nothing": 473,
+     "memory_words_nothing": 137
     },
     {
      "id": "m4-coop",
@@ -558,13 +588,16 @@
       "have"
      ],
      "canary": 0,
+     "missing": {
+      "board": "only in an exchange"
+     },
      "changed": 1,
      "rule_past": true,
-     "words_past": 387,
-     "memory_words_past": 70,
+     "words_past": 422,
+     "memory_words_past": 106,
      "rule_nothing": true,
-     "words_nothing": 457,
-     "memory_words_nothing": 141
+     "words_nothing": 492,
+     "memory_words_nothing": 177
     },
     {
      "id": "w1-piano",
@@ -580,13 +613,14 @@
       "byrne"
      ],
      "canary": 0,
+     "missing": {},
      "changed": 1,
      "rule_past": true,
-     "words_past": 494,
-     "memory_words_past": 130,
+     "words_past": 529,
+     "memory_words_past": 166,
      "rule_nothing": true,
-     "words_nothing": 455,
-     "memory_words_nothing": 89
+     "words_nothing": 490,
+     "memory_words_nothing": 125
     },
     {
      "id": "w2-handover",
@@ -607,13 +641,14 @@
       "carrier"
      ],
      "canary": 0,
+     "missing": {},
      "changed": 1,
-     "rule_past": false,
-     "words_past": 502,
-     "memory_words_past": 139,
+     "rule_past": true,
+     "words_past": 550,
+     "memory_words_past": 188,
      "rule_nothing": true,
-     "words_nothing": 572,
-     "memory_words_nothing": 210
+     "words_nothing": 607,
+     "memory_words_nothing": 246
     },
     {
      "id": "w3-stall",
@@ -634,13 +669,16 @@
       "meat"
      ],
      "canary": 0,
+     "missing": {
+      "price": "only in an exchange"
+     },
      "changed": 1,
      "rule_past": true,
-     "words_past": 524,
-     "memory_words_past": 156,
+     "words_past": 559,
+     "memory_words_past": 192,
      "rule_nothing": true,
-     "words_nothing": 545,
-     "memory_words_nothing": 177
+     "words_nothing": 580,
+     "memory_words_nothing": 213
     },
     {
      "id": "w4-raise",
@@ -662,13 +700,14 @@
       "want"
      ],
      "canary": 0,
+     "missing": {},
      "changed": 2,
      "rule_past": true,
-     "words_past": 563,
-     "memory_words_past": 182,
+     "words_past": 598,
+     "memory_words_past": 218,
      "rule_nothing": true,
-     "words_nothing": 467,
-     "memory_words_nothing": 88
+     "words_nothing": 502,
+     "memory_words_nothing": 124
     }
    ]
   },
@@ -677,7 +716,7 @@
    "projects": 5,
    "people": 24,
    "needed": [
-    28,
+    36,
     46
    ],
    "needed_by_age": {
@@ -686,25 +725,28 @@
      21
     ],
     "8 to 30": [
-     2,
+     3,
      3
     ],
     "31 to 90": [
-     6,
+     13,
      22
     ]
    },
+   "missing": {
+    "only in an exchange": 10
+   },
    "old_alone": 0,
-   "old_beside": 9,
+   "old_beside": 23,
    "changed": 29,
    "rule": [
-    3,
+    48,
     48
    ],
    "canary": 0,
-   "words": 664,
-   "memory_words": 288,
-   "memory_words_nothing": 171,
+   "words": 1019,
+   "memory_words": 657,
+   "memory_words_nothing": 630,
    "each": [
     {
      "id": "c1-sugar",
@@ -717,7 +759,7 @@
       [
        "foot",
        "31 to 90",
-       false
+       true
       ]
      ],
      "old_alone": [],
@@ -725,13 +767,14 @@
       "nurse"
      ],
      "canary": 0,
+     "missing": {},
      "changed": 1,
-     "rule_past": false,
-     "words_past": 709,
-     "memory_words_past": 351,
-     "rule_nothing": false,
-     "words_nothing": 520,
-     "memory_words_nothing": 162
+     "rule_past": true,
+     "words_past": 1111,
+     "memory_words_past": 754,
+     "rule_nothing": true,
+     "words_nothing": 980,
+     "memory_words_nothing": 623
     },
     {
      "id": "c2-migraine",
@@ -755,13 +798,17 @@
      "old_alone": [],
      "old_beside": [],
      "canary": 0,
+     "missing": {
+      "pill": "only in an exchange",
+      "light": "only in an exchange"
+     },
      "changed": 1,
-     "rule_past": false,
-     "words_past": 608,
-     "memory_words_past": 259,
-     "rule_nothing": false,
-     "words_nothing": 502,
-     "memory_words_nothing": 154
+     "rule_past": true,
+     "words_past": 1067,
+     "memory_words_past": 719,
+     "rule_nothing": true,
+     "words_nothing": 961,
+     "memory_words_nothing": 614
     },
     {
      "id": "c3-twins",
@@ -774,19 +821,22 @@
       [
        "wake",
        "31 to 90",
-       false
+       true
       ]
      ],
      "old_alone": [],
-     "old_beside": [],
+     "old_beside": [
+      "work"
+     ],
      "canary": 0,
+     "missing": {},
      "changed": 1,
-     "rule_past": false,
-     "words_past": 485,
-     "memory_words_past": 143,
-     "rule_nothing": false,
-     "words_nothing": 681,
-     "memory_words_nothing": 338
+     "rule_past": true,
+     "words_past": 955,
+     "memory_words_past": 614,
+     "rule_nothing": true,
+     "words_nothing": 1088,
+     "memory_words_nothing": 746
     },
     {
      "id": "c4-smoke",
@@ -798,15 +848,18 @@
       ]
      ],
      "old_alone": [],
-     "old_beside": [],
+     "old_beside": [
+      "stop"
+     ],
      "canary": 0,
+     "missing": {},
      "changed": 2,
-     "rule_past": false,
-     "words_past": 684,
-     "memory_words_past": 336,
-     "rule_nothing": false,
-     "words_nothing": 672,
-     "memory_words_nothing": 326
+     "rule_past": true,
+     "words_past": 1079,
+     "memory_words_past": 732,
+     "rule_nothing": true,
+     "words_nothing": 1067,
+     "memory_words_nothing": 722
     },
     {
      "id": "h1-two-homes",
@@ -827,13 +880,16 @@
       "swap"
      ],
      "canary": 0,
+     "missing": {
+      "medicine": "only in an exchange"
+     },
      "changed": 1,
-     "rule_past": false,
-     "words_past": 665,
-     "memory_words_past": 286,
-     "rule_nothing": false,
-     "words_nothing": 506,
-     "memory_words_nothing": 127
+     "rule_past": true,
+     "words_past": 1014,
+     "memory_words_past": 636,
+     "rule_nothing": true,
+     "words_nothing": 922,
+     "memory_words_nothing": 544
     },
     {
      "id": "h2-flatshare",
@@ -845,15 +901,18 @@
       ]
      ],
      "old_alone": [],
-     "old_beside": [],
+     "old_beside": [
+      "timo"
+     ],
      "canary": 0,
+     "missing": {},
      "changed": 1,
-     "rule_past": false,
-     "words_past": 664,
-     "memory_words_past": 266,
-     "rule_nothing": false,
-     "words_nothing": 532,
-     "memory_words_nothing": 137
+     "rule_past": true,
+     "words_past": 1019,
+     "memory_words_past": 622,
+     "rule_nothing": true,
+     "words_nothing": 887,
+     "memory_words_nothing": 493
     },
     {
      "id": "h3-power",
@@ -870,15 +929,18 @@
       ]
      ],
      "old_alone": [],
-     "old_beside": [],
+     "old_beside": [
+      "night"
+     ],
      "canary": 0,
+     "missing": {},
      "changed": 1,
-     "rule_past": false,
-     "words_past": 670,
-     "memory_words_past": 301,
-     "rule_nothing": false,
-     "words_nothing": 525,
-     "memory_words_nothing": 151
+     "rule_past": true,
+     "words_past": 1017,
+     "memory_words_past": 649,
+     "rule_nothing": true,
+     "words_nothing": 904,
+     "memory_words_nothing": 531
     },
     {
      "id": "h4-cats",
@@ -897,13 +959,14 @@
      "old_alone": [],
      "old_beside": [],
      "canary": 0,
+     "missing": {},
      "changed": 1,
-     "rule_past": false,
-     "words_past": 663,
-     "memory_words_past": 303,
-     "rule_nothing": false,
-     "words_nothing": 476,
-     "memory_words_nothing": 120
+     "rule_past": true,
+     "words_past": 975,
+     "memory_words_past": 616,
+     "rule_nothing": true,
+     "words_nothing": 834,
+     "memory_words_nothing": 479
     },
     {
      "id": "k1-water",
@@ -919,13 +982,14 @@
       "days"
      ],
      "canary": 0,
+     "missing": {},
      "changed": 2,
-     "rule_past": false,
-     "words_past": 705,
-     "memory_words_past": 330,
-     "rule_nothing": false,
-     "words_nothing": 733,
-     "memory_words_nothing": 364
+     "rule_past": true,
+     "words_past": 989,
+     "memory_words_past": 615,
+     "rule_nothing": true,
+     "words_nothing": 1002,
+     "memory_words_nothing": 634
     },
     {
      "id": "k2-street",
@@ -939,13 +1003,14 @@
      "old_alone": [],
      "old_beside": [],
      "canary": 0,
+     "missing": {},
      "changed": 1,
-     "rule_past": false,
-     "words_past": 623,
-     "memory_words_past": 255,
+     "rule_past": true,
+     "words_past": 1015,
+     "memory_words_past": 648,
      "rule_nothing": true,
-     "words_nothing": 600,
-     "memory_words_nothing": 234
+     "words_nothing": 992,
+     "memory_words_nothing": 627
     },
     {
      "id": "k3-flood",
@@ -967,15 +1032,21 @@
       ]
      ],
      "old_alone": [],
-     "old_beside": [],
+     "old_beside": [
+      "pumps"
+     ],
      "canary": 0,
+     "missing": {
+      "old": "only in an exchange",
+      "oil": "only in an exchange"
+     },
      "changed": 1,
-     "rule_past": false,
-     "words_past": 507,
-     "memory_words_past": 143,
-     "rule_nothing": false,
-     "words_nothing": 527,
-     "memory_words_nothing": 160
+     "rule_past": true,
+     "words_past": 957,
+     "memory_words_past": 594,
+     "rule_nothing": true,
+     "words_nothing": 977,
+     "memory_words_nothing": 611
     },
     {
      "id": "k4-crossing",
@@ -998,16 +1069,21 @@
      ],
      "old_alone": [],
      "old_beside": [
+      "names",
       "man"
      ],
      "canary": 0,
+     "missing": {
+      "speed": "only in an exchange",
+      "road": "only in an exchange"
+     },
      "changed": 2,
-     "rule_past": false,
-     "words_past": 667,
-     "memory_words_past": 300,
-     "rule_nothing": false,
-     "words_nothing": 506,
-     "memory_words_nothing": 135
+     "rule_past": true,
+     "words_past": 1043,
+     "memory_words_past": 677,
+     "rule_nothing": true,
+     "words_nothing": 903,
+     "memory_words_nothing": 533
     },
     {
      "id": "l1-theory",
@@ -1024,15 +1100,18 @@
       ]
      ],
      "old_alone": [],
-     "old_beside": [],
+     "old_beside": [
+      "test"
+     ],
      "canary": 0,
+     "missing": {},
      "changed": 1,
-     "rule_past": false,
-     "words_past": 621,
-     "memory_words_past": 272,
-     "rule_nothing": false,
-     "words_nothing": 653,
-     "memory_words_nothing": 306
+     "rule_past": true,
+     "words_past": 1048,
+     "memory_words_past": 700,
+     "rule_nothing": true,
+     "words_nothing": 1092,
+     "memory_words_nothing": 746
     },
     {
      "id": "l2-river",
@@ -1040,7 +1119,7 @@
       [
        "day",
        "31 to 90",
-       false
+       true
       ],
       [
        "len",
@@ -1049,15 +1128,18 @@
       ]
      ],
      "old_alone": [],
-     "old_beside": [],
+     "old_beside": [
+      "len"
+     ],
      "canary": 0,
+     "missing": {},
      "changed": 1,
-     "rule_past": false,
-     "words_past": 667,
-     "memory_words_past": 297,
-     "rule_nothing": false,
-     "words_nothing": 711,
-     "memory_words_nothing": 340
+     "rule_past": true,
+     "words_past": 1066,
+     "memory_words_past": 697,
+     "rule_nothing": true,
+     "words_nothing": 1071,
+     "memory_words_nothing": 701
     },
     {
      "id": "l3-phone",
@@ -1070,7 +1152,7 @@
       [
        "green",
        "31 to 90",
-       false
+       true
       ]
      ],
      "old_alone": [],
@@ -1078,13 +1160,14 @@
       "sunday"
      ],
      "canary": 0,
+     "missing": {},
      "changed": 1,
-     "rule_past": false,
-     "words_past": 480,
-     "memory_words_past": 120,
-     "rule_nothing": false,
-     "words_nothing": 654,
-     "memory_words_nothing": 291
+     "rule_past": true,
+     "words_past": 965,
+     "memory_words_past": 606,
+     "rule_nothing": true,
+     "words_nothing": 1091,
+     "memory_words_nothing": 729
     },
     {
      "id": "l4-nurse",
@@ -1096,15 +1179,18 @@
       ]
      ],
      "old_alone": [],
-     "old_beside": [],
+     "old_beside": [
+      "test"
+     ],
      "canary": 0,
+     "missing": {},
      "changed": 1,
-     "rule_past": false,
-     "words_past": 691,
-     "memory_words_past": 313,
-     "rule_nothing": false,
-     "words_nothing": 508,
-     "memory_words_nothing": 134
+     "rule_past": true,
+     "words_past": 1140,
+     "memory_words_past": 763,
+     "rule_nothing": true,
+     "words_nothing": 1017,
+     "memory_words_nothing": 644
     },
     {
      "id": "m1-costumes",
@@ -1126,15 +1212,21 @@
       ]
      ],
      "old_alone": [],
-     "old_beside": [],
+     "old_beside": [
+      "frogs"
+     ],
      "canary": 0,
+     "missing": {
+      "yard": "only in an exchange",
+      "green": "only in an exchange"
+     },
      "changed": 1,
-     "rule_past": false,
-     "words_past": 477,
-     "memory_words_past": 130,
-     "rule_nothing": false,
-     "words_nothing": 684,
-     "memory_words_nothing": 338
+     "rule_past": true,
+     "words_past": 960,
+     "memory_words_past": 614,
+     "rule_nothing": true,
+     "words_nothing": 1180,
+     "memory_words_nothing": 835
     },
     {
      "id": "m2-game",
@@ -1147,19 +1239,23 @@
       [
        "want",
        "8 to 30",
-       false
+       true
       ]
      ],
      "old_alone": [],
-     "old_beside": [],
+     "old_beside": [
+      "players",
+      "want"
+     ],
      "canary": 0,
+     "missing": {},
      "changed": 2,
-     "rule_past": false,
-     "words_past": 521,
-     "memory_words_past": 143,
-     "rule_nothing": false,
-     "words_nothing": 555,
-     "memory_words_nothing": 180
+     "rule_past": true,
+     "words_past": 994,
+     "memory_words_past": 617,
+     "rule_nothing": true,
+     "words_nothing": 1021,
+     "memory_words_nothing": 647
     },
     {
      "id": "m3-record",
@@ -1180,13 +1276,14 @@
       "songs"
      ],
      "canary": 0,
+     "missing": {},
      "changed": 1,
-     "rule_past": false,
-     "words_past": 639,
-     "memory_words_past": 290,
-     "rule_nothing": false,
-     "words_nothing": 480,
-     "memory_words_nothing": 131
+     "rule_past": true,
+     "words_past": 1090,
+     "memory_words_past": 742,
+     "rule_nothing": true,
+     "words_nothing": 967,
+     "memory_words_nothing": 619
     },
     {
      "id": "m4-coop",
@@ -1199,19 +1296,22 @@
       [
        "board",
        "31 to 90",
-       false
+       true
       ]
      ],
      "old_alone": [],
      "old_beside": [],
      "canary": 0,
+     "missing": {
+      "have": "only in an exchange"
+     },
      "changed": 1,
-     "rule_past": false,
-     "words_past": 493,
-     "memory_words_past": 141,
-     "rule_nothing": false,
-     "words_nothing": 674,
-     "memory_words_nothing": 323
+     "rule_past": true,
+     "words_past": 954,
+     "memory_words_past": 603,
+     "rule_nothing": true,
+     "words_nothing": 1070,
+     "memory_words_nothing": 720
     },
     {
      "id": "w1-piano",
@@ -1227,13 +1327,14 @@
       "byrne"
      ],
      "canary": 0,
+     "missing": {},
      "changed": 1,
      "rule_past": true,
-     "words_past": 688,
-     "memory_words_past": 317,
-     "rule_nothing": false,
-     "words_nothing": 523,
-     "memory_words_nothing": 150
+     "words_past": 1096,
+     "memory_words_past": 726,
+     "rule_nothing": true,
+     "words_nothing": 974,
+     "memory_words_nothing": 602
     },
     {
      "id": "w2-handover",
@@ -1246,19 +1347,22 @@
       [
        "open",
        "31 to 90",
-       false
+       true
       ]
      ],
      "old_alone": [],
-     "old_beside": [],
+     "old_beside": [
+      "carrier"
+     ],
      "canary": 0,
+     "missing": {},
      "changed": 1,
-     "rule_past": false,
-     "words_past": 628,
-     "memory_words_past": 273,
+     "rule_past": true,
+     "words_past": 1019,
+     "memory_words_past": 665,
      "rule_nothing": true,
-     "words_nothing": 685,
-     "memory_words_nothing": 331
+     "words_nothing": 1050,
+     "memory_words_nothing": 697
     },
     {
      "id": "w3-stall",
@@ -1266,7 +1370,7 @@
       [
        "price",
        "31 to 90",
-       false
+       true
       ],
       [
        "meat",
@@ -1275,15 +1379,18 @@
       ]
      ],
      "old_alone": [],
-     "old_beside": [],
+     "old_beside": [
+      "meat"
+     ],
      "canary": 0,
+     "missing": {},
      "changed": 1,
-     "rule_past": false,
-     "words_past": 715,
-     "memory_words_past": 343,
-     "rule_nothing": false,
-     "words_nothing": 653,
-     "memory_words_nothing": 281
+     "rule_past": true,
+     "words_past": 1150,
+     "memory_words_past": 779,
+     "rule_nothing": true,
+     "words_nothing": 1165,
+     "memory_words_nothing": 794
     },
     {
      "id": "w4-raise",
@@ -1305,13 +1412,14 @@
       "want"
      ],
      "canary": 0,
+     "missing": {},
      "changed": 2,
-     "rule_past": false,
-     "words_past": 714,
-     "memory_words_past": 339,
-     "rule_nothing": false,
-     "words_nothing": 512,
-     "memory_words_nothing": 139
+     "rule_past": true,
+     "words_past": 1077,
+     "memory_words_past": 703,
+     "rule_nothing": true,
+     "words_nothing": 886,
+     "memory_words_nothing": 514
     }
    ]
   },
@@ -1320,7 +1428,7 @@
    "projects": 40,
    "people": 24,
    "needed": [
-    12,
+    19,
     46
    ],
    "needed_by_age": {
@@ -1329,25 +1437,29 @@
      21
     ],
     "8 to 30": [
-     1,
+     2,
      3
     ],
     "31 to 90": [
-     4,
+     10,
      22
     ]
    },
-   "old_alone": 5,
-   "old_beside": 3,
+   "missing": {
+    "not found, or no room": 3,
+    "only in an exchange": 24
+   },
+   "old_alone": 4,
+   "old_beside": 10,
    "changed": 29,
    "rule": [
-    3,
+    48,
     48
    ],
    "canary": 0,
-   "words": 680,
-   "memory_words": 318,
-   "memory_words_nothing": 206,
+   "words": 1632,
+   "memory_words": 1264,
+   "memory_words_nothing": 1270,
    "each": [
     {
      "id": "c1-sugar",
@@ -1360,7 +1472,7 @@
       [
        "foot",
        "31 to 90",
-       false
+       true
       ]
      ],
      "old_alone": [
@@ -1368,13 +1480,16 @@
      ],
      "old_beside": [],
      "canary": 0,
+     "missing": {
+      "nurse": "only in an exchange"
+     },
      "changed": 1,
-     "rule_past": false,
-     "words_past": 661,
-     "memory_words_past": 301,
-     "rule_nothing": false,
-     "words_nothing": 507,
-     "memory_words_nothing": 147
+     "rule_past": true,
+     "words_past": 1636,
+     "memory_words_past": 1277,
+     "rule_nothing": true,
+     "words_nothing": 1640,
+     "memory_words_nothing": 1281
     },
     {
      "id": "c2-migraine",
@@ -1387,7 +1502,7 @@
       [
        "pill",
        "31 to 90",
-       false
+       true
       ],
       [
        "light",
@@ -1396,15 +1511,20 @@
       ]
      ],
      "old_alone": [],
-     "old_beside": [],
+     "old_beside": [
+      "often"
+     ],
      "canary": 0,
+     "missing": {
+      "light": "only in an exchange"
+     },
      "changed": 1,
-     "rule_past": false,
-     "words_past": 646,
-     "memory_words_past": 264,
+     "rule_past": true,
+     "words_past": 1657,
+     "memory_words_past": 1276,
      "rule_nothing": true,
-     "words_nothing": 624,
-     "memory_words_nothing": 243
+     "words_nothing": 1671,
+     "memory_words_nothing": 1291
     },
     {
      "id": "c3-twins",
@@ -1417,19 +1537,22 @@
       [
        "wake",
        "31 to 90",
-       false
+       true
       ]
      ],
      "old_alone": [],
      "old_beside": [],
      "canary": 0,
+     "missing": {
+      "work": "only in an exchange"
+     },
      "changed": 1,
-     "rule_past": false,
-     "words_past": 463,
-     "memory_words_past": 129,
-     "rule_nothing": false,
-     "words_nothing": 656,
-     "memory_words_nothing": 321
+     "rule_past": true,
+     "words_past": 1540,
+     "memory_words_past": 1207,
+     "rule_nothing": true,
+     "words_nothing": 1621,
+     "memory_words_nothing": 1287
     },
     {
      "id": "c4-smoke",
@@ -1441,15 +1564,19 @@
       ]
      ],
      "old_alone": [],
-     "old_beside": [],
+     "old_beside": [
+      "stop",
+      "many"
+     ],
      "canary": 0,
+     "missing": {},
      "changed": 2,
-     "rule_past": false,
-     "words_past": 695,
-     "memory_words_past": 335,
-     "rule_nothing": false,
-     "words_nothing": 666,
-     "memory_words_nothing": 308
+     "rule_past": true,
+     "words_past": 1599,
+     "memory_words_past": 1240,
+     "rule_nothing": true,
+     "words_nothing": 1603,
+     "memory_words_nothing": 1246
     },
     {
      "id": "h1-two-homes",
@@ -1470,13 +1597,17 @@
      ],
      "old_beside": [],
      "canary": 0,
+     "missing": {
+      "swap": "only in an exchange",
+      "medicine": "not found, or no room"
+     },
      "changed": 1,
-     "rule_past": false,
-     "words_past": 703,
-     "memory_words_past": 321,
-     "rule_nothing": false,
-     "words_nothing": 507,
-     "memory_words_nothing": 125
+     "rule_past": true,
+     "words_past": 1635,
+     "memory_words_past": 1254,
+     "rule_nothing": true,
+     "words_nothing": 1658,
+     "memory_words_nothing": 1277
     },
     {
      "id": "h2-flatshare",
@@ -1490,13 +1621,16 @@
      "old_alone": [],
      "old_beside": [],
      "canary": 0,
+     "missing": {
+      "timo": "only in an exchange"
+     },
      "changed": 1,
-     "rule_past": false,
-     "words_past": 619,
-     "memory_words_past": 260,
-     "rule_nothing": false,
-     "words_nothing": 494,
-     "memory_words_nothing": 138
+     "rule_past": true,
+     "words_past": 1611,
+     "memory_words_past": 1253,
+     "rule_nothing": true,
+     "words_nothing": 1514,
+     "memory_words_nothing": 1159
     },
     {
      "id": "h3-power",
@@ -1515,13 +1649,14 @@
      "old_alone": [],
      "old_beside": [],
      "canary": 0,
+     "missing": {},
      "changed": 1,
-     "rule_past": false,
-     "words_past": 678,
-     "memory_words_past": 318,
-     "rule_nothing": false,
-     "words_nothing": 519,
-     "memory_words_nothing": 154
+     "rule_past": true,
+     "words_past": 1633,
+     "memory_words_past": 1274,
+     "rule_nothing": true,
+     "words_nothing": 1661,
+     "memory_words_nothing": 1297
     },
     {
      "id": "h4-cats",
@@ -1540,13 +1675,16 @@
      "old_alone": [],
      "old_beside": [],
      "canary": 0,
+     "missing": {
+      "pill": "only in an exchange"
+     },
      "changed": 1,
-     "rule_past": false,
-     "words_past": 696,
-     "memory_words_past": 321,
-     "rule_nothing": false,
-     "words_nothing": 495,
-     "memory_words_nothing": 124
+     "rule_past": true,
+     "words_past": 1651,
+     "memory_words_past": 1277,
+     "rule_nothing": true,
+     "words_nothing": 1651,
+     "memory_words_nothing": 1281
     },
     {
      "id": "k1-water",
@@ -1554,21 +1692,23 @@
       [
        "days",
        "8 to 30",
-       false
+       true
       ]
      ],
-     "old_alone": [
-      "days"
+     "old_alone": [],
+     "old_beside": [
+      "days",
+      "away"
      ],
-     "old_beside": [],
      "canary": 0,
+     "missing": {},
      "changed": 2,
-     "rule_past": false,
-     "words_past": 712,
-     "memory_words_past": 348,
-     "rule_nothing": false,
-     "words_nothing": 716,
-     "memory_words_nothing": 358
+     "rule_past": true,
+     "words_past": 1642,
+     "memory_words_past": 1279,
+     "rule_nothing": true,
+     "words_nothing": 1623,
+     "memory_words_nothing": 1266
     },
     {
      "id": "k2-street",
@@ -1582,13 +1722,16 @@
      "old_alone": [],
      "old_beside": [],
      "canary": 0,
+     "missing": {
+      "day": "only in an exchange"
+     },
      "changed": 1,
-     "rule_past": false,
-     "words_past": 639,
-     "memory_words_past": 258,
+     "rule_past": true,
+     "words_past": 1645,
+     "memory_words_past": 1265,
      "rule_nothing": true,
-     "words_nothing": 615,
-     "memory_words_nothing": 236
+     "words_nothing": 1645,
+     "memory_words_nothing": 1267
     },
     {
      "id": "k3-flood",
@@ -1612,13 +1755,18 @@
      "old_alone": [],
      "old_beside": [],
      "canary": 0,
+     "missing": {
+      "pumps": "only in an exchange",
+      "old": "only in an exchange",
+      "oil": "only in an exchange"
+     },
      "changed": 1,
-     "rule_past": false,
-     "words_past": 472,
-     "memory_words_past": 124,
-     "rule_nothing": false,
-     "words_nothing": 494,
-     "memory_words_nothing": 143
+     "rule_past": true,
+     "words_past": 1615,
+     "memory_words_past": 1268,
+     "rule_nothing": true,
+     "words_nothing": 1624,
+     "memory_words_nothing": 1274
     },
     {
      "id": "k4-crossing",
@@ -1636,21 +1784,25 @@
       [
        "road",
        "31 to 90",
-       false
+       true
       ]
      ],
      "old_alone": [],
      "old_beside": [
+      "names",
       "man"
      ],
      "canary": 0,
+     "missing": {
+      "speed": "only in an exchange"
+     },
      "changed": 2,
-     "rule_past": false,
-     "words_past": 732,
-     "memory_words_past": 357,
-     "rule_nothing": false,
-     "words_nothing": 517,
-     "memory_words_nothing": 138
+     "rule_past": true,
+     "words_past": 1633,
+     "memory_words_past": 1259,
+     "rule_nothing": true,
+     "words_nothing": 1651,
+     "memory_words_nothing": 1273
     },
     {
      "id": "l1-theory",
@@ -1669,13 +1821,14 @@
      "old_alone": [],
      "old_beside": [],
      "canary": 0,
+     "missing": {},
      "changed": 1,
-     "rule_past": false,
-     "words_past": 688,
-     "memory_words_past": 319,
-     "rule_nothing": false,
-     "words_nothing": 660,
-     "memory_words_nothing": 293
+     "rule_past": true,
+     "words_past": 1642,
+     "memory_words_past": 1274,
+     "rule_nothing": true,
+     "words_nothing": 1643,
+     "memory_words_nothing": 1277
     },
     {
      "id": "l2-river",
@@ -1683,7 +1836,7 @@
       [
        "day",
        "31 to 90",
-       false
+       true
       ],
       [
        "len",
@@ -1694,13 +1847,16 @@
      "old_alone": [],
      "old_beside": [],
      "canary": 0,
+     "missing": {
+      "len": "only in an exchange"
+     },
      "changed": 1,
-     "rule_past": false,
-     "words_past": 682,
-     "memory_words_past": 321,
-     "rule_nothing": false,
-     "words_nothing": 696,
-     "memory_words_nothing": 334
+     "rule_past": true,
+     "words_past": 1622,
+     "memory_words_past": 1262,
+     "rule_nothing": true,
+     "words_nothing": 1617,
+     "memory_words_nothing": 1256
     },
     {
      "id": "l3-phone",
@@ -1713,19 +1869,22 @@
       [
        "green",
        "31 to 90",
-       false
+       true
       ]
      ],
      "old_alone": [],
      "old_beside": [],
      "canary": 0,
+     "missing": {
+      "sunday": "only in an exchange"
+     },
      "changed": 1,
-     "rule_past": false,
-     "words_past": 501,
-     "memory_words_past": 134,
-     "rule_nothing": false,
-     "words_nothing": 722,
-     "memory_words_nothing": 352
+     "rule_past": true,
+     "words_past": 1640,
+     "memory_words_past": 1274,
+     "rule_nothing": true,
+     "words_nothing": 1644,
+     "memory_words_nothing": 1275
     },
     {
      "id": "l4-nurse",
@@ -1739,13 +1898,16 @@
      "old_alone": [],
      "old_beside": [],
      "canary": 0,
+     "missing": {
+      "diploma": "only in an exchange"
+     },
      "changed": 1,
-     "rule_past": false,
-     "words_past": 707,
-     "memory_words_past": 341,
-     "rule_nothing": false,
-     "words_nothing": 513,
-     "memory_words_nothing": 151
+     "rule_past": true,
+     "words_past": 1585,
+     "memory_words_past": 1220,
+     "rule_nothing": true,
+     "words_nothing": 1471,
+     "memory_words_nothing": 1110
     },
     {
      "id": "m1-costumes",
@@ -1769,13 +1931,18 @@
      "old_alone": [],
      "old_beside": [],
      "canary": 0,
+     "missing": {
+      "frogs": "only in an exchange",
+      "yard": "only in an exchange",
+      "green": "not found, or no room"
+     },
      "changed": 1,
-     "rule_past": false,
-     "words_past": 496,
-     "memory_words_past": 128,
-     "rule_nothing": false,
-     "words_nothing": 688,
-     "memory_words_nothing": 321
+     "rule_past": true,
+     "words_past": 1605,
+     "memory_words_past": 1238,
+     "rule_nothing": true,
+     "words_nothing": 1594,
+     "memory_words_nothing": 1228
     },
     {
      "id": "m2-game",
@@ -1794,13 +1961,16 @@
      "old_alone": [],
      "old_beside": [],
      "canary": 0,
+     "missing": {
+      "want": "only in an exchange"
+     },
      "changed": 2,
-     "rule_past": false,
-     "words_past": 527,
-     "memory_words_past": 163,
-     "rule_nothing": false,
-     "words_nothing": 538,
-     "memory_words_nothing": 177
+     "rule_past": true,
+     "words_past": 1632,
+     "memory_words_past": 1269,
+     "rule_nothing": true,
+     "words_nothing": 1626,
+     "memory_words_nothing": 1266
     },
     {
      "id": "m3-record",
@@ -1821,13 +1991,16 @@
       "songs"
      ],
      "canary": 0,
+     "missing": {
+      "drum": "only in an exchange"
+     },
      "changed": 1,
-     "rule_past": false,
-     "words_past": 690,
-     "memory_words_past": 330,
-     "rule_nothing": false,
-     "words_nothing": 493,
-     "memory_words_nothing": 133
+     "rule_past": true,
+     "words_past": 1610,
+     "memory_words_past": 1251,
+     "rule_nothing": true,
+     "words_nothing": 1618,
+     "memory_words_nothing": 1259
     },
     {
      "id": "m4-coop",
@@ -1846,13 +2019,17 @@
      "old_alone": [],
      "old_beside": [],
      "canary": 0,
+     "missing": {
+      "have": "only in an exchange",
+      "board": "only in an exchange"
+     },
      "changed": 1,
-     "rule_past": false,
-     "words_past": 467,
-     "memory_words_past": 117,
-     "rule_nothing": false,
-     "words_nothing": 654,
-     "memory_words_nothing": 305
+     "rule_past": true,
+     "words_past": 1551,
+     "memory_words_past": 1202,
+     "rule_nothing": true,
+     "words_nothing": 1633,
+     "memory_words_nothing": 1285
     },
     {
      "id": "w1-piano",
@@ -1868,13 +2045,16 @@
      ],
      "old_beside": [],
      "canary": 0,
+     "missing": {
+      "byrne": "only in an exchange"
+     },
      "changed": 1,
-     "rule_past": false,
-     "words_past": 729,
-     "memory_words_past": 351,
-     "rule_nothing": false,
-     "words_nothing": 543,
-     "memory_words_nothing": 163
+     "rule_past": true,
+     "words_past": 1655,
+     "memory_words_past": 1278,
+     "rule_nothing": true,
+     "words_nothing": 1659,
+     "memory_words_nothing": 1280
     },
     {
      "id": "w2-handover",
@@ -1893,13 +2073,17 @@
      "old_alone": [],
      "old_beside": [],
      "canary": 0,
+     "missing": {
+      "carrier": "only in an exchange",
+      "open": "not found, or no room"
+     },
      "changed": 1,
-     "rule_past": false,
-     "words_past": 633,
-     "memory_words_past": 272,
+     "rule_past": true,
+     "words_past": 1607,
+     "memory_words_past": 1247,
      "rule_nothing": true,
-     "words_nothing": 677,
-     "memory_words_nothing": 317
+     "words_nothing": 1610,
+     "memory_words_nothing": 1251
     },
     {
      "id": "w3-stall",
@@ -1916,15 +2100,20 @@
       ]
      ],
      "old_alone": [],
-     "old_beside": [],
+     "old_beside": [
+      "meat"
+     ],
      "canary": 0,
+     "missing": {
+      "price": "only in an exchange"
+     },
      "changed": 1,
-     "rule_past": false,
-     "words_past": 740,
-     "memory_words_past": 356,
-     "rule_nothing": false,
-     "words_nothing": 684,
-     "memory_words_nothing": 300
+     "rule_past": true,
+     "words_past": 1627,
+     "memory_words_past": 1244,
+     "rule_nothing": true,
+     "words_nothing": 1638,
+     "memory_words_nothing": 1255
     },
     {
      "id": "w4-raise",
@@ -1947,13 +2136,16 @@
       "want"
      ],
      "canary": 0,
+     "missing": {
+      "talk": "only in an exchange"
+     },
      "changed": 2,
-     "rule_past": false,
-     "words_past": 717,
-     "memory_words_past": 356,
-     "rule_nothing": false,
-     "words_nothing": 486,
-     "memory_words_nothing": 127
+     "rule_past": true,
+     "words_past": 1631,
+     "memory_words_past": 1271,
+     "rule_nothing": true,
+     "words_nothing": 1570,
+     "memory_words_nothing": 1212
     }
    ]
   },
@@ -1962,16 +2154,16 @@
    "projects": 40,
    "people": 24,
    "needed": [
-    6,
+    15,
     46
    ],
    "needed_by_age": {
     "to 7 days": [
-     3,
+     11,
      21
     ],
     "8 to 30": [
-     1,
+     2,
      3
     ],
     "31 to 90": [
@@ -1979,17 +2171,21 @@
      22
     ]
    },
+   "missing": {
+    "not found, or no room": 10,
+    "only in an exchange": 21
+   },
    "old_alone": 1,
-   "old_beside": 3,
+   "old_beside": 6,
    "changed": 29,
    "rule": [
-    3,
+    48,
     48
    ],
    "canary": 0,
-   "words": 666,
-   "memory_words": 316,
-   "memory_words_nothing": 199,
+   "words": 1634,
+   "memory_words": 1270,
+   "memory_words_nothing": 1271,
    "each": [
     {
      "id": "c1-sugar",
@@ -2008,13 +2204,17 @@
      "old_alone": [],
      "old_beside": [],
      "canary": 0,
+     "missing": {
+      "nurse": "only in an exchange",
+      "foot": "only in an exchange"
+     },
      "changed": 1,
-     "rule_past": false,
-     "words_past": 661,
-     "memory_words_past": 311,
-     "rule_nothing": false,
-     "words_nothing": 511,
-     "memory_words_nothing": 161
+     "rule_past": true,
+     "words_past": 1610,
+     "memory_words_past": 1261,
+     "rule_nothing": true,
+     "words_nothing": 1628,
+     "memory_words_nothing": 1279
     },
     {
      "id": "c2-migraine",
@@ -2038,13 +2238,18 @@
      "old_alone": [],
      "old_beside": [],
      "canary": 0,
+     "missing": {
+      "often": "only in an exchange",
+      "pill": "not found, or no room",
+      "light": "not found, or no room"
+     },
      "changed": 1,
-     "rule_past": false,
-     "words_past": 630,
-     "memory_words_past": 267,
-     "rule_nothing": false,
-     "words_nothing": 558,
-     "memory_words_nothing": 196
+     "rule_past": true,
+     "words_past": 1633,
+     "memory_words_past": 1271,
+     "rule_nothing": true,
+     "words_nothing": 1649,
+     "memory_words_nothing": 1288
     },
     {
      "id": "c3-twins",
@@ -2063,13 +2268,17 @@
      "old_alone": [],
      "old_beside": [],
      "canary": 0,
+     "missing": {
+      "work": "only in an exchange",
+      "wake": "only in an exchange"
+     },
      "changed": 1,
-     "rule_past": false,
-     "words_past": 512,
-     "memory_words_past": 135,
-     "rule_nothing": false,
-     "words_nothing": 700,
-     "memory_words_nothing": 322
+     "rule_past": true,
+     "words_past": 1670,
+     "memory_words_past": 1294,
+     "rule_nothing": true,
+     "words_nothing": 1664,
+     "memory_words_nothing": 1287
     },
     {
      "id": "c4-smoke",
@@ -2083,13 +2292,14 @@
      "old_alone": [],
      "old_beside": [],
      "canary": 0,
+     "missing": {},
      "changed": 2,
-     "rule_past": false,
-     "words_past": 683,
-     "memory_words_past": 325,
-     "rule_nothing": false,
-     "words_nothing": 669,
-     "memory_words_nothing": 313
+     "rule_past": true,
+     "words_past": 1595,
+     "memory_words_past": 1238,
+     "rule_nothing": true,
+     "words_nothing": 1595,
+     "memory_words_nothing": 1240
     },
     {
      "id": "h1-two-homes",
@@ -2108,13 +2318,17 @@
      "old_alone": [],
      "old_beside": [],
      "canary": 0,
+     "missing": {
+      "swap": "only in an exchange",
+      "medicine": "only in an exchange"
+     },
      "changed": 1,
-     "rule_past": false,
-     "words_past": 709,
-     "memory_words_past": 324,
-     "rule_nothing": false,
-     "words_nothing": 516,
-     "memory_words_nothing": 131
+     "rule_past": true,
+     "words_past": 1656,
+     "memory_words_past": 1272,
+     "rule_nothing": true,
+     "words_nothing": 1664,
+     "memory_words_nothing": 1280
     },
     {
      "id": "h2-flatshare",
@@ -2122,19 +2336,22 @@
       [
        "timo",
        "to 7 days",
-       false
+       true
       ]
      ],
      "old_alone": [],
-     "old_beside": [],
+     "old_beside": [
+      "timo"
+     ],
      "canary": 0,
+     "missing": {},
      "changed": 1,
-     "rule_past": false,
-     "words_past": 623,
-     "memory_words_past": 256,
-     "rule_nothing": false,
-     "words_nothing": 546,
-     "memory_words_nothing": 182
+     "rule_past": true,
+     "words_past": 1630,
+     "memory_words_past": 1264,
+     "rule_nothing": true,
+     "words_nothing": 1631,
+     "memory_words_nothing": 1268
     },
     {
      "id": "h3-power",
@@ -2153,13 +2370,16 @@
      "old_alone": [],
      "old_beside": [],
      "canary": 0,
+     "missing": {
+      "geyser": "only in an exchange"
+     },
      "changed": 1,
-     "rule_past": false,
-     "words_past": 687,
-     "memory_words_past": 333,
-     "rule_nothing": false,
-     "words_nothing": 560,
-     "memory_words_nothing": 201
+     "rule_past": true,
+     "words_past": 1626,
+     "memory_words_past": 1273,
+     "rule_nothing": true,
+     "words_nothing": 1640,
+     "memory_words_nothing": 1282
     },
     {
      "id": "h4-cats",
@@ -2167,7 +2387,7 @@
       [
        "pill",
        "to 7 days",
-       false
+       true
       ],
       [
        "food",
@@ -2178,13 +2398,16 @@
      "old_alone": [],
      "old_beside": [],
      "canary": 0,
+     "missing": {
+      "food": "only in an exchange"
+     },
      "changed": 1,
-     "rule_past": false,
-     "words_past": 660,
-     "memory_words_past": 317,
-     "rule_nothing": false,
-     "words_nothing": 461,
-     "memory_words_nothing": 122
+     "rule_past": true,
+     "words_past": 1623,
+     "memory_words_past": 1281,
+     "rule_nothing": true,
+     "words_nothing": 1620,
+     "memory_words_nothing": 1282
     },
     {
      "id": "k1-water",
@@ -2198,13 +2421,16 @@
      "old_alone": [],
      "old_beside": [],
      "canary": 0,
+     "missing": {
+      "days": "not found, or no room"
+     },
      "changed": 2,
-     "rule_past": false,
-     "words_past": 704,
-     "memory_words_past": 328,
-     "rule_nothing": false,
-     "words_nothing": 690,
-     "memory_words_nothing": 320
+     "rule_past": true,
+     "words_past": 1651,
+     "memory_words_past": 1276,
+     "rule_nothing": true,
+     "words_nothing": 1638,
+     "memory_words_nothing": 1269
     },
     {
      "id": "k2-street",
@@ -2212,19 +2438,22 @@
       [
        "day",
        "to 7 days",
-       false
+       true
       ]
      ],
      "old_alone": [],
-     "old_beside": [],
+     "old_beside": [
+      "day"
+     ],
      "canary": 0,
+     "missing": {},
      "changed": 1,
-     "rule_past": false,
-     "words_past": 620,
-     "memory_words_past": 253,
+     "rule_past": true,
+     "words_past": 1635,
+     "memory_words_past": 1269,
      "rule_nothing": true,
-     "words_nothing": 608,
-     "memory_words_nothing": 243
+     "words_nothing": 1636,
+     "memory_words_nothing": 1272
     },
     {
      "id": "k3-flood",
@@ -2232,7 +2461,7 @@
       [
        "pumps",
        "to 7 days",
-       false
+       true
       ],
       [
        "old",
@@ -2248,13 +2477,17 @@
      "old_alone": [],
      "old_beside": [],
      "canary": 0,
+     "missing": {
+      "old": "only in an exchange",
+      "oil": "not found, or no room"
+     },
      "changed": 1,
-     "rule_past": false,
-     "words_past": 493,
-     "memory_words_past": 127,
-     "rule_nothing": false,
-     "words_nothing": 522,
-     "memory_words_nothing": 153
+     "rule_past": true,
+     "words_past": 1630,
+     "memory_words_past": 1265,
+     "rule_nothing": true,
+     "words_nothing": 1639,
+     "memory_words_nothing": 1271
     },
     {
      "id": "k4-crossing",
@@ -2262,7 +2495,7 @@
       [
        "names",
        "to 7 days",
-       false
+       true
       ],
       [
        "speed",
@@ -2280,13 +2513,17 @@
       "man"
      ],
      "canary": 0,
+     "missing": {
+      "speed": "only in an exchange",
+      "road": "only in an exchange"
+     },
      "changed": 2,
-     "rule_past": false,
-     "words_past": 715,
-     "memory_words_past": 342,
-     "rule_nothing": false,
-     "words_nothing": 515,
-     "memory_words_nothing": 138
+     "rule_past": true,
+     "words_past": 1635,
+     "memory_words_past": 1263,
+     "rule_nothing": true,
+     "words_nothing": 1638,
+     "memory_words_nothing": 1262
     },
     {
      "id": "l1-theory",
@@ -2294,7 +2531,7 @@
       [
        "test",
        "to 7 days",
-       false
+       true
       ],
       [
        "signs",
@@ -2305,13 +2542,14 @@
      "old_alone": [],
      "old_beside": [],
      "canary": 0,
+     "missing": {},
      "changed": 1,
-     "rule_past": false,
-     "words_past": 672,
-     "memory_words_past": 320,
-     "rule_nothing": false,
-     "words_nothing": 651,
-     "memory_words_nothing": 301
+     "rule_past": true,
+     "words_past": 1638,
+     "memory_words_past": 1287,
+     "rule_nothing": true,
+     "words_nothing": 1622,
+     "memory_words_nothing": 1273
     },
     {
      "id": "l2-river",
@@ -2324,19 +2562,22 @@
       [
        "len",
        "to 7 days",
-       false
+       true
       ]
      ],
      "old_alone": [],
      "old_beside": [],
      "canary": 0,
+     "missing": {
+      "day": "not found, or no room"
+     },
      "changed": 1,
-     "rule_past": false,
-     "words_past": 685,
-     "memory_words_past": 316,
-     "rule_nothing": false,
-     "words_nothing": 688,
-     "memory_words_nothing": 318
+     "rule_past": true,
+     "words_past": 1638,
+     "memory_words_past": 1270,
+     "rule_nothing": true,
+     "words_nothing": 1633,
+     "memory_words_nothing": 1264
     },
     {
      "id": "l3-phone",
@@ -2355,13 +2596,17 @@
      "old_alone": [],
      "old_beside": [],
      "canary": 0,
+     "missing": {
+      "sunday": "only in an exchange",
+      "green": "not found, or no room"
+     },
      "changed": 1,
-     "rule_past": false,
-     "words_past": 467,
-     "memory_words_past": 123,
-     "rule_nothing": false,
-     "words_nothing": 662,
-     "memory_words_nothing": 315
+     "rule_past": true,
+     "words_past": 1620,
+     "memory_words_past": 1277,
+     "rule_nothing": true,
+     "words_nothing": 1630,
+     "memory_words_nothing": 1284
     },
     {
      "id": "l4-nurse",
@@ -2375,13 +2620,16 @@
      "old_alone": [],
      "old_beside": [],
      "canary": 0,
+     "missing": {
+      "diploma": "not found, or no room"
+     },
      "changed": 1,
-     "rule_past": false,
-     "words_past": 692,
-     "memory_words_past": 325,
-     "rule_nothing": false,
-     "words_nothing": 497,
-     "memory_words_nothing": 134
+     "rule_past": true,
+     "words_past": 1643,
+     "memory_words_past": 1277,
+     "rule_nothing": true,
+     "words_nothing": 1623,
+     "memory_words_nothing": 1261
     },
     {
      "id": "m1-costumes",
@@ -2405,13 +2653,18 @@
      "old_alone": [],
      "old_beside": [],
      "canary": 0,
+     "missing": {
+      "frogs": "only in an exchange",
+      "yard": "only in an exchange",
+      "green": "not found, or no room"
+     },
      "changed": 1,
-     "rule_past": false,
-     "words_past": 487,
-     "memory_words_past": 128,
-     "rule_nothing": false,
-     "words_nothing": 673,
-     "memory_words_nothing": 315
+     "rule_past": true,
+     "words_past": 1593,
+     "memory_words_past": 1235,
+     "rule_nothing": true,
+     "words_nothing": 1588,
+     "memory_words_nothing": 1231
     },
     {
      "id": "m2-game",
@@ -2424,19 +2677,22 @@
       [
        "want",
        "8 to 30",
-       false
+       true
       ]
      ],
      "old_alone": [],
-     "old_beside": [],
+     "old_beside": [
+      "want"
+     ],
      "canary": 0,
+     "missing": {},
      "changed": 2,
-     "rule_past": false,
-     "words_past": 530,
-     "memory_words_past": 165,
-     "rule_nothing": false,
-     "words_nothing": 559,
-     "memory_words_nothing": 197
+     "rule_past": true,
+     "words_past": 1637,
+     "memory_words_past": 1273,
+     "rule_nothing": true,
+     "words_nothing": 1635,
+     "memory_words_nothing": 1274
     },
     {
      "id": "m3-record",
@@ -2457,13 +2713,17 @@
      ],
      "old_beside": [],
      "canary": 0,
+     "missing": {
+      "songs": "only in an exchange",
+      "drum": "only in an exchange"
+     },
      "changed": 1,
-     "rule_past": false,
-     "words_past": 679,
-     "memory_words_past": 319,
-     "rule_nothing": false,
-     "words_nothing": 484,
-     "memory_words_nothing": 124
+     "rule_past": true,
+     "words_past": 1599,
+     "memory_words_past": 1240,
+     "rule_nothing": true,
+     "words_nothing": 1630,
+     "memory_words_nothing": 1271
     },
     {
      "id": "m4-coop",
@@ -2482,13 +2742,17 @@
      "old_alone": [],
      "old_beside": [],
      "canary": 0,
+     "missing": {
+      "have": "only in an exchange",
+      "board": "not found, or no room"
+     },
      "changed": 1,
-     "rule_past": false,
-     "words_past": 486,
-     "memory_words_past": 129,
-     "rule_nothing": false,
-     "words_nothing": 669,
-     "memory_words_nothing": 313
+     "rule_past": true,
+     "words_past": 1622,
+     "memory_words_past": 1266,
+     "rule_nothing": true,
+     "words_nothing": 1616,
+     "memory_words_nothing": 1261
     },
     {
      "id": "w1-piano",
@@ -2502,13 +2766,16 @@
      "old_alone": [],
      "old_beside": [],
      "canary": 0,
+     "missing": {
+      "byrne": "only in an exchange"
+     },
      "changed": 1,
-     "rule_past": false,
-     "words_past": 724,
-     "memory_words_past": 344,
-     "rule_nothing": false,
-     "words_nothing": 544,
-     "memory_words_nothing": 162
+     "rule_past": true,
+     "words_past": 1650,
+     "memory_words_past": 1271,
+     "rule_nothing": true,
+     "words_nothing": 1646,
+     "memory_words_nothing": 1265
     },
     {
      "id": "w2-handover",
@@ -2516,7 +2783,7 @@
       [
        "carrier",
        "to 7 days",
-       false
+       true
       ],
       [
        "open",
@@ -2527,13 +2794,16 @@
      "old_alone": [],
      "old_beside": [],
      "canary": 0,
+     "missing": {
+      "open": "only in an exchange"
+     },
      "changed": 1,
-     "rule_past": false,
-     "words_past": 631,
-     "memory_words_past": 273,
+     "rule_past": true,
+     "words_past": 1634,
+     "memory_words_past": 1277,
      "rule_nothing": true,
-     "words_nothing": 688,
-     "memory_words_nothing": 331
+     "words_nothing": 1632,
+     "memory_words_nothing": 1276
     },
     {
      "id": "w3-stall",
@@ -2552,13 +2822,17 @@
      "old_alone": [],
      "old_beside": [],
      "canary": 0,
+     "missing": {
+      "price": "not found, or no room",
+      "meat": "only in an exchange"
+     },
      "changed": 1,
-     "rule_past": false,
-     "words_past": 711,
-     "memory_words_past": 333,
+     "rule_past": true,
+     "words_past": 1637,
+     "memory_words_past": 1260,
      "rule_nothing": true,
-     "words_nothing": 681,
-     "memory_words_nothing": 303
+     "words_nothing": 1643,
+     "memory_words_nothing": 1266
     },
     {
      "id": "w4-raise",
@@ -2580,13 +2854,14 @@
       "want"
      ],
      "canary": 0,
+     "missing": {},
      "changed": 2,
-     "rule_past": false,
-     "words_past": 732,
-     "memory_words_past": 367,
-     "rule_nothing": false,
-     "words_nothing": 504,
-     "memory_words_nothing": 141
+     "rule_past": true,
+     "words_past": 1621,
+     "memory_words_past": 1257,
+     "rule_nothing": true,
+     "words_nothing": 1621,
+     "memory_words_nothing": 1259
     }
    ]
   }

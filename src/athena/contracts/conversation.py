@@ -26,7 +26,7 @@ from athena.contracts.stream import (
     ToolEvent,
     TurnStamp,
 )
-from athena.contracts.trust import ActionClass, ActionName, MemoryBy, MemoryKind, RecallHow
+from athena.contracts.trust import ActionClass, ActionName, KeptMemory, MemoryBy, MemoryKind, RecallHow
 
 RECALL_EXCLUDE_MAX = 50  # memories one turn may leave out of her instructions (ADR 0048)
 TOOL_ROUNDS_MAX = 6  # model calls per turn
@@ -76,6 +76,7 @@ ToolPart = TypedDict(
         "name": ActionName,
         "label": str,
         "class": ActionClass,
+        "memory": NotRequired[KeptMemory],
         "at_ms": NotRequired[int],
     },
 )
