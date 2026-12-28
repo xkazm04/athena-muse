@@ -293,6 +293,13 @@ describe("a project erased", () => {
     expect(useMain.getState().erasedLeft).toBe("");
   });
 
+  it("a change of what core keeps reads no project: core is none", async () => {
+    vi.mocked(api.space).mockClear();
+    useMain.getState().handleEvent({ type: "space_changed", space_id: "" });
+    await new Promise((done) => setTimeout(done, 50));
+    expect(api.space).not.toHaveBeenCalled();
+  });
+
   it("in the other window: the same follow from the event", async () => {
     useMain.getState().handleEvent({ type: "space_changed", space_id: "spc_a", erased: true });
     await vi.waitFor(() => expect(useMain.getState().waiting).toEqual([]));
