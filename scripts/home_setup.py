@@ -7,6 +7,7 @@ address), no page is opened, and her side of it is written down below."""
 
 from __future__ import annotations
 
+import os
 import threading
 from collections.abc import Callable, Iterator, Sequence
 from datetime import timedelta
@@ -22,7 +23,8 @@ from athena.peer.pairing import PairingRecord
 from athena.peer.registry import PeerRow
 
 #: So long a made-up program takes, and the person takes to walk over to the other device, in seconds.
-TAKES_S = 3.0
+#: A program that takes longer than `setup_wait_min` shows a step that failed, and came about after all.
+TAKES_S = float(os.environ.get("ATHENA_MADE_UP_TAKES_S") or 3.0)
 WALKS_S = 14.0
 #: Where the made-up computer would be, were anything there.
 NOWHERE = "http://100.64.0.7:17491"
