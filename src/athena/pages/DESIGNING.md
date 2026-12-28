@@ -51,7 +51,8 @@ serves that or is not on it.
 
 - **Group by distance first**: `--s-1` and `--s-2` inside a thing, `--s-4` between things, `--s-5` between the parts of a
   view. Only when distance does not do it, a line. Only when it is a thing one can press or pick up, a surface.
-- **Few edges.** Find two or three lines the whole view hangs from, and let everything begin on one of them. The sentence, the
+- **Few edges.** Find two or three lines the whole view hangs from, and let everything begin on one of them, also the quiet links at the foot: a `data-quiet` button has room
+  on its sides, so set it back by that much. The sentence, the
   picture and the button share one.
 - **The ground is night with a light in it**, and what matters most stands in the light: one surface (`--panel`, `--edge`,
   `--lift`) carries the lead. The others lie flat on the ground or in `--raise`. Ten equal cards are ten equal voices.
@@ -83,7 +84,8 @@ serves that or is not on it.
 - A button says what will happen: "Ask Jonas for Tuesday", never "Submit" or "OK".
 - The sentence, the picture and the button speak of the same thing. If the button acts on something else on the page, it stands there.
 - What is not known is said once, where it matters, with the way to settle it beside it.
-- Nothing is cut off. A long name wraps. A long list shows the first few and one button that says how many more there are.
+- **A figure never stands without its measure**: "€20 more than the €18,000 you want to spend", not "€20 too much". Of what, until when, out of how many.
+- Nothing is cut off, and no word is broken in the middle: a narrow column gets fewer columns beside it or smaller things in it, not a torn name. A long name wraps between its words. A long list shows the first few and one button that says how many more there are.
 
 ## 7. Paper and messages are pages too
 
