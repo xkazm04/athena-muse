@@ -4,6 +4,7 @@
 import { create } from "zustand";
 import * as api from "../lib/api";
 import { inTurn } from "../lib/cards";
+import { SETUP_SPACE } from "../lib/setup";
 import {
   CORE,
   type AppEvent,
@@ -244,6 +245,7 @@ export const useMain = create<MainState>()((set, get) => ({
   },
 
   followSpace: (id) => {
+    if (id === SETUP_SPACE) return Promise.resolve(); // setting up a device is a conversation and no project
     if (id === undefined) every = true;
     else named.add(id);
     return gathered("spaces", () => joined("spaces", readSpaces));
