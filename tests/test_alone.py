@@ -483,6 +483,15 @@ def test_the_reads_do_not_grow_with_what_there_is(daemon: Daemon) -> None:
     assert reads() == empty <= 6
 
 
+def test_the_goal_and_the_schedule_a_thing_was_done_for_are_known(daemon: Daemon) -> None:
+    space_id = _space(daemon)
+    fares = _schedule(daemon.store, space_id)
+    _look(daemon.store, fares, 1, new=1)
+    _run(daemon.store, space_id, "done", goal="goal_7", ended=_at(2))
+    _receipt(daemon, space_id)
+    assert sorted(one.of for one in alone.between(daemon, "", "9999")) == sorted(["", "goal_7", fares])
+
+
 def test_between_two_moments(daemon: Daemon) -> None:
     fares = _schedule(daemon.store, _space(daemon))
     for n in range(4):

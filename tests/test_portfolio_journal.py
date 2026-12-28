@@ -16,7 +16,7 @@ from athena.contracts import JournalDay
 from athena.engine import EngineError
 from athena.errors import ApiError
 from athena.memory import Source
-from athena.portfolio import journal, rounds, store
+from athena.portfolio import alone, journal, rounds, store
 from athena.report import compute
 from athena.usage.params import Params
 from partner_kit import Hands, about
@@ -95,15 +95,15 @@ def test_she_is_told_all_that_happened_and_who_did_it(hands: Hands, daemon: Daem
     _write(daemon, engine)
     told = engine.user()
     for words in (
-        "Tuesday 12:00 [Flat] the person: Two flats are left to see this week.",
-        "Tuesday 12:00 [Flat] you, answering: I will watch both of them.",
-        "Tuesday 12:00 [Flat] the person had you keep: The bank answered on Monday",
-        "Tuesday 13:00 [Flat] the person corrected what you had kept: The deposit is three rents "
+        '- Tuesday 12:00 you said: "Two flats are left to see this week."',
+        '- Tuesday 12:00 I answered: "I will watch both of them."',
+        "- Tuesday 12:00 you had me keep: The bank answered on Monday",
+        "- Tuesday 13:00 you corrected what I had kept: The deposit is three rents "
         "(before: The deposit is two rents)",
-        "Tuesday 13:00 [Flat] the person corrected what you had kept: Petr eats no fish\n",
-        "Tuesday 13:00 [Flat] you, on your own: Kept: A lift is a must",
-        "Tuesday 13:00 [Flat] the person signed: Add https://a.example",
-        "Tuesday 13:00 [Flat] the person declined: Add https://b.example",
+        "- Tuesday 13:00 you corrected what I had kept: Petr eats no fish\n",
+        "- Tuesday 13:00 I, on my own: Kept: A lift is a must",
+        "- Tuesday 13:00 you signed: Add https://a.example",
+        "- Tuesday 13:00 you declined: Add https://b.example",
     ):
         assert words in told, told
     assert told.count("A lift is a must") == 1 and "Jana smokes" not in told and "Petr eats fish" not in told
@@ -122,8 +122,8 @@ def test_each_thing_is_told_by_one_page_and_the_evening_by_the_next(
     assert "At noon" in engine.user() and "Late" not in engine.user()
     _write(daemon, engine, "2026-12-02")
     assert "At noon" not in engine.user()
-    assert "Tuesday 21:00 the person: Late" in engine.user()
-    assert "Wednesday 01:00 the person: In the night" in engine.user()
+    assert 'Tuesday 21:00 you said: "Late"' in engine.user()
+    assert 'Wednesday 01:00 you said: "In the night"' in engine.user()
 
 
 def test_the_words_of_the_day_stand_in_a_fence(hands: Hands, daemon: Daemon, engine: Model) -> None:
@@ -138,7 +138,7 @@ def test_a_day_on_which_nothing_happened_has_no_page(
     monkeypatch: pytest.MonkeyPatch, hands: Hands, daemon: Daemon, engine: Model
 ) -> None:
     assert _why(daemon, engine) == "nothing"
-    looked = journal.alone.Done("r", "schedule", hands.iso(), "Looked, nothing new", "nothing")
+    looked = alone.Done("r", "schedule", hands.iso(), "Looked, nothing new", "nothing")
     monkeypatch.setattr("athena.portfolio.alone.between", lambda *_: [looked])
     assert _why(daemon, engine) == "nothing" and engine.sent == []
 
@@ -162,6 +162,186 @@ def test_a_long_day_is_told_as_far_as_there_is_room(hands: Hands, daemon: Daemon
     told = engine.user()
     assert "The bank answered" in told and "Question 79" in told and "Question 00" not in told
     assert len(told) < journal.MATERIAL_CHARS * 1.2
+
+
+# --- how it is ordered for her ----------------------------------------------------------------------
+
+
+def _did(monkeypatch: pytest.MonkeyPatch, *done: alone.Done) -> None:
+    """What she did on her own that day, the newest first."""
+    monkeypatch.setattr(alone, "between", lambda *_: list(done))
+
+
+def _look(hour: int, what: str, outcome: Any, space_id: str, of: str, why: str = "") -> alone.Done:
+    at = f"{TODAY}T{hour:02}:00:00Z"
+    return alone.Done(f"{of}{hour}", "schedule", at, what, outcome, space_id, why or of, of=of)
+
+
+def _parts(engine: Model) -> list[list[str]]:
+    """What she was given, part by part, each its name and its lines."""
+    return [part.splitlines() for part in "\n".join(engine.user().splitlines()[2:-1]).split("\n\n")]
+
+
+def test_the_day_is_given_by_project_and_what_waits_comes_first(
+    monkeypatch: pytest.MonkeyPatch, hands: Hands, daemon: Daemon, engine: Model
+) -> None:
+    names = ("Quiet", "Asked", "The studio's site (simulated)", "Old")
+    quiet, asked, site, old = (daemon.spaces.create({"name": n})["id"] for n in names)
+    daemon.gate.file(old, "add_app", {"origin": "https://a.example"}, "Add the old one")
+    hands.later(hours=9)  # nine in the evening: the next day's page tells what comes now
+    talk(daemon, asked, "Is it settled?", "Yes.")
+    card = daemon.gate.file(site, "add_app", {"origin": "https://b.example"}, "Add the shop")
+    hands.later(hours=12)
+    talk(daemon, "", "Good morning", "Morning.")
+    _did(
+        monkeypatch,
+        alone.Done("p", "action", hands.iso(), "Read a page", "ok", quiet),
+        alone.Done("q", "action", hands.iso(), "Could not read a page", "failed", site),
+    )
+    page = _write(daemon, engine, "2026-12-02")
+    assert _parts(engine) == [
+        [
+            "Project: The studio's site (simulated)",
+            "- Tuesday 21:00 [waits for you] Add the shop",
+            "- Wednesday 09:00 [did not work] I, on my own: Could not read a page",
+        ],
+        [
+            "Outside any project",
+            '- Wednesday 09:00 you said: "Good morning"',
+            '- Wednesday 09:00 I answered: "Morning."',
+        ],
+        [
+            "Project: Asked",
+            '- Tuesday 21:00 you said: "Is it settled?"',
+            '- Tuesday 21:00 I answered: "Yes."',
+        ],
+        ["Project: Quiet", "- Wednesday 09:00 I, on my own: Read a page"],
+        ["Waits for you since before that day", "- since 2026-12-01 Old: Add the old one"],
+    ]
+    assert page["projects"] == sorted([quiet, asked, site, old])
+    daemon.store.run("UPDATE cards SET state = 'approved' WHERE id = ?", (card["id"],))
+    _write(daemon, engine, "2026-12-02")
+    assert "[waits for you]" not in engine.user()
+
+
+def test_what_only_waits_makes_no_page_and_what_came_later_is_in_none_before_it(
+    hands: Hands, daemon: Daemon, engine: Model
+) -> None:
+    space_id = daemon.spaces.create({"name": "Flat"})["id"]
+    daemon.gate.file(space_id, "add_app", {"origin": "https://a.example"}, "Add the shop")
+    assert _why(daemon, engine) == "nothing" and engine.sent == []
+    talk(daemon, "", "Good morning", "Morning.")
+    hands.later(hours=9)
+    daemon.gate.file(space_id, "add_app", {"origin": "https://b.example"}, "Add the other")
+    _write(daemon, engine)
+    assert "Add the shop" in engine.user() and "Add the other" not in engine.user()
+
+
+def test_a_card_of_a_memory_or_of_a_closed_project_waits_in_no_page(
+    hands: Hands, daemon: Daemon, engine: Model
+) -> None:
+    shut, space_id = daemon.spaces.create({"name": "Diary"})["id"], flat(daemon)
+    daemon.spaces.set_partner_sight(shut, False)
+    daemon.gate.file(shut, "add_app", {"origin": "https://a.example"}, "Add the doctor")
+    daemon.gate.file("", "hand_over", {"space_id": shut, "task": "x"}, "Hand this over")
+    daemon.gate.file(space_id, "remember", {"text": "Jana smokes"}, "Keep that Jana smokes")
+    assert _write(daemon, engine)["projects"] == [space_id]
+    assert "[waits for you]" not in engine.user()
+
+
+@pytest.mark.parametrize("state", ["waiting", "approved"])
+def test_a_nights_work_and_its_card_are_told_once(
+    monkeypatch: pytest.MonkeyPatch, hands: Hands, daemon: Daemon, engine: Model, state: str
+) -> None:
+    space_id = daemon.spaces.create({"name": "Site"})["id"]
+    outcome: Any = "waiting" if state == "waiting" else "ok"
+    _did(monkeypatch, alone.Done("agrun_1", "run", hands.iso(), "Built a piece", outcome, space_id, of="g"))
+    for run in ("agrun_1", "agrun_0"):  # the other was built the night before
+        _decided(daemon, space_id, "run_merge", {"run": run}, f"The piece of {run}", state)
+    _write(daemon, engine)
+    ((_, *lines),) = _parts(engine)
+    mark, word = ("[waits for you] ", "") if state == "waiting" else ("", "you signed: ")
+    assert sorted(lines) == sorted(
+        [
+            f"- Tuesday 12:00 {mark}I, on my own: Built a piece",
+            f"- Tuesday 12:00 {mark}{word}The piece of agrun_0",
+        ]
+    )
+
+
+def test_what_repeats_is_told_once(
+    monkeypatch: pytest.MonkeyPatch, hands: Hands, daemon: Daemon, engine: Model
+) -> None:
+    one, two = (daemon.spaces.create({"name": n})["id"] for n in ("One", "Two"))
+    broke, no_money = "Looked, and it did not work", "Did not look: the monthly budget was reached"
+    _did(
+        monkeypatch,
+        _look(12, broke, "failed", two, "Seeds"),
+        _look(11, "Looked, nothing new", "nothing", one, "Roads"),  # it works again
+        _look(10, broke, "failed", one, "Blossom"),
+        _look(9, broke, "failed", one, "Trains"),
+        _look(9, no_money, "waiting", one, "Searches"),
+        _look(8, "New: C", "ok", one, "Flats"),
+        _look(7, broke, "failed", one, "Flats"),
+        _look(6, "New: B", "ok", one, "Flats"),
+        _look(5, "New: A", "ok", one, "Flats"),
+        _look(4, broke, "failed", one, "Roads"),
+        _look(3, "New: D", "ok", one, "Blossom"),
+    )
+    _write(daemon, engine)
+    assert _parts(engine) == [
+        ["Project: Two", f"- Tuesday 12:00 [did not work] I, on my own: {broke} (for: Seeds)"],
+        [
+            "Project: One",
+            "- Tuesday 03:00 I, on my own: New: D (for: Blossom)",
+            "- Tuesday 08:00 I, on my own: New: C (for: Flats; the last of 3 finds)",
+            f"- Tuesday 09:00 [did not work] I, on my own: {no_money} (for: Searches)",
+            f"- Tuesday 10:00 [did not work] I, on my own: {broke} (for: Blossom; Trains)",
+        ],
+    ]
+
+
+@pytest.mark.parametrize(
+    ("newest_first", "told"),
+    [
+        (["waiting", "failed"], "[waits for you] I, on my own: waiting"),
+        (["nothing", "failed"], "[did not work] I, on my own: failed"),
+        (["failed", "ok"], "[did not work] I, on my own: failed"),
+        (["unknown"], "I, on my own: unknown"),
+    ],
+)
+def test_of_a_goal_the_last_its_nights_came_to_is_told(
+    monkeypatch: pytest.MonkeyPatch, hands: Hands, daemon: Daemon, engine: Model, newest_first: Any, told: str
+) -> None:
+    space_id = daemon.spaces.create({"name": "Site"})["id"]
+    _did(
+        monkeypatch,
+        *(
+            alone.Done(f"r{n}", "run", hands.iso(), o, o, space_id, "The form", of="g")
+            for n, o in enumerate(newest_first)
+        ),
+    )
+    _write(daemon, engine)
+    assert _parts(engine) == [["Project: Site", f"- Tuesday 12:00 {told} (for: The form)"]]
+
+
+def test_a_long_day_lets_go_of_what_was_said_first_and_of_what_waits_last(
+    monkeypatch: pytest.MonkeyPatch, hands: Hands, daemon: Daemon, engine: Model
+) -> None:
+    monkeypatch.setattr(journal, "MATERIAL_CHARS", 120)
+    space_id = daemon.spaces.create({"name": "Flat"})["id"]
+    daemon.gate.file(space_id, "add_app", {"origin": "https://a.example"}, "Add the shop")
+    _did(
+        monkeypatch,
+        *(alone.Done(f"n{n}", "action", hands.iso(), f"Read page {n} " + "x" * 20, "ok") for n in range(9)),
+        alone.Done("f", "action", hands.iso(), "Could not read it", "failed"),
+    )
+    hands.later(hours=1)
+    talk(daemon, "", "Good morning", "Morning.")
+    _write(daemon, engine)
+    told = engine.user()
+    assert "Add the shop" in told and "Could not read it" in told and "Read page" in told
+    assert "Good morning" not in told
 
 
 # --- whose words ------------------------------------------------------------------------------------
@@ -209,7 +389,7 @@ def test_what_is_personal_is_marked_as_between_the_two(hands: Hands, daemon: Dae
     daemon.memory.write_fact("", "Likes tea", source=Source(by="person"))
     assert _write(daemon, engine)["projects"] == []
     told = engine.user()
-    assert "Sleeps badly (between the two of you)" in told and "Misses Jana (between the two of you)" in told
+    assert "Sleeps badly (between the two of us)" in told and "Misses Jana (between the two of us)" in told
     assert "Likes tea\n" in told and "no guess at how\n  they feel" in engine.system()
 
 
@@ -355,7 +535,7 @@ def test_an_hour_after_midnight_is_of_the_evening_before(
     assert not rounds.tick(daemon)
     evening.later(minutes=30)
     assert rounds.tick(daemon) and _days(daemon) == [TODAY]
-    assert "Wednesday 00:30 the person: Still awake" in engine.user()
+    assert 'Wednesday 00:30 you said: "Still awake"' in engine.user()
 
 
 def test_past_midnight_the_page_is_still_of_the_day_before(

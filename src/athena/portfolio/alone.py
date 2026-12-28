@@ -47,7 +47,7 @@ EVER = ("", _NO_END)
 class Done:
     """One thing she did. `what` as words with their code where the daemon wrote them; `personal`, a fact that
     is between her and the person alone (ADR 0119); `about`, the project a fact kept outside any is about;
-    `given`, the memories whose words `what` holds."""
+    `given`, the memories whose words `what` holds; `of`, the schedule or the goal it was done for."""
 
     id: str
     kind: AloneKind
@@ -60,6 +60,7 @@ class Done:
     personal: bool = False
     about: str = ""
     given: tuple[str, ...] = ()
+    of: str = ""
 
     def wire(self) -> AloneItem:
         out: AloneItem = {
@@ -132,7 +133,8 @@ def _runs(store: Store, span: Span) -> list[Done]:
         coded = body.get("reason_code")
         code = str(coded.get("code", "")) if isinstance(coded, dict) else ""
         what, outcome = _run_words(r["status"], code, coded if code else str(body.get("reason") or ""))
-        return Done(r["id"], "run", r["at"], what, outcome, r["space_id"], str(body.get("title") or ""))
+        title, goal = str(body.get("title") or ""), str(body.get("goal") or "")
+        return Done(r["id"], "run", r["at"], what, outcome, r["space_id"], title, of=goal)
 
     return readable("a night's run", rows, read)
 
@@ -168,7 +170,7 @@ WITH looks AS (
     ROW_NUMBER() OVER down AS place, COUNT(*) OVER (PARTITION BY routine_id) AS there
   FROM looks WINDOW down AS (PARTITION BY routine_id ORDER BY started DESC, n DESC)
 ), one AS (
-  SELECT id, space_id, name, news, at,
+  SELECT id, routine_id, space_id, name, news, at,
     LEAD(place, 1, there + 1) OVER (PARTITION BY routine_id ORDER BY place) - place AS times
   FROM placed WHERE turned
 )
@@ -207,7 +209,7 @@ def _looks(store: Store, span: Span) -> list[Done]:
                 what = said("alone.look.nothing", n=r["times"])
             else:
                 what = said("alone.look.again", what=what.code, n=r["times"])
-        return Done(r["id"], "schedule", r["at"], what, outcome, r["space_id"], r["name"])
+        return Done(r["id"], "schedule", r["at"], what, outcome, r["space_id"], r["name"], of=r["routine_id"])
 
     return readable("a schedule's look", store.query(_LOOKS + span.of("one.at"), span.params), read)
 
