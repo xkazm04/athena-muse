@@ -33,6 +33,7 @@ const LINES: readonly [Group, string | ((of: Look) => string)][] = [
   ["reach", "people"],
   ["reach", "web"],
   ["reach", "devices"],
+  ["work", "portfolio"],
   ["work", "night"],
   ["work", "awake"],
   ["work", "runs"],
