@@ -16,6 +16,7 @@ OWN_RESERVED = (
     "kind",
     "key",
     "assumed",
+    "asked",
     "source",
     "sources",
     "changed",
@@ -96,8 +97,11 @@ class OwnBody(TypedDict):
     fields: dict[str, Any]
     guessed: NotRequired[list[str]]  # the fields nobody told her; a record that has one is a draft
     usual: NotRequired[dict[str, str]]  # a guess that is usual in the trade: field -> where it is usual
-    sources: NotRequired[dict[str, OwnSource]]  # field -> where it came from; written by the store alone
+    sources: NotRequired[
+        dict[str, OwnSource]
+    ]  # field -> where it came from, each of them; the store alone writes it
     asked: NotRequired[str]  # the day its passed day was answered for, whatever the answer; `passed` skips it
+    was: NotRequired[dict[str, Any]]  # how it was counted while it had no name (`PageRow.was`)
     gone: NotRequired[Literal[True]]  # taken out: shown nowhere, every revision stays, Undo brings it back
 
 
@@ -127,7 +131,7 @@ class OwnFigure(TypedDict):
 class OwnOrder(TypedDict):
     by: str  # a field or a path
     down: NotRequired[Literal[True]]
-    first: NotRequired[list[str]]  # these before the others, in this order
+    first: NotRequired[list[str | bool]]  # these before the others, in this order; true of a yes_no
 
 
 #: Who or what is on it, in which order; every reader takes it from here.
@@ -184,7 +188,9 @@ class OwnFigureValue(TypedDict):
     value: NotRequired[float | str | bool | list[str]]  # left out when not known; the window writes the words
     why: NotRequired[str]  # why it is not known, in her own words (`none`)
     why_code: NotRequired[Phrase]  # why it is not known, a sentence of ours
-    in_words: NotRequired[str]  # the sentence of `states` for what it is now; `says` stays the signed one
+    in_words: NotRequired[
+        str
+    ]  # the sentence of `states` for what it is now, {n} still in it; `says` is the signed one
     told: NotRequired[float]  # a total as it was told, on `day`; `since` is what came to it in single entries
     day: NotRequired[str]
     since: NotRequired[float]

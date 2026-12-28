@@ -43,6 +43,7 @@ const DOES_KEYS: Record<string, MessageKey> = {
   usage_set: "sheet.does.usage_set",
   schedule_fetch: "sheet.does.schedule_fetch",
   goal_done: "sheet.does.goal_done",
+  page_tell: "sheet.does.page_tell",
   hand_over: "sheet.does.hand_over",
 };
 
@@ -345,6 +346,13 @@ const DESCRIBE: Record<string, (card: Card) => CardView> = {
     out.arg("sheet.field.when", "at", (v) => t("sheet.value.daily", { at: String(v) }));
     out.arg("sheet.field.when", "every_minutes", (v) => (typeof v === "number" ? t("sheet.value.every", { n: v }) : <Signed value={v} />));
     out.arg("sheet.field.trusts", "trust");
+    out.arg("sheet.field.read", "read", readFrom(card));
+    return out;
+  },
+
+  page_tell: (card) => {
+    const out = view(card.args);
+    out.arg("sheet.field.tells", "words");
     out.arg("sheet.field.read", "read", readFrom(card));
     return out;
   },

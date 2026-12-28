@@ -83,6 +83,7 @@ WRITES: dict[ActionName, bool] = {
     "setup_act": True,
     "record_list": False,
     "record_put": True,
+    "page_tell": True,
     "twin_send_web": True,
     "show_report": False,
     "show_blocks": False,

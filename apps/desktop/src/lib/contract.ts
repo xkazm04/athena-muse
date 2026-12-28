@@ -137,7 +137,7 @@ export const OWN_LISTS_MAX = 20;
 export const OWN_READINGS_MAX = 12;
 export const OWN_WAS_MAX = 40;
 /** never the key of a field; no kind is called `value` either */
-export const OWN_RESERVED = ["kind", "key", "assumed", "source", "sources", "changed", "was"];
+export const OWN_RESERVED = ["kind", "key", "assumed", "asked", "source", "sources", "changed", "was"];
 
 export type OwnFieldType =
   | "words"
@@ -227,10 +227,12 @@ export interface OwnBody {
   guessed?: string[];
   /** a guess that is usual in the trade: field -> where it is usual */
   usual?: Record<string, string>;
-  /** field -> where it came from; written by the store alone */
+  /** field -> where it came from, each of them; the store alone writes it */
   sources?: Record<string, OwnSource>;
   /** the day its passed day was answered for, whatever the answer; `passed` skips it */
   asked?: string;
+  /** how it was counted while it had no name (`PageRow.was`) */
+  was?: Record<string, unknown>;
   /** taken out: shown nowhere, every revision stays, Undo brings it back */
   gone?: true;
 }
@@ -265,8 +267,8 @@ export interface OwnOrder {
   /** a field or a path */
   by: string;
   down?: true;
-  /** these before the others, in this order */
-  first?: string[];
+  /** these before the others, in this order; true of a yes_no */
+  first?: (string | boolean)[];
 }
 /** Who or what is on it, in which order; every reader takes it from here. */
 export interface OwnList {
@@ -331,7 +333,7 @@ export interface OwnFigureValue {
   why?: string;
   /** why it is not known, a sentence of ours */
   why_code?: Phrase;
-  /** the sentence of `states` for what it is now; `says` stays the signed one */
+  /** the sentence of `states` for what it is now, {n} still in it; `says` is the signed one */
   in_words?: string;
   /** a total as it was told, on `day`; `since` is what came to it in single entries */
   told?: number;
@@ -1484,6 +1486,7 @@ export type ActionName =
   | "setup_act"
   | "record_list"
   | "record_put"
+  | "page_tell"
   | "twin_send_web"
   | "show_report"
   | "show_blocks"
@@ -1549,6 +1552,10 @@ export const CATALOG: Record<ActionName, ActionClass> = {
   // a find (creator, track) runs at once, a put of any other kind files a card.
   record_list: "auto",
   record_put: "auto",
+  // A sentence told to the page of a project that keeps kinds of its own (ADR 0136), as if typed under
+  // it. Offered only there; what it changes is one line of the page's changes, which Undo takes back. After
+  // a turn read something from outside, or asked for by another program, it files a card (ADR 0064).
+  page_tell: "auto",
   // A twin's message on a web channel (business Phase 2): Proton mail, a bio link or a comment, sent
   // through her browser. Always a card; never sent alone.
   twin_send_web: "gated",
@@ -6328,10 +6335,12 @@ export interface SourceForgotten {
 
 /**
  * `POST .../report/evidence` (ADR 0093): the binding of a report part, of one of its stages or sides,
- * or of a part she showed in a reply.
+ * or of a part she showed in a reply; or a figure of the project's own rules, by its id.
  */
 export interface EvidenceBody {
-  binding: Binding;
+  binding?: Binding;
+  /** `OwnFigureValue.id`; the records are its own rows (`own`) */
+  figure?: string;
 }
 
 /** One record a figure reads, and what it gives the figure when the binding names a field. */

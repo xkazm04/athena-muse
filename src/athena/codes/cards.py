@@ -21,6 +21,9 @@ CODES: dict[str, Entry] = {
         "This record changed after the card was made, so nothing was kept. The card now shows what is kept "
         "now beside what it would change. Sign again to make the change."
     ),
+    # A sentence to a project's own page from a turn that read outside words (records/actions.py).
+    "cards.tell": 'Tell the page "{words}"? It came from a turn that read {read}.',
+    "cards.tell.unseen": 'Tell the page "{words}"? It came from {read}, and Athena cannot see what it read.',
     # A schedule a turn that read outside words asked for (standing/tools.py).
     "cards.schedule": (
         'Add the schedule "{name}": read {url} {when} and keep "{ask}"? It came from a turn that read {read}.'
@@ -140,6 +143,7 @@ CODES: dict[str, Entry] = {
     "action.project_start": "Starting a project a connected app asked for",
     "action.remember": "Keeping a fact that waits for your signature",
     "action.page_open": "Opening a page that is not one of this project's sites",
+    "action.page_tell": "Telling the project's page something",
     "action.record_put": "Keeping a record in this project",
     "action.usage_set": "Changing one of your settings",
 }

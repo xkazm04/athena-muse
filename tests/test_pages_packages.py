@@ -71,7 +71,6 @@ def kiln(key: str, pieces: int) -> PageRecord:
     }
 
 
-@waits("W1.2", "every project keeps the kept project's kinds")
 def test_a_project_keeps_exactly_what_it_needs(daemon: Daemon) -> None:
     space = project(daemon, "Pottery")
     kinds.put_set(daemon, space, kilns(), by="athena", words="What a firing is")
@@ -91,7 +90,6 @@ def test_a_project_keeps_exactly_what_it_needs(daemon: Daemon) -> None:
     assert kinds.records(daemon, project(daemon, "Another")) == []
 
 
-@waits("W1.2", "a figure is the kept project's, whatever the rule says")
 def test_a_figure_is_what_its_rule_says() -> None:
     found = figures.figures(kilns(), [kiln("a", 12), kiln("b", 30)], "2027-01-11")
     assert [(f["key"], f.get("value")) for f in found] == [("pieces", 42)]

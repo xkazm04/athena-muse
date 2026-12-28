@@ -680,7 +680,7 @@ def _door(
     if name in browser.NAMES:
         return browser.act(daemon, space_id, name, call.arguments)
     if name in records.NAMES:  # a put of a non-find files a card whatever the class says
-        return records.act(daemon, space_id, name, call.arguments)
+        return records.act(daemon, space_id, name, call.arguments, source)
     if name in report_parts.NAMES:  # report parts in the reply (ADR 0022): reads, never a card
         return report_parts.act(daemon, space_id, call.arguments)
     if (name not in CATALOG or name == apps_tools.FETCH) and apps_tools.owns(daemon, space_id, name):
@@ -1578,6 +1578,8 @@ def execute(daemon: Daemon, card: Card) -> str:
         return standing_trust.sign(daemon, card)
     if card["action"] in browser.NAMES:
         return browser.execute(daemon, card)
+    if card["action"] == "page_tell":  # a sentence to the page from a turn that read something from outside
+        return records.tell_signed(daemon, card)
     if card["action"] == "record_put":
         return records.execute(daemon, card)
     if card["action"] == "setup_act":

@@ -427,6 +427,15 @@ PAGE_TABLES = (
     "fills",
 )
 
+#: For a count of `records`: a row that stands for something kept. A value told for the whole project is no
+#: record, and nor is one of the project's own that was taken out.
+COUNTED = (
+    "(records.kind != 'own' OR (records.key NOT LIKE 'value:%' AND NOT EXISTS (SELECT 1 FROM records r"
+    " WHERE r.space_id = records.space_id AND r.kind = 'own' AND r.key = records.key AND r.rev = (SELECT"
+    " MAX(m.rev) FROM records m WHERE m.space_id = r.space_id AND m.kind = 'own' AND m.key = r.key)"
+    " AND json_extract(r.body, '$.gone'))))"
+)
+
 #: Every table a twin keeps, each with `space_id`: erasing a space empties them (spaces.erase).
 TWIN_TABLES = (
     "twins",
@@ -482,6 +491,8 @@ _ADDED = (
     ("memory_trash", "read", "TEXT"),  # a deleted row keeps every column (memory._COLUMNS)
     ("records", "origin_kind", "TEXT"),  # ADR 0042: where a revision came from (OriginKind)
     ("records", "origin_ref", "TEXT"),  # ADR 0042: that source's identity; "" when not named
+    # a row of kind `own`: the line of `page_changes` it was written under; -n: line n was taken back
+    ("records", "change", "INTEGER"),
     ("spaces", "spend_month_usd", "REAL"),  # ADR 0043: the project's monthly limit; NULL is none
     ("spaces", "spend_turn_usd", "REAL"),  # ADR 0043: its limit for one turn; NULL is none
     ("spaces", "replay_hold", "INTEGER"),  # ADR 0055: 1 replays before switching; NULL or 0 does not
