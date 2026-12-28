@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Literal, NotRequired, TypedDict
 
+from athena.contracts.base import Phrase
+
 READING_STEPS_MAX = 6  # steps one reading holds, at most
 CATEGORY_MAX = 32  # letters of a category's name
 STEP_MAX = 60  # letters of a step
@@ -97,7 +99,8 @@ class AloneItem(TypedDict):
     id: str
     kind: AloneKind
     at: str  # when it ended, or began while it still goes on (ISO 8601 UTC)
-    what: str  # in plain words, in the person's language
+    what: str  # in plain words
+    what_code: NotRequired[Phrase]  # the same in the app's language, where the app wrote it
     why: NotRequired[str]  # what had her do it: a schedule's name, a goal; omitted when nothing says it
     space_id: NotRequired[str]  # omitted for what belongs to no project
     outcome: AloneOutcome
