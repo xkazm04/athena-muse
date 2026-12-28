@@ -1,7 +1,557 @@
-/* The prototypes of this page (ADR NEXT-sp). Classes begin with lm-pp-book. */
+/* Her book (ADR NEXT-sp): three versions of one page, on one model. First what they share (parts.tsx), then each by itself:
+ * the journal, her portrait, the river. What is hers is cool, what is the person's is amber, as at Home. */
 
-@media (prefers-reduced-motion: reduce) {
-  [data-lumen] .lm-pp[data-lm-pp="book"] {
-    animation: none;
-  }
+[data-lumen] .lm-pp-book {
+  /* a page of hers is read at arm's length, and grows with the window */
+  --lm-fs-book-page: clamp(calc(var(--fs-lg) + 1px), 2.7vh, calc(var(--fs-xl) + 4px));
+  --lm-fs-book-row: clamp(var(--fs-md), 1.95vh, calc(var(--fs-lg) + 1px));
+
+  line-height: 1.45;
+  user-select: text;
+}
+
+[data-lumen] .lm-pp-book :is(ul, ol) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-lumen] .lm-pp-book :is(h2, h3, p:not(.lm-home__say), figure, blockquote) {
+  margin: 0;
+}
+
+[data-lumen] .lm-pp-book h2 {
+  font-size: var(--lm-fs-home-thing);
+  font-weight: 470;
+  line-height: 1.18;
+  letter-spacing: -0.018em;
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-pp-book h3 {
+  font-size: var(--lm-fs-book-row);
+  font-weight: 540;
+  line-height: 1.3;
+  color: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-pp-book :is([data-yours], [data-agreed]) > h3 {
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-pp-book-quiet {
+  font-size: var(--lm-fs-home-text);
+  color: var(--lm-mt-dim);
+}
+
+/* ---------- something to press: a word, underlined by light ---------- */
+
+[data-lumen] .lm-pp-book-do {
+  position: relative;
+  max-inline-size: 100%;
+  padding-block: 5px;
+  font-size: var(--lm-fs-home-text);
+  font-weight: 500;
+  line-height: 1.3;
+  text-align: start;
+  color: var(--lm-mt-you);
+  transition:
+    color 0.2s,
+    opacity 0.2s;
+}
+
+[data-lumen] .lm-pp-book-do::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 2px;
+  block-size: 1px;
+  background: currentcolor;
+  opacity: 0.35;
+  transition: opacity 0.2s;
+}
+
+[data-lumen] .lm-pp-book-do:hover:not(:disabled)::after {
+  opacity: 1;
+}
+
+[data-lumen] .lm-pp-book-do[data-hers] {
+  color: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-pp-book-do:disabled {
+  color: var(--lm-mt-dim);
+  opacity: 0.55;
+}
+
+[data-lumen] .lm-pp-book-do[aria-pressed="true"] {
+  font-weight: 620;
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-pp-book-do[aria-pressed="true"]::after {
+  block-size: 2px;
+  background: var(--lm-mt-you);
+  opacity: 1;
+}
+
+[data-lumen] .lm-pp-book-do[data-first]:not(:disabled) {
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: var(--lm-mt-you);
+  color: var(--lm-mt-on-you);
+}
+
+[data-lumen] .lm-pp-book-do[data-first]::after {
+  display: none;
+}
+
+[data-lumen] .lm-pp-book-do[data-away] {
+  margin-inline-start: auto;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-pp-book-do[data-away]:hover {
+  color: var(--lm-mt-bad);
+}
+
+[data-lumen] .lm-pp-book-deeds {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 22px;
+}
+
+[data-lumen] .lm-pp-book-deeds .lm-pl-refusal {
+  flex-basis: 100%;
+  font-size: var(--lm-fs-home-text);
+}
+
+/* the button that is held is the app's own; here it is as quiet as the words beside it */
+[data-lumen] .lm-pp-book-deeds .lm-hold {
+  padding: 5px 10px;
+  border-color: transparent;
+  background-color: transparent;
+  font-size: var(--lm-fs-home-text);
+  color: var(--lm-mt-dim);
+}
+
+/* ---------- her words ---------- */
+
+[data-lumen] .lm-pp-book-words {
+  display: grid;
+  gap: 0.75em;
+  max-inline-size: 33em;
+  font-size: var(--lm-fs-book-page);
+  font-weight: 420;
+  line-height: 1.52;
+  letter-spacing: -0.006em;
+  color: var(--lm-mt-ink);
+  text-wrap: pretty;
+}
+
+[data-lumen] .lm-pp-book-words[data-long] {
+  font-size: var(--lm-fs-lead);
+}
+
+[data-lumen] .lm-pp-book-words[data-none] {
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-pp-book-doors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 20px;
+}
+
+/* ---------- one thing she did ---------- */
+
+[data-lumen] .lm-pp-book-did {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 12px;
+  padding-block: 8px;
+}
+
+[data-lumen] .lm-pp-book-did__what {
+  font-size: var(--lm-fs-book-row);
+  line-height: 1.36;
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-pp-book-did__why {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 12px;
+  font-size: var(--lm-fs-body);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-pp-book-did__why .lm-pp-book-do {
+  padding-block: 2px;
+  font-size: inherit;
+}
+
+[data-lumen] .lm-pp-book-did__why .lm-pp-book-do::after {
+  inset-block-end: 1px;
+}
+
+[data-lumen] .lm-pp-book-did time {
+  font-variant-numeric: tabular-nums;
+  color: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-pp-book-did time::first-letter {
+  text-transform: uppercase;
+}
+
+[data-lumen] .lm-pp-book-did em {
+  font-style: normal;
+  font-weight: 560;
+}
+
+[data-lumen] .lm-pp-book-did:is([data-outcome="waiting"], [data-outcome="unknown"]) em {
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-pp-book-did[data-outcome="failed"] em {
+  color: var(--lm-mt-bad);
+}
+
+[data-lumen] .lm-pp-book-did[data-outcome="nothing"] .lm-pp-book-did__what {
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-pp-book-shape {
+  inline-size: 20px;
+  block-size: 20px;
+  margin-block-start: 0.12em;
+  fill: none;
+  stroke: var(--lm-mt-cool);
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+[data-lumen] .lm-pp-book-shape[data-kind="action"]:dir(rtl) {
+  scale: -1 1;
+}
+
+[data-lumen] [data-outcome="failed"] > .lm-pp-book-shape {
+  stroke: var(--lm-mt-bad);
+}
+
+[data-lumen] :is([data-outcome="waiting"], [data-outcome="unknown"]) > .lm-pp-book-shape {
+  stroke: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-pp-book-day {
+  display: grid;
+  gap: 2px;
+  margin-block-end: 18px;
+}
+
+/* ---------- one thing she knows ---------- */
+
+[data-lumen] .lm-pp-book-fact {
+  position: relative;
+  padding-block: 8px;
+  padding-inline-start: 34px;
+}
+
+/* a drop of light: what holds always is a stone */
+[data-lumen] .lm-pp-book-fact::before {
+  content: "";
+  position: absolute;
+  inset-block-start: calc(8px + 0.68 * var(--lm-fs-book-row) - 4px);
+  inset-inline-start: 6px;
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 50%;
+  background: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-pp-book-fact:is([data-always], [data-how="agreed"])::before {
+  inset-inline-start: 2px;
+  inline-size: 17px;
+  block-size: 11px;
+  border-radius: 50% / 64% 64% 36% 36%;
+}
+
+[data-lumen] .lm-pp-book-fact__line {
+  inline-size: 100%;
+  font-size: var(--lm-fs-book-row);
+  line-height: 1.36;
+  text-align: start;
+  color: var(--lm-mt-ink);
+  transition: color 0.2s;
+}
+
+[data-lumen] .lm-pp-book-fact__line:hover {
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] :is(.lm-pp-book-fact__was, .lm-pp-book-fact__from) {
+  font-size: var(--lm-fs-body);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-pp-book-fact__was del {
+  text-decoration-thickness: 1px;
+}
+
+[data-lumen] [data-large] .lm-pp-book-fact__line {
+  font-size: var(--lm-fs-home-say);
+  line-height: 1.28;
+}
+
+[data-lumen] [data-large] .lm-pp-book-fact::before {
+  inset-block-start: calc(8px + 0.64 * var(--lm-fs-home-say) - 4px);
+}
+
+/* put right where it stands: its own words open, and the line under them is the person's */
+[data-lumen] .lm-pp-book-fact[data-open] > .lm-pp-book-fact__line {
+  display: none;
+}
+
+[data-lumen] .lm-pp-book-right {
+  display: grid;
+  gap: 8px;
+}
+
+[data-lumen] .lm-pp-book-right textarea {
+  inline-size: 100%;
+  padding: 0 0 6px;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  background: none;
+  box-shadow: 0 1.5px 0 var(--lm-mt-you);
+  font: inherit;
+  font-size: var(--lm-fs-book-row);
+  line-height: 1.36;
+  color: var(--lm-mt-ink);
+  resize: none;
+  field-sizing: content;
+}
+
+[data-lumen] .lm-pp-book-gone {
+  display: grid;
+  gap: 4px;
+  margin-block: 18px 8px;
+}
+
+[data-lumen] .lm-pp-book-gone li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 18px;
+  padding-block: 3px;
+  font-size: var(--lm-fs-book-row);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-pp-book-gone .lm-pp-book-do {
+  flex: none;
+}
+
+[data-lumen] .lm-pp-book-find {
+  inline-size: 100%;
+  margin-block-end: 8px;
+  padding: 6px 0 8px;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  background: none;
+  box-shadow: 0 1px 0 var(--lm-mt-faint);
+  font-size: var(--lm-fs-book-row);
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-pp-book-find:focus {
+  box-shadow: 0 1.5px 0 var(--lm-mt-you);
+}
+
+[data-lumen] .lm-pp-book-find::placeholder {
+  color: var(--lm-mt-dim);
+}
+
+/* ---------- how she is with the person ---------- */
+
+[data-lumen] .lm-pp-book-manner {
+  display: grid;
+  gap: 16px;
+}
+
+[data-lumen] .lm-pp-book .lm-pp-book-manner h3 {
+  font-size: var(--lm-fs-home-say);
+  font-weight: 470;
+  color: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-pp-book-manner figcaption {
+  font-size: var(--lm-fs-home-text);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-pp-book-manner blockquote {
+  margin-block-start: 6px;
+  font-size: var(--lm-fs-book-page);
+  line-height: 1.42;
+  text-wrap: pretty;
+}
+
+[data-lumen] .lm-pp-book-dials {
+  display: grid;
+  gap: 4px;
+}
+
+[data-lumen] .lm-pp-book-dials label {
+  display: grid;
+  grid-template-columns: minmax(6.2em, auto) minmax(90px, 1fr) minmax(9.6em, auto);
+  align-items: center;
+  gap: 18px;
+  font-size: var(--lm-fs-book-row);
+}
+
+[data-lumen] .lm-pp-book-dials em {
+  font-style: normal;
+  color: var(--lm-mt-you);
+}
+
+/* a dial is a piece of the line, with a bead on it */
+[data-lumen] .lm-pp-book-dials input {
+  inline-size: 100%;
+  block-size: 30px;
+  margin: 0;
+  appearance: none;
+
+  /* its five places, each where the middle of the bead comes to lie */
+  background:
+    radial-gradient(circle, var(--lm-mt-dim) 1.8px, transparent 2.4px) 6px 50% / 5px 5px no-repeat,
+    radial-gradient(circle, var(--lm-mt-dim) 1.8px, transparent 2.4px) calc(25% + 3px) 50% / 5px 5px no-repeat,
+    radial-gradient(circle, var(--lm-mt-dim) 1.8px, transparent 2.4px) 50% 50% / 5px 5px no-repeat,
+    radial-gradient(circle, var(--lm-mt-dim) 1.8px, transparent 2.4px) calc(75% - 3px) 50% / 5px 5px no-repeat,
+    radial-gradient(circle, var(--lm-mt-dim) 1.8px, transparent 2.4px) calc(100% - 6px) 50% / 5px 5px no-repeat,
+    linear-gradient(var(--lm-mt-faint) 0 0) center / 100% 1px no-repeat;
+  cursor: pointer;
+}
+
+[data-lumen] .lm-pp-book-dials input::-webkit-slider-thumb {
+  inline-size: 17px;
+  block-size: 17px;
+  appearance: none;
+  border: 0;
+  border-radius: 50%;
+  background: var(--lm-mt-you);
+  box-shadow: 0 0 0 4px var(--lm-mt-bg), 0 0 16px 4px color-mix(in srgb, var(--lm-mt-you) 45%, transparent);
+}
+
+[data-lumen] .lm-pp-book-ways {
+  display: grid;
+  gap: 4px;
+  font-size: var(--lm-fs-book-row);
+}
+
+[data-lumen] .lm-pp-book-ways :is(form, form label, [role="group"]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 18px;
+}
+
+[data-lumen] .lm-pp-book-ways .lm-pp-book-do {
+  font-size: inherit;
+}
+
+[data-lumen] .lm-pp-book-ways input {
+  inline-size: 9em;
+  padding: 4px 0 5px;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  background: none;
+  box-shadow: 0 1px 0 var(--lm-mt-faint);
+  font: inherit;
+  font-weight: 540;
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-pp-book-ways input:focus {
+  box-shadow: 0 1.5px 0 var(--lm-mt-you);
+}
+
+[data-lumen] .lm-pp-book-ways input::placeholder {
+  font-weight: 400;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-pp-book-rules {
+  display: grid;
+  justify-items: start;
+  gap: 5px;
+  margin-block-start: 22px;
+}
+
+[data-lumen] .lm-pp-book-pair .lm-pp-book-rules:first-child {
+  margin-block-start: 0;
+}
+
+[data-lumen] .lm-pp-book-rules li {
+  padding-block: 3px;
+  font-size: var(--lm-fs-home-text);
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-pp-book-rules small {
+  margin-inline-start: 8px;
+  font-size: var(--lm-fs-body);
+  color: var(--lm-mt-dim);
+}
+
+/* ---------- teaching her: beginnings of a sentence, for the box below ---------- */
+
+[data-lumen] .lm-pp-book-teach {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+[data-lumen] .lm-pp-book-teach > p {
+  flex-basis: 100%;
+  font-size: var(--lm-fs-home-text);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-pp-book-teach__one {
+  padding: 10px 18px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--lm-mt-you) 52%, transparent);
+  font-size: var(--lm-fs-home-text);
+  font-weight: 540;
+  line-height: 1.2;
+  color: var(--lm-mt-you);
+  transition:
+    background-color 0.25s,
+    color 0.25s;
+}
+
+[data-lumen] .lm-pp-book-teach__one:hover {
+  background: var(--lm-mt-you);
+  color: var(--lm-mt-on-you);
+}
+
+/* what was just done, and the way back */
+[data-lumen] .lm-pp-book-said {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 16px;
+  font-size: var(--lm-fs-home-value);
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-pp-book-said[data-problem] {
+  color: var(--lm-mt-bad);
 }
