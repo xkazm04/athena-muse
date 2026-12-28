@@ -314,6 +314,7 @@ import type {
   PageSays,
   PageShowBody,
   PageTakeBody,
+  PageFound,
   PageVersion,
   PageView,
 } from "./contract";
@@ -1117,6 +1118,9 @@ export const pageSays = (id: string) => request<PageSays>("POST", path(ROUTES.sp
 /** What was done to the page, the newest first; `record` ("kind:key"): only what touched it. */
 export const pageChanges = async (id: string, record?: string) =>
   (await request<{ changes: PageChange[] }>("GET", path(ROUTES.space_page_changes, { id }) + query({ record }))).changes;
+/** The records that hold every one of these words, looked up in the service. */
+export const findOnPage = async (id: string, words: string) =>
+  (await request<{ found: PageFound[] }>("GET", path(ROUTES.space_page_find, { id }) + query({ words }))).found;
 export const undoOnPage = (id: string, n: number) =>
   request<PageActed>("POST", path(ROUTES.space_page_undo, { id, n: String(n) }), {});
 export const pageVersions = async (id: string) =>

@@ -16,6 +16,7 @@ import { addressOf, dressOf, scaleNow, showBody } from "./door";
 import { keepKeyboard, type Keyboard } from "./guard";
 import { lineTo, Presses, type Asked, type Heard, type Leaving, type Line, type What } from "./line";
 import { Careful, Leaves, PastOf, Propose } from "./Over";
+import { goesTo, secretsOn, secretWords } from "./secret";
 import { tryWalls, useWalls } from "./walls";
 
 /** What a page would like to send somebody: she shows it, and nothing leaves by itself. */
@@ -63,6 +64,12 @@ export interface FrameProps {
 const DOOR_MS = 15_000;
 /** How long a line about what happened stands. */
 const NOTE_MS = 9000;
+
+/** Today as the page has it, or as this computer does. */
+const today = (day?: string): string => {
+  const now = new Date();
+  return day ?? [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((x) => String(x).padStart(2, "0")).join("-");
+};
 
 type Card =
   | { is: "careful"; body: PageActBody; asks: Asked[]; done: (yes: boolean) => void }
@@ -195,7 +202,11 @@ export const Frame: FC<FrameProps> = (props) => {
             answer(m.id, "sent");
           });
         case "propose":
-          return void wish(m, () => put({ is: "propose", id: m.id, press: m.press, proposal: { what: m.what, to: m.to, words: m.words, checks: m.checks, ...(m.done ? { done: m.done } : {}) } }));
+          return void wish(m, () => {
+            const not = secretsOn(latest.current.version.promise, today(latest.current.day)).find((k) => goesTo(m.to, k.who));
+            if (not) return answer(m.id, "not_sent"), setNote(t("frame.secret.refused", { why: secretWords(not) }));
+            put({ is: "propose", id: m.id, press: m.press, proposal: { what: m.what, to: m.to, words: m.words, checks: m.checks, ...(m.done ? { done: m.done } : {}) } });
+          });
         case "out":
           return void wish(m, () => put({ is: "out", id: m.id, leaving: m.leaving }));
         case "view":
@@ -292,6 +303,7 @@ export const Frame: FC<FrameProps> = (props) => {
     line.current?.send({ type: "records", rows: acted.rows, removed: acted.removed });
   };
 
+  const secrets = card?.is === "propose" || card?.is === "out" ? secretsOn(version.promise, today(props.day)).map(secretWords) : [];
   const covered = !!card && card.is !== "past";
   useLayoutEffect(() => {
     if (at.current) at.current.inert = covered;
@@ -341,10 +353,10 @@ export const Frame: FC<FrameProps> = (props) => {
       ) : null}
       {card?.is === "careful" ? <Careful key="c" own={own} body={card.body} asks={card.asks} onAnswer={(yes) => (drop(card), card.done(yes))} /> : null}
       {card?.is === "propose" ? (
-        <Propose key={card.id} proposal={card.proposal} onKeep={props.onPropose} onDone={(what) => void kept(card, what)} onClose={(told) => (told || answer(card.id, "not_sent"), drop(card))} />
+        <Propose key={card.id} secrets={secrets} proposal={card.proposal} onKeep={props.onPropose} onDone={(what) => void kept(card, what)} onClose={(told) => (told || answer(card.id, "not_sent"), drop(card))} />
       ) : null}
       {card?.is === "out" ? (
-        <Leaves key={card.id} leaving={card.leaving} region={own.region} onKeep={async (file) => (await props.onOut(file), answer(card.id, "kept"), setNote(t("frame.out.kept", { name: file.name })), drop(card))} onCopied={() => answer(card.id, "copied")} onClose={() => (answer(card.id, "not_sent"), drop(card))} />
+        <Leaves key={card.id} secrets={secrets} leaving={card.leaving} region={own.region} onKeep={async (file) => (await props.onOut(file), answer(card.id, "kept"), setNote(t("frame.out.kept", { name: file.name })), drop(card))} onCopied={() => answer(card.id, "copied")} onClose={() => (answer(card.id, "not_sent"), drop(card))} />
       ) : null}
       {card?.is === "past" ? (
         <PastOf key={`${card.of}:${card.x}`} card={card} at={{ x: card.x * scale, y: card.y * scale }} own={own} onBack={back} onMove={async (says_, field, to) => {

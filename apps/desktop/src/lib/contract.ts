@@ -384,6 +384,18 @@ export interface PageViewName {
   of?: string;
 }
 
+/**
+ * Somebody who must not know of something. Only out of the talk, and signed with
+ * the rest.
+ */
+export interface PageKeptFrom {
+  /** as the project's records call them */
+  who: string;
+  what: string;
+  /** the day from which they may know */
+  until?: string;
+}
+
 export interface PagePromise {
   bridge: number;
   question: string;
@@ -400,6 +412,7 @@ export interface PagePromise {
   open: PageOpen[];
   /** the first is what the page opens with; none: it has one view */
   views?: PageViewName[];
+  kept_from?: PageKeptFrom[];
   /** the sheets and messages the frame shows whole, to print or to copy */
   papers?: string[];
 }
@@ -425,9 +438,12 @@ export interface PageRead {
   weight: "high" | "low";
   mended?: boolean;
 }
+/** What sort of page it is. Others come beside it: nothing may take a scene, places or months for granted. */
+export type PageKind = "picture";
 
 export interface PageVersion {
   n: number;
+  kind: PageKind;
   day: string;
   by: PageBy;
   asked: string;
@@ -448,6 +464,33 @@ export interface PageWord {
   text: string;
   /** "kind:key": it may stand beside these too */
   about: string[];
+}
+/**
+ * Words of hers about a month, a card or a fact, written in the service and never into the page's code. They
+ * stand only while everything they rest on is as it was.
+ */
+export interface PageLine {
+  /** "month:2026-09", "card:<kind>:<key>", "fact:<name>" */
+  id: string;
+  name: string;
+  line: string;
+  /** "kind:key.field", "kind:key", "value:key" or "figure:key" */
+  rests_on: string[];
+  /** what each of them was when it was written; null: not there */
+  held: Record<string, unknown>;
+}
+/** One record that was found, by what it holds. */
+export interface PageFound {
+  /** "kind:key" */
+  of: string;
+  title: string;
+  /** in the project's words */
+  kind: string;
+  /** where the words stand, when that is not its name */
+  field?: string;
+  text?: string;
+  /** whether the page shown holds this record */
+  opens: boolean;
 }
 
 export interface PageSays {
@@ -9574,6 +9617,7 @@ export const ROUTES = {
   space_page_versions: "/spaces/{id}/page/versions",
   space_page_use: "/spaces/{id}/page/versions/{n}/use",
   space_page_checked: "/spaces/{id}/page/versions/{n}/checked",
+  space_page_find: "/spaces/{id}/page/find",
   space_page_show: "/spaces/{id}/page/show",
   page_shown: "/pages/show/{ticket}",
   space_page_take: "/spaces/{id}/page/take",

@@ -28,7 +28,8 @@ page looks after, each with the fields that somebody needs on an ordinary day. A
  "readings": [{"word": "glazed", "read": "through the glaze firing", "changes": ["hours_left"]}],
  "reads": {"order": ["who", "due"]},
  "changes": {"order": ["state", "+", "-"], "value": ["rate"]},
- "leaves": [{"label": "...", "does": "propose", "to": "..."}]
+ "leaves": [{"label": "...", "does": "propose", "to": "..."}],
+ "kept_from": [{"who": "Grandma", "what": "the book", "until": "2027-05-08"}]
 }
 ```
 
@@ -51,6 +52,7 @@ page looks after, each with the fields that somebody needs on an ordinary day. A
   said. Nothing is done, paid or agreed because its day went by. Never on a kind with a rhythm, and not where the day is only a date (a birthday, a day something was bought).
 - **Somebody who must not know** (whom the present is for, who is not to hear of it yet) is never one of those to be asked or told. Where people have a state such as "not asked yet", that is said only of those who may be asked: the choice then has no `start`, and holds one for this person ("must not know"). Every list and figure of whom to ask,
   tell, thank or wait for leaves that person out, by a condition. When the person is a source all the same ("I ask her as if I were curious"), what to ask of them is a thing to do for the one who asks, in words that give nothing away.
+- **kept_from**: that person again, for everything Athena shows and sends: `who`, called as their record calls them, `what` they must not know of, `until` the day from which they may, when it was said. Only from what was said, never guessed; leave it out when there is nobody.
 - **careful**, on a field that keeps somebody safe: an allergy, a dose, a door code, who may collect the child. Athena asks before such a field is changed or emptied. Only there: asked everywhere, nobody reads the question any more. Leave it out everywhere else.
 - **What comes again and again** (a visit, a watering, a lesson, "Tuesday is always the half hour") is **one** record with a field of type `rhythm`, never one record for each time and never a note on one day. It holds `every day`,
   `mon thu`, `every 14 days`, `every 2 weeks`, `every month` or `once`, always in these words. Beside `type` it names the fields of the same kind it counts from: `last` (the day it was last done; "done" is a day written there), `next` (a day set

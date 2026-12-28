@@ -314,6 +314,9 @@ CREATE TABLE IF NOT EXISTS page_changes (
   space_id TEXT NOT NULL, n INTEGER NOT NULL, by TEXT NOT NULL, words TEXT NOT NULL, before TEXT,
   page_before INTEGER, touched TEXT NOT NULL, of TEXT, day TEXT NOT NULL, undone TEXT,
   PRIMARY KEY (space_id, n));
+CREATE TABLE IF NOT EXISTS page_visits (
+  space_id TEXT PRIMARY KEY, seen TEXT NOT NULL, turn INTEGER NOT NULL, before_day TEXT NOT NULL,
+  before_turn INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS fills (
   space_id TEXT PRIMARY KEY, state TEXT NOT NULL, body TEXT NOT NULL, change INTEGER, started TEXT NOT NULL,
   ended TEXT);
@@ -428,8 +431,9 @@ CONSULT_TABLES = ("consults",)
 #: A page of her own: what the project keeps that is its own (`own_sets` holds the set's revision, language,
 #: region and readings; the four after it one row for each kind, value, figure and list), the page's versions
 #: with their code (`pages.html`; `code` is its sha256), every change to the page or its records with what
-#: stood before it (`before`: JSON by "kind:key"; NULL once a forgotten source took it), and what is being put
-#: in. All by `space_id`: erased with the space. The records themselves are rows of `records`, kind `own`.
+#: stood before it (`before`: JSON by "kind:key"; NULL once a forgotten source took it), what is being put
+#: in, and when they were last on it (`page_visits`). All by `space_id`: erased with the space. The records
+#: themselves are rows of `records`, kind `own`.
 PAGE_TABLES = (
     "own_sets",
     "own_kinds",
@@ -439,6 +443,7 @@ PAGE_TABLES = (
     "pages",
     "page_changes",
     "fills",
+    "page_visits",
 )
 
 #: For a count of `records`: a row that stands for something kept. A value told for the whole project is no

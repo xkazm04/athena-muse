@@ -304,6 +304,12 @@
   /** Names out of the records that stand in the code: right today, wrong when the record changes. One the code compares with is
    *  told at once. Any other may be a phrase of the page's own that a record happens to be called by: whether it stands there when
    *  there is no such record is asked of the page without records (`says`). */
+  /** Somebody who must not know stands among those to ask: on a list that is picked by a state every new record begins with. */
+  const keptFrom = () => window.athena.kept_from.filter((k) => k.key).flatMap((k) => {
+    const id = `${k.kind}:${k.key}`, r = In.rows().get(id), fields = In.set.kinds.find((x) => x.key === k.kind)?.fields ?? [], begun = new Set(fields.filter((f) => f.start !== undefined && r.fields[f.key] === f.start).map((f) => f.key));
+    const asks = (where) => (where ?? []).some((c) => (c.any ? asks(c.any) : begun.has(c.field)));
+    return In.set.lists.filter((l) => l.kind === k.kind && asks(l.where) && ruled(l.key).some((x) => idOf(x) === id)).map((l) => `${k.who} must not know of ${k.what} and is on "${l.label ?? l.key}"`);
+  });
   const typedIn = () => {
     const code = [...document.scripts].map((s) => s.textContent).filter((t) => !t.includes("__athenaIn")).join("\n"), signed = JSON.stringify([In.set.kinds, In.set.values, In.set.figures, In.set.lists, In.promise]);
     const names = one([...In.rows().values()].filter((r) => r.kind !== "value").map(titleOf).filter((t) => t.length > 5 && /\s|\p{Lu}.*\p{Ll}/u.test(t) && !signed.includes(t))), quoted = (t) => ['"', "'", "`"].map((q) => `${q}${t}${q}`);
@@ -323,7 +329,7 @@
     async once({ first }) {
       await drawn();
       const all = texts(), w = words(all), root = document.documentElement, onPaper = In.views().at.startsWith("take:"); // on a paper the marks of the screen do not count
-      return { ...Object.fromEntries(Object.entries(w).map(([k, l]) => [k, one(l).slice(0, 12)])), nameless: one(controls().filter((e) => !named(e)).map((e) => short(e.outerHTML, 70))).slice(0, 8), wide: Math.max(0, root.scrollWidth - innerWidth), ...(onPaper ? { lists: [], figures: [], unmarked: [] } : { lists: lists().slice(0, 6), figures: [...figures(), ...typedFigure(all)].slice(0, 6), unmarked: one(unmarked(all)).slice(0, 8) }), ...(first ? { typedIn: typedIn().asked.slice(0, 6), names: typedIn().names.slice(0, 40) } : { typedIn: [], names: [] }), keys: one(keyless()).slice(0, 8), veiled: one(veiled()).slice(0, 8), bare: one(bare(all)).slice(0, 6), beside: one([...beside(all), ...besideValue(all)]).slice(0, 6), turned: one(turned(all)).slice(0, 6), minus: lines().filter((t) => /(^|\s)[-−]\d+ (day|hour|week|month|min)|\bin [-−]\d/.test(t)).slice(0, 4), many: all.length, markup: document.title === "1" || document.querySelector("img[src=x]") ? ["a name with < and > in it became a part of the page"] : [] };
+      return { ...Object.fromEntries(Object.entries(w).map(([k, l]) => [k, one(l).slice(0, 12)])), nameless: one(controls().filter((e) => !named(e)).map((e) => short(e.outerHTML, 70))).slice(0, 8), wide: Math.max(0, root.scrollWidth - innerWidth), ...(onPaper ? { lists: [], figures: [], unmarked: [] } : { lists: lists().slice(0, 6), figures: [...figures(), ...typedFigure(all)].slice(0, 6), unmarked: one(unmarked(all)).slice(0, 8) }), ...(first ? { keptFrom: keptFrom().slice(0, 6), typedIn: typedIn().asked.slice(0, 6), names: typedIn().names.slice(0, 40) } : { keptFrom: [], typedIn: [], names: [] }), keys: one(keyless()).slice(0, 8), veiled: one(veiled()).slice(0, 8), bare: one(bare(all)).slice(0, 6), beside: one([...beside(all), ...besideValue(all)]).slice(0, 6), turned: one(turned(all)).slice(0, 6), minus: lines().filter((t) => /(^|\s)[-−]\d+ (day|hour|week|month|min)|\bin [-−]\d/.test(t)).slice(0, 4), many: all.length, markup: document.title === "1" || document.querySelector("img[src=x]") ? ["a name with < and > in it became a part of the page"] : [] };
     },
     /** What can be opened from what stands there now, and what the page has at all. */
     async doors() { const v = In.views(); return { ...v, ids: one([...document.querySelectorAll("[data-opens],[data-takes]")].filter(seen).map((e) => e.dataset.opens ?? `take:${e.dataset.takes}`)) }; },
@@ -372,11 +378,13 @@
       // the nearest choice first, then the buttons
       const o = i === undefined ? await seek(other) : near.sort((a, b) => (b.tagName === "SELECT") - (a.tagName === "SELECT"))[i];
       if (!e) return { missing: true }; if (!o) return i === undefined ? { missing: true } : { none: true };
-      const w = on.digits ? "17" : "Half a word", at = lines(), was = whole(), before = JSON.stringify([...was.values()]);
+      const w = on.digits ? "17" : "Half a word", at = lines(), was = whole(), before = JSON.stringify([...was.values()]), level = In.views().at;
       put(e, w); const then = named(o); leave(e); const [x, y] = middle(o);
       if (o.tagName === "SELECT") { if (o.options.length > 1) choose(o, (o.selectedIndex + 1) % o.options.length); } else hit(x, y);
       await drawn(); await wait(60);
-      const f = e.isConnected && seen(e) ? e : find(on); if (!f) return { gone: true };
+      // it opened something else: what was typed has to be there on coming back. On another view a field that only looks alike is none of it
+      if (In.views().at !== level) { if (level === "home") while (In.views().at !== "home") In.up(); else In.open(level); await drawn(); }
+      const f = e.isConnected && seen(e) ? e : find(on); if (!f || (f !== e && short(named(f), 60) !== on.name)) return { gone: true };
       const now = f.isContentEditable ? f.textContent : f.value, kept = now.includes(w) || JSON.stringify([...whole().values()]) !== before || lines().some((t) => !at.includes(t) && t.includes(w));
       In.back(); await drawn(); return { says: named(e), then, kept };
     },
@@ -428,6 +436,7 @@
       return out;
     },
     /** What is taken away with a signed list on it, against the list's rule. */
+    async secret({ to }) { const plain = (x) => sq(x).toLowerCase(); return { who: window.athena.kept_from.filter((k) => to.split(/[,;&/]/).some((x) => plain(x) === plain(k.who))).map((k) => k.who) }; },
     async carries({ list, text }) { const [key, day] = list.split(":"), spec = In.set.lists.find((l) => l.key === key); if (!spec) return { wrong: [`"${key}" is no signed list`] }; const ought = ruled(key, day || undefined); if (spec.days) return { wrong: [] }; const t = sq(text), want = new Set(ought.map(idOf)), less = [], more = []; for (const [id, r] of In.rows()) { if (r.kind !== spec.kind) continue; const w = titleOf(r); if (w.length < 3) continue; const there = holds(t, w); if (want.has(id) && !there) less.push(w); } // one sheet may hold several lists: what stands among the list's own lines, or next to one of them, counts as said to be on it
       const by = String(text).split(/\n/), at = (w) => by.findIndex((l) => { const s_ = sq(l).replace(/^[^\p{L}\p{N}]+/u, ""); return s_.startsWith(w) && !/^[\p{L}\p{N}]/u.test(s_.slice(w.length)); }), mine = [...want].map((id) => at(titleOf(In.rows().get(id) ?? { kind: "", fields: {} }) || "\0")).filter((i) => i >= 0);
       if (mine.length) for (const [id, r] of In.rows()) { if (r.kind !== spec.kind || want.has(id) || titleOf(r).length < 6) continue; const i = at(titleOf(r)); if (i >= Math.min(...mine) - 1 && i <= Math.max(...mine) + 1 && i >= 0) more.push(titleOf(r)); } const known = [...want].length - less.length; // a sheet that calls them otherwise is not one that leaves them out

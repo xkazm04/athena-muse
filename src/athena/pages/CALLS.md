@@ -11,6 +11,8 @@ athena.views({
    { places: ["money"], foot: () => one quiet link or null })   // the views that are places: the frame draws the line of them over every view. Without places leave this out
 athena.notes({ kind: "note", text: "text", day: "day", who: "who", writers: ["Front desk", "Workshop"], asks: "Write down whatever comes to mind…" })   // the writing line at the foot of every view: which kind and
                                                         // fields it fills; day, who, writers and asks may be left out. The frame draws it, keeps what is half typed and writes it with an Undo
+                                                        // Your plain rules (`button { ... }`) do not reach what the frame draws: places, way back, writing line, plain record. By variables on `:root` you may set the room
+                                                        // (--appbar, --dock, --pad) and the button that writes (--send, --on-send); the rest wears your colours
 athena.scene("scene")                                   // your drawing as an element, by night and by day; where there is none the project's name over a line of light. Any other name: a small drawing, or null
 athena.papers({
   wall() { return { name: "For the kitchen wall", as: "print", body: athena.el("div", ...), why: "Hangs beside the fridge." } },
@@ -43,6 +45,12 @@ athena.field("day", { id, label, value, onchange: (day) => ... })   // a field f
 athena.drag(e, { what: "Eva", onto: ".place", would: (place) => "Eva on Tuesday", done: (place) => ... })   // by hand and by keyboard; would answers false where it cannot go
 athena.act("Eva moves to Tuesday", () => { ... })   // several calls as one act, with the words it stands under in the list of what was done
 athena.undo()                      // takes the last act back
+athena.after([["order", "kiln-3", { state: "fired" }], ...])   // { figure, shown, value } as they would be after such an act, by the same signed rules; null for the fields takes the record out. Nothing is
+                                   // written, so it needs no press: "take this band: 886 over"
+athena.since()                     // { day, changes: [{ kind, key, what, day }] }: what is new since they were last here, the newest first, without what they do now. day is "" on the first visit
+athena.says("card:task:first-list")   // { name, line, rests_on }: your words about a card, a "month:2026-09" or a "fact:where", or null when something they rest on has changed or there are none: then the
+                                   // record's own words stand there, and a month without a word has its name alone
+athena.kept_from                   // [{ who, what, until, kind, key }]: who must not know of something today. Leave them out of whatever asks, tells or thanks; never write their name into the code
 athena.ask("words", "about what")  // puts a question to Athena, in her own box
 athena.propose({ what, to, words, checks: ["..."], done: [kind, key, fields] })   // a message to somebody: the person reads it, copies it and sends it; done is written then
 athena.out({ name, as, body })     // gives something away without a view of its own, in the forms of a paper; prefer athena.papers

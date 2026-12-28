@@ -18,7 +18,10 @@ The page itself and how it comes about: [A page of her own](page-of-her-own.md).
   goes back (`go`). A paper is shown whole on the page; Print, Copy or Save opens the window's own card before anything leaves. Print keeps the
   sheet as a file: the app does not print by itself.
 - **The shell** (`bridge.js`, `shell.css`, `pen.js`; ADR 0177): the line of places over every view, a plain view of any record, the writing line
-  at the foot, and the scene drawn with the frame's pen from a file beside the page. All of it only where the page asks for it.
+  at the foot, and the scene drawn with the frame's pen from a file beside the page. All of it only where the page asks for it, and out of reach of a page's general rules.
+- **What a page is told beside its records** (ADR 0177): what is new since the last visit (`pages/visits.py`), her words with what they rest
+  on (`pages/live.py`, `held` and `standing`), and who must not know (`kept_from` of the promise, `frame/secret.ts` in the window).
+- **Find** (`pages/find.py`, `lumen/pages/Find.tsx`): every record by any word in it. Nothing shows it yet.
 - **What the frame draws itself** (`Over.tsx`, `frame.css`): the question before a careful field changes, a message to copy or
   keep, a calendar and a table shown before they are kept, the past of a record. The marks of what is assumed and the field for a
   day are put into the page by the bridge.
