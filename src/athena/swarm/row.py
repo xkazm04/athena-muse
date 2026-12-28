@@ -479,6 +479,26 @@ def laid_out(kept: Kept, tree: str) -> tuple[list[Group], list[str]]:
     return out, pending
 
 
+def built_after(kept: Kept, piece: SwarmPiece) -> SwarmPiece | None:
+    """The build a yardstick's tests are for."""
+    return builders(kept).get(piece["id"]) if piece["kind"] == "yardstick" else None
+
+
+def done_words(kept: Kept, piece: SwarmPiece) -> str:
+    """What an agent is told of its piece. Whoever writes tests has to know what the build will be asked for:
+    else the two choose different names, and nothing can pass."""
+    out = [piece["done_when"]]
+    if (build := built_after(kept, piece)) is not None:
+        out += [
+            "",
+            f"Your tests are for this piece, which another agent builds after you: {build['title']}",
+            f"It is done when: {build['done_when']}",
+            f"It may change: {', '.join(build['area'])}",
+            "Take every name, place and form from there and from the goal.",
+        ]
+    return "\n".join([*out, "", "The whole goal, of which only your piece is yours:", kept.goal_words()])
+
+
 def order(kept: Kept, try_id: str) -> Order:
     facts = kept.held[try_id]
     told = facts["order"]

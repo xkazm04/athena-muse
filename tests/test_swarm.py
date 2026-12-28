@@ -107,6 +107,10 @@ def test_the_agent_gets_the_tests_and_how_they_run_and_never_a_word_of_another(m
     orders = {o.title: o for o in world.here.orders}
     assert orders["b1"].tests == ("tests/test_b1.py",) and orders["b1"].test_with == (WAY,)
     assert orders["t1"].tests == () and "inside the tests" in orders["t1"].done_when
+    # who writes tests knows what the build is asked for, by its words and its files: else their names differ
+    assert "src/b1.txt says that b1 is done" in orders["t1"].done_when
+    assert "b2 is done" not in orders["t1"].done_when
+    assert all("it is there" in o.done_when for o in orders.values())
     held = world.git.files(orders["b2"].base)
     assert "tests/test_b2.py" in held and "src/b1.txt" in held  # it starts from what is in
 

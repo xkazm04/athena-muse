@@ -61,6 +61,11 @@ class Kept:
             if t["status"] in ACTIVE and "outcome" not in self.held.get(t["id"], {})
         ]
 
+    def goal_words(self) -> str:
+        """The person's goal as they wrote it, for those who work at a part of it."""
+        asked = self.place.get("asked")
+        return f"{asked['title']}\nDone when: {asked['done_when']}" if asked else str(self.body["title"])
+
     def used(self) -> SwarmUsed:
         """Reckoned from the tries each time, so that a share set aside cannot outlive its try."""
         running = {t["id"] for t in self.running()}

@@ -35,6 +35,8 @@ PIECES_MAX = 24
 CHAPTERS_MIN, CHAPTERS_MAX = 2, 6
 #: The files and folders one piece may name.
 AREA_MAX = 12
+#: How long a piece may say when it is done: longer than a goal, since names and forms stand in it.
+DONE_MAX = 800
 #: Ways to run a test file that one plan may name.
 TEST_WITH_MAX = 4
 #: Lines of the repository's listing that the draft gets: past it the deeper folders are counted.
@@ -278,7 +280,7 @@ def pieces_from(raw: Any, had: Iterable[SwarmPiece]) -> list[SwarmPiece]:
                 pid,
                 cast("PieceKind", one["kind"]),
                 _text(one.get("title"), TITLE_MAX),
-                _text(one.get("done_when"), TEXT_MAX),
+                _text(one.get("done_when"), DONE_MAX),
                 [area_of(a) or a for a in areas],
                 list(dict.fromkeys(_list(one.get("after"), PIECES_MAX, str))),
                 _whole(one.get("attempts")),
@@ -409,7 +411,7 @@ def read(raw: Any, goal_title: str) -> Plan | None:
                 ids[str(p.get("key"))],
                 "yardstick" if p.get("kind") == "yardstick" else "build",
                 _title(p, TITLE_MAX),
-                cut(str(p.get("done_when") or ""), TEXT_MAX),
+                cut(str(p.get("done_when") or ""), DONE_MAX),
                 [area_of(a) or a for a in area],
                 [ids.get(a, a) for a in dict.fromkeys(after)],
                 tries if isinstance(tries, int) else 1,

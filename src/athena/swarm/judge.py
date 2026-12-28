@@ -157,7 +157,8 @@ _TESTS = f"""{REVIEW}
 An agent wrote tests that another agent's work will have to pass. They fail now, which Athena checked
 herself. Read them against what was asked. Look for: something asked for that no test looks at; a test that
 holds whatever the work does, or that nothing could pass; a test that asks for more than was asked, or for
-one way of building it that nobody named.
+one way of building it that nobody named; a name, a place or a form that is not the one the goal or that piece
+gives, since what is built under the right name could then never pass.
 {_HOW}"""
 
 
@@ -174,8 +175,11 @@ def _parts(patch: str) -> list[str]:
     return [part for part in out if part.strip()]
 
 
-def _asked(goal: str, piece: SwarmPiece) -> str:
+def _asked(goal: str, piece: SwarmPiece, build: SwarmPiece | None = None) -> str:
     words = f"The whole goal: {goal}\nThis piece: {piece['title']}\nDone when: {piece['done_when']}"
+    if build is not None:
+        words += f"\nThe tests are for this piece: {build['title']}\nIt is done when: {build['done_when']}"
+        words += f"\nIt may change: {', '.join(build['area'])}"
     return wrap_untrusted(words, "asked")
 
 
@@ -195,8 +199,11 @@ def _one(ask: Ask, system: str, user: str) -> SwarmReview:
     return {"verdict": "unsure", "remarks": ""}
 
 
-def review(ask: Ask, goal: str, piece: SwarmPiece, patch: str) -> SwarmReview | Said:
-    """What the other reader says of a change, read whole; why it cannot be."""
+def review(
+    ask: Ask, goal: str, piece: SwarmPiece, patch: str, build: SwarmPiece | None = None
+) -> SwarmReview | Said:
+    """What the other reader says of a change, read whole; why it cannot be. `build`: what a yardstick's tests
+    are for."""
     parts = _parts(patch)
     if len(parts) > PARTS_MAX:
         return said("swarms.try.too_large")
@@ -204,7 +211,7 @@ def review(ask: Ask, goal: str, piece: SwarmPiece, patch: str) -> SwarmReview | 
     found: list[SwarmReview] = []
     for n, part in enumerate(parts, 1):
         of = f"\nThis is part {n} of {len(parts)} of the change; judge this part." if len(parts) > 1 else ""
-        found.append(_one(ask, system, f"{_asked(goal, piece)}{of}\n{wrap_untrusted(part, 'change')}"))
+        found.append(_one(ask, system, f"{_asked(goal, piece, build)}{of}\n{wrap_untrusted(part, 'change')}"))
         if found[-1]["verdict"] == "again":
             break
     worst = next((v for v in ("again", "unsure") if any(r["verdict"] == v for r in found)), None)

@@ -14,7 +14,7 @@ from athena.connectors._fence import wrap_untrusted
 from athena.contracts import SwarmChange, SwarmPiece
 from athena.openwork.facts import cut
 from athena.openwork.reader import redact
-from athena.openwork.store import TEXT_MAX, TITLE_MAX
+from athena.openwork.store import TITLE_MAX
 from athena.swarm import plan
 from athena.swarm.judge import Ask
 from athena.swarm.store import Kept
@@ -71,8 +71,8 @@ def ask(ask: Ask, kept: Kept, piece: SwarmPiece, tests: str) -> Change:
         "tries": limits["tries_max"] - used["tries"],
         "tokens": limits["tokens_max"] - used["tokens"] - used["held"],
     }
-    told = {
-        "goal": kept.body["title"],
+    told: dict[str, Any] = {
+        "goal": kept.goal_words(),
         "piece": {k: piece[k] for k in ("title", "done_when", "kind", "area")},
     }
     told |= {"failed": tries, "left": left, "plan": line}
@@ -108,7 +108,7 @@ def with_parts(
             return None
         title, done = (
             cut(str(part.get("title") or ""), TITLE_MAX),
-            cut(str(part.get("done_when") or ""), TEXT_MAX),
+            cut(str(part.get("done_when") or ""), plan.DONE_MAX),
         )
         first = plan.piece(plan.new_id(), "yardstick", title, done, [tests], before, 1, piece["chapter"])
         places = [plan.area_of(str(a)) or str(a) for a in area]

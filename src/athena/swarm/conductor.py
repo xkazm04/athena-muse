@@ -353,6 +353,7 @@ class Conductor:
                 "builds_on": [run.id for run in start.on],
                 "left_out": [run.id for run in start.without],
                 "was": goal["status"],
+                "asked": {"title": goal["title"], "done_when": goal["done_when"]},
                 "branch": branch_name(f"swarm {goal['title']}", kept.id),
                 "head": start.at,
                 "joins": [],
@@ -677,7 +678,7 @@ class Conductor:
                 told = {
                     "kind": piece["kind"],
                     "title": piece["title"],
-                    "done_when": piece["done_when"],
+                    "done_when": row.done_words(kept, piece),
                     "area": piece["area"],
                     "tests": tests,
                     "test_with": list(ways) if own is None else [own],
@@ -857,7 +858,7 @@ class Conductor:
         good = [one for one in seen if one.why is None]
         if len(good) > 1:
             ask = self._asking(kept)
-            order = judge.rank(ask, kept.body["title"], piece, [one.patch for one in good])
+            order = judge.rank(ask, kept.goal_words(), piece, [one.patch for one in good])
             good = [good[at] for at in order]
         for one in good:
             assert one.work is not None
@@ -905,7 +906,8 @@ class Conductor:
         else:
             seen.checks, seen.why = self._pass(sight, kept, piece, work.commit)
         if seen.why is None:
-            found = judge.review(self._asking(kept), kept.body["title"], piece, seen.patch)
+            built = row.built_after(kept, piece)
+            found = judge.review(self._asking(kept), kept.goal_words(), piece, seen.patch, built)
             if isinstance(found, Said):
                 seen.why = found
                 return seen
