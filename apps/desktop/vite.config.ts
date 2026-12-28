@@ -10,7 +10,8 @@ const at = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 export default defineConfig({
   plugins: [react(), contentPolicy()],
   clearScreen: false,
-  server: { port: 1420, strictPort: true },
+  // src-tauri is cargo's: watching its target/ dir crashes Vite with EBUSY while Rust compiles.
+  server: { port: 1420, strictPort: true, watch: { ignored: ["**/src-tauri/**"] } },
   build: {
     target: "es2022",
     rollupOptions: {
