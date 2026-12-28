@@ -12,10 +12,10 @@ from typing import Any, cast
 from athena import leftovers
 from athena.clock import mint, now_iso
 from athena.contracts import Coverage, Draft, Slot
-from athena.drafts import DRAFT_PREFIX
 from athena.drafts.rubric import SLOTS, agreed, coverage, open_slots
-from athena.drafts.sketch import empty
 from athena.errors import ApiError
+from athena.leftovers import DRAFT_PREFIX
+from athena.sketching.sketch import empty
 from athena.store import Store
 
 DRAFT_ID = re.compile(re.escape(DRAFT_PREFIX) + r"[0-9a-f]{12}")

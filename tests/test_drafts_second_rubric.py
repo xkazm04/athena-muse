@@ -9,10 +9,11 @@ import pytest
 
 from athena.app import Daemon
 from athena.contracts import SketchOp, Surface
-from athena.drafts.rubric import CHORE_RUBRIC, Rubric
-from athena.drafts.shape import SketchDesign
-from athena.drafts.sketch import SketchError, apply, empty
+from athena.drafts.rubric import CHORE_RUBRIC
 from athena.engine.scripted import ScriptedEngine
+from athena.sketching.design import SketchDesign
+from athena.sketching.rubric import Rubric
+from athena.sketching.sketch import SketchError, apply, empty
 from athena.turn import run_turn
 
 TOY = Rubric(

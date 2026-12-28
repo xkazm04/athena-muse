@@ -13,7 +13,7 @@ import math
 from typing import Any, cast
 
 from athena.contracts import Piece, PlaceCoverage, Sketch, SketchNode
-from athena.drafts.rubric import Rubric
+from athena.sketching.rubric import Rubric
 
 PLACES = ("who", "channels", "voice", "knowledge", "chores", "never", "autonomy", "memory", "mission")
 

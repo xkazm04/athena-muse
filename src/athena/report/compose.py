@@ -30,6 +30,7 @@ from typing import TYPE_CHECKING, Any, NamedTuple
 
 from athena import language, regions
 from athena.buildup import decided as decisions
+from athena.calls import call_model, first_object
 from athena.clock import mint, now_iso
 from athena.codes import phrase
 from athena.contracts import (
@@ -51,7 +52,6 @@ from athena.contracts import (
     ReportVersionList,
     ReportView,
 )
-from athena.drafts.author import call_model, first_object
 from athena.engine import EngineError
 from athena.errors import ApiError
 from athena.records.store import ReadOnce

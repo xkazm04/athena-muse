@@ -16,13 +16,14 @@ from collections.abc import Collection
 from pathlib import Path
 
 from athena.contracts import SPACE_PREFIX
-from athena.drafts import DRAFT_PREFIX
 from athena.runs.git import delete_tree
 from athena.store import Store
 
 log = logging.getLogger(__name__)
 
 ORDERS = "erased"
+#: How a draft's folder is named: an old one is still swept when its project is erased.
+DRAFT_PREFIX = "drf_"
 #: What a folder's name must be, to say which of the two it is and which table would still hold it.
 _KINDS = (
     (re.compile(re.escape(SPACE_PREFIX) + r"[0-9A-Za-z]+"), "spaces"),

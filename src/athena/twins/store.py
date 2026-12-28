@@ -16,8 +16,8 @@ from typing import Any, cast
 
 from athena.clock import mint, now_iso
 from athena.contracts import TWINS_MAX, Sketch, TwinAsk, TwinState
-from athena.drafts.sketch import empty
 from athena.errors import ApiError
+from athena.sketching.sketch import empty
 from athena.store import Store
 from athena.twins import TWIN_PREFIX
 

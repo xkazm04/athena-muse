@@ -83,8 +83,8 @@ from athena.usage import tools as usage_tools
 from athena.usage.params import Params
 
 if TYPE_CHECKING:
-    from athena.drafts.shape import Design
     from athena.links.asked import Asked
+    from athena.sketching.design import Design
 
 HISTORY_TURNS = 20
 #: How long a turn's MCP lease lives at least; longer when an answer may run longer, by a margin.

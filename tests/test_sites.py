@@ -4,6 +4,7 @@ table, the access step's state machine, the sketch's real sites, and the routes 
 from __future__ import annotations
 
 from collections.abc import Iterator
+from functools import partial
 from pathlib import Path
 from typing import Any, cast
 
@@ -15,9 +16,11 @@ from athena.browser import sites
 from athena.browser.sites import Seen, decide
 from athena.contracts import AppEvent, Draft, Sketch
 from athena.drafts import access
-from athena.drafts.sketch import Said, SketchError, apply, confirm, drop
+from athena.drafts.rubric import CHORE_RUBRIC
 from athena.engine import ToolCall
 from athena.errors import ApiError
+from athena.sketching.sketch import Said, SketchError, confirm, drop
+from athena.sketching.sketch import apply as apply_on
 from athena.turn import dispatch, execute
 from browser_kit import ORIGIN, FakeShell, trust
 from drafts_kit import Fake, H, client, lines, to_rehearse
@@ -26,6 +29,7 @@ __all__ = ["client"]
 
 
 OTHER = "https://billing.sunbeam-club.example"
+apply = partial(apply_on, rubric=CHORE_RUBRIC)
 
 
 @pytest.fixture

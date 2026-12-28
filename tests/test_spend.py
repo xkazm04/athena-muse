@@ -15,8 +15,8 @@ import pytest
 from starlette.testclient import TestClient
 
 from athena.app import Daemon
+from athena.calls import call_model
 from athena.contracts import SpendView
-from athena.drafts.author import call_model
 from athena.engine import EngineError, TextDelta, ToolCall
 from athena.engine.meta import MAX_TOKENS, MuseEngine
 from athena.routines.context import CeilingReached, RunContext

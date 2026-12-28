@@ -16,6 +16,7 @@ from collections.abc import Iterable
 from typing import Any, cast
 
 from athena.app import Daemon
+from athena.calls import call_model, first_object
 from athena.chores.spec import Chore, ChoreError, load_chore
 from athena.contracts import (
     DETAIL_MAX,
@@ -29,9 +30,7 @@ from athena.contracts import (
 )
 from athena.drafts.author import (
     act_tools,
-    call_model,
     chore_root,
-    first_object,
     key_param,
     load_written,
     not_busy,

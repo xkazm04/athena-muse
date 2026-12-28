@@ -10,7 +10,3 @@ Modules: `store` (the drafts table), `sketch` (applying ops), `rubric` (coverage
 turns), `author`, `preview`, `key`, `rehearse`, `save`, `access` (signing in to the real sites,
 ADR 0014) and `routes`.
 """
-
-from __future__ import annotations
-
-DRAFT_PREFIX = "drf_"

@@ -17,10 +17,10 @@ from typing import TYPE_CHECKING, Any
 
 from athena import engine as engine_mod
 from athena import language
+from athena.calls import call_model, first_object
 from athena.codes import Said, said
 from athena.connectors._fence import wrap_untrusted
 from athena.contracts import Goal, Priority
-from athena.drafts.author import call_model, first_object
 from athena.engine import Engine, EngineError
 from athena.errors import ApiError
 from athena.keys import KeyStore

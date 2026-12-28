@@ -12,12 +12,11 @@ from collections.abc import Iterator
 from typing import Any, cast
 
 from athena.app import Daemon
+from athena.calls import call_model, first_object
 from athena.chores.spec import Chore
 from athena.contracts import DETAIL_MAX, LABEL_MAX, Draft, ExpectedCard
 from athena.drafts.author import (
     act_tools,
-    call_model,
-    first_object,
     key_param,
     load_written,
     not_busy,

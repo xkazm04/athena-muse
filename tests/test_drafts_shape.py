@@ -19,6 +19,7 @@ from athena.drafts import shape
 from athena.engine import EngineError, TextDelta, ToolCall, Usage
 from athena.errors import ApiError
 from athena.server import create_app
+from athena.sketching import design
 
 H = {"Authorization": "Bearer t"}
 NEED = (
@@ -234,7 +235,7 @@ def test_at_most_two_guesses_per_reply_and_the_persons_words_are_not_capped(daem
         ("Portal", "you"),  # the person's own words are never refused
     ]
     tool_results = [m for m in engine.heard if m.get("role") == "tool"]
-    assert sum(shape.TOO_MANY_PROPOSALS in str(m["content"]) for m in tool_results) == 2
+    assert sum(design.TOO_MANY_PROPOSALS in str(m["content"]) for m in tool_results) == 2
     assert f"at most {shape.PROPOSALS_MAX} new pieces per reply" in engine.system
 
 
@@ -739,16 +740,18 @@ def test_the_persons_node_keeps_its_quote_and_the_open_question_is_kept(client: 
 
 
 def test_a_proposal_never_carries_a_quote() -> None:
-    from athena.drafts.sketch import apply, empty
+    from athena.sketching.sketch import apply, empty
 
     node = {"id": "a", "kind": "app", "slot": "apps", "label": "Mail", "origin": "athena", "confirmed": False}
-    sketch, _ = apply(empty(), [{"op": "add", "node": {**node, "quote": "my own words here"}}])  # type: ignore[typeddict-item]
+    sketch, _ = apply(
+        empty(), [{"op": "add", "node": {**node, "quote": "my own words here"}}], shape.CHORE_RUBRIC
+    )  # type: ignore[typeddict-item]
     assert "quote" not in sketch["nodes"][0]
 
 
 def test_she_proposes_a_real_site_in_pencil_even_on_the_persons_own_app(daemon: Daemon) -> None:
     # ADR 0014: the tool takes a site on the chore's rubric; a model never claims it confirmed.
-    assert "site" in shape.sketch_tool(shape.CHORE_RUBRIC, "x")["function"]["parameters"]["properties"]
+    assert "site" in design.sketch_tool(shape.CHORE_RUBRIC, "x")["function"]["parameters"]["properties"]
     draft_id = drafted(daemon)
     engine = Stage(
         (

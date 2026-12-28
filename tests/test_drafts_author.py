@@ -10,6 +10,7 @@ from typing import Any
 import pytest
 from starlette.testclient import TestClient
 
+from athena import calls
 from athena import engine as engine_mod
 from athena.app import Daemon
 from athena.chores.spec import PLAYBOOKS_ENV, library_dir, load_chore
@@ -101,7 +102,7 @@ def test_an_answer_that_never_loads_ends_author_failed_back_at_shape(daemon: Dae
     folder = daemon.drafts.folder(draft["id"])
     assert folder is not None  # no chore is left; only her unusable answers, the newest kept (ADR 0020)
     kept = sorted(p.name for p in folder.iterdir())
-    assert kept == [f"failed-{n}.txt" for n in range(REPAIRS_MAX + 2 - author.FAILED_KEPT, REPAIRS_MAX + 2)]
+    assert kept == [f"failed-{n}.txt" for n in range(REPAIRS_MAX + 2 - calls.FAILED_KEPT, REPAIRS_MAX + 2)]
 
 
 def test_an_unreadable_answer_is_a_problem_like_any_other(daemon: Daemon) -> None:
@@ -136,11 +137,11 @@ def test_the_repair_message_quotes_the_text_around_the_break() -> None:
 
 
 def test_closed_balances_only_what_is_left_open() -> None:
-    assert author.closed('{"a": "x}", "b": [1, {"c": 2}') == '{"a": "x}", "b": [1, {"c": 2}]}'
-    assert author.closed('{"a": 1}') is None  # nothing open
-    assert author.closed('{"a": "cut') is None  # ends inside a string
-    assert author.closed('{"a": 1]') is None  # a wrong closer is not guessed at
-    assert author.closed('{"q": "\\"}"') == '{"q": "\\"}"}'
+    assert calls.closed('{"a": "x}", "b": [1, {"c": 2}') == '{"a": "x}", "b": [1, {"c": 2}]}'
+    assert calls.closed('{"a": 1}') is None  # nothing open
+    assert calls.closed('{"a": "cut') is None  # ends inside a string
+    assert calls.closed('{"a": 1]') is None  # a wrong closer is not guessed at
+    assert calls.closed('{"q": "\\"}"') == '{"q": "\\"}"}'
 
 
 def test_an_engine_error_is_an_error_event_and_the_draft_goes_back_to_shape(daemon: Daemon) -> None:

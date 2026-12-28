@@ -2,13 +2,18 @@
 
 from __future__ import annotations
 
+from functools import partial
 from typing import Any, cast
 
 import pytest
 
 from athena.contracts import LABEL_MAX, SKETCH_NODES_MAX, Sketch, SketchOp
-from athena.drafts.rubric import agreed, coverage, open_slots
-from athena.drafts.sketch import Said, SketchError, apply, confirm, drop, empty
+from athena.drafts.rubric import CHORE_RUBRIC, agreed, coverage, open_slots
+from athena.sketching.sketch import Said, SketchError, confirm, drop, empty
+from athena.sketching.sketch import apply as apply_on
+
+#: These tests draw on the chore's places.
+apply = partial(apply_on, rubric=CHORE_RUBRIC)
 
 #: What the person typed in these tests: a quote from it inks a node whose words are the quote's.
 SAID = Said(["Each month I check the bill against the days they went"])

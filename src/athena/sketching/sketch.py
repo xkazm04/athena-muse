@@ -1,6 +1,6 @@
 """Applying sketch ops. Places never move: an op adds, changes, removes or links, never reorders.
 
-Kinds and slots are checked against a rubric (ADR 0010); the chore's is the default."""
+Kinds and slots are checked against a rubric (ADR 0010)."""
 
 from __future__ import annotations
 
@@ -21,8 +21,8 @@ from athena.contracts import (
     SketchOp,
     Slot,
 )
-from athena.drafts.rubric import CHORE_RUBRIC, Rubric
 from athena.errors import ApiError
+from athena.sketching.rubric import Rubric
 
 NODE_ID = re.compile(r"[A-Za-z0-9_-]{1,40}")
 QUOTE_WORDS_MIN = 3  # a quote shorter than this proves nothing about whose words a node holds
@@ -106,13 +106,13 @@ def _detail(raw: Any) -> str:
 def _kind(raw: Any, rubric: Rubric) -> SketchKind:
     if raw not in rubric.kinds:
         raise SketchError(f"the kind must be one of {', '.join(sorted(rubric.kinds))}")
-    return cast("SketchKind", raw)  # one of the rubric's kinds; the chore's are SketchKind
+    return cast("SketchKind", raw)  # one of the rubric's kinds
 
 
 def _slot(raw: Any, rubric: Rubric) -> Slot:
     if raw not in rubric.places:
         raise SketchError(f"the slot must be one of {', '.join(rubric.places)}")
-    return cast("Slot", raw)  # one of the rubric's places; the chore's are Slot
+    return cast("Slot", raw)  # one of the rubric's places
 
 
 def _fits(node: SketchNode, rubric: Rubric) -> None:
@@ -285,7 +285,7 @@ def _link(sketch: Sketch, op: SketchOp) -> SketchOp:
 
 
 def apply(
-    sketch: Sketch, ops: list[SketchOp], rubric: Rubric = CHORE_RUBRIC, said: Said = NOBODY
+    sketch: Sketch, ops: list[SketchOp], rubric: Rubric, said: Said = NOBODY
 ) -> tuple[Sketch, list[SketchOp]]:
     """(the new sketch, the ops as applied). Raises SketchError and leaves `sketch` untouched.
 

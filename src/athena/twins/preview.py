@@ -18,9 +18,9 @@ import threading
 from typing import Any, cast
 
 from athena.app import Daemon
+from athena.calls import call_model, first_object
 from athena.connectors.service import THREAD_CAP, fenced
 from athena.contracts import TEXT_MAX, TwinPreview
-from athena.drafts.author import call_model, first_object
 from athena.engine import Engine, EngineError
 from athena.errors import ApiError
 from athena.twins import style

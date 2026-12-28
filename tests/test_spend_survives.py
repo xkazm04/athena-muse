@@ -17,8 +17,8 @@ import pytest
 
 from athena import clock
 from athena.app import Daemon
+from athena.calls import call_model
 from athena.contracts import LedgerRow
-from athena.drafts.author import call_model
 from athena.engine import EngineError, TextDelta, Usage
 from athena.engine.claude_code import ClaudeCodeEngine
 from athena.engine.prices import estimate
