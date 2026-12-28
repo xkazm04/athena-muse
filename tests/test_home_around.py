@@ -154,3 +154,60 @@ def test_the_calls_come_to_what_the_keys_have_spent(
     stamps = [r["ts"] for r in page["rows"]]  # the newest first, as the page lists them
     assert stamps == sorted(stamps, reverse=True) and stamps[0] <= clock.iso(now)
     daemon.store.close()
+
+
+@pytest.mark.usefixtures("nothing_leaves")
+@pytest.mark.parametrize("life", ["month", "years"])
+def test_every_plan_was_read_since_long_ago_and_last_as_it_stands(
+    scripts: tuple[ModuleType, ModuleType], tmp_path: Path, monkeypatch: pytest.MonkeyPatch, life: str
+) -> None:
+    fixture, around = scripts
+    monkeypatch.setattr(fixture, "EXCHANGES", {"month": 60, "years": 300})
+    now = datetime(2026, 12, 28, 17, tzinfo=UTC)
+    monkeypatch.setattr(clock, "now", lambda: now)
+    daemon = fixture.open_new(tmp_path / life)
+    around.put(daemon, life, fixture.fill(daemon, life, now), tmp_path / life)
+    began = daemon.store.query("SELECT MIN(created) AS at FROM spaces")[0]["at"]
+    since = max(datetime.fromisoformat(began), now - timedelta(days=90))
+    plans = [
+        w
+        for w in daemon.usage.across.view(daemon, now)["ways"]
+        if w["kind"] == "plan" and "peer_id" not in w["on"][0] and w["engine"] != "muse_code"
+    ]
+    assert len(plans) == {"month": 2, "years": 3}[life]
+    for plan in plans:
+        for window in plan["windows"]:
+            read = daemon.usage.plans.history(plan["id"], window["id"], 90, now)["readings"]
+            last = read[-1]
+            assert (last["used_pct"], last["resets_at"]) == (window["used_pct"], window["resets_at"])
+            assert last["at"] == window["read_at"] == clock.iso(now)
+            assert datetime.fromisoformat(read[0]["at"]) - since < timedelta(days=2)
+            assert len(read) < 1000  # bounded, whatever the ledger holds
+    daemon.store.close()
+
+
+@pytest.mark.usefixtures("nothing_leaves")
+def test_a_week_with_few_calls_is_a_quiet_one_of_the_plan(
+    scripts: tuple[ModuleType, ModuleType], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fixture, around = scripts
+    monkeypatch.setattr(fixture, "EXCHANGES", {"years": 300})
+    now = datetime(2026, 12, 28, 17, tzinfo=UTC)
+    monkeypatch.setattr(clock, "now", lambda: now)
+    daemon = fixture.open_new(tmp_path / "years")
+    around.put(daemon, "years", fixture.fill(daemon, "years", now), tmp_path / "years")
+    ends: dict[str, float] = {}
+    for r in daemon.usage.plans.history("plan:codex", "week", 90, now)["readings"]:
+        ends[r["resets_at"]] = r["used_pct"]
+    *weeks, _ = list(ends.items())[1:]  # the first began before the readings, and the last is not over
+    calls = [
+        daemon.store.query(
+            "SELECT COUNT(*) AS n FROM ledger WHERE engine = 'codex' AND ts >= ? AND ts < ?",
+            (clock.iso(datetime.fromisoformat(end) - timedelta(days=7)), end),
+        )[0]["n"]
+        for end, _ in weeks
+    ]
+    assert len(weeks) >= 11
+    quiet, busy = calls.index(min(calls)), calls.index(max(calls))
+    assert weeks[quiet][1] < weeks[busy][1]
+    daemon.store.close()

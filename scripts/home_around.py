@@ -7,7 +7,8 @@ this process: their hello is made up here, no overlay is ever found, and so noth
 no address, so nothing goes out to them, and who of them is there is a list. What is written into the folder
 (the readings of the plans, an account, a project shared with a friend) does nothing by itself when the folder
 is opened another way: no plan is watched then, and a friend is known by file only. What this computer's keys
-have spent is what the ledger says, which `home_ledger.py` fills from the figures here."""
+have spent is what the ledger says, which `home_ledger.py` fills from the figures here, and what the plans
+were used before now is in `home_readings.py`."""
 
 from __future__ import annotations
 
@@ -142,6 +143,8 @@ def _read(limit: Limit, read: datetime, filled: datetime) -> dict[str, Any]:
         "read_at": clock.iso(read),
         "pace": ahead.pace,
     }
+    if ahead.unused_pct is not None:
+        out["unused_pct"] = round(ahead.unused_pct, 1)
     return out | ({"run_out_at": clock.iso(ahead.run_out_at)} if ahead.run_out_at is not None else {})
 
 
@@ -263,7 +266,7 @@ class Printed(Programs):
     def __init__(self, around: Around, filled: datetime) -> None:
         super().__init__(run=self.answer, launch=lambda _call, _closed: False)
         self.around, self.filled = around, filled
-        self.when: datetime | None = None  # another moment than now, for the readings of the last days
+        self.when: datetime | None = None  # another moment than now: when the life was filled
         self.said = {
             n: json.loads((CAPTURED / f"usage_{n}.json").read_text("utf-8")) for n in ("claude", "codex")
         }
@@ -311,7 +314,9 @@ class Printed(Programs):
 
 
 def _plans(daemon: Daemon, around: Around, filled: datetime) -> None:
-    """Both plans watched and read once an hour for the last day and a half, and Claude in use."""
+    """Both plans watched and read since long ago (`home_readings.py`), and Claude in use."""
+    import home_readings  # it stands beside this file, which a test loads by its path
+
     usage = daemon.usage
     programs = Printed(around, filled)
     usage.accounts.programs = programs
@@ -321,9 +326,9 @@ def _plans(daemon: Daemon, around: Around, filled: datetime) -> None:
     kept = usage.params.get
     watched = {"watch.claude_code": "on", "watch.codex": "on" if around.codex is not None else "off"}
     usage.params.get = lambda key: watched.get(key) or kept(key)  # type: ignore[method-assign]
-    for back in range(36, -1, -1):
-        programs.when = filled - back * HOUR
-        usage.plans.poll(daemon, force=True, now=programs.when)
+    programs.when = filled
+    home_readings.put(daemon, around, filled)
+    usage.plans.poll(daemon, force=True, now=filled)
     programs.when = None
     usage.acting.runs = lambda _daemon: {"claude_code": MODEL}  # type: ignore[method-assign]
     usage.acting.holding = lambda d, now=None: [  # type: ignore[method-assign]

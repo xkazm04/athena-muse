@@ -75,12 +75,14 @@ def put(daemon: Daemon, life: str, now: datetime) -> None:
     for call in _calls(daemon, clock.iso(_month(now, months - 1)), clock.iso(now), draw):
         by_month[call.at[:7]].append(call)
     around = home_around.LIVES[life](now)
+    began = clock.parse_iso(daemon.store.query("SELECT MIN(created) AS at FROM spaces")[0]["at"])
+    assert began is not None
     for back in range(months):
         first = _month(now, back)
         calls = by_month[f"{first:%Y-%m}"]
         _plans(calls, back, draw, codex=around.codex is not None)
         for key in around.keys:
-            _key(calls, key, back, months, first, now, draw)
+            _key(calls, key, back, months, max(first, began), now, draw)
     with daemon.store.tx() as db:
         # What the stand-in answered while the life was made is no part of it, and would be its newest calls.
         db.execute("DELETE FROM ledger WHERE engine = 'scripted'")
@@ -135,18 +137,20 @@ def _key(
     key: dict[str, float | str],
     back: int,
     months: int,
-    first: datetime,
+    since: datetime,
     now: datetime,
     draw: random.Random,
 ) -> None:
-    """Lets a key pay for some of a month's calls: exactly what it has spent so far of this one, and in the
-    months before it less the longer ago they are."""
+    """Lets a key pay for some of a month's calls, or of what is left of it `since` the life began: exactly
+    what it has spent so far of this one, and in the months before it less the longer ago they are."""
     engine = next(e for e, provider in PROVIDER_OF.items() if provider == key["provider"])
-    if back >= SINCE.get(engine, months):
+    first, over = _month(now, back), _month(now, back - 1)
+    if back >= SINCE.get(engine, months) or since >= over:
         return
     spent = float(key["spent_usd"])
     if back:
         spent = float(key["forecast_usd"]) * draw.uniform(0.72, 0.98) * (1 - 0.7 * back / months)
+        spent *= (over - since) / (over - first)
     wanted = max(len(calls) * ON_KEY // 100, round(spent / A_CALL), 1)
     free = [n for n, call in enumerate(calls) if call.usd is None]
     picked = sorted(draw.sample(free, min(wanted, len(free))))
@@ -154,9 +158,9 @@ def _key(
     for n in reversed(picked):
         del calls[n]
     # early in a month little was said yet: the rest is a schedule's
-    until = min(now, _month(first, -1) - timedelta(seconds=1))
+    until = min(now, over - timedelta(seconds=1))
     for _ in range(wanted - len(paid)):
-        at = clock.iso(first + (until - first) * draw.random())
+        at = clock.iso(since + (until - since) * draw.random())
         paid.append(Call(at, paid[0].space_id if paid else CORE, "routine"))
     model = (
         MODELS[engine] if back + 1 < SINCE.get(engine, months + 1) else UNLISTED.get(engine, MODELS[engine])
