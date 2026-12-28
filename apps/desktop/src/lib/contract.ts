@@ -1342,7 +1342,7 @@ export interface UpdateView {
   /** the version that is running */
   version: string;
   state: UpdateState;
-  /** the newest release read, `X.Y.Z`; with `current`, and with `newer` */
+  /** The newest release read, `X.Y.Z`; with `newer`, and with `current` unless no version is out at all. */
   latest?: string;
   /** that release's own page; only with `newer` */
   url?: string;

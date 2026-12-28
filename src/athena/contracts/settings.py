@@ -250,6 +250,7 @@ class UpdateView(TypedDict):
 
     version: str  # the version that is running
     state: UpdateState
-    latest: NotRequired[str]  # the newest release read, `X.Y.Z`; with `current`, and with `newer`
+    #: The newest release read, `X.Y.Z`; with `newer`, and with `current` unless no version is out at all.
+    latest: NotRequired[str]
     url: NotRequired[str]  # that release's own page; only with `newer`
     checked_at: NotRequired[str]  # when an answer was last asked for, whether or not one came
