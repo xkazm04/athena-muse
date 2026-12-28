@@ -4,6 +4,7 @@
 // The event stream is `/devices/events`, not `/events`: a nudge that a pairing or a peer moved. The
 // list is the state; a frame only says "read it again", so an unknown kind is skipped, never thrown.
 
+import type { Phrase } from "./contract";
 import { getConnection } from "./daemon";
 import type { Room, Vitals } from "./vitals";
 
@@ -77,6 +78,24 @@ export interface JoinView {
 
 export type OverlayState = "absent" | "logged_out" | "up";
 
+/** Setting up with her on this computer: what it waits for, or `failed` with why in plain words, where an
+ *  install or a sign-in that was started did not come about. The words after `failed` are `peer/setup.py`'s. */
+export type SetupPhase =
+  | "failed"
+  | "installing"
+  | "signing_in"
+  | "approving"
+  | "waiting"
+  | "pairing"
+  | "paired"
+  | "ready";
+
+export interface SetupView {
+  phase: SetupPhase;
+  why: string | null;
+  why_code: Phrase | null;
+}
+
 export interface DevicesView {
   ok: boolean;
   /** `vitals` is this PC's own snapshot, `null` before its first reading. */
@@ -87,6 +106,8 @@ export interface DevicesView {
   overlay: { state: OverlayState };
   listener: { up: boolean; address: string | null; port: number; error: string | null };
   joining: JoinView[];
+  /** `null` until the setup conversation was opened here; a change comes as a `peer.changed`. */
+  setup?: SetupView | null;
 }
 
 /** `GET /devices/overlay`: the other devices on the private network, to pick the join form's address from. */
