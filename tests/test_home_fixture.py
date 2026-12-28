@@ -18,6 +18,7 @@ from starlette.testclient import TestClient
 from athena import home
 from athena.app import Daemon
 from athena.contracts import HOME_MARKS_MAX, HOME_WAITS_MAX, HomeView
+from athena.portfolio import alone
 from athena.server import create_app
 from shape_kit import conforms
 
@@ -94,6 +95,10 @@ def test_three_years_have_more_of_everything_than_the_page_lists(
     monkeypatch.setattr(home, "HOME_WAITS_MAX", 1_000)
     kinds = {w["kind"] for w in home.view(daemon)["waits"]}
     assert kinds == {"draft", "card", "unknown", "ask", "overdue", "blocked", "failing"} and view["finds"]
+    on_her_own = {(one.kind, one.outcome) for one in alone.between(daemon, "", "9999")}
+    assert {kind for kind, _ in on_her_own} == {"run", "schedule", "memory", "action"}
+    assert {outcome for _, outcome in on_her_own} == {"ok", "nothing", "waiting", "failed"}
+    assert any("undo" in item for item in alone.done(daemon)["items"])
     daemon.store.close()
 
 
