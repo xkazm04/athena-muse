@@ -293,6 +293,9 @@ def _accepted(daemon: Daemon, keys: Keys, env: Envelope) -> Refusal | None:
         f"First read this code with them and check they see the same: {code}"
     )
     args = {"share_id": share_id, "fp": fp, "name": body["name"], "role": role, "code": code}
+    for old in daemon.gate.list("waiting"):  # of a yes that is over: it may name another role
+        if old["action"] == "people_admit" and (old["args"]["share_id"], old["args"]["fp"]) == (share_id, fp):
+            daemon.gate.withdraw(old["id"], f"{body['name']} answered a newer invitation.")
     daemon.gate.file(space_id, "people_admit", args, label)
     return None
 

@@ -142,6 +142,26 @@ def test_what_a_newcomer_writes_at_once_reaches_everyone(people: People) -> None
     assert olga.holds(s) == ada.holds(s) == bo.holds(s) and len(bo.holds(s)) == 6
 
 
+def test_a_new_yes_takes_the_place_of_the_card_that_waited(people: People) -> None:
+    """Removed while they waited, then invited again as a viewer: the old card, which says contributor,
+    must not be what lets them in."""
+    owner, guest = people("Olga", "Bo")
+    s = share(owner)
+    say_yes(owner, guest, s)
+    exchange(guest, owner, s)
+    old = owner.cards()[0]
+    members.remove_member(owner.store, owner.keys, s, guest.fp)
+    say_yes(owner, guest, s, "viewer")
+    exchange(guest, owner, s)
+    assert [card["args"]["role"] for card in owner.cards()] == ["viewer"]
+    assert owner.daemon.gate.get(old["id"])["state"] == "superseded"
+    owner.daemon.gate.resolve(old["id"], "approve")  # a window that still shows it
+    assert owner.state(s, guest) == "pending"
+    sign(owner)
+    exchange(guest, owner, s)
+    assert (owner.state(s, guest), guest.state(s)) == ("active", "active")
+
+
 def test_a_declined_card_admits_nobody_and_tells_them(people: People) -> None:
     olga, ada, bo = people("Olga", "Ada", "Bo")
     s = share(olga)

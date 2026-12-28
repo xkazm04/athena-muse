@@ -7358,8 +7358,9 @@ export interface RemoveAnswer {
 }
 /**
  * Where a person's copy stands against this one. ``never``: nothing was exchanged yet; ``waiting``:
- * something here is not on its way; ``handed_over``: a bundle carried it, and they have not said they
- * have it; ``unreachable``: the last direct try found nobody; ``refused``: their Athena said no.
+ * something here is not on its way, or waits here for something of theirs; ``handed_over``: a bundle
+ * carried it, and they have not said they have it; ``unreachable``: the last direct try found nobody;
+ * ``refused``: their Athena said no.
  */
 export type SyncState = "never" | "up_to_date" | "waiting" | "handed_over" | "unreachable" | "refused";
 

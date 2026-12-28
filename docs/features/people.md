@@ -5,7 +5,7 @@ Built 2026-12-21, in two phases. Decisions: [ADR 0066](../adr/0066-people-are-no
 ## What it does
 
 - **Share a project, invite one person at a time.** The owner makes a single-use invitation for one role: a *viewer* reads; a *contributor* also adds, changes and removes. The invitation is a file that travels by any channel and lasts 1 to 7 days.
-- **Two yeses and a code read aloud.** The invited person reads the invitation in their own Athena and says yes with the name they want to be known by. The owner gets a card with the person, the role, the project and a short code. The two read the code to each other; nothing of the project leaves the owner's computer before the owner signs.
+- **Two yeses and a code read aloud.** The invited person reads the invitation in their own Athena and says yes with the name they want to be known by. The owner gets a card with the person, the role, the project and a short code. The two read the code to each other; nothing of the project leaves the owner's computer before the owner signs. A person has one card at a time: a newer yes takes the place of the card that waited.
 - **Each person keeps their own whole copy**, and works in it offline. When two people's Athenas meet, or one reads a bundle from the other, both copies take what they lack.
 - **What crosses, with no card per item:** records the person or Athena wrote, every file of the project, the owner's report versions to read, and the project's name, kinds and whether it is closed.
 - **What stays home:** anything read from a site or a connected account, `thread` records, memory, drafts, twins, apps, spend and keys.
