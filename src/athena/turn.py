@@ -1053,7 +1053,7 @@ def _stream(
     surface: Surface = design.surface if design is not None else "turn"
     with (
         daemon.busy.turn(space_id),
-        daemon.busy.chat(space_id),
+        daemon.busy.chat(space_id, "" if who is not None else text),
         taint.turn() as outside,
         need_turn.drawing() as drawn,
         ExitStack() as held_open,

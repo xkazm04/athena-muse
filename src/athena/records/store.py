@@ -69,7 +69,7 @@ from athena.records.kinds import (
     older_key,
     validate,
 )
-from athena.store import RECORD_OPEN, Store
+from athena.store import RECORD_OPEN, Store, readable
 
 log = logging.getLogger(__name__)
 
@@ -467,24 +467,26 @@ class Records:
         )
         return [_item(r) for r in rows]
 
-    def open_everywhere(self, kinds: tuple[RecordKind, ...], due_by: str) -> list[RecordItem]:
-        """The latest revision of every key of these kinds whose status is `open` and whose `due` begins
-        with a day up to `due_by` (YYYY-MM-DD), or is written another way, in every project that keeps the
-        kind, in one read (ADR 0061): what the project list counts as overdue. Like `every`, never a wire
-        answer."""
+    def open_everywhere(self, kinds: tuple[RecordKind, ...], due_by: str = "") -> list[RecordItem]:
+        """The latest revision of every key of these kinds that is still open (its status `open`; an event's,
+        not cancelled), in every project that keeps the kind, in one read (ADR 0061): what the project list
+        counts as overdue, and what Home says is coming. With `due_by` (YYYY-MM-DD), without what is due on a
+        later day. Like `every`, never a wire answer. One whose row cannot be read is left out and logged."""
         marks = ",".join("?" * len(kinds))
         rows = self._store.query(
             "SELECT * FROM (SELECT * FROM records"
             f" WHERE {RECORD_OPEN} AND kind IN ({marks})"
-            " AND (json_extract(body, '$.due') < ? OR json_extract(body, '$.due') NOT GLOB"
-            " '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]*')) r"
+            " AND CASE WHEN json_valid(body) AND ? != '' THEN json_extract(body, '$.due') < ?"
+            " OR json_extract(body, '$.due') NOT GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]*'"
+            " ELSE 1 END) r"
             " WHERE NOT EXISTS (SELECT 1 FROM records n WHERE n.space_id = r.space_id AND n.kind = r.kind"
             " AND n.key = r.key AND n.rev > r.rev)"
-            " AND EXISTS (SELECT 1 FROM spaces s, json_each(COALESCE(s.kinds, '[]')) k"
+            " AND EXISTS (SELECT 1 FROM spaces s,"
+            " json_each(CASE WHEN json_valid(s.kinds) THEN s.kinds ELSE '[]' END) k"
             " WHERE s.id = r.space_id AND k.value = r.kind)",
-            (*(check_kind(k) for k in kinds), due_by + "~"),  # after any time of that day
+            (*(check_kind(k) for k in kinds), due_by, due_by + "~"),  # "~": after any time of that day
         )
-        return [_item(r) for r in rows]
+        return readable("a dated record", rows, _item)
 
     def get(self, record_id: str) -> RecordItem:
         rows = self._store.query("SELECT * FROM records WHERE id = ?", (record_id,))

@@ -44,6 +44,7 @@ import {
   type GoalList,
   type GoalsBody,
   type Health,
+  type HomeView,
   type ImportBody,
   type InvitesAnswer,
   type JobEvent,
@@ -114,6 +115,8 @@ import {
   type TickBody,
   type TrackVerdictBody,
   type TwinSetupEvent,
+  type FriendsAnswer,
+  type UsageAcross,
   type UsageAccountBody,
   type UsageAccountList,
   type UsageAdminKeyBody,
@@ -316,6 +319,9 @@ export const deleteKey = (provider: KeyProvider = "meta") =>
 export const probe = () => request<Probe>("POST", ROUTES.engine_probe);
 
 export const spaces = async () => (await request<SpaceList>("GET", ROUTES.spaces)).spaces;
+/** Everything at one moment, for the page the window opens on. `since`: what is told of what happened goes back to it;
+ *  `seen`: when the person was last here. */
+export const home = (since?: string, seen?: string) => request<HomeView>("GET", ROUTES.home + query({ since, seen }));
 export const createSpace = (draft: SpaceDraft) => request<SpaceSummary>("POST", ROUTES.spaces, draft);
 export const space = (id: string) => request<SpaceSummary>("GET", path(ROUTES.space, { id }));
 export const updateSpace = (id: string, patch: SpacePatch) =>
@@ -615,6 +621,8 @@ export const routineRuns = async (id: string) =>
 // Usage (ADR 0071, ADR 0072): plan limits, key budgets and Claude accounts. A setting answers every setting
 // and an account change every account, so the page shows what was stored. An admin key is sent once.
 export const usage = () => request<UsageView>("GET", ROUTES.usage);
+/** Every way she can think, on this computer and on those paired with it (ADR 0118). */
+export const usageAcross = () => request<UsageAcross>("GET", ROUTES.usage_across);
 /** Reads every watched plan and cost report now; it starts programs, so it may take a while. */
 export const refreshUsage = () => request<UsageView>("POST", ROUTES.usage_refresh);
 export const usageHistory = (source: string, window: string, days?: number) =>
@@ -750,6 +758,11 @@ export const exportPeopleBundle = (body: BundleExportBody = {}) =>
   request<BundleAnswer>("POST", ROUTES.people_bundle_export, body);
 export const importPeopleBundle = (bundleB64: string) =>
   request<BundleAnswer>("POST", ROUTES.people_bundle_import, { bundle_b64: bundleB64 } satisfies BundleImportBody);
+
+/** The people this Athena exchanges parcels with, and whose Athena is there, by the last exchanges (ADR 0118). */
+export const friends = () => request<FriendsAnswer>("GET", ROUTES.people_friends);
+/** The same after each of them was asked. One who does not answer costs four seconds, all of them together. */
+export const askFriends = () => request<FriendsAnswer>("POST", ROUTES.people_friends_ask);
 
 // Connected accounts (ADR 0008): Google sign-in runs in the browser, so `connect` starts a flow to watch.
 export const connections = async () => (await request<ConnectionList>("GET", ROUTES.connectors)).connections;

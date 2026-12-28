@@ -1603,6 +1603,88 @@ export interface UsageView {
   holding: UsageHold[];
 }
 
+// What she can think with on all of the person's computers (ADR 0118).
+export type UsageWayKind = "plan" | "key" | "local";
+/**
+ * How much room a way has, by the settings the notices go by. `low`: at this pace it runs out well before it
+ * starts again, or most of its budget is spent (est.). `out`: used up to where routines wait. `unknown`: no
+ * figure stands now; the way's `state` says why, and with `ok` a window that just began was not read yet.
+ */
+export type UsageRoom = "ok" | "low" | "out" | "unknown";
+
+/** One of the person's computers. `peer_id` and `said` are omitted for the one that answers. */
+export interface UsageOn {
+  name: string;
+  /** it answers now */
+  online: boolean;
+  /** its Athena goes this way, by her Settings there or by an open project's own choice */
+  in_use: boolean;
+  /** what she thinks with there when it is in use; Settings' own first */
+  model?: string;
+  peer_id?: string;
+  /** when it last told of its ways */
+  said?: string;
+}
+
+/** What a key cost this calendar month (UTC) on one computer: the calls of the Athena there, est. */
+export interface UsageSpent {
+  /** YYYY-MM */
+  month: string;
+  spent_usd: number;
+  /** calls running now */
+  held_usd: number;
+  /** always true */
+  cost_estimated: boolean;
+  budget_usd?: number;
+  /** of the budget; may pass 100 */
+  used_pct?: number;
+  /** est. at the month's end */
+  forecast_usd?: number;
+  unpriced_calls?: number;
+}
+
+/**
+ * One way Athena can think: a provider's plan, a key of the person's, or a model on a computer of theirs.
+ * A plan several of their computers are signed in to is one way, with its newest reading. A key's calls are
+ * counted by each computer, so a key is a way on each.
+ */
+export interface UsageWay {
+  /** A plan's source, `key:<provider>`, `plan:muse_code` or `local`; after `<peer_id>/` when it is not here. */
+  id: string;
+  kind: UsageWayKind;
+  engine: EngineId;
+  /** omitted for a local model */
+  provider?: UsageProvider;
+  /** the computer that answers first */
+  on: UsageOn[];
+  /** of the newest reading; `ok` for a key and a local model */
+  state: UsagePlanState;
+  room: UsageRoom;
+  /** the person's own name for the account */
+  name?: string;
+  /** the plan's name as its program says it */
+  plan?: string;
+  /** a plan's */
+  windows: UsageWindow[];
+  /** the id of the window that ends her work first */
+  first?: string;
+  /** `out`: when there is room again, if that is known */
+  until?: string;
+  /** routines that can wait are held for it on this computer */
+  holds?: boolean;
+  /** a key's */
+  spent?: UsageSpent;
+}
+
+/**
+ * GET /usage/across: every way on this computer and on those paired with it, in one lasting order; and
+ * the paired computers whose ways are not known.
+ */
+export interface UsageAcross {
+  ways: UsageWay[];
+  silent: UsageOn[];
+}
+
 /**
  * One value of the usage service, with its range. The person or Athena may change it. `value` is omitted
  * when none is set.
@@ -6963,6 +7045,38 @@ export interface SharedProject {
 export interface ProjectsAnswer {
   items: SharedProject[];
 }
+/**
+ * Whether a friend's Athena is there (ADR 0118). ``online``: it answered or wrote a moment ago, sealed,
+ * which only theirs can; ``away``: it did not answer, or nobody asked for a while; ``by_file``: they gave
+ * no address, so it cannot be known; ``refused``: it takes nothing from this computer.
+ */
+export type FriendState = "online" | "away" | "by_file" | "refused";
+
+/** A project shared with a friend, on this computer. */
+export interface FriendProject {
+  space_id: string;
+  name: string;
+}
+
+/** A person this Athena exchanges parcels with directly. Nothing here says what they do. */
+export interface FriendItem {
+  fp: string;
+  /** as they named themselves last */
+  name: string;
+  state: FriendState;
+  /** when their Athena last answered or wrote */
+  heard?: string;
+  projects: FriendProject[];
+}
+
+/** GET /people/friends, and POST /people/friends/ask, which asks each of them first. */
+export interface FriendsAnswer {
+  /** those online first, each group by name */
+  items: FriendItem[];
+  online: number;
+  /** a window that shows them asks this often */
+  every_s: number;
+}
 
 /** POST /people/bundles/export and /people/bundles/import. */
 export interface BundleAnswer {
@@ -7053,6 +7167,8 @@ export type AppEventType =
   | "voice_session"
   | "links"
   | "usage"
+  /** ADR 0118 */
+  | "friends"
   /** ADR 0101 (Think lab) */
   | "lab_changed"
   /** ADR 0104 */
@@ -7097,6 +7213,7 @@ export interface FindsNotice {
  * voice: `voice` (a side's engine, state or download changed), or `live` (ADR 0112: a part of the
  * window's own hearing and speaking did); voice_session: `session` (see VoiceNote);
  * links: nothing more (a connected app was added, signed, used for the first time or revoked: read again).
+ * friends: nothing more (a friend's Athena came or went: read `/people/friends` again).
  * lab_changed: `space_id`, `lab_rev` (a design moved, or what Athena is on in it did: read it again unless
  * the revision drawn is newer; one that only changed what she is on carries the same revision).
  * buildup_changed: `buildup_id` (its first goals were drafted, or could not be: read it again).
@@ -7148,6 +7265,223 @@ export interface AppEvent {
   lab_rev?: number;
   /** buildup_changed */
   buildup_id?: string;
+}
+
+// === src/athena/contracts/home.py
+// Group `home`: everything at one moment, for the page the window opens on (GET /home).
+
+/** What Home lists of each kind at most; the totals beside the lists count all of it. */
+export const HOME_WAITS_MAX = 12;
+export const HOME_MARKS_MAX = 12;
+/** How many days of work `days` goes back, today with them. */
+export const HOME_DAYS = 84;
+/** How far `next` looks ahead, and how far back `done` goes at most. */
+export const HOME_NEXT_DAYS = 7;
+export const HOME_BACK_DAYS = 28;
+/** Her question's options that come along, and the longest title. */
+export const HOME_OPTIONS_MAX = 4;
+export const HOME_TITLE_MAX = 160;
+/** What waits on the person, the most urgent kind first. */
+export type HomeWaitKind =
+  /** a request or a promise past its due time */
+  | "overdue"
+  /** an action that may have happened: nobody heard whether it went */
+  | "unknown"
+  /** a twin's message or note, held for a signature */
+  | "draft"
+  /** anything else that waits for a signature */
+  | "card"
+  /** a question of hers that is open, in a need or a project */
+  | "ask"
+  /** a routine that goes on only when the person does something (`reason`) */
+  | "blocked"
+  /** a routine whose newest finished run failed */
+  | "failing";
+/** What stands on the line of time. The first group is hers, the second the person's own. */
+export type HomeMarkKind =
+  /** a schedule found something new, or saw a figure change (`n`) */
+  | "found"
+  /** she answered, or finished a page (`n`: how many answers) */
+  | "answered"
+  /** a run on a goal of an open-ended project came to its end (`how`) */
+  | "worked"
+  /** a twin sent something by itself, inside the person's rules (`n`) */
+  | "sent"
+  /** a routine's run failed, or read nothing */
+  | "failed"
+  /** she is answering there right now */
+  | "answering"
+  /** a run on a goal is going */
+  | "working"
+  /** a routine is running */
+  | "looking"
+  /** a routine runs next */
+  | "looks"
+  /** a night's work can begin (`n`: how many goals it would take) */
+  | "night"
+  /** the person signed it, and it was done */
+  | "signed"
+  /** an event the project knows begins */
+  | "event"
+  /** a request or a promise comes due */
+  | "due"
+  /** a need that was not kept is forgotten */
+  | "forgets";
+/** How a run on a goal ended: it waits for the signature, it is in, it failed, or it was stopped. */
+export type HomeHow = "review" | "done" | "failed" | "stopped";
+
+export interface HomeOption {
+  id: string;
+  label: string;
+}
+
+/**
+ * Who asked for something that has a day, or who promised it and to whom: the names the record has, each
+ * at most HOME_TITLE_MAX characters. The person themself is "".
+ */
+export interface HomeOwed {
+  by: string;
+  /** only of a promise */
+  to?: string;
+}
+
+/** One thing that waits on the person. What it is stands in `kind`; the window words it. */
+export interface HomeWait {
+  kind: HomeWaitKind;
+  space_id: string;
+  /** the card, receipt, turn, record or routine it is about */
+  ref: string;
+  /**
+   * Its own name, at most HOME_TITLE_MAX characters: a card's label, her question, what was asked or
+   * promised, a routine's name. Never a message's body.
+   */
+  title: string;
+  /** the same in the app's language, where the app wrote it */
+  title_code?: Phrase;
+  /** when it began to wait: filed, asked, due or run */
+  since?: string;
+  /**
+   * The day it was due, YYYY-MM-DD, where only a day was given: `since` is then the end of that day, which
+   * is the next one's midnight.
+   */
+  day?: string;
+  /** of what is overdue */
+  owed?: HomeOwed;
+  /** how many, where several are told as one */
+  n?: number;
+  /** why a routine is blocked, so the window can say where to end it */
+  reason?: SkipReason;
+  /** signing it tries a second time: it may have happened already */
+  tried?: boolean;
+  /** the options of her question, at most HOME_OPTIONS_MAX */
+  options?: HomeOption[];
+  /**
+   * Her question's own id, for kind `ask`: what a pick names, `{ask: option}` in a turn's `answers`. There
+   * only where a pick is taken, which is in a need: in a project kept from one the answer is words.
+   */
+  ask?: string;
+}
+
+/**
+ * What the schedules of one project found or saw change, and nobody has looked at. It is news and waits
+ * on nobody, so no number of what waits counts it.
+ */
+export interface HomeFind {
+  space_id: string;
+  n: number;
+  /** when the newest of it came */
+  at: string;
+}
+
+/** One thing on the line of time: it happened, it is going on, or it comes. */
+export interface HomeMark {
+  kind: HomeMarkKind;
+  space_id: string;
+  /** when it ended, began, or comes: in `next` never before the view's own `at` */
+  at: string;
+  /**
+   * The day of an event or of what comes due, YYYY-MM-DD, where only a day was given and no hour: `at` is
+   * then the day's beginning for an event, and its end for what comes due.
+   */
+  day?: string;
+  /**
+   * As HomeWait's: a routine's name, a twin's, a goal, what was asked, what was signed, a need's name for
+   * what she answers there. "" where a connected app asked: its words are not the person's.
+   */
+  title: string;
+  /**
+   * What came of it, in its own words: how her answer begins, or what was found and its figure. Omitted
+   * where nothing says it. Of an answer never a draft, a quoted message, an address or a key.
+   */
+  came?: string;
+  /** of what comes due */
+  owed?: HomeOwed;
+  title_code?: Phrase;
+  n?: number;
+  how?: HomeHow;
+  /** a night's work, not something the person started */
+  night?: boolean;
+}
+
+/**
+ * How much was done in each project on each day: what was said, kept, run and signed there.
+ *
+ * What the person does with her counts each time: every message and every answer, every run on a goal, every
+ * signature, every step in a Think lab, and what is kept, once for each minute something was kept in (a list
+ * of twenty lines is one piece of work). What goes on without the person counts once on each day it did
+ * something: a schedule by the pages it kept something from, a connected app by its questions, and each of a
+ * twin, a routine, an agent and Athena herself by what it sent or read out in the world. So a schedule that
+ * finds something every hour weighs less than one message and its answer, and never hides a day's work.
+ */
+export interface HomeDays {
+  /** the last day, YYYY-MM-DD on this computer's clock; HOME_DAYS of them, this one with them */
+  until: string;
+  /**
+   * By project: `[days before until, how much]`, the oldest first. A day without anything is left out, and
+   * so is a project without a day. Core is "".
+   */
+  spaces: Record<string, number[][]>;
+}
+
+/**
+ * GET /home?since=<ISO 8601>&seen=<ISO 8601>: everything at one moment, read together.
+ *
+ * `since` is the moment `done` goes back to; omitted, the beginning of this day. `seen` is the last moment
+ * the person was here, as the window knows it, and `news` counts what came after it: a window shows half a
+ * day also to who was away for an hour. Needs that are not kept yet are in it like projects.
+ *
+ * `done` and `next` list HOME_MARKS_MAX. Where there is more, each kind has its turn: the first of each, in
+ * the order of time, then the second of each, and so on; so twenty schedules do not hide tomorrow's one
+ * event. What is listed stands in the order of time.
+ */
+export interface HomeView {
+  at: string;
+  /** what `done` goes back to: as asked, at most HOME_BACK_DAYS before `at` */
+  since: string;
+  /**
+   * The most urgent first, over all projects: what is late, what may have happened, what waits for a yes,
+   * her questions, what stands still; of each what waits longest, then the second of each, and so on. The
+   * daemon ranks and a window never does it again.
+   */
+  waits: HomeWait[];
+  waits_total: number;
+  /** By space, how much waits there, listed or not: together `waits_total`. "" is outside every project. */
+  waits_in: Record<string, number>;
+  /** the newest first; all of it, one for each project that has any */
+  finds: HomeFind[];
+  /** newest first */
+  done: HomeMark[];
+  done_total: number;
+  /** By project, how much of `done` is hers and came after `seen`, listed or not. Empty without `seen`. */
+  news: Record<string, number>;
+  /** the newest first; all of it */
+  going: HomeMark[];
+  /** the soonest first */
+  next: HomeMark[];
+  next_total: number;
+  days: HomeDays;
+  /** when the first of all this began; omitted while there is nothing */
+  first?: string;
 }
 
 // === src/athena/contracts/lab.py
@@ -7885,6 +8219,8 @@ export const ROUTES = {
   space_runs: "/spaces/{id}/runs",
   run_stop: "/runs/{id}/stop",
   health: "/health",
+  // everything at one moment, for the page the window opens on
+  home: "/home",
   engine: "/engine",
   engine_key: "/engine/key",
   engine_probe: "/engine/probe",
@@ -8043,6 +8379,8 @@ export const ROUTES = {
   people_leave: "/people/projects/{share_id}/leave",
   people_bundle_export: "/people/bundles/export",
   people_bundle_import: "/people/bundles/import",
+  people_friends: "/people/friends",
+  people_friends_ask: "/people/friends/ask",
   // the project build-up (ADR 0080)
   buildups: "/buildups",
   buildup: "/buildups/{id}",
@@ -8101,6 +8439,7 @@ export const ROUTES = {
   voice_live_file: "/voice/live/{part}/{name}",
   usage: "/usage",
   usage_refresh: "/usage/refresh",
+  usage_across: "/usage/across",
   usage_history: "/usage/history",
   usage_settings: "/usage/settings",
   usage_accounts: "/usage/accounts",

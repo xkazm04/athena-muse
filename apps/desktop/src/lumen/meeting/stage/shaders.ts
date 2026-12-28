@@ -55,13 +55,12 @@ uniform float ovalShows, ovalWidth, ovalDone, asMark, crest;
 uniform sampler2D relief;                 // height, presence, brightness, and what of it is yours
 uniform vec4 picture;                     // middle, half width, half height
 uniform float rise, sun, made;
+uniform vec3 from;                        // where light falls on it from
 uniform vec4 words;                       // middle, half width, half height
 uniform float veil;
 uniform float opened;                     // the window of another light
 uniform vec3 otherBg, otherLine;
 out vec4 o;
-
-const vec3 LIGHT = vec3(-.55, .55, .72);
 
 void main() {
   vec2 q = (gl_FragCoord.xy - .5 * res) / unit + cam;
@@ -69,7 +68,7 @@ void main() {
   bool ink = paper > .5;
   float fanned = max(fan, .004), u = (q.y - eyes) / fanned;
 
-  // the picture the lines can rise into: every point has a height, and light falls on it from the left
+  // the picture the lines can rise into: every point has a height, and light falls on it
   vec2 at = (q - picture.xy) / picture.zw;
   vec4 point = vec4(0);
   float there = 0., bright = 0.;
@@ -82,7 +81,7 @@ void main() {
     vec2 slope = vec2(
       texture(relief, uv + vec2(one.x, 0)).r - texture(relief, uv - vec2(one.x, 0)).r,
       texture(relief, uv + vec2(0, one.y)).r - texture(relief, uv - vec2(0, one.y)).r) / step_;
-    vec3 n = normalize(vec3(-slope * rise * picture.w, 1.)), l = normalize(LIGHT);
+    vec3 n = normalize(vec3(-slope * rise * picture.w, 1.)), l = normalize(from);
     float lit = max(0., dot(n, l)), shine = pow(max(0., dot(n, normalize(l + vec3(0, 0, 1)))), 24.);
     there = point.g * edge * smoothstep(0., .6, rise);
     bright = clamp(.03 + (.70 * lit * lit + .35 * shine) * point.b, 0., 1.);

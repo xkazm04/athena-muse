@@ -1,6 +1,6 @@
 # People - share a project with another person's Athena
 
-Built 2026-12-21, in two phases. Decisions: [ADR 0066](../adr/0066-people-are-not-devices.md) (people are not devices) and [ADR 0070](../adr/0070-two-copies-say-what-they-have.md) (what crosses, and how two copies come to agree). The daemon side lives in `src/athena/people/`; Settings' People page in Lumen ([lumen-settings.md](lumen-settings.md), 2026-12-22) uses it, beside the loopback routes and the `athena-people` command line.
+Built 2026-12-21, in two phases. Decisions: [ADR 0066](../adr/0066-people-are-not-devices.md) (people are not devices) and [ADR 0070](../adr/0070-two-copies-say-what-they-have.md) (what crosses, and how two copies come to agree); who of them is there since 2026-12-27, [ADR 0118](../adr/0118-the-bar-at-home-says-what-is-left-which-computers-are-on-and-which-friends-are-there.md). The daemon side lives in `src/athena/people/`; Settings' People page in Lumen ([lumen-settings.md](lumen-settings.md), 2026-12-22) uses it, beside the loopback routes and the `athena-people` command line.
 
 ## What it does
 
@@ -12,6 +12,7 @@ Built 2026-12-21, in two phases. Decisions: [ADR 0066](../adr/0066-people-are-no
 - **Remove once, gone for everyone.** Any contributor or the owner removes any record or file, and it goes from every copy.
 - **A calendar and notes.** `event`, `rsvp` and `note` ([Records](records.md#a-calendar-and-notes)). Each person answers an event for themselves, and anyone changes the event itself.
 - **Another person's words are outside words.** What a member writes enters Athena's turns fenced and tainted: she never keeps a fact or signs a card because of it. She is told that a project is shared and with how many, never with whom.
+- **Who is there.** While Home is open it says how many friends' Athenas are online, and who. A friend is anyone this Athena exchanges parcels with directly. Nothing says what they do.
 - **Leaving, removing, coming back.** Removal stops sending at once and tells the owner, in counts, what the person already holds. A new invitation lets someone back in and catches them up.
 
 ## How it works
@@ -29,10 +30,12 @@ Built 2026-12-21, in two phases. Decisions: [ADR 0066](../adr/0066-people-are-no
 | `links.py`, `sync.py` | What each person has; the next parcel for them; where their copy stands |
 | `blobs.py` | A file's bytes in pieces, resumed, checked by hash, kept once |
 | `delivery.py`, `routes.py`, `cli.py` | Straight over the overlay; the loopback routes; the command line |
+| `friends.py` | Whose Athena is there, from the parcels that go to and fro |
 
 - **Writing a record costs nothing extra.** A put marks the row; it becomes an envelope when a parcel is made.
 - **Bundles.** `export` writes what each person lacks past earlier bundles, up to 64 MB a file (`more` says there is another). `--again` starts over after a lost file. Order does not matter, and reading one twice does nothing.
 - **Straight.** When two computers share an overlay (Tailscale), one route on the peer listener, `POST /people/inbox`, takes a parcel and answers with one, up to 4 MB each. Someone who does not answer is tried again after 1 minute, then 2, up to an hour apart, and at once when they reach this side. An address is learnt again from each parcel.
+- **Who is there** (`GET /people/friends`). One person over every project shared with them, with one of four states: `online` (their Athena answered a parcel or brought one within two rounds), `away`, `by_file` (they gave no address, so it cannot be known) and `refused`. `POST /people/friends/ask` asks each of them first, all at once, 4 s at most, and nobody twice in a round. A round is a minute (the setting `friends_ask_min`, 1 to 30), and only a window that shows friends asks. The question is a parcel like any other, so what is new goes along with it; an unanswered one does not move the delivery's next try. The `friends` event says somebody came or went. The person's own other computers are left out: each names its key with the hello between them. When somebody was there is kept in memory only; when their words last came stands in `people_links`.
 - **Status** (`GET /people/projects`) says for each person: `up_to_date`, `waiting`, `handed_over` (in a bundle, not confirmed yet), `unreachable`, `refused` or `never`, with how much is still to go, and names the files that wait for bytes.
 - **Routes.** Every answer is typed in `people/wire.py`, named in `contracts/reach.py` and generated into `contract.ts`.
 
@@ -41,6 +44,7 @@ Built 2026-12-21, in two phases. Decisions: [ADR 0066](../adr/0066-people-are-no
   | `GET /people/self` | This computer's code and fingerprint |
   | `POST /people/projects/{space_id}/share` | Share a project |
   | `GET /people/projects` | Every shared project and where each person's copy stands |
+  | `GET /people/friends`, `POST /people/friends/ask` | Who is there, as the last exchanges showed; ask them first |
   | `POST /people/projects/{share_id}/requests` | Leave a request for the others |
   | `GET /people/projects/{share_id}/reports` | The owner's reports you were sent |
   | `GET`, `POST /people/invites`, `DELETE /people/invites/{invite_id}` | Invitations: unused ones, a new one, withdraw one |
@@ -56,6 +60,7 @@ Built 2026-12-21, in two phases. Decisions: [ADR 0066](../adr/0066-people-are-no
 - **Hostile input** (`tests/test_people_envelope.py`): 10,000 mutated envelopes and 3,000 hostile parcels, none of which raises.
 - **Membership and streams** (`test_people_members.py`, `test_people_streams.py`, `test_people_sync.py`): each defect of the first phase by name, the merge rule, removal, files, quotas, backups.
 - **Routes** (`test_people_routes.py`): whole daemons over real loopback sockets and by bundle, the inbox, the status and the command line. `test_contract_people.py` holds the two sides of the wire together.
+- **Who is there** (`test_people_friends.py`): two and three whole daemons over loopback with the clock moved by hand: coming, going, silence, refusing, no address, two projects with one person, a third person's project, and the person's own laptop.
 - **By hand, 2026-12-21:** two daemon processes driven only by the command line and bundle files, one of them killed and started again midway. No word of the project could be found in a bundle.
 - **Measured** (Windows ARM64, one run, on disk, 2,000 records and five people):
 
@@ -84,4 +89,5 @@ Built 2026-12-21, in two phases. Decisions: [ADR 0066](../adr/0066-people-are-no
 - Bytes that only a lost disk held never arrive; the status keeps naming the file.
 - Forgetting a person as a source clears their words from your copy only; what you forget of your own goes from everyone.
 - Two overlay accounts are not joined by the app: bundles carry those. A relay is the later answer; it could read nothing.
-- One person's own computers are each their own member.
+- One person's own computers are each their own member, so a friend with two is two friends.
+- Who may see that this Athena is there cannot be chosen: a friend who is asked sees it too.

@@ -425,13 +425,28 @@ class Receipts:
             out["next"] = out["receipts"][-1]["id"]
         return out
 
-    def unknown(self, space_id: str) -> list[Receipt]:
-        """One project's receipts whose outcome is `unknown`, oldest first: what may have happened."""
+    def unknown(self, space_id: str | None = None) -> list[Receipt]:
+        """One project's receipts whose outcome is `unknown`, or every project's, oldest first: what may
+        have happened. The `+` keeps to their own small index: in the order of `receipts_at` SQLite would
+        walk every receipt there is."""
+        one, params = (" AND space_id = ?", (space_id,)) if space_id is not None else ("", ())
         rows = self._store.query(
-            "SELECT * FROM receipts WHERE space_id = ? AND outcome = 'unknown' ORDER BY at, rowid",
-            (space_id,),
+            f"SELECT * FROM receipts WHERE outcome = 'unknown'{one} ORDER BY +at, rowid", params
         )
         return [_row(r) for r in rows]
+
+    def went(self, space_id: str | None = None) -> set[str]:
+        """The keys of those receipts that an `ok` with the same key came after (ADR 0061): it went. A
+        `failed` one settles nothing before it. One read, however many keys."""
+        one, params = (" AND space_id = ?", (space_id,)) if space_id is not None else ("", ())
+        rows = self._store.query(
+            "SELECT idem_key FROM receipts WHERE idem_key IN"
+            f" (SELECT idem_key FROM receipts WHERE outcome = 'unknown'{one}) GROUP BY idem_key"
+            " HAVING MAX(CASE WHEN outcome = 'ok' THEN rowid END)"
+            " > MAX(CASE WHEN outcome = 'unknown' THEN rowid END)",
+            params,
+        )
+        return {r["idem_key"] for r in rows}
 
     def by_key(self, key: str) -> list[Receipt]:
         """Every receipt with this idempotency key, oldest first: whether an action already went, or

@@ -53,6 +53,8 @@ export interface Picture {
 const TURN = 3.2;
 /** How bright a point must be before it spills: a drawing spills sooner than somebody made of light. */
 const SPILLS = { drawing: 0.22, being: 0.66 };
+/** Where the light on a picture comes from: x to the right, y up, z towards the person. */
+const LIGHTS = { above: [-0.55, 0.55, 0.72], before: [-0.5, -0.42, 0.72] } as const;
 
 type Tint = { [K in "ground" | "line" | "low" | "high" | "yoursLow" | "yoursHigh" | "oval" | "tip" | "cool"]: [number, number, number] } & {
   paper: 0 | 1;
@@ -91,6 +93,7 @@ export class Painter {
   private readonly finish: Program;
   private readonly relief: WebGLTexture;
   private aspect = 1.6;
+  private before = false;
   private goal: Tint;
   private scene: Surface | null = null;
   private her: Surface | null = null;
@@ -121,6 +124,7 @@ export class Painter {
 
   picture(r: Relief): void {
     this.aspect = r.width / r.height;
+    this.before = r.before;
     this.card.fill(this.relief, r.width, r.height, r.points);
   }
   /** How wide a picture is for its height. */
@@ -229,6 +233,8 @@ export class Painter {
       asMark: clamp((s.ringW - 3) / 4),
       crest: s.crest * p.oval,
       relief: this.relief,
+      // on paper it is the shade that is drawn, so there the light always comes from above
+      from: this.before && tint.paper < 0.5 ? LIGHTS.before : LIGHTS.above,
       picture,
       rise: s.rel,
       sun: s.sun,

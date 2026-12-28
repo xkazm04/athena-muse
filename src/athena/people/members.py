@@ -69,7 +69,7 @@ def expired(when: str) -> bool:
     return found is None or found <= clock.now()
 
 
-def _space_name(store: Store, space_id: str) -> str:
+def space_name(store: Store, space_id: str) -> str:
     rows = store.query("SELECT name FROM spaces WHERE id = ?", (space_id,))
     return str(rows[0]["name"]) if rows else ""
 
@@ -170,7 +170,7 @@ def invite(
     expires = clock.iso(clock.now() + timedelta(days=days))
     body: dict[str, object] = {
         "invite_id": invite_id,
-        "project_name": _space_name(store, space_id),
+        "project_name": space_name(store, space_id),
         "role": role,
         "expires": expires,
         "owner_name": str(row["owner_name"]),
@@ -283,7 +283,7 @@ def on_accept(daemon: Daemon, keys: Keys, env: Envelope) -> Refusal | None:
         )
     code = code_of(fp)
     label = (
-        f"Let {body['name']} into {_space_name(store, space_id)} as a {ROLE_WORDS[role]}? "
+        f"Let {body['name']} into {space_name(store, space_id)} as a {ROLE_WORDS[role]}? "
         f"First read this code with them and check they see the same: {code}"
     )
     args = {"share_id": share_id, "fp": fp, "name": body["name"], "role": role, "code": code}
@@ -317,7 +317,7 @@ def admit_member(store: Store, keys: Keys, share_id: str, fp: str) -> MemberItem
 def _welcome(store: Store, keys: Keys, row: sqlite3.Row, fp: str, invite_id: str) -> None:
     share_id = str(row["share_id"])
     body: dict[str, object] = {
-        "project_name": _space_name(store, str(row["space_id"])),
+        "project_name": space_name(store, str(row["space_id"])),
         "members": cast(list[object], roster.view(store, share_id)),
         "admitted": fp,
         "invite_id": invite_id,

@@ -50,7 +50,7 @@ from athena.operations import (
     digest,
 )
 from athena.receipts import ACTING, BROKE, Acting, Receipts
-from athena.store import Store
+from athena.store import Store, readable
 
 log = logging.getLogger(__name__)
 
@@ -595,6 +595,12 @@ class Gate:
             (*params, limit),
         )
         return [_card(r) for r in rows]
+
+    def waiting(self) -> builtins.list[Card]:
+        """Every card that waits, in every project, the oldest first. One whose row cannot be read is left
+        out and logged."""
+        rows = self._store.query("SELECT * FROM cards WHERE state = 'waiting' ORDER BY rowid")
+        return readable("a waiting card", rows, _card)
 
 
 def _edit(card: Card, edited: str) -> dict[str, Any]:

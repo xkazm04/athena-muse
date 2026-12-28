@@ -98,26 +98,35 @@ def touch(daemon: Daemon, space_id: str) -> None:
     )
 
 
-def _restamp(daemon: Daemon) -> None:
-    """Each need's expiry from when it was last talked to and the days as they are set now, so a change
-    of the setting reaches the needs already there."""
-    days = timedelta(days=_days(daemon))
+def expiries(daemon: Daemon) -> dict[str, datetime]:
+    """When each need is forgotten: from when it was last talked to, by the days as they are set now."""
     rows = daemon.store.query(
-        "SELECT s.id, s.expires, COALESCE((SELECT MAX(t.created) FROM turns t WHERE t.space_id = s.id), "
-        "s.created) AS talked FROM spaces s WHERE s.life = 'once'"
+        "SELECT s.id, COALESCE((SELECT MAX(t.created) FROM turns t WHERE t.space_id = s.id), s.created)"
+        " AS talked FROM spaces s WHERE s.life = 'once'"
     )
+    days = timedelta(days=_days(daemon))
+    return {r["id"]: talked + days for r in rows if (talked := clock.parse_iso(r["talked"])) is not None}
+
+
+def _restamp(daemon: Daemon) -> None:
+    """Each need's expiry as it is now (`expiries`), so a change of the setting reaches the needs already
+    there."""
+    kept = {
+        r["id"]: r["expires"]
+        for r in daemon.store.query("SELECT id, expires FROM spaces WHERE life = 'once'")
+    }
+    days = str(timedelta(days=_days(daemon)).total_seconds())
     moved = [
-        (due, r["id"])
-        for r in rows
-        if (talked := clock.parse_iso(r["talked"])) is not None
-        and (due := clock.iso(talked + days)) != r["expires"]
+        (due, space_id)
+        for space_id, at in expiries(daemon).items()
+        if (due := clock.iso(at)) != kept.get(space_id)  # one begun between the two reads is not in it
     ]
     with daemon.store.tx() as db:
         db.executemany("UPDATE spaces SET expires = ? WHERE id = ?", moved)
         db.execute(
             "INSERT INTO meta(key, value) VALUES (?, ?)"
             " ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-            (STAMPED, str(days.total_seconds())),
+            (STAMPED, days),
         )
 
 

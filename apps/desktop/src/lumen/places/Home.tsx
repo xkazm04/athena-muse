@@ -1,4 +1,5 @@
-// Home (ADR 0099): where the window lands with no project open. What waits on the person's signature, their
+// Home as panels (ADR 0099), kept beside the living homes (home/Home.tsx) until one is chosen: where the window
+// lands with no project open. What waits on the person's signature, their
 // projects with what waits in each, the needs not kept yet, her book, what she knows everywhere, the chores,
 // and the pages the older frame still holds. The question box starts a need (docs/features/needs.md), answered
 // with nothing asked first; "Start a project" still opens the build-up (`#start`).
@@ -9,9 +10,10 @@ import { byUse, isClosed, reasonOf, useMain } from "../../main/store";
 import { billedWords, costWords } from "../locale/cost";
 import { titleOf } from "../locale/said";
 import { t } from "../locale/t";
+import { Distance, distanceKey } from "../home/Distance";
 import { NeedList } from "../needs/NeedList";
 import { loadNeeds, startNeed, useNeeds } from "../needs/store";
-import { useAskHandler, usePrompts, useStageHead } from "../shell/api";
+import { useAskHandler, useKeyHandler, usePrompts, useStageHead } from "../shell/api";
 import { usePending, withRefs } from "../shell/Dock";
 import { runTurn } from "../shell/turn";
 import { PanelGrid } from "../shell/Panel";
@@ -25,7 +27,8 @@ export const HOME_PROJECTS = 6;
 /** How many unfinished build-ups the home lists, above the projects; the rest are on every project's page. */
 export const HOME_UNFINISHED = 1;
 
-export function HomePlace() {
+export function HomePanels() {
+  useKeyHandler(distanceKey);
   const spaces = useMain((s) => s.spaces);
   const spacesLoad = useMain((s) => s.spacesLoad);
   const spacesProblem = useMain((s) => s.spacesProblem);
@@ -64,6 +67,7 @@ export function HomePlace() {
     () => ({
       kicker: [t("brand.name"), t("places.home")],
       title: count ? t("places.home.title.waiting", { n: count }) : t("places.home.title.calm"),
+      tools: <Distance />,
     }),
     [count],
   );

@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING
 
 from athena.contracts import UsageView
 from athena.usage.accounts import Accounts
+from athena.usage.across import Across
 from athena.usage.acting import Acting
 from athena.usage.money import Money
 from athena.usage.params import Params
@@ -38,6 +39,7 @@ class Usage:
         self.plans = Plans(store, self.params, self.accounts)
         self.money = Money(store, self.params, data_dir)
         self.acting = Acting(store, self.params, self.plans, self.accounts, self.money)
+        self.across = Across(self.params, self.plans, self.money, self.acting, self.changed)
 
     def view(self, daemon: Daemon) -> UsageView:
         return {

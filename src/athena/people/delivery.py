@@ -56,7 +56,7 @@ REFUSAL_ERRORS: frozenset[str] = frozenset(get_args(RefusalError))
 
 def inbox(daemon: Daemon, request: PeerRequest) -> Reply:
     """One parcel through the door, and what this side has for its sender in return."""
-    if not _shares_anything(daemon.store):
+    if not shares_anything(daemon.store):
         return _refused(envelope.refuse("unknown_member"))
     try:
         sealed = unb64(request.body["parcel"])
@@ -67,6 +67,7 @@ def inbox(daemon: Daemon, request: PeerRequest) -> Reply:
         return _refused(envelope.refuse("unknown_member"))
     if not isinstance(got, inbound.Received):
         return _refused(got)
+    daemon.friends.met(daemon, got.sender)
     back = sync.compose(
         daemon, got.share_id, got.sender, DIRECT_MAX_BYTES, straight=True, reach=my_reach(daemon)
     )
@@ -84,7 +85,7 @@ def too_large() -> Reply:
     return _refused(envelope.refuse("too_large"))
 
 
-def _shares_anything(store: Store) -> bool:
+def shares_anything(store: Store) -> bool:
     """A shared project, or an invitation this computer was given."""
     return bool(store.query("SELECT 1 FROM people_projects UNION ALL SELECT 1 FROM people_offers LIMIT 1"))
 
@@ -143,7 +144,7 @@ def expecting(daemon: Daemon) -> bool:
     said where this computer is, a yes waiting for its answer, or a shared project this side is still in
     with someone who gave an address."""
     store = daemon.store
-    if not _shares_anything(store):
+    if not shares_anything(store):
         return False  # nothing shared: the key is not even asked for
     if store.query(
         "SELECT 1 FROM people_invites WHERE used IS NULL AND expires > ? AND reach IS NOT NULL",
@@ -180,6 +181,49 @@ def verdict(answer: CallResult) -> tuple[bytes | None, str | None, bool]:
     if answer.reached and body.get("ok") is False and body.get("error") in REFUSAL_ERRORS:
         return None, str(body["error"]), True
     return None, answer.failure or f"answered {answer.status}", False
+
+
+@dataclass(frozen=True)
+class Trip:
+    """One parcel there, and what came of it."""
+
+    got: inbound.Received | None = None  # what they sent back, once it is proven theirs
+    moved: bool = False  # something is different here or there now
+    why: str | None = None  # why it did not get there
+    refused: bool = False  # their Athena answered, and takes nothing from here
+
+
+def trip(
+    daemon: Daemon,
+    share_id: str,
+    fp: str,
+    url: str,
+    *,
+    room: int = DIRECT_MAX_BYTES,
+    timeout: float = TIMEOUT_S,
+) -> Trip | None:
+    """One parcel to somebody's address and what they answered; None with no key to seal it with. Whether
+    their Athena was there goes to the friends (ADR 0118)."""
+    store = daemon.store
+    going = sync.compose(daemon, share_id, fp, room, straight=True, reach=my_reach(daemon))
+    if going is None:
+        return None
+    body = b'{"parcel":"' + b64(going.sealed).encode("ascii") + b'"}'
+    answer = call(url, "POST", INBOX_PATH, raw=body, timeout=timeout, max_answer=BODY_MAX_BYTES)
+    back, why, no = verdict(answer)
+    if back is None:
+        if not no:
+            daemon.friends.missed(daemon, fp)
+        return Trip(why=why or "", refused=no)
+    links.tried(store, share_id, fp)
+    before = links.standing_mark(store, share_id, fp)
+    sync.went(store, going, straight=True)
+    got = inbound.receive(daemon, back) if back else None
+    if not isinstance(got, inbound.Received):
+        return Trip()
+    daemon.friends.met(daemon, fp)
+    moved = got.placed or got.grew or links.standing_mark(store, share_id, fp) != before
+    return Trip(got, bool(moved))
 
 
 class Deliverer:
@@ -225,7 +269,7 @@ class Deliverer:
     def round(self) -> Pass:
         """Publish what was written, then exchange with everyone due."""
         store, done = self.daemon.store, Pass()
-        if not _shares_anything(store):
+        if not shares_anything(store):
             return done
         streams.publish_all(self.daemon)
         for share_id, fp in sync.people(store, roster.keys_for(self.daemon).fingerprint):
@@ -254,28 +298,19 @@ class Deliverer:
         for _ in range(ROUNDS_MAX):
             if self._closed.is_set():
                 return
-            going = sync.compose(
-                self.daemon, share_id, fp, DIRECT_MAX_BYTES, straight=True, reach=my_reach(self.daemon)
-            )
-            if going is None:
+            made = trip(self.daemon, share_id, fp, url)
+            if made is None:
                 return
-            body = b'{"parcel":"' + b64(going.sealed).encode("ascii") + b'"}'
-            answer = call(url, "POST", INBOX_PATH, raw=body, timeout=TIMEOUT_S, max_answer=BODY_MAX_BYTES)
-            back, why, no = verdict(answer)
-            if back is None:
-                links.failed(store, share_id, fp, why or "", refused=no)
-                done.refused += no
-                done.unreachable += not no
+            if made.why is not None:
+                links.failed(store, share_id, fp, made.why, refused=made.refused)
+                done.refused += made.refused
+                done.unreachable += not made.refused
                 return
-            links.tried(store, share_id, fp)
-            before = links.standing_mark(store, share_id, fp)
-            sync.went(store, going, straight=True)
             done.parcels += 1
-            got = inbound.receive(self.daemon, back) if back else None
-            if not isinstance(got, inbound.Received):
+            got = made.got
+            if got is None:
                 break
-            moved = got.placed or got.grew or links.standing_mark(store, share_id, fp) != before
-            if not (moved and (got.placed or got.grew or sync.has_news(store, share_id, fp))):
+            if not (made.moved and (got.placed or got.grew or sync.has_news(store, share_id, fp))):
                 break
         done.exchanged += 1
 

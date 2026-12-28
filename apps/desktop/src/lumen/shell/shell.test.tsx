@@ -611,11 +611,11 @@ describe("Lumen in the booted app", () => {
     expect(screen.getByRole("button", { name: "All projects" })).toBeTruthy();
   });
 
-  it("reaches the twins, devices and Settings from the bar's Pages, and a project's own page from its stepper", async () => {
+  it("reaches every place that is not one project from the bar's Pages, and a project's own page from its stepper", async () => {
     await open("#p/spc_a/use");
     await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Pages" })));
     const pages = screen.getByRole("dialog", { name: "Pages" });
-    expect([...pages.querySelectorAll(".lm-popitem")].map((b) => b.textContent)).toEqual(["Think lab", "Twins", "Devices", "Settings"]);
+    expect([...pages.querySelectorAll(".lm-popitem")].map((b) => b.textContent)).toEqual(["Projects", "Her book", "Memory", "Chores", "Think lab", "Twins", "Devices", "Settings"]);
     await act(async () => void fireEvent.click(within(pages).getByRole("button", { name: "Twins" })));
     expect(useMain.getState().route).toEqual({ view: "twins" });
     cleanup();

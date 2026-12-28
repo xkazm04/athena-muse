@@ -71,7 +71,7 @@ def window_words(window_id: str) -> str:
     return window_id
 
 
-def _next_month(month: str) -> datetime | None:
+def next_month(month: str) -> datetime | None:
     """When the calendar month after `YYYY-MM` starts, UTC."""
     try:
         first = datetime.strptime(month, "%Y-%m").replace(tzinfo=UTC)
@@ -172,7 +172,7 @@ class Acting:
         if budget is None or key["spent_usd"] + key["held_usd"] < budget:
             return None
         out: UsageHold = {"reason": "budget_reached", "source": f"key:{key['provider']}", "words": ""}
-        reset = _next_month(key["month"])
+        reset = next_month(key["month"])
         until = ""
         if reset is not None:
             out["until"] = clock.iso(reset)
@@ -184,14 +184,32 @@ class Acting:
         return out
 
     def holding(self, daemon: Daemon, now: datetime | None = None) -> list[UsageHold]:
-        """The holds in force for the engines in use (Settings' and each project's own). Projects on one
-        engine and model run the same, so one of each is asked."""
+        """The holds in force for the engines in use (Settings' and each project's own)."""
+        return self._holds(daemon, self._choosers(), now or clock.now())
+
+    def _choosers(self) -> list[str]:
+        """Whose choice of an engine counts: Settings' (""), then the open projects' that made their own.
+        Projects on one engine and model run the same, so one of each is asked."""
         rows = self._store.query(
             "SELECT MIN(id) AS id FROM spaces WHERE COALESCE(engine, '') != ''"
             " AND COALESCE(phase, '') != 'closed'"
             " GROUP BY engine, COALESCE(model, '') ORDER BY MIN(rowid)"
         )
-        return self._holds(daemon, ["", *(r["id"] for r in rows)], now or clock.now())
+        return ["", *(r["id"] for r in rows)]
+
+    def runs(self, daemon: Daemon) -> dict[EngineId, str]:
+        """Each engine in use and the model it runs: Settings' own where Settings use it (ADR 0118)."""
+        from athena.engine import EngineError, would_run
+        from athena.keys import KeyStore
+
+        keys, out = KeyStore(daemon.data_dir), dict[EngineId, str]()
+        for space_id in self._choosers():
+            try:
+                engine, model = would_run(daemon, keys, space_id)
+            except EngineError:  # an engine that cannot be named runs nothing
+                continue
+            out.setdefault(engine, model)
+        return out
 
     def _held_routines(self, daemon: Daemon, now: datetime) -> list[UsageHold]:
         """The holds that keep a routine waiting now: one that is on, may wait and is in an open project."""
@@ -389,7 +407,7 @@ class Acting:
         if spent >= budget:
             kind = "budget_reached"
             words = f"This month's {name} budget of ${budget:.2f} is reached (est.)."
-            words += _waits(held, source, _next_month(key["month"]), now)
+            words += _waits(held, source, next_month(key["month"]), now)
         elif 100 * spent / budget >= self._params.number("notify_budget_pct"):
             kind = "budget_near"
             words = (
@@ -398,7 +416,7 @@ class Acting:
             )
         else:
             return []
-        if not self._first(kind, source, "month", _next_month(key["month"]), now):
+        if not self._first(kind, source, "month", next_month(key["month"]), now):
             return []
         return [{"kind": kind, "source": source, "words": words}]
 

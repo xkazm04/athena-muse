@@ -19,6 +19,7 @@ export const NUMBERS: Record<StageKey, readonly [start: number, speed: number]> 
   turn: [0, 2.6],
   tilt: [0, 2.6],
   hx: [0, 2.6],
+  near: [1, 3],
   think: [0, 6],
 
   ringA: [0, 3],
@@ -53,6 +54,7 @@ const MOVES: readonly StageKey[] = [
   "turn",
   "tilt",
   "hx",
+  "near",
   "ringR",
   "ringW",
   "fan",

@@ -2,7 +2,7 @@
 // there. A card can be missing, it can drop out after sleep or with a new driver, and a being can break. Then she is
 // not there, `have` says why, and everything else goes on. When the card comes back, so does she.
 
-import type { AthenaForm, Box, Light, Part, PictureOf, StageGoals, VoiceNow } from "../types";
+import type { AthenaForm, Box, Light, Part, PictureOf, Sheet, StageGoals, VoiceNow } from "../types";
 import { type Body, beingsFor } from "./beings";
 import { rowPitch, toWorld, type View } from "./camera";
 import { Cast, kindOf, type Part as Role } from "./cast";
@@ -10,9 +10,9 @@ import type { Gl } from "./card";
 import { COLOURS } from "./colours";
 import type { Gaze } from "./gaze";
 import { type Layer, type Lying, Painter } from "./painter";
-import { lyingOf, PLACE_OF } from "./places";
+import { lyingOf, lyingThrough, PLACE_OF } from "./places";
 import { keyWord } from "./relief-word";
-import { Reliefs } from "./reliefs";
+import { Reliefs, sheetOf } from "./reliefs";
 import type { Moment } from "./signals";
 import type { Speech } from "./speech";
 import { clamp, ease } from "./springs";
@@ -64,11 +64,14 @@ export class Theatre {
   private painter: Painter | null = null;
   private maker: ReturnType<typeof beingsFor> | null = null;
   private readonly reliefs = new Reliefs();
-  private relief: { of: PictureOf; word: string } | null = null;
+  private relief: Sheet | null = null;
   /** The picture in the lines is there: it does not jump up when it was worked out late. */
   private risen = 0;
   private size_ = { width: 1, height: 1, ratio: 1 };
   private string = 0;
+  private near = 1;
+  /** She is seen through a round window as large as all that is drawn. */
+  through = false;
   /** Which row of her picture lies on the line, and which row of the ground lies under it. */
   private foot = 0;
   private row = 0;
@@ -145,7 +148,7 @@ export class Theatre {
     if (!this.gl) return;
     this.build(this.gl);
     this.reliefs.again();
-    if (this.relief) this.reliefs.ask(this.relief.of, this.relief.word);
+    if (this.relief) this.reliefs.ask(this.relief);
     for (const go of this.waiting.splice(0)) go();
     const who = this.wanted;
     this.wanted = null;
@@ -177,11 +180,17 @@ export class Theatre {
   }
 
   picture(of: PictureOf, wish: string): void {
-    const word = keyWord(wish);
-    if (this.relief?.of === of && this.relief.word === word) return;
-    this.relief = { of, word };
-    this.reliefs.ask(of, word);
+    this.engrave(sheetOf(of, keyWord(wish)));
+  }
+  engrave(sheet: Sheet): void {
+    if (this.relief?.key === sheet.key) return;
+    this.relief = sheet;
+    this.reliefs.ask(sheet);
     this.risen = 0;
+  }
+  /** A picture is still being worked out, or on its way up. */
+  get drawing(): boolean {
+    return this.reliefs.busy || (this.relief !== null && this.risen < 1);
   }
   /** How wide the picture in the lines is for its height. */
   get aspect(): number {
@@ -195,7 +204,9 @@ export class Theatre {
 
   /** Where her picture lies on the page. */
   lying(form: AthenaForm, view: View, hx: number, breath: number): Lying {
-    return lyingOf(PLACE_OF[form], view, hx, breath, this.string, this.foot || PLACE_OF[form].line?.night || 0);
+    const body = this.through && this.cast.person?.form === form ? this.cast.person.body : null;
+    if (body) return lyingThrough(body.sign, view, breath);
+    return lyingOf(PLACE_OF[form], view, hx, breath, this.string, this.foot || PLACE_OF[form].line?.night || 0, this.near);
   }
 
   /** Nobody is there, nothing changes by itself, and the ground lies as it should around the string at this height. */
@@ -210,6 +221,7 @@ export class Theatre {
     const { painter, cast } = this;
     this.time += dt;
     this.string = now.string;
+    this.near = now.s.near;
     const roles = cast.move(dt, { show: now.s.show, calm: this.calm });
     if (!painter?.ready) return;
     try {
@@ -282,7 +294,7 @@ export class Theatre {
     const layer: Layer = {
       at: lying,
       size: body.size,
-      line: place.line ? now.string * ratio : null,
+      line: place.line && !this.through ? now.string * ratio : null,
       gain: body.kind === "day" && !body.one ? 1 : place.gain,
       alpha: 0,
       paint: ({ surface, at, line }) => this.dare(role, layer, () => body.paint(surface, at, line, ratio)),

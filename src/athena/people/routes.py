@@ -160,6 +160,12 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
     def projects(_: Request) -> Response:
         return JSONResponse(ProjectsAnswer(items=sync.projects(daemon)))
 
+    def friends(_: Request) -> Response:
+        return JSONResponse(daemon.friends.view(daemon))
+
+    def ask_friends(_: Request) -> Response:
+        return JSONResponse(daemon.friends.ask(daemon))
+
     def reports(request: Request) -> Response:
         share_id = str(request.path_params["share_id"])
         if roster.project(store, share_id) is None:
@@ -238,6 +244,8 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         Route(ROUTES["people_self"], self_view, methods=["GET"]),
         Route(ROUTES["people_share"], share, methods=["POST"]),
         Route(ROUTES["people_projects"], projects, methods=["GET"]),
+        Route(ROUTES["people_friends"], friends, methods=["GET"]),
+        Route(ROUTES["people_friends_ask"], ask_friends, methods=["POST"]),
         Route(ROUTES["people_requests"], ask, methods=["POST"]),
         Route(ROUTES["people_reports"], reports, methods=["GET"]),
         Route(ROUTES["people_invites"], invites, methods=["GET"]),

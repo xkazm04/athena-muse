@@ -77,6 +77,12 @@ def _item(page_url: str, raw: dict[str, Any]) -> tuple[str, dict[str, Any]] | No
     return key, body
 
 
+def named(body: dict[str, Any]) -> str:
+    """A find in one line: its title, with the figure the person asked about where the title lacks it."""
+    title, figure = body["title"], body.get("figure", "")
+    return title if not figure or figure in title else f"{title}, {figure}"
+
+
 def _plain(text: str) -> str:
     return " ".join(text.split()).casefold()
 
@@ -301,6 +307,7 @@ def run(ctx: RunContext) -> None:
             refused += 1
         elif changed:
             run_keeps["changed"] = run_keeps.get("changed", 0) + 1
+            run_keeps.setdefault("newest", named(body))
 
     for key, body in listed:  # an item found before, listed with its figure; one title may name several
         if "url" in body:
@@ -340,6 +347,8 @@ def run(ctx: RunContext) -> None:
                 marks.mark(daemon, space, digest_of("start", done.item["id"]), now_iso())
             else:
                 run_keeps["new"] = run_keeps.get("new", 0) + 1
+                if run_keeps["new"] == 1:  # a page lists its newest first; a new one goes before a change
+                    run_keeps["newest"] = named(body)
             if "url" in body:
                 kept[address.place(body["url"])] = key
         for digest in digests:

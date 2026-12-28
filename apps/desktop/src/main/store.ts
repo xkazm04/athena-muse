@@ -100,6 +100,10 @@ interface Data {
   resynced: number;
   /** Counts the cards filed and resolved: an open drawer that lists what they change reads again. */
   cardsRev: number;
+  /** Counts what may change the ways she can think (a plan read, an engine or a setting chosen), and friends who came or
+   *  went: the bar at home reads them again (ADR 0118). */
+  waysRev: number;
+  friendsRev: number;
   /** Counts each project's `space_changed` events, by project id: what its page read is read again. Its
    *  `updated` alone does not say it: it counts whole seconds, and not all that changes moves it. */
   spaceRevs: Record<string, number>;
@@ -190,6 +194,8 @@ const initial = (): Data => ({
   needsRev: 0,
   turnDone: { space: "", turn: "", n: 0 },
   resynced: 0,
+  waysRev: 0,
+  friendsRev: 0,
   cardsRev: 0,
   spaceRevs: {},
   appsChanged: { space: "", n: 0 },
@@ -356,6 +362,8 @@ export const useMain = create<MainState>()((set, get) => ({
         set({
           resynced: s.resynced + 1,
           cardsRev: s.cardsRev + 1,
+          waysRev: s.waysRev + 1,
+          friendsRev: s.friendsRev + 1,
           spaceRevs: counted(s.spaceRevs, s.spaces.map((p) => p.id)),
           memoryRev: s.memoryRev + 1,
           memoryRevs: counted(s.memoryRevs, s.spaces.map((p) => p.id)),
@@ -420,12 +428,14 @@ export const useMain = create<MainState>()((set, get) => ({
         break;
       }
       case "engine":
+        set({ waysRev: s.waysRev + 1 });
         if (e.status) set({ engine: e.status });
         else void s.loadEngine().catch(() => undefined);
         // A key saved or removed, or an engine chosen: what Settings can offer has changed.
         void s.loadSettings();
         break;
       case "settings":
+        if (!e.look) set({ waysRev: s.waysRev + 1 });
         // A look chosen in either window: paint it here too.
         if (e.look) {
           applyLook(e.look);
@@ -441,8 +451,12 @@ export const useMain = create<MainState>()((set, get) => ({
       case "usage":
         // Told once by the daemon, about a plan, a budget or a change of account; a changed usage setting
         // says so here too, and Settings' view carries the project limit.
+        set({ waysRev: s.waysRev + 1 });
         void notifyUsage(e);
         void s.loadSettings();
+        break;
+      case "friends":
+        set({ friendsRev: s.friendsRev + 1 });
         break;
       case "turn_done":
         if (e.space_id !== CORE) void s.followSpace(e.space_id);

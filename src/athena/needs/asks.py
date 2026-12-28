@@ -186,7 +186,7 @@ def say(daemon: Daemon, engine: Engine, space_id: str, ask_id: str, text: str) -
 def _said(
     daemon: Daemon, engine: Engine, space_id: str, ask: ShapeAsk, text: str
 ) -> Generator[dict[str, Any]]:
-    with daemon.busy.turn(space_id), daemon.busy.chat(space_id):
+    with daemon.busy.turn(space_id), daemon.busy.chat(space_id, text):
         need_life.touch(daemon, space_id)  # talked to: its expiry starts again
         turn_id = mint("turn_")
         began = time.monotonic()

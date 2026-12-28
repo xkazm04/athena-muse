@@ -16,6 +16,10 @@ from athena.people.wire import INVITE_MAX_DAYS as INVITE_MAX_DAYS
 from athena.people.wire import BundleAnswer as BundleAnswer
 from athena.people.wire import Envelope as Envelope
 from athena.people.wire import EnvelopeType as EnvelopeType
+from athena.people.wire import FriendItem as FriendItem
+from athena.people.wire import FriendProject as FriendProject
+from athena.people.wire import FriendsAnswer as FriendsAnswer
+from athena.people.wire import FriendState as FriendState
 from athena.people.wire import HoldCounts as HoldCounts
 from athena.people.wire import InviteAnswer as InviteAnswer
 from athena.people.wire import InviteItem as InviteItem

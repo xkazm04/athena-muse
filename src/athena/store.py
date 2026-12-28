@@ -5,12 +5,15 @@ the spans the daemon could not run its checks in."""
 
 from __future__ import annotations
 
+import logging
 import sqlite3
 import threading
-from collections.abc import Iterator
+from collections.abc import Callable, Iterable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
+
+log = logging.getLogger(__name__)
 
 SCHEMA_VERSION = 1
 
@@ -22,7 +25,11 @@ RUN_NEWS = (
     "CASE WHEN json_valid(body) THEN"
     " COALESCE(json_extract(body, '$.new'), 0) + COALESCE(json_extract(body, '$.changed'), 0) ELSE 0 END"
 )
-RECORD_OPEN = "CASE WHEN json_valid(body) THEN json_extract(body, '$.status') END = 'open'"
+# what cannot be read counts as open, so that whoever reads it can say so
+RECORD_OPEN = (
+    "CASE WHEN json_valid(body) THEN json_extract(body, '$.status') = 'open' OR (kind = 'event' AND"
+    " COALESCE(json_extract(body, '$.status'), '') != 'cancelled') ELSE 1 END"
+)
 
 _TABLES = """
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -160,9 +167,10 @@ CREATE TABLE IF NOT EXISTS receipts (
   actor TEXT NOT NULL, action TEXT NOT NULL, target TEXT NOT NULL, summary TEXT NOT NULL,
   idem_key TEXT NOT NULL, outcome TEXT NOT NULL, reason TEXT, card_id TEXT, lease_id TEXT);
 CREATE INDEX IF NOT EXISTS receipts_space ON receipts (space_id);
-CREATE INDEX IF NOT EXISTS receipts_card ON receipts (card_id);
+CREATE INDEX IF NOT EXISTS receipts_card ON receipts (card_id) WHERE card_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS receipts_key ON receipts (idem_key);
 CREATE INDEX IF NOT EXISTS receipts_unknown ON receipts (space_id, idem_key) WHERE outcome = 'unknown';
+CREATE INDEX IF NOT EXISTS receipts_at ON receipts (at, outcome, actor, space_id);
 CREATE TABLE IF NOT EXISTS operations (
   key TEXT PRIMARY KEY, space_id TEXT NOT NULL, action TEXT NOT NULL, actor TEXT NOT NULL, card_id TEXT,
   grant_id TEXT, digest TEXT NOT NULL, state TEXT NOT NULL, body TEXT NOT NULL, created TEXT NOT NULL,
@@ -265,6 +273,7 @@ CREATE TABLE IF NOT EXISTS lab_rounds (
 CREATE INDEX IF NOT EXISTS lab_rounds_worked ON lab_rounds (space_id, created)
   WHERE source NOT IN ('draft', 'page');
 CREATE UNIQUE INDEX IF NOT EXISTS lab_rounds_n ON lab_rounds (space_id, n);
+CREATE INDEX IF NOT EXISTS lab_rounds_created ON lab_rounds (created, space_id, source);
 """ + "".join(
     # A twin's parts, one table each: `owner` is the twin (a turn's is its mission), `body` the row's JSON;
     # a preview's id is the hash of the voice it was written for.
@@ -450,7 +459,9 @@ _ADDED = (
     ("spaces", "character", "TEXT"),  # ADR NEXT-a (lumen.md): how its page wears Lumen, JSON; NULL is none
 )
 
-#: Indexes over columns `_ADDED` brings: what a shared project has not considered yet, in order written.
+#: Indexes over columns `_ADDED` brings: what a shared project has not considered yet, in order written; and
+#: with `receipts_at` and `lab_rounds_created`, all that Home counts of the days, so that no row is read for
+#: them (docs/features/home.md has what they save and what they cost).
 _LATE = (
     "DROP INDEX IF EXISTS turns_space",  # `turns_last` answers everything it did
     # decided cards, in the order they were decided: they only ever grow, and a window shows the last ones
@@ -463,6 +474,8 @@ _LATE = (
     f"CREATE INDEX IF NOT EXISTS records_open ON records (space_id, kind, key, rev) WHERE {RECORD_OPEN}",
     "CREATE INDEX IF NOT EXISTS records_unshared ON records (space_id) WHERE shared IS NULL",
     "CREATE INDEX IF NOT EXISTS files_unshared ON files (space_id) WHERE shared IS NULL",
+    "CREATE INDEX IF NOT EXISTS turns_created ON turns (created, space_id, app)",
+    "CREATE INDEX IF NOT EXISTS records_created ON records (created, space_id, by, origin_ref)",
 )
 
 #: The first people tables (wire 1) are told by this one, which wire 2 does not have. No release carried
@@ -494,6 +507,22 @@ FTS_SECURE_DELETE = (3, 42, 0)
 #: The pages the connection keeps in memory: SQLite's own 2 MB is less than one read of a project list of
 #: hundreds goes through.
 CACHE_KB = 16_000
+
+
+def readable[R, T](what: str, rows: Iterable[R], read: Callable[[R], T | None]) -> list[T]:
+    """What `read` makes of each row, without those it makes nothing of. One it cannot read is left out too,
+    and the kind of its error logged, never its words: for a read over every project, which one broken row
+    must not take down."""
+    out: list[T] = []
+    for r in rows:
+        try:
+            made = read(r)
+        except Exception as e:
+            log.warning("%s could not be read and was left out (%s)", what, type(e).__name__)
+        else:
+            if made is not None:
+                out.append(made)
+    return out
 
 
 class Store:
@@ -602,6 +631,14 @@ class Store:
                 self._reads -= 1
                 if self._owed:  # words deleted meanwhile are still in the log (ADR 0058)
                     self.checkpoint()
+
+    @contextmanager
+    def still(self) -> Iterator[None]:
+        """Holds the lock over several reads, so that they are of one moment: nothing the daemon writes falls
+        between them. No transaction, and no other lock taken inside; only short reads, since a turn that is
+        running waits to write."""
+        with self._lock:
+            yield
 
     def query(self, sql: str, params: tuple[Any, ...] = ()) -> list[sqlite3.Row]:
         with self._lock:

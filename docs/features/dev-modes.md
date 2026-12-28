@@ -1,4 +1,4 @@
-# Dev modes - inspect an element's source, start empty as a first-time person, show the five projects
+# Dev modes - inspect an element's source, start empty as a first-time person, show the five projects or a made-up life
 
 Built 2026-12-21 ([ADR 0065](../adr/0065-two-dev-modes-inspect-and-empty.md)); the showcase 2026-12-22
 ([ADR 0098](../adr/0098-the-showcase-is-a-seeded-folder-on-the-scripted-engine.md)). For developers
@@ -14,10 +14,12 @@ pnpm -C apps/desktop app:empty:browser  # a first-time person in a browser, at t
 pnpm -C apps/desktop dev:inspect        # the inspect dev server alone, for a browser
 pnpm -C apps/desktop app:showcase       # the five prototype projects, simulated, in the app
 pnpm -C apps/desktop app:showcase:browser  # the same in a browser, at the address it prints
+pnpm -C apps/desktop app:month          # a made-up month, simulated, to look at Home with
+pnpm -C apps/desktop app:month:browser  # the same in a browser, at the address it prints; an open app can stay open
 ```
 
 The launcher's words combine as
-`node scripts/app.mjs [inspect] [empty] [keep-keys] [showcase] [browser] [plan]`, run from
+`node scripts/app.mjs [inspect] [empty] [keep-keys] [showcase] [evening|month|years] [browser] [plan]`, run from
 `apps/desktop`. `plan` says what would start and starts nothing.
 
 **Inspect.** In either window, press `;` then `i` to arm the inspector. Esc leaves it.
@@ -77,6 +79,14 @@ with one to three parts that the report does not already show. In Relay, "show m
 critical path's tile while the reply does. Any other question gets the scripted
 engine's usual reply. `browser` serves the daemon on loopback port 8790 and the window's dev server on
 1420, and prints the window's address with the daemon's token.
+
+**A made-up life.** An evening, a month or three years of somebody's life, to look at [Home](home.md) with, where a page has
+to be right with one need and with forty projects.
+- The app starts on a new folder under the system's temp folder, `athena-lives/<run>`, which `scripts/home_fixture.py` fills
+  first (three years take about 4 s). Keys, storage, engine and first run are as in a showcase, and every name says
+  simulated. Its routines do not run, or the first of them would change what is on the page. In a browser it has made-up
+  plans, computers and friends too, for the bar.
+- `browser` takes ports of its own (8792 and 1422), so an app, a showcase or an empty run that is open can stay open.
 
 ## Look at a place in one line
 

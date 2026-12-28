@@ -14,6 +14,7 @@ import logging
 import os
 import typing
 from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
@@ -35,6 +36,7 @@ from athena.errors import ApiError
 from athena.openwork.facts import reads_as_run, runs_tests
 from athena.runs.store import RunTable
 from athena.runs.store import kept as work_kept
+from athena.store import readable
 
 if TYPE_CHECKING:
     from athena.app import Daemon
@@ -131,6 +133,30 @@ def roadmap(daemon: Daemon, space_id: str) -> Roadmap:
     """The project's roadmap, in the person's order."""
     row = _row(daemon, space_id)
     return _view(*row) if row is not None else _view("", empty())
+
+
+@dataclass(frozen=True)
+class Adopted:
+    """A project, the folder it was adopted from and its roadmap."""
+
+    space_id: str
+    folder: Path
+    road: Roadmap
+
+
+def adopted(daemon: Daemon) -> list[Adopted]:
+    """Every project adopted from a folder that is not closed, in the order of the project list, in one read.
+    One whose roadmap cannot be read is left out and logged."""
+    rows = daemon.store.query(
+        "SELECT o.space_id, o.folder, o.body FROM open_projects o JOIN spaces s ON s.id = o.space_id"
+        " WHERE o.folder != '' AND COALESCE(s.phase, '') != 'closed' ORDER BY s.updated DESC, s.rowid DESC"
+    )
+
+    def read(r: Any) -> Adopted:
+        folder = str(r["folder"])
+        return Adopted(r["space_id"], Path(folder), _view(folder, json.loads(r["body"])))
+
+    return readable("a roadmap", rows, read)
 
 
 def _touch(daemon: Daemon, space_id: str) -> None:

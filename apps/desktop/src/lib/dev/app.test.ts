@@ -61,6 +61,19 @@ describe("the dev-mode launcher", () => {
     expect(p.browser).toEqual({ port: 1420, origin: "http://localhost:1420" });
   });
 
+  it("seeds a made-up life like a showcase, with nothing in it that runs by itself, and serves it beside the others", () => {
+    const p = made(["month"]);
+    expect(p.env).toMatchObject({ ATHENA_DATA_DIR: p.dataDir, ATHENA_ENGINE: "scripted", ATHENA_TWIN_POLL: "0", VITE_ATHENA_SHOWCASE: "1", VITE_ATHENA_EMPTY_RUN: p.run });
+    expect(p.env).not.toHaveProperty("META_API_KEY");
+    expect(p.seed).toEqual({ command: "uv", args: ["run", "python", "scripts/home_fixture.py", p.dataDir, "month"] });
+    expect(made(["showcase"]).env).not.toHaveProperty("ATHENA_TWIN_POLL");
+    const served = made(["years", "browser"]);
+    expect(served.seed?.args.slice(-5)).toEqual(["years", "--serve", "8792", "--origin", "http://localhost:1422"]);
+    expect(served.browser).toEqual({ port: 1422, origin: "http://localhost:1422" });
+    const roots = [["showcase"], ["empty"], ["evening"]].map((words) => plan(words, shell, { now }) as Plan);
+    expect(new Set(roots.map((r) => r.dataDir)).size).toBe(3); // each clears only its own earlier runs
+  });
+
   it("serves an empty run to a browser beside an app that is open: ports of its own, no key and no seed", () => {
     const p = made(["empty", "browser"]);
     expect(p.seed).toBeNull();
@@ -78,9 +91,11 @@ describe("the dev-mode launcher", () => {
     expect(plan(["showcase"], { ...shell, ATHENA_LIVE_FROM: "there" }, { root, now })).toMatchObject({ fill: null });
   });
 
-  it("keeps a showcase off a person's folder: never with empty, and browser only with one of the two", () => {
+  it("keeps what is made up off a person's folder: one fresh folder at a time, and browser only with one of them", () => {
     expect(plan(["showcase", "empty"], shell)).toEqual({ error: expect.stringContaining("leave out empty") });
-    expect(plan(["browser"], shell)).toEqual({ error: "browser only goes with showcase or empty." });
+    expect(plan(["month", "showcase"], shell)).toEqual({ error: "showcase starts its own fresh folder; leave out month." });
+    expect(plan(["month", "years"], shell)).toEqual({ error: "month starts its own fresh folder; leave out years." });
+    expect(plan(["browser"], shell)).toEqual({ error: "browser only goes with showcase, empty or a life." });
     expect(plan(["showcase", "keep-keys"], shell)).toEqual({ error: "keep-keys only goes with empty." });
   });
 

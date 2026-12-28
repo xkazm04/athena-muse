@@ -618,6 +618,68 @@ class UsageView(TypedDict):
     holding: list[UsageHold]
 
 
+# What she can think with on all of the person's computers (ADR 0118).
+UsageWayKind = Literal["plan", "key", "local"]
+#: How much room a way has, by the settings the notices go by. `low`: at this pace it runs out well before it
+#: starts again, or most of its budget is spent (est.). `out`: used up to where routines wait. `unknown`: no
+#: figure stands now; the way's `state` says why, and with `ok` a window that just began was not read yet.
+UsageRoom = Literal["ok", "low", "out", "unknown"]
+
+
+class UsageOn(TypedDict):
+    """One of the person's computers. `peer_id` and `said` are omitted for the one that answers."""
+
+    name: str
+    online: bool  # it answers now
+    in_use: bool  # its Athena goes this way, by her Settings there or by an open project's own choice
+    model: NotRequired[str]  # what she thinks with there when it is in use; Settings' own first
+    peer_id: NotRequired[str]
+    said: NotRequired[str]  # when it last told of its ways
+
+
+class UsageSpent(TypedDict):
+    """What a key cost this calendar month (UTC) on one computer: the calls of the Athena there, est."""
+
+    month: str  # YYYY-MM
+    spent_usd: float
+    held_usd: float  # calls running now
+    cost_estimated: bool  # always true
+    budget_usd: NotRequired[float]
+    used_pct: NotRequired[float]  # of the budget; may pass 100
+    forecast_usd: NotRequired[float]  # est. at the month's end
+    unpriced_calls: NotRequired[int]
+
+
+class UsageWay(TypedDict):
+    """One way Athena can think: a provider's plan, a key of the person's, or a model on a computer of theirs.
+    A plan several of their computers are signed in to is one way, with its newest reading. A key's calls are
+    counted by each computer, so a key is a way on each."""
+
+    #: A plan's source, `key:<provider>`, `plan:muse_code` or `local`; after `<peer_id>/` when it is not here.
+    id: str
+    kind: UsageWayKind
+    engine: EngineId
+    provider: NotRequired[UsageProvider]  # omitted for a local model
+    on: list[UsageOn]  # the computer that answers first
+    state: UsagePlanState  # of the newest reading; `ok` for a key and a local model
+    room: UsageRoom
+    name: NotRequired[str]  # the person's own name for the account
+    plan: NotRequired[str]  # the plan's name as its program says it
+    windows: list[UsageWindow]  # a plan's
+    first: NotRequired[str]  # the id of the window that ends her work first
+    until: NotRequired[str]  # `out`: when there is room again, if that is known
+    holds: NotRequired[bool]  # routines that can wait are held for it on this computer
+    spent: NotRequired[UsageSpent]  # a key's
+
+
+class UsageAcross(TypedDict):
+    """GET /usage/across: every way on this computer and on those paired with it, in one lasting order; and
+    the paired computers whose ways are not known."""
+
+    ways: list[UsageWay]
+    silent: list[UsageOn]
+
+
 class UsageSetting(TypedDict):
     """One value of the usage service, with its range. The person or Athena may change it. `value` is omitted
     when none is set."""

@@ -79,8 +79,8 @@ cards; what a paid key cost stays on the ledger. "Forget now" is the same, at on
 
 ## In the window
 
-Home's question box starts a need and opens it. The quiet list on home shows each with when it goes, to
-open, keep or forget. A need's page is `#p/<id>`: the parts she drew, and over them the decision panel
+Home's question box starts a need and opens it. On [Home](home.md) each stands among everything there is, and
+the day it will be forgotten among what comes; the older panels there list them, to open, keep or forget. A need's page is `#p/<id>`: the parts she drew, and over them the decision panel
 with her words and her questions (below); "Add what you have" is a step away. The head keeps it or
 forgets it on a hold. It has no phases, and is not in the bar's projects. Her reply is already in the
 page, so a floating reply rests in the corner there. Forgetting a need takes its words off the screen too.
