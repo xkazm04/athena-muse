@@ -197,6 +197,8 @@ export const codes = {
   "codes.cards.brief": "Change this project's brief to: {brief}",
   "codes.cards.brief.moved": "The brief changed after this card was made, so nothing was written. The card now shows the brief as it is now beside the new one. Sign again to replace it.",
   "codes.cards.record.moved": "This record changed after the card was made, so nothing was kept. The card now shows what is kept now beside what it would change. Sign again to make the change.",
+  "codes.cards.tell": "Tell the page \"{words}\"? It came from a turn that read {read}.",
+  "codes.cards.tell.unseen": "Tell the page \"{words}\"? It came from {read}, and Athena cannot see what it read.",
   "codes.cards.schedule": "Add the schedule \"{name}\": read {url} {when} and keep \"{ask}\"? It came from a turn that read {read}.",
   "codes.cards.schedule.unseen": "Add the schedule \"{name}\": read {url} {when} and keep \"{ask}\"? It came from {read}, and Athena cannot see what it read.",
   "codes.cards.schedule.site": "Add the schedule \"{name}\" and let Athena open and read {site} in this project: read {url} {when} and keep \"{ask}\"? It came from a turn that read {read}.",
@@ -275,6 +277,7 @@ export const codes = {
   "codes.action.project_start": "Starting a project a connected app asked for",
   "codes.action.remember": "Keeping a fact that waits for your signature",
   "codes.action.page_open": "Opening a page that is not one of this project's sites",
+  "codes.action.page_tell": "Telling the project's page something",
   "codes.action.record_put": "Keeping a record in this project",
   "codes.action.usage_set": "Changing one of your settings",
   // refusals

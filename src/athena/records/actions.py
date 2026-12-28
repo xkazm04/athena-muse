@@ -10,6 +10,8 @@ The tools are offered only in a project that keeps at least one kind.
 
 In a project that keeps kinds of its own `page_tell` stands beside them (ADR 0136): one sentence, told as
 if it were typed under the page. No other tool writes an own record.
+It runs at once, as `remember` does and under the same rule (ADR 0064): in a turn that read outside words, or
+asked for by no running turn of hers (another program), it files a card and tells nothing until it is signed.
 """
 
 from __future__ import annotations
@@ -24,6 +26,7 @@ from athena.browser.actions import Dispatched
 from athena.codes import said
 from athena.contracts import TEXT_MAX, Card, RecordBy, RecordItem, RecordKind, RecordOrigin, tool_event
 from athena.errors import ApiError
+from athena.memory import Source
 from athena.own import sets, words
 from athena.records.kinds import FINDS, KINDS, NAMED_KEY, about, older_key
 
@@ -102,9 +105,10 @@ TOOLS: dict[str, dict[str, Any]] = {
             "name": "page_tell",
             "description": "Tell this project's page something, as if the person had typed it under the "
             "page: what happened, what changed, or what the page should do differently. It changes the "
-            "project's own records, its figures' rules or the page at once, and the person can take it back. "
+            "project's own records, its figures' rules or the page, and the person can take it back. After "
+            "you read anything from outside in this turn, the project's records too, they sign it first. "
             "Use it only for what the person said or asked for, in their words, everything of one message in "
-            "one call. Read the records first (record_list) when you are not sure which one is meant.",
+            "one call.",
             "parameters": {
                 "type": "object",
                 "properties": {
@@ -415,28 +419,59 @@ def _put(daemon: Daemon, space_id: str, args: dict[str, Any]) -> Dispatched:
     )
 
 
-def _tell(daemon: Daemon, space_id: str, args: dict[str, Any]) -> Dispatched:
-    """One sentence to the page: the call the box under it makes, with the same Undo."""
-    from athena.pages import change
+#: How much of a sentence its card's title shows; the card keeps it whole.
+ASKED_SHOWN = 200
 
+
+def _tell(daemon: Daemon, space_id: str, args: dict[str, Any], source: Source) -> Dispatched:
+    """One sentence to the page: at once while the turn holds only the person's own words, else a card."""
     words_said = args.get("words")
     if not isinstance(words_said, str) or not 1 <= len(words_said.strip()) <= TEXT_MAX:
         return Dispatched(f"Give the words to tell the page, at most {TEXT_MAX} characters.", refused=True)
     if not sets.has(daemon.store, space_id):
         return Dispatched("This project has no page that keeps records of its own.", refused=True)
+    words_said = words_said.strip()
+    if (read := taint.read_by(source)) is not None:
+        asked: dict[str, Any] = {"words": words_said, "read": read, "by": source.by}
+        if source.turn_id is not None:
+            asked["turn_id"] = source.turn_id
+        code = "cards.tell.unseen" if read in taint.UNSEEN else "cards.tell"
+        title = said(code, words=_short(words_said, ASKED_SHOWN), read=read)
+        card = daemon.gate.file(space_id, "page_tell", asked, title)
+        return Dispatched(
+            f"Filed for the person to sign: {taint.why(read)}, so the page is told only once they sign. "
+            "Nothing has changed yet.",
+            [tool_event("page_tell", title.text), {"type": "card", "card": card}],
+            card,
+        )
     try:
-        done = change.say(daemon, space_id, words_said.strip(), [])
+        changed, now = _said(daemon, space_id, words_said)
     except ApiError as e:
         return Dispatched(f"Not told: {e.reason}.", refused=True)
-    changed = done["what"] in ("told", "wished")
     label = f"{'Told the page' if changed else 'Asked the page'}: {_short(words_said, LABEL_MAX)}"
     became = "It is kept, and the person can take it back." if changed else "Nothing was changed."
-    now = words.filled(done["say"], done["figures"])
     return Dispatched(f"{became}\n{_fence(now)}", [tool_event("page_tell", label)])
 
 
-def act(daemon: Daemon, space_id: str, name: str, args: dict[str, Any]) -> Dispatched:
-    """One records tool call from a model: answer, keep, file its card, or refuse in plain words."""
+def _said(daemon: Daemon, space_id: str, sentence: str) -> tuple[bool, str]:
+    """The call the box under the page makes, with the same Undo: (did it change something, her answer)."""
+    from athena.pages import change
+
+    done = change.say(daemon, space_id, sentence, [])
+    return done["what"] in ("told", "wished"), words.filled(done["say"], done["figures"])
+
+
+def tell_signed(daemon: Daemon, card: Card) -> str:
+    """A signed `page_tell`: the page is told the words the card holds."""
+    changed, now = _said(daemon, card["space_id"], str(card["args"]["words"]))
+    return f"{'Told the page' if changed else 'Nothing was changed'}. {now}"
+
+
+def act(
+    daemon: Daemon, space_id: str, name: str, args: dict[str, Any], source: Source | None = None
+) -> Dispatched:
+    """One records tool call from a model: answer, keep, file its card, or refuse in plain words. `source`:
+    who asks; without one nobody of hers does."""
     if space_id == "":
         return Dispatched("Records are kept in a project; there is none open.", refused=True)
     try:
@@ -446,7 +481,7 @@ def act(daemon: Daemon, space_id: str, name: str, args: dict[str, Any]) -> Dispa
     if name == "record_list":
         return _list(daemon, space_id, args)
     if name == "page_tell":
-        return _tell(daemon, space_id, args)
+        return _tell(daemon, space_id, args, source or Source())
     return _put(daemon, space_id, args)
 
 

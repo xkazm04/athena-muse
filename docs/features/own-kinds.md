@@ -70,7 +70,9 @@ three weeks, whatever is entered in between, and says what it leaves out. Under 
 
 `page_tell {words}` is offered to a turn only in a project that keeps its own kinds, with `record_list` beside it; every
 other turn is told and offered the same bytes as before. It makes the call the box under the page makes
-(`pages/change.say`), runs at once like it, and Undo takes it back the same way. Until the box is built that call answers that nothing was changed. Its answer is fenced as record data and
+(`pages/change.say`), and Undo takes it back the same way. It runs at once only in a turn that holds nothing but the
+person's own words. After the turn read anything from outside (the project's records too), or when another program asks, it
+waits as a card with the words and where they came from (ADR 0064). Until the box is built that call answers that nothing was changed. Its answer is fenced as record data and
 marks the turn as one that read outside words, as `record_list` does. `record_put` writes no own record.
 
 ## Where a set comes from

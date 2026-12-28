@@ -51,6 +51,10 @@
     "en": "Submitting a form on a page",
     "slots": []
   },
+  "action.page_tell": {
+    "en": "Telling the project's page something",
+    "slots": []
+  },
   "action.page_upload": {
     "en": "Uploading a file to a page",
     "slots": []
@@ -401,6 +405,20 @@
     "slots": [
       "name",
       "site"
+    ]
+  },
+  "cards.tell": {
+    "en": "Tell the page \"{words}\"? It came from a turn that read {read}.",
+    "slots": [
+      "read",
+      "words"
+    ]
+  },
+  "cards.tell.unseen": {
+    "en": "Tell the page \"{words}\"? It came from {read}, and Athena cannot see what it read.",
+    "slots": [
+      "read",
+      "words"
     ]
   },
   "cards.twin.copy.first": {

@@ -33,6 +33,10 @@ back came from two places working out the same number in two ways.
   number from the rules (`own/words.py`). Another program sees them until the person has chosen what it may see.
 - **Written from outside the page by one sentence.** `page_tell` is the only tool that changes them, without a card, for it
   is the call of the box under the page and has the same Undo; it never changes a field marked `careful`.
+  **Without a card only while the turn holds nothing but the person's own words** (ADR [0064](0064-a-fact-from-a-turn-that-read-outside-words-is-kept-only-once-signed.md)).
+  After a turn read something from outside (a page, a file, an app, the records), or when another program asks, it waits
+  as a card with the words it would tell and where they came from. This overrules the plan, in which other programs
+  told the page at once: a web page's words would have changed records nobody was looking at.
 
 Rejected: a table per kind (every reader, the export and forgetting would have to learn each); one copy of the rules in
 the daemon alone (a page asks for any day at once, and a lever asks "what if"); a schema language from outside (the
