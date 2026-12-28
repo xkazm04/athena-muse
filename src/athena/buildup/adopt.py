@@ -370,7 +370,7 @@ def _question(
 
 
 def _commits(n: int) -> str:
-    return "1 commit" if n == 1 else f"{n} commits"
+    return "1 change" if n == 1 else f"{n} changes"
 
 
 def _sources(found: facts_mod.Facts, repo: reader.Repo) -> list[dict[str, Any]]:
@@ -388,7 +388,13 @@ def _sources(found: facts_mod.Facts, repo: reader.Repo) -> list[dict[str, Any]]:
             out.append(_part(f"src_{kind}", "source", label, kind="file", detail=facts_mod.cut(detail, 240)))
     if found["commits"]:
         out.append(
-            _part("src_commits", "source", "Last commits", kind="file", detail=_commits(found["commits"]))
+            _part(
+                "src_commits",
+                "source",
+                "What was changed last",
+                kind="file",
+                detail=_commits(found["commits"]),
+            )
         )
     return out
 
@@ -432,7 +438,7 @@ def plan_of(
 
     commands = _command_options(found["commands"], offered["commands"], "c", "checks")
     checked_by = [o["value"] for o in commands]
-    commands.append(_option("none", "No command: I check each branch myself"))
+    commands.append(_option("none", "No command: I look at each piece myself"))
     installs = _command_options(found["setup"], offered["setup"], "s", "setup")
     if installs:
         parts.append(_part("setup", "tile", "Setup before each run", glyph="check"))
@@ -446,8 +452,8 @@ def plan_of(
         _part("codex", "tile", "Codex, on your plan", glyph="code"),
         _part("plans", "tile", "What is left of your plans", glyph="gauge"),
         _part("readable", "output", "A roadmap in Athena's folder"),
-        _part("branch", "output", "A branch per goal"),
-        _part("merge", "output", "A merge, when you sign it", gate=True),
+        _part("branch", "output", "A finished piece per goal"),
+        _part("merge", "output", "A new version, when you sign it", gate=True),
     ]
     if read["open"]:
         parts.insert(-3, _part("open_items", "tile", "Listed as open in its own documents", glyph="list"))
@@ -489,7 +495,7 @@ def plan_of(
             "How should the work be approached?",
             "It decides what the goals ask for and what comes first.",
             [
-                _option("steady", "Small steps: one goal, one branch, tested"),
+                _option("steady", "Small steps: one goal at a time, tested"),
                 _option(
                     "stabilise",
                     "Stabilise first: checks green before new work",
@@ -549,7 +555,7 @@ def plan_of(
             "choice",
             "Containment",
             "How are runs contained?",
-            "A branch alone does not stop a command from touching files outside the project.",
+            "A copy of its own does not stop a command from touching files outside the project.",
             [
                 _option("none", "No sandbox", detail="Runs have your full rights; you turn that on next"),
                 _option(
@@ -568,7 +574,7 @@ def plan_of(
             "choice",
             "Unsandboxed runs",
             "Without a sandbox, the agent, setup and tests run as you. They can do anything you can on "
-            "this computer: read or change any of your files, and approve their own merge. "
+            "this computer: read or change any of your files, and approve their own work. "
             "Turn unsandboxed runs on?",
             "Until you turn them on, no run starts without a sandbox.",
             [
@@ -598,7 +604,7 @@ def plan_of(
         "archetype": "flow",
         "questions": questions,
         "parts": parts,
-        "gates": ["A merge waits for your signature.", "Nothing is ever pushed."],
+        "gates": ["A finished piece waits for your signature.", "Nothing is ever published."],
         "locks": [],
         "develop": {"path": "grow", "why": rules.DEVELOP_WHY["grow"]},
         "done": ["A roadmap you agreed, worked goal by goal.", "Each run passes the checks you agreed."],
@@ -687,7 +693,7 @@ def _read(daemon: Daemon, engine: Engine, key: str, buildup_id: str) -> Iterator
             kept = session.store(daemon).put(kept)
         line = "(Simulated) " if engine.simulated else ""
         files = "1 file" if len(found["read"]) == 1 else f"{len(found['read'])} files"
-        commits = "the last commit" if found["commits"] == 1 else f"the last {_commits(found['commits'])}"
+        commits = "the last change" if found["commits"] == 1 else f"the last {_commits(found['commits'])}"
         line += f"I read {files} and {commits}, and wrote "
         line += "nothing into the folder. "
         line += f"{read['line']} " if read["line"] else ""
@@ -835,7 +841,7 @@ def _checks(kept: dict[str, Any]) -> list[str]:
     read_by = engine_mod.LABELS[cast("EngineId", kept["engine"])]
     checks = [
         answered(answers),
-        "Nothing is written into the folder, and she never pushes",
+        "Nothing is written into the folder, and she publishes nothing",
         "The folder's files are read by rule, on this computer"
         if kept["engine"] == "scripted"
         else f"What she read of the folder was sent to {read_by}",
@@ -843,7 +849,7 @@ def _checks(kept: dict[str, Any]) -> list[str]:
     ]
     if bp.given_of(answers).get("containment") == ["none"]:
         checks.append(
-            "Unsandboxed runs on: they run as you, approving their own merge included"
+            "Unsandboxed runs on: they run as you, approving their own work included"
             if agreed_unsandboxed(answers)
             else "Unsandboxed runs not turned on: no run starts"
         )
@@ -879,7 +885,7 @@ def picture(plan: BuildUpPlan, answers: list[Any], shown: Any, engine: str) -> P
     purpose = next(q for q in plan["questions"] if q["id"] == "purpose")
     chosen = bp.option(purpose, (given.get("purpose") or purpose["suggest"])[0])
     read = [p for p in shown["parts"] if p["role"] == "source"]
-    decide = ["Sign each merge"]
+    decide = ["Sign each finished piece"]
     if given.get("autonomy") == ["approves"]:
         decide.append("Approve tonight's goals")
     if given.get("containment") == ["none"] and not agreed_unsandboxed(answers):
@@ -895,7 +901,7 @@ def picture(plan: BuildUpPlan, answers: list[Any], shown: Any, engine: str) -> P
         "when": "At night, within what your plans have left",
         "does": [
             f"Read {', '.join(p['label'] for p in read)}, read-only",
-            "Work on one goal at a time, on a branch of its own",
+            "Work on one goal at a time, in a copy of its own",
             "Run your checks and report what changed",
         ],
         "decide": decide,

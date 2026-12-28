@@ -612,13 +612,13 @@ def test_a_signed_merge_goes_into_a_clean_checkout_with_a_merge_commit(kit: Kit)
     run = kit.run()
     (kit.repo / "notes.txt").write_text("mine, and git does not track it", encoding="utf-8")
     card = sign(kit, run)
-    assert card["state"] == "approved" and card["outcome"] == "Merged into main."
+    assert card["state"] == "approved" and card["outcome"] == "It is in."
     assert len(git(kit.repo, "rev-list", "--parents", "-n", "1", "HEAD").split()) == 3  # --no-ff
     assert "A tiny project." in (kit.repo / "README.md").read_text(encoding="utf-8")
     assert (kit.repo / "notes.txt").exists()
     again = kit.daemon.runs.view(kit.space)["runs"][0]
     assert again["status"] == "done" and kit.work.status(kit.space) == "done"
-    assert copies(kit) == [] and run["branch"] in branches(kit)
+    assert copies(kit) == [] and run["branch"] not in branches(kit)  # it is in: its branch is not needed
 
 
 def kept_waiting(kit: Kit, run: AgentRun, code: str) -> None:
@@ -656,7 +656,7 @@ def test_a_signed_merge_writes_over_no_file_git_does_not_track(kit: Kit) -> None
     )
     run = kit.run()
     assert card_of(kit, run)["args"]["paths"] == [".env", ".gitignore", "README.md"]
-    kept_waiting(kit, run, "runs.merge_in_way")
+    kept_waiting(kit, run, "runs.merge_in_way_keep")
     assert (kit.repo / ".env").read_text(encoding="utf-8") == "MINE=1\n"
     (kit.repo / ".env").rename(kit.repo / "mine.env")
     assert sign(kit, run)["state"] == "approved"
@@ -670,14 +670,14 @@ def test_what_is_in_a_merges_way(tmp_path: Path) -> None:
     (top / "folder").mkdir()
     (top / "folder" / "mine.txt").write_text("mine", encoding="utf-8")
     (top / "empty").mkdir()
-    assert git_.in_the_way(top, ["new.txt", "README.md", "empty"]) is None
-    assert git_.in_the_way(top, ["file"]) == "file"
-    assert git_.in_the_way(top, ["file/under.txt"]) == "file"  # a file where a folder would be
-    assert git_.in_the_way(top, ["folder"]) == "folder"  # a folder with their files where a file would be
-    assert git_.in_the_way(top, ["folder/new.txt"]) is None
+    assert git_.in_the_way(top, ["new.txt", "README.md", "empty"]) == []
+    assert git_.in_the_way(top, ["file"]) == ["file"]
+    assert git_.in_the_way(top, ["file/under.txt"]) == ["file"]  # a file where a folder would be
+    assert git_.in_the_way(top, ["folder"]) == ["folder"]  # a folder with their files where a file would be
+    assert git_.in_the_way(top, ["folder/new.txt"]) == []
     if sys.platform == "win32":  # one file to the system: a tracked name in another case is git's own
-        assert git_.in_the_way(top, ["readme.md"]) is None
-        assert git_.in_the_way(top, ["FILE"]) == "FILE"
+        assert git_.in_the_way(top, ["readme.md"]) == []
+        assert git_.in_the_way(top, ["FILE"]) == ["FILE"]
 
 
 def test_a_merge_that_conflicts_leaves_nothing_half_done(kit: Kit) -> None:
@@ -693,7 +693,7 @@ def test_a_merge_cut_off_after_it_went_is_found_done(kit: Kit) -> None:
     card = card_of(kit, run)
     assert kit.daemon.runs.signed(card) is None
     git(kit.repo, "merge", "--no-ff", "-q", "-m", "by hand", run["branch"])
-    assert kit.daemon.runs.signed(card) == "Merged into main."
+    assert kit.daemon.runs.signed(card) == "It is in."
     assert kit.daemon.runs.view(kit.space)["runs"][0]["status"] == "done"
 
 
@@ -710,7 +710,6 @@ def test_a_run_whose_commits_reach_the_branch_unsigned_gets_no_card(kit: Kit, th
     )
     run = kit.run()
     assert run["status"] == "failed" and reason(run) == "runs.moved_branch"
-    assert run["reason_code"]["values"] == {"branch": "main"}
     assert "card" not in run and kit.work.status(kit.space) == "failed"
 
 

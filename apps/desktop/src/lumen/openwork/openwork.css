@@ -615,3 +615,144 @@
     transition: none;
   }
 }
+
+/* ---------- versions: the list, what changed, and how it was ---------- */
+
+[data-lumen] .ow-versions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-lumen] .ow-versions > li {
+  display: grid;
+  grid-template-columns: 2.5ch minmax(0, 1fr);
+  column-gap: 8px;
+  align-items: baseline;
+  padding-block-end: 8px;
+  border-block-end: 1px solid var(--lm-line);
+  font-size: var(--lm-fs-ui);
+}
+
+[data-lumen] .ow-versions > li > .ow-acts {
+  grid-column: 2;
+  margin-block-start: 4px;
+}
+
+[data-lumen] .ow-versions__n {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .ow-versions__what {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+[data-lumen] .ow-versions__what small,
+[data-lumen] .ow-place small {
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .ow-acts {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+[data-lumen] .ow-offer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--lm-r-sm);
+  border: 1px solid var(--lm-line2);
+  background: var(--lm-wash);
+}
+
+[data-lumen] .ow-offer > p {
+  margin: 0;
+  font-size: var(--lm-fs-ui);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+[data-lumen] .ow-details > summary {
+  min-block-size: 24px;
+  cursor: pointer;
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .ow-place {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-block-start: 6px;
+}
+
+[data-lumen] .ow-side > pre,
+[data-lumen] .ow-text {
+  max-block-size: 320px;
+  margin: 2px 0 0;
+  padding: 8px 10px;
+  overflow: auto;
+  border-radius: var(--lm-r-sm);
+  border-inline-start: 3px solid var(--lm-line3);
+  background: var(--lm-wash);
+  font-family: var(--lm-mono, ui-monospace, monospace);
+  font-size: var(--lm-fs-meta);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+[data-lumen] .ow-side[data-side="now"] > pre {
+  border-inline-start-color: var(--lm-good);
+}
+
+[data-lumen] .ow-still {
+  display: block;
+  max-inline-size: 100%;
+  block-size: auto;
+  border-radius: var(--lm-r-sm);
+  border: 1px solid var(--lm-line2);
+}
+
+/* on the sheet, whose dark is its own in every palette */
+[data-lumen] .ow-onsheet {
+  --lm-ink: var(--lm-sig-ink);
+  --lm-ink2: var(--lm-sig-ink2);
+  --lm-ink3: var(--lm-sig-ink3);
+  --lm-line: var(--lm-sig-line);
+  --lm-line2: var(--lm-sig-line2);
+  --lm-line3: var(--lm-sig-line2);
+
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-inline-size: 0;
+}
+
+[data-lumen] .ow-onsheet--offer {
+  flex: 0 1 auto;
+  max-block-size: 45%;
+  padding: 12px 20px;
+  overflow: auto;
+  border-block-start: 1px solid var(--lm-sig-line);
+}
+
+[data-lumen] .ow-onsheet--offer > p {
+  margin: 0;
+  font-size: var(--lm-fs-ui);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}

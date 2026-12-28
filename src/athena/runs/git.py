@@ -12,14 +12,16 @@ from __future__ import annotations
 import contextlib
 import logging
 import os
+import re
 import shutil
 import stat
 import subprocess
 import sys
+import tempfile
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal, overload
 
 from athena import clock
 from athena.contracts import RunChanged
@@ -37,6 +39,8 @@ _MOVED = ("checkout:", "reset:", "rebase (start)", "rebase (finish)", "rebase (a
 _HEAD = ("HEAD^{commit}", "--abbrev-ref=loose", "HEAD")
 #: What git keeps in its folder while a merge or rebase is under way.
 _UNDER_WAY = ("MERGE_HEAD", "rebase-merge", "rebase-apply", "CHERRY_PICK_HEAD")
+#: Where a place that differs starts, as `git diff -U0` heads it: its line in the newer file.
+_PLACE = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@")
 
 
 class GitError(Exception):
@@ -49,6 +53,28 @@ class LinkedFolder(GitError):
     def __init__(self, path: str) -> None:
         super().__init__("a folder of the working copy is a link")
         self.path = path
+
+
+@dataclass(frozen=True)
+class Entry:
+    """One commit of a branch's own line: what a person reads as a version of the folder."""
+
+    sha: str
+    at: str  # ISO 8601, in the zone it was made in
+    subject: str
+    mark: str  # what Athena wrote on it about itself (`athena.openwork.versions`), "" when she did not
+
+
+@dataclass(frozen=True)
+class Lines:
+    """What differs in one file: its name, what became of it (A, D, M), the lines added and removed (None: no
+    text), and each place as its line, what was there and what is."""
+
+    path: str
+    how: str
+    added: int | None
+    removed: int | None
+    parts: tuple[tuple[int, tuple[str, ...], tuple[str, ...]], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -66,24 +92,74 @@ class Git:
         self._timeout = timeout
 
     def _run(
-        self, args: list[str], *, cwd: Path, copy: Copy | None = None
+        self,
+        args: list[str],
+        *,
+        cwd: Path,
+        copy: Copy | None = None,
+        feed: str | None = None,
+        index: Path | None = None,
     ) -> subprocess.CompletedProcess[str]:
+        """`feed` goes to its standard input; `index` stands in for the checkout's own."""
+        return self._start(args, cwd, copy, feed, index, raw=False)
+
+    def _bytes(self, args: list[str], *, cwd: Path) -> bytes:
+        """What a command prints, as it is."""
+        done = self._start(args, cwd, None, None, None, raw=True)
+        if done.returncode != 0:
+            raise GitError(f"git {args[0]}")
+        return done.stdout
+
+    @overload
+    def _start(
+        self,
+        args: list[str],
+        cwd: Path,
+        copy: Copy | None,
+        feed: str | None,
+        index: Path | None,
+        *,
+        raw: Literal[False],
+    ) -> subprocess.CompletedProcess[str]: ...
+
+    @overload
+    def _start(
+        self,
+        args: list[str],
+        cwd: Path,
+        copy: Copy | None,
+        feed: str | None,
+        index: Path | None,
+        *,
+        raw: Literal[True],
+    ) -> subprocess.CompletedProcess[bytes]: ...
+
+    def _start(
+        self,
+        args: list[str],
+        cwd: Path,
+        copy: Copy | None,
+        feed: str | None,
+        index: Path | None,
+        *,
+        raw: bool,
+    ) -> subprocess.CompletedProcess[Any]:
         argv = ["git", "-c", f"core.hooksPath={self._no_hooks}", "-c", "core.fsmonitor=false"]
         argv += ["-c", "core.longpaths=true", "-c", "core.quotepath=false", "-c", "submodule.recurse=false"]
         if copy is not None:
             argv += [f"--git-dir={copy.gitdir}", f"--work-tree={copy.root}"]
             cwd = copy.root
+        env = run_env() if index is None else {**run_env(), "GIT_INDEX_FILE": str(index)}
+        words: dict[str, Any] = {} if raw else {"text": True, "encoding": "utf-8", "errors": "replace"}
         try:
             git = subprocess.Popen(
                 [*argv, *args],
                 cwd=cwd,
-                env=run_env(),
-                stdin=subprocess.DEVNULL,
+                env=env,
+                stdin=subprocess.DEVNULL if feed is None else subprocess.PIPE,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
+                **words,
                 creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0,
             )
         except OSError as e:
@@ -92,10 +168,11 @@ class Git:
         with git:
             while True:
                 try:
-                    out, err = git.communicate(timeout=max(ends - clock.awake_s(), 0.1))
+                    out, err = git.communicate(feed, timeout=max(ends - clock.awake_s(), 0.1))
                     return subprocess.CompletedProcess(argv, git.returncode, out, err)
                 except subprocess.TimeoutExpired:
                     if clock.awake_s() < ends:  # the computer slept in the middle: git goes on
+                        feed = None  # it was handed over already
                         continue
                     git.kill()
                     raise GitError(f"git {args[0]} took too long") from None
@@ -103,8 +180,16 @@ class Git:
                     git.kill()
                     raise
 
-    def _out(self, args: list[str], *, cwd: Path, copy: Copy | None = None) -> str:
-        done = self._run(args, cwd=cwd, copy=copy)
+    def _out(
+        self,
+        args: list[str],
+        *,
+        cwd: Path,
+        copy: Copy | None = None,
+        feed: str | None = None,
+        index: Path | None = None,
+    ) -> str:
+        done = self._run(args, cwd=cwd, copy=copy, feed=feed, index=index)
         if done.returncode != 0:
             said = next((ln for ln in done.stderr.splitlines() if ln.strip()), "")
             raise GitError(said.removeprefix("fatal: ").removeprefix("error: ")[:200] or f"git {args[0]}")
@@ -114,8 +199,10 @@ class Git:
 
     def begin(self, root: Path, message: str) -> None:
         """Makes `root` a repository whose first commit, unsigned, holds what is in it. Its branch is the
-        one this computer's git starts with, else `main`."""
+        one this computer's git starts with, else `main`. A file keeps its line ends as they were written, so
+        going back to a version gives the same bytes."""
         self._out(["init", "-q"], cwd=root)
+        self._out(["config", "core.autocrlf", "false"], cwd=root)
         if self._run(["config", "init.defaultBranch"], cwd=root).returncode != 0:
             self._out(["symbolic-ref", "HEAD", "refs/heads/main"], cwd=root)
         self._out(["add", "-A"], cwd=root)
@@ -217,8 +304,166 @@ class Git:
             raise GitError("git rev-parse")
         if any((top / path).exists() for path in paths):
             return "busy"
-        status = self._out(["--no-optional-locks", "status", "--porcelain", "--untracked-files=no"], cwd=top)
-        return "dirty" if status else None
+        # what changed inside a submodule is no change of this folder: no merge writes there
+        status = ["status", "--porcelain", "--untracked-files=no", "--ignore-submodules=dirty"]
+        return "dirty" if self._out(["--no-optional-locks", *status], cwd=top) else None
+
+    def own_changes(self, top: Path) -> tuple[list[str], list[str]]:
+        """What differs on disk from the commit checked out: the tracked files, and those git does not track
+        and is not told to ignore."""
+        args = ["--no-optional-locks", "status", "--porcelain", "-z", "--untracked-files=all"]
+        done = self._run([*args, "--no-renames", "--ignore-submodules=dirty"], cwd=top)
+        if done.returncode != 0:
+            raise GitError("git status")
+        tracked: list[str] = []
+        new: list[str] = []
+        for entry in done.stdout.split("\0"):
+            if entry:
+                (new if entry.startswith("??") else tracked).append(entry[3:])
+        return tracked, new
+
+    def ignored(self, top: Path, paths: list[str]) -> set[str]:
+        """Those of `paths` git is told to ignore."""
+        if not paths:
+            return set()
+        done = self._run(["check-ignore", "--no-index", "-z", "--stdin"], cwd=top, feed="\0".join(paths))
+        if done.returncode not in (0, 1):
+            raise GitError("git check-ignore")
+        return {path for path in done.stdout.split("\0") if path}
+
+    def story(self, top: Path, ref: str, key: str, most: int) -> list[Entry]:
+        """The commits of a branch's own line, the newest first: what was merged into it is one. `key`: the
+        trailer Athena marks hers with."""
+        shown = f"%H%x1f%cI%x1f%s%x1f%(trailers:key={key},valueonly)%x1e"
+        out = self._out(["log", "--first-parent", f"--max-count={most}", f"--format={shown}", ref], cwd=top)
+        found = [entry.strip("\n").split("\x1f") for entry in out.split("\x1e") if entry.strip()]
+        # the oldest one's empty ends are gone with the output's: str.strip takes the separators too
+        return [Entry(f[0], f[1], *(x.strip() for x in [*f[2:4], "", ""][:2])) for f in found if len(f) > 1]
+
+    def keep(self, top: Path, paths: list[str], message: str) -> bool:
+        """Commits what `paths` hold on disk now, unsigned; False when that is what the commit holds
+        already (only the line ends differ, say)."""
+        listed = ["--pathspec-from-file=-", "--pathspec-file-nul"]
+        self._out(["--literal-pathspecs", "add", "-A", *listed], cwd=top, feed="\0".join(paths))
+        if self._run(["diff", "--cached", "--quiet"], cwd=top).returncode == 0:
+            return False
+        commit = ["-c", "commit.gpgsign=false", "commit", "--no-verify", "-q", "-m", message]
+        self._out([*self._who(top), *commit], cwd=top)
+        return True
+
+    def forward(self, top: Path, sha: str) -> None:
+        """Moves the clean checkout and its branch to `sha`, which grew from where it stands."""
+        try:
+            self._out(["merge", "--ff-only", "-q", sha], cwd=top)
+        except GitError:
+            # a file another program holds open: what was written already is put back as it was
+            if self.unclean(top) == "dirty":
+                with contextlib.suppress(GitError):
+                    self._out(["reset", "-q", "--hard", "HEAD"], cwd=top)
+            raise
+
+    def branches(self, top: Path) -> list[str]:
+        """The branches there are, the one last worked on first."""
+        ask = ["for-each-ref", "--sort=-committerdate", "--format=%(refname:lstrip=2)", "refs/heads"]
+        return self._out(ask, cwd=top).splitlines()
+
+    def show(self, top: Path, branch: str) -> None:
+        """Checks a branch out; git carries what is not committed along, or refuses."""
+        self._out(["checkout", "-q", branch, "--"], cwd=top)
+
+    def branch_here(self, top: Path, name: str) -> None:
+        """A new branch at the commit checked out, checked out."""
+        self._out(["checkout", "-q", "-b", name], cwd=top)
+
+    def held(self, top: Path, ref: str) -> dict[str, tuple[str, str, int]]:
+        """The files of a commit: the mode, the object and the size of each. A submodule has size -1."""
+        done = self._run(["ls-tree", "-r", "-l", "-z", "--full-tree", ref], cwd=top)
+        if done.returncode != 0:
+            raise GitError("git ls-tree")
+        out: dict[str, tuple[str, str, int]] = {}
+        for entry in done.stdout.split("\0"):
+            meta, _, path = entry.partition("\t")
+            if path:
+                mode, _, sha, size = meta.split()
+                out[path] = (mode, sha, int(size) if size.isdigit() else -1)
+        return out
+
+    def blob(self, top: Path, sha: str) -> bytes:
+        return self._bytes(["cat-file", "blob", sha], cwd=top)
+
+    def tree_with(self, top: Path, ref: str, files: dict[str, tuple[str, str] | None]) -> str:
+        """The tree of `ref` with each of `files` as given (its mode and object), or without it. Nothing of
+        the checkout is touched, its index included."""
+        with tempfile.TemporaryDirectory(prefix="athena-index-", ignore_cleanup_errors=True) as held:
+            index = Path(held) / "index"
+            self._out(["read-tree", ref], cwd=top, index=index)
+            if files:
+                lines = [
+                    f"0 {'0' * 40}\t{path}" if at is None else f"{at[0]} {at[1]}\t{path}"
+                    for path, at in files.items()
+                ]
+                self._out(["update-index", "-z", "--index-info"], cwd=top, feed="\0".join(lines), index=index)
+            return self._out(["write-tree"], cwd=top, index=index)
+
+    def nothing(self, top: Path) -> str:
+        """The tree that holds no file."""
+        return self._out(["hash-object", "-t", "tree", "--stdin"], cwd=top, feed="")
+
+    def clash(self, top: Path, ours: str, theirs: str, base: str | None = None) -> list[str]:
+        """The files in which a merge of two commits meets the same place twice; `base` as in
+        `merged_tree`."""
+        if base is not None:
+            alone = ["commit-tree", f"{ours}^{{tree}}", "-p", base, "-m", "compared"]
+            ours = self._out([*_FALLBACK, *alone], cwd=top)
+        args = ["merge-tree", "--write-tree", "--no-messages", "--name-only", "-z", ours, theirs]
+        done = self._run(args, cwd=top)
+        if done.returncode not in (0, 1):
+            raise GitError("git merge-tree")
+        return [p for p in done.stdout.split("\0")[1:] if p] if done.returncode else []
+
+    def differing(self, top: Path, old: str, new: str | None, only: list[str] | None = None) -> list[Lines]:
+        """The files that differ between two commits, or a commit and what is on disk (`new` None), a rename
+        as both its names, without the places."""
+        args = ["diff", "--raw", "--numstat", "-z", "--no-renames", "--no-ext-diff", "--no-textconv"]
+        args += ["--ignore-submodules=dirty", old, *([] if new is None else [new]), "--", *(only or [])]
+        done = self._run(["--literal-pathspecs", *args], cwd=top)
+        if done.returncode != 0:
+            raise GitError("git diff")
+        how: dict[str, str] = {}
+        out: list[Lines] = []
+        fields = iter(done.stdout.split("\0"))
+        for one in fields:
+            if one.startswith(":"):  # first each file and what became of it, then the lines of each
+                how[next(fields, "")] = one.rsplit(" ", 1)[-1][:1]
+                continue
+            parts = one.split("\t", 2)
+            if len(parts) == 3:
+                added, removed = (int(p) if p.isdigit() else None for p in parts[:2])
+                out.append(Lines(parts[2], how.get(parts[2], "M"), added, removed))
+        return out
+
+    def places(self, top: Path, old: str, new: str | None, one: Lines) -> Lines:
+        """`one` of `differing` with the places it differs in."""
+        args = ["diff", "-U0", "--no-color", "--no-renames", "--no-ext-diff", "--no-textconv", old]
+        args += [*([] if new is None else [new]), "--", one.path]
+        done = self._run(["--literal-pathspecs", *args], cwd=top)
+        if done.returncode != 0:
+            raise GitError("git diff")
+        parts: list[tuple[int, tuple[str, ...], tuple[str, ...]]] = []
+        at: int | None = None  # none yet: the lines above the first place are git's own
+        was: list[str] = []
+        now: list[str] = []
+        for line in [*done.stdout.split("\n"), "@@ -0 +0 @@"]:
+            if found := _PLACE.match(line):
+                if at is not None and (was or now):
+                    parts.append((at, tuple(was), tuple(now)))
+                at, was, now = int(found[1]), [], []
+            elif at is not None:
+                if line.startswith("-"):
+                    was.append(line[1:].rstrip("\r"))
+                elif line.startswith("+"):
+                    now.append(line[1:].rstrip("\r"))
+        return replace(one, parts=tuple(parts))
 
     def paths(self, top: Path, old: str, new: str, *only: str) -> list[str]:
         """The files that differ between two commits or trees, a rename as both its names."""
@@ -264,9 +509,10 @@ class Git:
         same = None if both else next((one for one in (theirs, ours) if self.tree(top, one) == tree), None)
         return same or self.commit_of(top, tree, [theirs, ours], message)
 
-    def in_the_way(self, top: Path, paths: list[str]) -> str | None:
-        """The first file or folder on disk that git does not track and that writing `paths` would
-        replace. Git itself keeps a merge from overwriting one only when it is not ignored."""
+    def in_the_way(self, top: Path, paths: list[str]) -> list[str]:
+        """The files and folders on disk that git does not track and that writing `paths` would replace.
+        Git itself keeps a merge from overwriting one only when it is not ignored."""
+        found: dict[str, None] = {}
         listed = self._run(["ls-files", "-z"], cwd=top)
         if listed.returncode != 0:
             raise GitError("git ls-files")
@@ -278,15 +524,20 @@ class Git:
             for above in ("/".join(parts[:i]) for i in range(1, len(parts))):
                 at = top / above
                 if os.path.lexists(at) and (_is_link(at) or not at.is_dir()) and fold(above) not in tracked:
-                    return above
-            at = top / path
-            if not os.path.lexists(at) or fold(path) in tracked:
-                continue
-            if _is_link(at) or not at.is_dir():
-                return path
-            if self._out(["ls-files", "--others", "--", f":(literal){path}"], cwd=top):
-                return path  # a folder with files of theirs where a file would be
-        return None
+                    found[above] = None
+                    break
+            else:
+                at = top / path
+                if not os.path.lexists(at) or fold(path) in tracked:
+                    continue
+                # a file of theirs, or a folder with some where a file would be
+                if (
+                    _is_link(at)
+                    or not at.is_dir()
+                    or self._out(["ls-files", "--others", "--", f":(literal){path}"], cwd=top)
+                ):
+                    found[path] = None
+        return list(found)
 
     def settings(self, config: Path) -> dict[str, list[str | None]]:
         """One settings file's keys and values, read outside any repository."""
@@ -338,6 +589,10 @@ class Git:
         also drop the person's own copies that happen to be away (a drive not plugged in)."""
         with contextlib.suppress(GitError):
             self._out(["worktree", "remove", "--force", str(root)], cwd=top)
+
+    def drop_branch(self, top: Path, branch: str, sha: str) -> None:
+        """Deletes a run's branch while it still stands at `sha`: with anything more on it, it stays."""
+        self._run(["update-ref", "-d", f"refs/heads/{branch}", sha], cwd=top)
 
     def drop_empty_branch(self, top: Path, branch: str, *bases: str) -> None:
         """Deletes a run's branch when nothing was committed on it: it stands at one of `bases`."""

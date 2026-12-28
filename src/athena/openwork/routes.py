@@ -15,7 +15,7 @@ from athena.buildup import adopt
 from athena.contracts import ROUTES, Roadmap
 from athena.errors import ApiError
 from athena.keys import KeyStore
-from athena.openwork import draft, store
+from athena.openwork import draft, store, versions
 
 if TYPE_CHECKING:
     from athena.app import Daemon
@@ -61,7 +61,30 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
     async def draft_roadmap(request: Request) -> Response:
         return JSONResponse(await run_in_threadpool(drafting, request.path_params["id"]))
 
+    async def of_versions(request: Request) -> Response:
+        space_id = request.path_params["id"]
+        if request.method == "GET":
+            return JSONResponse(await run_in_threadpool(versions.view, daemon, space_id))
+        body = await _body(request)
+        return JSONResponse(await run_in_threadpool(versions.act, daemon, space_id, body))
+
+    async def look(request: Request) -> Response:
+        at = request.path_params
+        return JSONResponse(await run_in_threadpool(versions.look, daemon, at["id"], at["version"]))
+
+    async def changes(request: Request) -> Response:
+        at = request.path_params
+        return JSONResponse(await run_in_threadpool(versions.changes, daemon, at["id"], at["version"]))
+
+    async def file(request: Request) -> Response:
+        at, path = request.path_params, request.query_params.get("path", "")
+        return JSONResponse(await run_in_threadpool(versions.file, daemon, at["id"], at["version"], path))
+
     return [
+        Route(ROUTES["space_versions"], of_versions, methods=["GET", "POST"]),
+        Route(ROUTES["space_version"], look, methods=["GET"]),
+        Route(ROUTES["space_version_changes"], changes, methods=["GET"]),
+        Route(ROUTES["space_version_file"], file, methods=["GET"]),
         Route(ROUTES["adopt"], adopt_folder, methods=["POST"]),
         Route(ROUTES["space_roadmap"], roadmap, methods=["GET", "POST"]),
         Route(ROUTES["space_roadmap_draft"], draft_roadmap, methods=["POST"]),

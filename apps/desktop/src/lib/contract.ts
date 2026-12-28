@@ -3829,6 +3829,10 @@ export interface AgentRun {
   merging?: boolean;
   /** What they last came to there; `already`: that one fails on the branch alone too. */
   merged_checks?: RunCheck[];
+  /** Built again on the person's version: the files whose changes of theirs its agent was told to keep. */
+  yours?: string[];
+  /** Lines of theirs that its work no longer holds all the same, at most 5; omitted when all are there. */
+  yours_gone?: string[];
 }
 
 /**
@@ -3897,6 +3901,143 @@ export interface RunStartBody {
 /** POST /spaces/{id}/runs and POST /runs/{id}/stop. */
 export interface RunAnswer {
   run: AgentRun;
+}
+/**
+ * What gets a finished piece on when something of the person's stands in its way (ADR NEXT-vs). `keep_both`:
+ * their file moves to a free name beside it; `take_piece`: theirs is kept in a version, then the piece's
+ * stands; `again`: the piece is left out and built once more on their version; `pick_up`: one that was left
+ * out waits for the signature again.
+ */
+export type RunWay = "keep_both" | "take_piece" | "again" | "pick_up";
+
+/** POST /runs/{id}/way. */
+export interface RunWayBody {
+  way: RunWay;
+}
+
+/** What an act came to, in plain words. */
+export interface Told {
+  said: string;
+  said_code: Phrase;
+}
+/**
+ * How a version came to be: the first one, a piece that was put in, what the person changed by hand, going
+ * back to an earlier one, or something another program wrote into the folder's history.
+ */
+export type VersionKind = "first" | "piece" | "kept" | "back" | "other";
+
+export interface Version {
+  id: string;
+  /** Its number; omitted in a folder that had a history of its own before, where a number could lie. */
+  n?: number;
+  at: string;
+  kind: VersionKind;
+  by: "you" | "athena" | "other";
+  /** a piece's goal, or what another program wrote as the reason */
+  title?: string;
+  /** what the person changed, the first few */
+  files?: string[];
+  /** and how many beside them */
+  more_files?: number;
+  /** the number it went back to */
+  back_to?: number;
+  /** when that one was made */
+  back_to_at?: string;
+}
+
+/** What the person changed by hand since the newest version. */
+export interface OwnChange {
+  /** the first few */
+  files: string[];
+  /** all of them */
+  n: number;
+}
+
+/** A finished piece the person left out: its work is still there to pick up. */
+export interface LeftOut {
+  run: string;
+  title: string;
+  at: string;
+}
+
+/** GET and POST /spaces/{id}/versions, the newest first. The first is the one the folder shows. */
+export interface Versions {
+  versions: Version[];
+  /** there are older ones than are listed */
+  more?: boolean;
+  own?: OwnChange;
+  /**
+   * Files that are never kept in a version (keys, a program's data, very large ones): the first few of
+   * those that are there and not kept. Going back does not touch them.
+   */
+  never_kept?: string[];
+  /**
+   * Another program shows a different state of the folder (`state`), or is in the middle of changing it
+   * (`busy`): nothing is kept or put in until that is over.
+   */
+  apart?: "state" | "busy";
+  left_out: LeftOut[];
+  /** what the act just asked for came to */
+  told?: Told;
+}
+
+/**
+ * POST /spaces/{id}/versions. `keep`: what the person changed becomes a version; `back`: to the version
+ * `to`, as a new one; `show`: the folder shows the project's main state again.
+ */
+export interface VersionsBody {
+  act: "keep" | "back" | "show";
+  to?: string;
+}
+
+export interface ChangedLines {
+  /** the line it stands at now */
+  at: number;
+  was: string[];
+  now: string[];
+}
+
+export interface FileChange {
+  path: string;
+  how: "new" | "gone" | "changed";
+  parts: ChangedLines[];
+  /** More changed than is shown, or it is no text (a picture), or its name says that it holds a key. */
+  unshown?: "more" | "no_text" | "key";
+}
+
+/**
+ * GET /spaces/{id}/versions/{version}/changes: what a version changed against the one before. `version`
+ * may also be `own` (what the person changed since the newest) or a waiting run's id (what it brings).
+ */
+export interface VersionChanges {
+  files: FileChange[];
+  /** files beside them */
+  more?: number;
+}
+
+export interface VersionFile {
+  path: string;
+  kind: "page" | "text" | "picture" | "other";
+  size: number;
+}
+
+/**
+ * GET /spaces/{id}/versions/{version}: the files of a version, or of a waiting run. Reading changes
+ * nothing in the folder.
+ */
+export interface VersionLook {
+  files: VersionFile[];
+  more?: number;
+}
+
+/** GET /spaces/{id}/versions/{version}/file?path=: one file as it was. */
+export interface VersionFileText {
+  path: string;
+  text?: string;
+  /** only its beginning is here */
+  cut?: boolean;
+  /** a picture, as a data address */
+  data?: string;
 }
 
 // === src/athena/contracts/buildup.py
@@ -8352,6 +8493,12 @@ export const ROUTES = {
   space_roadmap_draft: "/spaces/{id}/roadmap/draft",
   space_runs: "/spaces/{id}/runs",
   run_stop: "/runs/{id}/stop",
+  run_way: "/runs/{id}/way",
+  // ADR NEXT-vs: the versions of a project's folder; {version} is one's id, `own` or a waiting run's id
+  space_versions: "/spaces/{id}/versions",
+  space_version: "/spaces/{id}/versions/{version}",
+  space_version_changes: "/spaces/{id}/versions/{version}/changes",
+  space_version_file: "/spaces/{id}/versions/{version}/file",
   // ADR 0119: the conversation outside any project
   partner: "/partner",
   partner_focus: "/partner/focus",

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import itertools
 import json
 import logging
 import os
@@ -36,17 +37,19 @@ from athena.contracts import (
     NightGapWhy,
     Roadmap,
     RunCheck,
+    RunWay,
 )
 from athena.engine import DEFAULT_MODELS, engine_model
 from athena.errors import ApiError
 from athena.gate import SetAside
 from athena.openwork import store as openwork
+from athena.openwork import versions
 from athena.openwork.facts import is_test, own_tests
 from athena.runs import guard, line, output
 from athena.runs import night as nights
 from athena.runs.agents import Agent, Job, Result, Session, default_agents, run_env
 from athena.runs.brief import branch_name, brief
-from athena.runs.git import GIT_TIMEOUT_S, Copy, Git, GitError, LinkedFolder, delete_tree
+from athena.runs.git import GIT_TIMEOUT_S, Copy, Git, GitError, Lines, LinkedFolder, delete_tree
 from athena.runs.limits import PlanReadings
 from athena.runs.process import Program, watched
 from athena.runs.store import Run, RunTable, kept
@@ -65,6 +68,8 @@ STOP_WAIT_S = 30.0
 SLEPT_S = 60.0
 #: How many of the test files a run deleted are named on it.
 TESTS_GONE_MAX = 20
+#: How many of the person's lines a piece built on their version no longer holds are named on it.
+YOURS_GONE_MAX, LINE_SHOWN = 5, 200
 #: How much of the commit Athena made is shown: git's own short length.
 COMMIT_CHARS = 7
 #: The second working copy of a run, beside its own: the commit the run started from, for its checks.
@@ -85,6 +90,7 @@ _KEEPS = _CUT_OFF | {"runs.stopped"}
 #: A failure that says the run's work is not to be built on.
 _NOT_KEPT = frozenset(
     {
+        "runs.again",
         "runs.base_declined",
         "runs.left_branch",
         "runs.linked",
@@ -211,6 +217,31 @@ class Runs:
         """Whether the last look of `night` found nothing that can still start in it by itself."""
         return self._over == night
 
+    # --- the person's folder, for its versions --------------------------------------------------------
+
+    def folder(self, space_id: str) -> tuple[Git, Path]:
+        """Git, and the top of a project's folder with its own settings as they were: for reading."""
+        daemon = self._need()
+        daemon.spaces.get(space_id)  # unknown_ref for a project that is not there
+        at = openwork.folder_of(daemon, space_id)
+        if at is None:
+            raise ApiError("bad_request", said("runs.not_adopted"))
+        if not at.is_dir():
+            raise ApiError("bad_request", said("runs.merge_no_folder"))
+        git = self._git()
+        try:
+            top = git.top(at)
+            self._guards.settle(git, top)
+        except GitError:
+            raise ApiError("bad_request", said("runs.no_repo")) from None
+        return git, top
+
+    @contextlib.contextmanager
+    def at_folder(self, space_id: str) -> Iterator[tuple[Git, Path]]:
+        """`folder`, held: no run starts and no piece goes in meanwhile."""
+        with self._starting:
+            yield self.folder(space_id)
+
     # --- what the routes ask --------------------------------------------------------------------------
 
     def view(self, space_id: str) -> AgentRuns:
@@ -284,6 +315,7 @@ class Runs:
             if earlier is not None and (earlier.space_id, earlier.body["goal"]) != (space_id, goal["id"]):
                 earlier = None
             from_sha = earlier.place.get("head", "") if earlier is not None else ""
+            mine = self._mine(space_id, goal["id"], str(top))
             run = Run(
                 run_id,
                 space_id,
@@ -306,8 +338,10 @@ class Runs:
                     "base": base,
                     "base_branch": base_branch,
                     "was": goal["status"],
+                    **({"mine": mine} if mine else {}),
                 },
             )
+            yours: list[Lines] = []
             try:
                 self._guards.settle(git, top)
                 if wanted and not (from_sha and git.has(top, from_sha)):
@@ -322,11 +356,15 @@ class Runs:
                     message = f"Merge {base_branch} into {branch}"
                     found = self._going_on(git, top, earlier, base, before, unproven, message)
                     if found is None:
-                        why = said("runs.continue_conflict", branch=base_branch)
+                        why = said("runs.continue_conflict")
                         return self._no_going_on(run, None, why)
                     start, at = found
                     run.place["start"] = at  # "it changed nothing" is measured from here
                 _stands_on(run, start)
+                if mine:
+                    held = json.loads(mine)
+                    yours = versions.theirs(git, top, held["since"], base, held["paths"])
+                    run.body["yours"] = [one.path for one in yours]
                 if start.without:
                     run.body["left_out"] = [one.id for one in start.without]
                 copy = git.add_copy(top, work / run_id, branch, at)
@@ -353,6 +391,7 @@ class Runs:
                     earlier.wire() if earlier else None,
                     waiting=[one.body["title"] for one in reversed(start.on)],
                     own_tests="open" if own else "named" if road.get("own_tests") else None,
+                    yours=yours,
                 ),
                 checks=checks,
                 setup=setup,
@@ -373,6 +412,14 @@ class Runs:
             live.thread.start()
         daemon.events.publish({"type": "space_changed", "space_id": space_id})
         return answer
+
+    def _mine(self, space_id: str, goal: str, repo: str) -> str:
+        """What the last run of a goal met of the person's own and was left out for, as `_again` kept it:
+        the next one builds on their version. "" when it met nothing, or its work is in."""
+        last = next((r for r in self._table().of_space(space_id) if r.body["goal"] == goal), None)
+        if last is None or last.status == "done" or last.place["repo"] != repo:
+            return ""
+        return last.place.get("mine", "")
 
     def _going_on(
         self,
@@ -606,14 +653,9 @@ class Runs:
                 self._in_order(git, run)
             try:
                 self._guards.settle(git, top)
-                tip, out = git.head(top)
-                if out != wanted:
-                    raise ApiError("bad_request", said("runs.merge_branch", branch=wanted))
-                if unclean := git.unclean(top):
-                    code = "runs.merge_busy" if unclean == "busy" else "runs.merge_dirty"
-                    raise ApiError("bad_request", said(code))
+                tip = self._clear(git, top, wanted)
                 if checked is not None and tip != checked.tip:
-                    raise ApiError("bad_request", said("runs.merge_moved", branch=wanted))
+                    raise ApiError("bad_request", said("runs.merge_moved"))
                 tree = git.merged_tree(top, "HEAD", head)
                 if not plain:
                     own, _ = line.alone(git, top, run, tip)
@@ -621,23 +663,168 @@ class Runs:
                         self._set_alone(git, run, tip, own)
                     head, tree = run.place["head"], own
                 if tree is None:  # found here, before any check runs
-                    raise GitError("a conflict")
-                if kept_file := git.in_the_way(top, git.paths(top, "HEAD", tree, "--diff-filter=d")):
-                    raise ApiError("bad_request", said("runs.merge_in_way", path=_shown(kept_file)))
+                    raise ApiError("bad_request", self._clash(git, run, tip, plain))
+                if way := git.in_the_way(top, git.paths(top, "HEAD", tree, "--diff-filter=d")):
+                    code = "runs.merge_in_way" if _may_go(git, top, way) else "runs.merge_in_way_keep"
+                    raise ApiError("bad_request", said(code, files=versions.in_words(way)))
                 # the merged tree is the tree its checks saw: nothing new to check
                 unseen = checked is None and ("unchecked" in run.place or tree != git.tree(top, head))
                 if unseen and _checked(openwork.roadmap(self._need(), run.space_id)):
                     return "", tip
-                git.merge(top, head, f"Merge {run.body['branch']}: {run.body['title']}")
+                title = run.body["title"]
+                mark = {"kind": "piece", "title": title, "run": run.id}
+                git.merge(top, head, versions.message(f"Merge {run.body['branch']}: {title}", **mark))
                 if checked is None:  # nothing of an earlier signature's checks is said of this one
                     run.body.pop("merged_checks", None)
-            except GitError:
-                reason = said("runs.merge_conflict", branch=run.body["branch"])
-                raise ApiError("bad_request", reason) from None
+            except GitError as e:
+                log.warning("a signed piece did not go in (%s)", e)
+                raise ApiError("bad_request", said("openwork.versions.stuck")) from None
             self._merged(run)
             if checked is not None and checked.already:
-                return said("runs.merged_already", branch=wanted, command=checked.already).text, None
-            return said("runs.merged", branch=wanted).text, None
+                return said("runs.merged_already", command=checked.already).text, None
+            return self._is_in_words(git, top).text, None
+
+    @staticmethod
+    def _is_in_words(git: Git, top: Path) -> Said:
+        """That a piece went in, with the version it became where versions have numbers."""
+        with contextlib.suppress(GitError):
+            if (n := versions.count(versions.story(git, top))) is not None:
+                return said("runs.merged_as", version=n)
+        return said("runs.merged")
+
+    @staticmethod
+    def _clear(git: Git, top: Path, wanted: str) -> str:
+        """The commit the folder shows, when a piece can go in there: on the branch it was built for, with
+        nothing of the person's that is not in a version yet. Raises with what stands in the way."""
+        tip, out = git.head(top)
+        if out != wanted:
+            raise ApiError("bad_request", said("runs.merge_branch"))
+        if unclean := git.unclean(top):
+            if unclean == "busy":
+                raise ApiError("bad_request", said("runs.merge_busy"))
+            files = versions.in_words(git.own_changes(top)[0])
+            raise ApiError("bad_request", said("runs.merge_dirty", files=files))
+        return tip
+
+    @staticmethod
+    def _clash(git: Git, run: Run, tip: str, plain: bool) -> Said:
+        """The refusal of a piece that changed the same place as the person did."""
+        base = None if plain else run.place["base"]
+        paths = git.clash(Path(run.place["repo"]), tip, run.place["head"], base)
+        return said("runs.merge_conflict", files=versions.in_words(paths))
+
+    # --- what stands in a piece's way, and how it goes on (ADR NEXT-vs) ------------------------------
+
+    def way(self, run_id: str, how: RunWay) -> Said:
+        """The person's answer to what a signature met. None of them signs: the piece waits as before, or
+        is built again."""
+        run = self._table().get(run_id)
+        if run is None:
+            raise ApiError("unknown_ref", "no such run")
+        self._need().spaces.ensure_open(run.space_id, "nothing starts in it")
+        with self._starting:
+            run = self._table().get(run_id)
+            if run is None or (run.status != ("stopped" if how == "pick_up" else "review")):
+                raise ApiError("bad_request", said("runs.merge_no_run"))
+            if run.body.get("merging"):
+                raise ApiError("bad_request", said("runs.way_checking"))
+            git, top = self.folder(run.space_id)
+            try:
+                if how == "pick_up":
+                    told = self._pick_up(git, top, run)
+                elif how == "again":
+                    told = self._again(git, top, run)
+                else:
+                    told = self._make_way(git, top, run, how)
+            except GitError as e:
+                log.warning("a piece's way was not cleared (%s)", e)
+                raise ApiError("bad_request", said("openwork.versions.stuck")) from None
+        openwork.announce(self._need(), run.space_id)
+        return told
+
+    def _make_way(self, git: Git, top: Path, run: Run, how: RunWay) -> Said:
+        """Files of the person's that stand where the piece brings one: theirs move to a free name beside it,
+        or are kept in a version and the piece's stand in their place."""
+        tip = self._clear(git, top, run.place["base_branch"])
+        plain = git.holds(top, tip, run.place["base"])
+        base = None if plain else run.place["base"]
+        tree = git.merged_tree(top, tip, run.place["head"], base)
+        if tree is None:
+            raise ApiError("bad_request", self._clash(git, run, tip, plain))
+        brings = git.paths(top, tip, tree, "--diff-filter=d")
+        way = git.in_the_way(top, brings)
+        if not way:
+            return said("runs.way_clear")
+        if how == "keep_both":
+            moved: list[str] = []
+            for path in way:
+                to = _free_name(top, path, {*brings, *moved})
+                try:
+                    (top / path).rename(top / to)
+                except OSError as e:
+                    raise GitError("a file could not be moved") from e
+                moved.append(to)
+            return said("runs.kept_both", files=versions.in_words(moved))
+        if not _may_go(git, top, way):
+            raise ApiError("bad_request", said("runs.merge_in_way_keep", files=versions.in_words(way)))
+        self._in_order(git, run)  # else what it was built on would come in with it, unsigned
+        versions.keep(git, top, way)
+        kept_at = git.head(top)[0]
+        moved_to = git.commit_of(top, tree, [kept_at], self._message(run))
+        self._move(git, run, line.Start(kept_at, kept_at, [], []), moved_to)
+        self._table().save(run)
+        return said("runs.took_piece", files=versions.in_words(way))
+
+    def _again(self, git: Git, top: Path, run: Run) -> Said:
+        """The piece is left out and its goal built once more, on the person's version. The next agent is
+        told what they changed in the files both had changed, and that it stays."""
+        daemon = self._need()
+        tip = git.tip_of(top, run.place["base_branch"])
+        since = git.common(top, tip, run.place["head"]) or run.place["base"]
+        plain = git.holds(top, tip, run.place["base"])
+        paths = git.clash(top, tip, run.place["head"], None if plain else run.place["base"])
+        run.place["mine"] = json.dumps({"since": since, "paths": paths})
+        self._table().save(run)
+        words = said("runs.again")
+        card = run.body.get("card")
+        if card is None or not daemon.gate.withdraw(card, words.text, declined=True):
+            raise ApiError("bad_request", said("runs.merge_no_run"))
+        left = self._table().get(run.id)
+        if left is None or left.status != "stopped":  # heard as any other no (`_dropped`)
+            raise ApiError("bad_request", said("runs.merge_no_run"))
+        _why(left, words)
+        left.place.pop("kept", None)  # its work does not fit: nothing goes on from it
+        self._table().save(left)
+        self._goal(left, "queued")
+        try:
+            self.begin(left.space_id, left.body["goal"])
+        except ApiError as e:
+            why = Said(e.reason, e.code) if e.code else said("runs.night_broke")
+            return said("runs.again_later", why=why.code)
+        return said("runs.again_now")
+
+    def _pick_up(self, git: Git, top: Path, run: Run) -> Said:
+        """A piece the person left out waits for the signature once more, which runs its checks again."""
+        daemon = self._need()
+        goal = next(
+            (g for g in openwork.roadmap(daemon, run.space_id)["goals"] if g["id"] == run.body["goal"]), None
+        )
+        if not run.place.get("kept") or not git.has(top, run.place.get("head", "")):
+            raise ApiError("bad_request", said("runs.merge_gone"))
+        if goal is None or goal["status"] not in ("proposed", "queued", "failed"):
+            raise ApiError("bad_request", said("runs.pick_up_moved"))
+        if goal["id"] in self._table().waiting(run.space_id):
+            raise ApiError("bad_request", said("runs.goal_waiting"))
+        run.status = "review"
+        for told in ("kept", "refused_on"):
+            run.place.pop(told, None)
+        run.place["unchecked"] = "1"
+        for word in ("reason", "reason_code", "card"):
+            run.body.pop(word, None)
+        self._table().save(run)
+        self._goal(run, "review")
+        self._file_card(run)
+        return said("runs.picked_up", goal=run.body["title"])
 
     # --- the line: finished runs, each on the work before it ------------------------------------------
 
@@ -916,7 +1103,7 @@ class Runs:
             copy = git.add_look(repo, root, tip)
             held.join(copy.gitdir)
             if not git.take_in(copy, run.place["head"], f"Merge {run.body['branch']}"):
-                raise refuse("runs.merge_conflict", branch=run.body["branch"])
+                raise ApiError("bad_request", self._clash(git, run, tip, plain=True))
             self._back(run, held)
             job = _with_own_tests(replace(job, cwd=_inside(copy, repo, folder)))
             inside = job.cwd.relative_to(copy.root)
@@ -957,8 +1144,7 @@ class Runs:
             broke = next((c for c in failed if not c["already"]), None)
             if broke is not None:
                 run.place["refused_on"] = tip  # nothing starts from the two together
-                wanted = run.place["base_branch"]
-                raise refuse("runs.merged_check", command=broke["command"], branch=wanted)
+                raise refuse("runs.merged_check", command=broke["command"])
             return failed[0]["command"]
         finally:
             try:
@@ -974,15 +1160,35 @@ class Runs:
         if not self._git().merged(Path(run.place["repo"]), run.place["head"], run.place["base_branch"]):
             return None
         self._merged(run)
-        return said("runs.merged", branch=run.place["base_branch"]).text
+        return said("runs.merged").text
 
     def _merged(self, run: Run) -> None:
         run.status = "done"
         self._table().save(run)
         self._name_checks(run)
         self._drop_copy(run)
+        self._drop_branches(run)
         self._resolved(run, "done")
         self._changed(run.space_id)
+
+    def _drop_branches(self, run: Run) -> None:
+        """The branch of a piece that went in, and those of the tries it was built again after: the work is
+        in the versions. One with more on it than the run left stays, and so does one whose work the person
+        took in by a way that leaves its commits out."""
+        git, top = self._git(), Path(run.place["repo"])
+        tries = [
+            one
+            for one in self._table().of_space(run.space_id)
+            if one.body["goal"] == run.body["goal"]
+            and one.place["repo"] == run.place["repo"]
+            and one.body.get("reason_code", {}).get("code") == "runs.again"
+        ]
+        try:
+            if git.merged(top, run.place["head"], run.place["base_branch"]):
+                for one in (run, *tries):
+                    git.drop_branch(top, one.body["branch"], one.place["head"])
+        except GitError as e:
+            log.warning("a branch that is in was not removed (%s)", type(e).__name__)
 
     def _name_checks(self, run: Run) -> None:
         """The first merged run whose tests ran names the project's checks (ADR 0105): what it passed last,
@@ -1408,7 +1614,7 @@ class Runs:
     ) -> None:
         daemon = self._need()
         if landed:  # said whatever else happened: the branch needs a look
-            run.status, reason = "failed", said("runs.moved_branch", branch=run.place["base_branch"])
+            run.status, reason = "failed", said("runs.moved_branch")
         elif live.stop.is_set() and not live.judged:
             run.status, reason = "stopped", said(live.why or "runs.stopped")
         else:
@@ -1499,10 +1705,33 @@ class Runs:
         except GitError:
             return False
 
+    def _yours(self, run: Run) -> None:
+        """Whether a piece built on the person's version still holds what they had written: what it does not
+        is named on its card."""
+        if not (mine := run.place.get("mine")):
+            return
+        git, top, head = self._git(), Path(run.place["repo"]), run.place["head"]
+        run.body.pop("yours_gone", None)
+        try:
+            held, gone = json.loads(mine), []
+            files = git.held(top, head)
+            for one in versions.theirs(git, top, held["since"], run.place["tip"], held["paths"]):
+                there = (
+                    git.blob(top, files[one.path][1]).decode("utf-8", "replace") if one.path in files else ""
+                )
+                lines = {text.strip() for text in there.splitlines()}
+                gone += [t for _, _, now in one.parts for t in now if t.strip() and t.strip() not in lines]
+        except GitError as e:
+            log.warning("a person's own lines were not looked for (%s)", type(e).__name__)
+            return
+        if gone:
+            run.body["yours_gone"] = [_shown(text.strip())[:LINE_SHOWN] for text in gone[:YOURS_GONE_MAX]]
+
     def _file_card(self, run: Run) -> None:
         daemon = self._need()
         if not daemon.spaces.exists(run.space_id):
             return
+        self._yours(run)
         body, changed = run.body, run.body.get("changed") or {"files": 0, "added": 0, "removed": 0}
         try:  # which files, so what is signed is seen: the merge writes them into the person's folder
             top, base, head = Path(run.place["repo"]), run.place["base"], run.place.get("head")
@@ -1523,10 +1752,14 @@ class Runs:
                 "paths": paths,
                 "checks": body["checks"],
                 "summary": body.get("summary", ""),
-                **{key: body[key] for key in ("restored", "tests_gone") if body.get(key)},
+                **{
+                    key: body[key]
+                    for key in ("restored", "tests_gone", "yours", "yours_gone", "committed")
+                    if body.get(key)
+                },
                 **{key: found for key in ("builds_on", "taken_off") if (found := self._named_runs(run, key))},
             },
-            said("runs.merge_card", goal=body["title"], branch=run.place["base_branch"]),
+            said("runs.merge_card", goal=body["title"]),
         )
         run.body["card"] = card["id"]
         self._table().save(run)
@@ -1704,7 +1937,7 @@ class Runs:
                 if run.place.get("unrestored"):
                     run.status, reason = "failed", said("runs.not_restored")
                 elif moved:
-                    reason = said("runs.moved_branch", branch=run.place["base_branch"])
+                    reason = said("runs.moved_branch")
                 elif failed:
                     reason = said("runs.check_failed", command=failed)
                 else:
@@ -1790,6 +2023,27 @@ class Runs:
     def _git(self, timeout: float = GIT_TIMEOUT_S) -> Git:
         data = self._need().data_dir
         return Git((data or Path.home()).resolve() / "no-hooks", timeout)
+
+
+def _may_go(git: Git, top: Path, paths: list[str]) -> bool:
+    """Whether files of the person's may give way to a piece's: each can be kept in a version first."""
+    if any(versions.never_kept(p) or versions.too_large(top / p) or not _plain(top / p) for p in paths):
+        return False
+    return not git.ignored(top, paths)
+
+
+def _plain(at: Path) -> bool:
+    return at.is_file() and not at.is_symlink()
+
+
+def _free_name(top: Path, path: str, taken: set[str]) -> str:
+    """`notes-2.md` for `notes.md`, or the next number nothing stands under."""
+    folder, _, name = path.rpartition("/")
+    stem, dot, ending = name.rpartition(".")
+    if not stem:  # no ending, or a name that starts with the dot
+        stem, dot, ending = name, "", ""
+    names = (f"{folder}/" * bool(folder) + f"{stem}-{n}{dot}{ending}" for n in itertools.count(2))
+    return next(name for name in names if name not in taken and not os.path.lexists(top / name))
 
 
 def _own_tests(road: Roadmap) -> bool:

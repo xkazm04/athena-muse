@@ -146,6 +146,11 @@ export interface SheetItem {
   after?: string;
   note: ReactNode;
   action: string;
+  /** What saying no is called here, where it is not Decline. */
+  declineWords?: string;
+  details?: CardView["details"];
+  look?: CardView["look"];
+  offers?: CardView["offers"];
   /** Said in the buttons' place while a signature takes its time. */
   working?: string;
   /** Answers what happened, for the receipt; `aside`: the card was set aside and nothing was sent. */
@@ -162,11 +167,13 @@ export interface SheetItem {
 export interface SheetRun {
   item: SheetItem;
   how: "sign" | "decline";
-  status: "running" | "refused" | "done" | "aside";
+  /** `cleared`: it was refused, and what stood in its way is gone. */
+  status: "running" | "refused" | "cleared" | "done" | "aside";
   /** It has taken long enough to be said. */
   slow: boolean;
-  /** Why it was refused, or set aside. */
+  /** Why it was refused, or set aside, and the refusal's code. */
   why: string;
+  code?: string;
   /** A refusal the person has seen on the sheet. */
   seen: boolean;
   /** Refusals so far: the hold starts again after each. */
@@ -228,6 +235,18 @@ export interface StageOwner {
 }
 
 /** How the trusted frame shows one kind of card, from its args: a track that files the card knows its args. */
+export interface OfferContext {
+  /** Why the last signature was refused: its code, and its words; absent and "" before one was. */
+  code?: string;
+  problem: string;
+  /** Says no to the card, as its own button does. */
+  decline: () => void;
+  /** What stood in the way is gone: the refusal goes too, and the card can be signed. */
+  cleared: () => void;
+  /** The card was answered another way, in these words. */
+  settled: (words: string) => void;
+}
+
 export interface CardView {
   /** Label and value rows after the project's, in place of the raw args. */
   fields: [string, ReactNode][];
@@ -235,8 +254,15 @@ export interface CardView {
   shown?: readonly string[];
   /** What the person should know before signing, before the frame's own checks. */
   checks?: { text: string; warn?: boolean }[];
-  /** The hold button's words. */
+  /** Rows folded under Details, for who wants to know how it was made. */
+  details?: [string, ReactNode][];
+  /** What can be looked at before signing, under the rows. */
+  look?: ReactNode;
+  /** What the person can press when something stands in the signature's way, in the refusal's place. */
+  offers?: (at: OfferContext) => ReactNode;
+  /** The hold button's words, and those of saying no. */
   action?: string;
+  decline?: string;
   /** Said while a signature takes its time, where the frame's own words are not enough. */
   working?: string;
   /** The words may be copied out (a message the person sends themselves): the button's words. */

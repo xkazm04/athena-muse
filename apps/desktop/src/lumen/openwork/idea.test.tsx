@@ -171,15 +171,15 @@ describe("where an idea is built", () => {
     expect(heading()).toBe("Where shall I build it?");
   });
 
-  it("says what is missing on this computer: without git no folder, without an agent nothing built yet", async () => {
+  it("says what is missing on this computer: without what keeps versions no folder, without an agent nothing built yet", async () => {
     await open(asked({ git: false, agents: [] }));
     expect(button("Make a folder for it").disabled).toBe(true);
-    expect(screen.getByText(/git is not on this computer/)).toBeTruthy();
+    expect(screen.getByText(/it is not on this computer/)).toBeTruthy();
     expect(screen.getByText(/Claude Code or Codex does the building, and neither is on this computer/)).toBeTruthy();
     vi.mocked(api.buildUp).mockResolvedValue(asked({ agents: [] }));
     await click("Look again");
     expect(button("Make a folder for it").disabled).toBe(false);
-    expect(screen.queryByText(/git is not on this computer/)).toBeNull();
+    expect(screen.queryByText(/it is not on this computer/)).toBeNull();
     expect(screen.getByText(/neither is on this computer/)).toBeTruthy(); // it is said, and stops nothing
   });
 

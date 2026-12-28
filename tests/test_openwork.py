@@ -329,7 +329,7 @@ def test_one_file_and_one_commit_are_counted_as_one(home: tuple[Daemon, TestClie
     _git(root, "commit", "-q", "-m", "first")
     made = client.post("/adopt", json={"path": str(root)}).json()
     said = "".join(e["delta"] for e in _say(client, made["buildup_id"]) if e["type"] == "text")
-    assert "I read 1 file and the last commit, and wrote" in said
+    assert "I read 1 file and the last change, and wrote" in said
 
 
 def test_the_signature_says_every_command_whole(home: tuple[Daemon, TestClient], repo: Path) -> None:
@@ -411,13 +411,13 @@ def test_the_consent_says_that_unsandboxed_code_is_the_person(
     daemon, client = home
     space_id, buildup_id, built = _start(client, repo)
     ask = next(q for q in built["plan"]["questions"] if q["id"] == "consent")["ask"]
-    assert "run as you" in ask and "approve their own merge" in ask and len(ask) <= ASK_TEXT_MAX
+    assert "run as you" in ask and "approve their own work" in ask and len(ask) <= ASK_TEXT_MAX
     _agree(client, buildup_id)
     signed = _sign(client, buildup_id)
     said = " ".join(signed["buildup"]["signature"]["checks"])
-    assert "run as you" in said and "approving their own merge" in said
+    assert "run as you" in said and "approving their own work" in said
     kept = roadmaps.readable_path(daemon.data_dir, space_id)
-    assert kept is not None and "approving its own merge" in kept.read_text(encoding="utf-8")
+    assert kept is not None and "approving its own work" in kept.read_text(encoding="utf-8")
 
 
 def test_a_yes_that_is_not_the_persons_own_is_no_consent() -> None:

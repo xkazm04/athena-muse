@@ -16,7 +16,9 @@ CODES: dict[str, Entry] = {
     "runs.not_agreed": "An agent would run without a sandbox, and you have not agreed to that.",
     "runs.goal_not_ready": "That goal is done, dropped, running or waiting for your signature.",
     "runs.nothing_queued": "No goal is queued.",
-    "runs.goal_waiting": ("A run of that goal waits for your signature. Sign or decline its merge first."),
+    "runs.goal_waiting": (
+        "A finished piece for that goal waits for your signature. Put it in or leave it out first."
+    ),
     "runs.busy": "An agent is already working. One run at a time.",
     "runs.closing": "Athena is closing.",
     "runs.no_agent": "No coding agent is chosen for this project.",
@@ -29,12 +31,15 @@ CODES: dict[str, Entry] = {
         "Athena does not run Claude Code sandboxed. Use Codex, or agree to run without a sandbox."
     ),
     "runs.bad_model": "The model's name for {agent} cannot be passed to it.",
-    "runs.no_repo": "The project's folder is not a git repository with a commit.",
-    "runs.detached": "The project's folder has no branch checked out. Check one out first.",
-    "runs.no_copy": "Git could not make the working copy: {why}",
-    "runs.continue_gone": "The earlier run's commit is not in the folder any more, so start the goal over.",
+    "runs.no_repo": "The project's folder has no history with a version to start from.",
+    "runs.detached": (
+        "Another program shows a different state of the project's folder. Show the main one again first."
+    ),
+    "runs.no_copy": "The copy to build in could not be made: {why}",
+    "runs.continue_gone": "The earlier work is not in the folder any more, so start the goal over.",
     "runs.continue_conflict": (
-        "{branch} conflicts with the earlier work, so no agent was started. Start the goal over."
+        "Your version and the earlier work changed the same place, so nothing was started. Start the "
+        "goal over."
     ),
     "runs.limit": "{agent} has used {pct}% of its plan, past your line of {line}%.",
     "runs.limit_first": (
@@ -55,7 +60,7 @@ CODES: dict[str, Entry] = {
         "The computer went to sleep while the agent worked, and the agent could not go on after it. "
         "The goal is queued again, to go on from where it was."
     ),
-    "runs.declined": "The merge was declined.",
+    "runs.declined": "You left it out.",
     "runs.too_long": ("It ran past its {n} minute.", "It ran past its {n} minutes."),
     "runs.no_start": "{agent} could not be started.",
     "runs.agent_failed": "{agent} stopped with an error: {why}",
@@ -67,73 +72,83 @@ CODES: dict[str, Entry] = {
     # It deleted tests, and what checks the project then says that it ran none (ADR 0105).
     "runs.tests_gone": "It deleted tests, and no test ran in the end, so nothing tested what it built.",
     "runs.nothing_changed": "It changed nothing.",
-    "runs.left_branch": "The agent left its branch, so nothing was taken from its working copy.",
+    "runs.left_branch": "The agent left the place it was to work in, so nothing was taken from its copy.",
     "runs.broke": "Something went wrong in Athena while this ran.",
     "runs.not_restored": (
-        "Athena could not put your repository's settings back. "
-        "Look at .git/config and .git/hooks before you commit."
+        "Something changed this folder's hidden settings while the piece was built, and Athena could not "
+        "put them back. Have somebody look at them before another program works on this folder."
     ),
     "runs.base_declined": (
-        'It was built on "{goal}", which was declined or taken back, and its changes do not stand without '
+        'It was built on "{goal}", which you left out or took back, and its changes do not stand without '
         "that work. Start the goal over."
     ),
     "runs.linked": (
-        "A folder of the run's working copy became a link to somewhere else ({path}), "
-        "so nothing was restored or taken from it."
+        "A folder of the copy it worked in became a link to somewhere else ({path}), so nothing was put "
+        "back or taken from it."
     ),
     "runs.moved_branch": (
-        "{branch} already holds commits of this run, though you have not signed them. "
-        "Look at {branch} before you go on."
+        "Work of this run is in your project already, though you have not signed it. Look at the newest "
+        "version before you go on."
     ),
     # The merge card, and why a signed merge does not go.
-    "runs.merge_card": 'Merge "{goal}" into {branch}',
-    "runs.merge_branch": "Check out {branch} first: the run started from it.",
-    "runs.merge_dirty": (
-        "Your folder has changes that are not committed. Commit them or set them aside, then sign again."
-    ),
-    "runs.merge_busy": "A merge or rebase is under way in your folder. Finish it, then sign again.",
+    "runs.merge_card": 'A finished piece: "{goal}"',
+    "runs.merge_branch": "Another program shows a different state of this folder. Nothing is lost.",
+    "runs.merge_dirty": "You changed {files} since the newest version.",
+    "runs.merge_busy": "Another program is in the middle of changing this folder. Try again when it is done.",
     "runs.merge_conflict": (
-        "It conflicts with what your branch holds by now, so nothing was merged. Merge {branch} by hand "
-        "and sign to close the goal, or decline it and start the goal over."
+        "This piece and your version both changed the same place, in {files}. Nothing was put in."
     ),
-    "runs.merge_in_way": (
-        "Your folder has {path}, which git does not track and this merge would write over. "
-        "Move or rename it, then sign again."
-    ),
+    "runs.merge_in_way": "You have a {files} of your own, and the piece brings one too.",
     "runs.merge_no_folder": "The project's folder is not where it was.",
-    "runs.merge_gone": "The run's commit is not in the folder any more.",
-    "runs.merge_no_run": "That run is not waiting to be merged.",
-    "runs.merge_order": 'It builds on "{goal}", which waits for you too. Sign or decline that one first.',
+    # the same, where their file could not be kept in a version first: a key, a program's data, a folder
+    "runs.merge_in_way_keep": (
+        "You have a {files} of your own, and the piece brings one too. "
+        "Yours is never kept in a version, so it cannot give way."
+    ),
+    "runs.merge_gone": "The work of this piece is not in the folder any more.",
+    "runs.merge_no_run": "That piece is not waiting for your signature.",
+    "runs.merge_order": (
+        'It builds on "{goal}", which waits for you too. Put that one in or leave it out first.'
+    ),
     "runs.merge_order_checking": (
-        'It builds on "{goal}", whose merge is being checked now. Sign this one when that is done.'
+        'It builds on "{goal}", which is being tried with your version now. Sign this one when that is done.'
     ),
     "runs.merge_renewed": (
-        "Work it was built on was declined or taken back, so it was taken off that work. A new card asks "
-        "for its merge."
+        "Work it was built on was left out or taken back, so it was taken off that work. A new card asks "
+        "for it."
     ),
     "runs.base_stuck": (
-        "Nothing was merged: it was built on work that your branch does not hold, and git could not take "
-        "it off that work: {why}"
+        "Nothing was put in: it was built on work that your version does not hold, and it could not be "
+        "taken off that work: {why}"
     ),
-    "runs.merged": "Merged into {branch}.",
+    "runs.merged": "It is in.",
+    "runs.merged_as": "It is in, as version {version}.",
     # A branch that moved on since the run started: the merged result is checked before the merge.
-    "runs.merge_moved": "{branch} moved while the checks ran. Sign again.",
+    "runs.merge_moved": "Your version changed while the two were tried together. Sign again.",
     "runs.merged_check": (
-        "Nothing was merged: with this run in it, {command} does not pass, and it passes on {branch} alone."
+        "Nothing was put in: with this piece {command} does not pass, and it passes on your version alone."
     ),
-    "runs.merged_setup": "Nothing was merged: setup did not pass on the merged result: {command}",
+    "runs.merged_setup": "Nothing was put in: setup did not pass on the two together: {command}",
     "runs.merged_unknown": (
-        "Nothing was merged: {command} did not pass on the merged result, "
-        "and it could not be checked on the branch alone."
+        "Nothing was put in: {command} did not pass on the two together, and it could not be tried on "
+        "your version alone."
     ),
     "runs.merged_too_long": (
-        "Nothing was merged: checking the merged result ran past its {n} minute.",
-        "Nothing was merged: checking the merged result ran past its {n} minutes.",
+        "Nothing was put in: trying the two together ran past its {n} minute.",
+        "Nothing was put in: trying the two together ran past its {n} minutes.",
     ),
-    "runs.merged_stopped": "Nothing was merged: the check of the merged result was stopped. Sign again.",
-    "runs.merged_broke": "Nothing was merged: the merged result could not be checked.",
-    "runs.merged_already": (
-        "Merged into {branch}. {command} does not pass on {branch} without this run either."
-    ),
-    "runs.merged_before": "It was merged already.",
+    "runs.merged_stopped": "Nothing was put in: trying the two together was stopped. Sign again.",
+    "runs.merged_broke": "Nothing was put in: the two could not be tried together.",
+    "runs.merged_already": "It is in. {command} does not pass on your version without this piece either.",
+    "runs.merged_before": "It is in already.",
+    # How a piece goes on that something of the person's stood in the way of (ADR NEXT-vs).
+    "runs.way_checking": "It is being tried with your version now. Stop that first, or wait for it.",
+    "runs.way_clear": "Nothing of yours is in its way any more. Sign again.",
+    "runs.kept_both": "Both stay: yours is called {files} now.",
+    "runs.took_piece": "Yours is kept in a version of its own, and the piece's {files} takes its place.",
+    "runs.again": "Left out, to be built again on your version.",
+    "runs.again_now": "She builds it again now, on your version. What you changed stays.",
+    "runs.again_later": "It is next to be built, on your version. It did not start yet: {why}",
+    "runs.picked_up": '"{goal}" waits for your signature again.',
+    "runs.pick_up_moved": "Its goal has moved on since. Set the goal back to proposed first.",
 }

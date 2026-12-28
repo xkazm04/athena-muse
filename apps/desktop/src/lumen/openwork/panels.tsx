@@ -263,7 +263,7 @@ function MergedChecks({ checks }: { checks: RunCheck[] }) {
 }
 
 export function RunsBody({ runs, plan, onStop }: { runs: AgentRun[]; plan: Roadmap | null; onStop: (run: AgentRun) => void }) {
-  const titleOf = (run: AgentRun) => (plan ? inOrder(plan).find((g) => g.id === run.goal)?.title : undefined) ?? run.branch;
+  const titleOf = (run: AgentRun) => (plan ? inOrder(plan).find((g) => g.id === run.goal)?.title : undefined) ?? t("openwork.runs.dropped");
   const named = (ids: readonly string[] | undefined) => (ids ?? []).flatMap((id) => runs.find((r) => r.id === id) ?? []);
   const goals = (of: readonly AgentRun[]) => of.map((r) => isolated(titleOf(r))).join(comma());
   return (
@@ -293,11 +293,6 @@ export function RunsBody({ runs, plan, onStop }: { runs: AgentRun[]; plan: Roadm
               {run.night ? ` · ${t("openwork.runs.byItself")}` : ""}
               {run.continues ? ` · ${t("openwork.runs.continues")}` : ""}
             </p>
-            <p className="ow-meta">
-              <bdi dir="ltr" className="ow-code">
-                {run.branch}
-              </bdi>
-            </p>
             <p className="ow-meta" title={[...setup, ...run.checks].map((c) => `${untested.includes(c) ? "–" : c.ok ? "✓" : "✗"} ${c.command}`).join("\n")}>
               {setup.length ? `${t("openwork.runs.setup", { ok: setup.filter((c) => c.ok).length, n: setup.length })} · ` : ""}
               {[
@@ -306,7 +301,6 @@ export function RunsBody({ runs, plan, onStop }: { runs: AgentRun[]; plan: Roadm
               ]
                 .filter(Boolean)
                 .join(" · ") || t("openwork.runs.noChecks")}
-              {run.changed ? ` · ${t("openwork.runs.changed", { n: run.changed.files, added: run.changed.added, removed: run.changed.removed })}` : ""}
             </p>
             {under.length ? <p className="ow-meta">{t("openwork.runs.buildsOn", { goals: goals(under) })}</p> : null}
             {without.length ? <p className="ow-meta">{t("openwork.runs.leftOut", { goals: goals(without) })}</p> : null}
@@ -324,20 +318,40 @@ export function RunsBody({ runs, plan, onStop }: { runs: AgentRun[]; plan: Roadm
               .map((c, i) => (
                 <FailedCommand key={`${i}:${c.command}`} check={c} told={run.reason_code?.code === "runs.check_failed_before" && run.reason_code.values?.command === c.command} />
               ))}
-            {run.committed ? (
-              // hers, above the agent's own words: the agent works before she commits, and may say otherwise
-              <p className="ow-meta">
-                {t("openwork.runs.committed")}{" "}
-                <bdi dir="ltr" className="ow-code">
-                  {run.committed}
-                </bdi>
-              </p>
-            ) : null}
+            {run.yours?.length ? <p className="ow-meta">{t("openwork.runs.yours", { files: run.yours.map(isolated).join(comma()) })}</p> : null}
+            {run.yours_gone?.length ? <p className="ow-warn">{t("openwork.runs.yoursGone", { lines: run.yours_gone.map(isolated).join(comma()) })}</p> : null}
             {run.summary ? (
               <p className="ow-summary" dir="auto" title={run.summary}>
                 {t("openwork.runs.said", { words: run.summary })}
               </p>
             ) : null}
+            <details className="ow-details">
+              <summary>{t("openwork.runs.details")}</summary>
+              <dl className="ow-how">
+                <dt>{t("openwork.runs.details.branch")}</dt>
+                <dd>
+                  <bdi dir="ltr" className="ow-code">
+                    {run.branch}
+                  </bdi>
+                </dd>
+                {run.committed ? (
+                  <>
+                    <dt>{t("openwork.runs.details.commit")}</dt>
+                    <dd>
+                      <bdi dir="ltr" className="ow-code">
+                        {run.committed}
+                      </bdi>
+                    </dd>
+                  </>
+                ) : null}
+                {run.changed ? (
+                  <>
+                    <dt>{t("openwork.runs.details.lines")}</dt>
+                    <dd>{t("openwork.runs.changed", { n: run.changed.files, added: run.changed.added, removed: run.changed.removed })}</dd>
+                  </>
+                ) : null}
+              </dl>
+            </details>
             {run.merging ? (
               <>
                 <p className="ow-warn" role="status">
@@ -488,8 +502,9 @@ function Commands({
 }
 
 /** L0: how she works, in a few short rows. */
-export function HowSummary({ plan }: { plan: Roadmap }) {
+export function HowSummary({ plan, plans = false }: { plan: Roadmap; plans?: boolean }) {
   return (
+    <>
     <dl className="ow-how">
       <dt>{t("openwork.how.night")}</dt>
       <dd>{t(`openwork.how.night.${plan.autonomy}`)}</dd>
@@ -506,6 +521,12 @@ export function HowSummary({ plan }: { plan: Roadmap }) {
       <dt>{t("openwork.how.checks")}</dt>
       <dd>{plan.checks.length ? oneLines(plan.checks) : plan.own_tests ? t("openwork.how.checks.own") : t("openwork.how.checks.none")}</dd>
     </dl>
+    {plans ? (
+      <button type="button" className="lm-link" onClick={() => focusPanel("plans")}>
+        {t("openwork.how.plans")}
+      </button>
+    ) : null}
+    </>
   );
 }
 

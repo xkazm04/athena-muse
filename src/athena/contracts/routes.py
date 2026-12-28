@@ -22,6 +22,12 @@ ROUTES = {
     "space_roadmap_draft": "/spaces/{id}/roadmap/draft",
     "space_runs": "/spaces/{id}/runs",
     "run_stop": "/runs/{id}/stop",
+    "run_way": "/runs/{id}/way",
+    # ADR NEXT-vs: the versions of a project's folder; {version} is one's id, `own` or a waiting run's id
+    "space_versions": "/spaces/{id}/versions",
+    "space_version": "/spaces/{id}/versions/{version}",
+    "space_version_changes": "/spaces/{id}/versions/{version}/changes",
+    "space_version_file": "/spaces/{id}/versions/{version}/file",
     # ADR 0119: the conversation outside any project
     "partner": "/partner",
     "partner_focus": "/partner/focus",
