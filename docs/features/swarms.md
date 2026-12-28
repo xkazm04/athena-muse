@@ -5,7 +5,8 @@ paired computers; Athena judges, joins and replans within what was signed; the p
 Why it is so, and what was turned down: [the design](../concepts/swarms/README.md), ADRs
 [NEXT-sw-a](../adr/NEXT-sw-a-one-signed-plan-many-agents-chapters-at-the-end.md),
 [NEXT-sw-b](../adr/NEXT-sw-b-a-paired-computer-works-only-where-it-agreed.md) and
-[NEXT-sw-c](../adr/NEXT-sw-c-agents-work-in-a-sandbox-that-is-asked-first.md).
+[NEXT-sw-c](../adr/NEXT-sw-c-agents-work-in-a-sandbox-that-is-asked-first.md). A project without a folder
+has its swarm look something up instead: [Research](#research-a-question-for-a-swarm).
 
 Only Codex on a ChatGPT plan builds, and only on Windows, in its sandbox. Where that cannot run no swarm starts and the
 window says why.
@@ -28,11 +29,20 @@ plan holds, and `test_with` holds a command with `{files}`. An agent names files
 **Limits.** Agents at once, tokens, minutes awake and tries. The tries are for the whole swarm: from one for each
 agent the plan names, up to that number times `swarm_tries`. Before a start its share of tokens is set aside:
 `swarm_try_tokens` at first, then the mean of this swarm's tries. The plan's own use is read before each start,
-against `limit_stop_pct`. A limit stops new starts; a try that works may end.
+against `limit_stop_pct`. A limit stops new starts; a try that works may end. A try that ends before it says what it
+used counts with its whole share; the window tells that apart from what was used (`used.assumed`).
 
 **What an agent is told.** Its own piece, the person's goal, the tests it must pass or, for one that writes tests, the
 piece they are for with its words and files. Nothing of what other agents said. The reader gets the same, and of tests
-the whole file. The first real swarm showed why: tests and build had chosen different names and nothing could pass.
+the whole file, and the files the goal names as they were when it was signed. The first real swarms showed why: tests
+and build had chosen different names and nothing could pass, and a reader without the document called half of the tests
+a guess.
+
+**Sent back.** The reader sends work back only for a fault that must be mended before anybody relies on it, and names
+all of them at once; a wish is said and accepted. The next version is read first for what was asked before. Tests on
+which that is done are accepted, whatever finer wish the reader has by then: such a wish is found every round, and the
+build meets a wrong test. On this computer the next agent goes on with the files that were sent back, as far as they
+lie in its area; on a paired one, after another plan, or where several agents try one piece, it begins anew.
 
 **What goes in.** A piece starts when the ones it follows are in and no agent works where it may write. What comes
 back is judged without the agent's words: is every file in its area (one that nobody holds widens it), are the
@@ -159,6 +169,39 @@ agent and its sandbox are stood in for. `tests/test_work_away.py` has the ways i
 `tests/test_work_grant.py` who may ask at all. Not tried: two real computers over the private network, and a real agent on
 the other one.
 
+## Research: a question for a swarm
+
+A project **without a folder** has nothing to build in, so its swarm takes a question. In the work view the panel
+*Look something up* has the field and *Draft a plan* (in a project that was not kept from a need, the same stands
+under *Runs*). Where nothing can be looked up now, the reason stands there and no button. The plan is
+one to four chapters of narrower questions. It is changed, limited, signed, followed and stopped like any other
+swarm, one per project at a time (`POST /spaces/{id}/swarms {question}`).
+
+- **The agents.** Codex, contained, each in an empty folder of its own: no repository, no shell, no setup, no
+  network of its own. The provider's web search is on. No paired computer takes a question.
+- **The check is a rule.** An agent answers with at most 12 claims, each with an address and the exact words there.
+  Athena opens the page herself through the door of every page she reads, and looks for the words. What is not
+  there, is no public address, cannot be read, or is only part of a word or a figure is not kept, whoever says so.
+  The try says what was left out and why, and the next agent is told.
+- **The other reader** sees the claims, their quotes and the words around them, without tools, and names the claims
+  its quotes carry. Only those stay. It accepts, sends the question back, or asks for narrower ones.
+- **Several at one question** are united: what each found is kept, the same claim once.
+- **What is kept.** When the swarm ends, each claim becomes a `finding` record with its page and its words, by
+  Athena, from the web, in the one transaction that ends it. The chapter names their ids and shows them with a link
+  to the page. Its text is written from them alone: a sentence that names none, or has a figure none of them has,
+  is thrown away.
+- **Stop and restarts.** A restart continues from the row: nothing is written twice. Stopping with handing over
+  keeps what stood until then; without it, nothing is kept.
+- **Off.** With *Reading public pages* off in Settings nothing starts, and the reason is shown.
+
+Limits today: only HTML pages that need no sign-in or script; no PDF. At most `pages_read_max` pages are opened for
+one answer. A look-up used about 82,000 tokens in both real tries (28 Dec 2026).
+
+Where it is: `swarm/research.py` (its way through the conductor, `swarm/ways.py`), `swarm/claims.py` (reading,
+checking, uniting, telling), `swarm/questions.py` (the plan), `web/__init__.py` (`look`),
+`lumen/openwork/question.tsx`. Decision:
+[ADR NEXT-sw-d](../adr/NEXT-sw-d-a-claim-is-kept-when-its-words-stand-on-its-page.md).
+
 ## In the window
 
 Everything stands in the work view of an open project (`apps/desktop/src/lumen/openwork/`), from the parts that were there.
@@ -174,5 +217,7 @@ What could not be read is never shown as none: the swarms, the runs a chapter le
 
 The window reads the swarms again whenever the project changes, and every five seconds while one drafts, works, asks or finishes, because tokens and minutes move without an event.
 
-**Verified** with fixtures in the contract's shape (`openwork/swarm.fixtures.ts`), checked against the Python contract field by field; no agent and no model ran.
+**Verified** with fixtures in the contract's shape (`openwork/swarm.fixtures.ts`), checked against the Python contract
+field by field, and once in the built window with a real daemon and real agents: a plan was drafted, signed by the hold
+and followed, the daemon was ended meanwhile and went on after the restart, and the swarm was stopped (28 December 2026).
 
