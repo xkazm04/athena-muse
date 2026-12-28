@@ -7,6 +7,9 @@ the signed card writes it, by the person. A card keeps the fields it would chang
 filed (`named`), and signing lays only those over the record as it is then (ADR NEXT-D). A put is refused
 in plain words when the project keeps no records, or not that kind.
 The tools are offered only in a project that keeps at least one kind.
+
+In a project that keeps kinds of its own `page_tell` stands beside them (ADR NEXT-ow): one sentence, told as
+if it were typed under the page. No other tool writes an own record.
 """
 
 from __future__ import annotations
@@ -19,15 +22,15 @@ from typing import TYPE_CHECKING, Any
 from athena import taint
 from athena.browser.actions import Dispatched
 from athena.codes import said
-from athena.contracts import Card, RecordBy, RecordItem, RecordKind, RecordOrigin, tool_event
+from athena.contracts import TEXT_MAX, Card, RecordBy, RecordItem, RecordKind, RecordOrigin, tool_event
 from athena.errors import ApiError
-from athena.own import words
+from athena.own import sets, words
 from athena.records.kinds import FINDS, KINDS, NAMED_KEY, about, older_key
 
 if TYPE_CHECKING:
     from athena.app import Daemon
 
-NAMES: frozenset[str] = frozenset({"record_list", "record_put"})
+NAMES: frozenset[str] = frozenset({"record_list", "record_put", "page_tell"})
 #: Records a list shows the model; more are counted, and it is asked to narrow by kind or key.
 LIST_SHOWN = 100
 LABEL_MAX = 160
@@ -93,14 +96,34 @@ TOOLS: dict[str, dict[str, Any]] = {
             },
         },
     },
+    "page_tell": {
+        "type": "function",
+        "function": {
+            "name": "page_tell",
+            "description": "Tell this project's page something, as if the person had typed it under the "
+            "page: what happened, what changed, or what the page should do differently. It changes the "
+            "project's own records, its figures' rules or the page at once, and the person can take it back. "
+            "Use it only for what the person said or asked for, in their words, everything of one message in "
+            "one call. Read the records first (record_list) when you are not sure which one is meant.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "words": {"type": "string", "description": "One or a few plain sentences"},
+                },
+                "required": ["words"],
+            },
+        },
+    },
 }
 
 
 def offered(daemon: Daemon, space_id: str) -> list[dict[str, Any]]:
-    """The records tools, in a project that keeps at least one kind."""
-    if space_id == "" or not daemon.spaces.exists(space_id) or not daemon.records.kinds(space_id):
+    """The records tools, in a project that keeps at least one kind; `page_tell` where it keeps its own."""
+    if space_id == "" or not daemon.spaces.exists(space_id):
         return []
-    return [TOOLS[n] for n in ("record_list", "record_put")]
+    shared = ["record_list", "record_put"] if daemon.records.kinds(space_id) else []
+    own = ["page_tell"] if sets.has(daemon.store, space_id) else []
+    return [TOOLS[n] for n in dict.fromkeys([*shared, *(["record_list"] if own else []), *own])]
 
 
 def _short(text: str, n: int = 80) -> str:
@@ -392,6 +415,26 @@ def _put(daemon: Daemon, space_id: str, args: dict[str, Any]) -> Dispatched:
     )
 
 
+def _tell(daemon: Daemon, space_id: str, args: dict[str, Any]) -> Dispatched:
+    """One sentence to the page: the call the box under it makes, with the same Undo."""
+    from athena.pages import change
+
+    words_said = args.get("words")
+    if not isinstance(words_said, str) or not 1 <= len(words_said.strip()) <= TEXT_MAX:
+        return Dispatched(f"Give the words to tell the page, at most {TEXT_MAX} characters.", refused=True)
+    if not sets.has(daemon.store, space_id):
+        return Dispatched("This project has no page that keeps records of its own.", refused=True)
+    try:
+        done = change.say(daemon, space_id, words_said.strip(), [])
+    except ApiError as e:
+        return Dispatched(f"Not told: {e.reason}.", refused=True)
+    changed = done["what"] in ("told", "wished")
+    label = f"{'Told the page' if changed else 'Asked the page'}: {_short(words_said, LABEL_MAX)}"
+    became = "It is kept, and the person can take it back." if changed else "Nothing was changed."
+    now = words.filled(done["say"], done["figures"])
+    return Dispatched(f"{became}\n{_fence(now)}", [tool_event("page_tell", label)])
+
+
 def act(daemon: Daemon, space_id: str, name: str, args: dict[str, Any]) -> Dispatched:
     """One records tool call from a model: answer, keep, file its card, or refuse in plain words."""
     if space_id == "":
@@ -402,6 +445,8 @@ def act(daemon: Daemon, space_id: str, name: str, args: dict[str, Any]) -> Dispa
         return Dispatched("That project is not there.", refused=True)
     if name == "record_list":
         return _list(daemon, space_id, args)
+    if name == "page_tell":
+        return _tell(daemon, space_id, args)
     return _put(daemon, space_id, args)
 
 

@@ -66,4 +66,11 @@ three weeks, whatever is entered in between, and says what it leaves out. Under 
 - With 5,000 records reading them all takes about 0.13 seconds and one press about 0.11 (medians of 9, all processors
   busy).
 
+## One sentence from anywhere
+
+`page_tell {words}` is offered to a turn only in a project that keeps its own kinds, with `record_list` beside it; every
+other turn is told and offered the same bytes as before. It makes the call the box under the page makes
+(`pages/change.say`), runs at once like it, and Undo takes it back the same way. Its answer is fenced as record data and
+marks the turn as one that read outside words, as `record_list` does. `record_put` writes no own record.
+
 The decision behind it: [NEXT-ow](../adr/NEXT-ow-a-project-keeps-kinds-of-its-own-as-data.md).

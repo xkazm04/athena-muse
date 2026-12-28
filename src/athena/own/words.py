@@ -5,6 +5,7 @@ here runs in a project without kinds of its own (`sets.has`)."""
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
@@ -143,6 +144,12 @@ def _target(h: Held, f: OwnFigureValue) -> str:
 
 def _block(ref: str, kind: Any, spec: Any, numbers: list[HostFigure], rows: list[str]) -> HostBlock:
     return {"id": ref, "kind": kind, "title": spec["label"], "figures": numbers, "rows": rows, "more": 0}
+
+
+def filled(sentence: str, now: list[OwnFigureValue]) -> str:
+    """A sentence of hers with the numbers in it, where no window puts them in ("{left} left to do")."""
+    by = {f["id"]: said(f.get("value")) or "not known" for f in now}
+    return re.sub(r"\{([a-z0-9_:.-]+)\}", lambda m: by.get(m[1], m[0]), sentence, flags=re.IGNORECASE)
 
 
 def lines(h: Held) -> list[str]:

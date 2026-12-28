@@ -1478,6 +1478,7 @@ export type ActionName =
   | "setup_act"
   | "record_list"
   | "record_put"
+  | "page_tell"
   | "twin_send_web"
   | "show_report"
   | "show_blocks"
@@ -1543,6 +1544,9 @@ export const CATALOG: Record<ActionName, ActionClass> = {
   // a find (creator, track) runs at once, a put of any other kind files a card.
   record_list: "auto",
   record_put: "auto",
+  // A sentence told to the page of a project that keeps kinds of its own (ADR NEXT-ow), as if typed under
+  // it. Offered only there; what it changes is one line of the page's changes, which Undo takes back.
+  page_tell: "auto",
   // A twin's message on a web channel (business Phase 2): Proton mail, a bio link or a comment, sent
   // through her browser. Always a card; never sent alone.
   twin_send_web: "gated",

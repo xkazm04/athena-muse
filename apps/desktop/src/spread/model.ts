@@ -91,7 +91,7 @@ export interface Receipt {
   sub?: string;
 }
 
-const SORT_OF: Record<string, ReceiptSort> = { record_list: "look", recall: "memory", remember: "memory", forget: "memory", record_put: "keep" };
+const SORT_OF: Record<string, ReceiptSort> = { record_list: "look", recall: "memory", remember: "memory", forget: "memory", record_put: "keep", page_tell: "keep" };
 
 /** "1 part could not be shown" / "2 parts could not be shown". */
 export const droppedWords = (n: number): string => `${n} ${n === 1 ? "part" : "parts"} could not be shown`;

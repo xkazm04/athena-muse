@@ -49,6 +49,7 @@ export const ACTION_WORDS: Record<Card["action"], string> = {
   // A project's records (business Phase 1): a find is kept at once, anything else waits here.
   record_list: "Look through what the project keeps",
   record_put: "Keep this in the project",
+  page_tell: "Tell the page of the project",
   twin_send_web: "Send this message",
   // Apps by kind (ADR 0025, 0026): a read answers at once; anything else an app does waits here.
   app_read: "Look in an app",
