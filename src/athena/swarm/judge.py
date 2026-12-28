@@ -26,7 +26,9 @@ from athena.swarm.hands import Bench
 #: What one review call reads of a change, and how many calls one change may take: a larger one is not read
 #: in part and accepted, it goes back.
 PART_CHARS, PARTS_MAX = 60_000, 4
-#: So often the reader may send tests back; what it still says of the next version is written down with them.
+#: So often the reader may send a piece back. The next version goes in if its tests hold, and what the reader
+#: still has against it is written down with it, for the person: it finds a finer fault every round, and the
+#: first real swarm lost its best part at the limit that way, with every test passing.
 SENT_BACK_MAX = 2
 #: Lines beside a change to tests: the whole file, since what they do not look at is judged too.
 WHOLE = 100_000
@@ -254,17 +256,17 @@ def review(
         of = f"\nThis is part {n} of {len(parts)} of the change; judge this part." if len(parts) > 1 else ""
         user = f"{told}{of}\n{wrap_untrusted(part, 'change')}"
         one, raw = verdict(ask, system, user)
-        ends = raw.get("mended") is True or len(before) >= SENT_BACK_MAX
-        if tests and before and one["verdict"] == "again" and ends:
-            # a finer wish finds itself in any tests, round after round; the build meets a wrong one, and she
-            # has it corrected then
-            one = {**one, "verdict": "accept"}
+        # tests that were mended are done sooner: the build meets a wrong one, and she has it corrected then
+        ends = len(before) >= SENT_BACK_MAX or (tests and bool(before) and raw.get("mended") is True)
+        if one["verdict"] == "again" and ends:
+            one = {**one, "verdict": "accept", "open": True}
         found.append(one)
         if found[-1]["verdict"] == "again":
             break
     worst = next((v for v in ("again", "unsure") if any(r["verdict"] == v for r in found)), None)
     if worst is None:
-        return found[0] if found else {"verdict": "unsure", "remarks": ""}
+        still = next((r for r in found if r.get("open")), None)
+        return still or (found[0] if found else {"verdict": "unsure", "remarks": ""})
     return next(r for r in found if r["verdict"] == worst)
 
 

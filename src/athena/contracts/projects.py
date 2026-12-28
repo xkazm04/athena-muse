@@ -453,6 +453,9 @@ class AgentRun(TypedDict):
     #: or the checks had not passed on it since something under it was declined.
     left_out: NotRequired[list[str]]
     swarm: NotRequired[str]  # the swarm whose chapter it is; no single agent made it
+    #: What the reviewer still holds against pieces of the chapter, each after the piece's name; its card
+    #: says it before the signature. Omitted when there is nothing.
+    objections: NotRequired[list[str]]
     title: NotRequired[
         str
     ]  # the chapter's own name, since a swarm's chapters share one goal; with `swarm` alone

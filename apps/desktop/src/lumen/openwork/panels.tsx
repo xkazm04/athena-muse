@@ -319,6 +319,11 @@ export function RunsBody({ runs, plan, onStop }: { runs: AgentRun[]; plan: Roadm
               .map((c, i) => (
                 <FailedCommand key={`${i}:${c.command}`} check={c} told={run.reason_code?.code === "runs.check_failed_before" && run.reason_code.values?.command === c.command} />
               ))}
+            {run.objections?.map((still, i) => (
+              <p key={i} className="ow-warn">
+                {t("runs.card.objection", { words: isolated(still) })}
+              </p>
+            ))}
             {run.yours?.length ? <p className="ow-meta">{t("openwork.runs.yours", { files: run.yours.map(isolated).join(comma()) })}</p> : null}
             {run.yours_gone?.length ? <p className="ow-warn">{t("openwork.runs.yoursGone", { lines: run.yours_gone.map(isolated).join(comma()) })}</p> : null}
             {run.summary ? (

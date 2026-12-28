@@ -138,6 +138,20 @@ def test_from_a_goal_to_signed_chapters_in_a_real_repository(office: Office) -> 
     assert not [b for b in branches(office.kit) if "swarm" in b]
 
 
+def test_what_the_reader_still_says_stands_on_the_card_that_is_signed(office: Office) -> None:
+    office.signed()
+    office.plays("t1", "t2")
+    for _ in range(3):  # sent back twice, in the third time with what is still said of it
+        office.agents.end(office.works("b1"), "sloppy", mark="b1")
+    office.plays("b2")
+    assert office.ended()["status"] == "handed_over"
+    one, two = _chapters(office)
+    assert one["objections"] == ["b1: Tidy it up."] and "objections" not in two
+    cards = {c["id"]: c["args"] for c in office.kit.daemon.gate.waiting()}
+    assert cards[one["card"]]["objections"] == ["b1: Tidy it up."]
+    assert "objections" not in cards[two["card"]]
+
+
 def test_a_declined_chapter_is_taken_out_from_under_the_next(office: Office) -> None:
     office.model.plan = planned(piece("t1", 1), piece("b1", 1, "t1"), piece("t2", 2), piece("b2", 2, "t2"))
     office.signed()

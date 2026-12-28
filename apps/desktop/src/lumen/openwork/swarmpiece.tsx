@@ -215,7 +215,7 @@ function TryRow({ swarm, one, n, looksUp }: { swarm: Swarm; one: SwarmTry; n: nu
         ))}
       {review ? (
         <>
-          <p className={review.verdict === "accept" ? "ow-line" : "ow-warn"}>{t(`swarm.review.${review.verdict}`)}</p>
+          <p className={review.verdict === "accept" && !review.open ? "ow-line" : "ow-warn"}>{t(review.open ? "swarm.review.open" : `swarm.review.${review.verdict}`)}</p>
           {review.remarks ? (
             <figure className="ow-remarks">
               <figcaption className="ow-meta">{t(looksUp ? "swarm.review.lookUp" : "swarm.review")}</figcaption>

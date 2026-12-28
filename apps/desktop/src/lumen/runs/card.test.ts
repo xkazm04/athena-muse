@@ -52,6 +52,12 @@ describe("the merge card", () => {
     ]);
   });
 
+  it("says what the reviewer still holds against a swarm's chapter, before the signature", () => {
+    const view = describeRunCard(card({ objections: ["Write the ZIP: a read-only folder fails."] }))!;
+    expect(view.checks).toContainEqual({ text: expect.stringMatching(/^The tests pass, but the reviewer still has something against it\. .*a read-only folder fails\./), warn: true });
+    expect(view.shown).toContain("objections");
+  });
+
   it("says what stays of the person's in a piece built again, and warns of what does not", () => {
     const view = describeRunCard(card({ yours: ["index.html"], yours_gone: ["<p>Mine</p>"] }))!;
     expect(view.checks!.map((c) => c.text)).toContain("It was built again on your version. What you had changed stays: index.html");

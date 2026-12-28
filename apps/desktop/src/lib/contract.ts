@@ -4136,6 +4136,11 @@ export interface AgentRun {
   left_out?: string[];
   /** the swarm whose chapter it is; no single agent made it */
   swarm?: string;
+  /**
+   * What the reviewer still holds against pieces of the chapter, each after the piece's name; its card
+   * says it before the signature. Omitted when there is nothing.
+   */
+  objections?: string[];
   /** the chapter's own name, since a swarm's chapters share one goal; with `swarm` alone */
   title?: string;
   /**
@@ -9686,6 +9691,11 @@ export interface SwarmReview {
   verdict: SwarmVerdict;
   /** the reviewer's words, shown as such */
   remarks: string;
+  /**
+   * It would have sent this back once more: it is in since its tests pass and it was sent back often
+   * enough. `remarks` is what it still holds against it, for the person to weigh.
+   */
+  open?: boolean;
 }
 
 /**

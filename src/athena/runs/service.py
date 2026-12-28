@@ -1836,7 +1836,7 @@ class Runs:
             "summary": body.get("summary", ""),
             **{
                 key: body[key]
-                for key in ("restored", "tests_gone", "yours", "yours_gone", "committed")
+                for key in ("restored", "tests_gone", "yours", "yours_gone", "committed", "objections")
                 if body.get(key)
             },
             **{key: found for key in ("builds_on", "taken_off") if (found := self._named_runs(run, key))},

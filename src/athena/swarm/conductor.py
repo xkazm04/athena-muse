@@ -972,7 +972,7 @@ class Conductor:
                 seen.patch,
                 built,
                 kept.about(piece["id"]).get("correcting", ""),
-                row.asked_before(piece, one["id"]),
+                row.asked_before(kept, piece, one["id"]),
                 plan.named_at(sight.git, sight.top, kept.place["base"], kept.goal_words()),
                 row.tests_for(kept, piece),
             )
@@ -1257,6 +1257,8 @@ class Conductor:
                 run_body["builds_on"] = list(on)
             if place["left_out"]:
                 run_body["left_out"] = place["left_out"]
+            if still := row.objections(kept, group.chapters):
+                run_body["objections"] = still
             run_place = {
                 "repo": place["repo"],
                 "work": str(work / run_id),

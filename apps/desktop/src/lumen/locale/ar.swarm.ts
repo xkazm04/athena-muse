@@ -196,6 +196,7 @@ export const swarm = {
   "swarm.review": "كلمات المُراجع، من قراءة ثانية للتغيير:",
   "swarm.review.accept": "يقبله المُراجع",
   "swarm.review.again": "يعيده المُراجع",
+  "swarm.review.open": "أُدرج لأن اختباراته تنجح، لكن لا يزال للمُراجع اعتراض عليه",
   "swarm.review.unsure": "المُراجع غير متأكد، فلا يُعدّ ناجحًا",
 
   "swarm.did": "ما قرّرته",

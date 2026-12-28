@@ -24,6 +24,9 @@ SwarmChange = Literal["split", "repeat", "drop", "add", "yardstick", "widen"]
 class SwarmReview(TypedDict):
     verdict: SwarmVerdict
     remarks: str  # the reviewer's words, shown as such
+    #: It would have sent this back once more: it is in since its tests pass and it was sent back often
+    #: enough. `remarks` is what it still holds against it, for the person to weigh.
+    open: NotRequired[bool]
 
 
 class SwarmTry(TypedDict):

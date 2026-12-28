@@ -518,15 +518,27 @@ def begun(kept: Kept, piece: SwarmPiece) -> tuple[str, str] | None:
     return (head, facts["base"]) if head else None
 
 
-def asked_before(piece: SwarmPiece, try_id: str) -> list[str]:
-    """What the reader asked for each time a version before this one was sent back, the last time first."""
-    out: list[str] = []
+def asked_before(kept: Kept, piece: SwarmPiece, try_id: str) -> list[str]:
+    """What the reader asked for each time a version before this one was sent back, the last time first.
+    Several agents at once are one time."""
+    out: dict[int, list[str]] = {}
     for one in reversed([t for t in piece["tries"] if t["id"] != try_id]):
         if one["status"] == "passed":
             break
         if one.get("review", {}).get("remarks"):
-            out.append(one["review"]["remarks"])
-    return out
+            out.setdefault(kept.held[one["id"]]["round"], []).append(one["review"]["remarks"])
+    return ["\n".join(reversed(words)) for words in out.values()]
+
+
+def objections(kept: Kept, chapters: Collection[str]) -> list[str]:
+    """What the reader still holds against what was built for these chapters, each after its piece's name."""
+    return [
+        f"{piece['title']}: {one['review']['remarks']}"
+        for piece in kept.pieces
+        if piece["kind"] == "build" and piece["chapter"] in chapters
+        for one in piece["tries"]
+        if one.get("joined") and one.get("review", {}).get("open")
+    ]
 
 
 def order(kept: Kept, try_id: str) -> Order:

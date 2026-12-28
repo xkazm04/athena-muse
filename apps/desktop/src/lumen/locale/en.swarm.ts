@@ -156,6 +156,7 @@ export const swarm = {
   "swarm.review": "The reviewer's words, from another reading of the change:",
   "swarm.review.accept": "The reviewer accepts it",
   "swarm.review.again": "The reviewer sends it back",
+  "swarm.review.open": "It is in because its tests pass, but the reviewer still has something against it",
   "swarm.review.unsure": "The reviewer is not sure, so it does not count as passed",
 
   "swarm.did": "What she decided",

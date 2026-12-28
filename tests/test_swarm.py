@@ -18,7 +18,7 @@ from athena.errors import ApiError
 from athena.openwork import store as openwork
 from athena.runs.service import PlanUse
 from athena.standing import awake
-from athena.swarm import conductor, judge, replan
+from athena.swarm import conductor, judge, replan, row
 from athena.swarm.hands import Outcome
 from runs_orders_kit import BOTH
 from shape_kit import conforms
@@ -238,12 +238,11 @@ def test_the_next_try_goes_on_with_what_was_sent_back(made: World) -> None:
         ("yardstick", ["And the folder.", "Name the file."], False, "accept"),  # twice is enough
         ("yardstick", ["Name the file."], "true", "again"),
         ("yardstick", [], True, "again"),  # the first reading is never cut short
-        ("build", ["One.", "Two."], True, "again"),  # nobody reads a build once more after this
+        ("build", ["One."], True, "again"),  # a build that was mended may still hold another fault
+        ("build", ["Two.", "One."], False, "accept"),
     ],
 )
-def test_tests_that_were_mended_are_not_sent_back_for_more(
-    kind: str, before: list[str], mended: Any, verdict: str
-) -> None:
+def test_nothing_is_sent_back_without_end(kind: str, before: list[str], mended: Any, verdict: str) -> None:
     said = json.dumps({"verdict": "again", "remarks": "One more wish.", "mended": mended})
     asked: list[str] = []
 
@@ -253,8 +252,21 @@ def test_tests_that_were_mended_are_not_sent_back_for_more(
 
     one: Any = {**piece("t1", 1), "kind": kind, "id": "t1", "tries": [], "status": "judging"}
     found = judge.review(ask, "The goal", one, "diff --git a/x b/x\n+x\n", before=before)
-    assert found == {"verdict": verdict, "remarks": "One more wish."}
+    still = {"open": True} if verdict == "accept" else {}  # and what it still says is kept, for the person
+    assert found == {"verdict": verdict, "remarks": "One more wish.", **still}
     assert ('"mended"' in asked[0]) == bool(before)
+
+
+def test_work_that_passes_goes_in_the_third_time_with_what_the_reader_still_says(made: World) -> None:
+    world = made(*RED, GIVE, "b1 1 ends: sloppy", LOOK, GIVE, "b1 2 ends: sloppy", LOOK, GIVE, rounds=3)
+    assert of(world, "b1")["status"] == "working"
+    after(world, "b1 3 ends: sloppy", LOOK)
+    assert of(world, "b1")["status"] == "joined"
+    last = of(world, "b1")["tries"][-1]
+    assert last["review"] == {"verdict": "accept", "remarks": "Tidy it up.", "open": True}
+    kept = world.swarm()
+    first, second = (c["id"] for c in kept.body["chapters"])
+    assert row.objections(kept, [first]) == ["b1: Tidy it up."] and row.objections(kept, [second]) == []
 
 
 def test_of_several_that_were_sent_back_none_is_gone_on_with(made: World) -> None:
