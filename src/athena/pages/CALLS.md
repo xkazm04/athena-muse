@@ -1,0 +1,43 @@
+# What the page's code can call
+
+One file: a `<style>`, then a `<script>`. Plain CSS and JavaScript. No library, no network, no storage, no `innerHTML`.
+
+```js
+athena.views({
+  home() { return athena.el("main", ...) },           // the first view; each function answers one element that fills the room it is given
+  day(key) { return athena.el("section", ...) },       // opened with a record's key, or any short text of your own
+}, { home: "The fortnight" })                           // the names of the views, as they stand on the way back
+athena.papers({
+  wall() { return { name: "For the kitchen wall", as: "print", body: athena.el("div", ...), why: "Hangs beside the fridge." } },
+  chat() { return { name: "To the family chat", as: "text", body: "Hello you two, ..." } },   // "calendar" (ICS) and "table" (CSV) are text as well
+})
+
+athena.el("button", { class: "x", "data-opens": "day:2027-01-15", style: { "--c": "var(--sky)" }, onclick: f }, "words", [more], maybe && one)
+athena.list("visit", r => ...)     // records: { kind, key, ...fields, from, day, assumed? }
+athena.get("visit", key)           // one, or null
+athena.put("visit", key, { who })  // the person's act: adds or changes, at once. athena.put([[kind, key, fields], ...]) for several with one undo
+athena.remove("visit", key)
+athena.ask("words", "about what")  // puts a question to Athena, in her own box
+athena.project, athena.person, athena.sentence, athena.answers, athena.today /* "2027-01-11" */, athena.language, athena.kinds
+```
+
+- **`data-opens="view:key"`** on any element opens that view; **`data-takes="paper"`** opens a paper or a message, shown whole with its
+  Print or Copy beside it. The frame does the press, the keys, the way back, Escape, the focus and the movement. You write none of it.
+- **`data-opened`** on the part of a view that the pressed thing becomes. **`data-moves="<key>"`** on a thing that changes its
+  place when a record changes: it is seen going there.
+- **Only the kinds in `athena.kinds` exist.** Asking for another breaks the page. What an act has to remember goes into a field of a record that is there;
+  a new field may be written, a new kind not. A kind can have no records at all: the page still stands and says what comes first.
+- After `put` the view is drawn again from the records. Keep no copy of them outside your functions.
+- A field that is typed into writes on `change`. Give it an `id`. Fields that belong together stand in a `<form>` and are written by its `onsubmit`; what is
+  typed and not yet given is kept by the frame, also through another view.
+- What a paper needs before it makes sense: offer it only then.
+- The plain elements are dressed: `button` (with `data-main` for the one next step, `data-quiet` for what matters less, `data-bare` for a
+  surface of your own that is pressed), `input`, `select`, `table`, `h1` to `h3`, `small`. Style your own classes over them.
+- Look: `--t-say --t-title --t-lead --t-read --t-note`, `--s-1 --s-2 --s-3 --s-4 --s-5` (6, 12, 20, 32, 52 px), `--r --r-s --r-xs`, `--hand` (the height of what is pressed),
+  `--ground --ink --ink-2 --faint` (marks only, too weak for words), `--rule --rule-2`, `--panel --raise --raise-2 --edge --lift`, `--accent --on-accent --you`, `--good --warn --bad`,
+  `--sky --amber --rose --mint --violet --sand`, `--ease`. Day and night change them for you: never write a colour of your own as a number.
+- On paper (`as: "print"`) the body stands on a white A4 sheet of 794 x 1123 px, its margins drawn, a foot with the name and day added for you. There: `--ink --ink-2 --rule --wash
+  --accent --warn --bad` and the six colours of the sorts. Your `<style>` does not reach it: give styles on the elements.
+- The room: the window is 1440 x 768 on most screens, 1280 x 588 on a small one, 1920 x 948 on a large one, 420 wide on a phone. The first view does not
+  scroll at the first three. A long list inside an opened view may, in its own box. Use grid with `minmax(0, 1fr)`. Use `clamp()` and heights in
+  `%` and `fr` for the picture, and never a fixed height for the page. On the phone everything is one column and scrolls.
