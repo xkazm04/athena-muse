@@ -1060,7 +1060,7 @@
 
 /* ---------- how she changes it, in the question box (Way.tsx) ---------- */
 
-[data-lumen] .lm-way {
+[data-lumen] .lm-lab-way {
   display: inline-flex;
   flex: none;
   gap: 2px;
@@ -1069,7 +1069,7 @@
   border: 1px solid var(--lm-line2);
 }
 
-[data-lumen] .lm-way__one {
+[data-lumen] .lm-lab-way__one {
   display: grid;
   place-items: center;
   inline-size: 30px;
@@ -1078,24 +1078,24 @@
   color: var(--lm-ink3);
 }
 
-[data-lumen] .lm-way__one svg {
+[data-lumen] .lm-lab-way__one svg {
   inline-size: 17px;
   block-size: 17px;
   stroke-width: 1.8;
 }
 
-[data-lumen] .lm-way__one:hover {
+[data-lumen] .lm-lab-way__one:hover {
   color: var(--lm-ink);
 }
 
 /* pressed is a filled key with a bar under it: seen without its colour too */
-[data-lumen] .lm-way__one[aria-pressed="true"] {
+[data-lumen] .lm-lab-way__one[aria-pressed="true"] {
   color: var(--lm-ink);
   background: color-mix(in oklab, var(--lm-a1) 18%, transparent);
   box-shadow: inset 0 -2px 0 var(--lm-a1);
 }
 
-[data-lumen] .lm-way__says {
+[data-lumen] .lm-lab-way__says {
   position: absolute;
   inset-inline: 16px 8px;
   inset-block-start: calc(100% + 2px);

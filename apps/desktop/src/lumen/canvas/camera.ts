@@ -55,7 +55,7 @@ export function zoomAt(c: Camera, v: View, at: Spot, z: number): Camera {
 export const panBy = (c: Camera, dx: number, dy: number): Camera => ({ ...c, x: c.x - dx / c.z, y: c.y - dy / c.z });
 
 /** Where one sees all of `b` with `pad` px around it, never larger than `most`. */
-export function fit(b: Box, { size, insets: i }: View, { most = 1, pad = 48 }: { most?: number; pad?: number } = {}): Camera {
+export function fit(b: Box, { size, insets: i }: View, { most = 1, pad = 24 }: { most?: number; pad?: number } = {}): Camera {
   const w = Math.max(1, size.w - i.left - i.right - 2 * pad);
   const h = Math.max(1, size.h - i.top - i.bottom - 2 * pad);
   return { x: b.x + b.w / 2, y: b.y + b.h / 2, z: clampZ(Math.min(most, w / Math.max(1, b.w), h / Math.max(1, b.h))) };

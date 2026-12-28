@@ -34,6 +34,7 @@ const NOBODY = () => undefined;
 const REFUSED = async () => null;
 /** Read when they are first shown: the cards need neither. */
 const MapView = lazy(() => import("./views/MapView").then((m) => ({ default: m.MapView })));
+const CanvasView = lazy(() => import("./views/CanvasView").then((m) => ({ default: m.CanvasView })));
 /** The shell's layer an open page stands on. */
 const LAYER = "lab";
 /** Px of the question's panel: a need's own (needs.css `--lm-dc-dock`), so a question looks the same in both. */
@@ -323,7 +324,7 @@ export function LabStage({ lab, panel, pill, start = null, stays = false, onPane
     [lab, onward],
   );
   const outWords = from_.at === "all" ? (cards ? undefined : t("lab.out.view")) : from_.at === "list" ? t("lab.out.list") : from_.at === "area" ? t("lab.out.area", { area: areaOf(lab, from_.id)?.name ?? "" }) : t("lab.out.view");
-  const View = view === "map" ? MapView : null;
+  const View = view === "map" ? MapView : view === "canvas" ? CanvasView : null;
 
   // one line after each round, heard and not seen: what changed, with names
   const [heard, setHeard] = useState("");
@@ -344,13 +345,13 @@ export function LabStage({ lab, panel, pill, start = null, stays = false, onPane
   const empty = !lab.areas.length;
   const place = docked ? size.width - DOCK - size.gap : size.width;
   return (
-    <div ref={root} className="lm-lab" data-docked={docked ? "" : undefined} data-empty={empty ? "" : undefined} style={{ "--lm-lab-dock": `${DOCK}px` } as CSSProperties} onWheel={onWheel}>
+    <div ref={root} className="lm-lab" data-docked={docked ? "" : undefined} data-canvas={view === "canvas" ? "" : undefined} data-empty={empty ? "" : undefined} style={{ "--lm-lab-dock": `${DOCK}px` } as CSSProperties} onWheel={onWheel}>
       <i ref={em} className="lm-lab-em" aria-hidden="true" />
       <i ref={face} className="lm-lab-face" aria-hidden="true">
         0123456789
       </i>
       <div className="lm-lab-place" data-under={under ? "" : undefined} style={{ inlineSize: place > 0 ? `${place}px` : undefined }}>
-        {empty && view !== "map" ? (
+        {empty && view === "cards" ? (
           <Beginning lab={lab} width={panel ? undefined : beside?.width} now={begin} asked={!!ask} />
         ) : View ? (
           <Guard key={view} onBroken={() => show("cards")}>
@@ -432,7 +433,7 @@ export function LabStage({ lab, panel, pill, start = null, stays = false, onPane
           empty={empty}
           quiet={under}
           view={<Switch />}
-          ringed={view === "map"}
+          ringed={view !== "cards"}
           onDrafts={setDrafts}
           held={held}
           onList={cards ? undefined : list}

@@ -43,7 +43,7 @@ beforeEach(async () => {
   vi.mocked(daemon.subscribe).mockImplementation((fn: (e: AppEvent) => void) => d.subscribe(fn));
   await openShell(`#p/${space.id}/use`, { spaces: [space] });
   await act(async () => undefined);
-  await press("Map");
+  await press("Canvas");
   await press(/drafts wait for you/);
 });
 afterEach(() => {
@@ -70,7 +70,7 @@ describe("the drafts behind the number", () => {
     expect(listed()).toHaveLength(5);
     await press("Back", page());
     expect(page()).toBeNull();
-    expect(screen.getByRole("button", { name: "Map" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: "Canvas" }).getAttribute("aria-pressed")).toBe("true");
   });
 
   it("say so when none is left", async () => {

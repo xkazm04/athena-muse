@@ -2,14 +2,16 @@
 // design at once.
 
 import { create } from "zustand";
+import { NAMES as LOOKS, useLook, wear } from "./look";
 import type { ViewName } from "./types";
 import "./views.css";
 
 const KEY = "athena.lab.view";
 const SAYS = "Ways to see the design";
+const STYLES = "Its style";
 const NAMES: readonly { view: ViewName; words: string }[] = [
   { view: "cards", words: "Cards" },
-  { view: "map", words: "Map" },
+  { view: "canvas", words: "Canvas" },
 ];
 
 function kept(): ViewName {
@@ -34,13 +36,25 @@ export function show(view: ViewName): void {
 
 export function Switch() {
   const on = useView((s) => s.view);
+  const look = useLook((s) => s.look);
   return (
-    <div className="lm-lab-switch" role="group" aria-label={SAYS}>
-      {NAMES.map(({ view, words }) => (
-        <button key={view} type="button" data-view={view} aria-pressed={view === on} onClick={() => show(view)}>
-          {words}
-        </button>
-      ))}
-    </div>
+    <>
+      <div className="lm-lab-switch" role="group" aria-label={SAYS}>
+        {NAMES.map(({ view, words }) => (
+          <button key={view} type="button" data-view={view} aria-pressed={view === on} onClick={() => show(view)}>
+            {words}
+          </button>
+        ))}
+      </div>
+      {on === "canvas" ? (
+        <div className="lm-lab-switch" role="group" aria-label={STYLES}>
+          {LOOKS.map(({ id, words }) => (
+            <button key={id} type="button" data-look-to={id} aria-pressed={id === look} onClick={() => wear(id)}>
+              {words}
+            </button>
+          ))}
+        </div>
+      ) : null}
+    </>
   );
 }

@@ -48,7 +48,7 @@ const press = (name: string | RegExp) => act(async () => void fireEvent.click(bu
 const list = () => screen.getByRole("region", { name: "What I would change" });
 const lines = () => within(list()).getAllByRole("listitem");
 const states = () => lines().map((l) => l.dataset.done ?? "waits");
-const told = () => document.querySelector(".lm-way__says")!.textContent;
+const told = () => document.querySelector(".lm-lab-way__says")!.textContent;
 const marked = () => [...document.querySelectorAll<HTMLElement>(".lm-lab-canvas [data-asked]")].map((e) => e.dataset.rove);
 
 beforeEach(() => {

@@ -53,12 +53,12 @@ export function WayPair() {
   if (!there) return null;
   return (
     <>
-      <span className="lm-way" role="group" aria-label={t("lab.way")}>
+      <span className="lm-lab-way" role="group" aria-label={t("lab.way")}>
         {WAYS.map((w) => (
           <button
             key={w.way}
             type="button"
-            className="lm-way__one"
+            className="lm-lab-way__one"
             aria-pressed={way === w.way}
             aria-label={t(w.name)}
             title={t(w.name)}
@@ -71,7 +71,7 @@ export function WayPair() {
           </button>
         ))}
       </span>
-      <span className="lm-way__says" role="status">
+      <span className="lm-lab-way__says" role="status">
         {says ? t(says) : null}
       </span>
     </>

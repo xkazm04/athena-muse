@@ -2,12 +2,12 @@
 // thing. How it looks is the look's (looks/), where it is seen from the canvas's (../../canvas). It draws from a scene
 // and never from the daemon.
 
-import { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentType, type CSSProperties, type MouseEvent, type PointerEvent } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentType, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import type { Lab } from "../../../lib/contract";
 import { Canvas, Pinned, inSight, standsAt, type CanvasApi, type Seen } from "../../canvas/Canvas";
-import { around, mid, toScreen } from "../../canvas/camera";
+import { around, boxToScreen, mid, toScreen } from "../../canvas/camera";
 import { roomy, type Label } from "../../canvas/labels";
-import type { Distance, Insets, Spot } from "../../canvas/types";
+import type { Box, Distance, Insets, Spot } from "../../canvas/types";
 import type { Marks } from "../model";
 import { measureIn } from "../text";
 import type { Reach } from "../views/reach";
@@ -29,6 +29,25 @@ import { Twin, type TwinActs } from "./Twin";
 import type { MapWords, ThingFacts } from "./words";
 import { areaAt, useWriting, type Words } from "./write";
 import "./map.css";
+
+/** What others draw on the same ground. `at` is where everything stands now, as it is drawn: in a language written from
+ *  the right it is mirrored already, so nobody asks for left or right. */
+export type Slot = (see: Seen, at: Arrangement, scene: Scene) => ReactNode;
+export interface Slots {
+  /** In the world: over the ground and its lines and under the cards, or over the cards. */
+  under?: Slot;
+  over?: Slot;
+  /** With a place in the world and its own size on the screen: `Pinned`, over all cards and names. */
+  pins?: Slot;
+}
+export interface MapApi extends CanvasApi {
+  /** Where everything stands now. */
+  at(): Arrangement;
+  /** Whether one sees all of it now, in what is free of panels. */
+  sees(id: string): boolean;
+  /** To where one sees all of these, never nearer than one is unless `most` says so. False when one saw them already. */
+  to(ids: readonly string[], how?: { most?: number; pad?: number }): boolean;
+}
 
 export interface LabMapProps extends PickActs {
   lab: Lab;
@@ -58,7 +77,8 @@ export interface LabMapProps extends PickActs {
   onAdd?: (area: string | null, words: string, at: Spot) => void;
   /** A decision's words were changed on its card. */
   onReword?: (id: string, words: Words) => void;
-  api?: (api: CanvasApi | null) => void;
+  api?: (api: MapApi | null) => void;
+  slots?: Slots;
   calm?: boolean;
 }
 
@@ -146,7 +166,7 @@ function Head({ look, store, place, stop, says, onAddTo, ...head }: Omit<HeadPro
   );
 }
 
-export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, turn, label, words, picked: given, onPicked, onMove, onAsk, onOut, onOpen, places, onPlace, onAdd, onReword, api, calm }: LabMapProps) {
+export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, turn, label, words, picked: given, onPicked, onMove, onAsk, onOut, onOpen, places, onPlace, onAdd, onReword, api, slots, calm }: LabMapProps) {
   const scene = useMemo(() => sceneOf(lab, reach), [lab, reach]);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- measured again when the letters under the page change
   const sizes = useMemo(() => measureAll(scene.things.values(), look.card, measureIn(face)), [scene, look, face, turn]);
@@ -318,6 +338,7 @@ export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, t
           <look.Heart scene={scene} box={at.heart} distance={see.distance} />
         </div>
       )}
+      {slots?.under?.(see, at, scene)}
       {[...at.boxes].map(([id, stood]) => {
         const carry = store.get();
         const from = carry?.things.get(id);
@@ -348,6 +369,7 @@ export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, t
           />
         );
       })}
+      {slots?.over?.(see, at, scene)}
     </>
   );
 
@@ -386,6 +408,7 @@ export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, t
             </Pinned>
           );
         })}
+        {slots?.pins?.(see, at, scene)}
         <Edges see={see} canvas={canvas} scene={scene} boxes={at.boxes} fresh={marks.lit} words={words} />
         {writing && (
           <Pinned at={writing.at} least={1} most={2} className="lm-lm-write">
@@ -416,7 +439,25 @@ export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, t
     (a: CanvasApi | null) => {
       canvas.current = a;
       setReady(!!a);
-      api?.(a);
+      const free = (ids: readonly string[]) => ids.flatMap((id) => stands.current.boxes.get(id) ?? stands.current.areas.get(id)?.box ?? []);
+      const seen = (box: Box) => {
+        const { size, insets: i } = a!.view();
+        const s = boxToScreen(a!.camera(), a!.view(), box);
+        return s.x >= i.left && s.y >= i.top && s.x + s.w <= size.w - i.right && s.y + s.h <= size.h - i.bottom;
+      };
+      api?.(
+        a && {
+          ...a,
+          at: () => stands.current,
+          sees: (id) => free([id]).some(seen),
+          to: (ids, { most = a.camera().z, pad = 80 } = {}) => {
+            const boxes = free(ids);
+            if (!boxes.length || seen(around(boxes))) return false;
+            a.fly(around(boxes), { most, pad });
+            return true;
+          },
+        },
+      );
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps -- given once: a new function each time would let go and take again
     [],
