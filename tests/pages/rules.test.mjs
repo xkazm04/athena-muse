@@ -142,20 +142,20 @@ test("a told total stands until something changes, and one that is only named wa
   assert.equal(worth([flat("7", { state: "joined", paid: 40 })], "by_flat").value, 1150);
 });
 test("what has changed since moves every total it was part of", () => {
-  const x = flat("21", { state: "joined", paid: 40 }, [{ day: "2027-01-12", name: "21", state: "not reached" }]);
+  const x = flat("21", { state: "joined", paid: 40 }, [{ day: "2027-01-12", fields: { name: "21", state: "not reached" } }]);
   assert.deepEqual(["joined", "open", "by_flat", "short"].map((k) => worth([x], k).value), [38, 13, 1190, 1210]);
   assert.deepEqual([worth([x], "joined").told, worth([x], "joined").since, worth([x], "joined").day], [37, 1, MON]);
   assert.deepEqual(worth([x], "joined").records, ["value:joined", "flat:21"]);
 });
 test("a total told again counts from its new day", () => {
-  const x = flat("21", { state: "joined" }, [{ day: MON, state: "not reached" }]), again = [told("joined", 40, "2027-01-24"), totals[1], totals[2]];
+  const x = flat("21", { state: "joined" }, [{ day: MON, fields: { state: "not reached" } }]), again = [told("joined", 40, "2027-01-24"), totals[1], totals[2]];
   assert.equal(figures(house, [...again, x], "2027-01-25").get("joined").value, 40); // it changed on that very day: the total has it
   assert.equal(figures(house, [...again, { ...x, source: { from: "you", day: "2027-01-25" } }], "2027-01-25").get("joined").value, 41);
-  const y = flat("21", { state: "joined" }, [{ day: MON, state: "not reached" }, { day: "2027-01-20", state: "joined" }]);
+  const y = flat("21", { state: "joined" }, [{ day: MON, fields: { state: "not reached" } }, { day: "2027-01-20", fields: { state: "joined" } }]);
   assert.equal(figures(house, [...again, y], "2027-01-25").get("joined").value, 40);
 });
 test("a state nobody had known before is only named, an amount nobody had noted before is new", () => {
-  const x = flat("8", { state: "joined", paid: 40 }, [{ day: MON, name: "8" }]);
+  const x = flat("8", { state: "joined", paid: 40 }, [{ day: MON, fields: { name: "8" } }]);
   assert.equal(worth([x], "joined").value, 37);
   assert.equal(worth([x], "by_flat").value, 1190);
 });
@@ -170,16 +170,27 @@ test("what is noted later on the day the total was told counts on top of it", ()
   assert.equal(now([p("a", 1), p("b", 2)], "by_day"), 1230);
   assert.equal(now([p("a", 0)], "by_day"), 1150); // it was there when the total was told
   // one of those not reached gets a name and says yes, in one press
-  const x = by(1, { kind: "flat", key: "12", name: "12", state: "joined", was: [{ day: MON, state: "not reached" }] });
+  const x = by(1, { kind: "flat", key: "12", name: "12", state: "joined", was: [{ day: MON, fields: { state: "not reached" } }] });
   assert.deepEqual([now([x], "joined"), now([x], "open")], [38, 13]);
   // changed twice: only where it stands now counts
-  const y = by(3, { ...x, state: "not reached", was: [{ day: MON, state: "not reached" }, { day: MON, turn: 1, name: "12", state: "joined" }] });
+  const y = by(3, { ...x, state: "not reached", was: [{ day: MON, fields: { state: "not reached" } }, { day: MON, turn: 1, fields: { name: "12", state: "joined" } }] });
   assert.deepEqual([now([y], "joined"), now([y], "open")], [37, 14]);
   // the total is told again after it: it has that flat already
   const again = [by(2, told("joined", 41, MON)), totals[1], totals[2]];
   assert.equal(now([x], "joined", again), 41);
   // only named, with nothing said of how it was counted: nothing moves
   assert.equal(now([by(1, { kind: "flat", key: "13", name: "13", state: "joined" })], "joined"), 37);
+});
+test("a told total counts the same whatever a field is called, `day` and `turn` too", () => {
+  const total = (field, more = {}) => {
+    const fields = [{ key: "who", type: "words" }, { key: field, type: field === "turn" ? "number" : "day" }, { key: "said", type: "choice", choices: ["open", "yes"] }];
+    const own = { kinds: [{ key: "shift", title: "who", fields }], values: [{ key: "yes", type: "number" }], figures: [{ key: "n", rule: { told: "yes", since: { count: "shift", where: [{ field: "said", is: "yes" }] } } }] };
+    const held = field === "turn" ? 9 : "2027-01-22", as = (day, said) => ({ day, turn: 0, fields: { who: "a", said, [field]: held } });
+    const a = { kind: "shift", key: "a", who: "a", [field]: held, said: "yes", source: { day: "2027-01-12", turn: 3 }, was: [as("2027-01-10", "open"), as(MON, "yes")], ...more };
+    return figures(own, [{ kind: "value", key: "yes", value: 5, source: { day: MON, turn: 1 } }, a], "2027-01-13").get("n").value;
+  };
+  assert.deepEqual(["on", "day", "turn"].map((f) => total(f)), [5, 5, 5]); // the yes was in the total already
+  assert.deepEqual(["on", "day", "turn"].map((f) => total(f, { said: "open" })), [4, 4, 4]);
 });
 test("a told total nobody has told is not known", () => {
   assert.equal(figures(house, [], MON).get("joined").why, "not told yet");
@@ -241,7 +252,7 @@ test("a day set by hand takes the place of the one that was next, this once", ()
   assert.deepEqual(on(mon({ seen: "2027-01-04", fixed: "2027-01-12" }), MON), ["2027-01-12", "2027-01-18", "2027-01-25"]);
   // earlier: it comes on Sunday, and Monday is free, before and after it was done
   assert.deepEqual(on(mon({ seen: "2027-01-04", fixed: "2027-01-10" }), "2027-01-09"), ["2027-01-10", "2027-01-18", "2027-01-25"]);
-  assert.deepEqual(on(mon({ seen: "2027-01-10", fixed: "2027-01-10", was: [{ day: "2027-01-09", seen: "2027-01-04" }] }), "2027-01-10"), ["2027-01-18", "2027-01-25"]);
+  assert.deepEqual(on(mon({ seen: "2027-01-10", fixed: "2027-01-10", was: [{ day: "2027-01-09", fields: { seen: "2027-01-04" } }] }), "2027-01-10"), ["2027-01-18", "2027-01-25"]);
   // twice a week: only the one that was next moves
   assert.deepEqual(on(r("mon thu", { seen: MON, fixed: "2027-01-13" }), MON, "2027-01-19"), ["2027-01-13", "2027-01-18"]);
   assert.deepEqual(on(r("mon thu", { seen: "2027-01-07", fixed: "2027-01-13" }), MON, "2027-01-19"), ["2027-01-13", "2027-01-14", "2027-01-18"]);
@@ -279,7 +290,7 @@ test("what could be noted and never was counts from the day after it was told", 
   assert.deepEqual(at(told("mon", MON), "2027-01-12"), { state: "coming", day: "2027-01-18" });
   assert.deepEqual(at(told("every day", "2027-01-08")), { state: "late", since: "2027-01-09", missed: 2 });
   // changed since: it was still told on its first day
-  assert.deepEqual(at({ ...told("sun", "2027-01-10"), was: [{ day: "2026-12-28", often: "sun" }] }), { state: "late", since: "2027-01-03", missed: 2 });
+  assert.deepEqual(at({ ...told("sun", "2027-01-10"), was: [{ day: "2026-12-28", fields: { often: "sun" } }] }), { state: "late", since: "2027-01-03", missed: 2 });
   // a visit nobody ticks is never late
   assert.deepEqual(stands(V, { kind: "visit", key: "i", often: "sun", source: { from: "you", day: "2026-12-28" } }, MON), { state: "coming", day: "2027-01-17" });
 });
@@ -298,8 +309,8 @@ test("a passed day is asked about once, and never of what comes again", () => {
   assert.deepEqual(passed(again, list, MON), []);
 });
 test("a row of the wire is read by the day of its last change, not by where it came from first", () => {
-  const row = { kind: "exam", key: "law", fields: { left: 60 }, guessed: ["left"], source: { origin: "file", day: "2027-01-04" }, changed: MON, turn: 7, was: [{ day: "2027-01-04", turn: 1, left: 80 }] };
-  assert.deepEqual(ofRow(row), { kind: "exam", key: "law", left: 60, assumed: true, source: { from: "file", day: MON, turn: 7 }, was: [{ day: "2027-01-04", turn: 1, left: 80 }] });
+  const row = { kind: "exam", key: "law", fields: { left: 60 }, guessed: ["left"], source: { origin: "file", day: "2027-01-04" }, changed: MON, turn: 7, was: [{ day: "2027-01-04", turn: 1, fields: { left: 80 } }] };
+  assert.deepEqual(ofRow(row), { kind: "exam", key: "law", left: 60, assumed: true, source: { from: "file", day: MON, turn: 7 }, was: [{ day: "2027-01-04", turn: 1, fields: { left: 80 } }] });
   assert.equal(ofRow({ kind: "value", key: "rate", fields: { value: 20 }, source: { origin: "you", day: MON }, changed: MON, turn: 1 }).value, 20);
 });
 const CASES = new URL("cases/", import.meta.url);

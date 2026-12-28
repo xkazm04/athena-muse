@@ -121,6 +121,7 @@ def test_the_kept_project_goes_from_the_view_to_a_press_and_back(client: TestCli
     done = client.post(f"{page}/act", json=ACT).json()
     [row] = done["rows"]
     assert (row["kind"], row["key"], row["fields"]["done"]) == ("exam", "law", 8)
+    assert row["was"][0]["fields"]["name"] == "Law for pharmacists"
     assert row["fields"]["name"] == "Law for pharmacists"  # the rest of it stays
     back = client.post(f"{page}/changes/{done['change']}/undo", json={}).json()
     assert (back["change"], back["figures"]) == (done["change"], view["figures"])

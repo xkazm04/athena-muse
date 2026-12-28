@@ -1005,8 +1005,9 @@ export const spaceOverview = (spaceId: string) => request<OverviewSpec>("GET", p
 // route: they change in the interview and by what is typed under the page.
 /** The page as it stands: what it is built on, today's figures and lists, the version shown, what she is doing. */
 export const spacePage = (id: string) => request<PageView>("GET", path(ROUTES.space_page, { id }));
-/** The first page, or a whole new one. */
-export const writePage = (id: string) => request<PageView>("POST", path(ROUTES.space_page_write, { id }), {});
+/** The first page; `anew`: a whole new one, though there is one. */
+export const writePage = (id: string, anew = false) =>
+  request<PageView>("POST", path(ROUTES.space_page_write, { id }), anew ? { anew } : {});
 export const stopPage = (id: string) => request<PageView>("POST", path(ROUTES.space_page_stop, { id }), {});
 /** What was typed under the page; `about`: what the person had pointed at. Answers after seconds: a model reads it. */
 export const sayOnPage = (id: string, words: string, about?: string[]) =>

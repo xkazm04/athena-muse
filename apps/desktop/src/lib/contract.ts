@@ -440,6 +440,16 @@ export interface PageSays {
   /** at most three; none: there is nothing to say today */
   words: PageWord[];
 }
+/**
+ * What a record held before, as it stood from that change on. Its fields lie apart: a project may well have
+ * one of its own called `day`.
+ */
+export interface PageWas {
+  day: string;
+  /** that change's place among all of the project, as `PageRecord.turn` */
+  turn: number;
+  fields: Record<string, unknown>;
+}
 /** A record as the page and its rules get it, made of all its revisions. */
 export interface PageRecord {
   /** `value`: a value of the project, fields {value: x} */
@@ -458,8 +468,8 @@ export interface PageRecord {
   asked?: string;
   /** that change's place among all of the project: a day holds many, a told total counts by it */
   turn: number;
-  /** what it held before, with `day` and `turn`, at most OWN_WAS_MAX */
-  was?: Record<string, unknown>[];
+  /** what it held before, the oldest first, at most OWN_WAS_MAX */
+  was?: PageWas[];
 }
 
 export interface PageView {

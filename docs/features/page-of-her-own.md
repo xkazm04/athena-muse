@@ -39,5 +39,7 @@ handed over, and changed by words.
 - `tests/test_pages_packages.py` holds, for each part still to be built, the sentence it is built for, as a test that
   fails today. Whoever builds the part takes the mark off. `tests/test_pages_seam.py` keeps a turn's instructions and
   tools free of all of it.
+- What a record held before (`PageWas`) has its fields apart from the day and the place of the change, since a project may
+  have a field called `day`.
 - Its settings are rows of `usage/params.py` (`page_*`, `fill_*`, `trade_asks`), and what it costs has its own words on
   the costs page.

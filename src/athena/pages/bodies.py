@@ -31,6 +31,12 @@ class SayBody(TypedDict):
     about: NotRequired[list[str]]
 
 
+class WriteBody(TypedDict):
+    """POST /spaces/{id}/page/write"""
+
+    anew: NotRequired[Literal[True]]  # a whole new page, though there is one
+
+
 class NoBody(TypedDict):
     """A route that is told nothing."""
 

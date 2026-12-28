@@ -5,11 +5,7 @@ and its builder takes the mark off. The names in the marks are the packages of `
 from __future__ import annotations
 
 import contextlib
-import json
-import shutil
-import subprocess
 import time
-from importlib import resources
 from pathlib import Path
 from typing import Any
 
@@ -28,8 +24,6 @@ from athena.pages import can, change, compose, edits, kept, promise, show, store
 from athena.server import create_app
 from conftest import TOKEN
 from pages_kit import Fake, call, project, surfaces
-
-NODE = shutil.which("node")
 
 
 def waits(package: str, why: str) -> pytest.MarkDecorator:
@@ -101,45 +95,6 @@ def test_a_project_keeps_exactly_what_it_needs(daemon: Daemon) -> None:
 def test_a_figure_is_what_its_rule_says() -> None:
     found = figures.figures(kilns(), [kiln("a", 12), kiln("b", 30)], "2027-01-11")
     assert [(f["key"], f.get("value")) for f in found] == [("pieces", 42)]
-
-
-@pytest.mark.skipif(NODE is None, reason="node is not installed")
-@waits(
-    "W1.2", "in `was` the day of a change stands beside the fields, and a field called `day` takes its place"
-)
-def test_a_total_that_was_told_counts_the_same_whatever_a_field_is_called(tmp_path: Path) -> None:
-    assert NODE is not None
-    rules = resources.files("athena").joinpath("pages", "frame", "rules.js").read_text(encoding="utf-8")
-    script = tmp_path / "told.mjs"
-    script.write_text(
-        rules
-        + """
-const { figures } = globalThis.athenaRules;
-const told = (field) => {
-  const kind = { key: "turn", title: "who", fields: [
-    { key: "who", type: "words" }, { key: field, type: "day" },
-    { key: "said", type: "choice", choices: ["open", "yes"] }] };
-  const rule = { told: "yes", since: { count: "turn", where: [{ field: "said", is: "yes" }] } };
-  const set = { kinds: [kind], values: [{ key: "yes", type: "number" }], figures: [{ key: "n", rule }] };
-  const was = (day, said) => ({ day, turn: 0, who: "a", said, [field]: "2027-01-22" });
-  const records = [
-    { kind: "value", key: "yes", value: 5, source: { day: "2027-01-11", turn: 1 } },
-    { kind: "turn", key: "a", who: "a", [field]: "2027-01-22", said: "yes",
-      source: { day: "2027-01-12", turn: 3 }, was: [was("2027-01-10", "open"), was("2027-01-11", "yes")] },
-  ];
-  return figures(set, records, "2027-01-13").get("n").value;
-};
-console.log(JSON.stringify([told("on"), told("day")]));
-""",
-        encoding="utf-8",
-    )
-    done = subprocess.run(
-        [NODE, str(script)], capture_output=True, text=True, encoding="utf-8", timeout=60, check=False
-    )
-    if done.returncode:  # not the reason this test waits for
-        raise RuntimeError(done.stderr)
-    on, day = json.loads(done.stdout)
-    assert on == day
 
 
 @waits("W1.3", "every project has the kept project's page")

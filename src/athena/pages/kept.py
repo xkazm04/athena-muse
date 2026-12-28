@@ -107,7 +107,7 @@ def put(row: PageRow) -> PageRecord:
     if guessed:
         out["guessed"] = guessed
     if found:
-        out["was"] = [{"day": found["changed"], "turn": found["turn"], **found["fields"]}]
+        out["was"] = [{"day": found["changed"], "turn": found["turn"], "fields": found["fields"]}]
     return out
 
 

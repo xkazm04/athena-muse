@@ -27,7 +27,7 @@ from athena.contracts import (
 from athena.errors import ApiError
 from athena.fill import run as fill
 from athena.pages import bodies, carry, change, run, says, show, store, take, versions
-from athena.pages.bodies import ABOUT_MAX, ROWS_MAX, NoBody, SayBody
+from athena.pages.bodies import ABOUT_MAX, ROWS_MAX, NoBody, SayBody, WriteBody
 
 
 def _number(request: Request) -> int:
@@ -69,8 +69,8 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
 
     async def write(request: Request) -> Response:
         space_id = open_(request)
-        await bodies.read(request, NoBody)
-        return await answer(run.write, space_id)
+        anew = (await bodies.read(request, WriteBody)).get("anew", False)
+        return JSONResponse(await run_in_threadpool(lambda: run.write(daemon, space_id, anew=anew)))
 
     async def stop(request: Request) -> Response:
         space_id = there(request)

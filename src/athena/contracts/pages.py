@@ -85,6 +85,14 @@ class PageSays(TypedDict):
     words: list[PageWord]  # at most three; none: there is nothing to say today
 
 
+#: What a record held before, as it stood from that change on. Its fields lie apart: a project may well have
+#: one of its own called `day`.
+class PageWas(TypedDict):
+    day: str
+    turn: int  # that change's place among all of the project, as `PageRecord.turn`
+    fields: dict[str, Any]
+
+
 #: A record as the page and its rules get it, made of all its revisions.
 class PageRecord(TypedDict):
     kind: str  # `value`: a value of the project, fields {value: x}
@@ -97,7 +105,7 @@ class PageRecord(TypedDict):
     changed: str  # the day of its last change; the rules read this one
     asked: NotRequired[str]  # the day its passed day was answered for (`OwnBody.asked`); `passed` skips it
     turn: int  # that change's place among all of the project: a day holds many, a told total counts by it
-    was: NotRequired[list[dict[str, Any]]]  # what it held before, with `day` and `turn`, at most OWN_WAS_MAX
+    was: NotRequired[list[PageWas]]  # what it held before, the oldest first, at most OWN_WAS_MAX
 
 
 class PageView(TypedDict):

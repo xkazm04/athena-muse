@@ -10,8 +10,8 @@ import pytest
 from starlette.testclient import TestClient
 
 from athena.app import Daemon
-from athena.contracts import ROUTES, TEXT_MAX
-from athena.pages import bodies
+from athena.contracts import ROUTES, TEXT_MAX, PageView
+from athena.pages import bodies, kept, run
 from athena.server import create_app
 from conftest import TOKEN
 from pages_kit import ACT, project
@@ -104,6 +104,26 @@ def test_sizes_and_words_are_held(
     monkeypatch.setattr(bodies, "BODY_MAX", 100)
     long = client.post(at("space_page_take", space), json={**TAKE, "body": "x" * 200})
     assert long.status_code == 400
+
+
+def test_a_whole_new_page_is_asked_for_in_words_of_its_own(
+    client: TestClient, daemon: Daemon, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    asked: list[bool] = []
+
+    def write(_: Daemon, space_id: str, *, anew: bool = False) -> PageView:
+        asked.append(anew)
+        return kept.view(space_id)
+
+    monkeypatch.setattr(run, "write", write)
+    url = at("space_page_write", project(daemon))
+    for body in ({}, {"anew": True}):
+        assert client.post(url, json=body).status_code == 200
+    assert asked == [False, True]
+    for bad in ({"anew": False}, {"anew": 1}, {"anew": "yes"}, {"anew": None}, {"again": True}):
+        r = client.post(url, json=bad)
+        assert (r.status_code, r.json()["error"]) == (400, "bad_request"), bad
+    assert asked == [False, True]
 
 
 def test_a_line_or_a_version_that_is_no_number_is_not_there(client: TestClient, daemon: Daemon) -> None:

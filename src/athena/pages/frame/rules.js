@@ -8,7 +8,7 @@
 //   Day      "2027-01-15"
 //   Rec      a record with its fields beside its key, made of a `PageRecord` by `ofRow`:
 //            {kind, key, ...its own fields, assumed?: true, asked?: Day, source: {from, day: Day, turn?: number},
-//             was?: [{day: Day, turn?: number, ...its fields as they stood from that day on}]}
+//             was?: [{day: Day, turn?: number, fields: {...as they stood from that day on}}]}
 //            `source.day` and `source.turn` are those of its LAST change (`PageRecord.changed`, `.turn`): which came
 //            later on one day is what a told total counts by. What is told once for the whole project is a record of
 //            the kind "value": {kind: "value", key: "rate", value: 20}.
@@ -53,7 +53,7 @@
   /** The regular day a day set by hand takes the place of: the one that was next when it was set. */
   function swapped(f, r) {
     const { b, fixed } = parts(f, r); if (!b || !fixed || b.once) return undefined;
-    const before = f.last ? [r, ...(r.was || [])].map((x) => x[f.last]).filter((d) => !empty(d) && d < fixed).sort().pop() : undefined, told = r.source && r.source.day;
+    const before = f.last ? [r, ...(r.was || []).map((w) => w.fields)].map((x) => x[f.last]).filter((d) => !empty(d) && d < fixed).sort().pop() : undefined, told = r.source && r.source.day;
     if (b.on) { let d = before ? day0(before) + 1 : day0(told && told < fixed ? told : fixed); for (let n = 0; n < 7; n++, d++) if (b.on.has(weekday(d))) return iso(d) === fixed ? undefined : iso(d); return undefined; }
     const d = before && (b.days ? iso(day0(before) + b.days) : later(before, b.months)); return d && d !== fixed ? d : undefined;
   }
@@ -183,7 +183,7 @@
           // What was there when the total was told belongs to it, and so does one whose state nobody had known before: it is only named.
           else {
             const was = y.was || []; if (!was.length || !after((y.source || {}).day, (y.source || {}).turn)) continue;
-            const base = { ...([...was].reverse().find((w) => !after(w.day, w.turn)) || was[0]), kind: y.kind, key: y.key };
+            const base = { ...([...was].reverse().find((w) => !after(w.day, w.turn)) || was[0]).fields, kind: y.kind, key: y.key };
             if (s.count && (s.where || []).some((w) => ("is" in w || "is_not" in w) && empty(at(base, need(kind, w.field))))) continue;
             const now_ = weight(y), then = weight(base); n = (Number.isNaN(now_) ? 0 : now_) - (Number.isNaN(then) ? 0 : then);
           }

@@ -197,6 +197,8 @@ describe("a page of her own", () => {
   it("builds each address and body", async () => {
     expect(await called(() => api.spacePage("spc_1"))).toMatchObject({ method: "GET", url: "/spaces/spc_1/page" });
     expect(await called(() => api.sayOnPage("spc_1", "the harness came"))).toEqual({ method: "POST", url: "/spaces/spc_1/page/say", body: { words: "the harness came" } });
+    expect(await called(() => api.writePage("spc_1"))).toEqual({ method: "POST", url: "/spaces/spc_1/page/write", body: {} });
+    expect(await called(() => api.writePage("spc_1", true))).toMatchObject({ url: "/spaces/spc_1/page/write", body: { anew: true } });
     expect(await called(() => api.carryOnPage("spc_1", [3, 4]))).toEqual({ method: "POST", url: "/spaces/spc_1/page/carry", body: { changes: [3, 4] } });
     expect(await called(() => api.undoOnPage("spc_1", 7))).toMatchObject({ method: "POST", url: "/spaces/spc_1/page/changes/7/undo" });
     expect(await called(() => api.pageChanges("spc_1", "exam:law"))).toMatchObject({ method: "GET", url: "/spaces/spc_1/page/changes?record=exam%3Alaw" });
