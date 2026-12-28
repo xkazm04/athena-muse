@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import sqlite3
 from pathlib import Path
-from typing import Any
 
 from athena.app import Daemon
 from athena.export import _MACHINERY, KEPT_OUT, TABLES
@@ -16,6 +15,7 @@ from athena.retention import ERASE
 from athena.store import ERASED_SPACE
 from memory_kit import holders, word
 from old_data_kit import old_database
+from store_kit import columns, fill
 
 #: A table whose rows outlive the project they were filed in, and why. Erasing still takes the project's
 #: id off each row (ADR 0058); every other table with a `space_id` loses the project's rows.
@@ -29,29 +29,8 @@ def tables(db: sqlite3.Connection) -> list[str]:
     return [str(r[0]) for r in rows if not _MACHINERY.match(str(r[0]))]
 
 
-def columns(db: sqlite3.Connection, table: str) -> list[sqlite3.Row]:
-    return db.execute(f"PRAGMA table_info({table})").fetchall()
-
-
 def with_space(db: sqlite3.Connection) -> list[str]:
     return [t for t in tables(db) if any(c["name"] == "space_id" for c in columns(db, table=t))]
-
-
-def fill(db: sqlite3.Connection, table: str, space_id: str) -> None:
-    """One row in `table` filed in `space_id`, every required column given a value of its type."""
-    names: list[str] = []
-    values: list[Any] = []
-    for c in columns(db, table):
-        if c["name"] == "space_id":
-            names.append("space_id")
-            values.append(space_id)
-            continue
-        kind = str(c["type"]).upper()
-        if (c["notnull"] and c["dflt_value"] is None) or (c["pk"] and "INT" not in kind):
-            names.append(c["name"])
-            values.append(0 if "INT" in kind else 0.0 if "REAL" in kind else f"{c['name']}-{space_id}")
-    marks = ",".join("?" * len(values))
-    db.execute(f"INSERT INTO {table}({','.join(names)}) VALUES ({marks})", values)
 
 
 def test_erasing_a_project_leaves_its_id_in_no_table(daemon: Daemon) -> None:

@@ -42,8 +42,6 @@ COUNT = "copy"
 REFUSED = "athena-refused:"
 
 _NAME = re.compile(r"athena-v(\d+)-(\d{4}-\d{2}-\d{2})\.db")
-#: Rows counted in the copy and in the database: what a person would miss first.
-_COUNTED = ("spaces", "memory", "turns", "cards", "records", "settings", "ledger")
 #: The recall index is made from `memory` and can be made again: a fault in it does not spoil a copy.
 _DERIVED = "memory_fts"
 
@@ -83,8 +81,10 @@ def newer(data: Path, version: str) -> Unopened:
 
 
 def _counts(db: sqlite3.Connection) -> dict[str, int]:
-    there = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
-    return {t: db.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0] for t in _COUNTED if t in there}
+    """The rows of every table, whichever this Athena or an older one has."""
+    names = [r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type = 'table'")]
+    kept = [n for n in names if not n.startswith(("sqlite_", _DERIVED))]
+    return {n: db.execute(f'SELECT COUNT(*) FROM "{n}"').fetchone()[0] for n in kept}
 
 
 def _write(db: sqlite3.Connection, to: Path) -> None:

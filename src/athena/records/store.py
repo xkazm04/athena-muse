@@ -39,7 +39,7 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from typing import Any, Protocol, cast
 
-from athena import regions
+from athena import copies, regions
 from athena.clock import mint, now_iso
 from athena.contracts import (
     RECORDS_PAGE_MAX,
@@ -628,7 +628,10 @@ class Records:
                     self.on_removed(space_id, kind, key)
             if self.on_forgotten is not None:
                 self.on_forgotten(space_id, origin)
+            if gone:
+                copies.owe(self._store.data)
         if gone:
+            copies.drop(self._store.data)  # ADR NEXT-up: a copy made before an upgrade holds its words too
             rev = regions.bump(self._store, space_id)  # ADR 0050: a removal moves the project on too
             if self._events is not None:
                 self._events.publish(

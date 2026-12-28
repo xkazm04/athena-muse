@@ -21,8 +21,9 @@ from athena.app import Daemon
 from athena.codes import english
 from athena.copies import Unopened
 from athena.replay.__main__ import main as replay
-from athena.store import NAMES, SCHEMA_VERSION, Store
+from athena.store import NAMES, PAGE_TABLES, SCHEMA_VERSION, Store
 from old_data_kit import OLD_SQL, old_database, rows
+from store_kit import fill
 
 Step = Callable[[sqlite3.Connection], None]
 
@@ -131,6 +132,54 @@ def test_a_table_or_a_column_that_is_missing_is_added_after_a_copy_with_no_numbe
     assert [r["character"] for r in found.query("SELECT character FROM spaces")] == [None, None]
     found.close()
     assert [n[:10] for n in copied(old)] == [f"athena-v{SCHEMA_VERSION}-"]
+
+
+def test_the_tables_of_a_page_of_her_own_reach_older_data_and_are_in_the_next_copy(old: Path) -> None:
+    """Wave 1's tables, by name: they came by their lines in `_TABLES` alone."""
+    pages = (
+        "own_sets",
+        "own_kinds",
+        "own_values",
+        "own_figures",
+        "own_lists",
+        "pages",
+        "page_changes",
+        "fills",
+    )
+    assert pages == PAGE_TABLES and set(pages) <= NAMES
+    Store(old / "athena.db").close()
+    with closing(sqlite3.connect(old / "athena.db")) as db:  # an Athena that counts, from before wave 1
+        for table in pages:
+            db.execute(f"DROP TABLE {table}")
+        db.execute("UPDATE meta SET value = ? WHERE key = 'names'", (json.dumps(sorted(NAMES - set(pages))),))
+        db.commit()
+    added = Store(old / "athena.db")
+    (copy,) = copied(old)
+    assert copy.startswith("athena-v1-") and not set(pages) & set(rows(old / "copies" / copy))
+    for table in pages:
+        assert added.query(f"SELECT 1 FROM {table}") == []
+        fill(added.db, table, "spc_page")
+    added.db.execute("DROP TABLE lab_rounds")  # something is missing again: the next copy
+    added.close()
+    before = rows(old / "athena.db")
+    Store(old / "athena.db").close()
+    (copy,) = copied(old)
+    held_there, after = rows(old / "copies" / copy), rows(old / "athena.db")
+    for table in pages:
+        assert len(held_there[table]) == 1 and held_there[table] == before[table] == after[table], table
+
+
+def test_forgetting_a_source_takes_the_copy_with_it(old: Path) -> None:
+    daemon = Daemon.open(old)
+    space = daemon.active_space()
+    daemon.records.put(
+        space, "note", {"title": "Mill", "text": "Closed"}, "person", origin={"kind": "file", "ref": "fil_1"}
+    )
+    assert daemon.records.forget_source(space, {"kind": "file", "ref": "fil_2"}) == 0
+    assert (old / "copies").exists()  # nothing went, so nothing is owed
+    assert daemon.records.forget_source(space, {"kind": "file", "ref": "fil_1"}) == 1
+    assert not (old / "copies").exists()
+    daemon.store.close()
 
 
 def test_the_steps_run_in_order_once_and_the_newest_copy_is_the_one_kept(

@@ -20,11 +20,11 @@ day on real data while it is built, by several branches that each bring tables.
    Data is newer when its version is higher, or when at the same version it has a name this Athena does not know. A
    table is therefore taken out only by a step: without one, its name would read as a newer Athena's.
 3. **A copy first.** SQLite's own backup, taken while the upgrade's transaction holds the write lock, read again
-   (`integrity_check`, the counts of seven tables) and only then named `copies/athena-v<n>-<day>.db`. No room or a copy
+   (`integrity_check`, the rows of every table counted) and only then named `copies/athena-v<n>-<day>.db`. No room or a copy
    that does not hold: no upgrade. Data from before the counting is `v0`.
 4. **All steps run in one transaction.** One that fails leaves the data as it was, says its number and names the copy.
 5. **One copy is kept,** for 20 good starts and 30 days, whichever is later. It goes at once when words are erased for good:
-   a project or a need erased, a deleted memory past its undo window, an exchange past the days the person keeps them.
+   a project or a need erased, a source forgotten, a deleted memory past its undo window, an exchange past the days the person keeps them.
    What cannot be deleted is owed and tried at each start, as with an erased project's folder.
 6. **Newer data is refused before anything is written,** by the store and by its read-only door. The service ends with one
    line holding a code, and the window words it on its starting screen.

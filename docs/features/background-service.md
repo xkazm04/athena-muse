@@ -18,7 +18,7 @@ The desktop shell starts Athena's service (`uv run athena-daemon`), watches it a
 - **A request that failed** because the service was away says so and is not sent again.
 - **After an update of Athena** the first start brings the data up to date and makes a copy of it first, in `copies/` in
   the data folder. The copy goes after 20 good starts and 30 days, whichever is later, and at once when a project or
-  a memory is erased for good, because it holds those words too.
+  a memory is erased for good or a source is forgotten, because it holds those words too.
 - **When the data cannot be opened** the starting screen says why and that nothing was changed: a newer Athena used it
   last, there is no room for the copy, the copy did not hold, or a step of the upgrade failed.
 - The starting screen reads in the last language used, English or Arabic, kept in the window's own storage.
@@ -55,9 +55,9 @@ The desktop shell starts Athena's service (`uv run athena-daemon`), watches it a
 ## Verified
 
 `tests/test_upgrade.py` runs on the database an Athena of `de0b5e6f` left (`tests/fixtures/data_de0b5e6f.sql`). Measured
-on 2026-12-28 with the processor at 88 to 100 %: opening the database with nothing to upgrade took 14.3 ms before and
-11.6 ms after, a start of the daemon's parts 135 and 138 ms (medians of ten each, in turn). Bringing a database of
-183 MB up to date took 3.0 s, 2.1 s of it the copy (medians of five). `de0b5e6f`'s own daemon opened the copy and
+on 2026-12-28 with the processor at 100 %: opening the database with nothing to upgrade took 18.5 ms before and
+16.2 ms after, a start of the daemon's parts 162 and 139 ms (medians of ten each, in turn; the spread is wider than the
+difference). Bringing a database of 183 MB up to date took 3.3 s, 2.4 s of it the copy (medians of five). `de0b5e6f`'s own daemon opened the copy and
 answered the same projects, conversation and settings. Not tried: the installed app after such an update.
 
 `cargo test` in `apps/desktop/src-tauri` runs the supervisor against a fake child;
