@@ -17,7 +17,6 @@ export const settingsAsk = {
   "settings.again": "المحاولة مرة أخرى",
   "settings.unread": "تعذرت قراءة بعض الإعدادات. {why}",
   "settings.unnamed": "لا يوجد إعداد باسم «{name}».",
-  "settings.count": { zero: "لا إعدادات", one: "إعداد واحد", two: "إعدادان", few: "{n} إعدادات", many: "{n} إعدادًا", other: "{n} إعداد" },
   "settings.less": "أقل: {name}",
   "settings.more": "أكثر: {name}",
   "settings.range": "من {min} إلى {max}",

@@ -7,7 +7,7 @@ import { t } from "../../locale/t";
 import { type Control, type Group, GROUPS, needing, type Shelf, shelvesOf, unusual } from "./model";
 import { type Deep, groupLine, groupName, topicName } from "./parts";
 
-/** So many names of what is not as she comes are told; the rest as a number. */
+/** So many settings behind a bead are named; the rest are a number. */
 const NAMES_MAX = 2;
 /** Ms a pointer rests on a group before its thread is unrolled: on the way to a bead it crosses others. */
 const REST_MS = 140;
@@ -17,9 +17,12 @@ function shelfLine({ controls }: Shelf): string {
   const needs = needing(controls)[0]?.needs;
   if (needs) return needs.why;
   const own = unusual(controls);
-  if (!own.length) return t("settings.count", { n: controls.length });
-  const names = own.slice(0, NAMES_MAX).map((c) => `${c.title} (${c.value ?? ""})`);
-  return t("settings.map.own", { names: andList(own.length > NAMES_MAX ? [...names, t("settings.map.others", { n: own.length - NAMES_MAX })] : names) });
+  const named = (of: readonly Control[], name: (c: Control) => string) => {
+    const names = of.slice(0, NAMES_MAX).map(name);
+    return andList(of.length > NAMES_MAX ? [...names, t("settings.map.others", { n: of.length - NAMES_MAX })] : names);
+  };
+  if (!own.length) return named(controls, (c) => c.title);
+  return t("settings.map.own", { names: named(own, (c) => `${c.title} (${c.value ?? ""})`) });
 }
 
 /** How the six threads stand in the room there is: with air, close under each other, or rolled up with one unrolled. */

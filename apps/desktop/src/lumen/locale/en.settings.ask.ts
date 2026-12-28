@@ -15,7 +15,6 @@ export const settingsAsk = {
   "settings.again": "Try again",
   "settings.unread": "Not everything could be read. {why}",
   "settings.unnamed": "There is no setting called “{name}”.",
-  "settings.count": { one: "{n} setting", other: "{n} settings" },
   "settings.less": "Less: {name}",
   "settings.more": "More: {name}",
   "settings.range": "{min} to {max}",
