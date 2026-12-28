@@ -54,7 +54,8 @@ export function obey(text: string, heard = false): boolean {
     line(t("lab.wish.noMap"));
     return true;
   }
-  const named = (ids: readonly string[]) => namesOf(ids.flatMap((id) => (id.startsWith("ask:") ? t("lab.map.sign.asked") : (nameOf(lab, id) ?? []))));
+  /** `most`: the line has room for two names beside a question. */
+  const named = (ids: readonly string[], most?: number) => namesOf(ids.flatMap((id) => (id.startsWith("ask:") ? t("lab.map.sign.asked") : (nameOf(lab, id) ?? []))), most);
   const go = (w: Exclude<Wish, { as: "undo" }>): void => {
     switch (w.as) {
       case "zoom":
@@ -82,7 +83,7 @@ export function obey(text: string, heard = false): boolean {
       case "which":
         lead.begin("theirs");
         lead.show(w.ids, w.near);
-        return line(t("lab.wish.which", { names: named(w.ids) }), { which: { ids: w.ids, read: w.read }, it: null });
+        return line(t("lab.wish.which", { names: named(w.ids, 2) }), { which: { ids: w.ids, read: w.read }, it: null });
       case "waits":
         if (!w.ids.length) return line(t("lab.wish.waits.none"));
         lead.begin("theirs");

@@ -83,7 +83,7 @@ describe("a wish typed", () => {
   it("two that fit are both shown and asked about, and a name alone answers", async () => {
     await type("show the fit-out");
     expect(map.taken()[1]).toBe("show whole p_fitout_limit p_fitout_after_lease");
-    expect(line()).toMatch(/^Which one do you mean: .*Fit-out is ordered after the lease.*\?$/);
+    expect(line()).toMatch(/^Which one: The fit-out must fit into the 42,000 and Fit-out is ordered after the lease\?$/);
     await type("after the lease");
     expect(map.taken()).toEqual(["begin theirs", "show near p_fitout_after_lease"]);
     await type("read it");
