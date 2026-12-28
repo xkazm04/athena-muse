@@ -5,7 +5,7 @@ import { tidy } from "../../../testing/tidy";
 import { mid } from "../../canvas/camera";
 import { branches } from "./looks/branches";
 import { islands } from "./looks/islands";
-import { farBox } from "./names";
+import { FEW, NEAREST, farBox } from "./names";
 import { DESIGNS, aLab, aPoint } from "./testing/designs";
 import { HIGH, WIDE, mapOf, onAPage, rest } from "./testing/map";
 
@@ -85,5 +85,50 @@ describe("what is to be looked at, from far away", () => {
     await go(m, 0.85);
     expect(m.queryByText("4 to look at")).toBeNull();
     expect(m.getAllByText("Look again")).toHaveLength(4);
+  });
+});
+
+/** So many areas of four decisions each; `tied` in the last area rest on the first decision of the first one. */
+const sized = (areas: number, tied = 0) => {
+  const points = Array.from({ length: areas }, (_, a) => Array.from({ length: 4 }, (_, i) => aPoint(`p${a}_${i}`, `a${a}`, { name: `Name ${a} ${i}` }))).flat();
+  return aLab({ points, areas: Array.from({ length: areas }, (_, a) => ({ id: `a${a}`, name: `Area ${a}` })), links: points.slice(-4).slice(0, tied).map((p) => ({ point: p.id, on: "p0_0", why: "" })) } as Parameters<typeof aLab>[0]);
+};
+const calmed = async (lab: ReturnType<typeof aLab>, z: number, props = {}) => {
+  const m = mapOf(lab, { look: branches, ...props });
+  act(() => m.api().fly({ ...mid(m.api().at().bounds), z }, { jump: true }));
+  await rest();
+  return { m, names: () => [...m.container.querySelectorAll<HTMLElement>(".lm-lm-name[data-name]")].map((e) => e.dataset.name!) };
+};
+
+describe("the whole of a design whose cards cannot be read", () => {
+  it("says at most one name in an area, while there are few of them", async () => {
+    const { names } = await calmed(sized(FEW), 0.12);
+    const areas = names().map((id) => id.split("_")[0]);
+    expect(areas.length).toBeGreaterThan(0);
+    expect(new Set(areas).size).toBe(areas.length);
+  });
+  it("says none with more areas, but for what asks to be looked at", async () => {
+    const none = await calmed(sized(FEW + 1), 0.2);
+    expect(none.names()).toEqual([]);
+    none.m.unmount();
+    expect((await calmed(sized(FEW + 1), 0.2, { again: new Set(["p2_3"]) })).names()).toEqual(["p2_3"]);
+  });
+  it("says at once the one the pointer is on", async () => {
+    const { m, names } = await calmed(sized(FEW + 1), 0.05);
+    fireEvent.pointerEnter(m.thing("p3_2"));
+    expect(names()).toEqual(["p3_2"]);
+  });
+});
+
+describe("what a card is tied to", () => {
+  it("is named up to the nearest three, and the rest are a number", async () => {
+    const { m, names } = await calmed(sized(3, 4), 0.12);
+    fireEvent.pointerEnter(m.thing("p0_0"));
+    const tied = names().filter((id) => id !== "p0_0");
+    expect(names()).toContain("p0_0");
+    expect(tied.length).toBeLessThanOrEqual(NEAREST);
+    expect(m.getByText(`and ${4 - tied.length} more`)).toBeTruthy();
+    // light and lines stay with all of them
+    for (const i of [0, 1, 2, 3]) expect(m.thing(`p2_${i}`).dataset.lit).not.toBe("dim");
   });
 });

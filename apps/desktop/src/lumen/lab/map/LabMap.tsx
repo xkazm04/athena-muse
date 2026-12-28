@@ -486,6 +486,9 @@ export function LabMap({ lab, reach, marks, again, ghosts, look, insets, flip = 
     for (const t of scene.things.values()) if (t.area && (t.state === "draft" || again?.has(t.id) || marks.clash.has(t.id))) n.set(t.area, (n.get(t.area) ?? 0) + 1);
     return n;
   }, [scene, again, marks]);
+  /** The card the keyboard is on, for as long as it is there. */
+  const [here, setHere] = useState<string | null>(null);
+  const asks = useMemo(() => new Set([...(again ?? []), ...marks.clash.keys(), ...marks.asked]), [again, marks]);
   const named = useRef<ReadonlyMap<string, Stands>>(new Map());
 
   /** The areas with more to be looked at than cards can say from here, and how much. */
@@ -598,7 +601,7 @@ export function LabMap({ lab, reach, marks, again, ghosts, look, insets, flip = 
       return place ? [{ area, place }] : [];
     });
     const marked = markedAt(see.camera.z);
-    const names = namesAt({ see, scene, at, sizes, names: farNames, look, marked, eye, lit, fresh: marks.lit.size <= TABS ? marks.lit : undefined, was: named.current, own: own ? { id: own, size: barSize } : null, letters });
+    const names = namesAt({ see, scene, at, sizes, names: farNames, look, marked, eye, lit, fresh: marks.lit.size <= TABS ? marks.lit : undefined, asks, here, was: named.current, own: own ? { id: own, size: barSize } : null, letters });
     named.current = names;
     const left = names.has(LEFT) ? leftOut(names, { lit, sizes, see, letters }) : 0;
     return (
@@ -682,7 +685,12 @@ export function LabMap({ lab, reach, marks, again, ghosts, look, insets, flip = 
     [],
   );
   return (
-    <div ref={root} className="lm-lm-all">
+    <div
+      ref={root}
+      className="lm-lm-all"
+      onFocus={(e) => setHere(typing.current || e.target.matches(":focus-visible") ? ((e.target as HTMLElement).dataset.thing ?? null) : null)}
+      onBlur={() => setHere(null)}
+    >
       <Canvas ref={taken} label={holds} bounds={at.bounds} insets={insets} flip={flip} onRest={(e) => {
           const id = (e.target as Element).closest<HTMLElement>("[data-thing]")?.dataset.thing;
           if (id) toggle(id);

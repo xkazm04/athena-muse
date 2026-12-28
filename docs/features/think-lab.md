@@ -130,11 +130,16 @@ that was taken; moves have no such end. The row lives as long as the window show
 | Arrows, Enter, F2, Ctrl+F, Ctrl+A, Escape | go to the next card, pick it and then read it, reword, find, pick the whole area, let go |
 
 Whatever is done stands there at once and is put back, with the words that were typed, when the daemon refuses it. The page
-of a card opens beside it (`PAGE` in `LabStage.tsx`), on the side where the card is not.
+of a card opens beside it (`PAGE` in `LabStage.tsx`), on the side where the card is not: one column, the decision first and
+what it rests on beneath it, and two only where both have a line of 48 letters (`readingIn`, `Page.tsx`).
 
-**Names.** A card too small to be read is a sheet of its colour. Laid over it in letters of the screen's own size stand the
-names of the heaviest decision of each area, of what was just made and of all that is lit (`map/names.ts`); when some
-have no room, their number stands there. More than three cards to look at in one area are one number at its name.
+**Names.** A card too small to be read is a sheet of its colour; names in letters of the screen's own size are laid over the
+cards (`map/names.ts`). In a look that is `calm` (Branches) an area says at most one, inside its own row and over nothing of
+another area: what asks to be looked at (look again, a clash, her question), else its heaviest decision. With more than eight
+areas in the window (`FEW`) only what asks has one; nearer, fewer areas are in it. The card under the pointer or the keyboard
+says its name at once, with those of the nearest three it is tied to (`NEAREST`) and the number of the rest. The other looks
+name the heaviest of each area and all that is lit, and the number of those without room. More than three cards to look at in
+one area are one number at its name. The canvas has no key: a draft and an idea are dashed, and say so where cards are read.
 
 **Read from right to left** the ground is seen as in a mirror: `canvas/camera.ts` turns it at the border between world and
 screen, so places are the same in every language. What is drawn in the world through `slots` and holds words has to stand in

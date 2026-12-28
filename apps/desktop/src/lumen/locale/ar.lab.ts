@@ -33,8 +33,6 @@ export const lab = {
   "lab.line.clash.short": "تعارض",
   "lab.line.draft": "باهت: مسودة",
   "lab.line.draft.short": "باهت: مسودة",
-  "lab.line.ring": "حلقة منقّطة: مسودة",
-  "lab.line.ring.short": "مسودة",
   "lab.line.idea": "نقطة مفرغة: فكرة",
   "lab.line.idea.short": "فكرة",
   "lab.ties.on": "تستند إلى {names}.",

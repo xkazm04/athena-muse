@@ -41,7 +41,7 @@ const LAYER = "lab";
 /** Px of the question's panel: a need's own (needs.css `--lm-dc-dock`), so a question looks the same in both. */
 export const DOCK = 372;
 /** The page beside its card on the canvas: its part of what is free, and the least and most px of it. */
-const PAGE = { part: 0.46, least: 420, most: 620 };
+const PAGE = { part: 0.5, least: 470, most: 640 };
 /** Px of a wheel's turn that make one step in or out, and ms before the next: one flick is one step. */
 const WHEEL_STEP = 60;
 const WHEEL_REST = 420;
@@ -430,9 +430,9 @@ export function LabStage({ lab, panel, pill, start = null, stays = false, onPane
         ) : at.at === "list" ? (
           <NamesPage key={levelKey(at)} lab={lab} reach={reach} again={again} was={was} of={at.of} room={room} turn={turn} waits={waits} focus={back.current ?? undefined} onInto={opened} onOut={out} outWords={outWords} onHolds={holds} onKeep={onKeep} onIdea={onIdea} onChange={onChange} />
         ) : at.at === "point" ? (
-          <PointPage key={levelKey(at)} lab={lab} id={at.id} marks={marks} room={paged} turn={turn} onInto={into} onOut={out} outWords={outWords} onKeep={onKeep} onAbout={onAbout} />
+          <PointPage key={levelKey(at)} lab={lab} floor={size.floor} id={at.id} marks={marks} room={paged} turn={turn} onInto={into} onOut={out} outWords={outWords} onKeep={onKeep} onAbout={onAbout} />
         ) : at.at === "idea" ? (
-          <IdeaPage key={levelKey(at)} lab={lab} id={at.id} room={paged} turn={turn} onOut={out} outWords={outWords} onIdea={onIdea} onAbout={onAbout} />
+          <IdeaPage key={levelKey(at)} lab={lab} floor={size.floor} id={at.id} room={paged} turn={turn} onOut={out} outWords={outWords} onIdea={onIdea} onAbout={onAbout} />
         ) : at.at === "out" ? (
           <OutPage key={levelKey(at)} lab={lab} room={room} turn={turn} onOut={out} onBack={onBack} />
         ) : at.at === "looks" && picture ? (
@@ -448,7 +448,7 @@ export function LabStage({ lab, panel, pill, start = null, stays = false, onPane
           empty={empty}
           quiet={under}
           view={<Switch />}
-          ringed={!cards}
+          plain={!cards}
           onDrafts={setDrafts}
           held={held}
           again={again.size}

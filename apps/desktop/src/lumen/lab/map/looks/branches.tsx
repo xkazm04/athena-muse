@@ -199,6 +199,7 @@ export const branches: Look = {
   head: { least: 0.34, most: 1 },
   brim: "beside",
   sided: true,
+  calm: true,
   headSize: (a) => {
     const { w, h } = headRoom(a);
     const k = HEAD_SIZE / HEAD.line;

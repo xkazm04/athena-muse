@@ -112,7 +112,9 @@ export function wordsAt(words: readonly Word[], taken: { look: Look; scene: Scen
       continue;
     }
     const all = [...more, ...put.map((p) => p.box)];
-    const box = stays ? stood : sees ? (free(ground, w.near, size, { air, within: sees }) ?? free(covered(look, scene, at, z, all), w.near, size, { air: 2 / z, within: sees })) : free(ground, w.near, size, { air });
+    // a sentence has no ground of its own: where few names stand, it is not written over the branches
+    const bare = !!look.calm && w.how === "sum";
+    const box = stays ? stood : sees ? (free(ground, w.near, size, { air, within: sees }) ?? (bare ? null : free(covered(look, scene, at, z, all), w.near, size, { air: 2 / z, within: sees }))) : free(ground, w.near, size, { air });
     // what it says lies outside: there it stands whole, or the window's edge says it
     if (box && !sees && seen && meet(box, seen, 4 * air)) continue;
     // half a word at the edge says nothing: the sentence counts it, and its answer has the words

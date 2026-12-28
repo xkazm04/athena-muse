@@ -40,6 +40,13 @@ export function farBox(name: string, measure: Measure, letters = 1): FarBox {
 export type FarBox = Size & { or?: Size };
 export const farBoxes = (things: Iterable<Thing>, measure: Measure, letters = 1): ReadonlyMap<string, FarBox> => new Map([...things].map((t) => [t.id, farBox(t.name, measure, letters)]));
 
+/** Areas in the window up to which each says one name of its own; with more, their own names are enough to read. */
+export const FEW = 8;
+/** Names of what is tied to the one looked at: the nearest ones; the rest are light, a line and a number. */
+export const NEAREST = 3;
+/** Px of the screen below an area's cards that are still its row. */
+const ROW = 14;
+
 interface Asks {
   see: Seen;
   scene: Scene;
@@ -55,6 +62,10 @@ interface Asks {
   was: ReadonlyMap<string, Stands>;
   /** What was just made or changed, when it is little: it says its name first. */
   fresh?: ReadonlySet<string>;
+  /** What asks to be looked at: it no longer fits what was changed, it clashes, or her question is about it. */
+  asks?: ReadonlySet<string>;
+  /** The card the keyboard is on. */
+  here?: string | null;
   /** The bar at what is picked, a card or an area, and its size: it has its place before any name. */
   own: { id: string; size: Size } | null;
   /** How much larger than usual the person has the letters. */
@@ -67,8 +78,9 @@ export const headSide = (look: Pick<Look, "sided">, { side }: AreaPlace, flip = 
 /** Px between the bar and what it is at. */
 const OFF = 8;
 /** Where the bar stands on the screen: at a side of `own` where it covers nothing (`all`), and next where it covers no name
- *  (`names`). What is larger than the window has it at the window's edge. */
-function barAt(own: Box, { w, h }: Size, view: View, all: readonly Box[], names: readonly Box[]): Box {
+ *  (`names`). What is larger than the window has it at the window's edge; where that is full too, it stands at its own over
+ *  another area's name, but not over what is in `never`. */
+function barAt(own: Box, { w, h }: Size, view: View, all: readonly Box[], names: readonly Box[], never: readonly Box[]): Box {
   const { size, insets: i } = view;
   const m = mid(own);
   const at = (x: number, y: number): Box => ({ x, y, w, h });
@@ -77,7 +89,7 @@ function barAt(own: Box, { w, h }: Size, view: View, all: readonly Box[], names:
   const middle = Math.max(i.left, Math.min(size.w - i.right - w, m.x - w / 2));
   const edges = [at(middle, size.h - i.bottom - h - BAR.h - OFF), at(middle, i.top + 2 * OFF)].map((b) => within(b, view));
   const free = (b: Box, of: readonly Box[]) => !of.some((o) => meet(o, b, 2));
-  return beside.find((b) => free(b, [own, ...all])) ?? beside.find((b) => free(b, [own, ...names])) ?? edges.find((b) => free(b, all)) ?? edges[0]!;
+  return beside.find((b) => free(b, [own, ...all])) ?? beside.find((b) => free(b, [own, ...names])) ?? edges.find((b) => free(b, all)) ?? beside.find((b) => free(b, [own, ...never])) ?? edges[0]!;
 }
 
 type Heads = Pick<Asks, "see" | "scene" | "at" | "marked" | "look" | "letters">;
@@ -96,8 +108,26 @@ export function headsAt({ see: { camera, view }, scene, at, marked, look, letter
   );
 }
 
+/** How many areas the window holds from here, wherever one stands: the nearer, the fewer. */
+const areasIn = ({ camera: { z }, view: { size, insets: i } }: Seen, { areas, bounds }: Arrangement): number =>
+  areas.size * Math.min(1, (size.w - i.left - i.right) / z / bounds.w) * Math.min(1, (size.h - i.top - i.bottom) / z / bounds.h);
+
+/** Whose names lie over the cards at rest where a look is calm: in each area the heaviest of what asks to be looked at. While
+ *  few areas are in the window, one that asks for nothing and says no name by itself has its heaviest, and an idea has its own. */
+export function calmNames({ see, scene, at, asks }: Pick<Asks, "see" | "scene" | "at" | "asks">, reads: (id: string) => boolean): string[] {
+  const few = areasIn(see, at) <= FEW + 0.01;
+  const ideas = few ? [...scene.things.values()].filter((t) => t.kind === "idea" && at.boxes.has(t.id) && !reads(t.id)).map((t) => t.id) : [];
+  const ofAreas = scene.areas.flatMap((a) => {
+    const own = a.things.filter((id) => at.boxes.has(id)).sort((x, y) => scene.things.get(y)!.weight - scene.things.get(x)!.weight);
+    const waits = own.find((id) => asks?.has(id));
+    if (waits) return reads(waits) ? [] : [waits];
+    return few && own.length && !own.some(reads) ? [own[0]!] : [];
+  });
+  return [...ofAreas, ...ideas];
+}
+
 /** Where each name stands in the world: its middle. */
-export function namesAt({ see, scene, at, sizes, names, look, marked, eye, lit, was, own, fresh, letters = 1 }: Asks): Map<string, Stands> {
+export function namesAt({ see, scene, at, sizes, names, look, marked, eye, lit, was, own, fresh, asks, here, letters = 1 }: Asks): Map<string, Stands> {
   const { camera, view } = see;
   const says = (id: string) => saysAt(sizes.get(id)!, camera.z, readable(letters));
   const known = (id: string) => at.boxes.has(id) && sizes.has(id) && scene.things.has(id);
@@ -122,15 +152,42 @@ export function namesAt({ see, scene, at, sizes, names, look, marked, eye, lit, 
       // a card too small to say its name has it laid over it
       const name = known(own.id) && !reads(own.id) ? names.get(own.id)! : null;
       const box = name ? around([stood, { x: stood.x + (stood.w - name.w) / 2, y: stood.y + (stood.h - name.h) / 2, w: name.w, h: name.h }]) : stood;
-      const spot = barAt(box, own.size, view, [...taken, ...cover([...at.boxes.keys()].filter((id) => id !== own.id))], taken);
+      const spot = barAt(box, own.size, view, [...taken, ...cover([...at.boxes.keys()].filter((id) => id !== own.id))], taken, [...taken.slice(heads.size), ...[...heads].flatMap(([a, b]) => (a === (scene.things.get(own.id)?.area ?? own.id) ? [b] : []))]);
       out.set(OWN, { ...toWorld(camera, view, mid(spot)), w: spot.w, h: spot.h });
       taken.push(spot);
     }
   }
   const besides = (got: Map<string, Stands>) => new Map([...out, ...got]);
 
+  let screen: ReadonlyMap<string, Box> | null = null;
+  const cards = () => (screen ??= new Map([...at.boxes].map(([id, b]) => [id, boxToScreen(camera, view, b)])));
+  /** A name that stands in the row of its own area or not at all: over none of another one's cards, nor one that asks. An
+   *  idea is in no row: its name lies on its card, and on free ground around it. */
+  const inRow = (id: string, rank: number): Label => {
+    const area = scene.things.get(id)!.area;
+    const clear = [...cards()].filter(([t]) => t !== id && (!area || scene.things.get(t)?.area !== area || asks?.has(t))).map(([, b]) => b);
+    const own = { id, of: at.boxes.get(id)!, ...names.get(id)!, rank, fine: true, clear };
+    if (!area) return { ...own, away: 0 };
+    const row = around(scene.areas.find((a) => a.id === area)!.things.flatMap((t) => cards().get(t) ?? []));
+    return { ...own, inside: { ...row, h: row.h + ROW } };
+  };
+  /** The name of what is looked at, those of the nearest it is tied to, and how many more there are. */
+  const nearestNamed = (eye: string, mute: readonly string[]) => {
+    const from = mid(at.boxes.get(eye)!);
+    const way = (id: string) => Math.hypot(mid(at.boxes.get(id)!).x - from.x, mid(at.boxes.get(id)!).y - from.y);
+    const near = [...mute].sort((a, b) => way(a) - way(b)).slice(0, NEAREST);
+    const all = [...taken, ...cover([eye, ...lit.keys()].filter((id) => lit.get(id) !== "dim"))];
+    const self = reads(eye) ? [] : [{ ...label(eye, 1e6), fine: true }];
+    const labels = [...self, ...near.map((id, i) => inRow(id, near.length - i))];
+    const left: Label = { id: LEFT, of: at.boxes.get(eye)!, w: 96 * letters, h: Math.round(FAR.line * letters) + 2 * FAR.y, rank: 1e5, fine: true };
+    let got = roomy(labels, camera, view, { was, taken: all });
+    if (mute.some((id) => !got.has(id))) got = roomy([...labels, left], camera, view, { was, taken: all });
+    return got;
+  };
+
   if (eye && known(eye)) {
     const tied = [...lit].filter(([id, how]) => id !== eye && how !== "dim" && how !== null).map(([id]) => id);
+    if (look.calm) return besides(nearestNamed(eye, tied.filter((id) => known(id) && !reads(id))));
     const labels = [eye, ...tied].filter((id) => known(id) && !reads(id)).map((id) => label(id, id === eye ? 1e6 : scene.things.get(id)!.weight, id === eye ? undefined : 60));
     const all = [...taken, ...cover([eye, ...tied])];
     const got = roomy(labels, camera, view, { was, taken: all });
@@ -143,6 +200,12 @@ export function namesAt({ see, scene, at, sizes, names, look, marked, eye, lit, 
   if (lit.size) {
     const hits = [...lit].filter(([id, how]) => how !== "dim" && known(id) && !reads(id)).map(([id]) => id);
     return besides(roomy(hits.map((id) => label(id, scene.things.get(id)!.weight, 20)), camera, view, { was, taken: [...taken, ...cover([...lit.keys()].filter((id) => lit.get(id) !== "dim"))] }));
+  }
+  if (look.calm) {
+    const heavy = calmNames({ see, scene, at, asks }, reads);
+    const named = [...(fresh ?? []), ...(here ? [here] : [])].filter((id) => known(id) && !reads(id));
+    const rows = heavy.filter((id) => known(id) && !named.includes(id)).map((id) => inRow(id, scene.things.get(id)!.weight));
+    return besides(roomy([...named.map((id) => label(id, 2e4 + (id === here ? 1 : 0), 60)).map((l) => ({ ...l, fine: true })), ...rows], camera, view, { was, taken: [...taken, ...cover(at.boxes.keys())] }));
   }
   const first = new Set(scene.areas.flatMap((a) => a.things.filter(known).sort((x, y) => scene.things.get(y)!.weight - scene.things.get(x)!.weight)[0] ?? []));
   const heavy = [...scene.things.values()].filter((t) => known(t.id) && !reads(t.id) && (first.has(t.id) || t.tier === 0 || t.kind === "idea" || fresh?.has(t.id)));

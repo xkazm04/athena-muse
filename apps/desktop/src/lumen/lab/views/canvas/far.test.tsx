@@ -41,7 +41,7 @@ describe.each(LOOKS.map((l) => [l.id, l] as const))("%s: names over the design",
     const far = farOf(scene, look, measure, marksOf(lab, { asking: null, fresh: null }), NONE).names({ camera, view: v, distance: "far", box: at.bounds }, at);
     const drawn = view.all(".lm-lm-name").map((e) => spot(e.style.transform));
     expect(far).toHaveLength(drawn.length + view.all(".lm-lm-marked").length);
-    if (id === "branches") expect(drawn.length).toBeGreaterThan(0);
+    if (id === "pages") expect(drawn.length).toBeGreaterThan(0);
     const ours = far.slice(0, drawn.length).map((b) => [mid(b).x * z + tx, mid(b).y * z + ty] as const);
     // which of two equals came first may move one by a few px
     for (const [x, y] of drawn) expect(Math.min(...ours.map(([a, b]) => Math.hypot(a - x, b - y)))).toBeLessThan(6);

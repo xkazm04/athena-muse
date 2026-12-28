@@ -278,7 +278,7 @@
 }
 
 [data-lumen] [data-idea] .lm-lab-dot,
-[data-lumen] :is([data-mark="idea"], [data-mark="ring"]) .lm-lab-dot {
+[data-lumen] [data-mark="idea"] .lm-lab-dot {
   inline-size: 0.5em;
   block-size: 0.5em;
   border: 1.5px solid var(--lm-ink2);
@@ -775,9 +775,12 @@
 
 [data-lumen] .lm-lab-one {
   display: grid;
-  grid-template: minmax(0, 1fr) auto / minmax(0, 1.25fr) minmax(0, 1fr);
-  gap: 1.6em 3.4em;
+  grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
+  gap: 1.8em 3.4em;
   min-block-size: 100%;
+}
+[data-lumen] .lm-lab-one[data-two] {
+  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) minmax(0, 1fr);
 }
 
 [data-lumen] .lm-lab-one__main {
@@ -787,14 +790,14 @@
 }
 
 [data-lumen] .lm-lab-one__says {
-  max-inline-size: 36em;
+  max-inline-size: 34em;
   font: 400 calc(var(--lm-fs-lab) * 1.16) / 1.46 var(--lm-sans);
   text-wrap: pretty;
 }
 
 [data-lumen] .lm-lab-one__like,
 [data-lumen] .lm-lab-one__from {
-  max-inline-size: 40em;
+  max-inline-size: 34em;
   color: var(--lm-ink2);
 }
 
@@ -831,6 +834,7 @@
 
 [data-lumen] .lm-lab-ties p,
 [data-lumen] .lm-lab-one__clash p {
+  max-inline-size: 34em;
   color: var(--lm-ink2);
   text-wrap: pretty;
 }
@@ -852,6 +856,7 @@
 }
 
 [data-lumen] .lm-lab-one__turn {
+  grid-row: -2;
   grid-column: 1 / -1;
   display: flex;
   justify-content: space-between;
