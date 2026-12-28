@@ -579,6 +579,22 @@ describe("home as it is", () => {
     expect(screen.queryByRole("region", { name: "Athena's reply" })).toBeNull();
   });
 
+  it("keeps what was typed and not sent, for each place its own, on a page without the box too", async () => {
+    await home("day");
+    const box = () => screen.getByRole("textbox", { name: "Ask Athena" }) as HTMLInputElement;
+    const type = (value: string) => act(async () => void fireEvent.change(box(), { target: { value } }));
+    await type("What about the terrace");
+    await go("#avatar");
+    expect(screen.queryByRole("textbox", { name: "Ask Athena" })).toBeNull();
+    await go(`#lumen/${cafe.id}/use`);
+    await waitFor(() => expect(box().value).toBe(""));
+    await type("Which machine");
+    await go("#home");
+    await waitFor(() => expect(box().value).toBe("What about the terrace"));
+    await go(`#lumen/${cafe.id}/use`);
+    await waitFor(() => expect(box().value).toBe("Which machine"));
+  });
+
   it("says that nothing could be read, and reads it again", async () => {
     homeIs("day");
     vi.mocked(api.home).mockRejectedValue(new Error("gone"));

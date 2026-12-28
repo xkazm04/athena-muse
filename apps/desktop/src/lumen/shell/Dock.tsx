@@ -2,12 +2,13 @@
 // suggestions in the middle, and the card for the trusted frame at the end. `/` focuses the box; Alt and
 // click on the stage points at a thing, and the question carries it.
 
-import { forwardRef, memo, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type Dispatch, type FormEvent, type RefObject, type SetStateAction } from "react";
+import { forwardRef, memo, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type FormEvent, type RefObject } from "react";
 import type { Card, SpaceSummary } from "../../lib/contract";
 import { useMain } from "../../main/store";
 import { clockOf } from "../locale/format";
 import { titleOf } from "../locale/said";
 import { t } from "../locale/t";
+import { setDraft, useDrafts } from "./drafts";
 import { Icon } from "./parts";
 import { addRef, dropRef, openSheet, closeSheet, setPointing, takeRefs, useSheet, usePoint, useStageHooks, useWritten } from "./state";
 import { runTurn, stopTurn, useComing } from "./turn";
@@ -35,7 +36,8 @@ export function withRefs(text: string, refs: string[]): string {
 
 export const Ask = forwardRef<AskHandle, { project: SpaceSummary | null }>(function Ask({ project }, handle) {
   const input = useRef<HTMLInputElement>(null);
-  const [text, setText] = useState("");
+  const place = project?.id ?? "";
+  const text = useDrafts((s) => s.texts[place] ?? "");
   const refs = usePoint((s) => s.refs);
   const pointing = usePoint((s) => s.pointing);
   const stagePrompts = useStageHooks((s) => s.prompts);
@@ -47,9 +49,9 @@ export const Ask = forwardRef<AskHandle, { project: SpaceSummary | null }>(funct
   // What the person said goes into the box, after what they typed, for them to read and send (ADR 0096).
   const heard = useHear((s) => s.heard);
   const hearing = useHear((s) => s.phase !== "idle");
-  useAdded(heard, input, setText);
+  useAdded(heard, input, place);
   // and so does what the stage wrote for them
-  useAdded(useWritten(), input, setText);
+  useAdded(useWritten(), input, place);
 
   const prompts = (stagePrompts ?? defaultPrompts(project)).filter((p) => !ran.includes(p.label) && (!p.when || p.when())).slice(0, 3);
 
@@ -61,7 +63,7 @@ export const Ask = forwardRef<AskHandle, { project: SpaceSummary | null }>(funct
     const took = own ? await own(words, pointed) : false;
     if (took === "back") {
       // not taken: it stands in the box again, unless something else was written there meanwhile
-      setText((cur) => cur || words);
+      setDraft(place, (cur) => cur || words);
       pointed.forEach(addRef);
       return;
     }
@@ -73,7 +75,7 @@ export const Ask = forwardRef<AskHandle, { project: SpaceSummary | null }>(funct
     e.preventDefault();
     const words = text.trim();
     if (!words && !refs.length) return;
-    setText("");
+    setDraft(place, "");
     void ask(words);
   };
 
@@ -109,7 +111,7 @@ export const Ask = forwardRef<AskHandle, { project: SpaceSummary | null }>(funct
           ref={input}
           type="text"
           value={text}
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => setDraft(place, e.target.value)}
           placeholder={hint ?? (onHome ? t("partner.ask") : t("ask.placeholder"))}
           aria-label={t("ask.input")}
           autoComplete="off"
@@ -125,7 +127,7 @@ export const Ask = forwardRef<AskHandle, { project: SpaceSummary | null }>(funct
         >
           {Icon.point}
         </button>
-        <Stop space={project?.id ?? ""} after={() => input.current?.focus()} />
+        <Stop space={place} after={() => input.current?.focus()} />
         <button type="submit" className="lm-send" aria-label={t("ask.send")}>
           {Icon.send}
         </button>
@@ -135,18 +137,18 @@ export const Ask = forwardRef<AskHandle, { project: SpaceSummary | null }>(funct
 });
 
 /** Words that came for the box: they stand after what is in it, and the box has the focus. */
-function useAdded(came: { text: string; seq: number }, input: RefObject<HTMLInputElement>, setText: Dispatch<SetStateAction<string>>): void {
+function useAdded(came: { text: string; seq: number }, input: RefObject<HTMLInputElement>, place: string): void {
   const seen = useRef(came.seq);
   useEffect(() => {
     if (came.seq === seen.current) return;
     seen.current = came.seq;
-    if (came.text) setText((cur) => (cur.trim() ? `${cur.trimEnd()} ${came.text}` : came.text));
+    if (came.text) setDraft(place, (cur) => (cur.trim() ? `${cur.trimEnd()} ${came.text}` : came.text));
     const el = input.current;
     if (el) {
       el.focus();
       requestAnimationFrame(() => el.setSelectionRange(el.value.length, el.value.length));
     }
-  }, [came, input, setText]);
+  }, [came, input, place]);
 }
 
 /** Ends her reply where it stands, while one is coming in this project; what she said stays. Gone with the

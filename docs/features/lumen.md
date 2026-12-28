@@ -46,6 +46,7 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
 - **The dock.** The question box (`/` focuses it) streams her turn from `/run` with the project's id, on
   Home with none: there it goes into the talk that stands on the page, and the box says so;
   suggestions above it, whole chips only; Alt and click on the stage adds a thing to the question.
+  What is typed and not sent stays, for each project and for the talk outside any, until the window closes.
   **Her answer follows the person** (ADR NEXT-i): see Decisions. **Stop** stands beside Send while she
   answers in this project: the reply ends where it is, what she said stays, and one line says the person
   stopped it.
