@@ -21,17 +21,26 @@ export interface AreaPageProps {
   focus?: string;
   onInto: (id: string) => void;
   onOut: () => void;
+  /** Where that leads, when it is not the whole canvas. */
+  outWords?: string;
   onKeep?: (ids: string[], keep: boolean) => void;
   picture?: PictureLoader;
 }
 
+/** A full stop that ends no sentence: after a title or an initial ("Dr.", "J."), or after "e.g.". */
+const SHORT = /(?:^|[\s(])(?:Dr|Mr|Mrs|Ms|St|No|Nr|Prof|Fr|Hr|Mgr|Ing|Bc|\p{Lu}|\p{L}\.\p{L})\.$/u;
+
 /** A text's first sentence, and the rest of it. */
 export function halves(text: string): [string, string] {
-  const first = /^.+?[.!?؟。](?=\s)/s.exec(text)?.[0];
-  return first && first.length < text.trimEnd().length ? [first, text.slice(first.length)] : [text, ""];
+  for (const end of text.matchAll(/[.!?؟。](?=\s)/g)) {
+    const first = text.slice(0, end.index + 1);
+    if (SHORT.test(first)) continue;
+    return first.length < text.trimEnd().length ? [first, text.slice(first.length)] : [text, ""];
+  }
+  return [text, ""];
 }
 
-export function AreaPage({ lab, id, marks, room, turn, focus, onInto, onOut, onKeep, picture }: AreaPageProps) {
+export function AreaPage({ lab, id, marks, room, turn, focus, onInto, onOut, outWords, onKeep, picture }: AreaPageProps) {
   const view = useMemo(() => viewOf(lab).areas.find((a) => a.area.id === id)!, [lab, id]);
   const { area, points, groups, ideas } = view;
   const list = useRef<HTMLDivElement>(null);
@@ -46,7 +55,7 @@ export function AreaPage({ lab, id, marks, room, turn, focus, onInto, onOut, onK
       steps={AREA_STEPS}
       room={room}
       says={`${lab.rev}:${turn}:${area.picture?.src ?? ""}`}
-      out={t("lab.out")}
+      out={outWords ?? t("lab.out")}
       onOut={onOut}
       focus={focus}
       acts={

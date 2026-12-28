@@ -72,7 +72,7 @@ and asks one question at a time.
   `buildup/behind.py`. The build-up says `drafting` meanwhile and has no signature. When one of the two fails, the paper
   goes without it; a changed answer has the second one done again. The scripted engine and a growth do neither.
 - **The paper** (`AccessSignature`) says what she keeps, how the main figures count, two or three worked out with their
-  own records, how a word of two meanings was read, what is only usual in the trade, and what nothing counts yet.
+  own records, how a word of two meanings was read, who must not know of what, what is only usual in the trade, and what nothing counts yet.
 - **Its project is there from the first sentence** (`page_space`), in no list and swept by nothing. The signature keeps
   it, giving the talk up erases it with everything in it. A build-up that grows a project works on that one.
 

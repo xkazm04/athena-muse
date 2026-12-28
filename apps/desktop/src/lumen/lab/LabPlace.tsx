@@ -9,7 +9,7 @@ import { lumenRoute } from "../../main/route";
 import { reasonOf, useMain } from "../../main/store";
 import { useAppEvents } from "../../ui";
 import type { PictureLoader } from "../needs/Decision";
-import { useAskHandler, usePrompts, useStageHead } from "../shell/api";
+import { useAskBeside, useAskHandler, useHeardHandler, usePrompts, useStageHead } from "../shell/api";
 import { withRefs } from "../shell/Dock";
 import { PanelGrid } from "../shell/Panel";
 import { addRef, writeAsk, type HeadSpec } from "../shell/state";
@@ -19,10 +19,15 @@ import { t } from "../locale/t";
 import { ago } from "../places/load";
 import { Fit } from "../places/parts";
 import { LabStage } from "./LabStage";
+import { HerWords, Leading, useHerLead, useLeads } from "./mind/Led";
+import { obey, useWished } from "./mind/obey";
+import { Wished } from "./mind/Wished";
 import { areaOf, nameOf, pointOf } from "./model";
 import { picturesOf } from "./pictures";
 import { choose, LabNote, LabPanel, LabPill, Now } from "./Panel";
-import { askOf, beginLab, closeLab, decide, keep, loadLabs, looked, onLabEvent, openLab, panels, say, useLab, useLabs } from "./store";
+import { answerOffer, askOf, beginLab, closeLab, decide, hand, keep, loadLabs, looked, onLabEvent, openLab, panels, putAway, say, stepAhead, stepBack, useLab, useLabs, write } from "./store";
+import { WayPair } from "./Way";
+import { canRead } from "../voice/readout";
 import { lookedWords } from "./words";
 import "./lab.css";
 
@@ -33,6 +38,7 @@ export function LabPlace({ project }: StageProps) {
 // ---------- a design ----------
 
 const NO_PROMPTS: Prompt[] = [];
+const WAY = <WayPair />;
 
 /** What was pointed at, as the daemon reads it: points and areas by id; an idea, or anything else, by name. */
 export function aboutOf(lab: Lab, refs: readonly PointedRef[]): { ids: string[]; names: string[] } {
@@ -55,7 +61,9 @@ function Design({ space }: { space: SpaceSummary }) {
   const talks = useLab((s) => !!(s.told || s.saying || s.unsaid || s.refused));
   const move = useLab((s) => s.move);
   const saying = useLab((s) => s.saying);
+  const offered = useLab((s) => s.offered);
   const [over, setOver] = useState<string | null>(null);
+  const [part, setPart] = useState<string[] | null>(null);
 
   useEffect(() => {
     void openLab(id);
@@ -63,12 +71,20 @@ function Design({ space }: { space: SpaceSummary }) {
   }, [id]);
   useAppEvents(onLabEvent);
   usePrompts(NO_PROMPTS);
+  useAskBeside(WAY);
   useAskHandler(async (text, refs) => {
     const now = useLab.getState().lab;
     if (!now || !text) return "back";
+    // where to on the map is done at once; words about something pointed at are for her
+    if (!refs.length && obey(text)) return true;
     const { ids, names } = aboutOf(now, refs);
     return (await say(withRefs(text, names), ids)) || "back";
   }, t("lab.ask.hint"));
+  // heard, a thought goes by itself while she speaks too: the two of them talk (ADR 0176)
+  useHeardHandler((text, alone) => (alone && obey(text)) || (canRead() && !useLab.getState().saying ? "goes" : false));
+  const wished = useWished((s) => s.line !== null);
+  useHerLead();
+  const leads = useLeads();
 
   const picture = useMemo<PictureLoader>(() => picturesOf((ref) => api.spacePicture(id, ref.src.split("/").pop() ?? "")), [id]);
   const about = useCallback((of: string) => {
@@ -82,6 +98,20 @@ function Design({ space }: { space: SpaceSummary }) {
     writeAsk(t("lab.taken.words", { name: (now && nameOf(now, of)) ?? "" }));
   }, []);
   const onPanel = useCallback((open: boolean) => void panels.set(id, open), [id]);
+  // Ctrl+Z takes the newest step back and Ctrl+Shift+Z puts it there again, wherever the keyboard is, also after a change
+  // of view; in a field they are the field's own
+  useEffect(() => {
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      const key = e.key.toLowerCase();
+      if ((key !== "z" && (key !== "y" || e.shiftKey)) || !(e.ctrlKey || e.metaKey) || e.altKey || e.defaultPrevented) return;
+      if (e.target instanceof Element && e.target.closest("input, textarea, select, [contenteditable]")) return;
+      e.preventDefault();
+      if (key === "y" || e.shiftKey) stepAhead();
+      else stepBack();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   const heard = useHeard(lab);
 
@@ -103,7 +133,7 @@ function Design({ space }: { space: SpaceSummary }) {
   const ask = askOf(lab, shown);
   const picked = move?.kind === "answer" && move.ask === shown ? (move.option ?? null) : null;
   // before the first question nothing stands beside the sentence, unless the person has said something
-  const has = !!ask || lab.areas.length > 0 || talks;
+  const has = !!ask || lab.areas.length > 0 || talks || !!lab.offer;
   return (
     <>
       <LabStage
@@ -111,23 +141,31 @@ function Design({ space }: { space: SpaceSummary }) {
         ask={ask}
         last={told?.round ?? null}
         before={told?.before}
-        offer={ask?.options.find((o) => o.id === over)?.touches ?? null}
+        offer={part ?? ask?.options.find((o) => o.id === over)?.touches ?? null}
+        stays={!!(lab.offer || offered)}
         over={over}
         onOver={setOver}
         onPick={(e, option) => ask && choose(e, ask, option)}
+        onOwn={() => ask && write(ask.id)}
+        onLater={() => ask && void putAway(ask)}
+        onPart={(part, take) => void answerOffer(take ? [part] : [], take ? [] : [part])}
         picked={picked}
         waits={!!move || (!!saying?.ask && saying.ask === shown)}
         looked={looked}
         picture={picture}
         start={panels.get(id) ?? null}
         onPanel={onPanel}
-        panel={has ? (fold, looks) => <LabPanel onClose={fold} over={over} onOver={setOver} onLooks={looks} picture={picture} /> : undefined}
+        panel={has ? (fold, looks) => <LabPanel onClose={fold} over={over} onOver={setOver} onOffer={setPart} onLooks={looks} picture={picture} /> : undefined}
         pill={(open) => <LabPill onOpen={open} />}
         begin={has ? null : <Now lab={lab} />}
-        brief={(panel) => <LabNote panel={panel} drawn={has} />}
+        brief={(panel) => (wished ? <Wished /> : leads ? <Leading /> : <LabNote panel={panel} drawn={has} />)}
+        answer={<HerWords />}
         onKeep={(ids, on) => void keep(ids, on)}
         onIdea={(idea, take) => void decide(idea, take)}
         onAbout={about}
+        onChange={hand}
+        onUndo={stepBack}
+        onRedo={stepAhead}
         onBack={back}
       />
       <p className="lm-lab-sr" role="status">
@@ -154,6 +192,17 @@ function useHeard(lab: Lab | null): string {
     }
     had.current = shown;
   }, [lab, shown]);
+  // what she would change of her own accord; what came of their words is read where they wrote them
+  const own = lab?.offer?.why === "own" ? `${lab.offer.id}:${lab.offer.parts.length}` : "";
+  const parts = lab?.offer?.parts.length ?? 0;
+  const knew = useRef<string | null>(null);
+  useEffect(() => {
+    if (!lab) return;
+    const [id, n] = own.split(":");
+    const [was, had] = (knew.current ?? own).split(":");
+    if (own && (id !== was || Number(n) > Number(had))) setHeard(t("lab.offer.ready", { n: parts }));
+    knew.current = own;
+  }, [lab, own, parts]);
   useEffect(() => {
     if (found) setHeard([lookedWords(found), found.reply].join(" "));
   }, [found]);

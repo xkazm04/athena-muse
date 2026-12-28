@@ -24,6 +24,8 @@ changes until it is answered anew.
 A write that the daemon refuses is shown beside the control that made it, in the daemon's words,
 and the stored choice is shown again.
 
+**A newer version.** An installed copy asks GitHub's release page once a day whether a newer Athena is out, and one quiet line in the bar says so; it opens the release's page and can be put away for that version. Nothing is downloaded or installed. The switch and the hours (`update_check`, `update_check_hours`) can be changed in a chat; Local-only and a copy run from its source ask nobody. `src/athena/updates.py`, `lumen/shell/updates.ts` ([ADR 0184](../adr/0184-an-installed-copy-asks-once-a-day-whether-a-newer-one-is-out.md)).
+
 ## How it works
 
 - **Daemon.** The rows are in the daemon's `settings` table (`src/athena/settings.py`): `theme`,

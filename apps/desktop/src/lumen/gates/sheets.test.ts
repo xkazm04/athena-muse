@@ -8,10 +8,15 @@
 // - a class is given its looks by one part of the app only: every sheet is on the page at once, so the same name in
 //   two parts lays the one over the other;
 // - logical properties only, so the frame mirrors whole under a right-to-left locale.
+// The canvas of a design (lab/mind) is a world with a scale of its own: its letters are px of that world, set inline by a
+// look, and `left` places things in it, since it grows to the right in every language. There the smallest size on the
+// screen is the rule: nothing is written that is smaller than READABLE at the zoom it is seen at.
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { READABLE } from "../lab/mind/MindMap";
+import { SMALL } from "../lab/mind/size";
 
 const lumen = fileURLToPath(new URL("..", import.meta.url));
 const appTokens = fileURLToPath(new URL("../../theme/tokens.css", import.meta.url));
@@ -137,6 +142,8 @@ describe("Lumen's stylesheets", () => {
     expect(Object.keys(type).length).toBeGreaterThan(5);
     for (const [name, px] of Object.entries(type)) expect(px, name).toBeGreaterThanOrEqual(12);
   });
+
+  it("hold the canvas's own scale to 13 px on the screen", () => expect(SMALL * READABLE).toBeGreaterThanOrEqual(13));
 
   it("give a class its looks in one part of the app only", () => {
     const by = new Map<string, Set<string>>();

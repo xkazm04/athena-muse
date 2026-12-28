@@ -42,11 +42,15 @@ import {
   type Lab,
   type LabAnswerBody,
   type LabIdeaBody,
+  type LabHandBody,
   type LabKeepBody,
   type LabList,
   type LabMoved,
   type LabNew,
+  type LabOfferBody,
+  type LabPlaces,
   type LabRounds,
+  type LabWayBody,
   type LabSayBody,
   type Consult,
   type ConsultAskBody,
@@ -91,6 +95,7 @@ import {
   type SamplesBody,
   type SentMessages,
   type SettingsView,
+  type UpdateView,
   type SignInStarted,
   type Site,
   type SiteBody,
@@ -317,6 +322,7 @@ import type {
   PageSays,
   PageShowBody,
   PageTakeBody,
+  PageFound,
   PageVersion,
   PageView,
 } from "./contract";
@@ -464,6 +470,12 @@ export const chooseEngine = (engine: EngineId, override?: boolean, model?: strin
 /** Local-only keeps every turn on this computer (ADR 0034); a chosen cloud engine then stops with why. */
 export const setLocalOnly = (on: boolean) =>
   request<SettingsView>("POST", ROUTES.settings_local_only, { local_only: on } satisfies LocalOnlyBody);
+
+/** Whether a newer version is out, as last read; asks nobody. */
+export const updates = () => request<UpdateView>("GET", ROUTES.updates);
+
+/** Asks the release page now. */
+export const checkUpdates = () => request<UpdateView>("POST", ROUTES.updates_check);
 /** Athena's manner (ADR 0040): any of the four; an omitted one keeps what is stored. */
 export const setManner = (body: MannerBody) => request<SettingsView>("POST", ROUTES.settings_manner, body);
 /** How long an exchange is kept, in days; null keeps every one (ADR 0039). */
@@ -921,17 +933,30 @@ export const answerLab = (id: string, body: LabAnswerBody) =>
 /** The person's own words: a model turns them into changes, so this one takes seconds. */
 export const sayInLab = (id: string, body: LabSayBody) =>
   request<LabMoved>("POST", path(ROUTES.lab_say, { id }), body);
+/** What the person changed by hand: checked at the same door as an answer's changes, and no model is asked. */
+export const handInLab = (id: string, body: LabHandBody) =>
+  request<LabMoved>("POST", path(ROUTES.lab_hand, { id }), body);
 export const keepInLab = (id: string, body: LabKeepBody) =>
   request<LabMoved>("POST", path(ROUTES.lab_keep, { id }), body);
 export const decideIdea = (id: string, ideaId: string, body: LabIdeaBody) =>
   request<LabMoved>("POST", path(ROUTES.lab_idea, { id, idea_id: ideaId }), body);
 /** Takes back `Lab.last` and everything after it; the question it answered is asked again. */
 export const undoInLab = (id: string) => request<LabMoved>("POST", path(ROUTES.lab_undo, { id }));
+/** What the newest step back took away stands again, while nothing has come after it. */
+export const againInLab = (id: string) => request<LabMoved>("POST", path(ROUTES.lab_again, { id }));
 /** Prepares questions and drafts when none are ready or under way: on opening, and after `trouble`. */
 export const thinkLab = (id: string) => request<Lab>("POST", path(ROUTES.lab_think, { id }));
+/** How she changes this design from now on; it changes nothing by itself, and an offer that waits stays. */
+export const wayInLab = (id: string, body: LabWayBody) => request<Lab>("POST", path(ROUTES.lab_way, { id }), body);
+/** Takes and leaves parts of `Lab.offer` in one round: with what a part needs, and with what needs it. */
+export const offerInLab = (id: string, body: LabOfferBody) => request<LabMoved>("POST", path(ROUTES.lab_offer, { id }), body);
 export const stopLab = (id: string) => request<Lab>("POST", path(ROUTES.lab_stop, { id }));
 export const labRounds = async (id: string) =>
   (await request<LabRounds>("GET", path(ROUTES.lab_rounds, { id }))).rounds;
+/** How the map of a design was left: what was moved, what is unfolded, and the side of each area. */
+export const labPlaces = (id: string) => request<LabPlaces>("GET", path(ROUTES.lab_places, { id }));
+/** Takes the place of all of it. Moving a branch is no round, so taking it back is the window's: it sends what was before. */
+export const placeInLab = (id: string, body: LabPlaces) => request<LabPlaces>("PUT", path(ROUTES.lab_places, { id }), body);
 
 // After delivery (ADR 0081): the outcome with its receipts, then grow, reuse or close under one signature.
 export const spaceOutcome = (id: string) => request<Outcome>("GET", path(ROUTES.space_outcome, { id }));
@@ -1107,6 +1132,9 @@ export const pageSays = (id: string) => request<PageSays>("POST", path(ROUTES.sp
 /** What was done to the page, the newest first; `record` ("kind:key"): only what touched it. */
 export const pageChanges = async (id: string, record?: string) =>
   (await request<{ changes: PageChange[] }>("GET", path(ROUTES.space_page_changes, { id }) + query({ record }))).changes;
+/** The records that hold every one of these words, looked up in the service. */
+export const findOnPage = async (id: string, words: string) =>
+  (await request<{ found: PageFound[] }>("GET", path(ROUTES.space_page_find, { id }) + query({ words }))).found;
 export const undoOnPage = (id: string, n: number) =>
   request<PageActed>("POST", path(ROUTES.space_page_undo, { id, n: String(n) }), {});
 export const pageVersions = async (id: string) =>

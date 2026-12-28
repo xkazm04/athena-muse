@@ -43,8 +43,11 @@ SINGLES = ("order", "look")
 #: What each row it touched held before, by map and id (None: it was not there), and each single.
 Before = dict[str, Any]
 
-#: Twelve hues far apart, handed to areas in turn; the window draws them from its own palette.
-HUES = (205, 28, 150, 330, 262, 52, 178, 8, 95, 290, 232, 122)
+#: Ten hues far apart, handed to areas in turn; the window draws them from its own palettes. None lies between
+#: 45 and 105: amber says that something waits for the person, and nothing else may look like it.
+HUES = (205, 262, 150, 330, 28, 290, 235, 120, 8, 178)
+#: What areas were given before that, and what they wear now.
+_ONCE = {52: 235, 95: 120}
 ABOUT_MAX = 90
 GROUP_MAX = 32
 LOOK_MAX = 400
@@ -62,20 +65,27 @@ _FIELDS: dict[str, dict[str, bool]] = {
     for do, kind in _KINDS.items()
 }
 #: What each source of a round may do. A page only adds, and a draft may also change or take out drafts;
-#: nothing they bring is kept yet, and neither touches what is.
+#: nothing they bring is kept yet, and neither touches what is. Only the person says that something still
+#: holds.
+_ALL = frozenset(_KINDS) - {"hold"}
 _ADDS = frozenset({"area_add", "point_add", "link", "clash"})
 MAY: dict[LabSourceOf, frozenset[str]] = {
-    "answer": frozenset(_KINDS),
-    "words": frozenset(_KINDS),
-    "idea": frozenset(_KINDS),
+    "answer": _ALL,
+    "words": _ALL,
+    "hand": frozenset(_KINDS),
+    "offer": _ALL,
+    "idea": _ALL,
     "draft": _ADDS | {"point_change", "point_out"},
     "page": _ADDS,
     "keep": frozenset(),
     "undo": frozenset(),
+    "again": frozenset(),
 }
 _ORIGIN: dict[LabSourceOf, LabOrigin] = {
     "answer": "person",
     "words": "person",
+    "hand": "person",
+    "offer": "person",  # else `apply` is told
     "idea": "athena",
     "draft": "athena",
     "page": "page",
@@ -102,6 +112,18 @@ def empty() -> Design:
 
 def alive(row: dict[str, Any] | None) -> bool:
     return row is not None and row.get("state") != "out"
+
+
+def hue_worn(row: dict[str, Any]) -> int:
+    """The colour an area has for good."""
+    hue: int = row["hue"]
+    return _ONCE.get(hue, hue)
+
+
+def _next_hue(areas: dict[str, Any]) -> int:
+    """The first that no area has; where all are taken, the first of those the fewest have."""
+    worn = [hue_worn(a) for a in areas.values() if alive(a)]
+    return min(HUES, key=worn.count)
 
 
 def link_id(point: str, on: str) -> str:
@@ -151,9 +173,17 @@ def clean(raw: Any) -> LabChange:
 class _Work:
     """The design being changed, and everything one list has done to it so far."""
 
-    def __init__(self, design: Design, source: LabSourceOf, rev: int, basis_rev: int | None) -> None:
+    def __init__(
+        self,
+        design: Design,
+        source: LabSourceOf,
+        rev: int,
+        basis_rev: int | None,
+        origin: LabOrigin | None = None,
+    ) -> None:
         self.design = copy.deepcopy(design)
         self.source = source
+        self.origin = origin or _ORIGIN.get(source, "athena")
         self.rev = rev
         self.basis_rev = basis_rev
         self.before: Before = {}
@@ -251,7 +281,7 @@ class _Work:
             "about": about,
             "state": self.state,
             "at_rev": self.rev,
-            "hue": HUES[len(self.design["areas"]) % len(HUES)],
+            "hue": _next_hue(self.design["areas"]),
         }
         if draw:
             row["draw"] = draw
@@ -300,7 +330,7 @@ class _Work:
             "name": name,
             "text": text,
             "state": self.state,
-            "origin": _ORIGIN[self.source],
+            "origin": self.origin,
             "at_rev": self.rev,
             **{k: v for k, v in more.items() if v},
         }
@@ -359,6 +389,12 @@ class _Work:
         self.not_kept(key)
         self.leave(key, _text(c["why"], LAB_TEXT_MAX, "the why"))
 
+    def hold(self, c: dict[str, Any]) -> None:
+        """It keeps its words and its revision: nothing written for it is older now. The round says it."""
+        key = self.find("points", c["id"], "point")
+        self.remember("points", key)
+        self.mark(key, "kept")
+
     def link(self, c: dict[str, Any]) -> None:
         point, on = self.find("points", c["point"], "point"), self.find("points", c["on"], "point")
         if point == on:
@@ -390,17 +426,9 @@ class _Work:
         row = {"id": key, "a": a, "b": b, "why": why, "state": "open"}
         self.put("clashes", key, {**row, "ask": ask} if ask else row)
         if isinstance(c.get("ways"), list):  # the question the daemon asks next; its ids are this list's
-            self.design["clashes"][key]["ways"] = self.given(c["ways"][:WAYS_MAX])
+            self.design["clashes"][key]["ways"] = given(c["ways"][:WAYS_MAX], self.ids)
         self.mark(a, "clash")
         self.mark(b, "clash")
-
-    def given(self, value: Any) -> Any:
-        """What is written about ids of this list, with the ids they were given."""
-        if isinstance(value, dict):
-            return {k: self.given(v) for k, v in value.items()}
-        if isinstance(value, list):
-            return [self.given(v) for v in value]
-        return self.ids.get(value, value) if isinstance(value, str) else value
 
     def order(self, c: dict[str, Any]) -> None:
         placed: set[str] = set()
@@ -437,6 +465,28 @@ class _Work:
         if change["do"] not in MAY[self.source]:
             raise Unfit(f"{self.source} may not do {change['do']}")
         getattr(self, change["do"])(change)
+
+    def exactly(self, raw: Any) -> dict[str, Any] | None:
+        """The change with every id it names as the design has it; None for an area that is there already,
+        which is then the one meant."""
+        c: dict[str, Any] = dict(clean(raw))
+        do = c["do"]
+        if do == "area_add":
+            name = _text(c["name"], LAB_AREA_NAME_MAX, "the name").casefold()
+            areas = self.design["areas"].items()
+            there = next((k for k, a in areas if alive(a) and a["name"].casefold() == name), None)
+            if there is not None:
+                self.ids[str(c["id"])] = self.ids[self.shaped(str(c["id"]), "areas")] = there
+                return None
+        kinds = {"area": "areas", "beside": "areas"} | dict.fromkeys(("point", "on", "a", "b"), "points")
+        if not do.endswith("_add"):
+            kinds["id"] = "areas" if do.startswith("area") else "points"
+        for key, name in kinds.items():
+            if c.get(key):
+                c[key] = self.find(name, c[key], "area" if name == "areas" else "point")
+        if do == "order":
+            c = given(c, {k: v for k, v in self.ids.items() if v in self.design["areas"]})
+        return c
 
     def place(self) -> None:
         """Every area has a place once the cards are ordered. One that nobody placed stands after its
@@ -477,7 +527,7 @@ class _Work:
             for link in self.design["links"].values():
                 row = points[link["point"]]
                 rests = link["on"] in out and alive(link)
-                if rests and row["state"] == "kept" and link["point"] not in self.what:
+                if rests and alive(row) and link["point"] not in self.what:
                     self.mark(link["point"], "shaken")
             order = copy.deepcopy(self.design["order"])
             if order is not None and out & set(self.design["areas"]):
@@ -490,6 +540,15 @@ class _Work:
         for key, clash in list(self.design["clashes"].items()):
             if clash["state"] == "open" and not (alive(points[clash["a"]]) and alive(points[clash["b"]])):
                 self.put("clashes", key, {**clash, "state": "settled"})
+
+
+def given(value: Any, ids: dict[str, str]) -> Any:
+    """What is written about ids of a list, with the ids they were given."""
+    if isinstance(value, dict):
+        return {k: given(v, ids) for k, v in value.items()}
+    if isinstance(value, list):
+        return [given(v, ids) for v in value]
+    return ids.get(value, value) if isinstance(value, str) else value
 
 
 def _sources(raw: Any) -> list[dict[str, str]]:
@@ -513,10 +572,12 @@ def apply(
     *,
     basis_rev: int | None = None,
     settles: str | None = None,
+    origin: LabOrigin | None = None,
 ) -> Applied:
     """The design with these changes, at revision `rev`. `basis_rev`: the revision they were written for;
-    `settles`: the clash the person's answer was about, over once they answered."""
-    work = _Work(design, source, rev, basis_rev)
+    `settles`: the clash the person's answer was about, over once they answered; `origin`: whom a new point
+    comes from, when the source does not say."""
+    work = _Work(design, source, rev, basis_rev, origin)
     dropped: list[dict[str, str]] = []
     listed = list(changes)
     for raw in listed[:LAB_CHANGES_MAX]:
@@ -531,6 +592,41 @@ def apply(
     work.settle()
     changed: list[LabChanged] = [{"id": k, "what": w} for k, w in work.what.items()]
     return Applied(work.design, changed, work.before, dropped, work.ids)
+
+
+def exact(
+    design: Design,
+    written: Iterable[tuple[Any, int | None]],
+    source: LabSourceOf,
+    rev: int,
+    *,
+    origin: LabOrigin | None = None,
+) -> tuple[list[tuple[int, Any]], Applied]:
+    """`apply`, each change with the revision it was written for, and beside it those that fit: each with its
+    place in the list and its ids as the design has them, so it can be made later, apart from the others."""
+    work = _Work(design, source, rev, None, origin)
+    fits: list[tuple[int, Any]] = []
+    dropped: list[dict[str, str]] = []
+    listed = list(written)
+    for n, (raw, basis_rev) in enumerate(listed[:LAB_CHANGES_MAX]):
+        work.basis_rev = basis_rev
+        try:
+            change = work.exactly(raw)
+            if change is None:
+                continue
+            work.do(change)
+        except Unfit as e:
+            dropped.append({"do": str(raw.get("do") if isinstance(raw, dict) else "")[:30], "why": str(e)})
+            continue
+        if change["do"].endswith("_add"):
+            change["id"] = work.ids[str(change["id"])]
+        if change.get("ways"):
+            change["ways"] = given(change["ways"], work.ids)
+        fits.append((n, change))
+    dropped += [{"do": "", "why": "one list holds too much"}] * len(listed[LAB_CHANGES_MAX:])
+    work.settle()
+    changed: list[LabChanged] = [{"id": k, "what": w} for k, w in work.what.items()]
+    return fits, Applied(work.design, changed, work.before, dropped, work.ids)
 
 
 def keep(design: Design, ids: Iterable[str], rev: int, *, keep: bool) -> Applied:
@@ -573,6 +669,19 @@ def take_back(design: Design, before: Before) -> Design:
     for name in SINGLES:
         if name in before:
             out[name] = copy.deepcopy(before[name])
+    return out
+
+
+def rows_of(was: Design, now: Design) -> Before:
+    """What `was` holds wherever `now` differs from it: `take_back(now, rows_of(was, now))` is `was` again."""
+    out: Before = {}
+    for name in MAPS:
+        for key in {**was[name], **now[name]}:
+            if was[name].get(key) != now[name].get(key):
+                out.setdefault(name, {})[key] = copy.deepcopy(was[name].get(key))
+    for name in SINGLES:
+        if was[name] != now[name]:
+            out[name] = copy.deepcopy(was[name])
     return out
 
 

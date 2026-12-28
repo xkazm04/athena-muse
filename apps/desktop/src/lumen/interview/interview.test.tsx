@@ -269,11 +269,12 @@ describe("a question as a step of the talk", () => {
     expect(of.filter((p) => p.fresh).map((p) => p.id)).toEqual(["f"]);
   });
   it("names on the paper what always waits, and what is not sure yet", () => {
-    const signature = { rev: 1, counts: ["Open is what is owed less what came in."], worked: ["2 lessons at 32 make 64."], gates: ["Sending a reminder"], assumptions: [], usual: ["Usual in lessons: a month's notice."], uncounted: ["Who is ill"] };
+    const signature = { rev: 1, counts: ["Open is what is owed less what came in."], worked: ["2 lessons at 32 make 64."], gates: ["Sending a reminder"], assumptions: [], usual: ["Usual in lessons: a month's notice."], uncounted: ["Who is ill"], kept_from: [{ who: "Grandma", what: "the book" }] };
     const heard = [{ what: "Pupils", value: "19", words: "I have 19 pupils", question: "" }];
     const parts = partsOf(b({ signature, heard } as never), ["Nothing on Sundays"]);
     const of = (k: string) => parts.find((p) => p.key === `interview.paper.${k}`)?.lines;
     expect(of("told")).toEqual(["Pupils: 19"]);
+    expect(parts[1]).toEqual({ key: "interview.paper.secret", lines: ["Grandma must not know of this: the book."] });
     expect(of("counts")).toEqual(["2 lessons at 32 make 64.", "Open is what is owed less what came in."]);
     expect(of("waits")).toEqual(["Sending a reminder", "Whatever would change something outside this project"]);
     expect(of("always")).toEqual(["Nothing on Sundays"]);

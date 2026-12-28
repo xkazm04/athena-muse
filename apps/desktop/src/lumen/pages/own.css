@@ -1,0 +1,219 @@
+/* A project's own page in its place (Page.tsx), with the plain view (Plain.tsx). The page has the stage to its edges; the
+ * window's own things stand in the free corners of its line of places. */
+
+[data-lumen] .lm-stage[data-own] {
+  padding: 0;
+}
+
+[data-lumen] .lm-own {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+}
+
+/* a page without the line of places has no free corners: the window's own things stand above it */
+[data-lumen] .lm-own:not([data-plain], [data-places]) > .lm-page {
+  inset-block-start: 44px;
+  block-size: calc(100% - 44px);
+}
+
+[data-lumen] .lm-own:not([data-places]) > :is(.lm-own__name, .lm-own__more) {
+  block-size: 44px;
+}
+
+[data-lumen] .lm-own[data-plain] {
+  overflow: auto;
+}
+
+[data-lumen] :is(.lm-own__name, .lm-own__more) {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: var(--lm-gutter);
+  z-index: var(--lm-z-in);
+  display: flex;
+  align-items: center;
+  block-size: clamp(56px, 7.8vh, 78px);
+  max-inline-size: 22%;
+}
+
+[data-lumen] .lm-own__more {
+  inset-inline: auto var(--lm-gutter);
+}
+
+[data-lumen] :is(.lm-own__name, .lm-own__more) button {
+  overflow: hidden;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: var(--lm-ink2);
+  font: inherit;
+  font-size: var(--lm-fs-lead);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+[data-lumen] :is(.lm-own__name, .lm-own__more) button:hover {
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-own__find {
+  position: absolute;
+  inset: 0;
+  z-index: var(--lm-z-sheet);
+  display: grid;
+  justify-items: center;
+  align-items: start;
+  padding: clamp(56px, 12vh, 120px) 16px 16px;
+  background: color-mix(in oklab, var(--lm-bg) 62%, transparent);
+}
+
+[data-lumen] .lm-own__said {
+  position: absolute;
+  inset-block-end: clamp(74px, 11vh, 116px);
+  inset-inline: 0;
+  z-index: var(--lm-z-pop);
+  display: flex;
+  gap: 18px;
+  inline-size: fit-content;
+  max-inline-size: min(70ch, calc(100% - 32px));
+  margin: 0 auto;
+  padding: 10px 18px;
+  border: 1px solid var(--lm-line3);
+  border-radius: var(--lm-r-sm);
+  background: var(--lm-pop);
+  box-shadow: var(--lm-shadow-pop);
+  color: var(--lm-ink);
+  font-size: var(--lm-fs-ui);
+}
+
+[data-lumen] .lm-own__said[hidden] {
+  display: none;
+}
+
+[data-lumen] .lm-own__said button {
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--lm-a1);
+  font: inherit;
+  cursor: pointer;
+}
+
+[data-lumen] .lm-own__stuck {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 14px;
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-plain {
+  display: grid;
+  gap: 32px;
+  inline-size: min(760px, calc(100% - 2 * var(--lm-gutter)));
+  margin: 0 auto;
+  padding-block: clamp(72px, 11vh, 110px) 80px;
+  color: var(--lm-ink2);
+  font-size: var(--lm-fs-lead);
+  line-height: 1.5;
+}
+
+[data-lumen] .lm-plain :is(p, h2, dl, dd) {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+[data-lumen] .lm-plain dl {
+  display: grid;
+  gap: 16px;
+}
+
+[data-lumen] .lm-plain dt + dd {
+  color: var(--lm-ink);
+  font-size: var(--lm-fs-stat);
+}
+
+[data-lumen] .lm-plain h2 {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  margin-block-end: 8px;
+  color: var(--lm-ink);
+  font: 500 var(--lm-fs-stat) / 1.25 var(--lm-sans);
+}
+
+[data-lumen] .lm-plain small {
+  color: var(--lm-ink3);
+  font-size: var(--lm-fs-meta);
+}
+
+[data-lumen] .lm-plain__one {
+  border-block-end: 1px solid var(--lm-line);
+}
+
+[data-lumen] .lm-plain__one[open] {
+  padding-block-end: 16px;
+}
+
+[data-lumen] .lm-plain__one > summary {
+  padding-block: 10px;
+  color: var(--lm-ink);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+[data-lumen] .lm-plain__one > summary small {
+  margin-inline-start: 12px;
+}
+
+[data-lumen] .lm-plain__field {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 4px 20px;
+  align-items: center;
+  padding-block: 5px;
+}
+
+[data-lumen] .lm-plain__field > small {
+  grid-column: 2;
+}
+
+[data-lumen] .lm-plain__typed {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+[data-lumen] .lm-plain form {
+  display: flex;
+  gap: 10px;
+  margin-block-start: 12px;
+}
+
+[data-lumen] .lm-plain :is(input:not([type="checkbox"]), select) {
+  flex: 1;
+  min-inline-size: 0;
+  inline-size: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--lm-line2);
+  border-radius: var(--lm-r-sm);
+  background: var(--lm-raised);
+  color: var(--lm-ink);
+  font: inherit;
+}
+
+[data-lumen] .lm-plain input[type="checkbox"] {
+  justify-self: start;
+  inline-size: 18px;
+  block-size: 18px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] .lm-own * {
+    transition: none;
+  }
+}

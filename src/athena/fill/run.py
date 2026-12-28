@@ -16,7 +16,7 @@ from athena import engine as engine_mod
 from athena.buildup.trade import Missing
 from athena.calls import Call
 from athena.codes import phrase
-from athena.contracts import Fill, FillSureBody, OwnSet, PageRow, Phrase
+from athena.contracts import Fill, FillSureBody, OwnSet, PageKeptFrom, PageRow, Phrase
 from athena.engine import EngineError
 from athena.engine.cli import CallLimits
 from athena.errors import ApiError
@@ -50,18 +50,20 @@ def put(
     talk: str,
     *,
     missing: list[Missing] | None = None,
+    kept_from: list[PageKeptFrom] | None = None,
     cost_usd: float | None = None,
     simulated: bool = False,
 ) -> int:
     """Puts in what `rows` found, as one line of what was done, and answers its number. Before the signature
     it may be put anew: the line before is taken back, and what the person has touched since stays. What
-    others rely on is kept beside it until it was witnessed."""
+    others rely on is kept beside it until it was witnessed.
+    `kept_from`: of the promise that is signed with it."""
     with daemon.records.batch(), daemon.store.tx():
         old = state.get(daemon.store, space_id)
         if old is not None and old.change is not None and not old.undone:
             kinds.back(daemon, space_id, old.change)
             state.take_back(daemon.store, space_id, old.change)
-        body = state.fresh(talk, missing or [])
+        body = state.fresh(talk, missing or [], kept_from)
         if old is not None:
             body["run"] = old.body["run"]
         body.update(
@@ -125,7 +127,8 @@ def start(daemon: Daemon, space_id: str) -> Fill:
         with daemon.store.tx():
             old = state.get(daemon.store, space_id)
             if old is None or old.undone:
-                body = state.fresh(old.body["talk"] if old else "", old.body["missing"] if old else [])
+                was = old.body if old else {}
+                body = state.fresh(was.get("talk", ""), was.get("missing", []), was.get("kept_from"))
                 old = state.Row("running", body, None, clock.now_iso())
             old.state, old.ended = "running", None
             old.body.update(run=clock.mint("run_"), failed=None)

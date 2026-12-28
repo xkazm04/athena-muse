@@ -42,6 +42,8 @@ says "paid" in a fifth language is then asked about once more than needed, and n
 
 ## How it runs
 
+- Somebody who must not know of something (`kept_from` of the promise) gets no open question: a choice nobody spoke of stays empty instead of
+  its first option, and nothing is drafted for it, so no list "to ask" holds them until the day they may know (`putting.spared`).
 - All of it is one line of what was done (`fill/run.py`, `put`, then `sign`), so one Undo takes it back. A record somebody has touched since stays.
 - It runs in the daemon: the window can be closed, and the person can talk and enter things meanwhile. Each step is written whole or not at all and
   kept in `fills`; before each write it is asked again whether the project, the fill and its line are still there.

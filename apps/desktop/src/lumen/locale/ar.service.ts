@@ -9,6 +9,7 @@ export const service = {
   "service.retry": "إعادة المحاولة",
   "service.reconnecting": "تجري إعادة الاتصال بـ Athena. قد يكون ما تراه قديمًا.",
   "service.why.folder": "تعذّر على Athena تجهيز مجلد بياناتها.",
+  "service.why.runtime": "جزء من Athena جاء مع برنامج التثبيت مفقود أو لا يعمل. ثبّت Athena مرة أخرى، وسيبقى كل ما لديك معها.",
   "service.why.spawn": "تعذّر تشغيل خدمة Athena في الخلفية. هل أداة uv مثبتة ومضافة إلى المسار؟",
   "service.why.exited": "توقفت خدمة Athena في الخلفية عند بدء التشغيل.",
   "service.why.stopped": "توقفت خدمة Athena في الخلفية ولم تستمر بعد إعادة تشغيلها.",

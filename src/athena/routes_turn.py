@@ -15,7 +15,7 @@ from starlette.responses import JSONResponse, Response, StreamingResponse
 from starlette.routing import BaseRoute, Route
 
 from athena import engine as engine_mod
-from athena import meeting, routes_engines, routes_settings
+from athena import meeting, routes_engines, routes_settings, updates
 from athena.app import Daemon
 from athena.contracts import EngineId, EngineStatus, KeyProvider, TurnStopped
 from athena.engine import EngineError, cli
@@ -146,6 +146,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         Route("/run", run, methods=["POST"]),
         Route("/turns/{id}/stop", stop_turn, methods=["POST"]),
         *routes_settings.routes(daemon, keys, announce),
+        *updates.routes(daemon),
         *routes_engines.routes(daemon, keys, lambda: TRANSPORT),
         *meeting.routes(daemon, keys, lambda: TRANSPORT),
     ]

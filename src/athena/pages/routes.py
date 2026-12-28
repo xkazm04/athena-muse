@@ -28,7 +28,7 @@ from athena.contracts import (
 from athena.errors import ApiError
 from athena.fill import run as fill
 from athena.offloop import body_of
-from athena.pages import bodies, carry, change, run, says, show, store, take, versions
+from athena.pages import bodies, carry, change, find, run, says, show, store, take, versions
 from athena.pages.bodies import ABOUT_MAX, ROWS_MAX, NoBody, SayBody, WriteBody
 
 
@@ -109,6 +109,12 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
             bodies.refs([record], 1)
         found = versions.changes(daemon, space_id, record=record)
         return JSONResponse({"changes": found[: versions.CHANGES_SHOWN]})
+
+    def found(request: Request) -> Response:
+        space_id, words = there(request), request.query_params.get("words", "")
+        if len(words) > bodies.REF_MAX:
+            raise ApiError("bad_request", "look for fewer words")
+        return JSONResponse({"found": find.find(daemon, space_id, words)})
 
     def undo(request: Request) -> Response:
         space_id, n = open_(request), _number(request)
@@ -197,6 +203,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         at("space_page_carry", carried, "POST"),
         at("space_page_says", said, "POST"),
         at("space_page_changes", changes, "GET"),
+        at("space_page_find", found, "GET"),
         at("space_page_undo", undo, "POST"),
         at("space_page_versions", kept, "GET"),
         at("space_page_use", use, "POST"),

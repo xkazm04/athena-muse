@@ -355,9 +355,9 @@ test("a page that draws itself keeps what is typed and the writing that is open"
 });
 
 test("CALLS.md tells every call there is, and no other; and the look has every name it tells", async () => {
-  const told = readFileSync(join(ROOT, "src/athena/pages/CALLS.md"), "utf8"), look = ["look.css", "paper.css", "checks.js"].map((f) => readFileSync(join(ROOT, "src/athena/pages/frame", f), "utf8")).join("\n"), bridge = readFileSync(join(ROOT, "src/athena/pages/frame/bridge.js"), "utf8");
+  const told = readFileSync(join(ROOT, "src/athena/pages/CALLS.md"), "utf8"), look = ["look.css", "paper.css", "shell.css", "checks.js"].map((f) => readFileSync(join(ROOT, "src/athena/pages/frame", f), "utf8")).join("\n"), bridge = readFileSync(join(ROOT, "src/athena/pages/frame/bridge.js"), "utf8");
   const names = (text, what) => [...new Set([...text.matchAll(what)].map((m) => m[1]))].sort();
   assert.deepEqual(names(told, /\bathena\.(\w+)/g), await w.inside(`Object.keys(athena).sort()`));
-  for (const name of names(told, /(--[a-z][\w-]*)/g)) if (name !== "--c") assert.ok(look.includes(`${name}:`), name);
+  for (const name of names(told, /(--[a-z][\w-]*)/g)) if (name !== "--c") assert.ok(look.includes(`${name}:`) || look.includes(`var(${name},`), name);
   for (const name of names(told, /\b(data-[a-z]+)/g)) assert.ok(look.includes(`[${name}`) || bridge.includes(`[${name}`), name);
 });

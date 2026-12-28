@@ -15,6 +15,8 @@ export interface Eye {
   signal?: AbortSignal;
   /** How long it waits for a page to come up and for an answer, as a part of what is usual: a test gives it none. */
   patience?: readonly number[];
+  /** The first fault this check finds is enough: a test of one check does not wait for the others. */
+  until?: string;
 }
 
 export type Size = readonly [wide: number, high: number];

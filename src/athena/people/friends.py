@@ -99,7 +99,8 @@ class Friends:
         def mine() -> Mapping[str, Any]:
             if not delivery.shares_anything(daemon.store):
                 return {}
-            return {"person": roster.keys_for(daemon).fingerprint}
+            keys = roster.opened(daemon)
+            return {"person": keys.fingerprint} if keys is not None else {}
 
         def hear(peer_id: str, status: int, body: Mapping[str, Any] | None) -> None:
             fp = body.get("person") if body is not None else None

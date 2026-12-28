@@ -8,7 +8,6 @@
   inline-size: 100%;
   min-block-size: 0;
   overflow: clip;
-  background: var(--lm-bg);
 }
 
 [data-lumen] .lm-page__in {
@@ -142,6 +141,13 @@
 [data-lumen] .lm-over__more {
   font-size: var(--lm-fs-meta);
   color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-over__secret {
+  padding: 12px 16px;
+  border: 1px solid var(--lm-warn);
+  border-radius: 12px;
+  color: var(--lm-ink);
 }
 
 [data-lumen] .lm-over__to {

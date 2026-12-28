@@ -9,6 +9,7 @@ import { refusal } from "../../locale/said";
 import { t, wordsDir } from "../../locale/t";
 import { Icon, useKeepFocus } from "../../shell/parts";
 import { calendarFile, tableFile, wordsOf } from "./files";
+import { printSheet, sheetOf } from "./paper";
 import type { Asked, Leaving } from "./line";
 import type { Proposal } from "./Frame";
 
@@ -84,7 +85,12 @@ export function Careful({ own, body, asks, onAnswer }: { own: OwnSet; body: Page
   );
 }
 
-export function Propose({ proposal, onKeep, onDone, onClose }: {
+/** Above whatever leaves the page, whole and always. */
+const Secrets = ({ lines }: { lines: string[] }) => (lines.length ? <div className="lm-over__secret" role="note">{lines.map((l, i) => <p key={i} dir={wordsDir(l)}>{l}</p>)}</div> : null);
+
+export function Propose({ secrets, proposal, onKeep, onDone, onClose }: {
+  /** Who must not know of what, in words. */
+  secrets: string[];
   proposal: Proposal;
   onKeep: (proposal: Proposal) => Promise<"kept" | "copied" | "not_sent">;
   onDone: (what: "kept" | "copied") => void;
@@ -133,6 +139,7 @@ export function Propose({ proposal, onKeep, onDone, onClose }: {
         </>
       }
     >
+      <Secrets lines={secrets} />
       <p className="lm-over__to">
         <span>{t("frame.propose.to")}</span> <b dir="auto">{proposal.to}</b>
       </p>
@@ -148,7 +155,7 @@ export function Propose({ proposal, onKeep, onDone, onClose }: {
   );
 }
 
-export function Leaves({ leaving, region, onKeep, onCopied, onClose }: { leaving: Leaving; region?: string; onKeep: (file: PageTakeBody) => Promise<void>; onCopied: () => void; onClose: () => void }) {
+export function Leaves({ secrets, leaving, region, onKeep, onCopied, onClose }: { secrets: string[]; leaving: Leaving; region?: string; onKeep: (file: PageTakeBody) => Promise<void>; onCopied: () => void; onClose: () => void }) {
   const [said, setSaid] = useState("");
   const [busy, setBusy] = useState(false);
   const words = leaving.as === "print" && leaving.sheet ? wordsOf(leaving.sheet) : leaving.as === "text" || leaving.as === "print" ? leaving.body : "";
@@ -176,20 +183,33 @@ export function Leaves({ leaving, region, onKeep, onCopied, onClose }: { leaving
       setSaid(t("frame.propose.no_copy"));
     }
   };
-  const text = leaving.as === "text";
+  const print = async () => {
+    if (leaving.as !== "print") return;
+    setBusy(true);
+    try {
+      await printSheet(leaving.sheet ?? sheetOf(leaving.body), leaving.style ?? "");
+      onClose(); // whether anything was printed nobody knows, so the page is not told that it was
+    } catch {
+      setSaid(t("frame.out.no_print"));
+      setBusy(false);
+    }
+  };
+  const text = leaving.as === "text", paper = leaving.as === "print";
   return (
     <Card
-      title={text ? leaving.name || what : t("frame.out.title")}
+      title={text ? leaving.name || what : t(paper ? "frame.out.print_title" : "frame.out.title")}
       onClose={onClose}
       foot={
         <>
           <p className="lm-over__said" role="status">{said}</p>
           <button type="button" className="lm-btn" onClick={onClose}>{t("frame.out.no")}</button>
-          <button type="button" className={text ? "lm-btn" : "lm-btn lm-over__yes"} disabled={busy || !size} onClick={() => void keep()}>{t("frame.out.save")}</button>
+          <button type="button" className={text || paper ? "lm-btn" : "lm-btn lm-over__yes"} disabled={busy || !size} onClick={() => void keep()}>{t("frame.out.save")}</button>
           {text ? <button type="button" className="lm-btn lm-over__yes" disabled={!size} onClick={() => void copy()}>{t("frame.propose.copy")}</button> : null}
+          {paper ? <button type="button" className="lm-btn lm-over__yes" disabled={busy || !size} onClick={() => void print()}>{t("frame.out.print_it")}</button> : null}
         </>
       }
     >
+      <Secrets lines={secrets} />
       <p className="lm-over__to">
         <b dir="auto">{leaving.name || what}</b> {leaving.name ? <span>{what}</span> : null}
       </p>

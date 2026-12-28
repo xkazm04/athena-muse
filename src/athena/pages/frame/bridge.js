@@ -13,6 +13,8 @@
   const dataOf = un(Object.getOwnPropertyDescriptor(MessageEvent.prototype, "data").get), portsOf = un(Object.getOwnPropertyDescriptor(MessageEvent.prototype, "ports").get);
   const PromiseOf = Promise, resolveLater = un(Promise.prototype.then), rules = window.athenaRules;
   delete window.athenaRules;
+  const pen = window.athenaPen;
+  delete window.athenaPen;
   const seat = document.getElementById("athena-boot"), boot = parse(seat.textContent);
   seat.remove();
   const copy = (x) => (x === undefined ? undefined : parse(stringify(x)));
@@ -75,7 +77,7 @@
   // The keyboard is the page's once the person pressed on it or came to it with Tab, until they go to something of the window's. A letter that lands here without
   // that was meant for Athena's own box: it goes back there, and nothing on the page hears it.
   let invited = !framed || trial !== "";
-  addEventListener("pointerdown", (e) => { if (real(e)) invited = true; }, true);
+  addEventListener("pointerdown", (e) => { if (real(e)) { invited = true; send("hand"); } }, true);
   for (const type of ["keydown", "keypress", "keyup", "beforeinput"]) addEventListener(type, (e) => {
     if (invited || !e.isTrusted) return;
     e.preventDefault(); e.stopImmediatePropagation();
@@ -102,7 +104,12 @@
 
   // A second press on the same spot, right after something moved there, is not taken (0.7 s, 12 px).
   let last = null;
-  const recordAt = (e) => e.target?.closest?.("[data-record]")?.dataset.record;
+  /** The record a press is about: the one it is in, or, for a button beside its row, the only one in the nearest box around it. */
+  const recordAt = (e) => {
+    const of = e.target?.closest?.("[data-record]")?.dataset.record; if (of) return of;
+    for (let a = e.target?.parentElement; a && a !== document.body; a = a.parentElement) { const ids = new Set([...a.querySelectorAll("[data-record]")].map((x) => x.dataset.record)); if (ids.size) return ids.size === 1 ? [...ids][0] : undefined; }
+    return undefined;
+  };
   const nameAt = (e) => { const c = e.target?.closest?.("button,a,input,select,textarea,summary,[role],[tabindex]"); return c ? `${c.tagName}|${c.getAttribute("aria-label") ?? c.textContent}` : ""; };
   const slip = (e) => {
     if (!real(e) || !last || nowMs() - last.t >= 700 || Math.hypot(e.clientX - last.x, e.clientY - last.y) >= 12) return false;
@@ -114,6 +121,15 @@
   const stop = (e) => { e.preventDefault(); e.stopImmediatePropagation(); };
   addEventListener("pointerdown", (e) => { slipped = slip(e); if (slipped) { spare.hand = spare.wish = 0; stop(e); return; } if (real(e)) last = { t: nowMs(), x: e.clientX, y: e.clientY, of: recordAt(e), name: nameAt(e), acted: false }; }, true);
   for (const type of ["mousedown", "pointerup", "mouseup", "click", "dblclick"]) addEventListener(type, (e) => { if (slipped && real(e) && e.detail >= 0 && last && Math.hypot(e.clientX - last.x, e.clientY - last.y) < 12) stop(e); }, true);
+  // By keyboard the same: Enter again, with the focus moved on to the next row. A key in between says that it is meant.
+  let entered = null, held_ = false;
+  addEventListener("keydown", (e) => {
+    if (!real(e) || ["Shift", "Control", "Alt", "Meta"].includes(e.key)) return;
+    if (e.key !== "Enter" && e.key !== " ") { entered = null; return; }
+    const of = recordAt(e); held_ = !!entered?.of && nowMs() - entered.t < 400 && of !== entered.of;
+    if (held_) { if (e.repeat) entered.t = nowMs(); spare.key = spare.wish = 0; stop(e); } else entered = { t: nowMs(), of };
+  }, true);
+  addEventListener("keyup", (e) => { if (held_ && real(e) && (e.key === "Enter" || e.key === " ")) { held_ = false; stop(e); } }, true);
 
   // ---- the records --------------------------------------------------------------------------------------------------
   const KINDS = Object.fromEntries(set.kinds.filter((k) => !k.retired).map((k) => [k.key, k])), VALUES = Object.fromEntries(set.values.map((v) => [v.key, v]));
@@ -162,12 +178,14 @@
   const may = (kind, what) => { if (promise && !(promise.changes[kind] ?? []).includes(what)) throw new Error(`athena: this page does not say that it changes "${kind}.${what}"`); };
   const change = (op) => {
     for (const g of giving) gave.add(g);
+    const from = giving.filter((g) => g.typed);
     if (!act) {
       const fresh = spare.key || spare.hand;
       if (!fresh) { send("unpressed", { of: idOf(op.kind, op.key) }); throw new Error("athena: something is written only when the person presses"); }
-      act = { n: take(), ops: [], says: "", id: 0, left: leaving }; waiting.push(act);
+      act = { n: take(), ops: [], from: [], says: "", id: 0, left: leaving }; waiting.push(act);
       if (leaving) later(() => flush(true), 0); else if (!held) later(flush, 0);
     }
+    for (const g of from) if (!act.from.includes(g)) act.from.push(g);
     const id = idOf(op.kind, op.key), i = act.ops.findIndex((o) => idOf(o.kind, o.key) === id), first = act.ops[i];
     // each record stands in an act once, as it is at its end
     if (i < 0) act.ops.push(op);
@@ -233,8 +251,8 @@
   let trying = null;
   const heed = (m) => { switch (m?.type) {
     case "answer": {
-      const { id, what, rows: given, removed } = m, mine = waiting.find((a) => a.id === id);
-      if (mine) { waiting = waiting.filter((a) => a !== mine); into(given, removed); changed(); return; }
+      const { id, what, rows: given, removed, failed } = m, mine = waiting.find((a) => a.id === id);
+      if (mine) { waiting = waiting.filter((a) => a !== mine); if (failed === true) typedAgain(mine); for (const r of given ?? []) own_.add(r.turn); into(given, removed); changed(); return; }
       answers.get(id)?.(what);
       return;
     }
@@ -264,7 +282,7 @@
 
   // ---- words -------------------------------------------------------------------------------------------------------
   // The window sends them in the page's language (`frame.page.*` of its catalog); these are the same, for a page alone.
-  const MARKS = { drafted: "Drafted by Athena", rests: "Rests on {n} drafted by Athena", fromYou: "you", fromDraft: "drafted by Athena", fromFile: "a file you brought", fromElse: "another app", open: "no day yet", away: "paused", done: "done {day}", over: "ended {day}", late: "due {day}, not noted yet", lateLong: "due since {day}, nothing noted", instead: "{day} instead of {other}, this once", doneNext: "done today, next {day}", doneToday: "done today", none: "there is none", which: "Which day is meant?", number: "Which number is meant?", time: "What time is meant?", pick: "Pick a day", prev: "The month before", next: "The next month", dayField: "A day, for example {day}", back: "Back", print: "Print", copy: "Copy", save: "Save", nothing: "Nothing leaves by itself.", now: "It says now: {day}" };
+  const MARKS = { drafted: "Drafted by Athena", rests: "Rests on {n} drafted by Athena", fromYou: "you", fromDraft: "drafted by Athena", fromFile: "a file you brought", fromElse: "another app", open: "no day yet", away: "paused", done: "done {day}", over: "ended {day}", late: "due {day}, not noted yet", lateLong: "due since {day}, nothing noted", instead: "{day} instead of {other}, this once", doneNext: "done today, next {day}", doneToday: "done today", none: "there is none", which: "Which day is meant?", number: "Which number is meant?", time: "What time is meant?", pick: "Pick a day", prev: "The month before", next: "The next month", dayField: "A day, for example {day}", back: "Back", print: "Print", copy: "Copy", save: "Save", nothing: "Nothing leaves by itself.", now: "It says now: {day}", overview: "Overview", places: "Places", asks: "Write down whatever comes to mind…", write: "Write it down", writer: "Written by", noted: "A note", yes: "yes", no: "no", isNew: "new", isGone: "{what} was taken out", nowIs: "{what}: {value}", empty: "empty", kept: "Must not know of this: {what}", keptUntil: "Must not know of this until {day}: {what}" };
   function mark(key, vars = {}) { return String(boot.marks?.[key] ?? MARKS[key] ?? key).replace(/\{(\w+)\}/g, (_, v) => String(vars[v] ?? "")); }
   const tag = language === "ar" ? "ar-u-ca-gregory-nu-latn" : language === "en" ? "en-GB" : language;
   const stamp = (d) => Date.parse(`${d}T00:00:00Z`), iso = (n) => new Date(n).toISOString().slice(0, 10), plus = (d, n) => iso(stamp(d) + n * 864e5);
@@ -419,7 +437,7 @@
     };
     grid.addEventListener("keydown", (e) => { const by = { ArrowLeft: root.dir === "rtl" ? 1 : -1, ArrowRight: root.dir === "rtl" ? -1 : 1, ArrowUp: -7, ArrowDown: 7 }[e.key], d = document.activeElement?.dataset?.at; if (e.key === "Escape") { e.preventDefault(); shut(); pick.focus(); } else if (by && d) { e.preventDefault(); const to = plus(d, by); if (to.slice(0, 7) !== month) { month = to.slice(0, 7); show(); } grid.querySelector(`[data-at="${to}"]`)?.focus(); } });
     pick.addEventListener("click", () => { if (grid.hidden) { month = (v || today).slice(0, 7); show(true); } else shut(); });
-    line_.addEventListener("change", (e) => { e.stopPropagation(); if (!line_.value.trim()) return tell(""); const r = readDay(line_.value); if (r.value && !outside(r.value)) tell(r.value); else ask.textContent = r.ask ?? mark("which"); });
+    line_.addEventListener("change", (e) => { e.stopPropagation(); line_.__unread = false; if (!line_.value.trim()) return tell(""); const r = readDay(line_.value); if (r.value && !outside(r.value)) tell(r.value); else { ask.textContent = r.ask ?? mark("which"); line_.__unread = true; } }); // what could not be read was given to nobody
     line_.addEventListener("focus", () => { if (v) line_.setSelectionRange(line_.value.length, line_.value.length); });
     box.addEventListener("focusout", () => later(() => { if (!box.contains(document.activeElement)) shut(); }, 0));
     Object.defineProperty(box, "value", { get: () => v, set: (d) => { v = d || ""; line_.value = v ? long(v) : ""; ask.textContent = ""; } });
@@ -471,6 +489,31 @@
     }
     for (const e of document.querySelectorAll("[data-record]")) { const id = e.dataset.record, on = lit.has(id); if (on !== e.hasAttribute("data-carried")) e.toggleAttribute("data-carried", on); marked(e, !!rows.get(id)?.guessed?.length, mark("drafted")); }
     for (const e of document.querySelectorAll("[data-figure]")) { const n = now.get(e.dataset.figure)?.assumed ?? 0; marked(e, n > 0, mark("rests", { n })); }
+    underline(); keepPlace();
+  };
+  // A draft has a dotted line under the very words that were drafted. They are lit, not wrapped: the page's own elements stay as she
+  // made them. Where they cannot be found, the first words of its row carry the line.
+  const lines_ = typeof Highlight === "function" && CSS.highlights ? new Highlight() : null, drafted_ = new Set();
+  if (lines_) CSS.highlights.set("athena-draft", lines_);
+  let left_ = null; // what was pressed last, until the keyboard has a place
+  const saidAs = (v) => (typeof v === "number" ? [number(v), String(v)] : /^\d{4}-\d\d-\d\d$/.test(String(v)) ? ["long", "short"].flatMap((month) => [tag, "en-GB", "en-US"].map((t) => new Intl.DateTimeFormat(t, { day: "numeric", month, timeZone: "UTC" }).format(stamp(v)))).concat(number(v)) : Array.isArray(v) ? v.map(String) : typeof v === "string" ? [v] : []).filter(Boolean);
+  const underline = () => {
+    if (!lines_) return;
+    lines_.clear(); drafted_.clear();
+    for (const e of document.querySelectorAll("[data-record][data-assumed]")) {
+      const r = rows.get(e.dataset.record); if (!r) continue;
+      const words = [], walk = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
+      for (let n = walk.nextNode(); n; n = walk.nextNode()) if (n.data.trim() && n.parentElement.closest("[data-record]") === e) words.push(n);
+      let found = false;
+      const light = (n, from, to) => { const g = document.createRange(); g.setStart(n, from); g.setEnd(n, to); lines_.add(g); found = true; };
+      for (const f of r.guessed ?? []) for (const w of saidAs(r.fields[f])) {
+        const alone = (t) => { for (let i = t.indexOf(w); i >= 0; i = t.indexOf(w, i + 1)) if (!/[\p{L}\p{N}]/u.test(t[i - 1] ?? "") && !/[\p{L}\p{N}]/u.test(t[i + w.length] ?? "")) return i; return -1; }; // "1" is not in "10 kg"
+        const n = words.find((x) => alone(x.data) >= 0); if (!n) continue;
+        const from = alone(n.data); light(n, from, from + w.length); break;
+      }
+      if (!found && words.length) { const n = words[0], from = n.data.search(/\S/); light(n, from, n.data.trimEnd().length); }
+      if (found) drafted_.add(e);
+    }
   };
   let asked = false;
   function soon() { if (asked) return; asked = true; frame(() => { asked = false; paint(); }); }
@@ -507,25 +550,25 @@
   const { matchMedia } = window, startView = document.startViewTransition?.bind(document);
   const still = () => trial !== "" || !startView || document.hidden || root.hasAttribute("data-calm") || matchMedia.call(window, "(prefers-reduced-motion: reduce)").matches;
   const CAN = "a[href],button,input,select,textarea,summary,[tabindex]";
-  let views = null, papers = {}, called = {}, room = null, where = [], stands_ = "home", stepping = false, due = false, writing = false;
+  let views = null, shell = null, notes = null, jot = "", jotter = "", papers = {}, called = {}, room = null, where = [], stands_ = "home", stepping = false, due = false, writing = false;
   /** What was changed, given or pressed in this very moment, and what of it wrote something since the last drawing. */
   let giving = [];
   const gave = new Set(), left = new Map();
-  for (const how of ["change", "submit", "click"]) addEventListener(how, (e) => { const one = { how, at: e.target }; giving.push(one); later(() => { giving = giving.filter((g) => g !== one); if (!views) gave.clear(); }, 0); }, true);
+  for (const how of ["change", "submit", "click"]) addEventListener(how, (e) => { const one = { how, at: e.target, typed: views && typedFor(how, e.target), view: stands_ }; giving.push(one); later(() => { giving = giving.filter((g) => g !== one); if (!views) gave.clear(); }, 0); }, true);
   /** What this field held was given: it wrote itself, or its form was sent. */
-  function taken(e) { return [...gave].some(({ how, at }) => at === e || (how !== "change" && e.form && at.closest?.("form") === e.form)); }
+  function taken(e) { return !e.__unread && [...gave].some(({ how, at }) => at === e || (how !== "change" && e.form && at.closest?.("form") === e.form)); }
   /** The writing in there was given: its form was sent, or its only field. */
   function givenIn(d) { return [...gave].some(({ how, at }) => d.contains(at) && !at.closest?.("summary") && (how !== "change" || d.querySelectorAll(FIELDS).length === 1)); }
   const split = (id) => { const i = id.indexOf(":"); return i < 0 ? [id, undefined] : [id.slice(0, i), id.slice(i + 1)]; };
   const has = (all, name) => typeof all?.[name] === "function" && !(name in Object.prototype);
   const hereNow = () => where.at(-1)?.id ?? "home";
   const wordsOf = (e) => (e?.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 120);
-  const nameOfView = (at) => { const [name] = split(at?.id ?? "home"); return text(called[name] ?? (at ? at.title : api.project)) || mark("back"); };
+  const nameOfView = (at) => { const [name] = split(at?.id ?? "home"); return text(called[name] ?? (at ? at.title : shell ? mark("overview") : api.project)) || mark("back"); };
 
   // -- what is typed and not given yet
   /** Each field by a name that holds when the rows around it change; one without any name only while there are as many of them. */
   const fieldsOf = (box) => {
-    const all = [...box.querySelectorAll(FIELDS)], stem = (e) => (e.id ? `#${e.id}` : [e.closest("[data-record]")?.dataset.record, e.form?.id, e.name || e.getAttribute("aria-label") || e.placeholder].map(text).join("|")), many_ = {}, nth = {};
+    const all = [...box.querySelectorAll(FIELDS)].filter((e) => !e.closest("#p-quick")), stem = (e) => (e.id ? `#${e.id}` : [e.closest("[data-record]")?.dataset.record, e.form?.id, e.name || e.getAttribute("aria-label") || e.placeholder].map(text).join("|")), many_ = {}, nth = {};
     for (const e of all) many_[stem(e)] = (many_[stem(e)] ?? 0) + 1;
     return all.map((e) => { const s = stem(e), i = (nth[s] = (nth[s] ?? 0) + 1); return [e.id ? s : `${s}|${i}${/^\|*$/.test(s) ? `/${many_[s]}` : ""}`, e]; });
   };
@@ -543,6 +586,19 @@
       from: from && old.contains(from) ? spotOf(old, from) : left.get(id)?.from,
     });
   };
+  // What was given and could not be kept is typed again: nobody writes the same words twice because the service was away.
+  const unkept = new Map();
+  /** What the person had put into the fields this gives: a whole form, or the one field of words that writes itself. A tick goes back to the record. */
+  function typedFor(how, at) {
+    const form = how === "change" ? null : at?.closest?.("form"), box = room?.firstElementChild;
+    if (!box || (!form && (how !== "change" || !at.matches?.(FIELDS) || /^(checkbox|radio)$/.test(at.type)))) return null;
+    const all = fieldsOf(box).filter(([, e]) => (form ? e.form === form : e === at) && e.__was !== undefined && holdsNow(e) !== e.__was);
+    return all.length ? Object.fromEntries(all.map(([k, e]) => [k, { value: holdsNow(e), was: e.__was }])) : null;
+  }
+  function typedAgain(one) {
+    for (const g of one.from) unkept.set(g.view, { ...unkept.get(g.view), ...g.typed });
+    if (one.jot) { jot = jot.trim() ? `${one.jot} ${jot}` : one.jot; const line_ = document.getElementById("p-text"); if (line_) line_.value = jot; }
+  }
   const giveBack = (now, typed) => {
     for (const [key, e] of fieldsOf(now)) {
       const was = (e.__was = holdsNow(e)), k = typed?.[key];
@@ -563,27 +619,79 @@
     for (;;) {
       const at = where.at(-1), [name, key] = split(hereNow());
       if (!at?.of || rows.has(at.of)) {
-        try { const e = name === "take" ? paper(key) : views[name](key); if (e instanceof Node) return e; if (!at) throw new Error("athena: the view home answers one element"); }
+        try { const e = name === "take" ? paper(key) : name === "record" ? recordView(key) : views[name](key); if (e instanceof Node) return e; if (!at) throw new Error("athena: the view home answers one element"); }
         catch (e) { if (!at) throw e; send("error", { words: `${at.id}: ${String(e?.message ?? e)}`.slice(0, 300) }); }
       }
       where = where.slice(0, -1);
     }
   };
+  const icon = (cls, size, ...d) => el("svg", { class: cls, viewBox: `0 0 ${size} ${size}`, fill: "none", stroke: "currentColor", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" }, d.map((x) => el("path", { d: x })));
+  const chevron = () => icon("chevron", 16, "m6 3.5 4.5 4.5L6 12.5");
+  /** The line of places over every view, for a page that has places. */
+  const topLine = (at) => shell.places.length > 0 && el("nav", { "aria-label": mark("places") }, ["home", ...shell.places].map((p) => el("button", { type: "button", "data-opens": p, "aria-current": p === at ? "page" : null }, p === "home" ? called.home ?? mark("overview") : called[p])));
+  /** The writing line under every view. What is typed there belongs to no view: it is still there when another one opens. */
+  const writingLine = () => {
+    if (!notes) return null;
+    const asks = notes.asks ?? mark("asks"), f = notes.who && KINDS[notes.kind].fields.find((x) => x.key === notes.who), called_ = (w) => (f.kind && rows.get(idOf(f.kind, w))?.fields[KINDS[f.kind].title]) || text(w), writers = notes.who ? notes.writers ?? [] : [];
+    if (!writers.includes(jotter)) jotter = writers[0] ?? "";
+    return el("form", { id: "p-quick", onsubmit(e) {
+      e.preventDefault(); const words = jot.trim(); if (!words) return;
+      api.act(mark("noted"), () => write(notes.kind, null, { [notes.text]: words, ...(notes.day ? { [notes.day]: today } : {}), ...(notes.who && jotter ? { [notes.who]: f.type === "links" ? [jotter] : jotter } : {}) }));
+      if (act) act.jot = words;
+      jot = ""; const line_ = document.getElementById("p-text"); if (line_) line_.value = "";
+    } },
+      writers.length > 1 && el("select", { id: "p-who", "aria-label": mark("writer"), value: jotter, onchange: (e) => { jotter = e.target.value; } }, writers.map((w) => el("option", { value: w }, called_(w)))),
+      el("input", { id: "p-text", value: jot, oninput: (e) => { jot = e.target.value; }, maxlength: "1400", placeholder: asks, "aria-label": asks, autocomplete: "off", dir: "auto" }),
+      el("button", { type: "submit", class: "send", "aria-label": mark("write") }, el("svg", { viewBox: "0 0 24 24", width: 20, height: 20, fill: "none", stroke: "currentColor", "stroke-width": 1.55, "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" }, el("path", { d: "M12 20V4m-7 7 7-7 7 7" }))));
+  };
+  /** What stands in a field, as a person reads it. */
+  const plainly = (f, v) => {
+    if (v === undefined || v === null || v === "") return "";
+    if (f.type === "yes_no") return mark(v === true || v === "yes" ? "yes" : "no");
+    if (f.type === "day") return longDay(String(v).slice(0, 10));
+    if (f.type === "month") return new Intl.DateTimeFormat(tag, { month: "long", year: "numeric", timeZone: "UTC" }).format(stamp(`${v}-01`));
+    if (typeof v === "number") return f.type === "money" && /^[A-Z]{3}$/.test(f.unit ?? "") ? new Intl.NumberFormat(tag, { style: "currency", currency: f.unit, trailingZeroDisplay: "stripIfInteger" }).format(v) : `${number(v)}${f.unit ? ` ${f.unit}` : ""}`;
+    return Array.isArray(v) ? new Intl.ListFormat(tag, { type: "unit" }).format(v.map((x) => (typeof x === "number" ? number(x) : text(x)))) : text(v);
+  };
+  /** Any record, plainly: what it holds, what it names, and what names it. */
+  const plainView = (kind, key) => {
+    const r = rows.get(idOf(kind, key)), spec = KINDS[kind], sees = seen(kind), titleOf = (x) => plainly(KINDS[x.kind].fields.find((f) => f.key === KINDS[x.kind].title) ?? {}, x.fields[KINDS[x.kind].title]) || KINDS[x.kind].name;
+    const row = (x) => el("button", { type: "button", class: "row", "data-opens": `record:${idOf(x.kind, x.key)}`, "data-record": idOf(x.kind, x.key) }, el("span", el("b", titleOf(x))), chevron());
+    const part = (name, all) => all.length > 0 && el("section", { class: "section" }, el("h2", name), all.map(row));
+    const links = spec.fields.filter((f) => f.kind && KINDS[f.kind] && sees.has(f.key)), to = (f, x) => given([x.fields[f.key]]).map((k) => rows.get(idOf(f.kind, k)) ?? [...rows.values()].find((y) => y.kind === f.kind && y.fields[KINDS[f.kind].title] === k)).filter(Boolean);
+    const back_ = Object.values(KINDS).flatMap((k) => k.fields.filter((f) => f.kind === kind && seen(k.key).has(f.key)).map((f) => part(`${k.name} · ${f.label ?? f.key}`, [...rows.values()].filter((x) => x.kind === k.key && x !== r && to(f, x).includes(r)))));
+    const held = spec.fields.filter((f) => sees.has(f.key) && f.key !== spec.title && !(links.includes(f) && to(f, r).length) && plainly(f, r.fields[f.key]) !== "");
+    return el("article", { class: "a-plain" }, el("header", { class: "title" }, el("div", el("h1", { "data-record": idOf(kind, key) }, titleOf(r)), el("p", spec.name))), keptFrom().filter((k) => k.kind === kind && k.key === key).map((k) => el("p", { class: "a-secret", role: "note" }, mark(k.until ? "keptUntil" : "kept", { what: k.what, day: k.until ? longDay(k.until) : "" }))),
+      el("div", { class: "a-parts" }, held.length > 0 && el("dl", { "data-record": idOf(kind, key) }, held.map((f) => el("div", el("dt", f.label ?? f.key), el("dd", { dir: "auto" }, f.type === "rhythm" ? `${text(r.fields[f.key])} · ${standing(rules.stands(f, rules.ofRow(r), today))}` : plainly(f, r.fields[f.key]))))), el("div", links.map((f) => part(f.label ?? f.key, to(f, r))), back_)));
+  };
+  const recordView = (id) => { const [kind, key] = split(text(id)); if (!KINDS[kind] || !rows.has(idOf(kind, key))) return null; const own_ = has(views, "record") ? views.record(kind, key) : null; return own_ instanceof Node ? own_ : plainView(kind, key); };
+
   const build = () => {
     const inside = made(), at = where.at(-1), up = nameOfView(where.at(-2)), back_ = mark("back");
     if (at) at.title = wordsOf(inside.querySelector?.("h1,h2,h3")) || text(called[split(at.id)[0]]);
     const arrow = () => el("svg", { viewBox: "0 0 20 20", fill: "none", stroke: "currentColor", "stroke-width": 1.8, "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" }, el("path", { d: "M12 4.5 6.5 10l5.5 5.5" }));
-    const view = el("div", { class: "a-view", tabindex: "-1", "data-view": split(hereNow())[0], ...(at ? { "data-depth": where.length, role: "region", "aria-label": at.title || null } : {}) },
+    const view = el("div", { class: shell || notes ? "a-view a-shell" : "a-view", tabindex: "-1", "data-view": split(hereNow())[0], ...(at ? { "data-depth": where.length, role: "region", "aria-label": at.title || null } : {}) },
       at && el("nav", { class: "a-way", "aria-label": back_ }, el("button", { type: "button", "aria-label": up === back_ ? null : `${back_}: ${up}`, onclick: () => stepBack() }, arrow(), up)), inside);
+    if (shell || notes) {
+      shell ??= { places: [], foot: null };
+      const main = el("div", { class: at ? "p-main page" : "p-main overview", ...(at ? { "data-opened": true } : {}) });
+      inside.replaceWith(main); main.append(at ? el("div", { class: "inner" }, inside) : inside);
+      view.prepend(el("div", { class: "p-top" }, topLine(split(hereNow())[0])));
+      view.append(el("div", { class: "p-foot" }, el("div", longDay(today)), writingLine() ?? el("span"), el("div", { class: "end" }, shell.foot?.() ?? null)));
+    }
     // whatever opens something is reached by the keyboard and says that it can be pressed
     for (const e of view.querySelectorAll("[data-opens],[data-takes]")) if (!e.matches("a[href],button,summary,input,select,textarea")) { if (!e.hasAttribute("tabindex")) e.setAttribute("tabindex", "0"); if (/^(TR|LI)$/.test(e.tagName) && !e.hasAttribute("aria-label")) e.setAttribute("aria-label", [...(e.tagName === "TR" ? e.children : [e])].map(wordsOf).filter(Boolean).join(", ")); /* a row has no name of its own */ if (!e.hasAttribute("role") && !/^(TR|TD|TH|LI)$/.test(e.tagName) && !e.querySelector(CAN)) e.setAttribute("role", "button"); }
     return view;
   };
+  /** Tells the window where the page stands, and whether the line of places is over it: its corners are free for the window then. */
+  const stands = () => send("view", { at: hereNow(), ...(shell?.places.length ? { places: true } : {}) });
   /** Puts it up with everything it had when it was left. `to`: what has the focus then. */
   const settle = (now, to) => {
     const id = hereNow(), kept = left.get(id);
     for (const i of kept?.open ?? []) { const d = now.querySelector(`details#${CSS.escape(i)}`); if (d) d.open = true; }
-    giveBack(now, kept?.typed);
+    const again_ = unkept.get(id); unkept.delete(id);
+    giveBack(now, { ...again_, ...kept?.typed });
+    if (again_) for (const [k, e] of fieldsOf(now)) if (Object.hasOwn(again_, k)) for (let d = e.closest("details"); d; d = d.parentElement?.closest("details")) d.open = true;
     placing = true; // a field that is taken away was not left: what is half typed in it is not given
     room.replaceChildren(now);
     stands_ = id; gave.clear();
@@ -610,7 +718,7 @@
     let now;
     try { now = build(); } catch (e) { gave.clear(); return void send("error", { words: String(e?.message ?? e).slice(0, 300) }); }
     settle(now, hereNow() === was ? (kept) => kept?.spot && (spotIn(now, kept.spot) ?? now) : pressedOn(now, was));
-    if (hereNow() !== was) send("view", { at: hereNow() });
+    if (hereNow() !== was) stands();
     if (!still()) for (const e of now.querySelectorAll("[data-moves]")) { const a = places.get(e.dataset.moves), b = e.getBoundingClientRect(); if (a && Math.hypot(a.x - b.x, a.y - b.y) > 2) e.animate([{ translate: `${a.x - b.x}px ${a.y - b.y}px` }, { translate: "0px 0px" }], { duration: 420, easing: "cubic-bezier(.2,.8,.2,1)" }); }
   }
   addEventListener("compositionstart", () => { writing = true; }, true);
@@ -622,10 +730,13 @@
     if (!stepping) hold(old, id, deeper ? from : null);
     where = to; stepping = true;
     if (last) last.acted = true;
+    // from one place to another nothing is opened: the line of places keeps the keyboard, and one view takes the place of the other
+    const beside = !!from?.closest?.(".p-top"), onPlace = () => now.querySelector('.p-top [aria-current="page"]');
     let now;
-    const enter = () => { stepping = due = false; now = build(); settle(now, deeper && where.length ? () => now.querySelector(".a-way button") : pressedOn(now, id)); };
-    const grows = (e) => { if (e) e.style.viewTransitionName = "opened"; return e; }, opened = (v) => v.querySelector("[data-opened]") ?? v.querySelector(":scope > :not(.a-way)");
+    const enter = () => { stepping = due = false; now = build(); settle(now, beside ? () => onPlace() ?? now : deeper && where.length ? () => now.querySelector(".a-way button") : pressedOn(now, id)); };
+    const grows = (e) => { if (e) e.style.viewTransitionName = "opened"; return e; }, opened = (v) => v.querySelector(".p-main [data-opened]") ?? v.querySelector("[data-opened]") ?? v.querySelector(":scope > :not(.a-way)");
     if (still()) enter();
+    else if (beside) { const t = startView(enter); moving = t; t.ready.catch(() => {}); t.finished.catch(() => {}).then(() => { if (moving === t) moving = null; }); }
     else {
       const a = grows(deeper ? from : opened(old));
       let b;
@@ -633,7 +744,7 @@
       moving = t;
       t.ready.catch(() => {}); t.finished.catch(() => {}).then(() => { if (moving === t) moving = null; if (b) b.style.viewTransitionName = ""; });
     }
-    send("view", { at: hereNow() });
+    stands();
   }
   // While the browser moves one view into the other nothing on the page can be hit. A press of the person ends the movement and
   // counts for what stands under it then.
@@ -645,12 +756,14 @@
     const up_ = (u) => { removeEventListener("pointerup", up_, true); removeEventListener("pointercancel", up_, true); if (u.type === "pointerup" && Math.hypot(u.clientX - x, u.clientY - y) < 12) later(() => { const on = document.elementFromPoint(x, y); on?.closest(CAN)?.focus(); on?.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, clientX: x, clientY: y, detail: 1 })); }, 0); };
     addEventListener("pointerup", up_, true); addEventListener("pointercancel", up_, true);
   }, true);
+  const recordThere = (id) => { const [kind, key] = split(text(id)); return !!KINDS[kind] && rows.has(idOf(kind, key)); };
   function stepBack() { if (views && where.length) step(where.slice(0, -1)); }
   function open(id, from) {
     const [name, key] = split(id);
-    if (name === "home" ? !views : name === "take" ? !has(papers, key) : !has(views, name)) return void send("error", { words: `nothing called "${id}" opens` });
+    if (name === "home" ? !views : name === "take" ? !has(papers, key) : name === "record" ? !views || !recordThere(key) : !has(views, name)) return void send("error", { words: `nothing called "${id}" opens` });
     if (id === hereNow()) return;
-    const i = where.findIndex((w) => w.id === id), of = key === undefined || name === "take" ? undefined : [promise?.views?.find((v) => v.name === name)?.of ?? Object.keys(KINDS)].flat().map((k) => idOf(k, key)).find((r) => rows.has(r));
+    const i = where.findIndex((w) => w.id === id), of = key === undefined || name === "take" ? undefined : name === "record" ? key : [promise?.views?.find((v) => v.name === name)?.of ?? Object.keys(KINDS)].flat().map((k) => idOf(k, key)).find((r) => rows.has(r));
+    if (shell?.places.includes(id)) return void step([{ id }], from);
     step(name === "home" ? [] : i >= 0 ? where.slice(0, i + 1) : [...where, { id, of }], from ?? room.querySelector(`[data-opens="${CSS.escape(id)}"]`));
   }
   addEventListener("click", (e) => {
@@ -661,11 +774,16 @@
   });
   // What was pressed is gone with its row, or hidden: what stands in its place has the keyboard then, or whoever works without a
   // mouse begins at the top of the page again. A page that puts it somewhere itself is left alone.
-  addEventListener("click", (e) => {
-    const b = e.target?.closest?.(CAN); if (!b) return;
-    const s = spotOf(document.body, b);
-    frame(() => { const a = document.activeElement; if ((b.isConnected && b.checkVisibility()) || (a && a !== document.body && a !== b)) return; const all = [...document.body.querySelectorAll(CAN)], n = Math.min(Math.max(s.n, 0), all.length - 1), to = spotIn(document.body, s); (to?.checkVisibility() ? to : all.slice(n).find((x) => x.checkVisibility()) ?? all.slice(0, n).findLast((x) => x.checkVisibility()))?.focus({ preventScroll: true }); });
-  }, true);
+  // It may go only when an answer comes, so it is looked at after every drawing until the keyboard is somewhere.
+  addEventListener("click", (e) => { const b = e.target?.closest?.(CAN); if (b) { left_ = { b, s: spotOf(document.body, b) }; frame(() => keepPlace()); } }, true);
+  addEventListener("focusin", (e) => { if (left_ && e.target !== left_.b) left_ = null; }, true);
+  function keepPlace() {
+    if (!left_ || (left_.b.isConnected && left_.b.checkVisibility())) return;
+    const { b, s } = left_, a = document.activeElement; left_ = null;
+    if (a && a !== document.body && a !== b) return;
+    const all = [...document.body.querySelectorAll(CAN)], n = Math.min(Math.max(s.n, 0), all.length - 1), to = spotIn(document.body, s);
+    (to?.checkVisibility() ? to : all.slice(n).find((x) => x.checkVisibility()) ?? all.slice(0, n).findLast((x) => x.checkVisibility()))?.focus({ preventScroll: true });
+  }
   // The frame's sandbox lets no form be sent, and the browser then keeps quiet about it: the page would never hear `submit`.
   // So the bridge tells it. The browser presses the form's button itself when Enter is pressed in a field.
   const submit = (form, by_ = null) => { if (form.noValidate || by_?.formNoValidate || form.reportValidity()) form.dispatchEvent(new SubmitEvent("submit", { bubbles: true, cancelable: true, submitter: by_ })); };
@@ -704,6 +822,37 @@
     return el("div", { class: "a-take", "data-as": p.as }, el("div", { class: "a-aside" }, el("h2", humane(p.name)), p.why && el("p", humane(p.why)), el("div", el("button", { type: "button", "data-main": true, onclick: () => { api.out(more); } }, mark(FORMS[p.as]))), el("small", mark("nothing"))), shown);
   }
 
+  // ---- drawings ---------------------------------------------------------------------------------------------------------------
+  // Each is a file of its own beside the page, `(p) => { ... }`, and the pen is the frame's: a drawing never names a colour, so
+  // night and day are one. It is drawn once for a size and a light, and copied from there whenever the view is made again.
+  const drawings = new Map(), art = new Map(), poor = new Set();
+  const drawn = (c) => {
+    const name = c.dataset.art, W = c.clientWidth, H = c.clientHeight, id = `${name} ${W} ${H} ${theme} ${devicePixelRatio}`;
+    if (!W || !H || c.__art === id || poor.has(name)) return;
+    let from = art.get(id);
+    if (!from) {
+      from = document.createElement("canvas");
+      try { pen(from, drawings.get(name), theme === "light", [W, H], ...(name === "scene" ? [640, 230] : [150, 100])); }
+      catch (e) { poor.add(name); send("error", { words: `the drawing "${name}": ${String(e?.message ?? e)}`.slice(0, 300) }); c.replaceWith(...given([unlit(name)])); return; }
+      if (art.size > 24) art.clear();
+      art.set(id, from);
+    }
+    c.__art = id; c.width = from.width; c.height = from.height;
+    if (from.width) c.getContext("2d").drawImage(from, 0, 0);
+  };
+  const sizes = new ResizeObserver((all) => { for (const { target } of all) drawn(target); });
+  looked.add(() => { for (const c of document.querySelectorAll("canvas[data-art]")) drawn(c); });
+  /** Nothing is drawn yet: the project's name over a line of light. A small drawing that is not there is left out. */
+  const unlit = (name) => (name === "scene" ? el("div", { class: "a-unlit", "aria-hidden": "true" }, api.project) : null);
+  function scene(name = "scene") {
+    if (!drawings.has(name) || poor.has(name)) return unlit(name);
+    const c = el("canvas", { "data-art": name, "aria-hidden": "true" });
+    sizes.observe(c);
+    return c;
+  }
+  // The drawings come in scripts of their own right after this one, and the last of them takes this away (compose.py).
+  Object.defineProperty(window, "athenaDrawing", { value: (name, f) => { if (typeof f === "function" && drawings.size < 5) drawings.set(name, f); }, configurable: true });
+
   // ---- what the page is given -----------------------------------------------------------------------------------------------
   const rhythm = (kind) => { known(KINDS, kind, "kind"); const f = KINDS[kind].fields.find((x) => x.type === "rhythm"); if (!f) throw new Error(`athena: "${kind}" has no rhythm`); return f; };
   const rec = (kind, key) => { const r = rows.get(idOf(kind, key)); return r && rules.ofRow(r); };
@@ -712,6 +861,70 @@
   const back = (press) => { flush(); if (!trial) { send("undo", { press }); return true; } if (!past.length) return false; base = past.pop(); waiting = []; changed(); return true; };
   // What a program calls a thing never leaves: "Mon 11 Jan" and "Ringing the practice", not 2027-01-11/1 and ringing-the-practice.
   const humane = (w, days = true) => { let out = text(w); if (days) out = out.replace(/\b(\d{4}-\d\d-\d\d)(\/\d+)?(?!\w)/g, (all, d) => (Number.isNaN(stamp(d)) ? all : dated(d))); return out.replace(/(?:\b[a-z][a-z0-9_]*:)?\b[a-z0-9]+(?:-[a-z0-9]+)+\b/g, (all) => { const key = all.split(":").at(-1); for (const r of rows.values()) if (r.key === key && KINDS[r.kind]) return text(r.fields[KINDS[r.kind].title]) || all; return all; }); };
+  /** What the signed rules give over some records: over those that stand, or as they would stand (`after`). */
+  const reader = (over) => ({
+    value(key) { known(VALUES, key, "value"); return copy(over().rows.get(idOf("value", key))?.fields.value); },
+    figure(key, of) {
+      const spec = known(FIGURES, key, "figure"), at = over().now, alone = at.get(key), f = of === undefined || of === null ? alone : at.get(`${key}:${of}`) ?? (alone?.value === undefined ? alone : undefined), words = inWords(spec.states, f?.value);
+      return { value: copy(f?.value), says: spec.says, ...(words ? { in_words: words } : {}), ...(f?.told === undefined ? {} : { told: f.told, day: f.day, since: f.since }), missing: f?.missing ?? 0, assumed: f?.assumed ?? 0, why: f ? f.why ?? "" : mark("none"), records: [...(f?.records ?? [])] };
+    },
+    shown(key, day) { known(LISTS, key, "list"); const { rows, recs } = over(), all = rules.shown(set, recs, today, key, day).map((r) => (typeof r === "string" ? r : shownAs(rows.get(idOf(r.kind, r.key))))), why = rules.unsure(set, recs, today, key, day), words = inWords(LISTS[key].states, why ? undefined : all.length); return Object.defineProperties(all, { drafts: { value: all.filter((r) => r.assumed).length }, ...(words ? { in_words: { value: words } } : {}), ...(why ? { why: { value: why } } : {}) }); },
+  });
+  /** As it would be after an act, by the same rules; nothing is written, so it needs no press. */
+  const after = (all) => {
+    let n = 0;
+    const ops = (Array.isArray(all?.[0]) ? all : [all]).map(([kind, key, fields]) => {
+      if (kind === "value") known(VALUES, key, "value"); else known(KINDS, kind, "kind");
+      const k = key === null || key === undefined ? `new~${++n}` : String(key);
+      return fields === null ? { do: "remove", kind, key: k } : { do: "put", kind, key: k, ...clean(kind, fields, true) };
+    });
+    const rows_ = lay(rows, ops), recs_ = [...rows_.values()].map(rules.ofRow), now_ = rules.figures(set, recs_, today);
+    return Object.freeze(reader(() => ({ rows: rows_, recs: recs_, now: now_ })));
+  };
+  // ---- since they were last here ----------------------------------------------------------------------------------------------
+  const visit = boot.since ?? null, own_ = new Set(); // the changes they make themselves while they are here are no news
+  const since = () => {
+    if (!visit) return { day: "", changes: [] };
+    const changes = [];
+    for (const r of rows.values()) {
+      if (r.kind === "value" ? !VALUES[r.key] : !KINDS[r.kind]) continue;
+      if (r.turn <= visit.turn || own_.has(r.turn)) continue;
+      const old = (r.was ?? []).findLast((w) => w.turn <= visit.turn), sees = r.kind === "value" ? new Set(["value"]) : seen(r.kind), value_ = VALUES[r.key];
+      const fields = r.kind === "value" ? [{ ...value_, key: "value", label: value_.label ?? value_.key }] : KINDS[r.kind].fields;
+      const moved = fields.filter((f) => sees.has(f.key) && stringify(old?.fields[f.key]) !== stringify(r.fields[f.key]));
+      if (old && !moved.length) continue;
+      changes.push({ kind: r.kind, key: r.key, day: r.changed, what: !old && r.kind !== "value" ? mark("isNew") : new Intl.ListFormat(tag, { type: "unit" }).format(moved.slice(0, 3).map((f) => mark("nowIs", { what: f.label ?? f.key, value: plainly(f, r.fields[f.key]) || mark("empty") }))), turn: r.turn });
+    }
+    for (const g of visit.gone ?? []) if (KINDS[g.kind] && !rows.has(idOf(g.kind, g.key))) changes.push({ kind: g.kind, key: g.key, day: g.day, what: mark("isGone", { what: g.title || KINDS[g.kind].name }), turn: 0 });
+    return { day: visit.day, changes: changes.sort((a, b) => (a.day < b.day ? 1 : a.day > b.day ? -1 : b.turn - a.turn)).map(({ turn: _, ...c }) => c) };
+  };
+  // ---- words of hers that must not grow old --------------------------------------------------------------------------------------
+  const lines = new Map((boot.lines ?? []).map((l) => [l.id, l]));
+  const sorted = (x) => (x && typeof x === "object" && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, x[k]])) : x ?? null);
+  /** Whether what they rest on is still what it was. Of a whole record only the fields this page is given can be told. */
+  const holds = (ref, was) => {
+    const [kind, rest] = split(ref), same = (a, b) => stringify(sorted(a)) === stringify(sorted(b));
+    if (kind === "figure") return same(now.get(rest)?.value, was);
+    if (kind === "value") return same(rows.get(ref)?.fields.value, was);
+    if (!KINDS[kind]) return false;
+    const sees = seen(kind), r = rows.get(ref), at = ref.lastIndexOf(".");
+    if (r) return !!was && [...sees].every((f) => same(r.fields[f], was[f]));
+    if (was && typeof was === "object" && !Array.isArray(was)) return false; // a whole record that went
+    if (at < 0) return was === null || was === undefined;
+    return !sees.has(ref.slice(at + 1)) || same(rows.get(ref.slice(0, at))?.fields[ref.slice(at + 1)], was);
+  };
+  const says = (id) => { const l = lines.get(text(id)); return l && l.rests_on.every((r) => holds(r, l.held?.[r])) ? { name: l.name, line: l.line, rests_on: [...l.rests_on] } : null; };
+  // ---- who must not know ------------------------------------------------------------------------------------------------------------
+  const plainName = (x) => text(x).replace(/\s+/g, " ").trim().toLowerCase();
+  const keptFrom = () => (promise?.kept_from ?? []).filter((k) => !k.until || today < k.until).map((k) => {
+    const r = [...rows.values()].find((x) => x.kind !== "value" && KINDS[x.kind] && (idOf(x.kind, x.key) === k.who || x.key === k.who || plainName(x.fields[KINDS[x.kind].title]) === plainName(k.who)));
+    return { who: k.who, what: k.what, ...(k.until ? { until: k.until } : {}), ...(r ? { kind: r.kind, key: r.key } : {}) };
+  });
+  /** A message that is addressed by the key of somebody's record goes to them all the same: the window compares names. */
+  const addressed = (to, done) => {
+    const at = keptFrom().filter((k) => k.key && ([k.key, idOf(k.kind, k.key)].some((id) => text(to).split(/[,;&/]/).some((x) => x.trim() === id)) || (Array.isArray(done) && done[0] === k.kind && done[1] === k.key)));
+    return at.length ? at.map((k) => k.who).join(", ") : humane(to);
+  };
   const api = {
     bridge: 1, language, project: boot.project ?? "", person: boot.person ?? "", sentence: boot.sentence ?? "", answers: boot.answers ?? [], began: boot.began,
     get today() { return today; },
@@ -721,13 +934,8 @@
     figures: Object.fromEntries(set.figures.map(({ key, label, unit, says }) => [key, { key, label, unit, says }])),
     list(kind, where) { known(KINDS, kind, "kind"); const all = [...rows.values()].filter((r) => r.kind === kind).map(shownAs); return where ? all.filter(where) : all; },
     get(kind, key) { if (kind !== "value") known(KINDS, kind, "kind"); const r = rows.get(idOf(kind, key)); return r ? shownAs(r) : null; },
-    value(key) { known(VALUES, key, "value"); return copy(rows.get(idOf("value", key))?.fields.value); },
+    ...reader(() => ({ rows, recs, now })),
     told(key) { known(VALUES, key, "value"); const r = rows.get(idOf("value", key)); return r ? { value: copy(r.fields.value), day: r.changed, from: said(r.source).from } : { value: undefined, day: "", from: "" }; },
-    figure(key, of) {
-      const spec = known(FIGURES, key, "figure"), f = now.get(of === undefined || of === null ? key : `${key}:${of}`), words = inWords(spec.states, f?.value);
-      return { value: copy(f?.value), says: spec.says, ...(words ? { in_words: words } : {}), ...(f?.told === undefined ? {} : { told: f.told, day: f.day, since: f.since }), missing: f?.missing ?? 0, assumed: f?.assumed ?? 0, why: f ? f.why ?? "" : mark("none"), records: [...(f?.records ?? [])] };
-    },
-    shown(key, day) { known(LISTS, key, "list"); const all = rules.shown(set, recs, today, key, day).map((r) => (typeof r === "string" ? r : shownAs(rows.get(idOf(r.kind, r.key))))); return Object.defineProperty(all, "drafts", { value: all.filter((r) => r.assumed).length }); },
     passed(kind) { if (kind !== undefined) known(KINDS, kind, "kind"); return rules.passed(set, recs, today).filter((id) => kind === undefined || id.startsWith(`${kind}:`)).map((id) => shownAs(rows.get(id))); },
     stands(kind, key) { const f = rhythm(kind), r = rec(kind, key); if (!r) return undefined; const s = rules.stands(f, r, today); return { ...s, words: standing(s) }; },
     falls(kind, key, from = today, to = from) { const f = rhythm(kind), r = rec(kind, key); return r ? rules.days(f, r, from, to, today) : []; },
@@ -737,7 +945,21 @@
     read(what, words) { return (READ[what] ?? (() => { throw new Error('athena.read: "day", "number", "money" or "time"'); }))(words); },
     field(what, attrs) { if (what !== "day") throw new Error('athena.field: "day"'); return dayField(attrs); },
     el, draw, drag,
-    views(all, names = {}) { if (!has(all, "home")) throw new Error("athena.views: the first view is called home"); views = all; called = names; where = []; room = document.getElementById("a-root") ?? document.body.appendChild(el("div", { id: "a-root" })); settle(build(), () => null); },
+    views(all, names = {}, more = undefined) {
+      if (!has(all, "home")) throw new Error("athena.views: the first view is called home");
+      const places = more?.places ?? [];
+      for (const p of places) if (!has(all, p) || p === "home" || p === "record" || !names[p]) throw new Error(`athena.views: the place "${p}" is a view with a name of its own`);
+      shell = more ? { places: [...places], foot: typeof more.foot === "function" ? more.foot : null } : null;
+      views = all; called = names; where = []; room = document.getElementById("a-root") ?? document.body.appendChild(el("div", { id: "a-root" })); settle(build(), () => null); stands();
+    },
+    notes({ kind, text: into_, day, who, writers, asks }) {
+      known(KINDS, kind, "kind"); may(kind, "+");
+      for (const f of [into_, day, who]) if (f !== undefined && !KINDS[kind].fields.some((x) => x.key === f)) throw new Error(`athena.notes: "${kind}" has no field "${f}"`);
+      if (!into_) throw new Error("athena.notes: `text` is the field the words go into");
+      notes = { kind, text: into_, day, who, writers: writers?.map(text), asks: asks === undefined ? undefined : text(asks) }; again();
+    },
+    scene, since, says, after,
+    get kept_from() { return keptFrom(); },
     papers(all) { papers = all; },
     open(id) { open(text(id)); },
     back() { stepBack(); },
@@ -750,15 +972,15 @@
     on(f) { heard.add(f); return () => { heard.delete(f); }; },
     onLook(f) { looked.add(f); return () => { looked.delete(f); }; },
     ask(words, about) { return wish("ask", { words: text(words), about: given([about]).map(String) }); },
-    propose({ what, to, words, checks, done }) { return wish("propose", { what: humane(what), to: humane(to), words: humane(words), checks: given([checks]).map((c) => humane(c)), ...(done ? { done: copy(done) } : {}) }); },
+    propose({ what, to, words, checks, done }) { return wish("propose", { what: humane(what), to: addressed(to, done), words: humane(words), checks: given([checks]).map((c) => humane(c)), ...(done ? { done: copy(done) } : {}) }); },
     out({ name, as, body, list, day, days, head, rows: lines, sheet }) {
       if (!["text", "print", "calendar", "table"].includes(as)) throw new Error('athena.out: `as` is "text", "print", "calendar" or "table"');
       if (as === "calendar" && !Array.isArray(days)) throw new Error("athena.out: a calendar takes `days`: [{ title, day, time?, minutes? }]");
       if (as === "table" && !(Array.isArray(head) && Array.isArray(lines))) throw new Error("athena.out: a table takes `head` and `rows`");
       if (list) known(LISTS, list, "list");
-      return wish("out", { name: humane(name), as, ...(as === "calendar" ? { days: days.map((d) => ({ ...copy(d), title: humane(d.title) })) } : as === "table" ? { head: head.map((c) => humane(c)), rows: lines.map((l) => l.map((c) => (typeof c === "number" ? c : humane(c, false)))) } : { body: humane(body), ...(as === "print" && typeof sheet === "string" ? { sheet } : {}) }), ...(list ? { list: day ? `${list}:${day}` : text(list) } : {}) });
+      return wish("out", { name: humane(name), as, ...(as === "calendar" ? { days: days.map((d) => ({ ...copy(d), title: humane(d.title) })) } : as === "table" ? { head: head.map((c) => humane(c)), rows: lines.map((l) => l.map((c) => (typeof c === "number" ? c : humane(c, false)))) } : { body: humane(body), ...(as === "print" && typeof sheet === "string" ? { sheet } : {}), ...(as === "print" ? { style: boot.paper ?? "" } : {}) }), ...(list ? { list: day ? `${list}:${day}` : text(list) } : {}) });
     },
   };
   Object.defineProperty(window, "athena", { value: Object.freeze(api), writable: false, configurable: false });
-  if (trial) Object.defineProperty(window, "__athenaIn", { value: Object.freeze({ stand: (e) => { stand = e; }, send, set, promise, rows: () => rows, recs: () => recs, now: () => now, rules, today: () => today, spare, back: () => back(0), open, up: stepBack, views: () => ({ views: Object.keys(views ?? {}), papers: Object.keys(papers), at: hereNow() }), standing, inWords, number, hear: (f) => { trying = f; } }), configurable: true });
+  if (trial) Object.defineProperty(window, "__athenaIn", { value: Object.freeze({ stand: (e) => { stand = e; }, drafted: (e) => drafted_.has(e), rested: () => { last = null; slipped = false; }, send, set, promise, rows: () => rows, recs: () => recs, now: () => now, rules, today: () => today, spare, back: () => back(0), open, up: stepBack, views: () => ({ views: Object.keys(views ?? {}), papers: Object.keys(papers), at: hereNow() }), standing, inWords, number, hear: (f) => { trying = f; } }), configurable: true });
 })();

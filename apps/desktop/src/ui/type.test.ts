@@ -57,6 +57,7 @@ const PAINTED: Readonly<Record<string, string>> = {
 /** Documents the daemon serves whose sizes are their own, and why. */
 const OWN: readonly [string, string][] = [
   ["pages/frame/", "her pages are made larger as a whole (lumen/pages/frame/door.ts)"],
+  ["pages/looks/", "worn by her pages inside that frame, so made larger with them"],
   ["pages/example/", "an example of her pages"],
   ["browser/fixture.py", "a page for the browser's tests"],
 ];

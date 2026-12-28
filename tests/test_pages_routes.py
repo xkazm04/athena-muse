@@ -33,6 +33,7 @@ TAKEN: dict[str, tuple[str, dict[str, Any] | None]] = {
     "space_page_carry": ("POST", {"changes": [1]}),
     "space_page_says": ("POST", {}),
     "space_page_changes": ("GET", None),
+    "space_page_find": ("GET", None),
     "space_page_undo": ("POST", {}),
     "space_page_versions": ("GET", None),
     "space_page_use": ("POST", {}),
@@ -42,6 +43,12 @@ TAKEN: dict[str, tuple[str, dict[str, Any] | None]] = {
     "space_fill": ("POST", {}),
     "space_fill_stop": ("POST", {}),
 }
+
+
+@pytest.fixture(autouse=True)
+def _kept_page(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Every project here has the kept project's page."""
+    kept.stand_in(monkeypatch.setattr)
 
 
 def at(key: str, space: str, n: str = "1") -> str:
