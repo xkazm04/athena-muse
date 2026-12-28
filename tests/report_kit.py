@@ -6,12 +6,13 @@ from __future__ import annotations
 
 import json
 from collections.abc import Iterator
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
 
 from athena.app import Daemon
-from athena.clock import mint, now_iso
+from athena.clock import iso, mint, now_iso
 from athena.contracts import EngineId, Probe, RecordItem, RecordKind
 from athena.engine import EngineError, TextDelta, ToolCall, Usage
 from athena.records.store import Records
@@ -78,7 +79,7 @@ def put(
 ) -> None:
     """One revision (rev+1 of its key), written as plain SQL."""
     _n[0] += 1
-    created = created or f"2026-10-01T00:00:{_n[0] % 60:02d}Z"
+    created = created or iso(datetime(2026, 10, 1, tzinfo=UTC) + timedelta(seconds=_n[0]))
     rev = daemon.store.query(
         "SELECT COALESCE(MAX(rev), 0) + 1 AS r FROM records WHERE space_id = ? AND kind = ? AND key = ?",
         (space_id, kind, key),

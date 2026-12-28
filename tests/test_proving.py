@@ -202,7 +202,7 @@ def test_the_kept_line_is_of_these_people() -> None:
 
 
 def stage(tmp_path: Path, engine: str = "scripted") -> play.Stage:
-    return play.Stage(PROVING.parents[1], tmp_path / "work", engine, "", 1, clock.real_now().date(), "")
+    return play.Stage(PROVING.parents[1], tmp_path / "work", engine, "", 1, date.today(), "")
 
 
 def test_a_person_says_the_same_from_the_same_seed() -> None:
@@ -261,7 +261,8 @@ def test_two_days_go_on_where_they_were_ended_and_both_arms_hear_the_same_words(
     store = sqlite3.connect(here.work / card["id"] / "data" / "athena.db")
     space = record.read(hers / "state.json")["space"]
     made = store.execute("select created from spaces where id = ?", [space])
-    assert made.fetchone()[0][:10] == (here.today - timedelta(days=1)).isoformat()  # day 0 was yesterday
+    stamped = clock.parse_iso(made.fetchone()[0])  # in UTC, while a day of the run is the person's own
+    assert stamped and stamped.astimezone().date() == here.today - timedelta(days=1)  # day 0 was yesterday
     store.close()
     with pytest.raises(ValueError):
         play.Daemon(here, tmp_path, tmp_path / "calls.jsonl", -1)
