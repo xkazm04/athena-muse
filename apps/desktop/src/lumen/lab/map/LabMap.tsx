@@ -2,25 +2,28 @@
 // thing. How it looks is the look's (looks/), where it is seen from the canvas's (../../canvas). It draws from a scene
 // and never from the daemon.
 
-import { memo, useCallback, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { memo, useCallback, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type MouseEvent, type PointerEvent } from "react";
 import type { Lab } from "../../../lib/contract";
 import { Canvas, Pinned, inSight, standsAt, type CanvasApi, type Seen } from "../../canvas/Canvas";
-import { mid, toScreen } from "../../canvas/camera";
+import { around, mid, toScreen } from "../../canvas/camera";
 import { roomy, type Label } from "../../canvas/labels";
 import type { Distance, Insets, Spot } from "../../canvas/types";
 import type { Marks } from "../model";
 import { measureIn } from "../text";
 import type { Reach } from "../views/reach";
 import { useCarry, useCarrying, useSpots, type CarryStore } from "./carry";
+import { useFrame } from "./Frame";
 import { Guides } from "./Guides";
 import type { Arrangement, AreaPlace, HeadProps, Lit, Look, Signs } from "./look";
 import { measureAll, saysAt } from "./measure";
+import { PickBar, type PickActs } from "./PickBar";
 import { usePicked } from "./picked";
 import { carriedTo, placed, seated, type Spots } from "./place";
 import { sceneOf, type Scene } from "./scene";
+import type { MapWords } from "./words";
 import "./map.css";
 
-export interface LabMapProps {
+export interface LabMapProps extends PickActs {
   lab: Lab;
   reach: Reach;
   marks: Marks;
@@ -34,6 +37,7 @@ export interface LabMapProps {
   face: string;
   turn: string;
   label: string;
+  words: MapWords;
   /** What is picked from outside: it takes the place of what the person picked whenever it changes. */
   picked?: readonly string[];
   /** What is picked now, whoever picked it on the map; one alone is what is looked at. */
@@ -85,7 +89,7 @@ function Head({ look, store, place, ...head }: Omit<HeadProps, "place"> & { look
   );
 }
 
-export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, turn, label, picked: given, onPicked, onOpen, places, onPlace, api, calm }: LabMapProps) {
+export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, turn, label, words, picked: given, onPicked, onMove, onAsk, onOut, onOpen, places, onPlace, api, calm }: LabMapProps) {
   const scene = useMemo(() => sceneOf(lab, reach), [lab, reach]);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- measured again when the letters under the page change
   const sizes = useMemo(() => measureAll(scene.things.values(), look.card, measureIn(face)), [scene, look, face, turn]);
@@ -97,7 +101,24 @@ export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, t
   const stands = useRef(at);
   stands.current = at;
   const [picked, pick] = usePicked(given, scene, onPicked);
-  const { store, grab } = useCarrying({ root, canvas, scene, at: stands, spots, picked, onPlace, put });
+  const chosen = useRef(picked);
+  chosen.current = picked;
+  /** Shift and a press: one more, or one less. */
+  const toggle = useCallback(
+    (id: string) => {
+      const to = new Set(chosen.current);
+      if (!to.delete(id)) to.add(id);
+      pick(to);
+    },
+    [pick],
+  );
+  const { store, grab: carry } = useCarrying({ root, canvas, scene, at: stands, spots, picked, onPlace, put });
+  const { grab: draw, frame } = useFrame(root, canvas, stands, useCallback((ids: string[]) => pick([...chosen.current, ...ids]), [pick]));
+  const grab = useCallback(
+    (e: PointerEvent<HTMLElement>) => carry(e) ?? (e.shiftKey && !(e.target as Element).closest("[data-thing], button, [data-panel]") ? draw(canvas.current!.under(e)) : null),
+    [carry, draw],
+  );
+  const press = (id: string, e: MouseEvent) => (e.shiftKey || e.ctrlKey || e.metaKey ? toggle(id) : pick([id]));
   const [over, setOver] = useState<string | null>(null);
   // several picked are a handful to do something with, and nothing is looked at
   const of = over ?? (picked.size === 1 ? [...picked][0]! : null);
@@ -152,6 +173,7 @@ export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, t
             data-thing={id}
             data-hue={thing.hue === null ? undefined : ""}
             data-put={spots.has(id) ? "" : undefined}
+            data-among={picked.size > 1 && picked.has(id) ? "" : undefined}
             role="button"
             tabIndex={-1}
             aria-label={`${thing.name}. ${thing.text}`}
@@ -159,7 +181,7 @@ export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, t
             style={{ ...standsAt(box), ...(thing.hue === null ? {} : { "--lm-hue": thing.hue }) }}
             onPointerEnter={() => enter(id)}
             onPointerLeave={() => leave(id)}
-            onClick={() => pick([id])}
+            onClick={(e) => press(id, e)}
             onDoubleClick={() => onOpen?.(id)}
           >
             <Card thing={thing} box={stood} measured={measured} says={saysAt(measured, look.card, see.camera.z)} distance={see.distance} lit={lit.get(id) ?? null} picked={picked.has(id)} signs={signs.get(id)!} />
@@ -218,8 +240,10 @@ export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, t
   );
   return (
     <div ref={root} className="lm-lm-all">
-      <Canvas ref={taken} label={label} bounds={at.bounds} insets={insets} world={world} pins={pins} calm={calm} onGround={() => pick([])} onGrab={grab} className="lm-lm" data-look={look.id}>
+      <Canvas ref={taken} label={label} bounds={at.bounds} insets={insets} world={world} pins={pins} calm={calm} onGround={(_at, e) => !e.shiftKey && pick([])} onGrab={grab} className="lm-lm" data-look={look.id}>
         <Guides store={store} canvas={canvas} />
+        {frame}
+        {picked.size > 1 && (onMove || onAsk || onOut) && <PickBar canvas={canvas} box={around([...picked].flatMap((id) => at.boxes.get(id) ?? []))} ids={[...picked]} words={words} onMove={onMove} onAsk={onAsk} onOut={onOut} />}
       </Canvas>
     </div>
   );

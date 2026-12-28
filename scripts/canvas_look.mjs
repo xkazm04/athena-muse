@@ -46,7 +46,12 @@ export async function open({ size = [1440, 900], port } = {}) {
   const end = async () => {
     endAll();
     await sleep(400);
-    rmSync(base, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+    // on a busy computer the browser may hold its folder a while longer; what was looked at is not lost for that
+    try {
+      rmSync(base, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+    } catch (e) {
+      console.warn(`left behind: ${base} (${e.code})`);
+    }
   };
   return { page, go, stand, said, end };
 }

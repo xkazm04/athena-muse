@@ -11,9 +11,17 @@ import { marksOf } from "../../model";
 import { reachOf } from "../../views/reach";
 import { LabMap, type LabMapProps } from "../LabMap";
 import { plain } from "../looks/plain";
+import type { MapWords } from "../words";
 
 export const WIDE = 1000;
 export const HIGH = 800;
+
+export const WORDS: MapWords = {
+  picked: (n) => `${n} picked`,
+  move: "Move",
+  ask: "Ask Athena about these",
+  out: "Take out",
+};
 
 /** A test's page has no pointer of its own: a mouse with an id. */
 class Pointer extends MouseEvent {
@@ -51,6 +59,7 @@ export function mapOf(lab: Lab, over: Partial<LabMapProps> = {}) {
     face: "x",
     turn: "0",
     label: lab.name,
+    words: WORDS,
     onPlace: vi.fn(),
     calm: true,
     api: (a) => (api = a),

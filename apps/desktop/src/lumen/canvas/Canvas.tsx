@@ -174,6 +174,8 @@ export const Canvas = forwardRef<CanvasApi, CanvasProps>(function Canvas({ label
     const camera = { ...live.current };
     const now: Seen = { camera, view: view.current, distance: distanceOf(camera.z, last.current?.distance), box: seen(camera, view.current, MARGIN) };
     last.current = now;
+    // for what is drawn in the world and must stay fine on the screen: a line of 2 px is calc(2px / var(--lm-zoom))
+    plane.current?.style.setProperty("--lm-zoom", String(Math.round(camera.z * 1000) / 1000));
     setSee(now);
   }, []);
   const resting = useRef<ReturnType<typeof setTimeout>>();

@@ -13,6 +13,7 @@ import type { Spot } from "../../src/lumen/canvas/types";
 import { LabMap } from "../../src/lumen/lab/map/LabMap";
 import type { Look } from "../../src/lumen/lab/map/look";
 import { marksOf } from "../../src/lumen/lab/model";
+import { WORDS } from "./words";
 import { reachOf } from "../../src/lumen/lab/views/reach";
 
 const designs = import.meta.glob<{ default: Lab }>("./designs/*.json");
@@ -21,6 +22,10 @@ const looks = import.meta.glob<Record<string, Look>>("../../src/lumen/lab/map/lo
 const nameOf = (path: string) => /([^/]+)\.\w+$/.exec(path)![1]!;
 const PALETTE = { night: "lumen", dusk: "dune", day: "pearl" } as const;
 type Light = keyof typeof PALETTE;
+
+/** What the map told its owner and the bench does nothing with. */
+const heard: unknown[] = [];
+const told = (what: string) => (ids: readonly string[]) => void heard.push([what, ids]);
 
 const asked = new URLSearchParams(location.search);
 
@@ -55,12 +60,12 @@ function Bench() {
     const at = asked.get("at")?.split(",").map(Number);
     if (at && look && lab) requestAnimationFrame(() => api.current?.fly({ x: at[0]!, y: at[1]!, z: at[2]! }, { jump: true }));
   }, [look, lab]);
-  Object.assign(window, { bench: { api: () => api.current, lab, look, places, picked, pick: (id: string | null) => setPicked(id ? [id] : []), design: setDesign, show: setName, light: setLight } });
+  Object.assign(window, { bench: { heard, api: () => api.current, lab, look, places, picked, pick: (id: string | null) => setPicked(id ? [id] : []), design: setDesign, show: setName, light: setLight } });
   const all = Object.keys(looks).map(nameOf);
   return (
     <div data-lumen="" data-palette={PALETTE[light]} style={{ position: "fixed", inset: 0, background: "var(--lm-bg)" }}>
       {lab && reach && marks && look && (
-        <LabMap key={`${design}:${look.id}`} lab={lab} reach={reach} marks={marks} again={again} ghosts={ghosts} look={look} face={face} turn={String(fonts)} label={lab.name} picked={picked} onPicked={setPicked} places={places} onPlace={(moved) => setPlaces((p) => new Map([...p, ...moved]))} api={(a) => (api.current = a)} />
+        <LabMap key={`${design}:${look.id}`} lab={lab} reach={reach} marks={marks} again={again} ghosts={ghosts} look={look} face={face} turn={String(fonts)} label={lab.name} words={WORDS} onMove={told("move")} onAsk={told("ask")} onOut={(ids) => setLab({ ...lab, points: lab.points.filter((p) => !ids.includes(p.id)) })} picked={picked} onPicked={setPicked} places={places} onPlace={(moved) => setPlaces((p) => new Map([...p, ...moved]))} api={(a) => (api.current = a)} />
       )}
       {!asked.has("bare") && (
         <div data-panel style={{ position: "absolute", insetBlockEnd: 12, insetInlineStart: 12, display: "flex", gap: 6, padding: 6, borderRadius: 10, background: "var(--lm-pop)", border: "1px solid var(--lm-line2)", font: "500 13px var(--lm-sans)", color: "var(--lm-ink)" }}>
