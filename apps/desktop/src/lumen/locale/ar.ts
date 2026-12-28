@@ -14,6 +14,7 @@ import { journey } from "./ar.journey";
 import { lab } from "./ar.lab";
 import { locale } from "./ar.locale";
 import { meeting } from "./ar.meeting";
+import { talk } from "./ar.talk";
 import { partner } from "./ar.partner";
 import { openwork } from "./ar.openwork";
 import { setup } from "./ar.setup";
@@ -39,7 +40,7 @@ import type { MessageKey } from "./en";
 import type { ArEntry } from "./entry";
 
 /** Each Arabic file, by the English file it mirrors (the catalog test and the missing-key list read it). */
-export const AR_FILES = { shell, setup, journey, use, develop, voice, settings, settingsDevices, settingsPeople, twins, places, golden, locale, figures, standing, once, runs, openwork, threads, character, gaps, decision, detail, overview, service, lab, meeting, home, around, partner, codes, avatar } as const;
+export const AR_FILES = { shell, setup, journey, use, develop, voice, settings, settingsDevices, settingsPeople, twins, places, golden, locale, figures, standing, once, runs, openwork, threads, character, gaps, decision, detail, overview, service, lab, meeting, home, around, partner, codes, avatar, talk } as const;
 
 export const ar: Partial<Record<MessageKey, ArEntry>> = {
   ...shell,
@@ -69,6 +70,7 @@ export const ar: Partial<Record<MessageKey, ArEntry>> = {
   ...service,
   ...lab,
   ...meeting,
+  ...talk,
   ...partner,
   ...avatar,
   ...home,

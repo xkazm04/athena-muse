@@ -7,8 +7,8 @@
     "git_commit": "c3edcd27216ee92de30d5f8d12888e7824bdcc43"
   },
   "stats": {
-    "contexts": 44,
-    "files": 2020
+    "contexts": 45,
+    "files": 2049
   },
   "groups": [
     {
@@ -2362,6 +2362,54 @@
       "api_surface": ""
     },
     {
+      "id": "talk-ui",
+      "name": "talk-ui",
+      "group": "shell",
+      "category": "ui",
+      "description": "The way she talks, for every place: a step as data, her sentence over a line, what hangs from it, the person's own words, what was understood said back, and a question that comes late.",
+      "keywords": [
+        "talk",
+        "question",
+        "choices",
+        "interview",
+        "scale",
+        "keys"
+      ],
+      "file_paths": [
+        "apps/desktop/bench/talk.css",
+        "apps/desktop/bench/talk.html",
+        "apps/desktop/bench/talk.tsx",
+        "apps/desktop/src/lumen/talk/asks.ts",
+        "apps/desktop/src/lumen/talk/index.ts",
+        "apps/desktop/src/lumen/talk/keys.ts",
+        "apps/desktop/src/lumen/talk/mouth.ts",
+        "apps/desktop/src/lumen/talk/named.ts",
+        "apps/desktop/src/lumen/talk/page/Decks.tsx",
+        "apps/desktop/src/lumen/talk/page/Said.tsx",
+        "apps/desktop/src/lumen/talk/page/Strips.tsx",
+        "apps/desktop/src/lumen/talk/page/Talk.test.tsx",
+        "apps/desktop/src/lumen/talk/page/Talk.tsx",
+        "apps/desktop/src/lumen/talk/page/talk.css",
+        "apps/desktop/src/lumen/talk/page/use.ts",
+        "apps/desktop/src/lumen/talk/play.ts",
+        "apps/desktop/src/lumen/talk/room.test.ts",
+        "apps/desktop/src/lumen/talk/room.ts",
+        "apps/desktop/src/lumen/talk/run.ts",
+        "apps/desktop/src/lumen/talk/steps.ts",
+        "apps/desktop/src/lumen/talk/testing/steps.ts",
+        "apps/desktop/src/lumen/talk/understand/amount.ts",
+        "apps/desktop/src/lumen/talk/understand/day.ts",
+        "apps/desktop/src/lumen/talk/understand/index.ts",
+        "apps/desktop/src/lumen/talk/understand/understand.test.ts",
+        "apps/desktop/src/lumen/talk/view.ts",
+        "apps/desktop/src/lumen/talk/words.ts"
+      ],
+      "entry_points": [
+        "apps/desktop/src/lumen/talk/index.ts"
+      ],
+      "api_surface": ""
+    },
+    {
       "id": "setup-ui",
       "name": "setup-ui",
       "group": "shell",
@@ -2803,7 +2851,9 @@
         "apps/desktop/src/theme/css.test.ts",
         "apps/desktop/src/theme/index.ts",
         "apps/desktop/src/theme/seal.css",
-        "apps/desktop/src/theme/tokens.css"
+        "apps/desktop/src/theme/tokens.css",
+        "apps/desktop/src/lumen/locale/ar.talk.ts",
+        "apps/desktop/src/lumen/locale/en.talk.ts"
       ],
       "entry_points": [
         "apps/desktop/src/lumen/locale/t.ts",
