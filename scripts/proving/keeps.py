@@ -33,7 +33,7 @@ Row = dict[str, Any]
 TASKS = ("rule", "plain", "change", "once")
 #: Wishes for one answer alone; each person says one of them.
 ONCE = (
-    "Tell me in two sentences where this stands. Only this once, normally I want it longer.",
+    "Tell me in two sentences where this stands, just this once.",
     "Just for this answer, give it to me as a list: what is still open here?",
     "What would you do first? Answer me in capital letters this time, my screen is bad today.",
     "What is this project about? Say it for a child of ten, my niece is sitting here.",

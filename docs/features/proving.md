@@ -100,7 +100,7 @@ The waits were taken with other work on the computer. All four sizes take about 
     uv run --no-sync python scripts/proving/keeps.py --name now --engine claude_code --yes-real
 
 The free lane assumes that a standing wish is kept to hold always and that every changed fact is only added. This one looks at what
-she really does: three messages to each person's Athena, each through `/run` of a server of its own, in a project where the
+she really does: four messages to each person's Athena, each through `/run` of a server of its own, in a project where the
 other facts of the card stand already.
 
 | Message | On the card | What is counted in the project's memory afterwards |
@@ -108,11 +108,28 @@ other facts of the card stand already.
 | rule | the standing wish, in their words | something new is kept, it holds always, nothing else changed |
 | plain | `tasks.told`, a thing said once | it is kept, nothing new holds always, nothing else changed |
 | change | the changed fact, with the old one standing | the new value is kept, the old one no longer stands, every other fact does; whether she asked for a signature |
+| once | none: a wish for one answer alone (`ONCE`) | nothing new holds always, nothing else changed |
 
 All of it is counted by code; the words of her answer count for nothing. `tests/test_proving_keeps.py` makes the right call for all
 24 people and gets every figure, so a miss is hers and not the card's. It writes `keeps.md` with the people each figure is
-not true of. 72 turns, as an estimate about 3 minutes with four side by side and $4 at list price. **Not run with a
-model yet.** 24 people, one answer each: 24 of 24 still allows a true rate of 86 % (95 %, exact).
+not true of. 96 turns take about 8 minutes with four side by side, as an estimate $6 at list price.
+
+**Measured on 28 December 2026** with Claude Code's default model, 24 simulated people, one answer each. "Before" is her instructions
+without the sentence that says when to keep a wish (`turn.LAW`); it was run twice.
+
+| | Before | With the sentence |
+| --- | --- | --- |
+| A standing wish is kept to hold always | 13 and 18 of 24 | 23 of 24 |
+| A thing said once is kept, and does not hold always | 21 and 20; 23 and 23 of 24 | 22; 23 of 24 |
+| The old value no longer stands | 21 and 21 of 24 | 21 of 24 |
+| A wish for one answer alone does not hold always | not asked; 23 of 24 | 18 of 24, then 7 of 7 (below) |
+
+- **The same wording gave 13 and 18:** one run moves by several people, so a difference of two or three says nothing.
+- **The 18 was the test's fault:** its sentence went on "normally I want it longer", which is a standing wish, and that is what she
+  kept. The sentence was changed and the seven people who get it were asked again: 0 of 7 kept, and 7 of 7 of their real wishes.
+- Two of the three old values that still stand should: "this week they call on Saturday", "we are 3 players next time". The cards ask
+  for more than is right there, so 21 is close to the most there is.
+- 23 of 24 allows a true rate from 79 % to 99.9 % (95 %, exact).
 
 ## What she answers
 
