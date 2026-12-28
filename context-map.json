@@ -2187,6 +2187,7 @@
         "src/athena/manner.py",
         "src/athena/person.py",
         "src/athena/routes_settings.py",
+        "src/athena/updates.py",
         "src/athena/settings.py",
         "src/athena/tone.py",
         "tests/settings_kit.py",

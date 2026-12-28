@@ -60,6 +60,9 @@ ROUTES = {
     "active_space": "/settings/active-space",
     "settings": "/settings",
     "settings_look": "/settings/look",
+    # is a newer version out; GET answers what is known and asks nobody, the second asks now
+    "updates": "/updates",
+    "updates_check": "/updates/check",
     "settings_engine": "/settings/engine",
     "settings_local_only": "/settings/local-only",
     "space_engine": "/spaces/{id}/engine",

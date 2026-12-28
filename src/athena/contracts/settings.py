@@ -237,3 +237,19 @@ class SettingsView(TypedDict):
     data_dir: NotRequired[str]  # where this daemon keeps its files; omitted when nothing is on disk
     #: Projects that may be open at once (the usage setting `projects_max`); closed ones do not count.
     projects_max: int
+
+
+#: How this copy stands against the newest release. `development`: it runs from the source, so nothing is
+#: asked. `off`: the setting `update_check` is off. `local_only`: Local-only keeps it all on this computer.
+#: `unread`: nothing was asked yet. `failed`: the last question got no usable answer.
+UpdateState = Literal["development", "off", "local_only", "unread", "current", "newer", "failed"]
+
+
+class UpdateView(TypedDict):
+    """GET /updates and POST /updates/check. A field without a value is left out, never null."""
+
+    version: str  # the version that is running
+    state: UpdateState
+    latest: NotRequired[str]  # the newest release read, `X.Y.Z`; with `current`, and with `newer`
+    url: NotRequired[str]  # that release's own page; only with `newer`
+    checked_at: NotRequired[str]  # when an answer was last asked for, whether or not one came
