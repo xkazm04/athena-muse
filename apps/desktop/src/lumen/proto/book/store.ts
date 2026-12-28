@@ -5,7 +5,7 @@
 import { create } from "zustand";
 import * as api from "../../../lib/api";
 import { CORE, type AloneItem, type ForgottenRow, type JournalDay, type MemoryPage, type ReusePlaybook, type SpaceRule } from "../../../lib/contract";
-import { DaemonError } from "../../../lib/daemon";
+import { DaemonError, subscribe } from "../../../lib/daemon";
 import { reasonOf, useMain } from "../../../main/store";
 import { t } from "../../locale/t";
 import { MEMORY_PAGE } from "../../places/Memory";
@@ -134,30 +134,34 @@ function put(change: (rows: JournalDay[]) => JournalDay[]): void {
 }
 
 /** What a change of her memory can change here: a page is hidden while a fact it was written from is let go, and it is
- *  back with it. An event for a page that was written or removed belongs in `followBook`, and calls `readPages`. */
+ *  back with it. */
 export const readChanged = () => Promise.all([readMemory(), readDid(), readPages()]).then(() => undefined);
 
 /** Reads it all, and again whenever something in it changed, until it is let go. */
 export function followBook(): () => void {
   loadBook();
   let soon: ReturnType<typeof setTimeout> | undefined;
-  let all = false;
-  const again = (whole: boolean) => {
-    all ||= whole;
+  /** How much of it changed: her pages, what her memory can change, or anything. */
+  let much: 0 | 1 | 2 | 3 = 0;
+  const again = (of: 1 | 2 | 3) => {
+    much = of > much ? of : much;
     clearTimeout(soon);
     soon = setTimeout(() => {
-      if (all) loadBook();
-      else void readChanged();
-      all = false;
+      if (much === 3) loadBook();
+      else void (much === 2 ? readChanged() : readPages());
+      much = 0;
     }, SOON_MS);
   };
+  // a page was written or taken away, or is hidden or shown again with what it was written from
+  const heard = subscribe((e) => e.type === "journal_changed" && again(1));
   const stop = useMain.subscribe((s, was) => {
-    if (s.turnDone !== was.turnDone || s.resynced !== was.resynced) again(true);
-    else if (s.memoryRev !== was.memoryRev) again(false);
+    if (s.turnDone !== was.turnDone || s.resynced !== was.resynced) again(3);
+    else if (s.memoryRev !== was.memoryRev) again(2);
   });
   const minute = setInterval(() => !document.hidden && void Promise.all([readPages(), readDid()]), AGAIN_MS);
   return () => {
     stop();
+    heard();
     clearTimeout(soon);
     clearInterval(minute);
   };

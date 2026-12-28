@@ -4,8 +4,8 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../../lib/api";
-import { type AloneItem, CORE, type MemoryRow } from "../../../lib/contract";
-import { DaemonError } from "../../../lib/daemon";
+import { type AloneItem, type AppEvent, CORE, type MemoryRow } from "../../../lib/contract";
+import { DaemonError, subscribe } from "../../../lib/daemon";
 import { resetMain, useMain } from "../../../main/store";
 import { aProject } from "../../../testing/made";
 import { openShell } from "../../../testing/shell";
@@ -16,7 +16,7 @@ import { CALM } from "../../setup/tone";
 import { resetShell } from "../../shell/state";
 import { resetTurn } from "../../shell/turn";
 import { useProto } from "../kind";
-import { readPages, resetBook, useBook } from "./store";
+import { resetBook, useBook } from "./store";
 
 vi.mock("../../../lib/api");
 vi.mock("../../../lib/windows");
@@ -135,7 +135,9 @@ describe("the journal", () => {
     await press("ArrowLeft");
     expect(screen.getByText("Thursday's guests are six.")).toBeTruthy();
     vi.mocked(api.journal).mockResolvedValue({ days: [PAGES[0]!], more: false });
-    await act(async () => void (await readPages()));
+    const heard = vi.mocked(subscribe).mock.calls.map(([on]) => on);
+    act(() => heard.forEach((on) => on({ type: "journal_changed" } as AppEvent)));
+    await waitFor(() => expect(screen.queryByText("Thursday's guests are six.")).toBeNull());
     expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("Saturday, December 26");
     expect(screen.getByText("I wrote nothing that day.")).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
