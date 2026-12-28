@@ -80,6 +80,21 @@ export interface NameProps {
   box: Box;
 }
 
+/** The measures a look arranges with, in px at 100 %: what comes later is set in as the rest was. */
+export interface Steps {
+  /** Between two under each other. */
+  gap: number;
+  /** What hangs under a thing: how far in from its inner edge, and how far below it. */
+  into: number;
+  level: number;
+  /** Between two side by side. */
+  beside: number;
+  /** From an area's name to the first thing below it. */
+  below: number;
+  /** Between the ground of two areas, and between one and the middle. */
+  apart: number;
+}
+
 export interface Look {
   id: string;
   name: string;
@@ -88,6 +103,11 @@ export interface Look {
   face: string;
   /** Pure: the same design and the same sizes give the same picture, and one more thing moves the others as little as it can. */
   arrange: (scene: Scene, sizes: Sizes) => Arrangement;
+  steps: Steps;
+  /** Its middle is round: it is taken hold of along that rim. */
+  round?: boolean;
+  /** Px a large card keeps under its words beside what was measured. */
+  bears?: number;
   Ground: ComponentType<GroundProps>;
   Ties: ComponentType<TiesProps>;
   Card: ComponentType<CardProps>;

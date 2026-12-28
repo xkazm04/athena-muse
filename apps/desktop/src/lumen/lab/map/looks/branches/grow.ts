@@ -5,21 +5,9 @@
 
 import { around, grow as wider } from "../../../../canvas/camera";
 import type { Box } from "../../../../canvas/types";
-import type { AreaPlace, Arrangement } from "../../look";
+import type { AreaPlace, Arrangement, Steps } from "../../look";
 import type { Sizes } from "../../measure";
 import type { Area, Scene } from "../../scene";
-
-/** How a thing hangs on what it rests on: in a column under it, or in one beside it. `stem`: where the middle line of
- *  that column's stem runs, counted from the thing's own inner edge. */
-export interface Limb {
-  joint: "under" | "beside";
-  stem: number;
-}
-export interface Grown extends Arrangement {
-  limbs: ReadonlyMap<string, Limb>;
-  /** Where each area's bough begins, at the end of its trunk. */
-  boughs: ReadonlyMap<string, { x: number; y: number; side: 1 | -1 }>;
-}
 
 /** From a stem to the cards that hang on it, and from the inner edge of a card to the stem that runs down from it. */
 export const SWING = 34;
@@ -56,9 +44,10 @@ export const headRoom = (a: Area) => {
   return { w: Math.max(...lines.map((l) => l.length)) * HEAD.letter + 90, h: lines.length * HEAD.line + HEAD.foot };
 };
 
+export const STEPS: Steps = { gap: GAP, into: INSET + SWING, level: GAP + 8, beside: BESIDE, below: HEAD.foot + DROP, apart: APART };
+
 interface Block {
   boxes: readonly [string, Box][];
-  limbs: readonly [string, Limb][];
   w: number;
   h: number;
 }
@@ -66,7 +55,8 @@ interface Column {
   x: number;
   y: number;
   w: number;
-  joint: Limb["joint"];
+  /** Under what it hangs on, or beside it. How each thing's line runs is read from where it stands (draw.ts). */
+  joint: "under" | "beside";
 }
 
 export function growing(scene: Scene, sizes: Sizes) {
@@ -83,7 +73,6 @@ export function growing(scene: Scene, sizes: Sizes) {
    *  under, where there is room, and not only beside. */
   const fill = (kids: readonly string[], own: { w: number; h: number; under: number } | null, deep: number, stack: boolean): Block => {
     const boxes: [string, Box][] = [];
-    const limbs: [string, Limb][] = [];
     const columns: Column[] = [];
     let under = own ? own.under : 0;
     let [wide, high] = [own?.w ?? 0, own?.h ?? 0];
@@ -121,27 +110,26 @@ export function growing(scene: Scene, sizes: Sizes) {
       }
       const b = block!;
       for (const [k, o] of b.boxes) boxes.push([k, { ...o, x: o.x + to.x, y: o.y + to.y }]);
-      limbs.push(...b.limbs.filter(([k]) => k !== id), [id, { joint: to.joint, stem: -SWING }]);
       to.w = Math.max(to.w, b.w);
       wide = Math.max(wide, to.x + to.w);
       high = Math.max(high, to.y + b.h);
       to.y += b.h + (kidsOf(id).length ? BRANCH : GAP);
     }
-    return { boxes, limbs, w: wide, h: high };
+    return { boxes, w: wide, h: high };
   };
 
   /** A thing with all that hangs on it, its inner top corner at 0, 0. */
   const shape = (id: string, deep: number, stack: boolean): Block => {
     const kids = kidsOf(id);
     const s = sizes.get(id)!;
-    const own: Block = { boxes: [[id, { x: 0, y: 0, w: s.w, h: s.h }]], limbs: [[id, { joint: "under", stem: -SWING }]], w: s.w, h: s.h };
+    const own: Block = { boxes: [[id, { x: 0, y: 0, w: s.w, h: s.h }]], w: s.w, h: s.h };
     if (!kids.length) return own;
     const step = Math.round(deep / 60) * 60;
     const key = `${id}:${step}:${stack}`;
     let b = known.get(key);
     if (!b) {
       const rest = fill(kids, { w: s.w, h: s.h, under: scene.things.get(id)!.tier === 0 ? 2 : 1 }, step, stack);
-      b = { boxes: [...own.boxes, ...rest.boxes], limbs: [...own.limbs, ...rest.limbs], w: rest.w, h: rest.h };
+      b = { boxes: [...own.boxes, ...rest.boxes], w: rest.w, h: rest.h };
       known.set(key, b);
     }
     return b;
@@ -178,7 +166,7 @@ const PASS = 170;
 /** A size as the nearest of 4, 8, 16, 32: only so much of it decides on which side an area stands. */
 const roughly = (n: number) => 2 ** Math.round(Math.log2(n));
 
-export function arrange(scene: Scene, sizes: Sizes, window = { w: 1344, h: 804 }): Grown {
+export function arrange(scene: Scene, sizes: Sizes, window = { w: 1344, h: 804 }): Arrangement {
   const { areas } = scene;
   const shapesOf = growing(scene, sizes);
   const shapes = new Map(areas.map((a) => [a.id, shapesOf(a)]));
@@ -224,15 +212,11 @@ export function arrange(scene: Scene, sizes: Sizes, window = { w: 1344, h: 804 }
     if (!pick || z > pick.z * 1.01) pick = { right, left, z };
   }
   const boxes = new Map<string, Box>();
-  const limbs = new Map<string, Limb>();
   const places = new Map<string, AreaPlace>();
-  const boughs = new Map<string, { x: number; y: number; side: 1 | -1 }>();
   for (const s of [1, -1] as const)
     for (const { area, block, x, y } of (s > 0 ? pick?.right : pick?.left)?.rows ?? []) {
       const line = y + headRoom(area).h;
       for (const [id, b] of block.boxes) boxes.set(id, { ...b, x: s > 0 ? x + b.x : -x - b.x - b.w, y: line + DROP + b.y });
-      for (const [id, l] of block.limbs) limbs.set(id, l);
-      boughs.set(area.id, { x: s * x, y: line, side: s });
       places.set(area.id, { box: { x: s > 0 ? x : -x - block.w, y, w: block.w, h: block.h }, head: { x: s * x, y: line - HEAD.foot }, side: s });
     }
   const heart: Box = { x: -RING.x, y: -RING.y, w: 2 * RING.x, h: 2 * RING.y };
@@ -246,5 +230,5 @@ export function arrange(scene: Scene, sizes: Sizes, window = { w: 1344, h: 804 }
     x += s.w + GAP;
   }
   whole = around([whole, ...boxes.values()]);
-  return { boxes, limbs, boughs, areas: places, heart, bounds: wider(whole, 20) };
+  return { boxes, areas: places, heart, bounds: wider(whole, 20) };
 }

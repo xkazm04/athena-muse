@@ -5,11 +5,11 @@ import { useCallback, useRef, type RefObject } from "react";
 import type { CanvasApi, Grab } from "../../canvas/Canvas";
 import { boxToScreen, meet } from "../../canvas/camera";
 import type { Box, Spot } from "../../canvas/types";
-import type { Placed } from "./place";
+import type { Arrangement } from "./look";
 
 export const framed = (from: Spot, by: Spot): Box => ({ x: Math.min(from.x, from.x + by.x), y: Math.min(from.y, from.y + by.y), w: Math.abs(by.x), h: Math.abs(by.y) });
 
-export function useFrame(root: RefObject<HTMLElement>, canvas: RefObject<CanvasApi>, at: RefObject<Placed>, add: (ids: string[]) => void) {
+export function useFrame(root: RefObject<HTMLElement>, canvas: RefObject<CanvasApi>, at: RefObject<Arrangement>, add: (ids: string[]) => void) {
   const el = useRef<HTMLDivElement>(null);
   const grab = useCallback(
     (from: Spot): Grab => {

@@ -60,6 +60,8 @@ export interface ViewProps {
   onChange: (changes: LabChange[]) => Promise<LabRound | null>;
   /** Takes back the person's newest step. */
   onUndo: () => void;
+  /** What was taken back last stands again. */
+  onRedo: () => void;
   /** Keeps drafts, or leaves them out. An area's id means all of its drafts. */
   onKeep: (ids: string[], keep: boolean) => void;
   onIdea: (id: string, take: boolean) => void;

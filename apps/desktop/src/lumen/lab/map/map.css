@@ -45,6 +45,26 @@
   background: var(--lm-a1);
 }
 
+/* the middle is taken hold of by its rim; inside it the ground is moved */
+[data-lumen] .lm-lm-rim {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+[data-lumen] .lm-lm-rim > * {
+  fill: none;
+  stroke: transparent;
+  stroke-width: calc(18px / var(--lm-zoom, 1));
+  pointer-events: stroke;
+  cursor: grab;
+}
+[data-lumen] .lm-lm-rim > :hover {
+  stroke: color-mix(in oklab, var(--lm-a1) 34%, transparent);
+}
+
 /* ---- over the canvas, in its own size ---- */
 [data-lumen] .lm-lm-frame {
   position: absolute;
@@ -103,7 +123,13 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-[data-lumen] .lm-lm-bar button:disabled {
+[data-lumen] .lm-lm-bar > i {
+  inline-size: 1px;
+  block-size: 18px;
+  margin-inline: 4px;
+  background: var(--lm-line2);
+}
+[data-lumen] .lm-lm-bar button:is(:disabled, [aria-disabled]) {
   opacity: 0.45;
   cursor: default;
 }

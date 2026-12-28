@@ -34,11 +34,11 @@ describe("where the person put things", () => {
     const p = placed(at, scene, new Map([[one, { x: was.x + was.w + 60, y: was.y + 200 }]]));
     const now = p.areas.get(area.id)!.box;
     expect(now.x + now.w).toBeGreaterThanOrEqual(was.x + was.w + 60 + at.boxes.get(one)!.w);
-    expect(p.corners.get(area.id)).toEqual({ x: was.x, y: was.y });
+    expect(p.areas.get(area.id)!.head).toEqual(at.areas.get(area.id)!.head);
   });
 
   it("takes along what stands in an area, and leaves a thing where it was put itself", () => {
-    const c = at.areas.get(area.id)!.box;
+    const c = at.areas.get(area.id)!.head;
     const p = placed(at, scene, new Map([[area.id, { x: c.x + 700, y: c.y - 90 }], [one, { x: 1, y: 2 }]]));
     expect(p.boxes.get(one)).toMatchObject({ x: 1, y: 2 });
     expect(p.boxes.get(two)).toMatchObject({ x: at.boxes.get(two)!.x + 700, y: at.boxes.get(two)!.y - 90 });
@@ -48,7 +48,7 @@ describe("where the person put things", () => {
   it("comes to the same whether an area is carried or stands there afterwards", () => {
     const kept = new Map([[one, { x: 40, y: 60 }]]);
     const from = placed(at, scene, kept);
-    const load = { things: new Map(area.things.map((t) => [t, from.boxes.get(t)!])), area: { id: area.id, corner: from.corners.get(area.id)! } };
+    const load = { things: new Map(area.things.map((t) => [t, from.boxes.get(t)!])), area: { id: area.id, head: from.areas.get(area.id)!.head } };
     const told = carriedTo(load, { x: 300, y: 10 }, kept);
     expect([...told.keys()]).toEqual([area.id, one]);
     const now = placed(at, scene, new Map([...kept, ...told]));

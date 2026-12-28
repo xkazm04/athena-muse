@@ -7,7 +7,7 @@ import type { CardProps, GroundProps, HeadProps, HeartProps, Look, NameProps } f
 import type { Letters } from "../measure";
 import { ALONE_LINE } from "../measure";
 import { standsAt } from "../../../canvas/Canvas";
-import { arrange, CARD, COL, EDGE, HEADLINE, LEAF } from "./pages/layout";
+import { arrange, CARD, COL, EDGE, HEADLINE, LEAF, STEPS } from "./pages/layout";
 import { Stand } from "./pages/Stand";
 import { Clashes, Ties } from "./pages/Ties";
 import { SAYS } from "./pages/words";
@@ -152,6 +152,7 @@ export const pages: Look = {
   headSize: (a) => ({ w: a.name.length * 40 + 120, h: 120, dx: 0, dy: 0 }),
   nameSize: (t) => slip(t.name),
   arrange,
+  steps: STEPS,
   Ground,
   Ties,
   Card,

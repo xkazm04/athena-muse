@@ -27,8 +27,8 @@ change, ideas to choose from, or what they want to be asked about next. The desi
 | `POST .../undo` | takes back `last` and everything after it |
 | `POST .../think`, `.../stop` | prepares what the lab needs now, nothing when it needs nothing, and tries again what went wrong; ends what runs. Both answer the lab at once |
 | `GET .../rounds` | every round, newest first |
-| `GET .../places` | where the person put things on the canvas |
-| `PUT .../places` `{set, clear}` | puts some there and forgets others; answers all of them |
+| `GET .../places` | where things stand on the canvas: `spots`, what the person put somewhere, and `settled`, the rest, for one `look` |
+| `PUT .../places` `{set, clear, settled?, look?}` | puts some there and forgets others; `settled` takes the place of all that was settled; answers all of them |
 
 `{id}` is the project's id. `answer`, `say`, `keep`, `ideas`, `offer` and `undo` answer `{lab, round}`; the event
 `lab_changed` with `space_id` and `lab_rev` follows each commit, and comes with the same `lab_rev` when what
@@ -88,8 +88,10 @@ every change, and still reads.
   is. While an offer waits in `ask` she drafts nothing more.
 - **A question put away** is a round with `ask` and no `answer`. It is not asked again in the same words.
 - **Where things stand** (`lab/places.py`) is kept with the design and is no part of it: moving a card makes no round
-  and no revision, and Undo leaves it. Only what the person moved is kept (an area, a point, an idea, or `heart`, the
-  design's own card), as its top left corner in px at 100 %. A number that is not finite or lies beyond 200,000 either
+  and no revision, and the daemon's Undo leaves it. What the person moved is kept (an area, a point, an idea, or
+  `heart`, the design's own card) as its top left corner in px at 100 %, an area as the place of its name; and beside it
+  how the window had arranged the rest when it came to rest (`settled`, with the room each took and the look it was
+  arranged for), so that a design opens as it was left. She is never told of either. A number that is not finite or lies beyond 200,000 either
   way is refused. What no longer stands is left out when it is read, and is there again at its place when an undo
   brings it back; once the last one that stands is cleared ("Tidy up") those are forgotten too. A closed project
   takes none.

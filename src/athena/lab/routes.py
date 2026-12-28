@@ -168,7 +168,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         return JSONResponse({"rounds": listed})
 
     async def stands(request: Request) -> Response:
-        """Where the person put things on the canvas. The design did not move, so nothing follows."""
+        """Where things stand on the canvas. The design did not move, so nothing follows."""
         space_id = request.path_params["id"]
         if request.method == "GET":
             return JSONResponse(await run_in_threadpool(places.read, daemon, space_id))
@@ -176,7 +176,8 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         put, clear = body.get("set"), _ids(body.get("clear"))
         if not isinstance(put, list) or clear is None:
             raise ApiError("bad_request", "send set as a list of places and clear as a list of ids")
-        return JSONResponse(await run_in_threadpool(places.put, daemon, space_id, put, clear))
+        rest = (body.get("settled"), body.get("look"))
+        return JSONResponse(await run_in_threadpool(places.put, daemon, space_id, put, clear, *rest))
 
     return [
         Route(ROUTES["labs"], labs, methods=["GET", "POST"]),

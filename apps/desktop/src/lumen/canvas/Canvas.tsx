@@ -14,6 +14,11 @@ import "./canvas.css";
 export const SLOP = 4;
 /** Ms without a step until one rests. */
 const REST = 140;
+/** Ms after what stands on the ground has moved by itself in which a pointer that only lay there presses nothing: what is
+ *  under it now is not what the person looked at. */
+const SLID = 700;
+/** Ms after the first picture in which it is fitted again when the letters have come and everything got another size. */
+const FIRST = 1500;
 /** How far one may move, in parts of the screen, and zoom, before what is on it is worked out again. */
 const STEP = 0.3;
 const ZOOMED = 1.25;
@@ -61,6 +66,8 @@ export interface CanvasApi {
   under(client: { clientX: number; clientY: number }): Spot;
   /** Moves the ground just as far that one sees a box, at the zoom one has. */
   show(box: Box): void;
+  /** What stands on the ground moves by itself for so many ms: a pointer that lies still presses nothing until it is seen. */
+  slid(ms: number): void;
   /** Told at every step of the camera, for what follows it by style alone. */
   watch(step: () => void): () => void;
 }
@@ -129,6 +136,9 @@ interface Hand {
 /** What is not empty ground. */
 const HELD = "[data-thing], [data-hold], button, a, input, textarea, [contenteditable], [data-panel]";
 
+/** What slides under a pointer: things and names in the world, not what lies over the canvas. */
+const SLIDES = "[data-thing], [data-hold], [data-slides]";
+
 const isBox = (to: Camera | Box): to is Box => "w" in to;
 
 /** The notches a mouse's wheel was turned, down is more; 0 when two fingers did it: they come in steps of any size, and
@@ -147,7 +157,12 @@ export const Canvas = forwardRef<CanvasApi, CanvasProps>(function Canvas({ label
   const view = useRef<View>({ size: { w: 0, h: 0 }, insets });
   const all = useRef(new Set<Pin>());
   const watching = useRef(new Set<() => void>());
-  const placed = useRef(false);
+  const placed = useRef(0);
+  /** Somebody went somewhere, by hand or by a flight. */
+  const gone = useRef(false);
+  /** Until when what stands here moves by itself, and when the pointer moved last. */
+  const slides = useRef(-Infinity);
+  const pointed = useRef(0);
   const wanted = useRef({ start, bounds });
   wanted.current = { start, bounds };
   const [see, setSee] = useState<Seen | null>(null);
@@ -229,8 +244,10 @@ export const Canvas = forwardRef<CanvasApi, CanvasProps>(function Canvas({ label
   const go = useCallback(
     (to: Camera, jump: boolean) => {
       halt();
+      gone.current = true;
       const way = flight(live.current, to, view.current);
       if (jump || calm || motionStilled() || !way.ms) {
+        if (way.ms && !jump) slides.current = performance.now();
         live.current = to;
         return moved();
       }
@@ -238,6 +255,7 @@ export const Canvas = forwardRef<CanvasApi, CanvasProps>(function Canvas({ label
       const step = (now: number) => {
         const t = (now - begun) / way.ms;
         live.current = way.at(t);
+        slides.current = now;
         flying.current = t < 1 ? requestAnimationFrame(step) : 0;
         moved();
       };
@@ -249,6 +267,7 @@ export const Canvas = forwardRef<CanvasApi, CanvasProps>(function Canvas({ label
   const by = useCallback(
     (to: Camera) => {
       halt();
+      gone.current = true;
       live.current = to;
       moved();
     },
@@ -270,6 +289,7 @@ export const Canvas = forwardRef<CanvasApi, CanvasProps>(function Canvas({ label
         const to = bring(live.current, view.current, box);
         if (to !== live.current) go(to, false);
       },
+      slid: (ms) => void (slides.current = performance.now() + ms),
       watch: (step) => {
         watching.current.add(step);
         return () => void watching.current.delete(step);
@@ -286,11 +306,16 @@ export const Canvas = forwardRef<CanvasApi, CanvasProps>(function Canvas({ label
     const read = () => {
       const size = { w: el.clientWidth, h: el.clientHeight };
       if (!size.w || !size.h) return;
-      // what stood in the middle of the free part stays there when a panel comes or the window changes
+      // what stood in the middle of the free part stays there when the window changes; a panel that comes or goes lies
+      // over the picture and moves nothing
+      const was = view.current;
       view.current = { size, insets: { top: insets.top, right: insets.right, bottom: insets.bottom, left: insets.left } };
       if (!placed.current) {
-        placed.current = true;
+        placed.current = performance.now();
         live.current = wanted.current.start ?? fit(wanted.current.bounds, view.current);
+      } else if (was.size.w === size.w && was.size.h === size.h) {
+        const [a, b] = [middle(was), middle(view.current)];
+        live.current = { ...live.current, x: live.current.x + (b.x - a.x) / live.current.z, y: live.current.y + (b.y - a.y) / live.current.z };
       }
       write();
       commit();
@@ -300,6 +325,14 @@ export const Canvas = forwardRef<CanvasApi, CanvasProps>(function Canvas({ label
     ro?.observe(el);
     return () => ro?.disconnect();
   }, [commit, write, insets.top, insets.right, insets.bottom, insets.left]);
+
+  // the first picture is fitted before the letters have come: with them everything has its true size
+  useLayoutEffect(() => {
+    if (!placed.current || gone.current || wanted.current.start || performance.now() - placed.current > FIRST) return;
+    live.current = fit({ x: bounds.x, y: bounds.y, w: bounds.w, h: bounds.h }, view.current);
+    write();
+    commit();
+  }, [bounds.x, bounds.y, bounds.w, bounds.h, write, commit]);
 
   // ---------- the hand ----------
   useEffect(() => {
@@ -384,10 +417,13 @@ export const Canvas = forwardRef<CanvasApi, CanvasProps>(function Canvas({ label
   }, [letGo, pull]);
 
   const down = (e: PointerEvent<HTMLDivElement>) => {
+    // the press stops what moves by itself, and is meant for nothing that came under the pointer meanwhile
+    const slid = e.pointerType !== "touch" && performance.now() - slides.current < SLID && pointed.current < slides.current;
     halt();
     if (hand.current) return;
     dragged.current = false;
     const target = e.target as Element;
+    if (slid && target.closest(SLIDES)) return void (dragged.current = true);
     if (target.closest("[data-panel], input, textarea, [contenteditable]")) return;
     const grounds = e.button === 1 || (e.button === 0 && !!space.current);
     if (space.current) space.current = "used";
@@ -398,6 +434,7 @@ export const Canvas = forwardRef<CanvasApi, CanvasProps>(function Canvas({ label
     if (e.button === 1) e.preventDefault();
   };
   const move = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.movementX || e.movementY) pointed.current = performance.now();
     const h = hand.current;
     if (!h || h.id !== e.pointerId) return;
     const at = on(e);

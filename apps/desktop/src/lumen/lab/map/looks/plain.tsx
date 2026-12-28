@@ -16,6 +16,7 @@ export const plain: Look = {
   head: { least: 0.38, most: 1 },
   headSize: (a) => ({ w: a.name.length * 30, h: 64, dx: 0, dy: -64 }),
   nameSize: (t) => ({ w: Math.min(230, t.name.length * 6.6), h: 18, dx: -Math.min(230, t.name.length * 6.6) / 2, dy: -9 }),
+  steps: { gap: 24, into: 0, level: 24, beside: 24, below: 26, apart: 60 },
   arrange: (scene, sizes) => {
     const heart = { w: 720, h: 300 };
     const blocks = scene.areas.map((a) => {

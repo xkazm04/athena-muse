@@ -147,3 +147,53 @@ def test_the_export_carries_them_and_erasing_takes_them(client: TestClient, daem
     daemon.spaces.erase(space)
     assert daemon.store.query("SELECT * FROM labs") == []
     assert "p_secret" not in json.dumps(bundle(daemon.store.db, now=now())["data"]["labs"])
+
+
+def rest(key: str, x: float = 1, **name: float) -> dict[str, Any]:
+    return {"id": key, "x": x, "y": 2, "w": 240, "h": 90.5, **name}
+
+
+def test_the_rest_keeps_its_place_too_and_nobody_hears_of_it(daemon: Daemon, tmp_path: Path) -> None:
+    space = begun(daemon)
+    was = session.view(daemon, space)
+    at = [rest("heart"), rest("a_oven", name_x=4, name_y=-6), rest("p_bread", 7)]
+    now_ = places.put(daemon, space, [spot("p_rolls")], [], [*at, rest("p_nobody")], "branches")
+    assert now_ == {"spots": [spot("p_rolls")], "settled": at, "look": "branches"}
+    assert places.read(daemon, space) == now_
+    assert session.view(daemon, space) == was  # no round, no revision
+    # what is put somewhere later leaves it alone, and a new one takes the place of all of it
+    assert places.put(daemon, space, [], ["p_rolls"])["settled"] == at
+    assert places.put(daemon, space, [], [], [rest("heart")], "pages")["settled"] == [rest("heart")]
+
+
+def test_what_is_out_has_no_place_to_tell_of(daemon: Daemon) -> None:
+    space = begun(daemon)
+    places.put(daemon, space, [], [], [rest("p_bread"), rest("p_rolls")], "branches")
+    session.hand(daemon, space, [out("p_bread")])
+    assert [s["id"] for s in places.read(daemon, space)["settled"]] == ["p_rolls"]
+    session.undo(daemon, space)
+    assert [s["id"] for s in places.read(daemon, space)["settled"]] == ["p_bread", "p_rolls"]
+
+
+@pytest.mark.parametrize(
+    ("settled", "look"),
+    [
+        ({}, "branches"),
+        ([rest("p_bread")], None),
+        ([rest("p_bread")], ""),
+        ([rest("p_bread")], "x" * 41),
+        ([{**rest("p_bread"), "w": -1}], "branches"),
+        ([{**rest("p_bread"), "h": "9"}], "branches"),
+        ([spot("p_bread")], "branches"),
+        ([rest("a_oven", name_x=1)], "branches"),
+        ([rest("p_bread", LAB_SPOT_MAX + 1)], "branches"),
+    ],
+)
+def test_a_bad_rest_is_refused_and_what_was_moved_with_it_too(
+    client: TestClient, daemon: Daemon, settled: Any, look: Any
+) -> None:
+    space = begun(daemon)
+    at = ROUTES["lab_places"].format(id=space)
+    r = client.put(at, json={"set": [spot("p_bread")], "clear": [], "settled": settled, "look": look})
+    assert r.status_code == 400
+    assert client.get(at).json() == {"spots": []}

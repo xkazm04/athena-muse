@@ -6,6 +6,7 @@ import type { LabChange } from "../../../lib/contract";
 import { motionStilled } from "../../../ui/look";
 import { WORDS } from "../../../../bench/canvas/words";
 import type { Insets, Spot } from "../../canvas/types";
+import { give, settle } from "../ground";
 import { DOCK } from "../LabStage";
 import { LabMap, type MapApi } from "../map/LabMap";
 import { lookOf } from "../map/looks";
@@ -23,14 +24,15 @@ const FOOT = 44;
 const GAP = 20;
 
 export function CanvasView(props: ViewProps) {
-  const { lab, marks, again, turn, docked, picked, onPick, onOpen, onChange, onAbout, onPoint } = props;
+  const { lab, marks, again, turn, docked, picked, onPick, onOpen, onChange, onUndo, onRedo, onAbout, onPoint } = props;
   const look = lookOf(useLook((s) => s.look));
   const host = useRef<HTMLDivElement>(null);
   const map = useRef<MapApi | null>(null);
   const [face, setFace] = useState("");
   useEffect(() => setFace(getComputedStyle(host.current!).fontFamily), [turn]);
 
-  const { spots, put } = usePlaces(lab.space_id);
+  // ---------- where things stand ----------
+  const { ready, spots, settled, place, steps } = usePlaces(lab, look.id, onUndo, onRedo);
   const { lab: shown, ghosts, slots, marks: seen } = useSays(props, map);
   const reach = useMemo(() => reachOf(shown), [shown]);
   const looksAgain = useMemo(() => new Set(again.keys()), [again]);
@@ -40,7 +42,7 @@ export function CanvasView(props: ViewProps) {
     const { name, text } = said(words);
     void onChange(area ? addPoint(area, name, text ? { text } : {}) : [addArea(name)]).then((round) => {
       const id = round?.changed.find((c) => c.what === "new")?.id;
-      if (id) put(new Map([[id, to]]));
+      if (id) give(new Map([[id, to]]));
     });
   };
   const change = (id: string, words: Words) => {
@@ -54,19 +56,27 @@ export function CanvasView(props: ViewProps) {
   const rtl = document.documentElement.dir === "rtl";
   const side = docked ? DOCK + GAP : 0;
   const insets: Insets = useMemo(() => ({ top: 0, bottom: FOOT, left: rtl ? side : 0, right: rtl ? 0 : side }), [rtl, side]);
-  const given = useMemo(() => (picked ? [picked] : []), [picked]);
+  // what is picked on the canvas comes back as what is picked: only what others pick is given to it, or several would never be
+  const told = useRef<string | null>(null);
+  const given = useRef<readonly string[]>([]);
+  if (picked !== told.current) {
+    told.current = picked;
+    given.current = picked ? [picked] : [];
+  }
   const heardPick = useCallback(
     (ids: readonly string[]) => {
-      onPick(ids.length === 1 ? ids[0]! : null);
-      onPoint(ids.length === 1 ? ids[0]! : null);
+      const one = ids.length === 1 ? ids[0]! : null;
+      told.current = one;
+      onPick(one);
+      onPoint(one);
     },
     [onPick, onPoint],
   );
   return (
     <div ref={host} className="lm-lab-cv">
-      {face ? (
+      {face && ready ? (
         <LabMap
-          key={`${lab.space_id}:${look.id}`}
+          key={lab.space_id}
           lab={shown}
           reach={reach}
           marks={seen ?? marks}
@@ -79,14 +89,17 @@ export function CanvasView(props: ViewProps) {
           turn={turn}
           label={lab.name}
           words={WORDS}
-          picked={given}
+          picked={given.current}
           onPicked={heardPick}
           onOpen={onOpen}
           onAsk={about}
           onOut={out}
           places={spots}
-          onPlace={put}
-          onPut={put}
+          settled={settled}
+          onSettled={settle}
+          onPlace={place}
+          onPut={give}
+          steps={steps}
           onAdd={add}
           onReword={change}
           api={(a) => (map.current = a)}

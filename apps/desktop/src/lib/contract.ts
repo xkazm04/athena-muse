@@ -8105,8 +8105,9 @@ export interface LabIdeaBody {
 }
 
 /**
- * Where the person put an area, a point or an idea, or the design's own card (`heart`): its top left
- * corner in px at 100 %. What nobody moved has none, and the window places it.
+ * Where the person put a point or an idea, or the design's own card (`heart`): its top left corner in
+ * px at 100 %. Of an area it is where its name stands, and what is in it comes along. What nobody moved
+ * has none.
  */
 export interface LabSpot {
   id: string;
@@ -8115,15 +8116,35 @@ export interface LabSpot {
   y: number;
 }
 
+/**
+ * Where something stands that nobody moved, and the room it takes: so the design looks the same
+ * tomorrow and on another computer. Of an area it is its ground, and `name_x`, `name_y` say where its name
+ * stands.
+ */
+export interface LabStood extends LabSpot {
+  /** from 0 to LAB_SPOT_MAX, and so is h */
+  w: number;
+  h: number;
+  name_x?: number;
+  name_y?: number;
+}
+
 /** Where things stand on the canvas. No part of the design: no round, no revision, and no undo here. */
 export interface LabPlaces {
   spots: LabSpot[];
+  /** omitted while the canvas has not come to rest once */
+  settled?: LabStood[];
+  /** with `settled`: the look it was arranged for, whose cards have these sizes */
+  look?: string;
 }
 
 /** `clear` first, then `set`. Clearing all of them is "Tidy up". */
 export interface LabPlacesBody {
   set: LabSpot[];
   clear: string[];
+  /** takes the place of all that was settled; `look` comes with it */
+  settled?: LabStood[];
+  look?: string;
 }
 
 export interface LabWayBody {

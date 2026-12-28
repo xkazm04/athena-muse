@@ -2,4 +2,4 @@
 
 import type { ListOf } from "../names";
 
-export const walk: (which: ListOf) => void = () => undefined;
+export const walk: (which: ListOf) => void | false = () => false;

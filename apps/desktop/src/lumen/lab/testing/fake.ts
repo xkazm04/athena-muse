@@ -4,7 +4,7 @@
 
 import type { Mock } from "vitest";
 import * as api from "../../../lib/api";
-import type { AppEvent, ChangeWay, Lab, LabChange, LabChanged, LabMoved, LabOffer, LabOfferBody, LabPoint, LabRound } from "../../../lib/contract";
+import type { AppEvent, ChangeWay, Lab, LabChange, LabChanged, LabMoved, LabOffer, LabOfferBody, LabPlaces, LabPlacesBody, LabPoint, LabRound } from "../../../lib/contract";
 import { DaemonError } from "../../../lib/daemon";
 
 type Refusal = { status: number; error: DaemonError["error"]; reason: string };
@@ -23,6 +23,9 @@ export class FakeLab {
   /** What the newest step back took away, until something else comes. */
   private ahead: { at: number; lab: Lab; before: { lab: Lab; round: LabRound } } | null = null;
   private listeners = new Set<(e: AppEvent) => void>();
+
+  /** Where things stand, as it was put here. */
+  places: LabPlaces = { spots: [] };
 
   constructor(lab: Lab) {
     this.lab = structuredClone(lab);
@@ -51,6 +54,15 @@ export class FakeLab {
       return this.lab;
     }));
     on(api.offerInLab, route("offer", (_id: string, b: LabOfferBody) => this.settle(b)));
+    // where things stand is no step of the design: it is not among what was asked
+    on(api.labPlaces, async () => structuredClone(this.places));
+    on(api.placeInLab, async (_id: string, b: LabPlacesBody) => {
+      const spots = new Map(this.places.spots.map((s) => [s.id, s]));
+      for (const id of b.clear) spots.delete(id);
+      for (const s of b.set) spots.set(s.id, s);
+      this.places = { ...this.places, spots: [...spots.values()], ...(b.settled ? { settled: b.settled, look: b.look } : {}) };
+      return structuredClone(this.places);
+    });
     on(api.undoInLab, route("undo", () => this.undo()));
     on(api.againInLab, route("again", () => this.again()));
     on(api.sayInLab, route("say", (_id: string, b: { text: string }) => new Promise<LabMoved>((ok, no) => {

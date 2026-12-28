@@ -92,3 +92,47 @@ describe("the ground under the hand", () => {
     expect(m.api().camera()).toEqual(at);
   });
 });
+
+describe("what moves by itself", () => {
+  const pressed = async (moves: boolean, wait: number, panel = false) => {
+    const click = vi.fn();
+    const m = setup({ children: <button type="button" {...(panel ? { "data-panel": "" } : { "data-slides": "" })} onClick={click}>b</button> });
+    act(() => m.api().slid(0));
+    await act(async () => void (await new Promise((r) => setTimeout(r, wait))));
+    const b = m.getByRole("button");
+    if (moves) {
+      const e = new MouseEvent("pointermove", { bubbles: true, clientX: 5, clientY: 5 });
+      Object.defineProperty(e, "movementX", { value: 4 });
+      act(() => void m.cv.dispatchEvent(e));
+    }
+    fireEvent.pointerDown(b, { clientX: 5, clientY: 5, pointerId: 1, button: 0 });
+    fireEvent.pointerUp(b, { clientX: 5, clientY: 5, pointerId: 1 });
+    fireEvent.click(b);
+    m.unmount();
+    return click.mock.calls.length;
+  };
+  it("is not pressed by a pointer it slid under, until that moved or 0.7 s have gone by", async () => {
+    expect(await pressed(false, 5)).toBe(0);
+    expect(await pressed(true, 5)).toBe(1);
+    expect(await pressed(false, 720)).toBe(1);
+    // what lies over the canvas never slides
+    expect(await pressed(false, 5, true)).toBe(1);
+  });
+  it("is fitted again while the letters come, and not once somebody has moved the ground; a panel moves nothing", () => {
+    const at = (w: number, over = {}) => <Canvas label="x" ref={(a) => void (api = a)} bounds={{ x: 0, y: 0, w, h: 300 }} world={() => null} {...over} />;
+    let api: CanvasApi | null = null;
+    const page = render(at(400));
+    const was = api!.camera();
+    page.rerender(at(4000));
+    expect(api!.camera().z).toBeLessThan(was.z);
+    fireEvent.pointerDown(page.container.firstElementChild!, { clientX: 10, clientY: 10, pointerId: 1, button: 0 });
+    fireEvent.pointerMove(page.container.firstElementChild!, { clientX: 110, clientY: 10, pointerId: 1 });
+    const mine = api!.camera();
+    page.rerender(at(9000));
+    expect(api!.camera()).toEqual(mine);
+    const under = api!.under({ clientX: 200, clientY: 100 });
+    page.rerender(at(9000, { insets: { top: 0, bottom: 0, left: 0, right: 392 } }));
+    expect(api!.under({ clientX: 200, clientY: 100 }).x).toBeCloseTo(under.x);
+    expect(api!.view().insets.right).toBe(392);
+  });
+});

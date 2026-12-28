@@ -4,8 +4,7 @@
 import { memo } from "react";
 import type { Arrangement, GroundProps, Lit, TiesProps } from "../../look";
 import type { Box } from "../../../../canvas/types";
-import { WALL } from "./layout";
-import { FIRST } from "./Stand";
+import { FIRST, WALL } from "./layout";
 
 /** How far from a card the line goes down. */
 const OUT = 20;

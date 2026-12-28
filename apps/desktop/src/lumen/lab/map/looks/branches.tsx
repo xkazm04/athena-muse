@@ -5,8 +5,9 @@
 import { memo, useMemo, type CSSProperties } from "react";
 import { t } from "../../../locale/t";
 import type { CardProps, GroundProps, HeadProps, HeartProps, Look, NameProps, TiesProps } from "../look";
+import { mid } from "../../../canvas/camera";
 import { cord, drawn } from "./branches/draw";
-import { HEAD, RING, arrange, headLines, headRoom } from "./branches/grow";
+import { HEAD, RING, STEPS, arrange, headLines, headRoom } from "./branches/grow";
 import "./branches.css";
 
 const letters = (size: number, line: number, weight: number) => ({ size, line, weight });
@@ -86,6 +87,7 @@ const THICK = { far: 1, mid: 0.74, near: 0.5 } as const;
 const Ground = memo(({ scene, at, quiet, distance }: GroundProps) => {
   const lines = useMemo(() => drawn(scene, at, THICK[distance]), [scene, at, distance]);
   const hue = useMemo(() => new Map(scene.areas.map((a) => [a.id, a.hue])), [scene]);
+  const c = mid(at.heart);
   return (
     <svg className="lm-br-ground" data-quiet={quiet || undefined} data-distance={distance} style={SVG} aria-hidden>
       <defs>
@@ -101,6 +103,7 @@ const Ground = memo(({ scene, at, quiet, distance }: GroundProps) => {
           <ellipse rx={RING.x * 1.75} ry={RING.y * 1.75} fill="url(#lm-br-fade)" />
         </mask>
       </defs>
+      <g transform={`translate(${c.x} ${c.y})`}>
       <rect x={-RING.x * 1.75} y={-RING.y * 1.75} width={RING.x * 3.5} height={RING.y * 3.5} fill="url(#lm-br-hatch)" mask="url(#lm-br-round)" />
       <ellipse rx={RING.x} ry={RING.y} className="lm-br-ring" />
       {lines.map((l) => (
@@ -115,6 +118,7 @@ const Ground = memo(({ scene, at, quiet, distance }: GroundProps) => {
           <path d={l.heavy} className="lm-br-tick" data-heavy="" />
         </g>
       ))}
+      </g>
     </svg>
   );
 });
@@ -201,6 +205,8 @@ export const branches: Look = {
   face: "var(--lm-sans)",
   card: CARD,
   arrange: (scene, sizes) => arrange(scene, sizes),
+  steps: STEPS,
+  round: true,
   Ground,
   Ties,
   Card,

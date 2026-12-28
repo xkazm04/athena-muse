@@ -22,7 +22,7 @@ import { LabStage } from "./LabStage";
 import { areaOf, nameOf, pointOf } from "./model";
 import { picturesOf } from "./pictures";
 import { choose, LabNote, LabPanel, LabPill, Now } from "./Panel";
-import { askOf, beginLab, closeLab, decide, hand, keep, loadLabs, looked, onLabEvent, openLab, panels, say, stepBack, useLab, useLabs } from "./store";
+import { askOf, beginLab, closeLab, decide, hand, keep, loadLabs, looked, onLabEvent, openLab, panels, say, stepAhead, stepBack, useLab, useLabs } from "./store";
 import { WayPair } from "./Way";
 import { lookedWords } from "./words";
 import "./lab.css";
@@ -87,14 +87,16 @@ function Design({ space }: { space: SpaceSummary }) {
     writeAsk(t("lab.taken.words", { name: (now && nameOf(now, of)) ?? "" }));
   }, []);
   const onPanel = useCallback((open: boolean) => void panels.set(id, open), [id]);
-  // Ctrl+Z takes the newest step back wherever the keyboard is, also after a change of view; in a field it is the
-  // field's own
+  // Ctrl+Z takes the newest step back and Ctrl+Shift+Z puts it there again, wherever the keyboard is, also after a change
+  // of view; in a field they are the field's own
   useEffect(() => {
     const onKey = (e: globalThis.KeyboardEvent) => {
-      if (e.key.toLowerCase() !== "z" || !(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.defaultPrevented) return;
+      const key = e.key.toLowerCase();
+      if ((key !== "z" && (key !== "y" || e.shiftKey)) || !(e.ctrlKey || e.metaKey) || e.altKey || e.defaultPrevented) return;
       if (e.target instanceof Element && e.target.closest("input, textarea, select, [contenteditable]")) return;
       e.preventDefault();
-      stepBack();
+      if (key === "y" || e.shiftKey) stepAhead();
+      else stepBack();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -148,6 +150,7 @@ function Design({ space }: { space: SpaceSummary }) {
         onAbout={about}
         onChange={hand}
         onUndo={stepBack}
+        onRedo={stepAhead}
         onBack={back}
       />
       <p className="lm-lab-sr" role="status">

@@ -60,6 +60,10 @@ export interface MapWords {
   full: string;
   closer: string;
   all: string;
+  /** Arranges all of it anew; the newest step back; and there again. */
+  tidy: string;
+  undo: string;
+  redo: string;
   /** No card is on the screen. */
   back: string;
   /** Something was changed outside of what one sees: this after its name when more lie that way. */

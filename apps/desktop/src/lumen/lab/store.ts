@@ -11,6 +11,7 @@ import { joined } from "../../lib/joined";
 import { lumenRoute } from "../../main/route";
 import { reasonOf, useMain } from "../../main/store";
 import { t } from "../locale/t";
+import { canAhead, closeGround, openGround, placeAhead, placeBack, roundAgain, roundBack, roundMade, useGround } from "./ground";
 import { answered, type Offered } from "./offers";
 
 /** What the person just did, until the daemon has answered it. A question without an option is put away. */
@@ -136,6 +137,13 @@ function drawn(s: LabState, lab: Lab, at: number, on: boolean, made?: Told): Par
 /** What the answer to the person's own move changes: only what it did to the question on show is said. */
 const moved = (s: LabState, lab: Lab, on: boolean, made: Told): Partial<LabState> => ({ swapped: false, ...drawn({ ...s, swapped: false }, lab, ++asked, on, made) });
 
+/** The places of things go with the step: what made way for a round goes back when it is taken back. */
+function placed(round: LabRound, before: Lab, lab: Lab): void {
+  if (round.source === "undo") roundBack(before.last?.n ?? 0, round.n);
+  else if (round.source === "again") roundAgain(lab.last?.n ?? 0);
+  else roundMade(round.n);
+}
+
 /** Whether the question on show leaves by what the person is doing now: `lab` is what came of it. A step back
  *  or forward takes it along only when it is gone with that step. */
 const leaving = (s: LabState, lab: Lab): boolean => (s.move?.kind === "undo" && askOf(lab, s.ask) === null) || (s.move?.kind === "answer" && s.move.ask === s.ask) || (s.saying?.ask !== undefined && s.saying.ask === s.ask);
@@ -191,6 +199,7 @@ export async function openLab(id: string): Promise<void> {
   shown = asked;
   useLab.setState({ ...NONE, ...unsent.get(id), id });
   unsent.delete(id);
+  void openGround(id);
   await read();
   if (turn === opened) useLab.setState((s) => ({ entered: s.lab?.last?.n ?? 0, swapped: false }));
   if (turn === opened && useLab.getState().lab) await think();
@@ -201,6 +210,7 @@ export function closeLab(): void {
   const { id, ask, behind, own, aside, unsaid, saying } = useLab.getState();
   // words she is reading are on their way: they do not stand in the box again
   if (id) unsent.set(id, { ask, behind, own: saying?.ask && saying.ask === own?.ask ? null : own, aside, unsaid });
+  closeGround();
   useLab.setState({ ...NONE });
 }
 
@@ -256,6 +266,7 @@ async function make(move: Move, run: (id: string) => Promise<LabMoved>, offered:
   try {
     const { lab, round } = await run(id);
     if (turn !== opened) return false;
+    placed(round, before, lab);
     useLab.setState((s) => ({ ...moved(s, lab, leaving(s, lab), { round, before }), told: { round, before }, found: null, offered: offered(s, lab), move: null, unsaid: null, resting: false, older: null }));
     return true;
   } catch (e) {
@@ -298,14 +309,21 @@ export async function setWay(way: ChangeWay): Promise<void> {
   }
 }
 export const undo = () => make({ kind: "undo" }, (id) => api.undoInLab(id));
-/** Takes the newest step back, by its button or by its key; one from before this sitting is asked about first. */
+/** Takes the newest step back, by its button or by its key: things that were moved, or a change of the design, in the order
+ *  it happened. One from before this sitting is asked about first. */
 export function stepBack(): void {
   const { lab, entered } = useLab.getState();
+  if (lab && placeBack(lab.last?.n ?? 0)) return;
   if (!lab?.last) return;
   if (lab.last.n <= entered) useLab.setState({ older: lab.last.n });
   else void undo();
 }
-export const redo = () => make({ kind: "undo" }, (id) => api.againInLab(id));
+/** What was taken back last stands again. */
+export const redo = async (): Promise<boolean> => placeAhead() || make({ kind: "undo" }, (id) => api.againInLab(id));
+/** The same by its key: nothing happens while there is nothing to do again. */
+export function stepAhead(): void {
+  if (canAhead(useGround.getState(), useLab.getState().lab?.rounds ?? -1)) void redo();
+}
 
 /** The person's own words, read by a model while they wait. Answers whether they were taken; words that were
  *  not stay theirs, with the reason. */
@@ -322,6 +340,7 @@ export async function say(text: string, about: readonly string[] = [], ask?: str
   try {
     const { lab, round } = await api.sayInLab(id, { text, ...(about.length ? { about: [...about] } : {}), ...(ask ? { ask_id: ask } : {}) });
     if (turn !== opened) return true;
+    placed(round, before, lab);
     // words may leave the question they were said to open: then it stays, with an empty box
     useLab.setState((s) => ({ ...moved(s, lab, leaving(s, lab) && askOf(lab, s.ask) === null, { round, before }), saying: null, unsaid: null, told: { round, before }, found: null, offered: null, own: ask && s.own?.ask === ask ? null : s.own, resting: false }));
     return true;
