@@ -124,7 +124,7 @@ function Page({ s, lately, deep, question, ask }: { s: ReturnType<typeof useSett
         {!asked ? (
           <>
             <p className="lm-pps-say">
-              {t("pp.settings.ask.say")}
+              {t("pp.settings.ask.lead")}
               {(["eg1", "eg2", "eg3"] as const).map((k) => (
                 <button
                   key={k}

@@ -76,7 +76,7 @@ export const protoSettings = {
 
   "pp.settings.ask": "ماذا تريد أن تغيّر؟",
   "pp.settings.ask.clear": "مسح",
-  "pp.settings.ask.say": "قلها كما تقولها عادة:",
+  "pp.settings.ask.lead": "قلها كما تقولها عادة:",
   "pp.settings.ask.eg1": "أعلى صوتًا",
   "pp.settings.ask.eg2": "الخط صغير",
   "pp.settings.ask.eg3": "لا تقرئي بريدي",

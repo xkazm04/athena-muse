@@ -192,17 +192,17 @@ describe("In words", () => {
     vi.mocked(api.setLocalOnly).mockResolvedValue(view({ local_only: true }));
     await open("three");
     const word = await screen.findByRole("button", { name: /^Keep everything on this computer/ });
-    expect(word.closest("p")!.textContent).toBe("What you tell her may leave this computer.");
+    expect(word.closest(".lm-pps-line3")!.textContent).toBe("What you tell her may leave this computer.");
     await press(word);
     await press(screen.getByRole("radio", { name: "stays on this computer" }));
     expect(api.setLocalOnly).toHaveBeenCalledWith(true);
-    await waitFor(() => expect(screen.getByRole("button", { name: /^Keep everything on this computer/ }).closest("p")!.textContent).toBe("What you tell her stays on this computer."));
+    await waitFor(() => expect(screen.getByRole("button", { name: /^Keep everything on this computer/ }).closest(".lm-pps-line3")!.textContent).toBe("What you tell her stays on this computer."));
   });
 
   it("gives what is not as she comes a sentence of its own, and leaves out what this Athena does not have", async () => {
     vi.mocked(api.usageSettings).mockResolvedValue([...NIGHT, { key: "run_tail_lines", label: "", kind: "number", value: 80, default: 40, min: 10, max: 400 }]);
     await open("three");
-    expect((await screen.findByRole("button", { name: /^Lines kept of a check that failed/ })).closest("p")!.textContent).toBe("Lines kept of a check that failed: 80.");
+    expect((await screen.findByRole("button", { name: /^Lines kept of a check that failed/ })).closest(".lm-pps-line3")!.textContent).toBe("Lines kept of a check that failed: 80.");
     expect(document.body.textContent).not.toContain("On the web she");
   });
 

@@ -68,7 +68,7 @@ export function phrase(c: Control): string {
     case "links":
       return (raw(c) ? c.value : of("none")) ?? "";
     case "people":
-      return (raw(c) === "0" ? of("none") : c.value) ?? t("pp.settings.kind.unknown");
+      return (raw(c) === "0" ? of("none") : raw(c) ? t("settings.data.projects", { n: Number(raw(c)) }) : c.value) ?? t("pp.settings.kind.unknown");
     case "retention":
       return (raw(c) ? c.value : of("all")) ?? "";
     case "folder":

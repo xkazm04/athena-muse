@@ -170,6 +170,10 @@
   line-height: 1.4;
 }
 
+[data-lumen] .lm-pps-amount[data-wide] {
+  align-self: stretch;
+}
+
 [data-lumen] .lm-pps-amount > div {
   display: inline-flex;
   align-items: center;
@@ -755,14 +759,9 @@
   }
 
   [data-lumen] .lm-pps-map:not([data-lit]) li[data-own] span::after {
-    content: "";
-    display: inline-block;
-    inline-size: 6px;
-    block-size: 6px;
-    margin-inline-start: 8px;
-    border-radius: 50%;
-    background: var(--lm-mt-you);
-    vertical-align: 0.12em;
+    /* held to the last word: it never stands on a line of its own */
+    content: "\a0\2022";
+    color: var(--lm-mt-you);
   }
 
   [data-lumen] .lm-pps-map li button {
@@ -872,7 +871,10 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 12px;
+  /* what is around a chosen thing is not cut off where the words begin */
+  margin-inline-start: -18px;
   padding-block: 12px 26px;
+  padding-inline-start: 18px;
   overflow: hidden auto;
   scrollbar-width: thin;
   scrollbar-color: var(--lm-mt-faint) transparent;
@@ -1312,9 +1314,10 @@
 [data-lumen] .lm-pps-words {
   position: absolute;
   inset-block: var(--pps-bar) calc(100% - var(--ly));
-  inset-inline: 45.5vw 0;
-  padding-inline-end: var(--pps-edge);
+  inset-inline: calc(45.5vw - 16px) 0;
+  padding-inline: 16px var(--pps-edge);
   padding-block: 2.6vh 7vh;
+  scroll-padding-block: 8vh 9vh;
   overflow: hidden auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
@@ -1325,8 +1328,8 @@
 
 /* what she says stands to the right of her, whichever way the page is read */
 [data-lumen] .lm-pps-words:dir(rtl) {
-  inset-inline: 0 45.5vw;
-  padding-inline: var(--pps-edge) 0;
+  inset-inline: 0 calc(45.5vw - 16px);
+  padding-inline: var(--pps-edge) 16px;
 }
 
 [data-lumen] .lm-pps-words > header p {
@@ -1344,11 +1347,11 @@
   color: var(--lm-mt-hot);
 }
 
-[data-lumen] .lm-pps-words section {
+[data-lumen] .lm-pps-words > section {
   padding-block-start: 4.4vh;
 }
 
-[data-lumen] .lm-pps-words h3 {
+[data-lumen] .lm-pps-words > section > h3 {
   margin-block-end: 9px;
   font-size: var(--lm-fs-home-value);
   font-weight: 430;

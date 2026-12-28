@@ -123,10 +123,19 @@ export function Amount({ way, title, wide = false, run }: { way: Extract<Way, { 
   const shown = draft ?? stored;
   const min = s.min ?? 0;
   const max = s.max ?? 100;
-  useEffect(() => () => clearTimeout(wait.current), []);
+  // closed while a press still waits: it is kept all the same
+  const waiting = useRef<(() => void) | null>(null);
+  useEffect(
+    () => () => {
+      clearTimeout(wait.current);
+      waiting.current?.();
+    },
+    [],
+  );
 
   const keep = async (v: number | null) => {
     clearTimeout(wait.current);
+    waiting.current = null;
     if (v === stored) return setDraft(null);
     await run(() => set(v));
     setDraft(null); // what is kept is shown, or what still stands when it was refused
@@ -135,6 +144,7 @@ export function Amount({ way, title, wide = false, run }: { way: Extract<Way, { 
     setDraft(v);
     setMisfit(false);
     clearTimeout(wait.current);
+    waiting.current = () => void set(v).catch(() => undefined);
     wait.current = window.setTimeout(() => void keep(v), GATHER_MS);
   };
   const press = (by: 1 | -1) => soon(pressed(shown ?? min, by, s));

@@ -76,7 +76,7 @@ export const protoSettings = {
   // the version "Ask"
   "pp.settings.ask": "What do you want to change?",
   "pp.settings.ask.clear": "Clear",
-  "pp.settings.ask.say": "Say it as you would:",
+  "pp.settings.ask.lead": "Say it as you would:",
   "pp.settings.ask.eg1": "louder",
   "pp.settings.ask.eg2": "too small",
   "pp.settings.ask.eg3": "stop reading my mail",

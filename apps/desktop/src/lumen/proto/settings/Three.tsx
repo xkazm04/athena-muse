@@ -2,6 +2,7 @@
 // itself; what is missing or not as she comes is marked, and said first.
 
 import { type CSSProperties, type KeyboardEvent, type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { motionStilled } from "../../../ui/look";
 import { Seat } from "../../her/Seat";
 import { useHer } from "../../her/store";
 import { andList } from "../../locale/format";
@@ -70,6 +71,13 @@ function Words({ s, deep, stand, left }: { s: Settings; deep: Deep; stand: Retur
     her.words({ left: box.left - WORDS_OFF, top: box.top, right: box.right, bottom: box.bottom - 2 }, true);
     return () => her.words(null);
   }, [her, there, stand]);
+
+  // what was opened is seen whole
+  useEffect(() => {
+    if (open === null) return;
+    const el = body.current?.querySelector(".lm-pps-under, .lm-pps-pick");
+    if (el) el.scrollIntoView?.({ block: "nearest", behavior: motionStilled() ? "auto" : "smooth" });
+  }, [open]);
 
   // where the page was, or the part the address names
   const { at } = deep;
@@ -156,7 +164,7 @@ function Sentence({ line, of, only, open, onOpen, onShut }: { line: Line; of: Re
   const under = now?.way.kind === "panel" ? now : undefined;
   return (
     <>
-      <p className="lm-pps-line3">
+      <div className="lm-pps-line3">
         {pieces.map((p, i): ReactNode => {
           if (typeof p === "string") return p;
           if (only && p.slot === "name") return only.title;
@@ -168,7 +176,7 @@ function Sentence({ line, of, only, open, onOpen, onShut }: { line: Line; of: Re
             <Usual c={now} />
           </small>
         ) : null}
-      </p>
+      </div>
       {under?.way.kind === "panel" ? (
         <div className="lm-pps-under">
           {under.hint ? <p>{under.hint}</p> : null}
@@ -230,7 +238,19 @@ function Pick({ c, onShut }: { c: Control; onShut: () => void }) {
     onShut();
   };
   return (
-    <span ref={ref} className="lm-pps-pick" role={w.kind === "number" ? undefined : "radiogroup"} aria-label={c.title} aria-busy={busy || undefined} onKeyDown={walkChoices}>
+    <span
+      ref={ref}
+      className="lm-pps-pick"
+      role={w.kind === "number" ? undefined : "radiogroup"}
+      aria-label={c.title}
+      aria-busy={busy || undefined}
+      onKeyDownCapture={(e) => {
+        if (e.key !== "Escape") return;
+        e.stopPropagation();
+        onShut();
+      }}
+      onKeyDown={walkChoices}
+    >
       {w.kind === "number" ? (
         <Amount way={w} title={c.title} run={run} />
       ) : (
