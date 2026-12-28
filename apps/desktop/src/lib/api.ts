@@ -162,9 +162,12 @@ import {
   type MannerBody,
   type MembersAnswer,
   type MemoryConflicts,
+  type MemoryHoldBody,
   type MemoryMoveBody,
   type MemorySettingsBody,
   type MemoryText,
+  type MemoryUndoBody,
+  type MemoryUndone,
   type OfferAcceptBody,
   type OfferImportBody,
   type OfferItem,
@@ -356,7 +359,7 @@ export const eraseSpace = (id: string) => request<SpaceErased>("DELETE", path(RO
 export const memory = (spaceIdOrCore: string, kind?: MemoryKind, limit?: number) =>
   request<MemoryPage>("GET", path(ROUTES.space_memory, { id: spaceRef(spaceIdOrCore) }) + query({ kind, limit }));
 export const makeCore = (spaceId: string, memId: string) =>
-  request<Pick<MemoryRow, "id" | "kind">>("POST", path(ROUTES.memory_core, { id: spaceRef(spaceId), mem_id: memId }));
+  request<Pick<MemoryRow, "id" | "kind" | "always">>("POST", path(ROUTES.memory_core, { id: spaceRef(spaceId), mem_id: memId }));
 // Memory the person can correct (ADR 0039): a fact in their words, new words, the trash and back.
 /** `replaces`: the fact of the same space the new one takes the place of. */
 export const addMemory = (spaceIdOrCore: string, text: string, replaces?: string) =>
@@ -370,6 +373,12 @@ export const editMemory = (spaceIdOrCore: string, memId: string, text: string) =
     path(ROUTES.memory_item, { id: spaceRef(spaceIdOrCore), mem_id: memId }),
     { text } satisfies MemoryText,
   );
+/** Pin a fact so that it always holds, or take the pin off (ADR 0137). */
+export const holdMemory = (spaceIdOrCore: string, memId: string, on: boolean) =>
+  request<MemoryRow>("POST", path(ROUTES.memory_always, { id: spaceRef(spaceIdOrCore), mem_id: memId }), { on } satisfies MemoryHoldBody);
+/** Take back what she kept in one press; `was`: the fact it took the place of, which stands again. */
+export const undoMemory = (spaceIdOrCore: string, memId: string, was?: string) =>
+  request<MemoryUndone>("POST", path(ROUTES.memory_undo, { id: spaceRef(spaceIdOrCore), mem_id: memId }), (was ? { was } : {}) satisfies MemoryUndoBody);
 /** Into the trash: restorable for a day (MEMORY_UNDO_S), then swept. */
 /** `withExchange`: the exchange a fact came from goes with it. */
 export const deleteMemory = (spaceIdOrCore: string, memId: string, withExchange = false) =>

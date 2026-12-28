@@ -576,6 +576,7 @@ export const use = {
   },
   "use.recall.ref": "ذكرى: {line}",
   "use.recall.not": "ليس هذه",
+  "use.recall.always": "تلتزم به دائمًا",
   "use.recall.kept": "محفوظة لكل رد",
   "use.recall.found": "وُجدت لهذا السؤال",
   "use.recall.fact": "معلومة",

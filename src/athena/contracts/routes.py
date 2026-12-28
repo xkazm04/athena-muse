@@ -49,6 +49,8 @@ ROUTES = {
     "space_pending": "/spaces/{id}/pending",
     "memory_item": "/spaces/{id}/memory/{mem_id}",
     "memory_move": "/spaces/{id}/memory/{mem_id}/move",
+    "memory_always": "/spaces/{id}/memory/{mem_id}/always",
+    "memory_undo": "/spaces/{id}/memory/{mem_id}/undo",
     "memory_forgotten": "/spaces/{id}/forgotten",
     "memory_restore": "/spaces/{id}/forgotten/{mem_id}/restore",
     "settings_memory": "/settings/memory",

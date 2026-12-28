@@ -61,6 +61,7 @@ class Held:
     facts: int = 0
     episodes: int = 0
     trash: int = 0
+    past: int = 0
     turns: int = 0
     cards: int = 0
     records: int = 0
@@ -168,6 +169,7 @@ def gather(daemon: Daemon, space_id: str) -> Held:
         facts=rows("memory", " AND kind = 'fact'"),
         episodes=rows("memory", " AND kind = 'episode'"),
         trash=rows("memory_trash"),
+        past=rows("memory_was"),
         turns=rows("turns"),
         cards=rows("cards"),
         records=rows("records"),
@@ -211,6 +213,7 @@ def build(space_id: str, held: Held, stopped: list[Said]) -> Retention:
         _line("facts", held.facts, said("retention.kept.deleted")),
         _line("episodes", held.episodes, exchanges),
         _line("trash", held.trash, said("retention.kept.trash")),
+        _line("past", held.past, said("retention.kept.past")),
         _line("turns", held.turns, erased),
         _line("cards", held.cards, erased),
         _line("records", held.records, erased),

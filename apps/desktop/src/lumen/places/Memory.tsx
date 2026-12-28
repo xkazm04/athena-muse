@@ -1,12 +1,13 @@
 // What Athena keeps (ADR 0039, ADR 0099): a project's memory, or core's, whose facts a project recalls by match.
-// The facts and the exchanges, newest first, each with where it came from; one layer down every word of it
+// First what she always holds to, with the room left for more (ADR 0137); then
+// the facts and the exchanges, newest first, each with where it came from; one layer down every word of it
 // is read and can be changed (the list holds only a line), it can be forgotten (restorable for a day, from Forgotten), a project's fact made core and a core
 // fact moved back into a project. A fact can be told in the person's own words. A project says whether
 // core's facts reach it; core lists what a paired computer holds otherwise. What was kept from the talk
 // outside any project says who else finds it: nobody, or the one project it was about (ADR 0119). It
 // reads again whenever a memory changes (`memory_changed`) or a turn ends.
 
-import { useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { useId, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import * as api from "../../lib/api";
 import { DaemonError } from "../../lib/daemon";
 import { CORE, MEMORY_TEXT_MAX, type ForgottenRow, type MemoryConflicts, type MemoryDetail, type MemoryKind, type MemoryPage, type MemoryRow, type SpaceSummary } from "../../lib/contract";
@@ -14,9 +15,10 @@ import { isClosed, reasonOf, useMain } from "../../main/store";
 import { t, type MessageKey } from "../locale/t";
 import { usePrompts, useStageHead } from "../shell/api";
 import { PanelGrid } from "../shell/Panel";
+import { Icon } from "../shell/parts";
 import { back, drill, type HeadSpec } from "../shell/state";
 import type { PanelDef, Prompt, StageProps } from "../shell/types";
-import { ago, stamp, useRead, type Load } from "./load";
+import { ago, day, stamp, useRead, type Load } from "./load";
 import { Fit, Hold, Refusal, Switch, Whose } from "./parts";
 import { ProjectPick } from "./ProjectPick";
 import { Missing } from "./project/ProjectPlace";
@@ -80,10 +82,21 @@ function Kept({ project }: { project: SpaceSummary | null }) {
   const [episodes, retryEpisodes, episodesStale] = useRead<MemoryPage>(() => api.memory(ref, "episode", MEMORY_PAGE), key, t("places.mem.problem"));
   const [gone, retryGone] = useRead<ForgottenRow[]>(() => api.forgotten(ref), key, t("places.mem.forgotten.problem"));
   const [conflicts, retryConflicts] = useRead<MemoryConflicts>(readConflicts, key, t("places.mem.conflicts.problem"), !project);
-  const reload = () => {
+    const [note, setNote] = useState("");
+  const reload = (said = "") => {
+    setNote(said);
     retryFacts();
     retryEpisodes();
     retryGone();
+  };
+  /** The pin of a fact, at its foot and in the list above; what was refused is said over both. */
+  const pin = async (row: MemoryRow) => {
+    try {
+      await api.holdMemory(row.space_id, row.id, !row.always);
+      reload();
+    } catch (e) {
+      setNote(reasonOf(e, t("places.mem.pin.problem")));
+    }
   };
 
   const name = project?.name ?? t("places.core");
@@ -98,6 +111,15 @@ function Kept({ project }: { project: SpaceSummary | null }) {
   const prompts = useMemo<Prompt[]>(() => [{ label: t("places.mem.prompt.know") }, { label: t("places.mem.prompt.forget") }], []);
   usePrompts(prompts);
 
+  const always = alwaysPanel({
+    load: facts,
+    spaceRef: ref,
+    note,
+    retry: retryFacts,
+    spaces,
+    pin,
+    open: (row) => drill(t("places.mem.fact"), <Detail spaceRef={row.space_id} project={spaces.find((s) => s.id === row.space_id) ?? null} row={row} spaces={spaces} onDone={reload} />, "always"),
+  });
   const factsPanel = listPanel({
     id: "facts",
     kind: "fact",
@@ -108,6 +130,7 @@ function Kept({ project }: { project: SpaceSummary | null }) {
     span: 7,
     open: (row) => drill(t("places.mem.fact"), <Detail spaceRef={ref} project={project} row={row} spaces={spaces} onDone={reload} />, "facts"),
     head: <Tell spaceRef={ref} onKept={reload} />,
+    pin,
   });
   const episodesPanel = listPanel({
     id: "episodes",
@@ -133,7 +156,7 @@ function Kept({ project }: { project: SpaceSummary | null }) {
     body: gone.state === "ready" ? <Forgotten rows={gone.data} spaceRef={ref} onRestored={reload} /> : null,
   };
 
-  const panels: PanelDef[] = [factsPanel, episodesPanel, forgotten];
+  const panels: PanelDef[] = [always, factsPanel, episodesPanel, forgotten];
   if (project) panels.push(recallPanel(project));
   else
     panels.push({
@@ -171,9 +194,76 @@ interface ListSpec {
   span: number;
   open: (row: MemoryRow) => void;
   head?: ReactNode;
+  pin?: (row: MemoryRow) => Promise<void>;
 }
 
-function listPanel({ id, kind, load, stale, retry, spaces, span, open, head }: ListSpec): PanelDef {
+interface AlwaysSpec {
+  load: Load<MemoryPage>;
+  spaceRef: string;
+  /** Why a pin was refused, or went off by itself. */
+  note: string;
+  retry: () => void;
+  spaces: readonly SpaceSummary[];
+  pin: (row: MemoryRow) => Promise<void>;
+  open: (row: MemoryRow) => void;
+}
+
+/** What she holds to in every conversation here, core's own too, and how much room is left for more. */
+function alwaysPanel({ load, spaceRef, note, retry, spaces, pin, open }: AlwaysSpec): PanelDef {
+  const page = load.state === "ready" ? load.data : null;
+  const rows = page?.standing ?? [];
+  const list = rows.map((r) => <FactRow key={r.id} row={r} spaces={spaces} pin={pin} open={open} from={r.space_id === spaceRef ? "" : t("places.mem.always.core")} />);
+  return {
+    id: "always",
+    title: t("places.mem.always"),
+    sub: page?.room ? t("places.mem.always.room", { n: Math.max(0, page.room.of - page.room.used) }) : undefined,
+    span: 12,
+    rows: rows.length > 3 ? 2 : undefined,
+    state: load.state === "reading" ? "loading" : load.state === "problem" ? "error" : "ready",
+    wait: t("panel.reading"),
+    problem: load.state === "problem" ? load.reason : undefined,
+    retry,
+    body: (
+      <div className="lm-pl-stack">
+        <Refusal text={note} />
+        {rows.length ? <Fit className="lm-rows lm-pl-always">{list}</Fit> : <p className="lm-pl-meta">{t("places.mem.always.none")}</p>}
+      </div>
+    ),
+    more: rows.length ? () => <div className="lm-rows lm-pl-always">{list}</div> : undefined,
+  };
+}
+
+/** A fact with its pin beside it, and under it, quietly, what held before. */
+function FactRow({ row, spaces, pin, open, from = "" }: { row: MemoryRow; spaces: readonly SpaceSummary[]; pin?: (row: MemoryRow) => Promise<void>; open: (row: MemoryRow) => void; from?: string }) {
+  const [busy, setBusy] = useState(false);
+  const words = useId();
+  const press = async () => {
+    setBusy(true);
+    await pin!(row);
+    setBusy(false);
+  };
+  return (
+    <div className="lm-pl-fact">
+      <button type="button" className="lm-row lm-pl-mem" data-ref={row.line} onClick={() => open(row)}>
+        <span>
+          <b id={words} dir="auto">
+            {row.line}
+          </b>
+          <small>{[from, originOf(row)].filter(Boolean).join(" · ")}</small>
+          {row.was ? <small>{t("places.mem.was", { line: row.was.line, day: day(row.was.until) })}</small> : null}
+          <Found by={whoFinds(row, spaces)} />
+        </span>
+      </button>
+      {pin ? (
+        <button type="button" className="lm-pl-pin" aria-pressed={row.always === true} aria-label={t("places.mem.pin")} title={t(row.always ? "places.mem.pin.off" : "places.mem.pin")} aria-describedby={words} disabled={busy} onClick={() => void press()}>
+          {Icon.pin}
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+function listPanel({ id, kind, load, stale, retry, spaces, span, open, head, pin }: ListSpec): PanelDef {
   const fact = kind === "fact";
   const page = load.state === "ready" ? load.data : null;
   return {
@@ -195,13 +285,7 @@ function listPanel({ id, kind, load, stale, retry, spaces, span, open, head }: L
         {page?.rows.length ? (
           <Fit className="lm-rows">
             {page.rows.map((r) => (
-              <button key={r.id} type="button" className="lm-row lm-pl-mem" data-ref={r.line} onClick={() => open(r)}>
-                <span>
-                  <b>{r.line}</b>
-                  <small>{originOf(r)}</small>
-                  <Found by={whoFinds(r, spaces)} />
-                </span>
-              </button>
+              <FactRow key={r.id} row={r} spaces={spaces} pin={pin} open={open} />
             ))}
           </Fit>
         ) : head ? (
@@ -273,7 +357,7 @@ function Tell({ spaceRef, onKept }: { spaceRef: string; onKept: () => void }) {
 const rowsFor = (words: string) => Math.min(12, Math.max(4, words.split("\n").reduce((n, line) => n + Math.ceil((line.length || 1) / 50), 1)));
 
 /** One memory one layer down: its words, where it came from, and what the person may do with it. */
-function Detail({ spaceRef, project, row, spaces, onDone }: { spaceRef: string; project: SpaceSummary | null; row: MemoryRow; spaces: SpaceSummary[]; onDone: () => void }) {
+function Detail({ spaceRef, project, row, spaces, onDone }: { spaceRef: string; project: SpaceSummary | null; row: MemoryRow; spaces: SpaceSummary[]; onDone: (said?: string) => void }) {
   // The list holds a line, cut: the words edited are the whole memory, and nothing is saved before it.
   const [whole, reread] = useRead<MemoryDetail>(() => api.memoryDetail(spaceRef, row.id), `${spaceRef}:${row.id}`, t("places.mem.whole.problem"));
   const [draft, setDraft] = useState<string | null>(null);
@@ -289,15 +373,18 @@ function Detail({ spaceRef, project, row, spaces, onDone }: { spaceRef: string; 
   const open = spaces.filter((s) => !isClosed(s)); // no fact is moved into a closed project
   const [to, setTo] = useState(open[0]?.id ?? "");
   const fact = row.kind === "fact";
+  const was = row.was;
   const found = whoFinds(row, spaces);
 
   const act = async (what: () => Promise<unknown>, said: string, fallback: string, leave = false) => {
     setBusy(true);
     setRefusal("");
     try {
-      await what();
+      const after = await what();
       setDone(said);
-      onDone();
+      // a longer text or another place may have no room for what always holds: then it is a plain fact again
+      const lost = row.always && !!after && typeof after === "object" && "kind" in after && !("always" in after);
+      onDone(lost ? t("places.mem.pin.lost") : "");
       if (leave) back();
     } catch (e) {
       setRefusal(reasonOf(e, fallback));
@@ -320,6 +407,12 @@ function Detail({ spaceRef, project, row, spaces, onDone }: { spaceRef: string; 
           <div>
             <dt>{t("partner.mem.f.who")}</dt>
             <dd>{found.whole}</dd>
+          </div>
+        ) : null}
+        {was ? (
+          <div>
+            <dt>{t("places.mem.f.was")}</dt>
+            <dd>{t("places.mem.was", { line: was.line, day: day(was.until) })}</dd>
           </div>
         ) : null}
         {row.read ? (
@@ -361,9 +454,10 @@ function Detail({ spaceRef, project, row, spaces, onDone }: { spaceRef: string; 
           onClick={() =>
             void act(
               async () => {
-                await api.editMemory(spaceRef, row.id, words.trim());
+                const after = await api.editMemory(spaceRef, row.id, words.trim());
                 setSaved(words.trim());
                 setDraft(null);
+                return after;
               },
               t("places.mem.saved"),
               t("places.mem.edit.problem"),
@@ -372,7 +466,7 @@ function Detail({ spaceRef, project, row, spaces, onDone }: { spaceRef: string; 
         >
           {t("places.mem.save")}
         </button>
-        <Hold label={t("places.mem.forget")} disabled={busy} onDone={() => act(() => api.deleteMemory(spaceRef, row.id, also && !!exchange), t("places.mem.forgot"), t("places.mem.forget.problem"), true)} />
+        <Hold label={t("places.mem.forget")} disabled={busy} onDone={() => act(async () => void (await api.deleteMemory(spaceRef, row.id, also && !!exchange)), t("places.mem.forgot"), t("places.mem.forget.problem"), true)} />
       </div>
       {fact && project ? (
         <div className="lm-pl-actions">
@@ -410,15 +504,15 @@ function Detail({ spaceRef, project, row, spaces, onDone }: { spaceRef: string; 
   );
 }
 
-function Forgotten({ rows, spaceRef, onRestored }: { rows: ForgottenRow[]; spaceRef: string; onRestored: () => void }) {
+function Forgotten({ rows, spaceRef, onRestored }: { rows: ForgottenRow[]; spaceRef: string; onRestored: (said?: string) => void }) {
   const [refusal, setRefusal] = useState("");
   const [busy, setBusy] = useState("");
-  const restore = async (id: string) => {
+  const restore = async ({ id, always }: ForgottenRow) => {
     setBusy(id);
     setRefusal("");
     try {
-      await api.restoreMemory(spaceRef, id);
-      onRestored();
+      const back = await api.restoreMemory(spaceRef, id);
+      onRestored(always && !back.always ? t("places.mem.pin.lost") : "");
     } catch (e) {
       setRefusal(reasonOf(e, t("places.mem.restore.problem")));
     }
@@ -433,7 +527,7 @@ function Forgotten({ rows, spaceRef, onRestored }: { rows: ForgottenRow[]; space
               {r.line}
               <small>{t("places.mem.until", { when: ago(r.restore_until) })}</small>
             </span>
-            <button type="button" className="lm-btn" disabled={busy === r.id} onClick={() => void restore(r.id)}>
+            <button type="button" className="lm-btn" disabled={busy === r.id} onClick={() => void restore(r)}>
               {t("places.mem.restore")}
             </button>
           </li>

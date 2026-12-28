@@ -30,7 +30,7 @@ from pathlib import Path
 from typing import Any, cast
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
-from athena import person
+from athena import memory_past, person
 from athena.contracts import (
     EPISODE_DAYS_MAX,
     EXPORT_SCHEMA,
@@ -61,6 +61,7 @@ from athena.store import PAGE_TABLES, TWIN_TABLES
 TABLES: dict[str, dict[str, str]] = {
     "spaces": {},
     "memory": {},
+    "memory_was": {},  # what held before a kept fact, and until when
     "turns": {},
     "cards": {},
     "records": {},
@@ -125,6 +126,10 @@ TABLES: dict[str, dict[str, str]] = {
     "page_changes": {},
     "fills": {},
 }
+
+#: The rows of a table that are taken along, where that is not all of them: the past of a deleted memory is
+#: left out with it.
+ONLY = {"memory_was": f"id IN ({memory_past.KEPT})"}
 
 #: Tables kept out on purpose, and why.
 KEPT_OUT: dict[str, str] = {
@@ -303,7 +308,8 @@ def bundle(db: sqlite3.Connection, *, now: datetime | None = None) -> ExportBund
                 left_out.append({"what": f"the table {table}", "why": why})
             continue
         drop = TABLES[table]
-        cursor = db.execute(f"SELECT * FROM {table} ORDER BY rowid")  # a name from TABLES
+        only = f" WHERE {ONLY[table]}" if table in ONLY else ""
+        cursor = db.execute(f"SELECT * FROM {table}{only} ORDER BY rowid")  # a name from TABLES
         names = [d[0] for d in cursor.description]
         for column in names:
             if column in drop:

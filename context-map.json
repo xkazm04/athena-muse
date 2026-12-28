@@ -283,6 +283,8 @@
       "file_paths": [
         "src/athena/delivery.py",
         "src/athena/memory.py",
+        "src/athena/memory_frame.py",
+        "src/athena/memory_past.py",
         "src/athena/memory_scrub.py",
         "src/athena/recall_terms.py",
         "src/athena/retention.py",
@@ -295,9 +297,11 @@
         "tests/test_forget_bytes.py",
         "tests/test_forget_holds.py",
         "tests/test_forget_signed.py",
+        "tests/test_memory_always.py",
         "tests/test_memory_correct.py",
         "tests/test_memory_forget_correct.py",
         "tests/test_memory_recall.py",
+        "tests/test_memory_was.py",
         "tests/test_memory_scope.py",
         "tests/test_memory_whole.py",
         "tests/test_space_retention.py",
@@ -2931,6 +2935,7 @@
         "apps/desktop/src/lumen/places/parts.tsx",
         "apps/desktop/src/lumen/places/pick.test.tsx",
         "apps/desktop/src/lumen/places/ProjectPick.tsx",
+        "apps/desktop/src/lumen/places/Remembered.tsx",
         "apps/desktop/src/lumen/places/places.css",
         "apps/desktop/src/lumen/places/places.test.tsx",
         "apps/desktop/src/lumen/places/project/Agents.tsx",
@@ -3290,6 +3295,7 @@
         "scripts/proving/free.json",
         "scripts/proving/free.py",
         "scripts/proving/judge.py",
+        "scripts/proving/keeps.py",
         "scripts/proving/launch.py",
         "scripts/proving/lives.py",
         "scripts/proving/look.css",
@@ -3334,7 +3340,8 @@
         "scripts/proving/score.py",
         "scripts/proving/sums.css",
         "scripts/proving/window.py",
-        "tests/test_proving.py"
+        "tests/test_proving.py",
+        "tests/test_proving_keeps.py"
       ],
       "entry_points": [],
       "api_surface": ""

@@ -67,7 +67,7 @@ def test_her_instructions_and_recall_hold_words_past_the_line_and_their_breaks(d
     assert LONG.replace("\n", "\n  ") in _recall(daemon, "boiler")
 
 
-def test_a_huge_memory_is_cut_at_a_word_says_so_and_pushes_no_other_out(daemon: Daemon) -> None:
+def test_a_fact_is_whole_or_left_out_and_counted_and_pushes_no_other_out(daemon: Daemon) -> None:
     daemon.settings.set("usage.memory_frame_chars", "2000")
     assert Params(daemon.settings).number("memory_frame_chars") == 2000
     others = [daemon.memory.write_fact("", f"Short note {i}: " + "amber " * 30) for i in range(5)]
@@ -75,16 +75,23 @@ def test_a_huge_memory_is_cut_at_a_word_says_so_and_pushes_no_other_out(daemon: 
     frame = _frame(daemon, "hello")
     for row in others:
         assert _held(frame, row["id"]).endswith("amber")  # whole
-    cut = _held(frame, huge["id"])
-    words, mark = cut.split(" …", 1)
-    assert set(words.removeprefix("Huge: ").split()) == {"lantern"}  # never half a word
-    assert "cut" in mark and "recall" in mark
-    assert sum(len(_held(frame, r["id"])) for r in (*others, huge)) <= 2000
+    assert huge["id"] not in frame and "[cut" not in frame
+    assert "### Kept (the newest 5 of 6 facts; `recall` finds the others)" in frame
     found = _recall(daemon, "lantern")
     assert "[cut]" in found and len(found) < 2100
+    words = found.split(" ", 5)[-1].split(" …")[0]
+    assert set(words.split()) <= {"Huge:", "lantern"}  # never half a word
+
+
+def test_an_exchange_may_be_cut_and_says_so(daemon: Daemon) -> None:
+    daemon.settings.set("usage.memory_frame_chars", "2000")
+    long = daemon.memory.append_episode("", "Person: the heron?\nAthena: " + "heron " * 1000)
+    words = _held(_frame(daemon, "about the heron"), long["id"])
+    assert "[cut: ask recall for it]" in words and 1500 <= len(words) <= 2000
 
 
 def test_one_unbroken_word_is_still_bounded(daemon: Daemon) -> None:
     daemon.settings.set("usage.memory_frame_chars", "2000")
-    huge = daemon.memory.write_fact("", "x" * 9000)
-    assert 1900 <= len(_held(_frame(daemon, "hello"), huge["id"])) <= 2000
+    huge = daemon.memory.write_fact("", "heron " + "x" * 9000)
+    assert huge["id"] not in _frame(daemon, "hello")
+    assert len(_recall(daemon, "heron")) <= 2100

@@ -11,6 +11,7 @@
 // project does not end it, and coming back shows it, still coming or whole (ADR NEXT-i, lumen.md).
 
 import { create } from "zustand";
+import type { KeptMemory } from "../../lib/contract";
 import { perFrame } from "../../lib/perFrame";
 import { motionStilled } from "../../ui/look";
 
@@ -25,6 +26,8 @@ export interface VoiceState {
   speaking: boolean;
   /** What she is doing now in a turn (a tool's label), shown small; "" when nothing. */
   doing: string;
+  /** What she kept on the way (ADR 0137), under her words with its way back. */
+  remembered: readonly KeptMemory[];
   /** The engine that answered is scripted (her turn's `start` said so). */
   simulated: boolean;
   /** Her turn stopped with a reason (shown verbatim). */
@@ -61,7 +64,7 @@ export function spokenOf({ spoken }: { spoken: Spoken }): string {
   return typeof spoken === "function" ? spoken() : spoken;
 }
 
-const EMPTY: VoiceState = { full: "", shown: 0, you: null, speaking: false, doing: "", simulated: false, failed: false, why: "", seq: 0, spoken: "", where: null, from: undefined, lost: null };
+const EMPTY: VoiceState = { full: "", shown: 0, you: null, speaking: false, doing: "", remembered: [], simulated: false, failed: false, why: "", seq: 0, spoken: "", where: null, from: undefined, lost: null };
 
 export const useVoice = create<VoiceState>()(() => ({ ...EMPTY }));
 
@@ -118,6 +121,7 @@ export interface TurnWords {
   simulated: (on: boolean) => void;
   text: (delta: string) => void;
   doing: (label: string) => void;
+  remembered: (memory: KeptMemory) => void;
   spoken: (line: string) => void;
   /** It ended; `reason` when it stopped, shown verbatim in place of what did not come. */
   end: (reason?: string) => void;
@@ -165,6 +169,7 @@ export function answerTurn(you: string, where: string | null): TurnWords {
       gathering.ask();
     },
     doing: (doing) => put({ doing }),
+    remembered: (memory) => put({ remembered: [...turn.remembered, memory] }),
     spoken: (spoken) => put({ spoken }),
     end: (reason) => put({ ...ended(streamed, reason), failed: !!reason, lost: null }),
     stopped: (why) => put({ ...ended(streamed, why), failed: false, lost: null }),

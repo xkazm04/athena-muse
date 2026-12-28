@@ -44,6 +44,13 @@ def _parts(db: sqlite3.Connection, ids: set[str], quoted: list[str]) -> None:
                 if items:
                     kept.append({**part, "items": items})
                 continue
+            memory = part.get("memory", {})
+            if memory.get("was", {}).get("id") in ids:  # the fact stands, what it took the place of is gone
+                memory = {k: v for k, v in memory.items() if k != "was"}
+                part, changed = {**part, "memory": memory}, True
+            if memory.get("id") in ids:
+                part = {k: v for k, v in part.items() if k != "memory"}
+                part["label"], changed = gone, True
             quotes = part.get("name") in _ACTIONS and any(q in part.get("label", "") for q in quoted)
             if part.get("kind") == "tool" and quotes:
                 part, changed = {**part, "label": gone}, True
