@@ -35,6 +35,16 @@ describe("the names that have room", () => {
     expect(roomy([l], at, view, { taken }).get("a")).toMatchObject({ w: 170, h: 24 });
     expect(roomy([{ ...l, or: undefined }], at, view, { taken }).size).toBe(0);
   });
+  it("stand at home where what is not their own reaches into it", () => {
+    const l = label("a", 300, 300, { shuns: [{ x: 200, y: 200, w: 300, h: 200 }] });
+    expect(roomy([l], at, view).get("a")).not.toMatchObject({ x: 320, y: 310 });
+    expect(roomy([{ ...l, home: { x: 280, y: 290, w: 100, h: 60 } }], at, view).get("a")).toMatchObject({ x: 320, y: 310 });
+  });
+  it("where every place lies over what is not its own, take the shape that stays nearest", () => {
+    const taken = [{ x: 0, y: 240, w: 1000, h: 43 }, { x: 0, y: 317, w: 1000, h: 60 }];
+    const l = label("a", 300, 290, { h: 42, w: 90, or: { w: 170, h: 24 }, shuns: [{ x: 0, y: 0, w: 1000, h: 700 }] });
+    expect(roomy([l], at, view, { taken }).get("a")).toMatchObject({ w: 170, h: 24, y: 300 });
+  });
   it("cover nothing that is taken, and lie whole in what is free", () => {
     const taken = [{ x: 280, y: 280, w: 100, h: 60 }];
     const labels = [label("a", 300, 300), label("b", 695, 100), label("c", -30, 690)];

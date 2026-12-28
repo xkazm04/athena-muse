@@ -5,7 +5,7 @@
 
 import { createContext, forwardRef, useCallback, useContext, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import { motionStilled } from "../../ui/look";
-import { NO_INSETS, bring, clampZ, distanceOf, fit, grow, meet, middle, panBy, seen, stop, toScreen, toWorld, zoomAt, way } from "./camera";
+import { NO_INSETS, OVER, bring, clampZ, distanceOf, fit, grow, meet, middle, panBy, seen, stop, toScreen, toWorld, zoomAt, way } from "./camera";
 import { flight } from "./flight";
 import type { Box, Camera, Distance, Insets, Spot, View } from "./types";
 import "./canvas.css";
@@ -294,7 +294,7 @@ export const Canvas = forwardRef<CanvasApi, CanvasProps>(function Canvas({ label
       view: () => view.current,
       fly: (to, { most, pad, jump = false } = {}) => go(isBox(to) ? fit(to, view.current, { ...(most ? { most } : {}), ...(pad !== undefined ? { pad } : {}) }) : { ...to, z: clampZ(to.z) }, jump),
       zoom: (step) => go(zoomAt(live.current, view.current, middle(view.current), step ? stop(live.current.z, step) : 1), false),
-      whole: (jump = false) => go(fit(wanted.current.bounds, view.current), jump),
+      whole: (jump = false) => go(fit(wanted.current.bounds, view.current, { over: OVER }), jump),
       under: (e) => toWorld(live.current, view.current, on(e)),
       show: (box) => {
         const to = bring(live.current, view.current, box);
@@ -327,7 +327,7 @@ export const Canvas = forwardRef<CanvasApi, CanvasProps>(function Canvas({ label
       view.current = { size, insets: { top: insets.top, right: insets.right, bottom: insets.bottom, left: insets.left }, flip };
       if (!placed.current) {
         placed.current = performance.now();
-        live.current = wanted.current.start ?? fit(wanted.current.bounds, view.current);
+        live.current = wanted.current.start ?? fit(wanted.current.bounds, view.current, { over: OVER });
       } else if (was.size.w === size.w && was.size.h === size.h) {
         const [a, b] = [middle(was), middle(view.current)];
         live.current = { ...live.current, x: live.current.x + (way(view.current) * (b.x - a.x)) / live.current.z, y: live.current.y + (b.y - a.y) / live.current.z };
@@ -344,7 +344,7 @@ export const Canvas = forwardRef<CanvasApi, CanvasProps>(function Canvas({ label
   // the first picture is fitted before the letters have come: with them everything has its true size
   useLayoutEffect(() => {
     if (!placed.current || gone.current || wanted.current.start || performance.now() - placed.current > FIRST) return;
-    live.current = fit({ x: bounds.x, y: bounds.y, w: bounds.w, h: bounds.h }, view.current);
+    live.current = fit({ x: bounds.x, y: bounds.y, w: bounds.w, h: bounds.h }, view.current, { over: OVER });
     write();
     commit();
   }, [bounds.x, bounds.y, bounds.w, bounds.h, write, commit]);

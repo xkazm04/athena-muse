@@ -61,11 +61,14 @@ export function zoomAt(c: Camera, v: View, at: Spot, z: number): Camera {
 /** The ground follows the hand: `dx`, `dy` in px on the screen. */
 export const panBy = (c: Camera, v: Pick<View, "flip">, dx: number, dy: number): Camera => ({ ...c, x: c.x - (way(v) * dx) / c.z, y: c.y - dy / c.z });
 
-/** Where one sees all of `b` with `pad` px around it, never larger than `most`. */
-export function fit(b: Box, { size, insets: i }: View, { most = 1, pad = 24 }: { most?: number; pad?: number } = {}): Camera {
+/** Px more above than below where one sees all of it: a name at the top keeps its size on the screen and grows out of its room. */
+export const OVER = 12;
+/** Where one sees all of `b` with `pad` px around it and `over` more above, never larger than `most`. */
+export function fit(b: Box, { size, insets: i }: View, { most = 1, pad = 24, over = 0 }: { most?: number; pad?: number; over?: number } = {}): Camera {
   const w = Math.max(1, size.w - i.left - i.right - 2 * pad);
-  const h = Math.max(1, size.h - i.top - i.bottom - 2 * pad);
-  return { x: b.x + b.w / 2, y: b.y + b.h / 2, z: clampZ(Math.min(most, w / Math.max(1, b.w), h / Math.max(1, b.h))) };
+  const h = Math.max(1, size.h - i.top - i.bottom - 2 * pad - over);
+  const z = clampZ(Math.min(most, w / Math.max(1, b.w), h / Math.max(1, b.h)));
+  return { x: b.x + b.w / 2, y: b.y + b.h / 2 - over / 2 / z, z };
 }
 
 /** The shortest way to where one sees `b` with `pad` px around it, at the same zoom; the same camera when one sees it.

@@ -1,7 +1,7 @@
 // What of a look's drawing nothing may stand on or run over: its lines, and the names of the areas. A look keeps its lines
 // to itself, so they are read here from where things stand. Pure.
 
-import { boxToScreen, fit, grow, meet, mid } from "../../../canvas/camera";
+import { OVER, boxToScreen, fit, grow, meet, mid } from "../../../canvas/camera";
 import type { Box, Camera, Size, Spot, View } from "../../../canvas/types";
 import type { Arrangement, AreaPlace, Look } from "../../map/look";
 import { drawn } from "../../map/looks/branches/draw";
@@ -110,7 +110,7 @@ const COAST = 112;
 const FARTHEST: View = { size: { w: 1280, h: 720 }, insets: { top: 0, right: 392, bottom: 44, left: 0 } };
 
 /** The zoom at which one sees all of a design in a small window. */
-export const farthest = (look: Look, at: Arrangement): number => Math.min(look.head.most, fit(at.bounds, FARTHEST).z);
+export const farthest = (look: Look, at: Arrangement): number => Math.min(look.head.most, fit(at.bounds, FARTHEST, { over: OVER }).z);
 
 /** The part of the world one sees then: what comes finds its place in it first, so that all of it is seen at once. */
 export function inFront(look: Look, at: Arrangement): Box {
@@ -118,7 +118,7 @@ export function inFront(look: Look, at: Arrangement): Box {
   const { size, insets: i } = FARTHEST;
   const [w, h] = [(size.w - i.left - i.right - 24) / z, (size.h - i.top - i.bottom - 24) / z];
   const m = mid(at.bounds);
-  return { x: m.x - w / 2, y: m.y - h / 2, w, h };
+  return { x: m.x - w / 2, y: m.y - h / 2 - OVER / 2 / z, w, h };
 }
 
 /** Px the ground's own buttons take in its corner. */

@@ -312,11 +312,12 @@
 /* the shore and the routes end before a name, they do not run through it */
 [data-lumen] .lm-isl-head > span {
   text-shadow:
+    0 0 26px var(--isl-land),
+    0 0 26px var(--isl-land),
+    0 0 26px var(--isl-land),
     0 0 14px var(--isl-land),
     0 0 14px var(--isl-land),
-    0 0 14px var(--isl-land),
-    0 0 14px var(--isl-land),
-    0 0 6px var(--isl-land);
+    0 0 8px var(--isl-land);
 }
 [data-lumen] .lm-isl-head > span {
   display: block;

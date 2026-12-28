@@ -109,6 +109,40 @@ both only say how much of it is free (`insets`), so opening and closing the pane
 part of its own (`lab/map/looks`): three are built, `LOOK` in `looks/index.ts` names the one that is worn, and in the
 try-out all three can be put on at once with the design, its places and the zoom kept.
 
+**Places.** Everything stands where it stood last. What a person puts somewhere is a `spot`; the rest is `settled`, written
+by the window when the canvas rests, for one look. Neither is a round and neither is told to her. What is new gets the
+nearest free place beside what it belongs to (`map/stand.ts`); only when there is none does the same area make way, and
+never something a person put there. The whole is arranged when a design is seen for the first time and by "Tidy up".
+
+**One Undo** (`lab/ground.ts`): a move, a tidying and a change of the design are steps of one row, in the order they
+happened. Ctrl+Z takes the newest, Ctrl+Shift+Z puts it back. The daemon can put back one change of the design, the last
+that was taken; moves have no such end. The row lives as long as the window shows the design.
+
+| By hand | |
+|---|---|
+| Drag a card | it goes with what hangs under it; with Alt alone; guides draw it into line, with Ctrl they do not |
+| Drag an area's name, or the rim of the middle | the whole area, or the middle |
+| Let go over another area or its name | it belongs there; said before one lets go |
+| Alt, and let go on another decision | it rests on that one, a line is shown first |
+| Press a card, an area's name | what it is tied to is lit and named, and a bar stands at it: Read, Keep, Leave out, Ask Athena about it, and the rest |
+| Shift and a press, or a frame drawn with Shift | several, with a bar of their own; also the way to another area by the keyboard |
+| Double click on the ground, on a card | a new thought in the nearest area; its words |
+| Arrows, Enter, F2, Ctrl+F, Ctrl+A, Escape | go to the next card, pick it and then read it, reword, find, pick the whole area, let go |
+
+Whatever is done stands there at once and is put back, with the words that were typed, when the daemon refuses it. The page
+of a card opens beside it (`PAGE` in `LabStage.tsx`), on the side where the card is not.
+
+**Names.** A card too small to be read is a sheet of its colour. Laid over it in letters of the screen's own size stand the
+names of the heaviest decision of each area, of what was just made and of all that is lit (`map/names.ts`); when some
+have no room, their number stands there. More than three cards to look at in one area are one number at its name.
+
+**Read from right to left** the ground is seen as in a mirror: `canvas/camera.ts` turns it at the border between world and
+screen, so places are the same in every language. What is drawn in the world through `slots` and holds words has to stand in
+`.lm-lm-upright`. With letters at 130 % names over the design grow and a card is read from a nearer distance on.
+**With fingers** one moves the ground, two zoom, and one that rests on a card (0.45 s) picks it and can then carry it.
+
+Not there: tying two decisions with the keyboard, and more than one change of the design put back after an Undo.
+
 ## The two ways in the window
 
 Two buttons in the question box (`lab/Way.tsx`): "Change it directly" and "Ask me first", there also while she thinks.
@@ -275,6 +309,11 @@ them are each a change of its own, and "without" with a point's name takes that 
 
 ## How it was verified
 
+- The canvas: `apps/desktop/src/lumen/lab/map/*.test.*`, `lab/ground.test.ts`, `views/canvasView.test.tsx`,
+  `canvas/*.test.*`. `node scripts/lab_walk.mjs` goes through it with a real mouse and keys on the scripted engine, twelve
+  steps from opening to opening again, and holds that everything stands where it was (`--look`, `--size`, `--theme`,
+  `--lang ar`, `--large`). `node scripts/canvas_look.mjs OUT` counts on four designs what lies over what, letters under 12 px
+  and names that cannot be read, takes the picture, and measures the frames while the ground moves.
 - `tests/test_lab_changes.py`: the door, and taking rounds back over random rounds.
 - `tests/test_lab_session.py`: every rule above on its own; and random steps of every kind (questions,
   answers, questions put away, drafts, keeps, ideas, undos, the daemon made again), where each undo gives the
