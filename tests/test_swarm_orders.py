@@ -232,7 +232,7 @@ def _late_result_taken(patch: pytest.MonkeyPatch) -> None:
 
 
 def _areas_meet(patch: pytest.MonkeyPatch) -> None:
-    patch.setattr(moves, "plan", types.SimpleNamespace(overlap=lambda *_: False))
+    patch.setattr(moves, "areas", types.SimpleNamespace(overlap=lambda *_: False))
 
 
 def _green_tests_taken(patch: pytest.MonkeyPatch) -> None:
