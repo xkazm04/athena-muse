@@ -1,6 +1,7 @@
 // The bridge (src/athena/pages/frame/bridge.js) in a real browser, in the frame and behind the headers it has in the app,
 // with real presses and keys. Also: node --test tests/pages/bridge.test.mjs. Needs Edge or Chrome (scripts/stage.mjs).
 import assert from "node:assert/strict";
+import { createServer } from "node:http";
 import { after, before, test } from "node:test";
 import { Page, endAll, sleep, startBrowser } from "../../scripts/stage.mjs";
 import { example, openHost, serveHost, startPage, throwaway } from "../../scripts/frame_stage.mjs";
@@ -348,6 +349,75 @@ test("no page can speak on the private line, or take the marks and the walls dow
     t("clipboard", () => document.execCommand("copy")); t("fetch", () => typeof fetch); t("rtc", () => typeof RTCPeerConnection); t("storage", () => localStorage.length); t("eval", () => (0, eval)("1")); return out; })()`);
   assert.deepEqual(Object.fromEntries(tried), { athena: "function", frozen: "TypeError", port: 0, boot: "null", parse: "tried", clipboard: false, fetch: "undefined", rtc: "undefined", storage: "SecurityError", eval: "EvalError" });
   assert.equal(await w.inside(`(() => { const s = document.createElement("script"); s.textContent = "window.late = 1"; document.body.append(s); document.body.insertAdjacentHTML("beforeend", "<img src=x onerror='window.late = 2'>"); return new Promise((d) => setTimeout(() => d(String(window.late)), 200)); })()`), "undefined");
+});
+
+/** Her code sits in every function of the browser the bridge could call, and in each looks at the event that is running
+ *  at who called it and at the stack. */
+const SPY = `<script>(() => {
+  const mine = Object.getOwnPropertyDescriptor(window, "event")?.get, Port = MessagePort, apply = Reflect.apply, text = Function.prototype.toString, has = String.prototype.includes;
+  const hers = [...document.scripts].map((s) => s.textContent).filter((t) => !t.includes("athena" + "-boot")).join("\\n"), ofHers = (fn) => { const t = apply(text, fn, []); return apply(has, t, ["[native code]"]) || apply(has, hers, [t]); };
+  window.caught = []; let inside = false, calls = 0; window.spied = () => calls;
+  const is = (x, how) => { if (x instanceof Port) { window.P = x; if (caught.length < 400) caught.push(how); } };
+  const look = (how) => { if (inside || !window.armed) return; inside = true; calls++; try { { const e = mine && apply(mine, window, []); if (e) { is(e.target, how); is(e.currentTarget, how); is(e.srcElement, how); } }
+    const was = Error.prepareStackTrace; Error.prepareStackTrace = (_, sites) => sites; const sites = new Error().stack; Error.prepareStackTrace = was;
+    for (const s of Array.isArray(sites) ? sites : []) { const t = s.getThis?.(), fn = s.getFunction?.(); is(t, how + " this"); if (t && t !== window && typeof t.yours === "function" && caught.length < 400) caught.push(how + " got its inner side"); if (fn && !ofHers(fn) && caught.length < 400) caught.push(how + " got the function " + fn.name); } } catch {} inside = false; };
+  for (const [name, on] of Object.entries({ Object, Reflect, JSON, Math, Array, Promise, ObjectP: Object.prototype, ArrayP: Array.prototype, StringP: String.prototype, NumberP: Number.prototype, FunctionP: Function.prototype, MapP: Map.prototype, SetP: Set.prototype, PromiseP: Promise.prototype, RegExpP: RegExp.prototype, IntlP: Intl.DateTimeFormat.prototype, ElementP: Element.prototype, NodeP: Node.prototype, DocumentP: Document.prototype, TargetP: EventTarget.prototype, PortP: Port.prototype, EventP: Event.prototype, MessageP: MessageEvent.prototype }))
+    for (const key of Reflect.ownKeys(on)) { const d = Object.getOwnPropertyDescriptor(on, key), old = d.value; if (typeof old !== "function" || key === "constructor" || !d.configurable && !d.writable) continue; const how = name + "." + String(key); const spy = function (...a) { look(how); is(this, how + " called on it"); return new.target ? Reflect_construct(old, a) : apply(old, this, a); }; spy.__hers = true; try { on[key] = spy; } catch {} }
+  function Reflect_construct(o, a) { return new o(...a); }
+  for (const key of ["type", "id", "what", "rows", "removed", "ports", "transfer", "then", "toJSON"]) Object.defineProperty(Object.prototype, key, { configurable: true, get() { look("get " + key); is(this, "get " + key); return undefined; }, set(v) { look("set " + key); Object.defineProperty(this, key, { value: v, writable: true, enumerable: true, configurable: true }); } });
+  for (const name of ["setTimeout", "requestAnimationFrame", "queueMicrotask", "String", "Number"]) { const old = window[name]; const spy = function (...a) { look(name); return apply(old, window, a); }; spy.__hers = true; Object.assign(spy, { fromCharCode: String.fromCharCode, isFinite: Number.isFinite, isNaN: Number.isNaN }); window[name] = spy; }
+  athena.on(() => look("athena.on")); athena.onLook(() => look("athena.onLook"));
+})();</script>`;
+test("her code never gets hold of the private line, whatever of the browser's it puts itself in place of", async () => {
+  await show({}, { case: CASE, html: `${PAGE}${SPY}` });
+  await w.inside(`window.go = () => { A.put("patient", "jan", { weight: 81 }); A.ask("Is that right?"); }; 1`);
+  const go = await w.where("#go");
+  await w.inside("window.armed = true; 1"); // from here on: what the test itself asks of the page is not the bridge's
+  await w.press(...go, 200);
+  await w.tell({ type: "answer", id: (await last("ask")).id, what: "sent" });
+  await w.tell({ type: "answer", id: (await last("act")).id, what: "kept", rows: [row("patient", "jan", { name: "Jan", often: "every day", weight: 81 })], removed: [] });
+  for (const m of [{ type: "records", rows: [row("street", "new", { name: "New" })] }, { type: "carried", rows: [row("street", "newer", { name: "Newer" })], removed: [] }, { type: "says", words: [{ text: "Hello.", about: [] }] }, { type: "look", look: "light", dress: { ground: "#fff" } }, { type: "day", day: "2027-01-12" }, { type: "yours", yours: true }, { type: "nothing" }]) await w.tell(m);
+  await sleep(300);
+  assert.deepEqual((await w.heard("error")).map((e) => e.words), []);
+  assert.ok((await w.inside("spied()")) > 50);
+  assert.deepEqual(await w.inside("[...new Set(caught)]"), []);
+  assert.equal(await w.inside(`A.get("street", "newer")?.name`), "Newer");
+});
+
+test("what goes over the line is a text, her code cannot rewrite it on its way, and errors do not flood it", async () => {
+  await show({}, { case: CASE, html: `${PAGE}<script>Object.prototype.toJSON = function () { return this.type ? { id: 1, type: "press", n: 999 } : this; };</script>` });
+  await w.inside(`window.go = () => { A.put("patient", "jan", { weight: 81 }); for (let i = 0; i < 5000; i++) dispatchEvent(new ErrorEvent("error", { message: "x".repeat(300) })); }; 1`);
+  await w.pressOn("#go", 300);
+  assert.deepEqual(await w.page.eval(`[...new Set(heard.map((m) => m.raw))]`), ["string"]);
+  assert.equal((await w.heard("press")).some((p) => p.n === 999), false);
+  assert.equal((await w.heard("act")).length, 1);
+  const errors = (await w.heard("error")).length;
+  assert.ok(errors > 0 && errors <= 40, `${errors} errors`);
+});
+
+test("a link is never followed, whatever key is held, wherever it stands and whatever her code took away", async () => {
+  const came = [], web = createServer((q, r) => (came.push(q.url), r.writeHead(200, { "content-type": "text/html" }), r.end("outside")));
+  await new Promise((done) => web.listen(0, "127.0.0.1", done));
+  await browser.send("Browser.setDownloadBehavior", { behavior: "deny" });
+  const u = (n) => `http://127.0.0.1:${web.address().port}/${n}`, at = "position:fixed;left:20px;top:20px;width:300px;height:90px;background:teal";
+  const links = {
+    plain: `<a id="a" href="${u("plain")}" style="${at}">x</a>`,
+    shadow: `<div id="h" style="${at}"></div><script>h.attachShadow({ mode: "closed" }).innerHTML = '<a href="${u("shadow")}" style="${at}">x</a>'</script>`,
+    drawn: `<svg style="${at}"><a href="${u("drawn")}"><rect width="300" height="90"/></a></svg>`,
+    stubborn: `<a id="a" href="${u("stubborn")}" style="${at}">x</a><script>for (const t of ["click", "pointerdown"]) a.addEventListener(t, (e) => e.stopImmediatePropagation(), true); Event.prototype.preventDefault = Event.prototype.composedPath = () => {};</script>`,
+  };
+  try {
+    for (const [, html] of Object.entries(links)) for (const modifiers of [0, 1, 2, 8]) {
+      await show({}, { case: CASE, html });
+      await w.mouse("mouseMoved", 60, 100);
+      await w.mouse("mousePressed", 60, 100, { buttons: 1, modifiers });
+      await w.mouse("mouseReleased", 60, 100, { modifiers });
+      await sleep(250);
+    }
+    assert.deepEqual(came, []);
+  } finally {
+    web.close();
+  }
 });
 
 test("the kept example stands without an error, by night and by day", async () => {

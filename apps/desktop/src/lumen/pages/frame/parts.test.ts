@@ -8,9 +8,9 @@ import { frame as ar } from "../../locale/ar.frame";
 import { frame as en } from "../../locale/en.frame";
 import { hangs, pulse, SILENT_MS } from "./alive";
 import { MARKS } from "./door";
-import { calendarFile, tableFile } from "./files";
+import { calendarFile, tableFile, wordsOf } from "./files";
 import { keepKeyboard, keepWindow, typeInto } from "./guard";
-import { lineTo, Presses, read, type Heard } from "./line";
+import { lineTo, MANY, Presses, read, type Heard } from "./line";
 
 afterEach(() => {
   vi.useRealTimers();
@@ -23,6 +23,13 @@ describe("what a page may say", () => {
     expect(read(act)).toEqual({ type: "act", id: 1, press: 3, put: [{ kind: "exam", key: "law", fields: { done: 8 } }], keep: [], remove: [], asks: [] });
     expect(read({ ...act, put: [{ kind: "exam:law", key: "x\ny" }] })).toBeNull();
     for (const no of [null, "act", [], {}, { type: "act" }, { id: 1, type: "daemon_info" }, { id: "1", type: "alive" }, { id: 1, type: "act", put: [] }, { id: 1, type: "stray", key: "F5" }, { id: 1, type: "past", of: "x", x: 1, y: 1 }]) expect(read(no)).toBeNull();
+  });
+  it("where it stands is one short text, and a sheet belongs to what is printed alone", () => {
+    expect(read({ id: 1, type: "view", at: "tenant:novak", html: "<b>" })).toEqual({ type: "view", id: 1, at: "tenant:novak" });
+    expect([read({ id: 1, type: "view", at: "" }), read({ id: 1, type: "view", at: {} })]).toEqual([null, null]);
+    expect(read({ id: 1, type: "view", at: "x".repeat(900) })).toMatchObject({ at: "x".repeat(260) });
+    const out = (as: string, sheet: unknown) => (read({ id: 1, type: "out", press: 1, as, name: "n", body: "b", sheet }) as { leaving?: object } | null)?.leaving;
+    expect([out("print", "<p>b</p>"), out("print", 7), out("text", "<p>b</p>")]).toEqual([{ as: "print", name: "n", body: "b", sheet: "<p>b</p>" }, { as: "print", name: "n", body: "b" }, { as: "text", name: "n", body: "b" }]);
   });
   it("a calendar holds days and no other words where a day stands", () => {
     const m = read({ id: 1, type: "out", press: 1, as: "calendar", name: "Rounds", days: [{ title: "Eva", day: "2027-01-12", time: "08:30", minutes: 20 }, { title: "x", day: "tomorrow" }, { title: "y", day: "2027-99-99" }, { title: "z", day: "2027-01-13", time: "99:00" }] });
@@ -70,11 +77,51 @@ describe("the private line", () => {
     const heard: Heard[] = [];
     const line = lineTo(mine, (m) => heard.push(m));
     const stranger = door(other), open = door(mine, { origin: "http://localhost" }), port = door(mine), second = door(mine);
-    for (const [n, p] of [stranger, open, port, second].entries()) p.postMessage({ id: n, type: "alive" });
-    port.postMessage({ id: 9, type: "nothing we know" });
+    for (const [n, p] of [stranger, open, port, second].entries()) p.postMessage(JSON.stringify({ id: n, type: "alive" }));
+    port.postMessage(JSON.stringify({ id: 9, type: "nothing we know" }));
     await vi.waitFor(() => expect(heard).toEqual([{ type: "alive", id: 2 }]));
     line.end();
     for (const p of [stranger, open, port, second]) p.close();
+  });
+  it("takes texts only, looks at how long one is before it is read, and never writes out what came", async () => {
+    const mine = document.createElement("iframe");
+    document.body.append(mine);
+    const heard: Heard[] = [], line = lineTo(mine, (m) => heard.push(m)), port = door(mine);
+    const written = vi.spyOn(JSON, "stringify"), parsed = vi.spyOn(JSON, "parse");
+    const wide: unknown[] = [];
+    wide.length = 60_000_000;
+    port.postMessage({ id: 1, type: "alive", wide });
+    port.postMessage(`{"id":2,"type":"alive","x":"${"x".repeat(2_000_000)}"}`);
+    port.postMessage("{not a message");
+    port.postMessage('{"id":3,"type":"alive"}');
+    await vi.waitFor(() => expect(heard).toEqual([{ type: "alive", id: 3 }]));
+    expect(written).not.toHaveBeenCalled();
+    expect(parsed).toHaveBeenCalledTimes(2);
+    vi.restoreAllMocks();
+    line.end();
+    port.close();
+  });
+  it("closes on a page that says too much, on the line or past it, and does not look at what came past it", async () => {
+    for (const past of [false, true]) {
+      const mine = document.createElement("iframe"), flood = vi.fn(), hear = vi.fn();
+      document.body.append(mine);
+      const line = lineTo(mine, hear, undefined, flood), port = door(mine);
+      const data = vi.fn(() => ({}));
+      for (let i = 0; i < 1000; i++) {
+        if (past) {
+          const e = new MessageEvent("message", { origin: "null", source: mine.contentWindow });
+          Object.defineProperty(e, "data", { get: data });
+          window.dispatchEvent(e);
+        } else port.postMessage('{"id":1,"type":"alive"}');
+      }
+      await vi.waitFor(() => expect(flood).toHaveBeenCalledTimes(1));
+      await new Promise((done) => setTimeout(done, 20));
+      expect(data).not.toHaveBeenCalled();
+      expect(hear.mock.calls.length).toBeLessThanOrEqual(MANY);
+      expect(flood).toHaveBeenCalledTimes(1);
+      line.end();
+      port.close();
+    }
   });
 });
 
@@ -108,11 +155,17 @@ describe("a page that hangs", () => {
 });
 
 describe("whose the keyboard is", () => {
+  let active = true;
+  beforeEach(() => {
+    active = true;
+    Object.defineProperty(navigator, "userActivation", { value: { get isActive() { return active; } }, configurable: true });
+  });
   const setUp = () => {
     const box = document.createElement("input"), frame = document.createElement("iframe");
     document.body.append(box, frame);
     const yours = vi.fn(), k = keepKeyboard(frame, yours);
-    const taken = () => (frame.focus(), window.dispatchEvent(new Event("blur")));
+    // the browser tells the window itself too when it has the keyboard again
+    const taken = () => (frame.focus(), window.dispatchEvent(new Event("blur")), document.activeElement !== frame && window.dispatchEvent(new Event("focus")));
     return { box, frame, yours, k, taken };
   };
   it("goes back to where it was when the page takes it, and a letter that went astray with it", () => {
@@ -129,6 +182,59 @@ describe("whose the keyboard is", () => {
     expect(box.value).toBe("wher");
     k.stray("Enter"); // nothing is ever sent by a letter that went astray
     expect(box.value).toBe("wher");
+    k.end();
+  });
+  it("loses no letter where the browser says first that the window lost the keyboard, and then who has it", async () => {
+    const { box, frame, k } = setUp();
+    box.focus();
+    window.dispatchEvent(new Event("blur")); // the box still counts as the one that has it
+    frame.focus();
+    k.stray("a");
+    expect(box.value).toBe("a");
+    expect(document.activeElement).toBe(box);
+    window.dispatchEvent(new Event("blur"));
+    frame.focus();
+    await new Promise((done) => setTimeout(done, 5));
+    expect(document.activeElement).toBe(box);
+    k.stray("b"); // on its way while the keyboard went back
+    expect(box.value).toBe("ab");
+    k.end();
+  });
+  it("is the page's also where the window goes on naming its own field, and not after a press on the window", () => {
+    const { box, frame, k } = setUp();
+    vi.spyOn(document, "hasFocus").mockReturnValue(true);
+    vi.spyOn(window, "focus").mockImplementation(() => {});
+    box.focus();
+    expect(k.hers()).toBe(false);
+    frame.dispatchEvent(new Event("pointerenter"));
+    window.dispatchEvent(new Event("blur"));
+    expect([document.activeElement, k.hers()]).toEqual([box, true]);
+    k.stray("a");
+    expect(box.value).toBe("a");
+    box.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    expect(k.hers()).toBe(false);
+    k.end();
+    vi.restoreAllMocks();
+  });
+  it("types nothing that came without a key: long after, with nothing pressed, or faster than a hand", () => {
+    const { box, k, taken } = setUp();
+    let at = performance.now();
+    const clock = vi.spyOn(performance, "now").mockImplementation(() => at);
+    box.focus();
+    k.stray("x"); // the page never had the keyboard
+    taken();
+    at += 1000;
+    k.stray("x");
+    taken();
+    active = false;
+    k.stray("x");
+    at += 1000;
+    expect(box.value).toBe("");
+    active = true;
+    taken();
+    for (let i = 0; i < 200; i++) k.stray("x");
+    expect(box.value.length).toBeLessThanOrEqual(40);
+    clock.mockRestore();
     k.end();
   });
   it("is the page's after Tab and after a press on it", () => {
@@ -194,6 +300,12 @@ describe("the files that leave", () => {
     const csv = tableFile(["name", "owes"], [["=1+1", 1.5], ['Ann "A"\nLee', -3], ["+420 777 123 456", 2], ["@x", 0], ["-5", 1]], ",");
     expect(csv).toBe('\ufeffname;owes\r\n\'=1+1;1,5\r\n"Ann ""A""\nLee";-3\r\n+420 777 123 456;2\r\n\'@x;0\r\n-5;1\r\n');
     expect(tableFile(["a"], [["1,5"]])).toBe('\ufeffa\r\n"1,5"\r\n');
+  });
+});
+
+describe("a sheet read as words", () => {
+  it("a line for each block, the cells of a row beside each other, and nothing of its code", () => {
+    expect(wordsOf(`<style>p{color:red}</style><h1>Rounds</h1><table><tr><th>Who</th><th>When</th></tr><tr><td>Eva</td><td>8:30</td></tr></table><p>Bring <b>the key</b></p><script>x()</script>`)).toBe("Rounds\nWho  When\nEva  8:30\nBring the key");
   });
 });
 
