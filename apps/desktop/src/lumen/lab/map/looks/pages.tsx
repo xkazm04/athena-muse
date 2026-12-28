@@ -99,11 +99,11 @@ const LEAST = 71;
 function Head({ area, place, count, part, quiet }: HeadProps) {
   const w = (place.box.w - 2 * EDGE) * part;
   // a long name on a narrow page is set a little smaller, never cut
-  const size = Math.min(NAME, (w - 84) / (area.name.length * 0.47));
+  const size = Math.max(LEAST, Math.min(NAME, (w - 84) / (area.name.length * 0.47)));
   return (
     <div className="lm-pg-head" data-quiet={quiet || undefined} style={{ inlineSize: w, ...heading(size) }}>
       <span dir="auto">{area.name}</span>
-      <em style={{ fontSize: Math.max(LEAST, Math.min(COUNT, size)) }}>{count}</em>
+      <em style={{ fontSize: Math.min(COUNT, size) }}>{count}</em>
     </div>
   );
 }

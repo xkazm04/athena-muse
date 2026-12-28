@@ -43,8 +43,9 @@ export function useGlide(root: RefObject<HTMLElement>, canvas: RefObject<CanvasA
     if (!ways.length) return;
     stop();
     running.current = ways.map(([el, x, y]) => el.animate([{ translate: `${x}px ${y}px` }, { translate: "0 0" }], { duration: GLIDE, easing: EASE }));
-    // the lines are drawn for where things will stand: they come as those arrive
-    for (const el of root.current.querySelectorAll<HTMLElement>(".lm-cv__world > :not([data-thing], [data-heart])")) running.current.push(el.animate([{ opacity: 0 }, { opacity: 0, offset: 0.55 }, { opacity: 1 }], { duration: GLIDE }));
+    // the lines are drawn for where things will stand: they come as those arrive; when only a name moves they stay
+    if (ways.some(([el]) => !el.dataset.area))
+      for (const el of root.current.querySelectorAll<HTMLElement>(".lm-cv__world > :not([data-thing], [data-heart])")) running.current.push(el.animate([{ opacity: 0 }, { opacity: 0, offset: 0.55 }, { opacity: 1 }], { duration: GLIDE }));
     canvas.current?.slid(GLIDE);
   }, [at, look, still, flip, root, canvas, stop]);
   return { byHand: useCallback(() => void (own.current = true), []), stop };

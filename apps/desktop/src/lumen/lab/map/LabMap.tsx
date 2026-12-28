@@ -26,7 +26,7 @@ import type { Stands } from "../../canvas/labels";
 import { CardBar, type Act } from "./CardBar";
 import { DropMark, DropWords } from "./Drop";
 import { signOf, signWord } from "./signed";
-import { LEFT, OWN, farBoxes, farType, headSide, leftOut, namesAt } from "./names";
+import { LEFT, OWN, farBoxes, farType, headSide, headsAt, leftOut, namesAt } from "./names";
 import { usePicked } from "./picked";
 import { aside, carriedTo, placed, type Spots } from "./place";
 import { sceneOf, type Scene } from "./scene";
@@ -119,6 +119,7 @@ export interface LabMapProps extends PickActs {
   calm?: boolean;
 }
 
+const NO_MARKS: ReadonlyMap<string, number> = new Map();
 /** So many cards of an area may wear a sign without a word from far away; more are one number beside its name. */
 const TABS = 3;
 
@@ -310,7 +311,8 @@ export function LabMap({ lab, reach, marks, again, ghosts, look, insets, flip = 
       say(words.put(scene.things.get(go[0]!)!.name));
     });
   };
-  const carrying = useCarrying({ root, canvas, scene, at: stands, spots, picked, onPlace: onPlace && told, put, onInto: onInto && into, onTie: onTie && ((id, on) => {
+  const nameAt = (p: Spot) => [...headsAt({ see: { camera: canvas.current!.camera(), view: canvas.current!.view() } as Seen, scene, at: stands.current, marked: NO_MARKS, look, letters })].find(([, b]) => p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h)?.[0] ?? null;
+  const carrying = useCarrying({ root, canvas, scene, at: stands, spots, picked, nameAt, onPlace: onPlace && told, put, onInto: onInto && into, onTie: onTie && ((id, on) => {
     say(words.rests(scene.things.get(id)!.name, scene.things.get(on)!.name));
     onTie(id, on);
   }) });
@@ -324,7 +326,22 @@ export function LabMap({ lab, reach, marks, again, ghosts, look, insets, flip = 
     pick([]);
     setLand(area);
   };
-  const press = (id: string, e: MouseEvent) => (e.shiftKey || e.ctrlKey || e.metaKey ? toggle(id) : pick([id]));
+  /** One more is about to be picked: the bar would lie over the next one until the key is let go. */
+  const [adding, setAdding] = useState(false);
+  useEffect(() => {
+    if (!adding) return;
+    const done = () => setAdding(false);
+    for (const e of ["keyup", "blur"]) window.addEventListener(e, done);
+    return () => {
+      for (const e of ["keyup", "blur"]) window.removeEventListener(e, done);
+    };
+  }, [adding]);
+  const press = (id: string, e: MouseEvent) => {
+    const more = e.shiftKey || e.ctrlKey || e.metaKey;
+    setAdding(more);
+    if (more) toggle(id);
+    else pick([id]);
+  };
   const pen = useWriting();
   const { writing } = pen;
   /** Begins to write there, where one can see it; what is written elsewhere and not kept yet comes first. */
@@ -482,7 +499,7 @@ export function LabMap({ lab, reach, marks, again, ghosts, look, insets, flip = 
   // ---------- the bar at the one that is picked ----------
   const [barSize, setBarSize] = useState<Size>({ w: 300, h: 40 });
   const sized = useCallback((s: Size) => setBarSize((o) => (Math.abs(o.w - s.w) < 2 && Math.abs(o.h - s.h) < 2 ? o : s)), []);
-  const chosenOne = writing || finding.open ? null : picked.size === 1 ? [...picked][0]! : picked.size ? null : land;
+  const chosenOne = writing || finding.open || adding ? null : picked.size === 1 ? [...picked][0]! : picked.size ? null : land;
   const own = chosenOne && chosenOne !== reading && !ghosts?.has(chosenOne) && (at.boxes.has(chosenOne) || at.areas.has(chosenOne)) ? chosenOne : null;
   const listOf = (id: string): { name: string; acts: Act[]; others: Act[] } => {
     const thing = scene.things.get(id);
@@ -581,7 +598,7 @@ export function LabMap({ lab, reach, marks, again, ghosts, look, insets, flip = 
       return place ? [{ area, place }] : [];
     });
     const marked = markedAt(see.camera.z);
-    const names = namesAt({ see, scene, at, sizes, names: farNames, look, marked, eye, lit, was: named.current, own: own ? { id: own, size: barSize } : null, letters });
+    const names = namesAt({ see, scene, at, sizes, names: farNames, look, marked, eye, lit, fresh: marks.lit.size <= TABS ? marks.lit : undefined, was: named.current, own: own ? { id: own, size: barSize } : null, letters });
     named.current = names;
     const left = names.has(LEFT) ? leftOut(names, { lit, sizes, see, letters }) : 0;
     return (

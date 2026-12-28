@@ -128,6 +128,14 @@ describe("what is looked at", () => {
     expect(m.bar()).toBeNull();
   });
 
+  it("waits while Shift is held, so that it does not lie over the next one to be picked", () => {
+    const m = setup();
+    fireEvent.click(m.thing("x"), { shiftKey: true });
+    expect(m.bar()).toBeNull();
+    fireEvent.keyUp(window, { key: "Shift" });
+    expect(m.bar()).toBeTruthy();
+  });
+
   it("is gone while its page is open beside it", () => {
     const m = setup();
     fireEvent.click(m.thing("x"));
@@ -154,6 +162,22 @@ describe("let go over something", () => {
     expect(m.at("z")).toEqual(was);
     // and one who only hears it knows
     expect(screen.getByText("Name of z is back where it was")).toBeTruthy();
+  });
+
+  it("the name of another area, which far away is larger than its room", async () => {
+    const m = setup({ look: branches });
+    act(() => m.api().fly({ ...mid(m.api().at().bounds), z: 0.12 }, { jump: true }));
+    const { head, box } = m.api().at().areas.get("b")!;
+    const p = m.on(head);
+    // above the area as the world has it, and on its name
+    const over = m.on({ x: 0, y: box.y }).y - 12;
+    const from = m.on(mid(m.api().at().boxes.get("z")!));
+    const to = { x: p.x + (m.api().at().areas.get("b")!.side < 0 ? -20 : 20), y: over };
+    fireEvent.pointerDown(m.thing("z"), { clientX: from.x, clientY: from.y, pointerId: 1, button: 0, ctrlKey: true });
+    m.pull(to, { ctrlKey: true });
+    expect(screen.getByText("Goes to People")).toBeTruthy();
+    await act(async () => m.let(to, { ctrlKey: true }));
+    expect((m.onInto.mock.calls[0] as unknown[]).slice(0, 2)).toEqual([["z"], "b"]);
   });
 
   it("its own area or the free ground: it only stands there; an idea goes to no area by hand", async () => {

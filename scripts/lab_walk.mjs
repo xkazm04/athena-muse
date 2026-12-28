@@ -102,10 +102,12 @@ export const STEPS = [
     "move several",
     async (w) => {
       const ids = await w.page.eval(`[...document.querySelectorAll("[data-thing]")].map((e) => e.dataset.thing).filter((id) => id.startsWith("p_") && id !== ${JSON.stringify(w.one ?? "")}).slice(8, 10)`);
+      await w.page.send("Input.dispatchKeyEvent", { type: "rawKeyDown", key: "Shift", windowsVirtualKeyCode: 16, modifiers: SHIFT });
       for (const id of ids) {
         const [x, y] = await w.middle(`[data-thing="${id}"]`);
         for (const type of ["mouseMoved", "mousePressed", "mouseReleased"]) await w.page.send("Input.dispatchMouseEvent", { type, x, y, button: type === "mouseMoved" ? "none" : "left", clickCount: type === "mouseMoved" ? 0 : 1, modifiers: SHIFT });
       }
+      await w.page.send("Input.dispatchKeyEvent", { type: "keyUp", key: "Shift", windowsVirtualKeyCode: 16 });
       w.holds("both are picked", (await w.page.eval(`document.querySelectorAll("[data-among]").length`)) === 2, ids);
       const [x, y] = await w.middle(`[data-thing="${ids[0]}"]`);
       await w.page.drag([x, y], [x - 90, y + 40]);
@@ -120,7 +122,7 @@ export const STEPS = [
   [
     "move an area",
     async (w) => {
-      const [x, y] = await w.middle("[data-area]");
+      const [x, y] = await w.middle("[data-area] .lm-lm-turned > *");
       await w.page.drag([x, y], [x - 70, y - 60]);
       await w.rest();
       const now = await w.places();
@@ -194,9 +196,7 @@ export const STEPS = [
       const areaOf = async () => (await w.lab()).points.find((p) => p.id === w.wrote)?.area;
       const [was, from] = [await areaOf(), await w.places()];
       const to = await w.page.eval(`[...document.querySelectorAll("[data-area]")].map((e) => e.dataset.area).find((a) => a !== ${JSON.stringify(was)})`);
-      const name = await w.box(`[data-area="${to}"]`);
-      const under = await w.page.eval(`(() => { const a = document.querySelector('[data-area="${to}"]').getBoundingClientRect(); return [a.x + a.width / 2, a.y + a.height / 2]; })()`);
-      await w.page.drag(await w.middle(`[data-thing="${w.wrote}"]`), name ? [under[0], under[1] + 8] : under);
+      await w.page.drag(await w.middle(`[data-thing="${w.wrote}"]`), await w.middle(`[data-area="${to}"] .lm-lm-turned > *`));
       await w.rest();
       await sleep(300);
       w.holds("it belongs to the other area", (await areaOf()) === to, { was, to, now: await areaOf() });
@@ -287,6 +287,8 @@ async function run() {
     for (const [i, [name, step]] of STEPS.entries()) {
       if (values.only && i && !values.only.split(",").some((o) => name.includes(o))) continue;
       w.step = name;
+      // what has just slid under a resting pointer takes no press for a while
+      await sleep(750);
       const at = Date.now();
       w.shot = values.out ? (what) => w.page.shot(join(values.out, `${String(i + 1).padStart(2, "0")}-${what}.png`)) : null;
       const said = await step(w);
