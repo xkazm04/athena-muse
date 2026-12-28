@@ -75,6 +75,7 @@ export const ACTION_WORDS: Record<Card["action"], string> = {
   hand_over: "Hand a task to a project",
   begin: "Offer to begin something",
   site_trust: "Trust a site",
+  source_read: "Read a source",
 };
 
 /** A twin's draft (ADR 0009) carries its text, which the person may rewrite before signing. */

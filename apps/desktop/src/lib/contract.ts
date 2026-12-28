@@ -41,6 +41,8 @@ export type ErrorWord =
   | "switch_held"
   /** ADR 0058: a delivery review's call names words that changed since, or no revision */
   | "review_stale"
+  /** ADR NEXT-in: nobody signed that this project may read it; `reason_code` names what */
+  | "not_signed"
   /** ADR 0080: the contract names this route, and the track that builds it has not yet */
   | "not_built";
 /**
@@ -1496,6 +1498,7 @@ export type ActionName =
   | "schedule_fetch"
   | "goal_done"
   | "site_trust"
+  | "source_read"
   | "look_into"
   | "search_projects"
   | "hand_over"
@@ -1584,6 +1587,9 @@ export const CATALOG: Record<ActionName, ActionClass> = {
   goal_done: "auto",
   // Trusting the site a schedule reads, for its project. Filed by the daemon, never offered as a tool.
   site_trust: "gated",
+  // Letting her read a source this project has no signature for (ADR NEXT-in). Filed by the daemon when
+  // something asks to read it, never offered as a tool.
+  source_read: "gated",
   // The conversation outside any project (ADR 0119). A look at a project answers at once and changes
   // nothing; `begin` only shows a button. A task goes over to a project once the person signs it, and
   // runs there under that project's own rules.
@@ -4458,6 +4464,36 @@ export interface BuildUpChange {
   dropped: string[];
   changed: string[];
   pruned: string[];
+}
+/**
+ * What a project may read (ADR NEXT-in): `picture` is a picture sent to the engine that looks at it, `web`
+ * the open web without a sign-in, `project` another project.
+ */
+export type ReadKind =
+  | "file"
+  | "site"
+  | "web"
+  | "mail"
+  | "app"
+  | "calendar"
+  | "device"
+  | "project"
+  | "picture";
+
+/** One source a card of this project was signed for (`source_read`). */
+export interface ReadGrant {
+  kind: ReadKind;
+  /** an account, a site's origin, the engine a picture is sent to */
+  ref: string;
+  label: string;
+  signed: string;
+  /** `gone`: the person took it back since */
+  state: "signed" | "gone";
+}
+
+/** GET /spaces/{id}/reads, and the answer to DELETE, which takes one back (`?kind=&ref=`). */
+export interface ReadGrants {
+  reads: ReadGrant[];
 }
 
 /** Read-only access to one source of the blueprint (FRAMEWORK §1.5). */
@@ -8689,6 +8725,8 @@ export const ROUTES = {
   space_files: "/spaces/{id}/files",
   // ADR 0098: one file's bytes, as it was kept, with its media type (a build-up's material shows it)
   space_file: "/spaces/{id}/files/{file_id}",
+  /** ADR NEXT-in: what she may read here; DELETE takes one back */
+  space_reads: "/spaces/{id}/reads",
   space_sites: "/spaces/{id}/sites",
   space_apps: "/spaces/{id}/apps",
   space_app: "/spaces/{id}/apps/{app_id}",

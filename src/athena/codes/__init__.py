@@ -43,6 +43,7 @@ from athena.codes import (
     needs,
     openwork,
     partner,
+    reads,
     refusals,
     report,
     retention,
@@ -63,6 +64,7 @@ AREAS: dict[str, Mapping[str, Entry]] = {
     "develop": develop.CODES,
     "cards": cards.CODES,
     "refusals": refusals.CODES,
+    "reads": reads.CODES,  # what a project may read, and the card that asks
     "retention": retention.CODES,
     "routines": routines.CODES,
     "engines": engines.CODES,

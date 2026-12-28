@@ -75,6 +75,7 @@ TABLES: dict[str, dict[str, str]] = {
     "drafts": {},
     "files": {},
     "sites": {},
+    "space_reads": {},  # what she may read in a project, by a signed card: names of sources
     "apps": {
         "token_sealed": "an app's sealed token: connect the app again on the new computer",
         "argv": "the command that starts a tool, which may carry a key",

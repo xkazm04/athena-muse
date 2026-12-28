@@ -42,6 +42,7 @@ from athena.contracts import VERSION
 from athena.develop import routes as routes_develop
 from athena.engine import Engine
 from athena.errors import ApiError
+from athena.intake import routes as routes_intake
 from athena.keys import KeyStore
 from athena.lab import routes as routes_lab
 from athena.links import routes as routes_links
@@ -125,6 +126,7 @@ def create_app(daemon: Daemon, token: str, origins: tuple[str, ...] = APP_ORIGIN
         *routes_twins.routes(daemon),
         *routes_connectors.routes(daemon),
         *routes_browser.routes(daemon),
+        *routes_intake.routes(daemon),  # what a project may read
         *routes_mcp.routes(daemon),
         *routes_agents.routes(daemon),
         *routes_records.routes(daemon),

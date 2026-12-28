@@ -122,6 +122,7 @@ CODES: dict[str, Entry] = {
     "action.goal_done": "Marking a goal of the roadmap done",
     "action.hand_over": "Handing a task to a project",
     "action.site_trust": "Trusting the site a schedule reads",
+    "action.source_read": "Letting her read a source in a project",
     "action.twin_send": "A twin's message (Gmail, Outlook, Slack) its channel does not let go alone",
     "action.twin_note": "A twin's Notion note its channel does not let go alone",
     "action.page_click": "Clicking on a page in her browser",

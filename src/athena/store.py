@@ -235,6 +235,9 @@ CREATE TABLE IF NOT EXISTS buildups (
   id TEXT PRIMARY KEY, space_id TEXT, state TEXT NOT NULL, body TEXT NOT NULL, created TEXT NOT NULL,
   updated TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS buildups_space ON buildups (space_id);
+CREATE TABLE IF NOT EXISTS space_reads (
+  space_id TEXT NOT NULL, kind TEXT NOT NULL, ref TEXT NOT NULL, label TEXT NOT NULL, signed TEXT NOT NULL,
+  gone TEXT, PRIMARY KEY (space_id, kind, ref));
 CREATE TABLE IF NOT EXISTS workspaces (
   space_id TEXT PRIMARY KEY, buildup_id TEXT NOT NULL, spec TEXT NOT NULL, signed TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS develop_state (
@@ -331,6 +334,10 @@ LINK_TABLES = ("link_uses",)
 #: The action receipts of a project (ADR 0041) and the operations they settle (ADR 0056): erased with the
 #: space, like its cards.
 AUDIT_TABLES = ("receipts", "operations")
+
+#: What the person signed that Athena may read in a project, one row for each source, and when they took it
+#: back (ADR NEXT-in): erased with the space.
+READ_TABLES = ("space_reads",)
 
 #: The space a `ledger` row is filed under once its project is erased (ADR 0058): each model call stays,
 #: so what was spent stays true, under no project and without its tag or error. Never a project's id.

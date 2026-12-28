@@ -326,6 +326,7 @@
       ],
       "file_paths": [
         "src/athena/briefs.py",
+        "src/athena/codes/reads.py",
         "src/athena/errors.py",
         "src/athena/gate.py",
         "src/athena/operations.py",
@@ -919,6 +920,7 @@
         "src/athena/fill/run.py",
         "src/athena/fill/witness.py",
         "src/athena/intake/__init__.py",
+        "src/athena/intake/routes.py",
         "src/athena/own/__init__.py",
         "src/athena/own/figures.py",
         "src/athena/own/kinds.py",
@@ -1098,6 +1100,7 @@
         "src/athena/store.py",
         "tests/home_kit.py",
         "tests/store_kit.py",
+        "tests/test_admission_reads.py",
         "tests/test_export.py",
         "tests/test_home.py",
         "tests/test_home_around.py",

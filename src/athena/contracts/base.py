@@ -26,6 +26,7 @@ ErrorWord = Literal[
     "space_closed",
     "switch_held",  # ADR 0055: the project replays before switching, and the new engine has not passed
     "review_stale",  # ADR 0058: a delivery review's call names words that changed since, or no revision
+    "not_signed",  # ADR NEXT-in: nobody signed that this project may read it; `reason_code` names what
     "not_built",  # ADR 0080: the contract names this route, and the track that builds it has not yet
 ]
 #: ADR 0083: `openai_api` (OpenAI's API on the person's key) and `codex` (the Codex CLI on their plan)

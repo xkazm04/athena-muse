@@ -181,6 +181,8 @@ def from_page(daemon: Daemon, space_id: str, page: web.Page, shown: web.PagePict
     read, or is not a picture kept."""
     if all(p["src"] != shown["src"] for p in page["pictures"]):
         return None  # only a picture the page itself shows is the supplier's
+    if admission.may_read(daemon, space_id, admission.Source("web")) is not None:
+        return None
     try:
         _, _, data = web.fetch(shown["src"], "image/jpeg,image/png,image/webp;q=0.9", PICTURE_BYTES_MAX)
     except web.Refused as e:

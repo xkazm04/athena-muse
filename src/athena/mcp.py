@@ -102,6 +102,7 @@ WRITES: dict[ActionName, bool] = {
     "schedule_fetch": True,
     "goal_done": True,
     "site_trust": True,
+    "source_read": True,
     "look_into": False,
     "search_projects": False,
     "begin": False,

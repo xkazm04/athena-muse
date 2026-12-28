@@ -91,6 +91,10 @@
     "en": "Trusting the site a schedule reads",
     "slots": []
   },
+  "action.source_read": {
+    "en": "Letting her read a source in a project",
+    "slots": []
+  },
   "action.twin_note": {
     "en": "A twin's Notion note its channel does not let go alone",
     "slots": []
@@ -319,6 +323,18 @@
     "en": "Let her wait the page on {site}",
     "slots": [
       "site"
+    ]
+  },
+  "cards.read.picture": {
+    "en": "Let {engine} look at pictures and scans you bring to this project",
+    "slots": [
+      "engine"
+    ]
+  },
+  "cards.read.source": {
+    "en": "Let her read {what} in this project",
+    "slots": [
+      "what"
     ]
   },
   "cards.record.moved": {
@@ -2375,6 +2391,58 @@
     "en": "That picture is not kept here.",
     "slots": []
   },
+  "reads.done": {
+    "en": "She may read {what} in this project now.",
+    "slots": [
+      "what"
+    ]
+  },
+  "reads.gone": {
+    "en": "You took {what} back from this project, so it is not read any more.",
+    "slots": [
+      "what"
+    ]
+  },
+  "reads.none": {
+    "en": "nothing of that name was signed for here",
+    "slots": []
+  },
+  "reads.unasked": {
+    "en": "there is nothing to sign for that",
+    "slots": []
+  },
+  "reads.unsigned.account": {
+    "en": "Nobody has signed that she may read {what} in this project, so it was not read.",
+    "slots": [
+      "what"
+    ]
+  },
+  "reads.unsigned.file": {
+    "en": "That file is not in this project, so it was not read. Bring it in first.",
+    "slots": []
+  },
+  "reads.unsigned.picture": {
+    "en": "Nobody has agreed yet that pictures here go to {engine}, so none was looked at.",
+    "slots": [
+      "engine"
+    ]
+  },
+  "reads.unsigned.project": {
+    "en": "That project is closed to this conversation, so nothing in it was read. It is opened on its page.",
+    "slots": []
+  },
+  "reads.unsigned.site": {
+    "en": "Nobody has signed that she may read {site} in this project, so it was not read.",
+    "slots": [
+      "site"
+    ]
+  },
+  "reads.unsigned.twin": {
+    "en": "This twin was not given {what} in its setup, so it does not read it.",
+    "slots": [
+      "what"
+    ]
+  },
   "refusals.busy.asked": {
     "en": "Athena is answering someone now; ask again in a minute",
     "slots": []
@@ -2475,6 +2543,10 @@
   },
   "refusals.doing.move": {
     "en": "no fact is moved into it",
+    "slots": []
+  },
+  "refusals.doing.read": {
+    "en": "nothing is read for it",
     "slots": []
   },
   "refusals.doing.rehearse": {

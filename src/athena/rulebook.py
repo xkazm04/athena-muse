@@ -94,6 +94,10 @@ SIGNED: dict[ActionName, tuple[str, str]] = {
         "Handing a task to a project",
         "It starts work there under your name, so you say when",
     ),
+    "source_read": (
+        "Letting her read a source in a project",
+        "She reads nothing there that you have not agreed to",
+    ),
     "site_trust": (
         "Trusting the site a schedule reads",
         "Her browser then opens and reads it without asking",

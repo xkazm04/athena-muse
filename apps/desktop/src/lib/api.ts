@@ -67,6 +67,8 @@ import {
   type PinsBody,
   type Probe,
   type ProjectsAnswer,
+  type ReadGrants,
+  type ReadKind,
   type RecordItem,
   type RecordKind,
   type RecordList,
@@ -469,6 +471,10 @@ export const siteCheck = (id: string, origin: string) =>
   request<Site>("POST", path(ROUTES.space_site_check, { id }), { origin } satisfies SiteBody);
 export const siteSignIn = (id: string, origin: string) =>
   request<SignInStarted>("POST", path(ROUTES.space_site_sign_in, { id }), { origin } satisfies SiteBody);
+/** What she may read in this project by a signed card (ADR NEXT-in), and taking one of them back. */
+export const spaceReads = async (id: string) => (await request<ReadGrants>("GET", path(ROUTES.space_reads, { id }))).reads;
+export const takeBackRead = async (id: string, kind: ReadKind, ref: string) =>
+  (await request<ReadGrants>("DELETE", path(ROUTES.space_reads, { id }) + query({ kind, ref }))).reads;
 /** The files her browser and her apps left in the project, newest first. */
 export const spaceFiles = async (id: string) => (await request<FileList>("GET", path(ROUTES.space_files, { id }))).files;
 /** One of the project's files, its bytes as kept (ADR 0098): a picture a build-up's material names. */

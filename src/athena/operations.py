@@ -34,6 +34,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Literal, cast
 
+from athena import admission
 from athena.clock import now_iso
 from athena.contracts import Card, ReceiptOutcome, RecordKind
 from athena.errors import ApiError
@@ -251,6 +252,10 @@ def checkers(daemon: Daemon) -> dict[str, Checker]:
         said = standing_trust.signed(daemon, card)
         return Checked("ok", said) if said is not None else None
 
+    def readable(card: Card, _op: Operation) -> Checked | None:
+        said = admission.signed(daemon, card)
+        return Checked("ok", said) if said is not None else None
+
     def linked(card: Card, _op: Operation) -> Checked | None:
         said = daemon.links.signed(card)
         return Checked("ok", said) if said is not None else None
@@ -274,6 +279,7 @@ def checkers(daemon: Daemon) -> dict[str, Checker]:
         "goal_done": finished,
         "hand_over": handed,
         "site_trust": trusted,
+        "source_read": readable,
         "record_put": kept,
         "twin_send": lambda card, op: missions.checked(daemon, card, op),
     }
