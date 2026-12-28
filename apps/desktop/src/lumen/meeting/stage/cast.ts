@@ -324,7 +324,7 @@ export class Cast<B extends Member> {
     return p === this.on || this.leaving.some((l) => l.person === p);
   }
 
-  /** Ten forms in the card's memory are more than most cards have. */
+  /** Twelve forms in the card's memory are more than most cards have. */
   private tidy(): void {
     this.untidy = false;
     for (const p of this.farewell) this.release(p);

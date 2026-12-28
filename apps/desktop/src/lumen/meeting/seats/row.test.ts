@@ -11,7 +11,7 @@ const ROOMS: readonly Room[] = [
   { width: 3840, height: 800 },
 ];
 /** More than there are now, and fewer: forms come and go. */
-const COUNTS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+const COUNTS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 const NOBODY: Special = { near: -1, called: -1, away: -1 };
 
 const rowOf = (count: number, room: Room, special: Partial<Special> = {}): Place[] => placesOf(widthsFor(count, room, { ...NOBODY, ...special }), room);

@@ -92,6 +92,16 @@ export const FORMS: Record<AthenaForm, FormInfo> = {
       c.chord([146.83, 220, 329.63], 0.032, 1.3, 3.4, 0.2);
     },
   },
+  // metal that is struck softly, and the cloth behind it
+  battoulah: {
+    name: "meet.form.battoulah",
+    seen: "indigo cloth and a mask of cloth polished to gold, as women wear it in the Emirates",
+    herald(c) {
+      const hz = [1174.66, 1396.91, 1174.66, 1567.98];
+      beats(c, [0, 160, 260, 420], (i) => c.tick(0.34, hz[i]));
+      c.chord([146.83, 220, 277.18], 0.034, 0.9, 3.4, 0.14);
+    },
+  },
   // small and dry, like steps on snow
   frost: {
     name: "meet.form.frost",
@@ -109,6 +119,16 @@ export const FORMS: Record<AthenaForm, FormInfo> = {
     herald(c) {
       c.pluck(0.02, 0.8);
       c.later(180, () => c.chord([82.41, 123.47, 164.81], 0.036, 0.8, 3));
+    },
+  },
+  // a needle, evenly, and the thread that is drawn after it
+  stitches: {
+    name: "meet.form.stitches",
+    seen: "a veiled face sewn from single threads of gold and violet",
+    herald(c) {
+      const hz = [2640, 2640, 2790, 2640, 2960];
+      beats(c, [0, 95, 190, 285, 380], (i) => c.tick(0.36, hz[i]));
+      c.chord([329.63, 493.88, 739.99], 0.022, 0.6, 3, 0.1);
     },
   },
   // the sound she had from the beginning

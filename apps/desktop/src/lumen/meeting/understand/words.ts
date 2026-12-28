@@ -91,6 +91,8 @@ const FORM = table({
   eclipse: "eclipse, moon, sun, corona, ring of light, كسوف, الكسوف, خسوف, القمر, الشمس",
   frost: "frost, frosty, frosted, hoarfrost, ice, icy, snow, snowy, frozen, snowflake, snowflakes, صقيع, الصقيع, ثلج, الثلج, جليد",
   ink: "ink, inky, brush, brush stroke, brush strokes, drawing, calligraphy, حبر, الحبر, فرشاه, الفرشاه, رسم",
+  battoulah: "battoulah, batoola, battula, batula, burqa, burka, mask, golden mask, gold mask, indigo, البرقع, برقع, بطوله, قناع, القناع, نيله",
+  stitches: "stitches, stitch, stitched, stitching, thread, threads, embroidery, embroidered, needle, needlework, sewn, sewing, talli, الغرز, غرز, غرزه, خيوط, الخيوط, تطريز, التلي",
   first: "first athena, the original, =original, original athena, cyan, turquoise, the classic, the old athena, the real athena, =the classic one, =how you started, =how you began, =the way you began, =the one you started as, =the one you began as, =the one from the beginning, =the beginning, اثينا الاولى, الاصليه, النسخه الاولى",
 });
 
@@ -171,6 +173,8 @@ const MISHEARD: Partial<Record<StepId, Ways>> = {
     eclipse: "eye clips, a clips, clips",
     stone: "stuff, stature, start you, marvel, marvin, mobbles, mables",
     narrator: "narrow tour, the rater",
+    battoulah: "but tula, but tulla, the tula, spatula, burger, burglar",
+    stitches: "riches, switches, switch, stitch is, ditches",
     first: "the sign one, the sion one, the sian one, fierce to tina, fast attina",
   }),
   light: table({ dusk: "desk, dust, task, dask, bask, duck, tusk", night: "knight, nigh", sun: "by michael, bye michael" }),

@@ -13,7 +13,8 @@ export const HEARD: Table = {
     show first: Deleste van
     show first 0.5: The sian one | first attina
     show flock: flock, flock, f | the flock police
-    show frost: Frosty | The eight van
+    show frost: Frosty
+    show battoulah: The eight van
     show frost 0.5: The I. C. one
     show ink 0.5: Inc | Think
     show stone: Say dat again

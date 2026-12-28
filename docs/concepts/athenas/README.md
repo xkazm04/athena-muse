@@ -1,6 +1,6 @@
 # Athenas, alive
 
-Ten looks for Athena, each one a living being that sleeps, wakes up, speaks, listens and thinks. All ten are
+Twelve looks for Athena, each one a living being that sleeps, wakes up, speaks, listens and thinks. All twelve are
 kept: in the first meeting a person chooses one, from a row that shows them all (ADR 0109). Every being has a form
 for the dark app, for dusk and for the light app. They live in the app, in
 [`apps/desktop/public/athenas/`](../../../apps/desktop/public/athenas/); this folder keeps what only a developer
@@ -22,9 +22,12 @@ scroll to look closer.
 | [Eclipse](notes/eclipse.md) | the first second of light after an eclipse | the moon stays dark, the corona is metal |
 | [Frost](notes/frost.md) | hoarfrost grown into a face | drawn in graphite |
 | [Ink](notes/ink.md) | magnetic ink that rises from a pool | garnet that daylight shines through |
+| [Battoulah](notes/battoulah.md) | indigo cloth, folded and burnished until it shines like gold | the same cloth in daylight, matt indigo and gold |
+| [Stitches](notes/stitches.md) | separate stitches of metal thread | embroidered onto the page |
 | [First Athena](notes/first.md) | currents of light from one star | deep water with the light still in it |
 
-Three more wait as pictures behind "Not alive yet", and [nine for the Emirates](emirates/README.md) as drawings, three of them shortlisted.
+Three more wait as pictures behind "Not alive yet", and [nine for the Emirates](emirates/README.md) as drawings. Battoulah and
+Stitches came from there.
 
 ## How it is built
 
@@ -37,8 +40,8 @@ Three more wait as pictures behind "Not alive yet", and [nine for the Emirates](
   the form for the current light is loaded. The change is a daybreak ([dawn.js](dawn.js)).
 - **A short film of each, in each light**, `apps/desktop/public/athenas/films/<name>-<light>.webp`: 36 moments from
   nothing to awake, taken from the living being. The row of the first meeting
-  ([Seats.tsx](../../../apps/desktop/src/lumen/meeting/Seats.tsx)) plays them, so ten can be shown without waking
-  ten. **A being that changes needs a new film.**
+  ([Seats.tsx](../../../apps/desktop/src/lumen/meeting/Seats.tsx)) plays them, so twelve can be shown without waking
+  twelve. **A being that changes needs a new film.**
 - [kit.js](../../../apps/desktop/public/athenas/kit.js) and [signal.js](../../../apps/desktop/public/athenas/signal.js) go into the app with the beings. [host.js](host.js) is the stage of these pages (the app has
   its own), [show.js](show.js) and [results.js](results.js) this page and its texts, [bench.html](bench.html) the workbench.
   [example](example/being.js) is the smallest being that keeps the contract.
@@ -55,14 +58,14 @@ They stand in [`scripts/athenas/`](../../../scripts/athenas/) and need Chrome an
 | `node scripts/athenas/same.mjs keep\|compare <folder> <name>` | has anything about her changed |
 | `node scripts/athenas/crowded.mjs <name>` | does she load the same on a page that keeps drawing |
 | `node scripts/athenas/frame.mjs <folder>` | the page inside a sealed frame |
-| `node scripts/athenas/films.mjs [<name> ...] [--light day] [--look <folder>]` | takes the films: all 30, or those of one being |
+| `node scripts/athenas/films.mjs [<name> ...] [--light day] [--look <folder>]` | takes the films: all 36, or those of one being |
 | `node scripts/athenas/row.mjs <folder> [--stage]` | pictures of the row she is chosen from, in three windows and three lights |
 
 ## Measured
 
 One computer (NVIDIA RTX Spark N1X, Windows 11, Chrome), 25 to 27 December 2026. **Integrated graphics, other
 browsers and the battery are not measured.** Flicker is the share of any ten degrees of sight that flashes more than
-three times in a second; 25 % is the limit. Over all ten, by night and by day, the worst is 18.6 % (Flock by day),
+three times in a second; 25 % is the limit. Over all twelve, by night and by day, the worst is 18.6 % (Flock by day),
 counted at 960 x 540. At 2880 x 1620 Flock reaches 24 % (waking, dusk).
 
 The first four, in full:
@@ -95,7 +98,7 @@ The first four, in full:
 | Memory on the card | 31 MB | 52 MB | 79 MB | 137 MB |
 <!-- /measured -->
 
-| The other six, 1920 x 1080 | Night | Flicker | Day | Flicker |
+| The other eight, 1920 x 1080 | Night | Flicker | Day | Flicker |
 | --- | --- | --- | --- | --- |
 | Sky | 1.1 ms | 6 % | 1.0 ms | 5 % |
 | Glass | 0.9 ms | 5 % | 0.8 ms | 12 % |
@@ -103,8 +106,11 @@ The first four, in full:
 | Frost | 1.0 ms | 7 % | 0.8 ms | 6 % |
 | Ink | 0.5 ms | 4 % | 0.6 ms | 16 % |
 | First Athena | 1.2 to 2 ms | 6 % | 1.2 to 1.4 ms | 5 % |
+| Battoulah | 0.4 ms | 16 % | 0.4 ms | 15 % |
+| Stitches | 0.3 ms | 13 % | 0.3 ms | 15 % |
 
-Taken while other work ran on the same computer, so they are rather too high than too low.
+Taken while other work ran on the same computer, so they are rather too high than too low. Battoulah and Stitches were
+measured on 28 December 2026 with a GeForce RTX 4090, so their times do not compare with the others.
 
 ## What is not here
 

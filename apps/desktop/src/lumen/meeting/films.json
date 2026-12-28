@@ -39,12 +39,22 @@
       "dusk": 23,
       "day": 23
     },
+    "battoulah": {
+      "night": 23,
+      "dusk": 23,
+      "day": 23
+    },
     "frost": {
       "night": 23,
       "dusk": 23,
       "day": 23
     },
     "ink": {
+      "night": 23,
+      "dusk": 23,
+      "day": 23
+    },
+    "stitches": {
       "night": 23,
       "dusk": 23,
       "day": 23

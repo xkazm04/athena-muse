@@ -115,6 +115,24 @@ export const PLACE_OF: Record<AthenaForm, PlaceOf> = {
     // the pool, and three spikes that stand on the line
     sleep: { lies: [577, 1245], cutA: 0.66, cutB: 0.54, stir: 0.2, pause: 1000 },
   },
+  battoulah: {
+    ...eyes([568, 466], [748, 474]),
+    // the middle of her head, not of the face she turns to the side
+    middle: [522, 480],
+    size: 33,
+    gain: 0.9,
+    // dark cloth, folded, and a gold leaf on it; a touch, and air gets under the folds
+    sleep: { lies: [561, 1270], cutA: 0.66, cutB: 0.54, stir: 0.15, pause: 1300 },
+  },
+  stitches: {
+    ...eyes([465, 470], [666, 470]),
+    // the veil falls to one side of her face
+    middle: [530, 480],
+    size: 34,
+    gain: 0.92,
+    // loose threads and one needle; a touch, and the needle lifts and draws its thread out of the heap
+    sleep: { lies: [575, 1162], cutA: 0.66, cutB: 0.54, stir: 0.17, pause: 1300 },
+  },
   first: {
     ...eyes([489, 349], [651, 349]),
     size: 30,

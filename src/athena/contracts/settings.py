@@ -29,6 +29,8 @@ AthenaForm = Literal[
     "eclipse",
     "frost",
     "ink",
+    "battoulah",
+    "stitches",
     "first",
 ]
 #: ADR 0082: the language of the app's own words; the direction follows from it.

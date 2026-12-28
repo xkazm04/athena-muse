@@ -14,6 +14,7 @@ nothing from the network) that works from the disk as well as from a server, and
   eyes: [[x, y, halfWidth, halfHeight], ...], mouth: [x, y],   // where the instruments look
   line: 683,                        // only if she stands on the line: the row of her picture where the line runs
   data: ['data/one.js', ...],       // scripts both forms need; each sets window.AVATAR_DATA['<name>/<something>']
+                                    // <something> is used once in all her files, also between night and day: both are loaded when the light changes
   async make(gl, { data, Kit, deep, card, look, noise, random }) { ... return being }
 }
 ```

@@ -4,9 +4,9 @@
 - `Studio`: the sound of it, with the time of every sound and word
 - `Recogniser`: what a speech recogniser hears in a clip, compared with its text
 
-Kept apart because they need far more than Python: the first `kokoro` with `misaki`, the second `numpy`,
-`onnxruntime`, `torch` (it only reads the voices) and `huggingface_hub`, the third `numpy`, `torch` and
-`transformers`, and the last two `ffmpeg` on the path. Where one Python has not got everything, another one is
+Kept apart because they need far more than Python: the first `kokoro` with `misaki` and spaCy's
+`en_core_web_sm`, the second `numpy`, `onnxruntime`, `torch` (it only reads the voices) and `huggingface_hub`,
+the third `numpy`, `torch` and `transformers`, and the last two `ffmpeg` on the path. Where one Python has not got everything, another one is
 asked for the pronunciation: it runs this file, which reads the texts and writes its answer as JSON.
 
 Everything comes from the Hugging Face cache of this computer. Nothing goes online.
