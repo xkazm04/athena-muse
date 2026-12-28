@@ -177,6 +177,17 @@ def test_the_trial_of_many_holds_a_kind_nobody_wrote_down_yet() -> None:
     assert {r["fields"]["move"] for r in exams} == {"not looked into", "can be moved", "cannot be moved"}
 
 
+def test_a_set_with_a_kind_that_has_no_key_is_refused_in_words(
+    daemon: Daemon, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    space, case = project(daemon), kept.case()
+    del case["own"]["kinds"][1]["key"]  # type: ignore[misc]
+    monkeypatch.setattr(kept, "case", lambda: case)
+    with pytest.raises(ApiError) as e:
+        show.ticket(daemon, space, {"look": "dark"})
+    assert e.value.reason == "what this project keeps.kinds[1] needs 'key'"
+
+
 def test_a_page_in_use_is_told_of_no_trial_and_a_later_day_is_one(daemon: Daemon) -> None:
     space = project(daemon)
     used = show.shown(daemon, show.ticket(daemon, space, {"look": "dark"}))

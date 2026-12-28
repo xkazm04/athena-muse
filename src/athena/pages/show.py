@@ -18,7 +18,7 @@ from athena import clock
 from athena.contracts import OwnField, OwnSet, PageDay, PageRecord, PageShowBody
 from athena.errors import ApiError
 from athena.own import kinds, workdays
-from athena.pages import compose, kept, store, versions
+from athena.pages import bodies, compose, kept, store, versions
 from athena.settings import PERSON_NAME_KEY
 
 if TYPE_CHECKING:
@@ -189,6 +189,7 @@ def ticket(daemon: Daemon, space_id: str, body: PageShowBody) -> str:
     if sha256(html.encode()).hexdigest() != version["code"]:
         raise ApiError("unknown_ref", "this page is not the one that was checked")
     own, promise = view["own"], version["promise"]
+    bodies.check(OwnSet, own, "what this project keeps")
     simulated = "simulated" in view  # the kept project brings its own records and lives on a day of its own
     records = kept.case()["records"] if simulated else kinds.records(daemon, space_id)
     day = kept.case()["day"] if simulated else clock.now().astimezone().date().isoformat()
