@@ -7,17 +7,36 @@
   grid-area: 1 / 1 / -1 / -1;
   inline-size: auto !important;
 }
+/* the map has the window from side to side, and what is over and under it stands on the same ground: no frame round it */
 [data-lumen] .lm-lab-cv {
   position: absolute;
-  inset: 0;
+  inset: -6px calc(-1 * var(--lm-gutter)) calc(-1 * var(--lm-gap));
+}
+[data-lumen]:has(.lm-lab[data-canvas]) {
+  background: var(--lm-mt-bg);
+}
+[data-lumen]:has(.lm-lab[data-canvas]) > .lm-atmo {
+  visibility: hidden;
 }
 [data-lumen] .lm-lab[data-canvas] > :is(.lm-lab-under, .lm-lab-dock) {
   z-index: var(--lm-z-in);
 }
 /* the line lies on the map: a ground of its own, so that no word of it is ever read over another */
 [data-lumen] .lm-lab[data-canvas] > .lm-lab-under {
+  position: relative;
   padding-inline: 8px;
+}
+[data-lumen] .lm-lab[data-canvas] > .lm-lab-under::before {
+  content: "";
+  position: absolute;
+  inset-block: 0 calc(-1 * var(--lm-gap));
+  inset-inline: calc(-1 * var(--lm-gutter)) 0;
+  z-index: var(--lm-z-texture);
   background: linear-gradient(transparent, var(--lm-mt-bg) 10px);
+}
+[data-lumen] .lm-lab[data-canvas] > .lm-lab-under:dir(rtl)::before,
+[data-lumen] .lm-lab[data-canvas]:not([data-docked]) > .lm-lab-under::before {
+  inset-inline: calc(-1 * var(--lm-gutter));
 }
 
 /* a page lies on what is free of her question and of the line: one about a card beside it, the others over all of that */

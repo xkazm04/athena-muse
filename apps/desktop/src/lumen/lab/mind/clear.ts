@@ -27,8 +27,8 @@ const STEPS = (() => {
 })();
 
 /** The camera nearest to `c`, at the same zoom, from which none of `words` stands under one of `bars` (px on the screen);
- *  and, where all of them are whole in the window, none is cut at its edge; where there is none, the one with the fewest of both. `holds`: what has to stay as it is for it. */
-export function clearOf(c: Camera, v: View, words: Iterable<Box>, bars: readonly Box[], holds: (c: Camera) => boolean = () => true, edges: Insets = NONE): Camera {
+ *  and, where all of them are whole in the window, none is cut at its edge; where there is none, the one with the fewest of both. `holds`: what has to stay as it is for it; `most`: px it may go aside. */
+export function clearOf(c: Camera, v: View, words: Iterable<Box>, bars: readonly Box[], holds: (c: Camera) => boolean = () => true, edges: Insets = NONE, most = ASIDE): Camera {
   if (!bars.length) return c;
   const all = [...words].map((b) => boxToScreen(c, v, b));
   const whole = (b: Box, dx: number, dy: number) => b.x + dx >= edges.left && b.y + dy >= edges.top && b.x + b.w + dx <= v.size.w - edges.right && b.y + b.h + dy <= v.size.h - edges.bottom;
@@ -37,6 +37,7 @@ export function clearOf(c: Camera, v: View, words: Iterable<Box>, bars: readonly
   let best = c;
   let fewest = Infinity;
   for (const { dx, dy } of STEPS) {
+    if (Math.hypot(dx, dy) > most) break;
     let under = 0;
     for (const b of near) if (bars.some((bar) => over({ ...b, x: b.x + dx, y: b.y + dy }, bar)) && ++under >= fewest) break;
     if (under >= fewest) continue;
@@ -47,5 +48,22 @@ export function clearOf(c: Camera, v: View, words: Iterable<Box>, bars: readonly
     [best, fewest] = [to, under];
     if (!under) break;
   }
+  return best;
+}
+
+/** Px between a mark and its name, and how far off the name may stand at most. */
+const BESIDE = 9;
+const REACH = 90;
+/** Where a name of that size finds room by a mark at `p`: beside it if it can, else over or under it; null where nothing is free. */
+export function spotFor(p: { x: number; y: number }, { w, h }: { w: number; h: number }, taken: readonly Box[], free: Box): Box | null {
+  let best: Box | null = null;
+  let far = Infinity;
+  for (const x of [p.x + BESIDE, p.x - BESIDE - w, p.x - w / 2])
+    for (let y = p.y - h / 2 - REACH; y <= p.y - h / 2 + REACH; y += 6) {
+      const at = { x, y, w, h };
+      const off = Math.abs(y + h / 2 - p.y) + (x === p.x - w / 2 ? 12 : x < p.x ? 1 : 0);
+      if (off >= far || x < free.x || y < free.y || x + w > free.x + free.w || y + h > free.y + free.h || taken.some((b) => over(at, b))) continue;
+      [best, far] = [at, off];
+    }
   return best;
 }

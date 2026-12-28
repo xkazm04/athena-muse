@@ -28,6 +28,23 @@
   pointer-events: none;
 }
 
+/* what leaves the map upwards or downwards fades there, and is not cut: the page round it has the same ground */
+[data-lumen] .lm-mind::before,
+[data-lumen] .lm-mind::after {
+  content: "";
+  position: absolute;
+  z-index: var(--lm-z-in);
+  inset-inline: 0;
+  inset-block-start: 0;
+  block-size: 22px;
+  background: linear-gradient(var(--lm-mt-bg), transparent);
+  pointer-events: none;
+}
+[data-lumen] .lm-mind::after {
+  inset-block: auto 0;
+  background: linear-gradient(transparent, var(--lm-mt-bg));
+}
+
 /* ---------- the branches ---------- */
 [data-lumen] .lm-mind-lines {
   position: absolute;
@@ -326,7 +343,7 @@
 [data-lumen] .lm-mind-option > em {
   font-size: var(--lm-fs-lead);
   font-style: normal;
-  color: var(--lm-mt-you);
+  color: var(--lm-mt-her);
 }
 [data-lumen] .lm-mind-option > :is(b, span) {
   display: block;
@@ -340,8 +357,18 @@
   line-height: 1.45;
   color: var(--lm-mt-dim);
 }
-[data-lumen] .lm-mind-option:is(:hover, :focus-visible, [aria-pressed="true"]) > b {
-  color: var(--lm-mt-you);
+[data-lumen] .lm-mind-option:is(:hover, :focus-visible, [data-meant], [aria-pressed="true"]) > b {
+  color: var(--lm-mt-hot);
+}
+/* the one whose doing is shown on the map */
+[data-lumen] .lm-mind .lm-mind-note > .lm-mind-option[data-meant] {
+  inline-size: calc(100% + 26px);
+  margin-inline: -13px;
+  padding-inline: 13px;
+  background: linear-gradient(var(--lm-mt-hot), var(--lm-mt-hot)) 0 0 / 2px 100% no-repeat, var(--lm-mt-glass2);
+}
+[data-lumen] .lm-mind .lm-mind-note > .lm-mind-option[data-meant]:dir(rtl) {
+  background-position: 100% 0, 0 0;
 }
 [data-lumen] .lm-mind-why {
   margin-block-end: 13px;
@@ -451,6 +478,44 @@
   pointer-events: none;
 }
 
+/* what she speaks of has its name written over the map there (Lit.tsx) */
+[data-lumen] .lm-mind:is([data-far="far"], [data-far="mid"]) .lm-mind-n[data-spoken]:not([data-kind="area"], [data-kind="heart"]) > .lm-mind-name {
+  opacity: 0;
+}
+[data-lumen] .lm-mind-lit {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+[data-lumen] .lm-mind[data-far]:not([data-far=""]) .lm-mind-lit[data-on] {
+  opacity: 1;
+}
+[data-lumen] .lm-mind-lit > div {
+  position: absolute;
+  inset-block-start: 0;
+}
+[data-lumen] .lm-mind-lit i {
+  position: absolute;
+  inset: -4px;
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 50%;
+  background: var(--lm-mt-her);
+  box-shadow: 0 0 0 3px var(--lm-mt-bg), 0 0 12px 3px var(--lm-mt-her);
+}
+[data-lumen] .lm-mind-lit span {
+  position: absolute;
+  inset-block-start: 0;
+  inline-size: max-content;
+  max-inline-size: 190px;
+  font: 540 var(--fs-md) / 1.25 var(--lm-sans);
+  color: var(--lm-mt-hot);
+  text-shadow: 0 0 3px var(--lm-mt-bg), 0 0 8px var(--lm-mt-bg), 0 0 14px var(--lm-mt-bg);
+}
+
 /* ---------- over the map ---------- */
 [data-lumen] .lm-mind-bar {
   position: absolute;
@@ -538,8 +603,18 @@
   color: var(--lm-mt-dim);
 }
 [data-lumen] .lm-lab-foot[data-plain] .lm-lab-foot__now {
+  flex: 0 1 auto;
   gap: 0 4px;
-  flex-wrap: wrap;
+  min-inline-size: 0;
+}
+/* where all of it has one line, what was done last gives way first */
+@media (width >= 1180px) {
+  [data-lumen] .lm-lab-foot[data-plain] {
+    flex-wrap: nowrap;
+  }
+  [data-lumen] .lm-lab-foot[data-plain] > :is(.lm-lab-foot__mind, .lm-lab-foot__pill) {
+    flex: none;
+  }
 }
 [data-lumen] .lm-lab-foot[data-plain] .lm-lab-switch {
   gap: 0;
@@ -570,6 +645,18 @@
   min-block-size: 34px;
   gap: 0 14px;
   color: var(--lm-mt-ink);
+}
+[data-lumen] .lm-mind-words.lm-mind-said > span button {
+  display: inline;
+  padding: 0;
+  font: inherit;
+  text-align: start;
+  white-space: normal;
+  text-decoration: underline 1px;
+  text-underline-offset: 3px;
+}
+[data-lumen] .lm-mind-words.lm-mind-said > span button::after {
+  content: none;
 }
 [data-lumen] .lm-mind-said > span {
   line-height: 1.25;

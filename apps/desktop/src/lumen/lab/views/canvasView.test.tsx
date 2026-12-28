@@ -332,6 +332,25 @@ describe("the map, led without a hand on it", () => {
   });
 });
 
+describe("the light put out", () => {
+  it("shows all of it from afar with \"whole\", and moves nothing otherwise", async () => {
+    await opened();
+    const lead = () => useLead.getState().lead!;
+    const was = plane();
+    act(() => (lead().begin("theirs"), lead().show([area], "area")));
+    await settled();
+    act(() => lead().show([], "near"));
+    await settled();
+    expect(document.querySelectorAll("[data-spoken]")).toHaveLength(0);
+    act(() => useGround.setState({ folds: atDepth(3) }));
+    await settled();
+    act(() => lead().show([], "whole"));
+    await settled();
+    await settled();
+    expect(plane()[2]).toBeLessThan(was[2]!);
+  });
+});
+
 describe("her side of the map", () => {
   it("is answered with the keyboard alone", async () => {
     await opened();

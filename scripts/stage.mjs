@@ -6,7 +6,7 @@
 // app, data and browser are never touched. No model key reaches the daemon and the engine is the scripted one.
 
 import { spawn, spawnSync } from "node:child_process";
-import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
+import { createReadStream, existsSync, readFileSync, statSync, rmSync } from "node:fs";
 import { createServer } from "node:http";
 import { createServer as createTcp } from "node:net";
 import { extname, join, resolve } from "node:path";
@@ -209,6 +209,30 @@ export async function startBrowser(profile, { gpu = true, flags = [] } = {}) {
     await sleep(100);
   }
   throw new Error("the browser did not start");
+}
+
+/** Closes the browser and waits until its processes are gone: before that they hold their folder. */
+export async function closeBrowser(cdp, most = 8000) {
+  const alive = () => {
+    try {
+      process.kill(cdp.pid, 0);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  await Promise.race([cdp.send("Browser.close").catch(() => null), sleep(3000)]);
+  for (const until = Date.now() + most; cdp.pid && alive() && Date.now() < until; ) await sleep(50);
+}
+
+/** Removes a throwaway folder of this run. Windows lets go of a closed browser's files a moment later; `rmSync` alone does not wait. */
+export async function forget(folder, most = 20000) {
+  for (const until = Date.now() + most; ; await sleep(250))
+    try {
+      return rmSync(folder, { recursive: true, force: true });
+    } catch (e) {
+      if (Date.now() > until) return console.warn(`left behind: ${folder} (${e.code})`);
+    }
 }
 
 /** Counted in the page from its first script: long tasks, layout shifts, frames asked for, fetches. */

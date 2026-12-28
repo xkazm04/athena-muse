@@ -74,13 +74,18 @@ export function CanvasView(props: ViewProps) {
   useEffect(() => {
     if (page) onSide?.(rtl ? "right" : "left");
   }, [page, rtl, onSide]);
-  const [high, setHigh] = useState(0);
-  useEffect(() => setHigh(host.current!.clientHeight), [room?.height, turn]);
-  const foot = room && high > room.height ? high - room.height : FOOT;
+  /** How far the map reaches out over its place, at the top and at each side, and how high it is. */
+  const [out, setOut] = useState({ top: 0, side: 0, high: 0 });
+  useEffect(() => {
+    const [r, p] = [host.current!.getBoundingClientRect(), host.current!.parentElement!.getBoundingClientRect()];
+    const next = { top: p.top - r.top, side: p.left - r.left, high: host.current!.clientHeight };
+    setOut((had) => (had.top === next.top && had.side === next.side && had.high === next.high ? had : next));
+  }, [room?.height, room?.width, turn]);
+  const foot = room && out.high > room.height ? out.high - room.height - out.top : FOOT;
   const insets: Insets = useMemo(() => {
     const [hers, other] = [docked ? DOCK + GAP : 0, page ? pageWide + GAP : 0];
-    return { top: 0, bottom: foot, left: rtl ? hers : other, right: rtl ? other : hers };
-  }, [rtl, docked, page, pageWide, foot]);
+    return { top: out.top, bottom: foot, left: out.side + (rtl ? hers : other), right: out.side + (rtl ? other : hers) };
+  }, [rtl, docked, page, pageWide, foot, out]);
   const read = useCallback(
     (id: string | null) => {
       const it = id?.startsWith("ask:") || id === HEART ? null : id;
@@ -118,6 +123,7 @@ export function CanvasView(props: ViewProps) {
           onRead={read}
           ask={props.ask}
           picked={props.answering}
+          meant={props.over}
           busy={props.waits}
           onOver={props.onOver}
           onPick={props.onAnswer}

@@ -12,6 +12,7 @@ import { useAttention } from "../views/attention";
 import { inWindow } from "./clear";
 import type { Depth } from "./folds";
 import type { Act } from "./Note";
+import type { Words } from "./says";
 import type { Tree } from "./tree";
 
 /** What was done to where things stand; null when there is nothing to take back, or nothing that can stand again. */
@@ -84,10 +85,20 @@ export function Bars({ canvas, insets, depth, onDepth, onWhole, onFind, steps }:
 }
 
 /** What she says about the whole of it, and the ways on. */
-export function Said({ insets, words, acts }: { insets: Insets; words: string; acts: readonly Act[] }) {
+export function Said({ insets, words, acts, onGo }: { insets: Insets; words: Words; acts: readonly Act[]; onGo: (id: string) => void }) {
   return (
-    <div className="lm-mind-words lm-mind-bar lm-mind-said" data-panel="" data-idle={words || acts.length ? undefined : ""} style={{ insetBlockStart: EDGE, left: insets.left + EDGE, right: insets.right + EDGE }}>
-      <span role="status">{words}</span>
+    <div className="lm-mind-words lm-mind-bar lm-mind-said" data-panel="" data-idle={words.length || acts.length ? undefined : ""} style={{ insetBlockStart: EDGE, left: insets.left + EDGE, right: insets.right + EDGE }}>
+      <span role="status">
+        {words.map((w, i) =>
+          typeof w === "string" ? (
+            w
+          ) : (
+            <button key={i} type="button" onClick={() => onGo(w.id)}>
+              <bdi>{w.name}</bdi>
+            </button>
+          ),
+        )}
+      </span>
       {acts.map((a) => (
         <button key={a.word} type="button" onClick={a.act}>
           {a.word}

@@ -2,7 +2,7 @@
 // looking at what she says on the ground and measuring it. In the address: `design`, `light` (night, dusk, day),
 // `lang` (ar), `offer` (she asks first: the question's option of that number as an offer), `begun` (a design nothing is
 // drawn of yet), `panel` (her panel open),
-// `clash`, `again`, `her` (the form she wears). `window.bench` answers with an option, or moves on to another question.
+// `points` (at least so many decisions), `clash`, `again`, `her` (the form she wears). `window.bench` answers with an option, or moves on to another question.
 
 import "../../src/theme/base.css";
 import { worn } from "../../src/lumen/avatar/worn";
@@ -10,11 +10,12 @@ import type { AthenaForm } from "../../src/lumen/meeting/types";
 import "../../src/lumen/theme/palette";
 import "../../src/lumen/shell/frame.css";
 import "../../src/lumen/shell/stage.css";
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { createRoot } from "react-dom/client";
 import type { Lab, LabAsk, LabChange, LabOfferPart, LabOption } from "../../src/lib/contract";
 import { useGround } from "../../src/lumen/lab/ground";
 import { LabStage } from "../../src/lumen/lab/LabStage";
+import { useLead } from "../../src/lumen/lab/mind/lead";
 import { LabPanel, LabPill } from "../../src/lumen/lab/Panel";
 import { askOf, useLab } from "../../src/lumen/lab/store";
 import { reachOf } from "../../src/lumen/lab/views/reach";
@@ -109,7 +110,10 @@ async function begin() {
   const own = window.fetch.bind(window);
   window.fetch = async (to, how) => (String(to instanceof Request ? to.url : to).includes("/rounds") ? new Response(JSON.stringify({ rounds }), { headers: { "content-type": "application/json" } }) : own(to, how));
   const clashes = asked.has("clash") ? [{ id: "c_bench", a: lab.points[4]!.id, b: lab.points[30]!.id, why: "Both cannot be done by the same person in the same week." }] : lab.clashes;
-  const start = { ...as, clashes, ...(asked.has("begun") ? empty : {}), ...(offer ? { offer } : {}) } as unknown as Lab;
+  // as many decisions as asked for: those there are again, under names of their own
+  const points = [...as.points];
+  for (let i = 0; points.length < Number(asked.get("points") ?? 0); i++) points.push({ ...as.points[i % as.points.length]!, id: `p_more_${i}`, name: `${as.points[i % as.points.length]!.name} ${i + 1}` });
+  const start = { ...as, points, clashes, ...(asked.has("begun") ? empty : {}), ...(offer ? { offer } : {}) } as unknown as Lab;
   useLab.setState({ id: lab.space_id, lab: start, ask: start.asks[0]?.id ?? null });
   Object.assign(window, {
     bench: {
@@ -117,6 +121,7 @@ async function begin() {
       state: useLab,
       ask: (i: number) => useLab.setState({ ask: lab.asks[i]!.id }),
       take,
+      lead: () => useLead.getState().lead,
       grown: () => useLab.setState({ lab: { ...lab, rev: start.rev + 1 }, ask: lab.asks[0]!.id }),
     },
   });
@@ -124,7 +129,7 @@ async function begin() {
   useGround.setState({ ready: true });
   const wears = worn({ palette: PALETTE[(asked.get("light") as keyof typeof PALETTE | null) ?? "night"], form: (asked.get("her") as AthenaForm | null) ?? "first", accent: "own" });
   createRoot(document.querySelector("#root")!).render(
-    <div data-lumen="" {...wears} style={{ ...wears.style, position: "fixed", inset: 0, display: "grid", gridTemplateRows: "minmax(0, 1fr)", padding: 12, background: "var(--lm-bg)", color: "var(--lm-ink)", font: "400 14px var(--lm-sans)" }}>
+    <div data-lumen="" {...wears} style={{ ...wears.style, position: "fixed", inset: 0, display: "grid", gridTemplateRows: "minmax(0, 1fr)", padding: "6px 12px 12px", "--lm-gutter": "12px", "--lm-gap": "12px", color: "var(--lm-ink)", font: "400 14px var(--lm-sans)" } as CSSProperties}>
       <Stage />
     </div>,
   );

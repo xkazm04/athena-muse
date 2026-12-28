@@ -1,9 +1,9 @@
-// One walk through a design on the canvas with a real mouse and real keys, in the real window over a throwaway daemon and
-// the scripted engine: no model is asked. Under a minute.
+// One walk through designs on the map with a real mouse and real keys, in the real window over a throwaway daemon and the
+// scripted engine: no model is asked. About a minute.
 //
 //   node scripts/lab_walk.mjs                      walks, and says what did not hold
 //   node scripts/lab_walk.mjs --out DIR            and takes a picture after each step
-//   node scripts/lab_walk.mjs --look pages --size 1280x720 --theme light --lang ar --large --only move,back
+//   node scripts/lab_walk.mjs --size 1280x720 --theme light --lang ar --large --only move,back --ports 1450,1451
 //
 // A step is [name, async (w) => what one should know of it]. It throws, or calls `w.holds`, for what is not as it should
 // be. Add yours to STEPS: they are walked in this order, and each begins where the one before it ended.
@@ -15,212 +15,249 @@ import { parseArgs } from "node:util";
 import { open } from "./lab_try_look.mjs";
 import { endAll, sleep } from "./stage.mjs";
 
-const DESIGN = "Lighthouse keepers";
-const [ALT, CTRL, SHIFT] = [1, 2, 8];
+const [LARGE, EMPTY] = ["Lighthouse keepers", "Just begun"];
+const [CTRL, SHIFT] = [2, 8];
+/** The box where one writes to her. */
+const ASK = '.lm-dock input[type="text"]';
 
 /** What one has in hand on the way. */
-function walker(app, base) {
+function walker(app) {
   const { page, d } = app;
+  const told = async (path, body) => {
+    const r = await fetch(`${d.url}/labs/${w.id}${path}`, { ...(body ? { method: "POST", body: JSON.stringify(body) } : {}), headers: { authorization: `Bearer ${d.token}`, "content-type": "application/json" } });
+    if (!r.ok) throw new Error(`${path}: ${await r.text()}`);
+    return r.json();
+  };
   const w = {
     ...app,
     faults: [],
+    told,
     holds: (what, ok, more = "") => void (ok || w.faults.push(`${w.step}: ${what}${more === "" ? "" : ` (${typeof more === "string" ? more : JSON.stringify(more)})`}`)),
-    /** Until nothing moves. */
-    rest: async () => {
-      await sleep(180);
-      await page.until(`!document.querySelector(".lm-cv[data-moving]") && !document.querySelector(".lm-lm-all")?.getAnimations({ subtree: true }).some((a) => a.playState === "running")`);
-      await sleep(60);
+    /** To another design. */
+    to: async (design) => {
+      w.id = Object.entries(d.designs).find(([n]) => n.startsWith(design))[1];
+      await app.go(design);
+      await w.rest();
     },
-    /** Where each card and the middle stand in the world, by id. */
-    places: () => page.eval(`Object.fromEntries([...document.querySelectorAll("[data-thing], [data-heart]")].map((e) => { const m = /translate\\((-?[\\d.e-]+)px,? ?(-?[\\d.e-]*)/.exec(e.style.transform); return [e.dataset.thing ?? "heart", [Math.round(+m[1]), Math.round(+m[2] || 0)]]; }))`),
-    /** What does not stand where it did: ids. */
-    moved: (was, now, but = []) => Object.keys(was).filter((id) => !but.includes(id) && now[id] && Math.hypot(now[id][0] - was[id][0], now[id][1] - was[id][1]) > 1),
-    /** What does not stand where `to` has it, once the daemon had its time: a step of the design comes back through it. */
-    astray: async (to) => {
-      for (const until = Date.now() + 5000; ; await sleep(60)) {
-        const off = w.moved(to, await w.places());
-        if (!off.length || Date.now() > until) return off;
+    /** Until nothing moves: the camera, and the branches that make room. */
+    rest: async () => {
+      const stands = () => page.eval(`[...document.querySelectorAll("[data-twig], .lm-cv__world")].map((e) => e.style.transform).join()`);
+      let was = null;
+      let still = 0;
+      for (const until = Date.now() + 8000; Date.now() < until && still < 4; await sleep(60)) {
+        const now = await stands();
+        still = now === was ? still + 1 : 0;
+        was = now;
       }
     },
-    /** Presses the button with exactly these words of the catalog, in whichever language is on. */
-    press: async (key) => {
-      const words = await page.eval(`import("/src/lumen/locale/t.ts").then((m) => m.t(${JSON.stringify(key)}))`);
-      const at = await page.eval(`(() => { const e = [...document.querySelectorAll("button")].find((x) => x.checkVisibility() && x.innerText.trim() === ${JSON.stringify(words)}); const b = e?.getBoundingClientRect(); return b && [b.x + b.width / 2, b.y + b.height / 2]; })()`);
-      if (!at) throw new Error(`no button says ${words}`);
-      await page.click(...at);
+    /** Until `what` holds, asked again and again. */
+    until: async (what, most = 6000) => {
+      for (const end = Date.now() + most; Date.now() < end; await sleep(60)) if (await what()) return true;
+      return false;
     },
-    /** The screen of a thing, an area's name or what else matches. */
+    /** The words of the catalog, in whichever language is on. */
+    t: (key, vars = {}) => page.eval(`import("/src/lumen/locale/t.ts").then((m) => m.t(${JSON.stringify(key)}, ${JSON.stringify(vars)}))`),
+    /** Where each one stands on the map, by id, in whole px of the world. */
+    places: () => page.eval(`Object.fromEntries([...document.querySelectorAll("[data-twig]:not([data-gone])")].map((e) => { const m = /translate\\((-?[\\d.e-]+)px, (-?[\\d.e-]+)px\\)/.exec(e.style.transform); return [e.dataset.twig, [Math.round(+m[1]), Math.round(+m[2])]]; }))`),
+    /** Ids of what does not stand where it did, against the middle. */
+    moved: (was, now) => {
+      const by = [now.heart[0] - was.heart[0], now.heart[1] - was.heart[1]];
+      return Object.keys(was).filter((id) => !now[id] || Math.hypot(now[id][0] - was[id][0] - by[0], now[id][1] - was[id][1] - by[1]) > 2);
+    },
+    /** What does not stand where `to` has it, once the daemon had its time: a step of the design comes back through it. */
+    astray: async (to) => {
+      await w.until(async () => !w.moved(to, await w.places()).length, 5000);
+      return w.moved(to, await w.places());
+    },
+    count: (sel) => page.eval(`document.querySelectorAll(${JSON.stringify(sel)}).length`),
+    words: (sel) => page.eval(`document.querySelector(${JSON.stringify(sel)})?.textContent ?? null`),
+    /** Presses the button in `scope` that has exactly these words of the catalog. */
+    press: async (key, scope = "", vars) => {
+      const words = await w.t(key, vars);
+      const find = `(() => { const e = [...document.querySelectorAll(${JSON.stringify(`${scope} button`)})].find((x) => x.checkVisibility() && x.innerText.trim() === ${JSON.stringify(words)}); const b = e?.getBoundingClientRect(); return b && [b.x + b.width / 2, b.y + b.height / 2]; })()`;
+      if (!(await w.until(() => page.eval(find)))) throw new Error(`no button says ${words}`);
+      await page.click(...(await page.eval(find)));
+    },
+    name: (id) => `[data-twig="${id}"] > .lm-mind-name`,
     box: (sel) => page.eval(`(() => { const b = document.querySelector(${JSON.stringify(sel)})?.getBoundingClientRect(); return b && { x: b.x, y: b.y, w: b.width, h: b.height }; })()`),
     middle: async (sel) => {
       const b = await w.box(sel);
       if (!b) throw new Error(`${sel} is not there`);
       return [b.x + b.w / 2, b.y + b.h / 2];
     },
-    /** To where one sees all of it. */
-    whole: async () => {
-      await w.press("lab.map.all");
+    /** Whether all of it is on the map, free of its bars. */
+    inSight: async (sel) => {
+      const [b, map, foot] = [await w.box(sel), await w.box(".lm-cv"), await w.box(".lm-lab-under")];
+      if (!b || b.x < map.x || b.y < map.y || b.x + b.w > map.x + map.w || b.y + b.h > foot.y + 2) return false;
+      return page.eval(`(() => { const r = ${JSON.stringify(b)}; return ![...document.querySelectorAll(".lm-mind-bar:not([data-idle]), .lm-mind-small:not([data-idle])")].some((e) => { const b = e.getBoundingClientRect(); return r.x < b.right && b.left < r.x + r.w && r.y < b.bottom && b.top < r.y + r.h; }); })()`);
+    },
+    onIt: () => page.eval(`document.activeElement?.closest("[data-twig]")?.dataset.twig ?? null`),
+    key: async (key, how = 0) => {
+      await page.key(key, how);
       await w.rest();
     },
-    undo: async () => {
-      await page.key("z", CTRL);
-      await w.rest();
-    },
-    redo: async () => {
-      await page.key("Z", CTRL | SHIFT);
-      await w.rest();
-    },
-    lab: () => fetch(`${d.url}/labs/${w.id}`, { headers: { authorization: `Bearer ${d.token}` } }).then((r) => r.json()),
-    id: d.designs[DESIGN] ?? Object.entries(d.designs).find(([n]) => n.startsWith(DESIGN))[1],
+    undo: () => w.key("z", CTRL),
+    redo: () => w.key("Z", CTRL | SHIFT),
+    lab: () => told(""),
   };
-  return Object.assign(w, base);
+  return w;
 }
 
 export const STEPS = [
   [
     "open",
     async (w) => {
-      await w.whole();
-      w.first = await w.places();
-      w.after = [w.first];
-      w.holds("something is drawn", Object.keys(w.first).length > 5, w.first);
-      return `${Object.keys(w.first).length} things`;
-    },
-  ],
-  [
-    "move one",
-    async (w) => {
-      w.one = await w.page.eval(`document.querySelector("[data-thing]").dataset.thing`);
-      const [x, y] = await w.middle(`[data-thing="${w.one}"]`);
-      await w.page.drag([x, y], [x + 60, y + 130]);
-      await w.rest();
+      await w.to(LARGE);
+      const { areas, points } = await w.lab();
       const now = await w.places();
-      w.holds("it moved", w.moved(w.first, now).includes(w.one));
-      w.after = [now];
+      w.holds("every area is there", areas.every((a) => now[a.id]));
+      w.holds("and not every decision", points.some((p) => !now[p.id]));
+      w.holds("her panel is folded", !(await w.count(".lm-lab-dock")));
+      w.holds("the middle is in sight", await w.inSight(w.name("heart")));
+      w.holds("and so is her question, whole", await w.inSight('[data-kind="ask"] > .lm-mind-name'));
+      return `${Object.keys(now).length} names`;
     },
   ],
   [
-    "move several",
+    "unfold and fold",
     async (w) => {
-      const ids = await w.page.eval(`[...document.querySelectorAll("[data-thing]")].map((e) => e.dataset.thing).filter((id) => id.startsWith("p_") && id !== ${JSON.stringify(w.one ?? "")}).slice(8, 10)`);
-      await w.page.send("Input.dispatchKeyEvent", { type: "rawKeyDown", key: "Shift", windowsVirtualKeyCode: 16, modifiers: SHIFT });
-      for (const id of ids) {
-        const [x, y] = await w.middle(`[data-thing="${id}"]`);
-        for (const type of ["mouseMoved", "mousePressed", "mouseReleased"]) await w.page.send("Input.dispatchMouseEvent", { type, x, y, button: type === "mouseMoved" ? "none" : "left", clickCount: type === "mouseMoved" ? 0 : 1, modifiers: SHIFT });
-      }
-      await w.page.send("Input.dispatchKeyEvent", { type: "keyUp", key: "Shift", windowsVirtualKeyCode: 16 });
-      w.holds("both are picked", (await w.page.eval(`document.querySelectorAll("[data-among]").length`)) === 2, ids);
-      const [x, y] = await w.middle(`[data-thing="${ids[0]}"]`);
-      await w.page.drag([x, y], [x - 90, y + 40]);
+      const was = Object.keys(await w.places()).length;
+      await w.press("lab.mind.depth.3");
       await w.rest();
+      const { points } = await w.lab();
       const now = await w.places();
-      const moved = w.moved(w.after[0], now);
-      w.holds("both moved", ids.every((id) => moved.includes(id)), moved);
-      w.after.push(now);
-      await w.page.key("Escape");
-    },
-  ],
-  [
-    "move an area",
-    async (w) => {
-      const [x, y] = await w.middle("[data-area] .lm-lm-turned > *");
-      await w.page.drag([x, y], [x - 70, y - 60]);
+      w.holds("everything is there", points.every((p) => now[p.id]));
+      w.holds("everything has a level and a name for a screen reader", await w.page.eval(`[...document.querySelectorAll('[data-twig]:not([data-gone]) > [role="treeitem"]')].every((e) => +e.getAttribute("aria-level") > 0 && (e.getAttribute("aria-label") || e.textContent.trim()))`));
+      await w.press("lab.mind.depth.1");
       await w.rest();
-      const now = await w.places();
-      w.holds("what is in it moved", w.moved(w.after[1], now).length > 0);
-      w.after.push(now);
+      w.holds("and folded again", Object.keys(await w.places()).length === was);
+      return `${Object.keys(now).length} names`;
     },
   ],
   [
-    "take back three times",
+    "move a branch, and take it back",
     async (w) => {
-      for (const to of [w.after[1], w.after[0], w.first]) {
-        await w.undo();
-        const off = await w.astray(to);
-        const now = await w.places();
-        w.holds("it stands where it was before", !off.length, off.map((id) => [id, to[id], "now", now[id]]));
-      }
+      const { areas } = await w.lab();
+      const ids = await w.page.eval(`(${JSON.stringify(areas.map((a) => a.id))}).filter((id) => { const b = document.querySelector('[data-twig="' + id + '"] > .lm-mind-name').getBoundingClientRect(); return b.y > 150 && b.bottom < innerHeight - 260 && b.x > 60 && b.right < innerWidth - 60; })`);
+      const [one] = ids;
+      const [first, [x, y]] = [await w.places(), await w.middle(w.name(one))];
+      await w.page.drag([x, y], [x + 30, y + 60]);
+      await w.rest();
+      const then = await w.places();
+      const moved = w.moved(first, then);
+      const kids = new Set((await w.lab()).points.filter((p) => p.area === one).map((p) => p.id));
+      w.holds("it moved with what hangs on it, and nothing else did", moved.includes(one) && moved.every((id) => id === one || kids.has(id)) && moved.length > 1, moved);
+      await w.undo();
+      w.holds("it stands where it was", !(await w.astray(first)).length);
       await w.redo();
-      w.holds("and there again", !(await w.astray(w.after[0])).length);
+      w.holds("and there again", !(await w.astray(then)).length);
+      await w.press("lab.map.tidy");
+      await w.rest();
+      w.holds("tidied up it stands where it was", !(await w.astray(first)).length);
       await w.undo();
-      await w.astray(w.first);
+      w.holds("and one step takes that back", !(await w.astray(then)).length);
+      await w.undo();
+      await w.astray(first);
     },
   ],
   [
-    "pick, and read it beside its card",
+    "along the branches with the keyboard alone",
     async (w) => {
-      const id = await w.page.eval(`[...document.querySelectorAll("[data-thing]")].map((e) => e.dataset.thing).filter((id) => id.startsWith("p_"))[3]`);
-      await w.page.click(...(await w.middle(`[data-thing="${id}"]`)));
-      await w.rest();
-      const bar = await w.box(".lm-lm-own .lm-lm-bar");
-      const card = await w.box(`[data-thing="${id}"]`);
-      const hits = (a, b) => !!a && !!b && a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
-      w.holds("a bar stands at it, and not on it", bar && !hits(bar, card), { bar, card });
-      w.holds("what is not tied to it steps back", (await w.page.eval(`document.querySelectorAll('.lm-lm-thing [data-lit="dim"]').length`)) > 0);
-      if (w.shot) await w.shot("picked");
-      await w.press("lab.map.read");
-      await w.page.until(`document.querySelector(".lm-lab-page")`);
-      await w.rest();
-      const [page, now] = [await w.box(".lm-lab-page"), await w.box(`[data-thing="${id}"]`)];
-      w.holds("its page is beside it, and not over it", !hits(page, now), { page, now });
-      if (w.shot) await w.shot("read");
-      await w.page.key("Escape");
-      await w.rest();
-      w.holds("the page is closed", !(await w.box(".lm-lab-page")));
-      w.holds("the keyboard is on the card", (await w.page.eval(`document.activeElement.dataset.thing ?? document.activeElement.className`)) === id);
-      await w.page.key("Escape");
-      await w.whole();
+      const flip = await w.page.eval(`document.documentElement.dir === "rtl"`);
+      await w.page.eval(`document.querySelector('[data-twig="heart"] > [role="treeitem"]').focus()`);
+      await w.key(flip ? "ArrowLeft" : "ArrowRight");
+      const area = await w.onIt();
+      await w.key("ArrowDown");
+      const next = await w.onIt();
+      w.holds("from the middle to an area, and to the one below", (await w.lab()).areas.some((a) => a.id === area) && next && next !== area, [area, next]);
+      await w.key(flip ? "ArrowLeft" : "ArrowRight");
+      const one = await w.onIt();
+      await w.key("Enter");
+      const text = await w.words(`[data-twig="${one}"] > .lm-mind-note`);
+      w.holds("it is read where it stands", !!text, text);
+      w.holds("its name is in sight, whole", await w.inSight(w.name(one)));
+      await w.key("Escape");
+      w.holds("closed, with the keyboard on its name", !(await w.count(".lm-mind-note")) && (await w.onIt()) === one);
+      w.one = one;
     },
   ],
   [
-    "write one",
+    "other words, and back",
     async (w) => {
-      const had = Object.keys(await w.places());
-      const at = await w.page.eval(`(() => { const [W, H] = [innerWidth, innerHeight]; for (let y = 120; y < H - 200; y += 24) for (let x = 60; x < W * 0.6; x += 24) { const free = [[0, 0], [150, 0], [0, 90], [150, 90]].every(([a, b]) => { const e = document.elementFromPoint(x + a, y + b); return e?.closest(".lm-cv") && !e.closest("[data-thing], [data-area], [data-heart], button, [data-panel]"); }); if (free) return [x, y]; } return null; })()`);
-      if (!at) throw new Error("no free ground to write on");
-      for (const n of [1, 2]) for (const type of ["mousePressed", "mouseReleased"]) await w.page.send("Input.dispatchMouseEvent", { type, x: at[0], y: at[1], button: "left", clickCount: n });
+      const was = (await w.lab()).points.find((p) => p.id === w.one).name;
+      await w.page.key("F2");
       await w.page.until(`document.activeElement?.tagName === "TEXTAREA"`);
-      await w.page.send("Input.insertText", { text: "A lantern to take along" });
-      if (w.shot) await w.shot("writing");
+      await w.page.key("a", CTRL);
+      await w.page.type("Quite another beginning");
       await w.page.key("Enter");
-      await w.page.until(`[...document.querySelectorAll("[data-thing]")].length >= ${had.length}`);
+      const nameIs = (name) => w.until(async () => (await w.lab()).points.find((p) => p.id === w.one)?.name === name);
+      w.holds("it says the new words", await nameIs("Quite another beginning"));
       await w.rest();
-      const now = await w.places();
-      w.wrote = Object.keys(now).find((id) => !had.includes(id));
-      w.holds("nothing else moved for it", !w.moved(Object.fromEntries(had.map((id) => [id, now[id]])), now).length);
-      w.holds("the keyboard is on the new one", (await w.page.eval(`document.activeElement.dataset.thing`)) === w.wrote);
+      await w.key("Escape");
+      await w.undo();
+      w.holds("and the old ones after a step back", await nameIs(was));
     },
   ],
   [
-    "to another area and back",
+    "write a decision and an area",
     async (w) => {
-      const areaOf = async () => (await w.lab()).points.find((p) => p.id === w.wrote)?.area;
-      const [was, from] = [await areaOf(), await w.places()];
-      const to = await w.page.eval(`[...document.querySelectorAll("[data-area]")].map((e) => e.dataset.area).find((a) => a !== ${JSON.stringify(was)})`);
-      await w.page.drag(await w.middle(`[data-thing="${w.wrote}"]`), await w.middle(`[data-area="${to}"] .lm-lm-turned > *`));
-      await w.rest();
-      await sleep(300);
-      w.holds("it belongs to the other area", (await areaOf()) === to, { was, to, now: await areaOf() });
-      await w.undo();
-      await sleep(300);
-      const off = await w.astray(from);
-      w.holds("one step back: where it was, in the area it was in", (await areaOf()) === was && !off.length, off);
+      const area = (await w.lab()).points.find((p) => p.id === w.one).area;
+      await w.page.eval(`document.querySelector('[data-twig="${area}"] > [role="treeitem"]').focus()`);
+      for (const [text, where] of [["A lantern to take along", "points"], ["What the harbour needs", "areas"]]) {
+        await w.page.key("Insert");
+        await w.page.until(`document.activeElement?.tagName === "TEXTAREA"`);
+        await w.page.type(text);
+        await w.page.key("Enter");
+        w.holds(`${text} is there`, await w.until(async () => (await w.lab())[where].some((p) => p.name === text)));
+        await w.rest();
+        const id = (await w.lab())[where].find((p) => p.name === text)?.id;
+        w.holds("and one is taken to it", (await w.onIt()) === id && (await w.inSight(w.name(id))), [await w.onIt(), id]);
+        await w.key("Escape");
+        await w.page.eval(`document.querySelector('[data-twig="heart"] > [role="treeitem"]').focus({ preventScroll: true })`);
+      }
     },
   ],
   [
     "find one",
     async (w) => {
       await w.page.key("f", CTRL);
-      await w.page.until(`document.activeElement?.tagName === "INPUT"`);
-      await w.page.send("Input.insertText", { text: "lantern" });
+      await w.page.until(`document.activeElement?.closest(".lm-mind-find")`);
+      await w.page.type("lantern");
       await w.rest();
+      await w.key("Enter");
+      const id = (await w.lab()).points.find((p) => p.name === "A lantern to take along").id;
+      w.holds("it is in sight", await w.inSight(w.name(id)));
       if (w.shot) await w.shot("finding");
-      await w.page.key("Enter");
+      await w.key("Escape");
+      w.holds("the field is gone", !(await w.count(".lm-mind-find")));
+    },
+  ],
+  [
+    "through the drafts",
+    async (w) => {
+      const drafts = async () => (await w.lab()).points.filter((p) => p.state === "draft").length;
+      const n = await drafts();
+      w.holds("some wait", n > 0);
+      await w.press("lab.drafts", ".lm-lab-foot", { n });
+      await w.page.until(`document.querySelector(".lm-mind-why")`);
       await w.rest();
-      const b = await w.box(`[data-thing="${w.wrote}"]`);
-      w.holds("it is in sight", b && b.x >= 0 && b.y >= 0, b);
-      await w.page.key("Escape");
-      await w.page.key("Escape");
-      await w.whole();
+      const id = await w.page.eval(`document.querySelector(".lm-mind-why").closest("[data-twig]").dataset.twig`);
+      w.holds("the first is open, and its name in sight", await w.inSight(w.name(id)));
+      if (w.shot) await w.shot("draft");
+      // what has just slid under a resting pointer takes no press for a while
+      await sleep(800);
+      await w.press("lab.says.walk.keep", ".lm-mind-note");
+      const stateIs = (state) => w.until(async () => (await w.lab()).points.find((p) => p.id === id)?.state === state);
+      w.holds("it is kept", await stateIs("kept"));
+      // she may write new ones meanwhile: those are left out, until the walk says that none is left
+      const done = await w.t("lab.says.walk.done.drafts");
+      const ended = async () => (await w.words(".lm-mind-said"))?.includes(done);
+      for (let more = 0; more < 4 && !(await w.until(ended, 1500)); more++) {
+        await sleep(800);
+        await w.press("lab.says.walk.leave", ".lm-mind-note");
+      }
+      w.holds("it says that none is left", await w.until(ended), await w.words(".lm-mind-said"));
+      return `${n} waited`;
     },
   ],
   [
@@ -230,70 +267,154 @@ export const STEPS = [
       await w.press("lab.map.view.list");
       await w.page.until(`document.querySelector(".lm-lab-card")`);
       await w.press("lab.map.view.canvas");
-      await w.page.until(`document.querySelector("[data-thing]")`);
+      await w.page.until(`document.querySelector("[data-twig]")`);
       await w.rest();
       w.holds("everything stands where it was", !w.moved(was, await w.places()).length, w.moved(was, await w.places()));
     },
   ],
   [
-    "tidy up and back",
+    "close and open again",
     async (w) => {
-      const [x, y] = await w.middle(`[data-thing="${w.one}"]`);
-      await w.page.drag([x, y], [x + 40, y + 90]);
+      await w.press("lab.mind.depth.2");
       await w.rest();
       const was = await w.places();
-      const begun = Date.now();
-      await w.press("lab.map.tidy");
+      await sleep(1200);
+      await w.page.send("Page.reload");
+      await sleep(600);
+      await w.page.until(`document.querySelector('[data-twig="heart"]')?.style.transform`);
       await w.rest();
-      const took = Date.now() - begun;
-      w.holds("it moved", w.moved(was, await w.places()).length > 0);
-      await w.undo();
-      w.holds("all of it is back", !w.moved(was, await w.places()).length, w.moved(was, await w.places()));
-      await w.undo();
-      return `${took} ms with the waiting`;
+      const now = await w.places();
+      w.holds("everything stands where it was, folded as it was", !w.moved(was, now).length && Object.keys(was).length === Object.keys(now).length, [Object.keys(was).length, Object.keys(now).length, w.moved(was, now)]);
     },
   ],
   [
-    "close and open again",
+    "from nothing",
     async (w) => {
-      const [x, y] = await w.middle(`[data-thing="${w.one}"]`);
-      await w.page.drag([x, y], [x + 30, y + 110]);
+      await w.to(EMPTY).catch(() => undefined);
+      await w.page.until(`document.querySelector(".lm-lab-begin__said")`);
+      w.holds("the person's own sentence stands there", (await w.words(".lm-lab-begin__said")) === (await w.lab()).sentence);
+      await w.page.until(`document.querySelectorAll(".lm-dc-opts button").length`);
+      await w.page.click(...(await w.page.at(".lm-dc-opts button")));
+      await w.page.until(`document.querySelector('[data-twig="heart"]')`);
       await w.rest();
-      await w.whole();
-      const was = await w.places();
-      await sleep(700);
-      await w.page.send("Page.reload");
+      w.holds("the first answer gives the map its first area", (await w.lab()).areas.length === 1 && Object.keys(await w.places()).length > 1);
+    },
+  ],
+  [
+    "her question, answered on the map",
+    async (w) => {
+      // the panel stood open while there was no map
+      if (await w.count(".lm-lab-dock")) await w.page.click(...(await w.page.at(".lm-lab-dock .lm-dc-head button, .lm-lab-dock button")));
+      await w.rest();
+      await w.page.click(...(await w.middle('[data-kind="ask"]:not([data-gone]) > .lm-mind-name')));
+      await w.rest();
+      w.holds("her question is in sight with its answers", await w.inSight(".lm-mind-note"));
+      const rounds = (await w.lab()).rounds;
+      const at = await w.middle(".lm-mind-option:nth-child(2) > b");
+      const question = await w.middle('[data-kind="ask"]:not([data-gone]) > .lm-mind-name');
+      await w.page.move(...at);
       await sleep(400);
-      await w.page.until(`document.querySelector("[data-thing]")`);
       await w.rest();
-      await w.whole();
-      const now = await w.places();
-      w.holds("everything stands where it was", !w.moved(was, now).length && Object.keys(was).length === Object.keys(now).length, w.moved(was, now));
+      const said = await w.words(".lm-mind-said");
+      w.holds("the answer is marked", (await w.count(".lm-mind-option[data-meant]")) === 1);
+      w.holds("what would come stands on the map", (await w.count('[data-sign="comes"]:not([data-gone])')) > 0);
+      const now = await w.middle('[data-kind="ask"]:not([data-gone]) > .lm-mind-name');
+      w.holds("it is said, and the question stays under the hand", !!said && Math.hypot(now[0] - question[0], now[1] - question[1]) < 2, [said, question, now]);
+      if (w.shot) await w.shot("pointed");
+      const had = new Set([...(await w.lab()).points, ...(await w.lab()).areas].map((x) => x.id));
+      await w.page.click(...(await w.middle(".lm-mind-option:nth-child(2) > b")));
+      w.holds("it is taken", await w.until(async () => (await w.lab()).rounds > rounds));
+      await w.rest();
+      await sleep(600);
+      const lab = await w.lab();
+      const came = [...lab.areas, ...lab.points].map((x) => x.id).filter((id) => !had.has(id));
+      const seen = await Promise.all(came.map((id) => w.inSight(w.name(id))));
+      w.holds("and the map is where something came", !came.length || seen.some(Boolean), came);
+      return said;
+    },
+  ],
+  [
+    "she asks first",
+    async (w) => {
+      const { ways } = { ways: await w.t("lab.way.ask") };
+      await w.page.click(...(await w.page.named(ways)));
+      await w.page.click(...(await w.page.at(ASK)));
+      await w.page.type("A lamp that turns; A boat below; A book for the nights");
+      await w.page.key("Enter");
+      await w.page.until(`document.querySelectorAll(".lm-mind-takes").length > 1`);
+      await w.rest();
+      await sleep(1200);
+      w.holds("what would come is in sight, one after the other", await w.page.eval(`[...document.querySelectorAll(".lm-mind-takes")].every((e) => { const b = e.getBoundingClientRect(); return b.left >= 0 && b.right <= innerWidth; })`));
+      const points = (await w.lab()).points.length;
+      const parts = (await w.lab()).offer.parts.length;
+      if (w.shot) await w.shot("offered");
+      await w.press("lab.offer.take", ".lm-mind-takes");
+      w.holds("one is taken where it would stand", await w.until(async () => (await w.lab()).points.length === points + 1));
+      await w.rest();
+      for (let left = parts - 1; left; left--) {
+        await w.press("lab.offer.leave", ".lm-mind-takes");
+        w.holds("one is left", await w.until(async () => ((await w.lab()).offer?.parts.length ?? 0) === left - 1));
+        await w.rest();
+      }
+      w.holds("nothing else came", (await w.lab()).points.length === points + 1);
+      await w.page.click(...(await w.page.named(await w.t("lab.way.do"))));
+    },
+  ],
+  [
+    "looking again",
+    async (w) => {
+      const { points } = await w.lab();
+      const [on] = points;
+      const rests = points.filter((p) => p.id !== on.id).slice(0, 2);
+      await w.told("/hand", { changes: rests.map((p) => ({ do: "link", point: p.id, on: on.id, why: "Tied by hand." })) });
+      await w.press("lab.mind.depth.3");
+      await w.rest();
+      await w.page.click(...(await w.middle(w.name(on.id))));
+      await w.rest();
+      await w.page.key("F2");
+      await w.page.until(`document.activeElement?.tagName === "TEXTAREA"`);
+      await w.page.key("a", CTRL);
+      await w.page.type("Quite another beginning");
+      await w.page.key("Enter");
+      await w.until(async () => (await w.lab()).points.find((p) => p.id === on.id).name === "Quite another beginning");
+      await w.rest();
+      await w.press("lab.map.again", ".lm-lab-foot", { n: rests.length });
+      await w.page.until(`document.querySelector(".lm-mind-why")`);
+      await w.rest();
+      const why = await w.words(".lm-mind-why");
+      w.holds("the reason names what changed", why.includes("Quite another beginning"), why);
+      if (w.shot) await w.shot("again");
+      for (const _ of rests) {
+        await w.press("lab.says.walk.holds", ".lm-mind-note");
+        await sleep(400);
+        await w.rest();
+      }
+      const done = await w.t("lab.says.walk.done.again");
+      w.holds("it says that nothing is left", await w.until(async () => (await w.words(".lm-mind-said"))?.includes(done)));
+      return why;
     },
   ],
 ];
 
 async function run() {
-  const { values } = parseArgs({ options: { out: { type: "string" }, look: { type: "string", default: "branches" }, size: { type: "string", default: "1440x900" }, theme: { type: "string", default: "dark" }, only: { type: "string" }, lang: { type: "string", default: "en" }, large: { type: "boolean" }, ports: { type: "string" } } });
+  const { values } = parseArgs({ options: { out: { type: "string" }, size: { type: "string", default: "1440x900" }, theme: { type: "string", default: "dark" }, only: { type: "string" }, lang: { type: "string", default: "en" }, large: { type: "boolean" }, ports: { type: "string" } } });
   const begun = Date.now();
   const app = await open({ size: values.size.split("x").map(Number), theme: values.theme, lang: values.lang, large: values.large, ports: values.ports?.split(",").map(Number) });
-  const w = walker(app, { ALT, CTRL, SHIFT });
+  const w = walker(app);
   if (values.out) mkdirSync(values.out, { recursive: true });
+  const walked = Date.now();
   try {
-    await app.go(DESIGN, `canvas&look=${values.look}`);
-    await w.page.until(`document.querySelector("[data-thing]")`);
-    await w.rest();
-    const walked = Date.now();
     for (const [i, [name, step]] of STEPS.entries()) {
       if (values.only && i && !values.only.split(",").some((o) => name.includes(o))) continue;
       w.step = name;
       // what has just slid under a resting pointer takes no press for a while
       await sleep(750);
       const at = Date.now();
-      w.shot = values.out ? (what) => w.page.shot(join(values.out, `${String(i + 1).padStart(2, "0")}-${what}.png`)) : null;
+      const file = (what) => join(values.out, `${String(i + 1).padStart(2, "0")}-${what}.png`);
+      w.shot = values.out ? (what) => w.page.shot(file(what)) : null;
       const said = await step(w);
       console.log(`${String(Date.now() - at).padStart(6)} ms  ${name}${said ? `: ${said}` : ""}`);
-      if (values.out) await w.page.shot(join(values.out, `${String(i + 1).padStart(2, "0")}-${name.replace(/\W+/g, "-")}.png`));
+      if (values.out) await w.page.shot(file(name.replace(/\W+/g, "-")));
     }
     console.log(`${Math.round((Date.now() - walked) / 1000)} s on the way, ${Math.round((Date.now() - begun) / 1000)} s with the start`);
   } catch (e) {
