@@ -353,8 +353,8 @@ day) and is the last thing in her instructions, so what stands before it is the 
 
 ## Open
 
-- **Assumed until measured:** that she keeps a standing wish with `always` and ends the old fact when one changes. `keeps.py`
-  counts it with a real engine ([proving.md](proving.md#what-she-keeps)).
+- She keeps a standing wish with `always` in 23 of 24 simulated cases, and ends the old fact in 21 of 24
+  ([proving.md](proving.md#what-she-keeps)); measured with one engine only.
 - What was only ever said in an exchange, and never kept as a fact, is still lost as memory grows.
 - A pin set after a core fact was copied to a paired computer does not travel.
 

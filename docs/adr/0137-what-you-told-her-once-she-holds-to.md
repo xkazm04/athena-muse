@@ -51,7 +51,8 @@ to 318 words of a possible thousand. A changed fact stood beside the old one, be
 
 ## Consequences
 
-- Whether she uses `always` and `replaces` as asked is not known before `keeps.py` ran with a real engine.
+- She kept a standing wish in 13 and 18 of 24 cases while only the tool said how; her instructions now say when, and it is 23 of 24
+  ([proving.md](../features/proving.md#what-she-keeps)). A model can still miss one: the person sees what was kept, and can pin.
 - Most of the needed facts that are missing were said in an exchange and never kept as a fact. More room does not bring them.
 - A turn is longer: at 20,000 memories 1,270 words of memory where there were 316. In most of them the block does not change.
 - A pin set after a core fact was copied to a paired computer does not travel: the fact there keeps its own.
