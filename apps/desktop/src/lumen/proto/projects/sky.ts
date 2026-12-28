@@ -274,8 +274,11 @@ export const nameWide = (item: Pick<Item, "name" | "mark">): number => Math.min(
 
 const over = (a: Box, b: Box) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
 
-/** A name on the lines of a figure costs so much for each px. */
+/** A name on the lines of its own figure costs so much for each px, and on those of another one, where it would seem to
+ *  belong; and so much where it comes close to a star that is not its own. */
 const LIES = 0.1;
+const STRAYS = 0.25;
+const CLOSE = 150;
 /** So many px of a name may lie on something else, squared. */
 const TOUCH = 40;
 
@@ -289,7 +292,6 @@ function sayWords(parts: readonly Part[], named: ReadonlyMap<string, { item: Ite
     return { x: p.title.x - half, y: p.title.y - row * 0.7, w: half * 2, h: row * 1.4 };
   });
   taken.push(herBox(w, h));
-  const figures = parts.map((p) => p.box);
   const stars = parts.flatMap((p) => p.stars);
   const wall = { x: 14, y: topOf(h) - 6, w: w - 28, h: lineOf(h) - topOf(h) };
   for (const star of stars.filter((s) => named.has(s.id)).sort((a, b) => named.get(a.id)!.first - named.get(b.id)!.first || a.y - b.y)) {
@@ -301,7 +303,9 @@ function sayWords(parts: readonly Part[], named: ReadonlyMap<string, { item: Ite
       const out = words.w * words.h - over(words, wall);
       const on = taken.reduce((all, b) => all + over(words, b), 0);
       const hides = stars.filter((s) => s !== star && s.x > words.x - 7 && s.x < words.x + wide + 7 && Math.abs(s.y - words.y - row / 2) < row * 0.7).length;
-      const cost = n * 6 + out * 40 + on * 12 + figures.reduce((all, b) => all + over(words, b), 0) * LIES + hides * 400;
+      const close = stars.filter((s) => s !== star && s.x > words.x - 24 && s.x < words.x + wide + 24 && Math.abs(s.y - words.y - row / 2) < row * 1.3).length - hides;
+      const lies = parts.reduce((all, p) => all + over(words, p.box) * (p.stars.includes(star) ? LIES : STRAYS), 0);
+      const cost = n * 6 + out * 40 + on * 12 + lies + hides * 400 + close * CLOSE;
       if (!best || cost < best.cost) best = { cost, clean: !hides && on + out < TOUCH, words };
     }
     if (!best!.clean) continue;

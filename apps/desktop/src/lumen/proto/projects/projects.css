@@ -7,6 +7,11 @@
   --lm-pp-ly: 38vh;
   /* what is said in the talk is read from further away than a page */
   --lm-fs-pp-talk: clamp(var(--fs-lg), calc(2.4vh + var(--fs-grow)), var(--fs-read-head));
+  /* a kind's name on its road and in the sky, and what is said where a kind has only a few roads */
+  --lm-fs-pp-road: calc(var(--lm-fs-home-value) + 2px);
+  --lm-fs-pp-kind: calc(var(--lm-fs-home-value) + 3px);
+  --lm-fs-pp-few-text: calc(var(--lm-fs-home-text) + 2px);
+  --lm-fs-pp-few: calc(var(--lm-fs-home-value) + 5px);
 
   user-select: none;
 }
@@ -584,7 +589,7 @@
 [data-lumen] .lm-pp-projects-one__kind b {
   display: block;
   overflow: hidden;
-  font-size: calc(var(--lm-fs-home-value) + 2px);
+  font-size: var(--lm-fs-pp-road);
   font-weight: 470;
   line-height: 1.25;
   letter-spacing: -0.008em;
@@ -758,11 +763,11 @@
 }
 
 [data-lumen] .lm-pp-projects-one__near[data-few] .lm-pp-projects__name {
-  font-size: calc(var(--lm-fs-home-value) + 5px);
+  font-size: var(--lm-fs-pp-few);
 }
 
 [data-lumen] .lm-pp-projects-one__near[data-few] :is(.lm-pp-projects-one__stand, .lm-pp-projects-one__step) {
-  font-size: calc(var(--lm-fs-home-text) + 2px);
+  font-size: var(--lm-fs-pp-few-text);
 }
 
 [data-lumen] .lm-pp-projects-one__rows {
@@ -1145,12 +1150,17 @@
 /* ================= the sky ================= */
 
 [data-lumen] .lm-pp-projects-two {
-  /* the light of the milky way: hers, deeper */
-  --lm-pp-night: oklch(from var(--lm-mt-cool) calc(l - 0.16) calc(c * 1.8) h);
+  /* the light of the milky way: hers, over the deep colour of the window's own light */
+  --lm-pp-night: color-mix(in oklab, var(--lm-mt-cool) 42%, var(--lm-a3));
 
   position: absolute;
   inset: 0;
   overflow: hidden;
+}
+
+/* there that light is warm, and a night is not */
+[data-lumen]:is([data-palette="pearl"], [data-palette="dune"]) .lm-pp-projects-two {
+  --lm-pp-night: color-mix(in oklab, var(--lm-mt-cool) 72%, var(--lm-mt-bg));
 }
 
 /* the line she stands on is there before she is, and the sky is a little lighter over it */
@@ -1162,7 +1172,7 @@
   block-size: var(--lm-pp-sky-line);
   border-block-end: 1px solid transparent;
   border-image: linear-gradient(90deg, transparent, color-mix(in srgb, var(--lm-mt-cool) 45%, transparent) 20% 80%, transparent) 1;
-  background: radial-gradient(70% 34% at 50% 100%, color-mix(in srgb, var(--lm-pp-night) 14%, transparent), transparent);
+  background: radial-gradient(70% 34% at 50% 100%, color-mix(in srgb, var(--lm-pp-night) 18%, transparent), transparent);
 }
 
 [data-lumen] [data-version="two"] .lm-pp-projects__head {
@@ -1216,10 +1226,10 @@
 
 [data-lumen] .lm-pp-projects-two__milk {
   background:
-    radial-gradient(24% 20% at 24% 74%, color-mix(in srgb, var(--lm-pp-night) 17%, transparent), transparent),
-    radial-gradient(30% 22% at 55% 46%, color-mix(in srgb, var(--lm-pp-night) 13%, transparent), transparent),
-    radial-gradient(22% 20% at 82% 22%, color-mix(in srgb, var(--lm-pp-night) 15%, transparent), transparent),
-    linear-gradient(to bottom right, transparent 36%, color-mix(in srgb, var(--lm-pp-night) 11%, transparent) 46% 53%, transparent 65%);
+    radial-gradient(24% 20% at 24% 74%, color-mix(in srgb, var(--lm-pp-night) 24%, transparent), transparent),
+    radial-gradient(30% 22% at 55% 46%, color-mix(in srgb, var(--lm-pp-night) 19%, transparent), transparent),
+    radial-gradient(22% 20% at 82% 22%, color-mix(in srgb, var(--lm-pp-night) 22%, transparent), transparent),
+    linear-gradient(to bottom right, transparent 36%, color-mix(in srgb, var(--lm-pp-night) 16%, transparent) 46% 53%, transparent 65%);
 }
 
 /* by day it is the same sky in ink, and a cloud of ink is no light */
@@ -1343,7 +1353,7 @@
 }
 
 [data-lumen] .lm-pp-projects-two__name b {
-  font-size: calc(var(--lm-fs-home-value) + 3px);
+  font-size: var(--lm-fs-pp-kind);
   font-weight: 470;
   line-height: 1.3;
   letter-spacing: -0.008em;
@@ -1468,10 +1478,10 @@
   opacity: 0.85;
 }
 
-/* what waits for the person breathes, slowly */
+/* what waits for the person breathes slowly three times when the page opens; then its light stands */
 [data-lumen] [data-life="waits"] .lm-pp-projects-two__star [data-is="glow"] {
   opacity: 0.75;
-  animation: lm-pp-projects-waits 4.6s ease-in-out infinite;
+  animation: lm-pp-projects-waits 4.6s ease-in-out 3;
   animation-play-state: var(--ambient);
 }
 

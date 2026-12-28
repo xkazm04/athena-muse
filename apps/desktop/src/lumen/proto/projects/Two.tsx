@@ -72,9 +72,21 @@ export default function Two() {
   );
 }
 
-function Her({ board: { w, h, opened, line } }: { board: Board }) {
+function Her({ board: { all, w, h, opened, line } }: { board: Board }) {
   const stand = useMemo(() => standFor(opened !== null, w, h, opened !== null && line ? line : undefined), [opened, w, h, line]);
-  return <Seat id="home" stand={stand} />;
+  return (
+    <>
+      <Seat id="home" stand={stand} />
+      {/* the night is there before the first project is */}
+      {all.length ? null : (
+        <div className="lm-pp-projects-two" aria-hidden="true" style={{ "--lm-pp-sky-line": `${lineOf(h)}px` } as CSSProperties}>
+          <div className="lm-pp-projects-two__ground">
+            <Ground w={w} h={h} near={false} />
+          </div>
+        </div>
+      )}
+    </>
+  );
 }
 
 function Sky({ board, near, onNear }: { board: Board; near: string | null; onNear: (name: string | null) => void }) {
