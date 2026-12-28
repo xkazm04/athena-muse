@@ -18,6 +18,9 @@ app that closed in the middle of a run is settled at the next start: approved wh
 checker finds it happened (a twin's send, a record, a forget, a fact kept from a turn that read outside
 words, ADR 0064), back to the person when it did not, and
 back marked `interrupted` with an `unknown` receipt when it may have. Nothing runs again on its own.
+A page that was given a signed act (a click, a form, a value, a file) and did not answer in time is the same
+case: the page may have done it, so the card says so before it is signed again. An act her browser never took
+is a plain failure.
 A card settled without a run (a signed send found in Sent mail on waking) writes an `ok` receipt with
 the send's key in the same transaction, so the `unknown` one it settles leaves the pending list.
 

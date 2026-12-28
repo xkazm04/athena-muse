@@ -524,6 +524,12 @@ class Gate:
                 (json.dumps(args), text, code, card_id),
             )
 
+    def maybe(self, card_id: str, why: Said) -> ApiError:
+        """The problem to raise for a signed run that may have happened: the card keeps that (`interrupted`),
+        so every window and her next turn say it before it is signed again."""
+        self.amend(card_id, {"interrupted": {"at": now_iso(), "why": why.text}})
+        return ApiError("bad_request", why)
+
     def reword(self, card_id: str, args: dict[str, Any], label: Said) -> None:
         """Puts `args` and `label` in place of what a card held and said, and of its receipts' summaries:
         where its words must go (a signed forget, ADR NEXT-O). Inside the run, its receipt too."""

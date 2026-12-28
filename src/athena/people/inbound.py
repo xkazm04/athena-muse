@@ -271,6 +271,7 @@ def _copy(daemon: Daemon, row: sqlite3.Row) -> apply.Copy:
 
 def _take(daemon: Daemon, p: Parcel, raw: bytes, row: sqlite3.Row, done: Received) -> None:
     copy = _copy(daemon, row)
+    copy.known = int(p["have"].get(copy.me, (0, ""))[0])
     with _DISK:
         try:
             with daemon.records.batch():
@@ -278,6 +279,7 @@ def _take(daemon: Daemon, p: Parcel, raw: bytes, row: sqlite3.Row, done: Receive
                 refused = set() if copy.owns else set(p["refused"])
                 for start in range(0, len(p["envelopes"]), BATCH):
                     _batch(copy, p["envelopes"][start : start + BATCH], refused, done)
+                _waited(copy, refused, done)
                 _whole(copy)
         finally:
             _tidy(copy, p)
@@ -402,13 +404,42 @@ def _one(copy: apply.Copy, env: Envelope, refused: set[str], done: Received) -> 
     if (bad := envelope.check(env, str(author["pub"]))) is not None:
         done.refused.append(bad)
         return
+    if env["author_fp"] == copy.me and env["seq"] > copy.known:
+        # this side's own, waiting at the sender too: what came between was lost with this side's disk
+        log.fill(store, copy.keys, copy.share_id, env["seq"])
+    until = _not_known_yet(copy, env)
     if env["seq"] > log.head(store, copy.share_id, env["author_fp"]).top + 1:
-        if log.hold(store, env, refused=env["id"] in refused):
+        if log.hold(store, env, refused=env["id"] in refused, until=until):
             done.held += 1
+        return
+    if until is not None:
+        log.hold(store, env, refused=False, until=until)
+        done.refused.append(refuse("unknown_member", "it changes a record of someone not known here yet"))
         return
     _settle(copy, env, env["id"] in refused, done)
     while (waited := log.released(store, copy.share_id, env["author_fp"])) is not None:
         _settle(copy, waited[0], waited[1] or waited[0]["id"] in refused, done)
+
+
+def _waited(copy: apply.Copy, refused: set[str], done: Received) -> None:
+    """Place what waited and need not any more, though nothing of its author's came: this side's own, once
+    it wrote as far itself, and then whatever waited for someone a welcome named."""
+    store = copy.daemon.store
+    authors = [str(held["author_fp"]) for held in log.ahead(store, copy.share_id)]
+    for author in sorted(authors, key=lambda fp: fp != copy.me):
+        if (waited := log.released(store, copy.share_id, author)) is not None:
+            _alone(copy, waited[0], refused | ({waited[0]["id"]} if waited[1] else set()), done)
+
+
+def _not_known_yet(copy: apply.Copy, env: Envelope) -> str | None:
+    """Whose record this envelope changes, when the owner's copy has not heard of them. An owner put back
+    from a backup may hear the change before the welcome that names them, and a verdict is for good: so it
+    is not judged yet, like the words of someone unknown. Its author's stream waits with it, up to
+    ``HELD_MAX`` of theirs, and nobody else's. A member never asks: the owner knew when judging it."""
+    of = apply.changes(env)
+    if not copy.owns or of is None or _judge(copy, env, False) is not None:
+        return None
+    return of if roster.member(copy.daemon.store, copy.share_id, of) is None else None
 
 
 def _settle(copy: apply.Copy, env: Envelope, refused: bool, done: Received) -> None:
@@ -429,8 +460,10 @@ def _settle(copy: apply.Copy, env: Envelope, refused: bool, done: Received) -> N
         log.place(store, env if kept.words else envelope.husk(env), "applied", kept.item)
         if env["type"] == "leave" and copy.owns:
             members.on_leave(store, copy.keys, copy.share_id, env["author_fp"])
-        if env["type"] == "welcome" and copy.owns:
-            members.on_returned(store, copy.keys, copy.share_id, env["body"])
+        if env["type"] == "welcome" and copy.owns and not envelope.is_husk(env):
+            members.on_returned(store, copy.keys, copy.share_id, env["body"], env["seq"])
+        if env["type"] == "remove" and copy.owns and not envelope.is_husk(env):
+            members.on_removal_returned(store, copy.keys, copy.share_id, env["body"], env["seq"])
     done.placed += 1
 
 

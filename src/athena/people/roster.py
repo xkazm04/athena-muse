@@ -244,7 +244,7 @@ def on_welcome(store: Store, share_id: str, me: str, body: dict[str, Any], rank:
     if row is not None and owns(row):
         return _returned(store, share_id, me, body, rank)
     with store.tx() as db:
-        for m in cast(list[MemberView], body["members"]):
+        for m in _as_it_stands(store, share_id, body, rank):
             if m["fp"] == me:
                 _welcomed(store, share_id, me, m["role"], body, rank)
                 continue
@@ -260,15 +260,35 @@ def on_welcome(store: Store, share_id: str, me: str, body: dict[str, Any], rank:
             )
 
 
+def _as_it_stands(store: Store, share_id: str, body: dict[str, Any], rank: int) -> list[MemberView]:
+    """Whom a welcome names. Someone not known here, or still waiting, may have been removed after it by a
+    word read before it, which had no one to remove yet: they come in as that word left them."""
+    out: list[MemberView] = []
+    for m in cast(list[MemberView], body["members"]):
+        if m["state"] == "active" and my_state(store, share_id, m["fp"]) in (None, "pending"):
+            later = store.query(
+                "SELECT json_extract(l.envelope, '$.body.why') AS why FROM people_log l "
+                "JOIN people_projects p ON p.share_id = l.share_id AND p.owner_fp = l.author_fp "
+                "WHERE l.share_id = ? AND l.type = 'remove' AND l.turn IS NOT NULL AND l.seq > ? "
+                "AND json_extract(l.envelope, '$.body.fp') = ? ORDER BY l.seq DESC LIMIT 1",
+                (share_id, rank, m["fp"]),
+            )
+            if later:
+                m = MemberView(**{**m, "state": "left" if later[0]["why"] == "left" else "removed"})
+        out.append(m)
+    return out
+
+
 def _returned(store: Store, share_id: str, me: str, body: dict[str, Any], rank: int) -> None:
     """The owner's own welcome, back at an owner put back from a backup. What the person decided here since
     stands over it whatever its number: it names people this copy lost, and answers the very yes it
     answered then, but it never lets back in someone who was removed or who waits on another card."""
     now = clock.now_iso()
     with store.tx() as db:
-        for m in cast(list[MemberView], body["members"]):
+        for m in _as_it_stands(store, share_id, body, rank):
             if m["fp"] == me:
                 continue
+            gone = now if m["state"] in GONE else None
             db.execute(
                 "INSERT OR IGNORE INTO people_members (share_id, fp, name, pub, role, state, added, removed, "
                 "rank) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -280,15 +300,15 @@ def _returned(store: Store, share_id: str, me: str, body: dict[str, Any], rank: 
                     m["role"],
                     m["state"],
                     now,
-                    now if m["state"] in GONE else None,
+                    gone,
                     rank,
                 ),
             )
             if m["fp"] == body["admitted"]:
                 db.execute(
-                    "UPDATE people_members SET state = 'active', role = ?, rank = MAX(rank, ?) "
+                    "UPDATE people_members SET state = ?, removed = ?, role = ?, rank = MAX(rank, ?) "
                     "WHERE share_id = ? AND fp = ? AND state = 'pending' AND invite_id = ?",
-                    (m["role"], rank, share_id, m["fp"], body["invite_id"]),
+                    (m["state"], gone, m["role"], rank, share_id, m["fp"], body["invite_id"]),
                 )
 
 

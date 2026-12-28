@@ -2,7 +2,8 @@
 
 The shell long-polls `GET /browser/next?wait=N` and answers each call once with `POST /browser/done`.
 A caller here blocks on `call()` until the answer comes or its deadline passes; a deadline that
-passes answers `timeout` and a late answer is dropped. With no shell polling, every call answers
+passes answers `timeout` and a late answer is dropped; `taken` False says that the shell never took
+the call, so nothing ran. With no shell polling, every call answers
 `no_browser` at once ("her browser is not open"), so a turn never waits on a window that is not there.
 """
 
@@ -79,10 +80,12 @@ class Relay:
         answered = waiting.done.wait(timeout)
         with self._cond:
             self._waiting.pop(call_id, None)
-            if call_id in self._queue:
+            taken = call_id not in self._queue
+            if not taken:
                 self._queue.remove(call_id)
         if not answered or waiting.result is None:
-            return {"ok": False, "reason": "timeout", "output": "Her browser did not answer in time."}
+            late = "Her browser did not answer in time."
+            return {"ok": False, "reason": "timeout", "output": late, "taken": taken}
         return waiting.result
 
     def next(self, wait: float) -> dict[str, Any] | None:
