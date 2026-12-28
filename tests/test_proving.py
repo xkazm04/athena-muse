@@ -7,6 +7,7 @@ import http.client
 import importlib.util
 import json
 import re
+import sqlite3
 import sys
 import threading
 from dataclasses import replace
@@ -251,6 +252,12 @@ def test_two_days_go_on_where_they_were_ended_and_both_arms_hear_the_same_words(
     assert (hers / "clock.txt").read_text(encoding="utf-8") == "the clock's own shift"
     turns = [c["messages"] for c in after if card["change"]["say"] in c["messages"][-1]["content"]]
     assert turns and here.today.isoformat() in json.dumps(turns[0])
+    store = sqlite3.connect(here.work / card["id"] / "data" / "athena.db")
+    made = store.execute("select created from spaces where id = ?", [record.read(hers / "state.json")["space"]])
+    assert made.fetchone()[0][:10] == (here.today - timedelta(days=1)).isoformat()  # day 0 was yesterday
+    store.close()
+    with pytest.raises(ValueError):
+        play.Daemon(here, tmp_path, tmp_path / "calls.jsonl", -1)
 
     chat.play(here, hers, chats)
     told, heard = (record.read(f / "state.json")["said"] for f in (hers, chats))
