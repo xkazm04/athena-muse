@@ -6,7 +6,7 @@ import { t } from "../../../locale/t";
 import { Pinned, inSight, standsAt, type Seen } from "../../../canvas/Canvas";
 import { grow, mid } from "../../../canvas/camera";
 import type { Lab } from "../../../../lib/contract";
-import type { Box } from "../../../canvas/types";
+import type { Box, Size } from "../../../canvas/types";
 import { marksAt } from "../../map/edge";
 import type { Arrangement, AreaPlace, Look, Signs } from "../../map/look";
 import { saysAt } from "../../map/measure";
@@ -14,7 +14,7 @@ import type { Area, Scene } from "../../map/scene";
 import { Chevron } from "../../map/signs";
 import { ASK, asksAt, type Asked, type Put } from "./asked";
 import type { Ghosts } from "./ghosts";
-import { CORNER, namesOn, partAt, pathOf, wayTo } from "./lines";
+import { CORNER, partAt, pathOf, wayTo } from "./lines";
 import "./says.css";
 
 /** The world has no reading direction: what is drawn over all of it begins at its zero in every language. */
@@ -24,8 +24,7 @@ const hued = (hue: number | null | undefined): object => (hue === null || hue ==
 const hue = (of: number | null | undefined): CSSProperties => (of === null || of === undefined ? {} : ({ "--lm-hue": of } as CSSProperties));
 
 /** Lines of hers in the world: from her question to what it would decide, from a ghost to what it would rest on. */
-export const Ways = memo(function Ways({ look, scene, at, z, asked, ghosts }: { look: Look; scene: Scene; at: Arrangement; z: number; asked: Asked | null; ghosts: Ghosts | null }) {
-  const names = [...namesOn(look, scene, at, z), at.heart];
+export const Ways = memo(function Ways({ at, z, asked, ghosts, names }: { at: Arrangement; z: number; asked: Asked | null; ghosts: Ghosts | null; names: readonly Box[] }) {
   const box = (id: string): Box | undefined => ghosts?.boxes.get(id) ?? at.boxes.get(id);
   const ways = [
     ...(asked && asksAt(z) ? asked.to.map((to, i) => ({ id: `ask:${i}`, is: "ask", a: asked.card, b: to })) : []),
@@ -137,7 +136,7 @@ export function Stems({ words, names }: { words: readonly Put[]; names: readonly
   return (
     <svg className="lm-say-ways" style={ZERO} aria-hidden>
       {own.map((w) => (
-        <path key={`${w.how}:${w.id}`} data-is="stem" d={pathOf(wayTo(w.box, w.near, names))} />
+        <path key={`${w.how}:${w.id}`} data-is="stem" d={pathOf(wayTo(w.box, w.near, names.filter((b) => b !== w.near)))} />
       ))}
     </svg>
   );
@@ -168,8 +167,10 @@ function Below({ see: { view }, children }: { see: Seen; children: ReactNode }) 
     </div>
   );
 }
-/** What stands there now: one thing at a time. */
-export function Bottom({ see, bar, said, back }: { see: Seen; bar: ReactNode; said: string; back: (() => void) | null }) {
+/** Px of the screen a short sentence takes there. */
+export const BELOW: Size = { w: 300, h: 50 };
+/** What stands there now: one thing at a time. `hint`: what found no room on the ground. */
+export function Bottom({ see, bar, said, back, hint }: { see: Seen; bar: ReactNode; said: string; back: (() => void) | null; hint: string }) {
   if (bar) return <Below see={see}>{bar}</Below>;
   if (said)
     return (
@@ -179,11 +180,19 @@ export function Bottom({ see, bar, said, back }: { see: Seen; bar: ReactNode; sa
         </span>
       </Below>
     );
-  return back ? (
+  if (back)
+    return (
+      <Below see={see}>
+        <button type="button" onClick={back}>
+          {t("lab.says.back")}
+        </button>
+      </Below>
+    );
+  return hint ? (
     <Below see={see}>
-      <button type="button" onClick={back}>
-        {t("lab.says.back")}
-      </button>
+      <span data-hint="" dir="auto">
+        {hint}
+      </span>
     </Below>
   ) : null;
 }

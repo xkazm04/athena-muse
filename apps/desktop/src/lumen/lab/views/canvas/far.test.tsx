@@ -34,7 +34,7 @@ describe.each(LOOKS.map((l) => [l.id, l] as const))("%s: names over the design",
     const [tx, ty] = spot(view.camera());
     const v: View = { size: { w, h }, insets: { top: 0, right: 0, bottom: 44, left: 0 } };
     const camera = { ...fit(at.bounds, v), z };
-    const far = farOf(scene, look, measure, marksOf(lab, { asking: null, fresh: null }), NONE)({ camera, view: v, distance: "far", box: at.bounds }, at);
+    const far = farOf(scene, look, measure, marksOf(lab, { asking: null, fresh: null }), NONE).names({ camera, view: v, distance: "far", box: at.bounds }, at);
     const drawn = view.all(".lm-lm-name").map((e) => spot(e.style.transform));
     expect(far).toHaveLength(drawn.length + view.all(".lm-lm-marked").length);
     if (id === "branches") expect(drawn.length).toBeGreaterThan(0);

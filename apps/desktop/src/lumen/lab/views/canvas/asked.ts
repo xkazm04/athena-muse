@@ -115,4 +115,4 @@ export function wordsAt(words: readonly Word[], taken: { look: Look; scene: Scen
   }
   return put;
 }
-const inside = (a: Box, b: Box): boolean => a.x >= b.x && a.y >= b.y && a.x + a.w <= b.x + b.w && a.y + a.h <= b.y + b.h;
+export const inside = (a: Box, b: Box): boolean => a.x >= b.x && a.y >= b.y && a.x + a.w <= b.x + b.w && a.y + a.h <= b.y + b.h;

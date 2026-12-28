@@ -23,7 +23,9 @@ export function farOf(scene: Scene, look: Look, measure: Measure, marks: Marks, 
   const things = [...scene.things.values()];
   const [sizes, names] = [measureAll(things, look.card, measure), farBoxes(things, measure)];
   const waits = (id: string) => !marks.clash.has(id) && (again.has(id) || marks.asked.has(id) || marks.lit.has(id));
-  return (see: Seen, at: Arrangement): Box[] => {
+  /** The cards whose name can be read on them. */
+  const read = (z: number, at: Arrangement): Box[] => [...at.boxes].filter(([id]) => sizes.has(id) && saysAt(sizes.get(id)!, z) !== "nothing").map(([, b]) => b);
+  const laid = (see: Seen, at: Arrangement): Box[] => {
     const z = see.camera.z;
     const marked = new Map(scene.areas.flatMap((a) => {
       const n = a.things.filter((id) => waits(id) && sizes.has(id) && saysAt(sizes.get(id)!, z) !== "all").length;
@@ -43,4 +45,5 @@ export function farOf(scene: Scene, look: Look, measure: Measure, marks: Marks, 
     });
     return [...stands.map((s) => ({ x: s.x - s.w / z / 2, y: s.y - s.h / z / 2, w: s.w / z, h: s.h / z })), ...numbers];
   };
+  return { names: laid, read };
 }
