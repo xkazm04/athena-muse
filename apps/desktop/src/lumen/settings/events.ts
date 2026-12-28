@@ -38,6 +38,10 @@ export function onSettingsEvent(e: AppEvent): void {
       reread(useLedger);
       reread(useSpend);
       return;
+    case "usage":
+      // she changed one of these in a chat, or another window did
+      reread(useLabSettings);
+      return;
     case "settings":
       // A key saved or removed, or local-only switched, changes what an account or a voice can do.
       reread(useConnections);
