@@ -48,6 +48,7 @@ from athena.codes import (
     openwork,
     own,
     partner,
+    people,
     reads,
     refusals,
     report,
@@ -85,6 +86,7 @@ AREAS: dict[str, Mapping[str, Entry]] = {
     "lab": lab.CODES,
     "data": data.CODES,  # a data folder this Athena does not open
     "partner": partner.CODES,
+    "people": people.CODES,  # sharing is off, and why
     "own": own.CODES,
     "fill": fill.CODES,  # how filling a page went
     "consult": consult.CODES,

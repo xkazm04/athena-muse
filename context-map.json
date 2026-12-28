@@ -116,6 +116,7 @@
       "file_paths": [
         "scripts/partner_focus.py",
         "src/athena/codes/partner.py",
+        "src/athena/codes/people.py",
         "src/athena/contracts/partner.py",
         "src/athena/partner/__init__.py",
         "src/athena/partner/balance.py",
@@ -2075,6 +2076,7 @@
         "tests/test_people_simulator.py",
         "tests/test_people_streams.py",
         "tests/test_people_sync.py",
+        "tests/test_people_unopened.py",
         "tests/test_vitals_gate.py",
         "tests/test_vitals_probe.py",
         "tests/test_vitals_service.py"

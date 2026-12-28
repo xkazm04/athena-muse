@@ -30,7 +30,7 @@ from urllib.parse import urlsplit
 from athena import clock
 from athena.peer.classify import peer_class
 from athena.peer.client import CallResult, call
-from athena.peer.listener import PeerRequest, PeerRoute, Reply, log
+from athena.peer.listener import PeerRequest, PeerRoute, Reply, log, peer_error
 from athena.people import envelope, inbound, links, members, roster, streams, sync
 from athena.people.envelope import BROKEN
 from athena.people.keys import b64, unb64
@@ -58,6 +58,8 @@ def inbox(daemon: Daemon, request: PeerRequest) -> Reply:
     """One parcel through the door, and what this side has for its sender in return."""
     if not shares_anything(daemon.store):
         return _refused(envelope.refuse("unknown_member"))
+    if roster.opened(daemon) is None:
+        return peer_error(503, "unavailable")  # no refusal: they keep what they have and try again later
     try:
         sealed = unb64(request.body["parcel"])
     except (*BROKEN, AttributeError):
@@ -146,14 +148,16 @@ def expecting(daemon: Daemon) -> bool:
     store = daemon.store
     if not shares_anything(store):
         return False  # nothing shared: the key is not even asked for
+    keys = roster.opened(daemon)
+    if keys is None:
+        return False  # what came could not be read
     if store.query(
         "SELECT 1 FROM people_invites WHERE used IS NULL AND expires > ? AND reach IS NOT NULL",
         (clock.now_iso(),),
     ):
         return True
     return any(
-        reach_of(store, share_id, fp) is not None
-        for share_id, fp in sync.people(store, roster.keys_for(daemon).fingerprint)
+        reach_of(store, share_id, fp) is not None for share_id, fp in sync.people(store, keys.fingerprint)
     )
 
 
@@ -269,10 +273,10 @@ class Deliverer:
     def round(self) -> Pass:
         """Publish what was written, then exchange with everyone due."""
         store, done = self.daemon.store, Pass()
-        if not shares_anything(store):
+        if not shares_anything(store) or (keys := roster.opened(self.daemon)) is None:
             return done
         streams.publish_all(self.daemon)
-        for share_id, fp in sync.people(store, roster.keys_for(self.daemon).fingerprint):
+        for share_id, fp in sync.people(store, keys.fingerprint):
             if self._closed.is_set():
                 return done
             reach = reach_of(store, share_id, fp)

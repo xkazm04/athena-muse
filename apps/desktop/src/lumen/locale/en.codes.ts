@@ -796,6 +796,8 @@ export const codes = {
   "codes.partner.hand.closed": "{name} is closed to this conversation, so nothing was handed over.",
   "codes.partner.focus.running": "Her reply is still coming; say what it was about once it is there.",
   "codes.partner.focus.closed": "That project is closed to this conversation.",
+  // people
+  "codes.people.unopened": "Sharing is off: the key others know this Athena by is here, but it opens only on the computer and in the account it was made in. It was kept as it is, and no new one was made.",
   // own
   "codes.own.holds.field": { one: "{n} record still holds something under “{name}”, so it stays.", other: "{n} records still hold something under “{name}”, so it stays." },
   "codes.own.holds.kind": { one: "{n} of “{name}” is still kept, so it stays.", other: "{n} of “{name}” are still kept, so it stays." },
