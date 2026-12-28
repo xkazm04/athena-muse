@@ -15,24 +15,28 @@ import { useAskHandler, useStageHead } from "../../shell/api";
 import { type HeadSpec, useSheet, writeAsk } from "../../shell/state";
 import type { StageProps } from "../../shell/types";
 import { useProto } from "../kind";
-import { came, type Day, daysOf, found, isGoing, paragraphsOf } from "./model";
-import { type BookState, dropDid, dropPage, earlierDid, followBook, loadBook, readDid, readMemory, useBook, writePage } from "./store";
-import { hourOfDay, originOf, whatOf, whenWord } from "./words";
+import { came, type Day, dayKey, daysOf, found, isGoing, paragraphsOf } from "./model";
+import { type BookState, byPage, dropDid, dropPage, earlierDid, followBook, loadBook, readChanged, useBook, writePage } from "./store";
+import { dayName, hourOfDay, originOf, whatOf, whenWord } from "./words";
 
 // ---------- what a version stands on ----------
 
-/** Everything a version reads, by its days. */
-export function useBookDays(now: number): BookState & { days: Map<string, Day> } {
+/** Everything a version reads: `days` by the calendar, for a list of them, and `leaves` by what the page of each tells, for
+ *  wherever a page stands beside its day. */
+export function useBookDays(now: number): BookState & { days: Map<string, Day>; leaves: Map<string, Day> } {
   const book = useBook();
   useEffect(followBook, []);
-  const { pages, did, facts, gone } = book;
+  const { pages, did, facts, gone, hours } = book;
   // the days change when something in them does, and at midnight
   const today = new Date(now).setHours(0, 0, 0, 0);
-  const days = useMemo(
-    () => daysOf({ pages: pages.data?.rows ?? [], did: did.data?.rows ?? [], facts: facts.data?.rows ?? [], gone: gone.data ?? [] }, now),
-    [pages.data, did.data, facts.data, gone.data, today], // eslint-disable-line react-hooks/exhaustive-deps -- `now` moves on by the minute
+  const all = useMemo(
+    () => {
+      const told = { pages: pages.data?.rows ?? [], did: did.data?.rows ?? [], facts: facts.data?.rows ?? [], gone: gone.data ?? [] };
+      return { days: daysOf(told, now), leaves: daysOf(told, now, byPage(hours.data)) };
+    },
+    [pages.data, did.data, facts.data, gone.data, hours.data, today], // eslint-disable-line react-hooks/exhaustive-deps -- `now` moves on by the minute
   );
-  return { ...book, days };
+  return { ...book, ...all };
 }
 
 /** The head for who hears it, what the question box says here, and an address of the old book: its pages, costs and
@@ -139,7 +143,7 @@ async function act(run: () => Promise<unknown>, words: string, back?: Said["back
   try {
     await run();
     say(words ? { words, back } : null);
-    await Promise.all([readMemory(), readDid()]);
+    await readChanged();
     return true;
   } catch (e) {
     say({ words: reasonOf(e, t("pp.book.act.problem")), problem: true });
@@ -263,7 +267,9 @@ export function Shape({ kind }: { kind: AloneKind }) {
   );
 }
 
-export function DidRow({ item, now, dated }: { item: AloneItem; now: number; dated?: boolean }) {
+/** `on` is the day it stands under: one of the evening before says so. */
+export function DidRow({ item, now, dated, on }: { item: AloneItem; now: number; dated?: boolean; on?: string }) {
+  const day = dayKey(Date.parse(item.at));
   const project = useMain((s) => (item.space_id ? s.spaces.find((p) => p.id === item.space_id) : undefined));
   return (
     <li className="lm-pp-book-did" data-did={item.id} data-outcome={isGoing(item) ? "going" : item.outcome}>
@@ -273,7 +279,7 @@ export function DidRow({ item, now, dated }: { item: AloneItem; now: number; dat
           {whatOf(item)}
         </p>
         <p className="lm-pp-book-did__why">
-          <time dateTime={item.at}>{dated ? whenWord(item.at, now) : hourOfDay(item.at)}</time>
+          <time dateTime={item.at}>{dated ? whenWord(item.at, now) : on && day !== on ? t("pp.book.did.eve", { day: dayName(day, now), time: hourOfDay(item.at) }) : hourOfDay(item.at)}</time>
           {item.why ? <span dir="auto">{item.why}</span> : null}
           {project ? (
             <button type="button" className="lm-pp-book-do" data-hers="" onClick={() => openProject(project)}>

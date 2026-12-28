@@ -16,7 +16,7 @@ import { CALM } from "../../setup/tone";
 import { resetShell } from "../../shell/state";
 import { resetTurn } from "../../shell/turn";
 import { useProto } from "../kind";
-import { resetBook, useBook } from "./store";
+import { readPages, resetBook, useBook } from "./store";
 
 vi.mock("../../../lib/api");
 vi.mock("../../../lib/windows");
@@ -73,6 +73,7 @@ beforeEach(() => {
   vi.mocked(api.listAgents).mockResolvedValue([]);
   vi.mocked(api.journal).mockResolvedValue({ days: PAGES, more: false });
   vi.mocked(api.alone).mockResolvedValue({ items: DID, more: false });
+  vi.mocked(api.usageSettings).mockResolvedValue([]);
   vi.mocked(api.memory).mockResolvedValue({ rows: [worry, petr, short], standing: [short], showing: 3, total: 3 });
   vi.mocked(api.forgotten).mockResolvedValue([{ ...fact("mem_gone", "You want two balconies."), deleted: at(28, 8), restore_until: at(29, 8) }]);
   vi.mocked(api.reusePlaybooks).mockResolvedValue([]);
@@ -115,6 +116,41 @@ describe("the journal", () => {
     await act(async () => setLocale("ar"));
     await press("ArrowRight");
     expect(screen.getByText("Thursday's guests are six.")).toBeTruthy();
+  });
+
+  it("sets beside a page what that page tells: the evening before, and not what came later", async () => {
+    const eve = done({ id: "eve", what: "Kept watch in the evening", at: at(27, 22) });
+    const late = done({ id: "late", what: "Looked after the page", at: at(28, 17) });
+    vi.mocked(api.alone).mockResolvedValue({ items: [late, eve], more: false });
+    vi.mocked(api.usageSettings).mockResolvedValue([{ key: "journal_hour", label: "", kind: "number", value: 17 }]);
+    await book("one");
+    expect(screen.getByRole("heading", { name: "I did one thing" })).toBeTruthy();
+    expect(document.querySelector('[data-did="eve"] time')!.textContent).toMatch(/^Yesterday, /);
+    const later = document.querySelector<HTMLElement>("[data-later]")!;
+    expect(within(later).getByText("Looked after the page")).toBeTruthy();
+  });
+
+  it("leaves a day without its page when the page is gone, and goes on from there", async () => {
+    await book("one");
+    await press("ArrowLeft");
+    expect(screen.getByText("Thursday's guests are six.")).toBeTruthy();
+    vi.mocked(api.journal).mockResolvedValue({ days: [PAGES[0]!], more: false });
+    await act(async () => void (await readPages()));
+    expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("Saturday, December 26");
+    expect(screen.getByText("I wrote nothing that day.")).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+    await press("ArrowRight");
+    expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("Monday, December 28");
+  });
+
+  it("reads the journal again once a fact is forgotten", async () => {
+    vi.mocked(api.deleteMemory).mockResolvedValue({ ok: true } as never);
+    await book("one");
+    await click(button(/^You/));
+    await click(screen.getByRole("button", { name: "Petr eats no fish." }));
+    const before = vi.mocked(api.journal).mock.calls.length;
+    await click(button("Forget it"));
+    await waitFor(() => expect(vi.mocked(api.journal).mock.calls.length).toBeGreaterThan(before));
   });
 
   it("says what she did in the window's language, where the daemon worded it", async () => {

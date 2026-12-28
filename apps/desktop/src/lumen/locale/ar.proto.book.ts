@@ -40,6 +40,8 @@ export const protoBook = {
   "pp.book.did.idle.day": "نظرت في ذلك اليوم ولم أجد جديدًا.",
   "pp.book.did.idle": "أظهر أيضًا النظرات التي لم تجد شيئًا",
   "pp.book.did.idle.hide": "أخفِ النظرات التي لم تجد شيئًا",
+  "pp.book.did.eve": "{day}، {time}",
+  "pp.book.later": "لاحقًا هذا المساء، لصفحة الغد",
   "pp.book.did.sum": { zero: "لم يُثمر شيء بعد.", one: "أثمر شيء واحد.", two: "أثمر شيئان.", few: "أثمرت {n} أشياء.", many: "أثمر {n} شيئًا.", other: "أثمر {n} شيء." },
   "pp.book.did.sum.waiting": { zero: "لا شيء بانتظارك.", one: "شيء واحد بانتظارك.", two: "شيئان بانتظارك.", few: "{n} أشياء بانتظارك.", many: "{n} شيئًا بانتظارك.", other: "{n} شيء بانتظارك." },
   "pp.book.did.sum.failed": { zero: "لم يفشل شيء.", one: "لم ينجح واحد.", two: "لم ينجح اثنان.", few: "لم تنجح {n} أشياء.", many: "لم ينجح {n} شيئًا.", other: "لم ينجح {n} شيء." },

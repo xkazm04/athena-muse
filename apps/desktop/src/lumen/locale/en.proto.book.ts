@@ -36,6 +36,8 @@ export const protoBook = {
   "pp.book.did.idle.day": "I looked, and found nothing new that day.",
   "pp.book.did.idle": "Show the looks that found nothing too",
   "pp.book.did.idle.hide": "Leave out the looks that found nothing",
+  "pp.book.did.eve": "{day}, {time}",
+  "pp.book.later": "Later this evening, for tomorrow's page",
   "pp.book.did.sum": { one: "One thing came to something.", other: "{n} things came to something." },
   "pp.book.did.sum.waiting": { one: "One thing waits for you.", other: "{n} things wait for you." },
   "pp.book.did.sum.failed": { one: "One did not work.", other: "{n} did not work." },

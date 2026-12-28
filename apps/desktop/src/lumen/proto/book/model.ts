@@ -27,6 +27,25 @@ export const dayAfter = (key: string, by: number): string => dayKey(noonOf(key) 
 /** Whole days from one day to a later one. */
 export const daysBetween = (from: string, to: string): number => Math.round((noonOf(to) - noonOf(from)) / DAY);
 
+/** When a page is due: its hour (`journal_hour`), and the hour the person's day begins at. */
+export interface PageHours {
+  hour: number;
+  starts: number;
+}
+/** The daemon's own, until its settings are read (usage/params.py). */
+export const PAGE_HOURS: PageHours = { hour: 21, starts: 8 };
+
+/** The hour of a page on the clock of its day; one before the day begins is that of the night after it. */
+const dueOf = (key: string, { hour, starts }: PageHours): number => new Date(noonOf(hour < starts ? dayAfter(key, 1) : key)).setHours(hour, 0, 0, 0);
+/** From when to when the page of a day tells: from the hour of the page before it to its own (portfolio/journal.py). */
+export const spanOf = (key: string, hours: PageHours): { from: number; to: number } => ({ from: dueOf(dayAfter(key, -1), hours), to: dueOf(key, hours) });
+/** The day whose page tells of a moment: what happens later in the evening is told by the next one. */
+export function pageDayOf(at: number, hours: PageHours): string {
+  const key = dayKey(at);
+  const { from, to } = spanOf(key, hours);
+  return at < from ? dayAfter(key, -1) : at >= to ? dayAfter(key, 1) : key;
+}
+
 /** How something she knows changed on a day: she kept it, it took the place of something, it holds always since, or she
  *  let it go. */
 export type How = "kept" | "changed" | "agreed" | "gone";
@@ -43,7 +62,13 @@ export interface Day {
   /** The newest first, as the daemon has them. */
   did: AloneItem[];
   learned: Learned[];
+  /** Today, what came after the hour of its page: the page of tomorrow tells it. */
+  later: { did: AloneItem[]; learned: Learned[] };
 }
+export const emptyDay = (key: string): Day => ({ key, page: null, did: [], learned: [], later: { did: [], learned: [] } });
+/** All of a day, what its page came too early for with it. */
+export const didOn = (day: Day | undefined): AloneItem[] => (day ? [...day.later.did, ...day.did] : []);
+export const learnedOn = (day: Day | undefined): Learned[] => (day ? [...day.later.learned, ...day.learned] : []);
 
 export interface Told {
   pages: readonly JournalDay[];
@@ -62,20 +87,26 @@ export function learnedOf(facts: readonly MemoryRow[], gone: readonly ForgottenR
   ].sort((a, b) => b.at - a.at);
 }
 
-/** Every day on which there is something, by its key; today is always there. */
-export function daysOf(told: Told, now: number): Map<string, Day> {
+/** Every day on which there is something, by its key; today is always there. A thing is on the day of the calendar, or,
+ *  with `of`, on the one whose page tells of it: so it is wherever a page stands beside what it tells. */
+export function daysOf(told: Told, now: number, of: (at: number) => string = dayKey): Map<string, Day> {
+  const today = dayKey(now);
   const days = new Map<string, Day>();
   const on = (key: string): Day => {
     let day = days.get(key);
-    if (!day) days.set(key, (day = { key, page: null, did: [], learned: [] }));
+    if (!day) days.set(key, (day = emptyDay(key)));
     return day;
   };
-  on(dayKey(now));
+  const place = (at: number): Day["later"] => {
+    const key = of(at);
+    return key > today ? on(today).later : on(key);
+  };
+  on(today);
   for (const page of told.pages) on(page.day).page = page;
   // what she kept of the person is told once, among what she learned, where it can be put right
   const known = new Set([...told.facts, ...told.gone].map((f) => f.id));
-  for (const item of told.did) if (!(item.kind === "memory" && known.has(item.undo?.mem_id ?? item.id))) on(dayKey(Date.parse(item.at))).did.push(item);
-  for (const one of learnedOf(told.facts, told.gone)) on(dayKey(one.at)).learned.push(one);
+  for (const item of told.did) if (!(item.kind === "memory" && known.has(item.undo?.mem_id ?? item.id))) place(Date.parse(item.at)).did.push(item);
+  for (const one of learnedOf(told.facts, told.gone)) place(one.at).learned.push(one);
   return days;
 }
 
@@ -110,11 +141,12 @@ export function matters(did: readonly AloneItem[]): AloneItem[] {
 /** All but the looks that found nothing. */
 export const came = (did: readonly AloneItem[]): AloneItem[] => did.filter((i) => i.outcome !== "nothing");
 
-/** From which day on everything she did is here: what is before it was not read yet. "" when all of it is. */
-export function wholeFrom(did: Paged<AloneItem> | null, today: string): string {
+/** From which day on everything she did is here: what is before it was not read yet. "" when all of it is.
+ *  `of` as in `daysOf`. */
+export function wholeFrom(did: Paged<AloneItem> | null, today: string, of: (at: number) => string = dayKey): string {
   if (!did) return dayAfter(today, 1);
   const last = did.rows[did.rows.length - 1];
-  return did.more && last ? dayAfter(dayKey(Date.parse(last.at)), 1) : "";
+  return did.more && last ? dayAfter(of(Date.parse(last.at)), 1) : "";
 }
 
 /** The paragraphs of a page. */

@@ -65,7 +65,7 @@ function PagesWhole({ now }: { now: number }) {
   const [day, setDay] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const rows = pages.data?.rows ?? [];
-  const page = rows.find((p) => p.day === day) ?? rows[0];
+  const page = day ? rows.find((p) => p.day === day) : rows[0];
   const today = dayKey(now);
   const [read, setRead] = useState<HTMLElement | null>(null);
   useEffect(() => {
@@ -82,6 +82,13 @@ function PagesWhole({ now }: { now: number }) {
           <PageDeeds key={page.day} day={page.day} there />
         </article>
       ) : null}
+      {pages.data && day && !page && day !== today ? (
+        <section className="lm-pp-book-part">
+          <h3>{dayTitle(day, now)}</h3>
+          <p className="lm-pp-book-quiet">{t("pp.book.page.none")}</p>
+          <PageDeeds key={day} day={day} there={false} />
+        </section>
+      ) : null}
       {pages.data && !rows.some((p) => p.day === today) ? (
         <section className="lm-pp-book-part">
           <h3>{t("pp.book.page.none.today")}</h3>
@@ -89,7 +96,7 @@ function PagesWhole({ now }: { now: number }) {
           <PageDeeds day={today} there={false} />
         </section>
       ) : null}
-      {rows.length > 1 ? (
+      {rows.some((p) => p !== page) ? (
         <section className="lm-pp-book-pages" aria-label={t("pp.book.two.pages")}>
           {rows
             .filter((p) => p !== page)

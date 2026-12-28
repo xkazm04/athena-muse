@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AloneItem, MemoryRow } from "../../../lib/contract";
-import { beginningOf, came, dayAfter, dayKey, daysBetween, daysOf, found, isGoing, joined, lastCame, layRows, leavesOf, lineOf, matters, needsEye, outcomesOf, paragraphsOf, wholeFrom } from "./model";
+import { beginningOf, came, dayAfter, dayKey, daysBetween, daysOf, found, isGoing, joined, lastCame, layRows, leavesOf, lineOf, matters, needsEye, outcomesOf, PAGE_HOURS, pageDayOf, paragraphsOf, spanOf, wholeFrom } from "./model";
 
 const NOW = new Date(2026, 11, 28, 18).getTime();
 const at = (day: number, hour = 10) => new Date(2026, 11, day, hour).toISOString();
@@ -83,6 +83,38 @@ describe("words", () => {
     const all = [fact(), fact({ id: "n", line: "Petr eats no fish.", was: { line: "Petr eats everything." } as never })];
     expect(found(all, "petr every").map((f) => f.id)).toEqual(["n"]);
     expect(found(all, "  ")).toHaveLength(2);
+  });
+});
+
+describe("the day of a page", () => {
+  const local = (day: number, hour: number, minute = 0) => new Date(2026, 11, day, hour, minute).getTime();
+
+  it("goes from the hour of the page before to its own", () => {
+    expect(spanOf("2026-12-27", PAGE_HOURS)).toEqual({ from: local(26, 21), to: local(27, 21) });
+    expect(pageDayOf(local(26, 20, 59), PAGE_HOURS)).toBe("2026-12-26");
+    expect(pageDayOf(local(26, 21), PAGE_HOURS)).toBe("2026-12-27");
+    expect(pageDayOf(local(27, 2), PAGE_HOURS)).toBe("2026-12-27");
+  });
+
+  it("follows the hour the person chose, one after midnight too", () => {
+    const late = { hour: 1, starts: 8 };
+    expect(spanOf("2026-12-27", late)).toEqual({ from: local(27, 1), to: local(28, 1) });
+    expect(pageDayOf(local(28, 0, 30), late)).toBe("2026-12-27");
+    expect(pageDayOf(local(28, 1), late)).toBe("2026-12-28");
+  });
+
+  it("holds what it tells, and keeps for tomorrow what came after today's hour", () => {
+    const told = { pages: [], did: [item({ id: "late", at: at(28, 22) }), item({ id: "eve", at: at(27, 22) }), item({ id: "noon", at: at(27, 12) })], facts: [fact({ created: at(28, 22) })], gone: [] };
+    const now = local(28, 23);
+    const of = (t: number) => pageDayOf(t, PAGE_HOURS);
+    const days = daysOf(told, now, of);
+    expect(days.get("2026-12-27")!.did.map((i) => i.id)).toEqual(["noon"]);
+    expect(days.get("2026-12-28")!.did.map((i) => i.id)).toEqual(["eve"]);
+    expect(days.get("2026-12-28")!.later).toMatchObject({ did: [{ id: "late" }], learned: [{ how: "kept" }] });
+    expect([...days.keys()].some((k) => k > "2026-12-28")).toBe(false);
+    expect(daysOf(told, now).get("2026-12-27")!.did.map((i) => i.id)).toEqual(["eve", "noon"]);
+    // the evening before was not read to its end yet
+    expect(wholeFrom({ rows: [item({ at: at(27, 22) })], more: true }, "2026-12-28", of)).toBe("2026-12-29");
   });
 });
 

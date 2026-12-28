@@ -15,9 +15,9 @@ import { hourWord } from "../../home/words";
 import { clockOf, dateFormat } from "../../locale/format";
 import { t, useLocale } from "../../locale/t";
 import { Inside, NAME, type Theme, THEMES } from "./inside";
-import { came, crestOf, type Day, dayAfter, dayKey, daysBetween, type Laid, layRows, type Learned, matters, noonOf, wholeFrom } from "./model";
+import { came, crestOf, type Day, dayAfter, dayKey, daysBetween, didOn, emptyDay, type Laid, learnedOn, layRows, type Learned, matters, noonOf, PAGE_HOURS, type PageHours, spanOf, wholeFrom } from "./model";
 import { DidRow, Fact, isNew, PageDeeds, PageDoors, PageWords, SaidLine, Shape, Teach, useBookDays, useBookPlace, useEscape, useReturn, useSize, useVisit, Waiting } from "./parts";
-import { earlierPages, readDidTo, useBook } from "./store";
+import { byPage, earlierPages, readDidTo, useBook } from "./store";
 import { dayName, dayTitle, stretch, whatOf } from "./words";
 
 /** So many days are in the window at once. */
@@ -69,7 +69,8 @@ export default function Three(props: StageProps) {
   const { w, h } = useSize();
   const mirror = useLocale() === "ar";
   const book = useBookDays(now);
-  const { days, pages, did, facts } = book;
+  const { days, leaves, pages, did, facts } = book;
+  const of = useMemo(() => byPage(book.hours.data), [book.hours.data]);
   const today = dayKey(now);
   const bed = useMemo(() => bedFor(w, h), [w, h]);
   const { dock } = frameOf(h);
@@ -77,14 +78,14 @@ export default function Three(props: StageProps) {
   const [open, setOpen] = useState<Theme | null>(null);
   const [fact, setFact] = useState<string | null>(null);
   const [day, setDay] = useState<string | null>(null);
-  const oldest = useMemo(() => [...days.keys()].reduce((a, b) => (a < b ? a : b), today), [days, today]);
+  const oldest = useMemo(() => [...leaves.keys()].reduce((a, b) => (a < b ? a : b), today), [leaves, today]);
   // where more was not read yet the way goes on, and it is read while one goes
   const last = Math.max(0, daysBetween(oldest, today) + (did.data?.more || pages.data?.more ? SPAN : 4) - SPAN);
   const { ago, field, go, drag, wheel } = useAlong(bed.px, last, mirror);
   const from = dayAfter(today, 1 - SPAN - ago);
   const to = dayAfter(today, -ago);
 
-  const whole = wholeFrom(did.data, today);
+  const whole = wholeFrom(did.data, today, of);
   const loaded = did.data !== null;
   useEffect(() => {
     if (loaded && whole > from) void readDidTo(from);
@@ -147,7 +148,7 @@ export default function Three(props: StageProps) {
     <div className="lm-pp lm-pp-book" data-lm-pp="book" data-v="three" data-near={day || open ? "" : undefined} style={style}>
       <h1 className="lm-announce">{t("pp.book.title")}</h1>
       {day ? (
-        <Near key={day} day={days.get(day) ?? { key: day, page: null, did: [], learned: [] }} read={whole <= day} now={now} today={today} w={w} edge={bed.edge} mirror={mirror} onBack={() => setDay(null)} onDay={come} />
+        <Near key={day} day={leaves.get(day) ?? emptyDay(day)} hours={book.hours.data ?? PAGE_HOURS} read={whole <= day} now={now} today={today} w={w} edge={bed.edge} mirror={mirror} onBack={() => setDay(null)} onDay={come} />
       ) : open ? (
         <Whole key={open} theme={open} fact={fact} days={days} now={now} onBack={() => setOpen(null)} onOther={(to) => show(to)} />
       ) : (
@@ -155,7 +156,7 @@ export default function Three(props: StageProps) {
           <div className="lm-pp-book-field" onWheel={wheel} {...drag}>
             <i className="lm-pp-book-river" aria-hidden="true" />
             <div ref={field} className="lm-pp-book-days" role="group" aria-label={t("pp.book.three.days")}>
-              <World days={days} today={today} now={now} bed={bed} chunk={Math.round(ago / CHUNK) * CHUNK} at={at} mirror={mirror} onDay={come} />
+              <World days={leaves} today={today} now={now} bed={bed} chunk={Math.round(ago / CHUNK) * CHUNK} at={at} mirror={mirror} onDay={come} />
             </div>
           </div>
           <Head book={book} from={from} to={to} whole={whole <= from} now={now} today={today} ago={ago} onOpen={show} onToday={() => (setAt(today), go(0))} />
@@ -259,13 +260,13 @@ const World = memo(function World({ days, today, now, bed, chunk, at, mirror, on
   const [first, final] = [chunk - BEYOND, chunk + SPAN + BEYOND];
   const seen = <T,>(all: readonly Laid<T>[]) => all.filter(({ at }) => at / px >= -final && at / px <= -first + 12);
   const keys = Array.from({ length: final - Math.max(0, first) + 1 }, (_, i) => dayAfter(today, -(Math.max(0, first) + i)));
-  const most = Math.max(1, ...[...days.values()].map((d) => came(d.did).length));
+  const most = Math.max(1, ...[...days.values()].map((d) => came(didOn(d)).length));
   const style = (key: string) => ({ insetInlineEnd: end + back(key) }) as CSSProperties;
   const words = (at: number): CSSProperties => ({ insetInlineEnd: end - at - WIDE, inlineSize: WIDE });
   const month = dateFormat({ month: "long" });
   const wide = (final - Math.max(0, first)) * px;
   // each day with a little of its neighbours, or the crest would be a row of blocks
-  const n = (k: string) => came(days.get(k)?.did ?? []).length;
+  const n = (k: string) => came(didOn(days.get(k))).length;
   const high = keys.map((k) => (n(dayAfter(k, 1)) + 2 * n(k) + n(dayAfter(k, -1))) / 4 / most);
   // the newest is at the end of the row, whichever way it is read
   const x = (i: number) => (mirror ? i * px : wide - i * px);
@@ -290,7 +291,7 @@ const World = memo(function World({ days, today, now, bed, chunk, at, mirror, on
       ))}
       {keys.map((key) => {
         const day = days.get(key);
-        const things = matters(came(day?.did ?? []));
+        const things = matters(came(didOn(day)));
         const marks = things.filter(isTelling);
         const gap = Math.min(15, (bed.crest * 0.86) / Math.max(1, marks.length));
         const starts = new Date(noonOf(key)).getDate() === 1;
@@ -314,8 +315,8 @@ const World = memo(function World({ days, today, now, bed, chunk, at, mirror, on
 
 /** What a day holds, for who hears it. */
 function nameOf(key: string, day: Day | undefined, now: number): string {
-  const n = came(day?.did ?? []).length;
-  const learned = day?.learned.filter((l) => l.how !== "gone").length ?? 0;
+  const n = came(didOn(day)).length;
+  const learned = learnedOn(day).filter((l) => l.how !== "gone").length;
   return [dayTitle(key, now), day?.page ? t("pp.book.three.wrote") : "", n ? t("pp.book.did.n", { n }) : "", learned ? t("pp.book.you.learned", { n: learned }) : ""].filter(Boolean).join(". ");
 }
 
@@ -330,11 +331,11 @@ const tellOf = (i: AloneItem) => (i.kind === "run" && i.why ? i.why : whatOf(i))
 function layAll(days: ReadonlyMap<string, Day>, back: (key: string) => number, { rows }: Bed) {
   const all = [...days.values()].sort((a, b) => b.key.localeCompare(a.key));
   const tops = all.flatMap((d) => {
-    const top = matters(came(d.did))[0];
+    const top = matters(came(didOn(d)))[0];
     return top ? [{ of: { key: d.key, words: tellOf(top), outcome: top.outcome, rank: top.kind === "schedule" ? 1 : 0 }, at: -back(d.key), wide: WIDE }] : [];
   });
   const told = layRows([...tops.filter((x) => !x.of.rank), ...tops.filter((x) => x.of.rank)], TOLD).laid;
-  const lies = all.flatMap((d) => d.learned.filter((l) => l.how === "kept" || l.how === "changed").map((of: Learned) => ({ of, at: -back(d.key), wide: WIDE })));
+  const lies = all.flatMap((d) => learnedOn(d).filter((l) => l.how === "kept" || l.how === "changed").map((of: Learned) => ({ of, at: -back(d.key), wide: WIDE })));
   const { laid, left } = layRows(lies, rows);
   return { told, learned: laid, dots: left };
 }
@@ -353,12 +354,12 @@ interface HeadProps {
   onToday: () => void;
 }
 /** The stretch that is seen, in one sentence; each part of it leads to where it is whole. */
-function Head({ book: { days, facts, pages, did }, from, to, whole, ago, onOpen, onToday }: HeadProps) {
-  const inside = [...days.values()].filter((d) => d.key >= from && d.key <= to);
+function Head({ book: { leaves, facts, pages, did }, from, to, whole, ago, onOpen, onToday }: HeadProps) {
+  const inside = [...leaves.values()].filter((d) => d.key >= from && d.key <= to);
   const n = {
-    did: inside.reduce((a, d) => a + came(d.did).length, 0),
+    did: inside.reduce((a, d) => a + came(didOn(d)).length, 0),
     page: inside.filter((d) => d.page).length,
-    you: inside.reduce((a, d) => a + d.learned.filter((l) => l.how === "kept" || l.how === "changed").length, 0),
+    you: inside.reduce((a, d) => a + learnedOn(d).filter((l) => l.how === "kept" || l.how === "changed").length, 0),
     us: facts.data?.standing?.length ?? 0,
   };
   const known = { did: whole && did.data, page: pages.data, you: facts.data, us: facts.data };
@@ -420,11 +421,11 @@ function Stones({ standing, known, onOpen }: { standing: readonly MemoryRow[]; k
 
 // ---------- near to a day ----------
 
-const HOUR = 3_600_000;
-const NAMED = [6, 12, 18] as const;
+const NAMED = [0, 6, 12, 18] as const;
 
 interface NearProps {
   day: Day;
+  hours: PageHours;
   read: boolean;
   now: number;
   today: string;
@@ -434,8 +435,9 @@ interface NearProps {
   onBack: () => void;
   onDay: (key: string) => void;
 }
-/** The line is one day now: what she did stands at its hour, and under it is the day whole. */
-function Near({ day, read, now, today, w, edge, mirror, onBack, onDay }: NearProps) {
+/** The line is one day now, from the hour of the page before to the hour of its own: what she did stands at its time, and
+ *  under it is the day whole. */
+function Near({ day, hours, read, now, today, w, edge, mirror, onBack, onDay }: NearProps) {
   const ref = useVisit();
   const did = useBook((s) => s.did);
   const pages = useBook((s) => s.pages);
@@ -443,9 +445,11 @@ function Near({ day, read, now, today, w, edge, mirror, onBack, onDay }: NearPro
   const [lit, setLit] = useState<string | null>(null);
   const { key, page } = day;
   const things = matters(came(day.did));
-  const start = new Date(noonOf(key)).setHours(0, 0, 0, 0);
-  const place = (at: number) => `${Math.max(0, Math.min(1, (at - start) / (24 * HOUR))) * 100}%`;
-  const rows = layRows(things.map((of) => ({ of, at: ((Date.parse(of.at) - start) / (24 * HOUR)) * (w - 2 * edge), wide: 22 })), 4, 2);
+  const { from, to: ends } = spanOf(key, hours);
+  const share = (at: number) => Math.max(0, Math.min(1, (at - from) / (ends - from)));
+  const place = (at: number) => `${share(at) * 100}%`;
+  const rows = layRows(things.map((of) => ({ of, at: share(Date.parse(of.at)) * (w - 2 * edge), wide: 22 })), 4, 2);
+  const named = [-1, 0, 1].flatMap((d) => NAMED.map((hour) => ({ hour, at: new Date(noonOf(dayAfter(key, d))).setHours(hour, 0, 0, 0) }))).filter(({ at }) => at > from && at < ends);
   const [before, after] = [dayAfter(key, -1), dayAfter(key, 1)];
   useKeyHandler((e) => {
     if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return false;
@@ -454,6 +458,7 @@ function Near({ day, read, now, today, w, edge, mirror, onBack, onDay }: NearPro
     return true;
   });
   const learned = day.learned.filter((l) => l.how !== "gone");
+  const later = { did: matters(came(day.later.did)), learned: day.later.learned.filter((l) => l.how !== "gone") };
   return (
     <section ref={ref} tabIndex={-1} className="lm-pp-book-near" aria-label={dayTitle(key, now)}>
       <header>
@@ -477,10 +482,10 @@ function Near({ day, read, now, today, w, edge, mirror, onBack, onDay }: NearPro
           </span>
         ))}
         {page ? <i className="lm-pp-book-light" style={{ insetInlineStart: place(Date.parse(page.at)) }} /> : null}
-        {key === today ? <i data-now="" style={{ insetInlineStart: place(now) }} /> : null}
-        {NAMED.map((n) => (
-          <small key={n} style={{ insetInlineStart: place(start + n * HOUR) }}>
-            {hourWord(n)}
+        {key === today && now < ends ? <i data-now="" style={{ insetInlineStart: place(now) }} /> : null}
+        {named.map(({ hour, at }) => (
+          <small key={at} style={{ insetInlineStart: place(at) }}>
+            {hourWord(hour)}
           </small>
         ))}
       </div>
@@ -505,7 +510,7 @@ function Near({ day, read, now, today, w, edge, mirror, onBack, onDay }: NearPro
             {things.length ? (
               <ul onPointerLeave={() => setLit(null)} onPointerOver={(e) => setLit((e.target as Element).closest<HTMLElement>("[data-did]")?.dataset.did ?? null)}>
                 {things.map((i) => (
-                  <DidRow key={i.id} item={i} now={now} />
+                  <DidRow key={i.id} item={i} now={now} on={key} />
                 ))}
               </ul>
             ) : read ? (
@@ -519,6 +524,19 @@ function Near({ day, read, now, today, w, edge, mirror, onBack, onDay }: NearPro
               <h3>{t("pp.book.you.learned", { n: learned.length })}</h3>
               <ul>
                 {learned.map((l) => (
+                  <Fact key={l.key} fact={l.fact as MemoryRow} open={fact === l.key} onOpen={(on) => setFact(on ? l.key : null)} />
+                ))}
+              </ul>
+            </section>
+          ) : null}
+          {later.did.length || later.learned.length ? (
+            <section className="lm-pp-book-part" data-later="">
+              <h3>{t("pp.book.later")}</h3>
+              <ul>
+                {later.did.map((i) => (
+                  <DidRow key={i.id} item={i} now={now} />
+                ))}
+                {later.learned.map((l) => (
                   <Fact key={l.key} fact={l.fact as MemoryRow} open={fact === l.key} onOpen={(on) => setFact(on ? l.key : null)} />
                 ))}
               </ul>

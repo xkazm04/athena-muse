@@ -11,9 +11,9 @@ import { frameOf } from "../../home/poses";
 import { dateFormat } from "../../locale/format";
 import { t, useLocale } from "../../locale/t";
 import { useMain } from "../../../main/store";
-import { beginningOf, came, type Day, dayAfter, daysBetween, dayKey, howOf, lastCame, leavesOf, type Learned, lineOf, matters, needsEye, noonOf, outcomesOf, wholeFrom } from "./model";
+import { beginningOf, came, type Day, dayAfter, daysBetween, dayKey, didOn, emptyDay, howOf, learnedOn, lastCame, leavesOf, type Learned, lineOf, matters, needsEye, noonOf, outcomesOf, wholeFrom } from "./model";
 import { Agreed, DidDays, DidRow, Fact, isNew, Known, Manner, PageDeeds, PageDoors, PageWords, Rules, SaidLine, TalkDoor, Teach, useBookDays, useBookPlace, useEscape, useSize, useSteps, Waiting, Ways } from "./parts";
-import { earlierPages, readDidTo, useBook } from "./store";
+import { byPage, earlierPages, readDidTo, useBook } from "./store";
 import { dayName, dayTitle, hourOfDay, mannerOf, stretch } from "./words";
 
 type Chapter = "days" | "did" | "you" | "us";
@@ -34,14 +34,18 @@ export default function One(props: StageProps) {
   const { h } = useSize();
   const mirror = useLocale() === "ar";
   const book = useBookDays(now);
-  const { days, pages } = book;
+  const { days, leaves: told, pages } = book;
   const today = dayKey(now);
-  const leaves = useMemo(() => leavesOf(days, today), [days, today]);
+  const leaves = useMemo(() => leavesOf(told, today), [told, today]);
   // it opens where she wrote last
   const newest = pages.data?.rows[0]?.day ?? today;
+  const [first, setFirst] = useState<string | null>(null);
+  if (pages.data && (!first || newest > first)) setFirst(newest);
   const [chosen, setChosen] = useState<string | null>(null);
-  const open = chosen && (days.has(chosen) || chosen === today) ? chosen : newest;
-  const at = leaves.indexOf(open);
+  // a page may be gone while it is open: its day stays, as one without a page
+  const open = chosen ?? first ?? today;
+  const past = leaves.filter((k) => k < open);
+  const next = leaves.filter((k) => k > open);
   const [chapter, setChapter] = useState<Chapter>("days");
   const [fact, setFact] = useState<string | null>(null);
   /** Which way the leaf went last, and how often one went: each time one goes over the back. */
@@ -49,7 +53,7 @@ export default function One(props: StageProps) {
 
   // what she did is read as far back as the line of days goes
   const { from } = lineOf(open, today, SPAN);
-  const whole = wholeFrom(book.did.data, today);
+  const whole = wholeFrom(book.did.data, today, byPage(book.hours.data));
   const loaded = book.did.data !== null;
   useEffect(() => {
     if (loaded && whole > from) void readDidTo(from);
@@ -65,11 +69,11 @@ export default function One(props: StageProps) {
   );
   const leaf = useCallback(
     (by: 1 | -1) => {
-      const next = leaves[at + by];
-      if (next) show(next);
+      const to = by > 0 ? next[0] : past[past.length - 1];
+      if (to) show(to);
       else if (by < 0 && pages.data?.more) void earlierPages();
     },
-    [leaves, at, show, pages.data],
+    [next, past, show, pages.data],
   );
   const turnTo = (to: Chapter, of: string | null = null) => {
     if (to === chapter && of === fact) return;
@@ -86,9 +90,9 @@ export default function One(props: StageProps) {
   useEscape(chapter === "days" ? null : () => turnTo("days"));
 
   const { bar, dock } = frameOf(h);
-  const before = Math.min(THICK, Math.max(0, at) * LEAF + (pages.data?.more ? 6 : 0));
-  const after = Math.min(THICK, Math.max(0, leaves.length - 1 - at) * LEAF);
-  const day = days.get(open) ?? { key: open, page: null, did: [], learned: [] };
+  const before = Math.min(THICK, past.length * LEAF + (pages.data?.more ? 6 : 0));
+  const after = Math.min(THICK, next.length * LEAF);
+  const day = told.get(open) ?? emptyDay(open);
   const style = { "--lm-bk-top": `${bar}px`, "--lm-bk-foot": `${dock}px`, "--lm-bk-before": `${before}px`, "--lm-bk-after": `${after}px` } as CSSProperties;
 
   return (
@@ -102,7 +106,7 @@ export default function One(props: StageProps) {
         {turn.n ? <i key={turn.n} className="lm-pp-book-turning" aria-hidden="true" /> : null}
         <Tabs chapter={chapter} book={book} onOpen={turnTo} />
       </article>
-      {chapter === "days" ? <Line open={open} today={today} now={now} days={days} leaves={leaves} more={pages.data?.more === true} onOpen={show} onLeaf={leaf} /> : <SaidLine />}
+      {chapter === "days" ? <Line open={open} today={today} now={now} days={told} back={past.length > 0 || pages.data?.more === true} on={next.length > 0} onOpen={show} onLeaf={leaf} /> : <SaidLine />}
     </div>
   );
 }
@@ -173,7 +177,7 @@ function Leaf({ day, now, today, pages, read, onAll }: { day: Day; now: number; 
             {did.length ? (
               <ul>
                 {did.slice(0, most).map((i) => (
-                  <DidRow key={i.id} item={i} now={now} />
+                  <DidRow key={i.id} item={i} now={now} on={key} />
                 ))}
               </ul>
             ) : read ? (
@@ -211,12 +215,33 @@ function Leaf({ day, now, today, pages, read, onAll }: { day: Day; now: number; 
               </ul>
             </section>
           ) : null}
+          <Later day={day} now={now} onOpen={(l) => onAll(l.how === "agreed" ? "us" : "you", l.key)} />
         </div>
         <footer>
           <Teach lead={t("pp.book.teach.lead")} most={3} />
         </footer>
       </section>
     </>
+  );
+}
+
+/** What came after the hour of today's page: she tells it tomorrow. */
+function Later({ day: { later }, now, onOpen }: { day: Day; now: number; onOpen: (of: Learned) => void }) {
+  const did = matters(came(later.did));
+  const learned = later.learned.filter((l) => l.how !== "gone");
+  if (!did.length && !learned.length) return null;
+  return (
+    <section className="lm-pp-book-part" data-later="">
+      <h3>{t("pp.book.later")}</h3>
+      <ul>
+        {did.map((i) => (
+          <DidRow key={i.id} item={i} now={now} />
+        ))}
+        {learned.map((l) => (
+          <Line1 key={l.key} of={l} onOpen={() => onOpen(l)} />
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -375,14 +400,13 @@ function Empty() {
 
 // ---------- the line of days ----------
 
-function Line({ open, today, now, days, leaves, more, onOpen, onLeaf }: { open: string; today: string; now: number; days: ReadonlyMap<string, Day>; leaves: readonly string[]; more: boolean; onOpen: (key: string) => void; onLeaf: (by: 1 | -1) => void }) {
+function Line({ open, today, now, days, back, on, onOpen, onLeaf }: { open: string; today: string; now: number; days: ReadonlyMap<string, Day>; back: boolean; on: boolean; onOpen: (key: string) => void; onLeaf: (by: 1 | -1) => void }) {
   const { from, to } = lineOf(open, today, SPAN);
   const all = Array.from({ length: SPAN }, (_, i) => dayAfter(from, i));
-  const at = leaves.indexOf(open);
   const month = dateFormat({ month: "long" });
   return (
     <div className="lm-pp-book-line">
-      <button type="button" className="lm-pp-book-do" disabled={at <= 0 && !more} onClick={() => onLeaf(-1)}>
+      <button type="button" className="lm-pp-book-do" disabled={!back} onClick={() => onLeaf(-1)}>
         {t("pp.book.page.prev")}
       </button>
       <ol aria-label={t("pp.book.page.line")}>
@@ -391,8 +415,8 @@ function Line({ open, today, now, days, leaves, more, onOpen, onLeaf }: { open: 
           const page = day?.page;
           const first = new Date(noonOf(key)).getDate() === 1;
           const place = { insetInlineStart: `${(i / (SPAN - 1)) * 100}%` };
-          const busy = Math.min(1, (day?.did.length ?? 0) / 5);
-          const agreed = day?.learned.some((l) => "always" in l.fact && howOf(l.fact) === "agreed");
+          const busy = Math.min(1, didOn(day).length / 5);
+          const agreed = learnedOn(day).some((l) => "always" in l.fact && howOf(l.fact) === "agreed");
           return (
             <li key={key} style={{ ...place, "--lm-bk-busy": busy } as CSSProperties} data-page={page ? "" : undefined} data-agreed={agreed || undefined} data-open={key === open || undefined}>
               {page || key === today ? (
@@ -407,7 +431,7 @@ function Line({ open, today, now, days, leaves, more, onOpen, onLeaf }: { open: 
           );
         })}
       </ol>
-      <button type="button" className="lm-pp-book-do" disabled={at >= leaves.length - 1} onClick={() => onLeaf(1)}>
+      <button type="button" className="lm-pp-book-do" disabled={!on} onClick={() => onLeaf(1)}>
         {t("pp.book.page.next")}
       </button>
     </div>
