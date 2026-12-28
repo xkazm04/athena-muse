@@ -124,7 +124,7 @@ describe("the frame", () => {
   it("says why something was not kept, and the page takes it back", async () => {
     const { press, answers } = await open({ onAct: vi.fn().mockRejectedValue(new DaemonError(409, "conflict" as never, "a later entry changed the same")) });
     await press(put);
-    expect(answers().at(-1)).toMatchObject({ what: "not_sent" });
+    expect(answers().at(-1)).toMatchObject({ what: "not_sent", failed: true });
     expect(screen.getByText(/a later entry changed the same/)).toBeTruthy();
   });
   it("does nothing with what is done on a trial", async () => {
@@ -240,7 +240,7 @@ describe("the levels of a page", () => {
   it("the window hears where the page stands, and opens a view or goes back in it", async () => {
     const onView = vi.fn(), { say, told, view, props } = await open({ onView });
     await say({ type: "view", at: "tenant:novak" });
-    expect(onView).toHaveBeenCalledWith("tenant:novak");
+    expect(onView).toHaveBeenCalledWith("tenant:novak", false);
     for (const to of ["tenant:kral", ""]) await act(async () => (view.rerender(<Frame {...props} onView={onView} go={{ to }} />), void (await new Promise((done) => setTimeout(done, 30)))));
     expect(told.filter((t) => t.type === "open" || t.type === "back")).toEqual([{ type: "open", to: "tenant:kral" }, { type: "back" }]);
   });

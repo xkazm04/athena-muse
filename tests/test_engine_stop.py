@@ -68,13 +68,13 @@ def stopped_after(engine: Any, seconds: float) -> tuple[list[Any], str, float]:
 
 @pytest.mark.parametrize("name", NAMES)
 def test_stop_while_waiting_for_the_first_byte(name: str) -> None:
-    before = threading.active_count()
+    before = set(threading.enumerate())
     with serving() as server:
         engine = engines(server.url)[name]
         got, reason, took = stopped_after(engine, 0.3)
         assert got == [] and reason == STOPPED and took < 1.0
         settled(server)
-    assert threading.active_count() == before
+    assert not set(threading.enumerate()) - before  # one left over from another test may have ended meanwhile
 
 
 @pytest.mark.parametrize("name", NAMES)

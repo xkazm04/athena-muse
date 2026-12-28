@@ -5,10 +5,12 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, cast
 
-from athena.contracts import OwnSet, PageBy, PageRecord, PageRow
+from athena import clock
+from athena.contracts import OwnSet, PageBy, PagePromise, PageRecord, PageRow
 from athena.fill import relied, shape, state, witness
 from athena.fill.rows import Places, ref_of
-from athena.own import kinds
+from athena.own import kinds, past
+from athena.pages import stand, versions
 from athena.pages import store as pages
 
 if TYPE_CHECKING:
@@ -25,6 +27,24 @@ def open_line(
     return pages.open_change(daemon, space_id, by=by, words=words)
 
 
+def spared(daemon: Daemon, space_id: str, now: state.Row, own: OwnSet, some: list[PageRow]) -> set[str]:
+    """Those who must not know of something, among what stands there and `some`: by the page in use, and
+    before there is one by the promise this was signed with. No question is open about them: a choice they
+    were not told of stays empty, where "to ask" would put them on the list of those to write to."""
+    used = versions.used(daemon, space_id)
+    secret = used["promise"].get("kept_from", []) if used else now.body.get("kept_from", [])
+    if not secret:
+        return set()
+    promise = cast(PagePromise, {"kept_from": secret})
+    there = kinds.records(daemon, space_id)
+    return stand.spared(own, promise, [*there, *some], past.day_of(clock.now_iso()))
+
+
+def _closed(field: Mapping[str, Any], v: Any, origin: str) -> bool:
+    """Whether this says nothing of somebody who must not know but that something is still open."""
+    return field["type"] in ("choice", "yes_no") and (origin == "model" or v == relied.neutral(field))
+
+
 def write(
     daemon: Daemon,
     space_id: str,
@@ -35,8 +55,10 @@ def write(
     usual: Mapping[str, Mapping[str, str]] | None = None,
 ) -> None:
     """Puts rows in where nothing stands yet, under the line of this filling. A draft of hers gives way to
-    what was told or read; what the person entered or took out stays as they left it."""
+    what was told or read; what the person entered or took out stays as they left it. Somebody who must not
+    know gets no open question."""
     own = kinds.of(daemon, space_id)
+    bare = spared(daemon, space_id, now, own, some)
     there = {name_of(r): r for r in kinds.records(daemon, space_id)}
     out = {ref for ref, gone in kinds.ever(daemon, space_id).items() if gone}
     rows_: list[PageRow] = []
@@ -50,6 +72,7 @@ def write(
             f: v
             for f, v in row.get("fields", {}).items()
             if f in specs
+            and not (ref in bare and _closed(specs[f], v, origin))
             and (
                 shape.empty(held.get(f))
                 or held[f] == relied.neutral(specs[f])
@@ -70,6 +93,7 @@ def write(
             change=now.change,
             usual=usual,
             places=places,
+            bare=bare,
         )
 
 
@@ -146,6 +170,8 @@ def put_right(
     empty: dict[str, list[str]] = {}
     drafts: dict[str, dict[str, Any]] = {}
     gone: list[str] = []
+    bare = spared(daemon, space_id, now, own, [])
+    specs = {(k["key"], f["key"]): f for k in own["kinds"] for f in k["fields"]}
     marked = {(k["key"], f["key"]) for k in own["kinds"] for f in k["fields"] if f.get("careful")}
     for c in claims:
         r = there.get(c.record)
@@ -159,7 +185,8 @@ def put_right(
             gone.append(c.record)
         else:
             empty.setdefault(c.record, []).append(c.field)
-            if c.weight == "loose":
+            spec = specs.get((r["kind"], c.field))
+            if c.weight == "loose" and not (c.record in bare and spec and _closed(spec, c.says, "model")):
                 drafts.setdefault(c.record, {})[c.field] = c.says
     if gone:
         kinds.taken(daemon, space_id, gone, by="athena", change=now.change)
@@ -172,4 +199,4 @@ def put_right(
     hers = [row(ref, fields=f) for ref, f in drafts.items() if ref not in gone]
     for some, origin in ((off, "person"), (hers, "model")):
         if some:
-            kinds.put_own(daemon, space_id, some, by="athena", origin=origin, change=now.change)
+            kinds.put_own(daemon, space_id, some, by="athena", origin=origin, change=now.change, bare=bare)

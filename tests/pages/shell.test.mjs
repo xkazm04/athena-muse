@@ -93,6 +93,18 @@ test("what is typed in a place is there again, whichever way one leaves it, and 
   assert.equal((await said(FIELDS)).ok, "yes");
   assert.match((await said(FIELDS.replace('{ name: "name", "aria-label"', '{ id: "f" + Math.random(), "aria-label"'))).line, /Name.*then/); // a field with another name each time is really lost
 });
+test("the window hears at once where the page stands, and that the corners beside its places are free", async () => {
+  await show({ kase: CASE, html: PAGE, trial: "today" });
+  assert.deepEqual((await w.heard("view")).map(({ at, places }) => [at, places]), [["home", true]]);
+});
+test("a sign in the page's own link at the foot stays small, and nothing it holds moves the places out of sight", async () => {
+  const html = PAGE.replace(/foot: \(\) => .*"The first note"\)/, `foot: () => el("button", { type: "button", id: "tall", "data-opens": "notes" }, "The first talk", el("svg", { viewBox: "0 0 16 16" }, el("path", { d: "m6 3.5 4.5 4.5L6 12.5" })), el("i", { style: "display:block;height:300px" }))`);
+  assert.notEqual(html, PAGE);
+  await show({ kase: CASE, html, trial: "today" });
+  assert.equal(await w.inside(`document.querySelector("#tall svg").getBoundingClientRect().height`), 16);
+  await w.inside(`document.querySelector("#p-text").focus(), document.querySelector("#tall").scrollIntoView({ block: "end" }), 1`);
+  assert.equal(await w.inside(`document.querySelector(".p-top").getBoundingClientRect().top`), 0);
+});
 test("words a day field could not read stay, also when a button beside it writes something else", async () => {
   const kase = { ...CASE, records: CASE.records.map((r) => (r.key === "first" ? { ...r, fields: { ...r.fields, day: "2027-01-20" }, guessed: ["day"] } : r)) };
   const html = PAGE.replace("notes: () =>", `notes: () => el("form", { id: "f", onsubmit: (e) => e.preventDefault() }, el("button", { type: "button", id: "right", onclick: () => athena.keep("note", "first") }, "That day is right"), athena.field("day", { label: "Another day", id: "other", value: athena.get("note", "first").day, onchange: (day) => athena.put("note", "first", { day }) })), all_notes: () =>`);
@@ -160,6 +172,57 @@ test("the writing line writes one act, and what is half typed is still there in 
   await w.key("Enter");
   await sleep(200);
   assert.equal((await w.heard("act")).length, 1); // nothing is written of nothing
+});
+test("what could not be kept stands in the writing line again, before what is typed since", async () => {
+  await show();
+  await w.pressOn("#p-text", 60);
+  for (const k of "abc") await w.key(k);
+  await w.key("Enter");
+  await sleep(150);
+  assert.equal(await w.inside(`document.querySelector("#p-text").value`), "");
+  for (const k of "de") await w.key(k);
+  await w.tell({ type: "answer", id: (await w.heard("act"))[0].id, what: "not_sent", failed: true });
+  await sleep(150);
+  assert.equal(await w.inside(`document.querySelector("#p-text").value`), "abc de");
+  await w.key("Enter");
+  await sleep(150);
+  const acts = await w.heard("act");
+  assert.equal(acts.at(-1).put[0].fields.text, "abc de");
+  await w.tell({ type: "answer", id: acts.at(-1).id, what: "kept", rows: [], removed: [] });
+  await sleep(150);
+  assert.equal(await w.inside(`document.querySelector("#p-text").value`), "");
+});
+const GIVEN = PAGE.replace("orders: () =>", `orders_: () => null, orders: () => el("section", el("h1", "Orders"), el("details", { id: "new" }, el("summary", "Write one"), el("form", { id: "f", onsubmit: (e) => { e.preventDefault(); const t = e.target.elements.words.value; e.target.reset(); athena.put("note", null, { text: t }); } }, el("input", { name: "words", "aria-label": "Words" }), el("button", "Add"))), el("input", { id: "own", "aria-label": "Text", value: athena.get("note", "first").text, onchange: (e) => athena.put("note", "first", { text: e.target.value }) })), was_: () =>`);
+test("a form that could not be kept is open again with its words, also after another place; a no gives the record back", async () => {
+  await show({ html: GIVEN });
+  const answer = async (more) => (await w.tell({ type: "answer", id: (await w.heard("act")).at(-1).id, what: "not_sent", ...more }), await sleep(150));
+  const held = () => w.inside(`[document.querySelector("#new").open, document.querySelector("#f input").value, document.querySelector("#own").value]`);
+  await w.pressOn(place("orders"), 700);
+  const first = (await held())[2];
+  await w.pressOn("#new summary", 200);
+  for (const k of "abc") await w.key(k);
+  await w.key("Enter");
+  await sleep(150);
+  assert.deepEqual((await held()).slice(1), ["", first]);
+  await w.pressOn(place("notes"), 700);
+  await answer({ failed: true });
+  await w.pressOn(place("orders"), 700);
+  assert.deepEqual(await held(), [true, "abc", first]);
+  // a field that writes itself
+  await w.pressOn("#own", 60);
+  await w.inside(`document.querySelector("#own").select()`);
+  for (const k of "xy") await w.key(k);
+  await w.key("Enter");
+  await sleep(150);
+  await answer({ failed: true });
+  assert.equal((await held())[2], "xy");
+  // the person said no: nothing is typed again
+  await w.pressOn("#own", 60);
+  await w.key("z");
+  await w.key("Enter");
+  await sleep(150);
+  await answer({});
+  assert.equal((await held())[2], first);
 });
 const ink = `(() => { const c = document.querySelector('canvas[data-art="scene"]'); if (!c || !c.width) return null; const { data } = c.getContext("2d").getImageData(0, 0, c.width, c.height); let n = 0, sum = 0; for (let i = 0; i < data.length; i += 4) if (data[i + 3] > 200) { n++; sum += data[i] + data[i + 1] + data[i + 2]; } return [n, sum / n / 3, c.width / c.clientWidth]; })()`;
 test("a scene is drawn by the frame's pen, by night and by day, and her code cannot bring in one of its own", async () => {

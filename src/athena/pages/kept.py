@@ -1,19 +1,23 @@
 """One kept project of the study ("Five exams in four weeks", an invented student), which every part not built
-yet answers from: her kinds, 31 records, figures, lists, a page and two sentences. Nothing it answers is about
-the project that asks, so a view made of it is marked `simulated`."""
+yet answers from, and which a test or a script can put in the place of every project's page (`stand_in`): her
+kinds, 31 records, figures, lists, a page and two sentences. Nothing it answers is about the project that
+asks, so a view made of it is marked `simulated`."""
 
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from functools import cache
 from importlib import resources
-from typing import NotRequired, TypedDict, cast
+from typing import Any, NotRequired, TypedDict, cast
 
 from athena.contracts import (
     OwnFigureValue,
     OwnListed,
     OwnSet,
+    PageActBody,
     PageActed,
+    PageCheckedBody,
     PageLine,
     PagePromise,
     PageRecord,
@@ -135,3 +139,45 @@ def acted(change: int, rows: list[PageRecord], removed: list[str]) -> PageActed:
         "lists": kept["lists"],
         "passed": kept["passed"],
     }
+
+
+def stand_in(patch: Callable[[Any, str, Any], None]) -> None:
+    """Every project has this one's page, for a test of the frame or a script that tries it: `patch` is
+    `setattr`, or a test's own that takes it back."""
+    from athena.pages import run, store, versions
+
+    def every(_daemon: Any, _space: str) -> list[PageVersion]:
+        return [version()]
+
+    def html_of(_daemon: Any, _space: str, _n: int) -> str:
+        return html()
+
+    def drawn(_daemon: Any, _space: str, _n: int) -> dict[str, str]:
+        return drawings()
+
+    def lines(_daemon: Any, _space: str, _n: int) -> list[PageLine]:
+        return case().get("lines", [])
+
+    def seen(_daemon: Any, space_id: str) -> PageView:
+        return view(space_id)
+
+    def act(_daemon: Any, _space: str, body: PageActBody) -> PageActed:
+        rows = [put(row) for row in (*body.get("put", []), *body.get("keep", []))]
+        return acted(1, rows, body.get("remove", []))
+
+    def undo(_daemon: Any, _space: str, n: int) -> PageActed:
+        return acted(n, [], [])
+
+    def use(_daemon: Any, space_id: str, _n: int) -> PageView:
+        return view(space_id)
+
+    parts = {"every": every, "html": html_of, "drawings": drawn, "lines": lines, "use": use}
+    for name, given in parts.items():
+        patch(versions, name, given)
+    for name, stands in (("view", seen), ("act", act), ("undo", undo)):
+        patch(store, name, stands)
+
+    def checked(_daemon: Any, space_id: str, _n: int, _body: PageCheckedBody) -> PageView:
+        return view(space_id)
+
+    patch(run, "checked", checked)

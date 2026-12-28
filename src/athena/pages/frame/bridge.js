@@ -77,7 +77,7 @@
   // The keyboard is the page's once the person pressed on it or came to it with Tab, until they go to something of the window's. A letter that lands here without
   // that was meant for Athena's own box: it goes back there, and nothing on the page hears it.
   let invited = !framed || trial !== "";
-  addEventListener("pointerdown", (e) => { if (real(e)) invited = true; }, true);
+  addEventListener("pointerdown", (e) => { if (real(e)) { invited = true; send("hand"); } }, true);
   for (const type of ["keydown", "keypress", "keyup", "beforeinput"]) addEventListener(type, (e) => {
     if (invited || !e.isTrusted) return;
     e.preventDefault(); e.stopImmediatePropagation();
@@ -178,12 +178,14 @@
   const may = (kind, what) => { if (promise && !(promise.changes[kind] ?? []).includes(what)) throw new Error(`athena: this page does not say that it changes "${kind}.${what}"`); };
   const change = (op) => {
     for (const g of giving) gave.add(g);
+    const from = giving.filter((g) => g.typed);
     if (!act) {
       const fresh = spare.key || spare.hand;
       if (!fresh) { send("unpressed", { of: idOf(op.kind, op.key) }); throw new Error("athena: something is written only when the person presses"); }
-      act = { n: take(), ops: [], says: "", id: 0, left: leaving }; waiting.push(act);
+      act = { n: take(), ops: [], from: [], says: "", id: 0, left: leaving }; waiting.push(act);
       if (leaving) later(() => flush(true), 0); else if (!held) later(flush, 0);
     }
+    for (const g of from) if (!act.from.includes(g)) act.from.push(g);
     const id = idOf(op.kind, op.key), i = act.ops.findIndex((o) => idOf(o.kind, o.key) === id), first = act.ops[i];
     // each record stands in an act once, as it is at its end
     if (i < 0) act.ops.push(op);
@@ -249,8 +251,8 @@
   let trying = null;
   const heed = (m) => { switch (m?.type) {
     case "answer": {
-      const { id, what, rows: given, removed } = m, mine = waiting.find((a) => a.id === id);
-      if (mine) { waiting = waiting.filter((a) => a !== mine); for (const r of given ?? []) own_.add(r.turn); into(given, removed); changed(); return; }
+      const { id, what, rows: given, removed, failed } = m, mine = waiting.find((a) => a.id === id);
+      if (mine) { waiting = waiting.filter((a) => a !== mine); if (failed === true) typedAgain(mine); for (const r of given ?? []) own_.add(r.turn); into(given, removed); changed(); return; }
       answers.get(id)?.(what);
       return;
     }
@@ -552,7 +554,7 @@
   /** What was changed, given or pressed in this very moment, and what of it wrote something since the last drawing. */
   let giving = [];
   const gave = new Set(), left = new Map();
-  for (const how of ["change", "submit", "click"]) addEventListener(how, (e) => { const one = { how, at: e.target }; giving.push(one); later(() => { giving = giving.filter((g) => g !== one); if (!views) gave.clear(); }, 0); }, true);
+  for (const how of ["change", "submit", "click"]) addEventListener(how, (e) => { const one = { how, at: e.target, typed: views && typedFor(how, e.target), view: stands_ }; giving.push(one); later(() => { giving = giving.filter((g) => g !== one); if (!views) gave.clear(); }, 0); }, true);
   /** What this field held was given: it wrote itself, or its form was sent. */
   function taken(e) { return !e.__unread && [...gave].some(({ how, at }) => at === e || (how !== "change" && e.form && at.closest?.("form") === e.form)); }
   /** The writing in there was given: its form was sent, or its only field. */
@@ -584,6 +586,19 @@
       from: from && old.contains(from) ? spotOf(old, from) : left.get(id)?.from,
     });
   };
+  // What was given and could not be kept is typed again: nobody writes the same words twice because the service was away.
+  const unkept = new Map();
+  /** What the person had put into the fields this gives: a whole form, or the one field of words that writes itself. A tick goes back to the record. */
+  function typedFor(how, at) {
+    const form = how === "change" ? null : at?.closest?.("form"), box = room?.firstElementChild;
+    if (!box || (!form && (how !== "change" || !at.matches?.(FIELDS) || /^(checkbox|radio)$/.test(at.type)))) return null;
+    const all = fieldsOf(box).filter(([, e]) => (form ? e.form === form : e === at) && e.__was !== undefined && holdsNow(e) !== e.__was);
+    return all.length ? Object.fromEntries(all.map(([k, e]) => [k, { value: holdsNow(e), was: e.__was }])) : null;
+  }
+  function typedAgain(one) {
+    for (const g of one.from) unkept.set(g.view, { ...unkept.get(g.view), ...g.typed });
+    if (one.jot) { jot = jot.trim() ? `${one.jot} ${jot}` : one.jot; const line_ = document.getElementById("p-text"); if (line_) line_.value = jot; }
+  }
   const giveBack = (now, typed) => {
     for (const [key, e] of fieldsOf(now)) {
       const was = (e.__was = holdsNow(e)), k = typed?.[key];
@@ -622,6 +637,7 @@
     return el("form", { id: "p-quick", onsubmit(e) {
       e.preventDefault(); const words = jot.trim(); if (!words) return;
       api.act(mark("noted"), () => write(notes.kind, null, { [notes.text]: words, ...(notes.day ? { [notes.day]: today } : {}), ...(notes.who && jotter ? { [notes.who]: f.type === "links" ? [jotter] : jotter } : {}) }));
+      if (act) act.jot = words;
       jot = ""; const line_ = document.getElementById("p-text"); if (line_) line_.value = "";
     } },
       writers.length > 1 && el("select", { id: "p-who", "aria-label": mark("writer"), value: jotter, onchange: (e) => { jotter = e.target.value; } }, writers.map((w) => el("option", { value: w }, called_(w)))),
@@ -667,11 +683,15 @@
     for (const e of view.querySelectorAll("[data-opens],[data-takes]")) if (!e.matches("a[href],button,summary,input,select,textarea")) { if (!e.hasAttribute("tabindex")) e.setAttribute("tabindex", "0"); if (/^(TR|LI)$/.test(e.tagName) && !e.hasAttribute("aria-label")) e.setAttribute("aria-label", [...(e.tagName === "TR" ? e.children : [e])].map(wordsOf).filter(Boolean).join(", ")); /* a row has no name of its own */ if (!e.hasAttribute("role") && !/^(TR|TD|TH|LI)$/.test(e.tagName) && !e.querySelector(CAN)) e.setAttribute("role", "button"); }
     return view;
   };
+  /** Tells the window where the page stands, and whether the line of places is over it: its corners are free for the window then. */
+  const stands = () => send("view", { at: hereNow(), ...(shell?.places.length ? { places: true } : {}) });
   /** Puts it up with everything it had when it was left. `to`: what has the focus then. */
   const settle = (now, to) => {
     const id = hereNow(), kept = left.get(id);
     for (const i of kept?.open ?? []) { const d = now.querySelector(`details#${CSS.escape(i)}`); if (d) d.open = true; }
-    giveBack(now, kept?.typed);
+    const again_ = unkept.get(id); unkept.delete(id);
+    giveBack(now, { ...again_, ...kept?.typed });
+    if (again_) for (const [k, e] of fieldsOf(now)) if (Object.hasOwn(again_, k)) for (let d = e.closest("details"); d; d = d.parentElement?.closest("details")) d.open = true;
     placing = true; // a field that is taken away was not left: what is half typed in it is not given
     room.replaceChildren(now);
     stands_ = id; gave.clear();
@@ -698,7 +718,7 @@
     let now;
     try { now = build(); } catch (e) { gave.clear(); return void send("error", { words: String(e?.message ?? e).slice(0, 300) }); }
     settle(now, hereNow() === was ? (kept) => kept?.spot && (spotIn(now, kept.spot) ?? now) : pressedOn(now, was));
-    if (hereNow() !== was) send("view", { at: hereNow() });
+    if (hereNow() !== was) stands();
     if (!still()) for (const e of now.querySelectorAll("[data-moves]")) { const a = places.get(e.dataset.moves), b = e.getBoundingClientRect(); if (a && Math.hypot(a.x - b.x, a.y - b.y) > 2) e.animate([{ translate: `${a.x - b.x}px ${a.y - b.y}px` }, { translate: "0px 0px" }], { duration: 420, easing: "cubic-bezier(.2,.8,.2,1)" }); }
   }
   addEventListener("compositionstart", () => { writing = true; }, true);
@@ -724,7 +744,7 @@
       moving = t;
       t.ready.catch(() => {}); t.finished.catch(() => {}).then(() => { if (moving === t) moving = null; if (b) b.style.viewTransitionName = ""; });
     }
-    send("view", { at: hereNow() });
+    stands();
   }
   // While the browser moves one view into the other nothing on the page can be hit. A press of the person ends the movement and
   // counts for what stands under it then.
@@ -930,7 +950,7 @@
       const places = more?.places ?? [];
       for (const p of places) if (!has(all, p) || p === "home" || p === "record" || !names[p]) throw new Error(`athena.views: the place "${p}" is a view with a name of its own`);
       shell = more ? { places: [...places], foot: typeof more.foot === "function" ? more.foot : null } : null;
-      views = all; called = names; where = []; room = document.getElementById("a-root") ?? document.body.appendChild(el("div", { id: "a-root" })); settle(build(), () => null);
+      views = all; called = names; where = []; room = document.getElementById("a-root") ?? document.body.appendChild(el("div", { id: "a-root" })); settle(build(), () => null); stands();
     },
     notes({ kind, text: into_, day, who, writers, asks }) {
       known(KINDS, kind, "kind"); may(kind, "+");
@@ -958,7 +978,7 @@
       if (as === "calendar" && !Array.isArray(days)) throw new Error("athena.out: a calendar takes `days`: [{ title, day, time?, minutes? }]");
       if (as === "table" && !(Array.isArray(head) && Array.isArray(lines))) throw new Error("athena.out: a table takes `head` and `rows`");
       if (list) known(LISTS, list, "list");
-      return wish("out", { name: humane(name), as, ...(as === "calendar" ? { days: days.map((d) => ({ ...copy(d), title: humane(d.title) })) } : as === "table" ? { head: head.map((c) => humane(c)), rows: lines.map((l) => l.map((c) => (typeof c === "number" ? c : humane(c, false)))) } : { body: humane(body), ...(as === "print" && typeof sheet === "string" ? { sheet } : {}) }), ...(list ? { list: day ? `${list}:${day}` : text(list) } : {}) });
+      return wish("out", { name: humane(name), as, ...(as === "calendar" ? { days: days.map((d) => ({ ...copy(d), title: humane(d.title) })) } : as === "table" ? { head: head.map((c) => humane(c)), rows: lines.map((l) => l.map((c) => (typeof c === "number" ? c : humane(c, false)))) } : { body: humane(body), ...(as === "print" && typeof sheet === "string" ? { sheet } : {}), ...(as === "print" ? { style: boot.paper ?? "" } : {}) }), ...(list ? { list: day ? `${list}:${day}` : text(list) } : {}) });
     },
   };
   Object.defineProperty(window, "athena", { value: Object.freeze(api), writable: false, configurable: false });

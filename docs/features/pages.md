@@ -15,18 +15,28 @@ The page itself and how it comes about: [A page of her own](page-of-her-own.md).
   then `window.event` holds the line itself. It is strict code, so no stack hands her code its inner functions.
 - **The levels** (`bridge.js`, `look.css`, `paper.css`; ADR 0171): a page names its views and papers, the bridge does the press, the way back,
   Escape, the focus, what was scrolled and typed, and the movement. `Frame` tells the window where the page stands (`onView`) and opens a view or
-  goes back (`go`). A paper is shown whole on the page; Print, Copy or Save opens the window's own card before anything leaves. Print keeps the
-  sheet as a file: the app does not print by itself.
+  goes back (`go`). A paper is shown whole on the page; Print, Copy or Save opens the window's own card before anything leaves. Print
+  (`paper.ts`) opens the system's own print view with the sheet alone on A4. The sheet is the page's words, so it is built anew from what only
+  draws, without code or an address, in a holder that is there while it is printed and never on the screen. The page is not told whether it was.
 - **The shell** (`bridge.js`, `shell.css`, `pen.js`; ADR 0177): the line of places over every view, a plain view of any record, the writing line
   at the foot, and the scene drawn with the frame's pen from a file beside the page. All of it only where the page asks for it, and out of reach of a page's general rules.
 - **What a page is told beside its records** (ADR 0177): what is new since the last visit (`pages/visits.py`), her words with what they rest
   on (`pages/live.py`, `held` and `standing`), and who must not know (`kept_from` of the promise, `frame/secret.ts` in the window).
-- **Find** (`pages/find.py`, `lumen/pages/Find.tsx`): every record by any word in it. Nothing shows it yet.
+- **What is kept** (`pages/versions.py`, `pages/store.py`): every version with its drawings, look and words; `act` holds a press against the
+  promise, asks for `sure` where a field keeps somebody safe, and is one line of `page_changes`; `undo` takes a line back whole. A project
+  without a page answers a press on version 0, the plain view. Tests and scripts of the frame put the kept example in its place (`kept.stand_in`).
+- **Find** (`pages/find.py`, `lumen/pages/Find.tsx`): every record by any word in it; what is found opens in the page.
+- **In its project** (`lumen/pages/here.ts`, `Page.tsx`, `Plain.tsx`, `own.css`; mounted by `lumen/use/LifeStage.tsx`): the page takes the place of
+  the project's report and has the stage to its edges, no head over it. The window puts three things beside it: the project's name, Find, and the last
+  thing done with its Undo, which goes to the service and is laid into the open page. Records put in from outside open it anew, once nobody is at it.
+  Without a version it is the plain view: figures with their sentences, and every field to be changed by hand. Files and messages cannot be kept
+  from a page yet, only copied (W1.9).
 - **What the frame draws itself** (`Over.tsx`, `frame.css`): the question before a careful field changes, a message to copy or
   keep, a calendar and a table shown before they are kept, the past of a record. The marks of what is assumed and the field for a
   day are put into the page by the bridge.
-- **The keyboard** (`guard.ts`) goes back to where it was when a page takes it without a press or Tab, and a letter that went
-  astray goes with it. Enter never does.
+- **The keyboard** (`guard.ts`) goes back to where it was when a page takes it without a press or Tab, within a second, and a letter that went
+  astray goes with it at once. Enter never does. That a hand pressed is said by the page's side of the line (`hand`): the window is not told of a
+  mouse over a page of another process. A page that was busy says it late and has the keyboard then, if nothing was done out here since.
 - **A page that hangs** (`alive.ts`) is opened again; the second time within ten minutes `onStuck` asks for the version before.
 - **A page that calls without a pause** is closed (`line.ts`: 400 messages a second on the line, or more than 3 past it) and opens
   again only when the person asks. The line carries texts, and one over 1.5 million letters is not read.
@@ -46,12 +56,13 @@ The page itself and how it comes about: [A page of her own](page-of-her-own.md).
   and its Undo, a second press after 0.02 and 0.3 s where the first did something, odd and empty
   entries, words half typed and then another choice or a refused press, presses that do nothing or add a record twice, the place of the keyboard, covers that do not close, 30 and 400 days
   later, what leaves, dragging and what only dragging reaches, then every control up to three presses deep.
-  What was not reached or not answered in time is `not_tried`, never `yes`, whoever is to blame, and `Checking.tsx` tells the person. They judge a page that means well; the walls
+  What was not reached or not answered in time is `not_tried`, never `yes`, whoever is to blame, and `Checking.tsx` tells the person.
+  A new page comes into use when it was looked at and used and every check says `yes` (`run.checked`); else it stays the new one with what was found. They judge a page that means well; the walls
   hold the one that does not. Of 30 faults a reader had planted they named 15 (ADR 0171); what a page means, they do not read.
 
 ## To try it
 
-- `node scripts/frame.mjs ways|walls|hang|memory|keyboard|press|save|drop|still|pictures|levels`: the running app under a name and a folder of its own.
+- `node scripts/frame.mjs ways|walls|hang|memory|keyboard|press|save|drop|still|pictures|levels|real`: the running app under a name and a folder of its own.
   Build the shell once before (`cargo build` in `src-tauri`). What it found lies in `runs/frame/`.
 - `node --test tests/pages/bridge.test.mjs tests/pages/walls.test.mjs`: the bridge and the walls in a headless browser. The second takes a
   wall down and shows that the try hears it.

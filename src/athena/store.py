@@ -565,6 +565,11 @@ _ADDED = (
     ("memory_trash", "always", "INTEGER"),
     ("memory_trash", "now_id", "TEXT"),  # the fact that took the place of a wrong one; NULL: it was deleted
     ("memory_trash", "did", "TEXT"),  # as `memory_was.did` (memory_past.py)
+    ("pages", "kind", "TEXT"),  # ADR 0177: what sort of page; NULL is "picture"
+    ("pages", "look", "TEXT"),  # the folder under pages/looks whose sheet it wears; NULL: the frame's alone
+    ("pages", "drawings", "TEXT"),  # name -> code, JSON
+    ("pages", "lines", "TEXT"),  # her words on it, each with what it rests on (`PageLine`), JSON
+    ("pages", "made", "TEXT"),  # day and hour
     ("spaces", "partner_sight", "INTEGER"),  # 0 closed to it, 1 opened by the person; NULL by its engine
     ("spaces", "character", "TEXT"),  # ADR NEXT-a (lumen.md): how its page wears Lumen, JSON; NULL is none
 )

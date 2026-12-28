@@ -85,6 +85,7 @@ PageKind = Literal["picture"]
 class PageVersion(TypedDict):
     n: int
     kind: PageKind
+    look: NotRequired[str]  # the folder under pages/looks whose sheet it wears, for pages of that look only
     day: str
     by: PageBy
     asked: str
@@ -194,7 +195,7 @@ class PageActBody(TypedDict):
 
 #: What stands after a press, or after an Undo.
 class PageActed(TypedDict):
-    change: int  # what Undo takes back; after an Undo: the line that was taken back
+    change: int  # what Undo takes back, 0: all of it stood so already; after an Undo: the line taken back
     rows: list[PageRecord]
     removed: list[str]
     figures: list[OwnFigureValue]

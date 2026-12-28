@@ -2922,6 +2922,24 @@
       "files"
     ]
   },
+  "own.act.old": {
+    "en": "The page has changed meanwhile. Open it again.",
+    "slots": []
+  },
+  "own.act.promise": {
+    "en": "The page may not change this.",
+    "slots": []
+  },
+  "own.act.sure": {
+    "en": "“{name}” keeps somebody safe. It is changed once you say you are sure.",
+    "slots": [
+      "name"
+    ]
+  },
+  "own.act.taken": {
+    "en": "There was one of that name already. Undo brings it back.",
+    "slots": []
+  },
   "own.careful": {
     "en": "“{name}” keeps somebody safe, so only the person changes it.",
     "slots": [
@@ -2952,6 +2970,20 @@
     "en": "“{name}” still holds something, so it stays.",
     "slots": [
       "name"
+    ]
+  },
+  "own.undo.after": {
+    "en": "Something changed the same after it. Take that back first.",
+    "slots": []
+  },
+  "own.undo.gone": {
+    "en": "That can no longer be taken back.",
+    "slots": []
+  },
+  "own.undo.later": {
+    "en": "“{words}” came after it and changed the same. Take that back first.",
+    "slots": [
+      "words"
     ]
   },
   "own.why.day": {

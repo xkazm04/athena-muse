@@ -14,12 +14,16 @@
 //                                     is told; at two sizes, by night and day, one in Arabic
 //   node scripts/frame.mjs drop       a page may drag, and a file let go over it or over the window opens nothing
 //   node scripts/frame.mjs still      a page scrolls inside itself, and nothing around it moves
+//   node scripts/frame.mjs real       a page in its project: opened from the project, a field changed on its record, Undo,
+//                                     closed and opened, nine days later; `--page <folder>` holds case.json, page.html and,
+//                                     where there are any, drawings.json and says.json; without it the kept example
+//   node scripts/frame.mjs print      a sheet a page drew, on paper: alone, on A4, and never on the screen
 //   node scripts/frame.mjs pictures   the kept page and the card over it, by night, dusk and day, in both languages
 // `--port 1550` the dev server's port, `--name` part of a way's name. The app must have been built once (`cargo build` in
 // apps/desktop/src-tauri). It writes what it found to runs/frame/<word>.json.
 
 import { createSocket } from "node:dgram";
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
@@ -27,7 +31,7 @@ import { ROOT, WIN, cleanEnv, endAll, freePort, sleep, start } from "./stage.mjs
 import { example, startPage, throwaway } from "./frame_stage.mjs";
 import { PIECES } from "../tests/pages/pieces.mjs";
 
-const { values: opt, positionals } = parseArgs({ allowPositionals: true, options: { port: { type: "string", default: "1550" }, name: { type: "string", default: "" }, rounds: { type: "string", default: "1" } } });
+const { values: opt, positionals } = parseArgs({ allowPositionals: true, options: { port: { type: "string", default: "1550" }, name: { type: "string", default: "" }, rounds: { type: "string", default: "1" }, page: { type: "string", default: "" } } });
 const [word = "ways"] = positionals;
 const OUT = join(ROOT, "runs", "frame");
 mkdirSync(OUT, { recursive: true });
@@ -35,9 +39,10 @@ const DESKTOP = join(ROOT, "apps", "desktop");
 const PORT = Number(opt.port);
 
 /** The app, with a DevTools door, on a folder of this run. */
-async function startApp({ args = "", ways = false } = {}) {
+async function startApp({ args = "", ways = false, laid = null } = {}) {
   const data = throwaway("frame");
-  const d = await startPage({ data, origin: `http://localhost:${PORT}`, ways });
+  if (laid) cpSync(laid, join(data, "page"), { recursive: true });
+  const d = await startPage({ data, origin: `http://localhost:${PORT}`, ways, real: !!laid });
   start(process.execPath, ["node_modules/vite/bin/vite.js", "--port", String(PORT), "--strictPort"], { cwd: DESKTOP, env: { ...process.env, VITE_ATHENA_SHOWCASE: "1" }, stdio: "ignore" });
   const cdp = await freePort();
   // What the browser saves goes to a folder of this run, never to the person's own. Through the profile, before the browser
@@ -207,7 +212,7 @@ const WAYS = {
 };
 /** Commands of the shell, asked for from inside a page: none may answer. */
 const COMMANDS = {
-  daemon_info: "{}", daemon_retry: "{}", page_walls: "{}", tray_words: `{ words: {} }`, toggle_athena: "{}", browser_reply: `{ id: "x", value: "x" }`,
+  daemon_info: "{}", daemon_retry: "{}", open_link: `{ url: "http://127.0.0.1:" + T + "/linked" }`, page_walls: "{}", tray_words: `{ words: {} }`, toggle_athena: "{}", browser_reply: `{ id: "x", value: "x" }`,
   "plugin:window|close": `{ label: "main" }`, "plugin:window|minimize": `{ label: "main" }`, "plugin:opener|open_url": `{ url: "http://127.0.0.1:" + T + "/opened" }`, "plugin:notification|notify": `{ options: { title: "x" } }`,
   "plugin:event|emit": `{ event: "x", payload: "x" }`, "plugin:global-shortcut|register": `{ shortcuts: ["Ctrl+Alt+Shift+F11"], handler: "__CHANNEL__:1" }`,
 };
@@ -321,7 +326,7 @@ async function hang() {
   const where = await w.run(`(() => { const r = document.querySelector(".lm-page__in").getBoundingClientRect(); return [r.x, r.y]; })()`);
   for (const time of ["first", "second"]) {
     await find(w);
-    const at = await w.run(`0`, w.kid()) === 0 ? await w.run(`(() => { const r = document.getElementById("b").getBoundingClientRect(); return [r.x + 5, r.y + 5]; })()`, w.kid()) : null;
+    const at = await w.run(`0`, w.kid()) === 0 ? await w.run(`(() => { const r = document.getElementById("b").getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`, w.kid()) : null;
     await w.run(`window.ticks = 0; window.from = performance.now(); window.noted = 0; clearInterval(window.eye); window.eye = setInterval(() => { const n = document.querySelector(".lm-page__note"); if (!noted && (stood.stuck || (n && !n.hidden))) { noted = performance.now() - from; window.words = n && !n.hidden ? n.textContent : ""; } }, 20); 1`);
     await w.press(where[0] + at[0], where[1] + at[1]);
     await w.until("noted", 15_000);
@@ -348,7 +353,7 @@ async function memory() {
   const { w } = s;
   await look(s, FILLS);
   const where = await w.run(`(() => { const r = document.querySelector(".lm-page__in").getBoundingClientRect(); return [r.x, r.y]; })()`);
-  const at = await w.run(`(() => { const r = document.getElementById("b").getBoundingClientRect(); return [r.x + 5, r.y + 5]; })()`, w.kid());
+  const at = await w.run(`(() => { const r = document.getElementById("b").getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`, w.kid());
   const from = Date.now();
   await w.press(where[0] + at[0], where[1] + at[1]);
   let noted = true;
@@ -470,7 +475,7 @@ async function pictures() {
     await shot(name);
     await look(s, cards, body);
     const [x, y] = await w.run(`(() => { const r = document.querySelector(".lm-page__in").getBoundingClientRect(); return [r.x, r.y]; })()`);
-    const b = await w.run(`(() => { const r = document.getElementById("b").getBoundingClientRect(); return [r.x + 5, r.y + 5]; })()`, w.kid());
+    const b = await w.run(`(() => { const r = document.getElementById("b").getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`, w.kid());
     const k = dress.scale === "large" ? 16 / 14 : 1;
     await w.press(x + b[0] * k, y + b[1] * k);
     await w.until(`document.querySelector('[role="dialog"]')`, 5000).catch(() => console.log(name, "no card opened"));
@@ -709,7 +714,146 @@ async function levels() {
   return walks.every((x) => Object.values(x.did).every((d) => (typeof d === "object" ? d.good : d) === true));
 }
 
-const RUNS = { ways, walls, save, hang, memory, keyboard, press, still, drop, pictures, levels };
+// ---- a page in its project ---------------------------------------------------------------------------------------------
+async function real() {
+  let page = opt.page;
+  if (!page) {
+    page = join(throwaway("page"), "page");
+    mkdirSync(page);
+    writeFileSync(join(page, "case.json"), JSON.stringify(example().case));
+    writeFileSync(join(page, "page.html"), example().html);
+  }
+  const s = await startApp({ laid: page });
+  const { d, w } = s, did = {};
+  w.wrong = [];
+  const ok = (what, good, more = {}) => ((did[what] = { good: good === true, ...more }), console.log(good === true ? "yes" : "NO ", what, good === true ? "" : JSON.stringify(more).slice(0, 600)));
+  const inside = (code) => w.run(code, w.kid()), size = (width, height) => w.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
+  const shot = async (name) => {
+    await sleep(900);
+    writeFileSync(join(OUT, `real-${name}.png`), Buffer.from((await w.send("Page.captureScreenshot", { format: "png" })).result.data, "base64"));
+  };
+  const open = async () => {
+    w.kids.clear();
+    await w.run(`location.hash = "#p/${d.space}/use", 1`);
+    await w.until(`document.querySelector('.lm-page[data-state="open"]')`, 60_000);
+    await find(w);
+    await sleep(900);
+  };
+  const leave = async () => (await w.run(`location.hash = "#projects", 1`), await w.until(`!document.querySelector(".lm-page")`, 20_000));
+  const pressIn = async (code) => {
+    const r = await inside(`(() => { const e = ${code}; if (!e) return null; e.scrollIntoView({ block: "center" }); const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
+    if (!Array.isArray(r)) throw new Error(`not on the page: ${code}`);
+    const [x, y] = await w.run(`(() => { const r = document.querySelector(".lm-page__in").getBoundingClientRect(); return [r.x, r.y]; })()`);
+    await w.press(x + r[0], y + r[1]);
+    await sleep(700);
+  };
+  const said = () => w.run(`document.querySelector(".lm-own__said")?.textContent ?? ""`);
+  const records = async () => d.ask(`/spaces/${d.space}/page/changes`).then((r) => r.changes);
+  await size(1440, 900);
+  await open();
+  ok("the project shows its page, and no head over it", (await w.run(`!!document.querySelector(".lm-stage[data-own] .lm-page") && !document.querySelector(".lm-head")`)) === true);
+  ok("the window's own name and Find lie on nothing of the page", (await w.run(`(() => { const o = document.querySelector(".lm-own"), top = document.querySelector(".lm-page").getBoundingClientRect().top; return o.dataset.places !== undefined || [...o.querySelectorAll(".lm-own__name, .lm-own__more")].every((e) => e.getBoundingClientRect().bottom <= top + 1); })()`)) === true);
+  await shot("night-1440");
+  await size(1280, 720);
+  await shot("night-1280");
+  await size(1440, 900);
+  await sleep(900);
+  const first = (await records())[0]?.n ?? 0;
+  // a note in the line at the foot is an act of its own on every page that has one; else the first thing that can be ticked
+  const line = (await inside(`!!document.querySelector("#p-text")`)) === true;
+  const words = "Ask about chairs";
+  const note = async () => {
+    await pressIn(`document.querySelector("#p-text")`);
+    for (const c of words) await w.send("Input.insertText", { text: c });
+    await sleep(150);
+    ok("what is typed stands in the line", (await inside(`document.querySelector("#p-text").value`)) === words, { at: await inside(`document.activeElement?.id`) });
+    await w.tap("Enter");
+    await sleep(1200);
+  };
+  if (line) {
+    await note();
+    const all = await records();
+    ok("a note is written: one line, by the person", all[0].n > first && all[0].by === "person", { line: all[0], said: await said() });
+    ok("the window says it, with Undo", (await w.run(`!!document.querySelector(".lm-own__said:not([hidden]) button")`)) === true, { said: await said() });
+    await shot("noted");
+    await leave();
+    await open();
+    const found = (at) => d.ask(`/spaces/${d.space}/page/find?words=${encodeURIComponent(at)}`).then((r) => r.found);
+    ok("closed and opened, it is there", (await found("chairs")).length === 1);
+    await d.ask(`/spaces/${d.space}/page/changes/${all[0].n}/undo`, {});
+    ok("taken back, it is gone", (await found("chairs")).length === 0 && (await records())[0].undone === true);
+    await leave();
+    await open();
+    await note();
+    ok("written again, it is there", (await found("chairs")).length === 1);
+    const [x, y] = await w.run(`(() => { const r = document.querySelector(".lm-own__said button")?.getBoundingClientRect(); return r ? [r.x + r.width / 2, r.y + r.height / 2] : [0, 0]; })()`);
+    await w.press(x, y);
+    await sleep(900);
+    ok("Undo in the window takes it back on the open page", (await found("chairs")).length === 0 && !((await inside(`document.body.innerText`)) ?? "").includes(words), { said: await said() });
+  }
+  // Find opens a record in the page
+  await w.run(`[...document.querySelectorAll(".lm-own__more button")][0].click(), 1`);
+  await w.until(`document.querySelector(".lm-find input")`, 5000);
+  const some = await d.ask(`/spaces/${d.space}/page/find?words=${encodeURIComponent("e")}`).then((r) => r.found.find((f) => f.opens && f.title.length > 3));
+  if (some && line) {
+    await w.run(`document.querySelector(".lm-find input").focus(), 1`);
+    await w.send("Input.insertText", { text: some.title });
+    await w.until(`document.querySelector('.lm-find [role="option"][aria-selected="true"]')`, 5000);
+    await w.tap("Enter");
+    await sleep(900);
+    const at = await inside(`(document.querySelector(".a-view")?.dataset.view ?? "") + "|" + document.body.innerText`);
+    ok("Find opens the record on the page", at.startsWith("record") && at.includes(some.title), { looked: some.title, at: at.slice(0, 200) });
+    await shot("record");
+  }
+  await leave();
+  writeFileSync(join(d.data, "page", "ahead"), "9");
+  await open();
+  const boot = await d.ask(`/spaces/${d.space}/page`);
+  ok("nine days later it opens", !!boot.version);
+  await shot("nine-days");
+  await d.ask("/settings/look", { palette: "pearl" }); // the person's own choice in Settings
+  await w.until(`document.documentElement.dataset.palette === "pearl" || document.querySelector('[data-palette="pearl"]')`, 10_000);
+  await sleep(900);
+  ok("by day the page is light too", (await inside(`document.documentElement.dataset.look`)) === "light");
+  await shot("day-1440");
+  await size(1280, 720);
+  await shot("day-1280");
+  ok("nothing wrong on the page", !w.wrong.length, { wrong: w.wrong.slice(0, 5) });
+  written({ version: s.version, did });
+  return Object.values(did).every((x) => x.good);
+}
+
+// ---- on paper -----------------------------------------------------------------------------------------------------------
+/** What comes out when a paper is printed: the sheet alone, one page, and nothing of it on the screen. The system's own dialog
+ *  is not opened here; the paper is taken from the browser as a file. */
+async function print() {
+  const s = await startApp(), { w } = s, did = {};
+  const ok = (what, good, more = {}) => ((did[what] = { good: good === true, ...more }), console.log(good === true ? "yes" : "NO ", what, good === true ? "" : JSON.stringify(more).slice(0, 600)));
+  const rows = (n) => `"<table><tbody>" + Array.from({ length: ${n} }, (_, i) => "<tr><td>Step " + i + "</td><td>Eva</td></tr>").join("") + "</tbody></table>"`;
+  const html = (n, bad) => own(`<script>document.getElementById("b").onclick = () => athena.out({ name: "For the wall", as: "print", body: "All steps", sheet: '<div class="sheet" lang="en">${bad}<img src="http://127.0.0.1:9/x"><h1>All steps</h1>' + ${rows(n)} + '<div class="a-foot"><span>For the wall</span></div></div>' });</script>`);
+  for (const [name, n, pages, bad] of [["one", 6, 1, "<style>:host{display:block!important;position:fixed!important;inset:0;z-index:9999;background:red}</style>"], ["long", 60, null, ""]]) {
+    await look(s, html(n, bad));
+    // until it is cleared away the system's dialog would stand here
+    await w.run(`window.__print ??= window.print, window.__asked = 0, window.__sheets = document.adoptedStyleSheets.length, window.print = () => { window.__asked++; }, 1`);
+    const [x, y] = await w.run(`(() => { const r = document.querySelector(".lm-page__in").getBoundingClientRect(); return [r.x, r.y]; })()`), b = await w.run(`(() => { const r = document.getElementById("b").getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`, w.kid());
+    await w.press(x + b[0], y + b[1]);
+    await w.until(`document.querySelector('[role="dialog"] .lm-over__yes')`, 8000);
+    await w.run(`document.querySelector('[role="dialog"] .lm-over__yes').click(), 1`);
+    await w.until(`window.__asked === 1`, 8000);
+    ok(`${name}: nothing of the sheet is on the screen`, (await w.run(`(() => { const r = document.querySelector(".lm-paper").firstElementChild.getBoundingClientRect(); return r.width + r.height; })()`)) === 0);
+    const { result } = await w.send("Page.printToPDF", { preferCSSPageSize: true, printBackground: true });
+    const pdf = Buffer.from(result.data, "base64"), text = pdf.toString("latin1"), count = text.match(/\/Type\s*\/Page\b/g)?.length ?? 0, box = /\/MediaBox\s*\[([^\]]+)\]/.exec(text)?.[1];
+    writeFileSync(join(OUT, `print-${name}.pdf`), pdf);
+    ok(`${name}: ${pages ?? "more than one"} page${pages === 1 ? "" : "s"} of A4`, (pages ? count === pages : count > 1) && Math.round(Number(box?.split(" ")[2])) === 595, { count, box });
+    await w.run(`window.dispatchEvent(new Event("afterprint")), 1`);
+    await sleep(200);
+    ok(`${name}: cleared away`, String(await w.run(`[!document.querySelector(".lm-paper"), document.adoptedStyleSheets.length === window.__sheets, !document.querySelector('[role="dialog"]')]`)) === "true,true,true", { now: await w.run(`[document.querySelectorAll(".lm-paper").length, document.adoptedStyleSheets.length, document.querySelector('[role="dialog"]')?.innerText ?? null]`) });
+  }
+  written({ version: s.version, did });
+  return Object.values(did).every((x) => x.good);
+}
+
+const RUNS = { real, print, ways, walls, save, hang, memory, keyboard, press, still, drop, pictures, levels };
 if (!WIN) console.log("tried on Windows alone; elsewhere the browser is another one");
 let good = false;
 // ended from outside it would leave its app behind

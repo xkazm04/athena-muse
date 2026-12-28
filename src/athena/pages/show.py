@@ -18,7 +18,7 @@ from athena import clock
 from athena.contracts import OwnField, OwnSet, PageDay, PageRecord, PageShowBody
 from athena.errors import ApiError
 from athena.own import figures, kinds, workdays
-from athena.pages import bodies, compose, kept, says, store, versions, visits
+from athena.pages import bodies, compose, kept, store, versions, visits
 from athena.pages.live import standing
 from athena.settings import PERSON_NAME_KEY
 
@@ -222,7 +222,7 @@ def ticket(daemon: Daemon, space_id: str, body: PageShowBody) -> str:
         "off": workdays.off(own.get("region"), day),
     }
     on_trial = bool(trial or later)
-    lines = says.lines(daemon, space_id)
+    lines = versions.lines(daemon, space_id, n)
     if lines:
         more["lines"] = standing(lines, records, figures.figures(own, records, day))
     if simulated:
@@ -244,6 +244,7 @@ def ticket(daemon: Daemon, space_id: str, body: PageShowBody) -> str:
         more=more,
         beside=compose.checks() if on_trial else "",
         drawings=versions.drawings(daemon, space_id, n),
+        wears=version.get("look", ""),
     )
     given, now = secrets.token_hex(24), clock.monotonic_ms() / 1000
     with _lock:

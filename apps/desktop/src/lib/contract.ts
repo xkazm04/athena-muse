@@ -444,6 +444,8 @@ export type PageKind = "picture";
 export interface PageVersion {
   n: number;
   kind: PageKind;
+  /** the folder under pages/looks whose sheet it wears, for pages of that look only */
+  look?: string;
   day: string;
   by: PageBy;
   asked: string;
@@ -585,7 +587,7 @@ export interface PageActBody {
 }
 /** What stands after a press, or after an Undo. */
 export interface PageActed {
-  /** what Undo takes back; after an Undo: the line that was taken back */
+  /** what Undo takes back, 0: all of it stood so already; after an Undo: the line taken back */
   change: number;
   rows: PageRecord[];
   removed: string[];
@@ -4910,6 +4912,8 @@ export interface AccessSignature {
   usual?: string[];
   /** what nobody can know yet, so that nothing counts it */
   uncounted?: string[];
+  /** who must not know of what, out of the page's promise */
+  kept_from?: PageKeptFrom[];
   /** what writing the page will take, est.; omitted when nobody can say */
   page_cost_usd?: number;
 }

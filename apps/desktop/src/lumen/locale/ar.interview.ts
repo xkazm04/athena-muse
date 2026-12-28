@@ -31,6 +31,7 @@ export const interview = {
   "interview.paper.for": "الغاية منه",
   "interview.paper.told": "ما قلته لي",
   "interview.paper.fact": "{what}: {value}",
+  "interview.paper.secret": "من يجب ألا يعلم",
   "interview.paper.counts": "كيف يُحسب",
   "interview.paper.keeps": "ما أحتفظ به",
   "interview.paper.reads": "ما يجوز لي قراءته",

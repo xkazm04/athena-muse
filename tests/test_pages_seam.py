@@ -108,7 +108,10 @@ def test_a_turn_is_told_the_same_whether_a_page_answers_or_breaks(
     assert five_turns(engine) == before
 
 
-def test_the_kept_project_goes_from_the_view_to_a_press_and_back(client: TestClient, daemon: Daemon) -> None:
+def test_the_kept_project_goes_from_the_view_to_a_press_and_back(
+    client: TestClient, daemon: Daemon, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    kept.stand_in(monkeypatch.setattr)
     space = project(daemon)
     page = f"/spaces/{space}/page"
     view = client.get(page).json()
@@ -130,7 +133,7 @@ def test_the_kept_project_goes_from_the_view_to_a_press_and_back(client: TestCli
 
 def test_nothing_of_a_page_is_kept_by_a_part_that_is_not_built(client: TestClient, daemon: Daemon) -> None:
     space = project(daemon)
-    for path, body in (("act", ACT), ("write", {}), ("say", {"words": "It moved"}), ("changes/1/undo", {})):
+    for path, body in (("write", {}), ("says", {}), ("say", {"words": "It moved"})):
         assert client.post(f"/spaces/{space}/page/{path}", json=body).status_code == 200
     for table in (
         "own_kinds",

@@ -95,7 +95,6 @@ def test_a_figure_is_what_its_rule_says() -> None:
     assert [(f["key"], f.get("value")) for f in found] == [("pieces", 42)]
 
 
-@waits("W1.3", "every project has the kept project's page")
 def test_a_project_has_the_page_that_was_written_for_it(daemon: Daemon) -> None:
     space = project(daemon)
     assert store.view(daemon, space)["state"] == "none"
@@ -124,8 +123,11 @@ def test_a_page_that_shows_what_it_did_not_promise_is_found() -> None:
     assert [f for f in promise.check(html, case["own"], case["promise"]) if f["ok"] == "no"]
 
 
-def test_a_page_runs_in_its_frame_and_a_ticket_opens_it_once(client: TestClient, daemon: Daemon) -> None:
+def test_a_page_runs_in_its_frame_and_a_ticket_opens_it_once(
+    client: TestClient, daemon: Daemon, monkeypatch: pytest.MonkeyPatch
+) -> None:
     case = kept.case()
+    kept.stand_in(monkeypatch.setattr)
     page, headers = compose.page(
         kept.html(), case["own"], case["records"], day=case["day"], look="dark", began=case["began"]
     )
