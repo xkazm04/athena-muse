@@ -22,5 +22,8 @@ handed over, and changed by words.
   of a field is taken for a secret there, since a baker keeps cookies.
 - Forgetting a source takes what only it said out of the changes that kept it, and a version of the page whose code
   holds such words is gone (`pages/forget.py`). A choice of the project's own ("not asked yet") is no such word.
+- The rules (figures, lists, rhythms, what is asked about once) stand in one file, `pages/frame/rules.js`: its head says what
+  each function takes and gives. The page loads it as it is; the daemon gives the same answers from Python. 105 kept
+  projects of invented people (`tests/pages/cases/`) hold both to it.
 - Its settings are rows of `usage/params.py` (`page_*`, `fill_*`, `trade_asks`), and what it costs has its own words on
   the costs page.
