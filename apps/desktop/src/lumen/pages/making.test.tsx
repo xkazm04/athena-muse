@@ -144,7 +144,7 @@ describe("the line over it", () => {
     const all = toKnow([no("cut"), no("figures"), no("walk"), no("kept_from"), open("dragging"), open("later"), open("second"), open("idle")]);
     expect(all).toHaveLength(3);
     expect(all[0]).toContain("message");
-    expect(all[2]).toMatch(/Not tried: .* and 1 more thing/);
+    expect(all[2]).toMatch(/no time to try everything, for example /);
     line({ ...plain, version: { ...version, found: [open("dragging")] }, run: run({ step: "done" }) });
     expect(screen.getByRole("status").textContent).toMatch(/^Athena went through the page\. .*Not tried: dragging/);
     expect(toKnow([{ check: "cut", ok: "yes" }])).toEqual([]);

@@ -27,7 +27,7 @@ const KNOW = [
   ["entries", ["typing", "double", "entries", "second", "several", "dead"]],
   ["looks", ["small", "cut", "broken", "lying", "pale", "wide", "nameless", "keys", "veiled", "focus", "cover", "dragging", "turned", "markup", "unmarked"]],
 ] as const;
-const KNOW_MAX = 2, UNTRIED_MAX = 3;
+const KNOW_MAX = 2, UNTRIED_MAX = 2;
 
 /** At most three sentences: two of what was found, one of what nobody tried. */
 export function toKnow(found: readonly PageFinding[]): string[] {
@@ -35,7 +35,7 @@ export function toKnow(found: readonly PageFinding[]): string[] {
   const left = untried(found);
   return [
     ...KNOW.filter(([, checks]) => checks.some((c) => no.has(c))).slice(0, KNOW_MAX).map(([name]) => t(`pages.know.${name}` as MessageKey)),
-    ...(left.length ? [left.length > UNTRIED_MAX ? t("pages.know.untried.more", { what: andList(left.slice(0, UNTRIED_MAX)), n: left.length - UNTRIED_MAX }) : t("frame.checks.left", { what: andList(left) })] : []),
+    ...(left.length ? [left.length > UNTRIED_MAX ? t("pages.know.untried.more", { what: andList(left.slice(0, UNTRIED_MAX)) }) : t("frame.checks.left", { what: andList(left) })] : []),
   ];
 }
 

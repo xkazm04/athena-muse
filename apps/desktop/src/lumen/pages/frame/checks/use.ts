@@ -8,7 +8,7 @@ import { openRoom, roomOf, type Eye, type Room } from "./room";
 /** What a page of usual size needs. */
 export const USE_S = 45;
 /** A page with more to try gets the time for it, up to here. It ends as soon as everything was tried. */
-export const MOST_S = 120;
+export const MOST_S = 240;
 /** Two presses in one place: a hand that shakes, and one that was not sure. */
 const AGAIN_MS = [20, 300] as const;
 /** What people write into a field that waits for a number, a day or a name. */

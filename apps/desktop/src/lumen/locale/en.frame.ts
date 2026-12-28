@@ -165,7 +165,7 @@ export const frame = {
   "frame.checks.bare": "numbers that are no figure",
   "frame.checks.beside": "days on the rows of records",
   "frame.checks.turned": "the side the words start from",
-  "frame.checks.double": "one press, one record",
+  "frame.checks.double": "a press that adds a record twice",
   "frame.checks.dead": "presses that do nothing",
   "frame.checks.focus": "the place of the keyboard after a press",
   "frame.checks.cover": "closing what comes up over the page",

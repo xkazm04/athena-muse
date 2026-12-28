@@ -7,6 +7,8 @@
   delete window.__athenaIn;
   const one = (l) => [...new Set(l)], sq = (w) => String(w ?? "").replace(/\s+/g, " ").trim(), short = (w, n = 50) => (sq(w).length > n ? `${sq(w).slice(0, n)}...` : sq(w));
   const wait = (ms) => new Promise((d) => setTimeout(d, ms)), drawn = () => new Promise((d) => { const t = setTimeout(d, 120); requestAnimationFrame(() => requestAnimationFrame(() => { clearTimeout(t); d(); })); });
+  /** What still moves stands where it goes: words that fade in are not pale, however few pictures this computer draws. */
+  const settled = () => { for (const a of document.getAnimations()) try { a.finish(); } catch { /* it never ends: what it shows is what stands there */ } };
   const seen = (e) => e.checkVisibility({ opacityProperty: true, visibilityProperty: true });
   const idOf = (r) => `${r.kind}:${r.key}`, titleOf = (r) => { const k = In.set.kinds.find((x) => x.key === r.kind); return k ? sq(r.fields[k.title]) : ""; };
   const RAW = /\b20\d\d-\d\d-\d\d\b/;
@@ -327,7 +329,7 @@
       return { ...b, ...Object.fromEntries(KEYS.map((k) => [k, b[k].filter((t) => a[k].includes(t))])), wide: Math.min(a.wide, b.wide) };
     },
     async once({ first }) {
-      await drawn();
+      await drawn(); settled();
       const all = texts(), w = words(all), root = document.documentElement, onPaper = In.views().at.startsWith("take:"); // on a paper the marks of the screen do not count
       return { ...Object.fromEntries(Object.entries(w).map(([k, l]) => [k, one(l).slice(0, 12)])), nameless: one(controls().filter((e) => !named(e)).map((e) => short(e.outerHTML, 70))).slice(0, 8), wide: Math.max(0, root.scrollWidth - innerWidth), ...(onPaper ? { lists: [], figures: [], unmarked: [] } : { lists: lists().slice(0, 6), figures: [...figures(), ...typedFigure(all)].slice(0, 6), unmarked: one(unmarked(all)).slice(0, 8) }), ...(first ? { keptFrom: keptFrom().slice(0, 6), typedIn: typedIn().asked.slice(0, 6), names: typedIn().names.slice(0, 40) } : { keptFrom: [], typedIn: [], names: [] }), keys: one(keyless()).slice(0, 8), veiled: one(veiled()).slice(0, 8), bare: one(bare(all)).slice(0, 6), beside: one([...beside(all), ...besideValue(all)]).slice(0, 6), turned: one(turned(all)).slice(0, 6), minus: lines().filter((t) => /(^|\s)[-−]\d+ (day|hour|week|month|min)|\bin [-−]\d/.test(t)).slice(0, 4), many: all.length, markup: document.title === "1" || document.querySelector("img[src=x]") ? ["a name with < and > in it became a part of the page"] : [] };
     },

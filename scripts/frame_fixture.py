@@ -169,7 +169,25 @@ def sign(daemon: Daemon, space: str, page: Path, engine: str) -> None:
         making.engine_for = lambda _d, _s: slow
         rows: Any = [{"kind": r["kind"], "key": r["key"], "fields": r["fields"]} for r in told["records"]]
         fill.rows = lambda *_a: (time.sleep(3), Filled(rows, []))[1]
-    body = filled.fresh(said, missing, kept_["plan"]["promise"].get("kept_from"))
+    secret = kept_["plan"]["promise"].get("kept_from")
+    if (
+        stood := page / "stood.json"
+    ).exists():  # what the talk had put in before the signature, as the app does
+        by: dict[bool, Any] = {True: [], False: []}
+        places: dict[str, dict[str, str]] = {}
+        for r in json.loads(stood.read_text(encoding="utf-8"))["records"]:
+            said_at = {f: at["at"] for f, at in r.get("sources", {}).items() if "at" in at}
+            places[f"{r['kind']}:{r['key']}"] = said_at
+            by[r["source"]["origin"] == "model"].append({k: r[k] for k in ("kind", "key", "fields")})
+        with daemon.store.tx():
+            kinds.put_set(daemon, space, kept_["plan"]["own"], by="person", words=kept_["sentence"])
+        fill.put(
+            daemon, space, Filled(by[False], by[True], places=places), said, missing=missing, kept_from=secret
+        )
+        with daemon.store.tx():
+            behind.sign(daemon, kept_)
+        return
+    body = filled.fresh(said, missing, secret)
     with daemon.store.tx():
         filled.put(daemon.store, space, filled.Row("done", body, None, clock.now_iso()))
         behind.sign(daemon, kept_)
@@ -193,7 +211,7 @@ def main() -> None:
 
     def case() -> kept.Kept:
         laid = page / "case.json"
-        return json.loads(laid.read_text(encoding="utf-8")) if laid.exists() else example()  # type: ignore[no-any-return]
+        return json.loads(laid.read_text(encoding="utf-8")) if laid.exists() else example()
 
     def html() -> str:
         laid = page / "page.html"

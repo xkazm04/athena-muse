@@ -1,5 +1,6 @@
-// Before a page is shown: what can be seen to be wrong with it, on its own records and on changed ones, in every size and
-// light it will stand in. Beside the plain view, and never longer than LOOK_S: what was not reached says so.
+// What can be seen to be wrong with it, on its own records and on changed ones, in every size and
+// light it will stand in. Whether it may be shown is `opens`; the rest is looked at
+// behind the page, never longer than LOOK_S: what was not reached says so.
 
 import type { PageFinding, PageShowBody } from "../../../../lib/contract";
 import { openRoom, roomOf, type Eye, type Room, type Size } from "./room";
@@ -7,7 +8,7 @@ import { openRoom, roomOf, type Eye, type Room, type Size } from "./room";
 /** A check that got no answer did not look. It must never pass for that: a slow computer would let a faulty page through. */
 export const LATE = "The page answered too late to tell";
 
-export const LOOK_S = 12;
+export const LOOK_S = 40;
 /** So many pages stand at once: more of them only wait for each other. */
 const AT_ONCE = 3;
 
@@ -127,7 +128,7 @@ export async function opens(eye: Eye, seconds = OPENS_S): Promise<{ found: PageF
 
 /** So many views are looked at one after the other, and no deeper than this. Whether a page may be shown rests on all of
  *  them: a limit of ours is no fault of the page and none of the computer. */
-const VIEWS_MAX = 12, DEEP = 3;
+const VIEWS_MAX = 20, DEEP = 3;
 interface Doors { views: string[]; papers: string[]; at: string; ids: string[] }
 const nameOf = (id: string) => (id.startsWith("take:") ? id : id.split(":")[0]!);
 

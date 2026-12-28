@@ -165,7 +165,7 @@ export const frame = {
   "frame.checks.bare": "أرقام ليست من الأرقام الموقّعة",
   "frame.checks.beside": "الأيام في سطور السجلات",
   "frame.checks.turned": "الجهة التي تبدأ منها الكلمات",
-  "frame.checks.double": "ضغطة واحدة، سجل واحد",
+  "frame.checks.double": "ضغطة تضيف السجل مرتين",
   "frame.checks.dead": "ضغطات لا تفعل شيئًا",
   "frame.checks.focus": "موضع لوحة المفاتيح بعد الضغط",
   "frame.checks.cover": "إغلاق ما يظهر فوق الصفحة",
