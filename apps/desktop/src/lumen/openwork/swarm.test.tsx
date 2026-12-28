@@ -1,6 +1,6 @@
 // A swarm in the work view (docs/concepts/swarms): offered on a goal, its plan changed and signed, followed
 // while it works, stopped, answered and handed over, from a fixture for each place it can stand.
-import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
 import type { Helping, Roadmap, SpaceSummary, Swarm, UsageSetting } from "../../lib/contract";
@@ -243,6 +243,13 @@ describe("the plan", () => {
     expect(row.getByText(/Tests for a basket that survives/)).toBeTruthy();
     expect(row.getByText(/2 agents try it side by side/)).toBeTruthy();
     expect(swarm.getByText(/^Every agent works in a sandbox/)).toBeTruthy();
+  });
+
+  it("says when one agent would do, and says nothing of it otherwise", async () => {
+    const swarm = await openSwarm([{ ...PLAN, alone: "It is one small module." }]);
+    expect(swarm.getByText(/^One agent would do here/).textContent).toContain("It is one small module.");
+    cleanup();
+    expect((await openSwarm([PLAN])).queryByText(/One agent would do here/)).toBeNull();
   });
 
   it("rewords a piece and takes one out", async () => {

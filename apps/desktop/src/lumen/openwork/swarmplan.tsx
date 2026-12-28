@@ -201,6 +201,7 @@ export function planItem(s: Swarm, about: { project: string; goal?: string; simu
       ...(looks ? [] : ([[t("swarm.sign.tests"), s.test_with.join("\n") || t("swarm.sign.tests.none")]] as [string, string][])),
     ],
     checks: [
+      ...(s.alone ? [{ text: t("swarm.alone", { why: isolated(s.alone) }), warn: true }] : []),
       { text: boxWords(s) },
       { text: t(looks ? "swarm.sign.yours.lookUp" : "swarm.sign.yours") },
       { text: t(looks ? "swarm.sign.may.lookUp" : "swarm.sign.may") },

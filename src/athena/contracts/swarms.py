@@ -143,6 +143,8 @@ class Swarm(TypedDict):
     question: NotRequired[SwarmQuestion]
     reason: NotRequired[str]  # why it paused, stopped or failed
     reason_code: NotRequired[Phrase]
+    #: Why one agent would do the whole goal as well, in the planner's words; omitted when several are of use.
+    alone: NotRequired[str]
 
 
 class Swarms(TypedDict):

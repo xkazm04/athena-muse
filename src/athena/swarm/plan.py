@@ -70,6 +70,7 @@ class Plan:
     title: str
     pieces: list[SwarmPiece]
     chapters: list[SwarmChapter]
+    alone: str = ""  # why one agent would do the whole goal as well; empty when several are of use
 
 
 # --- areas and test files ----------------------------------------------------------------------------
@@ -324,6 +325,7 @@ def piece(
 # --- drafting ----------------------------------------------------------------------------------------
 
 _SHAPE = """{"title": "the goal in a few words",
+ "one_agent": true | false, "why": "one short sentence for the person: why one agent would do, or would not",
  "chapters": [{"title": "at most 60 characters", "what": "one sentence: what somebody has afterwards"}],
  "pieces": [{"key": "t1", "kind": "yardstick", "title": "...", "done_when": "...",
    "area": ["tests/test_new_part.py"], "after": [], "attempts": 1, "chapter": 1},
@@ -340,6 +342,11 @@ does until it is joined. Cut the goal into pieces for them. Answer with one JSON
 {_SHAPE}
 
 Rules:
+- `one_agent`: whether one agent alone, in one sitting, would do the whole goal. Measured on a real
+  repository: one agent wrote five modules, some 500 lines, and their tests from a written description in
+  eight minutes, and several took far longer and many times the tokens for the same. Several are of use when
+  a goal is larger than one agent can hold, or its parts are each large and hardly touch. Say which it is,
+  and write the plan either way: the person chooses.
 - {CHAPTERS_MIN} to {CHAPTERS_MAX} chapters, in the order somebody reads them. A person signs or leaves out
   each one by itself, so each stands without the ones after it. At most {PIECES_MAX} pieces.
 - A piece of kind `build` is one agent's work of about half an hour. Before each there is one piece of kind
@@ -398,7 +405,8 @@ def read(raw: Any, goal_title: str) -> Plan | None:
         )
     if len(ids) != len(given):  # two pieces under one key: which one another means is not known
         return None
-    return Plan(cut(str(raw.get("title") or goal_title), TITLE_MAX), pieces, chapters)
+    alone = cut(str(raw.get("why") or ""), TEXT_MAX) if raw.get("one_agent") is True else ""
+    return Plan(cut(str(raw.get("title") or goal_title), TITLE_MAX), pieces, chapters, alone)
 
 
 def listing(paths: Iterable[str], most: int = LISTING_MAX) -> str:

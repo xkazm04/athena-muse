@@ -609,6 +609,17 @@ def test_a_plan_is_looked_at_again_when_it_is_signed(made: World, monkeypatch: p
     assert refused() == "runs.goal_not_ready"
 
 
+def test_a_plan_says_when_one_agent_would_do_and_can_be_signed_all_the_same(made: World) -> None:
+    world = after(made(), "stop and drop it")
+    swarms, model = world.daemon.swarms, world.model
+    model.plan = {**model.plan, "one_agent": True, "why": "It is one small module."}
+    swarm = swarms.draft(world.space, {"goal": "g1"})["id"]
+    swarms.change(swarm, {"test_with": [WAY]})
+    shown = swarms.get(swarm).wire()
+    assert shown["status"] == "to_sign" and shown.get("alone") == "It is one small module."
+    assert swarms.sign(swarm, shown["rev"])["status"] == "working"
+
+
 def test_the_plan_that_was_read_is_the_one_that_is_signed(
     made: World, monkeypatch: pytest.MonkeyPatch
 ) -> None:

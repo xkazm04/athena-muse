@@ -9806,6 +9806,8 @@ export interface Swarm {
   /** why it paused, stopped or failed */
   reason?: string;
   reason_code?: Phrase;
+  /** Why one agent would do the whole goal as well, in the planner's words; omitted when several are of use. */
+  alone?: string;
 }
 
 /** GET /spaces/{id}/swarms, newest first. */

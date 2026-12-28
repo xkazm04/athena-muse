@@ -118,6 +118,18 @@ def test_the_scripted_plan_keeps_the_rules_and_says_simulated() -> None:
         assert "Simulated" in drafted.title and all("Simulated" in c["title"] for c in drafted.chapters)
 
 
+def test_why_one_agent_would_do_is_kept_only_where_the_planner_says_so() -> None:
+    why = "One sitting is enough."
+    assert read({**PLAN, "one_agent": True, "why": why}).alone == why
+    for other in (
+        {},
+        {"one_agent": False, "why": why},
+        {"one_agent": "true", "why": why},
+        {"one_agent": True},
+    ):
+        assert read({**PLAN, **other}).alone == ""
+
+
 def test_a_long_listing_is_cut_by_folders_and_names_no_secret() -> None:
     files = [f"src/part{n}/file{m}.py" for n in range(20) for m in range(20)] + [".env", "README.md"]
     told = plan.listing(files, 50)
