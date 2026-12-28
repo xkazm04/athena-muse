@@ -292,7 +292,7 @@ day) and is the last thing in her instructions, so what stands before it is the 
   directly, on the hourly timer then the next tick, and on waking; likewise an exchange past
   retention and an erased project, at once; a conflict for a memory still held, or in the trash,
   stays; the pragmas, an older SQLite, the checkpoint's refusals; the copy made before an upgrade goes with the
-  words (ADR 0134). Before the fix the word was in the
+  words (ADR 0134), and a forgotten source and what closing a project removes leave the log and that copy too. Before the fix the word was in the
   log and the conflict file after the sweep, and in `athena.db` once the daemon closed.
 
 - `tests/test_peer_forget.py` over two and three real peer listeners: a delete and a forget card

@@ -620,8 +620,7 @@ class Memory:
             if trash or episodes:
                 copies.owe(self._store.data)
         if trash or episodes:
-            copies.drop(self._store.data)  # ADR 0134: a copy made before an upgrade holds the words too
-            self._store.checkpoint()
+            self._store.gone_for_good()
         return Swept(trash=trash, episodes=episodes)
 
     def _cutoff(self) -> str | None:

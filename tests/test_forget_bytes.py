@@ -16,10 +16,12 @@ import pytest
 
 from athena import server
 from athena.app import Daemon
-from athena.contracts import MEMORY_UNDO_S
+from athena.contracts import MEMORY_UNDO_S, RecordOrigin
+from athena.develop import history, sign, view
 from athena.engine import Engine
 from athena.memory import Swept
 from athena.peer.replicate import CONFLICTS_DIRNAME
+from athena.report.forget import forget_source
 from athena.routines import host
 from athena.store import FTS_SECURE_DELETE, Store
 from memory_kit import T0, Clock, holders, later, word
@@ -89,6 +91,57 @@ def test_a_memory_forgotten_for_good_takes_the_copy_made_before_an_upgrade_with_
     assert daemon.memory.sweep().trash == 1
     assert holders(data, words) == []
     assert not (data / "copies").exists()
+    daemon.store.close()
+
+
+FILE: RecordOrigin = {"kind": "file", "ref": "fil_1"}
+
+
+def with_a_note(data: Path) -> tuple[Daemon, str, str]:
+    """An upgraded data folder with its copy, and a project whose note came from a file."""
+    daemon = Daemon.open(old_database(data))
+    space = daemon.spaces.create({"name": "Mill"})["id"]
+    secret = word()
+    daemon.records.put(space, "note", {"title": "Mill", "text": f"it says {secret}"}, "person", origin=FILE)
+    (copy,) = (data / "copies").glob("athena-*.db")
+    with copy.open("ab") as held:  # as if the note had been there before the upgrade
+        held.write(secret.encode())
+    return daemon, space, secret
+
+
+def test_a_forgotten_source_leaves_no_byte_at_once(tmp_path: Path) -> None:
+    daemon, space, secret = with_a_note(tmp_path)
+    assert "athena.db-wal" in holders(tmp_path, secret) and len(holders(tmp_path, secret)) >= 2
+    assert forget_source(daemon, space, {"origin": FILE})["revisions"] == 1
+    assert holders(tmp_path, secret) == []
+    daemon.store.close()
+    assert holders(tmp_path, secret) == []
+
+
+def test_a_source_forgotten_inside_a_transaction_costs_no_copy_until_it_is_committed(tmp_path: Path) -> None:
+    daemon, space, secret = with_a_note(tmp_path)
+    before = holders(tmp_path, secret)
+    with pytest.raises(RuntimeError), daemon.store.tx():
+        forget_source(daemon, space, {"origin": FILE})
+        raise RuntimeError("the signature failed")
+    assert holders(tmp_path, secret) == before  # the note is back, and the copy never went
+    with daemon.store.tx():
+        forget_source(daemon, space, {"origin": FILE})
+    daemon.store.gone_for_good()
+    assert holders(tmp_path, secret) == []
+    daemon.store.close()
+
+
+def test_what_closing_a_project_removes_leaves_no_byte(tmp_path: Path) -> None:
+    daemon, space, _secret = with_a_note(tmp_path)
+    daemon.spaces.set_phase(space, "delivered")
+    copied: RecordOrigin = {"kind": "connector", "ref": "gmail"}
+    mail = word()
+    daemon.records.put(space, "note", {"title": "Mail", "text": f"it says {mail}"}, "athena", origin=copied)
+    rev = view.build(history.gather(daemon, space))["rev"]
+    sign.apply(daemon, space, {"path": "close", "rev": rev})
+    assert holders(tmp_path, mail) == []
+    assert not (tmp_path / "copies").exists()
     daemon.store.close()
 
 

@@ -712,6 +712,15 @@ class Store:
         with self.tx() as db:
             return db.execute(sql, params).rowcount
 
+    def gone_for_good(self) -> None:
+        """Words were deleted for good and the delete is committed: takes the copies made before an
+        upgrade (ADR 0134) and the log (ADR 0058), which held them too. Inside a transaction it does
+        nothing: a delete that could still be undone costs no copy, and whoever commits calls it."""
+        with self._lock:
+            if not self._depth:
+                copies.drop(self.data)
+                self.checkpoint()
+
     def checkpoint(self) -> bool:
         """Copies the write-ahead log into the database file and empties the log (ADR 0058), so the
         words a delete removed are in neither. Only outside a transaction; False when it did not run
