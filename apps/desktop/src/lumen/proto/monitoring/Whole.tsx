@@ -209,7 +209,7 @@ function Uses({ way, ways, now }: { way: UsageWay; ways: UsageWay[]; now: number
   const there = !hereOn(way) ? way.on[0] : undefined;
   if (there) return <Group title={t("pp.monitoring.what")} note={t("pp.monitoring.what.there", { name: there.name })}>{null}</Group>;
   if (!rows.length) return <Group title={t("pp.monitoring.what")} note={t("pp.monitoring.what.none")}>{null}</Group>;
-  const name = (id: string) => (id === "core" ? t("pp.monitoring.went.core") : (spaces.find((s) => s.id === id)?.name ?? t("settings.costs.noProject")));
+  const name = (id: string) => (!id ? t("pp.monitoring.went.core") : (spaces.find((s) => s.id === id)?.name ?? t("settings.costs.noProject")));
   const places = tally(rows, (r) => r.space_id);
   const shown = places.slice(0, NAMED).map((p) => ({ key: p.key, name: name(p.key), n: p.calls, words: t("pp.monitoring.what.calls", { n: p.calls }) }));
   const kinds = tally(rows, (r) => r.surface).slice(0, 3);
