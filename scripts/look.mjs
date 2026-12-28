@@ -10,7 +10,7 @@
 //   node scripts/look.mjs '#projects/{relay}/memory'  any address; {relay} is that project's id
 //   node scripts/look.mjs home --css '.lm-bar { opacity: .5 }'   a rule, or a file of them, tried on the page
 //   node scripts/look.mjs home --out FILE.png       else runs/look/<place>-<size>-<theme>-<locale>.png
-//   node scripts/look.mjs '#projects' --life years   in a made-up life (evening, month, years) in place of the showcase
+//   node scripts/look.mjs '#projects' --life years   in a made-up life (evening, month, years, many) in place of the showcase
 //   node scripts/look.mjs '#projects' --proto two --press '.lm-x' --name open   which version of the page (lumen/proto),
 //                                                   what is clicked before the picture (--press again for more), its name
 //   node scripts/look.mjs --keep                    leaves the app up (run it in the background): the next looks

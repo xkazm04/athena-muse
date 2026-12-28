@@ -93,7 +93,7 @@ async function answers(url, token) {
 }
 
 /** `scale`: that many projects more, with years of use in them (scripts/scale_fixture.py). `life`: a made-up life of
- *  scripts/home_fixture.py (evening, month, years) in the showcase's place, with its computers and plans. */
+ *  scripts/home_fixture.py (evening, month, years, many) in the showcase's place, with its computers and plans. */
 export async function startDaemon(data, window, { scale = 0, life = "" } = {}) {
   const origin = `http://localhost:${window}`;
   const port = await freePort();

@@ -52,6 +52,35 @@ Selling the cello | Music | Lenka found the buyer. | +The price, +The buyer
 Half marathon | Health | The knee said no. | +The shoes
 Conference in Ghent | Work | Your talk was heard by forty people. | +The slides, +The talk
 Podcast | Work | One episode, and a good name nobody uses. | +The first episode
+Bathroom tiles | Home | The tiler can come in January; he has to know which grey it is. | +Three offers, +The tiler, >Which grey, -The old tiles out, -The new ones in
+A desk by the window | Home | The board is ordered and comes on Friday. | +The measure, >The oak board, -The legs, -The lamp
+The cellar | Home | Half of it is sorted. The damp corner is still damp. | +The left half, >The damp corner, -Shelves, -The old bicycle
+Balcony railing | Home | It wants dry days, and those come in April. | +The permit, +Rust off, >Dry days, -Two coats of paint
+Winter curtains | Home | The lining is chosen; the length is not measured. | +The cloth, +The lining, >The length, -The rail
+The old armchair | Home | The upholsterer wanted two hundred euros. You are still thinking. | >Yes or no, -The green cloth, -The springs
+Fewer things | Home | Four boxes have left the flat. The wardrobe has not been opened. | +The kitchen, +The books twice there, +The hall, +Four boxes away, >The wardrobe, -The box nobody opens
+A quieter fridge | Home | It is still under guarantee; the shop sends somebody. | +The guarantee, >The visit, -Quiet
+House meeting | Home | The house votes on the lift, and your vote is missing. | +The minutes read, >Your vote, -The reserve fund
+Moths | Home | None since October. The cedar wood seems to help. | +The pantry, +Cedar wood, >One quiet winter
+Hens, perhaps | Garden | You like the thought. The neighbours were not asked. | >The neighbours, -The coop, -Three hens
+Two days in Trieste | Travel | The night train is booked, the café is a rumour. | +The weekend, +The night train, >A bed by the sea, -The café
+A hut in the Tatras | Travel | The hut opens its book in March. | +The ridge, >A place in the hut, -The forecast
+Night trains of Europe | Travel | Three of eleven are ridden. | +Vienna, +Zurich, +Berlin, >Rome, -Seven more
+Reading Arabic | Study | You read words now, slowly. The short vowels are the hard part. | +The alphabet, +Joining letters, >Short vowels, -The first story, -A letter to Sami
+A course in bookbinding | Study | The spring course has two places left. | +The school, >Signing up, -Six evenings
+A poster for the library | Work | They liked the second one, in red. | +Three sketches, +The red one, >The lettering, -The printer
+Invoices that write themselves | Work | The template stands. The reminder needs its words. | +The numbering, +The template, >The reminder, -The first real month
+A talk in Leipzig | Work | The outline is sent; twenty pictures have to be chosen. | +The outline, >The pictures, -The rehearsal, -The train
+Learning the accordion | Music | The waltz goes with the right hand alone. | +The straps, +The right hand, >The left hand, -The whole waltz
+A bench by the river | Town | Sixty people signed. The council meets in February. | +The place, +Sixty names, >The council, -The wood, -Sitting on it
+Dad's eightieth | Family | The hall is kept. Eva counts chairs, and nobody has written the speech. | +The day, +The hall, >The guests, -The speech, -The cake
+Letters from the attic | Family | Eleven of forty are read. The year 1943 is missing. | +The ribbon undone, >Letter twelve, -The missing year, -A fair copy
+Closing the old account | Money | Two standing orders still hang on it. | +The new account, >Two standing orders, -The form
+Sleeping better | Health | The notebook says: before eleven, and the window open. | +Two weeks of notes, >Before eleven, -A month of it
+One poem a week | Books | Thirty-one weeks, and only two were missed. | +The anthology, +Thirty weeks, >This Sunday, -A whole year
+Books to give back | Books | Petr's atlas is still on your shelf. | +The library's three, >Petr's atlas
+A lamp out of a bottle | Making | The hole is drilled. The bottle survived. | +The hole, >The cable, -The shade
+A sweater for Eva | Making | The left sleeve is longer than the right one. | +The back, +The front, +The right sleeve, >The left sleeve, -The collar
 """
 
 #: The days ago | what she wrote | the projects it speaks of, by the first word that names each.

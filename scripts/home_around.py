@@ -257,7 +257,7 @@ def evening(_: datetime) -> Around:
     return Around(claude=(Plan(CLAUDE, (Limit("session", 21, 110, 3.4), Limit("week", 8, 6, 151))),))
 
 
-LIVES = {"evening": evening, "month": month, "years": years}
+LIVES = {"evening": evening, "month": month, "years": years, "many": years}
 
 
 # --- the programs ---------------------------------------------------------------------------------------
