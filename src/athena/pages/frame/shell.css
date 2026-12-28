@@ -31,7 +31,7 @@
   #p-quick:focus-within { border-color: var(--ink); }
   #p-quick :is(input, select) { padding: 4px; min-height: 0; background: transparent; box-shadow: none; border: 0; }
   #p-quick input { flex: 1; font-size: var(--t-read); }
-  #p-quick select { width: auto; color: var(--ink-2); font-size: var(--t-note); }
+  #p-quick select { width: auto; max-width: 9em; text-overflow: ellipsis; color: var(--ink-2); font-size: var(--t-note); }
   #p-quick .send { flex: none; display: grid; place-items: center; width: 35px; height: 35px; min-height: 0; padding: 0; border-radius: 12px; background: var(--send, var(--ink)); color: var(--on-send, var(--ground)); box-shadow: none; }
 
   .a-plain { display: grid; gap: var(--s-4); align-content: start; }
