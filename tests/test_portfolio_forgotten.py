@@ -9,7 +9,7 @@ from typing import Any
 
 import pytest
 
-from athena import export
+from athena import delivery, export
 from athena.app import Daemon
 from athena.contracts import MemoryRow, RecordOrigin
 from athena.develop import decisions
@@ -251,6 +251,44 @@ def test_what_ends_by_the_retention_setting_takes_no_page(hands: Hands, daemon: 
     daemon.settings.set("episode_days", "30")
     hands.later(days=40)
     assert daemon.memory.sweep().episodes == 1 and _shown(daemon)
+
+
+@pytest.mark.parametrize("how", ["cleared", "one"])
+def test_a_delivery_that_clears_the_talk_leaves_the_page_and_one_that_forgets_does_not(
+    hands: Hands, daemon: Daemon, heard: list[Any], how: str
+) -> None:
+    space_id: str = daemon.spaces.create({"name": "Trip"})["id"]
+    _exchange(daemon, space_id, "We go by train", "At nine.")
+    _exchange(daemon, space_id, "And back?", "By bus.")
+    _page(daemon)
+    _read(daemon, space_id)
+    heard.clear()
+    daemon.store.run("UPDATE spaces SET phase = 'delivered' WHERE id = ?", (space_id,))
+    item = delivery.review(daemon, space_id)["items"][0]
+    named = {"drop": [item["memory"]["id"]], "revs": {item["memory"]["id"]: item["rev"]}}
+    # the window names those it listed, also when all of them go
+    done = delivery.apply(daemon, space_id, named | ({"drop_exchanges": 2} if how == "cleared" else {}))
+    assert len(done["dropped"]) == (2 if how == "cleared" else 1)
+    stays = how == "cleared"
+    assert _shown(daemon) is stays and (_reading(daemon, space_id) is not None) is stays
+    assert (heard == []) is stays
+    _a_day_later(daemon, hands)
+    assert _kept(daemon) == int(stays) and (_reading(daemon, space_id) is not None) is stays
+    assert ("By bus." in _page(daemon)) is stays  # what was said may still be told, unless it was forgotten
+
+
+def test_a_fact_let_go_of_while_the_talk_is_cleared_is_forgotten(hands: Hands, daemon: Daemon) -> None:
+    space_id: str = daemon.spaces.create({"name": "Trip"})["id"]
+    question = _exchange(daemon, space_id, "We go by train", "At nine.")
+    fact = daemon.memory.write_fact(space_id, "They go by train", source=Source(turn_id=question))
+    _page(daemon)
+    daemon.store.run("UPDATE spaces SET phase = 'delivered' WHERE id = ?", (space_id,))
+    revs = {i["memory"]["id"]: i["rev"] for i in delivery.review(daemon, space_id)["items"]}
+    body = {"drop": [fact["id"]], "revs": {fact["id"]: revs[fact["id"]]}, "drop_exchanges": 1}
+    delivery.apply(daemon, space_id, body)
+    assert not _shown(daemon)
+    _a_day_later(daemon, hands)
+    assert _kept(daemon) == 0
 
 
 # --- while she writes -------------------------------------------------------------------------------

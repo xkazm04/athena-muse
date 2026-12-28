@@ -16,7 +16,7 @@ export const TOPICS = {
   mind: ["own", "plans", "budgets", "forecast", "others", "answers"],
   manner: ["own", "first", "tells", "asks"],
   reach: ["own", "web", "folder"],
-  work: ["night", "runs", "schedules", "pages", "pictures", "lab", "roadmap", "new"],
+  work: ["portfolio", "night", "runs", "schedules", "pages", "pictures", "lab", "roadmap", "new"],
   look: ["own"],
   keeps: ["own", "memory"],
 } as const satisfies Record<Group, readonly string[]>;
@@ -56,10 +56,11 @@ const PLACED: { [G in Group]?: { [T in (typeof TOPICS)[G][number]]?: readonly st
     asks: ["questions_first", "asks_max", "options_max", "trade_asks", "fill_asks_at_once"],
   },
   reach: {
-    web: ["read_sites", "search_with", "pages_read_max", "page_text_max", "friends_ask_min"],
+    web: ["read_sites", "search_with", "pages_read_max", "page_text_max", "friends_ask_min", "setup_wait_min"],
     folder: ["adopt_read_kb", "adopt_file_kb", "adopt_commits"],
   },
   work: {
+    portfolio: ["portfolio_on", "portfolio_quiet_min", "portfolio_per_day", "portfolio_categories_max", "journal_on", "journal_hour"],
     night: ["night_from_hour", "night_until_hour", "night_max_runs", "keep_awake", "awake_before_h"],
     runs: ["run_max_minutes", "run_tail_lines"],
     schedules: ["schedules_max", "fetch_max_items", "fetch_retry_minutes", "page_read_chars"],
