@@ -1,4 +1,4 @@
-# NEXT-fr - A page of hers runs in a closed frame
+# 0170 - A page of hers runs in a closed frame
 
 Status: accepted
 Date: 2026-12-28

@@ -1,4 +1,4 @@
-//! The door a page of hers comes in by (ADR NEXT-fr): a protocol of its own, `design:`.
+//! The door a page of hers comes in by (ADR 0170): a protocol of its own, `design:`.
 //!
 //! Each showing has an address nobody can guess and that opens once: the ticket the window was given is the
 //! name of the host (`http://design.<ticket>.localhost/` on Windows, `design://<ticket>/` elsewhere). The shell

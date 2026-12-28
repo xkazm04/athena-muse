@@ -6,7 +6,7 @@ The page itself and how it comes about: [A page of her own](page-of-her-own.md).
 
 - **The door** (`src-tauri/src/pages.rs`, `pages/show.py`, `lumen/pages/frame/door.ts`): each showing has an address that opens once,
   within 30 seconds. The daemon composes the page (`pages/compose.py`: look, fonts, rules, bridge, records, then her code) and the
-  shell hands it over only with every closing header on it (ADR NEXT-fr).
+  shell hands it over only with every closing header on it (ADR 0170).
 - **The frame** (`lumen/pages/frame/Frame.tsx`): no origin, no network, no camera, no clipboard. One private line, read by its shape
   (`line.ts`). A press is good for one act and one wish within 60 seconds.
 - **The bridge** (`pages/frame/bridge.js`) is all a page knows of Athena. Its head lists what a page may call. It is version 1: a

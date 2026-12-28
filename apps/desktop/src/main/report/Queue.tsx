@@ -1,5 +1,5 @@
 // Tracks waiting for the person's verdict. Each has a way to hear it, which opens in the person's own browser: nothing
-// in this window goes to the internet, or a page of hers could go with it (ADR NEXT-fr). Then its title and creator, Keep / Pass / Later, a genre with suggestions from the project's own tracks, and a note.
+// in this window goes to the internet, or a page of hers could go with it (ADR 0170). Then its title and creator, Keep / Pass / Later, a genre with suggestions from the project's own tracks, and a note.
 // A verdict takes the track out in place: the list keeps its height until the report is read again,
 // so nothing else on the page moves.
 

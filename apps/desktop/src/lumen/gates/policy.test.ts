@@ -26,7 +26,7 @@ describe("what the policy lets in", () => {
     expect(outside).toEqual([]);
   });
 
-  // ADR NEXT-fr: a page she wrote for a project, each at an address of its own that a ticket opens once. The name of the
+  // ADR 0170: a page she wrote for a project, each at an address of its own that a ticket opens once. The name of the
   // host cannot be narrower: a policy takes a star only as the whole first name, and Windows' protocol is an http address.
   it("holds one kind of frame: a page of hers, at an address of this computer that the shell answers", () => {
     expect(policy["frame-src"]).toEqual(["http://*.localhost", "design:"]);

@@ -1,6 +1,6 @@
 // The closed frame around a page of hers, tried in the running app: a window of its own under the name ai.athena.frame,
 // on a throwaway folder, never the person's. What a page could do to get out, to hang the window, to fill the memory or to
-// take the keyboard is done here, only against listeners of this script on this computer (ADR NEXT-fr).
+// take the keyboard is done here, only against listeners of this script on this computer (ADR 0170).
 //
 //   node scripts/frame.mjs ways       every way out, each from a fresh page with a press behind it
 //   node scripts/frame.mjs walls      what the app itself finds at every start

@@ -1,5 +1,5 @@
 """A page put into its frame: the look, the rules, the bridge, its set and records, then her code, behind
-headers that let nothing out (ADR NEXT-fr). Every byte of her code counts as a stranger's."""
+headers that let nothing out (ADR 0170). Every byte of her code counts as a stranger's."""
 
 from __future__ import annotations
 
