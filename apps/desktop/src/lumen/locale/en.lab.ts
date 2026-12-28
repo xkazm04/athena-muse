@@ -252,4 +252,18 @@ export const lab = {
   "lab.taken.back": "Ask for it back",
   "lab.taken.back.name": "Ask for {name} back",
   "lab.taken.words": "Bring back “{name}”.",
+
+  // what she says on the ground the design stands on
+  "lab.says.asks": "Her question",
+  "lab.says.where": "Show me where",
+  "lab.says.back": "Back",
+  "lab.says.more": { one: "and {n} more", other: "and {n} more" },
+  "lab.says.would.areas": { one: "Opens {n} area.", other: "Opens {n} areas." },
+  "lab.says.would.adds": { one: "Adds {n} point.", other: "Adds {n} points." },
+  "lab.says.would.changes": { one: "Rewords {n} point.", other: "Rewords {n} points." },
+  "lab.says.would.moves": { one: "Moves {n}.", other: "Moves {n}." },
+  "lab.says.would.outs": { one: "Takes {n} out.", other: "Takes {n} out." },
+  "lab.says.would.clashes": { one: "Two points would no longer fit each other.", other: "{n} pairs would no longer fit each other." },
+  "lab.says.would.again": { one: "Look again at {n}.", other: "Look again at {n}." },
+  "lab.says.would.none": "Nothing in the design changes.",
 } satisfies Record<string, Entry>;

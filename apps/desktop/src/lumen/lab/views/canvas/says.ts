@@ -1,44 +1,227 @@
-// What Athena says about a design, shown on the ground it is about: where her question belongs, what an answer or an
-// offer of hers would do before it is taken, what she did last, what should be looked at again. It draws through the
-// map's slots and through ghosts among the design's own cards; it never moves anything that stands.
+// What Athena says about a design, shown on the ground it is about: where her question belongs, and what an answer would
+// do before it is given. It draws through the map's slots, on free ground of its own; it never moves anything that stands.
 
-import { useEffect, useMemo, useRef, type RefObject } from "react";
+import { createElement as h, Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import type { Lab } from "../../../../lib/contract";
-import type { Signs } from "../../map/look";
+import type { Seen } from "../../../canvas/Canvas";
+import { around, fit, grow, mid, toWorld } from "../../../canvas/camera";
+import type { Box, Camera } from "../../../canvas/types";
 import type { MapApi, Slots } from "../../map/LabMap";
+import type { Arrangement, Look, Signs } from "../../map/look";
+import { lookOf } from "../../map/looks";
+import { saysAt } from "../../map/measure";
+import type { Spots } from "../../map/place";
+import type { Scene } from "../../map/scene";
+import { measureIn, type Measure } from "../../text";
+import { useLook } from "../look";
 import type { ViewProps } from "../types";
-import type { Would } from "../would";
+import { askedAt, asksAt, wordsAt, type Asked, type Put, type Word } from "./asked";
+import { becomes, ghostsOf, type Ghosts } from "./ghosts";
+import { AreaName, AskCard, AskSign, Below, Cards, Outside, Stems, Ways, Words } from "./Ghostly";
+import { useGround } from "./ground";
+import { namesOn } from "./lines";
+import { wouldSay } from "./words";
 
 export type Ghost = NonNullable<Signs["ghost"]>;
 export interface Says {
-  /** The design as it is drawn: what an answer or an offer would bring stands among the rest. */
+  /** The design as it is drawn: as it is, whatever is shown beside it. */
   lab: Lab;
   ghosts: ReadonlyMap<string, Ghost>;
   slots?: Slots;
 }
+/** The map puts things there as the hand does, at once and before anything is painted. */
+type Putting = MapApi & { put?: (spots: Spots) => void };
 
-function wouldBe(lab: Lab, would: Would | null): Says {
-  const ghosts = new Map<string, Ghost>();
-  if (!would) return { lab, ghosts };
-  for (const id of would.changes.keys()) ghosts.set(id, "changed");
-  for (const id of would.outs) ghosts.set(id, "out");
-  const here = new Set(lab.areas.map((a) => a.id));
-  const adds = would.adds.filter((a) => here.has(a.area));
-  if (!adds.length) return { lab, ghosts };
-  for (const a of adds) ghosts.set(a.id, "new");
-  const like = lab.points[0]!;
-  const points = adds.map((a) => ({ ...like, id: a.id, area: a.area, name: a.name, text: a.text, state: "draft" as const, at_rev: lab.rev, group: undefined, like: undefined, sources: undefined }));
-  return { ghosts, lab: { ...lab, points: [...lab.points, ...points], links: [...lab.links, ...would.links.map((l) => ({ ...l, why: "" }))] } };
+/** The last of what it was asked for: the slots of one picture ask for the same. */
+function kept<A extends readonly unknown[], R>(make: (...of: A) => R): (...of: A) => R {
+  let had: { of: A; is: R } | null = null;
+  return (...of) => {
+    if (!had || had.of.length !== of.length || had.of.some((x, i) => !Object.is(x, of[i]))) had = { of, is: make(...of) };
+    return had.is;
+  };
 }
 
-export function useSays({ lab, would, fresh }: ViewProps, map: RefObject<MapApi | null>): Says {
-  const says = useMemo(() => wouldBe(lab, would), [lab, would]);
-  // what her last step made comes into sight
-  const heard = useRef(lab.rev);
+/** How near one goes to read her question, and the px kept around it with what it touches. */
+const ASK_MOST = 0.8;
+const ASK_PAD = 60;
+
+/** Px kept free along the window's edge, and by the buttons in its corner. */
+const EDGE = 12;
+const CORNER = { w: 210, h: 64 };
+
+/** What is too small to be read now, and what has no words on the ground. */
+function wordsOf(ghosts: Ghosts, look: Look, scene: Scene, at: Arrangement, z: number): Word[] {
+  const unread = ghosts.cards.filter((c) => saysAt(c.measured, look.card, z) === "nothing").map((c): Word => ({ id: c.id, how: c.how, words: c.thing.name, near: c.box }));
+  const outs = ghosts.outs.flatMap((id): Word[] => {
+    const [thing, box] = [scene.things.get(id), at.boxes.get(id)];
+    // a design's own card, as large as it was measured there
+    return thing && box && look.card.alone[thing.tier][0]! * z < 12 ? [{ id, how: "out", words: thing.name, near: box }] : [];
+  });
+  const clashes = ghosts.clashes.flatMap((c): Word[] => {
+    const [a, b] = [c.a, c.b].map((id) => ghosts.boxes.get(id) ?? at.boxes.get(id));
+    if (!a || !b || !c.why) return [];
+    const [p, q] = [mid(a), mid(b)];
+    return [{ id: `${c.a}x${c.b}`, how: "clash", words: c.why, near: { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2, w: 0, h: 0 } }];
+  });
+  return [...unread, ...outs, ...clashes];
+}
+
+/** The words' own face, as the canvas has it. */
+function useMeasure(turn: string): Measure | null {
+  const [measure, setMeasure] = useState<Measure | null>(null);
   useEffect(() => {
+    const el = document.querySelector(".lm-lab-cv") ?? document.body;
+    setMeasure(() => measureIn(getComputedStyle(el).fontFamily || "sans-serif"));
+  }, [turn]);
+  return measure;
+}
+
+export function useSays(props: ViewProps, map: RefObject<MapApi | null>): Says {
+  const { lab, ask, would, fresh, turn } = props;
+  const look = lookOf(useLook((s) => s.look));
+  const measure = useMeasure(turn);
+  const stood = useRef<{ id: string; room: Box; card: Box } | null>(null);
+
+  // ---------- what is shown, reckoned once for all slots of a picture ----------
+  const askedOn = useMemo(
+    () =>
+      kept((at: Arrangement, scene: Scene): Asked | null => {
+        if (!ask || !measure) return null;
+        const asked = askedAt(ask, look, scene, at, measure, stood.current?.id === ask.id ? stood.current.room : undefined);
+        stood.current = { id: ask.id, room: asked.room, card: asked.card };
+        return asked;
+      }),
+    [ask, look, measure],
+  );
+  const shown = useRef<Ghosts | null>(null);
+  const ghostsOn = useMemo(
+    () => kept((at: Arrangement, scene: Scene, asked: Asked | null): Ghosts | null => (would && measure ? ghostsOf(lab, would, look, measure, at, scene, asked ? [asked.room] : []) : null)),
+    [lab, would, look, measure],
+  );
+  const last = useRef<readonly Put[]>([]);
+  const wordsOn = useMemo(
+    () =>
+      kept((at: Arrangement, scene: Scene, ghosts: Ghosts | null, asked: Asked | null, { camera, view }: Seen): readonly Put[] => {
+        if (!ghosts || !would || !measure) return (last.current = []);
+        const z = camera.z;
+        const own = new Set(ghosts.cards.flatMap((c) => c.thing.area ?? []));
+        const more = [...ghosts.cards.map((c) => c.box), ...ghosts.areas.map((a) => a.whole), ...(asked ? [asked.room] : [])];
+        // what is free of panels, and of the buttons in its corner
+        const from = toWorld(camera, view, { x: view.insets.left, y: view.insets.top });
+        const seen = grow({ ...from, w: (view.size.w - view.insets.left - view.insets.right) / z, h: (view.size.h - view.insets.top - view.insets.bottom) / z }, -EDGE / z);
+        const corner = { ...toWorld(camera, view, { x: view.insets.left, y: view.size.h - view.insets.bottom - CORNER.h }), w: CORNER.w / z, h: CORNER.h / z };
+        const sum: Word[] = asked ? [{ id: "sum", how: "sum", words: wouldSay(would), near: asked.room }] : [];
+        return (last.current = wordsAt([...sum, ...wordsOf(ghosts, look, scene, at, z)], { look, scene, at, own, more: [...more, corner] }, z, measure, seen, last.current));
+      }),
+    [look, measure, would],
+  );
+  const all = useCallback(
+    (see: Seen, at: Arrangement, scene: Scene) => {
+      const asked = askedOn(at, scene);
+      const ghosts = ghostsOn(at, scene, asked);
+      if (ghosts) shown.current = ghosts;
+      return { asked, ghosts, words: wordsOn(at, scene, ghosts, asked, see) };
+    },
+    [askedOn, ghostsOn, wordsOn],
+  );
+
+  // ---------- there and back ----------
+  const from = useGround((s) => s.from);
+  const flyFrom = useCallback(
+    (box: Box, how: { most?: number; pad?: number }) => {
+      const api = map.current;
+      if (!api) return;
+      const was: Camera = useGround.getState().from ?? api.camera();
+      api.fly(box, how);
+      useGround.setState({ from: was });
+    },
+    [map],
+  );
+  const back = useCallback(() => {
+    const to = useGround.getState().from;
+    if (to) map.current?.fly(to);
+    useGround.setState({ from: null });
+  }, [map]);
+  const askId = ask?.id;
+  useEffect(() => {
+    if (!askId) return useGround.setState({ where: null, from: null });
+    useGround.setState({
+      where: () => {
+        const at = map.current?.at();
+        const card = stood.current?.id === askId ? stood.current.card : null;
+        if (!at || !card || !ask) return;
+        const to = ask.touches.flatMap((id) => at.boxes.get(id) ?? at.areas.get(id)?.box ?? []);
+        const near = [...to].sort((a, b) => apart(a, card) - apart(b, card)).slice(0, 1);
+        // all of it together where it can be read so, else her question with the nearest of what it touches, else alone
+        const reads = (box: Box) => asksAt(fit(box, map.current!.view(), { most: ASK_MOST, pad: ASK_PAD }).z);
+        const box = [[card, ...to], [card, ...near], [card]].map(around).find(reads) ?? card;
+        flyFrom(box, { most: ASK_MOST, pad: ASK_PAD });
+      },
+    });
+    return () => useGround.setState({ where: null, from: null });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- another question, not another copy of it
+  }, [askId, flyFrom, map]);
+  useEffect(() => {
+    if (!from) return;
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || (e.target instanceof Element && e.target.closest("input, textarea, [contenteditable]"))) return;
+      e.preventDefault();
+      e.stopPropagation();
+      back();
+    };
+    // a hand on the ground means they stay here
+    const hand = (e: Event) => {
+      if (e.target instanceof Element && e.target.closest(".lm-cv") && !e.target.closest(".lm-say-below")) useGround.setState({ from: null });
+    };
+    window.addEventListener("keydown", key, true);
+    window.addEventListener("pointerdown", hand, true);
+    window.addEventListener("wheel", hand, { capture: true, passive: true });
+    return () => {
+      window.removeEventListener("keydown", key, true);
+      window.removeEventListener("pointerdown", hand, true);
+      window.removeEventListener("wheel", hand, true);
+    };
+  }, [from, back]);
+
+  // ---------- what was a ghost becomes real where it stands ----------
+  const heard = useRef(lab.rev);
+  useLayoutEffect(() => {
     if (heard.current === lab.rev) return;
     heard.current = lab.rev;
-    map.current?.to((fresh ?? []).filter((x) => x.what === "new" || x.what === "changed").map((x) => x.id));
-  }, [lab.rev, fresh, map]);
-  return says;
+    const news = fresh ?? [];
+    const put = shown.current && becomes(shown.current, lab, news);
+    shown.current = null;
+    if (put?.size) (map.current as Putting | null)?.put?.(put);
+    map.current?.to(news.filter((x) => x.what === "new" || x.what === "changed").map((x) => x.id));
+  }, [lab, fresh, map]);
+
+  const outs = useMemo(() => new Map<string, Ghost>([...(would?.outs ?? [])].map((id) => [id, "out"])), [would]);
+  const name = useCallback((id: string) => would?.changes.get(id) ?? [...(would?.adds ?? []), ...(would?.areas ?? []), ...lab.points, ...lab.areas].find((x) => x.id === id)?.name ?? "", [lab, would]);
+  const slots = useMemo<Slots>(
+    () => ({
+      under: (see, at, scene) => {
+        const { asked, ghosts } = all(see, at, scene);
+        return h(Ways, { look, scene, at, z: see.camera.z, asked, ghosts });
+      },
+      over: (see, at, scene) => {
+        const { asked, ghosts, words } = all(see, at, scene);
+        return h(Fragment, null, h(Stems, { words, names: words.length ? [...namesOn(look, scene, at, see.camera.z), at.heart, ...(asked ? [asked.room] : [])] : [] }), asked && ask && h(AskCard, { see, asked, words: ask.ask }), ghosts && h(Cards, { see, look, scene, at, ghosts }));
+      },
+      pins: (see, at, scene) => {
+        const { asked, ghosts, words } = all(see, at, scene);
+        return h(
+          Fragment,
+          null,
+          asked && h(AskSign, { see, asked }),
+          ghosts?.areas.map(({ area, place }) => h(AreaName, { key: area.id, look, area, place, see })),
+          h(Words, { words, z: see.camera.z }),
+          ghosts && h(Outside, { see, boxes: ghosts.boxes, name }),
+          from && h(Below, { see, onBack: back }),
+        );
+      },
+    }),
+    [all, ask, look, name, from, back],
+  );
+  return { lab, ghosts: outs, slots };
 }
+const apart = (a: Box, b: Box): number => Math.hypot(mid(a).x - mid(b).x, mid(a).y - mid(b).y);

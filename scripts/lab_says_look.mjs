@@ -1,0 +1,104 @@
+// What Athena says on the lab's canvas (apps/desktop/bench/says.html), looked at and counted on the four invented
+// designs: no daemon, no model.
+//
+//   node scripts/lab_says_look.mjs OUT [--look branches] [--design clinic] [--light night] [--size 1440x900] [--shots]
+//
+// It points at each answer of the first questions and counts what her card, the ghosts and their names lie over, letters
+// under 12 px, and how far anything else moved meanwhile. All of it has to be 0.
+
+import { mkdirSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { parseArgs } from "node:util";
+import { open as openCanvas } from "./canvas_look.mjs";
+import { endAll, sleep } from "./stage.mjs";
+
+const { values: v, positionals } = parseArgs({
+  allowPositionals: true,
+  options: { look: { type: "string", multiple: true }, design: { type: "string", multiple: true }, light: { type: "string", multiple: true }, size: { type: "string", multiple: true }, port: { type: "string", default: "1461" }, shots: { type: "boolean" }, asks: { type: "string", default: "2" }, lang: { type: "string" } },
+});
+const out = resolve(positionals[0] ?? "runs/lab-says");
+mkdirSync(out, { recursive: true });
+
+export const COUNT = `(() => {
+  const free = (e) => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, of: (e.dataset.thing ?? e.dataset.ghostOf ?? e.textContent).slice(0, 40) }; };
+  const all = (sel) => [...document.querySelectorAll(sel)].map(free);
+  const hit = (a, b, by = 1) => a.l < b.r - by && b.l < a.r - by && a.t < b.b - by && b.t < a.b - by;
+  const things = all(".lm-lm-thing"), names = all(".lm-lm-head > *");
+  const hers = [...all(".lm-say-ghost:not([data-how=changed]):not([data-how=again])"), ...all(".lm-say-word"), ...all(".lm-say-sign, .lm-say-ask"), ...all(".lm-say-head > *")];
+  const over = (list) => hers.flatMap((h) => list.filter((x) => hit(h, x)).map((x) => h.of + " / " + x.of));
+  const own = hers.flatMap((h, i) => hers.slice(i + 1).filter((x) => hit(h, x)).map((x) => h.of + " / " + x.of)).filter((s) => !s.startsWith("+"));
+  const z = +/scale\\(([\\d.]+)\\)/.exec(document.querySelector(".lm-cv__world").style.transform)[1];
+  const small = [];
+  for (const e of document.querySelectorAll("[class^=lm-say] span, [class^=lm-say] b, [class^=lm-say] del, [class^=lm-say] button, .lm-say-word")) {
+    if (![...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim())) continue;
+    const pin = e.closest(".lm-cv__pins > *"); const m = pin && /scale\\(([\\d.]+)\\)/.exec(pin.style.transform);
+    const px = parseFloat(getComputedStyle(e).fontSize) * (e.closest(".lm-cv__world") ? z : m ? +m[1] : 1);
+    if (px < 11.95) small.push([+px.toFixed(1), e.textContent.slice(0, 30)]);
+  }
+  return { z, hers: hers.length, overThings: over(things), overNames: over(names), overEachOther: own, small, at: Object.fromEntries([...document.querySelectorAll(".lm-lm-thing, .lm-lm-head")].map((e) => [e.dataset.thing ?? e.dataset.area, e.style.transform])) };
+})()`;
+
+let bad = 0;
+let seen = 0;
+for (const size of v.size ?? ["1440x900", "1280x720"]) {
+  const { page, said, end } = await openCanvas({ size: size.split("x").map(Number), port: Number(v.port) });
+  try {
+    for (const look of v.look ?? ["branches", "islands", "pages"])
+      for (const design of v.design ?? ["clinic", "bakery", "train", "school"])
+        for (const light of v.light ?? ["night"]) {
+          await page.send("Page.navigate", { url: `http://localhost:${v.port}/bench/says.html?${new URLSearchParams({ design, look, light, ...(v.lang ? { lang: v.lang } : {}) })}` });
+          await page.until(`document.querySelector(".lm-cv[data-distance]") && window.bench?.lab`).catch(() => Promise.reject(new Error(said.join("\n"))));
+          await page.eval("document.fonts.ready.then(() => true)");
+          await sleep(600);
+          const name = `${look}-${design}-${light}-${size}`;
+          const asks = Math.min(Number(v.asks), await page.eval("window.bench.lab.asks.length"));
+          for (let a = 0; a < asks; a++) {
+            await page.eval(`window.bench.ask(${a})`);
+            await sleep(250);
+            const rest = await page.eval(COUNT);
+            const n = await page.eval(`document.querySelectorAll(".lm-lab-opt").length`);
+            const lines = [["rest", rest]];
+            if (v.shots && a === 0) await page.shot(join(out, `${name}-rest.png`));
+            for (let i = 0; i < n; i++) {
+              const p = await page.eval(`(() => { const e = document.querySelectorAll(".lm-lab-opt")[${i}]; e.scrollIntoView({ block: "nearest" }); const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
+              await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: p[0], y: p[1] });
+              await sleep(350);
+              const now = await page.eval(COUNT);
+              now.moved = Object.entries(now.at).filter(([id, t]) => rest.at[id] !== t).length;
+              lines.push([`${a}.${i}`, now]);
+              if (v.shots && a === 0) await page.shot(join(out, `${name}-${a}${i}.png`));
+            }
+            await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 4, y: 4 });
+            // the way to where it belongs, an answer pointed at there, and back
+            const was = await page.eval(`document.querySelector(".lm-cv__world").style.transform`);
+            await page.eval(`document.querySelector(".lm-say-where").click()`);
+            await sleep(1300);
+            const there = await page.eval(COUNT);
+            lines.push([`${a} where`, there]);
+            if (v.shots && a === 0) await page.shot(join(out, `${name}-where.png`));
+            for (let i = 0; i < n; i++) {
+              await page.eval(`document.querySelectorAll(".lm-lab-opt")[${i}].focus()`);
+              await sleep(350);
+              const now = await page.eval(COUNT);
+              now.moved = Object.entries(now.at).filter(([id, t]) => there.at[id] && there.at[id] !== t).length;
+              lines.push([`${a}.${i} there`, now]);
+              if (v.shots && a === 0 && i === 0) await page.shot(join(out, `${name}-where-0.png`));
+            }
+            await page.key("Escape");
+            await sleep(1300);
+            if ((await page.eval(`document.querySelector(".lm-cv__world").style.transform`)) !== was) (bad++, console.log(name, a, "Escape did not bring the view back"));
+            for (const [what, r] of lines) {
+              seen++;
+              const wrong = r.overThings.length + r.overNames.length + r.overEachOther.length + r.small.length + (r.moved ?? 0);
+              if (wrong) (bad++, console.log(name, what, JSON.stringify({ ...r, at: undefined })));
+            }
+          }
+        }
+  } finally {
+    for (const line of new Set(said)) console.log("console:", line);
+    await end();
+  }
+}
+console.log(`${seen} pictures counted, ${bad} with something wrong`);
+endAll();
+process.exit(bad ? 1 : 0);

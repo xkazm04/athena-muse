@@ -14,6 +14,7 @@ import { drawing } from "./model";
 import { Offer, type OfferProps } from "./Offer";
 import { Picture } from "./Picture";
 import { answer, askOf, leaveOwn, openTools, putAway, redo, say, stepBack, stop, think, type Told, undo, useLab, write } from "./store";
+import { useGround } from "./views/canvas/ground";
 import { BACK } from "./views/names.words";
 import { didWords, doingWords, heldWords, lookedWords, namesOf, offWords, roundWords, shortened, stepName, troubleWords } from "./words";
 import { Said } from "./Foot";
@@ -396,6 +397,8 @@ function Question({ lab, ask, heading, opened, onMore, over, onOver, onLooks, pi
   const move = useLab((s) => s.move);
   const saying = useLab((s) => s.saying);
   const own = useLab((s) => s.own?.ask === ask.id && s.own.open);
+  // only on the canvas, where the question has a place
+  const where = useGround((s) => s.where);
   const picked = move?.kind === "answer" && move.ask === ask.id ? (move.option ?? null) : null;
   const waits = !!move || saying?.ask === ask.id;
   const looks = ask.kind === "look" && !lab.tools.pictures.on && !ask.options.some((o) => o.picture);
@@ -405,6 +408,11 @@ function Question({ lab, ask, heading, opened, onMore, over, onOver, onLooks, pi
         <h3 ref={heading} className="lm-dc-q__ask" tabIndex={-1} dir="auto">
           {ask.ask}
         </h3>
+        {where ? (
+          <button type="button" className="lm-link lm-say-where" onClick={where}>
+            {t("lab.says.where")}
+          </button>
+        ) : null}
       </div>
       <div className="lm-lab-why">
         {ask.why ? (

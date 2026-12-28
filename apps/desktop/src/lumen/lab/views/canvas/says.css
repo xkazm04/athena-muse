@@ -1,0 +1,172 @@
+/* What Athena says on the ground: her own warm colour, broken lines, nothing that can be pressed by mistake. */
+
+[data-lumen] .lm-say-ways {
+  position: absolute;
+  inset-block-start: 0;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: visible;
+  pointer-events: none;
+  fill: none;
+  stroke: var(--lm-mt-you);
+  stroke-width: calc(1.6px / var(--lm-zoom, 1));
+  stroke-dasharray: calc(5px / var(--lm-zoom, 1)) calc(5px / var(--lm-zoom, 1));
+  stroke-linecap: round;
+  stroke-opacity: 0.75;
+}
+[data-lumen] .lm-say-ways [data-is="clash"] {
+  stroke: var(--lm-bad);
+  stroke-width: calc(2.4px / var(--lm-zoom, 1));
+  stroke-dasharray: none;
+}
+[data-lumen] .lm-say-ways [data-is="stem"] {
+  stroke-width: calc(1px / var(--lm-zoom, 1));
+  stroke-dasharray: none;
+}
+
+/* ---- her question ---- */
+[data-lumen] .lm-say-ask {
+  display: flex;
+  flex-direction: column;
+  border-radius: 22px;
+  border: calc(2px / var(--lm-zoom, 1)) dashed var(--lm-mt-you);
+  background: color-mix(in oklab, var(--lm-mt-you) 9%, var(--lm-bg));
+  color: var(--lm-ink);
+  pointer-events: none;
+}
+[data-lumen] .lm-say-ask__of {
+  color: var(--lm-mt-you);
+}
+[data-lumen] .lm-say-ask__words {
+  overflow-wrap: anywhere;
+}
+[data-lumen] :is(.lm-say-pin, .lm-say-head) {
+  white-space: nowrap;
+  pointer-events: none;
+}
+[data-lumen] .lm-say-sign {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  block-size: 28px;
+  padding-inline: 10px;
+  transform: translate(-50%, -50%);
+  border: 1.5px dashed var(--lm-mt-you);
+  border-radius: 14px;
+  background: color-mix(in oklab, var(--lm-mt-you) 12%, var(--lm-bg));
+  font: 560 var(--lm-fs-ui) / 1 var(--lm-sans);
+  color: var(--lm-mt-you);
+  white-space: nowrap;
+}
+[data-lumen] .lm-say-sign > i {
+  inline-size: 7px;
+  block-size: 7px;
+  border-radius: 50%;
+  background: var(--lm-mt-you);
+}
+
+/* ---- what an answer would do ---- */
+[data-lumen] :is(.lm-say-ghost, .lm-say-area, .lm-say-word) {
+  pointer-events: none;
+  animation: lm-say-come 0.18s var(--lm-ease) both;
+}
+[data-lumen] .lm-say-area {
+  border: calc(2px / var(--lm-zoom, 1)) dashed var(--lm-mt-you);
+  border-radius: 26px;
+  background: color-mix(in oklab, var(--lm-mt-you) 5%, transparent);
+}
+[data-lumen] .lm-say-ghost:is([data-how="new"], [data-how="moved"]) {
+  outline: calc(2px / var(--lm-zoom, 1)) dashed var(--lm-mt-you);
+  outline-offset: calc(-2px / var(--lm-zoom, 1));
+  border-radius: 10px;
+}
+/* the branches draw what she asks about in the app's own colour; here she speaks */
+[data-lumen] .lm-say-ghost > * {
+  --br-asks: var(--lm-mt-you);
+}
+[data-lumen] .lm-say-word {
+  box-sizing: border-box;
+  padding: 5px 9px;
+  border-radius: var(--lm-r-xs);
+  background: color-mix(in oklab, var(--lm-mt-you) 10%, var(--lm-bg));
+  font: 560 var(--lm-fs-ui) / 17px var(--lm-sans);
+  color: var(--lm-ink);
+  overflow-wrap: anywhere;
+}
+[data-lumen] .lm-say-word[data-how="out"] {
+  background: var(--lm-bg);
+  color: var(--lm-ink2);
+}
+[data-lumen] .lm-say-word[data-how="sum"] {
+  background: none;
+  color: var(--lm-mt-you);
+}
+[data-lumen] .lm-say-word[data-how="clash"] {
+  background: color-mix(in oklab, var(--lm-bad) 12%, var(--lm-bg));
+  box-shadow: inset 0 0 0 1px var(--lm-bad);
+}
+
+/* ---- over the ground, in its own size ---- */
+[data-lumen] :is(.lm-say-edge, .lm-say-below) {
+  position: absolute;
+  inset-block-start: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 34px;
+  padding-inline: 12px;
+  border: 1px solid color-mix(in oklab, var(--lm-mt-you) 60%, transparent);
+  border-radius: var(--lm-r-sm);
+  background: linear-gradient(var(--lm-pop), var(--lm-pop)), var(--lm-bg2);
+  box-shadow: var(--lm-shadow-pop);
+  font: 500 var(--lm-fs-ui) / 1.35 var(--lm-sans);
+  color: var(--lm-ink);
+}
+[data-lumen] .lm-say-edge {
+  max-inline-size: 280px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+[data-lumen] .lm-say-edge > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+[data-lumen] .lm-say-edge > b {
+  flex: none;
+  font-weight: inherit;
+  color: var(--lm-ink2);
+}
+[data-lumen] .lm-say-below {
+  padding: 0;
+}
+[data-lumen] .lm-say-below button {
+  flex: none;
+  min-block-size: 32px;
+  padding-inline: 12px;
+  border: 0;
+  border-radius: var(--lm-r-xs);
+  background: transparent;
+  font: 560 var(--lm-fs-ui) var(--lm-sans);
+  color: var(--lm-ink);
+  cursor: pointer;
+}
+[data-lumen] .lm-say-below button:hover {
+  background: var(--lm-raised);
+}
+
+[data-lumen] .lm-say-where {
+  flex: none;
+  margin-inline-start: auto;
+  white-space: nowrap;
+}
+
+@keyframes lm-say-come {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] :is(.lm-say-ghost, .lm-say-area, .lm-say-word) {
+    animation: none;
+  }
+}

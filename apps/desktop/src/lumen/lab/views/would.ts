@@ -20,6 +20,8 @@ export interface Would {
   adds: WouldAdd[];
   /** The new name of a point it would reword, or its old one when only the text changes. */
   changes: Map<string, string>;
+  /** The new text of a point it would reword. */
+  texts: Map<string, string>;
   outs: Set<string>;
   /** The area each point would move to. */
   moves: Map<string, string>;
@@ -36,7 +38,7 @@ export interface Would {
 }
 
 export function wouldOf(lab: Lab, reach: Reach, changes: readonly LabChange[]): Would {
-  const out: Would = { areas: [], adds: [], changes: new Map(), outs: new Set(), moves: new Map(), links: [], unlinks: [], clashes: [], again: [], further: [], none: !changes.length };
+  const out: Would = { areas: [], adds: [], changes: new Map(), texts: new Map(), outs: new Set(), moves: new Map(), links: [], unlinks: [], clashes: [], again: [], further: [], none: !changes.length };
   const name = new Map(lab.points.map((p) => [p.id, p.name]));
   for (const c of changes) {
     switch (c.do) {
@@ -50,7 +52,9 @@ export function wouldOf(lab: Lab, reach: Reach, changes: readonly LabChange[]): 
         out.adds.push({ id: c.id, name: c.name, text: c.text, area: c.area, on: [], ...(c.group ? { group: c.group } : {}) });
         break;
       case "point_change":
-        if (name.has(c.id)) out.changes.set(c.id, c.name ?? name.get(c.id)!);
+        if (!name.has(c.id)) break;
+        out.changes.set(c.id, c.name ?? out.changes.get(c.id) ?? name.get(c.id)!);
+        if (c.text) out.texts.set(c.id, c.text);
         break;
       case "point_move":
         if (name.has(c.id)) out.moves.set(c.id, c.area);

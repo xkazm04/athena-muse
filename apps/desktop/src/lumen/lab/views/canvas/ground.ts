@@ -1,0 +1,13 @@
+// What the panel and the ground tell each other: that a design stands on the canvas, the way to where her question
+// belongs, and the view the person had before they went there.
+
+import { create } from "zustand";
+import type { Camera } from "../../../canvas/types";
+
+export interface Ground {
+  /** Flies to where the question on show belongs; null while no canvas is there. */
+  where: (() => void) | null;
+  /** The view before that flight, or before a flight of hers: "Back" and Escape bring it again. */
+  from: Camera | null;
+}
+export const useGround = create<Ground>()(() => ({ where: null, from: null }));
