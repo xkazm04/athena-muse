@@ -269,6 +269,13 @@ import {
   type ScheduleBody,
   type SeenAnswer,
   type SeenBody,
+  type AloneList,
+  type CategoryList,
+  type JournalDay,
+  type JournalPages,
+  type JournalRemoved,
+  type ReadingAnswer,
+  type ReadingBody,
   type SinceAnswer,
   type StandingView,
   type AdoptBody,
@@ -1123,3 +1130,17 @@ export const answerFill = (id: string, sure: FillSure, take: boolean) =>
 /** A file the person brought, sent as its bytes. */
 export const bringFile = (id: string, name: string, bytes: Blob) =>
   request<FileItem>("POST", path(ROUTES.space_files, { id }) + query({ name }), bytes);
+
+// How each project stands in her reading, her journal, and what she did on her own (ADR NEXT-sp).
+export const setReading = (spaceId: string, body: ReadingBody) => request<ReadingAnswer>("POST", path(ROUTES.space_reading, { id: spaceId }), body);
+export const dropReading = (spaceId: string) => request<ReadingAnswer>("DELETE", path(ROUTES.space_reading, { id: spaceId }));
+export const readAgain = (spaceId: string) => request<ReadingAnswer>("POST", path(ROUTES.space_reading_again, { id: spaceId }));
+export const categories = () => request<CategoryList>("GET", ROUTES.categories);
+const page = (before?: string, limit?: number) => {
+  const q = new URLSearchParams({ ...(before ? { before } : {}), ...(limit ? { limit: String(limit) } : {}) }).toString();
+  return q ? `?${q}` : "";
+};
+export const journal = (before?: string, limit?: number) => request<JournalPages>("GET", ROUTES.journal + page(before, limit));
+export const writeJournal = (day: string) => request<JournalDay>("POST", path(ROUTES.journal_day, { day }));
+export const dropJournal = (day: string) => request<JournalRemoved>("DELETE", path(ROUTES.journal_day, { day }));
+export const alone = (before?: string, limit?: number) => request<AloneList>("GET", ROUTES.alone + page(before, limit));

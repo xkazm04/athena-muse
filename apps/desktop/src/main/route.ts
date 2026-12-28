@@ -26,6 +26,10 @@ export type Route =
   /** Who she is on the screen, in which light, and the person's own colour (ADR 0128): `#avatar/<step>`, a
    *  step being one of its questions; without one, the first. */
   | { view: "avatar"; step: string | null }
+  /** The computers and phones she is on. */
+  | { view: "devices" }
+  /** What her plans and keys have left, and what they were used for. */
+  | { view: "monitoring" }
   /** The twins page (Passport): the stat strip, the wallet and the ledger. */
   | { view: "twins" }
   /** One twin: its setup while it is being issued (`null` for `#twin/new`), else its open document. */
@@ -65,6 +69,8 @@ export function parseHash(hash: string): Route {
   if (parts[0] === "stage") return { view: "buildup", id: null };
   if (parts[0] === "lab") return { view: "lab" };
   if (parts[0] === "avatar") return { view: "avatar", step: parts[1] ?? null };
+  if (parts[0] === "devices") return { view: "devices" };
+  if (parts[0] === "monitoring") return { view: "monitoring" };
   if (parts[0] === "twins") return { view: "twins" };
   if (parts[0] === "settings") return { view: "settings", item: parts[1] ?? null };
   if (parts[0] === "lumen") return { view: "lumen", id: null, phase: null };
@@ -112,6 +118,10 @@ export function toHash(route: Route): string {
       return route.step ? `#avatar/${encodeURIComponent(route.step)}` : "#avatar";
     case "twins":
       return "#twins";
+    case "devices":
+      return "#devices";
+    case "monitoring":
+      return "#monitoring";
     case "settings":
       return route.item === null ? "#settings" : `#settings/${encodeURIComponent(route.item)}`;
     case "twin":

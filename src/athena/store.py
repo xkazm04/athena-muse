@@ -280,6 +280,10 @@ CREATE TABLE IF NOT EXISTS agent_runs (
   id TEXT PRIMARY KEY, space_id TEXT NOT NULL, status TEXT NOT NULL, started TEXT NOT NULL,
   night TEXT, body TEXT NOT NULL, place TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS agent_runs_space ON agent_runs (space_id, started);
+CREATE TABLE IF NOT EXISTS project_readings (
+  space_id TEXT PRIMARY KEY, body TEXT NOT NULL, at TEXT NOT NULL, own TEXT);
+CREATE TABLE IF NOT EXISTS journal (
+  day TEXT PRIMARY KEY, page TEXT NOT NULL, projects TEXT NOT NULL, at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS labs (
   space_id TEXT PRIMARY KEY, rev INTEGER NOT NULL, body TEXT NOT NULL, created TEXT NOT NULL,
   updated TEXT NOT NULL);
@@ -421,6 +425,8 @@ DEVELOP_TABLES = ("develop_state",)
 RUN_TABLES = ("agent_runs",)
 #: A design worked on in Think lab and every round of it (ADR 0101), by `space_id`: erased with the space.
 LAB_TABLES = ("labs", "lab_rounds")
+#: How a project stands in her reading, and the person's word on it (ADR NEXT-sp): erased with the space.
+READING_TABLES = ("project_readings",)
 #: The questions the person put to other makers' models, and what they said (ADR 0135): erased with the
 #: space. One asked in a build-up that is not signed yet has no project ("") until it is.
 CONSULT_TABLES = ("consults",)

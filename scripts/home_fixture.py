@@ -34,6 +34,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+
 from athena import clock
 from athena.app import Daemon
 from athena.buildup import golden
@@ -1059,7 +1060,15 @@ def fill(daemon: Daemon, life: str, now: datetime | None = None) -> dict[str, st
     made = Life(daemon, (now or clock.now()).replace(microsecond=0))
     daemon.settings.set(ENGINE_KEY, "scripted")
     daemon.records.on_change = None  # no report recomposes while the records come
-    return {"evening": evening, "month": month, "years": years}[life](made)
+    ids = {"evening": evening, "month": month, "years": years}[life](made)
+    sys.path.insert(
+        0, str(Path(__file__).parent)
+    )  # it stands beside this file, which a test loads by its path
+    import home_portfolio
+
+    names = {name.removesuffix(f" {MARK}"): space_id for name, space_id in ids.items()}
+    home_portfolio.put(daemon, names, made.now)
+    return ids
 
 
 def open_new(folder: Path) -> Daemon:

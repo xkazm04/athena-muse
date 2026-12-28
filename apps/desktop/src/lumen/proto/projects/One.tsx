@@ -1,0 +1,5 @@
+// Not built yet (ADR NEXT-sp).
+
+export default function One() {
+  return <div className="lm-pp" data-lm-pp="projects" />;
+}

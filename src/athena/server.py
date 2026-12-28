@@ -62,6 +62,7 @@ from athena.peer import devices as peer_devices
 from athena.peer import wiring as peer_wiring
 from athena.peer.listener import DEFAULT_PEER_PORT as PEER_PORT
 from athena.people import routes as routes_people
+from athena.portfolio import routes as routes_portfolio
 from athena.records import routes as routes_records
 from athena.replay import routes as routes_replay
 from athena.report import routes as routes_report
@@ -140,6 +141,7 @@ def create_app(daemon: Daemon, token: str, origins: tuple[str, ...] = APP_ORIGIN
         *routes_replay.routes(daemon),
         *routes_needs.routes(daemon),
         *routes_standing.routes(daemon),
+        *routes_portfolio.routes(daemon),  # her readings of the projects, her journal, what she did alone
         *routes_partner.routes(daemon),  # the conversation outside any project
         *routes_openwork.routes(daemon),
         *routes_runs.routes(daemon),

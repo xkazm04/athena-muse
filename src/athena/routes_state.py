@@ -34,6 +34,7 @@ from athena.contracts import (
 )
 from athena.errors import ApiError
 from athena.offloop import body_of
+from athena.portfolio import store as readings
 from athena.standing import since
 from athena.twins import missions
 
@@ -87,6 +88,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         """The project's summary with when it was last used and what waits on the person there (vision
         3.4); the latter omitted when nothing."""
         spaces.stamp_used([summary], summary["id"])
+        readings.stamp(daemon.store, [summary], summary["id"])
         counts = pending.view(daemon, summary["id"], clock.now())["counts"]
         if counts["total"]:
             summary["pending"] = counts
@@ -101,6 +103,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         found = since.new_finds(daemon)
         out = spaces.list()
         spaces.stamp_used(out)
+        readings.stamp(daemon.store, out)
         for summary in out:
             counts = waiting.get(summary["id"])
             if counts is not None:

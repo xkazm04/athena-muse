@@ -45,7 +45,7 @@ vi.mock("../meeting/stage/line", () => ({ createLine: () => Object.assign(quietL
 const scene = () => made.at(-1)!;
 const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
 const says = () => document.querySelector(".lm-mt-say")?.textContent?.trim() ?? "";
-const page = () => screen.getByRole("region", { name: "Athena, as you see her" });
+const page = () => screen.getByRole("region", { name: "Theming" });
 const foot = () => within(screen.getByRole("navigation", { name: "What you can choose" }));
 const sent = () => vi.mocked(api.setLook).mock.calls.map(([b]) => b);
 

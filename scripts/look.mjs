@@ -9,6 +9,9 @@
 //   node scripts/look.mjs '#projects/{relay}/memory'  any address; {relay} is that project's id
 //   node scripts/look.mjs home --css '.lm-bar { opacity: .5 }'   a rule, or a file of them, tried on the page
 //   node scripts/look.mjs home --out FILE.png       else runs/look/<place>-<size>-<theme>-<locale>.png
+//   node scripts/look.mjs '#projects' --life years   in a made-up life (evening, month, years) in place of the showcase
+//   node scripts/look.mjs '#projects' --proto two --press '.lm-x' --name open   which version of the page (lumen/proto),
+//                                                   what is clicked before the picture (--press again for more), its name
 //   node scripts/look.mjs --keep                    leaves the app up (run it in the background): the next looks
 //                                                   use it and skip the start, and an edit shows at the next look
 //   node scripts/look.mjs --stop                    ends that one
@@ -84,7 +87,7 @@ export function heard(said, token) {
   return [...times].map(([line, n]) => (n > 1 ? `${line} (${n} times)` : line));
 }
 
-async function up(base) {
+async function up(base, life) {
   const window = await freePort();
   const vite = start(process.execPath, [join(ROOT, "apps/desktop/node_modules/vite/bin/vite.js"), "--port", String(window), "--strictPort"], {
     cwd: join(ROOT, "apps/desktop"),
@@ -92,7 +95,7 @@ async function up(base) {
   });
   let said = "";
   for (const stream of [vite.stdout, vite.stderr]) stream.on("data", (b) => (said += b));
-  const d = await startDaemon(join(base, "data"), window);
+  const d = await startDaemon(join(base, "data"), window, { life });
   for (let i = 0; !(await fetch(d.origin).then((r) => r.ok, () => false)); i++) {
     if (vite.exitCode !== null || i > 300) throw new Error(`the window's dev server did not start:\n${said}`);
     await sleep(100);
@@ -117,8 +120,9 @@ async function dress(d, { theme, locale, palette, tier }) {
   }
 }
 
-async function look(browser, d, [name, hash], { css, size, theme, locale, out }) {
+async function look(browser, d, [name, hash], { css, size, theme, locale, out, proto, press, named }) {
   const page = await Page.open(browser, { css, size });
+  if (proto) await page.send("Page.addScriptToEvaluateOnNewDocument", { source: `for (const p of ["projects", "book", "devices", "monitoring", "settings"]) localStorage.setItem("athena.lumen.proto." + p, ${JSON.stringify(proto)})` });
   const said = [];
   const off = browser.on((m) => {
     if (m.sessionId !== page.sessionId) return;
@@ -134,9 +138,16 @@ async function look(browser, d, [name, hash], { css, size, theme, locale, out })
   await page.until(her ? HER.shown : SHOWN).catch(async () => said.push(["error", `nothing was drawn in 30 s; the page says: ${(await page.eval("document.body.innerText")).slice(0, 200)}`]));
   await page.settle();
   await page.still().catch(() => said.push(["warning", "motion that should end was still running after 30 s"]));
+  for (const sel of press ?? []) {
+    const there = await page.eval(`(() => { const el = document.querySelector(${JSON.stringify(sel)}); el?.click(); return !!el; })()`);
+    if (!there) said.push(["error", `nothing to press at ${sel}`]);
+    await sleep(400);
+    await page.settle();
+    await page.still().catch(() => undefined);
+  }
   await page.eval("document.fonts.ready.then(() => new Promise((d) => requestAnimationFrame(() => requestAnimationFrame(d)))).then(() => true)");
   const { data } = await page.send("Page.captureScreenshot", { format: "png" });
-  const file = out ? resolve(out) : join(OUT, `${name}-${size.join("x")}-${theme}-${locale}.png`);
+  const file = out ? resolve(out) : join(OUT, `${[name, proto, named].filter(Boolean).join("-")}-${size.join("x")}-${theme}-${locale}.png`);
   writeFileSync(file, Buffer.from(data, "base64"));
   const misfits = await page.eval(MISFITS);
   off();
@@ -154,7 +165,7 @@ async function look(browser, d, [name, hash], { css, size, theme, locale, out })
 async function main() {
   const { values: v, positionals: places } = parseArgs({
     allowPositionals: true,
-    options: { size: { type: "string", default: "1440x900" }, theme: { type: "string", default: "auto" }, locale: { type: "string", default: "en" }, palette: { type: "string", default: "lumen" }, tier: { type: "string", default: "full" }, css: { type: "string" }, out: { type: "string" }, keep: { type: "boolean" }, stop: { type: "boolean" } },
+    options: { size: { type: "string", default: "1440x900" }, theme: { type: "string", default: "auto" }, locale: { type: "string", default: "en" }, palette: { type: "string", default: "lumen" }, tier: { type: "string", default: "full" }, css: { type: "string" }, life: { type: "string" }, proto: { type: "string" }, press: { type: "string", multiple: true }, name: { type: "string" }, out: { type: "string" }, keep: { type: "boolean" }, stop: { type: "boolean" } },
   });
   mkdirSync(OUT, { recursive: true });
   const standing = await kept();
@@ -184,12 +195,12 @@ async function main() {
     await clear(base);
   };
   try {
-    const d = standing ?? (await up(base));
+    const d = standing ?? (await up(base, v.life));
     const asked = places.map((p) => placeOf(p, d));
     if (asked.length) {
       await dress(d, v);
       browser = await startBrowser(join(base, "profile"));
-      for (const place of asked) failed = (await look(browser, d, place, { css, size, theme: v.theme, locale: v.locale, out: v.out })) || failed;
+      for (const place of asked) failed = (await look(browser, d, place, { css, size, theme: v.theme, locale: v.locale, out: v.out, proto: v.proto, press: v.press, named: v.name })) || failed;
     }
     if (v.keep) {
       writeFileSync(KEPT, JSON.stringify({ ...d, keeper: process.pid, base }));

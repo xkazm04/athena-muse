@@ -89,17 +89,6 @@ export const Bar = memo(function Bar({ project, stage, reply, middle, before, af
           </button>
           <button
             type="button"
-            className="lm-chip lm-chip--her"
-            aria-pressed={hers}
-            aria-label={t("chip.her")}
-            title={t("chip.her.title")}
-            onClick={() => !hers && navigate({ view: "avatar", step: null })}
-          >
-            {Icon.avatar}
-            <span>{t("chip.her")}</span>
-          </button>
-          <button
-            type="button"
             className="lm-chip lm-chip--bp"
             aria-pressed={blueprint === "panels" ? bpOn : false}
             disabled={bpDisabled}
@@ -388,7 +377,9 @@ function Pages() {
     ["places.memory", { view: "core" }],
     ["lab.title", { view: "lab" }],
     ["pages.twins", { view: "twins" }],
-    ["pages.devices", { view: "settings", item: "devices" }],
+    ["pages.devices", { view: "devices" }],
+    ["pages.monitoring", { view: "monitoring" }],
+    ["pages.theming", { view: "avatar", step: null }],
     ["pages.settings", { view: "settings", item: null }],
   ];
   return (

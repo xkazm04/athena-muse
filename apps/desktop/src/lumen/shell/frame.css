@@ -458,7 +458,7 @@
 }
 
 @container lm-bar (max-width: 1440px) {
-  [data-lumen] :is(.lm-chip--setup, .lm-chip--her, .lm-chip--bp, .lm-chip--pages) > span {
+  [data-lumen] :is(.lm-chip--setup, .lm-chip--bp, .lm-chip--pages) > span {
     display: none;
   }
 }
@@ -486,7 +486,7 @@
 
 [data-lumen][data-reply="header"] .lm-proj:not([aria-current="page"]) .lm-proj__nm,
 [data-lumen][data-reply="header"] .lm-proj__rl,
-[data-lumen][data-reply="header"] :is(.lm-chip--setup, .lm-chip--her, .lm-chip--bp, .lm-chip--pages) > span,
+[data-lumen][data-reply="header"] :is(.lm-chip--setup, .lm-chip--bp, .lm-chip--pages) > span,
 [data-lumen][data-reply="header"] .lm-clock {
   display: none;
 }

@@ -57,6 +57,7 @@ from athena.store import (
     PAGE_TABLES,
     PEOPLE_TABLES,
     READ_TABLES,
+    READING_TABLES,
     RECORD_TABLES,
     REPLAY_TABLES,
     RUN_TABLES,
@@ -721,6 +722,7 @@ class Spaces:
                 *DEVELOP_TABLES,  # ADR 0094: the path it signed and its outcome as it stood then
                 *RUN_TABLES,  # what agents did here (LIFECYCLE.md, 6); their folders go before this
                 *OPEN_TABLES,  # LIFECYCLE.md: its folder, roadmap and how it is worked
+                *READING_TABLES,  # ADR NEXT-sp: how she read it
                 *LAB_TABLES,  # ADR 0101: its design and every round of it
                 *CONSULT_TABLES,  # ADR 0135: what others said to its questions
                 *READ_TABLES,  # ADR 0139: what she may read in it
@@ -730,6 +732,11 @@ class Spaces:
             for table in (*kept, *erased):
                 db.execute(f"DELETE FROM {table} WHERE space_id = ?", (space_id,))
             db.execute("DELETE FROM composer_drafts WHERE space_id = ?", (space_id,))  # ADR 0050
+            # ADR NEXT-sp: a page of her journal that speaks of it holds its words, so the page goes
+            db.execute(
+                "DELETE FROM journal WHERE EXISTS (SELECT 1 FROM json_each(projects) WHERE value = ?)",
+                (space_id,),
+            )
             # ADR 0058: what its model calls cost stays true on the costs page, under no project and
             # without what a row said about the project (its layout tag, an engine's error).
             db.execute(

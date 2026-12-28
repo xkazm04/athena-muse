@@ -60,6 +60,8 @@ Surface = Literal[
     "fill_read",  # the second reader of what was put in
     "consult",
     "reading_file",
+    "reading",  # a project read for its kind, its stand and its road
+    "journal",  # the page of a day
 ]
 ActionName = Literal[
     "recall",

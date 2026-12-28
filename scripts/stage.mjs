@@ -65,11 +65,12 @@ async function answers(url, token) {
   throw new Error(`the daemon never answered at ${url}`);
 }
 
-/** `scale`: that many projects more, with years of use in them (scripts/scale_fixture.py). */
-export async function startDaemon(data, window, { scale = 0 } = {}) {
+/** `scale`: that many projects more, with years of use in them (scripts/scale_fixture.py). `life`: a made-up life of
+ *  scripts/home_fixture.py (evening, month, years) in the showcase's place, with its computers and plans. */
+export async function startDaemon(data, window, { scale = 0, life = "" } = {}) {
   const origin = `http://localhost:${window}`;
   const port = await freePort();
-  const child = start(python(), ["scripts/showcase_fixture.py", data, "--serve", String(port), "--origin", origin, ...(scale ? ["--scale", String(scale)] : [])], {
+  const child = start(python(), [...(life ? ["scripts/home_fixture.py", data, life] : ["scripts/showcase_fixture.py", data]), "--serve", String(port), "--origin", origin, ...(scale ? ["--scale", String(scale)] : [])], {
     cwd: ROOT,
     env: { ...cleanEnv(), PYTHONUNBUFFERED: "1" },
   });
@@ -84,7 +85,8 @@ export async function startDaemon(data, window, { scale = 0 } = {}) {
   const address = /open (http\S+)/.exec(out)?.[1];
   if (!address) throw new Error(`the daemon gave no address:\n${out}`);
   const url = new URL(address);
-  const projects = JSON.parse(/^\{"projects".*$/m.exec(out)[0]).projects;
+  const made = JSON.parse(/^\{"(?:projects|life)".*$/m.exec(out)[0]);
+  const projects = made.projects ?? made.spaces;
   const { pid } = JSON.parse(readFileSync(join(data, "daemon.json"), "utf8"));
   const d = { url: url.searchParams.get("daemon"), token: url.searchParams.get("token"), projects, pid, origin };
   await answers(d.url, d.token);

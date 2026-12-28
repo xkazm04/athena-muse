@@ -4,7 +4,7 @@ import type { avatar as en } from "./en.avatar";
 import type { ArEntry } from "./entry";
 
 export const avatar = {
-  "avatar.title": "Athena كما تراها",
+  "avatar.title": "المظهر",
   "avatar.steps": "ما يمكنك اختياره",
   "avatar.step.form": "هيئتها",
   "avatar.step.light": "ضوؤها",

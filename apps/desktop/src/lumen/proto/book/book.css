@@ -1,0 +1,7 @@
+/* The prototypes of this page (ADR NEXT-sp). Classes begin with lm-pp-book. */
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] .lm-pp[data-lm-pp="book"] {
+    animation: none;
+  }
+}

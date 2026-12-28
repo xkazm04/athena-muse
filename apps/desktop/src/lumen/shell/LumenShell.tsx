@@ -47,6 +47,8 @@ import { useHomeKind } from "../home/kind";
 import "./frame.css";
 import "./stage.css";
 import "./dock.css";
+import { isProtoPage, useProto } from "../proto/kind";
+import { Versions } from "../proto/Switch";
 import "./sheet.css";
 import { LAYOUT_VARS } from "../theme/layout";
 
@@ -56,7 +58,7 @@ const SETUP_FIRST = "engine";
 const AT_HOME = { middle: <Distance />, before: <Ways />, after: <Company /> };
 
 /** The views Lumen draws as a place rather than a project's phase, the setup or a build-up (ADR 0099). */
-type PlaceRoute = Extract<Route, { view: "home" | "projects" | "project" | "core" | "memory" | "athena" | "lab" | "avatar" }>;
+type PlaceRoute = Extract<Route, { view: "home" | "projects" | "project" | "core" | "memory" | "athena" | "lab" | "avatar" | "devices" | "monitoring" }>;
 
 /** The place a route opens, or null when it is not a place (ADR 0099): core and a project's memory are one
  *  place. */
@@ -67,6 +69,8 @@ export function placeOf(route: Route): PlaceKey | null {
     case "project":
     case "lab":
     case "avatar":
+    case "devices":
+    case "monitoring":
       return route.view;
     case "core":
     case "memory":
@@ -258,6 +262,11 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
   // Home is one of several for now (home/kind.ts); the living ones have the window for themselves
   const homeKind = useHomeKind((s) => s.kind);
   const home = stage === "home" && homeKind !== "panels" ? homeKind : undefined;
+  // a page whose prototypes stand side by side: a new one has the window for itself, as a home has (proto/kind.ts)
+  const protos = isProtoPage(stage) ? stage : null;
+  const version = useProto((s) => (protos ? s.kinds[protos] : "now"));
+  const seated = useProto((s) => s.seated > 0);
+  const fresh = version !== "now";
   // what stands around her opened over one home, not over the next
   useEffect(() => void closePop(), [home]);
   // A page that shows her words itself has no floating reply over it: that one rests in the corner there. At home they
@@ -334,7 +343,7 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
   const showStage = setup || inSettings || building || twins || !!place || !!project;
   // a talk that begins a project has the window for itself (interview/here.ts)
   const talking = useTalking((s) => s.on > 0) && stage === "build";
-  const whole = (design || !!owner?.whole || !!home || talking) && showStage;
+  const whole = (design || !!owner?.whole || !!home || talking || fresh) && showStage;
 
   return (
     <LumenContext.Provider value={frame}>
@@ -345,7 +354,8 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
         {...(project ? { "data-palette": palette } : wears)}
         data-reply={reply}
         data-stage={stage}
-        data-home={home}
+        data-home={home ?? (fresh ? "proto" : undefined)}
+        data-proto={fresh ? version : undefined}
         data-talking={talking ? "" : undefined}
         // A project's own stages wear its tint, the accent from its hue (palettes.css), as the prototype
         // tints each project; the setup, Settings, the twins and the other places wear the person's own colour
@@ -374,8 +384,8 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
           project={once ? null : project}
           stage={stage}
           reply={home ? "float" : prefs.reply}
-          middle={home ? AT_HOME.middle : null}
-          before={home ? AT_HOME.before : null}
+          middle={home ? AT_HOME.middle : protos && fresh ? <Versions page={protos} /> : null}
+          before={home ? AT_HOME.before : protos && !fresh ? <Versions page={protos} /> : null}
           after={home ? AT_HOME.after : null}
           palette={palette}
           seal={seal}
@@ -388,7 +398,7 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
           <div className="lm-stage__body">
             {showStage && Stage ? (
               <ShownRouteProvider value={route}>
-                <PageGuard of={`${stageId}${step ?? ""}:${home ?? ""}`} home={stage === "home"}>
+                <PageGuard of={`${stageId}${step ?? ""}:${home ?? ""}:${version}`} home={stage === "home"}>
                   <Page Stage={Stage} {...props} />
                 </PageGuard>
               </ShownRouteProvider>
@@ -419,7 +429,7 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
         {/* where her words are the page's own the dock's corner keeps no second copy of them (UI night: her
             words twice) */}
         {/* on her own page the window is hers from edge to edge: what hangs from her line stands where the dock is */}
-        {stage === "avatar" || talking ? null : <Dock key={`dock:${locale}`} ref={askRef} project={project} reply={ownWords && reply === "corner" ? "float" : reply} her={setup ? undefined : home ? "home" : "corner"} />}
+        {stage === "avatar" || talking ? null : <Dock key={`dock:${locale}`} ref={askRef} project={project} reply={ownWords && reply === "corner" ? "float" : reply} her={setup ? undefined : home || seated ? "home" : "corner"} />}
         <Files key={`files:${locale}`} project={project} />
         <Sheet key={`sheet:${locale}`} project={project} />
         <ClosingAsk key={`closing:${locale}`} />

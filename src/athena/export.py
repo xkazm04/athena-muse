@@ -114,6 +114,9 @@ TABLES: dict[str, dict[str, str]] = {
     # A design in Think lab and every round of it (ADR 0101): the person's sentence, answers and points.
     "labs": {},
     "lab_rounds": {},
+    # How she read each project with the person's word on it, and her journal (ADR NEXT-sp).
+    "project_readings": {},
+    "journal": {},
     # The questions put to other makers' models (ADR 0135): what was sent, and what each said.
     "consults": {},
     # A page of her own: what the project keeps, the page's code in every version, and what was changed on it.

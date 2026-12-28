@@ -28,7 +28,8 @@ describe("the bar", () => {
     expect(document.querySelectorAll(".lm-seal")).toHaveLength(1);
     expect(document.querySelector(".lm-brand")!.getAttribute("href")).toBe("#home");
     expect(document.querySelector(".lm-brand .lm-seal")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Avatar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Pages" }));
+    fireEvent.click(screen.getByRole("button", { name: "Theming" }));
     expect(useMain.getState().route).toEqual({ view: "avatar", step: null });
   });
 });

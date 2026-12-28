@@ -1481,7 +1481,11 @@ export type Surface =
   /** the second reader of what was put in */
   | "fill_read"
   | "consult"
-  | "reading_file";
+  | "reading_file"
+  /** a project read for its kind, its stand and its road */
+  | "reading"
+  /** the page of a day */
+  | "journal";
 export type ActionName =
   | "recall"
   | "remember"
@@ -2550,6 +2554,128 @@ export interface HandedPart {
   /** its turn ran to its end */
   ok: boolean;
   at_ms?: number;
+}
+
+// === src/athena/contracts/portfolio.py
+// Group `projects`: how each project stands in her reading, her journal, and what she did on her own.
+
+/** steps one reading holds, at most */
+export const READING_STEPS_MAX = 6;
+/** letters of a category's name */
+export const CATEGORY_MAX = 32;
+/** letters of a step */
+export const STEP_MAX = 60;
+/** Where a step of a project's road stands. At most one is `now`. */
+export type RoadState = "done" | "now" | "ahead";
+/** Whose word a reading is: hers, or the person's, which she never writes over. */
+export type ReadingBy = "athena" | "person";
+
+export interface ReadingStep {
+  text: string;
+  state: RoadState;
+}
+
+/** How a project stands, as she read it: a judgement, never a count, and shown as hers. */
+export interface ProjectReading {
+  /** what kind of project it is, in her words: a few names over all projects */
+  category: string;
+  category_by: ReadingBy;
+  /** one sentence: where it is now */
+  stand: string;
+  /** its road in order, the oldest first; empty when she could not tell one */
+  steps: ReadingStep[];
+  steps_by: ReadingBy;
+  /** The steps are the project's own goals and what is done of them (an open-ended one), not her reading. */
+  goals: boolean;
+  /** when she read it (ISO 8601 UTC) */
+  at: string;
+  /** the project changed since, and she has not read it again */
+  stale: boolean;
+}
+
+/**
+ * POST /spaces/{id}/reading: the person's word on it; an omitted key is kept as it is. A category or
+ * steps given here stay until DELETE gives them back to her.
+ */
+export interface ReadingBody {
+  category?: string;
+  steps?: ReadingStep[];
+}
+
+/** POST and DELETE /spaces/{id}/reading, POST /spaces/{id}/reading/again. */
+export interface ReadingAnswer {
+  /** omitted when she has not read the project yet */
+  reading?: ProjectReading;
+}
+
+export interface Category {
+  name: string;
+  /** how many are in it, closed ones not counted */
+  projects: number;
+}
+
+/** GET /categories: the most projects first. */
+export interface CategoryList {
+  categories: Category[];
+  /** projects without a reading, closed ones not counted */
+  unread: number;
+}
+
+/** One page of her journal: what she wrote at the end of a day, out of what was done and said on it. */
+export interface JournalDay {
+  /** YYYY-MM-DD, in the person's time */
+  day: string;
+  /** her words; a blank line parts two paragraphs */
+  page: string;
+  /** when she wrote it (ISO 8601 UTC) */
+  at: string;
+  /** the ids of the projects it speaks of */
+  projects: string[];
+}
+
+/** GET /journal?before=<day>&limit=: the newest first. A day without a page is not listed. */
+export interface JournalPages {
+  days: JournalDay[];
+  more: boolean;
+}
+
+/** DELETE /journal/{day} */
+export interface JournalRemoved {
+  ok: boolean;
+}
+/**
+ * What she did without being asked at that moment: a night's run, a schedule's look, something kept or
+ * tidied in her memory, a step in a project.
+ */
+export type AloneKind = "run" | "schedule" | "memory" | "action";
+export type AloneOutcome = "ok" | "nothing" | "waiting" | "failed" | "unknown";
+
+/** What takes it back: POST /spaces/{space_id}/memory/{mem_id}/undo. */
+export interface AloneUndo {
+  space_id: string;
+  mem_id: string;
+}
+
+export interface AloneItem {
+  id: string;
+  kind: AloneKind;
+  /** when it ended, or began while it still goes on (ISO 8601 UTC) */
+  at: string;
+  /** in plain words, in the person's language */
+  what: string;
+  /** what had her do it: a schedule's name, a goal; omitted when nothing says it */
+  why?: string;
+  /** omitted for what belongs to no project */
+  space_id?: string;
+  outcome: AloneOutcome;
+  /** omitted when it cannot be taken back here */
+  undo?: AloneUndo;
+}
+
+/** GET /alone?before=<ISO time>&limit=: the newest first, read out of what each part of her keeps. */
+export interface AloneList {
+  items: AloneItem[];
+  more: boolean;
 }
 
 // === src/athena/contracts/sketch.py
@@ -3644,6 +3770,8 @@ export interface SpaceSummary {
   onboarding?: boolean;
   /** How many of an open-ended project's goals are done; omitted when it has none. */
   goals?: SpaceGoals;
+  /** How it stands in her reading (GET /spaces and GET /spaces/{id} only); omitted until she has read it. */
+  reading?: ProjectReading;
   /**
    * How its page wears Lumen (ADR NEXT-a, lumen.md); omitted when none was chosen, and the window wears
    * the core look with the space's hue.
@@ -9181,6 +9309,13 @@ export const ROUTES = {
   partner_focus: "/partner/focus",
   partner_opening: "/partner/opening",
   space_partner_sight: "/spaces/{id}/partner-sight",
+  // how each project stands in her reading, her journal, and what she did on her own (ADR NEXT-sp)
+  space_reading: "/spaces/{id}/reading",
+  space_reading_again: "/spaces/{id}/reading/again",
+  categories: "/categories",
+  journal: "/journal",
+  journal_day: "/journal/{day}",
+  alone: "/alone",
   health: "/health",
   // everything at one moment, for the page the window opens on
   home: "/home",

@@ -4,7 +4,7 @@
 import type { Entry } from "./entry";
 
 export const avatar = {
-  "avatar.title": "Athena, as you see her",
+  "avatar.title": "Theming",
   "avatar.steps": "What you can choose",
   "avatar.step.form": "Her form",
   "avatar.step.light": "Her light",

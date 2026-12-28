@@ -8,6 +8,7 @@ import "./sheets"; // first: before anything here brings a sheet of its own
 import { useLayoutEffect, useState } from "react";
 import { create } from "zustand";
 import { registerAvatar } from "./avatar/register";
+import { withProto } from "./proto/Switch";
 import { registerCard, registerStage, useRegistry } from "./shell/registry";
 import type { StageKey, StageOwner } from "./shell/types";
 import { registerRuns } from "./runs/register";
@@ -23,11 +24,11 @@ interface Later {
 
 const LATER: readonly Later[] = [
   {
-    stages: { home: "none", projects: "none", project: "none", memory: "none", book: "none", lab: "none" },
+    stages: { home: "none", projects: "none", project: "none", memory: "none", book: "none", lab: "none", devices: "none", monitoring: "none" },
     bring: () => import("./places/register").then((m) => m.registerPlaces()),
   },
   { stages: { use: "panels" }, bring: () => import("./use/register").then((m) => m.registerUse()) },
-  { stages: { settings: "none" }, bring: () => import("./settings/SettingsStage").then((m) => registerStage({ key: "settings", Component: m.SettingsStage, blueprint: "none" })) },
+  { stages: { settings: "none" }, bring: () => import("./settings/SettingsStage").then((m) => registerStage({ key: "settings", Component: withProto("settings", m.SettingsStage), blueprint: "none" })) },
   { stages: { build: "key" }, bring: () => import("./journey/register").then((m) => m.registerBuildStage()) },
   { stages: { develop: "none" }, bring: () => import("./develop/DevelopStage").then((m) => registerStage({ key: "develop", Component: m.DevelopStage, blueprint: "none" })) },
   { stages: { twins: "none" }, bring: () => import("./twins/register").then((m) => m.registerTwins()) },

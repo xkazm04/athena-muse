@@ -9,8 +9,8 @@ export type Phase = "build" | "use" | "develop";
 /** A place in Lumen that is not a project's phase (ADR 0099): home, every project, a project's own page,
  *  memory, her book, Think lab (a design stands on that stage too, at its project's address) and
  *  the page where she is chosen. */
-export type PlaceKey = "home" | "projects" | "project" | "memory" | "book" | "lab" | "avatar";
-export const PLACE_KEYS: readonly PlaceKey[] = ["home", "projects", "project", "memory", "book", "lab", "avatar"];
+export type PlaceKey = "home" | "projects" | "project" | "memory" | "book" | "lab" | "avatar" | "devices" | "monitoring";
+export const PLACE_KEYS: readonly PlaceKey[] = ["home", "projects", "project", "memory", "book", "lab", "avatar", "devices", "monitoring"];
 
 /** What can own the stage: one of a project's phases, the first-run setup, Settings, the twins (no project), or a place. */
 export type StageKey = Phase | "setup" | "settings" | "twins" | PlaceKey;
