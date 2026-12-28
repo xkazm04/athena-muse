@@ -54,7 +54,7 @@ export default function Two() {
   const need = useNeed(root, page);
   const line = Math.round(high - Math.max(UNDER, high * UNDER_OF, need.reel, few ? need.adds : 0)) + 0.5;
   const third = Math.min(620, (w - 2 * EDGE - (n + 1) * GAP) / (n + 2 + (page.all.some(waitsForYou) ? WIDE - 1 : 0)));
-  const adds = few ? 2 * third + GAP : Math.max(ADDS_LEAST, w * ADDS);
+  const adds = few ? 2 * third + GAP : Math.max(ADDS_LEAST, w * ADDS) * Math.sqrt(page.grow);
   const cw = few ? third : Math.min(560, (w - 2 * EDGE - 3 * GAP - adds) / VIEW);
   const [from, setFrom] = useState<DOMRect | null>(null);
   const press = (el: HTMLElement, next: NonNullable<Page["at"]>) => {
@@ -90,7 +90,7 @@ export default function Two() {
 /** The room that the words under the line take in the fullest card: an answer is never cut, however large the type is. */
 function useNeed(root: RefObject<HTMLElement>, page: Page): { reel: number; adds: number } {
   const [need, setNeed] = useState({ reel: 0, adds: 0 });
-  const { all, w, h, now } = page;
+  const { all, w, h, now, grow } = page;
   useLayoutEffect(() => {
     const read = () => {
       const under = (of: string) =>
@@ -104,7 +104,7 @@ function useNeed(root: RefObject<HTMLElement>, page: Page): { reel: number; adds
     };
     read();
     void document.fonts?.ready.then(read);
-  }, [root, all, w, h, now]);
+  }, [root, all, w, h, now, grow]);
   return need;
 }
 

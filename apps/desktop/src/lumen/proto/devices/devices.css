@@ -898,6 +898,14 @@
   inset-inline-start: 6%;
 }
 
+/* in a low window what it may do stands in one row, so the devices keep their height */
+@media (max-height: 800px) {
+  [data-lumen] .lm-ppd-head .lm-ppd-ticks {
+    grid-auto-flow: column;
+    gap: 4px 20px;
+  }
+}
+
 /* without devices there is nothing else to see: the words stand in the middle */
 [data-lumen] .lm-pp:is([data-v="two"], [data-v="three"]) .lm-ppd-head {
   inset-block-start: 38%;
@@ -1633,6 +1641,77 @@
 
 [data-lumen] .lm-ppd-leaf :is(.lm-ppd-step, .lm-ppd-deed, .lm-ppd-qr) {
   text-shadow: none;
+}
+
+/* in a low window what is short stands side by side, so the way back stays clear of the bar at every text size */
+@media (max-height: 800px) {
+  [data-lumen] :is(.lm-ppd-whole, .lm-ppd-leaf) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  [data-lumen] :is(.lm-ppd-whole, .lm-ppd-leaf) > * {
+    grid-column: 1 / -1;
+  }
+
+  [data-lumen] :is(.lm-ppd-whole, .lm-ppd-leaf) > section.lm-ppd-fact ~ section.lm-ppd-fact {
+    grid-column: auto;
+  }
+
+  [data-lumen] :is(.lm-ppd-whole, .lm-ppd-leaf) .lm-ppd-may {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  [data-lumen] .lm-ppd-whole {
+    gap: 1.5vh 24px;
+  }
+
+  [data-lumen] .lm-ppd-whole > .lm-ppd-is {
+    margin-block-start: -0.8vh;
+  }
+
+  [data-lumen] .lm-ppd-leaf {
+    gap: 2vh 24px;
+    inline-size: 38%;
+  }
+
+  [data-lumen] .lm-ppd-qr {
+    inline-size: clamp(150px, 22vh, 250px);
+  }
+
+  [data-lumen] .lm-ppd-adding .lm-ppd-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 24px;
+  }
+
+  [data-lumen] .lm-ppd-adding:has(.lm-ppd-codebox) {
+    gap: 8px;
+  }
+
+  [data-lumen] .lm-ppd-adding .lm-ppd-form > :not(label) {
+    grid-column: 1 / -1;
+  }
+
+  [data-lumen] .lm-ppd-form input {
+    min-block-size: 0;
+  }
+
+  /* beside the code only what she said last */
+  [data-lumen] .lm-ppd-talk:has(~ .lm-ppd-code) p:not(.lm-ppd-says) {
+    display: none;
+  }
+
+  [data-lumen] .lm-ppd-leaf > h2 {
+    font-size: var(--lm-fs-answer);
+  }
+
+  [data-lumen] .lm-ppd-adding {
+    gap: 14px;
+  }
+
+  [data-lumen] :is(.lm-ppd-adding, .lm-ppd-talk) .lm-ppd-says {
+    font-size: var(--lm-fs-home-value);
+    font-weight: 500;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -4,7 +4,7 @@
 // forward on the same line and the others go.
 
 import "./devices.css";
-import { type CSSProperties, useEffect, useMemo, useState } from "react";
+import { type CSSProperties, type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Stand } from "../../her/scene";
 import { Seat } from "../../her/Seat";
 import { useHer } from "../../her/store";
@@ -22,6 +22,11 @@ const WORDS = 122;
 const HIGH = 0.4;
 const HIGH_ALONE = 0.36;
 const NAME = 124;
+/** So much of the letters' growth a name's room follows: it breaks into another line for the rest. */
+const NAME_GROWS = 0.4;
+/** What is said stands so far above the highest of them, and they are never lower than this. */
+const CLEAR = 26;
+const LEAST = 96;
 const GAP = 4;
 /** What is not here now stands further away. */
 const FAR = 0.74;
@@ -48,10 +53,11 @@ export default function One() {
   useSeated();
   const page = usePage();
   const way = useWay(page);
-  const { w, h, all, at, open, now, mirror } = page;
+  const { w, h, all, at, open, now, mirror, grow } = page;
+  const name = NAME * (1 + (grow - 1) * NAME_GROWS);
   const there = useHer((s) => s.seen === "home");
   const { bar, dock } = frameOf(h);
-  const ly = h - dock - WORDS + 0.5;
+  const ly = Math.round(h - dock - WORDS * grow) + 0.5;
   const stand = useMemo(() => poseOf(w, h, bar, ly, at?.what ?? null), [w, h, bar, ly, at?.what]);
 
   const things = useMemo<Thing[]>(
@@ -64,12 +70,17 @@ export default function One() {
   );
   // as many as have the room of their names; the rest is one press away
   const edge = Math.max(30, w * 0.035);
-  const fits = Math.max(3, Math.floor((w - 2 * edge + GAP) / (NAME + GAP)));
+  const fits = Math.max(3, Math.floor((w - 2 * edge + GAP) / (name + GAP)));
   const [from, setFrom] = useState(0);
-  const start = from < things.length ? from : 0;
-  const shown = things.length <= fits ? things : things.slice(start, start + fits - 1);
+  const start = from < all.length ? from : 0;
+  // the two that can be added stay in view: the others turn
+  const shown = things.length <= fits ? things : [...things.slice(0, all.length).slice(start, start + Math.max(1, fits - 3)), ...things.slice(all.length)];
   const rest = things.length - shown.length;
-  const row = onLine(shown.map((x) => x.form), w - 2 * edge - (rest ? NAME * 0.7 : 0), h * (all.length < 2 ? HIGH_ALONE : HIGH), NAME, GAP, shown.map((x) => (x.look === "dim" ? FAR : 1)));
+  const turned = start + shown.length - 2;
+  const root = useRef<HTMLDivElement>(null);
+  const said = useSaid(root, page);
+  const high = Math.max(LEAST, Math.min(h * (all.length < 2 ? HIGH_ALONE : HIGH), ly - said - CLEAR));
+  const row = onLine(shown.map((x) => x.form), w - 2 * edge - (rest ? name * 0.7 : 0), high, name, GAP, shown.map((x) => (x.look === "dim" ? FAR : 1)));
   // few of them stand beside her, not before her face; she is to the left whichever way the page is read
   const lead = row[0] ? row[0].x - row[0].slot / 2 : 0;
   const placed = row.map((p) => ({ ...p, x: p.x + (mirror ? -lead : lead) }));
@@ -91,7 +102,7 @@ export default function One() {
   }, [her, there, read, w, h, ly, top, left, alone, adds]);
   const picked = at?.what === "device" ? at.key : at ? `add.${at.kind}` : null;
   return (
-    <div className="lm-pp" data-lm-pp="devices" data-v="one" data-at={at?.what} data-there={there || undefined} style={{ "--ppd-ly": `${ly}px`, "--ppd-top": `${bar}px` } as CSSProperties}>
+    <div ref={root} className="lm-pp" data-lm-pp="devices" data-v="one" data-at={at?.what} data-there={there || undefined} style={{ "--ppd-ly": `${ly}px`, "--ppd-top": `${bar}px` } as CSSProperties}>
       <Seat id="home" stand={stand} />
       <h1 className="lm-ppd-hear">{t("pp.devices.title")}</h1>
       <i className="lm-ppd-line" aria-hidden="true" />
@@ -133,8 +144,8 @@ export default function One() {
             })}
           </ul>
           {rest && !at ? (
-            <button type="button" className="lm-ppd-rest" onClick={() => setFrom(start + shown.length >= things.length ? 0 : start + shown.length)}>
-              {t(start + shown.length >= things.length ? "pp.devices.previous" : "pp.devices.next")}
+            <button type="button" className="lm-ppd-rest" onClick={() => setFrom(turned >= all.length ? 0 : turned)}>
+              {t(turned >= all.length ? "pp.devices.previous" : "pp.devices.next")}
             </button>
           ) : null}
           {at ? null : <Head page={page} />}
@@ -153,6 +164,20 @@ const nearH = (form: Form, h: number, of: number, w = Infinity) => {
   const high = h * of * (form === "phone" ? 0.94 : form === "tablet" ? 0.96 : 1);
   return Math.min(high, ((w * 0.4) / SIZE[form].w) * SIZE[form].h);
 };
+
+/** Where the words over the line end: no device stands behind them, however large the letters are. */
+function useSaid(root: RefObject<HTMLElement>, { all, w, h, now, grow, at }: Page): number {
+  const [end, setEnd] = useState(0);
+  useLayoutEffect(() => {
+    const read = () => {
+      const el = root.current?.querySelector<HTMLElement>(".lm-ppd-head");
+      if (el) setEnd(el.offsetTop + el.offsetHeight);
+    };
+    read();
+    void document.fonts?.ready.then(read);
+  }, [root, all, w, h, now, grow, at]);
+  return end;
+}
 
 /** Half the height of the oval around her face. */
 const ovalOf = (w: number, bar: number, ly: number) => Math.min((ly - bar) * EYES.of, w * 0.15);
@@ -236,7 +261,9 @@ function Comes({ page, way }: { page: Page; way: Way }) {
     <section className="lm-ppd-whole" aria-label={t(way.kind === "phone" ? "pp.devices.add.phone.title" : "pp.devices.add.pc.title")}>
       <Back onClick={page.close} />
       <Adding page={page} way={way} />
-      <Miles way={way} />
+      <div className="lm-ppd-under">
+        <Miles way={way} />
+      </div>
     </section>
   );
 }

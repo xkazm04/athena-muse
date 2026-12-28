@@ -15,6 +15,8 @@ import { comesAs, lineOf, needsWords } from "./words";
 
 /** Px from the line to the question box: the small pictures and their names. */
 const ROW = 124;
+/** Of it, what the names take: it grows with the letters. */
+const NAMES = 60;
 
 const pictureOf = (form: Form, day: boolean) => `${import.meta.env.BASE_URL}devices/${form}-${day ? "day" : "night"}.webp`;
 
@@ -58,7 +60,7 @@ export default function Three() {
   const form = way ? (way.done?.form ?? way.asks?.form ?? comesAs(way.kind)) : (open ?? on)?.form;
   const look: Look = way ? (way.done ? "lit" : way.asks ? "asking" : "coming") : open || on ? lookOf((open ?? on)!) : "dim";
   return (
-    <div ref={root} className="lm-pp" data-lm-pp="devices" data-v="three" data-at={at?.what} style={{ "--ppd-top": `${bar}px`, "--ppd-ly": `${h - dock - ROW}px` } as CSSProperties}>
+    <div ref={root} className="lm-pp" data-lm-pp="devices" data-v="three" data-at={at?.what} style={{ "--ppd-top": `${bar}px`, "--ppd-ly": `${h - dock - Math.round(ROW + (page.grow - 1) * NAMES)}px` } as CSSProperties}>
       <h1 className="lm-ppd-hear">{t("pp.devices.title")}</h1>
       {page.view && on && form ? (
         <>

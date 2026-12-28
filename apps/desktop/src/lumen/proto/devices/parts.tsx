@@ -14,6 +14,7 @@ import { QrSvg, qrPicture } from "../../settings/devices/QrSvg";
 import { isArmed, startDevices, useDevices } from "../../settings/devices/store";
 import { joinWords } from "../../settings/devices/words";
 import { useAskHandler, useBackHandler, useStageHead } from "../../shell/api";
+import { inLetters, onLetters } from "../../theme/letters";
 import { focusPanel, openSheet, unfocus, useLayers } from "../../shell/state";
 import { failedThere, farOf, MILES, useAdding, LOOKS_MS } from "./adding";
 import { type Device, devicesOf, mayOf } from "./model";
@@ -33,6 +34,8 @@ export interface Page {
   now: number;
   w: number;
   h: number;
+  /** A length that holds letters, times this, at the text size chosen (theme/letters.ts). */
+  grow: number;
   /** The page is read from right to left. */
   mirror: boolean;
   all: Device[];
@@ -43,13 +46,17 @@ export interface Page {
   close(): void;
 }
 
-function useWindow(): { w: number; h: number } {
-  const read = () => ({ w: window.innerWidth, h: window.innerHeight });
+function useWindow(): { w: number; h: number; grow: number } {
+  const read = () => ({ w: window.innerWidth, h: window.innerHeight, grow: inLetters(1) });
   const [size, setSize] = useState(read);
   useEffect(() => {
     const again = () => setSize(read());
     addEventListener("resize", again);
-    return () => removeEventListener("resize", again);
+    const letters = onLetters(again);
+    return () => {
+      removeEventListener("resize", again);
+      letters();
+    };
   }, []);
   return size;
 }
@@ -514,7 +521,7 @@ export function Adding({ page, way }: { page: Page; way: Way }) {
         </p>
       </div>
       {live && !busy ? <Code page={page} kind={kind} /> : null}
-      {step && !card && !busy ? (
+      {step && !card && !busy && !(live && step.tool === "open_pairing") ? (
         <button type="button" className="lm-ppd-step" onClick={() => openSheet(step.id)}>
           <small>{t("pp.devices.add.step")}</small>
           <b>{stepWords(step.tool)}</b>
