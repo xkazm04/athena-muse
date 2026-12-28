@@ -558,11 +558,15 @@ def test_claude_code_has_no_sandbox_and_codex_gets_one(kit: Kit) -> None:
     run = kit.run()
     assert run["agent"] == "codex" and run["sandboxed"] is True and run["status"] == "review"
     agent, check = kit.fakes.seen("codex")
-    assert agent["argv"][agent["argv"].index("-s") + 1] == "workspace-write"
-    assert "sandbox_workspace_write.network_access=false" in agent["argv"]
     assert check["argv"][0] == "sandbox" and CHECK not in " ".join(check["argv"])
     if sys.platform == "win32":
-        assert CHECK in check["script"] and "windows.sandbox='unelevated'" in check["argv"]
+        assert "-s" not in agent["argv"] and check["command"] == CHECK
+        for argv in (agent["argv"], check["argv"]):
+            assert "windows.sandbox='mxc'" in argv and "default_permissions='worker'" in argv
+            assert next(a for a in argv if a.startswith("permissions.")).endswith("network={enabled=false}}")
+    else:
+        assert agent["argv"][agent["argv"].index("-s") + 1] == "workspace-write"
+        assert "sandbox_workspace_write.network_access=false" in agent["argv"]
     assert kit.fakes.seen() == []
 
 

@@ -6,8 +6,8 @@ their real output.
 
 Without a sandbox, Claude Code gets an allow list and nobody to ask, so anything else is refused (seen: a
 `git push` and a shell redirect were). Codex gets full access and never asks: its brief, the switched-off
-git transports and the label on the run are all that stands around it. In a sandbox only Codex runs, and
-that path has not been tried: its first run may set up Windows accounts, which nobody has approved here.
+git transports and the label on the run are all that stands around it. In a sandbox only Codex runs: on
+Windows in the one of `athena.runs.box`, elsewhere in its own, which has not been tried.
 
 Neither is given a key of Athena's or anything from her memory. The person's own settings, hooks, MCP
 servers, plugins and Claude Code's auto memory are left out of a run."""
@@ -30,6 +30,7 @@ from athena.engine import PROGRAMS, EngineError, cli, codex
 from athena.engine.claude_code import account_env
 from athena.engine.cli import Runner
 from athena.openwork.facts import TEST_COMMANDS
+from athena.runs import box
 from athena.runs.process import Program
 from athena.usage.readers import ask
 
@@ -131,6 +132,8 @@ class Job:
     account: Path | None = None  # the Claude account's folder (ADR 0072); None is the computer's own
     setup: tuple[str, ...] = ()  # run in the copy before the agent starts
     own_tests: bool = False  # no command is agreed: the project's own tests are (ADR 0105)
+    place: box.Place | None = None  # where contained work stands; None is not contained, or not on Windows
+    network: bool = False  # a contained command may reach the network: setup alone
 
 
 @dataclass(frozen=True)
@@ -174,6 +177,10 @@ class Agent:
         """Why it cannot work contained as asked."""
         return None
 
+    def unable(self, program: list[str], data: Path) -> Said | None:
+        """Why its sandbox does not hold here, asked of the sandbox itself."""
+        return None
+
     def sign_in_refusal(self, program: list[str], run: Runner, stop: threading.Event) -> str | None:
         """Why it must not be started on the sign-in it has, in plain words."""
         return None
@@ -187,6 +194,10 @@ class Agent:
     def check_argv(self, program: list[str], check: str, job: Job, number: int) -> list[str]:
         """One of the project's checks inside this agent's sandbox; `refusal` says who has none."""
         raise NotImplementedError
+
+    def check_env(self, check: str, job: Job) -> dict[str, str]:
+        """What a command of the project's starts with inside."""
+        return run_env()
 
     def unanswered(self, code: int, errors: str) -> str:
         """Why it ended without saying how, from what it wrote beside its events."""
@@ -318,8 +329,16 @@ CODEX_SETTINGS = (
     "skills.include_instructions=false",
     "skills.bundled.enabled=false",
 )
-#: The sandbox that needs no account or firewall rule of its own (Codex's other one does).
-WINDOWS_SANDBOX = "windows.sandbox='unelevated'"
+
+
+#: How the shell inside gets a command as it was written: from a variable, read once nothing else is.
+CHECK_VARIABLE = "ATHENA_COMMAND"
+_CHECK_SCRIPT = (
+    "@echo off\n"
+    "setlocal enabledelayedexpansion\n"
+    f'"%ComSpec%" /d /s /c "!{CHECK_VARIABLE}!"\n'
+    "exit /b %errorlevel%\n"
+)
 
 
 class Codex(Agent):
@@ -335,6 +354,9 @@ class Codex(Agent):
             for k, v in run_env().items()
             if not k.upper().startswith(("CODEX_", "OPENAI_")) or k.upper() in codex.KEPT_ENV
         }
+
+    def unable(self, program: list[str], data: Path) -> Said | None:
+        return box.of(data.resolve()).able(program, run_env()) if sys.platform == "win32" else None
 
     def sign_in_refusal(self, program: list[str], run: Runner, stop: threading.Event) -> str | None:
         """As for the engine (ADR 0067): a ChatGPT plan only, never a key that is billed per use."""
@@ -352,43 +374,51 @@ class Codex(Agent):
         return None
 
     def command(self, program: list[str], job: Job) -> Command:
-        sandbox = "workspace-write" if job.sandboxed else "danger-full-access"
-        argv = [
-            *program,
-            "exec",
-            "--ephemeral",
-            "--ignore-user-config",
-            "--strict-config",
-            "-s",
-            sandbox,
-            "--json",
-            "--color",
-            "never",
-            "--model",
-            job.model,
-        ]
+        settings, env = list(CODEX_SETTINGS), self.env()
+        how: list[str] = []
+        if not job.sandboxed:
+            how = ["-s", "danger-full-access"]
+        elif sys.platform != "win32":
+            how = ["-s", "workspace-write"]
+            settings.append("sandbox_workspace_write.network_access=false")
+        else:  # a profile of rules and `-s` do not go together
+            place, program = self._inside(program, job)
+            how = box.settings(box.rules(place, job.cwd), network=False)
+            env = box.offline(box.env(env, place))
+        argv = [*program, "exec", "--ephemeral", "--ignore-user-config", "--strict-config", *how]
+        argv += ["--json", "--color", "never", "--model", job.model]
         for name in CODEX_OFF:
             argv += ["--disable", name]
-        settings = list(CODEX_SETTINGS)
-        if job.sandboxed:
-            settings.append("sandbox_workspace_write.network_access=false")
-            if sys.platform == "win32":
-                settings.append(WINDOWS_SANDBOX)
         for setting in settings:
             argv += ["-c", setting]
-        return Command([*argv, *self.extra, "-"], self.env(), job.cwd, job.brief)
+        return Command([*argv, *self.extra, "-"], env, job.cwd, job.brief)
+
+    @staticmethod
+    def _inside(program: list[str], job: Job) -> tuple[box.Place, list[str]]:
+        """Where contained work stands and Codex's own program. Raises OSError rather than work outside."""
+        codex = box.native(program)
+        if job.place is None or codex is None:
+            raise OSError("no place in the sandbox")
+        job.place.tmp.mkdir(parents=True, exist_ok=True)
+        return job.place, codex
 
     def check_argv(self, program: list[str], check: str, job: Job, number: int) -> list[str]:
-        """One of the project's checks inside Codex's sandbox (untried: nothing here has run it). The
-        check is written to a script, so none of its words pass through a `.cmd` shim outside the
-        sandbox."""
-        argv = [*program, "sandbox", "-c", "sandbox_mode='workspace-write'"]
-        if sys.platform == "win32":
-            script = job.scratch / f"check-{number}.cmd"
-            script.write_text(f"@echo off\n{check}\nexit /b %errorlevel%\n", encoding="utf-8")
-            inside = ["cmd.exe", "/d", "/c", os.path.relpath(script, job.cwd)]
-            return [*argv, "-c", WINDOWS_SANDBOX, "--", *inside]
-        return [*argv, "--", "sh", "-c", check]
+        """One of the project's checks inside Codex's sandbox. On Windows the shell inside takes it from a
+        variable (`check_env`), so it reads it as the one outside would: written into a script, `||` and `%i`
+        come to something else."""
+        if sys.platform != "win32":
+            return [*program, "sandbox", "-c", "sandbox_mode='workspace-write'", "--", "sh", "-c", check]
+        place, codex = self._inside(program, job)
+        script = job.scratch / "check.cmd"
+        script.write_text(_CHECK_SCRIPT, encoding="utf-8")
+        how = box.settings(box.rules(place, job.cwd, setup=job.network), network=job.network)
+        return box.argv(codex, how, [box.shell(), "/d", "/c", os.path.relpath(script, job.cwd)])
+
+    def check_env(self, check: str, job: Job) -> dict[str, str]:
+        if job.place is None:
+            return run_env()
+        held = box.env(run_env(), job.place, setup=job.network) | {CHECK_VARIABLE: check}
+        return held if job.network else box.offline(held)
 
     def read(self, event: dict[str, Any], result: Result) -> None:
         kind = event.get("type")

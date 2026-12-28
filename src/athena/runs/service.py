@@ -14,6 +14,7 @@ import logging
 import os
 import re
 import sqlite3
+import sys
 import threading
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field, replace
@@ -46,7 +47,7 @@ from athena.gate import SetAside
 from athena.openwork import store as openwork
 from athena.openwork import versions
 from athena.openwork.facts import is_test, own_tests
-from athena.runs import guard, line, output
+from athena.runs import box, guard, line, output
 from athena.runs import night as nights
 from athena.runs.agents import Agent, Job, Result, Session, default_agents, run_env
 from athena.runs.brief import branch_name, brief
@@ -245,6 +246,11 @@ class Runs:
 
     # --- what the routes ask --------------------------------------------------------------------------
 
+    def settle(self, top: Path) -> None:
+        """Before Athena's git works in a repository for a swarm: what a run at work there wrote into its
+        settings is put back first."""
+        self._guards.settle(self._git(), top)
+
     def view(self, space_id: str) -> AgentRuns:
         daemon = self._need()
         if not daemon.spaces.exists(space_id):
@@ -310,6 +316,12 @@ class Runs:
 
             run_id = clock.mint("agrun_")
             work = daemon.data_dir.resolve() / "spaces" / space_id / "work"
+            boxed = sandboxed and sys.platform == "win32"
+            if boxed:  # where every other place is closed to it before it is used (`athena.runs.box`)
+                slot = box.claim(daemon.data_dir, top)
+                if slot is None:
+                    raise ApiError("space_busy", said("sandbox.full"))
+                work = slot
             branch = branch_name(goal["title"], run_id)
             wanted = goal.get("continues")
             earlier = self._table().get(wanted) if wanted else None
@@ -403,6 +415,7 @@ class Runs:
                 scratch=work / f"{run_id}.scratch",
                 account=daemon.usage.accounts.folder() if chosen.agent.id == "claude_code" else None,
                 own_tests=own,
+                place=_place(daemon.data_dir, work, top) if boxed else None,
             )
             live = _Live(space_id)
             live.thread = threading.Thread(
@@ -464,6 +477,7 @@ class Runs:
                 self._table().save(gone)
             self._table().insert(run)
             self._goal(run, "failed")
+        self._free(run)
         openwork.announce(self._need(), run.space_id)
         return run.wire()
 
@@ -1043,6 +1057,9 @@ class Runs:
                 cwd=work,
                 scratch=_beside(run, MERGED_SCRATCH),
                 own_tests=_own_tests(road),
+                place=_place(cast("Path", daemon.data_dir), work.parent, Path(run.place["repo"]))
+                if sandboxed and sys.platform == "win32"
+                else None,
             )
             job.scratch.mkdir(parents=True, exist_ok=True)
             held = self._guard(run)
@@ -1108,7 +1125,8 @@ class Runs:
                 for number, command in enumerate(commands):
                     if clock.awake_s() >= deadline:
                         raise late()
-                    ran = self._command(live, chosen, job, command, number, deadline)
+                    inside_job = replace(job, network=part == "setup")
+                    ran = self._command(live, chosen, inside_job, command, number, deadline)
                     if live.stop.is_set():
                         raise refuse("runs.merged_stopped")
                     if part == "checks" or not ran.ok:
@@ -1316,8 +1334,8 @@ class Runs:
         if live.stop.is_set():
             return Result(), None
         name = chosen.agent.name
-        command = chosen.agent.command(chosen.program, job)
         try:
+            command = chosen.agent.command(chosen.program, job)
             session = Session(chosen.agent, command, job.scratch / "agent-errors.txt")
         except OSError:
             return Result(), said("runs.no_start", agent=name)
@@ -1458,7 +1476,9 @@ class Runs:
                 break
             if clock.awake_s() >= deadline:
                 return said("runs.too_long", n=int(minutes))
-            ran = self._command(live, chosen, job, command, number, deadline)
+            ran = self._command(
+                live, chosen, replace(job, network=part == "setup"), command, number, deadline
+            )
             run.body[part].append(_came_to(command, ran, part))
             if ran.why == "timeout":
                 return said("runs.too_long", n=int(minutes))
@@ -1486,12 +1506,12 @@ class Runs:
         self, live: _Live, chosen: _Chosen, job: Job, command: str, number: int, deadline: float
     ) -> _Ran:
         argv: list[str] | str = command
-        if job.sandboxed:
-            argv = chosen.agent.check_argv(chosen.program, command, job, number)
+        env = run_env()
         try:
-            program = Program(
-                argv, cwd=job.cwd, env=run_env(), shell=not job.sandboxed, keep=output.RAW_BYTES
-            )
+            if job.sandboxed:
+                argv = chosen.agent.check_argv(chosen.program, command, job, number)
+                env = chosen.agent.check_env(command, job)
+            program = Program(argv, cwd=job.cwd, env=env, shell=not job.sandboxed, keep=output.RAW_BYTES)
         except OSError:
             return _Ran(ok=False, started=False)
         live.program = program
@@ -1560,8 +1580,10 @@ class Runs:
             copy = git.add_look(repo, root, at)
             held.join(copy.gitdir)
             job = replace(job, cwd=_there(copy.root, inside), scratch=scratch)
+            setting_up = replace(job, network=True)
             for number, command in enumerate(job.setup):
-                if live.stop.is_set() or not self._command(live, chosen, job, command, number, deadline).ok:
+                ran = self._command(live, chosen, setting_up, command, number, deadline)
+                if live.stop.is_set() or not ran.ok:
                     return
             if job.setup:
                 self._back(run, held)
@@ -1782,7 +1804,11 @@ class Runs:
         data = self._need().data_dir
         if data is None:
             return
-        for keep in data.resolve().glob(f"spaces/*/work/*{KEPT_SUFFIX}"):
+        root = data.resolve()
+        for keep in [
+            *root.glob(f"spaces/*/work/*{KEPT_SUFFIX}"),
+            *root.glob(f"{box.FOLDER}/*/*{KEPT_SUFFIX}"),
+        ]:
             try:
                 run = self._table().get(keep.name.removesuffix(KEPT_SUFFIX))
                 if run is None:
@@ -1867,6 +1893,10 @@ class Runs:
             if sign_in := agent.sign_in_refusal(program, run, LocalOnly(daemon.settings)):
                 refused.append(sign_in)
                 continue
+            data = daemon.data_dir if sandboxed else None  # asked last: it starts a program of its own
+            if data is not None and (why := agent.unable(program, data)) is not None:
+                refused.append(why)
+                continue
             yield _Chosen(agent, program, model)
 
     def stops(self, road: Roadmap, folder: Path) -> Said | None:
@@ -1938,8 +1968,7 @@ class Runs:
                 openwork.announce(daemon, run.space_id)
                 self._drop_merged(run, died=True)
                 self._drop_copy(run)
-                if daemon.data_dir is not None:
-                    delete_tree(daemon.data_dir / "spaces" / run.space_id / "work" / f"{run.id}.scratch")
+                delete_tree(scratch)
             except Exception as e:
                 log.warning("a run left open was not settled (%s)", type(e).__name__)
         for mend in (self._mend_cards, self._mend_goals):
@@ -1947,6 +1976,9 @@ class Runs:
                 mend()
             except Exception as e:
                 log.warning("what an older version left was not mended (%s)", type(e).__name__)
+        if daemon.data_dir is not None:  # what no run stands in: a swarm's try or a probe the app closed on
+            held_by = [*table.with_status("review"), *table.with_status("running")]
+            box.sweep(self._git(), daemon.data_dir, [Path(run.place["work"]) for run in held_by])
         # the newest first: one declined itself is settled before what it stands on
         for run_id in [run.id for run in reversed(table.with_status("review"))]:
             try:
@@ -2013,7 +2045,9 @@ class Runs:
         """Removes a run's working copies, and its branch when nothing was committed on it."""
         top = Path(run.place["repo"])
         self._drop_merged(run)
-        if self._remove_tree(top, Path(run.place["work"])) and top.is_dir():
+        removed = self._remove_tree(top, Path(run.place["work"]))
+        self._free(run)
+        if removed and top.is_dir():
             empty = [run.place["base"]]
             if "start" in run.place and not run.place.get("kept"):  # nothing of its own on it
                 empty.append(run.place["start"])
@@ -2028,10 +2062,16 @@ class Runs:
             if os.path.lexists(root) or (died and root != scratch):
                 self._remove_tree(top, root)
 
+    def _free(self, run: Run) -> None:
+        """Gives back the place a contained run stood in, when it had one and no copy is left there."""
+        if (data := self._need().data_dir) is not None:
+            box.free(Path(run.place["work"]).parent, data)
+
     def _remove_tree(self, top: Path, root: Path) -> bool:
         """Removes one working copy and git's note of it; False when `root` is not one of hers."""
         data = self._need().data_dir
-        if data is None or not root.is_relative_to(data.resolve() / "spaces"):
+        mine = [] if data is None else [data.resolve() / "spaces", data.resolve() / box.FOLDER]
+        if not any(root.is_relative_to(folder) for folder in mine):
             return False  # only ever deletes under her own folder, wherever a row points
         if not delete_tree(root):
             log.warning("a run's working copy could not be removed")
@@ -2064,6 +2104,11 @@ class Runs:
     def _git(self, timeout: float = GIT_TIMEOUT_S) -> Git:
         data = self._need().data_dir
         return Git((data or Path.home()).resolve() / "no-hooks", timeout)
+
+
+def _place(data: Path, slot: Path, top: Path) -> box.Place:
+    """Where contained work on `top` stands."""
+    return box.Place(data.resolve(), slot, top, guard.common_of(top))
 
 
 def _may_go(git: Git, top: Path, paths: list[str]) -> bool:

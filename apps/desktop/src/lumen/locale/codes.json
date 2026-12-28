@@ -4010,6 +4010,94 @@
     "en": "Nothing of yours is in its way any more. Sign again.",
     "slots": []
   },
+  "sandbox.file_name": {
+    "en": "A test file's name cannot be used in a command: {path}",
+    "slots": [
+      "path"
+    ]
+  },
+  "sandbox.full": {
+    "en": "Every place for contained work is in use. Sign or decline some of the work that waits.",
+    "slots": []
+  },
+  "sandbox.no_commit": {
+    "en": "The version it was to start from is not in the project's folder.",
+    "slots": []
+  },
+  "sandbox.no_program": {
+    "en": "The sandbox is a part of Codex, and Codex is not on this computer.",
+    "slots": []
+  },
+  "sandbox.no_questions": {
+    "en": "Agents do not look up questions here yet.",
+    "slots": []
+  },
+  "sandbox.no_room": {
+    "en": "This computer is busy: there is no room for another agent now.",
+    "slots": []
+  },
+  "sandbox.no_test_ran": {
+    "en": "No test ran: {command}",
+    "slots": [
+      "command"
+    ]
+  },
+  "sandbox.no_tests_written": {
+    "en": "It wrote no test file.",
+    "slots": []
+  },
+  "sandbox.not_started": {
+    "en": "Codex's sandbox did not start on this computer, so nothing works in it.",
+    "slots": []
+  },
+  "sandbox.offline_setup": {
+    "en": "Setup did not pass without the network: {command}. A new package has to be in your version first.",
+    "slots": [
+      "command"
+    ]
+  },
+  "sandbox.only_windows": {
+    "en": "The sandbox was tried on Windows alone, so no agent works contained here yet.",
+    "slots": []
+  },
+  "sandbox.open_computer": {
+    "en": "The sandbox let a program reach the others here, so nothing works in it.",
+    "slots": []
+  },
+  "sandbox.open_copy": {
+    "en": "The sandbox did not let a program work in its own copy.",
+    "slots": []
+  },
+  "sandbox.open_git": {
+    "en": "The sandbox let a program change your repository, so nothing works in it.",
+    "slots": []
+  },
+  "sandbox.open_internet": {
+    "en": "The sandbox let a program reach the internet, so nothing works in it.",
+    "slots": []
+  },
+  "sandbox.open_private": {
+    "en": "The sandbox let a program read your files, so nothing works in it.",
+    "slots": []
+  },
+  "sandbox.open_temp": {
+    "en": "The sandbox let a program write outside its working copy, so nothing works in it.",
+    "slots": []
+  },
+  "sandbox.passes_already": {
+    "en": "Its tests pass before anything is built, so they test nothing: {command}",
+    "slots": [
+      "command"
+    ]
+  },
+  "sandbox.too_long": {
+    "en": "There is more to close on this computer than one command can say.",
+    "slots": []
+  },
+  "sandbox.workers": {
+    "en": "As many agents work here as you allow at once.",
+    "slots": []
+  },
   "search.cannot": {
     "en": "{engine} cannot search the web. Choose in Settings who searches.",
     "slots": [
