@@ -734,8 +734,13 @@
   --lm-ink3: var(--lm-sig-ink3);
   --lm-line: var(--lm-sig-line);
   --lm-line2: var(--lm-sig-line2);
-  --lm-line3: var(--lm-sig-line2);
+  --lm-line3: var(--lm-sig-line3);
+  --lm-wash: var(--lm-sig-wash);
+  --lm-field: var(--lm-sig-wash);
+  --lm-hover: var(--lm-sig-hover);
+  --lm-raised: var(--lm-sig-hover);
 
+  color-scheme: dark; /* the sheet is dark by day too, and so is a list that opens from it */
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -743,7 +748,7 @@
 }
 
 [data-lumen] .ow-onsheet--offer {
-  flex: 0 1 auto;
+  flex: none; /* what can be pressed stands whole; the rows above it scroll */
   max-block-size: 45%;
   padding: 12px 20px;
   overflow: auto;

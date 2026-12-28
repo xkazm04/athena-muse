@@ -73,7 +73,7 @@ export async function stillOf(at: string, text: string, files: readonly VersionF
     for (const { name } of [...el.attributes]) if (!/^[a-z_][\w.-]*$/i.test(name) || /^on/i.test(name)) el.removeAttribute(name);
 
   const base = page.createElement("style");
-  base.textContent = `body{min-height:${STILL_HEIGHT}px;box-sizing:border-box}`;
+  base.textContent = `body{display:flow-root;min-height:${STILL_HEIGHT}px;box-sizing:border-box}`;
   page.head.prepend(base);
   // eslint-disable-next-line no-control-regex -- signs XML does not know at all
   const html = new XMLSerializer().serializeToString(page.documentElement).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, "");

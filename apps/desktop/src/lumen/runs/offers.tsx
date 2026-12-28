@@ -2,7 +2,7 @@
 // stands in its way (ADR NEXT-vs): each refusal comes with what they can press, and the hold stays the only
 // signature.
 
-import { useState } from "react";
+import { useContext, useRef, useState } from "react";
 import * as api from "../../lib/api";
 import type { RunWay } from "../../lib/contract";
 import { reasonOf } from "../../main/store";
@@ -11,13 +11,17 @@ import { t, type MessageKey } from "../locale/t";
 import { useVersions } from "../openwork/data";
 import { HowItWas, WhatChanged } from "../openwork/look";
 import { ownWords } from "../openwork/versions";
+import { Fixed } from "../shell/fixed";
 import type { OfferContext } from "../shell/types";
 import "../openwork/openwork.css";
 
-/** "Version 13 (now: version 12)", read when the card is, so it is true when it is signed. */
+/** "Version 13 (now: version 12)", read live until the card is signed: the piece itself is the newest one then. */
 export function Becomes({ space }: { space: string }) {
   const [load] = useVersions(space);
-  const now = load.state === "ready" ? load.data.versions[0]?.n : undefined;
+  const fixed = useContext(Fixed);
+  const last = useRef<number | undefined>(undefined);
+  if (!fixed && load.state === "ready") last.current = load.data.versions[0]?.n;
+  const now = last.current;
   return now ? t("runs.card.becomes.n", { n: now + 1, now }) : t("runs.card.becomes.day");
 }
 

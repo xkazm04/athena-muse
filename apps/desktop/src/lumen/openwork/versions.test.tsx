@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
 import type { Card, SpaceSummary, Versions } from "../../lib/contract";
 import { DaemonError } from "../../lib/daemon";
+import { useMain } from "../../main/store";
 import { openwork } from "../locale/en.openwork";
 import { runs } from "../locale/en.runs";
 import { codes } from "../locale/en.codes";
@@ -148,6 +149,10 @@ describe("the sheet, when something stands in a piece's way", () => {
     vi.mocked(api.decide).mockResolvedValue({ ...card, state: "approved", outcome: "It is in." });
     await sign(sheet);
     expect(api.decide).toHaveBeenCalledWith("card_1", "approve", undefined);
+    // signed, the piece is the newest version itself, and the card does not count on from it
+    vi.mocked(api.versions).mockResolvedValue(data({ versions: [{ id: "c9", at, kind: "piece", by: "athena", n: 5 }] }));
+    await act(async () => useMain.setState((s) => ({ spaceRevs: { ...s.spaceRevs, s1: 99 } })));
+    expect(sheet.textContent).toContain("Version 5 (now: version 4)");
   });
 
   it.each([

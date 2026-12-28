@@ -2471,6 +2471,7 @@
         "apps/desktop/src/lumen/shell/describe.tsx",
         "apps/desktop/src/lumen/shell/dock.css",
         "apps/desktop/src/lumen/shell/fit.ts",
+        "apps/desktop/src/lumen/shell/fixed.ts",
         "apps/desktop/src/lumen/shell/rail.ts",
         "apps/desktop/src/lumen/shell/frame.css",
         "apps/desktop/src/lumen/shell/hold.test.tsx",

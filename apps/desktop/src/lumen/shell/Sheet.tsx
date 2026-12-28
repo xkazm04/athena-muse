@@ -20,7 +20,7 @@ import { HoldButton, Icon, useKeepFocus } from "./parts";
 import { PeerNote } from "./peer";
 import { useRegistry } from "./registry";
 import { Signed } from "./signed";
-
+import { Fixed } from "./fixed";
 import { closeSheet, patchRun, receipt, setEdit, setRun, useSheet } from "./state";
 import type { SheetItem, SheetRun, SignItem } from "./types";
 
@@ -356,14 +356,16 @@ function ItemView({
         ) : null}
         {item.does ? <p className="lm-sheet__does">{item.does}</p> : null}
         {item.fields.length ? (
-          <dl className="lm-meta">
-            {item.fields.map(([k, v], i) => (
-              <div key={i}>
-                <dt>{k}</dt>
-                <dd dir="auto">{v}</dd>
-              </div>
-            ))}
-          </dl>
+          <Fixed.Provider value={fixed}>
+            <dl className="lm-meta">
+              {item.fields.map(([k, v], i) => (
+                <div key={i}>
+                  <dt>{k}</dt>
+                  <dd dir="auto">{v}</dd>
+                </div>
+              ))}
+            </dl>
+          </Fixed.Provider>
         ) : null}
         {item.body !== undefined ? (
           <textarea aria-label={t("sheet.body")} spellCheck={false} maxLength={item.limit} value={body} readOnly={fixed} onChange={(e) => setEdit(item.id, item.body!, e.target.value)} />
