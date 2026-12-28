@@ -258,11 +258,6 @@ export function turnText(delta: string): void {
   useVoice.setState({ full, shown: full.length, doing: "" });
 }
 
-/** Her turn's spoken line (`spoken`, before `done`). */
-export function turnSpoken(line: string): void {
-  useVoice.setState({ spoken: line });
-}
-
 export function turnDoing(label: string): void {
   useVoice.setState({ doing: label });
 }

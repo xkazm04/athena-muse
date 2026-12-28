@@ -5,7 +5,8 @@ is chosen (routes_engines.py), and what she is asked in the first meeting (meeti
 from __future__ import annotations
 
 import json
-from collections.abc import Generator
+from collections.abc import AsyncGenerator
+from contextlib import aclosing
 from typing import Any
 
 import httpx
@@ -126,13 +127,10 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         # ADR NEXT-f: the turn runs off the request; a window that leaves stops reading, not the turn
         turn = daemon.turns.drive(first, events)
 
-        def lines() -> Generator[bytes]:
-            read = turn.events()
-            try:
-                for event in read:
+        async def lines() -> AsyncGenerator[bytes]:
+            async with aclosing(turn.heard()) as heard:
+                async for event in heard:
                     yield _line(event)
-            finally:
-                read.close()
 
         return StreamingResponse(lines(), media_type="application/x-ndjson")
 

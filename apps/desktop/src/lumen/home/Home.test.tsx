@@ -26,7 +26,6 @@ import { aHome, at, cafe, find, flat, homeIs, mark, NOW, oven, shed, wait } from
 
 vi.mock("../../lib/api");
 vi.mock("../../lib/windows");
-vi.mock("../../theme/Backdrop", () => ({ Backdrop: () => null }));
 vi.mock("../../lib/daemon", async (real) => (await import("../../testing/quiet")).quietDaemon(await real()));
 
 const draft = wait();
@@ -80,7 +79,6 @@ beforeEach(() => {
   her = herIn("home");
   vi.mocked(api.needs).mockResolvedValue({ needs: [oven] });
   vi.mocked(api.cards).mockResolvedValue([]);
-  vi.mocked(api.chores).mockResolvedValue([]);
   vi.mocked(api.conversation).mockResolvedValue([]);
   vi.mocked(api.spaces).mockResolvedValue([cafe, flat, shed]);
   vi.mocked(api.setActiveSpace).mockImplementation(async (id) => ({ space_id: id }));

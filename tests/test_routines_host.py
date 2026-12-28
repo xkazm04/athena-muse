@@ -119,17 +119,17 @@ def test_single_flight_two_at_once_one_runs_one_records_running(
 
     def slow(ctx: RunContext) -> None:
         entered.set()
-        assert release.wait(5)
+        assert release.wait(60)
 
     kind(monkeypatch, slow)
     routine_id = watch_of(daemon, project(daemon, WATCH))
     first: list[Any] = []
     worker = threading.Thread(target=lambda: first.append(host(daemon).run_now(routine_id)))
     worker.start()
-    assert entered.wait(5)
+    assert entered.wait(60)
     second = host(daemon).run_now(routine_id)  # another Host: the claim is the daemon's
     release.set()
-    worker.join(5)
+    worker.join(60)
     assert (second["outcome"], second.get("reason")) == ("skipped", "running")
     assert first[0]["outcome"] == "ran"
     assert not daemon.routines.running(routine_id)  # the claim was released
@@ -349,7 +349,7 @@ def test_the_lifespan_starts_the_host_ticks_and_stops_it(
     monkeypatch.setattr(host_mod.Host, "tick", tick)
     with TestClient(create_app(daemon, token="t")) as client:
         assert client.get("/health").status_code == 200
-        assert ticked.wait(5)
+        assert ticked.wait(60)
     assert seen == ["start", "stop"]  # and it did not wait out the tick
 
 

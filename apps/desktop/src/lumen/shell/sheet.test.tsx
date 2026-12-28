@@ -20,7 +20,6 @@ import { openShell } from "../../testing/shell";
 
 vi.mock("../../lib/api");
 vi.mock("../../lib/windows");
-vi.mock("../../theme/Backdrop", () => ({ Backdrop: () => null }));
 vi.mock("../../lib/daemon", async (real) => (await import("../../testing/quiet")).quietDaemon(await real()));
 
 const space = (id: string, name: string) => aProject({ id, name, brief: "", kinds: [] });
@@ -41,7 +40,7 @@ let waiting: Card[] = [];
 
 async function open(cards: Card[], hash = "#p/spc_a/use") {
   waiting = cards;
-  await openShell(hash, { spaces: [space("spc_a", "Music"), space("spc_b", "Shop")], active: "spc_a", waiting: cards, chores: [], choresLoad: "ready" });
+  await openShell(hash, { spaces: [space("spc_a", "Music"), space("spc_b", "Shop")], active: "spc_a", waiting: cards });
 }
 
 const file = (cards: Card[]) =>
@@ -205,6 +204,15 @@ describe("read what you sign", () => {
     expect(exact().open).toBe(false);
     expect(exact().textContent).toContain("file_77");
     expect(exact().textContent).toContain("ld_1");
+  });
+
+  it("shows a card of an action Athena no longer knows by its title, says it has no words for it, and lets it be declined", async () => {
+    vi.mocked(api.decide).mockResolvedValue({ ...card("c9"), state: "declined" });
+    await show(filedAs("portal_act" as Card["action"], { app: "mail", tool: "send", params: { to: "club" } }, { label: "Send the club's invoice (practice)" }));
+    expect(sheet().textContent).toContain("Send the club's invoice (practice)");
+    expect(sheet().textContent).toContain("has no plain words for this kind of action");
+    await clickFocused(within(sheet()).getByRole("button", { name: "Decline" }));
+    expect(api.decide).toHaveBeenCalledWith("c9", "decline");
   });
 
   it("says an app's tool with each argument under its own name, and shows one it does not know", async () => {

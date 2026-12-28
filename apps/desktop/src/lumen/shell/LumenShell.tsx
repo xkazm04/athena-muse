@@ -52,10 +52,10 @@ const SETUP_FIRST = "engine";
 const AT_HOME = { middle: <Distance />, before: <Ways />, after: <Company /> };
 
 /** The views Lumen draws as a place rather than a project's phase, the setup or a build-up (ADR 0099). */
-type PlaceRoute = Extract<Route, { view: "home" | "projects" | "project" | "core" | "memory" | "athena" | "chores" | "chore" | "lab" | "avatar" }>;
+type PlaceRoute = Extract<Route, { view: "home" | "projects" | "project" | "core" | "memory" | "athena" | "lab" | "avatar" }>;
 
 /** The place a route opens, or null when it is not a place (ADR 0099): core and a project's memory are one
- *  place, and a chore opens over the library. */
+ *  place. */
 export function placeOf(route: Route): PlaceKey | null {
   switch (route.view) {
     case "home":
@@ -69,9 +69,6 @@ export function placeOf(route: Route): PlaceKey | null {
       return "memory";
     case "athena":
       return "book";
-    case "chores":
-    case "chore":
-      return "chores";
     default:
       return null;
   }
@@ -88,15 +85,13 @@ export type LumenRouteT =
 export const isLumenRoute = (r: Route): r is LumenRouteT =>
   r.view === "lumen" || r.view === "setup" || r.view === "buildup" || r.view === "settings" || isTwinRoute(r) || isPlaceRoute(r);
 
-/** A place's own part of the address: the memory's project ("core"), the chore, the book's page. */
+/** A place's own part of the address: the memory's project ("core"), the book's page. */
 function placeStep(route: PlaceRoute): string | null {
   switch (route.view) {
     case "core":
       return "core";
     case "memory":
       return route.id === CORE ? "core" : route.id;
-    case "chore":
-      return route.id;
     case "athena":
       return route.page ?? null;
     case "avatar":
@@ -193,13 +188,13 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
   }, [prefs.locale]);
 
   // A new stage starts with nothing focused, no threads, no lens, and no parts of a turn drawing on it. A
-  // place's own address (the memory's project, the chore) is part of it: another one is another stage.
+  // place's own address (the memory's project) is part of it: another one is another stage.
   // It is cleared before the new stage's own effects run (a layout effect runs before every passive one), so a
-  // stage that opens what its address names (her book's `#athena/costs`, a chore) is not undone after it.
+  // stage that opens what its address names (her book's `#athena/costs`) is not undone after it.
   // It is cleared once per stage: React's development check, which runs every effect twice on mount, would
   // otherwise clear it again after the stage's own effects. When the focus was in the stage that went, Tab
   // starts again at the bar, not where the old stage stood.
-  const stageId = `${stage}:${project?.id ?? ""}:${place && place !== "chores" && place !== "book" && place !== "avatar" ? (step ?? "") : ""}`;
+  const stageId = `${stage}:${project?.id ?? ""}:${place && place !== "book" && place !== "avatar" ? (step ?? "") : ""}`;
   const frameRef = useRef<HTMLDivElement>(null);
   // a colour they are only looking at, the whole window wears; a project's pages wear the project's
   useTried(frameRef, prefs, !project);

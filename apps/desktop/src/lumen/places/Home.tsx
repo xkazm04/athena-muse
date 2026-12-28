@@ -1,7 +1,7 @@
 // Home as panels (ADR 0099, ADR 0119), kept beside the living homes (home/Home.tsx): where the window lands with no
 // project open. The conversation outside any project stands first, and what is typed or said here goes into it
 // (docs/features/partner.md). Beside it the projects and what waits on the person's signature; below, the needs not
-// kept yet, her book, what she knows everywhere, the chores and the other pages. A need starts from the button under
+// kept yet, her book, what she knows everywhere and the other pages. A need starts from the button under
 // one of her replies (docs/features/needs.md); "Start a project" still opens the build-up (`#start`).
 
 import { useEffect, useMemo } from "react";
@@ -37,16 +37,8 @@ export function HomePanels() {
   const active = useMain((s) => s.active);
   const coreCounts = useMain((s) => s.coreCounts);
   const ledger = useMain((s) => s.ledger);
-  const chores = useMain((s) => s.chores);
-  const choresLoad = useMain((s) => s.choresLoad);
-  const choresProblem = useMain((s) => s.choresProblem);
-  const loadChores = useMain((s) => s.loadChores);
   const { cards, held, count } = usePending(null);
   const unfinished = useUnfinished();
-
-  useEffect(() => {
-    if (useMain.getState().choresLoad === "idle") void loadChores();
-  }, [loadChores]);
 
   const needs = useNeeds((s) => s.needs);
   const needsLoad = useNeeds((s) => s.load);
@@ -195,30 +187,10 @@ export function HomePanels() {
     ),
   };
 
-  const library: PanelDef = {
-    id: "chores",
-    title: t("places.chores"),
-    span: 4,
-    focusable: false,
-    state: choresLoad === "problem" && !chores.length ? "error" : choresLoad === "ready" ? "ready" : "loading",
-    wait: t("places.chores.reading"),
-    problem: choresProblem || t("places.chores.problem"),
-    retry: () => void loadChores(),
-    body: (
-      <div className="lm-pl-stack">
-        <div className="lm-pl-figrow">
-          <span className="lm-figure">{chores.length}</span>
-          <Go to={{ view: "chores" }} label={t("places.home.chores.open")} />
-        </div>
-        <ClampLine text={t("places.home.chores.line", { n: chores.length })} />
-      </div>
-    ),
-  };
-
   const elsewhere: PanelDef = {
     id: "elsewhere",
     title: t("places.home.elsewhere"),
-    span: 4,
+    span: 8,
     focusable: false,
     state: "ready",
     body: (
@@ -233,7 +205,7 @@ export function HomePanels() {
     ),
   };
 
-  return <PanelGrid panels={[talk, projects, waiting, quiet, book, memory, library, elsewhere]} label={t("places.home.panels")} />;
+  return <PanelGrid panels={[talk, projects, waiting, quiet, book, memory, elsewhere]} label={t("places.home.panels")} />;
 }
 
 /** What a project holds, in a word: its facts, or, with none (a project kept from a need remembers none),

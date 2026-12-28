@@ -20,7 +20,6 @@ import { openShell, type MainState } from "../../testing/shell";
 
 vi.mock("../../lib/api");
 vi.mock("../../lib/windows");
-vi.mock("../../theme/Backdrop", () => ({ Backdrop: () => null }));
 vi.mock("../../lib/daemon", async (real) => (await import("../../testing/quiet")).quietDaemon(await real()));
 
 const space = (over: Partial<SpaceSummary> = {}) => aProject({ kinds: ["creator", "track", "thread", "file", "stat"], ...over });
@@ -615,7 +614,7 @@ describe("Lumen in the booted app", () => {
     await open("#p/spc_a/use");
     await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Pages" })));
     const pages = screen.getByRole("dialog", { name: "Pages" });
-    expect([...pages.querySelectorAll(".lm-popitem")].map((b) => b.textContent)).toEqual(["Projects", "Her book", "Memory", "Chores", "Think lab", "Twins", "Devices", "Settings"]);
+    expect([...pages.querySelectorAll(".lm-popitem")].map((b) => b.textContent)).toEqual(["Projects", "Her book", "Memory", "Think lab", "Twins", "Devices", "Settings"]);
     await act(async () => void fireEvent.click(within(pages).getByRole("button", { name: "Twins" })));
     expect(useMain.getState().route).toEqual({ view: "twins" });
     cleanup();

@@ -3,7 +3,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Card, SpaceSummary } from "../lib/contract";
 import { DaemonError } from "../lib/daemon";
 import { CardView } from "./CardView";
-import { Ledger } from "./Ledger";
 import { ProjectPill } from "./ProjectPill";
 import { StatStrip } from "./StatStrip";
 
@@ -202,20 +201,5 @@ describe("StatStrip", () => {
     const { container } = render(<StatStrip label="At a glance" tiles={[]} busy={3} />);
     expect(container.querySelectorAll(".ui-stat--wait")).toHaveLength(3);
     expect(container.textContent).toBe("");
-  });
-});
-
-describe("Ledger", () => {
-  it("puts the totals line in the foot and a full-width line when empty", () => {
-    const cols = [
-      { key: "n", head: "Name", cell: (r: { n: string }) => r.n },
-      { key: "m", head: "More", cell: () => "x" },
-    ];
-    const { container, rerender } = render(<Ledger label="Things" columns={cols} rows={[{ n: "a" }]} rowKey={(r) => r.n} totals={["1 thing", "est. $0.10"]} totalsCellClassNames={[undefined, "wide"]} />);
-    expect(container.querySelector("tfoot td.wide")!.textContent).toBe("est. $0.10");
-    rerender(<Ledger label="Things" columns={cols} rows={[]} rowKey={(r) => r.n} empty="Nothing yet" emptyClassName="none" />);
-    const td = container.querySelector("tbody tr.none td")!;
-    expect(td.getAttribute("colspan")).toBe("2");
-    expect(td.textContent).toBe("Nothing yet");
   });
 });

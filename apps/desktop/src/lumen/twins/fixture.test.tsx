@@ -20,7 +20,6 @@ import { openShell } from "../../testing/shell";
 
 vi.mock("../../lib/api", async (real) => (await import("../../testing/quiet")).quietAll(await real(), "isNotBuilt"));
 vi.mock("../../lib/windows");
-vi.mock("../../theme/Backdrop", () => ({ Backdrop: () => null }));
 vi.mock("../../lib/daemon", async (real) => (await import("../../testing/quiet")).quietDaemon(await real()));
 
 const [DESK, FAMILY, PARTNERS] = FX.page.twins;

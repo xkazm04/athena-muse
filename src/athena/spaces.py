@@ -27,7 +27,6 @@ from athena.contracts import (
     Character,
     CharacterAxes,
     CharacterBy,
-    DraftBadge,
     Palette,
     Phrase,
     PhraseValue,
@@ -78,7 +77,7 @@ class Marks(NamedTuple):
 
 #: Every project's memory counts, newest open draft and marks, and which are closed to the talk outside
 #: them, read once for the list (ADR 0061).
-Grouped = tuple[dict[str, SpaceCounts], dict[str, sqlite3.Row], Marks, dict[str, SightClosed]]
+Grouped = tuple[dict[str, SpaceCounts], Marks, dict[str, SightClosed]]
 
 #: A project's life: where each phase may go next. Closed goes nowhere (erase still removes it).
 PHASE_NEXT: dict[SpacePhase, tuple[SpacePhase, ...]] = {
@@ -286,7 +285,7 @@ class Spaces:
     def __init__(self, store: Store, busy: Busy, data_dir: Path | None = None) -> None:
         self._store = store
         self._busy = busy
-        self._data_dir = data_dir  # where a draft's folder lives (ADR 0007); None = nothing on disk
+        self._data_dir = data_dir  # where an old draft's folder lives (ADR 0007); None = nothing on disk
 
     def _counts(self, space_id: str | None) -> dict[str, SpaceCounts]:
         """Memory and record counts per project: one project's, or every project's in one read each
@@ -304,17 +303,6 @@ class Spaces:
         ):
             out.setdefault(c["space_id"], {"episodes": 0, "facts": 0})["records"] = c["n"]
         return out
-
-    def _drafts(self, space_id: str | None) -> dict[str, sqlite3.Row]:
-        """Each project's newest open draft (ADR 0020): one project's, or every project's in one read."""
-        where, params = ("AND space_id = ? ", (space_id,)) if space_id is not None else ("", ())
-        rows = self._store.query(
-            "SELECT space_id, id, step, job FROM (SELECT space_id, id, step, job, ROW_NUMBER() OVER"
-            " (PARTITION BY space_id ORDER BY updated DESC, rowid DESC) AS nth FROM drafts"
-            f" WHERE step != 'saved' {where}) WHERE nth = 1",
-            params,
-        )
-        return {r["space_id"]: r for r in rows}
 
     def _marked(self, space_id: str | None) -> Marks:
         """What a project is marked with, one project's or all; one read for every mark, since the list has a
@@ -344,7 +332,7 @@ class Spaces:
 
     def _grouped(self, space_id: str | None, rows: builtins.list[sqlite3.Row]) -> Grouped:
         closed_to_talk = self.closed_to_talk(rows)
-        return self._counts(space_id), self._drafts(space_id), self._marked(space_id), closed_to_talk
+        return self._counts(space_id), self._marked(space_id), closed_to_talk
 
     def closed_to_talk(self, rows: builtins.list[sqlite3.Row]) -> dict[str, SightClosed]:
         """Which of these rows of `spaces` the conversation outside any project may not read, and why (ADR
@@ -373,9 +361,9 @@ class Spaces:
         return _stays(engine_id, settings.engine_model())
 
     def _summary(self, r: sqlite3.Row, grouped: Grouped | None = None) -> SpaceSummary:
-        """One project's summary. `grouped`: every project's memory counts, open drafts and marks, read once
+        """One project's summary. `grouped`: every project's memory counts and marks, read once
         for the list (ADR 0061); without it, this project's are read."""
-        counted, drafts, marks, closed_to_talk = grouped or self._grouped(r["id"], [r])
+        counted, marks, closed_to_talk = grouped or self._grouped(r["id"], [r])
         counts: SpaceCounts = counted.get(r["id"]) or {"episodes": 0, "facts": 0}
         summary: SpaceSummary = {
             "id": r["id"],
@@ -423,17 +411,10 @@ class Spaces:
             summary["engine"] = r["engine"]
             if r["model"]:
                 summary["model"] = r["model"]
-        draft = drafts.get(r["id"])
-        if draft is not None:  # its open draft, for a badge (ADR 0020); omitted when none
-            badge: DraftBadge = {"id": draft["id"], "step": draft["step"]}
-            job = json.loads(draft["job"]) if draft["job"] else None
-            if isinstance(job, dict) and isinstance(job.get("state"), str):
-                badge["job"] = job["state"]
-            summary["draft"] = badge
         return summary
 
     def list(self) -> list[SpaceSummary]:
-        """Ordered by `updated` desc. Five reads, however many projects (ADR 0061). A need not kept
+        """Ordered by `updated` desc. Four reads, however many projects (ADR 0061). A need not kept
         yet is no project and is not listed (`needs` lists those)."""
         return self._listed(f"WHERE {PROJECT}")
 

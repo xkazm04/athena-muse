@@ -21,8 +21,6 @@ export const ACTION_WORDS: Record<Card["action"], string> = {
   propose_brief: "Change the brief",
   add_app: "Add an app",
   forget: "Forget a memory",
-  portal_read: "Read a page",
-  portal_act: "Act on a page",
   sketch: "Draw the sketch",
   ask: "Ask a question",
   // Read-only, offered to outside agents only (ADR 0021); never filed as a card, named for completeness.

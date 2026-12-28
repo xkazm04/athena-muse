@@ -35,7 +35,7 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any
 
 from athena.peer import ids
 from athena.peer.identity import clean_name, now_iso, write_whole
@@ -45,7 +45,6 @@ __all__ = [
     "KINDS",
     "PEERS_FILENAME",
     "TOUCH_EVERY_S",
-    "PeerKind",
     "PeerRegistry",
     "PeerRow",
     "fingerprint",
@@ -57,7 +56,6 @@ PEERS_FILENAME = "peers.json"
 #: The grants ladder: talk to this device's panel, answer its approval cards, replicate memory.
 GRANTS: tuple[str, ...] = ("chat", "approve", "memory", "apps")
 KINDS: tuple[str, ...] = ("pc", "phone")
-PeerKind = Literal["pc", "phone"]
 TOUCH_EVERY_S = 60.0
 
 

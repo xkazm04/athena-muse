@@ -10,7 +10,6 @@ named outright (`--git-dir`), so a `.git` file the agent rewrote points git nowh
 from __future__ import annotations
 
 import contextlib
-import logging
 import os
 import shutil
 import stat
@@ -24,8 +23,6 @@ from typing import Any
 from athena import clock
 from athena.contracts import RunChanged
 from athena.runs.agents import run_env
-
-log = logging.getLogger(__name__)
 
 GIT_TIMEOUT_S = 120.0
 #: Who commits when this computer's git names nobody.

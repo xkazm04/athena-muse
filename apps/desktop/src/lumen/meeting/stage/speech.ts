@@ -8,7 +8,6 @@ import { ease } from "./springs";
 /** How the mouth stands, each 0 to about 1: how far the jaw drops, lips forward or rounded, rolled in, pressed,
  *  teeth showing above and below, corners pulled apart, corners up. */
 export const SHAPE = ["jaw", "funnel", "pucker", "rollLow", "rollUp", "press", "upper", "lower", "stretch", "corners"] as const;
-export type MouthShape = Record<(typeof SHAPE)[number], number>;
 
 /** One row for each group of sounds: the ten numbers of a shape, and how strongly it pulls. A closed mouth
  *  pulls hardest, because that is what the eye checks. */

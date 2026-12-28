@@ -130,7 +130,6 @@ function useAboutPanel(project: SpaceSummary): PanelDef {
     id: "about",
     title: t("places.about"),
     sub: lifeOf(project),
-    tag: project.draft ? t("places.projects.draft") : undefined,
     span: 5,
     rows: 2,
     focusable: false,

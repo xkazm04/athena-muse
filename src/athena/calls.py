@@ -50,7 +50,7 @@ def call_model(
     surface: Surface = "design",
     tag: str | None = None,
 ) -> str:
-    """One model call with no tools, ledgered on `surface` (a draft's steps: `design`) with `tag` when
+    """One model call with no tools, ledgered on `surface` with `tag` when
     given (what the call was for within its surface); answers the text. Raises EngineError (after
     ledgering it) when the call fails, and before calling when the project's spending limits refuse it
     (ADR 0043: the call is a turn of its own)."""
@@ -176,8 +176,8 @@ def json_values(text: str, key: str | None = None) -> list[Any]:
 
 def closed(text: str) -> str | None:
     """`text` with the brackets it leaves open closed at the end, or None when nothing is left open (or
-    it ends inside a string). Measured: one engine's chore answer was whole but one `}` short, three
-    times running; the loader still validates what this yields, so a cut answer still fails."""
+    it ends inside a string). Measured: one engine's long answer was whole but one `}` short, three
+    times running; the caller still checks what this yields, so a cut answer still fails."""
     stack: list[str] = []
     in_string = escaped = False
     for ch in text:
@@ -229,8 +229,8 @@ def first_object(text: str, key: str) -> dict[str, Any] | list[Any] | None:
     return None
 
 
-#: An unusable answer is kept as `failed-<n>.txt` in the draft's folder, the newest FAILED_KEPT of them,
-#: so an answer that could not be read is never lost (measured: twice in the parity runs).
+#: An unusable answer is kept as `failed-<n>.txt` in the folder it was asked for, the newest FAILED_KEPT
+#: of them, so an answer that could not be read is never lost (measured: twice in the parity runs).
 FAILED_KEPT = 3
 _FAILED = re.compile(r"failed-(\d+)\.txt")
 

@@ -75,8 +75,6 @@ SENT_REF: dict[str, Callable[[Any], dict[str, str]]] = {
     "outlook": outlook.sent_ref,
     "slack": slack.sent_ref,
 }
-#: Where each service keeps what was sent, in the person's words.
-SENT_PLACE: dict[str, str] = {"gmail": "Sent mail", "outlook": "Sent Items", "slack": "the conversation"}
 T = TypeVar("T")
 
 

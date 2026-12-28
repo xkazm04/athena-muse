@@ -28,11 +28,6 @@ const listed = (): Connection[] | null => {
   return loaded ? (connections ?? []) : null;
 };
 
-/** The daemon lists a chat or second email line (Slack or Outlook): the channels are here. */
-export function channelsHere(): boolean {
-  return (listed() ?? []).some((c) => c.kind === "slack" || c.kind === "outlook");
-}
-
 /** Why an account cannot be chosen: one this daemon does not list. WhatsApp needs none (it comes by export). */
 export function accountClosed(kind: Account): string | null {
   const list = listed();

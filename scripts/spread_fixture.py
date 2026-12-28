@@ -1,13 +1,11 @@
-"""The book's fixture for the desktop preview (ADR 0024): the simulated music channel seeded by
-scripts/business_fixture.py, and a conversation played through the daemon's own turn loop
+"""The conversation of the simulated music channel (ADR 0024), which is seeded by
+scripts/business_fixture.py, played through the daemon's own turn loop
 (`turn.run_turn`) by a stand-in engine that says authored words and calls real tools. Everything
 around the words is the daemon's: the tool lines, the cards (filed and one signed through the real
-gate), the report parts through the show_blocks door, the stopped try kept with its reason, the
-estimated costs, the report's view and what show_report answers another assistant. Each part's moment
+gate), the report parts through the show_blocks door, the stopped try kept with its reason and the
+estimated costs. Each part's moment
 comes from the daemon's clock, which the stand-in moves by an authored pacing: the timings are
-authored, not measured, and the preview says so. Never edit the output by hand.
-
-    uv run python scripts/spread_fixture.py apps/desktop/src/spread/fixture.json
+authored, not measured. `scripts/readme_shots.py` seeds its pictures with it.
 """
 
 from __future__ import annotations
@@ -15,7 +13,6 @@ from __future__ import annotations
 import json
 import math
 import sys
-import tempfile
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -24,20 +21,12 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from business_fixture import BRIEF, CREATORS, channel_url, seed  # noqa: E402
+from business_fixture import BRIEF, CREATORS, channel_url  # noqa: E402
 
-from athena import clock, mcp_views  # noqa: E402
 from athena.app import Daemon  # noqa: E402
 from athena.engine import EngineError, TextDelta, ToolCall, Usage  # noqa: E402
 from athena.engine.scripted import _chunks  # noqa: E402
 from athena.report import compose  # noqa: E402
-from athena.turn import execute, run_turn  # noqa: E402
-
-FIXTURE = (
-    "Fixture: a simulated music channel. Her words and the pace of each turn were written ahead and "
-    "played through the daemon's real turn loop by a stand-in engine; every tool line, card, figure "
-    "and est. cost is the daemon's own. The timings are authored, not measured."
-)
 
 DELTA_MS = 70  # authored: each three-word delta
 
@@ -277,46 +266,3 @@ def arrange(daemon: Daemon, tick: Clock, space: str) -> None:
     view = compose.compose(daemon, engine, space)  # type: ignore[arg-type]
     queue = next(b["id"] for b in view["spec"]["blocks"] if b["kind"] == "queue")
     compose.set_pins(daemon, space, {"pinned": [queue, "views"]})
-
-
-def build() -> dict[str, Any]:
-    tick = Clock()
-    clock.monotonic_ms = tick  # type: ignore[assignment]  # the stand-in's authored pace
-    with tempfile.TemporaryDirectory() as tmp:
-        daemon = Daemon.open(Path(tmp))
-        try:
-            daemon.gate.set_executor(lambda card: execute(daemon, card))
-            space = seed(daemon)
-            arrange(daemon, tick, space)
-            for turn in script(space):
-                engine = StandIn(tick, turn["rounds"], turn["think"])
-                events = list(run_turn(daemon, engine, turn["say"], space))  # type: ignore[arg-type]
-                if turn.get("sign"):
-                    card = next(e["card"] for e in events if e["type"] == "card")
-                    daemon.gate.resolve(card["id"], "approve")
-            spaces = daemon.spaces.list()
-            return {
-                "fixture": FIXTURE,
-                "engine": {"engine": "muse", "model": StandIn.model, "key": "absent", "simulated": False},
-                "active": space,
-                "spaces": spaces,
-                "turns": daemon.conversation.list(space),
-                "cards": daemon.gate.list(),
-                "report": compose.view(daemon, space),
-                "elsewhere": mcp_views.host_report(daemon, space),
-                "ledger": daemon.ledger.page(50),
-            }
-        finally:
-            daemon.store.close()
-
-
-def main() -> int:
-    out = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "apps/desktop/src/spread/fixture.json"
-    text = json.dumps(build(), indent=2, ensure_ascii=False) + "\n"
-    out.write_text(text, encoding="utf-8", newline="\n")  # LF on every platform
-    print(f"wrote {out}")
-    return 0
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())

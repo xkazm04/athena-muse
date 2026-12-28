@@ -405,4 +405,4 @@ def test_find_sent_asks_by_message_id_then_by_the_key_header() -> None:
 def test_their_new_message_is_their_own_words_not_a_send_of_ours() -> None:
     # a message of theirs that quotes our key header is still not ours unless its id or key matches
     message = gmail.parse_thread({"messages": [theirs("x1", "Hello")]})[0]
-    assert message.key == "" and missions.in_thread([message], "tw0123456789abcdef") is None
+    assert message.key == "" and missions.GMAIL.in_thread([message], "tw0123456789abcdef") is None

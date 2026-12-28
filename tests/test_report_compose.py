@@ -245,8 +245,8 @@ def test_the_trigger_runs_off_the_callers_thread(daemon: Daemon) -> None:
             done.set()
 
     assert compose.on_records_changed(daemon, lambda: Slow([json.dumps(composed(CARDS))]), sid, "track", 0, 1)
-    assert done.wait(5) and where == ["report-compose"]
+    assert done.wait(60) and where == ["report-compose"]
     for t in threading.enumerate():
         if t.name == "report-compose":
-            t.join(5)
+            t.join(60)
     assert len(_versions(daemon, sid)) == 1

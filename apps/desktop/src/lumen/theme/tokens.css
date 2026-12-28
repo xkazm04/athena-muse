@@ -99,11 +99,8 @@
 
   /* layers, back to front */
   --lm-z-aurora: -3;
-  --lm-z-grid: -2;
-  --lm-z-vignette: -1;
   --lm-z-texture: -1; /* a panel's texture, under its words (material) */
   --lm-z-in: 1;
-  --lm-z-scan: 3;
   --lm-z-bp: 5;
   --lm-z-focus: 12;
   --lm-z-bar: 20;

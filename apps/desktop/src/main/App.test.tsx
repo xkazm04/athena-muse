@@ -181,7 +181,6 @@ describe("a meeting before this start", () => {
     window.location.hash = hash;
     resetMain();
     daemonAnswers(engine);
-    vi.mocked(api.chores).mockResolvedValue([]);
     vi.mocked(api.needs).mockResolvedValue({ needs: [] } as never);
     await boot();
   };
@@ -353,11 +352,8 @@ describe("the open project's report follows the daemon", () => {
     expect([r.view, r.composing, r.composeProblem]).toEqual([next, false, "Athena is arranging it already."]);
   });
 
-  it("a verdict goes to the daemon for that record, and a pin sends the whole pinned list", async () => {
+  it("a pin sends the whole pinned list", async () => {
     await onUse(["track"]);
-    vi.mocked(api.trackVerdict).mockResolvedValue(undefined as never);
-    await act(async () => void (await useMain.getState().verdict("rec_1", { verdict: "keep" } as never)));
-    expect(api.trackVerdict).toHaveBeenCalledWith("rec_1", { verdict: "keep" });
     useMain.setState({ reports: { spc_a: { ...useMain.getState().reports.spc_a!, view: { space_id: "spc_a", parts: [], pinned: ["b1"] } as never } } });
     vi.mocked(api.setReportPins).mockResolvedValue({ space_id: "spc_a", parts: [], pinned: ["b1", "b2"] } as never);
     await act(async () => useMain.getState().pinBlock("spc_a", "b2", true));
@@ -386,7 +382,6 @@ describe("routes", () => {
     "#projects/core/memory",
     "#athena",
     "#athena/p3",
-    "#chores",
     "#lab",
     "#start",
     "#twins",
@@ -404,6 +399,11 @@ describe("routes", () => {
     expect(parseHash("#twin/tw_1/draft/dr_2")).toEqual({ view: "twin_draft", id: "tw_1", draft: "dr_2" });
     expect(parseHash("#twin")).toEqual({ view: "twins" });
     expect(parseHash("#twin/tw_1/mission")).toEqual({ view: "twin", id: "tw_1" });
+  });
+
+  it.each(["#chores", "#/chores", "#chores/care-circle", "#chores/a%20b"])("sends %s, kept from before the chores went, to the list of projects", (hash) => {
+    expect(parseHash(hash)).toEqual({ view: "projects" });
+    expect(isRedirected(hash)).toBe(true);
   });
 
   it("sends the stage's old addresses to the build-up, which superseded it (ADR 0099)", () => {

@@ -61,10 +61,9 @@ def _failed_run(daemon: Daemon, routine_id: str, outcome: str = "failed") -> Non
 
 
 def _busy(daemon: Daemon, space: str, n: int) -> None:
-    """One of everything the list reads per project: a memory, an open draft, a waiting card, an action
+    """One of everything the list reads per project: a memory, a waiting card, an action
     that may have happened, an overdue request and a routine that failed."""
     daemon.memory.add(space, f"Fact {n}")
-    daemon.drafts.create(space, "Send the weekly invoices")
     daemon.gate.file(space, "add_app", {"origin": "https://example.org"}, "Add example.org")
     _receipt(daemon, space, f"k_{n}", "unknown")
     _request(daemon, space, f"Client {n}", LATE)

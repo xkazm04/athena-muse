@@ -50,7 +50,7 @@ layout with its pins and empty patterns, with no figure, record, brief, memory o
 - Left out on purpose, said in the manifest: deleted memories in the trash, the ids of memories
   deleted for good, her browser's page-read cache, a paired computer's app copies, the holds of model
   calls running when the bundle was made (the ledger carries each call once it ends), and the files
-  themselves (a project's files, a draft's folder, your own chores: copy those folders).
+  themselves (a project's files, an old draft's folder, chores kept by an earlier version: copy those folders).
 
 ## How it works
 
@@ -77,4 +77,4 @@ exports its defaults; the command line refuses to overwrite and answers 2 withou
 
 - No import yet: a bundle is read by a person or a future importer; ids are this computer's.
 - The Settings page still says to copy the data folder; it should offer the export.
-- Files (project files, chores, drafts) are listed, not carried; a zip with them is the next step.
+- Files (project files, and the old drafts and chores) are listed, not carried; a zip with them is the next step.

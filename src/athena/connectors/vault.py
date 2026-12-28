@@ -52,7 +52,6 @@ from athena.connectors.seal import MemorySeal, SealPort, SealUnavailable, select
 from athena.connectors.spec import ConnectorSpec, load_builtin
 
 __all__ = [
-    "HEALTH",
     "MAX_RESPONSE_BYTES",
     "REQUEST_TIMEOUT_S",
     "CodeRefused",
@@ -78,9 +77,6 @@ REQUEST_TIMEOUT_S = 20.0
 MAX_RESPONSE_BYTES = 1_048_576
 #: Refresh ahead when under five minutes of a grant remain.
 REFRESH_FLOOR_S = 300.0
-#: Health is three-valued, rendered with its age, probed on events and never on render. A check
-#: that reached no verdict is an attempt beside it, never a fourth value (connectors/health.py).
-HEALTH: tuple[str, ...] = ("healthy", "broken", "unknown")
 #: A ``Retry-After`` the model is told is an integer of seconds, at most a day.
 RETRY_AFTER_CAP_S = 86_400
 RECORDS_FILENAME = "connections.json"

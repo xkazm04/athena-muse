@@ -47,5 +47,3 @@ export const en = { ...shell, ...setup, ...journey, ...use, ...develop, ...voice
   ...frame, ...bring, ...pages, ...say, ...interview, ...fill } as const;
 
 export type MessageKey = keyof typeof en;
-/** One English entry: plain words, or a form per plural category with "other" always. */
-export type Entry = string | { one?: string; other: string };

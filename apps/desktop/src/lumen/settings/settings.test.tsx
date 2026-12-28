@@ -32,7 +32,6 @@ vi.mock("./people/item", () => ({
   usePeopleItem: () => ({ id: "people", title: "People", question: "", span: 4, state: "ready", glance: null, detail: () => null }),
 }));
 vi.mock("../../lib/windows");
-vi.mock("../../theme/Backdrop", () => ({ Backdrop: () => null }));
 vi.mock("../../lib/daemon", async (real) => (await import("../../testing/quiet")).quietDaemon(await real(), "request", "requestBlob"));
 
 const engine: EngineStatus = { engine: "claude_code", model: "claude-sonnet", key: "absent", simulated: false };

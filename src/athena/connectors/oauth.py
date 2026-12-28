@@ -42,8 +42,6 @@ JUNK_BUDGET = 32
 #: it says what happened rather than what was hoped (an admission may wait for a running turn).
 CALLBACK_WAIT_S = 10.0
 
-PHASES: tuple[str, ...] = ("awaiting_consent", "exchanging", "done", "failed")
-
 
 def _b64url(raw: bytes) -> str:
     return base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=")

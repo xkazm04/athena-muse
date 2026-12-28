@@ -226,7 +226,6 @@ export const shell = {
   "sheet.does.forget": "Takes this out of her memory.",
   "sheet.does.remember": "Keeps this as something she knows.",
   "sheet.does.remember.replace": "Keeps this and takes away the fact it replaces.",
-  "sheet.does.portal_act": "Acts in a chore's practice app.",
   "sheet.does.run_merge": "Merges an agent's work into your code.",
   "sheet.does.twin_send": "Sends this message in your name.",
   "sheet.does.twin_copy": "Sends nothing: you copy the words and send them yourself.",

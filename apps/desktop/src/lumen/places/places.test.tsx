@@ -1,12 +1,10 @@
 // The places (ADR 0099): each old view's Lumen home, live on the daemon, in its states; every old address
-// landing on its home; and the words the places share with the daemon (the library's taxonomy, the tool
+// landing on its home; and the words the places share with the daemon (the tool
 // names an agent sees, the body an app or an agent is added with).
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
-import type { App, AppTool, ChoreDetail, ChoreSummary, LedgerPage, MemoryRow, Routine, RoutineRun, Turn } from "../../lib/contract";
+import type { App, AppTool, LedgerPage, MemoryRow, Routine, RoutineRun, Turn } from "../../lib/contract";
 import { DaemonError } from "../../lib/daemon";
 import { useMain } from "../../main/store";
 import { homeIs } from "../home/testing/homes";
@@ -14,7 +12,6 @@ import { useLocalPrefs } from "../prefs";
 import { resetShell } from "../shell/state";
 import { resetTurn } from "../shell/turn";
 import { resetVoice } from "../shell/words";
-import { AREAS, JOBS, areaWord, jobWord } from "./choreWords";
 import { bodyOf, deviceSlug, emptyForm, offeredTools } from "./project/agentWords";
 import { appBody, appReady, argvOf } from "./project/appWords";
 import routinesFixture from "./project/routines.fixture.json";
@@ -25,26 +22,10 @@ import { openShell, type MainState } from "../../testing/shell";
 
 vi.mock("../../lib/api");
 vi.mock("../../lib/windows");
-vi.mock("../../theme/Backdrop", () => ({ Backdrop: () => null }));
 vi.mock("../../lib/daemon", async (real) => (await import("../../testing/quiet")).quietDaemon(await real()));
 
 const fact = (id: string, line: string, over: Partial<MemoryRow> = {}): MemoryRow =>
   ({ id, kind: "fact", line, created: "2026-12-20T10:00:00Z", by: "person", ...over }) as MemoryRow;
-
-const chore = (over: Partial<ChoreSummary> = {}): ChoreSummary => ({
-  id: "care-circle",
-  title: "A parent's care circle",
-  short_title: "A parent's care",
-  promise: "Keeps the family's care in step",
-  category: "family",
-  job: "claim",
-  senses: [],
-  featured: "proven",
-  origin: "library",
-  ...over,
-});
-const CHORES = [chore(), chore({ id: "freight-claim", title: "A freight claim", short_title: "Freight claim", category: "freight", job: "recover", featured: "rehearsed" })];
-const DETAIL: ChoreDetail = { chore: CHORES[0]!, brief: "Who visits when, and what was said.", persona: "", apps: [], proofs: [], backends: {} };
 
 const turn = (id: string, role: "person" | "athena", text: string, created: string): Turn => ({ id, space_id: "", role, text, created });
 const LEDGER: LedgerPage = { rows: [], totals: { calls: 0, cost_usd: 0, cost_estimated: true } };
@@ -62,8 +43,6 @@ beforeEach(() => {
   resetTurn();
   vi.mocked(api.setActiveSpace).mockImplementation(async (id) => ({ space_id: id }));
   vi.mocked(api.cards).mockResolvedValue([]);
-  vi.mocked(api.chores).mockResolvedValue(CHORES);
-  vi.mocked(api.chore).mockResolvedValue(DETAIL);
   vi.mocked(api.ledger).mockResolvedValue(LEDGER);
   vi.mocked(api.conversation).mockResolvedValue([]);
   vi.mocked(api.memory).mockResolvedValue({ rows: [], showing: 0, total: 0 });
@@ -80,7 +59,7 @@ beforeEach(() => {
 tidy();
 
 describe("the light the person chose", () => {
-  it.each(["#home", "#projects", "#core", "#athena", "#chores", "#lab"])("is worn at %s", async (hash) => {
+  it.each(["#home", "#projects", "#core", "#athena", "#lab"])("is worn at %s", async (hash) => {
     useLocalPrefs.getState().set("palette", "pearl");
     await open(hash);
     expect(document.querySelector<HTMLElement>("[data-lumen]")!.dataset.palette).toBe("pearl");
@@ -97,7 +76,7 @@ describe("every old address lands on its Lumen home", () => {
     ["#projects/spc_a/memory", "What Athena keeps in Taxes"],
     ["#athena", "Your conversation in Core"],
     ["#athena/p1", "Your conversation in Core"],
-    ["#chores", "2 chores"],
+    ["#chores", "2 projects"],
     ["#lab", "Design something too big for one answer"],
   ])("%s", async (hash, title) => {
     await open(hash);
@@ -105,14 +84,10 @@ describe("every old address lands on its Lumen home", () => {
     expect(h1()).toBe(title);
   });
 
-  it("#chores/<id> opens that chore over the library, and closing it returns to the library", async () => {
-    await open("#chores/care-circle");
-    await waitFor(() => expect(screen.getByRole("region", { name: "A parent's care" })).toBeTruthy());
-    expect(api.chore).toHaveBeenCalledWith("care-circle");
-    expect(await screen.findByText("Who visits when, and what was said.")).toBeTruthy();
-    await act(async () => void fireEvent.keyDown(window, { key: "Escape" }));
-    await act(async () => void fireEvent.keyDown(window, { key: "Escape" }));
-    expect(useMain.getState().route).toEqual({ view: "chores" });
+  it.each(["#chores", "#chores/care-circle"])("%s, kept from before, writes the list's own address", async (hash) => {
+    await open(hash);
+    expect(useMain.getState().route).toEqual({ view: "projects" });
+    expect(h1()).toBe("2 projects");
   });
 
   it("a place is the same for everyone: the bar says nothing here was composed for the person", async () => {
@@ -323,31 +298,7 @@ describe("her book", () => {
   });
 });
 
-describe("the chores", () => {
-  it("narrows the library to an area, and a refusal with a retry reads again", async () => {
-    await open("#chores");
-    const library = panel("The library");
-    await act(async () => void fireEvent.click(within(library).getByRole("button", { name: "Freight & trade · 1" })));
-    expect([...library.querySelectorAll(".lm-row b")].map((b) => b.textContent)).toEqual(["Freight claim"]);
-    cleanup();
-    vi.mocked(api.chores).mockRejectedValueOnce(new DaemonError(0, "bad_request", "Athena's background service is not reachable"));
-    await open("#chores");
-    await waitFor(() => expect(within(panel("The library")).getByRole("alert").textContent).toContain("not reachable"));
-    await act(async () => void fireEvent.click(within(panel("The library")).getByRole("button", { name: "Try again" })));
-    expect(within(panel("The library")).getAllByRole("button", { name: /A parent's care/ }).length).toBe(1);
-  });
-});
-
 describe("the words the places share with the daemon", () => {
-  it("names the library's areas and jobs as playbooks/taxonomy.json does", () => {
-    const taxonomy = JSON.parse(readFileSync(resolve(process.cwd(), "../../playbooks/taxonomy.json"), "utf8")) as {
-      categories: { id: string; label: string }[];
-      jobs: { id: string; label: string }[];
-    };
-    expect(AREAS.map((id) => ({ id, label: areaWord(id) }))).toEqual(taxonomy.categories);
-    expect(JOBS.map((id) => ({ id, label: jobWord(id) }))).toEqual(taxonomy.jobs);
-  });
-
   const LIST: AppTool = { name: "list_scenes", description: "Lists the scenes", access: "auto" };
   const RENDER: AppTool = { name: "render_scene", description: "Renders one scene", access: "gated" };
   const PUBLISH: AppTool = { name: "publish", description: "Publishes a finished scene", access: "gated" };

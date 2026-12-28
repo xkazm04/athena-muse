@@ -21,7 +21,6 @@ import { openShell } from "../../testing/shell";
 
 vi.mock("../../lib/api", async (real) => (await import("../../testing/quiet")).quietAll(await real(), "isNotBuilt"));
 vi.mock("../../lib/windows");
-vi.mock("../../theme/Backdrop", () => ({ Backdrop: () => null }));
 vi.mock("../../lib/daemon", async (real) => (await import("../../testing/quiet")).quietDaemon(await real()));
 
 const space = (over: Partial<SpaceSummary> = {}) => aProject({ name: "Window quotes", brief: "Pick a window fitter", created: "2026-03-01T09:00:00Z", updated: "2026-03-11T16:00:00Z", counts: { episodes: 0, facts: 2 }, kinds: ["creator"], phase: "delivered", ...over });

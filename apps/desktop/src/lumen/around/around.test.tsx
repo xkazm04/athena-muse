@@ -23,7 +23,6 @@ import { across, devices, friend, friends, gpt, HERE, inHours, key, local, pc, p
 
 vi.mock("../../lib/api");
 vi.mock("../../lib/windows");
-vi.mock("../../theme/Backdrop", () => ({ Backdrop: () => null }));
 vi.mock("../../lib/daemon", async (real) => (await import("../../testing/quiet")).quietDaemon(await real()));
 
 interface Around {
@@ -80,7 +79,6 @@ beforeEach(() => {
   vi.mocked(api.needs).mockResolvedValue({ needs: [] });
   vi.mocked(api.spaces).mockResolvedValue([cafe]);
   vi.mocked(api.cards).mockResolvedValue([]);
-  vi.mocked(api.chores).mockResolvedValue([]);
   vi.mocked(api.conversation).mockResolvedValue([]);
   vi.mocked(api.askFriends).mockResolvedValue({ ok: true } as never);
   vi.mocked(api.refreshUsage).mockResolvedValue(undefined as never);

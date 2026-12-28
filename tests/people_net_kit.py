@@ -7,6 +7,7 @@ over real sockets."""
 from __future__ import annotations
 
 import socket
+import threading
 import time
 from collections.abc import Callable, Iterator
 from pathlib import Path
@@ -20,7 +21,7 @@ from athena.connectors.seal import MemorySeal
 from athena.contracts import Card
 from athena.peer.listener import PeerHost
 from athena.peer.overlay import Overlay
-from athena.people import roster
+from athena.people import delivery, roster
 from athena.people.keys import Keys, b64, unb64
 from athena.server import create_app
 from contract_kit import _py_keys
@@ -77,7 +78,17 @@ class Person:
                 tick_s=0.05,
             )
             self.daemon.peers = self.host
-        self.client = TestClient(create_app(self.daemon, TOKEN), headers=H)
+        app = create_app(self.daemon, TOKEN)
+        self.by_hand = threading.Lock()  # held: this person's deliverer begins no round
+        if (running := delivery.deliverer_of(self.daemon)) is not None:
+            real = running.round
+
+            def round_() -> delivery.Pass:
+                with self.by_hand:
+                    return real()
+
+            running.round = round_  # type: ignore[method-assign]
+        self.client = TestClient(app, headers=H)
         self.client.__enter__()  # the lifespan: the peer host, its tick and the deliverer start
 
     @property
@@ -169,7 +180,13 @@ def shared(owner: Person, *names: str, project: str = "Album") -> tuple[str, str
 
 
 def join_by_bundles(owner: Person, guest: Person, share: str, name: str = "Ada") -> None:
-    """Invite, import, accept and the owner's signed card, with every envelope carried as a file."""
+    """Invite, import, accept and the owner's signed card, with every envelope carried as a file: no deliverer
+    goes round meanwhile, or it brings them first and the file has nothing left to carry."""
+    with owner.by_hand, guest.by_hand:
+        _join(owner, guest, share, name)
+
+
+def _join(owner: Person, guest: Person, share: str, name: str) -> None:
     made = owner.post("/people/invites", {"share_id": share, "role": "contributor"})
     offer = typed("OfferItem", guest.post("/people/offers/import", {"envelope": made["envelope"]}))
     assert offer["state"] == "invited"

@@ -7,7 +7,7 @@ Date: 2026-10-26
 
 Athena on Muse thinks with Meta's Muse models. The person brings their own Meta key and pays their
 own bill. Meta's API shape is known only from its published pages (see
-[meta-api-facts](../hackathon/meta-api-facts.md)); nobody on the team has measured it yet. Some
+[meta-api-facts](../features/meta-api-facts.md)); nobody on the team has measured it yet. Some
 things Athena might do change the person's work and must not happen without them.
 
 ## Decision

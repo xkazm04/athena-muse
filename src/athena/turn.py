@@ -31,9 +31,6 @@ from athena.apps.client import is_loopback_url
 from athena.browser import actions as browser
 from athena.browser.actions import Dispatched
 from athena.buildup import decided as decisions
-from athena.chores import reads
-from athena.chores.portal import SEPARATOR, Portal
-from athena.chores.spec import ChoreError, find_chore, load_chore
 from athena.clock import mint
 from athena.codes import Said, said, sentence
 from athena.contracts import (
@@ -153,8 +150,9 @@ TOOLS: dict[ActionName, dict[str, Any]] = {
         "function": {
             "name": "add_app",
             "description": "Add an app to this project. website: a public site, by its address; it "
-            "describes the project only, her browser trusts a site only once a chore's onboarding signs "
-            "the person in there. local_page: a page on this computer (localhost). mcp_http: an app on "
+            "describes the project only. Her browser trusts a site once the person signs a schedule that "
+            "reads it; until then each step there waits for their signature. local_page: a page on this "
+            "computer (localhost). mcp_http: an app on "
             "this computer whose tools answer at a localhost address. mcp_stdio: a tool started from a "
             "command; the command you propose is shown to the person word for word, since signing it "
             "lets it run. Needs the person's signature.",
@@ -267,7 +265,6 @@ def run_turn(
     text: str,
     space_id: str,
     *,
-    portal: Portal | None = None,
     design: Design | None = None,
     picked: bool = False,
     exclude: Any = None,
@@ -276,9 +273,7 @@ def run_turn(
     read: str | None = None,
 ) -> Iterator[dict[str, Any]]:
     """Validates now (so the route can answer a 4xx), streams when iterated. `picked`: the person's
-    `text` is one of her suggested answers, kept as picked, not typed (ADR 0028). `portal` offers a
-    chore's invented app as tools (ADR 0005): its READ tools answer at once, every other files a
-    `portal_act` card without ending the round loop, so one reply can file a pile. `design` makes it
+    `text` is one of her suggested answers, kept as picked, not typed (ADR 0028). `design` makes it
     a design turn (ADR 0007, 0010): ledgered on the design's surface, offering `recall` and the
     design's own tools only, and a reply with no words that changed and asked nothing ends in `error`.
     `exclude`: memory ids left out of this turn (ADR 0048). `by_app`: the connected app that asks, whose
@@ -292,7 +287,7 @@ def run_turn(
         raise ApiError("bad_request", "answers names an option for each ask, by their ids")
     # ADR 0050: every event carries the turn's id and its place in the stream.
     return regions.stamp(
-        _stream(daemon, engine, text, space_id, portal, design, picked, hidden, by_app, answers or {}, read)
+        _stream(daemon, engine, text, space_id, design, picked, hidden, by_app, answers or {}, read)
     )
 
 
@@ -825,7 +820,6 @@ def _rounds(
     tools: list[dict[str, Any]],
     space_id: str,
     surface: Surface,
-    portal: Portal | None,
     design: Design | None,
     source: Source | None = None,
     turn: Budget | None = None,
@@ -835,7 +829,7 @@ def _rounds(
     """Up to TOOL_ROUNDS_MAX model calls; the turn runs each call's tools between them. A card filed
     does not end a chat turn: the model reads that it waits and goes on until it asks for nothing more,
     and the same action with the same arguments answers with the card already filed (ADR NEXT-w). A
-    design turn and a chore's turn end with the round that filed. When the last of
+    design turn ends with the round that filed. When the last of
     them still asked for tools, one closing call reads their results and answers: it is held and booked
     like any other, the tools stay declared (an API may refuse a conversation that holds tool calls
     without them), and a tool it asks for is not run (ADR NEXT-p; not in a design turn, which ends its
@@ -853,7 +847,7 @@ def _rounds(
     offered = {t.get("function", {}).get("name") for t in tools}
     begun: list[str] = []  # the tool lines of this turn, for when she runs out of steps
     asked: dict[str, str] = {}  # the card each action of this turn filed, by its name and arguments
-    goes_on = design is None and portal is None
+    goes_on = design is None
     page_waits = False  # a step that changes a page was filed in an earlier round
     for step in range(TOOL_ROUNDS_MAX + 1):
         closing = step == TOOL_ROUNDS_MAX
@@ -931,14 +925,6 @@ def _rounds(
                 result, events = design.call(call)
                 yield from events
                 messages.append({"role": "tool", "tool_call_id": call.id, "content": result})
-                continue
-            if portal is not None and portal.owns(name):
-                (answer, events), filed_card = _run_portal(daemon, space_id, portal, call)
-                begun += [str(e["label"]) for e in events if e["type"] == "tool"]
-                yield from events
-                if filed_card is not None:
-                    cards.append(filed_card)
-                messages.append({"role": "tool", "tool_call_id": call.id, "content": answer})
                 continue
             if name not in offered:
                 messages.append({"role": "tool", "tool_call_id": call.id, "content": NOT_OFFERED})
@@ -1105,7 +1091,6 @@ def _stream(
     engine: Engine,
     text: str,
     space_id: str,
-    portal: Portal | None = None,
     design: Design | None = None,
     picked: bool = False,
     hidden: AbstractSet[str] = frozenset(),
@@ -1122,8 +1107,8 @@ def _stream(
         need_turn.drawing() as drawn,
         ExitStack() as held_open,
     ):
-        # LIFECYCLE.md: a turn in a need not kept yet; a chore, a design and an app never are one
-        once = design is None and portal is None and by_app is None and daemon.spaces.is_need(space_id)
+        # LIFECYCLE.md: a turn in a need not kept yet; a design and an app never are one
+        once = design is None and by_app is None and daemon.spaces.is_need(space_id)
         if once:
             need_life.touch(daemon, space_id)  # talked to: its expiry starts again
         turn_id = mint("turn_")
@@ -1136,7 +1121,7 @@ def _stream(
         outside.serves(asked["id"])  # ADR 0064: her rounds and her MCP lease read and raise it
         if read is not None:
             outside.read(read)
-        if design is None and portal is None and by_app is None:  # its reply is kept, so it is awaited
+        if design is None and by_app is None:  # its reply is kept, so it is awaited
             held_open.enter_context(daemon.conversation.awaiting(space_id, asked["id"], turn_id))
         if once:
             drawn.serves(asked["id"])
@@ -1166,18 +1151,18 @@ def _stream(
 
         def left() -> None:
             """The stream is closed where it stands: kept when the person's Stop closed it (ADR NEXT-p).
-            A design or a chore's turn stores nothing, as when it ends in an error."""
-            if seen.pressed() and design is None and portal is None and by_app is None:
+            A design turn stores nothing, as when it ends in an error."""
+            if seen.pressed() and design is None and by_app is None:
                 keep(STOPPED_BY_YOU)
 
         # voicelines: a chat turn the person asked asks for her spoken line while speaking is on; the
         # line is taken out of her words as they stream and sent once, as `spoken`, before `done`
-        chat = design is None and portal is None and by_app is None
+        chat = design is None and by_app is None
         aloud = spoken.section(daemon.settings) if chat else None
         split = spoken.Split() if aloud is not None else None
         company = partner.begun(daemon) if chat and not once and space_id == "" else None  # ADR 0119
         messages, held = _framed(daemon, space_id, text, hidden, by_app, aloud, company)
-        if design is None and portal is None and held:  # before her reply (ADR 0048)
+        if design is None and held:  # before her reply (ADR 0048)
             recalled: dict[str, Any] = {"type": "recalled", "items": held}
             seen.see(recalled)
             try:
@@ -1196,24 +1181,16 @@ def _stream(
             tools = memory_tools(space_id)
             if space_id != "":
                 tools += [TOOLS["propose_brief"], TOOLS["add_app"]]
-            if portal is None:
-                tools += browser.offered(daemon, space_id) + records.offered(daemon, space_id)
-                if by_app is None:  # an app reads her words alone; the report it may see is show_report's
-                    tools += report_parts.offered(daemon, space_id)
-                    tools += usage_tools.offered()  # the person's plans are no app's business
-                    tools += standing_tools.offered(daemon, space_id)
-                    tools += goal_done.offered(daemon, space_id)
-                    messages[0]["content"] += standing_tools.frame(daemon, space_id)
-                tools += apps_tools.offered(daemon, space_id)
+            tools += browser.offered(daemon, space_id) + records.offered(daemon, space_id)
+            if by_app is None:  # an app reads her words alone; the report it may see is show_report's
+                tools += report_parts.offered(daemon, space_id)
+                tools += usage_tools.offered()  # the person's plans are no app's business
+                tools += standing_tools.offered(daemon, space_id)
+                tools += goal_done.offered(daemon, space_id)
+                messages[0]["content"] += standing_tools.frame(daemon, space_id)
+            tools += apps_tools.offered(daemon, space_id)
             if company is not None:
                 tools += partner.tools(daemon)
-        if portal is not None:
-            tools += portal.tools()
-            messages[0]["content"] += (
-                "\n\n" + portal.frame() + reads.frame(daemon, space_id) + _waiting(daemon, space_id)
-            )
-            # ADR 0064: the chore's page (its view, the pages read before) is in her instructions
-            outside.read(taint.PORTAL.format(portal.chore.app(portal.app_id).name))
         if chat and not once:  # ADR NEXT-w: what waits here, and what was decided since she last spoke
             history = _history(daemon, space_id, None, company is not None)
             if section := told.cards(daemon, space_id, history[0]["created"]):
@@ -1221,7 +1198,7 @@ def _stream(
         if design is None:  # last, so what stands before it is the same from turn to turn
             messages[0]["content"] += "\n\n" + told.today()
 
-        agentic = design is None and portal is None and daemon.mcp_url is not None
+        agentic = design is None and daemon.mcp_url is not None
 
         def talk(messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> Generator[Any, None, Rounds]:
             if agentic and getattr(engine, "tools_on", False):
@@ -1235,7 +1212,6 @@ def _stream(
                 tools,
                 space_id,
                 surface,
-                portal,
                 design,
                 source,
                 budget,
@@ -1258,7 +1234,7 @@ def _stream(
             left()
             raise
         if outcome is None:
-            if design is None and portal is None and seen.stopped is not None:
+            if design is None and seen.stopped is not None:
                 keep(STOPPED_BY_YOU if seen.pressed() else seen.stopped)
             return
         reply_parts, cards, cost_total = outcome
@@ -1326,45 +1302,6 @@ def _stream(
         if cost_total is not None:
             done["cost_usd"] = cost_total
         yield done
-
-
-def _portal_for(daemon: Daemon, args: dict[str, Any]) -> Portal:
-    """The Portal a signed `portal_act` card was filed through, rebuilt from its args. The chore is
-    found in the library or among the person's own (ADR 0007)."""
-    chore_id = str(args.get("chore", ""))
-    found = find_chore(chore_id, daemon.data_dir)
-    if found is None:
-        raise ApiError("unknown_ref", "the chore that card belongs to is not in the library")
-    root, origin = found
-    try:
-        chore = load_chore(root, origin=origin)
-    except ChoreError as e:
-        raise ApiError("bad_request", f"the chore {chore_id} cannot be loaded: {e}") from e
-    return Portal(chore, str(args.get("app", "")))
-
-
-#: How many waiting cards the frame lists; more are counted, not listed.
-WAITING_LISTED = 40
-
-
-def _waiting(daemon: Daemon, space_id: str) -> str:
-    """The portal cards already filed in this space and still unsigned, so a later turn (a nudge,
-    the next phase) does not file one again: the history carries her words, not her cards."""
-    waiting = [
-        c for c in daemon.gate.list("waiting") if c["space_id"] == space_id and c["action"] == "portal_act"
-    ]
-    if not waiting:
-        return ""
-    lines = [
-        "",
-        "",
-        "## Already filed, waiting for the person's signature",
-        "Do not file these again; file only what is not on this list.",
-    ]
-    lines += [f"- {c['label']}" for c in waiting[:WAITING_LISTED]]
-    if len(waiting) > WAITING_LISTED:
-        lines.append(f"- and {len(waiting) - WAITING_LISTED} more")
-    return "\n".join(lines)
 
 
 def _sign_add_app(daemon: Daemon, space_id: str, args: dict[str, Any]) -> str:
@@ -1604,24 +1541,6 @@ def _forget(daemon: Daemon, card: Card) -> str:
     return said("cards.forget.done" if row is not None else "cards.forget.already").text
 
 
-def _run_portal(
-    daemon: Daemon, space_id: str, portal: Portal, call: ToolCall
-) -> tuple[tuple[str, list[dict[str, Any]]], Card | None]:
-    """((tool result, events to stream), the card filed if any) for a call the portal owns."""
-    if portal.is_read(call.name):
-        result, label = portal.read(call.name, call.arguments)
-        tool = call.name.split(SEPARATOR, 1)[-1]
-        reads.record(daemon, space_id, portal.app_id, tool, dict(call.arguments), result)
-        return (result, [tool_event("portal_read", label)] if label else []), None
-    checked = portal.check(call.name, call.arguments)
-    if isinstance(checked, str):
-        return (checked, []), None
-    label, args = checked
-    card = daemon.gate.file(space_id, "portal_act", args, label)
-    events = [tool_event("portal_act", label), {"type": "card", "card": card}]
-    return ("Filed for the person to sign. Nothing has changed yet.", events), card
-
-
 def execute(daemon: Daemon, card: Card) -> str:
     """Runs one approved card. The gate calls this exactly once, after the decision won; raising
     returns the card to waiting. Nothing filed in a closed project runs (a twin's send included);
@@ -1657,8 +1576,6 @@ def execute(daemon: Daemon, card: Card) -> str:
         return handover.sign(daemon, card)
     if card["action"] == "site_trust":  # LIFECYCLE.md, 5: the site a schedule waits to read
         return standing_trust.sign(daemon, card)
-    if card["action"] == "portal_act":
-        return _portal_for(daemon, args).execute(args)
     if card["action"] in browser.NAMES:
         return browser.execute(daemon, card)
     if card["action"] == "record_put":

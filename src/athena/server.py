@@ -37,11 +37,9 @@ from athena.app import Daemon
 from athena.apps import routes as routes_apps
 from athena.browser import routes as routes_browser
 from athena.buildup import routes as routes_buildup
-from athena.chores import routes_chores
 from athena.connectors import routes as routes_connectors
 from athena.contracts import VERSION
 from athena.develop import routes as routes_develop
-from athena.drafts import routes as routes_drafts
 from athena.engine import Engine
 from athena.errors import ApiError
 from athena.keys import KeyStore
@@ -124,8 +122,6 @@ def create_app(daemon: Daemon, token: str, origins: tuple[str, ...] = APP_ORIGIN
         Route("/health", health),
         *routes_state.routes(daemon),
         *routes_turn.routes(daemon),
-        *routes_chores.routes(daemon),
-        *routes_drafts.routes(daemon),
         *routes_twins.routes(daemon),
         *routes_connectors.routes(daemon),
         *routes_browser.routes(daemon),

@@ -15,8 +15,6 @@ from athena.browser.sites import Sites
 from athena.busy import Busy
 from athena.connectors.part import Connectors
 from athena.conversation import Conversation
-from athena.drafts.jobs import Jobs, recover
-from athena.drafts.store import Drafts
 from athena.driven import Turns
 from athena.events import Events
 from athena.gate import Gate
@@ -58,12 +56,11 @@ class Daemon:
     conversation: Conversation
     settings: Settings
     gate: Gate
-    drafts: Drafts
     connectors: Connectors  # connected accounts (ADR 0008); nothing on disk or on the wire without a data dir
     twins: Twins  # the twins' tables (ADR 0008-0010)
     relay: Relay  # her browser in the desktop shell (ADR 0013)
     files: Files  # a project's files (ADR 0013)
-    sites: Sites  # a project's sites: the browser's trust list, set up by onboarding (ADR 0014)
+    sites: Sites  # a project's sites: the browser's trust list (ADR 0014)
     records: Records  # a project's records, append-only revisions (business Phase 1)
     routines: Routines  # a project's routines and their runs; the host's claims (business Phase 2)
     apps: Apps  # a project's apps by kind, and this device's offered apps (ADR 0025, 0026)
@@ -77,7 +74,6 @@ class Daemon:
     peers: PeerHost | None = None  # other devices (ADR 0017); None = off (tests, --no-peer, no data dir)
     mcp_url: str | None = None  # set once the server knows its port; None = no MCP (tests, unless set)
     app_clients: AppClients = field(default_factory=AppClients)  # live app connections (ADR 0025)
-    jobs: Jobs = field(default_factory=Jobs)  # each draft's last background job (ADR 0020)
     runs: Runs = field(default_factory=Runs)  # coding agents on a roadmap's goals (LIFECYCLE.md, 6)
     awake: Keeper = field(default_factory=Keeper)  # the computer kept awake for them (ADR 0103)
     turns: Turns = field(default_factory=Turns)  # chat turns running now, each to its end (ADR NEXT-f)
@@ -122,7 +118,6 @@ class Daemon:
             conversation=Conversation(store),
             settings=settings,
             gate=Gate(store, events, receipts),
-            drafts=Drafts(store, data_dir),
             connectors=connectors,
             twins=Twins(store),
             relay=Relay(),
@@ -146,7 +141,6 @@ class Daemon:
         from athena.partner import handover  # the same
 
         streams.attach(daemon)  # ADR 0066: a shared project's writes go to the people it is shared with
-        recover(daemon)  # a job still `running` on disk was cut off by the app closing
         daemon.spend.recover()  # ADR 0062: a call the app closed in the middle of goes on the ledger
         daemon.runs.bind(daemon)  # before the gate, whose checkers ask whether a merge went
         daemon.gate.start(checkers(daemon))  # ADR 0056: settles each action the app closed in the middle of

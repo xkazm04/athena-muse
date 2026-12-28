@@ -243,7 +243,6 @@ export const shell = {
   "sheet.does.forget": "يزيل هذا من ذاكرتها.",
   "sheet.does.remember": "يحفظ هذا ضمن ما تعرفه.",
   "sheet.does.remember.replace": "يحفظ هذا ويزيل المعلومة التي يحلّ محلها.",
-  "sheet.does.portal_act": "ينفّذ إجراءً في تطبيق تدريبي لإحدى المهام.",
   "sheet.does.run_merge": "يدمج عمل وكيل في شيفرتك.",
   "sheet.does.twin_send": "يرسل هذه الرسالة باسمك.",
   "sheet.does.twin_copy": "لا يرسل شيئًا: تنسخ الكلمات وترسلها بنفسك.",

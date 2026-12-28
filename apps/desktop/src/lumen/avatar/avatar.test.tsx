@@ -109,6 +109,21 @@ describe("her page", () => {
     ]);
   });
 
+  it("lets the birds of the flock begin under the bar, whatever is asked", async () => {
+    const bar = document.head.appendChild(document.createElement("style"));
+    bar.textContent = "[data-lumen] { --lm-bar: 58px }";
+    try {
+      await open("#avatar");
+      // the line is at .58 of the window for her form, and at .655 for her light
+      expect(scene().stage.goals.near).toBeCloseTo(1 - 58 / (0.58 * innerHeight), 5);
+      act(() => useMain.setState({ route: parseHash("#avatar/light") }));
+      await pass(500);
+      expect(scene().stage.goals.near).toBeCloseTo(1 - 58 / (0.655 * innerHeight), 5);
+    } finally {
+      bar.remove();
+    }
+  });
+
   it("calls the form that is touched onto the stage, keeps it, and wears her light at once", async () => {
     await open("#avatar");
     expect(scene().stage.form).toBe("flock");

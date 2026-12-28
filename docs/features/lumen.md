@@ -9,7 +9,7 @@ locale layer and logical properties), 0088 (the responsive stage and the 1280 ×
 ## What it does
 
 The main window is Lumen after boot. A project opens at `#p/<id>/<phase>`; home, every project, a
-project's own page, memory, her book and the chores are its places ([the places](lumen-places.md)).
+project's own page, memory and her book are its places ([the places](lumen-places.md)).
 The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](lumen-settings.md)) are places of their own; nothing draws in the older frame any more.
 
 - **The bar.** Athena's brand and seal (resting, working while she answers, waiting while a card waits). It leads home.
@@ -17,7 +17,7 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
   replies stand in the header), by coloured dot that shows its name as a tag while hovered or focused from
   the keyboard and is labelled with it all along, and "N more" beyond five, ending with All projects; with none, Start a project. Chips:
   Simulated whenever the engine is scripted, Setup, Blueprint, Replies (where her replies appear), Look
-  (only on the setup) and Pages: every place that is not one project (projects, her book, memory, the chores,
+  (only on the setup) and Pages: every place that is not one project (projects, her book, memory,
   Think lab, the twins, devices, Settings); beside Setup, [her own page](#her-page). On [Home](home.md) the kinds of Home stand in the middle instead, with
   [what is left, the devices and the friends](home.md#what-the-bar-says) beside them.
 - **The window's frame (ADR 0124).** The main window has no title bar of the system's. Minimise, fill the screen and close
@@ -108,7 +108,8 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
 ## Her page
 
 `#avatar` asks three questions on the first meeting's stage, with her at full size above the line (ADR 0123). The
-meeting's oval is not drawn here: there it fills as she is decided, here it would only be a frame around her.
+meeting's oval is not drawn here: there it fills as she is decided, here it would only be a frame around her. The flock,
+which stands on the line and reaches across the page, begins under the bar, so that no bird flies through the words in it.
 
 | Address | Asks | Kept as |
 |---|---|---|
@@ -457,7 +458,7 @@ was kept with).
   where the system draws one.
 - `src/lumen/voice/`: talking in the dock and her words read out ([voice](voice.md)).
 - A new stage clears the layers, the threads, the lens and the last turn in a layout effect, before the
-  stage's own effects run, so a stage that opens what its address names (her book's costs, a chore) keeps it.
+  stage's own effects run, so a stage that opens what its address names (her book's costs) keeps it.
   When the focused thing went with the old stage, the frame takes and drops the focus there, so Tab starts
   again at the bar (brand, projects, chips), then the stage, then the dock.
 - The main window's minimum is 1280 × 720.

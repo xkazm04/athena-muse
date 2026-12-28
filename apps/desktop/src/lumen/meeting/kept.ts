@@ -36,7 +36,6 @@ export type ShortStep = (typeof SHORT)[number];
 const at = (s: StepId): number => ORDER.indexOf(s);
 /** `a` comes before `b` in the meeting. */
 export const before = (a: StepId, b: StepId): boolean => at(a) < at(b);
-export const after = (s: StepId): StepId => ORDER[Math.min(at(s) + 1, ORDER.length - 1)]!;
 
 /** What the person wants off their mind, as they said it. */
 export interface Wish {

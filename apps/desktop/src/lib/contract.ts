@@ -8,8 +8,7 @@
 // included (ADR 0100): change it here, then run the script. JSON keys are snake_case. Absent values: the
 // key is omitted (never null); core is the empty string `""`; `cost_usd` omitted means unpriced.
 //
-// Vocabulary: the person's word is Project, the wire's is space (`spc_` ids); `proj_` stays free for
-// a chore's case.
+// Vocabulary: the person's word is Project, the wire's is space (`spc_` ids); `proj_` stays free.
 
 
 // === src/athena/contracts/base.py
@@ -1445,8 +1444,6 @@ export type ActionName =
   | "propose_brief"
   | "add_app"
   | "forget"
-  | "portal_read"
-  | "portal_act"
   | "sketch"
   | "ask"
   | "twin_send"
@@ -1502,10 +1499,7 @@ export const CATALOG: Record<ActionName, ActionClass> = {
   propose_brief: "gated",
   add_app: "gated",
   forget: "gated",
-  // A chore's invented portals (ADR 0005): a READ tool answers at once, any other files a card.
-  portal_read: "auto",
-  portal_act: "gated",
-  // The stage (ADR 0007): offered only on a draft's design turn; they change the sketch, nothing else.
+  // Offered only on a design turn (a twin's setup, ADR 0010); they change the sketch, nothing else.
   sketch: "auto",
   ask: "auto",
   // Twins (ADR 0009): one Gmail message (in-thread when replying), one Notion append or create. A
@@ -1513,7 +1507,7 @@ export const CATALOG: Record<ActionName, ActionClass> = {
   twin_send: "gated",
   twin_note: "gated",
   // Her browser (ADR 0013). The class is the floor: a page hand on a tab whose site is not one of
-  // the project's sites (ADR 0014: set up only by a chore's onboarding) files a card whatever its
+  // the project's sites (ADR 0014) files a card whatever its
   // class says, and a signed card runs only on the tab and the page load it was asked on.
   page_open: "auto",
   page_read: "auto",
@@ -2333,455 +2327,6 @@ export interface TurnStamp {
   seq?: number;
 }
 
-// === src/athena/contracts/chores.py
-// Group `automation`: chores and their bench, a chore's draft, and the streams that write and rehearse it.
-
-/** A site on a draft's access step: still to do, signed in (the look said so), or skipped by the person. */
-export type AccessState = "open" | "signed_in" | "skipped";
-/** What the person does with one site on the access step. */
-export type AccessAct = "sign_in" | "check" | "skip" | "use_moved";
-
-// --- chores (ADR 0005) ---------------------------------------------------------------------------
-
-export type SenseName = "paper" | "call" | "walk" | "circle";
-export type FeaturedStatus = "proven" | "rehearsed" | "failing" | "unproven";
-export type BenchWord = "exceeds" | "meets" | "short";
-export type ProofOp = ">=" | "<=";
-/** The app's playbooks/, or the person's own library: <data_dir>/chores/ under the data folder. */
-export type ChoreOrigin = "library" | "yours";
-
-// --- drafts: a chore written in conversation (ADR 0007) ------------------------------------------
-
-export type DraftStep =
-  | "describe"
-  | "shape"
-  | "author"
-  | "preview"
-  | "rehearse"
-  | "verdict"
-  | "access"
-  | "saved";
-export type Slot = "need" | "apps" | "inputs" | "steps" | "hand" | "output" | "never";
-export type SketchKind = "source" | "app" | "step" | "gate" | "output" | "never";
-export type NodeOrigin = "you" | "athena";
-export type SketchOpName = "add" | "change" | "remove" | "link";
-export type Mark = "yes" | "no";
-export type DraftVerdict = "keep" | "revise";
-/** the two views of the stage, switched by a tab */
-export type StageView = "drawing" | "orbit";
-
-/** questions per slot after the first */
-export const FOLLOW_UPS_MAX = 2;
-/** silent authoring repairs before author_failed */
-export const REPAIRS_MAX = 2;
-export const SKETCH_NODES_MAX = 60;
-/** a node's label and a suggested answer */
-export const LABEL_MAX = 80;
-/** a node's optional second line */
-export const DETAIL_MAX = 240;
-/** one question, shown whole on the stage */
-export const ASK_TEXT_MAX = 240;
-export const SUGGESTIONS_MIN = 2;
-export const SUGGESTIONS_MAX = 4;
-export const NEED_MAX = 2000;
-
-export interface ChoreApp {
-  app_id: string;
-  name: string;
-}
-
-/** The latest bench run of a chore (`playbooks/<id>/bench.json`). */
-export interface BenchSummary {
-  verdict: BenchWord;
-  reasons: string[];
-  found: number;
-  eligible: number;
-  value_found_usd: number;
-  value_total_usd: number;
-  false_claims: number;
-  duplicates: number;
-  traps_filed: number;
-  turns: number;
-  minutes: number;
-  engine: EngineId;
-  model: string;
-  /** ISO 8601 UTC */
-  run_at: string;
-  /** omitted = unpriced (a plan-billed CLI engine) */
-  cost_usd?: number;
-}
-
-/** One row of `senses/proofs.json`: a spike proof measured on one build. */
-export interface ProofRow {
-  sense: SenseName;
-  /** the proof id, unique per sense (F1, R2...) */
-  id: string;
-  question: string;
-  bar: number;
-  op: ProofOp;
-  passed: boolean;
-  n: number;
-  measured?: number;
-  note?: string;
-}
-
-export interface ChoreSummary {
-  id: string;
-  title: string;
-  short_title: string;
-  promise: string;
-  category: string;
-  job: string;
-  /** empty for a chore that is not featured */
-  senses: SenseName[];
-  /** computed from proofs.json, never authored */
-  featured: FeaturedStatus;
-  origin: ChoreOrigin;
-  bench?: BenchSummary;
-}
-
-export interface ChoreList {
-  chores: ChoreSummary[];
-}
-
-export interface ChoreDetail {
-  chore: ChoreSummary;
-  brief: string;
-  persona: string;
-  apps: ChoreApp[];
-  proofs: ProofRow[];
-  /** the sense roles the proofs ran on: segmenter / transcriber / reader */
-  backends: Record<string, string>;
-}
-
-// --- drafts (ADR 0007) ----------------------------------------------------------------------------
-// The sketch is the person's picture of the process, not the chore's source: Athena writes the chore
-// files in one step once it is agreed. Coverage is computed from the sketch, never claimed by a model.
-
-/** 0, 0.5 or 1; "skipped" = left open with a stated default */
-export type CoverageValue = 0 | 0.5 | 1 | "skipped";
-
-/**
- * The real website an `app` node happens on (ADR 0014). Athena proposes it in pencil
- * (`confirmed: false`); the person confirms it in ink. Only confirmed sites go to the access step.
- */
-export interface NodeSite {
-  /** scheme://host[:port] */
-  origin: string;
-  /** the address she looks at to see whether the person is signed in */
-  url: string;
-  label: string;
-  confirmed: boolean;
-}
-
-export interface SketchNode {
-  id: string;
-  kind: SketchKind;
-  slot: Slot;
-  /** <= LABEL_MAX */
-  label: string;
-  /** "you": the person's own words, confirmed when added; "athena": a proposal */
-  origin: NodeOrigin;
-  confirmed: boolean;
-  detail?: string;
-  /** on the person's nodes: their own words it was drawn from, verbatim */
-  quote?: string;
-  /** `app` nodes only: the real website, when she knows it */
-  site?: NodeSite;
-}
-
-// `from` is a Python keyword, so this one is spelled the functional way.
-export interface SketchEdge {
-  from: string;
-  to: string;
-}
-
-export interface Sketch {
-  nodes: SketchNode[];
-  edges: SketchEdge[];
-}
-
-/**
- * One change to the sketch, as applied. `add` and `change` carry the whole node after the change;
- * `remove` carries the node or the edge removed; `link` carries the edge.
- */
-export interface SketchOp {
-  op: SketchOpName;
-  node?: SketchNode;
-  edge?: SketchEdge;
-}
-
-export interface Ask {
-  slot: Slot;
-  text: string;
-  suggestions: string[];
-  /** 0 for the first question on a slot, up to FOLLOW_UPS_MAX */
-  follow_up: number;
-}
-
-export type Coverage = Record<Slot, CoverageValue>;
-
-/** One invented app of a written chore, as the person sees it on the stage. */
-export interface PracticeApp {
-  app_id: string;
-  name: string;
-  /** what she can look at there, in plain words */
-  reads: string[];
-  /** what she can do there (each waits for a signature) */
-  acts: string[];
-  /** invented rows across the tables she reads there */
-  rows: number;
-}
-
-/** A card Athena expects to file on her practice apps; the person's marks turn it into the key. */
-export interface ExpectedCard {
-  id: string;
-  /** the practice app's id */
-  app: string;
-  /** its act tool */
-  tool: string;
-  /** the case the card is about, as truth.json names it */
-  key: string;
-  label: string;
-  why: string;
-}
-
-export interface ExpectedList {
-  expected: ExpectedCard[];
-}
-
-export interface KeyMark {
-  expected_id: string;
-  /** yes = eligible, no = a trap */
-  mark: Mark;
-  note?: string;
-}
-
-/**
- * A card the person says she should have listed. `expected` is filled when Athena could place it
- * on her practice apps (a tool and a key); a line she could not place is kept and not scored.
- */
-export interface MissingCard {
-  text: string;
-  expected?: ExpectedCard;
-}
-
-/**
- * A "she must never..." line. `tool` is the act tool it forbids, when Athena could name one and
- * the person did not also say yes to that tool; a line without one is kept as words.
- */
-export interface NeverLine {
-  text: string;
-  tool?: string;
-}
-
-export interface DraftKey {
-  marks: KeyMark[];
-  missing: MissingCard[];
-  never: NeverLine[];
-}
-
-/** One real site on the draft's access step (ADR 0014). */
-export interface DraftSite {
-  origin: string;
-  label: string;
-  probe_url: string;
-  state: AccessState;
-  /** plain words: what the last look found, when it was not signed in */
-  reason?: string;
-  /** her browser's tab while the person signs in there */
-  tab?: number;
-  /** a look ended on another site, not a sign-in page: offered instead */
-  moved_to?: string;
-}
-/** A draft's background job: writing the chore, previewing its cards, or the test run. */
-export type DraftJobKind = "write" | "preview" | "rehearse";
-/**
- * `failed`: an engine error or her answer could not be used; `stopped`: the person pressed Stop, or
- * the daemon closed while it ran (found at the next start).
- */
-export type DraftJobState = "running" | "done" | "failed" | "stopped";
-
-/**
- * The draft's last background job. It runs on a daemon thread, survives a closed window, and any
- * window re-attaches with `GET /drafts/{id}/job?after=n` (the follow stream). No wall-clock limit on
- * `write`; `POST /drafts/{id}/job/stop` ends the model process.
- */
-export interface DraftJob {
-  kind: DraftJobKind;
-  state: DraftJobState;
-  /** ISO 8601 UTC */
-  started: string;
-  /** events the job has emitted so far: the follow cursor */
-  events: number;
-  /** once not running */
-  ended?: string;
-  /** failed / stopped: plain words, screen copy */
-  reason?: string;
-}
-
-/**
- * What the person says while she works (the stage's "meanwhile"): lines that pre-fill the key at
- * the check. Absent before the person says anything; an empty list is "said nothing".
- */
-export interface DraftNotes {
-  /** cards they expect her to find; at the check, the ones she missed become missing lines */
-  expect: string[];
-  /** "she must never" lines */
-  never: string[];
-}
-
-/** A Project's open draft, on `SpaceSummary.draft`: where it stands, for a badge. */
-export interface DraftBadge {
-  id: string;
-  step: DraftStep;
-  /** the last job's state; absent before the first job */
-  job?: DraftJobState;
-}
-
-export interface Draft {
-  /** drf_ + 12 hex */
-  id: string;
-  /** the draft's Project, made active when the draft starts */
-  space_id: string;
-  step: DraftStep;
-  need: string;
-  sketch: Sketch;
-  coverage: Coverage;
-  /** computed: need, apps, hand, output at 1; the rest at 0.5, 1 or skipped */
-  agreed: boolean;
-  created: string;
-  updated: string;
-  /** once written */
-  chore_id?: string;
-  /** once written: her practice apps */
-  practice?: PracticeApp[];
-  /** while shaping: the question still open, so a reopened stage shows it */
-  ask?: Ask;
-  /** once previewed */
-  expected?: ExpectedCard[];
-  /** once marked */
-  key?: DraftKey;
-  /** once a test run has finished */
-  bench?: BenchSummary;
-  verdict?: DraftVerdict;
-  /** the person's words with a "revise" verdict */
-  note?: string;
-  /** stage turns that counted, per view the person answered in */
-  views?: Partial<Record<StageView, number>>;
-  /** from the keep on: the real sites the access step signs in to */
-  sites?: DraftSite[];
-  /** the last background job; absent before the first */
-  job?: DraftJob;
-  /** what the person said while she worked */
-  notes?: DraftNotes;
-  /** her guesses the person rubbed out (labels); not proposed again */
-  rubbed?: string[];
-}
-
-export interface DraftAbandoned {
-  /** DELETE /drafts/{id}: the draft is gone, its Project stays */
-  id: string;
-}
-
-export interface NewDraftBody {
-  /** 1..NEED_MAX */
-  need: string;
-}
-
-export interface SayBody {
-  /** "" when the person picked a suggestion */
-  text: string;
-  choice?: string;
-  /** the view the person answered in; counted on the draft */
-  view?: StageView;
-}
-
-export interface ConfirmBody {
-  node_ids: string[];
-}
-
-export interface DropBody {
-  /** Athena's unconfirmed guesses the person rubs out, with their links */
-  node_ids: string[];
-}
-
-/** PUT /drafts/{id}/notes: the whole notes, replaced. Allowed at any step before `verdict`. */
-export interface NotesBody {
-  expect: string[];
-  never: string[];
-}
-
-export interface KeyBody {
-  marks: KeyMark[];
-  missing: string[];
-  never: string[];
-}
-
-export interface VerdictBody {
-  verdict: DraftVerdict;
-  note?: string;
-}
-
-/**
- * POST /drafts/{id}/access, at step `access`; the reply is the Draft.
- *
- * - `sign_in` opens the site's address in her browser, in front, and hands the person the wheel
- *   (the tab is on the draft's site as `tab`). Signing in happens only on the site's own page.
- * - `check` looks at the site now: `signed_in` when the look says so, else the site stays `open`
- *   with the reason in plain words.
- * - `skip` leaves the site `skipped`; the project keeps it as signed out, a blocker from day one.
- * When no site is `open`, the draft moves to `saved`. A `wheel` app event for the site's tab is the
- * desktop's cue to send `check`; nothing is checked on its own.
- */
-export interface AccessBody {
-  origin: string;
-  act: AccessAct;
-}
-
-// --- authoring and the test run (NDJSON streams of POST /drafts/{id}/write and /rehearse) ---------
-
-// A failed write or run streams the turn's ErrorEvent shape: {type: "error", error, reason}, unstamped.
-
-/** POST /drafts/{id}/write. */
-export type AuthorEvent =
-  | { type: "writing" }
-  /** `problems`: plain words */
-  | { type: "repair"; problems: string[] }
-  | { type: "written"; chore_id: string; practice: PracticeApp[] }
-  | { type: "author_failed"; problems: string[] }
-  | { type: "error"; error: ErrorWord; reason: string; reason_code?: Phrase };
-/** POST /drafts/{id}/preview. */
-export type PreviewEvent =
-  | { type: "previewing" }
-  | { type: "previewed"; expected: ExpectedCard[] }
-  | { type: "error"; error: ErrorWord; reason: string; reason_code?: Phrase };
-/** POST /drafts/{id}/rehearse. */
-export type RehearsalEvent =
-  /** `index`: from 1 */
-  | { type: "phase"; index: number; app: string; message: string }
-  | { type: "card"; card: Card }
-  | { type: "scored"; bench: BenchSummary }
-  | { type: "error"; error: ErrorWord; reason: string; reason_code?: Phrase };
-/**
- * The job streams (POST /drafts/{id}/write, /preview, /rehearse start a job and follow it; GET
- * /drafts/{id}/job?after=n follows the running or last job). Protocol, in order: one `job` snapshot;
- * then the job's events from index `after` (0 for a POST), as they happen - write: writing, repair*,
- * then written | author_failed | error; preview: previewing, then previewed | error; rehearse: phase,
- * card*, then scored | error; any kind may end in `stopped`. The stream ends after the terminal event.
- * A follow on a job that already ended replays its events from `after` (kept in memory until the
- * daemon closes; after a restart the snapshot alone, with the stored state). A client that leaves
- * changes nothing: the job runs on. A POST while a job runs answers 409 `space_busy`.
- */
-export type JobEvent =
-  /** The first line of every job stream: where the job stands when the stream opens. */
-  | { type: "job"; job: DraftJob }
-  /** `reason`: plain words */
-  | { type: "stopped"; reason: string }
-  | AuthorEvent
-  | PreviewEvent
-  | RehearsalEvent;
-
 // === src/athena/contracts/partner.py
 // Group `partner`: the conversation outside any project, where the person talks with Athena all day: what
 // the talk is about, what she offers to begin, and the words she says first.
@@ -2876,6 +2421,76 @@ export interface HandedPart {
   /** its turn ran to its end */
   ok: boolean;
   at_ms?: number;
+}
+
+// === src/athena/contracts/sketch.py
+// Group `automation`: the sketch a shaping conversation draws, and the words it may hold (ADR 0010).
+
+export type Slot = "need" | "apps" | "inputs" | "steps" | "hand" | "output" | "never";
+export type SketchKind = "source" | "app" | "step" | "gate" | "output" | "never";
+export type NodeOrigin = "you" | "athena";
+export type SketchOpName = "add" | "change" | "remove" | "link";
+
+/** questions per slot after the first */
+export const FOLLOW_UPS_MAX = 2;
+export const SKETCH_NODES_MAX = 60;
+/** a node's label and a suggested answer */
+export const LABEL_MAX = 80;
+/** a node's optional second line */
+export const DETAIL_MAX = 240;
+/** one question, shown whole on the stage */
+export const ASK_TEXT_MAX = 240;
+export const SUGGESTIONS_MIN = 2;
+export const SUGGESTIONS_MAX = 4;
+export const NEED_MAX = 2000;
+
+// The sketch is the person's picture of what is being set up. Coverage is computed from it, never claimed by
+// a model.
+
+/** 0, 0.5 or 1; "skipped" = left open with a stated default */
+export type CoverageValue = 0 | 0.5 | 1 | "skipped";
+
+export interface SketchNode {
+  id: string;
+  kind: SketchKind;
+  slot: Slot;
+  /** <= LABEL_MAX */
+  label: string;
+  /** "you": the person's own words, confirmed when added; "athena": a proposal */
+  origin: NodeOrigin;
+  confirmed: boolean;
+  detail?: string;
+  /** on the person's nodes: their own words it was drawn from, verbatim */
+  quote?: string;
+}
+
+// `from` is a Python keyword, so this one is spelled the functional way.
+export interface SketchEdge {
+  from: string;
+  to: string;
+}
+
+export interface Sketch {
+  nodes: SketchNode[];
+  edges: SketchEdge[];
+}
+
+/**
+ * One change to the sketch, as applied. `add` and `change` carry the whole node after the change;
+ * `remove` carries the node or the edge removed; `link` carries the edge.
+ */
+export interface SketchOp {
+  op: SketchOpName;
+  node?: SketchNode;
+  edge?: SketchEdge;
+}
+
+export interface Ask {
+  slot: Slot;
+  text: string;
+  suggestions: string[];
+  /** 0 for the first question on a slot, up to FOLLOW_UPS_MAX */
+  follow_up: number;
 }
 
 // === src/athena/contracts/twins.py
@@ -3848,8 +3463,6 @@ export interface SpaceSummary {
   counts: SpaceCounts;
   /** the record kinds it keeps; omitted when none */
   kinds?: RecordKind[];
-  /** its open (not yet saved) draft; omitted when none */
-  draft?: DraftBadge;
   /**
    * ADR 0038: false when core's facts are kept out of its recall; omitted while they come in (the
    * default). Of core's exchanges only those marked as about this project reach it (ADR 0119).
@@ -6850,7 +6463,7 @@ export interface OutlineSlot {
 }
 
 export type SlotState = "building" | "failed";
-/** POST /run (NDJSON): every line a chat turn may stream. The last three are a draft's stage turn's. */
+/** POST /run (NDJSON): every line a chat turn may stream. */
 export type TurnEvent = TurnStamp &
   (
     | { type: "start"; engine: EngineId; simulated: boolean; turn_id: string }
@@ -6916,10 +6529,6 @@ export type TurnEvent = TurnStamp &
      * `text`: what it starts from, in the person's own sense; at most BEGIN_TEXT_MAX
      */
     | { type: "begin"; what: BeginWhat; text: string }
-    /** Stage turns only: the sketch changes this reply made, in order. */
-    | { type: "sketch"; ops: SketchOp[] }
-    | { type: "ask"; ask: Ask }
-    | { type: "coverage"; coverage: Coverage; agreed: boolean }
   );
 
 // --- how a page comes together (docs/concepts/next-gen-ui/COMPOSITION.md) -------------------------------
@@ -7062,8 +6671,8 @@ export type WheelState = "back" | "closed" | "timeout";
 export type SiteAccess = "signed_in" | "signed_out" | "unknown";
 
 /**
- * One of a project's sites (ADR 0014): the browser's trust list. Written only by a chore's
- * onboarding (its access step); a look (the overview, a hand, "Sign in again") changes only
+ * One of a project's sites (ADR 0014): the browser's trust list. Written by a signed
+ * schedule or by wiring a page on this computer; a look (the overview, a hand, "Sign in again") changes only
  * `access`, `checked_at` and `reason`. Erased with the project.
  */
 export interface Site {
@@ -7072,7 +6681,7 @@ export interface Site {
   /** the address a look opens */
   probe_url: string;
   access: SiteAccess;
-  /** the kept chores that need it, by title */
+  /** what needs it, by name */
   blocks: string[];
   /** when it was last looked at; omitted = never */
   checked_at?: string;
@@ -7878,7 +7487,6 @@ export type AppEventType =
   | "site"
   | "report"
   | "routine"
-  | "draft_job"
   | "app"
   | "records_changed"
   | "woke"
@@ -7928,7 +7536,6 @@ export interface FindsNotice {
  * report: `space_id` (Athena arranged that project's report again);
  * routine: `space_id`, `routine` (a routine ran, skipped or changed), and `finds` when that run found
  * something to tell the person;
- * draft_job: `space_id`, `draft_id`, `job` (a draft's job started or ended);
  * woke: `asleep` (the daemon woke from a span it could not run in, ADR 0051: what it missed and what it
  * checked again; each routine that missed runs is sent again as `routine`);
  * records_changed: `space_id`, `kinds`, `revisions` (revisions were appended to that project's records:
@@ -7979,8 +7586,6 @@ export interface AppEvent {
   /** routine: what that run found, when there is something to tell the person */
   finds?: FindsNotice;
   site?: Site;
-  draft_id?: string;
-  job?: DraftJob;
   /** records_changed: the kinds written */
   kinds?: StoredKind[];
   /**
@@ -9045,21 +8650,6 @@ export const ROUTES = {
   space_review: "/spaces/{id}/review",
   space_retention: "/spaces/{id}/retention",
   events: "/events",
-  chores: "/chores",
-  chore: "/chores/{id}",
-  drafts: "/drafts",
-  draft: "/drafts/{id}",
-  draft_say: "/drafts/{id}/say",
-  draft_confirm: "/drafts/{id}/confirm",
-  draft_drop: "/drafts/{id}/drop",
-  draft_write: "/drafts/{id}/write",
-  draft_preview: "/drafts/{id}/preview",
-  draft_key: "/drafts/{id}/key",
-  draft_rehearse: "/drafts/{id}/rehearse",
-  draft_verdict: "/drafts/{id}/verdict",
-  draft_job: "/drafts/{id}/job",
-  draft_job_stop: "/drafts/{id}/job/stop",
-  draft_notes: "/drafts/{id}/notes",
   twins: "/twins",
   twin: "/twins/{id}",
   twin_say: "/twins/{id}/say",
@@ -9105,7 +8695,6 @@ export const ROUTES = {
   memory_conflicts: "/devices/memory/conflicts",
   space_site_check: "/spaces/{id}/sites/check",
   space_site_sign_in: "/spaces/{id}/sites/sign_in",
-  draft_access: "/drafts/{id}/access",
   browser_next: "/browser/next",
   browser_done: "/browser/done",
   browser_note: "/browser/note",

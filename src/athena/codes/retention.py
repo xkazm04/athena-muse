@@ -25,7 +25,7 @@ CODES: dict[str, Entry] = {
     "retention.what.cards": "signature cards",
     "retention.what.records": "record revisions",
     "retention.what.files": "files",
-    "retention.what.drafts": "chore drafts",
+    "retention.what.drafts": "old drafts",
     "retention.what.receipts": "receipts of what was done",
     "retention.what.runs": "routine runs",
     "retention.what.notes": "notes left by agents",

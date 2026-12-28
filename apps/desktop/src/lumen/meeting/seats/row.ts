@@ -63,6 +63,13 @@ export function restWidth(count: number, room: Room): number {
   return Math.max(24, Math.min(across, widthFor(room) / NEAR_LEAST, WIDEST));
 }
 
+/** The height for a row whose room has none of its own, as in Settings: the seats go across the whole width, and the one
+ *  under the hand can grow by the least. A CSS length for a box in the container that is as wide as the row. */
+export function fitting(count: number): string {
+  const across = (100 * (1 - 2 * SIDE)) / (count + (count - 1) * GAP);
+  return `calc(${(across * NEAR_LEAST * TALL * NAME_AT).toFixed(3)}cqi + ${NAME}px)`;
+}
+
 /** How wide the one under the hand gets: as much as there is room for, up to 1.9 times. */
 export function nearWidth(rest: number, room: Room): number {
   return Math.max(rest, Math.min(rest * NEAR, widthFor(room), NEAR_WIDEST));

@@ -6,7 +6,6 @@ import {
   CORE,
   CORE_ITEM,
   ROUTES,
-  type AccessBody,
   type ActiveSpace,
   type AgentConnect,
   type AgentLeaseNew,
@@ -17,17 +16,13 @@ import {
   type AppNew,
   type AppPatch,
   type AppRemoteNew,
-  type AuthorEvent,
   type AutonomyBody,
   type AwakeBody,
   type BackstopBody,
   type Card,
   type CardList,
   type ChannelKind,
-  type ChoreDetail,
-  type ChoreList,
   type ChoresBody,
-  type ConfirmBody,
   type ConnectBody,
   type ChatImport,
   type ConnectFlow,
@@ -35,9 +30,6 @@ import {
   type ConnectionList,
   type DecisionEdit,
   type DialsBody,
-  type Draft,
-  type DraftAbandoned,
-  type DropBody,
   type EngineChoiceBody,
   type EngineId,
   type EngineStatus,
@@ -47,8 +39,6 @@ import {
   type HomeView,
   type ImportBody,
   type InvitesAnswer,
-  type JobEvent,
-  type KeyBody,
   type Lab,
   type LabAnswerBody,
   type LabIdeaBody,
@@ -59,7 +49,6 @@ import {
   type LabRounds,
   type LabSayBody,
   type KeyProvider,
-  type NotesBody,
   type OfferedList,
   type LedgerPage,
   type LookBody,
@@ -70,7 +59,6 @@ import {
   type MemoryDetail,
   type MemoryRow,
   type Mission,
-  type NewDraftBody,
   type NewMissionBody,
   type NewTwinBody,
   type PagesBody,
@@ -82,7 +70,6 @@ import {
   type RecordItem,
   type RecordKind,
   type RecordList,
-  type RehearsalEvent,
   type RehearseBody,
   type HostReport,
   type ReportView,
@@ -94,7 +81,6 @@ import {
   type RunList,
   type SamplesBody,
   type SentMessages,
-  type SayBody,
   type SettingsView,
   type SignInStarted,
   type Site,
@@ -128,7 +114,6 @@ import {
   type UsageSignIn,
   type UsageView,
   type Verdict,
-  type VerdictBody,
   // the routes the Lumen port wires (docs/concepts/next-gen-ui/PORT.md)
   type BundleAnswer,
   type BundleExportBody,
@@ -476,43 +461,6 @@ export const ledger = (limit?: number, spaceId?: string, months?: number) =>
     "GET",
     ROUTES.ledger + query({ limit, space: spaceId === undefined ? undefined : spaceRef(spaceId), months }),
   );
-
-// Chores (ADR 0005): the library is read-only on the wire.
-export const chores = async () => (await request<ChoreList>("GET", ROUTES.chores)).chores;
-export const chore = (id: string) => request<ChoreDetail>("GET", path(ROUTES.chore, { id }));
-
-// Drafts (ADR 0007): a chore written in conversation. `say`, `write` and `rehearse` stream NDJSON.
-export const createDraft = (need: string) => request<Draft>("POST", ROUTES.drafts, { need } satisfies NewDraftBody);
-export const getDraft = (id: string) => request<Draft>("GET", path(ROUTES.draft, { id }));
-export const abandonDraft = (id: string) => request<DraftAbandoned>("DELETE", path(ROUTES.draft, { id }));
-export const draftSay = (id: string, body: SayBody, onEvent: (e: TurnEvent) => void, signal?: AbortSignal) =>
-  streamNdjson<TurnEvent>("POST", path(ROUTES.draft_say, { id }), body, onEvent, signal);
-export const draftConfirm = (id: string, nodeIds: string[]) =>
-  request<Draft>("POST", path(ROUTES.draft_confirm, { id }), { node_ids: nodeIds } satisfies ConfirmBody);
-export const draftDrop = (id: string, nodeIds: string[]) =>
-  request<Draft>("POST", path(ROUTES.draft_drop, { id }), { node_ids: nodeIds } satisfies DropBody);
-export const draftWrite = (id: string, onEvent: (e: AuthorEvent) => void, signal?: AbortSignal) =>
-  streamNdjson<AuthorEvent>("POST", path(ROUTES.draft_write, { id }), undefined, onEvent, signal);
-export const draftKey = (id: string, body: KeyBody) => request<Draft>("PUT", path(ROUTES.draft_key, { id }), body);
-export const draftRehearse = (id: string, onEvent: (e: RehearsalEvent) => void, signal?: AbortSignal) =>
-  streamNdjson<RehearsalEvent>("POST", path(ROUTES.draft_rehearse, { id }), undefined, onEvent, signal);
-export const draftVerdict = (id: string, body: VerdictBody) =>
-  request<Draft>("POST", path(ROUTES.draft_verdict, { id }), body);
-/**
- * The draft's background jobs (write, preview, test run). `draftPreviewJob` starts the preview as a
- * job; `draftFollow` re-attaches to the running or last job from event `after` (see `JobEvent` for the
- * protocol); leaving either stream changes nothing. `draftStopJob` ends the running job's model process.
- */
-export const draftPreviewJob = (id: string, onEvent: (e: JobEvent) => void, signal?: AbortSignal) =>
-  streamNdjson<JobEvent>("POST", path(ROUTES.draft_preview, { id }), undefined, onEvent, signal);
-export const draftFollow = (id: string, after: number, onEvent: (e: JobEvent) => void, signal?: AbortSignal) =>
-  streamNdjson<JobEvent>("GET", path(ROUTES.draft_job, { id }) + query({ after }), undefined, onEvent, signal);
-export const draftStopJob = (id: string) => request<Draft>("POST", path(ROUTES.draft_job_stop, { id }));
-export const draftNotes = (id: string, body: NotesBody) =>
-  request<Draft>("PUT", path(ROUTES.draft_notes, { id }), body);
-/** The access step (ADR 0014): sign in to one real site, look at it now, or skip it. */
-export const draftAccess = (id: string, body: AccessBody) =>
-  request<Draft>("POST", path(ROUTES.draft_access, { id }), body);
 
 // A project's sites (ADR 0014): listed (stale ones are looked at again, changes arrive as `site`),
 // looked at now, or opened in her browser for the person to sign in again.

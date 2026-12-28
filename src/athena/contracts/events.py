@@ -5,7 +5,6 @@ from __future__ import annotations
 from typing import Literal, NotRequired, TypedDict
 
 from athena.contracts.base import Phrase, Region, StoredKind
-from athena.contracts.chores import DraftJob
 from athena.contracts.engines import EngineStatus, LiveStatus, VoiceNote, VoiceStatus
 from athena.contracts.pages import PageState
 from athena.contracts.partner import NudgePart
@@ -26,7 +25,6 @@ AppEventType = Literal[
     "site",
     "report",
     "routine",
-    "draft_job",
     "app",
     "records_changed",
     "woke",
@@ -71,7 +69,6 @@ class AppEvent(TypedDict):
     report: `space_id` (Athena arranged that project's report again);
     routine: `space_id`, `routine` (a routine ran, skipped or changed), and `finds` when that run found
     something to tell the person;
-    draft_job: `space_id`, `draft_id`, `job` (a draft's job started or ended);
     woke: `asleep` (the daemon woke from a span it could not run in, ADR 0051: what it missed and what it
     checked again; each routine that missed runs is sent again as `routine`);
     records_changed: `space_id`, `kinds`, `revisions` (revisions were appended to that project's records:
@@ -118,8 +115,6 @@ class AppEvent(TypedDict):
     #: routine: what that run found, when there is something to tell the person
     finds: NotRequired[FindsNotice]
     site: NotRequired[Site]
-    draft_id: NotRequired[str]
-    job: NotRequired[DraftJob]
     kinds: NotRequired[list[StoredKind]]  # records_changed: the kinds written
     #: records_changed: how many revisions were appended, or how many a forgotten source's removal took
     #: (ADR 0045)

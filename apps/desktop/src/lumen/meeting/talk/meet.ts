@@ -26,7 +26,7 @@ import type { MessageKey } from "../../locale/t";
 import type { Kept, StepId, MadePage } from "../kept";
 import type { Asked, Choice, Meaning } from "../understand";
 import type { Box, LabelId, Light, Live, Scene, Sound, VoiceId } from "../types";
-import type { Deck, Invite, MarkId, Note, ViewStore } from "../view";
+import type { Deck, Invite, Note, ViewStore } from "../view";
 import type { Asks } from "./ask";
 import type { Cast } from "./cast";
 import type { Ears } from "./ears";
@@ -47,8 +47,6 @@ import type { Work } from "./work";
 type Keyed<P extends string> = MessageKey extends infer K ? (K extends `${P}${infer R}` ? R : never) : never;
 /** A line she can say: `meet.line.<id>` in the catalog, and the name of its recording. */
 export type LineId = Keyed<"meet.line.">;
-/** A line with a name or a number in it: `meet.new.<id>`. Nobody recorded it. */
-export type NewId = Keyed<"meet.new.">;
 
 // ---------- the outside ----------
 
@@ -308,12 +306,6 @@ export interface Question {
 
 /** How a step ended: on to the next one, back, once more, or somewhere else. */
 export type StepEnd = "back" | "stay" | { to: StepId } | void;
-
-/** What stands on one of her labels. */
-export interface LabelText {
-  value: string;
-  mark?: MarkId;
-}
 
 export interface Meet {
   readonly out: Outside;

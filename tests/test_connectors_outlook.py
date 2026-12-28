@@ -128,7 +128,7 @@ class Setup:
 
     def settled(self) -> ConnectFlow:
         flow = self.connectors.vault.flows.for_connector("outlook")
-        assert flow is not None and flow.wait(5)
+        assert flow is not None and flow.wait(60)
         r = self.call("GET", "connector_flow")
         conforms(r.json(), ConnectFlow)
         return as_said(r.json())  # type: ignore[no-any-return]

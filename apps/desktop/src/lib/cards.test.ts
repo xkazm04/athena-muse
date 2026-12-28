@@ -46,6 +46,6 @@ describe("a line of merges", () => {
     expect(namedRuns(merge("b", "a"), "builds_on")).toEqual([{ run: "a", goal: "Goal a" }]);
     expect(namedRuns(merge("b", "a"), "taken_off")).toEqual([]);
     expect(namedRuns(card("x", { builds_on: ["a", null, { run: 1, goal: "g" }] }), "builds_on")).toEqual([]);
-    expect(namedRuns(card("x", { builds_on: [{ run: "a", goal: "g" }] }, "portal_act"), "builds_on")).toEqual([]);
+    expect(namedRuns(card("x", { builds_on: [{ run: "a", goal: "g" }] }, "app_act"), "builds_on")).toEqual([]);
   });
 });

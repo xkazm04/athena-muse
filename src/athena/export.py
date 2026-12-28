@@ -128,7 +128,7 @@ KEPT_OUT: dict[str, str] = {
     "memory_trash": "deleted memories waiting to be swept: what was deleted is not taken along",
     "memory_gone": "the ids of memories deleted for good (no words)",
     "memory_marks": "deletion markers paired computers trade (ADR 0052): ids and digests, no words",
-    "page_reads": "what her browser read on a chore's practice pages, a cache",
+    "page_reads": "what her browser read on practice pages, a cache of an older version",
     "app_remotes": "a paired computer's copy of an app: pairing belongs to this computer",
     "links": "the apps connected to Athena on this computer: connect them again on the new computer",
     "link_uses": "how often each connected app asked, to hold its limits: the conversation has its questions",
@@ -176,7 +176,7 @@ FILES_OUT: tuple[ExportLeftOut, ...] = (
     },
     {"what": "the windows' session token", "why": "it opens this computer's daemon only"},
     {
-        "what": "the contents of a project's files, a draft's folder and your own chores",
+        "what": "the contents of a project's files, and the folders an older version kept drafts in",
         "why": "files are listed by name and hash; copy the folders from the data folder to keep them",
     },
 )

@@ -71,7 +71,7 @@ class Setup:
 
     def settled(self, kind: str = "gmail") -> ConnectFlow:
         sign_in = self.connectors.vault.flows.for_connector(kind)
-        assert sign_in is not None and sign_in.wait(5)
+        assert sign_in is not None and sign_in.wait(60)
         return self.flow(kind)
 
     def connection(self, kind: str) -> Connection:

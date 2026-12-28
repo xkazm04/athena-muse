@@ -5,8 +5,8 @@ import { contentPolicy } from "./scripts/policy.mjs";
 
 const at = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 
-// Three entries: the main window (index.html), her window (athena.html) and the theme preview
-// (preview.html, no daemon needed). Port 1420 is the Tauri dev URL and one of the daemon's allowed origins.
+// Two entries: the main window (index.html) and her window (athena.html).
+// Port 1420 is the Tauri dev URL and one of the daemon's allowed origins.
 export default defineConfig({
   plugins: [react(), contentPolicy()],
   clearScreen: false,
@@ -14,7 +14,7 @@ export default defineConfig({
   build: {
     target: "es2022",
     rollupOptions: {
-      input: { main: at("index.html"), athena: at("athena.html"), preview: at("preview.html") },
+      input: { main: at("index.html"), athena: at("athena.html") },
     },
   },
   test: {

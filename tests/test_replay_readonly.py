@@ -6,15 +6,12 @@ from __future__ import annotations
 
 import sqlite3
 from pathlib import Path
-from typing import cast
 
 import pytest
 
 from athena.app import Daemon
-from athena.contracts import Draft
 from athena.replay import __main__ as cli
 from athena.store import Store
-from drafts_kit import agreed_draft
 from replay_kit import history, judge, seed
 from report_kit import use_sql_records
 
@@ -28,16 +25,13 @@ def folder(root: Path) -> dict[str, bytes | None]:
 
 
 def filled(data: Path) -> tuple[str, str]:
-    """A data folder a closed app left: a project's examples, a report's history, and a draft job still
-    `running` (the next start would stop it, a write). Answers the examples' project and the report's."""
+    """A data folder a closed app left: a project's examples, and a report's history. Answers the examples'
+    project and the report's."""
     home = use_sql_records(Daemon.open(data))
     try:
         space_id = home.spaces.create({"name": "Partnerships"})["id"]
         seed(home, space_id)
         report_id = history(home)
-        draft = agreed_draft(home)
-        running = {"kind": "write", "state": "running", "started": "2026-11-02T10:00:00Z", "events": 1}
-        home.drafts.put(cast("Draft", {**home.drafts.get(draft["id"]), "step": "author", "job": running}))
     finally:
         home.store.close()
     return space_id, report_id
@@ -58,13 +52,7 @@ def test_examples_and_savings_change_no_byte_of_a_closed_apps_folder(
 
     assert read(data, space_id, "--examples", capsys=capsys).count("ex_") == 4
     assert "over 6 record changes" in read(data, report_id, "--savings", capsys=capsys)
-    assert folder(data) == before  # nothing written, nothing created beside it, the job not stopped
-
-    again = Daemon.open(data)  # the app's own start still recovers the job: only the command line reads
-    try:
-        assert any(r["job"] and '"stopped"' in r["job"] for r in again.store.query("SELECT job FROM drafts"))
-    finally:
-        again.store.close()
+    assert folder(data) == before  # nothing written, nothing created beside it
 
 
 def test_examples_and_savings_read_through_the_log_of_an_app_still_open(

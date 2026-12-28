@@ -251,7 +251,6 @@ export const use = {
   "use.range.readings": "The readings",
 
   // a distribution
-  "use.bins.line": "Most between {low} and {high}",
   "use.bins.lead": { one: "{n} reading sorted into {bins} equal bins.", other: "{n} readings sorted into {bins} equal bins." },
   "use.bins.span": "{low} to {high}",
 

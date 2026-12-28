@@ -118,10 +118,6 @@ class NoChannel(Unreachable):
 # --- the channels -----------------------------------------------------------------------------------
 
 
-def is_web(kind: str) -> bool:
-    return kind in WEB_CHANNELS
-
-
 def mailbox(daemon: Daemon, space_id: str, row: dict[str, Any]) -> Site | None:
     """The project's mailbox site: the site of the channel's compose page when one is set, else the
     first of the project's sites whose address or name says mail. None when the project keeps none."""

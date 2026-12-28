@@ -22,7 +22,6 @@ import { begin, resetPartner } from "./store";
 
 vi.mock("../../lib/api");
 vi.mock("../../lib/windows");
-vi.mock("../../theme/Backdrop", () => ({ Backdrop: () => null }));
 vi.mock("../voice/player", () => ({ claim: () => () => undefined, playBlob: vi.fn(async () => "played"), stopSound: vi.fn() }));
 vi.mock("../../lib/daemon", async (real) => (await import("../../testing/quiet")).quietDaemon(await real()));
 
@@ -74,7 +73,6 @@ beforeEach(() => {
   resetPartner();
   resetNeeds();
   vi.mocked(api.needs).mockResolvedValue({ needs: [] });
-  vi.mocked(api.chores).mockResolvedValue([]);
   vi.mocked(api.ledger).mockResolvedValue({ rows: [], totals: { calls: 0, cost_usd: 0, cost_estimated: true } });
   vi.mocked(api.memory).mockResolvedValue({ rows: [], showing: 0, total: 0 });
   vi.mocked(api.openDay).mockResolvedValue({});
@@ -134,12 +132,12 @@ describe("a reply in the thread", () => {
     await home([], { spaces: [RELAY] });
     const run = await ask("How are you?", "turn_1");
     await text(run, "turn_1", "Awake and");
-    await go("#chores");
+    await go("#projects");
     expect(times("Awake and")).toBe(1); // the voice has it now
     await go("#home");
     expect(times("Awake and")).toBe(1);
     await done(run, "turn_1");
-    await go("#chores");
+    await go("#projects");
     expect(times("Awake and")).toBe(0);
   });
 
@@ -374,7 +372,7 @@ describe("what she says first", () => {
     await act(async () => void window.dispatchEvent(new Event("focus"))); // the same day, still here
     expect(api.openDay).toHaveBeenCalledTimes(1);
     const line = within(thread()).getByRole("button", { name: /Relay: 2 things wait for your signature/ });
-    await go("#chores");
+    await go("#projects");
     await go("#home");
     expect(api.openDay).toHaveBeenCalledTimes(2);
     expect(within(thread()).getAllByText("To open the day")).toHaveLength(1); // the same turn, once

@@ -6,7 +6,6 @@ from typing import Any, Literal, NotRequired, TypedDict
 
 from athena.contracts.base import EngineId, ExportLeftOut, NeedLife, Phrase, RecordKind
 from athena.contracts.character import Character
-from athena.contracts.chores import DraftBadge
 from athena.contracts.partner import SightClosed
 from athena.contracts.routines import SkipReason
 from athena.contracts.settings import Look, Manner, MemorySettings, Person
@@ -52,7 +51,6 @@ class SpaceSummary(TypedDict):
     updated: str
     counts: SpaceCounts
     kinds: NotRequired[list[RecordKind]]  # the record kinds it keeps; omitted when none
-    draft: NotRequired[DraftBadge]  # its open (not yet saved) draft; omitted when none
     #: ADR 0038: false when core's facts are kept out of its recall; omitted while they come in (the
     #: default). Of core's exchanges only those marked as about this project reach it (ADR 0119).
     core_recall: NotRequired[bool]

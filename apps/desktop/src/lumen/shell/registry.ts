@@ -48,7 +48,3 @@ export function registerCard(action: string, describe: CardDescriber): () => voi
 export function useStageOwner(key: StageKey): StageOwner | undefined {
   return useRegistry((s) => s.stages[key]);
 }
-
-export function useBlockRenderer(kind: BlockKind): BlockRenderer | undefined {
-  return useRegistry((s) => s.blocks[kind]);
-}
