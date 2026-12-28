@@ -8,10 +8,10 @@ import type { MemoryRow, SpaceSummary } from "../../../lib/contract";
 import { finder } from "../../../lib/find";
 import { byUse, useMain } from "../../../main/store";
 import { t } from "../../locale/t";
-import { ago } from "../load";
-import { openProject, Switch } from "../parts";
+import { ago } from "./words";
+import { Switch } from "../parts";
 import { Always, Facts, Find, Kept, More, useRows, useTyped } from "./facts";
-import { act, goTo, Waiting } from "./kit";
+import { act, goTo, openPlace, usePlaces, Waiting } from "./kit";
 import { byPage, useAthena } from "./store";
 
 /** A project has at most so many marks; past that they say only that there are many. */
@@ -30,7 +30,8 @@ export function Projects() {
   const kept = all.filter((s) => s.counts.facts);
   const shown = finds ? all.filter(finds) : bare ? all : kept;
   const facts = (found.data?.rows ?? []).filter((f) => f.space_id);
-  const nameOf = (f: MemoryRow) => spaces.find((s) => s.id === f.space_id)?.name ?? "";
+  const places = usePlaces();
+  const nameOf = (f: MemoryRow) => places.find((s) => s.id === f.space_id)?.name ?? "";
   return (
     <>
       <Find value={typed} onChange={setTyped} label={t("athena.projects.find")} />
@@ -142,7 +143,7 @@ export function ProjectKept({ project }: { project: SpaceSummary }) {
       )}
     >
       <div className="lm-ath-deeds">
-        <button type="button" className="lm-ath-do" data-hers="" onClick={() => openProject(project)}>
+        <button type="button" className="lm-ath-do" data-hers="" onClick={() => openPlace(project)}>
           {t("athena.project.open")}
         </button>
         {said ? (

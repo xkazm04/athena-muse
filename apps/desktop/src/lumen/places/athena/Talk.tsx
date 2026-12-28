@@ -11,12 +11,12 @@ import { Prose } from "../../../ui/Prose";
 import { said } from "../../locale/said";
 import { t } from "../../locale/t";
 import { byPerson } from "../../shell/turn";
-import { stamp, usd } from "../load";
-import { openProject } from "../parts";
+import { usd } from "../load";
+import { stamped } from "./words";
 import { Remembered } from "../Remembered";
 import { stepOf } from "../steps";
 import { PutRight } from "./facts";
-import { act } from "./kit";
+import { act, openPlace, usePlaces } from "./kit";
 
 /** Her answer's words: the text parts, in order. */
 const answerOf = (parts: readonly LivePart[]): string =>
@@ -35,14 +35,15 @@ function stoppedLine(x: Exchange): string {
 export function Talk({ x, kept }: { x: Exchange; kept: MemoryRow | undefined }) {
   const waiting = useMain((s) => s.waiting);
   const resolved = useMain((s) => s.resolved);
-  const project = useMain((s) => s.spaces.find((p) => p.id === (x.person ?? x.reply)?.space_id));
+  const project = usePlaces().find((p) => p.id === (x.person ?? x.reply)?.space_id);
   const [right, setRight] = useState(false);
   const label = (id: string) => [...waiting, ...resolved].find((c) => c.id === id)?.label;
   const answer = answerOf(x.parts);
   const steps = x.parts.filter((p) => p.kind !== "text");
   const reply = x.reply;
+  const when = (reply ?? x.person)?.created;
   const facts = [
-    stamp((reply ?? x.person)?.created),
+    when ? stamped(when) : "",
     reply?.duration_ms !== undefined ? t("athena.talk.took", { s: Math.round(reply.duration_ms / 100) / 10 }) : "",
     reply?.cost_usd !== undefined ? t("athena.talk.cost", { cost: usd(reply.cost_usd) }) : "",
     reply?.app ? t("athena.talk.app", { app: reply.app }) : "",
@@ -67,7 +68,7 @@ export function Talk({ x, kept }: { x: Exchange; kept: MemoryRow | undefined }) 
       <p className="lm-ath-quiet">{facts.join(" · ")}</p>
       <div className="lm-ath-deeds">
         {project ? (
-          <button type="button" className="lm-ath-do" data-hers="" onClick={() => openProject(project)}>
+          <button type="button" className="lm-ath-do" data-hers="" onClick={() => openPlace(project)}>
             <bdi>{project.name}</bdi>
           </button>
         ) : null}

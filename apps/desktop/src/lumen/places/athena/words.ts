@@ -8,7 +8,7 @@ import type { MessageKey } from "../../locale/en";
 import { clockOf, dateFormat } from "../../locale/format";
 import { said } from "../../locale/said";
 import { t } from "../../locale/t";
-import { ago, firstLine } from "../load";
+import { ago as lately, firstLine } from "../load";
 import { came, dayKey, type Group, matters, noonOf, type Part, partsOf } from "./model";
 
 /** A day as a page is headed: "Sunday, 28 December", with the year when it is another one. */
@@ -27,6 +27,14 @@ export function stretch(from: string, to: string, now: number): string {
   const year = new Date(noonOf(from)).getFullYear() !== new Date(now).getFullYear();
   return dateFormat({ day: "numeric", month: "long", ...(year ? { year: "numeric" } : {}) }).formatRange(noonOf(from), noonOf(to));
 }
+
+const yearOf = (iso: string): { year?: "numeric" } => (new Date(iso).getFullYear() === new Date().getFullYear() ? {} : { year: "numeric" });
+/** The day of something kept: "14 Nov", with the year when it is another one. */
+export const dated = (iso: string): string => dateFormat({ day: "numeric", month: "short", ...yearOf(iso) }).format(Date.parse(iso));
+/** The same with its hour. */
+export const stamped = (iso: string): string => dateFormat({ day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", ...yearOf(iso) }).format(Date.parse(iso));
+/** How long ago, and of another year its day: what is kept here is kept for years. */
+export const ago = (iso: string): string => (yearOf(iso).year && Date.now() - Date.parse(iso) > 7 * 86_400_000 ? dated(iso) : lately(iso));
 
 /** When on the day `key`: "09:30", and "Sunday, 22:40" for the evening before, which its page tells too. */
 export function whenOn(iso: string, key: string): string {
@@ -59,12 +67,15 @@ export function whoFinds(row: MemoryRow, spaces: readonly SpaceSummary[]): { mar
 /** What she did, and what came of it, in one sentence: in the window's language where the daemon names it by a code. */
 export const whatOf = (item: AloneItem): string => said(item.what, item.what_code);
 
+/** A few words that stand on one row or go to the next together, such as "we talked 3 times". */
+export const whole = (words: string): string => words.replaceAll(" ", "\u00a0");
+
 /** So much of a day is told in a project's line, in the order of `PARTS`; opened, all of it is there. */
 const TOLD = 2;
 function partWords({ part, n, names }: Parts[number], did: readonly AloneItem[]): string {
   const acted = did.filter((i) => i.kind === "action" && i.outcome === "ok");
   if (part === "acted" && acted.length === 1) return whatOf(acted[0]!);
-  if (!names.length || !hasNames(part)) return t(`athena.line.${part}`, { n });
+  if (!names.length || !hasNames(part)) return part === "unknown" ? t(`athena.line.${part}`, { n }) : whole(t(`athena.line.${part}`, { n }));
   // the first of them is named, and the others are counted
   const what = names.length > 1 ? t("athena.days.projects.more", { names: names[0]!, n: names.length - 1 }) : names[0]!;
   return t(`athena.line.${part}.of`, { what });

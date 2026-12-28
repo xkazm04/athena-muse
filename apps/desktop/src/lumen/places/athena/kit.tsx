@@ -1,17 +1,18 @@
 // What the places on Athena's page share (ADR NEXT-sp): the size of the window, the ways back, one line that says what was
 // just done and takes it back, the words of a page of her journal, one thing she did, and the ways to teach her.
 
-import { type ReactNode, type RefObject, useEffect, useRef, useState, type WheelEvent } from "react";
+import { type ReactNode, type RefObject, useEffect, useMemo, useRef, useState, type WheelEvent } from "react";
 import { create } from "zustand";
 import * as api from "../../../lib/api";
-import type { AloneItem, AloneKind, JournalDay } from "../../../lib/contract";
+import type { AloneItem, AloneKind, JournalDay, SpaceSummary } from "../../../lib/contract";
 import { type AthenaRoute, toHash } from "../../../main/route";
 import { reasonOf, useMain } from "../../../main/store";
 import { typingIn } from "../../../ui/keys";
 import { t, wordsDir } from "../../locale/t";
+import { useNeeds } from "../../needs/store";
 import { useSheet, writeAsk } from "../../shell/state";
 import { inLetters, onLetters } from "../../theme/letters";
-import { Hold, Refusal } from "../parts";
+import { Hold, openProject, Refusal } from "../parts";
 import { isGoing, paragraphsOf } from "./model";
 import { dropPage, loadAthena, readChanged, writePage } from "./store";
 import { whatOf, whenOn } from "./words";
@@ -24,6 +25,22 @@ export function turnTo(to: Omit<AthenaRoute, "view">): void {
   window.history.replaceState(null, "", toHash(route));
   useMain.setState({ route });
 }
+
+/** Where she did something and what was said there: the projects, and the needs that are not kept as one yet. */
+export function usePlaces(): readonly SpaceSummary[] {
+  const spaces = useMain((s) => s.spaces);
+  const needs = useNeeds((s) => s.needs);
+  return useMemo(() => [...spaces, ...needs], [spaces, needs]);
+}
+/** What a place is called: one in neither list is gone, once both were read. */
+export function usePlaceName(id: string): string {
+  const name = usePlaces().find((p) => p.id === id)?.name;
+  const known = useMain((s) => s.spacesLoad === "ready");
+  const read = useNeeds((s) => s.load === "ready");
+  return name ?? t(known && read ? "athena.days.gone" : "athena.days.unread");
+}
+export const openPlace = (place: SpaceSummary): void =>
+  place.life === "once" ? useMain.getState().navigate({ view: "lumen", id: place.id, phase: null }) : openProject(place);
 
 /** The window's size, as large as the page is laid out, and how many times as large as standard its letters are. */
 export function useSize(): { w: number; h: number; letters: number } {

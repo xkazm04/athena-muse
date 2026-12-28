@@ -11,10 +11,11 @@ import { tidy } from "../../../testing/tidy";
 import { setLocale } from "../../locale/t";
 import { useSheet } from "../../shell/state";
 import { runTurn } from "../../shell/turn";
+import { useNeeds } from "../../needs/store";
 import { useHere } from "../../shell/words";
 import { dayAfter } from "./model";
 import { resetAthena } from "./store";
-import { at, begin, button, click, did, fact, FLAT, h2, life, open, page, press, read, site, tells, turn, type } from "./testing/life";
+import { at, begin, button, click, did, fact, FLAT, flat, h2, life, open, page, press, read, site, tells, turn, type } from "./testing/life";
 
 vi.mock("../../../lib/api");
 vi.mock("../../../lib/windows");
@@ -24,7 +25,7 @@ vi.mock("../../shell/turn", async (real) => ({ ...(await real<object>()), runTur
 beforeEach(begin);
 tidy();
 
-const lines = () => [...document.querySelectorAll(".lm-ath-group__line")].map((l) => [l.querySelector("b")!.textContent, l.querySelector(":scope > span")?.textContent]);
+const lines = () => [...document.querySelectorAll(".lm-ath-group__line")].map((l) => [l.querySelector("b")!.textContent, l.querySelector(":scope > span")?.textContent?.replaceAll("\u00a0", " ")]);
 const line = (name: string) => within(screen.getByRole("list", { name: "What was done, project by project" })).getByRole("button", { name: new RegExp(`^${name}`) });
 const onRiver = (name: RegExp) => within(screen.getByRole("group", { name: "The days" })).getByRole("button", { name });
 
@@ -91,6 +92,23 @@ describe("a day", () => {
     act(() => useSheet.setState({ open: false }));
     await click(button("Open the project"));
     expect(useMain.getState().route).toMatchObject({ view: "lumen", id: site.id });
+  });
+
+  it("names a need that is no project yet, opens it, and calls a place gone only once both lists were read", async () => {
+    const need = { ...flat, id: "spc_need", name: "A week of dinners", life: "once" } as typeof flat;
+    vi.mocked(api.needs).mockResolvedValue({ needs: [need] });
+    life.did = [did("n", { space_id: need.id }), did("g", { space_id: "spc_gone" })];
+    life.kept = life.turns = life.cards = [];
+    await open("#athena/days");
+    await waitFor(() => expect(lines().map(([name]) => name)).toEqual(["A week of dinners", "A project that is gone"]));
+    await click(line("A week of dinners"));
+    await click(button("Open the project"));
+    expect(useMain.getState().route).toEqual({ view: "lumen", id: need.id, phase: null });
+    cleanup();
+    act(() => useNeeds.setState({ needs: [], load: "idle" }));
+    vi.mocked(api.needs).mockRejectedValue(new DaemonError(500, "bad_request", "The list is broken."));
+    await open("#athena/days");
+    expect(lines().map(([name]) => name)).toEqual(["A project whose name I cannot read just now", "A project whose name I cannot read just now"]);
   });
 
   it("holds what the person decided on it, however many were decided since", async () => {

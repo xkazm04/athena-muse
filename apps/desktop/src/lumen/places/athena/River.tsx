@@ -5,14 +5,13 @@
 
 import { type CSSProperties, memo, type PointerEvent, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { MemoryRow, SpaceSummary } from "../../../lib/contract";
-import { useMain } from "../../../main/store";
 import { motionStilled } from "../../../ui/look";
 import { frameOf } from "../../home/poses";
 import { andList, dateFormat } from "../../locale/format";
 import { t, useLocale } from "../../locale/t";
 import { useKeyHandler } from "../../shell/api";
 import { SaidRows, Find, useRows, useTyped } from "./facts";
-import { useSize, useSteps, Waiting } from "./kit";
+import { usePlaces, useSize, useSteps, Waiting } from "./kit";
 import { beginningOf, crestOf, type Day, dayAfter, daysBetween, emptyDay, type Laid, layRows, noonOf } from "./model";
 import { readBackTo, useAthena } from "./store";
 import { dayName, dayTitle, stretch } from "./words";
@@ -284,7 +283,7 @@ interface WorldProps {
   onDay: (key: string) => void;
 }
 const World = memo(function World({ days, today, now, bed, chunk, at, open, mirror, onDay }: WorldProps) {
-  const spaces = useMain((s) => s.spaces);
+  const spaces = usePlaces();
   const { px, end, line, wide: beside, high: tall, factHigh } = bed;
   // a place in it: px from the end where today is, towards the past
   const back = useCallback((key: string) => daysBetween(key, today) * px, [today, px]);
@@ -378,7 +377,7 @@ const Marks = ({ all }: { all: readonly Mark[] }) =>
 /** Under the day that is pointed at: its name, where she did something, and its marks in words. It leans to the side that
  *  has room, so that it never leaves the window. */
 function Said({ day, now, back, ago, bed, w }: { day: Day; now: number; back: number; ago: number; bed: Bed; w: number }) {
-  const spaces = useMain((s) => s.spaces);
+  const spaces = usePlaces();
   const room = w - 2 * bed.edge;
   const along = Math.max(0, Math.min(room, bed.end - bed.edge + (back - ago) * bed.px));
   const projects = projectsOf(day, spaces);

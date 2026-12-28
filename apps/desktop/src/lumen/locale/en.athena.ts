@@ -22,6 +22,7 @@ export const athena = {
   "athena.days.did": "What was done, project by project",
   "athena.days.us": "You and me",
   "athena.days.gone": "A project that is gone",
+  "athena.days.unread": "A project whose name I cannot read just now",
   "athena.days.others": { one: "One more project", other: "{n} more projects" },
   "athena.days.more": "More of this day",
   "athena.days.bare": "Nothing happened between us that day.",

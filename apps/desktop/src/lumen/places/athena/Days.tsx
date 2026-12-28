@@ -9,15 +9,13 @@ import { type Exchange, exchangesOf } from "../../../spread/model";
 import { titleOf } from "../../locale/said";
 import { isolated, t } from "../../locale/t";
 import { openSheet } from "../../shell/state";
-import { ago } from "../load";
-import { openProject } from "../parts";
 import { Facts } from "./facts";
-import { DidRow, goTo, PageDeeds, PageWords, turnTo, useEscape, useVisit, Waiting } from "./kit";
+import { DidRow, goTo, openPlace, PageDeeds, PageWords, turnTo, useEscape, usePlaceName, usePlaces, useVisit, Waiting } from "./kit";
 import { came, type Day, dayAfter, dayKey, type Group, groupsOf, opensOn, PAGE_HOURS, spanOf } from "./model";
 import { byPage, dayOfPage, followDay, moreOf, NO_DAY, readDay, useAthena, useDays } from "./store";
 import { River } from "./River";
 import { Talk } from "./Talk";
-import { askedOf, dayTitle, lineOf, tellingOf, verdictOf, whatOf } from "./words";
+import { askedOf, dayTitle, lineOf, tellingOf, verdictOf, whatOf, whenOn } from "./words";
 
 /** So many projects of a day have their line at once; the ones with less in them are one press away. */
 const LINES = 7;
@@ -229,7 +227,8 @@ function Lines({ groups, day, open, onOpen }: LinesProps) {
 
 /** One project's day: where, and what in a few words. Opened, all of it. */
 function Line({ group, day, open, onOpen }: { group: Group; day: string; open: boolean; onOpen: (open: boolean) => void }) {
-  const project = useMain((s) => s.spaces.find((p) => p.id === group.space));
+  const project = usePlaces().find((p) => p.id === group.space);
+  const name = usePlaceName(group.space);
   const [idle, setIdle] = useState(false);
   const { needs, rest } = lineOf(group);
   const things = came(group.did);
@@ -240,7 +239,7 @@ function Line({ group, day, open, onOpen }: { group: Group; day: string; open: b
     <li className="lm-ath-group" data-space={group.space || "us"} data-open={open || undefined}>
       <button type="button" className="lm-ath-group__line" aria-expanded={open} onClick={() => onOpen(!open)}>
         <b>
-          <bdi>{group.space ? (project?.name ?? t("athena.days.gone")) : t("athena.days.us")}</bdi>
+          <bdi>{group.space ? (name) : t("athena.days.us")}</bdi>
         </b>
         {open ? null : (
           <span>
@@ -265,7 +264,7 @@ function Line({ group, day, open, onOpen }: { group: Group; day: string; open: b
               {group.cards.map((c) => (
                 <li key={c.id} className="lm-ath-line">
                   <bdi>{titleOf(c)}</bdi>
-                  <small>{[verdictOf(c), c.resolved ? ago(c.resolved) : "", c.outcome ? isolated(c.outcome) : ""].filter(Boolean).join(" · ")}</small>
+                  <small>{[verdictOf(c), c.resolved ? whenOn(c.resolved, day) : "", c.outcome ? isolated(c.outcome) : ""].filter(Boolean).join(" · ")}</small>
                 </li>
               ))}
             </ul>
@@ -276,7 +275,7 @@ function Line({ group, day, open, onOpen }: { group: Group; day: string; open: b
                 <li key={x.key}>
                   <button type="button" className="lm-ath-line" data-turn={turnOf(x).id} onClick={() => goTo({ in: "days", id: byPage()(Date.parse(turnOf(x).created)), turn: turnOf(x).id })}>
                     <span dir="auto">{askedOf(x)}</span>
-                    <small>{ago(turnOf(x).created)}</small>
+                    <small>{whenOn(turnOf(x).created, day)}</small>
                   </button>
                 </li>
               ))}
@@ -289,7 +288,7 @@ function Line({ group, day, open, onOpen }: { group: Group; day: string; open: b
               </button>
             ) : null}
             {project ? (
-              <button type="button" className="lm-ath-do" data-hers="" onClick={() => openProject(project)}>
+              <button type="button" className="lm-ath-do" data-hers="" onClick={() => openPlace(project)}>
                 {t("athena.project.open")}
               </button>
             ) : null}

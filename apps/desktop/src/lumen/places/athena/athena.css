@@ -1024,6 +1024,7 @@
 
 /* two rows at most: opened, all of it is there */
 [data-lumen] .lm-ath-group:not([data-open]) > .lm-ath-group__line > span {
+  text-wrap: pretty;
   display: -webkit-box;
   overflow: hidden;
   -webkit-box-orient: vertical;

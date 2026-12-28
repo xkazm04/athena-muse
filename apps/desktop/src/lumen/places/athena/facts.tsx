@@ -8,12 +8,11 @@ import { type AlwaysRoom, CORE, type ForgottenRow, MEMORY_TEXT_MAX, type MemoryD
 import { isClosed, reasonOf, useMain } from "../../../main/store";
 import { comma } from "../../locale/format";
 import { t } from "../../locale/t";
-import { ago, day, stamp } from "../load";
 import { Refusal } from "../parts";
 import { ProjectPick } from "../ProjectPick";
-import { act, goTo, useSaid, Waiting } from "./kit";
+import { act, goTo, usePlaces, useSaid, Waiting } from "./kit";
 import { byPage, type Part } from "./store";
-import { originOf, whoFinds } from "./words";
+import { ago, dated, originOf, stamped, whoFinds } from "./words";
 
 /** So many rows stand at once, and so many come with each press for more. */
 const ROWS = 40;
@@ -108,8 +107,8 @@ export function PutRight({ fact, onDone }: { fact: MemoryRow; onDone: () => void
   const plain = fact.kind === "fact";
   const who = whoFinds(fact, spaces);
   const about = [
-    [originOf(fact) || t("athena.by.unknown"), stamp(fact.created)].join(comma()),
-    fact.was ? t("athena.was.until", { day: day(fact.was.until) }) : "",
+    [originOf(fact) || t("athena.by.unknown"), stamped(fact.created)].join(comma()),
+    fact.was ? t("athena.was.until", { day: dated(fact.was.until) }) : "",
     fact.read ? t("athena.read", { what: fact.read }) : "",
     who?.whole ?? "",
   ].filter(Boolean);
@@ -410,7 +409,7 @@ export function Kept({ space, label, none, always, children, after }: KeptProps)
 /** What she keeps of what was said, each leading to its day. One whose words were kept without their turn opens here. */
 export function SaidRows({ rows }: { rows: readonly MemoryRow[] }) {
   const [open, setOpen] = useState<string | null>(null);
-  const spaces = useMain((s) => s.spaces);
+  const spaces = usePlaces();
   return (
     <ul className="lm-ath-lines">
       {rows.map((r) => (

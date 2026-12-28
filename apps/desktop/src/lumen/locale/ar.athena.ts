@@ -26,6 +26,7 @@ export const athena = {
   "athena.days.did": "ما أُنجز، مشروعًا مشروعًا",
   "athena.days.us": "أنا وأنت",
   "athena.days.gone": "مشروع لم يعد موجودًا",
+  "athena.days.unread": "مشروع لا أستطيع قراءة اسمه الآن",
   "athena.days.others": { zero: "لا مشاريع أخرى", one: "مشروع آخر", two: "مشروعان آخران", few: "{n} مشاريع أخرى", many: "{n} مشروعًا آخر", other: "{n} مشروع آخر" },
   "athena.days.more": "المزيد من هذا اليوم",
   "athena.days.bare": "لم يحدث بيننا شيء في ذلك اليوم.",

@@ -6,6 +6,7 @@
 
 import { type CSSProperties, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { type AthenaIn, type AthenaRoute } from "../../../main/route";
+import type { SpaceSummary } from "../../../lib/contract";
 import { useMain } from "../../../main/store";
 import type { Stand } from "../../her/scene";
 import { Seat } from "../../her/Seat";
@@ -18,18 +19,19 @@ import { useShownRoute } from "../../motion/passage";
 import { OVAL } from "../../meeting/stage/camera";
 import { useSeated } from "../../proto/Switch";
 import { withRefs } from "../../shell/Dock";
+import { loadNeeds } from "../../needs/store";
 import { useAskHandler, useStageHead } from "../../shell/api";
 import type { HeadSpec } from "../../shell/state";
 import { runTurn } from "../../shell/turn";
 import { setHere } from "../../shell/words";
 import { Days } from "./Days";
-import { goTo, SaidLine, Teach, useEscape, useReturn, useSize, useVisit, Waiting } from "./kit";
+import { goTo, SaidLine, Teach, useEscape, useReturn, useSize, usePlaces, useVisit, Waiting } from "./kit";
 import { type Day, dayKey, daysOf, openingOf } from "./model";
 import { ProjectKept, Projects } from "./Projects";
 import { LOW } from "./River";
 import { type AthenaState, byPage, followAthena, useAthena, useDays } from "./store";
 import { Us } from "./Us";
-import { dayName } from "./words";
+import { dayName, whole } from "./words";
 import { You } from "./You";
 
 const PLACES: readonly AthenaIn[] = ["days", "projects", "you", "us"];
@@ -117,6 +119,7 @@ export function AthenaPlace() {
   const now = useNow();
   const read = useAthena();
   useEffect(followAthena, []);
+  useEffect(() => void loadNeeds(), []);
   const { pages, sums, facts, hours } = read;
   const today = dayKey(now);
   const days = useMemo(
@@ -128,7 +131,8 @@ export function AthenaPlace() {
   const frame = { "--lm-bk-top": `${bar}px`, "--lm-bk-foot": `${dock}px`, "--lm-bk-low": `${LOW * letters}px`, "--lm-bk-edge": `${Math.max(28, w * 0.05)}px` } as CSSProperties;
   // the project that is open here, or the one an exchange that is read was in
   const where = useDays((s) => (at.in === "projects" ? at.id : at.id && at.turn ? s[at.id]?.talk.data?.find((x) => x.id === at.turn)?.space_id : undefined));
-  const project = useMain((s) => (where ? s.spaces.find((p) => p.id === where) : undefined));
+  const places = usePlaces();
+  const project = where ? places.find((p) => p.id === where) : undefined;
   useStageHead(useMemo<HeadSpec>(() => ({ kicker: [t("brand.name")], title: t(at.in ? NAME[at.in] : "brand.name") }), [at.in]));
   // what is asked goes there
   // Her answer to it is shown here too: this project is the one that is open. The shell tells it from the address, in its
@@ -211,7 +215,7 @@ function Portrait({ read, now, open, id }: { read: Read; now: number; open: Athe
 // ---------- the four of them ----------
 
 /** What each says now: a sentence, what lies behind it, and what of it needs the person. */
-function saysOf(place: AthenaIn, read: Read, now: number): { words: string; under: string; needs?: string } {
+function saysOf(place: AthenaIn, read: Read, now: number, places: readonly SpaceSummary[]): { words: string; under: string; needs?: string } {
   const { pages, sums, facts, kept, days } = read;
   const reading = (part: { data: unknown; problem: string }) => ({ words: part.problem || t("athena.reading"), under: "" });
   const spaces = useMain.getState().spaces;
@@ -223,7 +227,7 @@ function saysOf(place: AthenaIn, read: Read, now: number): { words: string; unde
     // a page of long ago says nothing of now
     if (page && (!last || page.day >= last.key)) return { words: openingOf(page.page), under: dayName(page.day, now), needs };
     if (!last) return page ? { words: openingOf(page.page), under: dayName(page.day, now) } : { words: t("athena.days.none"), under: "" };
-    const names = last.spaces.flatMap((id) => spaces.find((s) => s.id === id)?.name ?? []);
+    const names = last.spaces.flatMap((id) => places.find((s) => s.id === id)?.name ?? []);
     return { words: names.length ? t("athena.days.last", { n: names.length, name: names[0]! }) : t("athena.days.last.us"), under: dayName(last.key, now), needs };
   }
   if (place === "projects") {
@@ -231,7 +235,7 @@ function saysOf(place: AthenaIn, read: Read, now: number): { words: string; unde
     const n = spaces.reduce((a, s) => a + s.counts.facts, 0);
     const newest = kept.data[0];
     if (!newest) return { words: n ? t("athena.projects.of", { n }) : t("athena.projects.none.short"), under: "" };
-    return { words: newest.line, under: [spaces.find((s) => s.id === newest.space_id)?.name, t("athena.you.of", { n: Math.max(1, n) })].filter(Boolean).join(" · ") };
+    return { words: newest.line, under: [places.find((s) => s.id === newest.space_id)?.name, whole(t("athena.you.of", { n: Math.max(1, n) }))].filter(Boolean).join(" · ") };
   }
   if (!facts.data) return reading(facts);
   const always = facts.data.standing ?? [];
@@ -255,6 +259,7 @@ interface ThemesProps {
   onOpen: (theme: AthenaIn) => void;
 }
 function Themes({ lies: { oval, unit, ly }, w, h, bar, read, now, near, onNear, onOpen }: ThemesProps) {
+  const places = usePlaces();
   const her = useHer((s) => s.her);
   const edge = Math.max(28, w * 0.05);
   const wide = Math.min(w * 0.235, 430);
@@ -281,7 +286,7 @@ function Themes({ lies: { oval, unit, ly }, w, h, bar, read, now, near, onNear, 
       </svg>
       <nav aria-label={t("athena.places")}>
         {PLACES.map((k) => {
-          const { words, under, needs } = saysOf(k, read, now);
+          const { words, under, needs } = saysOf(k, read, now, places);
           const on = (is: boolean) => {
             onNear(is ? k : null);
             her?.look(is ? [...dot(k)] : "you");
@@ -329,7 +334,7 @@ function Whole({ place, id, w, h, onBack }: WholeProps) {
   const ref = useVisit();
   const her = useHer((s) => s.her);
   const there = useHer((s) => s.seen === "home");
-  const project = useMain((s) => s.spaces.find((p) => p.id === id));
+  const project = usePlaces().find((p) => p.id === id);
   const load = useMain((s) => s.spacesLoad);
   const problem = useMain((s) => s.spacesProblem);
   // what she is made of is not there where the words are
