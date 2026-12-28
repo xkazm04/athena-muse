@@ -39,8 +39,11 @@ describe("a stage that comes later", () => {
     const theirs = readdirSync(lumen, { recursive: true, encoding: "utf8" })
       .map((f) => f.replaceAll("\\", "/"))
       // the frame brings the first four itself; her own page stands over the first meeting's sheets, and comes with them
-      .filter((f) => f.endsWith(".css") && !/^(theme|shell|service|motion|meeting\/(?!seats\/)|avatar\/page)/.test(f));
+      // a talk's sheet comes with the talk: every name in it is a talk's own (`lm-tl`), so it lands over nothing
+      .filter((f) => f.endsWith(".css") && !/^(theme|shell|service|motion|meeting\/(?!seats\/)|avatar\/page|talk\/page)/.test(f));
     expect([...listed].sort()).toEqual(theirs.sort());
+    const talk = readFileSync(`${lumen}/talk/page/talk.css`, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    expect([...talk.matchAll(/\.([a-z][\w-]*)/g)].map((m) => m[1]!).filter((name) => !name.startsWith("lm-tl"))).toEqual([]);
   });
 
   it("knows how every card reads before any stage came", () => {
