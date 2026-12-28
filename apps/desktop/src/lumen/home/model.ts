@@ -70,8 +70,8 @@ export interface Moment extends Omit<HomeMark, "at" | "day"> {
   fresh: boolean;
 }
 
-/** What she answered in their talk outside any project. */
-const inTalk = (m: Pick<HomeMark, "kind" | "space_id">) => m.space_id === CORE && m.kind === "answered";
+/** What she answered in their talk outside any project, or answers there now. */
+export const inTalk = (m: Pick<HomeMark, "kind" | "space_id">): boolean => m.space_id === CORE && (m.kind === "answered" || m.kind === "answering");
 /** When they were last where it is: in its place, or, of what she answered in their talk, in that. */
 const lookedAt = (m: HomeMark, looked: Looked): number => Math.max(looked[m.space_id] ?? 0, inTalk(m) ? (looked.talk ?? 0) : 0);
 
@@ -135,12 +135,13 @@ export const allNews = (news: News): number => [...news.values()].reduce((a, b) 
 
 // ---------- the doors ----------------------------------------------------------------------------------
 
-/** What it is called: what belongs to no project came of their talk with her. */
-export const placeName = (where: Where | null): string => where?.name ?? t("partner.title");
+/** What it is called. `talk`: she answered it in their talk; everything else of no project only lies outside of them. */
+export const placeName = (where: Where | null, talk = false): string => where?.name ?? t(talk ? "partner.title" : "home.outside");
 
-/** The place itself; outside any project the talk, whole. */
-export function openPlace(where: Where | null): void {
+/** The place itself; outside any project the talk, whole, for what she answered there, and her book for the rest. */
+export function openPlace(where: Where | null, talk = false): void {
   const { navigate } = useMain.getState();
+  if (!where && !talk) return navigate({ view: "athena" });
   if (!where) {
     useHomeKind.getState().choose("panels");
     return navigate({ view: "home" });

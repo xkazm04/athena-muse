@@ -216,6 +216,15 @@ describe("today", () => {
     expect(screen.queryByRole("list", { name: "What waits for you" })).toBeNull();
   });
 
+  it("tells her answers in their talk apart from what else lies outside any project, each with its door", async () => {
+    await home("day", { done: [mark({ kind: "answered", space_id: "", at: at(18), came: "At the flour." }), mark({ space_id: "", at: at(12), title: "Fairs nearby" })] });
+    await click(screen.getByRole("button", { name: /^.*Outside any project.*Fairs nearby/ }));
+    expect(route()).toEqual({ view: "athena" });
+    await go("#home");
+    await click(await screen.findByRole("button", { name: /You and Athena.*At the flour/ }));
+    expect([kind(), route()]).toEqual(["panels", { view: "home" }]);
+  });
+
   it("lets what she is made of step back behind the words", async () => {
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ left: 300, top: 470, right: 900, bottom: 500, width: 600, height: 30 } as DOMRect);
     await home("day");
@@ -407,12 +416,27 @@ describe("everything", () => {
     expect([inFlat, inCafe]).toEqual(["3 new finds", "2 new"]);
   });
 
-  it("has a row for what belongs to no project, once there is any, and it is their talk with her, whole", async () => {
+  it("has a row for what belongs to no project, once there is any, and it leads to her own book", async () => {
     await home("far", { days: { until: "2026-12-27", spaces: { "": [[2, 5], [9, 1]] } } }, { spaces: [shed] });
-    const core = rows().find((li) => li.querySelector("b")?.textContent === "You and Athena")!;
+    const core = rows().find((li) => li.querySelector("b")?.textContent === "Outside any project")!;
     expect(core.textContent).toContain("Quiet since Friday");
     expect(said()).toBe("1 project and 1 need. Nothing waits for you.");
     await click(within(core).getByRole("button"));
+    expect(route()).toEqual({ view: "athena" });
+  });
+
+  it("calls that row their talk only where all it tells is what she answered there", async () => {
+    const answer = mark({ kind: "answered", space_id: "", at: at(18), came: "At the flour." });
+    const names = () => rows().map((li) => li.querySelector("b")?.textContent);
+    await home("far", { done: [answer], waits: [wait({ kind: "card", space_id: "" })] }, { spaces: [shed] });
+    expect(names()).toContain("Outside any project"); // something waits there as well
+    cleanup();
+    await home("far", { done: [answer, mark({ space_id: "", at: at(12), title: "Fairs nearby" })] }, { spaces: [shed] });
+    expect(names()).toContain("Outside any project"); // a schedule ran there as well
+    cleanup();
+    await home("far", { done: [answer] }, { spaces: [shed] });
+    expect(names()).not.toContain("Outside any project");
+    await click(screen.getByRole("button", { name: /You and Athena/ }));
     expect([kind(), route()]).toEqual(["panels", { view: "home" }]);
     expect(screen.getByRole("region", { name: "What you two said, the newest last" })).toBeTruthy();
   });

@@ -13,7 +13,7 @@ import { t } from "../locale/t";
 import { useKeyHandler } from "../shell/api";
 import { distanceKey } from "./Distance";
 import { landAt, landSheet } from "./land";
-import { isWrong, type Moment, openPlace, placeName, rankOf, type Where } from "./model";
+import { inTalk, isWrong, type Moment, openPlace, placeName, rankOf, type Where } from "./model";
 import { frameOf } from "./poses";
 import { ASLEEP, busiestOf, type Chain, crestsOf, dayAt, type Field, FRONT, heightsOf, mostIn, rowsIn, spanOf } from "./ridge";
 import { Say } from "./Say";
@@ -38,6 +38,8 @@ export interface Row {
   news: number;
   /** How much was found there that nobody has looked at. */
   finds: number;
+  /** All it tells is what she answered in their talk outside any project. */
+  talk: boolean;
   /** What it does now or did last; what it does next only where there is nothing new to tell. */
   is: Moment | null;
 }
@@ -52,17 +54,21 @@ export function rowsOf({ view, places, finds, moments, news, now }: Pick<HomePro
     const found = finds.find((x) => x.space_id === id)?.n ?? 0;
     const fresh = news.get(id) ?? 0;
     const space = where?.space;
+    const waits = view.waits_in[id] ?? 0;
+    const is = mine.find((m) => m.when === "is") ?? was.find((m) => m.fresh || now - m.at < DAY) ?? (fresh || found ? null : mine.find((m) => m.when === "comes")) ?? null;
+    const talk = mine.length > 0 && mine.every(inTalk) && !waits && !found;
     return {
       id,
       where,
-      name: placeName(where),
+      name: placeName(where, talk),
+      talk,
       days,
       began: Date.parse(space?.created ?? view.first ?? view.at),
       used: lastOf(days, space ? Date.parse(space.used ?? space.updated ?? space.created) : Math.max(0, ...was.map((m) => m.at)), now),
-      waits: view.waits_in[id] ?? 0,
+      waits,
       news: fresh,
       finds: found,
-      is: mine.find((m) => m.when === "is") ?? was.find((m) => m.fresh || now - m.at < DAY) ?? (fresh || found ? null : mine.find((m) => m.when === "comes")) ?? null,
+      is,
     };
   };
   const all = [...places.values()].map((where) => row(where.id, where)).filter((r) => r.waits || !isClosed(r.where!.space));
@@ -159,7 +165,7 @@ export function Far(props: HomeProps) {
         style={{ left: x(mirror ? field.right : field.left), top: field.top - 24, width: field.right - field.left, height: field.bottom - field.top + 24 }}
         onPointerMove={over}
         onPointerLeave={off}
-        onClick={() => near !== null && openPlace(ridges[near]!.where)}
+        onClick={() => near !== null && openPlace(ridges[near]!.where, ridges[near]!.talk)}
         aria-hidden="true"
       />
       {near !== null && day !== null && chains[near] ? (
@@ -178,7 +184,7 @@ export function Far(props: HomeProps) {
         ) : null}
         {ridges.map((r, i) => (
           <li key={r.id} className="lm-far__name" data-near={near === i || undefined} style={{ insetInlineEnd: edge, inlineSize: names, insetBlockStart: chains[i]!.y }}>
-            <button type="button" onClick={() => openPlace(r.where)} onPointerEnter={() => on(i)} onPointerLeave={off} onFocus={() => on(i)} onBlur={off}>
+            <button type="button" onClick={() => openPlace(r.where, r.talk)} onPointerEnter={() => on(i)} onPointerLeave={off} onFocus={() => on(i)} onBlur={off}>
               <Beads n={r.waits} working={r.is?.when === "is"} />
               <b dir="auto">{r.name}</b>
               <Is of={r} now={now} />
