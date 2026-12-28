@@ -47,6 +47,8 @@ these are long, differ from page to page without a reason, and go wrong where no
 16. **A page that was not tried has not passed.** It comes into use after both rounds of checks, all of them `yes`.
 17. **The window takes the page's word for one thing: that a hand pressed on it.** It is not told of a mouse over a page of another process, and
     without that word the first press after opening lost the keyboard. The word comes from the bridge, which her code cannot reach.
+18. **Words that could not be kept are typed again.** When the service is away or refuses, the window says so and the page puts what was
+    given back into the writing line or the form it came from. A person who said no to a change gets the record as it was.
 
 ## Consequences
 

@@ -48,7 +48,7 @@ export type What = "waiting" | "kept" | "copied" | "sent" | "not_sent";
 
 /** What goes in. */
 export type Told =
-  | { type: "answer"; id: number; what: What; rows?: PageRecord[]; removed?: string[] }
+  | { type: "answer"; id: number; what: What; rows?: PageRecord[]; removed?: string[]; failed?: true }
   | { type: "records"; rows: PageRecord[]; removed?: string[]; all?: true }
   | { type: "carried"; rows: PageRecord[]; removed: string[] }
   | { type: "says"; words: unknown[] }

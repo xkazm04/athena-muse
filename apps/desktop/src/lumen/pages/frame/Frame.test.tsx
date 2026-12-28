@@ -124,7 +124,7 @@ describe("the frame", () => {
   it("says why something was not kept, and the page takes it back", async () => {
     const { press, answers } = await open({ onAct: vi.fn().mockRejectedValue(new DaemonError(409, "conflict" as never, "a later entry changed the same")) });
     await press(put);
-    expect(answers().at(-1)).toMatchObject({ what: "not_sent" });
+    expect(answers().at(-1)).toMatchObject({ what: "not_sent", failed: true });
     expect(screen.getByText(/a later entry changed the same/)).toBeTruthy();
   });
   it("does nothing with what is done on a trial", async () => {

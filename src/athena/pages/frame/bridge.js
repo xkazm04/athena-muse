@@ -178,12 +178,14 @@
   const may = (kind, what) => { if (promise && !(promise.changes[kind] ?? []).includes(what)) throw new Error(`athena: this page does not say that it changes "${kind}.${what}"`); };
   const change = (op) => {
     for (const g of giving) gave.add(g);
+    const from = giving.filter((g) => g.typed);
     if (!act) {
       const fresh = spare.key || spare.hand;
       if (!fresh) { send("unpressed", { of: idOf(op.kind, op.key) }); throw new Error("athena: something is written only when the person presses"); }
-      act = { n: take(), ops: [], says: "", id: 0, left: leaving }; waiting.push(act);
+      act = { n: take(), ops: [], from: [], says: "", id: 0, left: leaving }; waiting.push(act);
       if (leaving) later(() => flush(true), 0); else if (!held) later(flush, 0);
     }
+    for (const g of from) if (!act.from.includes(g)) act.from.push(g);
     const id = idOf(op.kind, op.key), i = act.ops.findIndex((o) => idOf(o.kind, o.key) === id), first = act.ops[i];
     // each record stands in an act once, as it is at its end
     if (i < 0) act.ops.push(op);
@@ -249,8 +251,8 @@
   let trying = null;
   const heed = (m) => { switch (m?.type) {
     case "answer": {
-      const { id, what, rows: given, removed } = m, mine = waiting.find((a) => a.id === id);
-      if (mine) { waiting = waiting.filter((a) => a !== mine); for (const r of given ?? []) own_.add(r.turn); into(given, removed); changed(); return; }
+      const { id, what, rows: given, removed, failed } = m, mine = waiting.find((a) => a.id === id);
+      if (mine) { waiting = waiting.filter((a) => a !== mine); if (failed === true) typedAgain(mine); for (const r of given ?? []) own_.add(r.turn); into(given, removed); changed(); return; }
       answers.get(id)?.(what);
       return;
     }
@@ -552,7 +554,7 @@
   /** What was changed, given or pressed in this very moment, and what of it wrote something since the last drawing. */
   let giving = [];
   const gave = new Set(), left = new Map();
-  for (const how of ["change", "submit", "click"]) addEventListener(how, (e) => { const one = { how, at: e.target }; giving.push(one); later(() => { giving = giving.filter((g) => g !== one); if (!views) gave.clear(); }, 0); }, true);
+  for (const how of ["change", "submit", "click"]) addEventListener(how, (e) => { const one = { how, at: e.target, typed: views && typedFor(how, e.target), view: stands_ }; giving.push(one); later(() => { giving = giving.filter((g) => g !== one); if (!views) gave.clear(); }, 0); }, true);
   /** What this field held was given: it wrote itself, or its form was sent. */
   function taken(e) { return !e.__unread && [...gave].some(({ how, at }) => at === e || (how !== "change" && e.form && at.closest?.("form") === e.form)); }
   /** The writing in there was given: its form was sent, or its only field. */
@@ -584,6 +586,19 @@
       from: from && old.contains(from) ? spotOf(old, from) : left.get(id)?.from,
     });
   };
+  // What was given and could not be kept is typed again: nobody writes the same words twice because the service was away.
+  const unkept = new Map();
+  /** What the person had put into the fields this gives: a whole form, or the one field of words that writes itself. A tick goes back to the record. */
+  function typedFor(how, at) {
+    const form = how === "change" ? null : at?.closest?.("form"), box = room?.firstElementChild;
+    if (!box || (!form && (how !== "change" || !at.matches?.(FIELDS) || /^(checkbox|radio)$/.test(at.type)))) return null;
+    const all = fieldsOf(box).filter(([, e]) => (form ? e.form === form : e === at) && e.__was !== undefined && holdsNow(e) !== e.__was);
+    return all.length ? Object.fromEntries(all.map(([k, e]) => [k, { value: holdsNow(e), was: e.__was }])) : null;
+  }
+  function typedAgain(one) {
+    for (const g of one.from) unkept.set(g.view, { ...unkept.get(g.view), ...g.typed });
+    if (one.jot) { jot = jot.trim() ? `${one.jot} ${jot}` : one.jot; const line_ = document.getElementById("p-text"); if (line_) line_.value = jot; }
+  }
   const giveBack = (now, typed) => {
     for (const [key, e] of fieldsOf(now)) {
       const was = (e.__was = holdsNow(e)), k = typed?.[key];
@@ -622,6 +637,7 @@
     return el("form", { id: "p-quick", onsubmit(e) {
       e.preventDefault(); const words = jot.trim(); if (!words) return;
       api.act(mark("noted"), () => write(notes.kind, null, { [notes.text]: words, ...(notes.day ? { [notes.day]: today } : {}), ...(notes.who && jotter ? { [notes.who]: f.type === "links" ? [jotter] : jotter } : {}) }));
+      if (act) act.jot = words;
       jot = ""; const line_ = document.getElementById("p-text"); if (line_) line_.value = "";
     } },
       writers.length > 1 && el("select", { id: "p-who", "aria-label": mark("writer"), value: jotter, onchange: (e) => { jotter = e.target.value; } }, writers.map((w) => el("option", { value: w }, called_(w)))),
@@ -673,7 +689,9 @@
   const settle = (now, to) => {
     const id = hereNow(), kept = left.get(id);
     for (const i of kept?.open ?? []) { const d = now.querySelector(`details#${CSS.escape(i)}`); if (d) d.open = true; }
-    giveBack(now, kept?.typed);
+    const again_ = unkept.get(id); unkept.delete(id);
+    giveBack(now, { ...again_, ...kept?.typed });
+    if (again_) for (const [k, e] of fieldsOf(now)) if (Object.hasOwn(again_, k)) for (let d = e.closest("details"); d; d = d.parentElement?.closest("details")) d.open = true;
     placing = true; // a field that is taken away was not left: what is half typed in it is not given
     room.replaceChildren(now);
     stands_ = id; gave.clear();
