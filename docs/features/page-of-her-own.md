@@ -47,7 +47,20 @@ handed over, and changed by words.
 
 ## How she designs it
 
-Texts only so far; no code loads them yet (W1.3). `pages/DESIGNING.md` holds for every page: what it is for, what is true on it, how its views work.
+`pages/write.py` gives her these texts as they stand. `pages/DESIGNING.md` holds for every page: what it is for, what is true on it, how its views work.
 `CALLS.md` says what a page's code can call, `MENDING.md` how she looks at her page and mends it, also over made-up months. A look has a folder of its own: `pages/looks/scene/` holds its
 text (`LOOK.md`), its sheet (`look.css`), one page with its words as the example, and how its scene is drawn (`DRAWING.md`). Why: [ADR 0178](../adr/0178-an-overview-holds-the-life-of-a-project.md).
 `tests/test_pages_designing.py` holds the example to the texts.
+
+## What she is given and what she answers
+
+- `write.told`: the talk word for word inside a fence, the signed set, the promise, all values, today's figures and lists, what is not
+  counted, three records of each kind. Of a record or a field that came from outside she gets its kind, its key and which fields are
+  filled, never a word; what the trial quotes of the page goes to her with such words taken out (`write.without_outside`).
+- `write.draw` answers the page and her words about records, in two blocks. An answer that cannot be read goes back once. Her words are
+  kept with the version, each held against what it rested on when she was given it.
+- `write.mend` answers small changes: all of them go in or none (`pages/edits.py`), and one that does not fit goes back once.
+- `pages/promise.py` reads the code without running it: nothing from outside, only what was promised, the question answered, no name or
+  amount out of the records typed in, no sum of its own.
+- The larger model writes and mends (`page_model`, `page_mender`: both `reader` in `calls.py`); the smaller one goes on putting in the
+  records, for which it was measured.

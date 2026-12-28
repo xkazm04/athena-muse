@@ -107,7 +107,6 @@ def test_a_project_has_the_page_that_was_written_for_it(daemon: Daemon) -> None:
     assert store.view(daemon, space)["version"]["n"] == second["n"]
 
 
-@waits("W1.3", "no change of hers is put into the code")
 def test_a_mend_goes_in_whole_or_not_at_all() -> None:
     answer = "<<<<<<< FIND\n<p>Late</p>\n=======\n<p>Due since Friday</p>\n>>>>>>> END\n"
     changed = edits.parsed(answer)
@@ -116,7 +115,6 @@ def test_a_mend_goes_in_whole_or_not_at_all() -> None:
     assert (twice.html, len(twice.bad)) == ("<p>Late</p><p>Late</p>", 1)
 
 
-@waits("W1.3", "nothing is found in any code")
 def test_a_page_that_shows_what_it_did_not_promise_is_found() -> None:
     case = kept.case()
     html = '<b data-figure="made_up"></b><script src="https://example.com/a.js"></script>'
@@ -183,7 +181,6 @@ def test_the_interview_is_told_what_a_page_can_do() -> None:
     assert can.text() in told[0]["content"]
 
 
-@waits("W1.3", "the writer is not told yet")
 def test_the_writer_is_told_what_a_page_can_do(daemon: Daemon) -> None:
     fake, case = Fake(), kept.case()
     step = call(daemon, project(daemon), fake)

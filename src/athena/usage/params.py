@@ -530,7 +530,7 @@ CATALOGUE: tuple[Param, ...] = (
         "page_model",
         "Who writes a page (same: the project's own model)",
         "choice",
-        "writer",
+        "reader",
         choices=("writer", "reader", "same"),
     ),
     Param(

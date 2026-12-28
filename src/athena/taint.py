@@ -207,6 +207,11 @@ AN_IDEA = Fence(
 A_KEPT_NEED = Fence(
     None, "a kept need's roadmap call: it offers no tools; its answer is a roadmap the person steers"
 )
+A_PAGE = Fence(
+    None,
+    "the talk a page is written from: the call offers no tools; its answer is code that runs in a closed "
+    "frame and names only what was signed",
+)
 AN_OVERVIEW = Fence(
     None, "an overview's listings call: it offers no tools; a row is kept only where its page writes it"
 )
@@ -268,6 +273,8 @@ FENCES: dict[str, Fence] = {
     "athena.consult.run.fenced": A_SEAT,
     "athena.intake.reading.told": A_FILE,
     "athena.lab.lookup._look_up": A_LOOKUP,
+    "athena.pages.write.told": A_PAGE,
+    "athena.pages.write.scene": A_PAGE,
     "athena.lab.prompts._user": A_DESIGN,  # a design's points, where a page's words may stand
     "athena.lab.prompts.scenes": A_DESIGN,
     "athena.mcp_views.as_text": AN_OUTSIDE_LEASE,  # the views an outside host reads
