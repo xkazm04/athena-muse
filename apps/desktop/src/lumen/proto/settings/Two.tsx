@@ -4,6 +4,7 @@
 import { type CSSProperties, useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { motionStilled } from "../../../ui/look";
 import { t } from "../../locale/t";
+import { inLetters } from "../../theme/letters";
 import type { StageProps } from "../../shell/types";
 import { useSettings } from "./controls";
 import { ARCH, DOOR, linesOf } from "./doors";
@@ -15,6 +16,8 @@ import "./settings.css";
 
 /** The line, as shares of the window's height: under the doors, under them when one is inside, under one control's name. */
 const LINE = { doors: 0.61, room: 0.158, one: 0.2 };
+/** Under the doors larger letters need more room: by so much of it the line stands higher (and the doors are smaller, in settings.css). */
+const UNDER = 150;
 const DOORS_MS = 620;
 /** So many of what is missing are named over the doors. */
 const NAMED_MAX = 2;
@@ -43,7 +46,7 @@ export default function Two({ step }: StageProps) {
   const s = useSettings();
   const lately = useLately(s.controls);
   const deep = useDeep(step, s);
-  const { h } = useWindowSize();
+  const { h, grown } = useWindowSize();
   const [question, setQuestion] = useState("");
   const asked = useDeferredValue(question.trim());
   const index = useMemo(() => indexOf(s.controls, (c) => groupName(c.group)), [s.controls]);
@@ -88,7 +91,7 @@ export default function Two({ step }: StageProps) {
   const say = s.reading ? t("pp.settings.reading") : deep.unknown ? t("pp.settings.none", { name: deep.unknown }) : needs.length ? t("pp.settings.ask.need", { n: needs.length }) : t("pp.settings.ask.calm", { n: s.controls.length });
 
   return (
-    <div className="lm-pp lm-pps" data-v="rooms" data-in={inside ? "" : undefined} style={{ "--ly": `${Math.round(h * (one ? LINE.one : inside ? LINE.room : LINE.doors)) + 0.5}px` } as CSSProperties}>
+    <div className="lm-pp lm-pps" data-v="rooms" data-in={inside ? "" : undefined} style={{ "--ly": `${Math.round(one || inside ? h * (one ? LINE.one : LINE.room) : h * LINE.doors - (inLetters(UNDER) - UNDER)) + 0.5}px` } as CSSProperties}>
       <i className="lm-pps-line" aria-hidden="true" />
       {one ? <OneThing c={one} deep={deep} /> : null}
       <div className="lm-pps-house" hidden={one !== undefined}>
@@ -140,7 +143,7 @@ export default function Two({ step }: StageProps) {
                 {inside ? null : (
                   <>
                     <p>{t("pp.settings.count", { n: of.length })}</p>
-                    {need ? <p data-needs="">{need.needs!.why}</p> : own ? <p data-own="">{t("pp.settings.rooms.unusual", { n: own })}</p> : null}
+                    {need ? <p data-needs="">{grown ? t(`pp.settings.kind.${need.needs!.standing}`) : need.needs!.why}</p> : own ? <p data-own="">{t("pp.settings.rooms.unusual", { n: own })}</p> : null}
                   </>
                 )}
               </div>

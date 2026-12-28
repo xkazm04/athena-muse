@@ -201,6 +201,7 @@ export const protoSettings = {
   "pp.settings.v.palette.clock": "ضوء الساعة",
   "pp.settings.v.type_scale.standard": "بالحجم الذي رُسمت به",
   "pp.settings.v.type_scale.large": "كبيرة",
+  "pp.settings.v.type_scale.largest": "بأكبر حجم",
   "pp.settings.v.motion.system": "تتحرك حسب إعداد هذا الحاسوب",
   "pp.settings.v.motion.calm": "ساكنة",
   "pp.settings.v.effects.auto": "بقدر ما يستطيع هذا الحاسوب",

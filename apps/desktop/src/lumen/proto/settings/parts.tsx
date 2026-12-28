@@ -10,6 +10,7 @@ import { t, wordsDir } from "../../locale/t";
 import { onSettingsEvent } from "../../settings/events";
 import { reasonOf } from "../../settings/reads";
 import { isItem, type Item } from "../../settings/types";
+import { inLetters, onLetters } from "../../theme/letters";
 import { useBackHandler, useStageHead } from "../../shell/api";
 import { focusPanel, type HeadSpec, unfocus } from "../../shell/state";
 import { dayWords, type Settings, valueWords } from "./controls";
@@ -95,7 +96,7 @@ export function walkChoices(e: KeyboardEvent<HTMLElement>) {
 export function Choices({ label, value, options, busy, wide = false, onChoose }: { label: string; value: string; options: readonly Option[]; busy: boolean; wide?: boolean; onChoose: (v: string) => void }) {
   const hint = wide ? undefined : options.find((o) => o.value === value)?.hint;
   return (
-    <div className="lm-pps-choices" data-wide={wide || undefined}>
+    <div className="lm-pps-choices" data-wide={wide || undefined} data-bare={options.every((o) => !(o.blocked ?? o.hint)) || undefined}>
       <div role="radiogroup" aria-label={label} aria-busy={busy || undefined} onKeyDown={walkChoices}>
         {options.map((o) => (
           <button key={o.value} type="button" role="radio" aria-checked={o.value === value} title={o.blocked ?? o.hint} disabled={o.blocked !== undefined} onClick={() => (o.value === value ? undefined : onChoose(o.value))}>
@@ -537,13 +538,24 @@ export function Unread({ problems }: Pick<Settings, "problems">) {
   ) : null;
 }
 
-/** The size of the window, as Home keeps it. */
+/** A window so high, for letters of the standard size, is low: what is under the line needs the room more than she does. */
+const LOW = 820;
+const sizeNow = () => {
+  const { innerWidth: w, innerHeight: h } = window;
+  return { w, h, low: h <= inLetters(LOW), grown: inLetters(1) > 1 };
+};
+
+/** The size of the window, as Home keeps it, and what it is for the letters that were chosen. */
 export function useWindowSize() {
-  const [size, setSize] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }));
+  const [size, setSize] = useState(sizeNow);
   useEffect(() => {
-    const on = () => setSize({ w: window.innerWidth, h: window.innerHeight });
+    const on = () => setSize(sizeNow());
     window.addEventListener("resize", on);
-    return () => window.removeEventListener("resize", on);
+    const off = onLetters(on);
+    return () => {
+      window.removeEventListener("resize", on);
+      off();
+    };
   }, []);
   return size;
 }

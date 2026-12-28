@@ -203,6 +203,7 @@ export const protoSettings = {
   "pp.settings.v.palette.clock": "the light of the hour",
   "pp.settings.v.type_scale.standard": "as large as they were drawn",
   "pp.settings.v.type_scale.large": "large",
+  "pp.settings.v.type_scale.largest": "as large as they go",
   "pp.settings.v.motion.system": "moves as this computer is set",
   "pp.settings.v.motion.calm": "stands still",
   "pp.settings.v.effects.auto": "as well as this computer can",

@@ -16,10 +16,8 @@ import { type Deep, groupLine, groupName, Live, OneThing, Rows, Shelves, topicNa
 import { standSmall } from "./place";
 import "./settings.css";
 
-/** The line, as a share of the window's height: over the page, and under the name of what was opened. */
-const LINE = { page: 0.335, deep: 0.2 };
-/** In a low window what is under the line needs the room more than she does. */
-const LOW = { h: 820, page: 0.295 };
+/** The line, as a share of the window's height: over the page, over it in a low window, and under the name of what was opened. */
+const LINE = { page: 0.335, low: 0.295, deep: 0.2 };
 /** Her place along the line, away from where the words begin. */
 const HER_X = { page: 0.84, deep: 0.88 };
 /** So much matters now, and so many answers stand beside the best. */
@@ -34,18 +32,18 @@ export default function One({ step }: StageProps) {
   const s = useSettings();
   const lately = useLately(s.controls);
   const deep = useDeep(step, s);
-  const { w, h } = useWindowSize();
+  const { w, h, low } = useWindowSize();
   const mirror = useLocale() === "ar";
   const there = useHer((x) => x.seen === "home");
   const [question, setQuestion] = useState("");
 
   const over = deep.at.id ?? deep.at.group;
   const kind = over ? "deep" : "page";
-  const place = useMemo(() => standSmall(w, h, kind === "page" && h <= LOW.h ? LOW.page : LINE[kind], mirror ? 1 - HER_X[kind] : HER_X[kind]), [w, h, kind, mirror]);
+  const place = useMemo(() => standSmall(w, h, kind === "page" && low ? LINE.low : LINE[kind], mirror ? 1 - HER_X[kind] : HER_X[kind]), [w, h, low, kind, mirror]);
   const one = s.controls.find((c) => c.id === deep.at.id);
 
   return (
-    <div className="lm-pp lm-pps" data-v="ask" data-there={there || undefined} data-deep={over ? "" : undefined} style={{ "--ly": `${place.ly}px` } as CSSProperties}>
+    <div className="lm-pp lm-pps" data-v="ask" data-there={there || undefined} data-deep={over ? "" : undefined} data-low={low || undefined} style={{ "--ly": `${place.ly}px` } as CSSProperties}>
       <Seat id="home" stand={place.stand} />
       <i className="lm-pps-line" aria-hidden="true" />
       {one ? (
@@ -74,9 +72,9 @@ function Page({ s, lately, deep, question, ask }: { s: ReturnType<typeof useSett
 
   const best = hits.find((c) => c.id === picked) ?? hits[0];
   // what stands in the same part, what fits too before the rest; what fits elsewhere is named beside
-  const { h } = useWindowSize();
+  const { low } = useWindowSize();
   const part = best ? controls.filter((c) => c !== best && c.group === best.group && c.topic === best.topic) : [];
-  const near = [...hits.filter((c) => part.includes(c)), ...part.filter((c) => !hits.includes(c))].slice(0, h <= LOW.h ? NEAR_MAX.low : NEAR_MAX.high);
+  const near = [...hits.filter((c) => part.includes(c)), ...part.filter((c) => !hits.includes(c))].slice(0, low ? NEAR_MAX.low : NEAR_MAX.high);
   const beside = hits.filter((c) => c !== best && !near.includes(c));
   const needs = needing(controls);
   const send = () => void runTurn(t("pp.settings.ask.send", { text: question.trim() }));

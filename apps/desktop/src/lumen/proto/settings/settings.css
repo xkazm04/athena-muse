@@ -7,9 +7,9 @@
   --pps-dock: 118px;
   --pps-bar: 66px;
   --pps-hair: color-mix(in srgb, var(--lm-mt-cool) 16%, transparent);
-  --lm-fs-pps-ask: clamp(var(--fs-2xl), 4.9vh, calc(var(--fs-2xl) + 14px));
-  --lm-fs-pps-name: clamp(calc(var(--fs-xl) + 2px), 3.8vh, calc(var(--fs-2xl) + 6px));
-  --lm-fs-pps-door: clamp(var(--lm-fs-lead), 2.2vh, calc(var(--fs-xl) - 1px));
+  --lm-fs-pps-ask: clamp(var(--fs-2xl), calc(4.9vh + var(--fs-grow)), calc(var(--fs-2xl) + 14px));
+  --lm-fs-pps-name: clamp(calc(var(--fs-xl) + 2px), calc(3.8vh + var(--fs-grow)), calc(var(--fs-2xl) + 6px));
+  --lm-fs-pps-door: clamp(var(--lm-fs-lead), calc(2.2vh + var(--fs-grow)), calc(var(--fs-xl) - 1px));
   --pps-amber: color-mix(in srgb, var(--lm-mt-you) 58%, transparent);
 
   font-size: var(--lm-fs-read);
@@ -150,6 +150,11 @@
   grid-template-columns: repeat(auto-fit, minmax(13em, 1fr));
   gap: 6px;
   margin-inline-start: -16px;
+}
+
+/* only names: they need less */
+[data-lumen] .lm-pps-choices[data-wide][data-bare] > div {
+  grid-template-columns: repeat(auto-fit, minmax(6em, 1fr));
 }
 
 [data-lumen] .lm-pps-choices[data-wide] {
@@ -739,7 +744,9 @@
   mask-image: linear-gradient(var(--lm-mask) calc(100% - 12px), transparent);
   border-block-start: 1px solid var(--pps-hair);
   overflow: hidden auto;
-  scrollbar-width: none;
+  /* where not all of it fits, it says so */
+  scrollbar-width: thin;
+  scrollbar-color: var(--lm-mt-faint) transparent;
 }
 
 [data-lumen] .lm-pps-map section > button {
@@ -810,29 +817,28 @@
   block-size: 14px;
 }
 
-/* in a low window the names say what is there, and a dot where something is not as she comes */
-@media (max-height: 820px) {
-  [data-lumen] .lm-pps-ask__under {
-    gap: 12px;
-  }
+/* in a low window, or with letters too large for a high one, the names say what is there, and a dot where something
+ * is not as she comes */
+[data-lumen] .lm-pps[data-low] .lm-pps-ask__under {
+  gap: 12px;
+}
 
-  [data-lumen] .lm-pps-map {
-    column-gap: 18px;
-  }
+[data-lumen] .lm-pps[data-low] .lm-pps-map {
+  column-gap: 18px;
+}
 
-  [data-lumen] .lm-pps-map i {
-    display: none;
-  }
+[data-lumen] .lm-pps[data-low] .lm-pps-map i {
+  display: none;
+}
 
-  [data-lumen] .lm-pps-map li[data-own] span::after {
-    /* held to the last word: it never stands on a line of its own */
-    content: "\a0\2022";
-    color: var(--lm-mt-you);
-  }
+[data-lumen] .lm-pps[data-low] .lm-pps-map li[data-own] span::after {
+  /* held to the last word: it never stands on a line of its own */
+  content: "\a0\2022";
+  color: var(--lm-mt-you);
+}
 
-  [data-lumen] .lm-pps-map li button {
-    padding-block: 1.5px;
-  }
+[data-lumen] .lm-pps[data-low] .lm-pps-map li button {
+  padding-block: 1.5px;
 }
 
 /* an answer needs the room: the map keeps its six names, and says how much of what fits is where */
@@ -923,11 +929,9 @@
   }
 }
 
-@media (max-height: 820px) {
-  [data-lumen] .lm-pps-best {
-    gap: 9px;
-    padding-block: 8px 12px;
-  }
+[data-lumen] .lm-pps[data-low] .lm-pps-best {
+  gap: 9px;
+  padding-block: 8px 12px;
 }
 
 /* nothing fits: she is asked, and the whole map stays under it to look in */
@@ -1116,7 +1120,7 @@
 }
 
 [data-lumen] .lm-pps-house {
-  --pps-door: min(37vh, 19.6vw);
+  --pps-door: calc(min(37vh, 19.6vw) - 10 * var(--fs-grow));
 }
 
 [data-lumen] .lm-pps-house > nav > div > button {
