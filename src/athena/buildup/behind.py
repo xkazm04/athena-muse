@@ -297,7 +297,8 @@ def _stand(daemon: Daemon, kept: Kept, call: Call) -> None:
             own = kinds.of(daemon, space)
             # on a line of its own; what others rely on waits for a second reader and their own words
             if filled is not None:
-                fill.put(daemon, space, filled, words, missing=lacks)
+                secret = stood.promise.get("kept_from")
+                fill.put(daemon, space, filled, words, missing=lacks, kept_from=secret)
         made |= {"own": own, "promise": stood.promise, "worked": _worked(daemon, space, own, day)}
     except (EngineError, ApiError) as e:
         log.info("what the page stands on was not written down: %s", e.reason)

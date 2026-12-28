@@ -37,13 +37,15 @@ class Row:
     undone: bool = False  # its line was taken back
 
 
-def fresh(talk: str, missing: list[Any]) -> dict[str, Any]:
-    """`put`: the first records are in; `read`: the second reader is done; `held` waits for it, with its
-    `places`; `files`: how far each was read; `sure`: what only the person can say is so."""
+def fresh(talk: str, missing: list[Any], kept_from: list[Any] | None = None) -> dict[str, Any]:
+    """`kept_from`: who must not know of what, by the promise made with this talk; `put`: the first records
+    are in; `read`: the second reader is done; `held` waits for it, with its `places`; `files`: how far each
+    was read; `sure`: what only the person can say is so."""
     return {
         "run": "",
         "talk": talk,
         "missing": missing,
+        "kept_from": kept_from or [],
         "put": False,
         "read": False,
         "held": [],
