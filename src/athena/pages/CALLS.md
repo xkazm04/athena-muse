@@ -16,6 +16,7 @@ athena.el("button", { class: "x", "data-opens": "day:2027-01-15", style: { "--c"
 athena.list("visit", r => ...)     // records: { kind, key, ...its fields, source: { from, day }, assumed? }
 athena.get("visit", key)           // one, or null
 athena.put("visit", key, { who })  // the person's act: adds or changes, at once. athena.put([[kind, key, fields], ...]) for several with one undo
+athena.keep("visit", key)          // "yes, that is right": what you drafted there is theirs from now on, unchanged
 athena.remove("visit", key)
 athena.figure("open_nights")       // { value, in_words, says, missing, assumed, why }: worked out by the rule they signed. in_words is its sentence now, or is not there;
                                    // assumed: how many of the records behind it are drafts of yours; say it ("nine, all still to be confirmed").
@@ -32,8 +33,8 @@ athena.project, athena.person, athena.sentence, athena.answers, athena.today /* 
   Print or Copy beside it. The frame does the press, the keys, the way back, Escape, the focus and the movement. You write none of it.
 - **`data-opened`** on the part of a view that the pressed thing becomes. **`data-moves="<key>"`** on a thing that changes its
   place when a record changes: it is seen going there.
-- **Only the kinds in `athena.kinds` exist.** Asking for another breaks the page. What an act has to remember goes into a field of a record that is there;
-  a new field may be written, a new kind not. A kind can have no records at all: the page still stands and says what comes first.
+- **Only the kinds in `athena.kinds` exist, and only their fields.** Asking for another kind or writing another field breaks the page, also `assumed`, `kept` or `asked_later`. What an
+  act has to remember goes into a field that is there; when there is none, the page does without it. A kind can have no records at all: the page still stands and says what comes first.
 - **A number that is shown comes from `athena.figure`** or is a field of a record. A `.length`, a `reduce`, a `+` or a `-` whose result is read by somebody is a fault, and so is "in 9 days" that
   you counted. "Who comes today" is `athena.shown`, never a filter of your own, or the page and the paper say two things.
 - A day in a record is "2027-01-11". Show it with `new Intl.DateTimeFormat(athena.language, { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(day + "T00:00Z"))`, with `year` on paper.
