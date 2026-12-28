@@ -36,6 +36,10 @@ sits in a seat of the frame (`her/scene.ts`, `talk`), never a second picture of 
 drawn behind them: `her/written.ts` tells the place, for the first meeting too. While a talk is on the stage the
 frame draws no head and no dock.
 
+What they told is put into the page before the signature, on a line of its own (`fill.put`, [filling.md](filling.md)). What others
+rely on, such as "paid", waits until a second reader found the person's own sentence for it after the signature; without
+one it is kept as a question (`Fill.sure`). Each answer is handed on as one line, so that all of it stays the person's.
+
 ## What it came to
 
 Eight invented people (simulated) talked to the real model on 2026-12-28, up to the paper. *Before* is the build-up as it
@@ -59,7 +63,7 @@ stands there as "Attacks a month: two or three". The first time it was five of f
 
 ## Known gaps
 
-- The sums worked out with the person's own records are not on the paper yet: nothing fills records before the signature.
+- What waits to be asked after the signature is kept and served, and nothing shows it until the page does.
 - How it counts is written once all is answered, and the signature waits for it: 55 to 111 seconds
   in eleven talks with the real model.
 - Three lines of hers over many cards in a low window still touch the chin of the form made of birds: she stands on the line

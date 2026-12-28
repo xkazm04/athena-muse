@@ -26,6 +26,7 @@ from athena.contracts import AccessSignature, Answer, AppEvent, BuildUpPlan, Own
 from athena.engine import EngineError
 from athena.engine.cli import CallLimits
 from athena.errors import ApiError
+from athena.fill.talk import HERS
 from athena.keys import KeyStore
 from athena.operations import digest
 from athena.own import past
@@ -75,20 +76,26 @@ def works(kept: Kept) -> bool:
 
 
 def talk(kept: Kept) -> str:
-    """The talk as it is told to whoever reads it: what was asked, what they said, and who settled it."""
+    """The talk as it is told to whoever reads it: what was asked, what they said, and who settled it. Each
+    answer stands on one line behind its mark, whatever is in it: the filling takes only such a line for the
+    person's own words (`fill/talk.py`)."""
     plan = cast("BuildUpPlan", kept["plan"])
-    lines = [f'They said: "{kept["sentence"]}"', f"What Athena understood: {plan['request']}", ""]
-    who = {"athena": " (they left it to Athena)", "assumed": " (Athena goes on with this; not confirmed)"}
+    lines = [
+        f'They said: "{_line(kept["sentence"])}"',
+        f"What Athena understood: {_line(plan['request'])}",
+        "",
+    ]
+    who = dict(zip(("athena", "assumed", "memory"), HERS, strict=True))
     for a in cast("list[Answer]", kept.get("answers", [])):
         q = bp.question_of(plan, a["question"])
         if q is None:
             continue
         chosen = ", ".join(o["label"] for o in q["options"] if o["value"] in a["values"])
-        lines.append(f"Athena asked: {q['ask']}")
+        lines.append(f"Athena asked: {_line(q['ask'])}")
         if chosen:
-            lines.append(f"Answer: {chosen}{who.get(a['source'], '')}")
+            lines.append(_line(f"Answer: {chosen} {who.get(a['source'], '')}"))
         if a.get("note"):
-            lines.append(f'In their words: "{a["note"]}"')
+            lines.append(f'In their words: "{_line(a["note"])}"')
         if not chosen and not a.get("note"):
             lines.append("Answer: none yet; it stays open")
         lines.append("")
@@ -101,6 +108,10 @@ def talk(kept: Kept) -> str:
         lines.append("Facts they told: " + "; ".join(f"{h['what']}: {h['value']}" for h in facts))
     lines.append("What always waits for their word: " + "; ".join(plan["gates"] or ["whatever leaves"]))
     return "\n".join(lines).strip()
+
+
+def _line(text: str) -> str:
+    return " ".join(text.split())
 
 
 def _basis(kept: Kept) -> str:
@@ -275,16 +286,19 @@ def _stand(daemon: Daemon, kept: Kept, call: Call) -> None:
     made: dict[str, Any] = {"for": basis}
     try:
         stood = stand.stand(call, words, day, lacks)
-        filled = fill.rows(call, words, stood.own, day, lacks)
+        try:
+            filled = fill.rows(call, words, stood.own, day, lacks)
+        except EngineError as e:  # the paper says how it counts all the same, and signing fills it once more
+            log.info("what was said was not put into the page yet: %s", e.reason)
+            filled = None
         with daemon.store.tx():
             line = pages.open_change(daemon, space, by="athena", words=kept["sentence"])
             kinds.put_set(daemon, space, stood.own, by="athena", words=kept["sentence"], change=line)
             # `put_set` alone knows what the older names became
             own = kinds.of(daemon, space)
-            kinds.put_own(daemon, space, filled.told, by="athena", origin="person", change=line)
-            kinds.put_own(
-                daemon, space, filled.drafted, by="athena", origin="model", change=line, usual=filled.usual
-            )
+            # on a line of its own; what others rely on waits for a second reader and their own words
+            if filled is not None:
+                fill.put(daemon, space, filled, words, missing=lacks)
         made |= {"own": own, "promise": stood.promise, "worked": _worked(daemon, space, own, day)}
     except (EngineError, ApiError) as e:
         log.info("what the page stands on was not written down: %s", e.reason)
