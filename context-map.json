@@ -784,6 +784,10 @@
       ],
       "file_paths": [
         "scripts/lab_fixture.py",
+        "scripts/lab_table.mjs",
+        "scripts/lab_try.mjs",
+        "scripts/lab_try.py",
+        "scripts/lab_try_look.mjs",
         "scripts/lab_walk.py",
         "src/athena/codes/lab.py",
         "src/athena/codes/tools.py",
@@ -824,6 +828,7 @@
         "tests/test_lab_routes.py",
         "tests/test_lab_session.py",
         "tests/test_lab_showcase.py",
+        "tests/test_lab_table.py",
         "tests/test_lab_think.py",
         "tests/test_lab_way.py"
       ],
