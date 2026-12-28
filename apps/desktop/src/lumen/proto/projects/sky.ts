@@ -30,9 +30,10 @@ export interface Part {
   /** The group's name, and its figure; null for the projects that have no kind yet. */
   name: string;
   figure: FigureName | null;
-  /** Its part of the sky, and in it the field the figure is drawn on. */
+  /** Its part of the sky, and in it the field the figure is drawn on, turned round its middle by so many degrees. */
   cell: Box;
   box: Box;
+  tilt: number;
   /** The middle of its name. */
   title: { x: number; y: number };
   stars: Star[];
@@ -135,7 +136,8 @@ export function standFor(talks: boolean, w: number, h: number, ly = lineOf(h)): 
       rel: 0,
       cutA: line - 0.004,
       cutB: line - 0.075,
-      field: 1,
+      // the ground of lines she has at Home is no night: under the sky there is none
+      field: talks ? 1 : 0,
       below: 0.35,
       turn: talks ? 0.2 : 0,
     },
@@ -194,8 +196,10 @@ const FILLS = { w: 0.7, h: 0.93 };
 const SMALL = 0.8;
 const LARGE = 1.12;
 const MANY = 12;
-/** So much of the free room in its place a figure may lean to one side. */
+/** So much of the free room in its place a figure may lean to one side, and so many degrees it is turned at most: nothing
+ *  in a sky stands upright. */
 const LEAN = 0.9;
+const TILT = 11;
 /** The name of a constellation, and the space over it. */
 const TITLE_PX = 32;
 
@@ -205,14 +209,24 @@ const looseAt = (n: number): Point[] => Array.from({ length: n }, (_, i) => [0.0
 /** The projects of a kind in the order they came, so that a star stays where it is when another one comes. */
 export const inTime = (items: readonly Item[]): Item[] => [...items].sort((a, b) => a.began - b.began || a.id.localeCompare(b.id));
 
+/** A place of a figure on the page, in its box and turned with it. */
+function placeIn(box: Box, tilt: number): (p: Point) => [x: number, y: number] {
+  const [cx, cy, a] = [box.x + box.w / 2, box.y + box.h / 2, (tilt * Math.PI) / 180];
+  return ([px, py]) => {
+    const [x, y] = [(px - 0.5) * box.w, (py - 0.5) * box.h];
+    return [cx + x * Math.cos(a) - y * Math.sin(a), cy + x * Math.sin(a) + y * Math.cos(a)];
+  };
+}
+
 /** One constellation in a box: its stars, by the order in which its projects were begun. */
-const starsOf = (items: readonly Item[], figure: FigureName | null, box: Box): Star[] => {
-  const at = figure ? starsIn(figureOf(figure), items.length) : looseAt(items.length);
-  return inTime(items).map((i, k) => ({ id: i.id, x: box.x + at[k]![0] * box.w, y: box.y + at[k]![1] * box.h, words: null }));
+const starsOf = (items: readonly Item[], figure: FigureName | null, box: Box, tilt = 0): Star[] => {
+  const at = (figure ? starsIn(figureOf(figure), items.length) : looseAt(items.length)).map(placeIn(box, tilt));
+  return inTime(items).map((i, k) => ({ id: i.id, x: at[k]![0], y: at[k]![1], words: null }));
 };
 
-/** The whole sky. `says` are the projects whose names stand on it. */
-export function skyOf(groups: readonly Group[], places: readonly Place[], w: number, h: number, mirror: boolean, says: (item: Item) => boolean): Part[] {
+/** The whole sky. `says` are the projects whose names have a place on it, the one that chooses its place first with the
+ *  smallest number; null for a name that is not said. */
+export function skyOf(groups: readonly Group[], places: readonly Place[], w: number, h: number, mirror: boolean, says: (item: Item) => number | null): Part[] {
   const cells = cellsFor(places.length, w, h, mirror);
   const title = inLetters(TITLE_PX);
   const parts = groups.flatMap((group): Part[] => {
@@ -226,9 +240,19 @@ export function skyOf(groups: readonly Group[], places: readonly Place[], w: num
     // nothing in a sky stands in rows: each leans into the room that is free in its place
     const lean = (v: string) => 0.5 + (chance(`${v} ${i}`) - 0.5) * LEAN;
     const box = { x: cell.x + (cell.w - wide) * lean("x"), y: cell.y + Math.max(0, cell.h - high - title) * lean("y"), w: wide, h: high };
-    return [{ name: group.name, figure, cell, box, title: { x: box.x + wide / 2, y: box.y + high + title * 0.62 }, stars: starsOf(group.items, figure, box) }];
+    const tilt = figure ? (chance(`tilt ${i}`) - 0.5) * 2 * TILT : 0;
+    // its name stands under the lowest of its joints, however it is turned
+    const low = figure ? Math.max(...figureOf(figure).joints.map((p) => placeIn(box, tilt)(p)[1])) : box.y + high;
+    return [{ name: group.name, figure, cell, box, tilt, title: { x: box.x + wide / 2, y: Math.min(low + title * 0.62, cell.y + cell.h - title * 0.3) }, stars: starsOf(group.items, figure, box, tilt) }];
   });
-  const named = new Map(groups.flatMap((g) => g.items.filter(says).map((i) => [i.id, i] as const)));
+  const named = new Map(
+    groups.flatMap((g) =>
+      g.items.flatMap((item) => {
+        const first = says(item);
+        return first === null ? [] : [[item.id, { item, first }] as const];
+      }),
+    ),
+  );
   sayWords(parts, named, w, h);
   return parts;
 }
@@ -249,13 +273,15 @@ export const nameWide = (item: Pick<Item, "name" | "mark">): number => Math.min(
 
 const over = (a: Box, b: Box) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
 
+/** A name on the lines of a figure costs so much for each px. */
+const LIES = 0.1;
 /** So many px of a name may lie on something else, squared. */
 const TOUCH = 40;
 
 /** The names that stand on the sky, each beside its star where it lies on nothing else: no other star, no other name, no
  *  constellation's name, not her. Where there is no such place the star is silent until it is asked: its light says that
  *  it waits, and a name on top of another says nothing. */
-function sayWords(parts: readonly Part[], named: ReadonlyMap<string, Item>, w: number, h: number): void {
+function sayWords(parts: readonly Part[], named: ReadonlyMap<string, { item: Item; first: number }>, w: number, h: number): void {
   const [row, off] = [inLetters(ROW_PX), inLetters(OFF_PX)];
   const taken: Box[] = parts.map((p) => {
     const half = Math.max(p.name.length, 6) * inLetters(LETTER_PX * 0.85);
@@ -265,8 +291,8 @@ function sayWords(parts: readonly Part[], named: ReadonlyMap<string, Item>, w: n
   const figures = parts.map((p) => p.box);
   const stars = parts.flatMap((p) => p.stars);
   const wall = { x: 14, y: topOf(h) - 6, w: w - 28, h: lineOf(h) - topOf(h) };
-  for (const star of stars.filter((s) => named.has(s.id)).sort((a, b) => a.y - b.y)) {
-    const wide = nameWide(named.get(star.id)!);
+  for (const star of stars.filter((s) => named.has(s.id)).sort((a, b) => named.get(a.id)!.first - named.get(b.id)!.first || a.y - b.y)) {
+    const wide = nameWide(named.get(star.id)!.item);
     let best: { cost: number; clean: boolean; words: Words } | null = null;
     for (const [n, [side, dy]] of SIDES.entries()) {
       const x = side === "right" ? star.x + off : side === "left" ? star.x - off - wide : star.x - wide / 2;
@@ -274,7 +300,7 @@ function sayWords(parts: readonly Part[], named: ReadonlyMap<string, Item>, w: n
       const out = words.w * words.h - over(words, wall);
       const on = taken.reduce((all, b) => all + over(words, b), 0);
       const hides = stars.filter((s) => s !== star && s.x > words.x - 7 && s.x < words.x + wide + 7 && Math.abs(s.y - words.y - row / 2) < row * 0.7).length;
-      const cost = n * 6 + out * 40 + on * 12 + figures.reduce((all, b) => all + over(words, b), 0) * 0.04 + hides * 400;
+      const cost = n * 6 + out * 40 + on * 12 + figures.reduce((all, b) => all + over(words, b), 0) * LIES + hides * 400;
       if (!best || cost < best.cost) best = { cost, clean: !hides && on + out < TOUCH, words };
     }
     if (!best!.clean) continue;
@@ -348,7 +374,7 @@ export function nearOf(group: Group, part: Part, w: number, h: number): NearPart
       s.words = { side: k ? "right" : "left", x: k ? w - edge - aside : edge, y: ys[i]! - highs[i]! / 2, w: aside, h: highs[i]! };
     });
   }
-  return { ...part, cell: { x: 0, y: top, w, h: ly - top }, box, title: { x: w / 2, y: top + title * 0.45 }, stars, loud, quiet };
+  return { ...part, tilt: 0, cell: { x: 0, y: top, w, h: ly - top }, box, title: { x: w / 2, y: top + title * 0.45 }, stars, loud, quiet };
 }
 
 /** The middles of rows of these heights, in their order, each as near as can be to where it wants to be. */
@@ -384,31 +410,51 @@ export function lightOf(item: Pick<Item, "used">, now: number): number {
 // ---------- the ground of the sky ----------
 
 /** The faint stars nobody has a project in, from the furthest to the nearest: how many there are in a million px, how
- *  large they are, and how much of them lies in the milky way. */
+ *  large and how bright they are, and how much of them lies in the milky way. The first are its dust. */
 const DEPTHS = [
-  { many: 1150, px: 1, milk: 0.66 },
-  { many: 300, px: 1.4, milk: 0.4 },
-  { many: 62, px: 2.1, milk: 0 },
+  { many: 5600, px: 0.9, light: 0.34, milk: 0.92 },
+  { many: 900, px: 1.1, light: 0.55, milk: 0.35 },
+  { many: 260, px: 1.6, light: 0.7, milk: 0.3 },
+  { many: 44, px: 2.4, light: 0.85, milk: 0 },
 ] as const;
-/** The milky way goes over the window from its lower left to its upper right corner, and is so wide, of its height. */
-const MILK = 0.15;
+/** The milky way goes over the window from its lower left to its upper right corner and is so wide, of its height; in it
+ *  the dark cloud every eye finds there, and its bright places. */
+const MILK = 0.2;
+const CLOUD = 0.022;
 
 export interface Ground {
   px: number;
+  light: number;
   /** Points, as an SVG path of lines without a length. */
   path: string;
 }
 /** Always the same stars for a window. */
 export function groundOf(w: number, h: number): Ground[] {
-  return DEPTHS.map(({ many, px, milk }, depth) => {
+  return DEPTHS.map(({ many, px, light, milk }, depth) => {
+    const next = dice(depth + 1);
     const n = Math.round((many * w * h) / 1e6);
     let path = "";
     for (let i = 0; i < n; i++) {
-      const [a, b, c, d] = ["a", "b", "c", "d"].map((x) => chance(`${depth}${x}${i}`)) as [number, number, number, number];
-      let y = b;
-      if (c < milk) y = 0.92 - a * 0.84 + (b + d + chance(`e${depth}${i}`) - 1.5) * MILK * 1.4;
+      const a = next();
+      let y = next();
+      if (next() < milk) {
+        const off = (next() + next() + next() - 1.5) * MILK * (1 + 0.35 * Math.sin(a * 7 + 1));
+        const cloud = 0.03 * Math.sin(a * 9) - 0.012;
+        if (Math.abs(off - cloud) < CLOUD * (1 + Math.sin(a * 23)) || next() > 0.62 + 0.38 * Math.sin(a * 13 + off * 20)) continue;
+        y = 0.94 - a * 0.88 + off;
+      }
       path += `M${(a * w).toFixed(1)} ${(y * h).toFixed(1)}h0`;
     }
-    return { px, path };
+    return { px, light, path };
   });
+}
+/** Always the same row of numbers from 0 to 1. */
+function dice(seed: number): () => number {
+  let v = seed * 2654435769;
+  return () => {
+    v = (v + 1831565813) | 0;
+    let x = Math.imul(v ^ (v >>> 15), v | 1);
+    x ^= x + Math.imul(x ^ (x >>> 7), x | 61);
+    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+  };
 }

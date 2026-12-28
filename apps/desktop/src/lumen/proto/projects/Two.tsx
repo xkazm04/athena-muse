@@ -10,6 +10,7 @@ import { Seat } from "../../her/Seat";
 import { useHer } from "../../her/store";
 import { t } from "../../locale/t";
 import { onLetters } from "../../theme/letters";
+import { useHome } from "../../home/store";
 import { useSeated } from "../Switch";
 import { FIELD, figureOf } from "./figures";
 import { useHand } from "./hand";
@@ -32,9 +33,12 @@ const REACH_PX = 24;
 const EDGE_PX = 50;
 /** While something is looked for, so many names stand on the sky at most. */
 const NAMES_MOST = 24;
+/** So many of those that wait say their name by themselves, the first ones of Home; the light of the others says that
+ *  they wait, and their constellation names them when it is pointed at. */
+const SAID_MOST = 6;
 /** How much larger each depth of the ground is seen from near, and how far it goes with the hand, in px. */
-const NEARER = [1.05, 1.14, 1.34];
-const LEANS = [3, 7, 14];
+const NEARER = [1.04, 1.1, 1.2, 1.4];
+const LEANS = [2, 4, 8, 15];
 
 const KEY = "athena.lumen.sky";
 /** Whose each place of the sky is, kept on this computer: a person learns where home is. */
@@ -78,12 +82,21 @@ function Sky({ board, near, onNear }: { board: Board; near: string | null; onNea
   const [letters, grew] = useReducer((n: number) => n + 1, 0);
   useEffect(() => onLetters(grew), []);
   const places = usePlaces(groups);
+  // who waits, in Home's order
+  const waits = useHome((s) => s.view?.waits);
+  const order = useMemo(() => {
+    const at = new Map<string, number>();
+    for (const { space_id } of waits ?? []) if (!at.has(space_id)) at.set(space_id, at.size);
+    const all = groups.flatMap((g) => g.items.filter((i) => i.life === "waits"));
+    all.sort((a, b) => (at.get(a.id) ?? at.size) - (at.get(b.id) ?? at.size) || b.used - a.used);
+    return new Map(all.map((i, n) => [i.id, n]));
+  }, [waits, groups]);
   const parts = useMemo(() => {
     let named = 0;
-    return skyOf(groups, places, w, h, mirror, (i) => (lit ? lit.has(i.id) && named++ < NAMES_MOST : i.life === "waits"));
+    return skyOf(groups, places, w, h, mirror, (i) => (lit ? (lit.has(i.id) && named++ < NAMES_MOST ? 0 : null) : (order.get(i.id) ?? null)));
     // `letters`: the words' sizes hold them
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [groups, places, w, h, mirror, lit, letters]);
+  }, [groups, places, w, h, mirror, lit, order, letters]);
   const open = groups.find((g) => g.name === near);
   const far = open && parts.find((p) => p.name === open.name);
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -137,7 +150,7 @@ function Sky({ board, near, onNear }: { board: Board; near: string | null; onNea
         if (!part) return null;
         const is = part === far && close ? close : part;
         const gone = !!close && part !== far;
-        return <Constellation key={group.name} group={group} part={is} board={board} at={at} gone={gone} back={!close && over !== null && over !== group.name} from={gone ? middle : undefined} onNear={() => onNear(near === group.name ? null : group.name)} />;
+        return <Constellation key={group.name} group={group} part={is} board={board} at={at} gone={gone} back={!close && over !== null && over !== group.name} hushed={(id) => !lit && over !== group.name && (order.get(id) ?? 0) >= SAID_MOST} from={gone ? middle : undefined} onNear={() => onNear(near === group.name ? null : group.name)} />;
       })}
       {close ? <Leaders part={close} group={open!} at={at} /> : null}
       {close ? <Ways board={board} places={places} near={near!} onNear={onNear} /> : null}
@@ -156,8 +169,8 @@ const Ground = memo(function Ground({ w, h, near }: { w: number; h: number; near
   return (
     <>
       <span className="lm-pp-projects-two__milk" />
-      {depths.map(({ px, path }, i) => (
-        <svg key={px} style={{ "--lm-pp-star": `${px}px`, "--lm-pp-nearer": near ? NEARER[i] : 1, "--lm-pp-leans": `${LEANS[i]}px` } as CSSProperties}>
+      {depths.map(({ px, light, path }, i) => (
+        <svg key={px} style={{ "--lm-pp-star": `${px}px`, "--lm-pp-shines": light, "--lm-pp-nearer": near ? NEARER[i] : 1, "--lm-pp-leans": `${LEANS[i]}px` } as CSSProperties}>
           <path d={path} />
         </svg>
       ))}
@@ -171,7 +184,7 @@ function Lines({ part, box, near, gone, seen }: { part: Part; box: Box; near: bo
   const { path, breath, joints } = figureOf(part.figure);
   const free = joints.slice(part.stars.length).map(([x, y]) => `M${x * FIELD.w} ${y * FIELD.h}h0`).join("");
   return (
-    <g data-near={near ? "" : undefined} data-gone={gone ? "" : undefined} data-seen={seen ? "" : undefined} style={{ transform: `translate(${box.x}px, ${box.y}px) scale(${box.w / FIELD.w}, ${box.h / FIELD.h})` }}>
+    <g data-near={near ? "" : undefined} data-gone={gone ? "" : undefined} data-seen={seen ? "" : undefined} style={{ transform: `translate(${box.x + box.w / 2}px, ${box.y + box.h / 2}px) rotate(${near ? 0 : part.tilt}deg) scale(${box.w / FIELD.w}, ${box.h / FIELD.h}) translate(${-FIELD.w / 2}px, ${-FIELD.h / 2}px)` }}>
       <path data-is="breath" d={breath} />
       <path data-is="line" d={path} />
       <path data-is="joint" d={free} />
@@ -194,7 +207,7 @@ function Leaders({ part, group, at }: { part: NearPart; group: Group; at: string
   );
 }
 
-function Constellation({ group, part, board, at, gone, back, from, onNear }: { group: Group; part: Part | NearPart; board: Board; at: string | null; gone: boolean; back: boolean; from?: { x: number; y: number }; onNear: () => void }) {
+function Constellation({ group, part, board, at, gone, back, hushed, from, onNear }: { group: Group; part: Part | NearPart; board: Board; at: string | null; gone: boolean; back: boolean; hushed: (id: string) => boolean; from?: { x: number; y: number }; onNear: () => void }) {
   const near = "loud" in part;
   const name = groupWord(group.name);
   const to = (x: number, y: number) => (from ? [from.x + (x - from.x) * AWAY, from.y + (y - from.y) * AWAY] : [x, y]);
@@ -212,13 +225,13 @@ function Constellation({ group, part, board, at, gone, back, from, onNear }: { g
         const star = stars.get(item.id)!;
         const [x, y] = to(star.x, star.y);
         const says = near && star.words ? part[item.life === "waits" || item.life === "moves" ? "loud" : "quiet"] : undefined;
-        return <Project key={item.id} item={item} star={star} x={x!} y={y!} board={board} says={says} at={at === item.id} gone={gone} dim={!!board.lit && !board.lit.has(item.id)} />;
+        return <Project key={item.id} item={item} star={star} x={x!} y={y!} board={board} says={says} hushed={!near && hushed(item.id)} at={at === item.id} gone={gone} dim={!!board.lit && !board.lit.has(item.id)} />;
       })}
     </section>
   );
 }
 
-function Project({ item, star, x, y, board, says, at, gone, dim }: { item: Item; star: Star; x: number; y: number; board: Board; says?: "all" | "line" | "name"; at: boolean; gone: boolean; dim: boolean }) {
+function Project({ item, star, x, y, board, says, hushed, at, gone, dim }: { item: Item; star: Star; x: number; y: number; board: Board; says?: "all" | "line" | "name"; hushed: boolean; at: boolean; gone: boolean; dim: boolean }) {
   const { mirror, now, w } = board;
   const news = [waitWord(item), newWord(item)].filter(Boolean).join(" · ");
   const how = news || lifeWord(item, now);
@@ -246,6 +259,7 @@ function Project({ item, star, x, y, board, says, at, gone, dim }: { item: Item;
       data-dim={dim ? "" : undefined}
       data-named={words ? "" : undefined}
       data-says={says}
+      data-hushed={hushed && !at ? "" : undefined}
       disabled={gone}
       tabIndex={at || item.life === "waits" || says ? 0 : -1}
       aria-label={heardOf(item, how)}

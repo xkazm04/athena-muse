@@ -757,6 +757,14 @@
   --lm-pp-row: 0px;
 }
 
+[data-lumen] .lm-pp-projects-one__near[data-few] .lm-pp-projects__name {
+  font-size: calc(var(--lm-fs-home-value) + 5px);
+}
+
+[data-lumen] .lm-pp-projects-one__near[data-few] :is(.lm-pp-projects-one__stand, .lm-pp-projects-one__step) {
+  font-size: calc(var(--lm-fs-home-text) + 2px);
+}
+
 [data-lumen] .lm-pp-projects-one__rows {
   margin: 0;
   padding: 0;
@@ -1137,7 +1145,8 @@
 /* ================= the sky ================= */
 
 [data-lumen] .lm-pp-projects-two {
-  --lm-pp-glow: color-mix(in srgb, var(--lm-mt-cool) 60%, transparent);
+  /* the light of the milky way: hers, deeper */
+  --lm-pp-night: oklch(from var(--lm-mt-cool) calc(l - 0.16) calc(c * 1.8) h);
 
   position: absolute;
   inset: 0;
@@ -1153,7 +1162,7 @@
   block-size: var(--lm-pp-sky-line);
   border-block-end: 1px solid transparent;
   border-image: linear-gradient(90deg, transparent, color-mix(in srgb, var(--lm-mt-cool) 45%, transparent) 20% 80%, transparent) 1;
-  background: radial-gradient(70% 42% at 50% 100%, color-mix(in srgb, var(--lm-mt-cool) 11%, transparent), transparent);
+  background: radial-gradient(70% 34% at 50% 100%, color-mix(in srgb, var(--lm-pp-night) 14%, transparent), transparent);
 }
 
 [data-lumen] [data-version="two"] .lm-pp-projects__head {
@@ -1185,6 +1194,7 @@
 
 [data-lumen] .lm-pp-projects-two__ground svg {
   overflow: visible;
+  will-change: scale, translate;
   scale: var(--lm-pp-nearer);
   translate: calc(var(--lm-pp-lean-x, 0) * var(--lm-pp-leans)) calc(var(--lm-pp-lean-y, 0) * var(--lm-pp-leans));
   transition:
@@ -1197,22 +1207,27 @@
   stroke: var(--lm-mt-ink);
   stroke-width: var(--lm-pp-star);
   stroke-linecap: round;
-  opacity: 0.42;
+  opacity: var(--lm-pp-shines);
 }
 
-[data-lumen] .lm-pp-projects-two__ground svg + svg path {
+[data-lumen] .lm-pp-projects-two__ground svg:nth-of-type(odd) path {
   stroke: var(--lm-mt-cool);
-  opacity: 0.62;
 }
 
 [data-lumen] .lm-pp-projects-two__milk {
   background:
-    radial-gradient(38% 30% at 30% 66%, color-mix(in srgb, var(--lm-mt-cool) 8%, transparent), transparent),
-    radial-gradient(34% 26% at 66% 36%, color-mix(in srgb, var(--lm-mt-cool) 7%, transparent), transparent),
-    linear-gradient(to bottom right, transparent 34%, color-mix(in srgb, var(--lm-mt-cool) 5%, transparent) 50%, transparent 66%);
+    radial-gradient(24% 20% at 24% 74%, color-mix(in srgb, var(--lm-pp-night) 17%, transparent), transparent),
+    radial-gradient(30% 22% at 55% 46%, color-mix(in srgb, var(--lm-pp-night) 13%, transparent), transparent),
+    radial-gradient(22% 20% at 82% 22%, color-mix(in srgb, var(--lm-pp-night) 15%, transparent), transparent),
+    linear-gradient(to bottom right, transparent 36%, color-mix(in srgb, var(--lm-pp-night) 11%, transparent) 46% 53%, transparent 65%);
 }
 
-/* the lines: thin, with the breath of the thing behind the one that is pointed at */
+/* by day it is the same sky in ink, and a cloud of ink is no light */
+[data-lumen][data-palette="pearl"] .lm-pp-projects-two__milk {
+  opacity: 0.45;
+}
+
+/* the lines: thin, and behind them the breath of the thing, stronger in the one that is pointed at */
 [data-lumen] :is(.lm-pp-projects-two__lines, .lm-pp-projects-two__leaders) {
   position: absolute;
   inset: 0;
@@ -1258,11 +1273,11 @@
   fill: color-mix(in srgb, var(--lm-mt-cool) 45%, transparent);
   fill-rule: evenodd;
   stroke-width: 1;
-  opacity: 0;
+  opacity: 0.13;
 }
 
 [data-lumen] .lm-pp-projects-two__lines [data-seen] [data-is="breath"] {
-  opacity: 0.26;
+  opacity: 0.36;
 }
 
 [data-lumen] .lm-pp-projects-two__lines [data-near] [data-is="breath"] {
@@ -1504,6 +1519,11 @@
 
 [data-lumen] .lm-pp-projects-two__words .lm-pp-projects__name small {
   font-size: var(--lm-fs-label);
+}
+
+/* it waits, and others wait longer: its light says so, and its name comes when its constellation is pointed at */
+[data-lumen] .lm-pp-projects-two__project[data-hushed] .lm-pp-projects-two__words {
+  visibility: hidden;
 }
 
 /* what is said only when it is asked for, and more of a name that is there */

@@ -195,11 +195,16 @@ const ALL_PX = 57;
 const LINE_PX = 29;
 /** Over the rows: the way back, and where now is. */
 const OVER_PX = 34;
+/** A kind with few projects has so much of the free room over each of its rows, and never more than so many px. */
+const FREE = 0.62;
+const FREE_PX = 72;
+/** Less than so much is what every row has. */
+const ROW_PX = 8;
 
-/** Which rows say all of it: those that need the person or move, as many as the window holds. */
+/** Which rows say it in one line: none where the window holds all of them, else what is quiet first, and what waits last. */
 function thinIn(items: readonly Item[], room: number): ReadonlySet<string> {
   const quiet = (i: Item) => i.life === "asleep" || i.life === "over";
-  for (const thin of [quiet, (i: Item) => i.life !== "waits", () => true]) {
+  for (const thin of [() => false, quiet, (i: Item) => i.life !== "waits", () => true]) {
     const all = new Set(items.filter(thin).map((i) => i.id));
     if (inLetters((items.length - all.size) * ALL_PX + all.size * LINE_PX) <= room || all.size === items.length) return all;
   }
@@ -218,7 +223,9 @@ function Near({ group, next, board, onNear }: { group: Group; next: Group; board
   const thin = useMemo(() => thinIn(group.items, room), [group, room, letters]);
   // many rows of large letters stand closer, before the window has to be moved for them
   const tight = thin.size === group.items.length && inLetters(thin.size * LINE_PX) > room;
-  const wires = useWires(ref, `${group.items.map((i) => i.id).join()} ${board.w} ${room} ${letters} ${tight}`);
+  // and few rows stand further apart, with larger names, so that the window is theirs
+  const free = thin.size ? 0 : Math.max(0, Math.min(FREE_PX, ((room - inLetters(group.items.length * ALL_PX)) / group.items.length) * FREE));
+  const wires = useWires(ref, `${free} ${group.items.map((i) => i.id).join()} ${board.w} ${room} ${letters} ${tight}`);
   // from row to row with the arrows
   board.arrows.current = (way) => {
     const all = [...(ref.current?.querySelectorAll<HTMLElement>("[data-project]") ?? [])];
@@ -232,7 +239,7 @@ function Near({ group, next, board, onNear }: { group: Group; next: Group; board
   }, [board.arrows]); // eslint-disable-line react-hooks/exhaustive-deps
   const name = groupWord(group.name);
   return (
-    <div ref={ref} className="lm-pp-projects-one__near" data-tight={tight ? "" : undefined}>
+    <div ref={ref} className="lm-pp-projects-one__near" data-tight={tight ? "" : undefined} data-few={free >= FREE_PX / 2 ? "" : undefined} style={free > ROW_PX ? ({ "--lm-pp-row": `${free.toFixed(0)}px` } as CSSProperties) : undefined}>
       <nav className="lm-pp-projects-one__over">
         <button type="button" title={t("pp.projects.paths.back")} onClick={() => onNear(null)}>
           <span aria-hidden="true">{board.mirror ? "›" : "‹"}</span> {t("pp.projects.paths")}
