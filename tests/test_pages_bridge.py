@@ -1,4 +1,4 @@
-"""The bridge and the walls in a real browser (tests/pages/*.test.mjs), where this computer has one."""
+"""The bridge, the walls and the checks in a real browser (tests/pages/*.test.mjs), where this computer has one."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 
 
-@pytest.mark.parametrize("name", ["bridge", "walls"])
+@pytest.mark.parametrize("name", ["bridge", "walls", "checks"])
 def test_in_a_browser(name: str) -> None:
     node = shutil.which("node")
     if not node:

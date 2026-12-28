@@ -4,6 +4,7 @@
 
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ROOT, cleanEnv, freePort, python, sleep, start } from "./stage.mjs";
@@ -44,9 +45,10 @@ export async function startPage({ data = throwaway(), origin, port = 0, ways = f
 
 /** A page of the study (one flat record each, `source.from`, `assumed: true`) as the daemon keeps one. */
 export function ofStudy(told, html) {
-  const { stand } = told;
+  // one kept page (tenants) names a kind without its key
+  const { stand } = told, kinds = stand.kinds.map((k) => (k.key ? k : { ...k, key: k.name, title: k.fields[0].key }));
   const origin = (from = "") => (/you|by hand/i.test(from) ? "person" : /draft|Athena/i.test(from) ? "model:athena" : /file|photo|bill/i.test(from) ? "file:one" : "person");
-  const own = { rev: 1, language: stand.language ?? "en", kinds: stand.kinds, values: stand.values ?? [], figures: stand.figures ?? [], lists: stand.lists ?? [] };
+  const own = { rev: 1, language: stand.language ?? "en", kinds, values: stand.values ?? [], figures: stand.figures ?? [], lists: stand.lists ?? [] };
   const records = told.records.map(({ kind, key, assumed, source, changed, was, turn, sources, ...fields }) => ({
     kind, key, fields,
     source: { origin: origin(source?.from), day: source?.day ?? told.today },
@@ -83,12 +85,32 @@ window.tell = (m) => port.postMessage(m);
 window.of = (type) => heard.filter((m) => m.type === type);
 </script>`;
 
+/** The window's own checks (lumen/pages/frame/checks), as one script for a plain page: `checks.look(eye)`, `checks.use(eye)`. */
+let built = null;
+const checks = () => (built ??= (async () => {
+  const at = join(ROOT, "apps/desktop"), vite = createRequire(join(at, "package.json")).resolve("vite"), { build } = createRequire(vite)("esbuild");
+  const done = await build({ stdin: { contents: 'export { look } from "./src/lumen/pages/frame/checks/look"; export { tryOut as use } from "./src/lumen/pages/frame/checks/use";', resolveDir: at, loader: "ts" }, bundle: true, write: false, format: "iife", globalName: "checks" });
+  return done.outputFiles[0].text;
+})());
+/** What the checks find on the page that is laid there: `word` is look or use. */
+export const check = (w, word, seconds) => w.page.eval(`(async () => {
+  if (!window.checks) await new Promise((done) => { const s = document.createElement("script"); s.src = "/checks.js"; s.onload = done; document.head.append(s); });
+  const at = document.createElement("div"); at.style.cssText = "position:fixed;inset:0;overflow:clip"; document.body.append(at);
+  try { return await checks.${word}({ at, show: { look: "dark" }, ticket: (body) => fetch("/ticket", { method: "POST", body: JSON.stringify(body) }).then((r) => (r.ok ? r.text() : Promise.reject(new Error("no ticket")))), address: (t) => "http://design." + t + ".localhost:" + location.port + "/" }${seconds ? `, ${seconds}` : ""}); } finally { at.remove(); }
+})()`);
+
 /** A server for that window and for the pages in it, at one port. `change`: the headers a page is sent with, for a test
  *  that takes a wall down. */
 export async function serveHost(door, change = (head) => head) {
   const port = await freePort();
   const server = createServer(async (req, res) => {
     const ticket = /^design\.([\w-]+)\.localhost/.exec(req.headers.host ?? "")?.[1];
+    if (req.url === "/checks.js") return void res.writeHead(200, { "content-type": "text/javascript" }).end(await checks());
+    if (req.url === "/ticket") {
+      let body = "";
+      for await (const part of req) body += part;
+      return void (await door().ticket(JSON.parse(body)).then((t) => res.end(t), (e) => res.writeHead(400).end(String(e))));
+    }
     if (!ticket) return void res.writeHead(200, { "content-type": "text/html" }).end(HOST);
     const r = await fetch(`${door().url}/pages/show/${ticket}`, { headers: { Authorization: `Bearer ${door().token}` } });
     const head = Object.fromEntries([...r.headers].filter(([k]) => !["content-length", "server", "date", "connection"].includes(k)));

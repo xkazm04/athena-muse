@@ -31,6 +31,8 @@ TICKET_S = 30
 TICKETS_MAX = 24
 #: How many records the trial `many` holds at least.
 MANY = 300
+#: How many it makes up of a kind that has none.
+MADE = 6
 #: The shell asks for this one itself, at every start: a page of ours that tries the walls (walls.js).
 WALLS = re.compile(r"walls-(\d{1,5})-(\d{1,5})")
 #: The days a page is lived with that are no trial of their own, counted from today.
@@ -75,13 +77,56 @@ def _later(day: str, by: int) -> str:
     return (date.fromisoformat(day) + timedelta(days=by)).isoformat()
 
 
-def _many(records: list[PageRecord]) -> list[PageRecord]:
+def _made(own: OwnSet, records: list[PageRecord], day: str) -> list[PageRecord]:
+    """A few records of each kind that has none yet, so that its lists are drawn too."""
+    out: list[PageRecord] = []
+    for kind in own["kinds"]:
+        if any(r["kind"] == kind["key"] for r in records):
+            continue
+        for n in range(MADE):
+            fields: dict[str, Any] = {}
+            for spec in kind["fields"]:
+                if spec["key"] == kind["title"] and spec["type"] == "words":
+                    fields[spec["key"]] = f"{kind['name']} {n + 1}"
+                elif spec["type"] == "choice" and spec.get("choices"):
+                    fields[spec["key"]] = spec["choices"][n % len(spec["choices"])]
+                elif spec["type"] == "yes_no":
+                    fields[spec["key"]] = n % 2 == 1
+                elif spec["type"] == "day":
+                    fields[spec["key"]] = _later(day, 5 * n - 10)
+            source: Any = {"origin": "person", "day": day}
+            key = f"made-{n + 1}"
+            out.append(
+                {
+                    "kind": kind["key"],
+                    "key": key,
+                    "fields": fields,
+                    "source": source,
+                    "changed": day,
+                    "turn": 0,
+                }
+            )
+    return out
+
+
+def _many(own_set: OwnSet, records: list[PageRecord], day: str) -> list[PageRecord]:
+    records = [*records, *_made(own_set, records, day)]
     own = [r for r in records if r["kind"] != "value"]
+    titles = {
+        k["key"]: k["title"]
+        for k in own_set["kinds"]
+        if any(f["key"] == k["title"] and f["type"] == "words" for f in k["fields"])
+    }
     out, n = list(records), 2
     while own and len(out) < MANY:
         for record in own:
             copy = deepcopy(record)
             copy["key"] = f"{record['key']}~{n}"
+            name = titles.get(record["kind"], "")
+            if isinstance(
+                copy["fields"].get(name), str
+            ):  # each its own name: one that is missing can be told
+                copy["fields"][name] += f" {n}"
             out.append(copy)
         n += 1
     return out
@@ -108,13 +153,11 @@ def _odd(own: OwnSet, records: list[PageRecord]) -> list[PageRecord]:
             spec = fields.get((record["kind"], name))
             if spec and spec["type"] == "words":
                 record["fields"][name] = _ODD[n % len(_ODD)]
-            elif spec and spec["type"] in ("number", "money") and n % 5 == 0:
-                record["fields"][name] = "about ten"
             n += 1
     return out
 
 
-def _copy(own: OwnSet, records: list[PageRecord], trial: str) -> list[PageRecord]:
+def _copy(own: OwnSet, records: list[PageRecord], trial: str, day: str) -> list[PageRecord]:
     if trial == "empty":
         return []
     if trial == "one":
@@ -123,7 +166,7 @@ def _copy(own: OwnSet, records: list[PageRecord], trial: str) -> list[PageRecord
             first.setdefault(record["kind"], record)
         return [r for r in records if r["kind"] == "value" or first[r["kind"]] is r]
     if trial == "many":
-        return _many(records)
+        return _many(own, records, day)
     if trial == "drafts":
         return [{**r, "guessed": list(r["fields"])} for r in records]
     if trial == "gaps":
@@ -156,7 +199,7 @@ def ticket(daemon: Daemon, space_id: str, body: PageShowBody) -> str:
             then = _lived.get(daemon.store, {}).get(space_id, {}).get(trial)
         day, records = (then.day, then.records) if then else (_later(day, _DAYS[trial]), records)
     elif trial:
-        records = _copy(own, records, trial)
+        records = _copy(own, records, trial, day)
     day = _later(day, later)
     summary = daemon.spaces.get(space_id)
     more: dict[str, Any] = {

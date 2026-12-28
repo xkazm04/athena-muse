@@ -156,6 +156,33 @@ test("a second press on the same spot, after a change moved another record there
   assert.deepEqual((await w.heard("act")).flatMap((a) => a.put.map((r) => r.key)), ["eva", "jan"]);
 });
 
+test("a quick second press does not take the button that came in the place of the first, though nothing was changed yet", async () => {
+  await show();
+  await w.inside(`window.go = () => { const b = $("go"); b.textContent = "Try 3 seats"; b.onclick = () => { b.textContent = "Change it to 3 seats"; b.onclick = () => A.set("seats", 3); }; }; 1`);
+  await w.pressOn("#go", 800);
+  const [x, y] = await w.where("#go");
+  await w.press(x, y, 60);
+  await w.press(x, y, 200);
+  assert.equal((await w.heard("act")).length, 0);
+  await sleep(700);
+  await w.press(x, y, 200);
+  assert.deepEqual((await last("act")).put, [{ kind: "value", key: "seats", fields: { value: 3 } }]);
+});
+
+test("a new record may say all of what it is, and one that stands only what the page was signed for", async () => {
+  const two = structuredClone(CASE);
+  two.promise.changes.street = ["+"];
+  await show({}, { case: two, html: PAGE });
+  await w.inside(`window.go = () => A.put("street", null, { name: "Mill Road" }); 1`);
+  await w.pressOn("#go", 200);
+  assert.deepEqual((await last("act")).put[0].fields, { name: "Mill Road" });
+  await sleep(700);
+  await w.inside(`window.go = () => A.put("street", "long-lane", { name: "Other" }); 1`);
+  await w.pressOn("#go", 200);
+  assert.match(await w.inside(`log.at(-1)`), /does not say that it changes "street.name"/);
+  assert.equal((await w.heard("act")).length, 1);
+});
+
 test("drawing again keeps the keyboard, the line that is being typed and the cursor in it", async () => {
   await show();
   await w.pressOn(`[data-record="patient:jan"] input`);

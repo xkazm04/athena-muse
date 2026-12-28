@@ -76,7 +76,10 @@
   const nameAt = (e) => { const c = e.target?.closest?.("button,a,input,select,textarea,summary,[role],[tabindex]"); return c ? `${c.tagName}|${c.getAttribute("aria-label") ?? c.textContent}` : ""; };
   const slip = (e) => {
     if (!real(e) || !last || nowMs() - last.t >= 700 || Math.hypot(e.clientX - last.x, e.clientY - last.y) >= 12) return false;
-    return last.of ? recordAt(e) !== last.of : last.acted && last.name !== "" && nameAt(e) !== last.name;
+    // "Try 3 months" and, come in its place, "Change it to 3 months" are two things; "+1 (3)" and "+1 (4)" are one
+    const bare = (w) => w.replace(/[\d\s.,:]+/g, ""), other = bare(nameAt(e)) !== bare(last.name);
+    if (last.of) return recordAt(e) !== last.of || other;
+    return last.name !== "" && (last.acted ? nameAt(e) !== last.name : other);
   };
   const stop = (e) => { e.preventDefault(); e.stopImmediatePropagation(); };
   addEventListener("pointerdown", (e) => { slipped = slip(e); if (slipped) { spare.hand = spare.wish = 0; stop(e); return; } if (real(e)) last = { t: nowMs(), x: e.clientX, y: e.clientY, of: recordAt(e), name: nameAt(e), acted: false }; }, true);
@@ -155,12 +158,12 @@
     if (trial) { past.push(base); base = lay(base, one.ops); waiting = waiting.filter((a) => a !== one); changed(); }
   }
   const NUMBERS = new Set(["number", "money"]);
-  const clean = (kind, fields) => {
+  const clean = (kind, fields, fresh = false) => {
     const put = {}, empty = [];
     for (const [k, v] of Object.entries(fields ?? {})) {
       const f = kind === "value" ? null : KINDS[kind].fields.find((x) => x.key === k);
       if (kind !== "value" && !f) throw new Error(`athena: "${kind}" has no field "${k}" (there are: ${KINDS[kind].fields.map((x) => x.key).join(", ")})`);
-      if (kind !== "value") may(kind, k);
+      if (kind !== "value" && !fresh) may(kind, k); // whoever may add one may say what it is
       if (v === undefined) continue;
       if (v === null || v === "" || (Array.isArray(v) && !v.length)) empty.push(k);
       else if (typeof v === "number" && !Number.isFinite(v)) throw new Error(`athena: "${k}" is no number (athena.read tells a number from words)`);
@@ -183,7 +186,7 @@
     write1(kind, k, more, there ? undefined : was, !there);
     return given ? k : shownAs(rows.get(idOf(kind, k)));
   };
-  const write1 = (kind, key, fields, was, fresh = false) => change({ do: "put", kind, key, ...clean(kind, fields), ...(was && typeof was === "object" ? { was: copy(was) } : {}), ...(fresh ? { fresh } : {}) });
+  const write1 = (kind, key, fields, was, fresh = false) => change({ do: "put", kind, key, ...clean(kind, fields, fresh || !!act?.ops.some((o) => o.fresh && o.kind === kind && o.key === key)), ...(was && typeof was === "object" ? { was: copy(was) } : {}), ...(fresh ? { fresh } : {}) });
   const oneValue = (key) => { known(VALUES, key, "value"); if (promise && !(promise.changes.value ?? []).includes(key)) throw new Error(`athena: this page does not say that it changes the value "${key}"`); };
   const keepOne = (kind, key) => { if (kind !== "value") known(KINDS, kind, "kind"); const r = rows.get(idOf(kind, key)); if (!r?.guessed?.length) return; change({ do: "keep", kind, key: String(key), fields: Object.fromEntries(r.guessed.map((f) => [f, r.fields[f]]).filter(([, v]) => v !== undefined)) }); };
   const removeOne = (kind, key) => { known(KINDS, kind, "kind"); may(kind, "-"); const id = idOf(kind, key); if (rows.has(id)) change({ do: "remove", kind, key: String(key) }); };
@@ -388,7 +391,7 @@
     if (!e.hasAttribute("tabindex") && !/^(BUTTON|A|INPUT)$/.test(e.tagName)) e.tabIndex = 0;
     e.setAttribute("aria-roledescription", e.getAttribute("aria-roledescription") ?? "drag"); e.style.touchAction = "none";
     e.addEventListener("pointerdown", (p) => { if (p.button !== 0 || holding) return; const x = p.clientX, y = p.clientY; let moved = false;
-      const go = (q) => { if (!moved && Math.hypot(q.clientX - x, q.clientY - y) < 5) return; if (!moved) { moved = true; holding = { e, at: null }; e.setAttribute("data-held", ""); e.setPointerCapture?.(p.pointerId); e.style.pointerEvents = "none"; } e.style.translate = `${q.clientX - x}px ${q.clientY - y}px`; const under = document.elementFromPoint(q.clientX, q.clientY); over(places().find((pl) => pl === under || pl.contains(under)) ?? null); };
+      const go = (q) => { if (!moved && Math.hypot(q.clientX - x, q.clientY - y) < 5) return; if (!moved) { moved = true; holding = { e, at: null }; e.setAttribute("data-held", ""); try { e.setPointerCapture(p.pointerId); } catch { /* a try of the checks has no pointer of the browser */ } e.style.pointerEvents = "none"; } e.style.translate = `${q.clientX - x}px ${q.clientY - y}px`; const under = document.elementFromPoint(q.clientX, q.clientY); over(places().find((pl) => pl === under || pl.contains(under)) ?? null); };
       const out = (q) => { removeEventListener("pointermove", go, true); removeEventListener("pointerup", out, true); removeEventListener("pointercancel", out, true); if (!moved) return; addEventListener("click", stop, { capture: true, once: true }); later(() => removeEventListener("click", stop, true), 0); end(q.type === "pointerup"); };
       addEventListener("pointermove", go, true); addEventListener("pointerup", out, true); addEventListener("pointercancel", out, true); });
     e.addEventListener("keydown", (k) => {

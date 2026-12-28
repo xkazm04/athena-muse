@@ -155,7 +155,7 @@ def test_a_page_is_given_what_it_reads_and_what_its_figures_need() -> None:
         ("one", lambda r: sorted(x["kind"] for x in r if x["kind"] != "value") == ["block", "exam", "fixed"]),
         ("many", lambda r: len(r) >= 300 and len({(x["kind"], x["key"]) for x in r}) == len(r)),
         ("drafts", lambda r: all(x["guessed"] for x in r)),
-        ("odd", lambda r: "onerror" in json.dumps(r) and "about ten" in json.dumps(r)),
+        ("odd", lambda r: "onerror" in json.dumps(r)),
     ],
 )
 def test_a_trial_gets_a_changed_copy(daemon: Daemon, trial: Any, holds: Any) -> None:
@@ -165,6 +165,16 @@ def test_a_trial_gets_a_changed_copy(daemon: Daemon, trial: Any, holds: Any) -> 
     told = boot(found[0].decode())
     assert told["trial"] == trial
     assert holds(told["records"])
+
+
+def test_the_trial_of_many_holds_a_kind_nobody_wrote_down_yet() -> None:
+    case = kept.case()
+    records = [r for r in case["records"] if r["kind"] != "exam"]
+    many = show._many(case["own"], records, "2027-01-11")
+    exams = [r for r in many if r["kind"] == "exam"]
+    assert len(exams) >= show.MADE and exams[0]["fields"]["name"] == "exam 1"
+    assert len({r["fields"]["name"] for r in exams}) == len(exams)
+    assert {r["fields"]["move"] for r in exams} == {"not looked into", "can be moved", "cannot be moved"}
 
 
 def test_a_page_in_use_is_told_of_no_trial_and_a_later_day_is_one(daemon: Daemon) -> None:

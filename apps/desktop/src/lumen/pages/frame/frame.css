@@ -288,6 +288,21 @@
   background: var(--lm-bg2);
 }
 
+/* the pages on trial: under the one that is shown, in sight for the browser and for nobody else */
+[data-lumen] .lm-ontrial {
+  position: absolute;
+  inset: 0;
+  z-index: var(--lm-z-texture);
+  overflow: clip;
+  pointer-events: none;
+}
+
+[data-lumen] .lm-ontrial__left {
+  margin: 0;
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink3);
+}
+
 @media (prefers-reduced-motion: reduce) {
   [data-lumen] .lm-over__card,
   [data-lumen] .lm-page__opening {
