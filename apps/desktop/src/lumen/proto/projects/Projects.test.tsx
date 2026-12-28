@@ -1,0 +1,236 @@
+// The three versions of the page in the whole window, over a mocked daemon: all of the projects are there, one opens
+// into the talk about it, what is asked there is answered there, and her reading can be corrected.
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import * as api from "../../../lib/api";
+import type { ProjectReading, SpaceSummary } from "../../../lib/contract";
+import { resetMain, useMain } from "../../../main/store";
+import { aProject } from "../../../testing/made";
+import { openShell } from "../../../testing/shell";
+import { tidy } from "../../../testing/tidy";
+import { herIn } from "../../her/testing/quiet";
+import { resetHome } from "../../home/store";
+import { aHome, at, NOW, wait } from "../../home/testing/homes";
+import { useLocalPrefs } from "../../prefs";
+import { resetShell } from "../../shell/state";
+import { done, heldRuns, runs, send, text } from "../../shell/testing/runs";
+import { useProto } from "../kind";
+import { resetSaid } from "./ask";
+import { useFixing } from "./fix";
+import type { Version } from "./parts";
+
+vi.mock("../../../lib/api");
+vi.mock("../../../lib/windows");
+vi.mock("../../../lib/daemon", async (real) => (await import("../../../testing/quiet")).quietDaemon(await real()));
+
+const reading = (over: Partial<ProjectReading> = {}): ProjectReading => ({ category: "Home", stand: "Two flats are left to see.", steps: [{ text: "The bank", state: "done" }, { text: "The deposit", state: "now" }, { text: "The move", state: "ahead" }], at: at(9), by: "scripted", stale: false, ...over }) as ProjectReading;
+const pending = (total: number): SpaceSummary["pending"] => ({ total, cards: total, drafts: 0, unknown: 0, overdue: 0, routines: 0 });
+const one = (id: string, name: string, over: Partial<SpaceSummary> = {}) => aProject({ id, name, used: at(10), updated: at(10), ...over });
+const flat = one("spc_flat", "Flat in the old town (simulated)", { reading: reading(), pending: pending(1) });
+const garden = one("spc_garden", "Allotment", { reading: reading({ category: "Garden", stand: "The beds sleep." }), used: at(9) });
+const taxes = one("spc_taxes", "Taxes", { reading: reading({ category: "Money", stand: "Paid.", steps: [{ text: "Paid", state: "done" }] }), phase: "closed", used: at(9, 200) });
+const someday = one("spc_someday", "Someday", { reading: undefined, used: at(9, 90) });
+const FEW = [flat, garden, taxes, someday];
+const MANY = [...FEW, ...Array.from({ length: 10 }, (_, i) => one(`spc_more${i}`, `Errand ${i}`, { reading: reading({ category: "Town" }) }))];
+
+async function page(version: Version, spaces = FEW) {
+  vi.mocked(api.spaces).mockResolvedValue(spaces);
+  useProto.getState().choose("projects", version);
+  await openShell("#projects", { spaces });
+  await waitFor(() => expect(document.querySelector(`[data-version="${version}"]`)).not.toBeNull());
+}
+const project = (id: string) => document.querySelector<HTMLElement>(`[data-project="${id}"]`)!;
+const talk = () => document.querySelector<HTMLElement>(".lm-pp-projects-talk");
+const click = (el: Element) => act(async () => void fireEvent.click(el));
+const press = (key: string) => act(async () => void fireEvent.keyDown(document.activeElement ?? document.body, { key }));
+const inTalk = () => within(talk()!);
+
+beforeEach(() => {
+  vi.stubGlobal("CSS", { escape: (id: string) => id }); // jsdom has none
+  heldRuns();
+  document.documentElement.setAttribute("data-motion", "calm");
+  Object.assign(window, { innerWidth: 1440, innerHeight: 900 });
+  vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
+  useLocalPrefs.getState().reread();
+  resetShell();
+  resetSaid();
+  useFixing.setState({ busy: null, problem: null, moved: null });
+  window.location.hash = "#projects";
+  resetMain();
+  resetHome();
+  herIn("home");
+  vi.mocked(api.home).mockResolvedValue(aHome({ waits: [wait({ kind: "card", space_id: "spc_flat", ref: "crd_1", title: "Agree the deposit" })] }));
+  vi.mocked(api.needs).mockResolvedValue({ needs: [] });
+  vi.mocked(api.conversation).mockResolvedValue([]);
+  vi.mocked(api.conversationPage).mockResolvedValue({ turns: [], earlier: 0 });
+  vi.mocked(api.memory).mockResolvedValue({ rows: [], showing: 0, total: 0 });
+  vi.mocked(api.spaceRoutines).mockResolvedValue([]);
+  vi.mocked(api.spaceSites).mockResolvedValue([]);
+  vi.mocked(api.spaceApps).mockResolvedValue([]);
+  vi.mocked(api.listAgents).mockResolvedValue([]);
+});
+tidy();
+
+describe.each(["one", "two", "three"] as const)("version %s", (version) => {
+  it("has all of the projects, in the groups she named, and says how they stand", async () => {
+    await page(version);
+    if (version === "one") await click(screen.getByRole("button", { name: /Show all 4/ }));
+    for (const s of FEW) expect(project(s.id)).toBeTruthy();
+    for (const name of ["Home", "Garden", "Money", "Not sorted yet"]) expect(screen.getAllByText(name).length).toBeGreaterThan(0);
+    expect(screen.getByText("3 projects are open. 1 of them waits for you.")).toBeTruthy();
+    expect(project("spc_flat").getAttribute("aria-label")).toContain("1 waits for you Two flats are left to see. 1 of 3 steps done. Now: The deposit.");
+    // the overview is one read of all of them
+    expect(api.pending).not.toHaveBeenCalled();
+  });
+
+  it("opens the talk about one, and Escape goes back to the same place", async () => {
+    await page(version);
+    await click(project("spc_flat"));
+    expect(inTalk().getByRole("heading", { level: 2 }).textContent).toContain("Flat in the old town");
+    const road = inTalk().getByRole("list", { name: "The road" });
+    expect(within(road).getAllByRole("listitem").map((x) => x.textContent)).toEqual(["The bankdone", "The depositnow", "The moveahead"]);
+    expect(inTalk().getByText("Agree the deposit")).toBeTruthy();
+    await press("Escape");
+    expect(talk()).toBeNull();
+    expect(document.activeElement).toBe(project("spc_flat"));
+  });
+
+  it("answers in the talk, and the shell does not say it a second time", async () => {
+    await page(version);
+    await click(project("spc_flat"));
+    await click(inTalk().getByRole("button", { name: "What exactly waits for me here?" }));
+    expect(runs[0]!.body).toMatchObject({ text: "What exactly waits for me here?", space_id: "spc_flat" });
+    await send(runs[0]!, { type: "start", turn_id: "turn_1", engine: "scripted", simulated: true });
+    await text(runs[0]!, "turn_1", "Only the deposit.");
+    expect(screen.getAllByText("Only the deposit.")).toHaveLength(1);
+    expect(inTalk().getByText("Simulated")).toBeTruthy();
+    await done(runs[0]!, "turn_1");
+    expect(inTalk().queryByRole("button", { name: "Stop" })).toBeNull();
+    expect(screen.getAllByText("Only the deposit.")).toHaveLength(1);
+  });
+});
+
+describe("the talk", () => {
+  it("takes the question box: what is typed there is about the project that is open", async () => {
+    await page("one");
+    await click(project("spc_garden"));
+    const box = screen.getByPlaceholderText("Ask me about Allotment");
+    fireEvent.change(box, { target: { value: "When do I sow?" } });
+    await act(async () => void fireEvent.submit(box.closest("form")!));
+    expect(runs[0]!.body).toMatchObject({ text: "When do I sow?", space_id: "spc_garden" });
+    expect(inTalk().getByText("When do I sow?")).toBeTruthy();
+  });
+
+  it("goes on to the next project with an arrow", async () => {
+    await page("one");
+    await click(project("spc_flat"));
+    await press("ArrowRight");
+    expect(talk()!.getAttribute("aria-label")).toBe("Allotment");
+    await press("ArrowLeft");
+    expect(talk()!.getAttribute("aria-label")).toBe("Flat in the old town");
+  });
+
+  it("reads what waits there only for the one that is open, when Home does not name all of it", async () => {
+    vi.mocked(api.pending).mockResolvedValue({ space_id: "spc_garden", items: [{ kind: "card", ref: "crd_9", line: "Keep the day the water is turned off" }], counts: { total: 1, cards: 1, drafts: 0, unknown: 0, overdue: 0, routines: 0 }, at: at(9) });
+    await page("one", [flat, { ...garden, pending: pending(1) }]);
+    await click(project("spc_garden"));
+    expect(await inTalk().findByText("Keep the day the water is turned off")).toBeTruthy();
+    expect(vi.mocked(api.pending).mock.calls).toEqual([["spc_garden"]]);
+  });
+
+  it("puts it under another kind, and takes that back", async () => {
+    const moved = reading({ category: "Garden", category_by: "person" });
+    vi.mocked(api.setReading).mockResolvedValue({ reading: moved });
+    vi.mocked(api.dropReading).mockResolvedValue({ reading: reading() });
+    await page("one");
+    await click(project("spc_flat"));
+    await click(inTalk().getByRole("button", { name: "Kind: Home. Choose another" }));
+    await click(inTalk().getByRole("button", { name: "Garden" }));
+    expect(api.setReading).toHaveBeenCalledWith("spc_flat", { category: "Garden" });
+    expect(inTalk().getByRole("button", { name: "Kind: Garden. Choose another" })).toBeTruthy();
+    await press("Escape");
+    expect(screen.getByText(/Flat in the old town stands under Garden now/)).toBeTruthy();
+    await click(screen.getByRole("button", { name: "Take it back" }));
+    expect(api.dropReading).toHaveBeenCalledWith("spc_flat");
+    expect(useMain.getState().spaces.find((s) => s.id === "spc_flat")!.reading!.category).toBe("Home");
+  });
+
+  it("keeps the steps the person wrote, with the place they pressed as now", async () => {
+    vi.mocked(api.setReading).mockImplementation(async (_id, body) => ({ reading: reading({ ...(body as Partial<ProjectReading>), steps_by: "person" }) }));
+    await page("one");
+    await click(project("spc_flat"));
+    await click(inTalk().getByRole("button", { name: "Correct the steps" }));
+    fireEvent.change(inTalk().getByRole("textbox", { name: "Step 3" }), { target: { value: "The keys" } });
+    await click(inTalk().getByRole("button", { name: "I am here: The keys" }));
+    await click(inTalk().getByRole("button", { name: "Keep these steps" }));
+    expect(api.setReading).toHaveBeenCalledWith("spc_flat", { steps: [{ text: "The bank", state: "done" }, { text: "The deposit", state: "done" }, { text: "The keys", state: "now" }] });
+    expect(inTalk().getByText(/These are your steps/)).toBeTruthy();
+  });
+
+  it("leaves a correction with Escape, and the talk only with the next", async () => {
+    await page("one");
+    await click(project("spc_flat"));
+    await click(inTalk().getByRole("button", { name: "Correct the steps" }));
+    inTalk().getByRole("textbox", { name: "Step 3" }).focus();
+    await press("Escape");
+    expect(inTalk().queryByRole("textbox")).toBeNull();
+    expect(api.setReading).not.toHaveBeenCalled();
+    await press("Escape");
+    expect(talk()).toBeNull();
+  });
+
+  it("says why it could not be read again", async () => {
+    vi.mocked(api.readAgain).mockRejectedValue(new Error("no engine is connected"));
+    await page("one", [{ ...flat, reading: reading({ stale: true }) }, garden]);
+    await click(project("spc_flat"));
+    await click(inTalk().getByRole("button", { name: "Read it again" }));
+    expect(inTalk().getByRole("alert").textContent).toContain("I could not read it again.");
+  });
+
+  it("says of a project without a reading that there is none", async () => {
+    await page("two");
+    await click(project("spc_someday"));
+    expect(inTalk().getByText("I have not read this one yet.")).toBeTruthy();
+    expect(inTalk().getByText("I see no road here yet.")).toBeTruthy();
+    expect(inTalk().getByRole("button", { name: "Kind: Not sorted yet. Choose another" })).toBeTruthy();
+  });
+});
+
+describe("finding", () => {
+  it("is there from the thirteenth project on: a letter begins it, Enter opens the first", async () => {
+    await page("one", MANY);
+    await press("a");
+    const find = screen.getByRole("searchbox", { name: "Find a project" });
+    fireEvent.change(find, { target: { value: "allot" } });
+    await waitFor(() => expect(document.querySelectorAll("[data-project]")).toHaveLength(1));
+    fireEvent.keyDown(find, { key: "Enter" });
+    await waitFor(() => expect(talk()?.getAttribute("aria-label")).toBe("Allotment"));
+  });
+
+  it("is not there for a few", async () => {
+    await page("one");
+    expect(screen.queryByRole("searchbox")).toBeNull();
+  });
+});
+
+describe("a sky", () => {
+  it("goes nearer to a group, on to the next, and back out", async () => {
+    await page("three");
+    await click(screen.getByRole("button", { name: "Home, 1 project. Go nearer" }));
+    expect(project("spc_flat").dataset.says).toBe("all");
+    expect((project("spc_garden") as HTMLButtonElement).disabled).toBe(true);
+    await press("ArrowRight");
+    expect(project("spc_garden").dataset.says).toBe("all");
+    await press("Escape");
+    expect(project("spc_garden").dataset.says).toBe("name");
+  });
+});
+
+describe("a page without projects", () => {
+  it("invites to the first one", async () => {
+    await page("one", []);
+    expect(screen.getByText("Nothing is on its way yet.")).toBeTruthy();
+    await click(screen.getByRole("button", { name: "Begin something new" }));
+    expect(useMain.getState().route).toMatchObject({ view: "buildup", id: null });
+  });
+});
