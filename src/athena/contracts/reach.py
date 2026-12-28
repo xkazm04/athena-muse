@@ -439,8 +439,11 @@ class FileItem(TypedDict):
     mime: str
     size: int
     sha256: str
-    origin: str  # the site it was downloaded from
+    origin: str  # the site it was downloaded from, or "you" for one the person brought
     created: str
+    #: How far she has read it into the project; omitted for a file nobody asked her to read.
+    reading: NotRequired[Literal["waiting", "read", "partly", "cannot"]]
+    unread: NotRequired[str]  # partly, cannot: what she could not read, in plain words
 
 
 class FileList(TypedDict):

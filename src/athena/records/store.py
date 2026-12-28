@@ -648,6 +648,8 @@ class Records:
         In a shared project it goes from everyone's copy (ADR 0070): that is written in the same
         transaction."""
         item = self.get(record_id)
+        if item["kind"] == "own":  # taken out on its page, where Undo brings it back
+            raise ApiError("bad_request", "take it out on the project's page")
         self.drop(item["space_id"], item["kind"], item["key"], tell=True)
         return item
 

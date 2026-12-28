@@ -106,7 +106,9 @@ def _record(store: Store, keys: Keys, row: sqlite3.Row, item: RecordItem) -> boo
     if sent_home(item):
         return False
     share_id, space_id, me = str(row["share_id"]), str(row["space_id"]), keys.fingerprint
-    kind: RecordKind = item["kind"]
+    kind = item["kind"]
+    if kind == "own":  # a kind the project keeps for itself stays on this computer; nobody else reads it
+        return False
     body = items.to_wire(store, share_id, space_id, me, kind, dict(item["body"]))
     if body is None:  # a record of a file that stays here
         return False

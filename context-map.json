@@ -7,8 +7,8 @@
     "git_commit": "c3edcd27216ee92de30d5f8d12888e7824bdcc43"
   },
   "stats": {
-    "contexts": 44,
-    "files": 2020
+    "contexts": 45,
+    "files": 2025
   },
   "groups": [
     {
@@ -870,6 +870,34 @@
       ],
       "entry_points": [
         "apps/desktop/src/lumen/lab/testing/labs.json"
+      ],
+      "api_surface": ""
+    },
+    {
+      "id": "page-of-her-own",
+      "name": "page-of-her-own",
+      "group": "projects",
+      "category": "logic",
+      "description": "A page Athena writes for a project herself: its own kinds and rules, the page and its versions, filling it, a press and what follows from it, and the window's side of all that.",
+      "keywords": [
+        "page",
+        "own kinds",
+        "figures",
+        "rules",
+        "versions",
+        "fill",
+        "bridge",
+        "promise"
+      ],
+      "file_paths": [
+        "src/athena/contracts/consult.py",
+        "src/athena/contracts/fill.py",
+        "src/athena/contracts/own.py",
+        "src/athena/contracts/pages.py",
+        "tests/test_pages_contract.py"
+      ],
+      "entry_points": [
+        "src/athena/pages/run.py"
       ],
       "api_surface": ""
     },

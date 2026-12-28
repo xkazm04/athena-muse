@@ -13,11 +13,15 @@ from athena.contracts.base import *
 from athena.contracts.buildup import *
 from athena.contracts.character import *
 from athena.contracts.chores import *
+from athena.contracts.consult import *
 from athena.contracts.conversation import *
 from athena.contracts.engines import *
 from athena.contracts.events import *
+from athena.contracts.fill import *
 from athena.contracts.home import *
 from athena.contracts.lab import *
+from athena.contracts.own import *
+from athena.contracts.pages import *
 from athena.contracts.partner import *
 from athena.contracts.projects import *
 from athena.contracts.reach import *
