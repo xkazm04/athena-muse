@@ -577,7 +577,7 @@ class Store:
     @contextmanager
     def snapshot(self) -> Iterator[sqlite3.Connection]:
         """A connection of its own that only reads, over the store as it stands now, for a read of seconds
-        (ADR 0116): it holds no lock, so everyone else reads and writes meanwhile, and none of what they
+        (ADR 0124): it holds no lock, so everyone else reads and writes meanwhile, and none of what they
         write shows in it. In memory there is one connection only, so there it is a transaction."""
         if self._path is None:
             with self.tx() as db:

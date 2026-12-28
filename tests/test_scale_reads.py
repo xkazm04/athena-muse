@@ -1,4 +1,4 @@
-"""What grows with use is read by what is asked, not by all there ever was (ADR 0115): each read here is
+"""What grows with use is read by what is asked, not by all there ever was (ADR 0123): each read here is
 counted, or looked at in SQLite's own plan, so a store with years in it costs what a new one does."""
 
 from __future__ import annotations

@@ -1,4 +1,4 @@
-# 0116 - A route's work runs in a worker thread, and a long read has its own connection
+# 0124 - A route's work runs in a worker thread, and a long read has its own connection
 
 Status: accepted
 Date: 2026-12-28
@@ -25,7 +25,7 @@ for 87 ms (6 MB of JSON), and whoever waited for the store's lock on the loop ma
 
 Considered and not done: a pool of read connections for every read. An event may be published inside the
 transaction that made it true; a window that hears it reads at once, and on another connection would read the
-store from before it. The one lock is what makes that read wait. After ADR 0115 the reads under it take a few
+store from before it. The one lock is what makes that read wait. After ADR 0123 the reads under it take a few
 milliseconds, so there is little to win for that.
 
 ## Consequences

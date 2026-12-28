@@ -1,4 +1,4 @@
-# 0117 - A window reads again what an event named, and a burst once
+# 0125 - A window reads again what an event named, and a burst once
 
 Status: accepted
 Date: 2026-12-27

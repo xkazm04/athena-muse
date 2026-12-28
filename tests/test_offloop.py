@@ -1,4 +1,4 @@
-"""Nothing a route does holds the event loop, and a long read holds nobody (ADR 0116)."""
+"""Nothing a route does holds the event loop, and a long read holds nobody (ADR 0124)."""
 
 from __future__ import annotations
 

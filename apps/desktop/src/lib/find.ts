@@ -15,7 +15,7 @@ export function fold(text: string): string {
     .toLowerCase();
 }
 
-/** What a search looks through, made once a project: an unchanged one stays the same object (ADR 0117). */
+/** What a search looks through, made once a project: an unchanged one stays the same object (ADR 0125). */
 const searched = new WeakMap<SpaceSummary, string>();
 
 /** Whether a project or a need holds every word of `query` in its name or brief; null when no word is asked. */

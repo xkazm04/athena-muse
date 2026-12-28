@@ -2,7 +2,7 @@
 
 What a heavy person's store holds must not slow the app down. `node scripts/perf/probe.mjs --scale 500` fills
 the showcase with years of use and reads the daemon and the window over it, `--slow 4` on a computer four
-times slower ([dev modes](dev-modes.md)). What was changed for it, each read with its reason in ADR 0115:
+times slower ([dev modes](dev-modes.md)). What was changed for it, each read with its reason in ADR 0123:
 
 ## What the daemon reads
 
@@ -25,14 +25,14 @@ times slower ([dev modes](dev-modes.md)). What was changed for it, each read wit
 - **Every project's routines** come in one answer: `GET /routines`. Code: `routines/store.py` (`everywhere`).
 - **Recall** ranks a question's matches once for facts and exchanges both. Code: `Memory.recall`.
 
-## Who waits for whom (ADR 0116)
+## Who waits for whom (ADR 0124)
 
 - **A route's work** runs in a worker thread, so no answer holds up the events or another request. Code:
   `offloop.py`; `tests/test_offloop.py` names the handlers that stay on the loop.
 - **The export** reads through a connection of its own, over the store as it stood when it began. Code:
   `Store.snapshot`.
 
-## What the window reads (ADR 0117)
+## What the window reads (ADR 0125)
 
 - **An event** makes the window read again the one project it names, and a burst of them is one read: the first
   at once, the rest together 300 ms later. Code: `lib/joined.ts` (`gathered`), `main/store.ts` (`followSpace`).
@@ -46,7 +46,7 @@ times slower ([dev modes](dev-modes.md)). What was changed for it, each read wit
   when it is opened again. Code: `main/store.ts` (`heldLast`).
 - **One event stream** serves the whole window. Code: `lib/daemon.ts` (`subscribe`).
 
-## What the window draws (ADR 0118)
+## What the window draws (ADR 0126)
 
 - **A panel's list** draws the items its panel may hold and counts the rest; **a page's list** draws the next
   part as it is scrolled to, and its foot says how many are left. Code: `lumen/places/parts.tsx` (`Fit`,

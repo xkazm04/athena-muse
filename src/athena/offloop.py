@@ -1,4 +1,4 @@
-"""A route's work runs in a worker thread, never on the event loop (ADR 0116).
+"""A route's work runs in a worker thread, never on the event loop (ADR 0124).
 
 A handler written as a plain ``def`` is run in a worker thread by the server, so its reads of the store and
 the building of its answer hold up nobody: not another request, not the events the windows listen to. The one

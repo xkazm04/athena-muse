@@ -100,7 +100,7 @@ export const DRAWN_STEP = 24;
 
 /**
  * How much of a long list is drawn: its first part, and more each time the end of what is drawn comes near
- * the screen, so a list of hundreds costs what is looked at (ADR 0118). `of` names the list: another list, or
+ * the screen, so a list of hundreds costs what is looked at (ADR 0126). `of` names the list: another list, or
  * another search, starts again from its first part. Answers how many to draw, and the foot to draw after them:
  * a button that says how many are left, which is pressed by coming into view; null when all are drawn.
  */

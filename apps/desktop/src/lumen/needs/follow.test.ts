@@ -1,4 +1,4 @@
-// The needs follow what happened to a need, and only while something on screen is drawn from them (ADR 0117).
+// The needs follow what happened to a need, and only while something on screen is drawn from them (ADR 0125).
 import { beforeEach, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
 import type { SpaceSummary } from "../../lib/contract";

@@ -1,4 +1,4 @@
-# 0115 - What grows with use is read by what is asked, not by all there ever was
+# 0123 - What grows with use is read by what is asked, not by all there ever was
 
 Status: accepted
 Date: 2026-12-27
@@ -43,4 +43,4 @@ each statement had gone on growing.
 - `tests/test_scale_reads.py` holds each read to its index or its number of statements, so a new clause that
   puts a full scan back fails there and not in the third year.
 - The project list still counts every record's key, 27 ms of its 40 at 50,000 revisions. A window reads one
-  project after an event (ADR 0117), so it pays that when it opens.
+  project after an event (ADR 0125), so it pays that when it opens.
