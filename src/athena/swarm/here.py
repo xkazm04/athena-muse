@@ -141,7 +141,11 @@ class _Standing(_Seat):
         try:
             argv = self.agent.check_argv(self.program, command, job, number)
             program = Program(
-                argv, cwd=job.cwd, env=self.agent.check_env(command, job), keep=output.RAW_BYTES
+                argv,
+                cwd=job.cwd,
+                env=self.agent.check_env(command, job),
+                keep=output.RAW_BYTES,
+                background=True,
             )
         except OSError:
             return _Ran(ok=False, started=False)

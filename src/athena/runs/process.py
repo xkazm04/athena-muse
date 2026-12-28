@@ -7,6 +7,9 @@ with it. Elsewhere it leads a process group of its own (a daemon that is killed 
 `watched` ends the tree on a Stop, at a deadline, and once the program itself has ended, since what it
 left running would hold its output open for ever.
 
+A program in the `background` gives way, with all it starts, to what the person does (on Windows). Setting
+cores aside for the person was tried instead and made their programs wait longer (docs/concepts/swarms).
+
 A program started with `keep` has both its streams read into one, of which only the last bytes are held,
 so it may print without end."""
 
@@ -33,6 +36,8 @@ _CHUNK = 65536
 _CREATE_SUSPENDED = 0x00000004
 _KILL_ON_JOB_CLOSE = 0x00002000
 _PROCESS_MEMORY = 0x00000100
+_PRIORITY_CLASS = 0x00000020
+_BELOW_NORMAL = 0x00004000
 _EXTENDED_LIMITS = 9  # JobObjectExtendedLimitInformation
 
 
@@ -76,11 +81,12 @@ class Program:
         shell: bool = False,
         keep: int = 0,
         memory: int = 0,
+        background: bool = False,
     ) -> None:
         """`errors` receives stderr (dropped when None); `output` False drops stdout too. `keep` instead
         holds that many of the last bytes of both, for `printed`. `memory`: the bytes each of its processes
-        may have, on Windows; elsewhere the program sets its own limit. Raises OSError when it could not be
-        started."""
+        may have, on Windows; elsewhere the program sets its own limit. `background`: it
+        and all it starts give way to other programs. Raises OSError when it could not be started."""
         flags = 0
         if sys.platform == "win32":
             flags = subprocess.CREATE_NO_WINDOW | _CREATE_SUSPENDED
@@ -108,7 +114,7 @@ class Program:
         self._kept = bytearray()
         self._reader: threading.Thread | None = None
         if sys.platform == "win32":
-            self._hold(memory)
+            self._hold(memory, background)
         if stdin is not None:
             # On its own thread: a program that does not read would otherwise hold the run before it is
             # watched.
@@ -137,7 +143,7 @@ class Program:
             self._proc.stdin.write(words)
             self._proc.stdin.close()
 
-    def _hold(self, memory: int) -> None:
+    def _hold(self, memory: int, background: bool) -> None:
         """Puts the suspended process in a job that dies with its handle, then lets it run."""
         if sys.platform != "win32":
             return
@@ -150,8 +156,12 @@ class Program:
             ctypes.c_uint32,
         ]
         limits = _Extended()
-        limits.BasicLimitInformation.LimitFlags = _KILL_ON_JOB_CLOSE | (_PROCESS_MEMORY if memory else 0)
+        held = limits.BasicLimitInformation
+        held.LimitFlags = _KILL_ON_JOB_CLOSE | (_PROCESS_MEMORY if memory else 0)
         limits.ProcessMemoryLimit = memory
+        if background:
+            held.LimitFlags |= _PRIORITY_CLASS
+            held.PriorityClass = _BELOW_NORMAL
         if self._job._handle is not None:
             kernel32.SetInformationJobObject(
                 self._job._handle, _EXTENDED_LIMITS, ctypes.byref(limits), ctypes.sizeof(limits)

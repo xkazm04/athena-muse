@@ -1588,7 +1588,14 @@ class Runs:
             if job.sandboxed:
                 argv = chosen.agent.check_argv(chosen.program, command, job, number)
                 env = chosen.agent.check_env(command, job)
-            program = Program(argv, cwd=job.cwd, env=env, shell=not job.sandboxed, keep=output.RAW_BYTES)
+            program = Program(
+                argv,
+                cwd=job.cwd,
+                env=env,
+                shell=not job.sandboxed,
+                keep=output.RAW_BYTES,
+                background=True,
+            )
         except OSError:
             return _Ran(ok=False, started=False)
         live.program = program

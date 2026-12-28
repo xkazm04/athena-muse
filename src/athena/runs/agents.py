@@ -471,7 +471,12 @@ class Session:
         self._errors = errors
         self._result = Result()
         self.program = Program(
-            command.argv, cwd=command.cwd, env=command.env, stdin=command.stdin, errors=errors
+            command.argv,
+            cwd=command.cwd,
+            env=command.env,
+            stdin=command.stdin,
+            errors=errors,
+            background=True,
         )
 
     def events(self) -> Iterator[dict[str, Any]]:
