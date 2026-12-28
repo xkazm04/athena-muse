@@ -6,8 +6,8 @@ import type { CanvasApi, Grab } from "../../canvas/Canvas";
 import { meet, seen } from "../../canvas/camera";
 import { snapTo, type Guide } from "../../canvas/snap";
 import type { Box, Spot } from "../../canvas/types";
-import type { AreaPlace } from "./look";
-import { carriedTo, withHanging, type Load, type Placed, type Spots } from "./place";
+import type { AreaPlace, Arrangement } from "./look";
+import { HEART, carriedTo, withHanging, type Load, type Spots } from "./place";
 import type { Scene } from "./scene";
 
 /** Px on the screen within which an edge or a middle draws what is dragged into line. */
@@ -49,7 +49,7 @@ interface Asks {
   canvas: RefObject<CanvasApi>;
   scene: Scene;
   /** Where all of it stands now. */
-  at: RefObject<Placed>;
+  at: RefObject<Arrangement>;
   spots: Spots;
   picked: ReadonlySet<string>;
   /** Keeps what was let go in sight until the owner has it. */
@@ -74,10 +74,11 @@ export function useCarrying({ root, canvas, scene, at, spots, picked, onPlace, p
   /** The cards at their place by style alone; React writes the same when it draws them next. */
   const write = useCallback(
     (carry: Carry, by: Spot, carried: boolean) => {
-      for (const el of root.current?.querySelectorAll<HTMLElement>("[data-thing], [data-area]") ?? []) {
-        if (el.dataset.area !== undefined ? carry.area?.id !== el.dataset.area : !carry.things.has(el.dataset.thing!)) continue;
+      for (const el of root.current?.querySelectorAll<HTMLElement>("[data-thing], [data-area], [data-heart]") ?? []) {
+        const id = el.dataset.heart === undefined ? el.dataset.thing : HEART;
+        if (el.dataset.area !== undefined ? carry.area?.id !== el.dataset.area : !carry.things.has(id!)) continue;
         el.toggleAttribute("data-carried", carried);
-        const b = carry.things.get(el.dataset.thing ?? "");
+        const b = carry.things.get(id ?? "");
         if (b) el.style.transform = `translate(${b.x + by.x}px, ${b.y + by.y}px)`;
       }
     },
@@ -88,7 +89,8 @@ export function useCarrying({ root, canvas, scene, at, spots, picked, onPlace, p
       const { scene, picked } = now.current;
       const from = at.current!;
       const area = scene.areas.find((a) => a.id === id);
-      if (area) return from.corners.has(id) ? { id, by: { x: 0, y: 0 }, guides: [], area: { id, corner: from.corners.get(id)! }, things: new Map(area.things.filter((t) => from.boxes.has(t)).map((t) => [t, from.boxes.get(t)!])) } : null;
+      if (area) return from.areas.has(id) ? { id, by: { x: 0, y: 0 }, guides: [], area: { id, head: from.areas.get(id)!.head }, things: new Map(area.things.filter((t) => from.boxes.has(t)).map((t) => [t, from.boxes.get(t)!])) } : null;
+      if (id === HEART) return { id, by: { x: 0, y: 0 }, guides: [], area: null, things: new Map([[HEART, from.heart]]) };
       if (!from.boxes.has(id)) return null;
       const ids = picked.has(id) ? picked : [id];
       const all = alone ? new Set(ids) : withHanging(ids, scene);
@@ -127,8 +129,8 @@ export function useCarrying({ root, canvas, scene, at, spots, picked, onPlace, p
 
   const grab = useCallback(
     (e: PointerEvent<HTMLElement>): Grab | null => {
-      const el = (e.target as Element).closest<HTMLElement>("[data-thing], [data-area]");
-      const id = el?.dataset.thing ?? el?.dataset.area;
+      const el = (e.target as Element).closest<HTMLElement>("[data-thing], [data-area], [data-rim]");
+      const id = el?.dataset.thing ?? el?.dataset.area ?? (el && HEART);
       if (!id || !now.current.onPlace) return null;
       const alone = e.altKey;
       let carry: Carry | null = null;

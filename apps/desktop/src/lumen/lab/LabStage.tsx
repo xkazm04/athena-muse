@@ -19,6 +19,7 @@ import { IdeaPage, OutPage, PointPage } from "./PointPage";
 import { useAgain } from "./views/again";
 import { Guard } from "./views/Guard";
 import { hold } from "./views/hand";
+import { walk } from "./views/canvas/walk";
 import type { ListOf } from "./views/names";
 import { NamesPage } from "./views/NamesPage";
 import { reachOf } from "./views/reach";
@@ -83,6 +84,7 @@ export interface LabStageProps {
   /** Changes the design by hand; null when they were refused. Without it nothing can be changed there. */
   onChange?: (changes: LabChange[]) => Promise<LabRound | null>;
   onUndo?: () => void;
+  onRedo?: () => void;
   /** Asks for something back that was taken out. */
   onBack?: (id: string) => void;
   /** Before anything is drawn: what she is on, in place of its bare words. */
@@ -119,7 +121,7 @@ function useSizes() {
   return { root, foot, em, face, size };
 }
 
-export function LabStage({ lab, panel, pill, start = null, stays = false, onPanel, ask = lab.asks[0] ?? null, last: made = lab.last ?? null, before, offer = null, over = null, onOver, onPick, picked = null, waits = false, looked, picture, onKeep, onIdea, onAbout, onChange, onUndo, onBack, begin, brief }: LabStageProps) {
+export function LabStage({ lab, panel, pill, start = null, stays = false, onPanel, ask = lab.asks[0] ?? null, last: made = lab.last ?? null, before, offer = null, over = null, onOver, onPick, picked = null, waits = false, looked, picture, onKeep, onIdea, onAbout, onChange, onUndo, onRedo, onBack, begin, brief }: LabStageProps) {
   const locale = useLocale();
   const { root, foot, em, face, size } = useSizes();
   const turn = `${locale}:${size.floor}:${size.face}:${size.fonts}`;
@@ -311,6 +313,8 @@ export function LabStage({ lab, panel, pill, start = null, stays = false, onPane
   const { again, was } = useAgain(lab, reach, !cards);
   const holds = useCallback((ids: readonly string[]) => void onChange?.(ids.map(hold)), [onChange]);
   const list = useCallback((of: ListOf) => onward({ at: "list", of }), [onward]);
+  /** From one to the next on the canvas; the list of their names where nobody walks. */
+  const steps = useCallback((of: ListOf) => void ((walk as (of: ListOf) => unknown)(of) === false && list(of)), [list]);
   const changes = idea?.changes ?? (docked ? ask?.options.find((o) => o.id === over)?.changes : undefined);
   // an answer without a change is shown too: that nothing follows from it is worth knowing before it is pressed
   const does = useMemo(() => (changes ? wouldOf(lab, reach, changes) : null), [lab, reach, changes]);
@@ -381,6 +385,7 @@ export function LabStage({ lab, panel, pill, start = null, stays = false, onPane
                 onOpen={opened}
                 onChange={onChange ?? REFUSED}
                 onUndo={onUndo ?? NOBODY}
+                onRedo={onRedo ?? NOBODY}
                 onKeep={onKeep ?? NOBODY}
                 onIdea={onIdea ?? NOBODY}
                 onAbout={onAbout ?? NOBODY}
@@ -436,7 +441,8 @@ export function LabStage({ lab, panel, pill, start = null, stays = false, onPane
           ringed={view !== "cards"}
           onDrafts={setDrafts}
           held={held}
-          onList={cards ? undefined : list}
+          again={again.size}
+          onList={cards ? undefined : view === "canvas" ? steps : list}
           onHold={() => {
             // let go, they go at once, though the pointer or the focus still rests on the line
             if (held) setDrafts(false);

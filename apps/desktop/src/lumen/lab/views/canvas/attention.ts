@@ -12,4 +12,4 @@ export interface Ground {
   /** The part of what she would change that is pointed at, in the list or on the ground: both are lit. */
   part: string | null;
 }
-export const useGround = create<Ground>()(() => ({ where: null, from: null, part: null }));
+export const useAttention = create<Ground>()(() => ({ where: null, from: null, part: null }));

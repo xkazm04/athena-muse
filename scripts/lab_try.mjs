@@ -39,10 +39,10 @@ function ask(what, data) {
 }
 
 /** The app over `data`: { url, token, origin, designs: {name: id} }. With `scripted` the folder is made when it is
- *  not there. End it with `endAll()` of stage.mjs. */
-export async function up({ data, scripted = false }) {
+ *  not there; `ports` are for the daemon and the window, any two free ones when not given. End it with `endAll()` of stage.mjs. */
+export async function up({ data, scripted = false, ports }) {
   const designs = scripted && !existsSync(data) ? ask("seed", data) : ask("list", data);
-  const [port, window] = [await freePort(), await freePort()];
+  const [port, window] = ports ?? [await freePort(), await freePort()];
   const origin = `http://localhost:${window}`;
   const token = randomBytes(24).toString("base64url");
   let said = "";

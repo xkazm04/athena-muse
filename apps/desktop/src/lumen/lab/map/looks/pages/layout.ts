@@ -4,7 +4,7 @@
 
 import { around, grow } from "../../../../canvas/camera";
 import type { Box, Size } from "../../../../canvas/types";
-import type { AreaPlace, Arrangement } from "../../look";
+import type { AreaPlace, Arrangement, Steps } from "../../look";
 import type { Sizes } from "../../measure";
 import type { Scene } from "../../scene";
 
@@ -12,6 +12,8 @@ import type { Scene } from "../../scene";
 export const CARD = 300;
 export const LEAF = 284;
 export const COL = 356;
+/** From the top of a card to the middle of its first line. */
+export const FIRST = 23;
 /** Between two pages; and from a page's edge to what stands on it. */
 export const WALL = 28;
 export const EDGE = 10;
@@ -37,6 +39,7 @@ const LONG = 16;
 const mastOf = (w: number, low: number) => Math.ceil(Math.max(0.145 * low, 0.066 * w) / 90) * 90;
 /** What of it its words take; the rest is the room under them. */
 const MAST = 0.89;
+export const STEPS: Steps = { gap: GAP, into: STEP, level: GAP, beside: COL - CARD, below: TOP, apart: WALL };
 /** How many ways to go on are kept while the best one is looked for. */
 const KEPT = 48;
 /** The steps heights are weighed in while things find their place: on a page, and pages on the wall. */

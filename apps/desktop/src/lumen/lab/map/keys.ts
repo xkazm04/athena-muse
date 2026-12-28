@@ -7,8 +7,7 @@ import { around, fit, mid } from "../../canvas/camera";
 import type { Box, Camera } from "../../canvas/types";
 import type { Reach } from "../views/reach";
 import type { useCarrying } from "./carry";
-import type { Look } from "./look";
-import type { Placed } from "./place";
+import type { Arrangement, Look } from "./look";
 import type { Scene } from "./scene";
 import { SIDES, nearestOn, tiedTo, type Side } from "./steps";
 
@@ -23,7 +22,7 @@ interface Asks {
   scene: Scene;
   reach: Reach;
   look: Look;
-  at: Placed;
+  at: Arrangement;
   picked: ReadonlySet<string>;
   pick: (ids: Iterable<string>) => void;
   toggle: (id: string) => void;

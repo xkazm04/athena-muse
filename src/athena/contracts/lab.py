@@ -445,18 +445,32 @@ class LabIdeaBody(TypedDict):
 
 
 class LabSpot(TypedDict):
-    """Where the person put an area, a point or an idea, or the design's own card (`heart`): its top left
-    corner in px at 100 %. What nobody moved has none, and the window places it."""
+    """Where the person put a point or an idea, or the design's own card (`heart`): its top left corner in
+    px at 100 %. Of an area it is where its name stands, and what is in it comes along. What nobody moved
+    has none."""
 
     id: str
     x: float  # from -LAB_SPOT_MAX to LAB_SPOT_MAX, and so is y
     y: float
 
 
+class LabStood(LabSpot):
+    """Where something stands that nobody moved, and the room it takes: so the design looks the same
+    tomorrow and on another computer. Of an area it is its ground, and `name_x`, `name_y` say where its name
+    stands."""
+
+    w: float  # from 0 to LAB_SPOT_MAX, and so is h
+    h: float
+    name_x: NotRequired[float]
+    name_y: NotRequired[float]
+
+
 class LabPlaces(TypedDict):
     """Where things stand on the canvas. No part of the design: no round, no revision, and no undo here."""
 
     spots: list[LabSpot]
+    settled: NotRequired[list[LabStood]]  # omitted while the canvas has not come to rest once
+    look: NotRequired[str]  # with `settled`: the look it was arranged for, whose cards have these sizes
 
 
 class LabPlacesBody(TypedDict):
@@ -464,6 +478,8 @@ class LabPlacesBody(TypedDict):
 
     set: list[LabSpot]
     clear: list[str]
+    settled: NotRequired[list[LabStood]]  # takes the place of all that was settled; `look` comes with it
+    look: NotRequired[str]
 
 
 class LabWayBody(TypedDict):

@@ -3,7 +3,7 @@
 // around the open water that carries its name. Pure, and nothing settles by itself: every step picks from a few whole answers.
 
 import type { Box, Size, Spot } from "../../../../canvas/types";
-import type { AreaPlace, Arrangement } from "../../look";
+import type { AreaPlace, Arrangement, Steps } from "../../look";
 import type { Sizes } from "../../measure";
 import type { Area, Scene } from "../../scene";
 
@@ -18,11 +18,12 @@ export const ROW = 24;
 export const LEVEL = 40;
 const APART = 58;
 /** Px a city keeps for the line that says how many rest on it. */
-const BEARS = 30;
+export const BEARS = 30;
 /** Px of land around its cards. */
 export const SHORE = 104;
 /** Px of water between two lands, at least. */
 const CHANNEL = 150;
+export const STEPS: Steps = { gap: ROW, into: LANE, level: LEVEL, beside: APART, below: 26, apart: 2 * SHORE + 40 };
 /** The open water in the middle. */
 export const HEART: Size = { w: 1240, h: 870 };
 /** Of that, how high the ring around the name is; what the person began with stands under it. */

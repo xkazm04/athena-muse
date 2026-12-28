@@ -5,7 +5,7 @@ import { mid } from "../../../../canvas/camera";
 import type { Box, Spot } from "../../../../canvas/types";
 import type { Arrangement } from "../../look";
 import type { Scene } from "../../scene";
-import { RING, SWING, type Grown } from "./grow";
+import { HEAD, RING, SWING } from "./grow";
 
 /** Px of a branch that carries `n`. */
 const weigh = (n: number): number => 1.5 + 5.6 * n ** 0.64;
@@ -84,10 +84,34 @@ const normal = (deg: number): Spot => {
   return { x: n.x / l, y: n.y / l };
 };
 
+/** How far beyond its parent's outer edge a thing's inner edge is at least when it stands beside it and not under it. */
+const BESIDE = 40;
+/** How a thing hangs, read from where both stand: so whoever put it there, and whenever, its line is the same. `reach`: it
+ *  stands where no stem comes past, and gets a line of its own. */
+export function hangsAs(own: Box, up: Box, s: 1 | -1): "under" | "beside" | "reach" {
+  const into = s > 0 ? own.x - up.x : up.x + up.w - own.x - own.w;
+  if (into >= up.w + BESIDE) return own.y >= up.y - 1 ? "beside" : "reach";
+  return into >= SWING && own.y >= up.y + up.h + 6 ? "under" : "reach";
+}
+
 /** `by`: how thick the branches are for this distance; from near they would be pipes. */
-export function drawn(scene: Scene, at: Arrangement, by = 1): Drawn[] {
+export function drawn(scene: Scene, stands: Arrangement, by = 1): Drawn[] {
   const thick = (n: number) => by * weigh(n);
-  const { boughs, limbs } = at as Grown;
+  // the ring is the middle of all of it: everything here is counted from there
+  const c0 = mid(stands.heart);
+  const at = { boxes: new Map([...stands.boxes].map(([id, b]) => [id, { ...b, x: b.x - c0.x, y: b.y - c0.y }])) };
+  /** A bough goes with its area's name. `side`: to which side of the name its things lie; `ring`: on which side of the middle
+   *  the area is, which is the other one once somebody carried it across. */
+  const boughs = new Map(
+    scene.areas.flatMap((a) => {
+      const place = stands.areas.get(a.id);
+      if (!place) return [];
+      const [x, y] = [place.head.x - c0.x, place.head.y + HEAD.foot - c0.y];
+      const own = a.things.flatMap((id) => at.boxes.get(id) ?? []);
+      const middle = own.length ? own.reduce((n, b) => n + b.x + b.w / 2, 0) / own.length : x;
+      return [[a.id, { x, y, side: place.side < 0 ? (-1 as const) : (1 as const), ring: middle < 0 ? (-1 as const) : (1 as const) }] as const];
+    }),
+  );
   const many = new Map<string, number>();
   const count = (id: string): number => {
     let n = many.get(id);
@@ -99,7 +123,7 @@ export function drawn(scene: Scene, at: Arrangement, by = 1): Drawn[] {
   // each area has the part of the ring its decisions take, on its side and in the order of the rows
   const arcs = new Map<string, [number, number]>();
   for (const s of [1, -1] as const) {
-    const row = scene.areas.filter((a) => boughs.get(a.id)?.side === s).sort((a, b) => boughs.get(a.id)!.y - boughs.get(b.id)!.y);
+    const row = scene.areas.filter((a) => boughs.get(a.id)?.ring === s).sort((a, b) => boughs.get(a.id)!.y - boughs.get(b.id)!.y);
     const all = row.reduce((n, a) => n + a.things.length + 3, 0);
     const [span, apart] = [160, 5];
     let deg = -span / 2;
@@ -147,6 +171,21 @@ export function drawn(scene: Scene, at: Arrangement, by = 1): Drawn[] {
       if (sure) solid += ribbon(points);
       else loose += `M${r1(x)} ${r1(top)}L${r1(x)} ${r1(last.y)}`;
     };
+    /** To something that was put elsewhere: out of the edge that looks to it, and into it from the side it comes from. */
+    const reach = (from: Box, id: string) => {
+      const to = at.boxes.get(id)!;
+      const edge = (b: Box, o: Spot) => {
+        const [c, dx, dy] = [mid(b), o.x - mid(b).x, o.y - mid(b).y];
+        const across = Math.abs(dx) / Math.max(1, b.w) > Math.abs(dy) / Math.max(1, b.h);
+        return across ? { p: { x: c.x + (Math.sign(dx) * b.w) / 2, y: c.y }, n: { x: Math.sign(dx), y: 0 } } : { p: { x: c.x, y: c.y + (Math.sign(dy) * b.h) / 2 }, n: { x: 0, y: Math.sign(dy) || 1 } };
+      };
+      const [a, b] = [edge(from, mid(to)), edge(to, mid(from))];
+      const pull = Math.min(320, 0.45 * Math.hypot(b.p.x - a.p.x, b.p.y - a.p.y));
+      const [c1, c2] = [{ x: a.p.x + a.n.x * pull, y: a.p.y + a.n.y * pull }, { x: b.p.x + b.n.x * pull, y: b.p.y + b.n.y * pull }];
+      const w = thick(count(id));
+      if (settled(id)) solid += ribbon(bezier(a.p, c1, c2, b.p, w, Math.max(4, w * 0.62), 24));
+      else loose += `M${r1(a.p.x)} ${r1(a.p.y)}C${r1(c1.x)} ${r1(c1.y)} ${r1(c2.x)} ${r1(c2.y)} ${r1(b.p.x)} ${r1(b.p.y)}`;
+    };
     const columnsOf = (kids: readonly string[]) => {
       const by = new Map<number, string[]>();
       for (const id of kids) {
@@ -156,17 +195,17 @@ export function drawn(scene: Scene, at: Arrangement, by = 1): Drawn[] {
       return [...by].sort((a, b) => s * (a[0] - b[0]));
     };
     /** A level branch over columns that stand side by side, with a stem down into each. */
-    const level = (columns: [number, string[]][], points: Point[], y: number) => {
+    const level = (columns: [number, string[]][], points: Point[], y: number, d = s) => {
       let left = columns.reduce((n, [, k]) => n + k.reduce((m, id) => m + count(id), 0), 0);
       const bend = 40;
       columns.forEach(([x, kids], i) => {
         const own = kids.reduce((m, id) => m + count(id), 0);
-        const fork = { x: x - s * bend * 1.5, y };
+        const fork = { x: x - d * bend * 1.5, y };
         points.push({ ...fork, w: thick(left) });
         const down = Math.min(...kids.map((id) => at.boxes.get(id)!.y)) + ENTRY - TURN;
         const to = Math.max(y + 12, Math.min(y + bend * 1.5, down));
-        if (kids.some(settled)) solid += ribbon(bezier(fork, { x: x - s * bend * 0.3, y }, { x, y: y + (to - y) * 0.35 }, { x, y: to }, thick(own), thick(own), 8));
-        else loose += `M${r1(fork.x)} ${y}C${r1(x - s * bend * 0.3)} ${y} ${x} ${r1(y + (to - y) * 0.35)} ${x} ${r1(to)}`;
+        if (kids.some(settled)) solid += ribbon(bezier(fork, { x: x - d * bend * 0.3, y }, { x, y: y + (to - y) * 0.35 }, { x, y: to }, thick(own), thick(own), 8));
+        else loose += `M${r1(fork.x)} ${y}C${r1(x - d * bend * 0.3)} ${y} ${x} ${r1(y + (to - y) * 0.35)} ${x} ${r1(to)}`;
         column(kids, x, to - 2);
         left -= own;
         if (i < columns.length - 1) points.push({ x, y, w: thick(left) });
@@ -174,11 +213,13 @@ export function drawn(scene: Scene, at: Arrangement, by = 1): Drawn[] {
       return points;
     };
     const hang = (id: string) => {
-      const kids = scene.hangs.get(id) ?? [];
-      if (!kids.length) return;
-      const b = at.boxes.get(id)!;
-      const under = kids.filter((k) => limbs.get(k)?.joint !== "beside");
-      const beside = columnsOf(kids.filter((k) => limbs.get(k)?.joint === "beside"));
+      const kids = (scene.hangs.get(id) ?? []).filter((k) => at.boxes.has(k));
+      const b = at.boxes.get(id);
+      if (!kids.length || !b) return;
+      const as = (how: string) => kids.filter((k) => hangsAs(at.boxes.get(k)!, b, s) === how);
+      const under = as("under");
+      const beside = columnsOf(as("beside"));
+      for (const k of as("reach")) reach(b, k);
       for (const [x, row] of columnsOf(under)) column(row, x, b.y + b.h - 1);
       const [first] = beside;
       if (beside.length === 1 && first![1].length === 1) {
@@ -218,22 +259,37 @@ export function drawn(scene: Scene, at: Arrangement, by = 1): Drawn[] {
     const n = area.things.length;
     const deg = (arc[0] + arc[1]) / 2;
     const [root, out] = [ringAt(deg, 26), normal(deg)];
-    const far = Math.hypot(bough.x - root.x, bough.y - root.y);
+    const top = (scene.hangs.get(area.id) ?? []).filter((id) => at.boxes.has(id));
+    /** Something hangs from the bough when it stands below it and clear of its beginning. */
+    const hung = top.filter((id) => at.boxes.get(id)!.y > bough.y + 6 && s * (inner(at.boxes.get(id)!) - bough.x) >= SWING);
+    const columns = columnsOf(hung);
+    const r = bough.ring;
+    // across the middle the trunk comes to the other end of the bough: the one that looks to the ring
+    const end = { x: r === s ? bough.x : Math.max(s * bough.x, ...columns.map(([x]) => s * x)) * s + s * 110, y: bough.y };
+    const far = Math.hypot(end.x - root.x, end.y - root.y);
     // over and under the ring it keeps to the middle, clear of the cards that hang from its own bough
-    const free = Math.abs(bough.x) - 150;
-    const steep = Math.abs(bough.y) > RING.y + 40;
-    const swing = root.x * s + out.x * s * far * 0.46;
-    const c1 = { x: s * (steep ? Math.min(swing, free) : swing), y: root.y + out.y * far * (steep ? 0.4 : 0.46) };
-    const c2 = { x: s * Math.max(40, Math.abs(bough.x) - (steep ? 300 : Math.max(170, far * 0.42))), y: bough.y };
+    const free = Math.abs(end.x) - 150;
+    const steep = Math.abs(end.y) > RING.y + 40;
+    const swing = root.x * r + out.x * r * far * 0.46;
+    const c1 = { x: r * (steep ? Math.min(swing, free) : swing), y: root.y + out.y * far * (steep ? 0.4 : 0.46) };
+    const c2 = { x: r * Math.max(40, Math.abs(end.x) - (steep ? 300 : Math.max(170, far * 0.42))), y: end.y };
     const [w, full] = [thick(n), 0.3];
     const line = Array.from({ length: 97 }, (_, i) => {
       const t = i / 96;
       // it comes out of its hairs, is thickest there and grows finer all the way
-      return { ...curve(root, c1, c2, bough, t), w: t < full ? w * 1.5 * Math.sin((t / full) * 1.5708) ** 1.4 : w * (1.5 - 0.5 * ((t - full) / (1 - full)) ** 0.7) };
+      return { ...curve(root, c1, c2, end, t), w: t < full ? w * 1.5 * Math.sin((t / full) * 1.5708) ** 1.4 : w * (1.5 - 0.5 * ((t - full) / (1 - full)) ** 0.7) };
     });
-    const columns = columnsOf(scene.hangs.get(area.id) ?? []);
-    const whole = columns.length ? level(columns, [...line], bough.y) : line;
+    const whole = columns.length ? level(r === s ? columns : [...columns].reverse(), [...line], bough.y, r === s ? s : (-s as 1 | -1)) : line;
+    // under the name there is always a bough, though nothing hangs from that end
+    if (r !== s) whole.push({ x: bough.x, y: bough.y, w: thick(1) });
     solid += ribbon(whole);
+    const ends = [bough.x, end.x, ...columns.map(([x]) => x)];
+    for (const id of top)
+      if (!hung.includes(id)) {
+        // from the place on the bough that is nearest
+        const x = Math.min(Math.max(mid(at.boxes.get(id)!).x, Math.min(...ends)), Math.max(...ends));
+        reach({ x, y: bough.y, w: 0, h: 0 }, id);
+      }
     const shade = grain(whole);
     const light = `M${line.slice(22).map((p) => `${r1(p.x)} ${r1(p.y)}`).join("L")}`;
 
@@ -250,14 +306,14 @@ export function drawn(scene: Scene, at: Arrangement, by = 1): Drawn[] {
       const [p, q, o] = [ringAt(a), ringAt(a, big ? 40 : 22), normal(a)];
       if (big) heavy += `M${r1(p.x)} ${r1(p.y)}L${r1(q.x)} ${r1(q.y)}`;
       else ticks += `M${r1(p.x)} ${r1(p.y)}L${r1(q.x)} ${r1(q.y)}`;
-      const across = (share - 0.5) * neck.w * 0.8 * (s > 0 ? 1 : -1);
+      const across = (share - 0.5) * neck.w * 0.8 * r;
       const to = { x: neck.x - dir.y * across, y: neck.y + dir.x * across };
       const d = `M${r1(q.x)} ${r1(q.y)}C${r1(q.x + o.x * reachIn * 0.4)} ${r1(q.y + o.y * reachIn * 0.4)} ${r1(to.x - dir.x * reachIn * 0.5)} ${r1(to.y - dir.y * reachIn * 0.5)} ${r1(to.x)} ${r1(to.y)}`;
       if (settled(id)) hairs += d;
       else thin += d;
     });
     const ring = Array.from({ length: 13 }, (_, i) => ringAt(arc[0] + ((arc[1] - arc[0]) * i) / 12));
-    return [{ area: area.id, solid, loose, hairs, thin, light, grain: shade, ticks, heavy, arc: `M${ring.map((p) => `${r1(p.x)} ${r1(p.y)}`).join("L")}`, from: root, to: bough }];
+    return [{ area: area.id, solid, loose, hairs, thin, light, grain: shade, ticks, heavy, arc: `M${ring.map((p) => `${r1(p.x)} ${r1(p.y)}`).join("L")}`, from: root, to: end }];
   });
 }
 

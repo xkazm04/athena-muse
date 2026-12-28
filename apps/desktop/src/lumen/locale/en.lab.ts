@@ -268,4 +268,6 @@ export const lab = {
   "lab.says.would.clashes": { one: "Two points would no longer fit each other.", other: "{n} pairs would no longer fit each other." },
   "lab.says.would.again": { one: "Look again at {n}.", other: "Look again at {n}." },
   "lab.says.would.none": "Nothing in the design changes.",
+  // the canvas: the map, the hand on it and what lies over it ("lab.map."); what Athena says there is "lab.says."
+  "lab.map.again": { one: "{n} to look at again", other: "{n} to look at again" },
 } satisfies Record<string, Entry>;

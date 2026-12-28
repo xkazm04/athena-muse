@@ -15,7 +15,7 @@ import { Offer, type OfferProps } from "./Offer";
 import { Picture } from "./Picture";
 import { leftNames } from "./offers";
 import { answer, askOf, leaveOwn, openTools, putAway, redo, say, stepBack, stop, think, type Told, undo, useLab, write } from "./store";
-import { useGround } from "./views/canvas/ground";
+import { useAttention } from "./views/canvas/attention";
 import { BACK } from "./views/names.words";
 import { didWords, doingWords, heldWords, lookedWords, namesOf, offWords, roundWords, shortened, stepName, troubleWords } from "./words";
 import { Said } from "./Foot";
@@ -402,7 +402,7 @@ function Question({ lab, ask, heading, opened, onMore, over, onOver, onLooks, pi
   const saying = useLab((s) => s.saying);
   const own = useLab((s) => s.own?.ask === ask.id && s.own.open);
   // only on the canvas, where the question has a place
-  const where = useGround((s) => s.where);
+  const where = useAttention((s) => s.where);
   const picked = move?.kind === "answer" && move.ask === ask.id ? (move.option ?? null) : null;
   const waits = !!move || saying?.ask === ask.id;
   const looks = ask.kind === "look" && !lab.tools.pictures.on && !ask.options.some((o) => o.picture);

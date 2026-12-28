@@ -4,16 +4,16 @@
 import { memo } from "react";
 import type { GroundProps } from "../../look";
 import type { Box } from "../../../../canvas/types";
-import { NOTCH } from "./layout";
+import { COL, FIRST, NOTCH, WALL } from "./layout";
+import { wayOf } from "./Ties";
 
-/** From the top of a card to the middle of its first line. */
-export const FIRST = 23;
 const TICK = 11;
 /** How far from the cards the line goes down. */
 const OFF = 5;
 
 export const Stand = memo(function Stand({ scene, at }: Omit<GroundProps, "quiet">) {
   const box = (id: string) => at.boxes.get(id);
+  const rows = [...at.areas.values()].flatMap((p) => [p.box.y - WALL / 2, p.box.y + p.box.h + WALL / 2]);
   return (
     <svg className="lm-pg-stand" width={1} height={1} aria-hidden>
       {scene.areas.map((a) => {
@@ -26,10 +26,19 @@ export const Stand = memo(function Stand({ scene, at }: Omit<GroundProps, "quiet
           const runs = new Map<number, Box[]>();
           for (const k of kids) {
             const b = box(k);
-            if (b) runs.set(b.x, [...(runs.get(b.x) ?? []), b]);
+            if (!b) continue;
+            // under it in a run, or beside it in the next columns; else somebody put it there, and it has a way of its own
+            const under = b.y >= own.y + own.h && b.x >= own.x - 1 && b.x < own.x + Math.max(own.w, head ? kids.length * COL : 0);
+            const beside = !head && b.x > own.x + own.w && b.y >= own.y - 1 && b.x - own.x < kids.length * COL + COL;
+            if (!under && !beside) {
+              if (head) strong += wayOf(own, b, rows, []);
+              else fine += wayOf(own, b, rows, []);
+              continue;
+            }
+            runs.set(b.x, [...(runs.get(b.x) ?? []), b]);
           }
           const from = own.y + own.h + (head ? 8 : 0);
-          if (head) {
+          if (head && runs.size) {
             const right = Math.max(own.x + own.w, ...[...runs.values()].flat().map((b) => b.x + b.w));
             strong += `M${own.x + NOTCH - OFF} ${from}H${right}`;
           }

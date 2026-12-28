@@ -7,10 +7,16 @@ import { NO_INSETS, around, meet, middle, seen } from "../../canvas/camera";
 import type { Box, Insets } from "../../canvas/types";
 import { marksAt } from "./edge";
 import type { Scene } from "./scene";
-import { Chevron, Minus, Plus } from "./signs";
+import { Again, Back, Chevron, Minus, Plus } from "./signs";
 import type { MapWords } from "./words";
 
-export function Corner({ canvas, insets = NO_INSETS, words }: { canvas: RefObject<CanvasApi | null>; insets?: Insets; words: MapWords }) {
+/** What the corner does to where things stand. One that is not there now is null and drawn faint: the others keep their place. */
+export interface Steps {
+  tidy: () => void;
+  undo: (() => void) | null;
+  redo: (() => void) | null;
+}
+export function Corner({ canvas, insets = NO_INSETS, words, steps }: { canvas: RefObject<CanvasApi | null>; insets?: Insets; words: MapWords; steps?: Steps }) {
   const at = useRef<HTMLButtonElement>(null);
   // written at each step by itself: React hears of the camera only now and then
   useLayoutEffect(() => {
@@ -33,6 +39,20 @@ export function Corner({ canvas, insets = NO_INSETS, words }: { canvas: RefObjec
       <button type="button" onClick={() => canvas.current?.whole()}>
         {words.all}
       </button>
+      {steps && (
+        <>
+          <i aria-hidden="true" />
+          <button type="button" onClick={steps.tidy}>
+            {words.tidy}
+          </button>
+          <button type="button" aria-label={words.undo} title={words.undo} aria-disabled={steps.undo ? undefined : true} onClick={() => steps.undo?.()}>
+            <Back />
+          </button>
+          <button type="button" aria-label={words.redo} title={words.redo} aria-disabled={steps.redo ? undefined : true} onClick={() => steps.redo?.()}>
+            <Again />
+          </button>
+        </>
+      )}
     </div>
   );
 }

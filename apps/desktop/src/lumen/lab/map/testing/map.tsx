@@ -61,6 +61,9 @@ export const WORDS: MapWords = {
   full: "To 100 %",
   closer: "Nearer",
   all: "All of it",
+  tidy: "Tidy up",
+  undo: "Take the last step back",
+  redo: "Do it again",
   back: "Back to the design",
   more: (n) => `and ${n} more`,
 };

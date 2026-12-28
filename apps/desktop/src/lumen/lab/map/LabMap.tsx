@@ -20,11 +20,14 @@ import { Finder } from "./Finder";
 import { Guides } from "./Guides";
 import type { Arrangement, AreaPlace, CardProps, HeadProps, Lit, Look, Signs } from "./look";
 import { measureAll, saysAt } from "./measure";
-import { Corner, Edges } from "./Over";
+import { useGlide } from "./glide";
+import { Corner, Edges, type Steps } from "./Over";
 import { PickBar, type PickActs } from "./PickBar";
 import { usePicked } from "./picked";
-import { carriedTo, placed, seated, type Spots } from "./place";
+import { carriedTo, placed, type Spots } from "./place";
 import { sceneOf, type Scene } from "./scene";
+import { shownOnly, useSettled, useStanding } from "./standing";
+import { largeIn, type Settled } from "./stand";
 import { Twin, type TwinActs } from "./Twin";
 import type { MapWords, ThingFacts } from "./words";
 import { areaAt, useWriting, type Words } from "./write";
@@ -47,6 +50,8 @@ export interface MapApi extends CanvasApi {
   sees(id: string): boolean;
   /** To where one sees all of these, never nearer than one is unless `most` says so. False when one saw them already. */
   to(ids: readonly string[], how?: { most?: number; pad?: number }): boolean;
+  /** Puts things there at once and has it kept. It is no step of the person's: Undo knows nothing of it. */
+  put(spots: Spots): void;
 }
 
 export interface LabMapProps extends PickActs {
@@ -69,14 +74,22 @@ export interface LabMapProps extends PickActs {
   /** What is picked now, whoever picked it on the map; one alone is what is looked at. */
   onPicked?: (ids: readonly string[]) => void;
   onOpen?: (id: string) => void;
-  /** Where the person put things: over what the look arranges. An area's corner takes along what stands in it. */
+  /** Where the person put things: over what the look arranges. An area's name takes along what stands in it. */
   places?: Spots;
+  /** Where the rest stood when the map came to rest last; null: the look arranges it now. The map tells it anew when it
+   *  has changed, and keeps it by itself where nobody listens. */
+  settled?: Settled | null;
+  onSettled?: (settled: Settled) => void;
   /** Things were put somewhere, told once when they are let go; without it nothing can be moved. */
   onPlace?: (moved: Spots) => void;
+  /** Things were given a place by the page and not by the person (`MapApi.put`): kept, and no step. */
+  onPut?: (given: Spots) => void;
   /** A new thought was written: in which area (null when there is none), and where its card should have its corner. */
   onAdd?: (area: string | null, words: string, at: Spot) => void;
   /** A decision's words were changed on its card. */
   onReword?: (id: string, words: Words) => void;
+  /** Tidying up, and the row of steps; without it the corner has no such buttons. */
+  steps?: Steps;
   api?: (api: MapApi | null) => void;
   slots?: Slots;
   calm?: boolean;
@@ -166,17 +179,27 @@ function Head({ look, store, place, stop, says, onAddTo, ...head }: Omit<HeadPro
   );
 }
 
-export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, turn, label, words, picked: given, onPicked, onMove, onAsk, onOut, onOpen, places, onPlace, onAdd, onReword, api, slots, calm }: LabMapProps) {
-  const scene = useMemo(() => sceneOf(lab, reach), [lab, reach]);
+export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, turn, label, words, picked: given, onPicked, onMove, onAsk, onOut, onOpen, places, settled, onSettled, onPlace, onPut, onAdd, onReword, steps, api, slots, calm }: LabMapProps) {
+  const [was, keepSettled] = useSettled(settled);
+  const not = useMemo(() => shownOnly(ghosts), [ghosts]);
+  const large = useMemo(() => largeIn(was, look, !not.size), [was, look, not]);
+  const scene = useMemo(() => sceneOf(lab, reach, large), [lab, reach, large]);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- measured again when the letters under the page change
   const sizes = useMemo(() => measureAll(scene.things.values(), look.card, measureIn(face)), [scene, look, face, turn]);
-  const arranged = useMemo(() => seated(look.arrange(scene, sizes), scene, sizes), [scene, sizes, look]);
   const [spots, put] = useSpots(places);
+  const arranged = useStanding({ scene, sizes, look, spots, not, was, keep: keepSettled, onSettled });
   const at = useMemo(() => placed(arranged, scene, spots), [arranged, scene, spots]);
   const root = useRef<HTMLDivElement>(null);
   const canvas = useRef<CanvasApi | null>(null);
   const stands = useRef(at);
   stands.current = at;
+  const { byHand, stop } = useGlide(root, canvas, at, look.id, !!calm);
+  const give = useRef<(spots: Spots) => void>(() => undefined);
+  give.current = (given) => {
+    byHand();
+    put(given);
+    onPut?.(given);
+  };
   const [picked, pick] = usePicked(given, scene, onPicked);
   const chosen = useRef(picked);
   chosen.current = picked;
@@ -192,6 +215,7 @@ export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, t
   /** What was done, for one who hears it. */
   const [said, say] = useState("");
   const told = (moved: Spots) => {
+    byHand();
     say(words.moved(moved.size));
     onPlace?.(moved);
   };
@@ -334,8 +358,13 @@ export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, t
       <Lines look={look} scene={scene} arranged={arranged} spots={spots} at={at} store={store} distance={see.distance} eye={eye} lit={lit} />
       {goes && at.areas.has(goes.id) && <div className="lm-lm-goes" data-hue="" aria-hidden style={{ ...standsAt(at.areas.get(goes.id)!.box), "--lm-hue": goes.hue } as CSSProperties} />}
       {inSight(see, at.heart) && (
-        <div className="lm-lm-heart" style={standsAt(at.heart)}>
+        <div className="lm-lm-heart" data-heart="" style={standsAt(at.heart)}>
           <look.Heart scene={scene} box={at.heart} distance={see.distance} />
+          {onPlace && (
+            <svg className="lm-lm-rim" aria-hidden="true">
+              {look.round ? <ellipse data-rim="" cx="50%" cy="50%" rx="50%" ry="50%" /> : <rect data-rim="" width="100%" height="100%" rx={12} />}
+            </svg>
+          )}
         </div>
       )}
       {slots?.under?.(see, at, scene)}
@@ -456,6 +485,7 @@ export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, t
             a.fly(around(boxes), { most, pad });
             return true;
           },
+          put: (spots) => give.current(spots),
         },
       );
     },
@@ -476,6 +506,7 @@ export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, t
             keys.onKeyDown(e);
           }
         }}
+        onPointerDownCapture={stop}
         onPointerMoveCapture={(e) => {
           if (!typing.current || (!e.movementX && !e.movementY)) return;
           typing.current = false;
@@ -484,7 +515,7 @@ export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, t
         }} onKeyUp={keys.onKeyUp} onSpace={keys.onSpace} onFocus={keys.onFocus} onBlur={keys.onBlur} onTwice={(p) => add(p)} onGround={(_at, e) => !e.shiftKey && pick([])} onGrab={grab} className="lm-lm" data-look={look.id}>
         <Guides store={store} canvas={canvas} />
         {frame}
-        {ready && <Corner canvas={canvas} insets={insets} words={words} />}
+        {ready && <Corner canvas={canvas} insets={insets} words={words} steps={steps} />}
         {finding.open && (
           <Finder
             typed={finding.typed}

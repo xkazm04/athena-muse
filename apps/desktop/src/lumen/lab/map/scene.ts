@@ -66,14 +66,23 @@ export interface Scene {
 const MUCH = 5;
 const FEW = 0.12;
 
-export function sceneOf(lab: Lab, reach: Reach): Scene {
+/** Those that are large already, and whether others may become large beside them: a large one stays large until the whole is
+ *  arranged anew, or a step in one area would change the cards of another. */
+export interface Large {
+  held: ReadonlySet<string>;
+  more: boolean;
+}
+
+export function sceneOf(lab: Lab, reach: Reach, large?: Large | null): Scene {
   const weight = (id: string) => reach.weight.get(id) ?? 0;
   const areas = lab.areas.filter((a) => a.state !== "out");
   // what stood in an area that was taken out has no ground any more
   const standing = new Set(areas.map((a) => a.id));
   const points = lab.points.filter((p) => p.state !== "out" && standing.has(p.area));
   const most = Math.max(3, Math.ceil(points.length * FEW));
-  const heavy = new Set(points.filter((p) => weight(p.id) >= MUCH).sort((a, b) => weight(b.id) - weight(a.id)).slice(0, most).map((p) => p.id));
+  const held = points.filter((p) => large?.held.has(p.id)).map((p) => p.id);
+  const next = points.filter((p) => weight(p.id) >= MUCH && !large?.held.has(p.id)).sort((a, b) => weight(b.id) - weight(a.id));
+  const heavy = new Set([...held, ...(large && !large.more ? [] : next.slice(0, Math.max(0, most - held.length)).map((p) => p.id))]);
   const areaOf = new Map(points.map((p) => [p.id, p.area]));
   const nth = new Map(points.map((p, i) => [p.id, i]));
   const things = new Map<string, Thing>();

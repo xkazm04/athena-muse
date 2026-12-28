@@ -9,14 +9,9 @@ import type { Scene } from "./scene";
 
 /** The middle of the design, among the ids of `Spots`. */
 export const HEART = "heart";
-/** Where a thing, an area or the middle was put: its top left corner, in px at 100 %. An area's is the corner of the
- *  ground the look gives it. */
+/** Where a thing or the middle was put: its top left corner, in px at 100 %. Of an area it is where its name stands: its
+ *  ground grows with what comes into it, and its name does not move for that. */
 export type Spots = ReadonlyMap<string, Spot>;
-
-export interface Placed extends Arrangement {
-  /** The corner each area has, for `Spots`: its ground may have grown to one side with what was put there. */
-  corners: ReadonlyMap<string, Spot>;
-}
 
 /** Px from its area's ground up to which a thing is still taken for a part of it. */
 const NEAR = 320;
@@ -66,15 +61,13 @@ function groundOf(place: AreaPlace, base: Box, was: readonly Box[], now: readonl
   return meet(grow(place.box, 1), { ...place.head, w: 0, h: 0 }) ? around([box, name]) : box;
 }
 
-export function placed(at: Arrangement, scene: Scene, spots: Spots): Placed {
-  const corners = new Map<string, Spot>([...at.areas].map(([id, a]) => [id, { x: a.box.x, y: a.box.y }]));
-  if (!spots.size) return { ...at, corners };
+export function placed(at: Arrangement, scene: Scene, spots: Spots): Arrangement {
+  if (!spots.size) return at;
   const boxes = new Map(at.boxes);
   const areas = new Map(at.areas);
   for (const [id, a] of at.areas) {
-    const to = spots.get(id) ?? a.box;
-    corners.set(id, { x: to.x, y: to.y });
-    const [dx, dy] = [to.x - a.box.x, to.y - a.box.y];
+    const to = spots.get(id) ?? a.head;
+    const [dx, dy] = [to.x - a.head.x, to.y - a.head.y];
     const ids = (scene.areas.find((x) => x.id === id)?.things ?? []).filter((t) => at.boxes.has(t));
     let changed = !!(dx || dy);
     for (const t of ids) {
@@ -85,14 +78,14 @@ export function placed(at: Arrangement, scene: Scene, spots: Spots): Placed {
     }
     if (!changed) continue;
     const head = { x: a.head.x + dx, y: a.head.y + dy };
-    areas.set(id, { ...a, head, box: groundOf(a, { ...a.box, x: to.x, y: to.y }, ids.map((t) => at.boxes.get(t)!), ids.map((t) => boxes.get(t)!), head) });
+    areas.set(id, { ...a, head, box: groundOf(a, { ...a.box, x: a.box.x + dx, y: a.box.y + dy }, ids.map((t) => at.boxes.get(t)!), ids.map((t) => boxes.get(t)!), head) });
   }
   for (const [id, b] of at.boxes) {
     const own = spots.get(id);
     if (own && !scene.things.get(id)?.area) boxes.set(id, { ...b, x: own.x, y: own.y });
   }
   const heart = spots.has(HEART) ? { ...at.heart, ...spots.get(HEART)! } : at.heart;
-  return { boxes, areas, heart, corners, bounds: grow(around([heart, ...[...areas.values()].map((a) => a.box), ...boxes.values()]), AROUND) };
+  return { boxes, areas, heart, bounds: grow(around([heart, ...[...areas.values()].map((a) => a.box), ...boxes.values()]), AROUND) };
 }
 
 /** Each of `ids` with all that hangs under it. */
@@ -110,15 +103,15 @@ export function withHanging(ids: Iterable<string>, scene: Scene): Set<string> {
 /** What is carried: things from where they stand, or a whole area. */
 export interface Load {
   things: ReadonlyMap<string, Box>;
-  /** The area carried as one, and its corner. */
-  area: { id: string; corner: Spot } | null;
+  /** The area carried as one, and where its name stands. */
+  area: { id: string; head: Spot } | null;
 }
 
-/** Where the load stands when it was carried `by`: what the owner of the map keeps. Of an area only its corner and what
+/** Where the load stands when it was carried `by`: what the owner of the map keeps. Of an area only its name and what
  *  was put somewhere in it before; the rest comes along by itself. */
 export function carriedTo({ things, area }: Load, by: Spot, spots: Spots): Map<string, Spot> {
   const out = new Map<string, Spot>();
-  if (area) out.set(area.id, { x: area.corner.x + by.x, y: area.corner.y + by.y });
+  if (area) out.set(area.id, { x: area.head.x + by.x, y: area.head.y + by.y });
   for (const [id, b] of things) if (!area || spots.has(id)) out.set(id, { x: b.x + by.x, y: b.y + by.y });
   return out;
 }

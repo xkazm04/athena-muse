@@ -1,35 +1,30 @@
-// Where things stand on a design's canvas, as the daemon keeps it, and what the person moves there.
+// Where things stand on a design's canvas, for the look that is worn, and the steps one takes there (../../ground.ts).
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { labPlaces, placeInLab } from "../../../../lib/api";
+import { useCallback, useLayoutEffect, useMemo } from "react";
+import type { Lab } from "../../../../lib/contract";
+import { canAhead, move, tidyUp, useGround, wearGround } from "../../ground";
+import type { Steps } from "../../map/Over";
 import type { Spots } from "../../map/place";
-
-const NONE: Spots = new Map();
+import type { Settled } from "../../map/stand";
 
 export interface Places {
+  /** The daemon has said where things stand: nothing is drawn before. */
+  ready: boolean;
   spots: Spots;
-  put: (moved: Spots) => void;
+  settled: Settled | null;
+  /** The person moved something: a step. */
+  place: (moved: Spots) => void;
+  steps: Steps;
 }
 
-export function usePlaces(space: string): Places {
-  const [spots, setSpots] = useState<Spots>(NONE);
-  const now = useRef(spots);
-  now.current = spots;
-  useEffect(() => {
-    let on = true;
-    setSpots(NONE);
-    labPlaces(space).then(
-      (at) => on && setSpots(new Map(at.spots.map(({ id, x, y }) => [id, { x, y }]))),
-      () => undefined,
-    );
-    return () => void (on = false);
-  }, [space]);
-  const put = useCallback(
-    (moved: Spots) => {
-      setSpots(new Map([...now.current, ...moved]));
-      void placeInLab(space, { set: [...moved].map(([id, at]) => ({ id, ...at })), clear: [] }).catch(() => undefined);
-    },
-    [space],
+export function usePlaces(lab: Lab, look: string, onUndo: () => void, onRedo: () => void): Places {
+  const { ready, spots, rest, back, ahead } = useGround();
+  useLayoutEffect(() => wearGround(look), [look]);
+  const [after, rounds] = [lab.last?.n ?? 0, lab.rounds];
+  const place = useCallback((moved: Spots) => move(moved, after), [after]);
+  const steps = useMemo<Steps>(
+    () => ({ tidy: () => tidyUp(after), undo: back !== null || after ? onUndo : null, redo: ahead !== null && canAhead(useGround.getState(), rounds) ? onRedo : null }),
+    [after, back, ahead, rounds, onUndo, onRedo],
   );
-  return { spots, put };
+  return { ready, spots, settled: rest[look] ?? null, place, steps };
 }

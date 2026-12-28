@@ -10,7 +10,6 @@ import type { MapApi, Slots } from "../../map/LabMap";
 import type { Arrangement, Look, Signs } from "../../map/look";
 import { lookOf } from "../../map/looks";
 import { saysAt } from "../../map/measure";
-import type { Spots } from "../../map/place";
 import type { Scene } from "../../map/scene";
 import { measureIn, type Measure } from "../../text";
 import type { Marks } from "../../model";
@@ -22,7 +21,7 @@ import { wouldOf } from "../would";
 import { askedAt, asksAt, wordsAt, type Asked, type Put, type Word } from "./asked";
 import { becomes, ghostsOf, type Ghosts } from "./ghosts";
 import { AreaName, AskCard, AskSign, Below, Cards, Outside, Stems, Thinks, Ways, Words } from "./Ghostly";
-import { useGround } from "./ground";
+import { useAttention } from "./attention";
 import { flightTo, useNews } from "./news";
 import { CORNER, namesOn } from "./lines";
 import { PartCards } from "./PartCards";
@@ -38,8 +37,6 @@ export interface Says {
   /** The design's marks, with what nobody saw yet as what is new. */
   marks: Marks;
 }
-/** The map puts things there as the hand does, at once and before anything is painted. */
-type Putting = MapApi & { put?: (spots: Spots) => void };
 
 /** The last of what it was asked for: the slots of one picture ask for the same. */
 function kept<A extends readonly unknown[], R>(make: (...of: A) => R): (...of: A) => R {
@@ -155,26 +152,26 @@ export function useSays(props: ViewProps, map: RefObject<MapApi | null>): Says {
   );
 
   // ---------- there and back ----------
-  const from = useGround((s) => s.from);
+  const from = useAttention((s) => s.from);
   const flyFrom = useCallback(
     (box: Box, how: { most?: number; pad?: number }) => {
       const api = map.current;
       if (!api) return;
-      const was: Camera = useGround.getState().from ?? api.camera();
+      const was: Camera = useAttention.getState().from ?? api.camera();
       api.fly(box, how);
-      useGround.setState({ from: was });
+      useAttention.setState({ from: was });
     },
     [map],
   );
   const back = useCallback(() => {
-    const to = useGround.getState().from;
+    const to = useAttention.getState().from;
     if (to) map.current?.fly(to);
-    useGround.setState({ from: null });
+    useAttention.setState({ from: null });
   }, [map]);
   const askId = ask?.id;
   useEffect(() => {
     if (!askId) return;
-    useGround.setState({
+    useAttention.setState({
       where: () => {
         const at = map.current?.at();
         const card = stood.current?.id === askId ? stood.current.card : null;
@@ -187,7 +184,7 @@ export function useSays(props: ViewProps, map: RefObject<MapApi | null>): Says {
         flyFrom(box, { most: ASK_MOST, pad: ASK_PAD });
       },
     });
-    return () => useGround.setState({ where: null });
+    return () => useAttention.setState({ where: null });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- another question, not another copy of it
   }, [askId, flyFrom, map]);
   useEffect(() => {
@@ -200,7 +197,7 @@ export function useSays(props: ViewProps, map: RefObject<MapApi | null>): Says {
     };
     // a hand on the ground means they stay here
     const hand = (e: Event) => {
-      if (e.target instanceof Element && e.target.closest(".lm-cv") && !e.target.closest(".lm-say-below")) useGround.setState({ from: null });
+      if (e.target instanceof Element && e.target.closest(".lm-cv") && !e.target.closest(".lm-say-below")) useAttention.setState({ from: null });
     };
     window.addEventListener("keydown", key, true);
     window.addEventListener("pointerdown", hand, true);
@@ -219,7 +216,7 @@ export function useSays(props: ViewProps, map: RefObject<MapApi | null>): Says {
     const put = before && becomes(before, lab, added);
     had.current = null;
     if (stale) shown.current = null;
-    if (put?.size) (map.current as Putting | null)?.put?.(put);
+    if (put?.size) map.current?.put(put);
   };
   const { unseen } = useNews(props, map, came, (ids) => {
     const to = map.current && flightTo(map.current, ids);
@@ -229,9 +226,9 @@ export function useSays(props: ViewProps, map: RefObject<MapApi | null>): Says {
 
   const outs = useMemo(() => new Map<string, Ghost>([...(would?.outs ?? [])].map((id) => [id, "out"])), [would]);
   const name = useCallback((id: string) => would?.changes.get(id) ?? [...(would?.adds ?? []), ...(would?.areas ?? []), ...lab.points, ...lab.areas].find((x) => x.id === id)?.name ?? "", [lab, would]);
-  const lit = useGround((s) => s.part);
+  const lit = useAttention((s) => s.part);
   const litIds = useMemo(() => new Set(offers && lit ? (lab.offer?.parts.find((p) => p.id === lit) ? idsOf(lab.offer.parts.find((p) => p.id === lit)!) : []) : []), [offers, lit, lab]);
-  useEffect(() => () => useGround.setState({ part: null, from: null }), []);
+  useEffect(() => () => useAttention.setState({ part: null, from: null }), []);
   const slots = useMemo<Slots>(
     () => ({
       under: (see, at, scene) => {

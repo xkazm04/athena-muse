@@ -19,11 +19,13 @@ export interface Walking {
 }
 export const useWalking = create<Walking>()(() => ({ which: null, nth: 0, list: null }));
 
-/** What the line under the design calls on the canvas: a walk, or the list for what has no walk. */
-export function walk(which: ListOf): void {
+/** What the line under the design calls on the canvas: a walk, or the list for what has no walk. False when no canvas is
+ *  there to walk on. */
+export function walk(which: ListOf): void | false {
   const { list, nth } = useWalking.getState();
+  if (!list) return false;
   if (which === "again" || which === "clash" || which === "drafts") useWalking.setState({ which, nth: nth + 1 });
-  else list?.(which);
+  else list(which);
 }
 export const endWalk = (): void => useWalking.setState({ which: null });
 

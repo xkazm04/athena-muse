@@ -55,9 +55,8 @@ export function rowsOf(d: string): Spot[][] {
   return out;
 }
 
-/** The ways between what hangs together, for a look nobody knows more of: from under the one down to the other, and from
- *  the middle to each area. */
-function plainly(scene: Scene, at: Arrangement, ways: boolean): Spot[][] {
+/** The ways between what hangs together, for a look nobody knows more of: from under the one down to the other. */
+function plainly(scene: Scene, at: Arrangement): Spot[][] {
   const out: Spot[][] = [];
   for (const t of scene.things.values()) {
     const [own, up] = [at.boxes.get(t.id), t.under ? at.boxes.get(t.under) : undefined];
@@ -65,7 +64,6 @@ function plainly(scene: Scene, at: Arrangement, ways: boolean): Spot[][] {
     const x = own.x - 5;
     out.push([{ x: Math.min(Math.max(x, up.x), up.x + up.w), y: up.y + up.h }, { x, y: Math.max(up.y + up.h, up.y) }, { x, y: own.y + 23 }, { x: own.x, y: own.y + 23 }]);
   }
-  if (ways) for (const a of at.areas.values()) out.push([mid(at.heart), a.head]);
   return out;
 }
 
@@ -80,10 +78,12 @@ export function linesOn(look: Look, scene: Scene, at: Arrangement): Spot[][] {
 }
 function linesOf(look: Look, scene: Scene, at: Arrangement): Spot[][] {
   if (look.id === "islands") return roadsOf(scene, at.boxes).flatMap((r) => rowsOf(r.d));
-  if (look.id !== "branches") return plainly(scene, at, false);
-  // the branches keep beside their places how each thing hangs; without that they are read plainly
-  if (!("boughs" in at) || !("limbs" in at)) return plainly(scene, at, true);
-  return drawn(scene, at).flatMap((l) => [l.solid, l.loose, l.hairs, l.thin].flatMap(rowsOf));
+  if (look.id !== "branches") return plainly(scene, at);
+  // the branches are counted from the middle of the ring
+  const c = mid(at.heart);
+  return drawn(scene, at)
+    .flatMap((l) => [l.solid, l.loose, l.hairs, l.thin].flatMap(rowsOf))
+    .map((row) => row.map((p) => ({ x: p.x + c.x, y: p.y + c.y })));
 }
 
 /** How large an area's name is drawn in the world at a zoom: it keeps its size on the screen when one is far away. */

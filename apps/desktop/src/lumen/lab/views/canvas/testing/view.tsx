@@ -4,6 +4,7 @@
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, vi } from "vitest";
 import type { Lab, LabChange } from "../../../../../lib/contract";
+import { useGround } from "../../../ground";
 import { marksOf } from "../../../model";
 import { rest } from "../../../map/testing/map";
 import { reachOf } from "../../reach";
@@ -49,6 +50,8 @@ export async function viewOf(lab: Lab, over: Shown = {}) {
       ...more,
     } as ViewProps;
   };
+  // the daemon said that nothing was moved
+  useGround.setState({ ...useGround.getInitialState(), ready: true }, true);
   const page = render(<CanvasView {...props(lab, over)} />);
   await rest();
   const q = (sel: string) => page.container.querySelector<HTMLElement>(sel);

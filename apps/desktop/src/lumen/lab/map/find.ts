@@ -3,8 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import type { CanvasApi } from "../../canvas/Canvas";
 import type { Camera } from "../../canvas/types";
-import type { Lit } from "./look";
-import type { Placed } from "./place";
+import type { Arrangement, Lit } from "./look";
 import type { Scene } from "./scene";
 
 /** Letters no mark can be taken from, and those of Arabic that are written in two ways. */
@@ -25,7 +24,7 @@ export function findIn(scene: Scene, typed: string): string[] {
 /** Px around what one flies to: it stands among its neighbours. */
 const AROUND = 200;
 
-export function useFinding(scene: Scene, at: Placed, root: RefObject<HTMLElement>, canvas: RefObject<CanvasApi>) {
+export function useFinding(scene: Scene, at: Arrangement, root: RefObject<HTMLElement>, canvas: RefObject<CanvasApi>) {
   const [open, setOpen] = useState<{ camera: Camera; focus: Element | null } | null>(null);
   const [typed, setTyped] = useState("");
   const [i, setI] = useState(-1);

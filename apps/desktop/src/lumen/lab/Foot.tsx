@@ -45,8 +45,10 @@ export interface FootProps {
   /** Every draft stays on the canvas until this is pressed again. */
   held: boolean;
   onHold: () => void;
-  /** Opens the list of them instead of holding them on the canvas. */
-  onList?: (which: "drafts") => void;
+  /** How many should be looked at again. */
+  again?: number;
+  /** Goes to them instead of holding them on the canvas; then what waits otherwise is a button too. */
+  onList?: (which: "drafts" | "again" | "clash") => void;
   /** Shows what was taken out. */
   onOut?: () => void;
   /** What she is on, or what the person just did, in place of its bare words; null says nothing. */
@@ -59,7 +61,7 @@ export interface FootProps {
   ringed?: boolean;
 }
 
-export function Foot({ lab, marks, offered, pointed, empty, quiet, onDrafts, held, onHold, onList, onOut, said, pill, view, ringed }: FootProps) {
+export function Foot({ lab, marks, offered, pointed, empty, quiet, onDrafts, held, onHold, again = 0, onList, onOut, said, pill, view, ringed }: FootProps) {
   const drafts = marks.drafts.size;
   const line = useMemo<Mark[][]>(() => {
     if (quiet) return [];
@@ -68,12 +70,13 @@ export function Foot({ lab, marks, offered, pointed, empty, quiet, onDrafts, hel
       const each = (words: string[]) => words.map((w, i) => ({ key: `${i}`, words: w }));
       if (all.length) return [each(all), each(few), each(few.slice(0, 2)), each(few.slice(0, 1))];
     }
-    const now = markLine(lab, marks, offered, ringed);
+    // what is a button of its own beside this line is not said twice
+    const now = markLine(lab, marks, offered, ringed).filter((s) => !(onList && s.key === "clash"));
     const short = (all: boolean) => now.map((s) => ({ ...s, words: (all || s.key === "asked") && s.short ? s.short : s.words }));
     // how many drafts wait is said beside this line, so that word goes first when all have no room, then the last ones
     const few = short(true).filter((s) => s.key !== "draft");
     return now.length ? [now, short(false), short(true), ...few.map((_, i) => few.slice(0, few.length - i)), []] : [];
-  }, [lab, marks, offered, pointed, quiet, ringed]);
+  }, [lab, marks, offered, pointed, quiet, ringed, onList]);
   return (
     <div className="lm-lab-foot">
       <div className="lm-lab-foot__now">
@@ -82,6 +85,16 @@ export function Foot({ lab, marks, offered, pointed, empty, quiet, onDrafts, hel
         {drafts ? (
           <button type="button" className="lm-lab-foot__drafts" onPointerEnter={() => onDrafts(true)} onPointerLeave={() => onDrafts(false)} onFocus={() => onDrafts(true)} onBlur={() => onDrafts(false)} aria-pressed={onList ? undefined : held} title={onList ? undefined : t(held ? "lab.drafts.less" : "lab.drafts.all")} onClick={onList ? () => onList("drafts") : onHold}>
             {t("lab.drafts", { n: drafts })}
+          </button>
+        ) : null}
+        {onList && again ? (
+          <button type="button" className="lm-lab-foot__drafts" onClick={() => onList("again")}>
+            {t("lab.map.again", { n: again })}
+          </button>
+        ) : null}
+        {onList && lab.clashes.length ? (
+          <button type="button" className="lm-lab-foot__drafts" onClick={() => onList("clash")}>
+            {t("lab.line.clash", { n: lab.clashes.length })}
           </button>
         ) : null}
         {lab.out.length && onOut ? (

@@ -10,6 +10,7 @@ import "../../src/lumen/shell/stage.css";
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
 import type { Lab, LabAsk, LabChange, LabOfferPart, LabOption } from "../../src/lib/contract";
+import { useGround } from "../../src/lumen/lab/ground";
 import { LabStage } from "../../src/lumen/lab/LabStage";
 import { LabPanel } from "../../src/lumen/lab/Panel";
 import { askOf, useLab } from "../../src/lumen/lab/store";
@@ -95,6 +96,8 @@ async function begin() {
       grown: () => useLab.setState({ lab: { ...lab, rev: start.rev + 1 }, ask: lab.asks[0]!.id }),
     },
   });
+  // nobody moved anything yet
+  useGround.setState({ ready: true });
   createRoot(document.querySelector("#root")!).render(
     <div data-lumen="" data-palette={PALETTE[(asked.get("light") as keyof typeof PALETTE | null) ?? "night"]} style={{ position: "fixed", inset: 0, display: "grid", gridTemplateRows: "minmax(0, 1fr)", padding: 12, background: "var(--lm-bg)", color: "var(--lm-ink)", font: "400 14px var(--lm-sans)" }}>
       <Stage />

@@ -9,7 +9,7 @@ import type { Box } from "../../../canvas/types";
 import type { Arrangement, Lit, Look } from "../look";
 import type { Scene, Tier } from "../scene";
 import { coastOf } from "./islands/coast";
-import { CARD, CITY, HEART, RING, NAME_LEAST, NAME_MOST, arrange, linesIn, nameBox, nameLines, nameSize } from "./islands/plan";
+import { BEARS, CARD, CITY, HEART, RING, STEPS, NAME_LEAST, NAME_MOST, arrange, linesIn, nameBox, nameLines, nameSize } from "./islands/plan";
 import { roadsOf } from "./islands/roads";
 import { WORDS } from "./islands/words";
 import "./islands.css";
@@ -108,6 +108,8 @@ export const islands: Look = {
     return { w, h: 26, dx: -w / 2, dy: -13 };
   },
   arrange,
+  steps: STEPS,
+  bears: BEARS,
   Ground: ({ scene, at, quiet }) => (
     <div className="lm-isl-ground" data-quiet={quiet || undefined}>
       <Sheet scene={scene} at={at} />

@@ -8,16 +8,16 @@ import { Pinned } from "../../../canvas/Canvas";
 import type { OfferSign } from "../../offers";
 import { answerOffer, useLab } from "../../store";
 import type { Put } from "./asked";
-import { useGround } from "./ground";
+import { useAttention } from "./attention";
 import { PART, type PartOn } from "./parts";
 import { useSettled } from "./settled";
 
 const SIGN: Record<OfferSign, MessageKey> = { new: "lab.offer.new", changed: "lab.offer.changed", moved: "lab.offer.moved", tied: "lab.offer.tied", out: "lab.offer.out", clash: "lab.offer.clash", order: "lab.offer.order", look: "lab.offer.look" };
 
-export const pointAt = (part: string | null) => useGround.setState({ part });
+export const pointAt = (part: string | null) => useAttention.setState({ part });
 
 export function PartCards({ parts, words }: { parts: readonly PartOn[]; words: readonly Put[] }) {
-  const lit = useGround((s) => s.part);
+  const lit = useAttention((s) => s.part);
   const busy = useLab((s) => !!s.move);
   const meant = useSettled(words.map((w) => `${w.id}:${Math.round(w.box.x)}:${Math.round(w.box.y)}`).join());
   return (

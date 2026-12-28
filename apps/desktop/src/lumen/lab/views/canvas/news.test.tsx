@@ -6,7 +6,7 @@ import type { Lab } from "../../../../lib/contract";
 import { DESIGNS, aPoint } from "../../map/testing/designs";
 import { onAPage, rest } from "../../map/testing/map";
 import type { MapApi } from "../../map/LabMap";
-import { useGround } from "./ground";
+import { useAttention } from "./attention";
 import { IDLE, SEEN, newsOf, useNews } from "./news";
 import { viewOf, withFont } from "./testing/view";
 import { renderHook } from "@testing-library/react";
@@ -100,7 +100,7 @@ describe("the way there", () => {
     await view.show(more("p_x"), { ask: null });
     await rest();
     expect(view.camera()).toBe(was);
-    expect(useGround.getState().from).toBeNull();
+    expect(useAttention.getState().from).toBeNull();
   });
 });
 

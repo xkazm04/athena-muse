@@ -19,7 +19,7 @@ function Held({ lab, onChange, over }: { lab: Lab; onChange: (c: LabChange[]) =>
   const [picked, onPick] = useState<string | null>(null);
   const [pointed, onPoint] = useState<string | null>(null);
   const back = useRef<string | null>(null);
-  return <MapView lab={lab} reach={reachOf(lab)} marks={marksOf(lab, { asking: null, fresh: null })} ask={null} would={null} fresh={null} again={new Map()} room={{ width: 1000, height: 665 }} floor={12} turn="" docked={false} under={false} waits={false} drafts={false} back={back} pointed={pointed} onPoint={onPoint} picked={picked} onPick={onPick} onOpen={vi.fn()} onChange={onChange} onUndo={vi.fn()} onKeep={vi.fn()} onIdea={vi.fn()} onAbout={vi.fn()} onHolds={vi.fn()} onList={vi.fn()} {...over} />;
+  return <MapView lab={lab} reach={reachOf(lab)} marks={marksOf(lab, { asking: null, fresh: null })} ask={null} would={null} fresh={null} again={new Map()} room={{ width: 1000, height: 665 }} floor={12} turn="" docked={false} under={false} waits={false} drafts={false} back={back} pointed={pointed} onPoint={onPoint} picked={picked} onPick={onPick} onOpen={vi.fn()} onChange={onChange} onUndo={vi.fn()} onRedo={vi.fn()} onKeep={vi.fn()} onIdea={vi.fn()} onAbout={vi.fn()} onHolds={vi.fn()} onList={vi.fn()} {...over} />;
 }
 function shown(lab: Lab = whole!, over: Partial<Parameters<typeof MapView>[0]> = {}) {
   const onChange = (over.onChange as ReturnType<typeof vi.fn>) ?? vi.fn(async (c: LabChange[]) => took(c));

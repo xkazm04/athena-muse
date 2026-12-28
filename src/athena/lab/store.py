@@ -24,6 +24,7 @@ from athena.store import Store
 #: person's step after which an idea was due and she had none), `draws` (scenes said for areas opened without
 #: one), `pictures` (every picture drawn: `draw`, `look`, `area`, `picture`), `drawn` (how many), `offered`
 #: (the tools she asked about), `places` (where the person put things on the canvas: `{id: [x, y]}`),
+#: `settled` (where the rest stood when the window came to rest: `look`, `at` by id),
 #: `way` (`ask`: she shows what she would change before it is changed), `offer` (that, as `lab/offers.py`
 #: keeps it), `left` (what they did not want of it: `id`, `would`, `rev`).
 Kept = dict[str, Any]

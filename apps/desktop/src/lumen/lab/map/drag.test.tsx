@@ -137,3 +137,16 @@ describe("a drag", () => {
     expect(m.at("z")).toEqual({ x: 50, y: 60 });
   });
 });
+
+describe("the middle", () => {
+  it("is carried by its rim, and what stands around it stays", () => {
+    const onPlace = vi.fn();
+    const m = mapOf(aLab(), { onPlace });
+    const rim = m.container.querySelector("[data-rim]")!;
+    m.press(rim, { x: 300, y: 300 }, { ctrlKey: true });
+    m.pull({ x: 400, y: 340 }, { ctrlKey: true });
+    m.let({ x: 400, y: 340 }, { ctrlKey: true });
+    expect(onPlace).toHaveBeenCalledTimes(1);
+    expect([...onPlace.mock.lastCall![0].keys()]).toEqual(["heart"]);
+  });
+});

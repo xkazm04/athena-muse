@@ -3,7 +3,7 @@
 import { act, fireEvent } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { Lab, LabAsk } from "../../../../lib/contract";
-import { useGround } from "./ground";
+import { useAttention } from "./attention";
 import { DESIGNS } from "../../map/testing/designs";
 import { onAPage, rest } from "../../map/testing/map";
 import { viewOf, withFont } from "./testing/view";
@@ -15,7 +15,7 @@ const lab = DESIGNS.clinic!;
 const ask = lab.asks[0]!;
 const [first, second] = [lab.points[0]!, lab.points[1]!];
 const where = async () => {
-  act(() => useGround.getState().where!());
+  act(() => useAttention.getState().where!());
   await rest();
 };
 
@@ -61,7 +61,7 @@ describe("her question", () => {
   it("has no place when there is none", async () => {
     const view = await viewOf(lab, { ask: null });
     expect(view.q("[data-ask-sign]")).toBeNull();
-    expect(useGround.getState().where).toBeNull();
+    expect(useAttention.getState().where).toBeNull();
   });
 });
 
