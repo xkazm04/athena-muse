@@ -29,7 +29,7 @@ const HELLO_POLL_MS = 15000;
 const GRANTS = ["chat", "approve"];
 const LOOK_KEY = "athena.look.v1"; // localStorage: the look the computer last sent, painted before the first hello
 // The look Settings keeps on the computer (GET /peer/hello `look`); the values the desktop's look.ts allows.
-const LOOK_CHOICES = { theme: ["auto", "dark", "light"], type_scale: ["standard", "large"], motion: ["system", "calm"] };
+const LOOK_CHOICES = { theme: ["auto", "dark", "light"], type_scale: ["standard", "large", "largest"], motion: ["system", "calm"] };
 // tokens.css --background, dark and light: the browser bar takes the page's colour.
 const BAR = { dark: "#060a17", light: "#edf1f8" };
 
