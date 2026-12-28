@@ -16,7 +16,7 @@ import { Chevron } from "../../map/signs";
 import { ASK, asksAt, type Asked, type Put } from "./asked";
 import type { Ghosts } from "./ghosts";
 import { CORNER, partAt, pathOf, wayTo } from "./lines";
-import { CHIP, chipAt } from "./outside";
+import { CHIP, chipAt, chipBox } from "./outside";
 import "./says.css";
 
 /** The world has no reading direction: what is drawn over all of it begins at its zero in every language. */
@@ -159,12 +159,14 @@ export function Outside({ see, boxes, name, names, things, letters }: { see: See
   const marks = marksAt(boxes, see.camera, see.view);
   if (!marks.length) return null;
   const [under, all] = [names, things].map((row) => row.map((b) => boxToScreen(see.camera, see.view, b)));
+  const stand: Box[] = [];
   return (
     <>
       {marks.map((m) => {
         const [first, ...more] = m.ids;
         const size = { w: CHIP.w * letters, h: ((CHIP.lines + (more.length ? 1 : 0)) * CHIP.line + 2 * CHIP.pad) * letters };
-        const at = chipAt(m.side, m.at, size, see.view, under!, all!);
+        const at = chipAt(m.side, m.at, size, see.view, [...under!, ...stand], all!);
+        stand.push(chipBox(m.side, at, size));
         return (
           <div key={m.side} className="lm-say-edge" data-side={m.side} style={{ left: 0, maxInlineSize: size.w, transform: `translate(${at.x}px, ${at.y}px) translate(${LEAN[m.side]})` }} aria-hidden>
             <Chevron to={m.side} />

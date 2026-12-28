@@ -106,7 +106,8 @@ for (const size of v.size ?? ["1440x900", "1280x720"]) {
             }
             await page.key("Escape");
             await sleep(1300);
-            if ((await page.eval(`document.querySelector(".lm-cv__world").style.transform`)) !== was) (bad++, console.log(name, a, "Escape did not bring the view back"));
+            const back = await page.eval(`document.querySelector(".lm-cv__world").style.transform`);
+            if (back !== was) (bad++, console.log(name, a, `Escape did not bring the view back: ${was} is ${back}`));
             for (const [what, r] of lines) {
               seen++;
               const wrong = r.overThings.length + r.overNames.length + r.cut.length + r.overEachOther.length + r.small.length + (r.moved ?? 0);
