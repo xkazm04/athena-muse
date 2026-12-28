@@ -33,6 +33,7 @@ from athena.contracts import (
     UsageSignIn,
 )
 from athena.engine import EngineError
+from athena.engine.claude_code import ClaudeCodeEngine
 from athena.engine.cli import CliCall
 from athena.errors import ApiError
 from athena.settings import Settings
@@ -313,6 +314,20 @@ def mark(engine: EngineId, account: str) -> str:
     """The same for the same account on each of the person's computers, and not the account (ADR 0118)."""
     said = f"athena usage {engine} {account.strip().casefold()}"
     return hashlib.sha256(said.encode()).hexdigest()[:24]
+
+
+def account_at(store: Store, folder: Path | None) -> str | None:
+    """Whose Claude Code folder it is, None the computer's own, as `Accounts.folder` gives it. None when that
+    account was removed: the call says no account."""
+    if folder is None:
+        return DEFAULT_ID
+    rows = store.query("SELECT id FROM usage_accounts WHERE folder = ?", (str(folder),))
+    return str(rows[0]["id"]) if rows else None
+
+
+def account_of(store: Store, engine: object) -> str | None:
+    """The Claude account an engine's calls run on; None for an engine that is not Claude Code."""
+    return account_at(store, engine.folder) if isinstance(engine, ClaudeCodeEngine) else None
 
 
 def source_of(account_id: str) -> str:

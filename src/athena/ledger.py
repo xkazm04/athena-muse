@@ -9,9 +9,19 @@ from functools import reduce
 
 from athena.clock import now_iso
 from athena.codes import sentence
-from athena.contracts import EngineId, LedgerMonth, LedgerPage, LedgerRow, LedgerTotals, Surface
+from athena.contracts import (
+    CORE,
+    EngineId,
+    LedgerBy,
+    LedgerMonth,
+    LedgerPage,
+    LedgerPart,
+    LedgerRow,
+    LedgerTotals,
+    Surface,
+)
 from athena.engine.manifest import MANIFESTS
-from athena.store import Store
+from athena.store import ERASED_SPACE, Store
 
 
 def _row(r: sqlite3.Row) -> LedgerRow:
@@ -40,6 +50,8 @@ def _row(r: sqlite3.Row) -> LedgerRow:
         out["tag"] = r["tag"]
     if r["effort"]:
         out["effort"] = r["effort"]
+    if r["account"] is not None:
+        out["account"] = r["account"]
     return out
 
 
@@ -101,9 +113,11 @@ NOTHING: LedgerTotals = {
 class Ledger:
     def __init__(self, store: Store) -> None:
         self._store = store
-        # What every call up to `_upto` came to, by month. A row is only ever added, and erasing a project
-        # changes only whose it was, so later pages add up the calls since. Never kept in the store.
+        # What every call up to `_upto` came to: by month, and by month with what it was for or in which
+        # project. A row is only ever added, and erasing a project changes only whose it was, so later pages
+        # add up the calls since. Never kept in the store.
         self._summed: dict[str, LedgerTotals] = {}
+        self._parts: dict[LedgerBy, dict[tuple[str, str], LedgerTotals]] = {"space": {}, "surface": {}}
         self._upto = 0
         self._summing = threading.Lock()
 
@@ -124,13 +138,15 @@ class Ledger:
         tag: str | None = None,
         at: str | None = None,
         effort: str = "",
+        account: str | None = None,
     ) -> LedgerRow:
-        """`at` is the row's stamp (UTC ISO 8601, `clock.iso`); now when not given."""
+        """`at` is the row's stamp (UTC ISO 8601, `clock.iso`); now when not given. `account` is the Claude
+        account the call ran on (`usage.accounts.account_at`)."""
         with self._store.tx() as db:
             cur = db.execute(
                 "INSERT INTO ledger(ts, surface, space_id, engine, model, input_tokens, output_tokens,"
-                " cost_usd, cost_estimated, latency_ms, ok, error, tag, effort)"
-                " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                " cost_usd, cost_estimated, latency_ms, ok, error, tag, effort, account)"
+                " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (
                     at or now_iso(),
                     surface,
@@ -146,15 +162,23 @@ class Ledger:
                     error,
                     tag,
                     effort or None,
+                    account,
                 ),
             )
             row = db.execute("SELECT * FROM ledger WHERE id = ?", (cur.lastrowid,)).fetchone()
         return _row(row)
 
-    def page(self, limit: int, space_id: str | None = None, months: int | None = None) -> LedgerPage:
+    def page(
+        self,
+        limit: int,
+        space_id: str | None = None,
+        months: int | None = None,
+        by: LedgerBy | None = None,
+    ) -> LedgerPage:
         """Newest first; totals over every row (one project's, when `space_id` is given), as
         `money_columns` counts them. With `months`, the same totals for each of the newest that many
-        calendar months (UTC) that have calls, newest first (ADR 0083)."""
+        calendar months (UTC) that have calls, newest first (ADR 0083); and with `by`, over every project
+        only, each of those months in its parts."""
         params: tuple[str, ...] = () if space_id is None else (space_id,)
         where = "" if space_id is None else " WHERE space_id = ?"
         rows = self._store.query(f"SELECT * FROM ledger{where} ORDER BY id DESC LIMIT ?", (*params, limit))
@@ -165,6 +189,8 @@ class Ledger:
             if months is not None:
                 newest = sorted(by_month, reverse=True)[:months]
                 out["months"] = [{"month": month, **by_month[month]} for month in newest]
+                if by is not None:
+                    out["by"] = self._in_parts(by, newest)
             return out
         total = self._store.query(f"SELECT {money_columns()} FROM ledger{where}", params)[0]
         out = {"rows": [_row(r) for r in rows], "totals": totals_of(total)}
@@ -178,14 +204,33 @@ class Ledger:
             newest = int(self._store.query("SELECT COALESCE(MAX(id), 0) AS n FROM ledger")[0]["n"])
             if newest != self._upto:
                 rows = self._store.query(
-                    f"SELECT substr(ts, 1, 7) AS month, {money_columns()} FROM ledger"
-                    " WHERE id > ? AND id <= ? GROUP BY month",
+                    f"SELECT substr(ts, 1, 7) AS month, space_id, surface, {money_columns()} FROM ledger"
+                    " WHERE id > ? AND id <= ? GROUP BY month, space_id, surface",
                     (self._upto, newest),
                 )
                 for r in rows:
-                    self._summed[r["month"]] = _added(self._summed.get(r["month"], NOTHING), totals_of(r))
+                    month, came_to = r["month"], totals_of(r)
+                    self._summed[month] = _added(self._summed.get(month, NOTHING), came_to)
+                    for by, parts in self._parts.items():
+                        part = (month, r["space_id"] if by == "space" else r["surface"])
+                        parts[part] = _added(parts.get(part, NOTHING), came_to)
                 self._upto = newest
             return dict(self._summed)
+
+    def _in_parts(self, by: LedgerBy, months: list[str]) -> list[LedgerPart]:
+        """What `_everything` summed of these months in its parts. An erased project's calls are filed under
+        `ERASED_SPACE` in the store; what was summed before that is told so too, whatever it was called."""
+        with self._summing:
+            found = [(month, key, came_to) for (month, key), came_to in self._parts[by].items()]
+        there = {str(r["id"]) for r in self._store.query("SELECT id FROM spaces")} if by == "space" else set()
+        out: dict[tuple[str, str], LedgerTotals] = {}
+        for month, key, came_to in found:
+            if by == "space" and key != CORE and key not in there:
+                key = ERASED_SPACE
+            out[month, key] = _added(out.get((month, key), NOTHING), came_to)
+        order = {month: n for n, month in enumerate(months)}
+        parts = sorted((p for p in out if p[0] in order), key=lambda p: (order[p[0]], -out[p]["calls"], p[1]))
+        return [{"month": month, "key": key, **out[month, key]} for month, key in parts]
 
     def _months(self, where: str, params: tuple[str, ...], months: int) -> list[LedgerMonth]:
         rows = self._store.query(

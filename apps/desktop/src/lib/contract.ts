@@ -1488,6 +1488,8 @@ export const REVIEW_EPISODES = 20;
 export const REVIEW_CARDS = 20;
 /** calendar months `GET /ledger?months=` totals (ADR 0083) */
 export const LEDGER_MONTHS_MAX = 24;
+/** what `GET /ledger?by=` tells the calls of a month apart by */
+export type LedgerBy = "space" | "surface";
 /** the largest limit a project may set, in US dollars */
 export const SPEND_CAP_MAX = 10_000;
 /** the shape of an action receipt (ADR 0041); a new shape is a new version */
@@ -2028,6 +2030,11 @@ export interface LedgerRow {
   tag?: string;
   /** how hard the program was asked to think; omitted at its own default */
   effort?: string;
+  /**
+   * The Claude account it ran on (`UsageAccount.id`). Omitted on another engine, which has one account on a
+   * computer, and on a call from before this was kept: whose it was is not known.
+   */
+  account?: string;
 }
 
 /**
@@ -2055,6 +2062,11 @@ export interface LedgerPage {
    * same rows as `totals`. Omitted when not asked.
    */
   months?: LedgerMonth[];
+  /**
+   * With `?months=N&by=space` or `by=surface`, and no `space`: each of those months in its parts, newest
+   * month first and within one the part with the most calls first. The parts of a month add up to it.
+   */
+  by?: LedgerPart[];
 }
 
 /**
@@ -2076,6 +2088,20 @@ export interface SpendCapsBody {
 export interface LedgerMonth {
   /** YYYY-MM */
   month: string;
+  calls: number;
+  cost_usd: number;
+  cost_estimated: boolean;
+  unpriced?: number;
+  plan_calls?: number;
+  plan_usd?: number;
+}
+
+/** One project's calls of a month, or those of one kind of work, its figures as in `LedgerTotals`. */
+export interface LedgerPart {
+  /** YYYY-MM */
+  month: string;
+  /** By space a project's id, "" for the core and `erased` for all that were erased; else a `Surface`. */
+  key: string;
   calls: number;
   cost_usd: number;
   cost_estimated: boolean;

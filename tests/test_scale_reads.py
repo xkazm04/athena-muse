@@ -211,6 +211,56 @@ def test_the_totals_take_in_each_new_call_and_stay_what_adding_up_gives(daemon: 
     assert not any("SUM(" in s for s in seen)  # nothing new: nothing is added up
 
 
+def test_a_month_in_its_parts_adds_up_to_it_and_takes_in_each_new_call(
+    client: TestClient, daemon: Daemon
+) -> None:
+    one, two = (daemon.spaces.create({"name": n})["id"] for n in ("One", "Two"))
+    for space, usd, ts in ((one, 1.0, "2026-11-02T10:00:00Z"), (two, 2.0, "2026-12-01T10:00:00Z")):
+        _call(daemon, space, usd, ts)
+    ask = "/ledger?limit=1&months=12&by="
+    assert [(p["month"], p["key"], p["cost_usd"]) for p in client.get(ask + "space").json()["by"]] == [
+        ("2026-12", two, 2.0),
+        ("2026-11", one, 1.0),
+    ]
+    row = daemon.ledger.record(
+        surface="report", space_id="", engine="claude_code", model="m", latency_ms=1, ok=True, cost_usd=9.0
+    )
+    daemon.store.run("UPDATE ledger SET ts = '2026-12-03T10:00:00Z' WHERE id = ?", (row["id"],))
+    _call(daemon, two, 0.5, "2026-12-04T10:00:00Z")
+    page = client.get(ask + "surface").json()
+    december = [p for p in page["by"] if p["month"] == "2026-12"]
+    assert [(p["key"], p["calls"], p["cost_usd"], p["plan_usd"]) for p in december] == [
+        ("turn", 2, 2.5, 0.0),
+        ("report", 1, 0.0, 9.0),
+    ]
+    for by in ("space", "surface"):
+        page = client.get(ask + by).json()
+        for month in page["months"]:
+            parts = [p for p in page["by"] if p["month"] == month["month"]]
+            for figure in ("calls", "cost_usd", "plan_calls", "plan_usd", "unpriced"):
+                assert sum(p[figure] for p in parts) == pytest.approx(month[figure])
+    assert {p["month"] for p in client.get("/ledger?months=1&by=space").json()["by"]} == {"2026-12"}
+    assert "by" not in client.get("/ledger?months=1").json()
+
+
+def test_an_erased_projects_calls_are_told_under_no_project_also_when_summed_before(
+    client: TestClient, daemon: Daemon
+) -> None:
+    gone, stays = (daemon.spaces.create({"name": n})["id"] for n in ("Gone", "Stays"))
+    for space in (gone, stays, gone):
+        _call(daemon, space, 1.0, "2026-12-01T10:00:00Z")
+    assert len(daemon.ledger.page(1, months=1, by="space")["by"]) == 2
+    daemon.spaces.erase(gone)
+    for ledger in (daemon.ledger, type(daemon.ledger)(daemon.store)):  # the one that had summed it, a new one
+        told = {p["key"]: p["calls"] for p in ledger.page(1, months=1, by="space")["by"]}
+        assert told == {"erased": 2, stays: 1}
+
+
+@pytest.mark.parametrize("ask", ["by=space", "months=2&by=engine", "months=2&by=space&space=core"])
+def test_parts_are_of_the_months_of_every_project(client: TestClient, ask: str) -> None:
+    assert client.get(f"/ledger?{ask}").status_code == 400
+
+
 def added_up(daemon: Daemon) -> object:
     """The same totals added up again from the first call, by a ledger that has kept nothing."""
     return type(daemon.ledger)(daemon.store).page(1)["totals"]

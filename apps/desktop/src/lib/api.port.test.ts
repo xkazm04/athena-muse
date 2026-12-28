@@ -410,6 +410,7 @@ describe("engines and the global cap (ADR 0083)", () => {
     expect(await called(() => api.setGlobalSpend(25))).toEqual({ method: "POST", url: "/spend", body: { month_usd: 25 } });
     expect((await called(() => api.setGlobalSpend(null))).body).toEqual({ month_usd: null });
     expect((await called(() => api.ledger(50, undefined, 12))).url).toBe("/ledger?limit=50&months=12");
+    expect((await called(() => api.ledger(1, undefined, 24, "space"))).url).toBe("/ledger?limit=1&months=24&by=space");
   });
 
   it("stores an OpenAI key through the key route", async () => {

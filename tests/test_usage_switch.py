@@ -196,6 +196,25 @@ def test_the_next_engine_built_uses_the_account_and_one_already_built_does_not(
     assert FOLDER_ENV not in before._env() and after._env()[FOLDER_ENV] == str(tmp_path)
 
 
+def test_the_ledger_says_which_account_a_call_ran_on(daemon: Daemon, tmp_path: Path) -> None:
+    daemon.store.run(
+        "INSERT INTO usage_accounts(id, label, folder, own_folder, state, created) "
+        "VALUES ('acc_b', 'Home', ?, 0, 'signed_in', '')",
+        (str(tmp_path),),
+    )
+
+    def ran_on(folder: Path | None) -> object:
+        engine = ClaudeCodeEngine("claude", model="m", runner=lambda _: CliResult(0, DONE, ""), folder=folder)
+        with daemon.spend.held(engine, "", [], [], surface="turn"):
+            pass
+        return daemon.ledger.page(1)["rows"][0].get("account")
+
+    assert [ran_on(None), ran_on(tmp_path)] == ["acc_default", "acc_b"]
+    daemon.store.run("DELETE FROM usage_accounts WHERE id = 'acc_b'")
+    assert ran_on(tmp_path) is None  # it was taken out meanwhile: nobody guesses
+    assert daemon.ledger.page(2)["rows"][1]["account"] == "acc_b"
+
+
 def test_a_replay_runs_on_the_account_in_use(
     daemon: Daemon, fakes: Fakes, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
