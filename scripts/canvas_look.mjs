@@ -5,6 +5,7 @@
 //   node scripts/canvas_look.mjs OUT --look boards --zoom 0.5,1            and at these zooms, at the weightiest decision
 //   node scripts/canvas_look.mjs OUT --look boards --pick                  and with that decision looked at
 //   node scripts/canvas_look.mjs OUT --look boards --count                 counts too: what overlaps, letters too small, ms a frame
+//   node scripts/canvas_look.mjs OUT --look boards --rtl --letters 1.3     read from right to left, and with letters at 130 %
 //
 // `open({ port })` is for a script of your own: `page.eval`, `page.drag`, `page.wheel`, `page.shot` (lab_try_look.mjs).
 
@@ -78,16 +79,16 @@ export const COUNT = `(() => {
     if (px < 11.95) small.push([Math.round(px * 10) / 10, t.data.slice(0, 40)]);
   }
   const things = [...document.querySelectorAll(".lm-lm-thing")].map(box).filter(on);
-  const said = [...document.querySelectorAll(".lm-lm-name > *, .lm-lm-head > *")].filter((e) => on(box(e)));
+  const said = [...document.querySelectorAll(".lm-lm-name > *, .lm-lm-head .lm-lm-turned > *, .lm-lm-head > .lm-lm-marked")].filter((e) => on(box(e)));
   const labels = said.map(box);
-  const over = said.flatMap((a, i) => said.slice(i + 1).filter((b) => a.parentElement !== b.parentElement && hit(box(a), box(b))).map((b) => a.innerText.slice(0, 24) + " / " + b.innerText.slice(0, 24)));
+  const over = said.flatMap((a, i) => said.slice(i + 1).filter((b) => a.closest(".lm-cv__pins > *") !== b.closest(".lm-cv__pins > *") && hit(box(a), box(b))).map((b) => a.innerText.slice(0, 24) + " / " + b.innerText.slice(0, 24)));
   // what stands free of her panel and the line below, and can be read
   const free = { left: 0, top: 0, right: innerWidth - window.bench.api().view().insets.right, bottom: innerHeight - window.bench.api().view().insets.bottom };
   const inside = (r) => r.width > 0 && r.left >= free.left - 1 && r.top >= free.top - 1 && r.right <= free.right + 1 && r.bottom <= free.bottom + 1;
   const { scene } = window.bench, z = window.bench.api().camera().z;
   const unread = [], unnamed = [], cut = [];
   for (const a of scene.areas) {
-    const head = document.querySelector('[data-area="' + a.id + '"] > *');
+    const head = document.querySelector('[data-area="' + a.id + '"] .lm-lm-turned > *');
     if (!head || !inside(box(head))) unnamed.push(a.name);
     const top = [...a.things].sort((x, y) => scene.things.get(y).weight - scene.things.get(x).weight)[0];
     const name = top && (document.querySelector('[data-name="' + top + '"] > *') ?? [...document.querySelectorAll('[data-thing="' + top + '"] *')].find((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim()) && parseFloat(getComputedStyle(e).fontSize) * z > 11.95));
@@ -115,7 +116,7 @@ export const FRAMES = `new Promise((done) => {
 async function run() {
   const { values: v, positionals } = parseArgs({
     allowPositionals: true,
-    options: { look: { type: "string", multiple: true }, design: { type: "string", multiple: true }, light: { type: "string", multiple: true }, size: { type: "string", default: "1440x900" }, zoom: { type: "string" }, pick: { type: "boolean" }, count: { type: "boolean" }, signs: { type: "boolean" }, panel: { type: "boolean" }, port: { type: "string" } },
+    options: { look: { type: "string", multiple: true }, design: { type: "string", multiple: true }, light: { type: "string", multiple: true }, size: { type: "string", default: "1440x900" }, zoom: { type: "string" }, pick: { type: "boolean" }, count: { type: "boolean" }, signs: { type: "boolean" }, panel: { type: "boolean" }, rtl: { type: "boolean" }, letters: { type: "string" }, port: { type: "string" } },
   });
   const out = resolve(positionals[0] ?? "runs/canvas-look");
   mkdirSync(out, { recursive: true });
@@ -124,8 +125,8 @@ async function run() {
     for (const look of v.look ?? ["plain"])
       for (const design of v.design ?? ["clinic", "bakery", "train", "school"])
         for (const light of v.light ?? ["night", "dusk", "day"]) {
-          const name = `${look}-${design}-${light}${v.size === "1440x900" ? "" : `-${v.size}`}${v.panel ? "-panel" : ""}`;
-          await go({ design, look, light, ...(v.signs ? { signs: "" } : {}), ...(v.panel ? { panel: "" } : {}) });
+          const name = `${look}-${design}-${light}${v.size === "1440x900" ? "" : `-${v.size}`}${v.panel ? "-panel" : ""}${v.rtl ? "-rtl" : ""}${v.letters ? `-${v.letters}` : ""}`;
+          await go({ design, look, light, ...(v.signs ? { signs: "" } : {}), ...(v.panel ? { panel: "" } : {}), ...(v.rtl ? { rtl: "" } : {}), ...(v.letters ? { letters: v.letters } : {}) });
           await page.shot(join(out, `${name}-all.png`));
           if (v.count) console.log(name, JSON.stringify(await page.eval(COUNT)));
           const heavy = await page.eval(`(() => { const l = window.bench.lab; const n = {}; for (const k of l.links) n[k.on] = (n[k.on] ?? 0) + 1; return Object.entries(n).sort((a, b) => b[1] - a[1])[0][0]; })()`);

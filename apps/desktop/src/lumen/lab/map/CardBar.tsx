@@ -61,6 +61,7 @@ export function CardBar({ at, label, sign, acts, others, up, store, onDone, onSi
       <div
         ref={el}
         className="lm-lm-bar"
+        style={{ left: 0 }}
         data-panel=""
         role="toolbar"
         aria-label={label}

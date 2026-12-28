@@ -94,6 +94,8 @@ function Ground({ scene, at, distance, quiet }: GroundProps) {
 
 const NAME = 78;
 const COUNT = 72;
+/** 12 px where its name is smallest (`head.least`). */
+const LEAST = 71;
 function Head({ area, place, count, part, quiet }: HeadProps) {
   const w = (place.box.w - 2 * EDGE) * part;
   // a long name on a narrow page is set a little smaller, never cut
@@ -101,7 +103,7 @@ function Head({ area, place, count, part, quiet }: HeadProps) {
   return (
     <div className="lm-pg-head" data-quiet={quiet || undefined} style={{ inlineSize: w, ...heading(size) }}>
       <span dir="auto">{area.name}</span>
-      <em style={{ fontSize: Math.min(COUNT, size) }}>{count}</em>
+      <em style={{ fontSize: Math.max(LEAST, Math.min(COUNT, size)) }}>{count}</em>
     </div>
   );
 }
@@ -123,7 +125,7 @@ function Heart({ scene, box, reads }: HeartProps) {
 }
 
 const Name = ({ thing, size }: NameProps) => (
-  <span className="lm-lm-far lm-pg-far" dir="auto" style={{ inlineSize: size.w, blockSize: size.h }}>
+  <span className="lm-lm-far lm-pg-far" dir="auto" style={{ left: 0, inlineSize: size.w, blockSize: size.h }}>
     <span>{thing.name}</span>
   </span>
 );

@@ -1,20 +1,21 @@
 // The names laid over the design in their own size on the screen. What is looked at says its name and those of all it is
 // tied to; at rest the decisions much stands on do, and the heaviest of every area, wherever their cards are too small.
 
-import { around, boxToScreen, grow, toScreen, toWorld } from "../../canvas/camera";
+import { around, boxToScreen, grow, meet, mid, toScreen, toWorld } from "../../canvas/camera";
 import type { Seen } from "../../canvas/Canvas";
-import { roomy, type Label, type Stands } from "../../canvas/labels";
-import type { Box, Size } from "../../canvas/types";
+import { roomy, within, type Label, type Stands } from "../../canvas/labels";
+import type { Box, Size, View } from "../../canvas/types";
 import { linesOf, piecesOf, type Measure } from "../text";
-import type { Arrangement, Lit, Look } from "./look";
-import { saysAt, type Sizes } from "./measure";
+import type { AreaPlace, Arrangement, Lit, Look } from "./look";
+import { readable, saysAt, type Sizes } from "./measure";
 import type { Scene, Thing } from "./scene";
 
 /** The letters of such a name, in px of the screen, and what is around them. */
 export const FAR = { size: 13, line: 17, weight: 560, x: 10, y: 4 } as const;
 /** Px up to which a name stands on one line, and the most of any: a longer one ends in a sign that there is more. */
-const ONE = 124;
-const WIDEST = 300;
+const LINE = { one: 124, most: 300 };
+/** For one who has larger letters all of it grows. */
+export const farType = (letters: number) => ({ ...FAR, size: FAR.size * letters, line: Math.round(FAR.line * letters) });
 /** Px of the screen a number at an area's name takes. */
 const MARKED = { w: 92, h: 18 };
 /** What the bar in the corner takes of the window. */
@@ -25,7 +26,8 @@ export const OWN = "\u2026own";
 export const LEFT = "\u2026";
 
 /** Its box: one line when it is short, else the narrowest one of two, and the one line it may also stand on (`or`). */
-export function farBox(name: string, measure: Measure): FarBox {
+export function farBox(name: string, measure: Measure, letters = 1): FarBox {
+  const [ONE, WIDEST, FAR] = [LINE.one * letters, LINE.most * letters, farType(letters)];
   const pieces = piecesOf(name, FAR.weight, measure);
   const em = (n: number) => n / FAR.size;
   const long = pieces.reduce((n, p) => n + p.width + p.space, 0) * FAR.size;
@@ -36,7 +38,7 @@ export function farBox(name: string, measure: Measure): FarBox {
   return { ...size(w, 2), ...(long < WIDEST ? { or: size(long + 1, 1) } : {}) };
 }
 export type FarBox = Size & { or?: Size };
-export const farBoxes = (things: Iterable<Thing>, measure: Measure): ReadonlyMap<string, FarBox> => new Map([...things].map((t) => [t.id, farBox(t.name, measure)]));
+export const farBoxes = (things: Iterable<Thing>, measure: Measure, letters = 1): ReadonlyMap<string, FarBox> => new Map([...things].map((t) => [t.id, farBox(t.name, measure, letters)]));
 
 interface Asks {
   see: Seen;
@@ -53,12 +55,33 @@ interface Asks {
   was: ReadonlyMap<string, Stands>;
   /** The bar at what is picked, a card or an area, and its size: it has its place before any name. */
   own: { id: string; size: Size } | null;
+  /** How much larger than usual the person has the letters. */
+  letters?: number;
+}
+
+/** To which side of its place an area's name goes on the screen: -1 to the left. */
+export const headSide = (look: Pick<Look, "sided">, { side }: AreaPlace, flip = false): 1 | -1 => ((!!look.sided && side < 0) === flip ? 1 : -1);
+
+/** Px between the bar and what it is at. */
+const OFF = 8;
+/** Where the bar stands on the screen: at a side of `own` where it covers nothing (`all`), and next where it covers no name
+ *  (`names`). What is larger than the window has it at the window's edge. */
+function barAt(own: Box, { w, h }: Size, view: View, all: readonly Box[], names: readonly Box[]): Box {
+  const { size, insets: i } = view;
+  const m = mid(own);
+  const at = (x: number, y: number): Box => ({ x, y, w, h });
+  const [under, over] = [own.y + own.h + OFF, own.y - h - OFF];
+  const beside = [at(m.x - w / 2, under), at(m.x - w / 2, over), at(own.x, under), at(own.x + own.w - w, under), at(own.x, over), at(own.x + own.w - w, over), at(own.x + own.w + OFF, m.y - h / 2), at(own.x - w - OFF, m.y - h / 2)].map((b) => within(b, view));
+  const middle = Math.max(i.left, Math.min(size.w - i.right - w, m.x - w / 2));
+  const edges = [at(middle, size.h - i.bottom - h - BAR.h - OFF), at(middle, i.top + 2 * OFF)].map((b) => within(b, view));
+  const free = (b: Box, of: readonly Box[]) => !of.some((o) => meet(o, b, 2));
+  return beside.find((b) => free(b, [own, ...all])) ?? beside.find((b) => free(b, [own, ...names])) ?? edges.find((b) => free(b, all)) ?? edges[0]!;
 }
 
 /** Where each name stands in the world: its middle. */
-export function namesAt({ see, scene, at, sizes, names, look, marked, eye, lit, was, own }: Asks): Map<string, Stands> {
+export function namesAt({ see, scene, at, sizes, names, look, marked, eye, lit, was, own, letters = 1 }: Asks): Map<string, Stands> {
   const { camera, view } = see;
-  const says = (id: string) => saysAt(sizes.get(id)!, camera.z);
+  const says = (id: string) => saysAt(sizes.get(id)!, camera.z, readable(letters));
   const known = (id: string) => at.boxes.has(id) && sizes.has(id) && scene.things.has(id);
   const lands = scene.areas.flatMap((a) => (at.areas.has(a.id) ? [{ id: a.id, box: boxToScreen(camera, view, at.areas.get(a.id)!.box) }] : []));
   // a name over another area's things would be read as one of them
@@ -69,13 +92,15 @@ export function namesAt({ see, scene, at, sizes, names, look, marked, eye, lit, 
     const place = at.areas.get(a.id);
     if (!place) return [];
     const [p, s] = [toScreen(camera, view, place.head), look.headSize(a, place.box.w * Math.min(1, camera.z / k))];
-    const [over, more] = !marked.has(a.id) ? [0, 0] : look.brim === "beside" ? [0, MARKED.w] : [MARKED.h, 0];
-    const head = { x: place.side < 0 ? p.x - s.w * k - more : p.x + s.dx * k, y: p.y + s.dy * k - over, w: s.w * k + more, h: s.h * k + over };
+    const [over, more] = !marked.has(a.id) ? [0, 0] : look.brim === "beside" ? [0, MARKED.w * letters] : [MARKED.h * letters, 0];
+    const left = headSide(look, place, view.flip) < 0;
+    const head = { x: left ? p.x - (s.w + s.dx) * k - more : p.x + s.dx * k, y: p.y + s.dy * k - over, w: s.w * k + more, h: s.h * k + over };
     heads.set(a.id, head);
     return [head];
   });
   taken.push(grow(boxToScreen(camera, view, at.heart), -0.1 * Math.min(at.heart.w, at.heart.h) * camera.z));
-  taken.push({ x: view.insets.left, y: view.size.h - view.insets.bottom - BAR.h, ...BAR });
+  const bar = { w: BAR.w * letters, h: BAR.h };
+  taken.push({ x: view.flip ? view.size.w - view.insets.right - bar.w : view.insets.left, y: view.size.h - view.insets.bottom - bar.h, ...bar });
   const reads = (id: string) => known(id) && says(id) !== "nothing";
   const cover = (ids: Iterable<string>) => [...ids].filter(reads).map((id) => boxToScreen(camera, view, at.boxes.get(id)!));
 
@@ -86,21 +111,9 @@ export function namesAt({ see, scene, at, sizes, names, look, marked, eye, lit, 
       // a card too small to say its name has it laid over it
       const name = known(own.id) && !reads(own.id) ? names.get(own.id)! : null;
       const box = name ? around([stood, { x: stood.x + (stood.w - name.w) / 2, y: stood.y + (stood.h - name.h) / 2, w: name.w, h: name.h }]) : stood;
-      const corner = toWorld(camera, view, { x: box.x, y: box.y });
-      const of: Label = { id: OWN, of: { ...corner, w: box.w / camera.z, h: box.h / camera.z }, ...own.size, rank: 1e9 };
-      // over no other card one can read, where there is such a place near; else over none that is tied to it
-      const more = [cover(at.boxes.keys()), cover([own.id]), []].map((c) => [...taken, ...c, box]);
-      for (const [i, taken] of more.entries()) {
-        const got = roomy([{ ...of, ...(i < 2 ? { away: 90 } : {}) }], camera, view, { taken });
-        if (!got.size) continue;
-        out.set(OWN, got.get(OWN)!);
-        break;
-      }
-      const stands = out.get(OWN);
-      if (stands) {
-        const p = toScreen(camera, view, stands);
-        taken.push({ x: p.x - stands.w / 2, y: p.y - stands.h / 2, w: stands.w, h: stands.h });
-      }
+      const spot = barAt(box, own.size, view, [...taken, ...cover([...at.boxes.keys()].filter((id) => id !== own.id))], taken);
+      out.set(OWN, { ...toWorld(camera, view, mid(spot)), w: spot.w, h: spot.h });
+      taken.push(spot);
     }
   }
   const besides = (got: Map<string, Stands>) => new Map([...out, ...got]);
@@ -112,7 +125,7 @@ export function namesAt({ see, scene, at, sizes, names, look, marked, eye, lit, 
     const got = roomy(labels, camera, view, { was, taken: all });
     if (got.size === labels.length) return besides(got);
     // the number of those without room stands by what is looked at, and may take one more of them its place
-    return besides(roomy([...labels, { id: LEFT, of: at.boxes.get(eye)!, w: 96, h: FAR.line + 2 * FAR.y, rank: 1e6 - 1 }], camera, view, { was, taken: all }));
+    return besides(roomy([...labels, { id: LEFT, of: at.boxes.get(eye)!, w: 96 * letters, h: Math.round(FAR.line * letters) + 2 * FAR.y, rank: 1e6 - 1 }], camera, view, { was, taken: all }));
   }
   if (eye) return out;
   // while one looks for something, what fits is lit and says its name
@@ -127,5 +140,5 @@ export function namesAt({ see, scene, at, sizes, names, look, marked, eye, lit, 
 }
 
 /** How many of what is looked at had no room for their names. */
-export const leftOut = (got: ReadonlyMap<string, unknown>, { lit, sizes, see }: Pick<Asks, "lit" | "sizes" | "see">): number =>
-  [...lit].filter(([id, how]) => how !== "dim" && how !== null && !got.has(id) && sizes.has(id) && saysAt(sizes.get(id)!, see.camera.z) === "nothing").length;
+export const leftOut = (got: ReadonlyMap<string, unknown>, { lit, sizes, see, letters = 1 }: Pick<Asks, "lit" | "sizes" | "see" | "letters">): number =>
+  [...lit].filter(([id, how]) => how !== "dim" && how !== null && !got.has(id) && sizes.has(id) && saysAt(sizes.get(id)!, see.camera.z, readable(letters)) === "nothing").length;

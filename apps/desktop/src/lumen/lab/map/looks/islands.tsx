@@ -196,7 +196,7 @@ export const islands: Look = {
     </div>
   ),
   Name: ({ thing, size }) => (
-    <span className="lm-lm-far lm-isl-name" dir="auto" style={{ inlineSize: size.w, blockSize: size.h }}>
+    <span className="lm-lm-far lm-isl-name" dir="auto" style={{ left: 0, inlineSize: size.w, blockSize: size.h }}>
       <span>{thing.name}</span>
     </span>
   ),

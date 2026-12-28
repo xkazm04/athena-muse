@@ -13,7 +13,7 @@ const EASE = "cubic-bezier(0.3, 0, 0.1, 1)";
 
 const placesIn = (at: Arrangement): Map<string, Spot> => new Map<string, Spot>([[HEART, at.heart], ...at.boxes, ...[...at.areas].map(([id, a]) => [id, a.head] as [string, Spot])]);
 
-export function useGlide(root: RefObject<HTMLElement>, canvas: RefObject<CanvasApi | null>, at: Arrangement, look: string, still: boolean) {
+export function useGlide(root: RefObject<HTMLElement>, canvas: RefObject<CanvasApi | null>, at: Arrangement, look: string, still: boolean, flip = false) {
   const was = useRef({ at, look, places: placesIn(at) });
   const running = useRef<Animation[]>([]);
   /** The next change was made by the hand: it stands there already. */
@@ -38,7 +38,7 @@ export function useGlide(root: RefObject<HTMLElement>, canvas: RefObject<CanvasA
       if (!a || !b || Math.abs(a.x - b.x) + Math.abs(a.y - b.y) < 1) continue;
       // a name keeps its own size on the screen: its way is one on the screen
       const k = el.dataset.area ? z : 1;
-      ways.push([el, (a.x - b.x) * k, (a.y - b.y) * k]);
+      ways.push([el, (a.x - b.x) * k * (flip && el.dataset.area ? -1 : 1), (a.y - b.y) * k]);
     }
     if (!ways.length) return;
     stop();
@@ -46,6 +46,6 @@ export function useGlide(root: RefObject<HTMLElement>, canvas: RefObject<CanvasA
     // the lines are drawn for where things will stand: they come as those arrive
     for (const el of root.current.querySelectorAll<HTMLElement>(".lm-cv__world > :not([data-thing], [data-heart])")) running.current.push(el.animate([{ opacity: 0 }, { opacity: 0, offset: 0.55 }, { opacity: 1 }], { duration: GLIDE }));
     canvas.current?.slid(GLIDE);
-  }, [at, look, still, root, canvas, stop]);
+  }, [at, look, still, flip, root, canvas, stop]);
   return { byHand: useCallback(() => void (own.current = true), []), stop };
 }

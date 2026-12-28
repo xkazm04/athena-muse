@@ -14,7 +14,7 @@ export function Guides({ store, canvas }: { store: CarryStore; canvas: RefObject
       {carry.guides.map((g) => {
         const on = (along: number) => toScreen(c.camera(), c.view(), g.axis === "x" ? { x: g.at, y: along } : { x: along, y: g.at });
         const [from, to] = [on(g.from), on(g.to)];
-        return <i key={g.axis} className="lm-lm-guide" aria-hidden style={{ left: 0, transform: `translate(${Math.round(from.x)}px, ${Math.round(from.y)}px)`, width: g.axis === "x" ? 1 : to.x - from.x, height: g.axis === "y" ? 1 : to.y - from.y }} />;
+        return <i key={g.axis} className="lm-lm-guide" aria-hidden style={{ left: 0, transform: `translate(${Math.round(Math.min(from.x, to.x))}px, ${Math.round(from.y)}px)`, width: g.axis === "x" ? 1 : Math.abs(to.x - from.x), height: g.axis === "y" ? 1 : to.y - from.y }} />;
       })}
     </>
   );

@@ -26,7 +26,7 @@ const FOOT = 44;
 const GAP = 20;
 
 export function CanvasView(props: ViewProps) {
-  const { lab, marks, again, turn, docked, picked, onPick, onOpen, onChange, onUndo, onRedo, onAbout, onPoint, onKeep, onIdea, onHolds, page = null, pageWide = 0, onSide, back } = props;
+  const { lab, marks, again, turn, docked, picked, onPick, onOpen, onChange, onUndo, onRedo, onAbout, onPoint, onKeep, onIdea, onHolds, floor, page = null, pageWide = 0, onSide, back } = props;
   const look = lookOf(useLook((s) => s.look));
   const host = useRef<HTMLDivElement>(null);
   const map = useRef<MapApi | null>(null);
@@ -123,6 +123,8 @@ export function CanvasView(props: ViewProps) {
           slots={slots}
           look={look}
           insets={insets}
+          flip={rtl}
+          letters={floor / 12}
           face={face}
           turn={turn}
           label={lab.name}

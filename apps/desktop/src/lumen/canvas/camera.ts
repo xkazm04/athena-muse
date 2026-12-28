@@ -20,27 +20,34 @@ export const clampZ = (z: number): number => Math.min(MOST, Math.max(LEAST, z));
 /** The middle of what no panel covers, on the screen. */
 export const middle = ({ size, insets: i }: View): Spot => ({ x: (i.left + size.w - i.right) / 2, y: (i.top + size.h - i.bottom) / 2 });
 
+/** Which way the world's right is on the screen. */
+export const way = (v: Pick<View, "flip">): 1 | -1 => (v.flip ? -1 : 1);
+
 export function toScreen(c: Camera, v: View, p: Spot): Spot {
   const m = middle(v);
-  return { x: m.x + (p.x - c.x) * c.z, y: m.y + (p.y - c.y) * c.z };
+  return { x: m.x + way(v) * (p.x - c.x) * c.z, y: m.y + (p.y - c.y) * c.z };
 }
 
 export function toWorld(c: Camera, v: View, s: Spot): Spot {
   const m = middle(v);
-  return { x: c.x + (s.x - m.x) / c.z, y: c.y + (s.y - m.y) / c.z };
+  return { x: c.x + (way(v) * (s.x - m.x)) / c.z, y: c.y + (s.y - m.y) / c.z };
 }
 
 export function boxToScreen(c: Camera, v: View, b: Box): Box {
-  const at = toScreen(c, v, b);
+  const at = toScreen(c, v, v.flip ? { x: b.x + b.w, y: b.y } : b);
   return { ...at, w: b.w * c.z, h: b.h * c.z };
+}
+
+export function boxToWorld(c: Camera, v: View, b: Box): Box {
+  const at = toWorld(c, v, v.flip ? { x: b.x + b.w, y: b.y } : b);
+  return { ...at, w: b.w / c.z, h: b.h / c.z };
 }
 
 /** The part of the world on the screen, what lies under panels too, and `margin` of the screen's size around it. */
 export function seen(c: Camera, v: View, margin = 0): Box {
   const w = v.size.w * margin;
   const h = v.size.h * margin;
-  const from = toWorld(c, v, { x: -w, y: -h });
-  return { ...from, w: (v.size.w + 2 * w) / c.z, h: (v.size.h + 2 * h) / c.z };
+  return boxToWorld(c, v, { x: -w, y: -h, w: v.size.w + 2 * w, h: v.size.h + 2 * h });
 }
 
 /** Another zoom with the place under `at` (on the screen) staying where it is. Every way to zoom goes through here. */
@@ -48,11 +55,11 @@ export function zoomAt(c: Camera, v: View, at: Spot, z: number): Camera {
   const to = clampZ(z);
   const p = toWorld(c, v, at);
   const m = middle(v);
-  return { x: p.x - (at.x - m.x) / to, y: p.y - (at.y - m.y) / to, z: to };
+  return { x: p.x - (way(v) * (at.x - m.x)) / to, y: p.y - (at.y - m.y) / to, z: to };
 }
 
 /** The ground follows the hand: `dx`, `dy` in px on the screen. */
-export const panBy = (c: Camera, dx: number, dy: number): Camera => ({ ...c, x: c.x - dx / c.z, y: c.y - dy / c.z });
+export const panBy = (c: Camera, v: Pick<View, "flip">, dx: number, dy: number): Camera => ({ ...c, x: c.x - (way(v) * dx) / c.z, y: c.y - dy / c.z });
 
 /** Where one sees all of `b` with `pad` px around it, never larger than `most`. */
 export function fit(b: Box, { size, insets: i }: View, { most = 1, pad = 24 }: { most?: number; pad?: number } = {}): Camera {
@@ -68,7 +75,7 @@ export function bring(c: Camera, v: View, b: Box, pad = 32): Camera {
   const by = (from: number, size: number, least: number, most: number) => (from < least || size > most - least ? least - from : from + size > most ? most - from - size : 0);
   const dx = by(s.x, s.w, v.insets.left + pad, v.size.w - v.insets.right - pad);
   const dy = by(s.y, s.h, v.insets.top + pad, v.size.h - v.insets.bottom - pad);
-  return dx || dy ? panBy(c, dx, dy) : c;
+  return dx || dy ? panBy(c, v, dx, dy) : c;
 }
 
 /** The next stop in or out. */

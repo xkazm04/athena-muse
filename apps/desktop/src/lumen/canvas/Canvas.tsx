@@ -5,7 +5,7 @@
 
 import { createContext, forwardRef, useCallback, useContext, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import { motionStilled } from "../../ui/look";
-import { NO_INSETS, bring, clampZ, distanceOf, fit, grow, meet, middle, panBy, seen, stop, toScreen, toWorld, zoomAt } from "./camera";
+import { NO_INSETS, bring, clampZ, distanceOf, fit, grow, meet, middle, panBy, seen, stop, toScreen, toWorld, zoomAt, way } from "./camera";
 import { flight } from "./flight";
 import type { Box, Camera, Distance, Insets, Spot, View } from "./types";
 import "./canvas.css";
@@ -22,6 +22,8 @@ const FIRST = 1500;
 /** How far one may move, in parts of the screen, and zoom, before what is on it is worked out again. */
 const STEP = 0.3;
 const ZOOMED = 1.25;
+/** Ms a finger rests on something until it has hold of it. */
+const RESTS = 450;
 /** What is drawn around the screen, in parts of it: the edge is never seen coming. */
 const MARGIN = 0.6;
 /** Px an arrow key moves the ground. */
@@ -80,6 +82,8 @@ export interface CanvasProps extends Omit<HTMLAttributes<HTMLDivElement>, "child
   /** All that stands on it: what "all of it" shows. */
   bounds: Box;
   insets?: Insets;
+  /** The page reads from right to left (`View.flip`). */
+  flip?: boolean;
   /** Where one begins; all of it when not given. */
   start?: Camera;
   /** What stands in the world, in px at 100 %. */
@@ -94,6 +98,8 @@ export interface CanvasProps extends Omit<HTMLAttributes<HTMLDivElement>, "child
   onSeen?: (see: Seen) => void;
   /** What a press takes hold of; null: what stands there is pressed, or the ground is moved. */
   onGrab?: (e: PointerEvent<HTMLElement>) => Grab | null;
+  /** A finger rested on something: what is pressed with it from now on is carried. */
+  onRest?: (e: PointerEvent<HTMLElement>) => void;
   /** The space bar was let go and the ground was not moved with it. */
   onSpace?: () => void;
   /** Whether it is a stop in the page's tab order itself; not while something on it is. */
@@ -152,12 +158,12 @@ export const notches = (e: Pick<WheelEvent, "deltaMode" | "deltaX" | "deltaY">):
   return e.deltaX === 0 && turned !== 0 && turned % 120 === 0 && turned !== -3 * e.deltaY ? -turned / 120 : 0;
 };
 
-export const Canvas = forwardRef<CanvasApi, CanvasProps>(function Canvas({ label, bounds, insets = NO_INSETS, start, world, pins, children, onGround, onTwice, onSeen, onGrab, onSpace, stop: stops = true, calm = false, wheel: turns = "pan", className, onKeyDown, onKeyUp, onBlur, ...rest }, api) {
+export const Canvas = forwardRef<CanvasApi, CanvasProps>(function Canvas({ label, bounds, insets = NO_INSETS, flip = false, start, world, pins, children, onGround, onTwice, onSeen, onGrab, onRest, onSpace, stop: stops = true, calm = false, wheel: turns = "pan", className, onKeyDown, onKeyUp, onBlur, ...rest }, api) {
   const root = useRef<HTMLDivElement>(null);
   const ground = useRef<HTMLDivElement>(null);
   const plane = useRef<HTMLDivElement>(null);
   const live = useRef<Camera>(start ?? { x: 0, y: 0, z: 1 });
-  const view = useRef<View>({ size: { w: 0, h: 0 }, insets });
+  const view = useRef<View>({ size: { w: 0, h: 0 }, insets, flip });
   const all = useRef(new Set<Pin>());
   const watching = useRef(new Set<() => void>());
   const placed = useRef(0);
@@ -182,8 +188,8 @@ export const Canvas = forwardRef<CanvasApi, CanvasProps>(function Canvas({ label
   const write = useCallback(() => {
     const c = live.current;
     const m = middle(view.current);
-    const [x, y] = [m.x - c.x * c.z, m.y - c.y * c.z];
-    if (plane.current) plane.current.style.transform = `translate(${x}px, ${y}px) scale(${c.z})`;
+    const [side, x, y] = [way(view.current), m.x - way(view.current) * c.x * c.z, m.y - c.y * c.z];
+    if (plane.current) plane.current.style.transform = `translate(${x}px, ${y}px) scale(${side < 0 ? `-${c.z}, ` : ""}${c.z})`;
     if (ground.current) {
       let step = DOTS / 16;
       while (step * 16 * c.z < DOTS) step *= 4;
@@ -318,13 +324,13 @@ export const Canvas = forwardRef<CanvasApi, CanvasProps>(function Canvas({ label
       // what stood in the middle of the free part stays there when the window changes; a panel that comes or goes lies
       // over the picture and moves nothing
       const was = view.current;
-      view.current = { size, insets: { top: insets.top, right: insets.right, bottom: insets.bottom, left: insets.left } };
+      view.current = { size, insets: { top: insets.top, right: insets.right, bottom: insets.bottom, left: insets.left }, flip };
       if (!placed.current) {
         placed.current = performance.now();
         live.current = wanted.current.start ?? fit(wanted.current.bounds, view.current);
       } else if (was.size.w === size.w && was.size.h === size.h) {
         const [a, b] = [middle(was), middle(view.current)];
-        live.current = { ...live.current, x: live.current.x + (b.x - a.x) / live.current.z, y: live.current.y + (b.y - a.y) / live.current.z };
+        live.current = { ...live.current, x: live.current.x + (way(view.current) * (b.x - a.x)) / live.current.z, y: live.current.y + (b.y - a.y) / live.current.z };
       }
       write();
       commit();
@@ -333,7 +339,7 @@ export const Canvas = forwardRef<CanvasApi, CanvasProps>(function Canvas({ label
     const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(read);
     ro?.observe(el);
     return () => ro?.disconnect();
-  }, [commit, write, insets.top, insets.right, insets.bottom, insets.left]);
+  }, [commit, write, insets.top, insets.right, insets.bottom, insets.left, flip]);
 
   // the first picture is fitted before the letters have come: with them everything has its true size
   useLayoutEffect(() => {
@@ -358,8 +364,8 @@ export const Canvas = forwardRef<CanvasApi, CanvasProps>(function Canvas({ label
         // two fingers come in small steps, a mouse in large ones
         const turned = down;
         by(zoomAt(live.current, view.current, on(e), live.current.z * Math.exp(-turned * (Math.abs(turned) < 40 ? 0.01 : 0.0018))));
-      } else if (e.shiftKey && !e.deltaX) by(panBy(live.current, -down, 0));
-      else by(panBy(live.current, -e.deltaX * px, -down));
+      } else if (e.shiftKey && !e.deltaX) by(panBy(live.current, view.current, -down, 0));
+      else by(panBy(live.current, view.current, -e.deltaX * px, -down));
     };
     // not passive: the page behind must neither scroll nor zoom
     el.addEventListener("wheel", wheel, { passive: false });
@@ -383,7 +389,7 @@ export const Canvas = forwardRef<CanvasApi, CanvasProps>(function Canvas({ label
       if (!x && !y) return void (edging.current = 0);
       const px = (EDGE_PACE * Math.min(50, now - (was ?? now - 16))) / 1000;
       was = now;
-      live.current = panBy(live.current, -x * px, -y * px);
+      live.current = panBy(live.current, view.current, -x * px, -y * px);
       moved();
       edging.current = requestAnimationFrame(step);
     };
@@ -430,7 +436,22 @@ export const Canvas = forwardRef<CanvasApi, CanvasProps>(function Canvas({ label
     };
   }, [letGo, pull]);
 
+  /** The fingers on it, on the screen. Two of them move and zoom it, whatever they lie on. */
+  const fingers = useRef(new Map<number, Spot>());
+  const rested = useRef<ReturnType<typeof setTimeout>>();
+  useEffect(() => () => clearTimeout(rested.current), []);
   const down = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === "touch" && !(e.target as Element).closest("[data-panel], input, textarea, [contenteditable]")) {
+      fingers.current.set(e.pointerId, on(e));
+      if (fingers.current.size > 1) {
+        halt();
+        clearTimeout(rested.current);
+        letGo("cancel");
+        dragged.current = true;
+        for (const id of fingers.current.keys()) root.current?.setPointerCapture?.(id);
+        return;
+      }
+    }
     // the press stops what moves by itself, and is meant for nothing that came under the pointer meanwhile
     const slid = e.pointerType !== "touch" && performance.now() - slides.current < SLID && pointed.current < slides.current;
     halt();
@@ -443,19 +464,40 @@ export const Canvas = forwardRef<CanvasApi, CanvasProps>(function Canvas({ label
     if (target.closest("[data-panel], input, textarea, [contenteditable]")) return;
     const grounds = e.button === 1 || (e.button === 0 && !!space.current);
     if (space.current) space.current = "used";
-    const grab = !grounds && e.button === 0 ? (onGrab?.(e) ?? null) : null;
-    if (!grounds && !grab && (e.button !== 0 || target.closest(HELD))) return;
+    const touch = e.pointerType === "touch";
+    const grab = !grounds && !touch && e.button === 0 ? (onGrab?.(e) ?? null) : null;
+    if (!grounds && !grab && !touch && (e.button !== 0 || target.closest(HELD))) return;
     const at = on(e);
     hand.current = { id: e.pointerId, begun: at, at, from: toWorld(live.current, view.current, at), drags: false, ctrl: e.ctrlKey, alt: e.altKey, grab };
     if (e.button === 1) e.preventDefault();
+    // one finger moves the ground, also from a card; resting on a card it takes hold of it
+    if (touch && target.closest("[data-thing], [data-hold]"))
+      rested.current = setTimeout(() => {
+        const h = hand.current;
+        if (!h || h.id !== e.pointerId || h.drags) return;
+        dragged.current = true;
+        onRest?.(e);
+        h.grab = onGrab?.(e) ?? null;
+      }, RESTS);
   };
   const move = (e: PointerEvent<HTMLDivElement>) => {
     if (e.movementX || e.movementY) pointed.current = performance.now();
+    if (fingers.current.has(e.pointerId)) {
+      const two = () => [...fingers.current.values()].slice(0, 2) as [Spot, Spot];
+      const was = two();
+      fingers.current.set(e.pointerId, on(e));
+      if (fingers.current.size > 1) {
+        const now = two();
+        const [a, b] = [was, now].map(([p, q]) => ({ x: (p.x + q.x) / 2, y: (p.y + q.y) / 2, long: Math.max(1, Math.hypot(p.x - q.x, p.y - q.y)) })) as [Spot & { long: number }, Spot & { long: number }];
+        return by(panBy(zoomAt(live.current, view.current, a, (live.current.z * b.long) / a.long), view.current, b.x - a.x, b.y - a.y));
+      }
+    }
     const h = hand.current;
     if (!h || h.id !== e.pointerId) return;
     const at = on(e);
     if (!h.drags) {
-      if (Math.hypot(at.x - h.begun.x, at.y - h.begun.y) < SLOP) return;
+      if (Math.hypot(at.x - h.begun.x, at.y - h.begun.y) < (e.pointerType === "touch" ? 2 : 1) * SLOP) return;
+      clearTimeout(rested.current);
       h.drags = true;
       root.current?.setPointerCapture?.(e.pointerId);
       root.current?.setAttribute("data-hand", h.grab ? "holds" : "");
@@ -467,9 +509,11 @@ export const Canvas = forwardRef<CanvasApi, CanvasProps>(function Canvas({ label
     if (h.grab) {
       pull();
       edge();
-    } else by(panBy(live.current, at.x - was.x, at.y - was.y));
+    } else by(panBy(live.current, view.current, at.x - was.x, at.y - was.y));
   };
   const up = (e: PointerEvent<HTMLDivElement>) => {
+    fingers.current.delete(e.pointerId);
+    clearTimeout(rested.current);
     if (hand.current?.id === e.pointerId) letGo(e.type === "pointerup" ? "end" : "cancel");
     // the click comes in the same moment as the release, if one comes at all
     if (e.type === "pointerup" && dragged.current) requestAnimationFrame(() => (dragged.current = false));
@@ -490,7 +534,7 @@ export const Canvas = forwardRef<CanvasApi, CanvasProps>(function Canvas({ label
     else if (e.key === "0") self.zoom(0);
     else if (e.key === "1") self.whole();
     else if (e.key.startsWith("Arrow") && e.target === root.current) {
-      by(panBy(live.current, e.key === "ArrowLeft" ? NUDGE : e.key === "ArrowRight" ? -NUDGE : 0, e.key === "ArrowUp" ? NUDGE : e.key === "ArrowDown" ? -NUDGE : 0));
+      by(panBy(live.current, view.current, e.key === "ArrowLeft" ? NUDGE : e.key === "ArrowRight" ? -NUDGE : 0, e.key === "ArrowUp" ? NUDGE : e.key === "ArrowDown" ? -NUDGE : 0));
       e.preventDefault();
     }
   };
@@ -511,6 +555,8 @@ export const Canvas = forwardRef<CanvasApi, CanvasProps>(function Canvas({ label
       onPointerCancel={up}
       onLostPointerCapture={(e) => e.target === root.current && up(e)}
       onClickCapture={(e) => dragged.current && (e.stopPropagation(), e.preventDefault())}
+      // a finger that rests would open the menu of the page
+      onContextMenu={(e) => (fingers.current.size > 0 || dragged.current) && e.preventDefault()}
       onKeyDown={keys}
       onBlur={(e) => {
         if (e.target === root.current) root.current.removeAttribute("data-unseen");
@@ -526,7 +572,7 @@ export const Canvas = forwardRef<CanvasApi, CanvasProps>(function Canvas({ label
       onDoubleClick={(e) => bare(e) && onTwice?.(self.under(e), e)}
     >
       <div ref={ground} className="lm-cv__ground" aria-hidden />
-      <div ref={plane} className="lm-cv__world" style={{ left: 0 }}>
+      <div ref={plane} className="lm-cv__world" data-flip={flip ? "" : undefined} style={{ left: 0 }}>
         {drawn && world(drawn)}
       </div>
       <Pins.Provider value={pin}>

@@ -40,7 +40,7 @@ export function DropWords({ store, scene, words }: { store: CarryStore; scene: S
   const name = drop.is === "area" ? scene.areas.find((a) => a.id === drop.id)?.name : scene.things.get(drop.id)?.name;
   return name ? (
     <Pinned at={{ x: own.x + own.w / 2 + carry.by.x, y: own.y + carry.by.y }} className="lm-lm-own">
-      <span className="lm-lm-drop">{drop.is === "area" ? words.into(name) : words.on(name)}</span>
+      <span className="lm-lm-drop" style={{ left: 0 }}>{drop.is === "area" ? words.into(name) : words.on(name)}</span>
     </Pinned>
   ) : null;
 }

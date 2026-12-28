@@ -3,10 +3,11 @@
 import { act, fireEvent, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { tidy } from "../../../testing/tidy";
-import { mid } from "../../canvas/camera";
+import { boxToScreen, meet, mid } from "../../canvas/camera";
 import type { LabMapProps } from "./LabMap";
-import { aLab, aPoint } from "./testing/designs";
-import { mapOf, onAPage } from "./testing/map";
+import { branches } from "./looks/branches";
+import { DESIGNS, aLab, aPoint } from "./testing/designs";
+import { HIGH, WIDE, mapOf, onAPage, rest } from "./testing/map";
 
 onAPage();
 tidy();
@@ -69,6 +70,29 @@ describe("what is looked at", () => {
     fireEvent.click(m.thing("x"), { shiftKey: true });
     expect(m.bar()).toBeNull();
   });
+
+  it("covers no name and not its own card, from far away and from near", async () => {
+    const m = mapOf(DESIGNS.clinic!, { look: branches, onOpen: vi.fn(), onAsk: vi.fn(), insets: { top: 0, right: 300, bottom: 44, left: 0 } });
+    const heavy = [...DESIGNS.clinic!.points].slice(0, 12).map((p) => p.id);
+    for (const z of [0.16, 0.3, 0.7]) {
+      act(() => m.api().fly({ ...m.api().camera(), z }, { jump: true }));
+      await rest();
+      for (const id of heavy) {
+        act(() => void m.api().to([id]));
+        await rest();
+        fireEvent.click(m.thing(id));
+        const [bar, names] = [m.box(".lm-lm-own", 300, 40), [...m.container.querySelectorAll<HTMLElement>(".lm-lm-name[data-name]")]];
+        expect(bar.x).toBeGreaterThanOrEqual(0);
+        expect(bar.x + bar.w).toBeLessThanOrEqual(WIDE - 300);
+        expect(bar.y + bar.h).toBeLessThanOrEqual(HIGH - 44);
+        for (const n of names) {
+          const far = n.firstElementChild as HTMLElement;
+          expect(meet(bar, m.box(`[data-name="${n.dataset.name}"]`, parseFloat(far.style.inlineSize), parseFloat(far.style.blockSize))), `${id} at ${z}`).toBe(false);
+        }
+        expect(meet(bar, boxToScreen(m.api().camera(), m.api().view(), m.api().at().boxes.get(id)!)), `${id} at ${z}`).toBe(false);
+      }
+    }
+  }, 40_000);
 
   it("has the rest behind More: other words, another area, out; Escape closes it and then goes back to the card", async () => {
     const m = setup();

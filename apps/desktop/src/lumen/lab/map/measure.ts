@@ -61,6 +61,8 @@ export const measureAll = (things: Iterable<Thing>, style: CardStyle, measure: M
 
 /** Letters smaller than this on the screen cannot be read, in px. */
 export const READABLE = 12;
+/** The same for one who has larger letters: `letters` 1.3 is 130 %. At 100 % every card still says all of it. */
+export const readable = (letters = 1): number => Math.min(15, READABLE * letters);
 export type Says = "nothing" | "name" | "all";
 /** What a card says at a zoom: all of it once its text can be read, before that its name alone. */
-export const saysAt = (m: Measured, z: number): Says => (m.text * z >= READABLE - 0.05 ? "all" : m.alone.size * z >= READABLE - 0.05 ? "name" : "nothing");
+export const saysAt = (m: Measured, z: number, least = READABLE): Says => (m.text * z >= least - 0.05 ? "all" : m.alone.size * z >= least - 0.05 ? "name" : "nothing");

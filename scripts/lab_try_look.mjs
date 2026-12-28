@@ -62,12 +62,13 @@ export function hands(page) {
 
 /** { d, page, go, end }: the app up on a copy of `data` (or the invented designs), and a page of it. `go(design,
  *  view)` opens one. `said` holds what the console complained about. */
-export async function open({ data, size = [1440, 900], theme = "dark", ports } = {}) {
+export async function open({ data, size = [1440, 900], theme = "dark", ports, lang = "en", large = false } = {}) {
   const base = mkdtempSync(join(tmpdir(), "athena-lab-look-"));
   const folder = join(base, "data");
   if (data) cpSync(resolve(data), folder, { recursive: true });
   const d = await up({ data: folder, scripted: true, ports });
-  await fetch(`${d.url}/settings/look`, { method: "POST", headers: { authorization: `Bearer ${d.token}`, "content-type": "application/json" }, body: JSON.stringify({ theme, palette: theme === "light" ? "pearl" : "lumen" }) });
+  await fetch(`${d.url}/settings/look`, { method: "POST", headers: { authorization: `Bearer ${d.token}`, "content-type": "application/json" }, body: JSON.stringify({ theme, palette: theme === "light" ? "pearl" : theme === "dusk" ? "dune" : "lumen", ...(large ? { type_scale: "large" } : {}) }) });
+  if (lang !== "en") await fetch(`${d.url}/settings/locale`, { method: "POST", headers: { authorization: `Bearer ${d.token}`, "content-type": "application/json" }, body: JSON.stringify({ locale: lang }) });
   const browser = await startBrowser(join(base, "browser"));
   const page = hands(await Page.open(browser, { size }));
   const said = [];

@@ -136,3 +136,55 @@ describe("what moves by itself", () => {
     expect(api!.view().insets.right).toBe(392);
   });
 });
+
+describe("fingers", () => {
+  const finger = (el: Element, type: "pointerDown" | "pointerMove" | "pointerUp", pointerId: number, x: number, y: number) => fireEvent[type](el, { pointerId, pointerType: "touch", clientX: x, clientY: y, button: 0 });
+  const withCard = (over = {}) => {
+    const m = setup({ world: () => <div data-thing="x" />, ...over });
+    return { ...m, card: m.container.querySelector("[data-thing]")! };
+  };
+
+  it("one moves the ground, from a card as well", () => {
+    const onGrab = vi.fn();
+    const m = withCard({ onGrab });
+    const x = m.api().camera().x;
+    finger(m.card, "pointerDown", 1, 200, 100);
+    finger(m.card, "pointerMove", 1, 260, 100);
+    finger(m.card, "pointerUp", 1, 260, 100);
+    expect(m.api().camera().x).toBeCloseTo(x - 60 / m.api().camera().z);
+    expect(onGrab).not.toHaveBeenCalled();
+  });
+
+  it("two zoom it, and what lies between them stays there", () => {
+    const m = withCard();
+    const [was, z] = [m.api().under({ clientX: 300, clientY: 200 }), m.api().camera().z];
+    finger(m.cv, "pointerDown", 1, 250, 200);
+    finger(m.card, "pointerDown", 2, 350, 200);
+    finger(m.cv, "pointerMove", 1, 275, 200);
+    finger(m.cv, "pointerMove", 2, 325, 200);
+    expect(m.api().camera().z).toBeCloseTo(z / 2);
+    expect(m.api().under({ clientX: 300, clientY: 200 }).x).toBeCloseTo(was.x);
+    finger(m.cv, "pointerUp", 1, 275, 200);
+    // the finger that is left moves nothing until it is put down again
+    finger(m.cv, "pointerMove", 2, 500, 200);
+    expect(m.api().under({ clientX: 300, clientY: 200 }).x).toBeCloseTo(was.x);
+  });
+
+  it("one that rests on a card has hold of it, and no press follows", async () => {
+    const [onRest, move, end, pressed] = [vi.fn(), vi.fn(), vi.fn(), vi.fn()];
+    const m = withCard({ onRest, onGrab: () => ({ move, end, cancel: vi.fn() }), world: () => <div data-thing="x" onClick={pressed} /> });
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    finger(m.card, "pointerDown", 1, 200, 100);
+    act(() => void vi.advanceTimersByTime(500));
+    vi.useRealTimers();
+    expect(onRest).toHaveBeenCalledTimes(1);
+    const x = m.api().camera().x;
+    finger(m.card, "pointerMove", 1, 250, 100);
+    expect(move).toHaveBeenCalled();
+    expect(m.api().camera().x).toBe(x);
+    finger(m.card, "pointerUp", 1, 250, 100);
+    fireEvent.click(m.card);
+    expect(end).toHaveBeenCalled();
+    expect(pressed).not.toHaveBeenCalled();
+  });
+});

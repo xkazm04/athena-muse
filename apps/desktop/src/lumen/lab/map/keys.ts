@@ -9,7 +9,7 @@ import type { Reach } from "../views/reach";
 import type { useCarrying } from "./carry";
 import type { Arrangement, Look } from "./look";
 import type { Scene } from "./scene";
-import { SIDES, nearestOn, tiedTo, type Side } from "./steps";
+import { nearestOn, sideOf, tiedTo, type Side } from "./steps";
 
 /** Px of the world one press of an arrow moves a thing. */
 export const STEP = 16;
@@ -28,6 +28,8 @@ interface Asks {
   toggle: (id: string) => void;
   carrying: ReturnType<typeof useCarrying>;
   movable: boolean;
+  /** The ground is seen as in a mirror: the arrow to the right goes to where the world's left is. */
+  flip: boolean;
   /** The area that is picked, and picking one. */
   land: string | null;
   choose: (area: string) => void;
@@ -37,7 +39,7 @@ interface Asks {
 }
 
 export function useKeys(asks: Asks) {
-  const { root, canvas, scene, reach, look, at, picked, pick, toggle, carrying, movable, land, choose, leaveLand, reword, onOpen } = asks;
+  const { root, canvas, scene, reach, look, at, picked, pick, toggle, carrying, movable, flip, land, choose, leaveLand, reword, onOpen } = asks;
   const [on, setOn] = useState<string | null>(null);
   const cursor = on && (at.boxes.has(on) || at.areas.has(on)) ? on : null;
   /** The arrows are to put the focus there; a press of the mouse has done so already. */
@@ -64,7 +66,7 @@ export function useKeys(asks: Asks) {
     const { z } = canvas.current!.camera();
     const k = Math.min(look.head.most, Math.max(look.head.least, z)) / z;
     const s = look.headSize(area, place.box.w);
-    return { x: place.head.x + s.dx * k, y: place.head.y + s.dy * k, w: s.w * k, h: s.h * k };
+    return { x: look.sided && place.side < 0 ? place.head.x - (s.w + s.dx) * k : place.head.x + s.dx * k, y: place.head.y + s.dy * k, w: s.w * k, h: s.h * k };
   };
   const go = (id: string) => {
     if (id === cursor) elOf(id)?.focus({ preventScroll: true });
@@ -138,7 +140,7 @@ export function useKeys(asks: Asks) {
 
   const onKeyDown = (e: KeyboardEvent<HTMLElement>) => {
     if ((e.target as Element).closest("[data-panel], input, textarea, [contenteditable]") || e.nativeEvent.isComposing) return;
-    const side = SIDES[e.key];
+    const side = sideOf(e.key, flip);
     const used = () => {
       e.preventDefault();
       e.stopPropagation();

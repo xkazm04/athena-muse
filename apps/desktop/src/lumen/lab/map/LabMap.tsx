@@ -18,7 +18,7 @@ import { useFinding } from "./find";
 import { Finder } from "./Finder";
 import { Guides } from "./Guides";
 import type { Arrangement, AreaPlace, CardProps, HeadProps, Lit, Look, Signs } from "./look";
-import { READABLE, measureAll, saysAt } from "./measure";
+import { measureAll, readable, saysAt } from "./measure";
 import { useGlide } from "./glide";
 import { Corner, Edges, type Steps } from "./Over";
 import { PickBar, type PickActs } from "./PickBar";
@@ -26,7 +26,7 @@ import type { Stands } from "../../canvas/labels";
 import { CardBar, type Act } from "./CardBar";
 import { DropMark, DropWords } from "./Drop";
 import { signOf, signWord } from "./signed";
-import { FAR, LEFT, OWN, farBoxes, leftOut, namesAt } from "./names";
+import { LEFT, OWN, farBoxes, farType, headSide, leftOut, namesAt } from "./names";
 import { usePicked } from "./picked";
 import { aside, carriedTo, placed, type Spots } from "./place";
 import { sceneOf, type Scene } from "./scene";
@@ -73,6 +73,10 @@ export interface LabMapProps extends PickActs {
   ghosts?: ReadonlyMap<string, NonNullable<Signs["ghost"]>>;
   look: Look;
   insets?: Insets;
+  /** The page reads from right to left: all of the ground is seen as in a mirror. Every place given and told stays the same. */
+  flip?: boolean;
+  /** How much larger than usual the person has the letters: 1.3 is 130 %. */
+  letters?: number;
   /** The font family words are measured in, as the page draws them; changes with a font that came or large text. */
   face: string;
   turn: string;
@@ -119,7 +123,7 @@ export interface LabMapProps extends PickActs {
 const TABS = 3;
 
 /** The letters of a name over the design, as they were measured (names.ts). */
-const FAR_TYPE = { "--lm-fs-lm-far": `${FAR.size}px`, "--lm-lm-line": `${FAR.line}px`, "--lm-lm-weight": FAR.weight, "--lm-lm-pad": `${FAR.y}px ${FAR.x}px` };
+const typeOf = ({ size, line, weight, x, y }: ReturnType<typeof farType>) => ({ "--lm-fs-lm-far": `${size}px`, "--lm-lm-line": `${line}px`, "--lm-lm-weight": weight, "--lm-lm-pad": `${y}px ${x}px` });
 
 interface LinesProps {
   look: Look;
@@ -199,7 +203,7 @@ const Standing = memo(function Standing({ Card, x, y, among, put, hit, stop, hea
 function Marked({ words, look, area, place, part }: { words: string; look: Look; area: HeadProps["area"]; place: AreaPlace; part: number }) {
   const { w, h, dx, dy } = look.headSize(area, place.box.w * part);
   const beside = look.brim === "beside";
-  const left = place.side < 0 ? (beside ? -w : 0) : beside ? dx + w : dx;
+  const left = place.side < 0 ? (beside ? -(dx + w) : 0) : beside ? dx + w : dx;
   return (
     <span className="lm-lm-marked" data-to={place.side < 0 ? "left" : "right"} data-beside={beside || undefined} style={{ left, top: beside ? dy + h : dy + Number(look.brim ?? 0) }}>
       {words}
@@ -208,22 +212,26 @@ function Marked({ words, look, area, place, part }: { words: string; look: Look;
 }
 
 /** An area's name: what one takes hold of to move the area. */
-function Head({ look, store, place, stop, says, marked, chosen, onPress, onAddTo, ...head }: Omit<HeadProps, "place"> & { look: Look; store: CarryStore; place: AreaPlace; stop: boolean; says: string; marked: string | null; chosen: boolean; onPress: (area: string) => void; onAddTo: (area: string) => void }) {
+function Head({ look, store, place: own, flip, stop, says, marked, chosen, onPress, onAddTo, ...head }: Omit<HeadProps, "place"> & { look: Look; store: CarryStore; place: AreaPlace; flip: boolean; stop: boolean; says: string; marked: string | null; chosen: boolean; onPress: (area: string) => void; onAddTo: (area: string) => void }) {
   const { area } = head;
   const by = useSyncExternalStore(store.on, () => {
     const carry = store.get();
     return carry?.area?.id === area.id ? carry.by : null;
   });
-  const at: Spot = by ? { x: place.head.x + by.x, y: place.head.y + by.y } : place.head;
+  const at: Spot = by ? { x: own.head.x + by.x, y: own.head.y + by.y } : own.head;
+  // a look that writes to one side writes to the other in the mirror; what it writes without a side is turned over as a whole
+  const place: AreaPlace = { ...own, side: headSide(look, own, flip) };
   return (
     <Pinned at={at} least={look.head.least} most={look.head.most} className="lm-lm-head" data-hold="" data-area={area.id} role="button" tabIndex={stop ? 0 : -1} aria-label={says} data-hue="" style={{ "--lm-hue": area.hue } as CSSProperties} aria-pressed={chosen} data-chosen={chosen || undefined} onClick={(e) => e.detail < 2 && onPress(area.id)} onDoubleClick={() => onAddTo(area.id)}>
-      <look.Head {...head} place={place} />
+      <div className="lm-lm-turned" data-left={(flip && !look.sided) || undefined}>
+        <look.Head {...head} place={place} />
+      </div>
       {marked && <Marked words={marked} look={look} area={area} place={place} part={head.part} />}
     </Pinned>
   );
 }
 
-export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, turn, label, words, picked: given, onPicked, onAsk, onOut, onOpen, places, settled, onSettled, onPlace, onPut, onInto, onTie, onKeep, onIdea, onHolds, reading, onAdd, onReword, steps, api, slots, calm }: LabMapProps) {
+export function LabMap({ lab, reach, marks, again, ghosts, look, insets, flip = false, letters = 1, face, turn, label, words, picked: given, onPicked, onAsk, onOut, onOpen, places, settled, onSettled, onPlace, onPut, onInto, onTie, onKeep, onIdea, onHolds, reading, onAdd, onReword, steps, api, slots, calm }: LabMapProps) {
   const [was, keepSettled] = useSettled(settled);
   const not = useMemo(() => shownOnly(ghosts), [ghosts]);
   const large = useMemo(() => largeIn(was, look, !not.size), [was, look, not]);
@@ -231,7 +239,8 @@ export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, t
   // eslint-disable-next-line react-hooks/exhaustive-deps -- measured again when the letters under the page change
   const sizes = useMemo(() => measureAll(scene.things.values(), look.card, measureIn(face)), [scene, look, face, turn]);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- as above
-  const farNames = useMemo(() => farBoxes(scene.things.values(), measureIn(face)), [scene, face, turn]);
+  const farNames = useMemo(() => farBoxes(scene.things.values(), measureIn(face), letters), [scene, face, turn, letters]);
+  const [least, farLetters] = [readable(letters), typeOf(farType(letters))];
   const [spots, put] = useSpots(places);
   const arranged = useStanding({ scene, sizes, look, spots, not, was, keep: keepSettled, onSettled });
   const at = useMemo(() => placed(arranged, scene, spots), [arranged, scene, spots]);
@@ -239,7 +248,7 @@ export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, t
   const canvas = useRef<CanvasApi | null>(null);
   const stands = useRef(at);
   stands.current = at;
-  const { byHand, stop } = useGlide(root, canvas, at, look.id, !!calm);
+  const { byHand, stop } = useGlide(root, canvas, at, look.id, !!calm, flip);
   const give = useRef<(spots: Spots) => void>(() => undefined);
   give.current = (given) => {
     byHand();
@@ -370,7 +379,7 @@ export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, t
     const i = scene.areas.findIndex((a) => a.id === writing.area);
     pen.into(scene.areas[(i + step + scene.areas.length) % scene.areas.length]!.id);
   };
-  const keys = useKeys({ root, canvas, scene, reach, look, at, picked, pick, toggle, carrying, movable: !!onPlace, land, choose, leaveLand: () => setLand(null), reword, onOpen });
+  const keys = useKeys({ root, canvas, scene, reach, look, at, picked, pick, toggle, carrying, movable: !!onPlace, flip, land, choose, leaveLand: () => setLand(null), reword, onOpen });
   const { cursor } = keys;
   const goTo = useRef(keys.go);
   goTo.current = keys.go;
@@ -466,7 +475,7 @@ export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, t
   const markedAt = (z: number) =>
     new Map(
       scene.areas.flatMap((a) => {
-        const n = a.things.filter((id) => signs.get(id) !== bare.get(id) && !signs.get(id)!.clash && !signs.get(id)!.ghost && saysAt(sizes.get(id)!, z) !== "all").length;
+        const n = a.things.filter((id) => signs.get(id) !== bare.get(id) && !signs.get(id)!.clash && !signs.get(id)!.ghost && saysAt(sizes.get(id)!, z, least) !== "all").length;
         return n > TABS ? [[a.id, n] as const] : [];
       }),
     );
@@ -508,7 +517,9 @@ export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, t
       {goes && at.areas.has(goes.id) && <div className="lm-lm-goes" data-hue="" aria-hidden style={{ ...standsAt(at.areas.get(goes.id)!.box), "--lm-hue": goes.hue } as CSSProperties} />}
       {inSight(see, at.heart) && (
         <div className="lm-lm-heart" data-heart="" style={standsAt(at.heart)}>
-          <look.Heart scene={scene} box={at.heart} distance={see.distance} reads={(size) => size * see.camera.z >= READABLE} />
+          <div className="lm-lm-upright">
+            <look.Heart scene={scene} box={at.heart} distance={see.distance} reads={(size) => size * see.camera.z >= least} />
+          </div>
           {onPlace && (
             <svg className="lm-lm-rim" aria-hidden="true">
               {look.round ? <ellipse data-rim="" cx="50%" cy="50%" rx="50%" ry="50%" /> : <rect data-rim="" width="100%" height="100%" rx={12} />}
@@ -524,7 +535,7 @@ export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, t
         const thing = scene.things.get(id);
         const measured = sizes.get(id);
         if (!thing || !measured || (!inSight(see, box) && id !== eye && id !== cursor && !from)) return null;
-        const says = saysAt(measured, see.camera.z);
+        const says = saysAt(measured, see.camera.z, least);
         return (
           <Standing
             key={id}
@@ -557,7 +568,7 @@ export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, t
   const ownBar = (see: Seen, middle: Spot) => {
     const { name, acts, others } = listOf(own!);
     const thing = scene.things.get(own!);
-    const sign = thing && saysAt(sizes.get(own!)!, see.camera.z) !== "all" ? signOf(thing, signs.get(own!)!) : null;
+    const sign = thing && saysAt(sizes.get(own!)!, see.camera.z, least) !== "all" ? signOf(thing, signs.get(own!)!) : null;
     const { size, insets } = see.view;
     return acts.length + others.length ? (
       <CardBar key={`${OWN}${own}`} at={middle} label={words.acts(name)} sign={sign && { is: sign, word: signWord(sign) }} acts={acts} others={{ word: words.others, of: others }} up={toScreen(see.camera, see.view, middle).y > (size.h + insets.top - insets.bottom) * 0.6} store={store} onSize={sized} onDone={settles} onLeave={() => back(own)} />
@@ -570,25 +581,25 @@ export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, t
       return place ? [{ area, place }] : [];
     });
     const marked = markedAt(see.camera.z);
-    const names = namesAt({ see, scene, at, sizes, names: farNames, look, marked, eye, lit, was: named.current, own: own ? { id: own, size: barSize } : null });
+    const names = namesAt({ see, scene, at, sizes, names: farNames, look, marked, eye, lit, was: named.current, own: own ? { id: own, size: barSize } : null, letters });
     named.current = names;
-    const left = names.has(LEFT) ? leftOut(names, { lit, sizes, see }) : 0;
+    const left = names.has(LEFT) ? leftOut(names, { lit, sizes, see, letters }) : 0;
     return (
       <>
         {heads.map(({ area, place }) => (
-          <Head key={area.id} stop={cursor === area.id} says={words.area(area.name, area.things.length, waits.get(area.id) ?? 0)} chosen={land === area.id} onPress={choose} onAddTo={addTo} look={look} store={store} area={area} place={place} distance={see.distance} count={area.things.length} waits={waits.get(area.id) ?? 0} marked={marked.has(area.id) ? words.marked(marked.get(area.id)!) : null} part={Math.min(1, see.camera.z / Math.min(look.head.most, Math.max(look.head.least, see.camera.z)))} quiet={!!eye} />
+          <Head key={area.id} stop={cursor === area.id} says={words.area(area.name, area.things.length, waits.get(area.id) ?? 0)} chosen={land === area.id} onPress={choose} onAddTo={addTo} look={look} flip={flip} store={store} area={area} place={place} distance={see.distance} count={area.things.length} waits={waits.get(area.id) ?? 0} marked={marked.has(area.id) ? words.marked(marked.get(area.id)!) : null} part={Math.min(1, see.camera.z / Math.min(look.head.most, Math.max(look.head.least, see.camera.z)))} quiet={!!eye} />
         ))}
         {[...names].map(([id, middle]) => {
           if (id === OWN) return null;
           if (id === LEFT)
             return left ? (
               <Pinned key={id} at={middle} className="lm-lm-name">
-                <span className="lm-lm-left">{words.more(left)}</span>
+                <span className="lm-lm-left" style={{ left: 0 }}>{words.more(left)}</span>
               </Pinned>
             ) : null;
           const thing = scene.things.get(id)!;
           return (
-            <Pinned key={id} at={middle} className="lm-lm-name" data-name={id} data-kind={thing.kind} data-hue={thing.hue === null ? undefined : ""} data-lit={lit.get(id) ?? undefined} style={{ ...FAR_TYPE, ...(thing.hue === null ? {} : { "--lm-hue": thing.hue }) } as CSSProperties}>
+            <Pinned key={id} at={middle} className="lm-lm-name" data-name={id} data-kind={thing.kind} data-hue={thing.hue === null ? undefined : ""} data-lit={lit.get(id) ?? undefined} style={{ ...farLetters, ...(thing.hue === null ? {} : { "--lm-hue": thing.hue }) } as CSSProperties}>
               <look.Name thing={thing} size={middle} />
             </Pinned>
           );
@@ -599,6 +610,7 @@ export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, t
         <Edges see={see} canvas={canvas} scene={scene} boxes={at.boxes} fresh={marks.lit} words={words} />
         {writing && (
           <Pinned at={writing.at} least={1} most={2} className="lm-lm-write">
+            <div className="lm-lm-turned" data-left={flip || undefined}>
             <Field
               key={writing.kind === "new" ? "new" : writing.id}
               writing={writing}
@@ -614,6 +626,7 @@ export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, t
               onStay={pen.stay}
               onNext={next}
             />
+            </div>
           </Pinned>
         )}
       </>
@@ -653,7 +666,10 @@ export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, t
   );
   return (
     <div ref={root} className="lm-lm-all">
-      <Canvas ref={taken} label={holds} bounds={at.bounds} insets={insets} world={world} pins={pins} calm={calm} stop={!cursor} onKeyDown={(e) => {
+      <Canvas ref={taken} label={holds} bounds={at.bounds} insets={insets} flip={flip} onRest={(e) => {
+          const id = (e.target as Element).closest<HTMLElement>("[data-thing]")?.dataset.thing;
+          if (id) toggle(id);
+        }} world={world} pins={pins} calm={calm} stop={!cursor} onKeyDown={(e) => {
           // out on the canvas Escape ends the finding first
           if (finding.open && e.key === "Escape" && !e.defaultPrevented) {
             e.preventDefault();
@@ -678,7 +694,7 @@ export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, t
         }} onGrab={grab} className="lm-lm" data-look={look.id}>
         <Guides store={store} canvas={canvas} />
         {frame}
-        {ready && <Corner canvas={canvas} insets={insets} words={words} steps={steps} />}
+        {ready && <Corner flip={flip} canvas={canvas} insets={insets} words={words} steps={steps} />}
         {finding.open && (
           <Finder
             typed={finding.typed}
