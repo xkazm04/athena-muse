@@ -1,0 +1,464 @@
+/* The look "Pages" (pages.tsx). By night the words glow a little in their page's colour and light falls from its upper edge; by
+ * day it is ink on paper, and the colour is one bar over each page. */
+
+[data-lumen] .lm-lm[data-look="pages"] {
+  --pg-sheet: color-mix(in oklab, var(--lm-project, var(--lm-ink3)) 6%, var(--lm-bg));
+  --pg-ink: var(--lm-ink);
+  --pg-bar: color-mix(in oklab, var(--lm-project, var(--lm-ink3)) 46%, var(--lm-ink2));
+  --pg-hatch: color-mix(in oklab, var(--lm-project, var(--lm-ink3)) 62%, transparent);
+  --pg-rule: color-mix(in oklab, var(--lm-project, var(--lm-ink3)) 60%, transparent);
+  --pg-grow: 1;
+  --pg-weight: 600;
+}
+
+/* the variables above are worked out again where the hue is known */
+[data-lumen] .lm-lm[data-look="pages"] [data-hue] {
+  --pg-sheet: color-mix(in oklab, var(--lm-project) 6%, var(--lm-bg));
+  --pg-bar: color-mix(in oklab, var(--lm-project) 40%, var(--lm-ink2));
+  --pg-hatch: color-mix(in oklab, var(--lm-project) 50%, transparent);
+  --pg-rule: color-mix(in oklab, var(--lm-project) 60%, transparent);
+}
+
+[data-lumen][data-palette="dune"] .lm-lm[data-look="pages"] {
+  --pg-grow: 1.2;
+  --pg-weight: 400; /* its serif is smaller and narrower than the letters names are measured in */
+}
+
+[data-lumen][data-palette="pearl"] .lm-lm[data-look="pages"],
+[data-lumen][data-palette="pearl"] .lm-lm[data-look="pages"] [data-hue] {
+  --pg-sheet: var(--lm-record-bg);
+  --pg-bar: color-mix(in oklab, var(--lm-ink) 74%, transparent);
+  --pg-hatch: color-mix(in oklab, var(--lm-ink) 40%, transparent);
+  --pg-rule: color-mix(in oklab, var(--lm-project, var(--lm-ink)) 70%, transparent);
+}
+
+/* ---------- a page ---------- */
+[data-lumen] .lm-pg-page {
+  background: linear-gradient(180deg, color-mix(in oklab, var(--lm-project) 16%, transparent), transparent 130px), var(--pg-sheet);
+}
+
+[data-lumen] .lm-pg-page::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  block-size: 6px;
+  background: linear-gradient(90deg, var(--lm-project), color-mix(in oklab, var(--lm-project) 30%, transparent));
+}
+
+[data-lumen][data-palette="pearl"] .lm-pg-page {
+  background: var(--pg-sheet);
+  box-shadow: 0 2px 6px var(--lm-line2), 0 30px 60px -30px var(--lm-line3);
+}
+
+[data-lumen][data-palette="pearl"] .lm-pg-page::before {
+  block-size: 14px;
+  background: var(--lm-project);
+}
+
+/* ---------- its name ---------- */
+[data-lumen] .lm-pg-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  box-sizing: border-box;
+  padding: 26px 10px 0;
+  font-family: var(--lm-heading);
+  font-weight: var(--lm-heading-weight);
+  letter-spacing: var(--lm-heading-tracking);
+  line-height: 1.1;
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-pg-head em {
+  font-style: normal;
+  font-weight: 300;
+  letter-spacing: -0.02em;
+  color: color-mix(in oklab, var(--lm-project) 80%, var(--lm-ink));
+}
+
+[data-lumen] .lm-pg-head[data-quiet] {
+  opacity: 0.6;
+}
+
+/* ---------- the design's name ---------- */
+[data-lumen] .lm-pg-mast {
+  position: relative;
+  box-sizing: border-box;
+  block-size: 100%;
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  padding: 0 20px;
+}
+
+/* a field of fine lines behind the name, as she is drawn at the first meeting; it fades to every side */
+[data-lumen] .lm-pg-mast::before {
+  content: "";
+  position: absolute;
+  inset-block: -22% -12%;
+  inset-inline: -4% 20%;
+  background: repeating-linear-gradient(180deg, color-mix(in oklab, var(--lm-a1) 30%, transparent) 0 3px, transparent 3px 21px);
+  mask-image: radial-gradient(ellipse 40% 50% at 40% 50%, var(--lm-mask), transparent);
+}
+
+[data-lumen] .lm-pg-mast > * {
+  position: relative;
+}
+
+[data-lumen] .lm-pg-mast h1 {
+  margin: 0;
+  font-family: var(--lm-heading);
+  font-weight: var(--lm-heading-weight);
+  letter-spacing: -0.045em;
+  line-height: 0.95;
+  white-space: nowrap;
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-pg-mast p {
+  margin: 0;
+  inline-size: var(--pg-right);
+  font-family: var(--lm-sans);
+  line-height: 1.32;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5; /* a longer one ends in dots here; all of it stands in the talk */
+  color: var(--lm-ink2);
+}
+
+/* ---------- a decision ---------- */
+[data-lumen] .lm-pg-card {
+  position: relative;
+  box-sizing: border-box;
+  block-size: 100%;
+  padding: 9px 10px;
+  /* a line that does not mean it runs behind it; one far in on its page reaches a little over the edge, where it covers nothing */
+  background: linear-gradient(90deg, var(--pg-sheet) calc(100% - 14px), transparent 0);
+}
+
+[data-lumen] .lm-pg-ink {
+  transition: opacity 0.2s var(--lm-ease);
+}
+
+[data-lumen] .lm-pg-name {
+  display: block;
+  font-family: var(--lm-heading);
+  line-height: var(--pg-line);
+  font-weight: var(--pg-weight);
+  letter-spacing: -0.012em;
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-pg-text {
+  display: block;
+  margin-block-start: 6px;
+  font-family: var(--lm-sans);
+  line-height: 21px;
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-pg-card[data-tier="0"] .lm-pg-text {
+  columns: 2;
+  column-gap: 32px;
+}
+
+/* ---------- words from far away ---------- */
+[data-lumen] .lm-pg-bars,
+[data-lumen] .lm-pg-hatch {
+  display: block;
+  block-size: var(--pg-high);
+}
+
+[data-lumen] .lm-pg-bars {
+  background: repeating-linear-gradient(180deg, transparent 0 7px, var(--pg-bar) 7px calc(7px + var(--pg-thick)), transparent calc(7px + var(--pg-thick)) var(--pg-line));
+}
+
+[data-lumen] .lm-pg-card {
+  --pg-thick: 8px;
+}
+
+[data-lumen] .lm-pg-card[data-tier="1"] {
+  --pg-thick: 13px;
+}
+
+[data-lumen] .lm-pg-hatch {
+  background: repeating-linear-gradient(180deg, transparent 0 9px, var(--pg-hatch) 9px 12px, transparent 12px 21px);
+}
+
+[data-lumen] .lm-pg-bars + .lm-pg-hatch {
+  margin-block-start: 6px;
+}
+
+[data-lumen] .lm-pg-name + .lm-pg-hatch {
+  margin-block-start: 6px;
+}
+
+[data-lumen] .lm-pg-card[data-says="name"]:not([data-tier="0"]) .lm-pg-hatch {
+  opacity: 0.45;
+}
+
+/* what is not settled is not drawn through */
+[data-lumen] .lm-pg-card[data-soft] :is(.lm-pg-bars, .lm-pg-hatch) {
+  mask-image: repeating-linear-gradient(90deg, var(--lm-mask) 0 20px, transparent 20px 34px);
+}
+
+[data-lumen] .lm-pg-card[data-mark="idea"] .lm-pg-bars {
+  opacity: 0.45;
+}
+
+[data-lumen] .lm-pg-card[data-mark="idea"] .lm-pg-name {
+  font-weight: 400;
+  color: var(--lm-ink2);
+}
+
+/* ---------- its state: a shape from far away, and the word as a line over its name from near ---------- */
+[data-lumen] .lm-pg-mark {
+  --pg-sign: var(--lm-ink3);
+  position: absolute;
+  inset-block-start: -13px;
+  inset-inline: 10px;
+  block-size: 20px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--lm-sans);
+  font-style: normal;
+  font-weight: 500;
+  line-height: 20px;
+  white-space: nowrap;
+  color: var(--pg-sign);
+}
+
+[data-lumen] .lm-pg-mark::after {
+  content: "";
+  flex: 1;
+  border-block-start: 2px dashed color-mix(in oklab, var(--pg-sign) 55%, transparent);
+}
+
+[data-lumen] .lm-pg-card[data-says="nothing"] .lm-pg-mark::after {
+  border-block-start-width: 4px;
+}
+
+[data-lumen] .lm-pg-card[data-mark="idea"] .lm-pg-mark::after {
+  border-block-start-style: dotted;
+}
+
+[data-lumen] .lm-pg-card[data-mark="clash"] .lm-pg-mark,
+[data-lumen] .lm-pg-card[data-mark="out"] .lm-pg-mark {
+  --pg-sign: var(--lm-bad);
+}
+
+[data-lumen] .lm-pg-card[data-mark="clash"] .lm-pg-mark::after {
+  border-block-start-style: solid;
+}
+
+[data-lumen] .lm-pg-card:is([data-mark="new"], [data-mark="changed"]) .lm-pg-mark {
+  --pg-sign: var(--lm-a1);
+}
+
+/* a tab at the edge of the page */
+[data-lumen] .lm-pg-card[data-mark="again"] .lm-pg-mark {
+  inset-inline: auto -8px;
+  min-inline-size: 44px;
+  block-size: 24px;
+  inset-block-start: -16px;
+  padding-inline: 10px 16px;
+  color: var(--lm-bg);
+  background: var(--lm-warn);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 9px) 50%, 100% 100%, 0 100%);
+}
+
+[data-lumen] .lm-pg-card[data-mark="again"] .lm-pg-mark::after {
+  content: none;
+}
+
+/* ---------- what stands on what ---------- */
+[data-lumen] .lm-pg-stand,
+[data-lumen] .lm-pg-ties {
+  position: absolute;
+  overflow: visible;
+  fill: none;
+  pointer-events: none;
+}
+
+[data-lumen] .lm-pg-fine {
+  stroke: var(--pg-rule);
+  stroke-width: 1.5px;
+}
+
+[data-lumen] .lm-pg-strong {
+  stroke: var(--lm-project);
+  stroke-width: 4px;
+}
+
+[data-lumen] .lm-pg-ground[data-far="far"] .lm-pg-fine {
+  stroke-width: 4px;
+}
+
+[data-lumen] .lm-pg-ground[data-far="far"] .lm-pg-strong {
+  stroke-width: 6px;
+}
+
+[data-lumen] .lm-pg-ground[data-quiet] .lm-pg-stand {
+  opacity: 0.4;
+}
+
+/* ---------- changed just now, asked about, proposed ---------- */
+[data-lumen] .lm-pg-card[data-fresh] {
+  background: linear-gradient(90deg, var(--lm-a1) 5px, color-mix(in oklab, var(--lm-a1) 12%, transparent) 5px), var(--pg-sheet);
+}
+
+/* her ring, still open */
+[data-lumen] .lm-pg-asked {
+  position: absolute;
+  inset-block-start: -14px;
+  inset-inline-end: 4px;
+  inline-size: 20px;
+  block-size: 25px;
+  box-sizing: border-box;
+  border: 3px solid var(--lm-a1);
+  border-block-end-style: dashed;
+  border-radius: 50%;
+  background: var(--pg-sheet);
+}
+
+[data-lumen] .lm-pg-card[data-far="far"] .lm-pg-asked {
+  inline-size: 34px;
+  block-size: 42px;
+  inset-block-start: -22px;
+  border-width: 5px;
+}
+
+[data-lumen] .lm-pg-card:is([data-mark="new"], [data-mark="changed"]) {
+  outline: 2px dashed color-mix(in oklab, var(--lm-a1) 80%, transparent);
+  outline-offset: 3px;
+}
+
+[data-lumen] .lm-pg-card[data-far="far"]:is([data-mark="new"], [data-mark="changed"]) {
+  outline-width: 5px;
+}
+
+[data-lumen] .lm-pg-card:is([data-mark="new"], [data-mark="changed"]) .lm-pg-mark {
+  inset-inline-end: auto;
+  padding-inline-end: 8px;
+  background: var(--pg-sheet);
+}
+
+[data-lumen] .lm-pg-card:is([data-mark="new"], [data-mark="changed"]) .lm-pg-mark::after {
+  content: none;
+}
+
+[data-lumen] .lm-pg-card[data-mark="out"] .lm-pg-name {
+  color: var(--lm-ink3);
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+
+[data-lumen] .lm-pg-card[data-mark="out"] :is(.lm-pg-text, .lm-pg-hatch, .lm-pg-bars) {
+  opacity: 0.6;
+}
+
+/* two things that push against each other */
+[data-lumen] .lm-pg-card[data-mark="clash"]:not([data-says="all"]) .lm-pg-mark::before {
+  content: "";
+  inline-size: 46px;
+  block-size: 26px;
+  background: var(--lm-bad);
+  clip-path: polygon(0 0, 46% 50%, 0 100%, 0 0, 100% 0, 54% 50%, 100% 100%, 100% 0);
+}
+
+/* ---------- looked at ---------- */
+[data-lumen] .lm-pg-card[data-lit="dim"] :is(.lm-pg-ink, .lm-pg-mark, .lm-pg-asked) {
+  opacity: 0.4;
+}
+
+[data-lumen] .lm-pg-card[data-lit="self"] {
+  outline: 3px solid var(--lm-ink);
+  outline-offset: 0;
+}
+
+[data-lumen] .lm-pg-card[data-far="far"][data-lit="self"] {
+  outline-width: 8px;
+}
+
+[data-lumen] .lm-pg-card:is([data-lit="on"], [data-lit="by"], [data-lit="clash"]) {
+  outline: 1.5px solid var(--lm-ink3);
+}
+
+[data-lumen] .lm-pg-card[data-lit="on"] {
+  box-shadow: inset 7px 0 0 var(--lm-ink); /* what it rests on: a bar on the side the line comes in */
+}
+
+[data-lumen] .lm-pg-card[data-lit="clash"] {
+  outline: 3px solid var(--lm-bad);
+}
+
+/* a name laid over cards too small to say it */
+[data-lumen] .lm-pg-far {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  box-sizing: border-box;
+  inline-size: max-content;
+  padding: 3px 8px;
+  white-space: normal;
+  text-align: center;
+  text-wrap: balance;
+  font-family: var(--lm-sans);
+  font-weight: 500;
+  line-height: 17px;
+  color: var(--lm-ink);
+  background: var(--lm-bg);
+  outline: 1px solid var(--lm-ink3);
+}
+
+[data-lumen] .lm-lm-name:is([data-lit="on"], [data-lit="self"]) .lm-pg-far {
+  color: var(--lm-bg);
+  background: var(--lm-ink);
+  outline: none;
+}
+
+/* ---------- the ties of what is looked at ---------- */
+[data-lumen] .lm-pg-tie {
+  stroke: var(--lm-ink);
+  stroke-width: 3px;
+}
+
+[data-lumen] .lm-pg-end {
+  stroke: var(--lm-ink);
+  stroke-width: 3px;
+  fill: var(--lm-ink);
+}
+
+[data-lumen] .lm-pg-tie[data-lit="by"] {
+  stroke: var(--lm-ink3);
+  stroke-width: 2px;
+}
+
+[data-lumen] .lm-pg-end[data-lit="by"] {
+  stroke: var(--lm-ink2);
+  fill: var(--lm-bg2);
+}
+
+[data-lumen] :is(.lm-pg-tie, .lm-pg-end)[data-lit="clash"] {
+  stroke: var(--lm-bad);
+}
+
+[data-lumen] .lm-pg-end[data-lit="clash"] {
+  fill: var(--lm-bad);
+}
+
+[data-lumen] .lm-pg-ties[data-far="far"] .lm-pg-tie {
+  stroke-width: 6px;
+}
+
+[data-lumen] .lm-pg-ties[data-far="far"] .lm-pg-tie[data-lit="by"] {
+  stroke-width: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] .lm-pg-ink {
+    transition: none;
+  }
+}

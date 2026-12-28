@@ -1,0 +1,367 @@
+/* Branches (looks/branches.tsx). By night the lines glow and the cards are dark glass without light of their own; by
+ * day the lines are ink, the cards paper. Ten hues hold together by one lightness and one strength for all. */
+
+[data-lumen] .lm-cv[data-look="branches"] {
+  --br-c: 68%;
+  --br-ground: var(--lm-bg);
+  --br-paper: var(--lm-bg2);
+  --br-tint: 13%;
+  --br-tint-heavy: 23%;
+  --br-edge: 24%;
+  --br-edge-heavy: 46%;
+  --br-hatch: 11%;
+}
+[data-lumen][data-palette="dune"] .lm-cv[data-look="branches"] {
+  --br-c: 78%;
+}
+[data-lumen][data-palette="pearl"] .lm-cv[data-look="branches"] {
+  --br-c: 88%;
+  --br-paper: var(--lm-record-bg);
+  --br-tint: 5%;
+  --br-tint-heavy: 16%;
+  --br-edge: 30%;
+  --br-edge-heavy: 46%;
+  --br-hatch: 13%;
+}
+[data-lumen] .lm-cv[data-look="branches"] {
+  --br-hue: var(--lm-ink3);
+  --br-asks: var(--lm-a1);
+  --br-serif: 1;
+  font-synthesis: none;
+}
+[data-lumen] .lm-cv[data-look="branches"] [data-hue] {
+  --br-hue: color-mix(in oklab, var(--lm-project) var(--br-c), var(--lm-ink3));
+}
+
+/* the dusk's gold is the colour of a warning too, and its headings are of a narrower face */
+[data-lumen][data-palette="dune"] .lm-cv[data-look="branches"] {
+  --br-asks: var(--lm-a2);
+  --br-serif: 1.14;
+}
+
+/* ---------- lines ---------- */
+[data-lumen] .lm-br-ground {
+  transition: opacity 240ms var(--lm-ease);
+}
+[data-lumen] .lm-br-ground[data-quiet] {
+  opacity: 0.4;
+}
+[data-lumen] :is(.lm-br-ground, .lm-br-ties) path {
+  fill: none;
+}
+[data-lumen] .lm-br-hatch {
+  stroke: color-mix(in oklab, var(--lm-mt-cool) 52%, transparent);
+  stroke-width: 2.4;
+}
+[data-lumen] .lm-br-ring {
+  fill: none;
+  stroke: color-mix(in oklab, var(--lm-ink) 26%, transparent);
+  stroke-width: 5;
+}
+[data-lumen] .lm-br-ground path.lm-br-limb {
+  fill: var(--br-hue);
+}
+[data-lumen] .lm-br-light {
+  stroke: color-mix(in oklab, var(--lm-lens-core) 46%, var(--br-hue));
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+[data-lumen] .lm-br-grain {
+  stroke: color-mix(in oklab, var(--br-ground) 62%, var(--br-hue));
+  stroke-width: 1.3;
+}
+[data-lumen] .lm-br-loose {
+  stroke: var(--br-hue);
+  stroke-width: 5;
+  stroke-dasharray: 13 10;
+}
+[data-lumen] .lm-br-hair {
+  stroke: color-mix(in oklab, var(--br-hue) 78%, transparent);
+  stroke-width: 4;
+}
+[data-lumen] .lm-br-hair[data-loose] {
+  stroke-dasharray: 16 13;
+}
+[data-lumen] .lm-br-arc {
+  stroke: var(--br-hue);
+  stroke-width: 9;
+  stroke-linecap: round;
+}
+[data-lumen] .lm-br-tick {
+  stroke: var(--br-hue);
+  stroke-width: 5;
+}
+[data-lumen] .lm-br-tick[data-heavy] {
+  stroke-width: 11;
+}
+
+/* ---------- cards ---------- */
+[data-lumen] .lm-br-card {
+  --br-fill: color-mix(in oklab, var(--br-hue) var(--br-tint), var(--br-paper));
+  --br-line-colour: color-mix(in oklab, var(--br-hue) var(--br-edge), var(--br-ground));
+  position: relative;
+  box-sizing: border-box;
+  inline-size: 100%;
+  block-size: 100%;
+  padding: 18px 21px;
+  border-radius: 12px;
+  background: var(--br-fill);
+  box-shadow: inset 0 0 0 1.5px var(--br-line-colour);
+  color: var(--lm-ink);
+  transition: box-shadow 200ms var(--lm-ease);
+}
+[data-lumen] .lm-br-card[data-tier="0"] {
+  --br-fill: color-mix(in oklab, var(--br-hue) var(--br-tint-heavy), var(--br-paper));
+  --br-line-colour: color-mix(in oklab, var(--br-hue) var(--br-edge-heavy), var(--br-ground));
+  border-radius: 16px;
+}
+[data-lumen] .lm-br-card[data-distance="far"] {
+  box-shadow: inset 0 0 0 4px var(--br-line-colour);
+}
+[data-lumen] .lm-br-name {
+  display: block;
+  letter-spacing: calc(var(--lm-heading-tracking) * 0.6);
+}
+[data-lumen] .lm-br-card[data-says="name"] {
+  padding-block: 12px;
+}
+[data-lumen] .lm-br-text {
+  display: block;
+  margin-block-start: 7px;
+  color: var(--lm-ink2);
+}
+
+/* too far to read: that there are words */
+[data-lumen] .lm-br-words {
+  display: block;
+  block-size: 11px;
+  margin-block: 14px;
+  border-radius: 6px;
+  background: color-mix(in oklab, var(--br-hue) 34%, var(--br-fill));
+}
+
+/* not settled: an edge of dashes and nothing inside it; an idea is only its words */
+[data-lumen] .lm-br-card:is([data-state="draft"], [data-kind="idea"]) {
+  --br-fill: var(--br-ground);
+  box-shadow: none;
+  outline: 2px dashed color-mix(in oklab, var(--br-hue) 62%, var(--br-ground));
+  outline-offset: -2px;
+}
+[data-lumen] .lm-br-card[data-distance="far"]:is([data-state="draft"], [data-kind="idea"]) {
+  outline-width: 5px;
+  outline-offset: -5px;
+}
+[data-lumen] .lm-br-card[data-kind="idea"] {
+  outline-style: dotted;
+  outline-color: var(--br-hue);
+}
+
+/* ---------- its sign, set into the edge ---------- */
+[data-lumen] .lm-br-sign {
+  --br-say: var(--br-hue);
+  position: absolute;
+  inset-block-start: -11px;
+  inset-inline-end: 16px;
+  block-size: 22px;
+  padding-inline: 9px;
+  border-radius: 6px;
+  background: var(--br-ground);
+  color: var(--br-say);
+  white-space: nowrap;
+}
+/* too far to read it: a tab says that there is one, where the person has something to do */
+[data-lumen] .lm-br-card:not([data-says="all"]) .lm-br-sign {
+  inset-block-start: -8px;
+  inline-size: 74px;
+  block-size: 24px;
+  padding: 0;
+  background: var(--br-say);
+}
+[data-lumen] .lm-br-card:not([data-says="all"]):is([data-sign="draft"], [data-sign="idea"]) .lm-br-sign {
+  display: none;
+}
+[data-lumen] .lm-br-card:is([data-sign="again"], [data-sign="clash"], [data-sign="asked"], [data-sign="fresh"], [data-sign^="ghost"]) {
+  --br-line-colour: var(--br-says);
+}
+[data-lumen] .lm-br-card[data-says="all"]:is([data-sign="again"], [data-sign="clash"], [data-sign="asked"], [data-sign="fresh"], [data-sign^="ghost"]) .lm-br-sign {
+  background: color-mix(in oklab, var(--br-says) 24%, var(--br-ground));
+  color: color-mix(in oklab, var(--br-says) 45%, var(--lm-ink));
+  box-shadow: inset 0 0 0 1.5px var(--br-says);
+}
+[data-lumen] .lm-br-card[data-sign] .lm-br-sign {
+  --br-say: var(--br-says, var(--br-hue));
+}
+[data-lumen] .lm-br-card[data-sign="again"] {
+  --br-says: var(--lm-warn);
+}
+[data-lumen] .lm-br-card[data-sign="clash"] {
+  --br-says: var(--lm-bad);
+  box-shadow: inset 0 0 0 4px var(--lm-bad);
+}
+[data-lumen] .lm-br-card[data-sign="clash"][data-distance="far"] {
+  box-shadow: inset 0 0 0 12px var(--lm-bad);
+}
+[data-lumen] .lm-br-card[data-sign="asked"] {
+  --br-says: var(--br-asks);
+  box-shadow: inset 0 0 0 1.5px var(--br-asks), inset 0 0 0 6px var(--br-fill), inset 0 0 0 7.5px var(--br-asks);
+}
+[data-lumen] .lm-br-card[data-sign="fresh"] {
+  --br-says: var(--lm-lens-core);
+}
+[data-lumen][data-palette="pearl"] .lm-br-card[data-sign="fresh"] {
+  --br-says: var(--lm-mt-hot);
+}
+[data-lumen] .lm-br-card[data-sign^="ghost"] {
+  --br-says: var(--br-asks);
+  --br-fill: color-mix(in oklab, var(--br-asks) 7%, var(--br-ground));
+  box-shadow: none;
+  outline: 2.5px dashed var(--br-asks);
+  outline-offset: -2.5px;
+}
+[data-lumen] .lm-br-card[data-sign="ghost-changed"] {
+  outline-style: solid;
+  border-inline-start: 9px double var(--br-asks);
+  padding-inline-start: 12px;
+}
+[data-lumen] .lm-br-card[data-sign="ghost-out"] {
+  --br-says: var(--lm-ink3);
+  outline-color: var(--lm-ink3);
+  background: repeating-linear-gradient(135deg, color-mix(in oklab, var(--lm-ink) 9%, transparent) 0 1.5px, transparent 1.5px 9px), var(--br-ground);
+}
+[data-lumen] .lm-br-card[data-sign="ghost-out"] .lm-br-name {
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+[data-lumen] .lm-br-foot {
+  position: absolute;
+  inset-block-end: 17px;
+  inset-inline-start: 21px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  color: color-mix(in oklab, var(--br-hue) 60%, var(--lm-ink));
+}
+[data-lumen] .lm-br-foot path {
+  stroke: var(--br-hue);
+  stroke-width: 1.6;
+}
+
+/* ---------- names on the boughs, and the middle ---------- */
+[data-lumen] .lm-br-head {
+  transform: translateY(-100%);
+  letter-spacing: var(--lm-heading-tracking);
+  color: var(--lm-ink);
+}
+[data-lumen] .lm-br-head[data-side="-1"] {
+  transform: translate(-100%, -100%);
+}
+[data-lumen] .lm-br-count {
+  margin-inline-start: 0.4em;
+  letter-spacing: 0;
+  color: var(--lm-ink3);
+}
+[data-lumen] .lm-br-heart {
+  position: relative;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 30px;
+  block-size: 100%;
+  text-align: center;
+}
+/* it covers the lines that run across the middle, and keeps the shade of the ground */
+[data-lumen] .lm-br-inside {
+  fill: var(--br-ground);
+}
+[data-lumen] :is(.lm-br-title, .lm-br-sentence) {
+  position: relative;
+}
+[data-lumen] .lm-br-title {
+  max-inline-size: 900px;
+  letter-spacing: var(--lm-heading-tracking);
+  color: var(--lm-ink);
+  text-wrap: balance;
+}
+[data-lumen] .lm-br-sentence {
+  max-inline-size: 760px;
+  color: var(--lm-ink2);
+  text-wrap: balance;
+}
+
+/* ---------- looked at ----------
+ * What it rests on carries it: a thick line that ends in a disc, and the card stands on a bar. What rests on it hangs: a
+ * thin line of dashes, and a bar at the top. */
+[data-lumen] .lm-br-ties path {
+  stroke: var(--br-hue);
+  stroke-width: 5;
+}
+[data-lumen] .lm-br-ties circle {
+  fill: var(--br-hue);
+}
+[data-lumen] .lm-br-ties[data-distance="far"] path {
+  stroke-width: 15;
+}
+[data-lumen] .lm-br-ties [data-way="by"] path {
+  stroke-width: 2.5;
+  stroke-dasharray: 3 8;
+  stroke-linecap: round;
+}
+[data-lumen] .lm-br-ties[data-distance="far"] [data-way="by"] path {
+  stroke-width: 10;
+  stroke-dasharray: 2 22;
+}
+[data-lumen] .lm-br-ties [data-way="clash"] path {
+  stroke: var(--lm-bad);
+}
+[data-lumen] .lm-br-card[data-lit="self"] {
+  box-shadow: 0 0 0 3px var(--lm-ink), 0 0 0 9px color-mix(in oklab, var(--br-hue) 45%, transparent);
+  --br-fill: color-mix(in oklab, var(--br-hue) 26%, var(--br-paper));
+}
+[data-lumen] .lm-br-card[data-lit="self"][data-distance="far"] {
+  box-shadow: 0 0 0 14px var(--lm-ink), 0 0 0 32px color-mix(in oklab, var(--br-hue) 45%, transparent);
+}
+[data-lumen] .lm-br-card[data-lit="on"] {
+  box-shadow: inset 0 0 0 2px var(--br-hue), 0 8px 0 var(--br-hue);
+}
+[data-lumen] .lm-br-card[data-lit="by"] {
+  box-shadow: inset 0 0 0 1.5px var(--br-hue), 0 -5px 0 var(--br-hue);
+}
+[data-lumen] .lm-br-card[data-lit="on"][data-distance="far"] {
+  box-shadow: inset 0 0 0 9px var(--br-hue), 0 22px 0 var(--br-hue);
+}
+[data-lumen] .lm-br-card[data-lit="by"][data-distance="far"] {
+  box-shadow: inset 0 0 0 6px var(--br-hue), 0 -14px 0 var(--br-hue);
+}
+/* what is not meant steps back, and still covers the lines that run behind it */
+[data-lumen] .lm-br-card.lm-br-card[data-lit="dim"] {
+  --br-line-colour: color-mix(in oklab, var(--br-says, var(--br-hue)) 24%, var(--br-ground));
+  --br-edge: 14%;
+  --br-tint: 4%;
+  --br-tint-heavy: 7%;
+}
+[data-lumen] .lm-br-card[data-lit="dim"] > * {
+  opacity: 0.5;
+}
+[data-lumen] .lm-br-head[data-quiet] {
+  color: color-mix(in oklab, var(--lm-ink) 60%, var(--br-ground));
+}
+[data-lumen] .lm-br-far {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  inline-size: max-content;
+  max-inline-size: 168px;
+  padding: 3px 11px;
+  border-radius: 7px;
+  background: var(--lm-pop);
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--br-hue) 60%, transparent);
+  color: var(--lm-ink);
+  text-align: center;
+  text-wrap: balance;
+  white-space: normal;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] :is(.lm-br-ground, .lm-br-card) {
+    transition: none;
+  }
+}

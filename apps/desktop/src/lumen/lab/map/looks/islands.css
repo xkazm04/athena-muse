@@ -1,0 +1,421 @@
+/* The atlas. By night a coast is a line of light over deep water; by day it is ink, with a wash of colour along the shore. */
+
+[data-lumen] [data-look="islands"] {
+  --isl-water: color-mix(in oklab, var(--lm-a3) 13%, transparent);
+  --isl-line: color-mix(in oklab, var(--lm-a1) 26%, transparent);
+  --isl-wash: 7%;
+  --isl-glow: 16%;
+  /* how broad a line of the world is drawn, by the distance it is seen from */
+  --isl-edge: 1.5px;
+  --isl-fine: 1.4px;
+  --isl-coast: 2.2px;
+  --isl-tie: 2.6px;
+  --isl-road: 3px;
+}
+[data-lumen][data-palette="dune"] [data-look="islands"] {
+  --isl-water: color-mix(in oklab, var(--lm-a3) 20%, transparent);
+  --isl-line: color-mix(in oklab, var(--lm-a1) 22%, transparent);
+}
+[data-lumen][data-palette="pearl"] [data-look="islands"] {
+  --isl-water: color-mix(in oklab, var(--lm-a2) 5%, transparent);
+  --isl-line: color-mix(in oklab, var(--lm-a2) 34%, transparent);
+  --isl-wash: 10%;
+  --isl-glow: 0%;
+}
+[data-lumen] [data-look="islands"][data-distance="mid"] {
+  --isl-edge: 3px;
+  --isl-fine: 2.4px;
+  --isl-coast: 4px;
+  --isl-tie: 4.4px;
+  --isl-road: 4px;
+}
+[data-lumen] [data-look="islands"][data-distance="far"] {
+  --isl-edge: 6px;
+  --isl-fine: 4.6px;
+  --isl-coast: 8.5px;
+  --isl-tie: 11px;
+  --isl-road: 6px;
+}
+/* an area's colour in five strengths. The pure one leans to one grey in every area, so that none shines louder than the
+ * others: ten at once stay one picture */
+[data-lumen] [data-look="islands"] :is([data-hue], .lm-isl-card) {
+  --isl-of: var(--lm-project, var(--lm-ink3));
+  --isl-c: color-mix(in oklab, var(--isl-of) 82%, var(--lm-ink3));
+  --isl-land: color-mix(in oklab, var(--isl-of) 9%, var(--lm-bg2));
+  --isl-field: color-mix(in oklab, var(--isl-of) 23%, var(--lm-bg2));
+  --isl-city: color-mix(in oklab, var(--isl-of) 39%, var(--lm-bg2));
+  --isl-wall: var(--isl-city);
+}
+[data-lumen][data-palette="pearl"] [data-look="islands"] :is([data-hue], .lm-isl-card) {
+  --isl-c: color-mix(in oklab, var(--isl-of) 88%, var(--lm-ink3));
+  --isl-land: color-mix(in oklab, var(--isl-of) 11%, color-mix(in oklab, var(--lm-raised) 60%, var(--lm-bg)));
+  --isl-field: color-mix(in oklab, var(--isl-of) 4%, var(--lm-raised));
+  --isl-city: var(--lm-raised);
+  --isl-wall: color-mix(in oklab, var(--isl-of) 66%, var(--lm-raised));
+}
+
+[data-lumen] :is(.lm-isl-sheet, .lm-isl-ties) {
+  position: absolute;
+  overflow: visible;
+  pointer-events: none;
+}
+/* while something is looked at the shores and roads lie back; the land stays as it is */
+[data-lumen] :is(.lm-isl-land__coast, .lm-isl-land__light, .lm-isl-land__wash, .lm-isl-road) {
+  transition: opacity 0.2s var(--lm-ease);
+}
+[data-lumen] .lm-isl-ground[data-quiet] :is(.lm-isl-land__coast, .lm-isl-land__light, .lm-isl-land__wash, .lm-isl-road) {
+  opacity: 0.5;
+}
+
+/* the water: each line of depth also deepens what lies outside it */
+[data-lumen] .lm-isl-depth {
+  fill: var(--isl-water);
+  stroke: var(--isl-line);
+  stroke-width: var(--isl-fine);
+}
+[data-lumen] .lm-isl-depth[data-nth="2"] {
+  stroke-opacity: 0.7;
+}
+[data-lumen] .lm-isl-depth[data-nth="3"] {
+  stroke-opacity: 0.45;
+}
+[data-lumen] .lm-isl-depth[data-nth="4"] {
+  stroke-opacity: 0.25;
+}
+
+/* the lands */
+[data-lumen] .lm-isl-land__ground {
+  fill: var(--isl-land);
+}
+[data-lumen] .lm-isl-land__wash {
+  fill: none;
+  stroke: color-mix(in oklab, var(--isl-c) var(--isl-wash), transparent);
+  stroke-width: 34px;
+  stroke-linejoin: round;
+}
+[data-lumen] .lm-isl-land__wash[data-nth="2"] {
+  stroke-width: 80px;
+}
+[data-lumen] .lm-isl-land__wash[data-nth="3"] {
+  stroke-width: 150px;
+}
+[data-lumen] .lm-isl-land__light {
+  fill: none;
+  stroke: color-mix(in oklab, var(--isl-c) var(--isl-glow), transparent);
+  stroke-width: calc(var(--isl-coast) * 5);
+}
+[data-lumen] .lm-isl-land__coast {
+  fill: none;
+  stroke: color-mix(in oklab, var(--isl-c) 88%, var(--lm-ink));
+  stroke-width: var(--isl-coast);
+}
+[data-lumen] .lm-isl-road {
+  fill: none;
+  stroke: color-mix(in oklab, var(--isl-c) 62%, var(--isl-land));
+  stroke-width: var(--isl-road);
+}
+[data-lumen] .lm-isl-road[data-wide="1"] {
+  stroke-width: calc(var(--isl-road) * 1.7);
+}
+[data-lumen] .lm-isl-road[data-wide="2"] {
+  stroke-width: calc(var(--isl-road) * 2.6);
+}
+
+/* a card: a field of its land, the few that carry much its cities */
+[data-lumen] .lm-isl-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  inline-size: 100%;
+  block-size: 100%;
+  --isl-b: var(--isl-edge);
+  padding: calc(18px - var(--isl-b)) calc(20px - var(--isl-b));
+  border-radius: 10px;
+  border: var(--isl-b) solid var(--isl-field);
+  background: var(--isl-field);
+  color: var(--lm-ink);
+  transition:
+    background-color 0.2s var(--lm-ease),
+    color 0.2s var(--lm-ease);
+}
+[data-lumen] .lm-isl-card[data-tier="0"] {
+  border-color: var(--isl-wall);
+  background: var(--isl-city);
+}
+[data-lumen] .lm-isl-card[data-says="name"] {
+  padding-block-start: calc(12px - var(--isl-b));
+}
+[data-lumen] .lm-isl-card__name {
+  font: 600 var(--lm-fs-isl-name) / var(--isl-lead) var(--lm-sans);
+  overflow-wrap: anywhere;
+}
+[data-lumen] .lm-isl-card[data-tier="2"] .lm-isl-card__name {
+  font-weight: 500;
+}
+[data-lumen] .lm-isl-card[data-tier="0"] .lm-isl-card__name {
+  font: 600 var(--lm-fs-isl-name) / var(--isl-lead) var(--lm-heading);
+  letter-spacing: -0.02em;
+}
+[data-lumen] .lm-isl-card[data-says="name"] .lm-isl-card__name {
+  line-height: 1.16;
+}
+/* the serif has one weight and is narrower: it is set larger on the same lines */
+[data-lumen][data-palette="dune"] .lm-isl-card[data-tier="0"] .lm-isl-card__name {
+  font: 400 var(--lm-fs-isl-serif) / var(--isl-lead) var(--lm-heading);
+  letter-spacing: 0;
+}
+[data-lumen][data-palette="dune"] .lm-isl-card[data-tier="0"][data-says="name"] .lm-isl-card__name {
+  line-height: 1.026;
+}
+[data-lumen] .lm-isl-card__text {
+  margin-block-start: 6px;
+  font: 400 var(--lm-fs-isl-text) / 24px var(--lm-sans);
+  color: var(--lm-ink2);
+}
+/* on the strong ground of a city the quiet ink would be too quiet */
+[data-lumen] .lm-isl-card[data-tier="0"] .lm-isl-card__text {
+  color: color-mix(in oklab, var(--lm-ink) 88%, var(--isl-city));
+}
+[data-lumen] .lm-isl-card__bears {
+  margin-block-start: auto;
+  font: 500 var(--lm-fs-isl-text) / 24px var(--lm-sans);
+  color: color-mix(in oklab, var(--isl-c) 70%, var(--lm-ink));
+}
+
+/* not settled yet: only its outline is drawn, broken */
+[data-lumen] .lm-isl-card[data-loose] {
+  border: var(--isl-b) dashed color-mix(in oklab, var(--isl-c) 78%, var(--isl-land));
+  background: var(--isl-land);
+}
+[data-lumen] .lm-isl-card[data-idea] {
+  --isl-b: calc(var(--isl-edge) * 1.5);
+  border-style: dotted;
+  border-color: var(--isl-c);
+  border-radius: 34px;
+}
+[data-lumen] .lm-isl-card__sign,
+[data-lumen] .lm-isl-card__tied {
+  position: absolute;
+  inset-block-start: -14px;
+  inset-inline-end: 16px;
+  min-inline-size: 64px;
+  block-size: 26px;
+  padding-inline: 10px;
+  border-radius: 6px;
+  font: 500 var(--lm-fs-isl-text) / 26px var(--lm-sans);
+  text-align: center;
+  white-space: nowrap;
+  color: var(--lm-bg);
+  background: var(--isl-c);
+}
+[data-lumen] .lm-isl-card__tied {
+  inset-inline: 16px auto;
+  color: var(--lm-bg);
+  background: var(--lm-ink);
+}
+[data-lumen] .lm-isl-card[data-sign="draft"] .lm-isl-card__sign,
+[data-lumen] .lm-isl-card[data-sign="idea"] .lm-isl-card__sign {
+  min-inline-size: 0;
+  color: color-mix(in oklab, var(--isl-c) 70%, var(--lm-ink));
+  background: var(--isl-land);
+}
+/* look at it again: a flag that stands over its edge */
+[data-lumen] .lm-isl-card[data-sign="again"] .lm-isl-card__sign {
+  color: var(--lm-bg);
+  background: var(--lm-warn);
+}
+[data-lumen] .lm-isl-card[data-sign="clash"] {
+  --isl-b: calc(var(--isl-edge) * 1.6);
+  border: var(--isl-b) solid var(--lm-bad);
+}
+[data-lumen] .lm-isl-card[data-sign="clash"] .lm-isl-card__sign {
+  background: var(--lm-bad);
+}
+[data-lumen][data-palette="pearl"] .lm-isl-card[data-sign="again"] .lm-isl-card__sign {
+  color: var(--lm-ink);
+  background: color-mix(in oklab, var(--lm-warn) 68%, var(--lm-raised));
+}
+[data-lumen][data-palette="pearl"] .lm-isl-card[data-sign="clash"] .lm-isl-card__sign {
+  color: var(--lm-raised);
+}
+/* new, until the person goes on: light along its edge */
+[data-lumen] .lm-isl-card[data-sign="fresh"] {
+  border-color: var(--isl-c);
+  box-shadow: 0 0 0 calc(var(--isl-edge) * 3) color-mix(in oklab, var(--isl-c) 26%, transparent);
+}
+/* her question can change it: a second line around it, as around a place on a chart */
+[data-lumen] .lm-isl-card[data-sign="asked"] {
+  outline: var(--isl-edge) solid var(--lm-ink);
+  outline-offset: calc(var(--isl-edge) * 1.6);
+}
+[data-lumen] .lm-isl-card[data-sign="asked"] .lm-isl-card__sign,
+[data-lumen] .lm-isl-card[data-sign="ghost"] .lm-isl-card__sign {
+  color: var(--lm-bg);
+  background: var(--lm-ink);
+}
+[data-lumen] .lm-isl-card[data-sign="ghost"] {
+  --isl-b: calc(var(--isl-edge) * 1.3);
+  border: var(--isl-b) dashed var(--lm-ink);
+}
+[data-lumen] .lm-isl-card[data-ghost="out"] :is(.lm-isl-card__name, .lm-isl-card__text) {
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+  color: var(--lm-ink3);
+}
+
+/* looked at: itself in a full line, what it rests on in a full one, what rests on it in a dotted one, the rest lies back.
+ * Never see-through: the routes run behind it */
+[data-lumen] .lm-isl-card[data-lit="dim"] {
+  color: color-mix(in oklab, var(--lm-ink) 52%, var(--isl-land));
+  background: color-mix(in oklab, var(--isl-field) 42%, var(--isl-land));
+  border-color: transparent;
+}
+[data-lumen] .lm-isl-card[data-lit="dim"][data-tier="0"] {
+  background: color-mix(in oklab, var(--isl-city) 42%, var(--isl-land));
+}
+[data-lumen] .lm-isl-card[data-lit="dim"][data-loose] {
+  background: var(--isl-land);
+  border-color: color-mix(in oklab, var(--isl-c) 36%, var(--isl-land));
+}
+[data-lumen] .lm-isl-card[data-lit="dim"][data-tier] :is(.lm-isl-card__text, .lm-isl-card__bears) {
+  color: inherit;
+}
+[data-lumen] .lm-isl-card[data-lit="dim"] .lm-isl-card__sign {
+  opacity: 0.5;
+}
+[data-lumen] .lm-isl-card[data-lit="self"] {
+  --isl-b: calc(var(--isl-edge) * 1.7);
+  border: var(--isl-b) solid var(--lm-ink);
+  box-shadow: 0 0 0 calc(var(--isl-edge) * 3.4) color-mix(in oklab, var(--isl-c) 40%, transparent);
+}
+[data-lumen] .lm-isl-card[data-lit="on"] {
+  --isl-b: calc(var(--isl-edge) * 1.4);
+  border: var(--isl-b) solid var(--isl-c);
+}
+[data-lumen] .lm-isl-card[data-lit="by"] {
+  --isl-b: calc(var(--isl-edge) * 1.4);
+  border: var(--isl-b) dotted var(--isl-c);
+}
+[data-lumen] .lm-isl-card[data-lit="clash"] {
+  --isl-b: calc(var(--isl-edge) * 1.6);
+  border: var(--isl-b) solid var(--lm-bad);
+}
+
+/* the names of the lands and of the water */
+[data-lumen] .lm-isl-head {
+  position: absolute;
+  inset-block-end: 0;
+  font: 600 var(--lm-fs-isl-land) / 1.04 var(--lm-heading);
+  letter-spacing: -0.025em;
+  color: color-mix(in oklab, var(--isl-c) 52%, var(--lm-ink));
+}
+/* the routes run behind a name, not through it */
+[data-lumen] .lm-isl-head[data-quiet] {
+  text-shadow:
+    0 0 6px var(--isl-land),
+    0 0 6px var(--isl-land),
+    0 0 3px var(--isl-land);
+}
+[data-lumen] .lm-isl-head > span {
+  display: block;
+}
+[data-lumen] .lm-isl-head i {
+  /* a number beside the name, not part of it */
+  margin-inline-start: 24px;
+  font: 400 var(--lm-fs-isl-count) / 1 var(--lm-sans);
+  letter-spacing: 0;
+  color: var(--lm-ink3);
+}
+[data-lumen][data-palette="dune"] .lm-isl-head {
+  font-weight: 400;
+  letter-spacing: 0;
+}
+[data-lumen][data-palette="dune"] .lm-isl-head > span {
+  display: block;
+  font: 400 var(--lm-fs-isl-serif) / 0.95 var(--lm-heading);
+}
+[data-lumen] .lm-isl-heart {
+  position: relative;
+  block-size: 700px;
+  display: grid;
+  place-items: center;
+  text-align: center;
+}
+[data-lumen] .lm-isl-heart h2 {
+  margin: 0;
+  max-inline-size: 960px;
+  font: var(--lm-heading-weight) var(--lm-fs-isl-title) / 1.02 var(--lm-heading);
+  letter-spacing: var(--lm-heading-tracking);
+  text-wrap: balance;
+  color: var(--lm-ink);
+}
+[data-lumen] .lm-isl-heart p {
+  position: absolute;
+  inset-block-start: 692px;
+  margin: 0;
+  max-inline-size: 900px;
+  font: 400 var(--lm-fs-isl-said) / 38px var(--lm-sans);
+  color: var(--lm-ink2);
+  text-wrap: balance;
+}
+[data-lumen] .lm-isl-rose {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+[data-lumen] .lm-isl-rose line {
+  stroke: var(--isl-c);
+  stroke-width: 7px;
+}
+
+/* a route: a full line with a point to what it rests on; dotted, from a ring, from what rests on it */
+[data-lumen] .lm-isl-tie {
+  fill: none;
+  stroke: var(--isl-c, var(--lm-ink));
+  stroke-width: var(--isl-tie);
+}
+[data-lumen] .lm-isl-tie__water {
+  fill: none;
+  stroke: var(--lm-bg);
+  stroke-opacity: 0.35;
+  stroke-width: calc(var(--isl-tie) * 2.8);
+}
+[data-lumen] [data-lit="by"] > .lm-isl-tie {
+  stroke-dasharray: 0.1px calc(var(--isl-tie) * 2.4);
+  stroke-linecap: round;
+}
+[data-lumen] .lm-isl-tie[data-lit="clash"] {
+  stroke: var(--lm-bad);
+  stroke-dasharray: calc(var(--isl-tie) * 5) calc(var(--isl-tie) * 2);
+}
+[data-lumen] .lm-isl-ties marker :is(path, circle) {
+  fill: none;
+  stroke: context-stroke;
+  stroke-width: 1.8px;
+  stroke-dasharray: none;
+}
+[data-lumen] .lm-isl-name {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  max-inline-size: 248px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-inline: 10px;
+  border: 1px solid var(--isl-c, var(--lm-ink3));
+  border-radius: 6px;
+  font: 500 var(--lm-fs-isl-pill) / 24px var(--lm-sans);
+  color: var(--lm-ink);
+  background: var(--lm-pop);
+}
+[data-lumen] [data-lit="by"] > .lm-isl-name {
+  border-style: dotted;
+}
+[data-lumen] [data-lit="self"] > .lm-isl-name {
+  border-color: var(--lm-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] :is(.lm-isl-card, .lm-isl-land__coast, .lm-isl-land__light, .lm-isl-land__wash, .lm-isl-road) {
+    transition: none;
+  }
+}
