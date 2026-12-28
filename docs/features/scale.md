@@ -57,3 +57,5 @@ times slower ([dev modes](dev-modes.md)). What was changed for it, each read wit
 - **One of many projects** is picked by its words: with more than 12 the lists of projects in Memory, her book
   and Settings become a box with the first matches under it, and the settings that list every project get the
   same find box. Code: `lumen/places/ProjectPick.tsx`, `useFound`, `ui/ProjectPill.tsx`, `lib/find.ts`.
+- **A change restyles what it changed.** A `:has()` rule that ends in "anything but this" makes the browser look at
+  the whole page again for every change anywhere; `lumen/gates/has.test.ts` refuses one.

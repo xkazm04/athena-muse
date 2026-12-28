@@ -501,7 +501,7 @@
   row-gap: 18px;
 }
 
-[data-lumen] .lm-stage__body[data-need] .lm-panel[data-focus] .lm-l-checks:has(> .lm-l-group + .lm-l-group) > :not(.lm-l-group) {
+[data-lumen] .lm-stage__body[data-need] .lm-panel[data-focus] .lm-l-checks > :not(.lm-l-group) {
   grid-column: 1 / -1;
 }
 

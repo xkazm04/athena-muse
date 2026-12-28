@@ -183,6 +183,7 @@
     grid-template-columns: minmax(12em, 17em) minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr);
     gap: 4px 28px;
+    --lm-ov-beside: 2;
   }
   [data-lumen] .lm-ov > .lm-ov-head {
     grid-column: 1;
@@ -205,7 +206,7 @@
     font-size: var(--lm-fs-label);
   }
   [data-lumen] .lm-ov > :not(.lm-ov-head, .lm-ov-assumed) {
-    grid-column: 2;
+    grid-column: var(--lm-ov-beside);
     grid-row: 1 / -1;
     min-block-size: 0;
   }
@@ -213,12 +214,10 @@
      17em stood empty beside the sources and the situations (UI night, zm-lit-small, zm-span-small) */
   [data-lumen] .lm-ov:not([data-open]):not(:has(> .lm-ov-head > :is(.lm-figure, .lm-ov-cap), > .lm-ov-assumed)) {
     grid-template-columns: minmax(0, 1fr);
+    --lm-ov-beside: 1;
   }
   [data-lumen] .lm-ov:not([data-open]):not(:has(> .lm-ov-head > :is(.lm-figure, .lm-ov-cap), > .lm-ov-assumed)) > .lm-ov-head {
     display: none;
-  }
-  [data-lumen] .lm-ov:not([data-open]):not(:has(> .lm-ov-head > :is(.lm-figure, .lm-ov-cap), > .lm-ov-assumed)) > :not(.lm-ov-head) {
-    grid-column: 1;
   }
 }
 
