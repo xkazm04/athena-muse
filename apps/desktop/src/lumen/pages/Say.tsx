@@ -8,9 +8,10 @@ import * as api from "../../lib/api";
 import type { ChangeWay, PageCarried, PageOffer, PagePart, PageProposal, PageSaid, PageView } from "../../lib/contract";
 import { DaemonError } from "../../lib/daemon";
 import { comma } from "../locale/format";
-import { refusal } from "../locale/said";
+import { refusal, said } from "../locale/said";
 import { t, type MessageKey } from "../locale/t";
 import { useAskBeside, useAskHandler } from "../shell/api";
+import { setDraft } from "../shell/drafts";
 import { Icon } from "../shell/parts";
 import { WayButtons } from "../shell/Way";
 import type { PointedRef } from "../shell/types";
@@ -42,7 +43,9 @@ const STANDS_MS = 20_000;
 type Now =
   | { what: "reads" }
   | { what: "why"; words: string }
-  | { what: "said"; words: string; line?: number; offers: PageOffer[]; asks?: PageOffer };
+  | { what: "said"; words: string; line?: number; page?: number; offers: PageOffer[]; asks?: PageOffer };
+/** Words that came back into the box already, so that one who emptied it is not given them again. */
+const came = new Set<string>();
 
 export const Say: FC<SayProps> = ({ space, view, onView, about = [], onChanged, onTake, onUndo, entered, undone }) => {
   const [now, setNow] = useState<Now | null>(null);
@@ -87,13 +90,13 @@ export const Say: FC<SayProps> = ({ space, view, onView, about = [], onChanged, 
     setNow({ what: "reads" });
     let gone = false;
     try {
-      const said = await api.sayOnPage(space, words, [...new Set([...about, ...refs.flatMap((r) => r.id ?? [])])]);
-      if (said.proposal) wait(said.proposal);
-      gone = !!(said.change || said.page);
-      if (gone) onChanged(said);
-      setNow({ what: "said", words: herWords(last.current.own, said), line: said.change, offers: said.offers });
+      const told = await api.sayOnPage(space, words, [...new Set([...about, ...refs.flatMap((r) => r.id ?? [])])]);
+      if (told.proposal) wait(told.proposal);
+      gone = !!(told.change || told.page);
+      if (gone) onChanged(told);
+      setNow({ what: "said", words: herWords(last.current.own, told), line: told.change, page: told.page, offers: told.offers });
       // the same words go to her conversation; what the page cannot do stands in the box again
-      return said.what === "elsewhere" ? false : said.what === "not_done" ? "back" : true;
+      return told.what === "elsewhere" ? false : told.what === "not_done" ? "back" : true;
     } catch (e) {
       setNow({ what: "why", words: refusal(e, t("say.refused")) });
       return "back";
@@ -103,21 +106,32 @@ export const Say: FC<SayProps> = ({ space, view, onView, about = [], onChanged, 
     }
   }, t("say.hint"));
 
+  // the page itself is tried first, and shown as soon as it opens; its Undo takes what was told with it too
+  const page = now?.what === "said" ? now.page : undefined, there = !!page && (view.version?.n ?? 0) >= page;
+  const tries = !!page && !there && view.run?.step !== "failed" && view.run?.step !== "stopped";
+  const line = now?.what !== "said" ? undefined : there ? (view.run?.line ?? now.line) : now.line;
+  const { back } = view;
   useEffect(() => {
-    if (now?.what !== "said" || now.offers.length || now.asks) return;
+    if (!back || came.has(back.id)) return;
+    came.add(back.id);
+    setDraft(space, (cur) => cur || back.words);
+    setNow({ what: "why", words: said(back.why, back.why_code) ?? back.why });
+  }, [back, space]);
+  useEffect(() => {
+    if (now?.what !== "said" || now.offers.length || now.asks || tries) return;
     const gone = setTimeout(() => setNow(null), Math.max(STANDS_MS, now.words.length * 90));
     return () => clearTimeout(gone);
-  }, [now]);
+  }, [now, tries]);
 
   const answer = async (take: string[], leave: string[]) => {
     if (!waits || busy) return;
     setBusy(true);
     try {
-      const said = await api.answerPageProposal(space, { id: waits.id, take, leave });
-      wait(said.proposal);
-      if (said.change || said.page) {
-        onChanged(said);
-        setNow({ what: "said", words: t("say.taken"), line: said.change, offers: [] });
+      const told = await api.answerPageProposal(space, { id: waits.id, take, leave });
+      wait(told.proposal);
+      if (told.change || told.page) {
+        onChanged(told);
+        setNow({ what: "said", words: told.change || !told.page ? t("say.taken") : "", line: told.change, page: told.page, offers: [] });
       } else setNow(null);
     } catch (e) {
       setNow({ what: "why", words: refusal(e, t("say.refused")) });
@@ -147,10 +161,10 @@ export const Say: FC<SayProps> = ({ space, view, onView, about = [], onChanged, 
       {now ? (
         <div className="lm-say__now">
           <p role="status" dir="auto" data-what={now.what}>
-            {now.what === "reads" ? t("say.reads") : now.words}
+            {now.what === "reads" ? t("say.reads") : [now.words, tries ? t("say.tries") : ""].filter(Boolean).join(" ")}
           </p>
-          {now.what === "said" && now.line ? (
-            <button type="button" className="lm-link" onClick={() => (setNow(null), onUndo(now.line!))}>{t("frame.own.undo")}</button>
+          {line ? (
+            <button type="button" className="lm-link" onClick={() => (setNow(null), onUndo(line))}>{t("frame.own.undo")}</button>
           ) : null}
           {now.what === "reads" ? null : (
             <button type="button" className="lm-x" aria-label={t("frame.close")} onClick={() => setNow(null)}>{Icon.x}</button>

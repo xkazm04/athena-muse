@@ -815,6 +815,7 @@ export const codes = {
   "codes.own.say.busy": "Athena is still reading what came before. Your words stay here.",
   "codes.own.say.unread": "Athena could not put her answer into the page. Nothing was changed.",
   "codes.own.say.moved": "The page changed while Athena was reading. Nothing was changed; send it again.",
+  "codes.own.say.trying": "A change to the page is still being tried. Send this when it is there.",
   "codes.own.say.over": "This does not wait any more.",
   "codes.own.act.promise": "The page may not change this.",
   "codes.own.act.old": "The page has changed meanwhile. Open it again.",
@@ -833,6 +834,8 @@ export const codes = {
   "codes.pages.run.engine": "The page is not finished: {reason}",
   "codes.pages.run.failed": "The page is not finished: something went wrong on the way.",
   "codes.pages.run.broken": "The page Athena wrote did not open as it should, so it is not shown.",
+  "codes.pages.run.wish": "The changed page did not open as it should, so the page stays as it was.",
+  "codes.pages.run.wish_kept": "The changed page did not open as it should, so it stays as it was. What you told is in it.",
   "codes.pages.run.untried": "The page could not be tried on this computer just now, so it is not shown yet.",
   // consult
   "codes.consult.local_only": "Local-only is on in Settings, so no question leaves this computer.",

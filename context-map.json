@@ -1114,6 +1114,7 @@
         "src/athena/pages/take.py",
         "src/athena/pages/versions.py",
         "src/athena/pages/visits.py",
+        "src/athena/pages/wish.py",
         "src/athena/pages/write.py",
         "tests/files_kit.py",
         "tests/fill_kit.py",

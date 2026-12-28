@@ -218,6 +218,14 @@ class PageProposal(TypedDict):
     parts: list[PagePart]
 
 
+#: Words the page could not follow, back for the box: what was wished did not open.
+class PageBack(TypedDict):
+    id: str
+    words: str
+    why: str
+    why_code: NotRequired[Phrase]
+
+
 class PageView(TypedDict):
     space_id: str
     state: PageState
@@ -235,6 +243,7 @@ class PageView(TypedDict):
     change_mode: NotRequired[ChangeWay]  # left out: `do`, she changes it at once
     proposal: NotRequired[PageProposal]
     #: So long the person has entered nothing when an entry is carried on; left out: it is not.
+    back: NotRequired[PageBack]
     carry_ms: NotRequired[int]
     began: NotRequired[str]  # day and hour of its first page: what lay before is neither late nor missed
     reason: NotRequired[str]

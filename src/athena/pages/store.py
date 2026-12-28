@@ -22,7 +22,7 @@ from athena.contracts import (
 )
 from athena.errors import ApiError
 from athena.own import figures, kinds, past, rules
-from athena.pages import box, compose, plain, runs, versions, visits
+from athena.pages import box, compose, plain, runs, versions, visits, wish
 from athena.pages.stand import spared
 
 if TYPE_CHECKING:
@@ -241,6 +241,7 @@ def undo(daemon: Daemon, space_id: str, n: int) -> PageActed:
             )
         if page:
             versions.shown(daemon, space_id, int(page))
+        wish.undone(daemon, space_id, whole)
         visits.seen(daemon, space_id)
         used = versions.used(daemon, space_id)
         promise = used["promise"] if used else plain.promise(kinds.of(daemon, space_id))

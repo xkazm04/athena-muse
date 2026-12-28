@@ -23,7 +23,7 @@ from athena.contracts import (
 from athena.errors import ApiError
 from athena.fill import shape
 from athena.own import kinds, past, rules, words
-from athena.pages import plain, runs, store, versions, write
+from athena.pages import plain, runs, store, versions, wish, write
 from athena.pages.stand import spared
 
 if TYPE_CHECKING:
@@ -47,11 +47,12 @@ class Plan:
     remove: list[str] = field(default_factory=list)
     stand: OwnSet | None = None
     offers: list[PageOffer] = field(default_factory=list)
+    page: wish.Changed | None = None
     bad: list[str] = field(default_factory=list)
 
     @property
     def empty(self) -> bool:
-        return not (self.told or self.drafts or self.remove or self.stand)
+        return not (self.told or self.drafts or self.remove or self.stand or self.page)
 
     @property
     def refs(self) -> list[str]:
@@ -417,7 +418,7 @@ def tried(daemon: Daemon, space_id: str, plan: Plan, promise: PagePromise) -> La
 
 def since(plan: Plan, was: Base, now: Base) -> Plan:
     """The plan without what the person entered or took out themselves while she was thinking."""
-    if plan.stand is not None and now.own["rev"] != was.own["rev"]:
+    if (plan.stand is not None and now.own["rev"] != was.own["rev"]) or (plan.page and now.page != was.page):
         raise ApiError("space_busy", _moved())
     old, new = was.by, now.by
 

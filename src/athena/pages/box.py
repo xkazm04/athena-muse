@@ -9,8 +9,9 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import TYPE_CHECKING, Any, NotRequired, TypedDict
 
-from athena.codes import said
-from athena.contracts import ChangeWay, PageProposal, PageView
+from athena import clock
+from athena.codes import english, said
+from athena.contracts import ChangeWay, PageProposal, PageView, Phrase
 from athena.errors import ApiError
 from athena.usage.params import Params
 
@@ -39,10 +40,20 @@ class Held(TypedDict):
     of: NotRequired[list[int]]  # the entries it was carried on from
 
 
+class Back(TypedDict):
+    """Words whose page did not open: they stand in the box again, the same day."""
+
+    id: str
+    words: str
+    why: Phrase
+    day: str
+
+
 class Body(TypedDict):
     left: list[Left]
     talk: list[Exchange]
     waits: NotRequired[Held]
+    back: NotRequired[Back]
 
 
 class Box:
@@ -87,6 +98,10 @@ def told(daemon: Daemon, space_id: str, view: PageView) -> None:
         view["change_mode"] = now.mode
     if "waits" in now.body:
         view["proposal"] = now.body["waits"]["shown"]
+    back = now.body.get("back")
+    if back and back["day"] == clock.now_iso()[:10]:
+        why = back["why"]
+        view["back"] = {"id": back["id"], "words": back["words"], "why": english(why), "why_code": why}
     if params.on("page_carry") and view["own"]["rev"]:
         view["carry_ms"] = int(params.number("page_carry_quiet_ms"))
 

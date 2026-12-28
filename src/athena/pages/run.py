@@ -38,7 +38,7 @@ from athena.fill import run as fill
 from athena.fill import state as filled
 from athena.keys import KeyStore
 from athena.own import figures, kinds, past, sets
-from athena.pages import plain, runs, store, versions
+from athena.pages import plain, runs, store, versions, wish
 from athena.pages import promise as promised
 from athena.pages import write as writer
 from athena.spend import Budget
@@ -148,6 +148,7 @@ def use(daemon: Daemon, space_id: str, n: int) -> PageView:
                     body["ready"] = None
                 if before is not None and before["n"] != n:
                     body["line"] = versions.changes(daemon, space_id)[0]["n"]
+                    wish.used(daemon, space_id, body)
             runs.put(daemon.store, space_id, now)
     return store.view(daemon, space_id)
 
@@ -277,7 +278,7 @@ def _judge(daemon: Daemon, space_id: str, now: runs.Row, found: list[PageFinding
                 versions.drop(daemon, space_id, best)
         else:
             versions.drop(daemon, space_id, n)
-    left = _faults(versions.version(daemon, space_id, body["best"])["found"])
+    left = wish.left(body, _faults(versions.version(daemon, space_id, body["best"])["found"]))
     if left and body["mends"] < int(Params(daemon.settings).number("page_mends")):
         body.update(phase="mending", since=clock.now_iso())
     else:
@@ -287,6 +288,8 @@ def _judge(daemon: Daemon, space_id: str, now: runs.Row, found: list[PageFinding
 def _done(daemon: Daemon, space_id: str, now: runs.Row) -> None:
     body, best = now.body, now.body["best"]
     if best is not None and best not in body["opened"]:
+        if wish.given_up(daemon, space_id, now):
+            return
         versions.drop(daemon, space_id, best)
         body.update(phase="writing", n=None, best=None, mends=0)  # trying again writes it anew
         return _fail(now, phrase("pages.run.broken"))
@@ -307,6 +310,14 @@ def _took(now: runs.Row, step: str, seconds: float | None = None) -> None:
     long = runs.seconds(now.body["since"]) if seconds is None else seconds
     if not now.body["simulated"] and (seconds is not None or long < runs.WAITS_S):
         now.body["took"].setdefault(step, []).append(round(long, 1))
+
+
+def wished(daemon: Daemon, space_id: str) -> None:
+    """A wish took the place of what was still being mended: that ends, and the window hears of it."""
+    for live in _mine(daemon, space_id):
+        live.stop.set()
+    _go_on(daemon, space_id)
+    _say(daemon, space_id)
 
 
 # --- the steps that run here ------------------------------------------------------------------------------

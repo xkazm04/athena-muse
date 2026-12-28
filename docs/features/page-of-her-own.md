@@ -89,5 +89,11 @@ text (`LOOK.md`), its sheet (`look.css`), one page with its words as the example
   from. Undo takes hers first, then the entry; taking the entry back takes hers too. What they took back from her she leaves
   alone until they had it in hand again. A sentence waits for this call; an entry waits for a sentence. With `ask first` it is laid out in
   parts. The switch is `page_carry`.
+- A wish about the page itself (`pages/wish.py`) is a list of changes to its code (`edits`), kept as a version of its own. The
+  window tries it like any other and shows it as soon as it opens; only what is worse than on the page before is mended. The
+  promise grows by what the changed code names, never beyond what the project keeps. What was told with the wish stands at
+  once, and one Undo takes both. A page that does not open is put away and the words stand in the box again
+  (`PageView.back`). A second wish waits until the first is there; a wish while the first draft is still mended goes on
+  with that mending.
 - She is shown at most 60 records of a kind whole, the ones named or pointed at first; of a record from outside only its
   key and which fields are filled.

@@ -11,6 +11,7 @@ export const say = {
   "say.hint": "Tell this page something, change it, or ask…",
   "say.reads": "Athena is reading it.",
   "say.refused": "That did not reach Athena. Your words are still in the box.",
+  "say.tries": "The page itself changes in a moment.",
   "say.taken": "It is on the page now.",
   "say.unknown": "not known yet",
   "say.nothing": "nothing",

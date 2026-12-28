@@ -128,6 +128,7 @@ export const Page: FC<PageProps> = ({ space, name, view, onView, onAsk, beat = 0
       if (last.current) before_.current.push(last.current);
       last.current = what.change;
     }
+    if ("page" in what && what.page) await reread(); // it is tried first; until then the page stays
     if ("stands" in what && what.stands.length) await anew();
     else if (version) setFresh({ rows: what.rows, removed: what.removed });
     else await reread();

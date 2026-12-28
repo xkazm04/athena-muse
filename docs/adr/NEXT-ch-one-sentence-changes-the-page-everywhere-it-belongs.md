@@ -20,7 +20,12 @@ expected it to reach every place it belongs; and they had to be able to trust th
 5. **Shown first is the same change in parts**, with the lab's words and rules (ADR NEXT-W): what is left is remembered for
    the same words, and a part whose record moved since goes by itself.
 6. **The person is always newer.** What they entered while she was thinking stands, and her change goes around it.
-7. **Nothing typed is lost.** Every refusal gives the words back to the box with the reason.
+7. **An entry is carried on behind the person.** After a short rest one small call says what else it changes. It is a line of
+   hers tied to theirs: Undo takes hers first, and taking the entry back takes hers too. What they took back stays back
+   until they had it in hand again.
+8. **A wish is a version, never a change to the page that is shown.** It goes the way of a mend: the window opens it unseen
+   first. Its line and the line of what was told with it name each other, so either Undo takes both.
+9. **Nothing typed is lost.** Every refusal gives the words back to the box with the reason.
 
 ## Rejected
 
@@ -31,4 +36,5 @@ expected it to reach every place it belongs; and they had to be able to trust th
 ## Consequences
 
 - Her sentence names a figure by its key, and the window puts the number in, so it can never disagree with the page.
+- What was told with a wish stands even when its page does not open.
 - A second sentence in the same project is refused while one is read (`own.say.busy`).

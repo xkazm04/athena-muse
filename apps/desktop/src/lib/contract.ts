@@ -612,6 +612,13 @@ export interface PageProposal {
   say: string;
   parts: PagePart[];
 }
+/** Words the page could not follow, back for the box: what was wished did not open. */
+export interface PageBack {
+  id: string;
+  words: string;
+  why: string;
+  why_code?: Phrase;
+}
 
 export interface PageView {
   space_id: string;
@@ -634,6 +641,7 @@ export interface PageView {
   change_mode?: ChangeWay;
   proposal?: PageProposal;
   /** So long the person has entered nothing when an entry is carried on; left out: it is not. */
+  back?: PageBack;
   carry_ms?: number;
   /** day and hour of its first page: what lay before is neither late nor missed */
   began?: string;

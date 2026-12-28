@@ -23,7 +23,7 @@ from athena.engine.cli import CallLimits
 from athena.errors import ApiError
 from athena.fill import state as filled
 from athena.own import words as own_words
-from athena.pages import box, can, laying, offered, run, versions, write
+from athena.pages import box, can, laying, offered, run, versions, wish, write
 from athena.pages.laying import Base, Laid, Plan
 from athena.spend import Budget
 
@@ -114,6 +114,20 @@ def _told_to_answer() -> str:
     )
 
 
+def written(
+    daemon: Daemon, space_id: str, plan: Plan, now: Base, words: str, of: Sequence[int] = ()
+) -> tuple[Laid, int]:
+    """The plan written, and the version of the page that is tried now, 0 for none: both or neither."""
+    page = 0
+    with daemon.records.batch(), daemon.store.tx():
+        laid = laying.lay(daemon, space_id, plan, now.promise, words, of)
+        if plan.page is not None:
+            page = wish.begin(daemon, space_id, plan.page, words, laid.line)
+    if page:
+        run.wished(daemon, space_id)
+    return laid, page
+
+
 # --- one sentence ----------------------------------------------------------------------------------------
 
 
@@ -180,7 +194,9 @@ class _Sentence:
         """What becomes of an answer, or why it cannot be taken."""
         what, sentence = str(answer.get("what") or ""), " ".join(str(answer.get("say") or "").split())
         plan = laying.read(answer, self.base)
-        bad = list(plan.bad)
+        own = plan.stand or self.base.own
+        plan.page, wrong = wish.changed(text, self.html, self.base.page, self.base.promise, own)
+        bad = [*plan.bad, *wrong]
         if not 1 <= len(sentence) <= SAY_MAX:
             bad.append(f"`say` has 1 to {SAY_MAX} characters")
         if what not in WHATS:
@@ -193,11 +209,21 @@ class _Sentence:
             after = laying.tried(self.daemon, self.space, plan, self.base.promise)
         except ApiError as e:
             return None, e.reason.splitlines()
+        if plan.page is not None and (wrong := self._wrong_code(plan.page, after)):
+            return None, wrong
         if wrong := wrong_names(sentence, after):
             return None, [f"`say` names {{{w}}}, and there is no such figure or value" for w in wrong]
         if plan.empty and what in ("told", "wished"):
             what = "asked"  # everything stands so already, or only the person may change it: nothing moved
+        elif not plan.empty:
+            what = "wished" if plan.page or plan.stand else "told"
         return self._done(what, sentence, plan, after), []
+
+    def _wrong_code(self, new: wish.Changed, after: Laid) -> list[str]:
+        """What the changed code would do that it must not, without somebody else's words in it."""
+        now = self.base
+        wrong = wish.worse(new, after.own, after.records, (self.html, now.own, now.promise, now.records))
+        return write.without_outside(wrong, after.records, self._prompt())
 
     def _done(self, what: str, sentence: str, plan: Plan, after: Laid) -> PageSaid:
         if not plan.empty and self.box.mode == "ask":
@@ -207,8 +233,10 @@ class _Sentence:
                 out["proposal"] = shown
         elif not plan.empty:
             free = laying.since(plan, self.base, laying.base(self.daemon, self.space))
-            now = laying.lay(self.daemon, self.space, free, self.base.promise, self.words)
+            now, page = written(self.daemon, self.space, free, self.base, self.words)
             out = self._told(now, what, sentence, plan)
+            if page:
+                out["page"] = page
         else:
             out = self._told(laying.unmoved(self.base), what, sentence, plan)
         self._remember(sentence, out["figures"], after.records)
@@ -218,6 +246,7 @@ class _Sentence:
         with self.daemon.store.tx():
             now = box.get(self.daemon, self.space)
             answer = own_words.filled(sentence, figures, records)
+            now.body.pop("back", None)
             now.body["talk"].append({"said": self.words, "answer": answer})
             box.put(self.daemon, self.space, now)
 

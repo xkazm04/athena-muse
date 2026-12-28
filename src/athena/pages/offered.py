@@ -22,7 +22,7 @@ from athena.contracts import (
 from athena.errors import ApiError
 from athena.fill import shape
 from athena.own import rules
-from athena.pages import box, compose, laying, versions
+from athena.pages import box, compose, laying, versions, wish
 from athena.pages.laying import Base, Laid, Plan, ref_of
 
 if TYPE_CHECKING:
@@ -151,6 +151,11 @@ def _parts(now: Base, plan: Plan, after: Laid) -> tuple[list[PagePart], dict[str
         if needs:
             part = next(p for p in parts if p["id"] == made[ref])
             part["needs"] = [*part.get("needs", []), *needs]
+    if plan.page is not None:
+        new, part = plan.page, cast(PagePart, {"id": "", "does": "page", "name": ""})
+        if base:
+            part["needs"] = [base]
+        add(part, {"page": {"html": new.html, "promise": new.promise, "n": new.n}})
     for ref in plan.remove:
         add(
             {"id": "", "does": "out", "of": ref, "name": names.get(ref, "")},
@@ -263,6 +268,8 @@ def _stands(raw: Raw, now: Base) -> bool:
     """Whether everything a part was laid out against is still as it was."""
     if "stand" in raw:
         return bool(raw["rev"] == now.own["rev"])
+    if "page" in raw:
+        return bool(raw["page"]["n"] == now.page)
     there = now.by
     if "remove" in raw:
         old = there.get(raw["remove"])
@@ -275,17 +282,25 @@ def _stands(raw: Raw, now: Base) -> bool:
 def _write(
     daemon: Daemon, space_id: str, shown: PageProposal, raws: Sequence[Raw], now: Base, of: Sequence[int]
 ) -> PageSaid:
+    from athena.pages import change
+
     plan = Plan(
         told=[r["told"] for r in raws if "told" in r],
         drafts=[r["drafts"] for r in raws if "drafts" in r],
         remove=[r["remove"] for r in raws if "remove" in r],
         stand=next((r["stand"] for r in raws if "stand" in r), None),
+        page=next((wish.Changed(**r["page"]) for r in raws if "page" in r), None),
     )
+    page = 0
     if plan.empty:
         figures = laying.unmoved(now)
     else:
-        figures = laying.lay(daemon, space_id, plan, now.promise, shown["words"] or shown["say"], of)
-    return answer(daemon, space_id, figures, "told" if figures.line else "asked", "", now)
+        figures, page = change.written(daemon, space_id, plan, now, shown["words"] or shown["say"], of)
+    what = "wished" if page or plan.stand else "told" if figures.line else "asked"
+    out = answer(daemon, space_id, figures, what, "", now)
+    if page:
+        out["page"] = page
+    return out
 
 
 def answer(daemon: Daemon, space_id: str, now: Laid, what: str, sentence: str, base: Base) -> PageSaid:

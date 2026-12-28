@@ -5,6 +5,7 @@ import * as api from "../../lib/api";
 import type { PageCarried, PageProposal, PageSaid, PageView } from "../../lib/contract";
 import { DaemonError } from "../../lib/daemon";
 import { setLocale } from "../locale/t";
+import { useDrafts } from "../shell/drafts";
 import { useStageHooks } from "../shell/state";
 import { Say, type SayProps } from "./Say";
 
@@ -156,5 +157,26 @@ describe("an entry", () => {
     await later(5000);
     expect(carry).toHaveBeenCalledTimes(1);
     expect(screen.queryByText("No internet.")).toBeNull();
+  });
+});
+
+describe("a wish about the page itself", () => {
+  it("is tried first, and its Undo comes with the page", async () => {
+    vi.spyOn(api, "sayOnPage").mockResolvedValue(said({ what: "wished", say: "The week stands on top.", page: 2 }));
+    const { rerender } = render(draw());
+    await type("The week on top");
+    expect(onChanged).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("The week stands on top. The page itself changes in a moment.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+    rerender(draw({ view: { ...view, version: { n: 2 } as PageView["version"], run: { id: "r", step: "trying", line: 11 } } }));
+    expect(screen.getByText("The week stands on top.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(onUndo).toHaveBeenCalledWith(11);
+  });
+  it("that did not open says so and gives the words back to the box", () => {
+    const back = { id: "run_1", words: "The week on top", why: "The changed page did not open as it should, so the page stays as it was." };
+    render(draw({ view: { ...view, back } }));
+    expect(screen.getByText(back.why)).toBeTruthy();
+    expect(useDrafts.getState().texts["sp_1"]).toBe("The week on top");
   });
 });

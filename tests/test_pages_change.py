@@ -21,6 +21,7 @@ from athena.usage.params import Params
 from fill_kit import TALK, made
 from own_kit import DAY, held, on, put
 from pages_kit import Fake, project, surfaces
+from test_pages_run import FIRST, PROMISE, no, opens, tried, yes
 
 
 class Says(Fake):
@@ -36,6 +37,7 @@ class Says(Fake):
     ) -> Iterator[TextDelta | ToolCall | Usage]:
         self.sent.append((self.model, "\n".join(str(m["content"]) for m in messages), None))  # type: ignore[arg-type]
         self.before()
+        assert self.answers, self.sent[-1][1][-600:]
         answer = self.answers.pop(0)
         if isinstance(answer, Exception):
             raise answer
@@ -436,3 +438,146 @@ def test_a_sentence_waits_for_what_goes_on_behind_an_entry(daemon: Daemon) -> No
         order.append("entry")
     typed.join(5)
     assert order == ["entry", "sentence"]
+
+
+# --- wished ----------------------------------------------------------------------------------------------
+
+WORN = """
+<<<<<<< FIND
+athena.el("p", { figure: "left" }, 'One')
+=======
+%s
+>>>>>>> END
+"""
+FOOD: dict[str, Any] = {
+    "kind": "meal",
+    "key": "soup",
+    "name": "Soup",
+}
+MEAL: dict[str, Any] = {
+    "key": "meal",
+    "name": "meal",
+    "plural": "meals",
+    "title": "name",
+    "fields": [{"key": "name", "label": "name", "type": "words"}],
+}
+
+
+def shown(daemon: Daemon, found: list[Any] | None = None) -> str:
+    """The workshop with a page of hers in use that went through its checks."""
+    space = workshop(daemon)
+    n = versions.add(daemon, space, FIRST, PROMISE, by="athena", asked="")["n"]
+    versions.found(daemon, space, n, found or yes("opens", "code_promise"))
+    versions.use(daemon, space, n)
+    return space
+
+
+def wishes(answer: dict[str, Any], code: str = "") -> str:
+    return json.dumps({"what": "wished", "say": "The meals stand there now.", **answer}) + "\n" + code
+
+
+def html(daemon: Daemon, space: str) -> str:
+    used = versions.used(daemon, space)
+    assert used is not None
+    return versions.html(daemon, space, used["n"])
+
+
+def test_a_wish_becomes_a_version_that_is_tried_and_one_undo_takes_all_of_it_back(
+    client: TestClient, daemon: Daemon, says: Says
+) -> None:
+    space = shown(daemon)
+    before, stood = held(daemon, space), html(daemon, space)
+    code = WORN % 'athena.el("p", { figure: "left" }, athena.list("meal", (m) => m.name))'
+    out = say(daemon, space, says, wishes({"stand": {"kinds": [MEAL]}, "records": [FOOD]}, code), "Soup too")
+    assert (out["what"], out["page"], out["stands"]) == ("wished", 2, ["meal"])
+    assert held(daemon, space)["meal:soup"] == {"name": "Soup"}  # what they told stands at once
+    view = store.view(daemon, space)
+    assert html(daemon, space) == stood and (view["run"]["n"], view["run"]["step"]) == (2, "trying")
+    assert versions.version(daemon, space, 2)["promise"]["reads"]["meal"] == ["name"]
+    view = opens(daemon, space, 2)
+    assert view["run"]["ready"] == 2
+    run.use(daemon, space, 2)
+    assert 'athena.list("meal"' in html(daemon, space)
+    view = tried(daemon, space, 2)
+    assert view["run"]["step"] == "done" and surfaces(daemon) == ["page_say"]
+    store.undo(daemon, space, view["run"]["line"])
+    assert held(daemon, space) == before and html(daemon, space) == stood
+    assert store.view(daemon, space)["version"]["promise"] == PROMISE
+
+
+def test_undoing_what_was_told_with_a_wish_takes_the_page_back_too(daemon: Daemon, says: Says) -> None:
+    space = shown(daemon)
+    before, stood = held(daemon, space), html(daemon, space)
+    code = WORN % 'athena.el("p", { figure: "left" }, \'Two\')'
+    out = say(daemon, space, says, wishes({"values": {"rent": 500}}, code), "Say two, the rent is 500")
+    store.undo(daemon, space, out["change"])  # before it was there: it comes no more
+    assert store.view(daemon, space)["run"]["step"] == "done"
+    out = say(daemon, space, says, wishes({"values": {"rent": 500}}, code), "Say two, the rent is 500")
+    opens(daemon, space, out["page"])
+    run.use(daemon, space, out["page"])
+    assert html(daemon, space) != stood
+    store.undo(daemon, space, out["change"])
+    assert held(daemon, space) == before and html(daemon, space) == stood
+
+
+def test_a_page_that_does_not_open_is_put_away_and_the_words_come_back(daemon: Daemon, says: Says) -> None:
+    space = shown(daemon)
+    stood = html(daemon, space)
+    Params(daemon.settings).set("page_mends", 0)
+    code = WORN % 'athena.el("p", { figure: "left" }, \'Two\')'
+    out = say(daemon, space, says, wishes({"values": {"rent": 500}}, code), "Say two, the rent is 500")
+    view = run.checked(daemon, space, out["page"], {"first": [no("throws")], "seconds": 1.0})
+    assert (html(daemon, space) == stood and "run" not in view) or view["run"]["step"] == "done"
+    assert view["back"]["words"] == "Say two, the rent is 500" and "stays as it was" in view["back"]["why"]
+    assert held(daemon, space)["value:rent"] == {"value": 500}  # what they told is not lost
+    say(daemon, space, says, {"what": "asked", "say": "Yes."}, "Is it?")
+    assert "back" not in store.view(daemon, space)
+
+
+def test_a_wish_is_mended_only_where_it_is_worse_than_the_page_before(daemon: Daemon, says: Says) -> None:
+    space = shown(daemon, [no("pale", "one"), *yes("opens")])
+    code = WORN % 'athena.el("p", { figure: "left" }, \'Two\')'
+    out = say(daemon, space, says, wishes({}, code), "Say two")
+    assert "change" not in out
+    opens(daemon, space, out["page"])
+    run.use(daemon, space, out["page"])
+    assert tried(daemon, space, out["page"], no("pale", "one"))["run"]["step"] == "done"
+    assert surfaces(daemon) == ["page_say"]
+
+
+def test_changes_that_do_not_fit_or_do_what_no_page_may_go_back_to_her(daemon: Daemon, says: Says) -> None:
+    space = shown(daemon)
+    gone = WORN.replace("'One'", "'Nine'") % "x"
+    way_out = WORN % 'athena.el("p", { figure: "left" }, fetch(\'x\'))'
+    says.answers = [wishes({}, gone), wishes({}, way_out)]
+    with pytest.raises(ApiError):
+        change.say(daemon, space, "Say two", [])
+    assert "is not there" in says.sent[1][1] and len(versions.every(daemon, space)) == 1
+
+
+def test_a_second_wish_waits_until_the_first_is_there(daemon: Daemon, says: Says) -> None:
+    space = shown(daemon)
+    code = WORN % 'athena.el("p", { figure: "left" }, \'Two\')'
+    first = say(daemon, space, says, wishes({}, code), "Say two")
+    with pytest.raises(ApiError) as e:
+        say(daemon, space, says, wishes({}, code), "Say two again")
+    assert e.value.error == "space_busy"
+    assert say(daemon, space, says, PAID)["touched"] == ["person:ben"]  # what is told needs no turn
+    assert store.view(daemon, space)["run"]["n"] == first["page"]
+
+
+def test_with_ask_first_the_page_is_a_part_that_brings_what_it_stands_on(
+    client: TestClient, daemon: Daemon, says: Says
+) -> None:
+    space = shown(daemon)
+    daemon.store.run("INSERT INTO page_boxes(space_id, mode, body) VALUES (?, 'ask', ?)", (space, EMPTY))
+    code = WORN % 'athena.el("p", { figure: "left" }, athena.list("meal", (m) => m.name))'
+    answer = wishes({"stand": {"kinds": [MEAL]}, "records": [FOOD]}, code)
+    waits = say(daemon, space, says, answer, "Soup too")["proposal"]
+    by = {p["does"]: p for p in waits["parts"]}
+    assert len(versions.every(daemon, space)) == 1 and "meal:soup" not in held(daemon, space)
+    assert by["stand"]["lines"] == ["meals: name"] and by["page"]["needs"] == [by["stand"]["id"]]
+    body = {"id": waits["id"], "take": [by["page"]["id"]], "leave": []}
+    done = client.post(f"/spaces/{space}/page/proposal", json=body).json()
+    assert (done["what"], done["page"], done["stands"]) == ("wished", 2, ["meal"])
+    assert [p["does"] for p in done["proposal"]["parts"]] == ["new"]
