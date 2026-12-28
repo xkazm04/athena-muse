@@ -21,10 +21,12 @@ export const WORDS = mapWords();
 class Pointer extends MouseEvent {
   readonly pointerId: number;
   readonly movementX: number;
+  readonly pointerType: string;
   constructor(type: string, init: PointerEventInit = {}) {
     super(type, init);
     this.pointerId = init.pointerId ?? 0;
     this.movementX = init.movementX ?? 0;
+    this.pointerType = init.pointerType ?? "";
   }
 }
 
@@ -75,6 +77,11 @@ export function mapOf(lab: Lab, over: Partial<LabMapProps> = {}) {
   return {
     ...page,
     props: first,
+    /** What keeps its size on the screen and stands with its middle at its place. */
+    box: (sel: string, w: number, h: number) => {
+      const [, x, y] = /translate\((-?[\d.e-]+)px, (-?[\d.e-]+)px\)/.exec(page.container.querySelector<HTMLElement>(sel)!.style.transform)!;
+      return { x: Number(x) - w / 2, y: Number(y) - h / 2, w, h };
+    },
     cv,
     thing,
     area,

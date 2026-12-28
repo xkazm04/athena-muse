@@ -3,10 +3,11 @@
 import { act, fireEvent, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { tidy } from "../../../testing/tidy";
-import { mid } from "../../canvas/camera";
+import { boxToScreen, meet, mid } from "../../canvas/camera";
 import type { LabMapProps } from "./LabMap";
-import { aLab, aPoint } from "./testing/designs";
-import { mapOf, onAPage } from "./testing/map";
+import { branches } from "./looks/branches";
+import { DESIGNS, aLab, aPoint } from "./testing/designs";
+import { HIGH, WIDE, mapOf, onAPage, rest } from "./testing/map";
 
 onAPage();
 tidy();
@@ -70,6 +71,29 @@ describe("what is looked at", () => {
     expect(m.bar()).toBeNull();
   });
 
+  it("covers no name and not its own card, from far away and from near", async () => {
+    const m = mapOf(DESIGNS.clinic!, { look: branches, onOpen: vi.fn(), onAsk: vi.fn(), insets: { top: 0, right: 300, bottom: 44, left: 0 } });
+    const heavy = [...DESIGNS.clinic!.points].slice(0, 12).map((p) => p.id);
+    for (const z of [0.16, 0.3, 0.7]) {
+      act(() => m.api().fly({ ...m.api().camera(), z }, { jump: true }));
+      await rest();
+      for (const id of heavy) {
+        act(() => void m.api().to([id]));
+        await rest();
+        fireEvent.click(m.thing(id));
+        const [bar, names] = [m.box(".lm-lm-own", 300, 40), [...m.container.querySelectorAll<HTMLElement>(".lm-lm-name[data-name]")]];
+        expect(bar.x).toBeGreaterThanOrEqual(0);
+        expect(bar.x + bar.w).toBeLessThanOrEqual(WIDE - 300);
+        expect(bar.y + bar.h).toBeLessThanOrEqual(HIGH - 44);
+        for (const n of names) {
+          const far = n.firstElementChild as HTMLElement;
+          expect(meet(bar, m.box(`[data-name="${n.dataset.name}"]`, parseFloat(far.style.inlineSize), parseFloat(far.style.blockSize))), `${id} at ${z}`).toBe(false);
+        }
+        expect(meet(bar, boxToScreen(m.api().camera(), m.api().view(), m.api().at().boxes.get(id)!)), `${id} at ${z}`).toBe(false);
+      }
+    }
+  }, 40_000);
+
   it("has the rest behind More: other words, another area, out; Escape closes it and then goes back to the card", async () => {
     const m = setup();
     fireEvent.click(m.thing("x"));
@@ -104,6 +128,14 @@ describe("what is looked at", () => {
     expect(m.bar()).toBeNull();
   });
 
+  it("waits while Shift is held, so that it does not lie over the next one to be picked", () => {
+    const m = setup();
+    fireEvent.click(m.thing("x"), { shiftKey: true });
+    expect(m.bar()).toBeNull();
+    fireEvent.keyUp(window, { key: "Shift" });
+    expect(m.bar()).toBeTruthy();
+  });
+
   it("is gone while its page is open beside it", () => {
     const m = setup();
     fireEvent.click(m.thing("x"));
@@ -130,6 +162,22 @@ describe("let go over something", () => {
     expect(m.at("z")).toEqual(was);
     // and one who only hears it knows
     expect(screen.getByText("Name of z is back where it was")).toBeTruthy();
+  });
+
+  it("the name of another area, which far away is larger than its room", async () => {
+    const m = setup({ look: branches });
+    act(() => m.api().fly({ ...mid(m.api().at().bounds), z: 0.12 }, { jump: true }));
+    const { head, box } = m.api().at().areas.get("b")!;
+    const p = m.on(head);
+    // above the area as the world has it, and on its name
+    const over = m.on({ x: 0, y: box.y }).y - 12;
+    const from = m.on(mid(m.api().at().boxes.get("z")!));
+    const to = { x: p.x + (m.api().at().areas.get("b")!.side < 0 ? -20 : 20), y: over };
+    fireEvent.pointerDown(m.thing("z"), { clientX: from.x, clientY: from.y, pointerId: 1, button: 0, ctrlKey: true });
+    m.pull(to, { ctrlKey: true });
+    expect(screen.getByText("Goes to People")).toBeTruthy();
+    await act(async () => m.let(to, { ctrlKey: true }));
+    expect((m.onInto.mock.calls[0] as unknown[]).slice(0, 2)).toEqual([["z"], "b"]);
   });
 
   it("its own area or the free ground: it only stands there; an idea goes to no area by hand", async () => {

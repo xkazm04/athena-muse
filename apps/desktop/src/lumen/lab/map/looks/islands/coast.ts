@@ -60,33 +60,40 @@ const fieldOver = (b: Box): Field => {
 
 /** The lines where the field is `level`, as one path. */
 function lineAt(f: Field, level: number, pools = true): string {
-  const next = new Map<number, number[]>();
-  const spots = new Map<number, Spot>();
   const { cols, rows, at } = f;
-  // an edge's name: its cell twice, and once more for the one that runs down
+  // of every edge that is cut: where, and the two it goes on to. An edge's name: its cell twice, and once more for the one
+  // that runs down
+  const [xs, ys] = [new Float64Array(2 * cols * rows), new Float64Array(2 * cols * rows)];
+  const next = new Int32Array(4 * cols * rows).fill(-1);
+  const edges: number[] = [];
   const cut = (i: number, j: number, down: boolean): number => {
     const name = 2 * (j * cols + i) + (down ? 1 : 0);
-    if (!spots.has(name)) {
-      const a = at[j * cols + i]! - level;
-      const b = at[(down ? j + 1 : j) * cols + (down ? i : i + 1)]! - level;
-      const t = a / (a - b);
-      spots.set(name, { x: f.x + (i + (down ? 0 : t)) * CELL, y: f.y + (j + (down ? t : 0)) * CELL });
-    }
+    const a = at[j * cols + i]! - level;
+    const b = at[(down ? j + 1 : j) * cols + (down ? i : i + 1)]! - level;
+    const t = a / (a - b);
+    xs[name] = f.x + (i + (down ? 0 : t)) * CELL;
+    ys[name] = f.y + (j + (down ? t : 0)) * CELL;
     return name;
   };
+  const on = (p: number, q: number) => {
+    if (next[2 * p] === -1) {
+      next[2 * p] = q;
+      edges.push(p);
+    } else next[2 * p + 1] = q;
+  };
   const tie = (a: number, b: number) => {
-    for (const [p, q] of [[a, b], [b, a]] as const) {
-      const row = next.get(p);
-      if (row) row.push(q);
-      else next.set(p, [q]);
-    }
+    on(a, b);
+    on(b, a);
   };
   for (let j = 0; j < rows - 1; j++)
     for (let i = 0; i < cols - 1; i++) {
       const o = j * cols + i;
       const kind = (at[o]! < level ? 8 : 0) | (at[o + 1]! < level ? 4 : 0) | (at[o + cols + 1]! < level ? 2 : 0) | (at[o + cols]! < level ? 1 : 0);
       if (kind === 0 || kind === 15) continue;
-      const [t, r, b, l] = [() => cut(i, j, false), () => cut(i + 1, j, true), () => cut(i, j + 1, false), () => cut(i, j, true)];
+      const t = () => cut(i, j, false);
+      const r = () => cut(i + 1, j, true);
+      const b = () => cut(i, j + 1, false);
+      const l = () => cut(i, j, true);
       if (kind === 1 || kind === 14) tie(l(), b());
       else if (kind === 2 || kind === 13) tie(b(), r());
       else if (kind === 3 || kind === 12) tie(l(), r());
@@ -102,14 +109,16 @@ function lineAt(f: Field, level: number, pools = true): string {
       }
     }
   const out: string[] = [];
-  const met = new Set<number>();
+  const met = new Uint8Array(2 * cols * rows);
   const n = (v: number) => Math.round(v * 10) / 10;
-  for (const first of next.keys()) {
-    if (met.has(first)) continue;
+  for (const first of edges) {
+    if (met[first]) continue;
     const ring: Spot[] = [];
-    for (let p: number | undefined = first; p !== undefined; p = next.get(p)!.find((q) => !met.has(q))) {
-      met.add(p);
-      ring.push(spots.get(p)!);
+    for (let p = first; p !== -1; ) {
+      met[p] = 1;
+      ring.push({ x: xs[p]!, y: ys[p]! });
+      const [q, or] = [next[2 * p]!, next[2 * p + 1]!];
+      p = q !== -1 && !met[q] ? q : or !== -1 && !met[or] ? or : -1;
     }
     // a pool of a few px says nothing
     if (ring.length < 14 || (!pools && inland(ring))) continue;
@@ -188,58 +197,94 @@ export interface Coast {
   depths: readonly string[];
 }
 
-/** The coast of each land from the boxes that stand on it. */
-export function coastOf(lands: readonly { id: string; hue: number; boxes: readonly Box[] }[]): Coast {
-  const out: { id: string; hue: number; d: string }[] = [];
-  const room = SHORE + BAY + DEPTHS[DEPTHS.length - 1]! + 70;
-  const all = lands.flatMap((l) => l.boxes);
-  if (!all.length) return { lands: out, depths: [] };
-  const sea = fieldOver(grow(around(all), room + CELL));
-  for (const land of lands) {
-    if (!land.boxes.length) continue;
-    const whole = around(land.boxes);
-    const f = fieldOver(grow(whole, room));
-    const seed = seedOf(land.id);
-    const near = new Float32Array(f.at.length).fill(1e6);
-    for (let j = 0; j < f.rows; j++)
-      for (let i = 0; i < f.cols; i++) {
-        const [x, y] = [f.x + i * CELL, f.y + j * CELL];
-        let sum = 0;
-        let nearest = Infinity;
-        for (const b of land.boxes) {
-          const dx = Math.max(b.x - x, 0, x - b.x - b.w);
-          const dy = Math.max(b.y - y, 0, y - b.y - b.h);
-          const d = Math.sqrt(dx * dx + dy * dy);
-          nearest = Math.min(nearest, d);
-          if (d < 480) sum += Math.exp(-d / SOFT);
-        }
-        // many near ones round the bay between them, but none pushes the shore out by much
-        near[j * f.cols + i] = (sum > 0 ? Math.max(-SOFT * Math.log(sum), nearest - 48) : nearest) - SHORE;
-      }
-    // out by a bay and back again: what the tide would not reach becomes land
-    const inner = farFrom((i) => near[i]! > BAY, f.cols, f.rows);
-    const dry = near.map((d, i) => (d <= 0 || inner[i]! > BAY ? 1 : 0));
-    // no bay from the side: what has land over it and under it is land
+/** Px of sea reckoned around a land. */
+const ROOM = SHORE + BAY + DEPTHS[DEPTHS.length - 1]! + 70;
+interface Land {
+  id: string;
+  hue: number;
+  boxes: readonly Box[];
+}
+
+/** How deep it is around one land, below zero on it. */
+function depthsOf(land: Land): Field {
+  const whole = around(land.boxes);
+  const f = fieldOver(grow(whole, ROOM));
+  const seed = seedOf(land.id);
+  const near = new Float32Array(f.at.length).fill(1e6);
+  for (let j = 0; j < f.rows; j++)
     for (let i = 0; i < f.cols; i++) {
-      let [top, foot] = [f.rows, -1];
-      for (let j = 0; j < f.rows; j++) if (dry[j * f.cols + i]) [top, foot] = [Math.min(top, j), j];
-      for (let j = top; j <= foot; j++) dry[j * f.cols + i] = 1;
-    }
-    const [offshore, ashore] = [farFrom((i) => dry[i] === 1, f.cols, f.rows), farFrom((i) => dry[i] === 0, f.cols, f.rows)];
-    const flat = smooth(dry.map((d, i) => (d ? CELL / 2 - ashore[i]! : offshore[i]! - CELL / 2)), f.cols, f.rows);
-    for (let j = 0; j < f.rows; j++)
-      for (let i = 0; i < f.cols; i++) {
-        const o = j * f.cols + i;
-        const depth = flat[o]!;
-        const [x, y] = [f.x + i * CELL, f.y + j * CELL];
-        const [u, v] = [x - whole.x, y - whole.y];
-        const rough = 34 * noise(u / 300, v / 300, seed) + 13 * noise(u / 96, v / 96, seed + 7);
-        const value = depth + rough * (depth > 0 ? Math.max(0.25, 1 - depth / 190) : 1);
-        f.at[o] = value;
-        const [a, b] = [Math.round((x - sea.x) / CELL), Math.round((y - sea.y) / CELL)];
-        if (a >= 0 && b >= 0 && a < sea.cols && b < sea.rows) sea.at[b * sea.cols + a] = Math.min(sea.at[b * sea.cols + a]!, value);
+      const [x, y] = [f.x + i * CELL, f.y + j * CELL];
+      let sum = 0;
+      let nearest = Infinity;
+      for (const b of land.boxes) {
+        const dx = Math.max(b.x - x, 0, x - b.x - b.w);
+        const dy = Math.max(b.y - y, 0, y - b.y - b.h);
+        const d = Math.sqrt(dx * dx + dy * dy);
+        nearest = Math.min(nearest, d);
+        if (d < 480) sum += Math.exp(-d / SOFT);
       }
-    out.push({ id: land.id, hue: land.hue, d: lineAt(f, 0, false) });
+      // many near ones round the bay between them, but none pushes the shore out by much
+      near[j * f.cols + i] = (sum > 0 ? Math.max(-SOFT * Math.log(sum), nearest - 48) : nearest) - SHORE;
+    }
+  // out by a bay and back again: what the tide would not reach becomes land
+  const inner = farFrom((i) => near[i]! > BAY, f.cols, f.rows);
+  const dry = near.map((d, i) => (d <= 0 || inner[i]! > BAY ? 1 : 0));
+  // no bay from the side: what has land over it and under it is land
+  for (let i = 0; i < f.cols; i++) {
+    let [top, foot] = [f.rows, -1];
+    for (let j = 0; j < f.rows; j++) if (dry[j * f.cols + i]) [top, foot] = [Math.min(top, j), j];
+    for (let j = top; j <= foot; j++) dry[j * f.cols + i] = 1;
   }
+  const [offshore, ashore] = [farFrom((i) => dry[i] === 1, f.cols, f.rows), farFrom((i) => dry[i] === 0, f.cols, f.rows)];
+  const flat = smooth(dry.map((d, i) => (d ? CELL / 2 - ashore[i]! : offshore[i]! - CELL / 2)), f.cols, f.rows);
+  for (let j = 0; j < f.rows; j++)
+    for (let i = 0; i < f.cols; i++) {
+      const o = j * f.cols + i;
+      const depth = flat[o]!;
+      const [x, y] = [f.x + i * CELL, f.y + j * CELL];
+      const [u, v] = [x - whole.x, y - whole.y];
+      const rough = 34 * noise(u / 300, v / 300, seed) + 13 * noise(u / 96, v / 96, seed + 7);
+      f.at[o] = depth + rough * (depth > 0 ? Math.max(0.25, 1 - depth / 190) : 1);
+    }
+  return f;
+}
+
+interface Surveyed {
+  of: string;
+  field: Field;
+  d: string;
+}
+/** The lands as they were last: while a card is carried only its own is surveyed anew. */
+const SURVEYED = new Map<string, Surveyed>();
+/** Lands remembered; more are those of designs one has left. */
+const KNOWN = 60;
+function surveyed(land: Land): Surveyed {
+  const of = land.boxes.map((b) => `${b.x},${b.y},${b.w},${b.h}`).join(";");
+  const known = SURVEYED.get(land.id);
+  if (known?.of === of) return known;
+  const field = depthsOf(land);
+  const now = { of, field, d: lineAt(field, 0, false) };
+  SURVEYED.delete(land.id);
+  SURVEYED.set(land.id, now);
+  if (SURVEYED.size > KNOWN) SURVEYED.delete(SURVEYED.keys().next().value!);
+  return now;
+}
+
+/** The coast of each land from the boxes that stand on it. */
+export function coastOf(lands: readonly Land[]): Coast {
+  const own = lands.filter((l) => l.boxes.length);
+  if (!own.length) return { lands: [], depths: [] };
+  const sea = fieldOver(grow(around(own.flatMap((l) => l.boxes)), ROOM + CELL));
+  const out = own.map((land) => {
+    const { field: f, d } = surveyed(land);
+    const [a, b] = [Math.round((f.x - sea.x) / CELL), Math.round((f.y - sea.y) / CELL)];
+    for (let j = Math.max(0, -b); j < f.rows && j + b < sea.rows; j++)
+      for (let i = Math.max(0, -a); i < f.cols && i + a < sea.cols; i++) {
+        const o = (j + b) * sea.cols + i + a;
+        const value = f.at[j * f.cols + i]!;
+        if (value < sea.at[o]!) sea.at[o] = value;
+      }
+    return { id: land.id, hue: land.hue, d };
+  });
   return { lands: out, depths: DEPTHS.map((d) => lineAt(sea, d)) };
 }

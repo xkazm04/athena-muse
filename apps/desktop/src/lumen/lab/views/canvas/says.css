@@ -25,9 +25,11 @@
 }
 
 /* ---- her question ---- */
-[data-lumen] .lm-say-ask {
+[data-lumen] .lm-say-ask__in {
   display: flex;
   flex-direction: column;
+}
+[data-lumen] .lm-say-ask {
   border-radius: 22px;
   border: calc(2px / var(--lm-zoom, 1)) dashed var(--lm-mt-you);
   background: color-mix(in oklab, var(--lm-mt-you) 9%, var(--lm-bg));
@@ -77,6 +79,11 @@
   background: radial-gradient(closest-side, color-mix(in oklab, var(--lm-mt-you) 34%, transparent), color-mix(in oklab, var(--lm-mt-you) 18%, transparent) 55%, transparent);
 }
 
+/* read from right to left the ground is seen as in a mirror: words are turned back */
+[data-lumen] .lm-cv__world[data-flip] :is(.lm-say-ghost > *, .lm-say-ask__in) {
+  scale: -1 1;
+}
+
 /* ---- what an answer would do ---- */
 [data-lumen] :is(.lm-say-ghost, .lm-say-area, .lm-say-word) {
   pointer-events: none;
@@ -101,7 +108,7 @@
   padding: 5px 9px;
   border-radius: var(--lm-r-xs);
   background: color-mix(in oklab, var(--lm-mt-you) 10%, var(--lm-bg));
-  font: 560 var(--lm-fs-ui) / 17px var(--lm-sans);
+  font: 560 var(--lm-fs-ui) / 1.308 var(--lm-sans);
   color: var(--lm-ink);
   overflow-wrap: anywhere;
 }
@@ -126,12 +133,12 @@
   border: 1px solid color-mix(in oklab, var(--lm-mt-you) 55%, transparent);
   border-radius: var(--lm-r-sm);
   background: color-mix(in oklab, var(--lm-mt-you) 8%, var(--lm-bg));
-  font: 560 var(--lm-fs-ui) / 17px var(--lm-sans);
+  font: 560 var(--lm-fs-ui) / 1.308 var(--lm-sans);
   color: var(--lm-ink);
   overflow-wrap: anywhere;
 }
 [data-lumen] .lm-say-part > :is(small, .lm-say-part__with) {
-  font: 400 var(--lm-fs-label) / 16px var(--lm-sans);
+  font: 400 var(--lm-fs-label) / 1.334 var(--lm-sans);
   color: var(--lm-ink2);
 }
 [data-lumen] .lm-say-part[data-part] > small {

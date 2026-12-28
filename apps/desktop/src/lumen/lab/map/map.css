@@ -11,6 +11,18 @@
   cursor: pointer;
 }
 
+/* in the mirror the ground is turned over, and what is read on it is turned back where it stands */
+[data-lumen] .lm-lm-upright {
+  position: absolute;
+  inset: 0;
+}
+[data-lumen] .lm-cv__world[data-flip] :is(.lm-lm-thing > *, .lm-lm-upright) {
+  scale: -1 1;
+}
+[data-lumen] .lm-lm-turned[data-left] {
+  transform: translateX(-100%);
+}
+
 /* where the keyboard is */
 [data-lumen] .lm-lm-thing:focus-visible {
   outline: calc(3px / var(--lm-zoom, 1)) solid var(--lm-a1);
@@ -59,6 +71,10 @@
   color: var(--lm-ink);
   text-align: center;
   white-space: normal;
+}
+/* what stands in the middle stays there, whichever way its own words run */
+[data-lumen] :is(.lm-lm-far, .lm-br-title, .lm-br-sentence, .lm-isl-heart > *)[dir="auto"]:is(:dir(ltr), :dir(rtl)) {
+  text-align: center;
 }
 [data-lumen] .lm-lm-far > span {
   display: -webkit-box;

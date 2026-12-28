@@ -35,6 +35,9 @@ const told = (what: string) => (ids: readonly string[]) => void heard.push([what
 const asked = new URLSearchParams(location.search);
 /** `panel`: her question lies over the right side, as in the lab, and the line under the design below. */
 const insets = { top: 0, left: 0, bottom: 44, right: asked.has("panel") ? 392 : 0 };
+/** `rtl`: the page reads from right to left; `letters=1.3`: at 130 %. */
+const [rtl, letters] = [asked.has("rtl"), Number(asked.get("letters") ?? 1)];
+if (rtl) document.documentElement.dir = "rtl";
 
 function Bench() {
   const [design, setDesign] = useState(asked.get("design") ?? "clinic");
@@ -72,7 +75,7 @@ function Bench() {
   return (
     <div data-lumen="" data-palette={PALETTE[light]} style={{ position: "fixed", inset: 0, background: "var(--lm-bg)" }}>
       {lab && reach && marks && look && (
-        <LabMap key={`${design}:${look.id}`} lab={lab} reach={reach} marks={marks} again={again} ghosts={ghosts} look={look} insets={insets} face={face} turn={String(fonts)} label={lab.name} words={WORDS} onAdd={(area, name, at) => {
+        <LabMap key={`${design}:${look.id}`} lab={lab} reach={reach} marks={marks} again={again} ghosts={ghosts} look={look} insets={insets} flip={rtl} letters={letters} face={face} turn={String(fonts)} label={lab.name} words={WORDS} onAdd={(area, name, at) => {
             const id = `new_${lab.points.length}`;
             setLab({ ...lab, points: [...lab.points, { id, area: area ?? lab.areas[0]!.id, name, text: "", state: "kept", origin: "person", at_rev: lab.rev }] });
             setPlaces((p) => new Map([...p, [id, at]]));

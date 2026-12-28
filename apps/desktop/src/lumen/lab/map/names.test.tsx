@@ -4,8 +4,9 @@ import { describe, expect, it } from "vitest";
 import { tidy } from "../../../testing/tidy";
 import { mid } from "../../canvas/camera";
 import { branches } from "./looks/branches";
+import { islands } from "./looks/islands";
 import { farBox } from "./names";
-import { aLab, aPoint } from "./testing/designs";
+import { DESIGNS, aLab, aPoint } from "./testing/designs";
 import { HIGH, WIDE, mapOf, onAPage, rest } from "./testing/map";
 
 onAPage();
@@ -43,6 +44,20 @@ describe.each([
     expect(left + n.w).toBeLessThanOrEqual(WIDE - insets.right - EDGE + 0.01);
     expect(top).toBeGreaterThanOrEqual(insets.top + EDGE - 0.01);
     expect(top + n.h).toBeLessThanOrEqual(HIGH - insets.bottom - EDGE + 0.01);
+  });
+});
+
+describe("what was just made", () => {
+  it("says its name first, where all is seen, and the cards around it do not lie over it", async () => {
+    const lab = DESIGNS.clinic!;
+    const light = lab.points.filter((p) => p.area).at(-1)!.id;
+    const m = mapOf(lab, { look: islands });
+    act(() => m.api().fly({ ...mid(m.api().at().bounds), z: 0.17 }, { jump: true }));
+    await rest();
+    const names = () => [...m.container.querySelectorAll<HTMLElement>("[data-name]")].map((e) => e.dataset.name);
+    expect(names()).not.toContain(light);
+    m.again(lab, { marks: { ...m.props.marks, lit: new Set([light]) } });
+    expect(names()).toContain(light);
   });
 });
 

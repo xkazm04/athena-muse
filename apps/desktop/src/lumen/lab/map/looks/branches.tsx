@@ -177,7 +177,7 @@ const Heart = ({ scene, distance, reads }: HeartProps) => (
 );
 
 const Name = ({ thing, size }: NameProps) => (
-  <span className="lm-lm-far lm-br-far" dir="auto" style={{ inlineSize: size.w, blockSize: size.h }}>
+  <span className="lm-lm-far lm-br-far" dir="auto" style={{ left: 0, inlineSize: size.w, blockSize: size.h }}>
     <span>{thing.name}</span>
   </span>
 );
@@ -198,6 +198,7 @@ export const branches: Look = {
   Name,
   head: { least: 0.34, most: 1 },
   brim: "beside",
+  sided: true,
   headSize: (a) => {
     const { w, h } = headRoom(a);
     const k = HEAD_SIZE / HEAD.line;

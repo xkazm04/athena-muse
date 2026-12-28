@@ -3,7 +3,7 @@
 
 import { useLayoutEffect, useRef, useState, type MutableRefObject } from "react";
 import { motionStilled } from "../../../../ui/look";
-import { mid, middle } from "../../../canvas/camera";
+import { mid, toScreen } from "../../../canvas/camera";
 import type { Seen } from "../../../canvas/Canvas";
 import type { Spot } from "../../../canvas/types";
 import type { Arrangement } from "../../map/look";
@@ -81,8 +81,7 @@ export function Was({ words, see, heart }: { words: string; see: Seen; heart: Sp
     return () => a.cancel();
   }, []);
   if (gone) return null;
-  const m = middle(see.view);
-  const to = { x: m.x + (heart.x - see.camera.x) * see.camera.z, y: m.y + (heart.y - see.camera.y) * see.camera.z };
+  const to = toScreen(see.camera, see.view, heart);
   return (
     <p className="lm-say-was" data-long={words.length > LONG ? "" : undefined} dir="auto" aria-hidden style={{ left: 0, transform: `translate(${to.x}px, ${to.y}px) translate(-50%, -50%)` }}>
       <span ref={el}>{words}</span>

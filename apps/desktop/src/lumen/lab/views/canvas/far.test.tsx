@@ -1,7 +1,8 @@
 // The names the canvas lays over a design in the screen's own size: reckoned here as it draws them, and nothing of hers over them.
 
 import { describe, expect, it } from "vitest";
-import { fit, meet, mid } from "../../../canvas/camera";
+import { boxToScreen, fit, meet, mid, toScreen } from "../../../canvas/camera";
+import type { Seen } from "../../../canvas/Canvas";
 import type { View } from "../../../canvas/types";
 import { LOOKS } from "../../map/looks";
 import { measureAll } from "../../map/measure";
@@ -15,6 +16,8 @@ import { useLook } from "../look";
 import { reachOf } from "../reach";
 import { askedAt, signAt } from "./asked";
 import { farOf } from "./far";
+import { cornerOn } from "./Ghostly";
+import { standAt } from "./walk";
 import { viewOf, withFont } from "./testing/view";
 
 onAPage();
@@ -48,5 +51,19 @@ describe.each(LOOKS.map((l) => [l.id, l] as const))("%s: names over the design",
     const sign = signAt(askedAt(ask, look, scene, at, measure), ask, { look, scene, at, more: far }, z, seen);
     expect(far.filter((b) => meet(b, sign))).toEqual([]);
     expect([sign.x >= seen.x, sign.y >= seen.y, sign.x + sign.w <= seen.x + seen.w, sign.y + sign.h <= seen.y + seen.h]).toEqual([true, true, true, true]);
+  });
+});
+
+describe("read from right to left", () => {
+  const view: View = { size: { w: 1000, h: 800 }, insets: { top: 0, right: 0, bottom: 44, left: 0 }, flip: true };
+  it("a card of the screen's own size begins at the corner that is left on the screen, and stands beside its thing in the window", () => {
+    const box = { x: 100, y: 50, w: 240, h: 90 };
+    expect(cornerOn(box, { view } as Seen)).toEqual({ x: 340, y: 50 });
+    expect(cornerOn(box, { view: { ...view, flip: false } } as Seen)).toEqual({ x: 100, y: 50 });
+    const { camera, card } = standAt([box], () => ({ things: [], names: [] }), { w: 344, h: 250 }, view);
+    const [thing, at] = [boxToScreen(camera, view, box), toScreen(camera, view, card)];
+    const drawn = { x: at.x, y: at.y, w: 344, h: 250 };
+    expect(meet(drawn, thing)).toBe(false);
+    expect([drawn.x >= 0, drawn.y >= 0, drawn.x + drawn.w <= 1000, drawn.y + drawn.h <= 756]).toEqual([true, true, true, true]);
   });
 });

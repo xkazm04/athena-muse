@@ -3,7 +3,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent, type RefObject } from "react";
 import type { CanvasApi, Grab } from "../../canvas/Canvas";
-import { meet, seen } from "../../canvas/camera";
+import { meet, seen, toScreen } from "../../canvas/camera";
 import { snapTo, type Guide } from "../../canvas/snap";
 import type { Box, Spot } from "../../canvas/types";
 import type { AreaPlace, Arrangement } from "./look";
@@ -61,6 +61,8 @@ interface Asks {
   /** Decisions were let go over another area, and where they stand there; or over another one, which they rest on now. */
   onInto?: (ids: readonly string[], area: string, moved: Spots) => void;
   onTie?: (id: string, on: string) => void;
+  /** The area whose name lies there on the screen. */
+  nameAt?: (p: Spot) => string | null;
 }
 
 /** Where things were put, with what was just let go and the owner of the map has not given back yet; `null` when that
@@ -76,11 +78,11 @@ export function useSpots(places: Spots | undefined): [Spots, (moved: Spots | nul
 export const mayGo = (scene: Scene, id: string, area: string) => scene.things.get(id)?.kind === "point" && scene.things.get(id)!.area !== area;
 const holds = (b: Box, p: Spot) => p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h;
 
-export function useCarrying({ root, canvas, scene, at, spots, picked, onPlace, onInto, onTie, put }: Asks) {
+export function useCarrying({ root, canvas, scene, at, spots, picked, onPlace, onInto, onTie, nameAt, put }: Asks) {
   const [store] = useState(storeOf);
   const [, again] = useState(0);
-  const now = useRef({ scene, spots, picked, onPlace, onInto, onTie, put });
-  now.current = { scene, spots, picked, onPlace, onInto, onTie, put };
+  const now = useRef({ scene, spots, picked, onPlace, onInto, onTie, nameAt, put });
+  now.current = { scene, spots, picked, onPlace, onInto, onTie, nameAt, put };
 
   /** The cards at their place by style alone; React writes the same when it draws them next. */
   const write = useCallback(
@@ -158,7 +160,7 @@ export function useCarrying({ root, canvas, scene, at, spots, picked, onPlace, o
       /** Where in the world it was taken hold of. */
       const taken = canvas.current!.under(e);
       const dropAt = (by: Spot, alt: boolean): Drop | null => {
-        const { scene, onInto, onTie } = now.current;
+        const { scene, onInto, onTie, nameAt } = now.current;
         if (!carry || carry.area || scene.things.get(id)?.kind !== "point") return null;
         const [p, { boxes, areas }] = [{ x: taken.x + by.x, y: taken.y + by.y }, at.current!];
         if (alt) {
@@ -166,6 +168,10 @@ export function useCarrying({ root, canvas, scene, at, spots, picked, onPlace, o
           return on && onTie && !scene.ties.some((x) => (x.from === id && x.to === on) || (x.from === on && x.to === id)) ? { is: "tie", id: on } : null;
         }
         const own = scene.things.get(id)!.area;
+        // far away a name is larger than its room in the world: who lets go on it means it
+        const c = canvas.current!;
+        const named = nameAt?.(toScreen(c.camera(), c.view(), p));
+        if (named) return named !== own && onInto ? { is: "area", id: named } : null;
         const over = [...areas].filter(([, a]) => holds(a.box, p)).map(([a]) => a);
         return over.length && !over.includes(own ?? "") && onInto ? { is: "area", id: over[0]! } : null;
       };

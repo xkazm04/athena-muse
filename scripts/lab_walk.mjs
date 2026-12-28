@@ -3,7 +3,7 @@
 //
 //   node scripts/lab_walk.mjs                      walks, and says what did not hold
 //   node scripts/lab_walk.mjs --out DIR            and takes a picture after each step
-//   node scripts/lab_walk.mjs --look pages --size 1280x720 --theme light --only move,undo
+//   node scripts/lab_walk.mjs --look pages --size 1280x720 --theme light --lang ar --large --only move,back
 //
 // A step is [name, async (w) => what one should know of it]. It throws, or calls `w.holds`, for what is not as it should
 // be. Add yours to STEPS: they are walked in this order, and each begins where the one before it ended.
@@ -42,8 +42,9 @@ function walker(app, base) {
         if (!off.length || Date.now() > until) return off;
       }
     },
-    /** Presses the button with exactly these words. */
-    press: async (words) => {
+    /** Presses the button with exactly these words of the catalog, in whichever language is on. */
+    press: async (key) => {
+      const words = await page.eval(`import("/src/lumen/locale/t.ts").then((m) => m.t(${JSON.stringify(key)}))`);
       const at = await page.eval(`(() => { const e = [...document.querySelectorAll("button")].find((x) => x.checkVisibility() && x.innerText.trim() === ${JSON.stringify(words)}); const b = e?.getBoundingClientRect(); return b && [b.x + b.width / 2, b.y + b.height / 2]; })()`);
       if (!at) throw new Error(`no button says ${words}`);
       await page.click(...at);
@@ -57,7 +58,7 @@ function walker(app, base) {
     },
     /** To where one sees all of it. */
     whole: async () => {
-      await page.click(...(await page.named("All of it")));
+      await w.press("lab.map.all");
       await w.rest();
     },
     undo: async () => {
@@ -101,10 +102,12 @@ export const STEPS = [
     "move several",
     async (w) => {
       const ids = await w.page.eval(`[...document.querySelectorAll("[data-thing]")].map((e) => e.dataset.thing).filter((id) => id.startsWith("p_") && id !== ${JSON.stringify(w.one ?? "")}).slice(8, 10)`);
+      await w.page.send("Input.dispatchKeyEvent", { type: "rawKeyDown", key: "Shift", windowsVirtualKeyCode: 16, modifiers: SHIFT });
       for (const id of ids) {
         const [x, y] = await w.middle(`[data-thing="${id}"]`);
         for (const type of ["mouseMoved", "mousePressed", "mouseReleased"]) await w.page.send("Input.dispatchMouseEvent", { type, x, y, button: type === "mouseMoved" ? "none" : "left", clickCount: type === "mouseMoved" ? 0 : 1, modifiers: SHIFT });
       }
+      await w.page.send("Input.dispatchKeyEvent", { type: "keyUp", key: "Shift", windowsVirtualKeyCode: 16 });
       w.holds("both are picked", (await w.page.eval(`document.querySelectorAll("[data-among]").length`)) === 2, ids);
       const [x, y] = await w.middle(`[data-thing="${ids[0]}"]`);
       await w.page.drag([x, y], [x - 90, y + 40]);
@@ -119,7 +122,7 @@ export const STEPS = [
   [
     "move an area",
     async (w) => {
-      const [x, y] = await w.middle("[data-area]");
+      const [x, y] = await w.middle("[data-area] .lm-lm-turned > *");
       await w.page.drag([x, y], [x - 70, y - 60]);
       await w.rest();
       const now = await w.places();
@@ -154,7 +157,7 @@ export const STEPS = [
       w.holds("a bar stands at it, and not on it", bar && !hits(bar, card), { bar, card });
       w.holds("what is not tied to it steps back", (await w.page.eval(`document.querySelectorAll('.lm-lm-thing [data-lit="dim"]').length`)) > 0);
       if (w.shot) await w.shot("picked");
-      await w.press("Read");
+      await w.press("lab.map.read");
       await w.page.until(`document.querySelector(".lm-lab-page")`);
       await w.rest();
       const [page, now] = [await w.box(".lm-lab-page"), await w.box(`[data-thing="${id}"]`)];
@@ -193,9 +196,7 @@ export const STEPS = [
       const areaOf = async () => (await w.lab()).points.find((p) => p.id === w.wrote)?.area;
       const [was, from] = [await areaOf(), await w.places()];
       const to = await w.page.eval(`[...document.querySelectorAll("[data-area]")].map((e) => e.dataset.area).find((a) => a !== ${JSON.stringify(was)})`);
-      const name = await w.box(`[data-area="${to}"]`);
-      const under = await w.page.eval(`(() => { const a = document.querySelector('[data-area="${to}"]').getBoundingClientRect(); return [a.x + a.width / 2, a.y + a.height / 2]; })()`);
-      await w.page.drag(await w.middle(`[data-thing="${w.wrote}"]`), name ? [under[0], under[1] + 8] : under);
+      await w.page.drag(await w.middle(`[data-thing="${w.wrote}"]`), await w.middle(`[data-area="${to}"] .lm-lm-turned > *`));
       await w.rest();
       await sleep(300);
       w.holds("it belongs to the other area", (await areaOf()) === to, { was, to, now: await areaOf() });
@@ -226,9 +227,9 @@ export const STEPS = [
     "to the list and back",
     async (w) => {
       const was = await w.places();
-      await w.press("List");
+      await w.press("lab.map.view.list");
       await w.page.until(`document.querySelector(".lm-lab-card")`);
-      await w.press("Canvas");
+      await w.press("lab.map.view.canvas");
       await w.page.until(`document.querySelector("[data-thing]")`);
       await w.rest();
       w.holds("everything stands where it was", !w.moved(was, await w.places()).length, w.moved(was, await w.places()));
@@ -242,7 +243,7 @@ export const STEPS = [
       await w.rest();
       const was = await w.places();
       const begun = Date.now();
-      await w.page.click(...(await w.page.named("Tidy up")));
+      await w.press("lab.map.tidy");
       await w.rest();
       const took = Date.now() - begun;
       w.holds("it moved", w.moved(was, await w.places()).length > 0);
@@ -273,9 +274,9 @@ export const STEPS = [
 ];
 
 async function run() {
-  const { values } = parseArgs({ options: { out: { type: "string" }, look: { type: "string", default: "branches" }, size: { type: "string", default: "1440x900" }, theme: { type: "string", default: "dark" }, only: { type: "string" }, ports: { type: "string" } } });
+  const { values } = parseArgs({ options: { out: { type: "string" }, look: { type: "string", default: "branches" }, size: { type: "string", default: "1440x900" }, theme: { type: "string", default: "dark" }, only: { type: "string" }, lang: { type: "string", default: "en" }, large: { type: "boolean" }, ports: { type: "string" } } });
   const begun = Date.now();
-  const app = await open({ size: values.size.split("x").map(Number), theme: values.theme, ports: values.ports?.split(",").map(Number) });
+  const app = await open({ size: values.size.split("x").map(Number), theme: values.theme, lang: values.lang, large: values.large, ports: values.ports?.split(",").map(Number) });
   const w = walker(app, { ALT, CTRL, SHIFT });
   if (values.out) mkdirSync(values.out, { recursive: true });
   try {
@@ -286,6 +287,8 @@ async function run() {
     for (const [i, [name, step]] of STEPS.entries()) {
       if (values.only && i && !values.only.split(",").some((o) => name.includes(o))) continue;
       w.step = name;
+      // what has just slid under a resting pointer takes no press for a while
+      await sleep(750);
       const at = Date.now();
       w.shot = values.out ? (what) => w.page.shot(join(values.out, `${String(i + 1).padStart(2, "0")}-${what}.png`)) : null;
       const said = await step(w);

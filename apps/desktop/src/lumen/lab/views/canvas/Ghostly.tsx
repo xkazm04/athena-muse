@@ -6,10 +6,11 @@ import { t } from "../../../locale/t";
 import { Pinned, inSight, standsAt, type Seen } from "../../../canvas/Canvas";
 import { grow, mid } from "../../../canvas/camera";
 import type { Lab } from "../../../../lib/contract";
-import type { Box, Size } from "../../../canvas/types";
+import type { Box, Size, Spot } from "../../../canvas/types";
 import { marksAt } from "../../map/edge";
 import type { Arrangement, AreaPlace, Look, Signs } from "../../map/look";
 import { saysAt } from "../../map/measure";
+import { headSide } from "../../map/names";
 import type { Area, Scene } from "../../map/scene";
 import { Chevron } from "../../map/signs";
 import { ASK, asksAt, type Asked, type Put } from "./asked";
@@ -57,7 +58,7 @@ export function Thinks({ lab, at }: { lab: Lab; at: Arrangement }) {
 }
 
 /** The ghosts themselves, over the cards: nothing of it takes a press, so nothing slides under a pointer. */
-export function Cards({ see, look, scene, at, ghosts, lit }: { see: Seen; look: Look; scene: Scene; at: Arrangement; ghosts: Ghosts; lit: ReadonlySet<string> }) {
+export function Cards({ see, look, scene, at, ghosts, lit, least }: { see: Seen; look: Look; scene: Scene; at: Arrangement; ghosts: Ghosts; lit: ReadonlySet<string>; least: number }) {
   const again = ghosts.again.flatMap((id) => {
     const [thing, box] = [scene.things.get(id), at.boxes.get(id)];
     const measured = ghosts.sizes.get(id);
@@ -73,7 +74,7 @@ export function Cards({ see, look, scene, at, ghosts, lit }: { see: Seen; look: 
         .filter((c) => inSight(see, c.box))
         .map((c) => (
           <div key={c.id} className="lm-say-ghost" data-ghost-of={c.id} data-how={"how" in c ? c.how : "again"} data-lit={lit.has(c.id) ? "" : undefined} {...hued(c.thing.hue)} style={{ ...standsAt(c.box), ...hue(c.thing.hue) }} aria-hidden>
-            <look.Card thing={c.thing} box={c.box} measured={c.measured} says={saysAt(c.measured, see.camera.z)} distance={see.distance} lit={null} picked={false} signs={c.signs} />
+            <look.Card thing={c.thing} box={c.box} measured={c.measured} says={saysAt(c.measured, see.camera.z, least)} distance={see.distance} lit={null} picked={false} signs={c.signs} />
           </div>
         ))}
     </>
@@ -84,13 +85,15 @@ export function Cards({ see, look, scene, at, ghosts, lit }: { see: Seen; look: 
 export function AskCard({ see, asked, words }: { see: Seen; asked: Asked; words: string }) {
   if (!asksAt(see.camera.z) || !inSight(see, asked.card)) return null;
   return (
-    <div className="lm-say-ask" data-ask-card="" style={{ ...standsAt(asked.card), padding: ASK.pad, rowGap: ASK.gap }}>
+    <div className="lm-say-ask" data-ask-card="" style={{ ...standsAt(asked.card), padding: ASK.pad, }}>
+      <div className="lm-say-ask__in" style={{ rowGap: ASK.gap }}>
       <span className="lm-say-ask__of" style={{ font: `560 ${ASK.head}px / ${ASK.headLine}px var(--lm-sans)` }}>
         {t("lab.says.asks")}
       </span>
       <span className="lm-say-ask__words" dir="auto" style={{ font: `${ASK.weight} ${ASK.size}px / ${ASK.line}px var(--lm-sans)` }}>
         {words}
       </span>
+      </div>
     </div>
   );
 }
@@ -110,19 +113,26 @@ export function AskSign({ see, at }: { see: Seen; at: Box }) {
 
 /** The name of an area that would come, as large as its names are. */
 export function AreaName({ look, area, place, see }: { look: Look; area: Area; place: AreaPlace; see: Seen }) {
+  // as LabMap writes its own
+  const flip = !!see.view.flip;
   return (
     <Pinned at={place.head} least={look.head.least} most={look.head.most} className="lm-say-head" style={{ "--lm-project": "var(--lm-mt-you)" } as CSSProperties} aria-hidden>
-      <look.Head area={area} place={place} distance={see.distance} count={area.things.length} waits={0} part={partAt(look, see.camera.z)} quiet={false} />
+      <div className="lm-lm-turned" data-left={(flip && !look.sided) || undefined}>
+        <look.Head area={area} place={{ ...place, side: headSide(look, place, flip) }} distance={see.distance} count={area.things.length} waits={0} part={partAt(look, see.camera.z)} quiet={false} />
+      </div>
     </Pinned>
   );
 }
 
+/** Where something of the screen's own size begins that stands in a box of the world. */
+export const cornerOn = (b: Box, { view }: Seen): Spot => ({ x: view.flip ? b.x + b.w : b.x, y: b.y });
+
 /** What is too far away to be read says its name beside it. */
-export function Words({ words, z }: { words: readonly Put[]; z: number }) {
+export function Words({ words, see }: { words: readonly Put[]; see: Seen }) {
   return (
     <>
       {words.map((w) => (
-        <Pinned key={`${w.how}:${w.id}`} at={w.box} className="lm-say-word" data-how={w.how} style={{ inlineSize: w.box.w * z }} aria-hidden>
+        <Pinned key={`${w.how}:${w.id}`} at={cornerOn(w.box, see)} className="lm-say-word" data-how={w.how} style={{ inlineSize: w.box.w * see.camera.z }} aria-hidden>
           {w.how === "out" ? <del dir="auto">{w.words}</del> : <span dir="auto">{w.words}</span>}
         </Pinned>
       ))}
@@ -160,7 +170,8 @@ export function Outside({ see, boxes, name }: { see: Seen; boxes: ReadonlyMap<st
 
 /** At the bottom of the ground, beside its own buttons: the way back, or what somebody can do who goes through a list. */
 function Below({ see: { view }, children }: { see: Seen; children: ReactNode }) {
-  const free = { from: view.insets.left + CORNER.w, to: view.size.w - view.insets.right };
+  const [first, last] = view.flip ? [0, CORNER.w] : [CORNER.w, 0];
+  const free = { from: view.insets.left + first, to: view.size.w - view.insets.right - last };
   return (
     <div className="lm-say-below" data-panel="" style={{ left: 0, transform: `translate(${(free.from + free.to) / 2}px, ${view.size.h - view.insets.bottom - 14}px) translate(-50%, -100%)` }}>
       {children}

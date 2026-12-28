@@ -39,7 +39,7 @@ export function marksAt(boxes: Iterable<readonly [string, Box]>, c: Camera, v: V
     const { at } = all[0]!;
     const [r, b] = [free.x + free.w, free.y + free.h];
     const clamp = (x: number, least: number, most: number) => Math.max(least, Math.min(most, x));
-    const x = side === "left" ? free.x + OFF : side === "right" ? r - OFF : clamp(at.x, free.x + (side === "down" ? BUTTONS : HALF), Math.max(free.x + HALF, r - HALF));
+    const x = side === "left" ? free.x + OFF : side === "right" ? r - OFF : clamp(at.x, free.x + (side === "down" && !v.flip ? BUTTONS : HALF), Math.max(free.x + HALF, r - (side === "down" && v.flip ? BUTTONS : HALF)));
     const y = side === "up" ? free.y + OFF : side === "down" ? b - OFF : clamp(at.y, free.y + CORNER, b - CORNER);
     return { side, at: { x, y }, ids: all.map((o) => o.id) };
   });

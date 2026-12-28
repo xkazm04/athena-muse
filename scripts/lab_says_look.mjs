@@ -32,7 +32,7 @@ export const COUNT = `(() => {
   const away = !sign || sign.r > (ground?.left > innerWidth / 2 ? ground.left : innerWidth) || sign.l < 0 || sign.t < 0 || sign.b > innerHeight;
   const edge = ground?.left > innerWidth / 2 ? ground.left : innerWidth, begins = ground && ground.left < innerWidth / 2 ? ground.right : 0;
   const cut = [...all(".lm-say-word"), ...all(".lm-say-part")].filter((w) => w.r > edge + 1 || w.l < begins - 1 || w.t < -1 || w.b > innerHeight).map((w) => w.of);
-  const z = +/scale\\(([\\d.]+)\\)/.exec(document.querySelector(".lm-cv__world").style.transform)[1];
+  const z = +/scale\\((?:-[\\d.]+, )?([\\d.]+)\\)/.exec(document.querySelector(".lm-cv__world").style.transform)[1];
   const small = [];
   for (const e of document.querySelectorAll("[class^=lm-say] span, [class^=lm-say] b, [class^=lm-say] del, [class^=lm-say] button, .lm-say-word")) {
     if (![...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim())) continue;

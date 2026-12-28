@@ -8,6 +8,12 @@ import type { Scene } from "./scene";
 export type Side = "left" | "right" | "up" | "down";
 export const SIDES: Readonly<Record<string, Side>> = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down" };
 
+/** The side of the world an arrow points to; none for another key. */
+export const sideOf = (key: string, flip: boolean): Side | undefined => {
+  const side = SIDES[key];
+  return flip && side === "left" ? "right" : flip && side === "right" ? "left" : side;
+};
+
 /** How much further a px to the side counts than a px ahead. */
 const ASIDE = 2.5;
 

@@ -74,7 +74,7 @@ const NAMED = 5;
 /** Px at the bottom that the ground's buttons take. */
 const BAR = 56;
 
-/** Where one stands to see all of `things` with a card of `size` px beside them, and the card's corner in the world: beside
+/** Where one stands to see all of `things` with a card of `size` px beside them, and the card's corner in the world, the one it has at the left on the screen: beside
  *  or under them where nothing else stands, else where it hides the least, and never over them. `others`: what stands there
  *  too, at a zoom, since names keep their size on the screen. */
 export function standAt(things: readonly Box[], others: (z: number) => { things: readonly Box[]; names: readonly Box[] }, size: Size, view: View): { camera: Camera; card: Spot } {
@@ -103,7 +103,7 @@ export function standAt(things: readonly Box[], others: (z: number) => { things:
   const found = best as { z: number; b: Box } | null;
   if (found) {
     const c = mid(around([own, found.b]));
-    return { camera: { x: c.x, y: c.y + BAR / 2 / found.z, z: found.z }, card: { x: found.b.x, y: found.b.y } };
+    return { camera: { x: c.x, y: c.y + BAR / 2 / found.z, z: found.z }, card: { x: found.b.x + (view.flip ? found.b.w : 0), y: found.b.y } };
   }
   // not even from far away: the card in a corner of the window, over whatever is there
   const camera = fit(own, view);

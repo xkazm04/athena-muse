@@ -53,8 +53,8 @@ export function askedAt(ask: LabAsk, look: Look, scene: Scene, at: Arrangement, 
 
 /** The sign that stands for it from further away, in the world at this zoom: in the midst of its room, or as near to it as
  *  there is no name the canvas lays there, and in the window as long as something it touches is. `was`: where it stood at this zoom. */
-export function signAt(asked: Asked, ask: LabAsk, taken: { look: Look; scene: Scene; at: Arrangement; more: readonly Box[] }, z: number, seen: Box, was?: Box | null): Box {
-  const [m, size] = [mid(asked.room), { w: SIGN.w / z, h: SIGN.h / z }];
+export function signAt(asked: Asked, ask: LabAsk, taken: { look: Look; scene: Scene; at: Arrangement; more: readonly Box[] }, z: number, seen: Box, was?: Box | null, letters = 1): Box {
+  const [m, size] = [mid(asked.room), { w: (SIGN.w * letters) / z, h: SIGN.h / z }];
   const home = { x: m.x - size.w / 2, y: m.y - size.h / 2, ...size };
   const shows = [home, ...asked.to].some((b) => meet(b, seen));
   const stands = (b: Box) => (!shows || inside(b, seen)) && !taken.more.some((o) => meet(o, b));
@@ -85,9 +85,9 @@ export interface Put extends Word {
 }
 
 /** Each word on free ground of its own at this zoom, as near as there is room to what it says, and in the part of the
- *  window one sees when what it says is there too. `was`: where they stood; those that still stand well stay. What
+ *  window one sees when what it says is there too. `letters`: how much larger the person has them. `was`: where they stood; those that still stand well stay. What
  *  finds no room in the window is not put anywhere; `homeless` gets the sentences of these. */
-export function wordsAt(words: readonly Word[], taken: { look: Look; scene: Scene; at: Arrangement; own: ReadonlySet<string>; more: readonly Box[] }, z: number, measure: Measure, seen?: Box, was: readonly Put[] = [], homeless: Word[] = []): Put[] {
+export function wordsAt(words: readonly Word[], taken: { look: Look; scene: Scene; at: Arrangement; own: ReadonlySet<string>; more: readonly Box[] }, z: number, measure: Measure, seen?: Box, was: readonly Put[] = [], homeless: Word[] = [], letters = 1): Put[] {
   const { look, scene, at, own, more } = taken;
   const put: Put[] = [];
   const air = 5 / z;
@@ -98,13 +98,14 @@ export function wordsAt(words: readonly Word[], taken: { look: Look; scene: Scen
     const pieces = piecesOf(said, WORD.weight, measure);
     const lines = linesOf(pieces, inner / WORD.size);
     const wide = w.size?.w ?? (lines > 1 ? WORD.wide : Math.ceil(pieces.reduce((n, p) => n + p.width + p.space, 0) * WORD.size) + 2 * WORD.pad.x + 3);
-    const size = { w: wide / z, h: (w.size?.h ?? lines * WORD.line + 2 * WORD.pad.y) / z };
+    const px = letters / z;
+    const size = { w: wide * px, h: (w.size?.h ?? lines * WORD.line + 2 * WORD.pad.y) * px };
     const sees = seen && (w.how === "sum" || meet(w.near, seen)) ? seen : undefined;
     if (w.size && !sees) continue;
     const stood = was.find((p) => p.id === w.id && p.how === w.how)?.box;
     const stays = stood && Math.abs(stood.w - size.w) < 1 && Math.abs(stood.h - size.h) < 1 && (!sees || inside(stood, sees)) && isFree(ground, grow(stood, air));
     if (w.size) {
-      const least = { w: w.least!.w / z, h: w.least!.h / z };
+      const least = { w: w.least!.w * px, h: w.least!.h * px };
       const full = stays ? stood : free(ground, w.near, size, { air, within: sees! });
       const box = full ?? free(ground, w.near, least, { air, within: sees! });
       if (box) put.push({ ...w, box, small: !full });

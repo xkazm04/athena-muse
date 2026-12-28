@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { LEAST, MOST, NO_INSETS, around, boxToScreen, distanceOf, fit, meet, panBy, seen, stop, toScreen, toWorld, zoomAt } from "./camera";
+import { LEAST, MOST, NO_INSETS, around, boxToScreen, boxToWorld, distanceOf, fit, meet, panBy, seen, stop, toScreen, toWorld, zoomAt } from "./camera";
 import { flight } from "./flight";
 import { between, chance } from "../lab/map/testing/designs";
 import type { Camera, View } from "./types";
 
 const r = chance(7);
-const aView = (): View => ({ size: { w: between(r, 500, 2600), h: between(r, 400, 1500) }, insets: { top: between(r, 0, 90), right: between(r, 0, 200), bottom: between(r, 0, 90), left: between(r, 0, 200) } });
+const aView = (): View => ({ size: { w: between(r, 500, 2600), h: between(r, 400, 1500) }, insets: { top: between(r, 0, 90), right: between(r, 0, 200), bottom: between(r, 0, 90), left: between(r, 0, 200) }, flip: r() < 0.5 });
 const aCamera = (): Camera => ({ x: between(r, -9000, 9000), y: between(r, -9000, 9000), z: Math.exp(between(r, Math.log(LEAST), Math.log(MOST))) });
 const many = (n: number, one: () => void) => {
   for (let i = 0; i < n; i++) one();
@@ -19,6 +19,15 @@ describe("the camera", () => {
       expect(back.x).toBeCloseTo(p.x, 5);
       expect(back.y).toBeCloseTo(p.y, 5);
     }));
+
+  it("shows the world as in a mirror where one reads from right to left, and changes no place in it", () => {
+    const [c, v, b] = [{ x: 0, y: 0, z: 0.5 }, { size: { w: 1000, h: 800 }, insets: NO_INSETS }, { x: 100, y: 40, w: 200, h: 80 }];
+    expect(boxToScreen(c, v, b)).toEqual({ x: 550, y: 420, w: 100, h: 40 });
+    expect(boxToScreen(c, { ...v, flip: true }, b)).toEqual({ x: 350, y: 420, w: 100, h: 40 });
+    expect(boxToWorld(c, { ...v, flip: true }, { x: 350, y: 420, w: 100, h: 40 })).toEqual(b);
+    // the hand pulls it to where the hand goes
+    expect(toScreen(panBy(c, { flip: true }, 30, 0), { ...v, flip: true }, b).x).toBe(480);
+  });
 
   it("keeps the place under the pointer when it zooms, past its ends too", () =>
     many(1000, () => {
@@ -35,7 +44,7 @@ describe("the camera", () => {
   it("moves the ground as far as the hand", () =>
     many(200, () => {
       const [c, v, p] = [aCamera(), aView(), { x: 10, y: 20 }];
-      const [was, now] = [toScreen(c, v, p), toScreen(panBy(c, 37, -12), v, p)];
+      const [was, now] = [toScreen(c, v, p), toScreen(panBy(c, v, 37, -12), v, p)];
       expect(now.x - was.x).toBeCloseTo(37, 5);
       expect(now.y - was.y).toBeCloseTo(-12, 5);
     }));

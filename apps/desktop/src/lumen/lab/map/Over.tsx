@@ -16,7 +16,7 @@ export interface Steps {
   undo: (() => void) | null;
   redo: (() => void) | null;
 }
-export function Corner({ canvas, insets = NO_INSETS, words, steps }: { canvas: RefObject<CanvasApi | null>; insets?: Insets; words: MapWords; steps?: Steps }) {
+export function Corner({ canvas, insets = NO_INSETS, flip, words, steps }: { flip?: boolean; canvas: RefObject<CanvasApi | null>; insets?: Insets; words: MapWords; steps?: Steps }) {
   const at = useRef<HTMLButtonElement>(null);
   // written at each step by itself: React hears of the camera only now and then
   useLayoutEffect(() => {
@@ -28,7 +28,7 @@ export function Corner({ canvas, insets = NO_INSETS, words, steps }: { canvas: R
     return c?.watch(say);
   }, [canvas, words]);
   return (
-    <div className="lm-lm-bar lm-lm-corner" data-panel="" role="toolbar" aria-label={words.zoom} style={{ insetBlockEnd: insets.bottom + 12, left: insets.left + 12 }}>
+    <div className="lm-lm-bar lm-lm-corner" data-panel="" role="toolbar" aria-label={words.zoom} style={{ insetBlockEnd: insets.bottom + 12, ...(flip ? { right: insets.right + 12 } : { left: insets.left + 12 }) }}>
       <button type="button" aria-label={words.farther} title={words.farther} onClick={() => canvas.current?.zoom(-1)}>
         <Minus />
       </button>

@@ -309,12 +309,14 @@
   letter-spacing: -0.025em;
   color: color-mix(in oklab, var(--isl-c) 52%, var(--lm-ink));
 }
-/* the routes run behind a name, not through it */
-[data-lumen] .lm-isl-head[data-quiet] {
+/* the shore and the routes end before a name, they do not run through it */
+[data-lumen] .lm-isl-head > span {
   text-shadow:
-    0 0 6px var(--isl-land),
-    0 0 6px var(--isl-land),
-    0 0 3px var(--isl-land);
+    0 0 14px var(--isl-land),
+    0 0 14px var(--isl-land),
+    0 0 14px var(--isl-land),
+    0 0 14px var(--isl-land),
+    0 0 6px var(--isl-land);
 }
 [data-lumen] .lm-isl-head > span {
   display: block;

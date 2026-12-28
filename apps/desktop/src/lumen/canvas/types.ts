@@ -26,6 +26,8 @@ export interface Insets {
 export interface View {
   size: Size;
   insets: Insets;
+  /** The page reads from right to left: the ground is seen as in a mirror, all of it. What has a place keeps it. */
+  flip?: boolean;
 }
 /** How far away one stands. A look draws each distance in its own way. It changes rarely, never with every step of a wheel. */
 export type Distance = "far" | "mid" | "near";

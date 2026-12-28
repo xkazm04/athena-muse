@@ -4,11 +4,12 @@
 import type { MouseEvent } from "react";
 import { andList } from "../../../locale/format";
 import { isolated, t, type MessageKey } from "../../../locale/t";
-import { Pinned } from "../../../canvas/Canvas";
+import { Pinned, type Seen } from "../../../canvas/Canvas";
 import type { OfferSign } from "../../offers";
 import { answerOffer, useLab } from "../../store";
 import type { Put } from "./asked";
 import { useAttention } from "./attention";
+import { cornerOn } from "./Ghostly";
 import { PART, type PartOn } from "./parts";
 import { useSettled } from "./settled";
 
@@ -16,7 +17,7 @@ const SIGN: Record<OfferSign, MessageKey> = { new: "lab.offer.new", changed: "la
 
 export const pointAt = (part: string | null) => useAttention.setState({ part });
 
-export function PartCards({ parts, words }: { parts: readonly PartOn[]; words: readonly Put[] }) {
+export function PartCards({ see, parts, words }: { see: Seen; parts: readonly PartOn[]; words: readonly Put[] }) {
   const lit = useAttention((s) => s.part);
   const busy = useLab((s) => !!s.move);
   const meant = useSettled(words.map((w) => `${w.id}:${Math.round(w.box.x)}:${Math.round(w.box.y)}`).join());
@@ -33,7 +34,7 @@ export function PartCards({ parts, words }: { parts: readonly PartOn[]; words: r
         return (
           <Pinned
             key={part.id}
-            at={w.box}
+            at={cornerOn(w.box, see)}
             className="lm-say-part"
             data-part={part.id}
             data-sign={part.sign}
@@ -43,7 +44,7 @@ export function PartCards({ parts, words }: { parts: readonly PartOn[]; words: r
             data-hold=""
             role="group"
             aria-label={part.words}
-            style={{ inlineSize: PART.wide, blockSize: (w.small ? part.least : part.size).h, padding: PART.pad }}
+            style={{ inlineSize: w.box.w * see.camera.z, blockSize: w.box.h * see.camera.z, padding: PART.pad }}
             onPointerEnter={() => pointAt(part.id)}
             onPointerLeave={() => pointAt(null)}
             onFocus={() => pointAt(part.id)}
