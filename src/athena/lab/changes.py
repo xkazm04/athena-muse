@@ -43,8 +43,11 @@ SINGLES = ("order", "look")
 #: What each row it touched held before, by map and id (None: it was not there), and each single.
 Before = dict[str, Any]
 
-#: Twelve hues far apart, handed to areas in turn; the window draws them from its own palette.
-HUES = (205, 28, 150, 330, 262, 52, 178, 8, 95, 290, 232, 122)
+#: Ten hues far apart, handed to areas in turn; the window draws them from its own palettes. None lies between
+#: 45 and 105: amber says that something waits for the person, and nothing else may look like it.
+HUES = (205, 262, 150, 330, 28, 290, 235, 120, 8, 178)
+#: What areas were given before that, and what they wear now.
+_ONCE = {52: 235, 95: 120}
 ABOUT_MAX = 90
 GROUP_MAX = 32
 LOOK_MAX = 400
@@ -109,6 +112,18 @@ def empty() -> Design:
 
 def alive(row: dict[str, Any] | None) -> bool:
     return row is not None and row.get("state") != "out"
+
+
+def hue_worn(row: dict[str, Any]) -> int:
+    """The colour an area has for good."""
+    hue: int = row["hue"]
+    return _ONCE.get(hue, hue)
+
+
+def _next_hue(areas: dict[str, Any]) -> int:
+    """The first that no area has; where all are taken, the first of those the fewest have."""
+    worn = [hue_worn(a) for a in areas.values() if alive(a)]
+    return min(HUES, key=worn.count)
 
 
 def link_id(point: str, on: str) -> str:
@@ -266,7 +281,7 @@ class _Work:
             "about": about,
             "state": self.state,
             "at_rev": self.rev,
-            "hue": HUES[len(self.design["areas"]) % len(HUES)],
+            "hue": _next_hue(self.design["areas"]),
         }
         if draw:
             row["draw"] = draw

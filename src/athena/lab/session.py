@@ -127,7 +127,10 @@ def view(daemon: Daemon, space_id: str) -> Lab:
     name, kept, rounds, last = Labs(daemon.store).read(space_id)
     design = kept["design"]
     ideas = {k: _idea_shown(design, i) for k, i in design["ideas"].items()}
-    areas = {k: _pictured(a, pictured.of_area(kept, k)) for k, a in design["areas"].items()}
+    areas = {
+        k: {**_pictured(a, pictured.of_area(kept, k)), "hue": lab.hue_worn(a)}
+        for k, a in design["areas"].items()
+    }
     shown = wire(
         space_id,
         name,
