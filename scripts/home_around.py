@@ -18,11 +18,12 @@ from hashlib import sha256
 from pathlib import Path
 from typing import Any
 
+from home_setup import MadeUpHost, asks, install
+
 from athena import clock
 from athena.app import Daemon
 from athena.connectors.seal import MemorySeal
 from athena.engine.cli import CliCall, CliResult
-from athena.peer.listener import PeerHost
 from athena.peer.overlay import Overlay
 from athena.people import roster, streams
 from athena.people.friends import Friends, _Friend
@@ -99,6 +100,7 @@ class Around:
     codex: Plan | None = None
     keys: tuple[dict[str, Any], ...] = ()
     computers: tuple[Computer, ...] = ()
+    asking: str = ""  # a device that waits to be let in
     friends: tuple[Someone, ...] = ()
 
 
@@ -209,6 +211,7 @@ def years(filled: datetime) -> Around:
             Computer("Phone", kind="phone", seen=timedelta(minutes=6)),
             Computer("Tablet", kind="phone", seen=11 * away),
         ),
+        asking="Kitchen tablet (simulated)",
         friends=(
             Someone("Jana", ("Dinners", "Japan in May"), there=True),
             Someone("Petr", house, there=True),
@@ -340,12 +343,13 @@ def _plans(daemon: Daemon, around: Around, filled: datetime) -> None:
 
 def _computers(daemon: Daemon, around: Around, folder: Path, filled: datetime) -> None:
     moment: datetime | None = None
-    host = PeerHost(
+    host = MadeUpHost(
         folder / "made-up-computers",
-        probe=lambda: Overlay("absent"),
+        probe=lambda: Overlay(host.network),
         seal=MemorySeal(),
         now=lambda: moment or datetime.now(UTC),
     )
+    host.network = "up" if around.computers else "absent"
     host.identity.rename("Desk")
     named: dict[str, Computer] = {}
     for n, computer in enumerate(around.computers):
@@ -370,6 +374,9 @@ def _computers(daemon: Daemon, around: Around, folder: Path, filled: datetime) -
     host.presence.hello = hello
     host.presence.overlay = frozenset
     daemon.peers = host
+    if around.asking:
+        asks(host, host.pairings.open_window("phone"), around.asking, stays=timedelta(days=1))
+    install(daemon, host, lambda token, name: named.update({token: Computer(name)}))
 
 
 # --- the friends ------------------------------------------------------------------------------------------
