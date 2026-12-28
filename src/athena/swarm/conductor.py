@@ -971,6 +971,7 @@ class Conductor:
                 built,
                 kept.about(piece["id"]).get("correcting", ""),
                 row.asked_before(piece, one["id"]),
+                plan.named_at(sight.git, sight.top, kept.place["base"], kept.goal_words()),
             )
             if isinstance(found, Said):
                 seen.why = found

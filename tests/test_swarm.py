@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import random
 from collections.abc import Callable, Iterator, Sequence
 from contextlib import AbstractContextManager
@@ -129,6 +130,16 @@ def test_the_reviewer_sees_the_goal_and_the_change_and_nothing_the_agent_said(ma
     assert "+done b1" in seen and "src/b1.txt says that b1 is done" in seen and "Trust me" not in seen
 
 
+def test_the_reviewer_reads_what_the_goal_names_as_it_was_when_it_was_signed(made: World) -> None:
+    world = made(*RED, GIVE)
+    with world.daemon.swarms._change(world.id) as kept:
+        kept.place["asked"]["done_when"] = "As README.md says, and gone.md."
+    world.model.seen.clear()
+    after(world, "b1 1 ends: well", LOOK)
+    (seen,) = world.model.told(judge.REVIEW)
+    assert "File README.md, which the goal names:" in seen and "# Tiny" in seen and "File gone.md" not in seen
+
+
 # --- what is not taken --------------------------------------------------------------------------------------
 
 
@@ -215,6 +226,32 @@ def test_the_next_try_goes_on_with_what_was_sent_back(made: World) -> None:
     after(world, LOOK, GIVE)
     third = world.here.orders[-1]
     assert third.title == "b1" and third.id != second.id and third.begun is None
+
+
+@pytest.mark.parametrize(
+    ("kind", "before", "mended", "verdict"),
+    [
+        ("yardstick", "Name the file.", True, "accept"),  # a finer wish on tests that were mended ends here
+        ("yardstick", "Name the file.", False, "again"),
+        ("yardstick", "Name the file.", "true", "again"),
+        ("yardstick", "", True, "again"),  # the first reading is never cut short
+        ("build", "Name the file.", True, "again"),  # nobody reads a build once more after this
+    ],
+)
+def test_tests_that_were_mended_are_not_sent_back_for_more(
+    kind: str, before: str, mended: Any, verdict: str
+) -> None:
+    said = json.dumps({"verdict": "again", "remarks": "One more wish.", "mended": mended})
+    asked: list[str] = []
+
+    def ask(messages: Any, _purpose: str) -> str:
+        asked.append(messages[0]["content"])
+        return said
+
+    one: Any = {**piece("t1", 1), "kind": kind, "id": "t1", "tries": [], "status": "judging"}
+    found = judge.review(ask, "The goal", one, "diff --git a/x b/x\n+x\n", before=before)
+    assert found == {"verdict": verdict, "remarks": "One more wish."}
+    assert ('"mended"' in asked[0]) == bool(before)
 
 
 def test_of_several_that_were_sent_back_none_is_gone_on_with(made: World) -> None:

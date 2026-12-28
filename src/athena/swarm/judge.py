@@ -167,6 +167,10 @@ is read as well once it is there. That a cleverly wrong one could slip through i
 {_HOW}"""
 
 
+_MENDED = """
+This time the object has one key more, "mended": true when everything asked for before is done, else false."""
+
+
 def _parts(patch: str) -> list[str]:
     """A change cut between files, and inside one that is larger than a part."""
     out: list[str] = []
@@ -213,10 +217,14 @@ def review(
     build: SwarmPiece | None = None,
     wrong: str = "",
     before: str = "",
+    named: Sequence[tuple[str, str]] = (),
 ) -> SwarmReview | Said:
     """What the other reader says of a change, read whole; why it cannot be. `build`: what a yardstick's tests
-    are for; `wrong`: why they are written anew; `before`: what the last one was sent back for."""
+    are for; `wrong`: why they are written anew; `before`: what the last one was sent back for;
+    `named`: the files the goal names, with their text."""
     told = asked(goal, piece, build)
+    for path, text in named:
+        told += f"\nFile {path}, which the goal names:\n{wrap_untrusted(text, 'file')}"
     if wrong:
         about = "The tests that were there were judged wrong, and these replace them. What was wrong:"
         told += f"\n{about}\n{wrap_untrusted(redact(wrong), 'wrong')}"
@@ -229,12 +237,20 @@ def review(
             "what you find beyond it sends this one back only if it is a fault by that measure. Asked for:"
         )
         told += f"\n{about}\n{wrap_untrusted(before, 'remarks')}"
-    system = _TESTS if piece["kind"] == "yardstick" else _BUILD
+    tests = piece["kind"] == "yardstick"
+    system = _TESTS if tests else _BUILD
+    if before:
+        system += _MENDED
     found: list[SwarmReview] = []
     for n, part in enumerate(parts, 1):
         of = f"\nThis is part {n} of {len(parts)} of the change; judge this part." if len(parts) > 1 else ""
         user = f"{told}{of}\n{wrap_untrusted(part, 'change')}"
-        found.append(verdict(ask, system, user)[0])
+        one, raw = verdict(ask, system, user)
+        if tests and before and one["verdict"] == "again" and raw.get("mended") is True:
+            # a finer wish finds itself in any tests, round after round; the build meets a wrong one, and she
+            # has it corrected then
+            one = {**one, "verdict": "accept"}
+        found.append(one)
         if found[-1]["verdict"] == "again":
             break
     worst = next((v for v in ("again", "unsure") if any(r["verdict"] == v for r in found)), None)

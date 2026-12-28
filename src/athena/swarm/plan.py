@@ -30,6 +30,7 @@ from athena.usage.params import CATALOGUE
 
 if TYPE_CHECKING:
     from athena.app import Daemon
+    from athena.runs.git import Git
 
 #: How many pieces a plan may have when it is signed, and how many chapters.
 PIECES_MAX = 24
@@ -431,14 +432,33 @@ class Asked:
 def named_in(goal: Goal, files: Sequence[str], top: Path) -> list[tuple[str, str]]:
     """The repository's files a goal names, with their text: a goal is a line, and a larger one says in a file
     what is asked. Read as every other file of the person's, so none that holds secrets by its name."""
-    words = f"{goal['title']} {goal['done_when']}".replace("\\", "/")
-    said_there = [one for one in files if "/" in one or "." in one]
-    named = [one for one in said_there if re.search(rf"(?<![\w./-]){re.escape(one)}(?![\w/-])", words)]
     out: list[tuple[str, str]] = []
-    for path in named:
+    for path in _names(f"{goal['title']} {goal['done_when']}", files):
         if len(out) < NAMED_MAX and (text := reader.text_of(top, path, NAMED_BYTES)) is not None:
             out.append((path, reader.redact(text)))
     return out
+
+
+def named_at(git: Git, top: Path, commit: str, words: str) -> list[tuple[str, str]]:
+    """The same for whoever reads a swarm's work, as the files were when it was signed: no agent changed them
+    since, and a change of the person's does not move what is asked."""
+    held = git.held(top, commit)
+    out: list[tuple[str, str]] = []
+    for path in _names(words, held):
+        mode, sha, size = held[path]
+        if len(out) >= NAMED_MAX or not mode.startswith("100") or not 0 <= size <= NAMED_BYTES:
+            continue
+        if not any(reader.secret_name(part) for part in path.split("/")) and b"\0" not in (
+            raw := git.blob(top, sha)
+        ):
+            out.append((path, reader.redact(raw.decode("utf-8-sig", errors="replace"))))
+    return out
+
+
+def _names(words: str, files: Iterable[str]) -> list[str]:
+    words = words.replace("\\", "/")
+    said_there = [one for one in files if "/" in one or "." in one]
+    return [one for one in said_there if re.search(rf"(?<![\w./-]){re.escape(one)}(?![\w/-])", words)]
 
 
 def by_engine(
