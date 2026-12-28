@@ -18,9 +18,9 @@ def node(*args: str) -> subprocess.CompletedProcess[str]:
 
 def call(expression: str) -> Any:
     """What `expression` gives, with the script's own functions at hand; a refusal as its words."""
-    source = f"import {{ heard, placeOf, sizeOf }} from {json.dumps(SCRIPT.as_uri())};"
-    body = f"let r; try {{ r = {expression} }} catch (e) {{ r = e.message }} console.log(JSON.stringify(r))"
-    done = node("--input-type=module", "-e", f"{source} {body}")
+    source = f"import {{ heard, placeOf, sizeOf, unread }} from {json.dumps(SCRIPT.as_uri())};"
+    tried = f"let r; try {{ r = await {expression} }} catch (e) {{ r = e.message }}"
+    done = node("--input-type=module", "-e", f"{source} {tried} console.log(JSON.stringify(r))")
     assert done.returncode == 0, done.stderr
     return json.loads(done.stdout)
 
@@ -50,6 +50,21 @@ def test_the_console_is_told_once_without_the_token_and_without_the_absent_devic
     assert call(f"heard({json.dumps(said)}, 'SECRET')") == [
         "error: failed http://127.0.0.1:1/events?token=(token) (2 times)"
     ]
+
+
+def page(*busy: list[str]) -> str:
+    """A page whose busy parts are these at each look, the last of them for good."""
+    looks = "eval() { return this.seen.length > 1 ? this.seen.shift() : this.seen[0] }, settle() {}"
+    return f"{{seen: {json.dumps(busy)}, {looks}}}"
+
+
+def test_a_page_that_is_still_read_is_waited_for_and_no_silent_pass_at_the_end() -> None:
+    assert call(f"unread({page([])}, 300)") == ""
+    assert call(f"unread({page(['div.lm-pp'], ['div.lm-pp'], [])}, 3000)") == ""
+    # what came reads something in its turn
+    assert call(f"unread({page(['div.lm-pp'], [], ['p.reads'], [])}, 3000)") == ""
+    late = call(f"unread({page(['div.lm-pp', 'div.lm-pp'])}, 300)")
+    assert "still being read after 0.3 s" in late and late.endswith(": div.lm-pp")
 
 
 def test_a_look_at_nothing_is_refused_before_anything_starts() -> None:

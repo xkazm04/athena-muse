@@ -19,7 +19,8 @@
 //
 // Places: home, lab, use-relay, use-forma, use-vinohrady, develop, project, memory, book, projects, twins, settings, avatar, avatar-light, avatar-colour,
 // her.
-// Exit 1 when the page threw or logged an error. What is started, and that it touches nothing of the person's
+// Exit 1 when the page threw or logged an error, or was still reading something after 30 s: the picture is of an
+// unread page then, and it says which part. What is started, and that it touches nothing of the person's
 // and costs nothing, is `scripts/stage.mjs`.
 
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -88,6 +89,26 @@ export function heard(said, token) {
   return [...times].map(([line, n]) => (n > 1 ? `${line} (${n} times)` : line));
 }
 
+const READ_MS = 30_000;
+// In the page: what still says that it is being read or loaded, by its tag and class.
+const BUSY = `[...document.querySelectorAll('[aria-busy="true"]')].map((el) => el.tagName.toLowerCase() + [...el.classList].map((c) => "." + c).join(""))`;
+
+/** Until every part of the page was read and moves no more: a part that came may read again. After `ms` it answers with
+ *  what is still busy, as the error it is, else with "". */
+export async function unread(page, ms = READ_MS) {
+  const end = Date.now() + ms;
+  for (;;) {
+    let busy = await page.eval(BUSY);
+    while (busy.length && Date.now() < end) {
+      await sleep(50);
+      busy = await page.eval(BUSY);
+    }
+    if (busy.length) return `still being read after ${ms / 1000} s, so this is no picture of the page: ${[...new Set(busy)].join(", ")}`;
+    await page.settle();
+    if (!(await page.eval(BUSY)).length) return "";
+  }
+}
+
 async function up(base, life) {
   const window = await freePort();
   const vite = start(process.execPath, [join(ROOT, "apps/desktop/node_modules/vite/bin/vite.js"), "--port", String(window), "--strictPort"], {
@@ -137,13 +158,19 @@ async function look(browser, d, [name, hash], { css, size, theme, locale, out, p
   const her = name === "her";
   await page.send("Page.navigate", { url: windowUrl(d, hash, her ? HER.file : "") });
   await page.until(her ? HER.shown : SHOWN).catch(async () => said.push(["error", `nothing was drawn in 30 s; the page says: ${(await page.eval("document.body.innerText")).slice(0, 200)}`]));
+  const wait = async () => {
+    const late = await unread(page);
+    if (late) said.push(["error", late]);
+  };
   await page.settle();
+  await wait();
   await page.still().catch(() => said.push(["warning", "motion that should end was still running after 30 s"]));
   for (const sel of press ?? []) {
     const there = await page.eval(`(() => { const el = document.querySelector(${JSON.stringify(sel)}); el?.click(); return !!el; })()`);
     if (!there) said.push(["error", `nothing to press at ${sel}`]);
     await sleep(400);
     await page.settle();
+    await wait();
     await page.still().catch(() => undefined);
   }
   await page.eval("document.fonts.ready.then(() => new Promise((d) => requestAnimationFrame(() => requestAnimationFrame(d)))).then(() => true)");
@@ -168,6 +195,7 @@ async function main() {
     allowPositionals: true,
     options: { size: { type: "string", default: "1440x900" }, theme: { type: "string", default: "auto" }, locale: { type: "string", default: "en" }, palette: { type: "string", default: "lumen" }, tier: { type: "string", default: "full" }, letters: { type: "string", default: "standard" }, css: { type: "string" }, life: { type: "string" }, proto: { type: "string" }, press: { type: "string", multiple: true }, name: { type: "string" }, out: { type: "string" }, keep: { type: "boolean" }, stop: { type: "boolean" } },
   });
+  if (!places.length && !v.keep && !v.stop) throw new Error("name a place, such as home, use-relay, settings or her");
   mkdirSync(OUT, { recursive: true });
   const standing = await kept();
   if (v.stop) {
@@ -182,7 +210,6 @@ async function main() {
   }
   if (!THEMES.includes(v.theme)) throw new Error(`--theme takes one of: ${THEMES.join(", ")}`);
   if (v.out && places.length > 1) throw new Error("--out names one picture: ask for one place");
-  if (!places.length && !v.keep) throw new Error("name a place, such as home, use-relay, settings or her");
   if (v.keep && standing) throw new Error("one is up already: look at it, or end it with --stop");
   const size = sizeOf(v.size);
   const css = v.css && !v.css.includes("{") ? readFileSync(v.css, "utf8") : (v.css ?? null);
@@ -193,6 +220,7 @@ async function main() {
     // Edge's launcher hands over to another process and ends, so the browser itself is what is ended.
     if (browser?.pid) endTree(browser.pid);
     endAll();
+    for (let i = 0; browser?.pid && alive(browser.pid) && i < 100; i++) await sleep(100);
     await clear(base);
   };
   try {
@@ -215,12 +243,25 @@ async function main() {
   return failed ? 1 : 0;
 }
 
-async function clear(base) {
-  await sleep(500);
+function alive(pid) {
   try {
-    rmSync(base, { recursive: true, force: true, maxRetries: 12, retryDelay: 500 });
+    process.kill(pid, 0);
+    return true;
   } catch {
-    console.error(`left behind: ${base}`);
+    return false;
+  }
+}
+
+/** Removes the folder this run made, and no other. What was just ended lets go of its files a moment later, and Windows
+ *  refuses until then in more words than rmSync tries again for. */
+async function clear(base) {
+  for (let i = 0; ; i++) {
+    await sleep(500);
+    try {
+      return rmSync(base, { recursive: true, force: true });
+    } catch (e) {
+      if (i >= 40) return console.error(`left behind: ${base} (${e.code ?? e.message})`);
+    }
   }
 }
 
