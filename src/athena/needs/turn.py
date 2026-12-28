@@ -13,9 +13,11 @@ says it was read can be checked against it."""
 
 from __future__ import annotations
 
+import json
 import threading
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 from athena.browser.actions import Dispatched
@@ -28,9 +30,11 @@ from athena.contracts import (
     OutlineMode,
     ShapeAsk,
     Turn,
+    TurnPart,
 )
 from athena.needs import offer as offers
 from athena.needs import records as need_records
+from athena.store import Store, readable
 from athena.usage.params import Params
 
 if TYPE_CHECKING:
@@ -364,21 +368,62 @@ def is_thread(turn: Turn) -> bool:
     return bool(parts) and parts[0]["kind"] == "tool" and parts[0]["name"] == THREAD
 
 
+def is_open(ask: ShapeAsk) -> bool:
+    """A question the person has not answered yet; the closing one is answered by keeping, or not."""
+    return "resolved" not in ask and ask.get("kind") != "keep"
+
+
+def _set_by(parts: list[TurnPart] | None) -> list[ShapeAsk] | None:
+    """The questions a turn set for the panel, None when it set none: a reply in threads may send them again,
+    and the last stands."""
+    return next((part["asks"] for part in reversed(parts or []) if part["kind"] == "shape"), None)
+
+
 def newest_asks(daemon: Daemon, space_id: str) -> list[ShapeAsk]:
     """The questions on the panel now: those her newest answer set, as a question's thread last changed
     them; none when that answer set none."""
     for turn in reversed(daemon.conversation.list(space_id)):
         if turn["role"] != "athena":
             continue
-        for part in reversed(
-            turn.get("parts") or []
-        ):  # a reply in threads may send them again: the last stands
-            if part["kind"] == "shape":
-                asks: list[ShapeAsk] = part["asks"]
-                return asks
-        if not is_thread(turn):
-            return []
+        asks = _set_by(turn.get("parts"))
+        if asks is not None or not is_thread(turn):
+            return asks or []
     return []
+
+
+@dataclass(frozen=True)
+class Panel:
+    """The questions on a space's panel, and the turn of hers that set them."""
+
+    space_id: str
+    turn_id: str
+    since: str
+    asks: list[ShapeAsk]
+
+
+#: The turn `newest_asks` reads the panel from, for every need and every project kept from one that is not
+#: closed: her newest but for the replies in a question's thread that set no questions.
+PANELS = f"""
+SELECT t.space_id, t.id, t.created, t.parts FROM spaces s JOIN turns t ON t.rowid = (
+  SELECT x.rowid FROM turns x WHERE x.space_id = s.id AND x.role = 'athena' AND NOT
+    CASE WHEN json_valid(x.parts) THEN json_extract(x.parts, '$[0].kind') IS 'tool'
+      AND json_extract(x.parts, '$[0].name') IS '{THREAD}' AND NOT EXISTS (
+        SELECT 1 FROM json_each(x.parts) p WHERE json_extract(p.value, '$.kind') = 'shape')
+    ELSE 0 END
+  ORDER BY x.rowid DESC LIMIT 1)
+WHERE (s.life = 'once' OR s.kept_turn IS NOT NULL) AND COALESCE(s.phase, '') != 'closed'
+"""
+
+
+def panels(store: Store) -> list[Panel]:
+    """The panel of every need, and of every project kept from one, that is not closed: `newest_asks`, in one
+    read of them all. A turn whose parts cannot be read is left out and logged."""
+
+    def panel(r: Any) -> Panel:
+        parts = json.loads(r["parts"]) if r["parts"] else None
+        return Panel(r["space_id"], r["id"], r["created"], _set_by(parts) or [])
+
+    return readable("a need's questions", store.query(PANELS), panel)
 
 
 def newest_offer(daemon: Daemon, space_id: str) -> OfferPart | None:
@@ -450,7 +495,7 @@ def frame(daemon: Daemon, space_id: str, answers: dict[str, str]) -> str:
     ]
     if settled:
         out += "\n\n## Settled before\nAsked and answered; never ask them again:\n" + "\n".join(settled)
-    if left := [a for a in carried if "resolved" not in a and a.get("kind") != "keep"]:
+    if left := [a for a in carried if is_open(a)]:
         still = "\n".join(f"- {a['ask']}" for a in left)
         out += (
             "\n\n## Still asked beside your answer\nNot answered yet; they stay on the page as they are, so "

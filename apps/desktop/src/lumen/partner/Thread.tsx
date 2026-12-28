@@ -52,7 +52,7 @@ export function useThreadPanel(): PanelDef {
 
 /** Each time the person comes to Home the day may be opened: Home comes on screen, or its window is opened,
  *  shown again, or gone back to on another day than it was left. */
-function useVisits(): void {
+export function useVisits(): void {
   const here = useRef({ on: false, day: "" });
   useEffect(() => {
     const today = () => new Date().toDateString();
@@ -191,7 +191,7 @@ function FirstTime() {
 }
 
 /** The engine she would answer on cannot run here: why, and the way to put it right, before anybody asks. */
-function Blocked() {
+export function Blocked() {
   const why = useMain((s) => s.engine?.blocked);
   return why ? (
     <div className="lm-tk-blocked">
@@ -214,7 +214,7 @@ function spokenWords(x: Said): string {
 
 /** Says a reply once it is whole, and a line she says first once it is there: once each, politely, and
  *  nothing of what stood here before. The words as they are written say nothing. */
-function Announced({ said: all, ready }: { said: readonly Said[]; ready: boolean }) {
+export function Announced({ said: all, ready }: { said: readonly Said[]; ready: boolean }) {
   const heard = useRef<Set<string> | null>(null);
   const [news, setNews] = useState("");
   const last = all[all.length - 1];

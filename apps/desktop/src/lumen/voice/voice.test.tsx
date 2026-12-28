@@ -14,7 +14,7 @@ import { resetConversation, setConversation } from "./conversation";
 import { beginHold, canHear, cancelHold, finishHold, resetHold, setMicForTest, useHear } from "./hold";
 import { ARM_MS, resetHoldKey } from "./holdkey";
 import { keyLabel } from "./keys";
-import { claim, playBlob, stopSound } from "./player";
+import { claim, playBlob, soundingNow, stopSound } from "./player";
 import { setDepsForTest } from "./realtime";
 import { linesOf, portion, resetReading, sentences, speakable, useReading } from "./readout";
 import { MicError, type OpenMic, type Take } from "./recorder";
@@ -457,10 +457,15 @@ describe("her words read out", () => {
   });
 
   it("plays one sound at a time", async () => {
+    expect(soundingNow()).toBeNull();
     const first = playBlob(new Blob(["a"]));
+    const before = soundingNow();
     const second = playBlob(new Blob(["b"]));
     expect(await first).toBe("stopped");
+    expect(before).toBeTruthy();
+    expect([null, before]).not.toContain(soundingNow()); // the one that stopped does not take the other's place
     expect(await second).toBe("ended");
+    expect(soundingNow()).toBeNull();
     const third = playBlob(new Blob(["c"]));
     stopSound();
     expect(await third).toBe("stopped");

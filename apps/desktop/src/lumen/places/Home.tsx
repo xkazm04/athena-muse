@@ -1,8 +1,8 @@
-// Home (ADR 0099, ADR 0119): where the window lands with no project open. The conversation outside any
-// project stands first, and what is typed or said here goes into it (docs/features/partner.md). Beside it
-// the projects and what waits on the person's signature; below, the needs not kept yet, her book, what she
-// knows everywhere, the chores and the other pages. A need starts from the button under one of her replies
-// (docs/features/needs.md); "Start a project" still opens the build-up (`#start`).
+// Home as panels (ADR 0099, ADR 0119), kept beside the living homes (home/Home.tsx): where the window lands with no
+// project open. The conversation outside any project stands first, and what is typed or said here goes into it
+// (docs/features/partner.md). Beside it the projects and what waits on the person's signature; below, the needs not
+// kept yet, her book, what she knows everywhere, the chores and the other pages. A need starts from the button under
+// one of her replies (docs/features/needs.md); "Start a project" still opens the build-up (`#start`).
 
 import { useEffect, useMemo } from "react";
 import type { SpaceSummary } from "../../lib/contract";
@@ -10,10 +10,11 @@ import { byUse, isClosed, useMain } from "../../main/store";
 import { billedWords, costWords } from "../locale/cost";
 import { titleOf } from "../locale/said";
 import { t } from "../locale/t";
+import { Distance, distanceKey } from "../home/Distance";
 import { NeedList } from "../needs/NeedList";
 import { loadNeeds, useNeeds } from "../needs/store";
 import { useThreadPanel } from "../partner/Thread";
-import { usePrompts, useStageHead } from "../shell/api";
+import { useKeyHandler, usePrompts, useStageHead } from "../shell/api";
 import { usePending } from "../shell/Dock";
 import { runTurn } from "../shell/turn";
 import { PanelGrid } from "../shell/Panel";
@@ -27,7 +28,8 @@ export const HOME_PROJECTS = 6;
 /** How many unfinished build-ups the home lists, above the projects; the rest are on every project's page. */
 export const HOME_UNFINISHED = 1;
 
-export function HomePlace() {
+export function HomePanels() {
+  useKeyHandler(distanceKey);
   const spaces = useMain((s) => s.spaces);
   const spacesLoad = useMain((s) => s.spacesLoad);
   const spacesProblem = useMain((s) => s.spacesProblem);
@@ -56,6 +58,7 @@ export function HomePlace() {
     () => ({
       kicker: [t("brand.name"), t("places.home")],
       title: count ? t("places.home.title.waiting", { n: count }) : t("places.home.title.calm"),
+      tools: <Distance />,
     }),
     [count],
   );

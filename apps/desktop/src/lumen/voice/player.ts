@@ -26,6 +26,10 @@ export function stopSound(): void {
 
 export type Played = "ended" | "stopped";
 
+let sounding: HTMLAudioElement | null = null;
+/** The recording that plays right now, for whoever moves with it (her/heard.ts). */
+export const soundingNow = (): HTMLAudioElement | null => sounding;
+
 /**
  * Plays one recording to its end, or until another sound claims the voice or `signal` aborts. `own: false`
  * is for a caller that holds the voice itself (a reading of many lines) and stops this through `signal`.
@@ -40,6 +44,7 @@ export function playBlob(blob: Blob, signal?: AbortSignal, own = true): Promise<
       if (done) return;
       done = true;
       release();
+      if (sounding === audio) sounding = null;
       audio.onended = null;
       audio.onerror = null;
       signal?.removeEventListener("abort", onAbort);
@@ -60,6 +65,7 @@ export function playBlob(blob: Blob, signal?: AbortSignal, own = true): Promise<
     signal?.addEventListener("abort", onAbort);
     audio.onended = () => finish("ended");
     audio.onerror = () => finish(new Error("the sound could not be played"));
+    sounding = audio;
     const started = audio.play();
     if (started && typeof started.catch === "function") started.catch((e: unknown) => finish(e instanceof Error ? e : new Error(String(e))));
   });

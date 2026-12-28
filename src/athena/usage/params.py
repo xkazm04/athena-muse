@@ -377,6 +377,15 @@ CATALOGUE: tuple[Param, ...] = (
         16,
         "hours",
     ),
+    Param(
+        "friends_ask_min",
+        "While you look at Home, ask your friends' Athenas this often whether they are there",
+        "number",
+        1.0,
+        1,
+        30,
+        "minutes",
+    ),
     Param("notices", "Tell you about limits and budgets", "flag", True),
     Param(
         "notify_budget_pct",

@@ -6,9 +6,6 @@ on a fixture seeded with every kind that waits and every rule that leaves one ou
 from __future__ import annotations
 
 import json
-import sqlite3
-from collections.abc import Iterator
-from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta, timezone
 
 from starlette.testclient import TestClient
@@ -17,28 +14,12 @@ from athena import pending, wake
 from athena.app import Daemon
 from athena.clock import iso, mint, now_iso
 from athena.contracts import ReceiptOutcome
+from store_kit import selects
 
 #: The most SELECTs `GET /spaces` may cost, whatever the number of projects (the plan's bound).
 LIST_SELECTS = 12
 KINDS = ["request", "commitment", "thread"]
 LATE = iso(datetime.now(UTC) - timedelta(days=20))  # due three weeks ago, whatever today is
-
-
-@contextmanager
-def selects(db: sqlite3.Connection) -> Iterator[list[str]]:
-    """Every SELECT the connection runs inside the block (a statement a trigger runs is not one)."""
-    seen: list[str] = []
-
-    def trace(sql: str) -> None:
-        head = sql.lstrip().split(None, 1)[0].upper() if sql.strip() else ""
-        if head in ("SELECT", "WITH"):
-            seen.append(sql)
-
-    db.set_trace_callback(trace)
-    try:
-        yield seen
-    finally:
-        db.set_trace_callback(None)
 
 
 def _space(daemon: Daemon, n: int, *, phase: str | None = None) -> str:

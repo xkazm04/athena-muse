@@ -5,7 +5,7 @@
 import { OVAL, unitOf } from "../stage/camera";
 import { padOf } from "../stage/labels";
 import { ASPECT } from "../stage/reliefs";
-import type { Scene, StageGoals } from "../types";
+import type { Line, Stage, StageGoals } from "../types";
 import type { Lay, ViewStore } from "../view";
 
 export type PlaceId = "theta" | "talk" | "ask" | "seats" | "name" | "sign" | "close" | "think" | "show" | "field" | "pair" | "sleep" | "plate";
@@ -82,7 +82,7 @@ export interface Places {
 /** What has to stand somewhere: the meeting, or her own page in the app (lumen/avatar). */
 export interface Placed {
   view: ViewStore;
-  out: { scene: Pick<Scene, "stage" | "line" | "resize">; page: { size(): { w: number; h: number } } };
+  out: { scene: { stage: Pick<Stage, "to">; line: Pick<Line, "goto">; resize(): void }; page: { size(): { w: number; h: number } } };
 }
 
 export function createPlaces(m: Placed): Places {

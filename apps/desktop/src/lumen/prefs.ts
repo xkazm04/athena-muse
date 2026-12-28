@@ -1,5 +1,5 @@
 // What Lumen reads of the person's choices: the palette, her form, their own colour, the locale and where her
-// replies appear. All but the last are settings (ADR 0082, 0109, 0115: `Look.palette`, `.form`, `.accent`,
+// replies appear. All but the last are settings (ADR 0082, 0109, 0122: `Look.palette`, `.form`, `.accent`,
 // `SettingsView.locale`); where her replies appear is kept on this computer, as the prototype keeps it. Each is read through this adapter: the
 // settings view when it carries the field, else what this window kept, else the default. A choice is kept
 // here and handed to `persist`, which the shell wires to the settings routes (`persistToSettings`).
@@ -23,7 +23,7 @@ export function isReplyPlacement(v: unknown): v is ReplyPlacement {
   return typeof v === "string" && (REPLY_PLACEMENTS as readonly string[]).includes(v);
 }
 
-/** The person's own colour, a hue (ADR 0115), or the palette's own. */
+/** The person's own colour, a hue (ADR 0122), or the palette's own. */
 export type Accent = number | "own";
 
 export const isAccent = (v: unknown): v is Accent => v === "own" || (typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= HUE_MAX);

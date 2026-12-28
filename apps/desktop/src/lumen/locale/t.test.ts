@@ -56,6 +56,25 @@ describe("the locale layer", () => {
     }
   });
 
+  it("reads a line put together out of isolated parts in the reader's direction, so the day stands before the hour", () => {
+    const [open, close] = ISOLATE;
+    const undo = swapCatalogForTest("ar", { "home.on": "{day}، {time}", "voice.you": "أنت: {text}" });
+    try {
+      const parts = translate("ar", "home.on", { day: "غدًا", time: "4:16 م" });
+      expect(parts).toBe(`${open}غدًا${close}، ${open}4:16 م${close}`);
+      expect(translate("ar", "voice.you", { text: parts })).toBe(`أنت: \u2067${parts}${close}`);
+      const deeper = translate("ar", "home.on", { day: parts, time: "5 م" });
+      expect(translate("ar", "voice.you", { text: deeper })).toBe(`أنت: \u2067${deeper}${close}`);
+      // a letter of its own outside its parts still says which way it reads
+      expect(translate("ar", "voice.you", { text: `Claude Max · ${open}Studio${close}` })).toContain(`${open}Claude Max`);
+      setLocale("ar");
+      expect(isolated(parts)).toBe(`\u2067${parts}${close}`);
+      expect(isolated("$0.02")).toBe(`${open}$0.02${close}`);
+    } finally {
+      undo();
+    }
+  });
+
   it("sets lang and dir on the root from the locale", () => {
     applyLocale("ar");
     expect(document.documentElement.getAttribute("lang")).toBe("ar");

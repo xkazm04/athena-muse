@@ -1,5 +1,5 @@
 // Settings · Look and language: the palette Lumen wears (Lumen, Pearl, Dune, or the one of the hour), her form
-// (ADR 0109), the person's own colour (ADR 0115), the language (English, and Arabic as a draft that waits for
+// (ADR 0109), the person's own colour (ADR 0122), the language (English, and Arabic as a draft that waits for
 // a native speaker's review), and, for her window and the classic pages, the theme, the text size and motion
 // (ADR 0012, 0082, 0086, 0087). The first four go through prefs.ts's `persistToSettings`, so both windows and
 // the next run agree; each is painted at once, and a refusal shows beside its control while the stored choice
@@ -165,7 +165,7 @@ function LookDetail() {
         </a>
       </Section>
       <Section title={t("settings.look.accent")} hint={t("settings.look.accent.hint")}>
-        <Hues accent={prefs.accent} label={t("settings.look.accent")} onChoose={(v) => void writes.run("accent", () => choosePref("accent", v))} />
+        <Hues accent={prefs.accent} form={prefs.form} label={t("settings.look.accent")} onChoose={(v) => void writes.run("accent", () => choosePref("accent", v))} />
         <Refused reason={writes.refused.accent} what={t("settings.look.accent")} />
       </Section>
       <Section title={t("settings.look.lang")} hint={t("settings.look.lang.hint")}>

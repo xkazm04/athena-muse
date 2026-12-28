@@ -14,6 +14,7 @@ import { deferred, go, panel } from "../../testing/hands";
 import { aProject, engine } from "../../testing/made";
 import { openShell, type MainState } from "../../testing/shell";
 import { tidy } from "../../testing/tidy";
+import { homeIs } from "../home/testing/homes";
 import { FakeEngine } from "../journey/testing/engine";
 import { resetNeeds } from "../needs/store";
 import { ask, done, heldRuns, runs, send, text } from "../shell/testing/runs";
@@ -69,6 +70,7 @@ async function home(turns: Turn[] = [], over: MainState = {}, strict = false) {
 
 beforeEach(() => {
   heldRuns();
+  homeIs("panels"); // where the whole thread stands
   resetPartner();
   resetNeeds();
   vi.mocked(api.needs).mockResolvedValue({ needs: [] });

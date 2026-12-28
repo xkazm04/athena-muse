@@ -6,12 +6,15 @@
 //   showcase   the five prototype projects on a fresh folder of their own, seeded by
 //              scripts/showcase_fixture.py and played by the scripted engine, labelled simulated (ADR 0098);
 //              no model key reaches it, and the window opens on the projects, not the first run
-//   browser    with showcase or empty: the daemon and the window's dev server in a browser instead of the app
+//   evening, month, years
+//              a made-up life of that length on a fresh folder of its own, to look at Home with (docs/features/home.md),
+//              seeded by scripts/home_fixture.py and played like the showcase
+//   browser    with showcase, empty or a life: the daemon and the window's dev server in a browser instead of the app
 //   plan       say what would start, and start nothing
 // With ATHENA_LIVE_FROM an empty run has her ears and her quick voice from that folder, and downloads neither
 // (scripts/live_files.py).
-// `pnpm app:inspect`, `pnpm app:empty`, `pnpm app:empty:inspect`, `pnpm app:empty:browser`, `pnpm app:showcase`
-// and `pnpm app:showcase:browser` name the common ones.
+// `pnpm app:inspect`, `pnpm app:empty`, `pnpm app:empty:inspect`, `pnpm app:empty:browser`, `pnpm app:showcase`,
+// `pnpm app:showcase:browser`, `pnpm app:month` and `pnpm app:month:browser` name the common ones.
 import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { mkdirSync, readdirSync, rmSync } from "node:fs";
@@ -19,7 +22,9 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-export const WORDS = ["inspect", "empty", "keep-keys", "showcase", "browser", "plan"];
+/** The made-up lives of scripts/home_fixture.py. */
+export const LIVES = ["evening", "month", "years"];
+export const WORDS = ["inspect", "empty", "keep-keys", "showcase", ...LIVES, "browser", "plan"];
 
 /** What a first-time person has none of: the shell's engine keys, choices, models and addresses. */
 export const ENGINE_ENV = [
@@ -39,10 +44,14 @@ export const ENGINE_ENV = [
 export const EMPTY_ROOT = join(tmpdir(), "athena-empty");
 /** Where showcase runs keep theirs, apart from the empty runs' and never a person's own folder. */
 export const SHOWCASE_ROOT = join(tmpdir(), "athena-showcase");
+/** Where the made-up lives keep theirs. */
+export const LIVES_ROOT = join(tmpdir(), "athena-lives");
 /** A browser showcase: the daemon's loopback port, and the window's dev server (an origin it allows). */
 export const SHOWCASE_PORTS = { daemon: 8790, window: 1420 };
 /** A browser's empty run: ports of its own, so that it stands beside an app that is open. */
 export const EMPTY_PORTS = { daemon: 8791, window: 1421 };
+/** A browser's made-up life, beside both of them. */
+export const LIFE_PORTS = { daemon: 8792, window: 1422 };
 
 /** A run's id from its start time: sortable, and safe in a folder name and a storage key. */
 export function runId(now = new Date()) {
@@ -58,14 +67,16 @@ export function plan(words, env, { root, now = new Date() } = {}) {
   if (unknown.length) return { error: `Unknown word: ${unknown.join(", ")}. Use any of: ${WORDS.join(", ")}.` };
   const has = (w) => words.includes(w);
   if (has("keep-keys") && !has("empty")) return { error: "keep-keys only goes with empty." };
-  if (has("showcase") && has("empty")) return { error: "showcase starts its own fresh folder; leave out empty." };
-  if (has("browser") && !has("showcase") && !has("empty")) return { error: "browser only goes with showcase or empty." };
+  const lives = words.filter((w) => LIVES.includes(w));
+  const fresh = [...["showcase", "empty"].filter(has), ...lives];
+  if (fresh.length > 1) return { error: `${fresh[0]} starts its own fresh folder; leave out ${fresh.slice(1).join(" and ")}.` };
+  if (has("browser") && !fresh.length) return { error: "browser only goes with showcase, empty or a life." };
   const args = ["dev"];
   if (has("inspect")) args.push("--config", "src-tauri/tauri.inspect.conf.json");
   const out = { args, env: { ...env }, dataDir: null, run: null, left: [], fill: null, seed: null, daemon: null, browser: null };
-  if (has("empty") || has("showcase")) {
+  if (fresh.length) {
     out.run = runId(now);
-    out.dataDir = join(root ?? (has("showcase") ? SHOWCASE_ROOT : EMPTY_ROOT), out.run);
+    out.dataDir = join(root ?? rootOf(words), out.run);
     out.env.ATHENA_DATA_DIR = out.dataDir;
     out.env.VITE_ATHENA_EMPTY_RUN = out.run;
     if (!has("keep-keys")) {
@@ -86,19 +97,26 @@ export function plan(words, env, { root, now = new Date() } = {}) {
     out.daemon = { command: "uv", args: ["run", "athena-daemon", "--data", out.dataDir, "--port", String(EMPTY_PORTS.daemon), "--no-peer"] };
     out.browser = { port: EMPTY_PORTS.window, origin };
   }
-  if (has("showcase")) {
+  if (has("showcase") || lives.length) {
     out.env.ATHENA_ENGINE = "scripted";
     out.env.VITE_ATHENA_SHOWCASE = "1";
+    // no routine of a made-up life runs, or the first of them would change what is on the page
+    if (lives.length) out.env.ATHENA_TWIN_POLL = "0";
     // Run from the repository's root, before the window: the five projects through the daemon's own code.
-    out.seed = { command: "uv", args: ["run", "python", "scripts/showcase_fixture.py", out.dataDir] };
+    const what = lives.length ? ["scripts/home_fixture.py", out.dataDir, lives[0]] : ["scripts/showcase_fixture.py", out.dataDir];
+    out.seed = { command: "uv", args: ["run", "python", ...what] };
     if (has("browser")) {
-      const origin = `http://localhost:${SHOWCASE_PORTS.window}`;
-      out.seed.args.push("--serve", String(SHOWCASE_PORTS.daemon), "--origin", origin);
-      out.browser = { port: SHOWCASE_PORTS.window, origin };
+      const ports = lives.length ? LIFE_PORTS : SHOWCASE_PORTS;
+      const origin = `http://localhost:${ports.window}`;
+      out.seed.args.push("--serve", String(ports.daemon), "--origin", origin);
+      out.browser = { port: ports.window, origin };
     }
   }
   return out;
 }
+
+/** Where the runs of these words keep their folders. */
+const rootOf = (words) => (words.includes("showcase") ? SHOWCASE_ROOT : words.includes("empty") ? EMPTY_ROOT : LIVES_ROOT);
 
 /** Clears the data folders of earlier empty runs; one still open by an app is left. */
 function clearEarlierRuns(root, keep) {
@@ -135,10 +153,10 @@ async function main() {
   }
   const app = join(dirname(fileURLToPath(import.meta.url)), "..");
   const repo = join(app, "..", "..");
-  const showcase = words.includes("showcase");
+  const kind = words.includes("showcase") ? "Showcase" : words.includes("empty") ? "Empty" : "Made-up";
   if (words.includes("inspect")) console.log("Inspect mode: in a window press ; then i, then right-click an element.");
   if (p.dataDir) {
-    console.log(`${showcase ? "Showcase" : "Empty"} run ${p.run}: data in ${p.dataDir}`);
+    console.log(`${kind} run ${p.run}: data in ${p.dataDir}`);
     console.log(p.left.length ? `Left out of the environment: ${p.left.join(", ")}` : "No model keys in the environment.");
   }
   if (p.fill) console.log(`${p.fill.command} ${p.fill.args.join(" ")}`);
@@ -147,7 +165,7 @@ async function main() {
   console.log(p.browser ? `vite --port ${p.browser.port}` : `tauri ${p.args.join(" ")}`);
   if (words.includes("plan")) return;
   if (p.dataDir) {
-    clearEarlierRuns(showcase ? SHOWCASE_ROOT : EMPTY_ROOT, p.run);
+    clearEarlierRuns(rootOf(words), p.run);
     mkdirSync(p.dataDir, { recursive: true });
   }
   if (p.fill) {

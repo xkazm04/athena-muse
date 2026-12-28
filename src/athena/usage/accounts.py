@@ -7,6 +7,7 @@ she made is ever deleted, and only while it lies where she makes them, whatever 
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import logging
 import os
 import re
@@ -25,6 +26,7 @@ from typing import TYPE_CHECKING, Any, cast
 from athena import clock
 from athena.contracts import (
     USAGE_ACCOUNTS_MAX,
+    EngineId,
     UsageAccount,
     UsageAccountBody,
     UsageAccountState,
@@ -305,6 +307,12 @@ class Accounts:
                 "bad_request",
                 "the account's folder is in use. Close Claude Code, then remove the account again.",
             )
+
+
+def mark(engine: EngineId, account: str) -> str:
+    """The same for the same account on each of the person's computers, and not the account (ADR 0118)."""
+    said = f"athena usage {engine} {account.strip().casefold()}"
+    return hashlib.sha256(said.encode()).hexdigest()[:24]
 
 
 def source_of(account_id: str) -> str:

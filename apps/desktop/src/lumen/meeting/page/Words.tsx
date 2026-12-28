@@ -56,7 +56,7 @@ function written(el: HTMLElement | null): Box | null {
   return right > left ? { left, top, right, bottom } : null;
 }
 
-export function Words({ view, scene, root }: Part & { scene: Scene | null; root: RefObject<HTMLElement> }) {
+export function Words({ view, scene, root }: Part & { scene: Pick<Scene, "stage" | "line"> | null; root: RefObject<HTMLElement> }) {
   const say = useRef<HTMLParagraphElement>(null);
   const you = useRef<HTMLParagraphElement>(null);
 

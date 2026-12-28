@@ -34,7 +34,7 @@ A trap in the bench: every option needs a value. `--processor` as the last word 
 
 **With more time.** The nape by day, a rounder edge for the rising neck, the missing fine detail by night, a plait with small faults of the hand.
 
-**Remake.** `prep/all.sh` in the workshop makes `data/` again from the drawings (checked: git sees no difference). Four of six drawings were made: without the mask and with closed eyes, for night and for day.
+**Remake.** `python scripts/athenas/from-drawings/make.py battoulah` makes `data/` again from the drawings ([how](../../../../scripts/athenas/from-drawings/README.md)). Four of six drawings were made: without the mask and with closed eyes, for night and for day.
 
 ## By day
 

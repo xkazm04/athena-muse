@@ -9,6 +9,7 @@ import * as api from "../../lib/api";
 import type { App, AppTool, ChoreDetail, ChoreSummary, LedgerPage, MemoryRow, Routine, RoutineRun, Turn } from "../../lib/contract";
 import { DaemonError } from "../../lib/daemon";
 import { useMain } from "../../main/store";
+import { homeIs } from "../home/testing/homes";
 import { useLocalPrefs } from "../prefs";
 import { resetShell } from "../shell/state";
 import { resetTurn } from "../shell/turn";
@@ -55,6 +56,7 @@ async function open(hash: string, over: MainState = {}) {
 beforeEach(() => {
   localStorage.clear();
   useLocalPrefs.getState().reread();
+  homeIs("panels"); // the page of panels, one of Home's four kinds
   resetShell();
   resetVoice();
   resetTurn();

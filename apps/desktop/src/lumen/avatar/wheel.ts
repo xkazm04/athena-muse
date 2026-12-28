@@ -1,7 +1,8 @@
-// The person's own colour, as it is offered (ADR 0115): a hue on the OKLCH wheel. How light and how strong it is
+// The person's own colour, as it is offered (ADR 0122): a hue on the OKLCH wheel. How light and how strong it is
 // belongs to the palette (theme/palettes.css), so every hue can be read on every ground, and none is ever loud.
 
 import type { MessageKey } from "../locale/t";
+import type { AthenaForm } from "../meeting/types";
 import type { Accent } from "../prefs";
 import type { Palette } from "../theme/palette";
 
@@ -25,4 +26,16 @@ const apart = (a: number, b: number) => Math.min(Math.abs(a - b), 360 - Math.abs
 /** What a hue is called: the name nearest to it. */
 export const hueName = (hue: number): MessageKey => HUES.reduce((best, h) => (apart(h.hue, hue) < apart(best.hue, hue) ? h : best)).name;
 
-export const hueOf = (accent: Accent, palette: Palette): number => (accent === "own" ? OWN_HUE[palette] : accent);
+/** The colour a form brings along for whoever has chosen none (ADR 0126). Of the others none does: there the light decides. */
+export const BRINGS: Partial<Record<AthenaForm, number>> = { battoulah: 300 };
+
+/** What is worn: the person's colour; without one, what her form brings; without that, the palette's own. */
+export const wornAccent = (accent: Accent, form: AthenaForm): Accent => (accent === "own" ? (BRINGS[form] ?? "own") : accent);
+
+export function hueOf(accent: Accent, palette: Palette, form: AthenaForm): number {
+  const worn = wornAccent(accent, form);
+  return worn === "own" ? OWN_HUE[palette] : worn;
+}
+
+/** Whose colour it is while the person has chosen none. */
+export const ownName = (form: AthenaForm): MessageKey => (form in BRINGS ? "avatar.hue.hers" : "avatar.hue.own");

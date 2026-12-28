@@ -2,7 +2,7 @@
 // Somebody new is one name in ORDER and one entry in results.js. Who is only a picture so far waits on the shelf.
 (function () {
   'use strict';
-  const $ = s => document.querySelector(s), body = document.body, R = window.RESULTS, T = window.TRACKS, K = window.Kit, ORDER = ['flock', 'breath', 'narrator', 'stone', 'sky', 'glass', 'eclipse', 'frost', 'ink', 'battoulah', 'stitches', 'first'], N = ORDER.length, TOP = N > 6 ? Math.min(5, N >> 1 | 1) : N /* how many lie on the upper line */, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const $ = s => document.querySelector(s), body = document.body, R = window.RESULTS, T = window.TRACKS, K = window.Kit, ORDER = ['flock', 'breath', 'narrator', 'stone', 'sky', 'glass', 'eclipse', 'frost', 'ink', 'battoulah', 'first'], N = ORDER.length, TOP = N > 6 ? Math.min(5, N >> 1 | 1) : N /* how many lie on the upper line */, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const mix = K.mix, lim = K.clamp, ss = K.smooth, cv = $('#gl'), note = $('#note'); let host; try { host = window.makeHost(cv); } catch (e) { note.textContent = e.message; return; }
   const gl = host.gl, B = ORDER.map((n, i) => ({ n, i, r: R[n], sig: window.makeSignal(11 + i * 17), forms: {}, wait: {}, pics: {}, lit: 0, line: null, person: null, at: 0, peek: 0 })), by = Object.fromEntries(B.map(b => [b.n, b]));
   let W = 0, H = 0, dpr = 1, all = null, one = null, pic = null, cur = null, near = 0, nearGoal = 0, from = 0, turn = 1, looks = 'night', goal = 'night', before = null, turned = 1, resting = false, sound = true, detail = 0, compare = 0, cut = 0, cutGoal = 0, view = { z: 1, x: 0, y: 0, gz: 1, gx: 0, gy: 0 }, ac = null, src = null, clock = null, said = 0, last = 0, slow = 0, frames = 0;

@@ -115,22 +115,42 @@ def _local(written: datetime) -> datetime:
         return written.replace(tzinfo=UTC)
 
 
+def day_begins(day: date) -> datetime:
+    """The first instant of a day in the person's calendar: where the clocks change at midnight, not 0:00."""
+    return _local(datetime(day.year, day.month, day.day))
+
+
 def _date_alone(due: str) -> bool:
     return "T" not in due and " " not in due.strip()
 
 
-def due_by(due: str) -> datetime | None:
-    """The instant `due` passes: a date and time that names its zone as given, one that names none in the
-    person's (`ZONE`), a bare date at the end of that day there. None when it is not a time, or not one
-    inside the range the code computes in (ADR 0061: a due date kept before that rule is read as none,
-    never an overflow)."""
-    when = instant(due)
+def day_named(text: str) -> date | None:
+    """The day a bare date names; None for a date with a time, whose hour is known."""
+    return datetime.fromisoformat(text.strip()).date() if _date_alone(text) and instant(text) else None
+
+
+def _read(text: str, bare: int) -> datetime | None:
+    """The instant a kept time names: a date and time that names its zone as given, one that names none in
+    the person's (`ZONE`), a bare date at the start of the day `bare` days after it there. None when it is
+    not a time, or not one inside the range the code computes in (ADR 0061: a due date kept before that rule
+    is read as none, never an overflow)."""
+    when = instant(text)
     if when is None:
         return None
-    written = datetime.fromisoformat(due.strip())
+    written = datetime.fromisoformat(text.strip())
     if written.tzinfo is not None:
         return when
-    return _local(written + timedelta(days=1) if _date_alone(due) else written)
+    return _local(written + timedelta(days=bare) if _date_alone(text) else written)
+
+
+def due_by(due: str) -> datetime | None:
+    """The instant `due` passes: a bare date at the end of that day."""
+    return _read(due, 1)
+
+
+def begins_at(starts: str) -> datetime | None:
+    """The instant something begins: a bare date at the start of that day."""
+    return _read(starts, 0)
 
 
 def overdue(body: dict[str, Any], now: datetime) -> bool:

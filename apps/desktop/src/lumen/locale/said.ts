@@ -9,7 +9,7 @@ import type { Phrase, PhraseValue } from "../../lib/contract";
 import { DaemonError, UNREACHABLE } from "../../lib/daemon";
 import { en, type MessageKey } from "./en";
 import { comma, dateFormat, dollarsOf, usdOf } from "./format";
-import { dirOf, getLocale, isolated, ISOLATE, t, type Vars } from "./t";
+import { dirOf, getLocale, isolated, ISOLATE, RLI, t, type Vars } from "./t";
 
 /** The catalog key a code is worded by. */
 export const keyOf = (code: string): string => `codes.${code}`;
@@ -42,7 +42,6 @@ function dayOf(iso: string): string {
 /** Words in the reader's own language set inside a sentence: kept in the sentence's direction, where a name
  *  or a record (data) is isolated in its own. */
 const own = (words: string): string => (dirOf(getLocale()) === "rtl" ? `${RLI}${words}${ISOLATE[1]}` : words);
-const RLI = "\u2067";
 
 /** A value as the slot reads it: a number stays a number (`t()` formats it, and `n` chooses the plural). A
  *  phrase inside, or a list holding one, is already in the reader's words (`words: true`). */

@@ -1,0 +1,605 @@
+/* The bar at home (ADR 0118): what she can think with left of the switch, the person's devices and friends right of it,
+ * and the panels that open under them. The bar speaks as softly as the switch does; only what runs out is in the
+ * person's colour. In a panel everything has its place in one table, so that the lines can be compared. */
+
+/* ---------- the two sides ---------- */
+
+/* the switch stands where she stands, in the middle of the window: each side has the same room beside it */
+[data-lumen][data-home] .lm-bar__side {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: 20px;
+  min-inline-size: 0;
+}
+
+[data-lumen][data-home] .lm-bar__side:last-child {
+  justify-content: flex-end;
+}
+
+[data-lumen][data-home] .lm-bar__home {
+  flex: none;
+}
+
+[data-lumen][data-home] .lm-brand {
+  position: relative;
+  z-index: var(--lm-z-in);
+}
+
+[data-lumen][data-home] .lm-bar__gap {
+  display: none;
+}
+
+[data-lumen][data-home] .lm-status {
+  min-inline-size: 0;
+}
+
+/* in the smallest window, beside the window's own controls, the sides keep their words and give up the space between */
+@container lm-bar (max-width: 1340px) {
+  [data-lumen][data-home] :is(.lm-bar__side, .lm-company) {
+    gap: 12px;
+  }
+
+  [data-lumen][data-home] .lm-bar .lm-chip {
+    padding-inline: 8px;
+  }
+}
+
+/* ---------- one line ---------- */
+
+[data-lumen] .lm-gone {
+  --lm-lit: var(--lm-mt-cool);
+
+  position: relative;
+  display: block;
+  block-size: var(--lm-thick, 2px);
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--lm-lit) 24%, transparent);
+}
+
+[data-lumen] .lm-gone:is([data-room="low"], [data-room="out"]) {
+  --lm-lit: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-gone[data-room="unknown"] {
+  background: repeating-linear-gradient(90deg, var(--lm-mt-faint) 0 2px, transparent 2px 6px);
+}
+
+[data-lumen] .lm-gone i {
+  position: absolute;
+  inset-block: 0;
+  border-radius: inherit;
+}
+
+[data-lumen] .lm-gone__used {
+  inset-inline-start: 0;
+  inline-size: calc(var(--lm-at) * 100%);
+  background: var(--lm-lit);
+  transition: inline-size 0.6s var(--lm-home-ease);
+}
+
+/* the notches stand out of the line on both sides, with a little of the ground around them */
+[data-lumen] .lm-gone :is(.lm-gone__time, .lm-gone__ends) {
+  inset-block: calc(var(--lm-notch, 2px) * -1);
+  inset-inline-start: calc(var(--lm-at) * (100% - 1.5px));
+  inline-size: 1.5px;
+  border-radius: 1px;
+  background: var(--lm-mt-ink);
+  box-shadow: 0 0 0 1px var(--lm-ground, var(--lm-mt-bg));
+}
+
+[data-lumen] .lm-gone .lm-gone__ends {
+  background: var(--lm-mt-you);
+}
+
+/* ---------- the ways, in the bar ---------- */
+
+[data-lumen] .lm-ways {
+  flex: 1 1 0;
+  min-inline-size: 0;
+}
+
+[data-lumen] :is(.lm-ways__all, .lm-devs__all, .lm-friends) {
+  position: relative;
+  display: flex;
+  align-items: center;
+  block-size: 34px;
+  min-inline-size: 0;
+  font-size: var(--lm-fs-meta);
+  line-height: 1.2;
+  white-space: nowrap;
+  color: var(--lm-mt-dim);
+  transition: color 0.25s;
+}
+
+[data-lumen] :is(.lm-ways__all, .lm-devs__all, .lm-friends):is(:hover, [aria-expanded="true"]) {
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-ways__row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  min-inline-size: 0;
+  transition: opacity 0.4s;
+}
+
+/* read last a while ago, and not again since */
+[data-lumen] .lm-ways__row[data-old] {
+  opacity: 0.55;
+}
+
+[data-lumen] .lm-way {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  inline-size: max-content;
+  min-inline-size: 62px;
+}
+
+/* no room for it: it keeps its width, so that it is known when there is */
+[data-lumen] .lm-way[data-off] {
+  position: absolute;
+  visibility: hidden;
+}
+
+/* as high as the line under the home that is chosen */
+[data-lumen] .lm-way .lm-gone {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: calc(100% + 4px);
+}
+
+/* the tooltip is the whole way's */
+[data-lumen] .lm-way__mark {
+  display: block;
+  inline-size: 13px;
+  block-size: 13px;
+  color: var(--lm-mt-dim);
+  pointer-events: none;
+}
+
+[data-lumen] .lm-way__mark :is(.lm-su-brand, .lm-su-gl) {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+[data-lumen] .lm-way__mark .lm-su-brand[data-brand] {
+  color: inherit;
+}
+
+[data-lumen] .lm-way__mark svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+[data-lumen] .lm-way__mark .lm-su-ic {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+}
+
+/* the one she goes here */
+[data-lumen] .lm-way[data-here] :is(.lm-way__mark, .lm-way__words) {
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-way:is([data-room="low"], [data-room="out"]) .lm-way__words {
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-ways__more {
+  color: var(--lm-mt-dim);
+}
+
+/* ---------- the devices and the friends, in the bar ---------- */
+
+[data-lumen] .lm-company {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 20px;
+  min-inline-size: 0;
+}
+
+[data-lumen] .lm-devs {
+  flex: 1 1 0;
+  justify-content: flex-end;
+  min-inline-size: 0;
+}
+
+[data-lumen] .lm-devs__row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+[data-lumen] .lm-devs__row[data-compact] .lm-dev:not(.lm-dev--all),
+[data-lumen] .lm-devs__row:not([data-compact]) .lm-dev--all {
+  display: none;
+}
+
+[data-lumen] .lm-dev {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+
+[data-lumen] .lm-dev:not([data-on]) {
+  color: color-mix(in srgb, var(--lm-mt-ink) 58%, transparent);
+}
+
+[data-lumen] .lm-dev__name {
+  max-inline-size: 9em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+[data-lumen] .lm-dev__pic {
+  position: relative;
+  display: block;
+  inline-size: 17px;
+  block-size: 17px;
+}
+
+[data-lumen] :is(.lm-dev__pic, .lm-friends, .lm-peer__pic) > svg {
+  display: block;
+  inline-size: 17px;
+  block-size: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* there, or not */
+[data-lumen] .lm-on {
+  display: block;
+  flex: none;
+  inline-size: 7px;
+  block-size: 7px;
+  border: 1.5px solid color-mix(in srgb, var(--lm-mt-ink) 50%, transparent);
+  border-radius: 50%;
+}
+
+[data-lumen] .lm-on[data-on] {
+  border-color: transparent;
+  background: var(--lm-mt-cool);
+  background-clip: border-box;
+  box-shadow: 0 0 8px 1px color-mix(in srgb, var(--lm-mt-cool) 60%, transparent);
+}
+
+/* on a picture it stands at its lower corner, cut out of it */
+[data-lumen] :is(.lm-dev__pic, .lm-peer__pic) > .lm-on {
+  position: absolute;
+  inset-inline-end: -3px;
+  inset-block-end: -1px;
+  outline: 2px solid var(--lm-ground, var(--lm-mt-bg));
+  background-color: var(--lm-ground, var(--lm-mt-bg));
+}
+
+[data-lumen] :is(.lm-dev__pic, .lm-peer__pic) > .lm-on[data-on] {
+  background-color: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-friends {
+  gap: 7px;
+}
+
+[data-lumen] .lm-friends > * {
+  position: relative;
+}
+
+[data-lumen] .lm-friends b {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--lm-mt-ink);
+}
+
+/* ---------- the panels ---------- */
+
+[data-lumen] .lm-ways > .lm-pop {
+  --lm-thick: 3px;
+  --lm-notch: 3px;
+
+  inset-inline: 0 auto;
+  inline-size: 480px;
+  max-inline-size: none;
+}
+
+[data-lumen] :is(.lm-ways, .lm-company) .lm-pop {
+  --lm-ground: var(--lm-pop);
+
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 0;
+  max-block-size: calc(100vh - var(--lm-bar) - var(--lm-dock) + 40px);
+}
+
+/* its head and its foot stay; what is longer than the window goes on behind a soft edge */
+[data-lumen] .lm-long {
+  min-block-size: 0;
+  margin-inline: -16px;
+  padding: 6px 16px 16px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--lm-mt-faint) transparent;
+  mask-image: linear-gradient(transparent, var(--lm-mt-ink) 6px calc(100% - 16px), transparent);
+}
+
+[data-lumen] .lm-company .lm-pop {
+  inline-size: 344px;
+}
+
+[data-lumen] .lm-wp__read {
+  display: flex;
+  gap: 10px;
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] :is(.lm-wp__again, .lm-wp__foot a) {
+  flex: none;
+  color: var(--lm-ink2);
+  text-decoration: underline;
+  text-decoration-color: var(--lm-line2);
+  text-underline-offset: 0.25em;
+}
+
+[data-lumen] :is(.lm-wp__again, .lm-wp__foot a):hover {
+  color: var(--lm-ink);
+  text-decoration-color: currentColor;
+}
+
+[data-lumen] .lm-wp {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: var(--lm-fs-meta);
+  font-variant-numeric: tabular-nums;
+}
+
+[data-lumen] .lm-wp :is(th, td) {
+  padding: 0;
+  font-weight: 400;
+  text-align: start;
+  vertical-align: middle;
+}
+
+[data-lumen] .lm-wp thead th {
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink3);
+}
+
+/* the sign on the lines, where it is told what it means */
+[data-lumen] .lm-wp__notch {
+  display: inline-block;
+  inline-size: 1.5px;
+  block-size: 9px;
+  margin-inline-end: 6px;
+  border-radius: 1px;
+  background: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-wp__way > th {
+  padding-block: 12px 2px;
+}
+
+[data-lumen] .lm-wp thead + tbody .lm-wp__way > th {
+  padding-block-start: 5px;
+}
+
+[data-lumen] .lm-wp__way > th > :is(b, span, small) {
+  vertical-align: middle;
+}
+
+[data-lumen] .lm-wp__way .lm-way__mark {
+  display: inline-block;
+  inline-size: 15px;
+  block-size: 15px;
+  margin-inline-end: 9px;
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-wp tbody[data-here] .lm-way__mark {
+  color: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-wp__way b {
+  font-size: var(--lm-fs-body);
+  font-weight: 500;
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-wp__sum {
+  margin-inline-start: 10px;
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-wp__way small {
+  margin-inline-start: 10px;
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink3);
+}
+
+/* what is told of it stands under its name, not under its mark */
+[data-lumen] .lm-wp :is(.lm-wp__limit > th, .lm-wp__note > td) {
+  padding-inline-start: 24px;
+}
+
+[data-lumen] .lm-wp__limit > :is(th, td) {
+  block-size: 23px;
+  color: var(--lm-ink2);
+  white-space: nowrap;
+}
+
+/* the one the bar speaks of */
+[data-lumen] .lm-wp__limit[data-first] > :is(th, td) {
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-wp__limit > td:nth-of-type(1) {
+  inline-size: 40%;
+  padding-inline: 14px 4px;
+}
+
+[data-lumen] .lm-wp__limit > td:nth-of-type(2) {
+  padding-inline-end: 16px;
+  text-align: end;
+}
+
+[data-lumen] .lm-wp thead th:nth-of-type(1) {
+  padding-inline-start: 14px;
+}
+
+[data-lumen] .lm-wp thead th:nth-of-type(2) {
+  padding-inline-end: 16px;
+  text-align: end;
+}
+
+[data-lumen] .lm-wp__limit .lm-gone__used {
+  animation: lm-gone-fills 0.7s var(--lm-home-ease) backwards;
+}
+
+@keyframes lm-gone-fills {
+  from {
+    inline-size: 0;
+  }
+}
+
+[data-lumen] .lm-wp__note > td {
+  padding-block: 1px 3px;
+  font-size: var(--lm-fs-label);
+  line-height: 1.45;
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-wp tbody:is([data-room="low"], [data-room="out"]) .lm-wp__note > td {
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-wp__silent {
+  margin-block: 10px 0;
+  padding-inline-start: 24px;
+  font-size: var(--lm-fs-label);
+  line-height: 1.45;
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-wp__foot {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 18px;
+  padding-block-start: 10px;
+  border-block-start: 1px solid var(--lm-line);
+  font-size: var(--lm-fs-label);
+  line-height: 1.45;
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-wp__foot p {
+  margin: 0;
+}
+
+/* ---------- somebody, or something, in a panel ---------- */
+
+[data-lumen] .lm-people {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  margin-block: 0;
+  list-style: none;
+}
+
+[data-lumen] .lm-peer {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 12px;
+  min-block-size: 42px;
+}
+
+[data-lumen] .lm-peer__pic {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 30px;
+  block-size: 30px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--lm-ink) 7%, transparent);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-peer[data-on] .lm-peer__pic {
+  color: var(--lm-ink);
+  background: color-mix(in srgb, var(--lm-mt-cool) 18%, transparent);
+}
+
+[data-lumen] .lm-peer__pic b {
+  font-size: var(--lm-fs-ui);
+  font-weight: 500;
+}
+
+[data-lumen] .lm-peer__pic > .lm-on {
+  inline-size: 8px;
+  block-size: 8px;
+  inset-inline-end: 0;
+  inset-block-end: 0;
+}
+
+[data-lumen] .lm-peer__name {
+  overflow: hidden;
+  font-size: var(--lm-fs-body);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-peer[data-on] .lm-peer__name {
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-peer__stands {
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-peer__more {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 2 / -1;
+  gap: 0 12px;
+  margin-block: -5px 7px;
+  font-size: var(--lm-fs-label);
+  line-height: 1.45;
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-peer__more a {
+  color: var(--lm-ink3);
+  text-decoration: none;
+}
+
+[data-lumen] .lm-peer__more a:hover {
+  color: var(--lm-ink);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] :is(.lm-gone__used, .lm-ways__row, .lm-ways__all, .lm-devs__all, .lm-friends) {
+    transition: none;
+  }
+
+  [data-lumen] .lm-wp__limit .lm-gone__used {
+    animation: none;
+  }
+}

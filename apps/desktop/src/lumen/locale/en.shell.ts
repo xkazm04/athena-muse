@@ -7,8 +7,6 @@ import type { Entry } from "./entry";
 export const shell = {
   // the brand
   "brand.name": "Athena",
-  "brand.her": "Athena, as you see her",
-  "brand.her.title": "Athena. Choose who she is on your screen",
   "brand.home": "Home: what waits on you, your projects and every place",
 
   // the bar
@@ -38,7 +36,7 @@ export const shell = {
   "chip.look.label": "Look: {name}",
   "chip.look.title": "Look: {name}. Every page wears it",
   "chip.pages": "Pages",
-  "chip.pages.title": "The pages that have no place in Lumen yet",
+  "chip.pages.title": "Every page beside your projects",
   "pop.close": "Close",
 
   // replies
@@ -63,7 +61,7 @@ export const shell = {
 
   // the pages beside the projects (ADR 0099): the twins, devices and Settings, each a place in Lumen
   "pages.head": "Pages",
-  "pages.sub": "The pages beside your projects: your twins, your devices and Settings.",
+  "pages.sub": "The pages beside your projects: what Athena keeps, what she can do, and how she is set.",
   "pages.twins": "Twins",
   "pages.devices": "Devices",
   "pages.settings": "Settings",

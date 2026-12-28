@@ -27,7 +27,7 @@ export type Route =
   /** Think lab's door (ADR 0101): begin a design, and the designs there are. A design itself opens at its
    *  project's address. */
   | { view: "lab" }
-  /** Who she is on the screen, in which light, and the person's own colour (ADR 0116): `#avatar/<step>`, a
+  /** Who she is on the screen, in which light, and the person's own colour (ADR 0123): `#avatar/<step>`, a
    *  step being one of its questions; without one, the first. */
   | { view: "avatar"; step: string | null }
   /** The twins page (Passport): the stat strip, the wallet and the ledger. */

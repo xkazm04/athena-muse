@@ -1,5 +1,5 @@
 // Minimise, fill the screen, close: the window's own three controls, in the look of the page they stand on
-// (ADR 0117). Every page that fills the window carries them in its top corner: the shell, the first meeting, and
+// (ADR 0124). Every page that fills the window carries them in its top corner: the shell, the first meeting, and
 // the window that waits for her. They reach the very corner, so a hand that only throws the pointer there closes it.
 
 import { t } from "../locale/t";

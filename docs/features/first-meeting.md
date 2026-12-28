@@ -55,8 +55,8 @@ own. Somebody she has met is not greeted a second time on the plain pages.
 
 ### Her form
 
-One step shows all twelve forms in one row: Flock (the one she has until another is chosen), Glass, Narrator, Sky, Stone,
-Eclipse, Breath, Battoulah, Frost, Ink, Stitches and First Athena, each in the light the person has chosen. The hand over one, or
+One step shows all eleven forms in one row: Flock (the one she has until another is chosen), Glass, Narrator, Sky, Stone,
+Eclipse, Breath, Battoulah, Frost, Ink and First Athena, each in the light the person has chosen. The hand over one, or
 its name said, brings her to the stage in that form; "This one", a second touch, Enter or a yes keeps it. The row moves,
 one form at a time and only where the hand is; with less movement asked for, it is still. The same choice is on her
 own page, `#avatar`, and in Settings, Look.
@@ -110,8 +110,10 @@ A twin that works already is left alone: the question is not asked again.
   settled the same way: she asks.
 - `live/` is her voice and her ears (ADRs 0114, 0112): recorded lines, the quick voice, finding speech, whose turn it
   is, writing it down. The models run in three workers.
-- `stage/` draws her: the twelve beings (`public/athenas/beings`, approved in `docs/concepts/athenas`), the line, the
-  wires, the name's relief, and the daybreak when the light changes. WebGL 2; without a graphics card it is softer.
+- `stage/` draws her: the eleven beings (`public/athenas/beings`, approved in `docs/concepts/athenas`), the line, the
+  wires, the name's relief, and the daybreak when the light changes. WebGL 2; without a graphics card it is softer. It
+  knows no page: any canvas will do, also a small round one, any picture can rise out of its lines, and her lips move to a
+  voice of which only the sound is known. [Home and her corner](home.md) stand on it too.
 - `page/` is the React around it. `Score.tsx` draws the line in small on a card, `engraved.ts` cuts the picture of a wish
   from the same heights as the large one, and `work.ts` lets the page of the wish begin and tells how far it is. `seats/`
   and `Seats.tsx` are the row of forms.
@@ -189,10 +191,7 @@ window had there too.
   native speaker has read the Arabic.
 - **The app's own window**, and the installed app: not opened. Nor a weaker graphics card, a computer on its battery, or
   another browser.
-- **Where she is on every other page.** She stands at home (ADR 0116), and her form can be changed on her own page
-  ([Lumen](lumen.md#her-page)) and in Settings. Decided on 2026-12-27 and not built yet: in the bottom left corner of every
-  other page she is there too.
-- **Which forms stay.** All twelve are offered until the owner cuts some.
+- **Which forms stay.** All eleven are offered until the owner cuts some.
 - **A public address for her quick voice.** Without one an installed app says every recorded line, and writes what only the
   moment knows: a name, a wish read back, and what her engine thinks.
 - **Memory.** Hearing and the quick voice together take about 2 GB while the meeting is open (0.8 GB in the window, 1.15 GB on

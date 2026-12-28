@@ -28,6 +28,8 @@ ROUTES = {
     "partner_opening": "/partner/opening",
     "space_partner_sight": "/spaces/{id}/partner-sight",
     "health": "/health",
+    # everything at one moment, for the page the window opens on
+    "home": "/home",
     "engine": "/engine",
     "engine_key": "/engine/key",
     "engine_probe": "/engine/probe",
@@ -185,6 +187,8 @@ ROUTES = {
     "people_leave": "/people/projects/{share_id}/leave",
     "people_bundle_export": "/people/bundles/export",
     "people_bundle_import": "/people/bundles/import",
+    "people_friends": "/people/friends",
+    "people_friends_ask": "/people/friends/ask",
     # the project build-up (ADR 0080)
     "buildups": "/buildups",
     "buildup": "/buildups/{id}",
@@ -248,6 +252,7 @@ ROUTES = {
     "voice_live_file": "/voice/live/{part}/{name}",
     "usage": "/usage",
     "usage_refresh": "/usage/refresh",
+    "usage_across": "/usage/across",
     "usage_history": "/usage/history",
     "usage_settings": "/usage/settings",
     "usage_accounts": "/usage/accounts",

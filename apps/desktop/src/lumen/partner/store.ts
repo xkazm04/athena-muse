@@ -12,7 +12,7 @@ import { t } from "../locale/t";
 import { startNeed } from "../needs/store";
 import { usePop } from "../shell/state";
 import { resetTalk, useTalk } from "./live";
-import { isKept, sameFocus } from "./model";
+import { isKept, sameFocus, spokeFirst } from "./model";
 
 interface PartnerState {
   /** What the daemon kept, oldest first. */
@@ -29,9 +29,12 @@ interface PartnerState {
   unbegun: Record<string, string>;
   /** Which chip's choices are open: her reply's id, or "head" for the one at the head of the thread. */
   asking: string | null;
+  /** The last line she said first while this window was open: the day's opening, a line during the day. A page that
+   *  shows no thread hangs it up (home/Reply.tsx). */
+  first: string | null;
 }
 
-const EMPTY: PartnerState = { turns: [], load: "idle", problem: "", moving: {}, refused: {}, begun: {}, unbegun: {}, asking: null };
+const EMPTY: PartnerState = { turns: [], load: "idle", problem: "", moving: {}, refused: {}, begun: {}, unbegun: {}, asking: null, first: null };
 
 export const usePartner = create<PartnerState>()(() => ({ ...EMPTY }));
 
@@ -47,7 +50,10 @@ export function loadTalk(): Promise<void> {
     try {
       const read = (await api.conversation(CORE)) ?? [];
       if (late && read.some((x) => x.id === late?.id)) late = null;
-      usePartner.setState({ turns: late ? [...read, late] : read, load: "ready", problem: "" });
+      const { load, turns: before } = usePartner.getState();
+      // what stood there when it was first read is no news
+      const news = load === "ready" ? read.filter((x) => spokeFirst(x) && !before.some((y) => y.id === x.id)).pop() : undefined;
+      usePartner.setState({ turns: late ? [...read, late] : read, load: "ready", problem: "", ...(news ? { first: news.id } : {}) });
     } catch (e) {
       usePartner.setState({ load: "problem", problem: reasonOf(e, t("partner.problem")) });
     }
@@ -75,7 +81,7 @@ export async function openDay(): Promise<void> {
     const turn = (await api.openDay())?.turn;
     if (!turn || usePartner.getState().turns.some((x) => x.id === turn.id)) return;
     late = turn;
-    usePartner.setState((s) => (s.load === "ready" ? { turns: [...s.turns, turn] } : {}));
+    usePartner.setState((s) => ({ first: turn.id, ...(s.load === "ready" ? { turns: [...s.turns, turn] } : {}) }));
   } catch {
     // the thread stands without it
   }

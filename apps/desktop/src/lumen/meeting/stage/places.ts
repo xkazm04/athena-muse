@@ -3,7 +3,7 @@
 // that picture. A form that is cut goes with her row here.
 
 import type { AthenaForm, Light, Point, SleepPose } from "../types";
-import { toPage, type View } from "./camera";
+import { OVAL, toPage, type View } from "./camera";
 import type { Lying } from "./painter";
 
 export interface PlaceOf {
@@ -124,15 +124,6 @@ export const PLACE_OF: Record<AthenaForm, PlaceOf> = {
     // dark cloth, folded, and a gold leaf on it; a touch, and air gets under the folds
     sleep: { lies: [561, 1270], cutA: 0.66, cutB: 0.54, stir: 0.15, pause: 1300 },
   },
-  stitches: {
-    ...eyes([465, 470], [666, 470]),
-    // the veil falls to one side of her face
-    middle: [530, 480],
-    size: 34,
-    gain: 0.92,
-    // loose threads and one needle; a touch, and the needle lifts and draws its thread out of the heap
-    sleep: { lies: [575, 1162], cutA: 0.66, cutB: 0.54, stir: 0.17, pause: 1300 },
-  },
   first: {
     ...eyes([489, 349], [651, 349]),
     size: 30,
@@ -151,15 +142,23 @@ export function asleep({ sleep: { lies, ...own }, middle, size }: PlaceOf): Slee
   return lies ? { ...pose, dx: (middle[0] - lies[0]) / size, dy: (lies[1] - middle[1]) / size } : pose;
 }
 
-/** Where her picture lies on the page. `string`: the height of the line; `row`: which of her rows runs along it. */
-export function lyingOf(p: PlaceOf, v: View, hx: number, breath: number, string: number, row: number): Lying {
+/** Where her picture lies on the page. `string`: the height of the line; `row`: which of her rows runs along it;
+ *  `near`: how much larger a form on the line is than the line would have her. */
+export function lyingOf(p: PlaceOf, v: View, hx: number, breath: number, string: number, row: number, near = 1): Lying {
   const [x, y] = toPage(v, hx, EYE_LINE + breath * 0.07);
   if (!p.line) {
     const k = v.unit / p.size;
     return [x - p.middle[0] * k, y - p.middle[1] * k, k];
   }
-  const k = Math.min(string / (row - p.line.top), v.width / WIDEST);
+  const k = Math.min(string / (row - p.line.top), v.width / WIDEST) * near;
   return [x - (p.middle[0] + LEFT) * k, string - row * k, k];
+}
+
+/** In a round window that is all there is, the cut she has for small sizes fills it: `x`, `y`, radius, in points of
+ *  her picture. */
+export function lyingThrough([x, y, r]: readonly [number, number, number], { width, height }: View, breath: number): Lying {
+  const k = Math.min(width / OVAL.rx, height / OVAL.ry) * (OVAL.rx / 2 / r);
+  return [width / 2 - x * k, height / 2 - (y - breath * r * 0.012) * k, k];
 }
 
 /** A point of her head, as the labels know it, on the page. */

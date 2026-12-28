@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 from typing import Any, cast
 
 from athena.contracts import AgentRun, RunStatus
-from athena.store import Store
+from athena.store import Store, readable
 
 #: What `body` holds that the wire's run does not.
 _OURS = ("title",)
@@ -42,6 +42,15 @@ class Run:
         if self.night:
             seen["night"] = self.night
         return cast("AgentRun", {"id": self.id, "status": self.status, "started": self.started, **seen})
+
+
+@dataclass
+class Had:
+    """What a project's runs came to so far, for the choice of the next one."""
+
+    worked: set[str] = field(default_factory=set)  # the goals some run has worked (`Runs.worked`)
+    waiting: set[str] = field(default_factory=set)  # those whose run waits for the signature
+    last_started: str = ""  # when its newest run began
 
 
 def kept(runs: list[Run]) -> dict[str, str]:
@@ -130,6 +139,26 @@ class RunTable:
         """The goals of a project that have a run waiting for the signature."""
         return {run.body["goal"] for run in self.of_space(space_id) if run.status == "review"}
 
+    def had(self, space_ids: list[str]) -> dict[str, Had]:
+        """What the runs of each of these projects came to so far, in one read. A run whose row cannot be
+        read says nothing of its goal."""
+        out = {space_id: Had() for space_id in space_ids}
+        rows = self._store.query(
+            "SELECT space_id, status, started,"
+            " CASE WHEN json_valid(body) THEN json_extract(body, '$.goal') END AS goal,"
+            " CASE WHEN json_valid(place) THEN json_extract(place, '$.blameless') END AS blameless"
+            " FROM agent_runs WHERE space_id IN (SELECT value FROM json_each(?))",
+            (json.dumps(space_ids),),
+        )
+        for r in rows:
+            had = out[r["space_id"]]
+            had.last_started = max(had.last_started, r["started"])
+            if r["goal"] and not r["blameless"]:
+                had.worked.add(r["goal"])
+            if r["goal"] and r["status"] == "review":
+                had.waiting.add(r["goal"])
+        return out
+
     def with_status(self, status: RunStatus) -> list[Run]:
         rows = self._store.query("SELECT * FROM agent_runs WHERE status = ? ORDER BY started", (status,))
         return [self._run(r) for r in rows]
@@ -148,6 +177,18 @@ class RunTable:
     def broken(self, night: str) -> dict[str, Run]:
         """The agents that broke on a night, each with the run that says how."""
         return {run.body["agent"]: run for run in self._of_night(night) if run.blameless}
+
+    def lately(self, since: str) -> list[Run]:
+        """The runs of every project that began at `since` or after it, and the one before them in each, in
+        one read: a project's runs do not overlap, so every run that ended since, or still goes, is among
+        them. The first to begin first; one whose row cannot be read is left out and logged."""
+        rows = self._store.query(
+            "SELECT r.* FROM spaces s JOIN agent_runs r ON r.space_id = s.id AND r.started >= COALESCE("
+            "(SELECT MAX(x.started) FROM agent_runs x WHERE x.space_id = s.id AND x.started < ?), ?)"
+            " ORDER BY r.started, r.rowid",
+            (since, since),
+        )
+        return readable("an agent run", rows, self._run)
 
     def last_started(self, space_id: str) -> str:
         rows = self._store.query("SELECT MAX(started) AS at FROM agent_runs WHERE space_id = ?", (space_id,))

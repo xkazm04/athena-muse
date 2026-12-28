@@ -16,10 +16,12 @@ export const avatar = {
   "avatar.line.colour": "And your colour? It goes on buttons, links and marks.",
   "avatar.line.colour.a": "Good. It's on every page now.",
   "avatar.line.colour.own": "Then the light decides.",
+  "avatar.line.colour.hers": "Then wear mine.",
 
   "avatar.wheel": "Your colour, along the line",
   "avatar.hues": "Colours with a name",
   "avatar.hue.own": "The light's own",
+  "avatar.hue.hers": "Her own",
   "avatar.hue.rose": "Rose",
   "avatar.hue.copper": "Copper",
   "avatar.hue.amber": "Amber",

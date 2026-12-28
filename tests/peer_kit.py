@@ -1,14 +1,20 @@
-"""Another computer of the person: its host on loopback and a seal held in memory."""
+"""Another computer of the person: its host on loopback and a seal held in memory; and two whole Athenas,
+paired both ways."""
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
+import pytest
+
+from athena.app import Daemon
 from athena.memory import Memory
 from athena.peer import replicate
 from athena.peer.listener import PeerHost
 from athena.peer.overlay import Overlay
+from athena.server import create_app
 from athena.store import Store
 
 TOKEN = "t"
@@ -49,3 +55,56 @@ def side(root: Path) -> Side:
     peers = host(root)
     peers.add_routes(replicate.peer_routes(peers, memory))
     return Side(peers, memory, store, replicate._PULLERS[peers])
+
+
+class Two:
+    """One person's desk and laptop, each a whole Athena with a listener of its own on loopback. Neither looks
+    at the other by itself: a test says when (``look``)."""
+
+    def __init__(self, root: Path) -> None:
+        self.desk, self.laptop = Daemon.open(root / "desk"), Daemon.open(root / "laptop")
+        named = {"Desk": self.desk, "Laptop": self.laptop}
+        for name, daemon in named.items():
+            daemon.peers = host(root / f"peer-{name}")
+            create_app(daemon, TOKEN)  # each part puts what it has to say on the host
+        for name, daemon in named.items():
+            for other in (o for o in named.values() if o is not daemon):
+                self.peers(other).registry.admit(
+                    self.id(daemon),
+                    name=name,
+                    kind="pc",
+                    grants=["chat"],
+                    token=f"t-{name}",
+                    expires_days=None,
+                )
+        for name, daemon in named.items():
+            for other in (o for o in named.values() if o is not daemon):
+                peers = self.peers(other)
+                peers.reconcile()
+                assert peers.bound is not None
+                url = f"http://127.0.0.1:{peers.bound[1]}"
+                self.peers(daemon).keys.keep(self.id(other), url, f"t-{name}")
+
+    @staticmethod
+    def peers(daemon: Daemon) -> PeerHost:
+        assert daemon.peers is not None
+        return daemon.peers
+
+    def id(self, daemon: Daemon) -> str:
+        return self.peers(daemon).identity.identity.device_id
+
+    def look(self, daemon: Daemon) -> None:
+        """One look at the other computer, as the presence probe takes it every half a minute."""
+        self.peers(daemon).presence.probe_all()
+
+    def close(self) -> None:
+        for daemon in (self.desk, self.laptop):
+            self.peers(daemon).close()
+            daemon.store.close()
+
+
+@pytest.fixture
+def two(tmp_path: Path) -> Iterator[Two]:
+    made = Two(tmp_path)
+    yield made
+    made.close()

@@ -1,4 +1,4 @@
-// Her page in the app (ADR 0116): who she is on the screen, in which light, and the person's own colour, asked one
+// Her page in the app (ADR 0123): who she is on the screen, in which light, and the person's own colour, asked one
 // at a time under her line, exactly as the first meeting asks (docs/features/first-meeting.md). Everything is kept the
 // moment it is chosen and the whole window wears it at once, so there is nothing to save here and nothing to lose.
 // The page fills the window behind the bar; only the dock makes room for what hangs from the line.
@@ -11,6 +11,7 @@ import * as api from "../../lib/api";
 import { useMain } from "../../main/store";
 import { toHash } from "../../main/route";
 import { motionStilled } from "../../ui/look";
+import { useHer } from "../her/store";
 import { t, type MessageKey } from "../locale/t";
 import { FORMS } from "../meeting/forms";
 import { LIGHT_OF, lightAt, PALETTE_OF } from "../meeting/lights";
@@ -29,7 +30,7 @@ import { createHer, type Her } from "./her";
 import { useByClock, useKept } from "./now";
 import { STEP, STEPS, stepOf, type AvatarStep } from "./steps";
 import { useTried } from "./tried";
-import { hueName } from "./wheel";
+import { BRINGS, hueName, ownName } from "./wheel";
 import { worn } from "./worn";
 import "./page.css";
 
@@ -56,9 +57,9 @@ function useHung(step: AvatarStep, ready: boolean): { shown: AvatarStep; hang: R
 }
 
 /** The person's colour by its name, also one that is only tried on: nothing else of the page is drawn for that. */
-function ColourName({ kept }: { kept: Accent }) {
+function ColourName({ kept, form }: { kept: Accent; form: AthenaForm }) {
   const accent = useTrying((s) => s.accent) ?? kept;
-  return <>{accent === "own" ? t("avatar.hue.own") : t(hueName(accent))}</>;
+  return <>{t(accent === "own" ? ownName(form) : hueName(accent))}</>;
 }
 
 export function AvatarPlace({ step: address }: StageProps) {
@@ -70,9 +71,9 @@ export function AvatarPlace({ step: address }: StageProps) {
   const root = useRef<HTMLElement>(null);
   const behind = useRef<HTMLDivElement>(null);
   const string = useRef<HTMLDivElement>(null);
-  const labels = useRef<HTMLDivElement>(null);
-  const wires = useRef<SVGSVGElement>(null);
   const [view] = useState(() => createView({ light, mode: "talk" }));
+  /** The one of the window: she sits here while this page is open. */
+  const alive = useHer((s) => s.her);
   const [her, setHer] = useState<Her | null>(null);
   /** She is on her way: whoever stands there stays until she is ready. */
   const [calls, setCalls] = useState<AthenaForm | null>(null);
@@ -86,7 +87,7 @@ export function AvatarPlace({ step: address }: StageProps) {
   const calm = motionStilled();
   const lay = useView(view, (v) => v.lay);
   const { shown, hang } = useHung(step, met);
-  useTried(root, accent);
+  useTried(root, kept);
   const now = useRef({ form, light, step, met });
   now.current = { form, light, step, met };
   const lineNow = () => {
@@ -95,30 +96,26 @@ export function AvatarPlace({ step: address }: StageProps) {
     return said?.at === step && said.of === form ? said.says : null;
   };
 
-  useEffect(() => {
-    let made: Her | null = null;
-    // React runs an effect twice while the app is developed: she is made once, for the one that stays
-    const soon = setTimeout(() => {
-      made = createHer({ root: root.current!, behind: behind.current!, string: string.current!, labels: labels.current!, wires: wires.current! }, view, { light: now.current.light, calm: motionStilled() });
-      setHer(made);
-    }, 0);
+  // she sits down before the page is drawn, and has left when the next page has a seat for her
+  useLayoutEffect(() => {
+    const made = createHer({ root: root.current!, behind: behind.current!, string: string.current! }, view, { alive, light: now.current.light, calm: motionStilled(), place: STEP[now.current.step].place });
+    setHer(made);
     return () => {
-      clearTimeout(soon);
       setHer(null);
-      setMet(false);
-      made?.dispose();
+      made.dispose();
     };
-  }, [view]);
+  }, [view, alive]);
+
+  useEffect(() => {
+    const enough = setTimeout(() => setMet(true), PATIENCE_MS);
+    return () => clearTimeout(enough);
+  }, []);
 
   useEffect(() => {
     if (!her) return;
     const size = () => her.resize();
     window.addEventListener("resize", size);
-    const enough = setTimeout(() => setMet(true), PATIENCE_MS);
-    return () => {
-      window.removeEventListener("resize", size);
-      clearTimeout(enough);
-    };
+    return () => window.removeEventListener("resize", size);
   }, [her]);
 
   // each question has its place, and she asks it once she is there
@@ -130,6 +127,8 @@ export function AvatarPlace({ step: address }: StageProps) {
   // whoever is kept stands there, also when she was chosen in Settings or in the other window
   useEffect(() => {
     if (!her) return;
+    // she cannot be drawn here, or is not there yet: what was chosen is worn all the same
+    if (!alive) return setCalls(null);
     let mine = true;
     setCalls((was) => was ?? form);
     void her.wear(form).then((came) => {
@@ -143,7 +142,7 @@ export function AvatarPlace({ step: address }: StageProps) {
     return () => {
       mine = false;
     };
-  }, [her, form]);
+  }, [her, alive, form]);
   useEffect(() => her?.follow(light), [her, light]);
   useEffect(() => void (wants.current = null), [light, byClock]);
 
@@ -181,14 +180,14 @@ export function AvatarPlace({ step: address }: StageProps) {
 
   const chooseColour = (next: Accent) => {
     if (next === accent) return;
-    her?.say(t(next === "own" ? "avatar.line.colour.own" : "avatar.line.colour.a"));
+    her?.say(t(next !== "own" ? "avatar.line.colour.a" : form in BRINGS ? "avatar.line.colour.hers" : "avatar.line.colour.own"));
     void writes.run("colour", () => choosePref("accent", next));
   };
 
   const value: Record<AvatarStep, ReactNode> = {
     form: t(FORMS[form].name),
     light: t(byClock ? "meet.light.clock" : `meet.light.${light}`),
-    colour: <ColourName kept={accent} />,
+    colour: <ColourName kept={accent} form={form} />,
   };
   const refused = writes.refused[step];
   const wears = worn(kept);
@@ -211,16 +210,11 @@ export function AvatarPlace({ step: address }: StageProps) {
         <i />
       </div>
       <div ref={behind} className="lm-mt-behind" aria-hidden="true" />
-      {/* the scene draws wires to labels; this page has none */}
-      <div hidden>
-        <svg ref={wires} />
-        <div ref={labels} />
-      </div>
       <div ref={string} className="lm-mt-string" aria-hidden="true" />
       <Words view={view} meeting={null} scene={her?.scene ?? null} root={root} />
       {shown === "form" ? <FormDeck her={her} light={light} hang={hang} form={form} calls={calls === form ? null : calls} calm={calm} onChoose={chooseForm} /> : null}
       {shown === "light" ? <LightDeck hang={hang} picked={byClock ? "clock" : light} onChoose={chooseLight} /> : null}
-      {shown === "colour" ? <ColourDeck her={her} hang={hang} accent={accent} palette={kept.palette} onChoose={chooseColour} /> : null}
+      {shown === "colour" ? <ColourDeck her={her} hang={hang} accent={accent} form={form} palette={kept.palette} onChoose={chooseColour} /> : null}
       {refused ? (
         <p className="lm-av-refused" role="alert">
           {t("settings.refused.what", { what: t(STEP[step].name), reason: refused })}

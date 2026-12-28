@@ -10,6 +10,7 @@ import type { Card, PendingCounts, SettingsView, SpaceSummary } from "../../lib/
 import { DaemonError } from "../../lib/daemon";
 import { isRedirected, parseHash, toHash } from "../../main/route";
 import { resetMain, useMain } from "../../main/store";
+import { homeIs } from "../home/testing/homes";
 import { useLocalPrefs } from "../prefs";
 import { resetShell, useSheet } from "../shell/state";
 import { resetTurn } from "../shell/turn";
@@ -40,6 +41,7 @@ async function open(hash: string, over: MainState = {}) {
 beforeEach(() => {
   localStorage.clear();
   useLocalPrefs.getState().reread();
+  homeIs("panels"); // the page of panels, one of Home's four kinds
   resetShell();
   resetVoice();
   resetTurn();

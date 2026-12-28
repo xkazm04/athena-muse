@@ -1,0 +1,126 @@
+"""scripts/home_around.py: what stands in the bar of a made-up life. Each life shows what it is there to show,
+and making it up starts no program and connects to nothing."""
+
+from __future__ import annotations
+
+import importlib.util
+import socket
+import subprocess
+import sys
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from types import ModuleType
+from typing import Any
+
+import pytest
+
+from athena.app import Daemon
+from athena.contracts import FriendsAnswer, UsageAcross
+from athena.server import create_app
+from shape_kit import conforms
+
+SCRIPTS = Path(__file__).parent.parent / "scripts"
+
+
+def _script(name: str) -> ModuleType:
+    spec = importlib.util.spec_from_file_location(name, SCRIPTS / f"{name}.py")
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module  # its dataclasses look their module up
+    spec.loader.exec_module(module)
+    return module
+
+
+@pytest.fixture(scope="module")
+def scripts() -> tuple[ModuleType, ModuleType]:
+    return _script("home_fixture"), _script("home_around")
+
+
+@pytest.fixture
+def nothing_leaves(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Whatever would start a program or connect to anything fails the test there."""
+
+    def no(*args: Any, **_: Any) -> None:
+        raise AssertionError(f"reached out: {args[1:]}")
+
+    monkeypatch.setattr(subprocess.Popen, "__init__", no)
+    monkeypatch.setattr(socket.socket, "connect", no)
+    monkeypatch.setattr(socket.socket, "connect_ex", no)
+
+
+def _around(
+    scripts: tuple[ModuleType, ModuleType], monkeypatch: pytest.MonkeyPatch, folder: Path, life: str
+) -> tuple[Daemon, UsageAcross, FriendsAnswer]:
+    fixture, around = scripts
+    monkeypatch.setattr(fixture, "EXCHANGES", {"month": 60, "years": 300})
+    daemon = fixture.open_new(folder)
+    around.put(daemon, life, fixture.fill(daemon, life), folder)
+    create_app(daemon, "t")  # each part puts what it has to say on the host
+    if daemon.peers is not None:
+        daemon.peers.presence.probe_all()
+    ways, friends = daemon.usage.across.view(daemon), daemon.friends.ask(daemon)
+    conforms(ways, UsageAcross)
+    conforms(friends, FriendsAnswer)
+    daemon.store.close()
+    return daemon, ways, friends
+
+
+@pytest.mark.usefixtures("nothing_leaves")
+def test_the_first_evening_has_one_plan_and_nobody(
+    scripts: tuple[ModuleType, ModuleType], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    daemon, ways, friends = _around(scripts, monkeypatch, tmp_path / "evening", "evening")
+    ((way,), silent) = ways["ways"], ways["silent"]
+    assert (way["engine"], way["room"], silent) == ("claude_code", "ok", [])
+    assert daemon.peers is not None and daemon.peers.registry.rows() == []
+    assert friends["items"] == []
+
+
+def test_another_computer_reads_its_plans_every_quarter_of_an_hour_and_not_at_every_hello(
+    scripts: tuple[ModuleType, ModuleType],
+) -> None:
+    _, around = scripts
+    filled = datetime(2026, 12, 28, 9, tzinfo=UTC)
+    laptop = around.month(filled).computers[0]
+
+    def said(minutes: float) -> Any:
+        return laptop.ways(filled + timedelta(minutes=minutes))
+
+    assert said(0) == said(0.5) == said(14.9) != said(15) == said(29)
+
+
+@pytest.mark.usefixtures("nothing_leaves")
+def test_a_month_has_a_laptop_and_friends_some_of_them_there(
+    scripts: tuple[ModuleType, ModuleType], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _, ways, friends = _around(scripts, monkeypatch, tmp_path / "month", "month")
+    seen = {w["id"]: (w["room"], [(o["name"], o["in_use"]) for o in w["on"]]) for w in ways["ways"]}
+    assert seen == {
+        "plan:claude_code:acc_default": ("ok", [("Desk", True), ("Laptop", False)]),
+        "key:anthropic": ("ok", [("Desk", False)]),
+        "plan:codex": ("low", [("Desk", False), ("Laptop", True)]),
+    }
+    assert {i["name"]: i["state"] for i in friends["items"]} == {
+        "Jana": "online",
+        "Klára": "online",
+        "Petr": "online",
+        "Martin": "by_file",
+        "Tomáš": "away",
+    }
+
+
+@pytest.mark.usefixtures("nothing_leaves")
+def test_the_years_have_every_way_and_every_state(
+    scripts: tuple[ModuleType, ModuleType], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    daemon, ways, friends = _around(scripts, monkeypatch, tmp_path / "years", "years")
+    assert {(w["kind"], w.get("provider")) for w in ways["ways"]} == {
+        *(("plan", p) for p in ("anthropic", "openai", "meta")),
+        *(("key", p) for p in ("anthropic", "openai", "meta")),
+        ("local", None),
+    }
+    assert {w["room"] for w in ways["ways"]} == {"ok", "low", "out", "unknown"}
+    assert [w["on"][0]["name"] for w in ways["ways"] if w.get("holds")] == ["Desk"]
+    assert [(s["name"], s["online"]) for s in ways["silent"]] == [("Attic PC", False)]
+    assert daemon.peers is not None and {r.kind for r in daemon.peers.registry.rows()} == {"pc", "phone"}
+    assert (friends["online"], len(friends["items"])) == (7, 23)

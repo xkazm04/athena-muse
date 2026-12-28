@@ -91,6 +91,26 @@ function nearness(t: number, from: number, to: number, spread: number): number {
   return d >= 1 ? 0 : 0.5 + 0.5 * Math.cos(d * Math.PI);
 }
 
+/** The mouth for a voice of which only the sound is known: louder opens it, and how often the sound turns around
+ *  says whether it is a wide one with teeth or a round one. */
+export function mouthOf(loud: number, wave: Float32Array, out: Float32Array): Float32Array {
+  out.fill(0);
+  let turns = 0;
+  for (let i = 1; i < wave.length; i++) if (wave[i - 1]! < 0 !== wave[i]! < 0) turns++;
+  const bright = Math.min(1, (turns / Math.max(1, wave.length)) * BRIGHT);
+  const set = (part: (typeof SHAPE)[number], share: number) => (out[SHAPE.indexOf(part)] = share * Math.min(1, loud * 1.3));
+  set("jaw", 0.5 - 0.2 * bright);
+  set("pucker", 0.34 * (1 - bright) ** 2);
+  set("stretch", 0.26 * bright);
+  set("lower", 0.24 * bright);
+  set("upper", 0.12 * bright);
+  return out;
+}
+/** A sound that turns around at every so-many-eth of its numbers is as bright as speech gets. */
+const BRIGHT = 5;
+/** So much louder than a moment ago is a stress. */
+const STRESSED = 0.22;
+
 /** The strongest stress that begins between two moments: 1, 0.35 or 0. */
 export function stressIn(track: Track, from: number, to: number): number {
   let most = 0;
@@ -125,13 +145,17 @@ export class Speech {
   move(dt: number, voice: VoiceNow | null, lips: boolean): void {
     const t = voice?.talking ? voice.t : null;
     this.loud = voice?.loud ?? 0;
-    this.talking = lips && t !== null && !!voice?.track;
+    this.talking = lips && t !== null;
+    const before = this.level;
     this.travel(dt);
     this.stress = 0;
     this.beat *= Math.exp(-dt * 5.5);
     if (this.talking && voice?.track && t !== null) this.follow(voice.track, t);
     else this.track = null;
-    mouthAt(this.talking ? this.track : null, (t ?? 0) + LEAD, this.goal);
+    if (this.talking && voice && !voice.track) {
+      mouthOf(voice.loud, voice.wave, this.goal);
+      if (this.loud - before > STRESSED && this.beat < 0.2) this.beat = this.stress = 0.5 + 0.5 * this.loud;
+    } else mouthAt(this.talking ? this.track : null, (t ?? 0) + LEAD, this.goal);
     const near = ease(30, dt);
     for (let i = 0; i < SHAPE.length; i++) this.shape[i]! += (this.goal[i]! - this.shape[i]!) * near;
   }

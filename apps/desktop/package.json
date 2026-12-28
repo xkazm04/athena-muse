@@ -18,7 +18,9 @@
     "app:empty:inspect": "node scripts/app.mjs empty inspect",
     "app:empty:browser": "node scripts/app.mjs empty browser",
     "app:showcase": "node scripts/app.mjs showcase",
-    "app:showcase:browser": "node scripts/app.mjs showcase browser"
+    "app:showcase:browser": "node scripts/app.mjs showcase browser",
+    "app:month": "node scripts/app.mjs month",
+    "app:month:browser": "node scripts/app.mjs month browser"
   },
   "dependencies": {
     "@fontsource/outfit": "^5.1.0",

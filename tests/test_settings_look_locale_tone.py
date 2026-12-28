@@ -76,7 +76,7 @@ def test_the_clock_decides_the_light_and_the_chosen_palette_waits(client: TestCl
     assert client.get("/settings").json()["look"]["light_by"] == "hand"
 
 
-# --- the person's own colour (ADR 0115) -------------------------------------------------------------------
+# --- the person's own colour (ADR 0122) -------------------------------------------------------------------
 
 
 def test_a_colour_of_ones_own_is_a_hue_and_both_windows_hear_it(client: TestClient, daemon: Daemon) -> None:

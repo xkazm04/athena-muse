@@ -1,7 +1,7 @@
 # Nine for the Emirates
 
 Nine more forms for Athena, drawn for people in the United Arab Emirates and for Dubai as a market: prototypes to choose
-from, **pictures only**. None of them moves, none is in the app, and there is a drawing for the night alone.
+from, **pictures only**, and only for the night. One of them has come to life since: Battoulah.
 
 **Dune, Falcon and Battoulah were shortlisted** on 28 December 2026, and each was drawn twice more ([below](#the-shortlist)).
 
@@ -22,7 +22,7 @@ she would give the app, beside a card of the app, with the person's colour as it
 
 ## The shortlist
 
-Flock and Ink are the strongest of the ten in the app because they are not covered in a material: they are **made of one
+Flock and Ink are the strongest in the app because they are not covered in a material: they are **made of one
 small thing, repeated**. The first drawings of the nine were mostly surfaces. So each of the three was built again in both
 ways, and her head was turned towards us: about 15 degrees off, both eyes and both cheeks free, her gaze on the viewer.
 
@@ -45,20 +45,21 @@ round drew by mistake, belongs to Qatar and Bahrain. Sources:
 [The Zay Initiative](https://thezay.org/the-story-behind-the-mask/),
 [Goto, on the face mask in the UAE](https://park.itc.u-tokyo.ac.jp/UTCMES/wp-content/uploads/2022/01/2_04Goto1.pdf).
 
-**Two of them come to life** (chosen on 28 December 2026): the first drawing of Battoulah, as `battoulah`, and Battoulah,
-Stitches, as `stitches`: one contemporary cut and the traditional one. Their drawings by day are in [pictures](../pictures/).
+**One of them lives in the app: the first drawing of Battoulah**, as `battoulah` ([her notes](../notes/battoulah.md)). Battoulah,
+Stitches was built beside her and taken out on the same day, 28 December 2026: the first drawing looked better. How both were made from
+their drawings stands in [from-drawings](../../../../scripts/athenas/from-drawings/README.md).
 
 Names, light and colour are those of the first drawing. The words for them, and what each round got wrong, are in
 [prompts-shortlist.md](prompts-shortlist.md).
 
 ## What they keep of the family
 
-- **One real thing, taken seriously.** As with the ten in the app, each is made of something that can move, in separate pieces
+- **One real thing, taken seriously.** As with the others in the app, each is made of something that can move, in separate pieces
   with dark gaps between them: grains, strands, tiles, feathers, threads, leaves, lines, pleats, slices.
 - **Light from inside, on true black.** The edges of all nine are black to within 15 of 255, so by night her picture is only the
   light in it, and the app can carry it as it carries the others.
 - **The same size**, 1122 x 1402 points, with the face free, the lips closed and the eyes open.
-- **Her colour is the light behind the app and nothing else** ([ADR 0115](../../../adr/0115-the-palette-keeps-ground-and-ink-the-accent-is-the-persons-and-her-form-is-the-light-behind.md)).
+- **Her colour is the light behind the app and nothing else** ([ADR 0122](../../../adr/0122-the-palette-keeps-ground-and-ink-the-accent-is-the-persons-and-her-form-is-the-light-behind.md)).
   The three hues are read off each drawing and are what a row of `apps/desktop/src/lumen/avatar/tones.ts` holds. The colour
   she goes with is a suggestion: it stays the person's.
 
@@ -75,6 +76,6 @@ shoulders are covered by what she is made of. The stars have eight points, never
   somebody who knows it. The Arabic names are a draft, as all Arabic here is.
 - They were drawn with OpenAI's image model through Codex; its terms are to be read again before a release.
 
-To bring one to life she needs what the ten have: a drawing for the day, her folder under `public/athenas/beings/`, a film in
+To bring one to life she needs what the others have: a drawing for the day, her folder under `public/athenas/beings/`, a film in
 each light, and a row in the tables of the app ([the contract](../CONTRACT.md)). The words they were drawn from are in
 [prompts.md](prompts.md), with what the first tries got wrong.

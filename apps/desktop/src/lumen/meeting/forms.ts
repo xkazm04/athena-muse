@@ -121,16 +121,6 @@ export const FORMS: Record<AthenaForm, FormInfo> = {
       c.later(180, () => c.chord([82.41, 123.47, 164.81], 0.036, 0.8, 3));
     },
   },
-  // a needle, evenly, and the thread that is drawn after it
-  stitches: {
-    name: "meet.form.stitches",
-    seen: "a veiled face sewn from single threads of gold and violet",
-    herald(c) {
-      const hz = [2640, 2640, 2790, 2640, 2960];
-      beats(c, [0, 95, 190, 285, 380], (i) => c.tick(0.36, hz[i]));
-      c.chord([329.63, 493.88, 739.99], 0.022, 0.6, 3, 0.1);
-    },
-  },
   // the sound she had from the beginning
   first: {
     name: "meet.form.first",

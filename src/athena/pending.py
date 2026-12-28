@@ -34,6 +34,8 @@ names a recipient, a page or a title, never a message's body.
 
 from __future__ import annotations
 
+import json
+from collections.abc import Container, Iterable
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import TYPE_CHECKING, Any
@@ -55,7 +57,8 @@ from athena.gate import target_of
 from athena.receipts import cut
 from athena.records.kinds import EARLIEST, instant
 from athena.report.compute import days_overdue, due_by, overdue
-from athena.routines.store import Standing
+from athena.routines.store import NEEDS_PAGE, Standing
+from athena.store import readable
 
 if TYPE_CHECKING:
     from athena.app import Daemon
@@ -74,8 +77,6 @@ ORDER: tuple[PendingKind, ...] = (
 )
 #: Every kind but a missed run, which asks nothing of the person.
 COUNTED = tuple(kind for kind in ORDER if kind != "routine_missed")
-#: The routines that read one page, and cannot run before it is set.
-NEEDS_PAGE = ("inbox", "stats", "fetch")
 BLOCKED_WORDS: dict[SkipReason, str] = {
     "signed_out": "is waiting: the site asked you to sign in again.",
     "no_browser": "is waiting: her browser is closed. Open Athena's desktop app.",
@@ -102,14 +103,10 @@ class Inputs:
     standings: dict[str, Standing] = field(default_factory=dict)  # by routine: failing or blocked
 
 
-#: The keys of a project's `unknown` receipts that an `ok` with the same key came after (ADR 0061): it
-#: went. A `failed` one settles nothing before it. One read, however many keys.
-WENT = (
-    "SELECT idem_key FROM receipts WHERE idem_key IN"
-    " (SELECT idem_key FROM receipts WHERE space_id = ? AND outcome = 'unknown')"
-    " GROUP BY idem_key"
-    " HAVING MAX(CASE WHEN outcome = 'ok' THEN rowid END) > MAX(CASE WHEN outcome = 'unknown' THEN rowid END)"
-)
+def _held(mission: dict[str, Any]) -> str:
+    """The key of the send a twin's mission keeps pending; "" when it keeps none."""
+    pending = mission.get("_pending")
+    return str(pending.get("key") or "") if isinstance(pending, dict) else ""
 
 
 def gather(daemon: Daemon, space_id: str, now: datetime | None = None) -> Inputs:
@@ -117,17 +114,14 @@ def gather(daemon: Daemon, space_id: str, now: datetime | None = None) -> Inputs
     cards = [c for c in daemon.gate.list("waiting") if c["space_id"] == space_id]
     store = daemon.store
     unknown = daemon.receipts.unknown(space_id)
-    settled = {r["idem_key"] for r in store.query(WENT, (space_id,))} if unknown else set()
+    settled = daemon.receipts.went(space_id) if unknown else set()
     open_keys: set[str] = set()
     records: list[RecordItem] = []
     routines: list[Routine] = []
     standings: dict[str, Standing] = {}
     if space_id:
         for row in store.query("SELECT id FROM twins WHERE space_id = ?", (space_id,)):
-            for mission in daemon.twins.rows("missions", row["id"]):
-                pending = mission.get("_pending")
-                if isinstance(pending, dict) and pending.get("key"):
-                    open_keys.add(str(pending["key"]))
+            open_keys |= {key for m in daemon.twins.rows("missions", row["id"]) if (key := _held(m))}
         kinds = set(daemon.records.kinds(space_id))
         for kind in ("request", "commitment"):
             if kind in kinds:
@@ -155,7 +149,7 @@ def _title(text: Any) -> str:
     return cut(str(text or ""), TITLE_MAX)
 
 
-def _tried(args: dict[str, Any]) -> bool:
+def tried(args: dict[str, Any]) -> bool:
     """Whether a waiting card's action may already have happened: a run cut off (`interrupted`), or a
     send nobody heard back from (`pending`, `resend`)."""
     return (
@@ -170,7 +164,7 @@ def _card(card: Card) -> PendingItem:
     if card["action"] in TWIN_CARDS:
         what = "note" if card["action"] == "twin_note" else "message"
         where = f" for {to}" if card["action"] == "twin_note" and to else (f" to {to}" if to else "")
-        if _tried(card["args"]):
+        if tried(card["args"]):
             line = (
                 f"A twin's {what}{where} may have gone already; Athena looks in your Sent mail before it "
                 "sends it again. It waits for your signature."
@@ -179,7 +173,7 @@ def _card(card: Card) -> PendingItem:
             line = f"A twin's {what}{where} waits for your signature."
         return {"kind": "twin_draft", "ref": card["id"], "line": _line(line), "since": card["created"]}
     line = f"Waiting for your signature: {_title(card['label'])}"
-    if _tried(card["args"]):
+    if tried(card["args"]):
         line = f"It may have happened already; signing tries it a second time: {_title(card['label'])}"
     return {"kind": "card", "ref": card["id"], "line": _line(line), "since": card["created"]}
 
@@ -284,23 +278,32 @@ def _since(item: PendingItem) -> datetime:
     return when or EARLIEST
 
 
+def unsettled(
+    unknown: Iterable[Receipt], waiting: Container[str], settled: Container[str], open_keys: Container[str]
+) -> list[Receipt]:
+    """Of one project's `unknown` receipts, oldest first, those that may still have happened: per key its
+    newest. `waiting`: its waiting cards; `settled` and `open_keys` as in `Inputs`. Pure."""
+    newest: dict[str, Receipt] = {}  # per key, its newest unknown receipt: one line for one action
+    carried: set[str] = set()  # keys a waiting card carries
+    for receipt in unknown:
+        newest[receipt["key"]] = receipt
+        if receipt.get("card_id") in waiting:
+            carried.add(receipt["key"])
+    return [
+        receipt
+        for key, receipt in newest.items()
+        if key not in settled  # an ok came after it: it went
+        and key not in carried  # the card says it, while it waits
+        # a twin's: its mission settled it against Sent mail, or let it go
+        and not (receipt["actor"] == "twin" and key not in open_keys)
+    ]
+
+
 def build(inputs: Inputs, now: datetime) -> PendingView:
     """What waits on the person in one project at `now`. Pure."""
     items: list[PendingItem] = [_card(c) for c in inputs.cards]
     waiting = {c["id"] for c in inputs.cards}
-    newest: dict[str, Receipt] = {}  # per key, its newest unknown receipt: one line for one action
-    carried: set[str] = set()  # keys a waiting card carries
-    for receipt in inputs.unknown:  # oldest first
-        newest[receipt["key"]] = receipt
-        if receipt.get("card_id") in waiting:
-            carried.add(receipt["key"])
-    for key, receipt in newest.items():
-        if key in inputs.settled:  # an ok came after it: it went
-            continue
-        if key in carried:  # the card says it, while it waits
-            continue
-        if receipt["actor"] == "twin" and key not in inputs.open_keys:
-            continue  # its mission settled it against Sent mail, or let it go
+    for receipt in unsettled(inputs.unknown, waiting, inputs.settled, inputs.open_keys):
         items.append(_unknown(receipt))
     for record in inputs.records:
         late = _record(record, now)
@@ -375,6 +378,56 @@ WHERE u.nth = 1
     SELECT 1 FROM held h WHERE h.space_id = u.space_id AND h.idem_key = u.idem_key AND h.idem_key != ''))
 GROUP BY u.space_id
 """
+
+
+#: The missions that keep a send pending, each with its twin's project.
+SENDING = (
+    "SELECT t.space_id, m.body FROM twin_missions m JOIN twins t ON t.id = m.owner"
+    " WHERE t.space_id != '' AND instr(m.body, '\"_pending\"')"
+)
+
+
+@dataclass(frozen=True)
+class Everywhere:
+    """What waits on the person in every space at one moment, and what is still to come due there."""
+
+    cards: list[Card]  # waiting for a signature, the oldest first
+    unknown: list[Receipt]  # what may have happened, one per action
+    records: list[RecordItem]  # requests, promises and events still open, whenever they are due or begin
+    standings: list[Standing]  # the routines of every project that is not closed
+
+
+def everywhere(daemon: Daemon) -> Everywhere:
+    """What `gather` reads of one project, read of every space in grouped reads (ADR 0061), by the same rules:
+    for Home, which lists what `counts_all` counts. A row that cannot be read is left out and logged. Which of
+    the records are late is `report.compute.overdue`'s to say, and which routine waits its standing's."""
+    cards = daemon.gate.waiting()
+    receipts = daemon.receipts.unknown()
+    waiting: dict[str, set[str]] = {}
+    for card in cards:
+        waiting.setdefault(card["space_id"], set()).add(card["id"])
+    mine: dict[str, list[Receipt]] = {}
+    for receipt in receipts:
+        mine.setdefault(receipt["space_id"], []).append(receipt)
+    held: dict[str, set[str]] = {}
+    if any(r["actor"] == "twin" for r in receipts):  # only a twin's send is settled by its mission
+        found = daemon.store.query(SENDING)
+        for space_id, key in readable(
+            "a mission", found, lambda r: (r["space_id"], _held(json.loads(r["body"])))
+        ):
+            held.setdefault(space_id, set()).add(key)
+    settled = daemon.receipts.went() if receipts else set()
+    unknown = [
+        receipt
+        for space_id, of_it in mine.items()
+        for receipt in unsettled(of_it, waiting.get(space_id, ()), settled, held.get(space_id, ()))
+    ]
+    return Everywhere(
+        cards=cards,
+        unknown=unknown,
+        records=daemon.records.open_everywhere(("request", "commitment", "event")),
+        standings=daemon.routines.standing(),
+    )
 
 
 def counts_all(daemon: Daemon, now: datetime) -> dict[str, PendingCounts]:

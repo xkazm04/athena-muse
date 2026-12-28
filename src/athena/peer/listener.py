@@ -468,6 +468,9 @@ class PeerHost:
         #: motion), which ``GET /peer/hello`` hands the phone page so it dresses like the computer.
         #: Nothing but the look: ``None`` on a host with no daemon behind it.
         self.look: Callable[[], Mapping[str, object] | None] = lambda: None
+        #: What parts add to the hello another computer of the person's reads (ADR 0118); a phone never
+        #: gets it.
+        self.hello_to_pc: list[Callable[[], Mapping[str, Any]]] = []
         #: Threads a feature runs beside the host: called by :meth:`start`, and by :meth:`close`.
         self.on_start: list[Callable[[], None]] = []
         self.on_close: list[Callable[[], None]] = []

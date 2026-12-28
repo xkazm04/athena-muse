@@ -12,14 +12,15 @@ The main window is Lumen after boot. A project opens at `#p/<id>/<phase>`; home,
 project's own page, memory, her book and the chores are its places ([the places](lumen-places.md)).
 The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](lumen-settings.md)) are places of their own; nothing draws in the older frame any more.
 
-- **The bar.** Athena's brand and seal (resting, working while she answers, waiting while a card waits). On home she
-  stands there herself in the form the person chose, and leads to [her page](#her-page) (ADR 0116).
+- **The bar.** Athena's brand and seal (resting, working while she answers, waiting while a card waits). It leads home.
   The person's projects, the open one named, the rest by name or, when the rail would not fit (or her
   replies stand in the header), by coloured dot that shows its name as a tag while hovered or focused from
   the keyboard and is labelled with it all along, and "N more" beyond five, ending with All projects; with none, Start a project. Chips:
   Simulated whenever the engine is scripted, Setup, Blueprint, Replies (where her replies appear), Look
-  (only on the setup) and Pages: the twins, devices and Settings; beside Setup, her own page.
-- **The window's frame (ADR 0117).** The main window has no title bar of the system's. Minimise, fill the screen and close
+  (only on the setup) and Pages: every place that is not one project (projects, her book, memory, the chores,
+  Think lab, the twins, devices, Settings); beside Setup, [her own page](#her-page). On [Home](home.md) the kinds of Home stand in the middle instead, with
+  [what is left, the devices and the friends](home.md#what-the-bar-says) beside them.
+- **The window's frame (ADR 0124).** The main window has no title bar of the system's. Minimise, fill the screen and close
   stand at the end of the bar, of the first meeting's top strip and of the page shown while the service starts; the strip
   moves the window and a double click on it fills the screen. macOS keeps its own frame.
 - **The stage.** A head with the project and phase, the question the stage answers, its tools and
@@ -64,7 +65,9 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
   sheet opens, its whole line read there too, in whole lines (the cell's height floored to them; the last
   line shown is never cut through, the rest scrolls); Header, an island in the bar that opens over the head, never
   past it; Corner, three lines in the dock
-  with the whole reply as a tooltip. Her lens and caption
+  with the whole reply as a tooltip. She stands at the start of the dock herself
+  ([her corner](home.md#her-corner-on-every-other-page)): a floating reply that looks at nothing stands above her, and
+  replies at rest or in the corner stand on her line. Her lens and caption
   show where her attention is (near the window's edge the caption turns to the lens's other side, so it
   is read whole); threads tie a claim to its evidence.
 - **The trusted frame.** The dock's card counts what waits for a signature in this project, the first
@@ -104,12 +107,12 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
 
 ## Her page
 
-`#avatar` asks three questions on the first meeting's stage, with her at full size above the line (ADR 0116). The
+`#avatar` asks three questions on the first meeting's stage, with her at full size above the line (ADR 0123). The
 meeting's oval is not drawn here: there it fills as she is decided, here it would only be a frame around her.
 
 | Address | Asks | Kept as |
 |---|---|---|
-| `#avatar/form` | who she is: all twelve forms, in the light the window has | `Look.form` |
+| `#avatar/form` | who she is: all eleven forms, in the light the window has | `Look.form` |
 | `#avatar/light` | in which light: night, dusk, day, or by the clock | `Look.palette`, `Look.light_by` |
 | `#avatar/colour` | the person's own colour: the line is the wheel of hues, with a bead on it and eight hues that have a name | `Look.accent` |
 
@@ -151,10 +154,11 @@ What did not get faster: three forms chosen within half a second (777 and 841 ms
 colours everything there is, so one picture is late before it starts to move (about 0.12 s on her page and 0.2 s in
 Settings at that speed). In Settings what follows is now one fade and not 223 small ones, of which five came late.
 
-**What decides which colour (ADR 0115).** The palette alone sets the ground, the ink and every colour that means
-something. The person's colour is the accent: buttons, links, the focus ring, small headings. Her form is the light
-behind the page: the three lights, the dots, the scrollbars and her ring. A project's pages wear the project's colour
-instead of both.
+**What decides which colour (ADR 0122).** The palette alone sets the ground, the ink and every colour that means
+something. The person's colour is the accent: buttons, links, the focus ring, small headings. Whoever has chosen none
+wears what her form brings (ADR 0126: Battoulah's violet, between Iris and Orchid), and with the other ten the palette's
+own. Her form is the light behind the page: the three lights, the dots, the scrollbars and her ring. A project's pages wear
+the project's colour instead of both.
 
 ## One look, worn per situation
 
@@ -446,8 +450,8 @@ was kept with).
   Arabic lacks.
 - `src/lumen/prefs.ts`: the palette, her form, the accent, locale and reply placement, read from the settings once the
   contract carries them, kept in the window until then; `useTrying` is what the person only looks at.
-- `src/lumen/avatar/`: her portrait on home (`Portrait.tsx`, one for the window in `keeper.ts`), her page
-  (`AvatarPlace.tsx`, `Decks.tsx`, and `her.ts` over the first meeting's stage), what her form gives the app (`tones.ts`)
+- `src/lumen/avatar/`: her page
+  (`AvatarPlace.tsx`, `Decks.tsx`, and `her.ts`, which seats the one of the window there, `lumen/her/`), what her form gives the app (`tones.ts`)
   and the hues on offer (`wheel.ts`). `worn.ts` says which layers the frame wears.
 - `src/lumen/shell/window.ts`, `WindowControls.tsx`: the window's own frame; `src/lib/windows.ts` `ownFrame()` is null
   where the system draws one.
@@ -461,7 +465,7 @@ was kept with).
 ### How pages change
 
 Everything on the stage comes and goes as it does in [the first meeting](first-meeting.md): on one ease, in a short
-row, gone in half the time it took to come, and nothing blinks (ADR 0118, `lumen/motion/`).
+row, gone in half the time it took to come, and nothing blinks (ADR 0125, `lumen/motion/`).
 
 **From page to page.** The old page is a picture that fades while the new one comes in under it: the words over it
 first, then its panels in reading order, each about 70 ms after the one before, all of them on their way within
@@ -536,8 +540,8 @@ one costs as much as a seen one. So:
   calls five times and then stays larger.
 - What moves and says nothing plays by `--ambient` (`theme/tokens.css`), which stops it while the window is
   hidden or another window has the keyboard (`theme/away.ts`). What says she works, waits or loads never reads it.
-- Her portrait on home breathes, looks and turns its ring slowly while she works. It is drawn only while home is shown
-  and the window is seen; with less movement asked for she is still.
+- There is one of her in the window ([Home](home.md)): at home, in the corner or on her page. She is drawn only while she
+  moves and the window is seen; with less movement asked for she is still.
 - `lumen/gates/motion.test.ts` names every endless animation in the app. A new one is added there with what it
   says, or the test fails.
 
@@ -592,7 +596,7 @@ one costs as much as a seen one. So:
   unreachable turn's reason; the three reply placements kept on this computer; the Look chip only on the
   setup; B, U, D and `/`; Tab starting at the bar again after the focused thing went with its stage, and a focus
   on the bar kept; every project in a rail of dots labelled with its name, and the name shown on hover
-  and keyboard focus; `#lumen` and a project that is gone; the Pages menu (twins, devices, Settings)
+  and keyboard focus; `#lumen` and a project that is gone; the Pages menu with every place in it
   and the stepper's Its page; `lang` and `dir`. The places have their own tests ([the places](lumen-places.md)).
 - `lumen/shell/shell.test.tsx` (the sheet): a record's body as its own fields, every key and every value
   of it (a long sentence, a figure, false, null, an empty string, a list, a nested object) on the sheet
@@ -614,9 +618,9 @@ one costs as much as a seen one. So:
   project's stages, with its hue, and not on the setup.
 - `lumen/gates/worn.test.ts`: the person's colour and her form each set the properties of their layer and no others; the
   accent at every one of 360 hues in the three palettes, on the ground and under words; ink over the light of each of
-  her twelve forms.
-- `lumen/avatar/avatar.test.tsx`, `portrait.test.tsx`: the three questions and their addresses, what is sent, a form that
-  cannot be had, a refusal, a colour tried and let go, everything given back; her place on home and the seal elsewhere. What
+  her eleven forms.
+- `lumen/avatar/avatar.test.tsx`, `door.test.tsx`: the three questions and their addresses, what is sent, a form that
+  cannot be had, a refusal, a colour tried and let go, everything given back, and she herself to the window; the page without her; the way to it from the bar. What
   comes after what: her words once she stands there, the last light that was touched, the question without her.
 - `lumen/avatar/tried.test.tsx`, `motion/shell.test.tsx`: a colour that is tried on draws nothing again, and another light or
   form leaves the page as it is. `motion/light.test.ts`: one fade for the window. `meeting/seats/unpack.test.ts`: three films at

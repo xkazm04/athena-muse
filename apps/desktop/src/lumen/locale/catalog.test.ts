@@ -3,12 +3,14 @@ import { AR_FILES } from "./ar";
 import { arabicProblems, missingKeys, slotsOf } from "./check";
 import { en } from "./en";
 import { avatar } from "./en.avatar";
+import { around } from "./en.around";
 import { character } from "./en.character";
 import { codes } from "./en.codes";
 import { once } from "./en.once";
 import { develop } from "./en.develop";
 import { figures } from "./en.figures";
 import { golden } from "./en.golden";
+import { home } from "./en.home";
 import { journey } from "./en.journey";
 import { settings } from "./en.settings";
 import { settingsDevices } from "./en.settings.devices";
@@ -34,7 +36,7 @@ import { twins } from "./en.twins";
 import { voice } from "./en.voice";
 import { translate, type MessageKey } from "./t";
 
-const FILES: Record<string, Record<string, unknown>> = { shell, setup, journey, use, develop, voice, settings, settingsDevices, settingsPeople, twins, places, golden, locale, figures, standing, once, runs, openwork, threads, character, gaps, decision, detail, overview, service, lab, meeting, partner, codes, avatar };
+const FILES: Record<string, Record<string, unknown>> = { shell, setup, journey, use, develop, voice, settings, settingsDevices, settingsPeople, twins, places, golden, locale, figures, standing, once, runs, openwork, threads, character, gaps, decision, detail, overview, service, lab, meeting, home, around, partner, codes, avatar };
 
 describe("the English catalog's files", () => {
   it("never define one key twice, so no file silently overrides another", () => {

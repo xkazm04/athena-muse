@@ -1,21 +1,22 @@
-// A colour that is only looked at (ADR 0115): a hand that passes shows nothing, one that stays colours the window, and
+// A colour that is only looked at (ADR 0122): a hand that passes shows nothing, one that stays colours the window, and
 // React has no part in it.
 import { act, render } from "@testing-library/react";
 import { Profiler, useRef } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { tidy } from "../../testing/tidy";
+import type { AthenaForm } from "../meeting/types";
 import { useTrying, type Accent } from "../prefs";
 import { follow, lookAt, lookAway, useTried } from "./tried";
 
 let drawn = 0;
-function Window({ kept, on }: { kept: Accent; on?: boolean }) {
+function Window({ kept, on, form }: { kept: Accent; on?: boolean; form: AthenaForm }) {
   const page = useRef<HTMLDivElement>(null);
-  useTried(page, kept, on);
+  useTried(page, { accent: kept, form }, on);
   return <div ref={page} id="page" />;
 }
-const show = (kept: Accent, on?: boolean) => (
+const show = (kept: Accent, on?: boolean, form: AthenaForm = "flock") => (
   <Profiler id="window" onRender={() => void drawn++}>
-    <Window kept={kept} on={on} />
+    <Window kept={kept} on={on} form={form} />
   </Profiler>
 );
 const page = () => document.getElementById("page")!;
@@ -88,6 +89,27 @@ describe("a colour that is tried on", () => {
     lookAway();
     expect(hue()).toBe("own");
     await pass(200);
+    expect(hue()).toBe("own");
+  });
+
+  it("is what her form brings where the person has none, and no choice of theirs is lost to it", async () => {
+    const { rerender } = render(show("own", true, "battoulah"));
+    expect(hue()).toBe("300");
+    lookAt(86);
+    await pass(100);
+    expect(hue()).toBe("86");
+    lookAt(null);
+    await pass(100);
+    expect(hue()).toBe("300");
+    rerender(show(200, true, "battoulah"));
+    expect(hue()).toBe("200");
+    lookAt("own");
+    await pass(100);
+    expect(hue()).toBe("300");
+    rerender(show("own", false, "battoulah"));
+    expect(hue()).toBe("own");
+    lookAway();
+    rerender(show("own", true, "stone"));
     expect(hue()).toBe("own");
   });
 
