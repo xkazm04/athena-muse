@@ -21,7 +21,7 @@ class Order:
     kind: PieceKind
     title: str
     done_when: str
-    repo: Path  # the person's repository on this computer
+    repo: Path  # the person's repository on this computer; of a `look_up` no place, as `base` and `area`
     base: str  # the commit it starts from, the yardstick in it
     area: tuple[str, ...]
     tests: tuple[str, ...] = ()  # files in `base` it must pass and may not change
@@ -41,6 +41,7 @@ class Outcome:
     checks: tuple[RunCheck, ...] = ()
     words: str = ""  # the agent's last words, never read as a fact
     why: Said | None = None
+    answer: str = ""  # of a `look_up`: what it answered, whole; its claims are looked at one by one
 
 
 @dataclass(frozen=True)

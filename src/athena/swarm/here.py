@@ -82,17 +82,23 @@ class _Live:
 
 
 @dataclass
-class _Standing:
-    """A copy with what is needed to work in it."""
+class _Seat:
+    """An agent and what it is started with."""
 
-    git: Git
-    copy: Copy
     agent: Agent
     program: list[str]
     job: Job
     stop: threading.Event
-    minutes: int
     deadline: float
+
+
+@dataclass
+class _Standing(_Seat):
+    """A copy with what is needed to work in it."""
+
+    git: Git
+    copy: Copy
+    minutes: int
     tail_lines: int
     left: list[str] = field(default_factory=list)  # what setup left that git does not ignore
 
@@ -238,7 +244,7 @@ class _Desk:
             )
             lines = int(self.daemon.usage.params.number("run_tail_lines"))
             deadline = clock.awake_s() + minutes * 60
-            at = _Standing(git, copy, agent, program, job, stop, int(minutes), deadline, lines)
+            at = _Standing(agent, program, job, stop, deadline, git, copy, int(minutes), lines)
             at.set_up(own, commit)
             at.job = replace(job, cwd=_inside(copy, repo, folder))  # the commit may have the folder by now
             yield at
@@ -254,7 +260,8 @@ class _Desk:
         began = clock.awake_s()
         result = Result()
         try:
-            outcome = self._try(order, live, heard, result)
+            does = self._look_up if order.kind == "look_up" else self._try
+            outcome = does(order, live, heard, result)
         except _Ends as e:
             outcome = Outcome(e.status, why=e.why)
         except _SetupFailed as e:
@@ -315,7 +322,44 @@ class _Desk:
             why = _measured(checks) if order.kind == "yardstick" else _passed(checks)
             return Outcome("passed" if why is None else "failed", head=head, checks=checks, why=why)
 
-    def _agent(self, at: _Standing, result: Result, minutes: int) -> Said | None:
+    def _look_up(self, order: Order, live: _Live, heard: Heard, result: Result) -> Outcome:
+        """A question: the agent sits contained in an empty folder of its own, with no repository, no setup
+        and no command, and searches through its provider. What it answers is the conductor's to look at."""
+        data, agent = self.data(), self.codex()
+        program = agent.find()
+        if program is None:
+            raise _Ends("failed", said("runs.missing", agent=agent.name))
+        slot = box.claim(data, data)
+        if slot is None:
+            raise _Ends("failed", said("sandbox.full"))
+        folder, scratch = slot / order.id, slot / f"{order.id}.scratch"
+        try:
+            folder.mkdir()
+            scratch.mkdir()
+            job = Job(
+                brief=words.question(order, int(self.daemon.usage.params.number("pages_read_max"))),
+                checks=(),
+                sandboxed=True,
+                model=_model(self.daemon, "codex", order.space_id),
+                cwd=folder,
+                scratch=scratch,
+                place=box.Place(data, slot, folder, folder),
+                looks_up=True,
+            )
+            if live.stop.is_set():
+                return Outcome("stopped")
+            live.status = "working"
+            heard(order.id, "working")
+            at = _Seat(agent, program, job, live.stop, clock.awake_s() + order.minutes * 60)
+            why = self._agent(at, result, order.minutes)
+            if live.stop.is_set():
+                return Outcome("stopped")
+            return Outcome("passed" if why is None else "failed", answer=result.answer, why=why)
+        finally:
+            delete_tree(folder)
+            box.free(slot, data)
+
+    def _agent(self, at: _Seat, result: Result, minutes: int) -> Said | None:
         """The agent's turn; why the try fails of it."""
         name = at.agent.name
         try:
@@ -329,6 +373,7 @@ class _Desk:
                 heard = clock.moment()
             came = session.result()
         result.summary, result.used, result.error = came.summary, came.used, came.error
+        result.answer = came.answer
         since = heard if watch.why == "timeout" else began
         if (watch.why == "timeout" or came.error) and clock.asleep_since(since) > SLEPT_S:
             raise _Ends("stopped", said("runs.slept"))
@@ -371,6 +416,7 @@ class _Desk:
             "used": outcome.used,
             "checks": outcome.checks,
             "words": outcome.words,
+            "answer": outcome.answer,
             "why": outcome.why.code if outcome.why is not None else None,
             "why_text": outcome.why.text if outcome.why is not None else None,
         }
@@ -408,7 +454,8 @@ def _used(result: Result) -> RunUsed:
 def _outcome(raw: dict[str, Any]) -> Outcome:
     why = Said(raw["why_text"], raw["why"]) if raw["why"] is not None else None
     checks = cast("tuple[RunCheck, ...]", tuple(raw["checks"]))
-    return Outcome(raw["status"], raw["head"], raw["used"], checks, raw["words"], why)
+    answer = str(raw.get("answer", ""))  # one kept by an earlier version has none
+    return Outcome(raw["status"], raw["head"], raw["used"], checks, raw["words"], why, answer)
 
 
 def _plain(path: str) -> bool:
@@ -462,8 +509,9 @@ class HereHands:
 
     def start(self, order: Order, heard: Heard) -> None:
         desk = self._desk
-        if order.kind not in words.KINDS:
-            raise ApiError("not_built", said("sandbox.no_questions"))
+        asks = order.kind == "look_up"
+        if asks and (order.base or order.area or order.tests):  # a question is not about a folder
+            raise ApiError("bad_request", said("sandbox.no_questions"))
         if _ID.fullmatch(order.id) is None or not all(FILES in way for way in order.test_with):
             raise ApiError("bad_request", "this order cannot be read")
         if (ended := desk.finished(order.space_id, order.id)) is not None:
@@ -479,7 +527,7 @@ class HereHands:
         if room.why is not None:
             raise ApiError("space_busy", room.why)
         desk.program()
-        if not Git(desk.data() / "no-hooks").has(order.repo, order.base):
+        if not asks and not Git(desk.data() / "no-hooks").has(order.repo, order.base):
             raise ApiError("bad_request", said("sandbox.no_commit"))
         live = _Live(order.space_id)
         live.thread = threading.Thread(

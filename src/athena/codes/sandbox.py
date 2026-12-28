@@ -21,7 +21,7 @@ CODES: dict[str, Entry] = {
     "sandbox.open_copy": "The sandbox did not let a program work in its own copy.",
     "sandbox.workers": "As many agents work here as you allow at once.",
     "sandbox.no_room": "This computer is busy: there is no room for another agent now.",
-    "sandbox.no_questions": "Agents do not look up questions here yet.",
+    "sandbox.no_questions": "A question is looked up in an empty folder, never in a project's.",
     "sandbox.no_commit": "The version it was to start from is not in the project's folder.",
     "sandbox.offline_setup": (
         "Setup did not pass without the network: {command}. A new package has to be in your version first."

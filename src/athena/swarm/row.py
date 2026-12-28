@@ -90,15 +90,17 @@ def hear(kept: Kept, try_id: str, what: TryStatus | Outcome, started: bool) -> N
         return
     if "outcome" in facts:  # heard before
         raise Moved
-    late = one["status"] in ("lost", "stopped")
-    if late and (what.status == "lost" or (what.used is None and what.head is None)):
+    late, brought = one["status"] in ("lost", "stopped"), what.head or what.answer
+    if late and (what.status == "lost" or (what.used is None and not brought)):
         raise Moved
     reckon(facts, one, what.used, started)
     if what.status in ("lost", "stopped") and not late:
         ended(kept, one, what.status, what.why, reckoned=True)
-    elif not late or (one["status"] == "lost" and what.head and _still_wanted(kept, piece)):
+    elif not late or (one["status"] == "lost" and brought and _still_wanted(kept, piece)):
         # a result of a lost computer counts while nobody else's is in
         facts["outcome"] = {"status": what.status, "head": what.head}
+        if what.answer:
+            facts["outcome"]["answer"] = what.answer
         if what.why is not None:
             facts["outcome"] |= {"reason": what.why.text, "reason_code": what.why.code}
         one["status"] = "checking"
@@ -357,6 +359,14 @@ def over(kept: Kept, status: SwarmStatus, why: Said | None) -> None:
     kept.body.pop("question", None)
     if why is not None:
         kept.body["reason"], kept.body["reason_code"] = why.text, why.code
+
+
+def over_empty(kept: Kept, own: Said) -> bool:
+    """It ends with nothing to hand over, and `own` says why there is nothing. Whether the person ended it."""
+    why = said_of(kept.place["over"] or {})
+    stopped = why is not None and why.code["code"] in ("swarms.stopped", "swarms.over.answer")
+    over(kept, "stopped" if stopped else "failed", own if why is None else both(why, own))
+    return stopped
 
 
 def mend(kept: Kept, chapter: str, broke: list[str]) -> bool:
