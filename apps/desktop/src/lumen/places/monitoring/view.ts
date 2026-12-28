@@ -3,8 +3,9 @@
 
 import { useEffect } from "react";
 import { create } from "zustand";
+import type { Measure } from "./model";
 
-export type View = { kind: "way"; id: string; computer?: string } | { kind: "went" } | { kind: "waits" };
+export type View = { kind: "way"; id: string } | { kind: "went"; of?: Measure } | { kind: "waits" };
 interface Open {
   view: View;
   /** The middle of what was pressed, px of the window. */

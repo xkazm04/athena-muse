@@ -15,7 +15,4 @@ export const proto = {
   "proto.devices.one": "على الخط",
   "proto.devices.two": "بطاقات",
   "proto.devices.three": "مرسومة",
-  "proto.monitoring.one": "أوعية",
-  "proto.monitoring.two": "مسارات زمنية",
-  "proto.monitoring.three": "لوحة",
 } as const satisfies Partial<Record<keyof typeof en, ArEntry>>;

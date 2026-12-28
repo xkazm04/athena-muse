@@ -10,7 +10,7 @@ from __future__ import annotations
 import asyncio
 import json
 from collections.abc import AsyncIterator
-from typing import Any, cast
+from typing import Any, cast, get_args
 
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response, StreamingResponse
@@ -28,6 +28,7 @@ from athena.contracts import (
     RECEIPTS_PAGE_DEFAULT,
     RECEIPTS_PAGE_MAX,
     ROUTES,
+    LedgerBy,
     MemoryKind,
     SpaceSummary,
     Verdict,
@@ -79,6 +80,18 @@ def _months(request: Request) -> int | None:
     if not raw.isdigit() or not 1 <= int(raw) <= LEDGER_MONTHS_MAX:
         raise ApiError("bad_request", f"months must be a whole number from 1 to {LEDGER_MONTHS_MAX}")
     return int(raw)
+
+
+def _by(request: Request) -> LedgerBy | None:
+    """`?by=` on the ledger: None when not asked."""
+    raw = request.query_params.get("by")
+    if raw is None:
+        return None
+    if raw not in get_args(LedgerBy):
+        raise ApiError("bad_request", "by must be space or surface")
+    if "months" not in request.query_params or "space" in request.query_params:
+        raise ApiError("bad_request", "by tells apart the months of every project: send months, and no space")
+    return cast("LedgerBy", raw)
 
 
 def routes(daemon: Daemon) -> list[BaseRoute]:
@@ -346,7 +359,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         limit = _limit(request, LEDGER_LIMIT_DEFAULT, LEDGER_LIMIT_MAX)
         space = request.query_params.get("space")  # one project's rows and totals; absent = every row
         scope = None if space is None else _space_arg(space)
-        return JSONResponse(daemon.ledger.page(limit, scope, _months(request)))
+        return JSONResponse(daemon.ledger.page(limit, scope, _months(request), _by(request)))
 
     def receipts(request: Request) -> Response:
         """One audit (ADR 0041): every project's receipts, newest first, a page at a time."""

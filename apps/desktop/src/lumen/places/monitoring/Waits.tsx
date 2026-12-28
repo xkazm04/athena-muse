@@ -24,24 +24,24 @@ export function Waits() {
       useWatch.setState((s) => ({ routines: s.routines?.map((x) => (x.id === r.id ? after : x)) ?? null }));
     });
   return (
-    <article className="lm-pp-monitoring__whole" data-kind="waits">
+    <article className="lm-monitoring__whole" data-kind="waits">
       <header>
         <Back />
-        <div className="lm-pp-monitoring__name">
-          <h2>{t("pp.monitoring.waits")}</h2>
+        <div className="lm-monitoring__name">
+          <h2>{t("monitoring.waits")}</h2>
         </div>
-        <p className="lm-pp-monitoring__state">{list.length ? t("pp.monitoring.waits.lead") : t("pp.monitoring.waits.none")}</p>
+        <p className="lm-monitoring__state">{list.length ? t("monitoring.waits.lead") : t("monitoring.waits.none")}</p>
       </header>
-      <ul className="lm-pp-monitoring__routines">
+      <ul className="lm-monitoring__routines">
         {list.map((r) => (
           <li key={r.id} data-waits={r.can_wait ? "" : undefined}>
             <span>
               <b dir="auto">{r.name}</b>
               <small dir="auto">{writes.refused[r.id] ?? spaces.find((s) => s.id === r.space_id)?.name ?? ""}</small>
             </span>
-            <button type="button" role="switch" aria-checked={r.can_wait} aria-label={`${r.name}: ${t("pp.monitoring.waits.can")}`} disabled={writes.busy === r.id} onClick={() => change(r)}>
+            <button type="button" role="switch" aria-checked={r.can_wait} aria-label={`${r.name}: ${t("monitoring.waits.can")}`} disabled={writes.busy === r.id} onClick={() => change(r)}>
               <i aria-hidden="true" />
-              {r.state === "paused" ? t("pp.monitoring.waits.paused") : r.can_wait ? t(holding ? "pp.monitoring.waits.held" : "pp.monitoring.waits.can") : t("pp.monitoring.waits.goes")}
+              {r.state === "paused" ? t("monitoring.waits.paused") : r.can_wait ? t(holding ? "monitoring.waits.held" : "monitoring.waits.can") : t("monitoring.waits.goes")}
             </button>
           </li>
         ))}

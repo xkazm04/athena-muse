@@ -144,7 +144,7 @@ async function dress(d, { theme, locale, palette, tier, letters }) {
 
 async function look(browser, d, [name, hash], { css, size, theme, locale, out, proto, press, named }) {
   const page = await Page.open(browser, { css, size });
-  if (proto) await page.send("Page.addScriptToEvaluateOnNewDocument", { source: `for (const p of ["projects", "book", "devices", "monitoring", "settings"]) localStorage.setItem("athena.lumen.proto." + p, ${JSON.stringify(proto)})` });
+  if (proto) await page.send("Page.addScriptToEvaluateOnNewDocument", { source: `for (const p of ["projects", "book", "devices", "settings"]) localStorage.setItem("athena.lumen.proto." + p, ${JSON.stringify(proto)})` });
   const said = [];
   const off = browser.on((m) => {
     if (m.sessionId !== page.sessionId) return;

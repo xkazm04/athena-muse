@@ -2,10 +2,9 @@ import { describe, expect, it } from "vitest";
 import type { LedgerRow, UsageSetting } from "../../../lib/contract";
 import { across, gpt, HERE, inHours, key, local, plan, session, there, week } from "../../around/testing/around";
 import { NOW } from "../../home/testing/homes";
-import { hillOf, soft, thinned } from "./hill";
-import { axisOf, limitFor, marksOf, namedOf } from "./lanes";
-import { accountOf, amount, apart, between, callsOf, computersOf, DAY, endOf, headOf, HOUR, leftOf, monthSpan, monthsOf, otherOf, sourceOf, spansOf, stepped, tally, unusedOf, usedAt } from "./model";
-import { drawVessel, levelAt, radiusAt, shapeOf, strands } from "./shapes";
+import { heightOf, hillOf, soft, thinned } from "./hill";
+import { axisOf, highsOf, LEAST, limitFor, marksOf, namedOf, TWO_LINES } from "./lanes";
+import { accountOf, accountsOf, amount, billOf, callsOf, DAY, endOf, halfOf, headOf, HOUR, idle, leftOf, monthSpan, monthsOf, otherOf, sourceOf, spansOf, stepped, tally, unusedOf, usedAt, wholeOf, withoutAccount } from "./model";
 
 const other = (over = {}) => plan({ id: "plan:claude_code:acc_studio", name: "Studio", on: [HERE], ...over });
 const row = (over: Partial<LedgerRow> = {}): LedgerRow => ({ id: 1, ts: inHours(-1), surface: "chat", space_id: "a", engine: "claude_code", model: "m", cost_estimated: true, latency_ms: 1, ok: true, ...over }) as LedgerRow;
@@ -27,6 +26,51 @@ describe("what is left", () => {
   });
 });
 
+describe("the two halves", () => {
+  const unused = key({ id: "key:meta", provider: "meta" }, { spent_usd: 0, held_usd: 0, forecast_usd: 0, budget_usd: undefined, used_pct: undefined });
+  const [spent, near] = [key({ id: "key:openai" }, { spent_usd: 40 }), key({ id: "dev_x/key:openai", room: "low" })];
+  const ids = (ways: { id: string }[]) => ways.map((w) => w.id);
+
+  it("have no model that runs on a computer of theirs, only who works without an account", () => {
+    const mine = local({ on: [there("Studio PC", { in_use: true }), there("Attic PC", { in_use: true, online: false })] });
+    expect(accountsOf([plan(), mine, key()])).toHaveLength(2);
+    expect(withoutAccount([plan(), mine]).map((o) => o.name)).toEqual(["Studio PC"]);
+    expect(ids(halfOf([mine, key(), plan()], "plan", NOW))).toEqual([plan().id]);
+  });
+
+  it("begin with what needs the person, then what is in use, then the most used", () => {
+    expect(ids(halfOf([unused, key(), spent, near], "key", NOW))).toEqual(["dev_x/key:openai", "key:openai", "key:anthropic", "key:meta"]);
+    const signedOut = other({ id: "plan:claude_code:acc_b", state: "signed_out", room: "unknown", windows: [], first: undefined });
+    expect(ids(halfOf([other({ windows: [week({ used_pct: 90 })] }), plan(), signedOut], "plan", NOW))).toEqual([signedOut.id, plan().id, other().id]);
+    expect([idle(unused, NOW), idle(key(), NOW), idle(plan(), NOW)]).toEqual([true, false, false]);
+  });
+
+  it("come to one sum of money, and to none ahead where one key does not tell", () => {
+    expect(billOf([key({}, { forecast_usd: 20 }), unused])).toEqual({ spent: 11.4, ahead: 20 });
+    expect(billOf([key({}, { forecast_usd: undefined }), unused]).ahead).toBeNull();
+    expect(billOf([])).toEqual({ spent: 0, ahead: 0 });
+  });
+});
+
+describe("how high a lane is", () => {
+  it("shares the room, gives words to what needs them and little to what is not used", () => {
+    const [a, b, c] = highsOf(["needs", "calm", "idle"], 260, 1) as [number, number, number];
+    expect(a).toBe(b);
+    expect(c).toBeCloseTo(a * 0.6);
+    const low = highsOf(["needs", "calm", "calm", "calm"], TWO_LINES + 3 * 30, 1);
+    expect(low[0]).toBe(TWO_LINES);
+    expect(low[1]).toBeCloseTo(30);
+  });
+
+  it("lets those wait that have no room, and always shows one", () => {
+    expect(highsOf(Array.from({ length: 30 }, () => "calm" as const), LEAST * 10, 1)).toHaveLength(10);
+    expect(highsOf(Array.from({ length: 30 }, () => "calm" as const), LEAST * 10, 2)).toHaveLength(5);
+    expect(highsOf(["needs", "calm"], 5, 1)).toHaveLength(1);
+    expect(highsOf([], 100, 1)).toEqual([]);
+    expect(highsOf(["calm"], 4000, 1)[0]).toBeLessThan(200);
+  });
+});
+
 describe("the one thing that matters", () => {
   const head = (...ways: Parameters<typeof across>[0]) => headOf(across(ways), NOW);
   it("is that we can go on, or that there is nothing to go on with", () => {
@@ -34,7 +78,8 @@ describe("the one thing that matters", () => {
     expect(head(plan({ on: [HERE] }))).toMatchObject({ kind: "idle", act: { do: "engine" } });
     expect(head(plan())).toMatchObject({ kind: "ok" });
     expect(head(plan()).act).toBeUndefined();
-    expect(head(local({ on: [{ ...HERE, in_use: true }] })).kind).toBe("free");
+    expect(head(local({ on: [{ ...HERE, in_use: true }] }), plan({ on: [HERE] })).kind).toBe("apart");
+    expect(head(local({ on: [there()] })).kind).toBe("none");
     expect(head(key({ on: [{ ...HERE, in_use: true }] }, { budget_usd: undefined })).kind).toBe("open");
   });
 
@@ -100,7 +145,10 @@ describe("how a limit was used", () => {
     const at = Date.parse("2026-12-10T10:00:00Z");
     expect(monthSpan(key(), [{ at, usd: 11.4 }], NOW)!.read).toHaveLength(2);
     expect(monthSpan(key(), [{ at, usd: 3 }], NOW)!.read).toHaveLength(1);
-    expect(monthSpan(key({}, { budget_usd: undefined }), null, NOW)).toBeNull();
+    // without a budget the month stands against a little more than it comes to, so nothing ends it
+    const open = key({}, { budget_usd: undefined, forecast_usd: 14.4 });
+    expect(wholeOf(open)).toBeCloseTo(20);
+    expect(monthSpan(open, null, NOW)).toMatchObject({ full: null, ahead: [{ used: 0.72 }] });
     const over = monthSpan(key({}, { forecast_usd: 30 }), null, NOW)!;
     expect(over.full).toBeGreaterThan(NOW);
     expect(over.full).toBeLessThan(over.to);
@@ -108,8 +156,8 @@ describe("how a limit was used", () => {
 });
 
 describe("where it went", () => {
-  it("keeps billed, plan and calls apart", () => {
-    const m = { calls: 7, cost_usd: 2, plan_usd: 30 };
+  it("keeps billed, plan and calls apart, and has none that no account paid for", () => {
+    const m = { calls: 9, free_calls: 2, cost_usd: 2, plan_usd: 30 };
     expect([amount(m, "billed"), amount(m, "plan"), amount(m, "calls"), amount(undefined, "calls")]).toEqual([2, 30, 7, 0]);
   });
 
@@ -120,31 +168,12 @@ describe("where it went", () => {
     expect(monthsOf([m("2020-01")], NOW, 24)).toHaveLength(24);
   });
 
-  it("says when two accounts share the calls of one program", () => {
-    const rows = [row(), row({ id: 2, engine: "codex" })];
-    expect(callsOf(plan(), [plan(), other()], rows)).toMatchObject({ shared: true, rows: [{ id: 1 }] });
-    expect(callsOf(plan(), [plan(), gpt()], rows).shared).toBe(false);
+  it("keeps the calls of two accounts apart, and guesses none that does not say", () => {
+    const rows = [row({ account: "acc_default" }), row({ id: 2, account: "acc_studio" }), row({ id: 3 }), row({ id: 4, engine: "codex" })];
+    expect(callsOf(plan(), rows)).toMatchObject({ unsaid: 1, rows: [{ id: 1 }] });
+    expect(callsOf(gpt(), rows)).toMatchObject({ unsaid: 0, rows: [{ id: 4 }] });
+    expect(callsOf(key({ on: [there()] }), rows)).toEqual({ rows: [], unsaid: 0 });
     expect(tally([row(), row(), row({ space_id: "b" })], (r) => r.space_id).map((x) => [x.key, x.calls])).toEqual([["a", 2], ["b", 1]]);
-  });
-});
-
-describe("the computers", () => {
-  it("are this one first, and one that is off last", () => {
-    const all = computersOf(across([plan(), gpt()], [there("Attic PC", { online: false }), there("Old PC")]), "");
-    expect(all.map((c) => [c.name, c.online, c.silent, c.uses.length])).toEqual([["Desk", true, false, 1], ["Laptop", true, false, 1], ["Old PC", true, true, 0], ["Attic PC", false, true, 0]]);
-  });
-
-  it("stand apart and inside, each as near as it can be to where it wants to be", () => {
-    const xs = apart([100, 100, 900], 200, 100, 900);
-    expect(xs).toEqual([100, 300, 900]);
-    expect(apart([500, 500, 500], 400, 0, 600)).toEqual([0, 300, 600]);
-    expect(apart([], 10, 0, 1)).toEqual([]);
-  });
-
-  it("that use nothing stand where there is most room", () => {
-    expect(between([200, 900, 1700], 1, 180, 1740)).toEqual([1300]);
-    expect(between([500], 2, 0, 1000)).toEqual([0, 1000]);
-    expect(between([], 1, 0, 100)).toEqual([50]);
   });
 });
 
@@ -155,39 +184,15 @@ it("steps a setting inside its range", () => {
   expect(stepped({ ...s, value: 50 }, -1)).toBe(50);
 });
 
-describe("a vessel", () => {
-  it("has the shape of its kind", () => {
-    expect([plan(), key(), key({}, { budget_usd: undefined }), local()].map(shapeOf)).toEqual(["jar", "glass", "open", "spring"]);
+describe("a shape", () => {
+  const scale = { x: (at: number) => (at - NOW) / HOUR, y: heightOf("key", 100, 100), floor: 100 };
+  it("grows for a key, and sinks for a subscription to what is left", () => {
+    expect([0, 0.25, 1].map(heightOf("key", 100, 100))).toEqual([100, 75, 0]);
+    expect([0, 0.25, 1].map(heightOf("plan", 100, 100))).toEqual([0, 25, 100]);
+    const span = { from: NOW, to: NOW + 100 * HOUR, read: [{ at: NOW + 5 * HOUR, used: 0.5 }], ahead: [], full: null, now: true };
+    expect(hillOf(span, { ...scale, y: heightOf("plan", 100, 100) }).body).toBe("M0 0L5 50L5 100L0 100Z");
   });
 
-  it("is as full as there is left: half of what it holds, and not half of its height", () => {
-    const y = levelAt("jar", 0.5);
-    let [under, all] = [0, 0];
-    for (let i = 0; i < 1000; i++) {
-      const t = (i + 0.5) / 1000;
-      const area = radiusAt("jar", t) ** 2;
-      all += area;
-      if (t < (levelAt("jar", 0) - y) / (levelAt("jar", 0) - levelAt("jar", 1))) under += area;
-    }
-    expect(under / all).toBeCloseTo(0.5, 1);
-  });
-
-  it("says that it is empty, and that nothing is known, in different ways", () => {
-    expect(drawVessel("jar", 0)).toMatchObject({ body: "", level: null });
-    expect(drawVessel("jar", null).full).toBe("");
-    expect(drawVessel("jar", 1).bare.length).toBeLessThan(drawVessel("jar", 0.5).bare.length);
-    expect(drawVessel("glass", 0.4).marks.match(/M/g)).toHaveLength(9);
-    expect(drawVessel("spring", null).full).not.toBe("");
-  });
-
-  it("lets its light arrive at one point", () => {
-    const ends = strands(0, 0, 100, 80).map((d) => Number(d.split(" ").at(-2)));
-    expect(Math.max(...ends) - Math.min(...ends)).toBeLessThan(5);
-  });
-});
-
-describe("a hill", () => {
-  const scale = { x: (at: number) => (at - NOW) / HOUR, y: (used: number) => 100 - used * 100 };
   it("is dotted where nothing was read", () => {
     const span = { from: NOW, to: NOW + 100 * HOUR, read: [{ at: NOW + 60 * HOUR, used: 0.5 }], ahead: [{ at: NOW + 100 * HOUR, used: 0.7 }], full: null, now: true };
     const hill = hillOf(span, scale);
@@ -215,8 +220,14 @@ describe("the axis of time", () => {
   it("marks where days begin, and names no more of them than have room", () => {
     const marks = marksOf("week", axis);
     expect(marks.every((at) => new Date(at).getHours() === 0)).toBe(true);
-    expect(namedOf("week", axis).every((at) => new Date(at).getDay() === 1)).toBe(true);
-    expect(namedOf("week", axisOf("week", NOW, 0, 1000, 2000)).length).toBe(marksOf("week", axisOf("week", NOW, 0, 1000, 2000)).length);
+    const short = axisOf("week", NOW, 500, 720, 940);
+    const named = namedOf("week", short, 58);
+    expect(named.some((at) => at < NOW - DAY) && named.some((at) => at > NOW + DAY)).toBe(true);
+    for (let i = 1; i < named.length; i++) expect(short.x(named[i]!) - short.x(named[i - 1]!)).toBeGreaterThan(55);
+    expect(namedOf("week", short, 110).length).toBeLessThan(named.length);
+    const wide = axisOf("week", NOW, 0, 1000, 2000);
+    expect(namedOf("week", wide, 58)).toEqual(marksOf("week", wide));
+    expect(namedOf("day", axisOf("day", NOW, 500, 700, 900), 58).every((at) => new Date(at).getHours() % 12 === 0)).toBe(true);
   });
 
   it("shows the shortest limit over a day and the longest over a week, and one that ran out over both", () => {

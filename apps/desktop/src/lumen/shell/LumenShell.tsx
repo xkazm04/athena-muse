@@ -32,7 +32,7 @@ import { ClosingAsk } from "../standing/Closing";
 import { WindowControls } from "./WindowControls";
 import { addRef, closePop, closeSheet, setBlueprint, setPointing, unfocus, useLayers, usePoint, usePop, useStageHooks } from "./state";
 import { leaveTurn, useTurn } from "./turn";
-import type { Phase, PlaceKey, StageKey, StageProps } from "./types";
+import { type Phase, type PlaceKey, type StageKey, type StageProps } from "./types";
 import { useTalking } from "../interview/here";
 import { Bubble } from "./Voice";
 import { Files, FilesChip } from "../pages/Files";

@@ -528,6 +528,8 @@ _ADDED = (
     ("spaces", "replay_bar", "INTEGER"),  # ADR 0055: the agreement it asks of a replay; NULL is the default
     ("ledger", "tag", "TEXT"),  # what a call was for within its surface (a report's layout marker); NULL none
     ("ledger", "effort", "TEXT"),  # how hard a program was asked to think (ADR 0135); NULL its default
+    # ADR NEXT-sp: the Claude account a call ran on; NULL on another engine and on a call from before this
+    ("ledger", "account", "TEXT"),
     # ADR 0045: a report version's question and bound kinds (the layout catalogue's key), how each part
     # came to be there, why it was saved, whether a pin saved it, and the layout it reused; NULL on a
     # version saved before (a composition, every part composed).

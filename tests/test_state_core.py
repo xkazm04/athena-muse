@@ -285,7 +285,7 @@ def test_gate_list_filters_newest_first(daemon: Daemon) -> None:
 
 def test_ledger_rows_and_totals(daemon: Daemon) -> None:
     empty = daemon.ledger.page(10)
-    nothing = {"unpriced": 0, "plan_calls": 0, "plan_usd": 0.0}
+    nothing = {"unpriced": 0, "plan_calls": 0, "plan_usd": 0.0, "free_calls": 0}
     assert empty["totals"] == {"calls": 0, "cost_usd": 0.0, "cost_estimated": False, **nothing}
     unpriced = daemon.ledger.record(
         surface="probe", space_id="", engine="scripted", model="m", latency_ms=3, ok=True
@@ -307,7 +307,8 @@ def test_ledger_rows_and_totals(daemon: Daemon) -> None:
     )
     page = daemon.ledger.page(2)
     assert len(page["rows"]) == 2 and page["rows"][0]["error"] == "boom"
-    assert page["totals"] == {"calls": 3, "cost_usd": 0.75, "cost_estimated": True, **nothing}
+    apart = {**nothing, "free_calls": 1}  # the simulated one
+    assert page["totals"] == {"calls": 3, "cost_usd": 0.75, "cost_estimated": True, **apart}
 
 
 def test_conversation_last_n_oldest_first(daemon: Daemon) -> None:

@@ -77,6 +77,7 @@ class Ledger:
     unpriced: int = 0
     plan_calls: int = 0
     plan_usd: float = 0.0
+    free_calls: int = 0  # calls no account paid for, the simulated ones among them
     scripted: int = 0  # calls answered by the scripted engine (simulated)
 
 

@@ -61,6 +61,7 @@ import {
   type ConsultTakeBody,
   type KeyProvider,
   type OfferedList,
+  type LedgerBy,
   type LedgerPage,
   type LookBody,
   type MarkBody,
@@ -506,11 +507,11 @@ export const cards = async (state?: CardFilter, of: { spaceId?: string; limit?: 
 export const decide = (cardId: string, verdict: Verdict, edited?: DecisionEdit) =>
   request<Card>("POST", path(ROUTES.decision, { card_id: cardId }), edited ? { verdict, edited } : { verdict });
 /** Newest first; `spaceId` keeps one project's rows and totals ("core" for core's); `months` adds the
- *  newest that many calendar months' totals (ADR 0083). */
-export const ledger = (limit?: number, spaceId?: string, months?: number) =>
+ *  newest that many calendar months' totals (ADR 0083), and `by` each of them in its parts, over every project. */
+export const ledger = (limit?: number, spaceId?: string, months?: number, by?: LedgerBy) =>
   request<LedgerPage>(
     "GET",
-    ROUTES.ledger + query({ limit, space: spaceId === undefined ? undefined : spaceRef(spaceId), months }),
+    ROUTES.ledger + query({ limit, space: spaceId === undefined ? undefined : spaceRef(spaceId), months, by }),
   );
 
 // A project's sites (ADR 0014): listed (stale ones are looked at again, changes arrive as `site`),

@@ -318,7 +318,8 @@ class Printed(Programs):
 
 def _plans(daemon: Daemon, around: Around, filled: datetime) -> None:
     """Both plans watched and read since long ago (`home_readings.py`), and Claude in use."""
-    import home_readings  # it stands beside this file, which a test loads by its path
+    import home_ledger  # they stand beside this file, which a test loads by its path
+    import home_readings
 
     usage = daemon.usage
     programs = Printed(around, filled)
@@ -331,6 +332,7 @@ def _plans(daemon: Daemon, around: Around, filled: datetime) -> None:
     usage.params.get = lambda key: watched.get(key) or kept(key)  # type: ignore[method-assign]
     programs.when = filled
     home_readings.put(daemon, around, filled)
+    home_ledger.whose(daemon, filled)
     usage.plans.poll(daemon, force=True, now=filled)
     programs.when = None
     usage.acting.runs = lambda _daemon: {"claude_code": MODEL}  # type: ignore[method-assign]

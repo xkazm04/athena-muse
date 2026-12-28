@@ -1,10 +1,10 @@
 // What Monitoring reads beside the ways (those are the bar's own store, around/store.ts): the settings, the accounts,
 // what the calls came to and who runs now. Each part is asked for by itself, so one that fails leaves the others, and
-// the page says which. The readings of a limit and the sums of each project are asked for when they are looked at.
+// the page says which. The readings of a limit and the months in their parts are asked for when they are looked at.
 
 import { create } from "zustand";
 import * as api from "../../../lib/api";
-import type { GlobalSpend, HomeMark, LedgerPage, Routine, UsageAccount, UsageReading, UsageSetting, UsageView } from "../../../lib/contract";
+import type { GlobalSpend, HomeMark, LedgerBy, LedgerPage, LedgerPart, Routine, UsageAccount, UsageReading, UsageSetting, UsageView } from "../../../lib/contract";
 import { DaemonError } from "../../../lib/daemon";
 import { createMirror } from "../../../lib/mirror";
 import { useMain } from "../../../main/store";
@@ -16,8 +16,6 @@ export const ROWS = 500;
 export const MONTHS = 24;
 /** A limit's readings are kept this long unless the person says otherwise (`history_days`). */
 const HISTORY_DAYS = 90;
-/** So many projects are asked at once for what they came to. */
-const AT_ONCE = 6;
 const MINUTE_MS = 60_000;
 
 export interface Parts {
@@ -38,12 +36,12 @@ interface Watch extends Parts {
   asked: boolean;
   /** By `source|window`; null while it is asked for. */
   readings: Record<string, UsageReading[] | null>;
-  /** What each project came to, by its id; null: all of them are being asked. */
-  places: Record<string, LedgerPage> | null;
-  placesFailed: number;
+  /** Every month in its projects and in its kinds of work; null while they are asked for. */
+  parted: Record<LedgerBy, LedgerPart[]> | null;
+  partedFailed: boolean;
 }
 
-const NONE: Watch = { usage: null, settings: null, accounts: null, spend: null, ledger: null, routines: null, going: null, failed: [], asked: false, readings: {}, places: null, placesFailed: 0 };
+const NONE: Watch = { usage: null, settings: null, accounts: null, spend: null, ledger: null, routines: null, going: null, failed: [], asked: false, readings: {}, parted: null, partedFailed: false };
 export const useWatch = create<Watch>()(() => ({ ...NONE }));
 
 const READS: { [K in PartKey]: () => Promise<NonNullable<Parts[K]>> } = {
@@ -108,23 +106,15 @@ export async function loadReadings(source: string, window: string): Promise<void
 }
 export const readingsOf = (all: Watch["readings"], source: string | null, window: string | undefined): UsageReading[] | null | undefined => (source && window ? all[keyOf(source, window)] : []);
 
-/** What each project came to by month, a few at a time. The daemon has the sum of a project, not of all at once. */
-export async function loadPlaces(ids: readonly string[]): Promise<void> {
-  const got: Record<string, LedgerPage> = {};
-  let failed = 0;
-  const left = [...ids];
-  await Promise.all(
-    Array.from({ length: AT_ONCE }, async () => {
-      for (let id = left.shift(); id !== undefined; id = left.shift()) {
-        try {
-          got[id] = await api.ledger(1, id, MONTHS);
-        } catch {
-          failed++;
-        }
-      }
-    }),
-  );
-  useWatch.setState({ places: got, placesFailed: failed });
+/** Asks what every month came to in each project and for each kind of work. */
+export async function loadParted(): Promise<void> {
+  const ask = async (by: LedgerBy) => (await api.ledger(1, undefined, MONTHS, by)).by ?? [];
+  try {
+    const [space, surface] = await Promise.all([ask("space"), ask("surface")]);
+    useWatch.setState({ parted: { space, surface }, partedFailed: false });
+  } catch {
+    useWatch.setState({ partedFailed: true });
+  }
 }
 
 /** The rows reach back to the moment `at`: all calls since then are among them. */

@@ -11,7 +11,4 @@ export const proto = {
   "proto.devices.one": "On the line",
   "proto.devices.two": "Cards",
   "proto.devices.three": "Painted",
-  "proto.monitoring.one": "Vessels",
-  "proto.monitoring.two": "Lanes",
-  "proto.monitoring.three": "Board",
 } as const;
