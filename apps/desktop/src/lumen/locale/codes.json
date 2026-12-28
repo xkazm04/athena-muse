@@ -689,6 +689,38 @@
       "n"
     ]
   },
+  "data.copy_bad": {
+    "en": "Athena is newer than your data and has to bring it up to date. The copy she makes of it first did not come out right, so she stopped. Nothing was changed.",
+    "slots": []
+  },
+  "data.newer": {
+    "en": "This data was last used by a newer Athena (version {version}). Start that one. Nothing here was changed.",
+    "slots": [
+      "version"
+    ]
+  },
+  "data.newer_copy": {
+    "en": "This data was last used by a newer Athena (version {version}). Start that one, or go back to the copy of {day}: {copy}, in the folder copies beside the data. Nothing here was changed.",
+    "slots": [
+      "copy",
+      "day",
+      "version"
+    ]
+  },
+  "data.no_room": {
+    "en": "Athena is newer than your data and has to bring it up to date. She makes a copy of it first, and there is no room for one: it needs {need} MB, and {free} MB are free. Nothing was changed.",
+    "slots": [
+      "free",
+      "need"
+    ]
+  },
+  "data.step": {
+    "en": "Athena is newer than your data and could not bring it up to date: step {step} did not go through. Your data is as it was, and the copy made before is {copy}, in the folder copies beside it.",
+    "slots": [
+      "copy",
+      "step"
+    ]
+  },
   "detail.busy": {
     "en": "Its layer is being composed already.",
     "slots": []

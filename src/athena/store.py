@@ -1,21 +1,27 @@
 """One SQLite file (WAL) is the truth for spaces, memory, conversations, ledger, cards, settings, drafts,
 twins, files, sites, apps, the outside agents a project connected, the apps connected to Athena, the
 receipts of what was done and the drafts the person judged, the composer's draft in each project, and
-the spans the daemon could not run its checks in."""
+the spans the daemon could not run its checks in.
+
+A new table goes into `_TABLES`, a new column of a table that has shipped into `_ADDED`: no number changes.
+Anything else (rows rewritten, a table or column taken out of those lists) is a new function in `STEPS`."""
 
 from __future__ import annotations
 
+import json
 import logging
+import re
 import sqlite3
 import threading
 from collections.abc import Callable, Iterable, Iterator
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 from pathlib import Path
 from typing import Any
 
-log = logging.getLogger(__name__)
+from athena import copies
+from athena.codes import said
 
-SCHEMA_VERSION = 1
+log = logging.getLogger(__name__)
 
 #: Said the same way in an index below and in the read it serves, or SQLite does not use it.
 RUN_ENDED = "COALESCE(ended, started)"
@@ -530,20 +536,21 @@ _LATE = (
 #: (ADR 0070). Every project and record stays; only the link to the people it was shared with ends.
 _PEOPLE_V1 = "people_outbox"
 
-# External-content index over memory.text, kept current by triggers so a delete anywhere stays honest.
-_FTS = """
-CREATE VIRTUAL TABLE IF NOT EXISTS memory_fts USING fts5(text, content='memory', content_rowid='rowid');
-CREATE TRIGGER IF NOT EXISTS memory_ai AFTER INSERT ON memory BEGIN
+# External-content index over memory.text, kept current by triggers so a delete anywhere stays honest. One
+# statement each: `executescript` would end the transaction an upgrade runs in.
+_FTS = (
+    "CREATE VIRTUAL TABLE IF NOT EXISTS memory_fts USING fts5(text, content='memory', content_rowid='rowid')",
+    """CREATE TRIGGER IF NOT EXISTS memory_ai AFTER INSERT ON memory BEGIN
   INSERT INTO memory_fts(rowid, text) VALUES (new.rowid, new.text);
-END;
-CREATE TRIGGER IF NOT EXISTS memory_ad AFTER DELETE ON memory BEGIN
+END""",
+    """CREATE TRIGGER IF NOT EXISTS memory_ad AFTER DELETE ON memory BEGIN
   INSERT INTO memory_fts(memory_fts, rowid, text) VALUES ('delete', old.rowid, old.text);
-END;
-CREATE TRIGGER IF NOT EXISTS memory_au AFTER UPDATE OF text ON memory BEGIN
+END""",
+    """CREATE TRIGGER IF NOT EXISTS memory_au AFTER UPDATE OF text ON memory BEGIN
   INSERT INTO memory_fts(memory_fts, rowid, text) VALUES ('delete', old.rowid, old.text);
   INSERT INTO memory_fts(rowid, text) VALUES (new.rowid, new.text);
-END;
-"""
+END""",
+)
 
 #: The first SQLite whose FTS5 takes the persistent `secure-delete` option (ADR 0058): a delete removes
 #: its words from the index's pages instead of leaving them until a merge. An index with it set is not
@@ -554,6 +561,77 @@ FTS_SECURE_DELETE = (3, 42, 0)
 #: The pages the connection keeps in memory: SQLite's own 2 MB is less than one read of a project list of
 #: hundreds goes through.
 CACHE_KB = 16_000
+
+
+_MAKES = re.compile(r"CREATE (UNIQUE INDEX|INDEX|TABLE) IF NOT EXISTS (\w+)")
+_MADE = [(m[1], m[2]) for m in _MAKES.finditer(_TABLES + ";".join(_LATE))]
+#: Every table, and every column added to one, that this Athena keeps something in. The data remembers the
+#: names of the Athena that used it last; one that is not here was made by a newer one.
+NAMES = frozenset({name for kind, name in _MADE if kind == "TABLE"} | {f"{t}.{c}" for t, c, _ in _ADDED})
+
+
+def _missing(db: sqlite3.Connection) -> bool:
+    """Whether the database lacks a table, a column or an index of this Athena's."""
+    have = {str(r[0]) for r in db.execute("SELECT name FROM sqlite_master")}
+    if _PEOPLE_V1 in have or not have.issuperset(name for _, name in _MADE):
+        return True
+    columns = {t: {r[1] for r in db.execute(f"PRAGMA table_info({t})")} for t in {t for t, _, _ in _ADDED}}
+    return any(column not in columns[table] for table, column, _ in _ADDED)
+
+
+def _add_what_is_missing(db: sqlite3.Connection) -> None:
+    """Adds each table, column and index the data does not have yet."""
+    names = {str(r[0]) for r in db.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+    if _PEOPLE_V1 in names:
+        for name in names:
+            if name.startswith("people_"):
+                db.execute(f"DROP TABLE {name}")
+    for stmt in _TABLES.split(";"):
+        if stmt.strip():
+            db.execute(stmt)
+    for table, column, kind in _ADDED:
+        if column not in {r[1] for r in db.execute(f"PRAGMA table_info({table})")}:
+            db.execute(f"ALTER TABLE {table} ADD COLUMN {column} {kind}")
+    for stmt in _LATE:
+        db.execute(stmt)
+
+
+#: What brings data from one version to the next, in order: the first takes it to 1, and its docstring says
+#: what it does. A step is only ever added at the end, and runs once, in the transaction of the whole upgrade.
+#: The first also runs whenever something is missing, whatever the version.
+STEPS: tuple[Callable[[sqlite3.Connection], None], ...] = (_add_what_is_missing,)
+SCHEMA_VERSION = len(STEPS)
+
+
+def _used_by(db: sqlite3.Connection) -> tuple[int, frozenset[str]]:
+    """The version of the data, and the names of the Athena that used it last: 0 and none before this was
+    kept. The version is `user_version`: an Athena from before that writes 1 over `meta.schema_version`."""
+    version = int(db.execute("PRAGMA user_version").fetchone()[0])
+    if version == 0:
+        return 0, frozenset()
+    row = db.execute("SELECT value FROM meta WHERE key = 'names'").fetchone()
+    return version, frozenset(json.loads(row[0])) if row else frozenset()
+
+
+def _refuse_newer(db: sqlite3.Connection, data: Path) -> None:
+    """Raises `copies.Unopened` for data a newer Athena used last. Names this one does not know say so only at
+    its own version: in older data they are what a step since then took out."""
+    version, names = _used_by(db)
+    if version > SCHEMA_VERSION or (version == SCHEMA_VERSION and not names <= NAMES):
+        raise copies.newer(data, f"{version}.{len(names)}")
+
+
+def _look(path: Path) -> sqlite3.Connection:
+    """A connection that only reads. While the app has the file open (its write-ahead log is beside it) it
+    reads through the log, so it sees the app's last writes. Otherwise it reads the file as it is and creates
+    nothing beside it (`immutable`)."""
+    live = path.with_name(path.name + "-wal").exists()
+    return sqlite3.connect(
+        f"{path.resolve().as_uri()}?mode=ro{'' if live else '&immutable=1'}",
+        uri=True,
+        check_same_thread=False,
+        isolation_level=None,
+    )
 
 
 def readable[R, T](what: str, rows: Iterable[R], read: Callable[[R], T | None]) -> list[T]:
@@ -579,9 +657,13 @@ class Store:
     def __init__(self, path: Path | str) -> None:
         self._lock = threading.RLock()
         self._depth = 0
+        self._logged = str(path) != ":memory:"  # a file keeps a write-ahead log; memory keeps none
+        self.data = Path(path).parent if self._logged else None  # the data folder, where its copies lie
+        if self.data is not None and Path(path).is_file() and Path(path).stat().st_size:
+            with closing(_look(Path(path))) as db:  # before anything is written, the log's file included
+                _refuse_newer(db, self.data)
         self._db = sqlite3.connect(str(path), check_same_thread=False, isolation_level=None)
         self._db.row_factory = sqlite3.Row
-        self._logged = str(path) != ":memory:"  # a file keeps a write-ahead log; memory keeps none
         self._path = Path(path) if self._logged else None
         self._reads = 0  # snapshots open now
         self._owed = False  # a checkpoint they put off
@@ -594,25 +676,27 @@ class Store:
         self._db.execute("PRAGMA secure_delete=ON")
         self.fts = False  # set by migrate(): whether FTS5 is compiled in
         self.read_only = False  # True only for `reading`: a part's start-up write is skipped
-        self.migrate()
+        try:
+            self.migrate()
+        except BaseException:
+            self._db.close()
+            raise
 
     @classmethod
     def reading(cls, path: Path) -> Store:
         """The store opened only to read (ADR 0063): no migration, no change of journal, and any write
-        raises. While the app has the file open (its write-ahead log is beside it) it reads through the
-        log, so it sees the app's last writes. Otherwise it reads the file as it is and creates nothing
-        beside it (`immutable`)."""
+        raises. Data a newer Athena used last is refused here too."""
         path = Path(path)
-        live = path.with_name(path.name + "-wal").exists()
         found = cls.__new__(cls)
         found._lock = threading.RLock()
         found._depth = 0
-        found._db = sqlite3.connect(
-            f"{path.resolve().as_uri()}?mode=ro{'' if live else '&immutable=1'}",
-            uri=True,
-            check_same_thread=False,
-            isolation_level=None,
-        )
+        found.data = path.parent
+        found._db = _look(path)
+        try:
+            _refuse_newer(found._db, path.parent)
+        except BaseException:
+            found._db.close()
+            raise
         found._db.row_factory = sqlite3.Row
         found._logged = False  # it writes nothing, so it has nothing to checkpoint
         found._path = None
@@ -643,7 +727,7 @@ class Store:
                 yield self._db
             except BaseException:
                 self._depth -= 1
-                if outer:
+                if outer and self._db.in_transaction:  # SQLite ends it itself on a full disk
                     self._db.execute("ROLLBACK")
                 raise
             self._depth -= 1
@@ -696,6 +780,15 @@ class Store:
         with self.tx() as db:
             return db.execute(sql, params).rowcount
 
+    def gone_for_good(self) -> None:
+        """Words were deleted for good and the delete is committed: takes the copies made before an
+        upgrade (ADR 0134) and the log (ADR 0058), which held them too. Inside a transaction it does
+        nothing: a delete that could still be undone costs no copy, and whoever commits calls it."""
+        with self._lock:
+            if not self._depth:
+                copies.drop(self.data)
+                self.checkpoint()
+
     def checkpoint(self) -> bool:
         """Copies the write-ahead log into the database file and empties the log (ADR 0058), so the
         words a delete removed are in neither. Only outside a transaction; False when it did not run
@@ -711,39 +804,66 @@ class Store:
             return bool(busy == 0)
 
     def migrate(self) -> None:
+        """Brings the data to this Athena's version: a copy first (`copies.make`), then every step it has not
+        had, all in one transaction. Raises `copies.Unopened`, the data as it was, when either fails."""
         with self._lock:
-            names = {
-                str(r[0]) for r in self._db.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
-            }
-            if _PEOPLE_V1 in names:
-                for name in names:
-                    if name.startswith("people_"):
-                        self._db.execute(f"DROP TABLE {name}")
-            for stmt in _TABLES.split(";"):
-                if stmt.strip():
-                    self._db.execute(stmt)
-            for table, column, kind in _ADDED:
-                have = {r["name"] for r in self._db.execute(f"PRAGMA table_info({table})")}
-                if column not in have:
-                    self._db.execute(f"ALTER TABLE {table} ADD COLUMN {column} {kind}")
-            for stmt in _LATE:
-                self._db.execute(stmt)
-            try:
-                had = self._db.execute("SELECT 1 FROM sqlite_master WHERE name = 'memory_fts'").fetchone()
-                self._db.executescript(_FTS)
-                if had is None:  # a new index over rows already kept (FTS5 arrived later): fill it
-                    self._db.execute("INSERT INTO memory_fts(memory_fts) VALUES ('rebuild')")
-                self.fts = True
-            except sqlite3.OperationalError:  # FTS5 not compiled in: recall falls back to LIKE
-                self.fts = False
-            if self.fts and sqlite3.sqlite_version_info >= FTS_SECURE_DELETE:  # kept by the index itself
-                self._db.execute("INSERT INTO memory_fts(memory_fts, rank) VALUES ('secure-delete', 1)")
-            self._db.execute(
-                "INSERT INTO meta(key, value) VALUES ('schema_version', ?) "
-                "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-                (str(SCHEMA_VERSION),),
-            )
+            version, names = _used_by(self._db)
+            missing = _missing(self._db)
+            due = [n for n in range(1, SCHEMA_VERSION + 1) if n > version or (n == 1 and missing)]
+            if not due and names == NAMES:
+                self._index()
+                return
+            fresh = self._db.execute("SELECT 1 FROM sqlite_master LIMIT 1").fetchone() is None
+            copy: Path | None = None
+            with self.tx() as db:  # nothing else writes between the copy and the steps
+                if due and not fresh and self.data is not None:
+                    copy = copies.make(db, self.data, version)
+                for n in due:
+                    self._step(db, n, copy)
+                self._index()
+                db.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
+                kept = {"schema_version": str(SCHEMA_VERSION), "names": json.dumps(sorted(NAMES))}
+                db.executemany("INSERT OR REPLACE INTO meta(key, value) VALUES (?, ?)", kept.items())
+                if copy is not None:  # its starts and days are counted anew
+                    db.execute("DELETE FROM meta WHERE key = ?", (copies.COUNT,))
+            if copy is not None:
+                copies.keep_only(copy)
+
+    def _step(self, db: sqlite3.Connection, n: int, copy: Path | None) -> None:
+        step = STEPS[n - 1]
+        try:
+            step(db)
+        except Exception as e:
+            log.error("step %d of the upgrade did not go through (%s): %s", n, step.__doc__, e)
+            if copy is None:  # a new folder: there is nothing to keep
+                raise
+            raise copies.Unopened(said("data.step", step=n, copy=copy.name)) from e
+
+    def _index(self) -> None:
+        """The recall index, made when it is not there. FTS5 not compiled in: recall falls back to LIKE."""
+        db = self._db
+        had = db.execute("SELECT 1 FROM sqlite_master WHERE name = 'memory_fts'").fetchone()
+        try:
+            for stmt in _FTS:
+                db.execute(stmt)
+            if had is None:  # a new index over rows already kept (FTS5 arrived later): fill it
+                db.execute("INSERT INTO memory_fts(memory_fts) VALUES ('rebuild')")
+            self.fts = True
+        except sqlite3.OperationalError:
+            self.fts = False
+        if self.fts and sqlite3.sqlite_version_info >= FTS_SECURE_DELETE:  # kept by the index itself
+            db.execute("INSERT INTO memory_fts(memory_fts, rank) VALUES ('secure-delete', 1)")
+
+    def good_start(self) -> None:
+        """The daemon is up on this data: counted while a copy from before an upgrade is kept."""
+        if self.data is not None and (self.data / copies.FOLDER).is_dir():
+            with self.tx() as db:
+                copies.count_start(db, self.data)
 
     def close(self) -> None:
         with self._lock:
             self._db.close()
+
+
+if __name__ == "__main__":  # python -m athena.store restore <data folder>
+    raise SystemExit(copies.main())

@@ -8,7 +8,7 @@
   },
   "stats": {
     "contexts": 45,
-    "files": 2175
+    "files": 2178
   },
   "groups": [
     {
@@ -1092,6 +1092,8 @@
         "src/athena/admission.py",
         "src/athena/contracts/home.py",
         "src/athena/contracts/projects.py",
+        "src/athena/codes/data.py",
+        "src/athena/copies.py",
         "src/athena/export.py",
         "src/athena/home.py",
         "src/athena/leftovers.py",
@@ -1114,7 +1116,8 @@
         "tests/test_scale_reads.py",
         "tests/test_spaces_list_cost.py",
         "tests/test_state_core.py",
-        "tests/test_state_http.py"
+        "tests/test_state_http.py",
+        "tests/test_upgrade.py"
       ],
       "entry_points": [
         "src/athena/spaces.py",
