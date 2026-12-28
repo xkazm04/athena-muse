@@ -15,9 +15,9 @@ says what it found. Neither publishes anything.
 
 ## Support matrix
 
-| | Windows 11, x64 | Windows 11, ARM64 |
+| | x64 | Windows 11, ARM64 |
 | --- | --- | --- |
-| Installer for x64 | not tried here: no such computer; GitHub's `windows-latest` is to try it | verified-under-emulation, 2026-12-28 |
+| Installer for x64 | verified-natively on Windows Server 2025 (GitHub's `windows-latest`), 2026-12-28; Windows 11 itself not tried | verified-under-emulation, 2026-12-28 |
 | Installer for ARM64 | refuses with words, before anything is changed; tried 2026-12-28 with a stand-in installer made to believe it is there | verified-natively, 2026-12-28 |
 
 An x64 installer works on an ARM64 computer, slower. The page a person downloads from should name both. Windows 10 is
@@ -93,7 +93,11 @@ held file; the Task Scheduler entry of another program left alone; uninstalled; 
    they differ (`--check` says which).
 2. Commit. A build from a checkout with changes says `"dirty": true` in its record, and is not one to give away.
 3. Build both, and climb the ladder with each: once by itself, and once with `--upgrade-from` the last release.
-4. `ai.athena.desktop` is fixed for good by the first public release: another identifier would leave the person's data behind.
+4. Push the tag `vX.Y.Z`. `.github/workflows/release.yml` builds both on GitHub's x64 and ARM64 machines, climbs the ladder on each
+   and leaves a **draft** release with both installers, `SHA256SUMS.txt` and the text of `scripts/release/NOTES.md`. Only those who
+   may write to the repository see it. A person reads it and publishes it; from then on installed copies say that a newer version is out.
+   A branch `release-trial/<anything>` does the same for a draft named after its commit, which is thrown away.
+5. `ai.athena.desktop` is fixed for good by the first public release: another identifier would leave the person's data behind.
 
 A new CPython: both addresses and hashes in `pins.json`. The build says what is new in it that no licence names.
 
@@ -124,5 +128,7 @@ up for it, ARM64 only (n=2, 80 and 106 s): there is no older release.
 
 ## Open
 
-- A native x64 run, a real certificate, and Windows' own warning page have not been seen.
+- Windows 11 on an x64 computer, a real certificate, and Windows' own warning page have not been seen.
+- WebView2 comes with Windows and is another version on every computer. Version 158 ended Athena where 159 did not (2026-12-28,
+  `holds_pages` in `pages.rs`): the ladder on one computer says nothing about another version.
 - The hearing program for local voices is x64 only and runs emulated on ARM64.
