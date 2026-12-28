@@ -197,7 +197,7 @@ export function Ready({ b, wide }: { b: BuildUp; wide: boolean }) {
       </div>
       <ol className="jr-steps">
         <li>
-          <b>{built ? t("journey.ready.connected") : t("journey.ready.whenSign")}</b>
+          <b>{built ? t("journey.ready.allowed") : t("journey.ready.whenSign")}</b>
           <span>{t("journey.ready.access", { list: sources.map((s) => s.label).join(comma()) || t("journey.ready.nothing") })}</span>
         </li>
         <li>
@@ -206,7 +206,7 @@ export function Ready({ b, wide }: { b: BuildUp; wide: boolean }) {
         </li>
         <li>
           <b>{t("journey.ready.always")}</b>
-          <span>{gated.length ? t("journey.ready.asksFirst", { list: gated.map((x) => x.label).join(comma()) }) : t("journey.ready.nothingLeaves")}</span>
+          <span>{gated.length ? t("journey.ready.asksFirst", { list: gated.map((x) => x.label).join(comma()) }) : t("journey.ready.nothingSent")}</span>
         </li>
       </ol>
       {b.carry.length ? (

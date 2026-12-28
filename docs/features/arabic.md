@@ -347,7 +347,7 @@ every file) passed before this was committed.
 | draft / first sketch (a blueprint's) | مسودة / تصوّر أولي |
 | brief (a project's) | موجز |
 | channel / chat / email | قناة / الدردشة / البريد الإلكتروني |
-| limits (a twin's) / private matters | الحدود / الأمور الخاصة |
+| limits (a twin's) / what goes out | الحدود / ما يخرج |
 | Connected / connect / did not connect | متصل / ربط / تعذّر ربط |
 | Read-only | للقراءة فقط |
 | workspace | مساحة العمل |

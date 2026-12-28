@@ -376,16 +376,24 @@ def picture(plan: BuildUpPlan, answers: list[Answer], bp: Blueprint, engine_labe
     if sources:
         n = len(sources)
         does.append(
-            f"Read {n} source{'s' if n != 1 else ''}, read-only: {', '.join(p['label'] for p in sources)}"
+            f"Read {n} source{'s' if n != 1 else ''} when you ask, read-only: "
+            f"{', '.join(p['label'] for p in sources)}"
         )
-    does += [f"Keep {p['label']} current" for p in tiles]
+    if tiles:
+        n = len(tiles)
+        does.append(
+            f"Set up {n} panel{'s' if n != 1 else ''}, empty until something goes in: "
+            f"{', '.join(p['label'] for p in tiles)}"
+        )
     does += [f"Draft {p['label']} for you to sign" for p in gated]
     how = {a["question"]: a["source"] for a in answers}
     decide = [f"Sign {p['label']}" for p in gated]
     for q in plan["questions"]:
         if how.get(q["id"]) == "assumed":
             decide.append(f"Confirm what I assumed: {_named(q)}")
-    behind = [f"A read-only copy of {p['label']} on this computer" for p in sources if p.get("kind") != "you"]
+    behind = [
+        f"A copy of {p['label']} on this computer, once added" for p in sources if p.get("kind") == "file"
+    ]
     behind += [
         f"{p['label']}: what it carries leaves this computer" for p in bp["parts"] if p["state"] == "warm"
     ]
@@ -434,7 +442,7 @@ def signature(plan: BuildUpPlan, answers: list[Answer], bp: Blueprint, rev: int)
     checks.append(
         f"Leaves this computer: {', '.join(warm)}"
         if warm
-        else "Nothing leaves this computer without your signature"
+        else "Nothing is sent to others or bought without your signature"
     )
     checks += [f"Locked: {rule}" for rule in plan["locks"]]
     assumptions: list[AssumedLine] = []
