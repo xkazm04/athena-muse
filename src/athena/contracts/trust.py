@@ -33,7 +33,32 @@ Verdict = Literal["approve", "decline"]
 #: What came of an action a receipt records (ADR 0041): `unknown` = it was sent and no answer came, so it
 #: may have happened; never read as failed, which would invite a second send.
 ReceiptOutcome = Literal["ok", "unknown", "failed"]
-Surface = Literal["turn", "probe", "design", "rehearsal", "twin", "report", "routine", "replay", "run"]
+Surface = Literal[
+    "turn",
+    "probe",
+    "design",
+    "rehearsal",
+    "twin",
+    "report",
+    "routine",
+    "replay",
+    "run",
+    # a page of her own (wave 1)
+    "stand",  # what the page stands on: kinds, values, figures, lists
+    "page",  # the page written
+    "page_mend",
+    "page_live",  # likely entries for two weeks
+    "page_read",  # the reader of those two weeks
+    "page_say",  # a sentence typed under the page
+    "page_carry",  # what follows from an entry
+    "page_says",  # her words of the day
+    "page_reread",  # read once more before the person comes
+    "trade",  # what people of the trade would ask first
+    "fill",
+    "fill_read",  # the second reader of what was put in
+    "consult",
+    "reading_file",
+]
 ActionName = Literal[
     "recall",
     "remember",

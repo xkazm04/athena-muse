@@ -1,0 +1,31 @@
+{"id": "campaign@mo", "simulated": true, "today": "2027-01-11",
+"stand": {"language": "en",
+"question": "What that my friends did should come back next session?",
+"answer": "next",
+"values": [{"key":"pages","label":"pages in my campaign notes","type":"number","unit":"pages"},{"key":"searched","label":"pages I have searched for old threads","type":"number","unit":"pages"},{"key":"per_session","label":"old threads per session (draft: 2, usual for home games with about five players)","type":"number","unit":"threads","draft":2},{"key":"often","label":"how often we play","type":"choice","choices":["every week","every two weeks","about once a month"]}],
+"reads": {"thread":["name","sort","evening","comes","knows","planned","state"],"session":["name","day"]},
+"changes": {"thread":["name","sort","evening","comes","knows","planned","state","+","-"],"session":["name","day","+","-"],"value":["pages","searched","per_session","often"]},
+"leaves": [{"label":"Take my Friday prep sheet","does":"take","to":"me"},{"label":"Ask Athena to help find threads in my notes","does":"ask","to":"Athena"}],
+"kinds": [
+{"key":"thread","name":"thread","plural":"threads","title":"name","fields":[{"key":"name","label":"what they did or what is hanging","type":"words"},{"key":"sort","label":"what sort","type":"choice","choices":["promise","loose thread","change to a place"]},{"key":"evening","label":"from evening","type":"number"},{"key":"comes","label":"what could come of it","type":"words"},{"key":"knows","label":"do the players know?","type":"choice","choices":["they know","not told, not decided","secret for now","to tell them"]},{"key":"planned","label":"comes back in","type":"link","kind":"session"},{"key":"state","label":"state","type":"choice","choices":["open","settled"]}]},
+{"key":"session","name":"session","plural":"sessions","title":"name","fields":[{"key":"name","label":"session","type":"words"},{"key":"day","label":"day","type":"day"}]}],
+"figures": [
+{"key":"unsearched","label":"notes not yet searched","unit":"pages","says":"The pages of my notes minus the pages I have searched for old threads; while any are left, this page may be missing some.","rule":{"minus":[{"value":"pages"},{"value":"searched"}]}},
+{"key":"open","label":"open threads written down here","unit":"threads","says":"The threads entered on this page that are still open, not counting any still buried in my notes.","rule":{"count":"thread","where":[{"field":"state","is":"open"}]}},
+{"key":"next_day","label":"next session","unit":"","says":"The earliest session day entered here, from today up to a year ahead.","rule":{"pick":"least","of":"day","from":"session","take":"day","where":[{"field":"day","within_days":365}]}},
+{"key":"days_left","label":"until we play","unit":"days","says":"The days from today to the next session entered here.","rule":{"days_to":"next_day"}},
+{"key":"picked","label":"threads picked to come back","unit":"threads","says":"The open threads I have set for a session from today up to a year ahead.","rule":{"count":"thread","where":[{"field":"state","is":"open"},{"field":"planned.day","within_days":365}]}},
+{"key":"room","label":"room for more old threads","unit":"threads","says":"My number of old threads per session (a draft of 2 until I change it) minus the open threads I have set for any session from today up to a year ahead.","rule":{"minus":[{"value":"per_session"},"picked"]}},
+{"key":"undecided","label":"tell them or not?","unit":"threads","says":"The open threads marked here as not told to the players and not yet decided.","rule":{"count":"thread","where":[{"field":"state","is":"open"},{"field":"knows","is":"not told, not decided"}]}}],
+"lists": [
+{"key":"next","label":"coming back","kind":"thread","where":[{"field":"state","is":"open"},{"field":"planned.day","within_days":365}],"order":["planned.day","evening"]},
+{"key":"waiting","label":"open, waiting for a session","kind":"thread","where":[{"field":"state","is":"open"},{"any":[{"field":"planned","filled":false},{"field":"planned.day","before":"today"}]}],"order":["evening"]},
+{"key":"to_decide","label":"not told, not decided","kind":"thread","where":[{"field":"state","is":"open"},{"field":"knows","is":"not told, not decided"}],"order":["evening"]}]},
+"records": [
+{"kind":"value","key":"pages","value":40,"source":{"from":"you, in the first talk","day":"2027-01-11"}},
+{"kind":"value","key":"per_session","value":2,"assumed":true,"source":{"from":"drafted by Athena","day":"2027-01-11"}},
+{"kind":"session","key":"jan-24","name":"Session on 24 January","day":"2027-01-24","source":{"from":"you, in the first talk","day":"2027-01-11"}},
+{"kind":"thread","key":"widows-son","name":"Promise to the miller's widow to find her son","sort":"promise","knows":"they know","planned":"jan-24","state":"open","assumed":true,"source":{"from":"drafted by Athena","day":"2027-01-11"}},
+{"kind":"thread","key":"harrow","name":"The bandit Harrow, whom they let go","sort":"loose thread","knows":"they know","planned":"jan-24","state":"open","assumed":true,"source":{"from":"drafted by Athena","day":"2027-01-11"}},
+{"kind":"thread","key":"ring","name":"The ring that belongs to the duke's dead wife","sort":"loose thread","state":"open","source":{"from":"you, in the first talk","day":"2027-01-11"}},
+{"kind":"thread","key":"burned-town","name":"The town burning","sort":"change to a place","evening":9,"knows":"not told, not decided","state":"open","source":{"from":"you, in the first talk","day":"2027-01-11"}}]}

@@ -500,6 +500,71 @@ CATALOGUE: tuple[Param, ...] = (
         USAGE_BUDGET_MAX,
         "USD",
     ),
+    # A page of her own (wave 1). The parts that read these come with the packages after this one.
+    Param(
+        "page_call_s",
+        "Wait at most this long for one call that writes a page",
+        "number",
+        900.0,
+        60,
+        1800,
+        "seconds",
+    ),
+    Param("page_mends", "Mend a new page at most this many times", "number", 2.0, 0, 4, "times"),
+    Param(
+        "page_letters_goal",
+        "Aim for a page of about this many letters",
+        "number",
+        32000.0,
+        8000,
+        60000,
+        "letters",
+    ),
+    Param(
+        "page_model",
+        "Who writes a page (same: the project's own model)",
+        "choice",
+        "writer",
+        choices=("writer", "reader", "same"),
+    ),
+    Param(
+        "page_mender",
+        "Who mends a page (same: the project's own model)",
+        "choice",
+        "reader",
+        choices=("reader", "writer", "same"),
+    ),
+    Param("page_read", "Live two weeks with a new page and read it before you get it", "flag", True),
+    Param("page_says", "Say on a page what matters today", "flag", True),
+    Param(
+        "page_reread",
+        "Read a page once more before you come, on a day after you entered something",
+        "flag",
+        True,
+    ),
+    Param("page_carry", "Carry an entry on to what else it changes", "flag", True),
+    Param(
+        "page_carry_quiet_ms",
+        "Carry it on once you have entered nothing for this long",
+        "number",
+        2500.0,
+        1000,
+        10000,
+        "milliseconds",
+    ),
+    Param("fill_read", "Read a second time what she put into a page", "flag", True),
+    Param(
+        "trade_asks",
+        "Questions she adds that people of the trade would ask, at most",
+        "number",
+        2.0,
+        0,
+        4,
+        "questions",
+    ),
+    Param(
+        "fill_asks_at_once", "Missing values a page asks for at once, at most", "number", 2.0, 0, 5, "values"
+    ),
 )
 BY_KEY = {p.key: p for p in CATALOGUE}
 

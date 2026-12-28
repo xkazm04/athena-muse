@@ -55,6 +55,7 @@ export const use = {
   "use.kinds.rsvp": { one: "answer", other: "answers" },
   "use.kinds.note": { one: "note", other: "notes" },
   "use.kinds.item": { one: "line", other: "lines" },
+  "use.kinds.own": { one: "entry", other: "entries" },
 
   // figures and units
   "use.unit.code": "{v} {code}",

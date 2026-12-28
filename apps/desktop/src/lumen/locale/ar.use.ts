@@ -71,6 +71,7 @@ export const use = {
   "use.kinds.rsvp": { zero: "ردود", one: "رد", two: "ردود", few: "ردود", many: "ردًّا", other: "رد" },
   "use.kinds.note": { zero: "ملاحظات", one: "ملاحظة", two: "ملاحظات", few: "ملاحظات", many: "ملاحظة", other: "ملاحظة" },
   "use.kinds.item": { zero: "أسطر", one: "سطر", two: "سطران", few: "أسطر", many: "سطرًا", other: "سطر" },
+  "use.kinds.own": { zero: "إدخالات", one: "إدخال", two: "إدخالان", few: "إدخالات", many: "إدخالًا", other: "إدخال" },
 
   // figures and units
   "use.unit.code": "{v} {code}",

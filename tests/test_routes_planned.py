@@ -35,7 +35,7 @@ def _built(daemon: Daemon) -> list[tuple[str, set[str]]]:
 
 def test_every_planned_route_answers_501_with_its_track(client: TestClient) -> None:
     for key, planned in routes_planned.PLANNED.items():
-        for method in planned.methods:
+        for method in planned.methods if not planned.kept else ():
             r = client.request(method, _concrete(ROUTES[key]))
             assert r.status_code == 501, (key, method, r.status_code)
             body = r.json()
@@ -46,15 +46,18 @@ def test_every_planned_route_answers_501_with_its_track(client: TestClient) -> N
 def test_planned_routes_are_behind_the_bearer(daemon: Daemon) -> None:
     bare = TestClient(create_app(daemon, token=TOKEN))
     for key, planned in routes_planned.PLANNED.items():
-        r = bare.request(planned.methods[0], _concrete(ROUTES[key]))
-        assert r.status_code == 401, key
+        for method in planned.methods:
+            assert bare.request(method, _concrete(ROUTES[key])).status_code == 401, key
 
 
 def test_a_route_is_planned_or_built_never_both(daemon: Daemon) -> None:
     served = _built(daemon)
     for key, planned in routes_planned.PLANNED.items():
         clash = [(p, m) for p, m in served if p == ROUTES[key] and m & set(planned.methods)]
-        assert not clash, f"{key} is built now: take it out of PLANNED ({clash})"
+        if planned.kept:  # its own module reads the body already
+            assert clash, f"{key} answers from a kept project, but nothing serves it"
+        else:
+            assert not clash, f"{key} is built now: take it out of PLANNED ({clash})"
     paths = {p for p, _ in served}
     unserved = {k for k, p in ROUTES.items() if p not in paths and k not in routes_planned.PLANNED}
     assert unserved <= PEERS_ONLY, unserved - PEERS_ONLY
