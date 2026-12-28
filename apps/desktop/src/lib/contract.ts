@@ -4882,6 +4882,8 @@ export interface AccessSignature {
   usual?: string[];
   /** what nobody can know yet, so that nothing counts it */
   uncounted?: string[];
+  /** who must not know of what, out of the page's promise */
+  kept_from?: PageKeptFrom[];
   /** what writing the page will take, est.; omitted when nobody can say */
   page_cost_usd?: number;
 }

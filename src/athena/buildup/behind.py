@@ -338,14 +338,17 @@ def _n(value: float) -> str:
 
 
 def on_paper(kept: Kept, signature: AccessSignature) -> None:
-    """What the paper says beyond the plan: what is kept, how it counts, what was read how, and what is usual
-    or not counted. How it counts is never cut short: `sign` signs every figure that counts something."""
+    """What the paper says beyond the plan: what is kept, how it counts, who must not know of what, what was
+    read how, and what is usual or not counted. How it counts is never cut short: `sign` signs every figure
+    that counts something."""
     own = cast("OwnSet | None", kept["plan"].get("own"))
     if own is not None:
         signature["keeps"] = [k["plural"] for k in own["kinds"]]
         signature["counts"] = [f["says"] for f in own["figures"] if "none" not in f["rule"]]
         if worked := kept.get("stood", {}).get("worked"):
             signature["worked"] = worked
+        if secret := kept["plan"].get("promise", {}).get("kept_from"):
+            signature["kept_from"] = secret
         if own.get("readings"):
             signature["readings"] = [f"{r['word']}: {r['read']}" for r in own["readings"]]
     lacks = missing(kept)
