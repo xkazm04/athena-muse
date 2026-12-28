@@ -56,7 +56,9 @@ not tried. Installers are unsigned, so Windows warns when one is opened, and the
 - **The installer** is Tauri's own NSIS one with `src-tauri/windows/hooks.nsh`, which says at its top what it adds.
 - **Signing** (`sign.mjs`) is one function. With nothing configured it signs nothing. With `ATHENA_SIGN_COMMAND`, a command line
   in which `%1` stands for the file, every program without a valid signature is signed, then the uninstaller and the
-  installer, and Windows is asked about each (`Get-AuthenticodeSignature`). No certificate was tried yet, only a stand-in.
+  installer, and Windows is asked about each (`Get-AuthenticodeSignature`). No certificate was tried yet, only a stand-in: a
+  build with it went through every program and Tauri's own plugins, and not as far as the installer, which a real signature
+  on those plugins is needed for.
 
 ## The ladder
 
@@ -86,6 +88,21 @@ held file; the Task Scheduler entry of another program left alone; uninstalled; 
 4. `ai.athena.desktop` is fixed for good by the first public release: another identifier would leave the person's data behind.
 
 A new CPython: both addresses and hashes in `pins.json`. The build says what is new in it that no licence names.
+
+## Measured
+
+On one ARM64 computer (Windows 11 Pro, 20 cores) on 2026-12-28, version 0.1.0, commit da5d5fa1.
+
+| | x64 | ARM64 |
+| --- | --- | --- |
+| Installer | 91.2 MB | 89.6 MB |
+| Installed | 164.3 MB in 5,424 files | 162.3 MB in 5,423 files |
+| Built, both cells side by side, Rust's dependencies compiled before (n=4) | 115 to 208 s | 117 to 209 s |
+| The ladder, whole (n=2 and n=3) | 71 and 112 s, emulated | 71 to 110 s |
+| Two builds of the same sources | the same runtime, hash by hash | the same runtime, hash by hash |
+
+The program itself differs between two builds of one commit, and with it the installer. The upgrade was climbed from a 0.0.9 made
+up for it, ARM64 only (n=2, 80 and 106 s): there is no older release.
 
 ## Verified by
 
