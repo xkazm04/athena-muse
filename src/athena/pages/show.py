@@ -109,6 +109,13 @@ def _made(own: OwnSet, records: list[PageRecord], day: str) -> list[PageRecord]:
     return out
 
 
+def _long(name: str, n: int) -> str:
+    """Another name of its own; each fifth as long as people write them, in the words of the first."""
+    while n % 5 == 2 and 0 < len(name) < 44:
+        name = f"{name}, {name}"
+    return f"{name[:70]} {n}"
+
+
 def _many(own_set: OwnSet, records: list[PageRecord], day: str) -> list[PageRecord]:
     records = [*records, *_made(own_set, records, day)]
     own = [r for r in records if r["kind"] != "value"]
@@ -126,7 +133,7 @@ def _many(own_set: OwnSet, records: list[PageRecord], day: str) -> list[PageReco
             if isinstance(
                 copy["fields"].get(name), str
             ):  # each its own name: one that is missing can be told
-                copy["fields"][name] += f" {n}"
+                copy["fields"][name] = _long(copy["fields"][name], n)
             out.append(copy)
         n += 1
     return out

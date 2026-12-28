@@ -161,6 +161,7 @@
   overflow: hidden;
   font-size: var(--lm-fs-body);
   white-space: nowrap;
+  text-overflow: ellipsis;
   color: var(--lm-ink3);
 }
 

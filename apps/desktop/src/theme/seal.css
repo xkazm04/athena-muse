@@ -125,12 +125,12 @@ button.seal {
   top: -2px;
   right: -2px;
   min-width: 20px;
-  height: 20px;
+  height: calc(20px + var(--fs-grow));
   padding: 0 6px;
   border-radius: var(--r-pill);
   background: var(--role-human);
   color: var(--on-human);
-  font: 600 var(--fs-xs) / 20px var(--font-sans);
+  font: 600 var(--fs-xs) / calc(20px + var(--fs-grow)) var(--font-sans);
   text-align: center;
 }
 

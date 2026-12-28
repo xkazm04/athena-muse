@@ -39,11 +39,11 @@
 [data-lumen] .lm-iv {
   --lm-iv-side: clamp(20px, 2.6vw, 44px);
   --lm-iv-bar: 74px;
-  --lm-fs-iv-paper: clamp(var(--fs-2xl), 5.2vh, calc(var(--fs-2xl) + 16px));
-  --lm-fs-iv-title: clamp(calc(var(--fs-lg) + 4px), 3.5vh, calc(var(--fs-2xl) + 2px));
-  --lm-fs-iv-value: clamp(var(--fs-lg), 2.7vh, calc(var(--fs-xl) + 1px));
-  --lm-fs-iv-text: clamp(var(--fs-md), 2vh, calc(var(--fs-lg) + 1px));
-  --lm-fs-iv-small: clamp(var(--fs-sm), 1.7vh, var(--fs-md));
+  --lm-fs-iv-paper: clamp(var(--fs-2xl), calc(5.2vh + var(--fs-grow)), calc(var(--fs-2xl) + 16px));
+  --lm-fs-iv-title: clamp(calc(var(--fs-lg) + 4px), calc(3.5vh + var(--fs-grow)), calc(var(--fs-2xl) + 2px));
+  --lm-fs-iv-value: clamp(var(--fs-lg), calc(2.7vh + var(--fs-grow)), calc(var(--fs-xl) + 1px));
+  --lm-fs-iv-text: clamp(var(--fs-md), calc(2vh + var(--fs-grow)), calc(var(--fs-lg) + 1px));
+  --lm-fs-iv-small: clamp(var(--fs-sm), calc(1.7vh + var(--fs-grow)), var(--fs-md));
 
   position: absolute;
   inset: 0;
@@ -115,8 +115,8 @@
 
 /* as large as in the first meeting */
 [data-lumen] .lm-iv .lm-tl[data-room="wide"] {
-  --lm-fs-tl-say: clamp(calc(var(--fs-lg) + 3px), 3.5vh, calc(var(--fs-2xl) + 6px));
-  --lm-fs-tl-long: clamp(calc(var(--fs-lg) + 1px), 2.95vh, var(--fs-2xl));
+  --lm-fs-tl-say: clamp(calc(var(--fs-lg) + 3px), calc(3.5vh + var(--fs-grow)), calc(var(--fs-2xl) + 6px));
+  --lm-fs-tl-long: clamp(calc(var(--fs-lg) + 1px), calc(2.95vh + var(--fs-grow)), var(--fs-2xl));
 }
 
 /* wide rather than high: a third line would lie on her face */

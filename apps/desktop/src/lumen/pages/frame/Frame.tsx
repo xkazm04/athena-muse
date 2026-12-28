@@ -4,6 +4,7 @@
 // press the browser vouches for, and what would leave is shown on a card of the window's own (Over.tsx).
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FC } from "react";
+import { flushSync } from "react-dom";
 import * as api from "../../../lib/api";
 import { DaemonError } from "../../../lib/daemon";
 import type { OwnSet, PageActBody, PageActed, PageChange, PageRecord, PageShowBody, PageTakeBody, PageVersion, PageWord } from "../../../lib/contract";
@@ -41,6 +42,10 @@ export interface FrameProps {
   says?: PageWord[];
   /** Today, when it changed since it was shown. */
   day?: string;
+  /** Opens a view of the page ("view:key"), or goes one level back (""). A new object each time. */
+  go?: { to: string };
+  /** The page stands somewhere else now: "home" or "view:key". */
+  onView?: (at: string) => void;
   /** One press on the page; rejects with the reason when it was not kept. */
   onAct: (act: PageActBody) => Promise<PageActed>;
   onUndo: () => void;
@@ -66,12 +71,12 @@ type Card =
   | { is: "past"; of: string; title: string; x: number; y: number; last?: { field: string; day: string }; changes: PageChange[] | null };
 
 export const Frame: FC<FrameProps> = (props) => {
-  const { space, version, own, show, fresh, says, day } = props;
+  const { space, version, own, show, fresh, says, day, go } = props;
   const locale = useLocale();
   const box = useRef<HTMLDivElement>(null), at = useRef<HTMLIFrameElement>(null);
   const line = useRef<Line | null>(null), keyboard = useRef<Keyboard | null>(null);
   const [round, setRound] = useState(0);
-  const [state, setState] = useState<"opening" | "open" | "closed">("opening");
+  const [state, setState] = useState<"opening" | "open" | "closed" | "flooded">("opening");
   const [why, setWhy] = useState("");
   const [note, setNote] = useState("");
   const [cards, setCards] = useState<Card[]>([]);
@@ -101,7 +106,9 @@ export const Frame: FC<FrameProps> = (props) => {
 
   /** One act after the other, in the order of the presses; what keeps somebody safe is asked about first. */
   const queue = useRef<Promise<unknown>>(Promise.resolve());
-  const act = useCallback((body: PageActBody, asks: Asked[]): Promise<PageActed | null> => {
+  const act = useCallback((body: PageActBody, told: Asked[]): Promise<PageActed | null> => {
+    // a yes is for everything in the act: the window names each careful field in it, the page only tells what they held
+    const all = carefulIn(latest.current.own, body).map((a) => told.find((x) => x.of === a.of && x.field === a.field) ?? a), asks = told.length ? all : [];
     const ask = (about: Asked[]) => new Promise<boolean>((done) => put({ is: "careful", body, asks: about, done }));
     const write = async (): Promise<PageActed | null> => {
       let sure = false;
@@ -113,8 +120,7 @@ export const Frame: FC<FrameProps> = (props) => {
         return await latest.current.onAct(sure ? { ...body, sure: true } : body);
       } catch (e) {
         // the service knows of a careful field the page did not name
-        const left = carefulIn(latest.current.own, body);
-        if (sure || !(e instanceof DaemonError) || e.status !== 409 || !left.length || !(await ask(left))) throw e;
+        if (sure || !(e instanceof DaemonError) || e.status !== 409 || !all.length || !(await ask(all))) throw e;
         return latest.current.onAct({ ...body, sure: true });
       }
     };
@@ -129,7 +135,7 @@ export const Frame: FC<FrameProps> = (props) => {
     const frame = at.current, holder = box.current;
     if (!frame || !holder || !mayOpen) return;
     let over = false, alive: Pulse | null = null, door = 0;
-    const presses = new Presses();
+    const presses = new Presses(() => (keyboard.current?.hers() ?? false) && (navigator.userActivation?.isActive ?? false));
     const closed = (reason: string) => {
       if (over) return;
       setWhy(reason);
@@ -142,6 +148,14 @@ export const Frame: FC<FrameProps> = (props) => {
         latest.current.onStuck();
       } else setNote(t("frame.again"));
       setRound((r) => r + 1); // a frame and an address of its own: the process that loops goes with the old one
+    };
+    const flooded = () => {
+      if (over) return;
+      over = true;
+      clearTimeout(door);
+      alive?.end();
+      // its frame goes with it, and now: a page that is still there goes on calling
+      flushSync(() => (setCards([]), setState("flooded")));
     };
     const wish = async (m: Heard & { press: number }, go: () => void) => {
       if (await presses.take(m.press, "wish")) go();
@@ -184,14 +198,18 @@ export const Frame: FC<FrameProps> = (props) => {
           return void wish(m, () => put({ is: "propose", id: m.id, press: m.press, proposal: { what: m.what, to: m.to, words: m.words, checks: m.checks, ...(m.done ? { done: m.done } : {}) } }));
         case "out":
           return void wish(m, () => put({ is: "out", id: m.id, leaving: m.leaving }));
-        case "past": {
-          const card: Card = { is: "past", of: m.of, title: m.title, x: m.x, y: m.y, ...(m.last ? { last: m.last } : {}), changes: null };
-          put(card);
-          api.pageChanges(space, m.of).then(
-            (changes) => !over && setCards((all) => all.map((c) => (c === card ? { ...card, changes } : c))),
-            (e: unknown) => !over && (drop(card), refused(e)),
-          );
-        }
+        case "view":
+          return latest.current.onView?.(m.at);
+        case "past":
+          return void (async () => {
+            if (!(await presses.was(m.press)) || over) return;
+            const card: Card = { is: "past", of: m.of, title: m.title, x: m.x, y: m.y, ...(m.last ? { last: m.last } : {}), changes: null };
+            put(card);
+            api.pageChanges(space, m.of).then(
+              (changes) => !over && setCards((all) => all.map((c) => (c === card ? { ...card, changes } : c))),
+              (e: unknown) => !over && (drop(card), refused(e)),
+            );
+          })();
       }
     };
     setState("opening");
@@ -201,7 +219,7 @@ export const Frame: FC<FrameProps> = (props) => {
       alive = pulse(stuck);
       setState("open");
       for (const f of waiting.current.splice(0)) mine.send({ type: "carried", ...f });
-    });
+    }, flooded);
     line.current = mine;
     const keys = keepKeyboard(frame, (yours) => mine.send({ type: "yours", yours }));
     keyboard.current = keys;
@@ -240,6 +258,9 @@ export const Frame: FC<FrameProps> = (props) => {
   useEffect(() => {
     if (day) line.current?.send({ type: "day", day });
   }, [day]);
+  useEffect(() => {
+    if (go) line.current?.send(go.to ? { type: "open", to: go.to } : { type: "back" });
+  }, [go]);
   const [scale, setScale] = useState(scaleNow);
   useLayoutEffect(() => {
     const paint = () => {
@@ -275,11 +296,22 @@ export const Frame: FC<FrameProps> = (props) => {
   useLayoutEffect(() => {
     if (at.current) at.current.inert = covered;
   }, [covered, round]);
+  // the browser took the keyboard from the page when it was covered: closed, the card gives it back, unless somebody else has it
+  useEffect(() => {
+    if (!covered) return;
+    const frame = at.current;
+    return () => {
+      if (!frame?.isConnected || (document.activeElement && document.activeElement !== document.body)) return;
+      frame.inert = false;
+      keyboard.current?.allow();
+      frame.focus({ preventScroll: true });
+    };
+  }, [covered]);
 
   const turned = document.documentElement.dir === "rtl";
   return (
-    <div ref={box} className="lm-page" data-state={mayOpen ? state : "closed"} data-locale={locale}>
-      {mayOpen ? (
+    <div ref={box} className="lm-page" data-state={mayOpen && state !== "flooded" ? state : "closed"} data-locale={locale}>
+      {mayOpen && state === "flooded" ? null : mayOpen ? (
         <iframe
           key={`${space}:${n}:${show.trial ?? ""}:${show.later ?? ""}:${round}`}
           ref={at}
@@ -299,10 +331,10 @@ export const Frame: FC<FrameProps> = (props) => {
         </p>
       )}
       {mayOpen && state === "opening" ? <p className="lm-page__opening" role="status">{t("frame.opening")}</p> : null}
-      {mayOpen && state === "closed" ? (
+      {mayOpen && (state === "closed" || state === "flooded") ? (
         <div className="lm-page__shut" role="alert">
-          <p>{t("frame.unopened", { reason: why })}</p>
-          <button type="button" className="lm-btn" onClick={() => setRound((r) => r + 1)}>
+          <p>{state === "flooded" ? t("frame.flooded") : t("frame.unopened", { reason: why })}</p>
+          <button type="button" className="lm-btn" onClick={() => (setState("opening"), setRound((r) => r + 1))}>
             {t("frame.retry")}
           </button>
         </div>
@@ -312,7 +344,7 @@ export const Frame: FC<FrameProps> = (props) => {
         <Propose key={card.id} proposal={card.proposal} onKeep={props.onPropose} onDone={(what) => void kept(card, what)} onClose={(told) => (told || answer(card.id, "not_sent"), drop(card))} />
       ) : null}
       {card?.is === "out" ? (
-        <Leaves key={card.id} leaving={card.leaving} region={own.region} onKeep={async (file) => (await props.onOut(file), answer(card.id, "kept"), setNote(t("frame.out.kept", { name: file.name })), drop(card))} onClose={() => (answer(card.id, "not_sent"), drop(card))} />
+        <Leaves key={card.id} leaving={card.leaving} region={own.region} onKeep={async (file) => (await props.onOut(file), answer(card.id, "kept"), setNote(t("frame.out.kept", { name: file.name })), drop(card))} onCopied={() => answer(card.id, "copied")} onClose={() => (answer(card.id, "not_sent"), drop(card))} />
       ) : null}
       {card?.is === "past" ? (
         <PastOf key={`${card.of}:${card.x}`} card={card} at={{ x: card.x * scale, y: card.y * scale }} own={own} onBack={back} onMove={async (says_, field, to) => {

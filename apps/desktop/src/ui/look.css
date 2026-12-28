@@ -1,11 +1,28 @@
 /* The look's two attributes (ADR 0012), written by look.ts. Tokens only; tokens.css is not edited. */
 
-/* Large text: every size under the headings one step of 2px up (portable ADR 0054's rule). The
-   headings (--fs-lg and above) keep theirs. look.test.ts checks each value against tokens.css. */
+/* The text sizes (ADR NEXT-ts): standard is tokens.css, and each larger step raises every size, headings
+   too. A size made from one of these (calc, --fs-grow) follows by itself. type.test.ts holds every type
+   token to that; look.test.ts holds the steps. */
 :root[data-type-scale="large"] {
   --fs-xs: 14px;
   --fs-sm: 15px;
   --fs-md: 17px;
+  --fs-lg: 20px;
+  --fs-xl: 26px;
+  --fs-2xl: 34px;
+  --fs-title: 42px;
+  --fs-display: 50px;
+}
+
+:root[data-type-scale="largest"] {
+  --fs-xs: 16px;
+  --fs-sm: 17px;
+  --fs-md: 19px;
+  --fs-lg: 22px;
+  --fs-xl: 29px;
+  --fs-2xl: 38px;
+  --fs-title: 46px;
+  --fs-display: 54px;
 }
 
 /* Calm: whatever the system asks, nothing animates or eases; every change lands at once. It is the

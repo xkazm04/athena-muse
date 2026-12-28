@@ -22,7 +22,7 @@ export const DEFAULT_LOOK: Look = {
 };
 
 export const THEME_CHOICES: readonly ThemeChoice[] = ["auto", "dark", "light"];
-export const TYPE_SCALES: readonly TypeScale[] = ["standard", "large"];
+export const TYPE_SCALES: readonly TypeScale[] = ["standard", "large", "largest"];
 export const MOTION_CHOICES: readonly MotionChoice[] = ["system", "calm"];
 export const EFFECTS_CHOICES: readonly Effects[] = ["auto", "full", "light"];
 export const PALETTES: readonly Palette[] = ["lumen", "pearl", "dune"];
