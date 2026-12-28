@@ -157,6 +157,13 @@ moves as any other. A card decided late changes the goal only while it still sta
 run holds it. A card set aside at signing (the run's commit is gone) stops the run and puts the goal back
 to proposed. A failed goal can be marked done by hand.
 
+**A run and its goal are written together.** One transaction holds a run's row and where its goal stands, at
+the start, at the end and when its card is decided; another holds a card, the run's note of it and the end of
+the card it replaces. So an app that dies in between leaves both or neither. The windows are told of a goal and
+`roadmap.md` is written after the commit. What an older version left is mended at the next start and logged: a
+goal in `running` or `review` that no run holds goes where its newest run says, or to the queue when its run
+was never written; of two cards for one run its own stays. A goal in any other status is left as it stands.
+
 **Each run starts from the finished work that waits** ([ADR 0102](../adr/0102-each-run-starts-from-the-finished-work-that-waits.md)).
 The runs of a project that wait for the signature stand in a line: a new one starts from the branch with the
 work of all of them in it (`builds_on`, the newest first), is told their goals in its brief, and counts and
@@ -510,9 +517,12 @@ check** is [ADR 0105](../adr/0105-a-new-projects-own-tests-are-its-check.md).
   happen while a merge is checked, at one point of the checks. After each event: no work on the branch without
   its signature, declined work and work taken back stay out, what a signature merges has passed its checks, a
   done run's work is there, a goal stands where its run does, a restart leaves nothing running, and a done
-  goal does not start by itself. Git is stood in for ([how](dev-modes.md#where-shared-test-code-lives)). What
-  an app that dies between two writes that belong together still leaves (a goal that says running with no run,
-  a second card for one run) is kept there as tests expected to fail.
+  goal does not start by itself. Git is stood in for ([how](dev-modes.md#where-shared-test-code-lives)). The
+  six orders that once left a goal or a card behind are named there, each shown to break its rule again
+  without its fix.
+- `tests/test_runs_mended.py`: each state an older version could leave, written into the rows and opened;
+  goals left alone; a start the store refuses, of which nobody is told; and a window that reads as it hears of
+  a card.
 - `tests/test_runs_git_calls.py`: a run and both kinds of merge start no more git processes than a stated
   limit, and the joined questions answer as each did alone (a detached HEAD, a tag named like the branch, a
   merge or rebase under way, a commit or branch gone).

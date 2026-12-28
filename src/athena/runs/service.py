@@ -12,6 +12,7 @@ import json
 import logging
 import os
 import re
+import sqlite3
 import threading
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field, replace
@@ -335,8 +336,9 @@ class Runs:
                 self._drop_copy(run)
                 raise ApiError("bad_request", said("runs.no_copy", why=str(e))) from None
             try:
-                openwork.set_goal_status(daemon, space_id, goal["id"], "running")
-                self._table().insert(run)
+                with daemon.store.tx():
+                    openwork.move_goal(daemon, space_id, goal["id"], "running")
+                    self._table().insert(run)
             except Exception:
                 self._drop_copy(run)
                 raise
@@ -371,7 +373,7 @@ class Runs:
                 self._live[run_id] = live
             answer = run.wire()  # before the thread writes on
             live.thread.start()
-        daemon.events.publish({"type": "space_changed", "space_id": space_id})
+        openwork.announce(daemon, space_id)
         return answer
 
     def _going_on(
@@ -407,14 +409,15 @@ class Runs:
     def _no_going_on(self, run: Run, gone: Run | None, reason: Said) -> AgentRun:
         """A run that was to go on from earlier work and cannot: written down as failed, no agent started,
         and its goal failed, so it can be started over. `gone`: the earlier run whose commit is not there."""
-        if gone is not None and gone.place.pop("kept", ""):
-            self._table().save(gone)
         run.status = "failed"
         run.body["ended"] = clock.now_iso()
         _why(run, reason)
-        self._table().insert(run)
-        self._goal(run, "failed")
-        self._changed(run.space_id)
+        with self._need().store.tx():
+            if gone is not None and gone.place.pop("kept", ""):
+                self._table().save(gone)
+            self._table().insert(run)
+            self._goal(run, "failed")
+        openwork.announce(self._need(), run.space_id)
         return run.wire()
 
     def stop(self, run_id: str) -> AgentRun:
@@ -742,18 +745,18 @@ class Runs:
         if reason is not None and self._is_in(git, run):
             return ""  # the branch has its work by another way: its signature closes the goal as it is
         if reason is None:
-            self._table().save(run)
-            self._file_card(run)
             words = said("runs.merge_renewed").text
+            self._file_card(run, instead=(had, words) if had is not None else None)
         else:
+            words = reason.text
             run.status = "failed"
             _why(run, reason)
-            self._table().save(run)
+            with self._need().store.tx():
+                self._table().save(run)
+                self._resolved(run, "failed")
+                if had is not None:
+                    self._need().gate.withdraw(had, words)
             self._drop_copy(run)
-            self._resolved(run, "failed")
-            words = reason.text
-        if had is not None:
-            self._need().gate.withdraw(had, words)
         openwork.announce(self._need(), run.space_id)
         return words
 
@@ -971,13 +974,15 @@ class Runs:
 
     def _merged(self, run: Run) -> None:
         run.status = "done"
-        self._table().save(run)
-        self._name_checks(run)
+        checks = self._named_checks(run)
+        with self._need().store.tx():
+            self._table().save(run)
+            openwork.name_checks(self._need(), run.space_id, checks)
+            self._resolved(run, "done")
         self._drop_copy(run)
-        self._resolved(run, "done")
-        self._changed(run.space_id)
+        openwork.announce(self._need(), run.space_id)
 
-    def _name_checks(self, run: Run) -> None:
+    def _named_checks(self, run: Run) -> list[str]:
         """The first merged run whose tests ran names the project's checks (ADR 0105): what it passed last,
         at the signature where that ran them again, as far as the project's files name it now."""
         folder = openwork.folder_of(self._need(), run.space_id)
@@ -987,9 +992,10 @@ class Runs:
             for c in run.body.get("merged_checks", last)
             if c["ok"] and c.get("tests") is not False
         ]
-        if passed and folder is not None:
-            there = own_tests(folder)
-            openwork.name_checks(self._need(), run.space_id, [c for c in passed if c in there])
+        if not passed or folder is None:
+            return []
+        there = own_tests(folder)
+        return [c for c in passed if c in there]
 
     def _heard(self, event: AppEvent) -> None:
         """A declined merge drops the run: its working copy goes, its branch stays. So does one set
@@ -1010,15 +1016,16 @@ class Runs:
             _why(run, said("runs.declined" if card["state"] == "declined" else "runs.merge_gone"))
             if card["state"] == "declined":
                 self._keep(run)
-            self._table().save(run)
+            with self._need().store.tx():
+                self._table().save(run)
+                self._resolved(run, "proposed")
             self._drop_copy(run)
             self._take_out(run)
-        self._resolved(run, "proposed")
-        self._changed(run.space_id)
+        openwork.announce(self._need(), run.space_id)
 
     def _resolved(self, run: Run, status: GoalStatus) -> None:
-        """Moves the goal of a run whose card was decided, unless it has moved on since: another run
-        holds it, or it is no longer the one in review."""
+        """Moves the goal of a run whose card was decided, in the transaction that ends the run, unless it
+        has moved on since: another run holds it, or it is no longer the one in review."""
         daemon = self._need()
         goal = run.body["goal"]
         held = any(
@@ -1028,8 +1035,6 @@ class Runs:
         road = openwork.roadmap(daemon, run.space_id)
         if not held and any(g["id"] == goal and g["status"] == "review" for g in road["goals"]):
             self._goal(run, status)
-        else:
-            openwork.announce(daemon, run.space_id)  # the window reads the runs again all the same
 
     # --- a project going away -------------------------------------------------------------------------
 
@@ -1421,18 +1426,15 @@ class Runs:
                 run.body["used"]["cost_usd"] = used.cost_usd
         if run.status != "review":
             self._keep(run)
-        self._table().save(run)
-        if any(c.get("already") for c in run.body["checks"]):
-            # they failed on what it started from: no other run is to start from that and fail of it
-            self._table().refuse(run.body.get("builds_on", []), run.place["tip"])
-        if run.status == "stopped":
-            self._goal_after_stop(run, live.why)
-        elif run.blameless:
-            self._goal(run, run.place["was"])
-            if run.night and reason is not None and daemon.spaces.exists(run.space_id):
-                openwork.note_night(daemon, run.space_id, run.night, problem=reason, stands=True)
-        else:
-            self._goal(run, "review" if run.status == "review" else "failed")
+        with daemon.store.tx():
+            self._table().save(run)
+            if any(c.get("already") for c in run.body["checks"]):
+                # they failed on what it started from: no other run is to start from that and fail of it
+                self._table().refuse(run.body.get("builds_on", []), run.place["tip"])
+            self._goal(run, *_belongs(run))
+        openwork.announce(daemon, run.space_id)
+        if run.blameless and run.night and reason is not None and daemon.spaces.exists(run.space_id):
+            openwork.note_night(daemon, run.space_id, run.night, problem=reason, stands=True)
         if daemon.spaces.exists(run.space_id):
             daemon.ledger.record(
                 surface="run",
@@ -1467,21 +1469,6 @@ class Runs:
         if run.place.get("head") and not run.blameless and code not in _NOT_KEPT:
             run.place["kept"] = "1"
 
-    def _goal_after_stop(self, run: Run, why: str) -> None:
-        """The person's Stop takes the goal back off the queue. The computer's sleep judged nothing, so the
-        goal waits in the queue and goes on from what was done. Anything else leaves it as it was."""
-        if why == "runs.stopped":
-            self._goal(run, "proposed")
-        elif why == "runs.slept":
-            self._goal(run, "queued", run.id if run.place.get("kept") else None)
-        else:
-            self._goal_after_closing(run)
-
-    def _goal_after_closing(self, run: Run) -> None:
-        """The goal goes back to where it was. One that was going on goes on from this run's work."""
-        on = run.id if run.body.get("continues") and run.place.get("kept") else None
-        self._goal(run, run.place["was"], on)
-
     def _landed(self, run: Run, copy: Copy) -> bool:
         """Whether a commit of the run's is already on the branch it started from, which nobody signed: an
         agent without a sandbox can move the branch itself. It is noticed, not prevented."""
@@ -1492,7 +1479,10 @@ class Runs:
         except GitError:
             return False
 
-    def _file_card(self, run: Run) -> None:
+    def _file_card(self, run: Run, instead: tuple[str, str] | None = None) -> None:
+        """Files a run's merge card and writes the run with it. `instead`: the card it takes the place of,
+        and why that one goes. The windows hear of it inside the transaction, and what they read then waits
+        for its end, as everything that reads the store does."""
         daemon = self._need()
         if not daemon.spaces.exists(run.space_id):
             return
@@ -1502,27 +1492,26 @@ class Runs:
             paths = [_shown(p) for p in self._git().paths(top, base, head)] if head else []
         except GitError:
             paths = []
-        card = daemon.gate.file(
-            run.space_id,
-            "run_merge",
-            {
-                "run": run.id,
-                "where": run.place["base_branch"],
-                "goal": body["title"],
-                "branch": body["branch"],
-                "agent": body["agent"],
-                "sandboxed": body["sandboxed"],
-                **changed,
-                "paths": paths,
-                "checks": body["checks"],
-                "summary": body.get("summary", ""),
-                **{key: body[key] for key in ("restored", "tests_gone") if body.get(key)},
-                **{key: found for key in ("builds_on", "taken_off") if (found := self._named_runs(run, key))},
-            },
-            said("runs.merge_card", goal=body["title"], branch=run.place["base_branch"]),
-        )
-        run.body["card"] = card["id"]
-        self._table().save(run)
+        asks = {
+            "run": run.id,
+            "where": run.place["base_branch"],
+            "goal": body["title"],
+            "branch": body["branch"],
+            "agent": body["agent"],
+            "sandboxed": body["sandboxed"],
+            **changed,
+            "paths": paths,
+            "checks": body["checks"],
+            "summary": body.get("summary", ""),
+            **{key: body[key] for key in ("restored", "tests_gone") if body.get(key)},
+            **{key: found for key in ("builds_on", "taken_off") if (found := self._named_runs(run, key))},
+        }
+        label = said("runs.merge_card", goal=body["title"], branch=run.place["base_branch"])
+        with daemon.store.tx():
+            run.body["card"] = daemon.gate.file(run.space_id, "run_merge", asks, label)["id"]
+            self._table().save(run)
+            if instead is not None:
+                daemon.gate.withdraw(*instead)
 
     def _named_runs(self, run: Run, key: str) -> list[dict[str, str]]:
         """The runs a list of `run`'s names, each with its goal's title, for its card."""
@@ -1683,7 +1672,7 @@ class Runs:
 
     def _reconcile(self) -> None:
         """What a closed app left: a run it was working is stopped, a finished one gets its card, a
-        declined one is dropped."""
+        declined one is dropped. Then what an older version could leave (`_mend_cards`, `_mend_goals`)."""
         daemon = self._need()
         table = self._table()
         self._restore_left()  # before any git of Athena's works in those repositories
@@ -1707,16 +1696,20 @@ class Runs:
                 if not (moved or run.place.get("unrestored")):
                     self._salvage(None, run, scratch, copy)
                 self._keep(run)
-                table.save(run)
+                with daemon.store.tx():
+                    table.save(run)
+                    self._goal(run, *(("failed",) if moved or failed else _belongs(run)))
+                openwork.announce(daemon, run.space_id)
                 self._drop_copy(run)
                 if daemon.data_dir is not None:
                     delete_tree(daemon.data_dir / "spaces" / run.space_id / "work" / f"{run.id}.scratch")
-                if moved or failed:
-                    self._goal(run, "failed")
-                else:
-                    self._goal_after_closing(run)
             except Exception as e:
                 log.warning("a run left open was not settled (%s)", type(e).__name__)
+        for mend in (self._mend_cards, self._mend_goals):
+            try:
+                mend()
+            except Exception as e:
+                log.warning("what an older version left was not mended (%s)", type(e).__name__)
         # the newest first: one declined itself is settled before what it stands on
         for run_id in [run.id for run in reversed(table.with_status("review"))]:
             try:
@@ -1733,6 +1726,46 @@ class Runs:
                     self._dropped(held.id, card)
             except Exception as e:
                 log.warning("a run waiting to be merged was not settled (%s)", type(e).__name__)
+
+    def _mend_cards(self) -> None:
+        """A run has one card, its own; another that waits is withdrawn. A signature that took its run off
+        declined work files a new one, and comes back to the person when it is cut off right after. A version
+        that filed a card and noted it on the run one after the other left one the run does not know, and
+        filed a second at its next start."""
+        daemon, table = self._need(), self._table()
+        for card in daemon.gate.list("waiting"):  # the newest first
+            run = table.get(str(card["args"].get("run", ""))) if card["action"] == "run_merge" else None
+            if run is None or run.status != "review" or run.body.get("card") == card["id"]:
+                continue
+            if run.body.get("card") is None:
+                run.body["card"] = card["id"]
+                table.save(run)
+                log.warning("a run was given back the card that was filed for it")
+            else:
+                daemon.gate.withdraw(card["id"], "Another card asks for the same merge.")
+                log.info("a run's second card was withdrawn")
+
+    def _mend_goals(self) -> None:
+        """A goal that says a run works on it, or waits for its signature, and none does: a version that
+        wrote the run and its goal one after the other could leave that, and the person could not move it.
+        It goes where its newest run says. With no run at all it is queued: the one that was to start was
+        lost, and a goal queued before still names the work it goes on from. A goal in review that never had
+        a run is none of hers."""
+        daemon = self._need()
+        for space_id, road in openwork.tied(daemon):
+            runs = self._table().of_space(space_id)
+            held = {(run.body["goal"], run.status) for run in runs}
+            for goal in road["goals"]:
+                gid, was = goal["id"], goal["status"]
+                if was not in ("running", "review") or (gid, was) in held or (gid, "running") in held:
+                    continue
+                own = [run for run in runs if run.body["goal"] == gid]  # the newest first
+                run = next((one for one in own if one.status == "review"), own[0] if own else None)
+                if run is None and was == "review":
+                    continue
+                to, on = _belongs(run) if run is not None else ("queued", None)
+                openwork.set_goal_status(daemon, space_id, gid, cast("GoalStatus", to), continues=on)
+                log.warning("a goal left %s without its run was put to %s", was, to)
 
     def _drop_copy(self, run: Run) -> None:
         """Removes a run's working copies, and its branch when nothing was committed on it."""
@@ -1763,9 +1796,13 @@ class Runs:
         return True
 
     def _goal(self, run: Run, status: GoalStatus | str, continues: str | None = None) -> None:
+        """Writes where a run's goal stands, in the transaction that writes the run; whoever opened it
+        announces it afterwards."""
         try:
             to = cast("GoalStatus", status)
-            openwork.set_goal_status(self._need(), run.space_id, run.body["goal"], to, continues=continues)
+            openwork.move_goal(self._need(), run.space_id, run.body["goal"], to, continues=continues)
+        except sqlite3.Error:  # the store took nothing: neither is written
+            raise
         except Exception as e:  # the goal was taken off the roadmap meanwhile
             log.info("a run's goal was not moved (%s)", type(e).__name__)
 
@@ -1890,6 +1927,23 @@ def _head_of(folder: Path) -> str | None:
 def _agent_name(agents: dict[CodingAgent, Agent], run: Run) -> str:
     found = agents.get(run.body["agent"])
     return found.name if found is not None else str(run.body["agent"])
+
+
+def _belongs(run: Run) -> tuple[str, str | None]:
+    """Where the goal of a run that is not working any more belongs, and the run it goes on from. The
+    person's no takes it back off the queue. The computer's sleep judged nothing, so the goal waits in the
+    queue and goes on from what was done. An agent that broke says nothing of the goal, nor does an app or a
+    project that closed: it goes back to where it was, and one that was going on goes on from this work."""
+    if run.status in ("review", "done"):
+        return run.status, None
+    if run.status == "failed":
+        return (run.place.get("was", "proposed") if run.blameless else "failed"), None
+    code, left = run.body.get("reason_code", {}).get("code"), run.id if run.place.get("kept") else None
+    if code in ("runs.stopped", "runs.declined", "runs.merge_gone"):
+        return "proposed", None
+    if code == "runs.slept":
+        return "queued", left
+    return run.place.get("was", "proposed"), left if run.body.get("continues") else None
 
 
 def _look_at(run: Run) -> Path:

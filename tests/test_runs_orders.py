@@ -5,18 +5,20 @@ from __future__ import annotations
 
 import os
 import random
+import sys
 from collections.abc import Callable, Iterator
-from contextlib import AbstractContextManager
+from contextlib import AbstractContextManager, nullcontext
 from pathlib import Path
 from typing import Any
 
 import pytest
 
 import runs_orders_kit as kit
-from athena.runs import line
+from athena.runs import line, service
 from athena.runs.git import Git
 from athena.runs.service import Runs, _Checked
 from athena.runs.store import Run, RunTable
+from athena.store import Store
 from orders_kit import Broken, Found, explore, held, planted, replay
 from runs_orders_kit import RunsWorld, after, world
 
@@ -49,7 +51,7 @@ def made(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[World]:
 
 def walk(world: RunsWorld, depth: int) -> Found:
     found = explore(world, depth=depth + DEEPER)
-    print(found, dict(found.reached), dict(world.mended))
+    print(found, dict(found.reached))
     return found
 
 
@@ -75,60 +77,62 @@ def test_anything_while_a_merge_is_checked(made: World) -> None:
 
 
 def test_the_app_dies_between_two_writes(made: World) -> None:
-    world = made(*TWO_WAITING, deaths=True, mends=True, person=("squashes",))
+    world = made(*TWO_WAITING, deaths=True, person=())
     held(walk(world, 2), kit.DEATH, kit.TAKEN_OFF)
 
 
 def test_the_app_dies_while_a_run_starts_and_ends(made: World) -> None:
-    world = made(deaths=True, mends=True, person=(), goals=("g1",), ends=("well", "wrong"))
+    world = made(deaths=True, person=(), goals=("g1",), ends=("well", "wrong"))
     held(walk(world, 3), kit.SALVAGED, kit.DEATH)
 
 
-# --- what a death is known to leave -------------------------------------------------------------------------
+# --- a death between two writes -----------------------------------------------------------------------------
 
-LEFT: dict[str, tuple[str, ...]] = {
-    "a goal that runs for ever, with no run": ("start g1; the app dies before the run is written (running)",),
-    "a goal that runs for ever, its run waiting": (
-        "start g1",
-        "end g1: well; the app dies before the goal is written",
-    ),
-    "a goal that runs for ever, its run failed": (
-        "start g1",
-        "end g1: wrong; the app dies before the goal is written",
-    ),
-    "a goal that runs for ever, its run stopped": (
-        "start g1",
-        "stop g1 at once; the app dies before the goal is written",
-    ),
-    "two cards for one run": (
-        "start g1",
-        "end g1: well; the app dies before the run is written (review) (2)",
-    ),
-    "a goal in review, its run declined": (
-        "start g1",
-        "end g1: well",
-        "decline g1; the app dies before the goal is written",
-    ),
-    "a card for a run that is done": (
-        *TWO_WAITING,
-        "the person squashes g2 in",
-        "sign g2; the app dies before the goal is written",
-    ),
-    "a signature refused for a copy that is gone": (
-        "start g1",
-        "end g1: well",
-        "the person commits",
-        "sign g1; the app dies before a copy is forgotten",
-        "sign g1",
-    ),
+
+def _one_by_one(patch: pytest.MonkeyPatch) -> None:
+    """The runs' service commits each of its writes alone, and mends nothing at its next start."""
+    real = Store.tx
+
+    def tx(store: Store) -> AbstractContextManager[Any]:
+        alone = sys._getframe(1).f_globals["__name__"] == service.__name__
+        return nullcontext(store.db) if alone else real(store)
+
+    patch.setattr(Store, "tx", tx)
+    patch.setattr(Runs, "_mend_cards", lambda runs: None)
+    patch.setattr(Runs, "_mend_goals", lambda runs: None)
+
+
+#: What a death once left behind: the events before it, the one it comes in, what is done after, and the fix
+#: undone.
+LEFT: dict[str, tuple[tuple[str, ...], str, tuple[str, ...], Callable[[pytest.MonkeyPatch], None]]] = {
+    "a goal that runs for ever, with no run": ((), "start g1", (), _one_by_one),
+    "a goal that runs for ever, its run waiting": (("start g1",), "end g1: well", (), _one_by_one),
+    "a goal that runs for ever, its run failed": (("start g1",), "end g1: wrong", (), _one_by_one),
+    "a goal that runs for ever, its run stopped": (("start g1",), "stop g1 at once", (), _one_by_one),
+    "two cards for one run": (("start g1",), "end g1: in both", (), _one_by_one),
+    "a goal in review, its run declined": (("start g1", "end g1: well"), "decline g1", (), _one_by_one),
 }
 
 
+def _dies_in(world: RunsWorld, event: str, then: tuple[str, ...]) -> int:
+    """The app dies before each write of `event` but the first, each time from the same state, and what can
+    still be done of `then` is done. How many deaths that were."""
+    here, deaths = world.save(), [one for one in world.events() if one.startswith(f"{event}; the app dies")]
+    for death in deaths:
+        world.load(here)
+        replay(world, (death,))
+        replay(world, [one for one in then if one in world.events()])
+    return len(deaths)
+
+
 @pytest.mark.parametrize("left", LEFT)
-@pytest.mark.xfail(raises=Broken, strict=True, reason="two writes that belong together are made one by one")
-def test_a_death_leaves_nothing_behind(made: World, left: str) -> None:
-    """Each order breaks a rule today. Once one no longer does, it leaves this list, and `KNOWN` with it."""
-    made(*LEFT[left], deaths=True)
+def test_a_death_leaves_nothing_behind(made: World, monkeypatch: pytest.MonkeyPatch, left: str) -> None:
+    before, event, then, undone = LEFT[left]
+    assert _dies_in(made(*before, deaths=True), event, then) >= 1
+    undone(monkeypatch)
+    with pytest.raises(Broken) as broken:
+        _dies_in(made(*before, deaths=True), event, then)
+    assert broken.value.rule == kit.STANDS
 
 
 # --- the key ------------------------------------------------------------------------------------------------

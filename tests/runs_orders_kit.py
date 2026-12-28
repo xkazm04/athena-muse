@@ -33,12 +33,12 @@ from collections.abc import Callable, Hashable, Iterable, Iterator, Sequence
 from dataclasses import dataclass, field
 from functools import partial
 from pathlib import Path
-from typing import Any, cast
+from typing import Any
 
 import pytest
 
 from athena.app import Daemon
-from athena.contracts import Card, GoalStatus, Roadmap
+from athena.contracts import Card, Roadmap
 from athena.errors import ApiError
 from athena.openwork import store as openwork
 from athena.runs import guard, service
@@ -87,18 +87,6 @@ ALREADY = "a check that fails on the branch alone"
 LANDED = "work on the branch that nobody signed"
 STOPPED = "a merge's checks stopped"
 SALVAGED = "half a work kept by a restart"
-
-
-#: What an app that dies between two writes is known to leave of a goal, by the goal's status and that of its
-#: last run, and where the goal belongs. `tests/test_runs_orders.py` holds the shortest order to each.
-KNOWN: dict[tuple[str, str | None], str] = {
-    ("running", None): "proposed",
-    ("running", "stopped"): "proposed",
-    ("running", "failed"): "failed",
-    ("running", "review"): "review",
-    ("review", "stopped"): "proposed",
-    ("review", "done"): "done",
-}
 
 
 def tokens(files: dict[str, str]) -> frozenset[int]:
@@ -212,11 +200,9 @@ class RunsWorld:
         deaths: bool = False,
         meanwhile: bool = False,
         moves: bool = False,
-        mends: bool = False,
     ) -> None:
         self.ends, self.person, self.stops, self.closes = ends, person, stops, closes
-        self.deaths, self.meanwhile, self.moves, self.mends = deaths, meanwhile, moves, mends
-        self.mended: Counter[str] = Counter()
+        self.deaths, self.meanwhile, self.moves = deaths, meanwhile, moves
         self.data = folder / "data"
         base = {BOTH: lines("top", "end"), "README.md": "# Tiny\n"}
         self.git = StandGit(folder / "repo", base)
@@ -275,14 +261,12 @@ class RunsWorld:
             return delete_tree(path)
 
         close, migrate = guard.Hold.close, Store.migrate
-        found: list[bool] = []
 
         def migrated(store: Store) -> None:
             """The tables are made once: looking at each again is a third of what opening the app costs."""
-            if not found:
+            if not store.query("SELECT 1 FROM sqlite_master WHERE name = 'meta'"):
                 migrate(store)
-                found.append(store.fts)
-            store.fts = found[0]
+            store.fts = bool(store.query("SELECT 1 FROM sqlite_master WHERE name = 'memory_fts'"))
 
         def closing(hold: guard.Hold) -> list[str]:
             world._alive()
@@ -611,33 +595,6 @@ class RunsWorld:
         codes = [r.body.get("reason_code", {}).get("code") for r in self.runs() if r.place.get("kept")]
         if dead and "runs.stopped_closing" in codes:
             self.now.met.add(SALVAGED)
-        if dead and self.mends:
-            self._mend()
-
-    def _mend(self) -> None:
-        """Puts right what a death between two writes is known to leave behind (`KNOWN`), so that a walk goes
-        on past it. What is not in that list stays as it is and breaks its rule."""
-        runs = self.runs()
-        for goal in self.road()["goals"]:
-            last = next((run for run in reversed(runs) if run.body["goal"] == goal["id"]), None)
-            left = (goal["status"], last.status if last else None)
-            if left not in KNOWN:
-                continue
-            to = KNOWN[left]
-            if last is not None and last.body.get("reason_code", {}).get("code") == "runs.stopped_closing":
-                to = last.place["was"]
-            self.mended[f"a goal {left[0]}, its run {left[1] or 'never written'}"] += 1
-            openwork.set_goal_status(self.daemon, self.space, goal["id"], cast("GoalStatus", to))
-        waits, done = ({r.body.get("card") for r in runs if r.status == s} for s in ("review", "done"))
-        for card in self.cards():
-            if card["id"] not in waits:
-                self.mended[
-                    "a card for a done run" if card["id"] in done else "a second card for one run"
-                ] += 1
-                self.daemon.gate.withdraw(card["id"], "a run has one card")
-        for copy_of in [root for root in self.git.copies if not root.is_dir()]:
-            self.mended["a copy git still knows"] += 1
-            self.git.forget_copy(self.git.folder, copy_of)
 
     def work(self, how: str | None = None) -> None:
         """The held run works to its end."""

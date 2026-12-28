@@ -238,9 +238,18 @@ def new_goal(priority: str, title: str, done_when: str, status: GoalStatus = "pr
 def set_goal_status(
     daemon: Daemon, space_id: str, goal_id: str, status: GoalStatus, continues: str | None = None
 ) -> None:
-    """Moves one goal, and rewrites the readable copy of the roadmap. A goal that leaves the queue for
-    anything but its run goes on from no earlier one; `continues` names the run a queued one goes on
-    from."""
+    """Moves one goal (`move_goal`), rewrites the readable copy of the roadmap and tells the windows."""
+    move_goal(daemon, space_id, goal_id, status, continues)
+    _announce(daemon, space_id)
+
+
+def move_goal(
+    daemon: Daemon, space_id: str, goal_id: str, status: GoalStatus, continues: str | None = None
+) -> None:
+    """Writes where one goal stands, in the caller's transaction when there is one; the caller calls
+    `announce` once that is committed, since neither the file nor a window can be told back. A goal that
+    leaves the queue for anything but its run goes on from no earlier one; `continues` names the run a
+    queued one goes on from."""
     if status not in STATUSES:
         raise ApiError("bad_request", f"a goal's status is one of {', '.join(STATUSES)}")
     with daemon.store.tx():
@@ -255,7 +264,19 @@ def set_goal_status(
             goal["continues"] = continues
         _put(daemon, space_id, row[0], row[1])
         _touch(daemon, space_id)
-    _announce(daemon, space_id)
+
+
+def tied(daemon: Daemon) -> list[tuple[str, Roadmap]]:
+    """The projects, closed ones too, with a goal that says a run works on it or waits for its signature,
+    in one read. One whose roadmap cannot be read is left out and logged."""
+    rows = daemon.store.query(
+        "SELECT space_id, folder, body FROM open_projects WHERE EXISTS (SELECT 1 FROM"
+        " json_each(CASE WHEN json_valid(body) THEN body ELSE '{}' END, '$.goals') g"
+        " WHERE json_extract(g.value, '$.status') IN ('running', 'review'))"
+    )
+    return readable(
+        "a roadmap", rows, lambda r: (r["space_id"], _view(str(r["folder"]), json.loads(r["body"])))
+    )
 
 
 # --- what came of the last night -----------------------------------------------------------------------

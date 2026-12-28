@@ -33,7 +33,10 @@ from athena.usage.readers import Programs
 HERE = Path(__file__).parent
 FAKE = HERE / "runs_fake.py"
 CHECK = "python check.py"
-_REAL = {name: getattr(openwork, name) for name in ("folder_of", "with_folder", "roadmap", "set_goal_status")}
+_REAL = {
+    name: getattr(openwork, name)
+    for name in ("folder_of", "with_folder", "roadmap", "set_goal_status", "move_goal")
+}
 _CHECK_PY = (
     "from pathlib import Path\n"
     "assert len(Path('README.md').read_text().split()) > 2, 'README says too little'\n"
@@ -277,6 +280,7 @@ def kit(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Kit]:
     monkeypatch.setattr(openwork, "with_folder", work.with_folder)
     monkeypatch.setattr(openwork, "roadmap", work.roadmap)
     monkeypatch.setattr(openwork, "set_goal_status", work.set_goal_status)
+    monkeypatch.setattr(openwork, "move_goal", work.set_goal_status)
     (tmp_path / "fakes").mkdir()
     fakes = Fakes(tmp_path / "fakes")
     plans = Plans()
