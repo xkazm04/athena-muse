@@ -10,6 +10,7 @@ import { back, unfocus, useLayers } from "../shell/state";
 import { halves } from "./AreaPage";
 import { AREA_STEPS } from "./Page";
 import { LabStage, type LabStageProps } from "./LabStage";
+import { show } from "./views/Switch";
 import { LABS, drafty, drawn, extra, full } from "./testing/variants";
 
 const { empty, first, proposal, ordered, whole } = LABS;
@@ -52,6 +53,8 @@ const line = () => [...document.querySelectorAll(".lm-lab-line__try:not([hidden]
 const heads = () => [...document.querySelectorAll(".lm-lab-card__name")].map((h) => h.firstChild!.textContent);
 
 beforeEach(() => {
+  // the list of cards; the canvas is tested in views/canvasView.test.tsx and map/
+  show("cards");
   // jsdom draws nothing, so a name is measured as half an em a letter
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
 });
@@ -217,6 +220,8 @@ describe("a step in", () => {
   it("shortens a text to its first sentence, not to a part of one", () => {
     expect(halves("One. Two more.")).toEqual(["One.", " Two more."]);
     expect(halves("Costs 3.5 a day")).toEqual(["Costs 3.5 a day", ""]);
+    expect(halves("The desk types in Dr. Hallam's week. Then it locks.")).toEqual(["The desk types in Dr. Hallam's week.", " Then it locks."]);
+    expect(halves("Late cases, e.g. a cut, wait. Nobody is sent home.")).toEqual(["Late cases, e.g. a cut, wait.", " Nobody is sent home."]);
     expect(halves("واحد؟ اثنان.")).toEqual(["واحد؟", " اثنان."]);
   });
 });
@@ -403,6 +408,12 @@ describe("what gives way", () => {
     stage(whole);
     expect(document.querySelector(".lm-lab[data-docked]")).toBeTruthy();
     expect(document.querySelectorAll("[data-cut][hidden]")).toHaveLength(0);
+  });
+
+  it("is not the panel while the person answers what she would change, part by part", () => {
+    sized(small);
+    stage(whole, { stays: true });
+    expect(screen.getByRole("button", { name: "the question" })).toBeTruthy();
   });
 
   it("is the question's panel first, by itself, until the person opens it again", () => {

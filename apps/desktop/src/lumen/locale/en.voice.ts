@@ -47,6 +47,8 @@ export const voice = {
   "voice.hear.cancelDownload": "Cancel the download",
   "voice.hear.choose": "Choose how she hears you",
   "voice.hear.dismiss": "Close",
+  "voice.goes": "Goes to Athena in a moment · Esc keeps it here",
+  "voice.goes.keep": "Keep it here",
   "voice.hear.meter": "Microphone level",
 
   // ChatGPT's voice

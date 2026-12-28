@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
 import type { Lab } from "../../lib/contract";
 import { resetMain, useMain } from "../../main/store";
-import { answer, closeLab, decide, keep, onLabEvent, openLab, putAway, resetLab, say, stop, think, undo, useLab } from "./store";
+import { answer, closeLab, decide, keep, onLabEvent, openLab, putAway, redo, resetLab, say, stop, think, undo, useLab, write } from "./store";
 import { askFor, FakeLab } from "./testing/fake";
 import { LABS } from "./testing/variants";
 import { didWords, roundWords } from "./words";
@@ -158,10 +158,18 @@ describe("a move", () => {
     expect(now().move).toEqual({ kind: "answer", ask: "one", option: "one_no" });
     await going;
     const { told, lab } = now();
-    expect(didWords(told!.round)).toBe("You chose “No to one”.");
+    expect(didWords(lab!, told!.round)).toBe("You chose “No to one”.");
     expect(roundWords(lab!, told!.round, told!.before)).toBe(
       "A temper decides what it does unasked and Each creature knows two tricks rested on Three jobs: guard, striker, helper. Look at them again. Left out: Three jobs: guard, striker, helper.",
     );
+  });
+
+  it("says when it settled what could not stand together", async () => {
+    await opened();
+    const [a, b] = d.lab.points;
+    const before = { ...d.lab, clashes: [{ id: "c_1", a: a!.id, b: b!.id, why: "One counter." }] };
+    const round = { ...d.lab.last!, source: "answer" as const, changed: [] };
+    expect(roundWords(d.lab, round, before)).toBe(`“${a!.name}” and “${b!.name}” no longer clash.`);
   });
 
   it("is made once, however often it is pressed", async () => {
@@ -186,7 +194,7 @@ describe("a move", () => {
     await opened();
     await putAway(now().lab!.asks[0]!);
     expect(now().ask).toBe("two");
-    expect(didWords(now().told!.round)).toBe("Put aside: “(Simulated) one?”");
+    expect(didWords(now().lab!, now().told!.round)).toBe("Put aside: “(Simulated) one?”");
     await undo();
     expect(now().ask).toBe("one");
   });
@@ -197,7 +205,7 @@ describe("a move", () => {
     await undo();
     const { told, lab, ask } = now();
     expect(ask).toBe("one");
-    expect(didWords(told!.round, told!.before.last)).toBe("Taken back: “No to one”.");
+    expect(didWords(lab!, told!.round, told!.before.last)).toBe("Taken back: “No to one”.");
     expect(roundWords(lab!, told!.round, told!.before)).toBe("Here again: Three jobs: guard, striker, helper.");
     // the name of a point that is in no list any more comes from the lab before
     await answer(lab!.asks[0]!, lab!.asks[0]!.options[0]!);
@@ -205,14 +213,47 @@ describe("a move", () => {
     expect(roundWords(now().lab!, now().told!.round, now().told!.before)).toBe("Gone again: Point of one.");
   });
 
+  it("taken back leaves the question they read, when that step had answered none", async () => {
+    await opened();
+    await keep(["p_roles"], false);
+    expect(now()).toMatchObject({ ask: "two", swapped: true }); // the first was about what they took out
+    await undo();
+    expect(now().lab!.asks.map((a) => a.id)).toContain("one");
+    expect(now()).toMatchObject({ ask: "two", swapped: false });
+  });
+
+  it("taken back stands again, until something else comes", async () => {
+    await opened();
+    await answer(now().lab!.asks[0]!, now().lab!.asks[0]!.options[0]!);
+    const made = now().lab!.points.map((p) => p.name);
+    await undo();
+    expect(now().lab!.points.map((p) => p.name)).not.toEqual(made);
+    await redo();
+    const { told, lab } = now();
+    expect(lab!.points.map((p) => p.name)).toEqual(made);
+    expect(didWords(lab!, told!.round, lab!.last)).toBe("Done again: “Yes to one”.");
+    await undo();
+    await answer(now().lab!.asks[0]!, now().lab!.asks[0]!.options[1]!);
+    await redo();
+    expect(now().refused).toBe("There is nothing to take back.");
+  });
+
+  it("knows what is as old as the opening", async () => {
+    await opened();
+    const { entered, lab } = now();
+    expect(entered).toBe(lab!.last?.n ?? 0);
+    await answer(lab!.asks[0]!, lab!.asks[0]!.options[0]!);
+    expect(now().lab!.last!.n).toBeGreaterThan(now().entered);
+  });
+
   it("with an idea, says whether it came in", async () => {
     await opened();
     const idea = now().lab!.ideas[0]!;
     await decide(idea.id, false);
-    expect(didWords(now().told!.round)).toBe(`You said no to the idea “${idea.name}”.`);
+    expect(didWords(now().lab!, now().told!.round)).toBe(`You said no to the idea “${idea.name}”.`);
     await undo();
     await decide(idea.id, true);
-    expect(didWords(now().told!.round)).toBe(`You took in the idea “${idea.name}”.`);
+    expect(didWords(now().lab!, now().told!.round)).toBe(`You took in the idea “${idea.name}”.`);
   });
 
   it("opens Settings where a pick is to set a tool up", async () => {
@@ -243,6 +284,34 @@ describe("the person's own words", () => {
     expect(await going).toBe(false);
     expect(now().unsaid).toMatchObject({ text: "Something else", about: ["p_roles"], why: "Athena could not turn this into changes, so nothing changed. Say it another way." });
     expect(vi.mocked(api.sayInLab)).toHaveBeenCalledWith(d.lab.space_id, { text: "Something else", about: ["p_roles"] });
+  });
+
+  it("stand in their box again after the person was somewhere else, and in no other design", async () => {
+    await opened();
+    await putAway(now().lab!.asks[0]!);
+    await undo();
+    write("one", "Half a thou");
+    closeLab();
+    const there = new FakeLab({ ...first, space_id: "s_other" });
+    await openLab("s_other");
+    expect(now()).toMatchObject({ own: null, unsaid: null, aside: {} });
+    expect(there.asked).toEqual(["read", "think"]);
+    closeLab();
+    d = new FakeLab(first);
+    await openLab(d.lab.space_id);
+    expect(now()).toMatchObject({ ask: "one", own: { ask: "one", text: "Half a thou", open: true } });
+  });
+
+  it("not taken after the person had left the design wait for them there", async () => {
+    await opened();
+    const going = say("Something else", [], "one");
+    await settle();
+    closeLab();
+    d.reading!.fail(503, "Not now.");
+    expect(await going).toBe(false);
+    expect(now().unsaid).toBeNull();
+    await openLab(d.lab.space_id);
+    expect(now().unsaid).toMatchObject({ text: "Something else", ask: "one", why: "Not now." });
   });
 
   it("wait for the ones before them without asking the daemon", async () => {

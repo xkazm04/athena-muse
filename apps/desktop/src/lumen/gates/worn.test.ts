@@ -6,7 +6,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { TONES } from "../avatar/tones";
+import { AMBER, TONES, signOf } from "../avatar/tones";
 import { HUES as NAMED, OWN_HUE } from "../avatar/wheel";
 import { LIGHT_OF } from "../meeting/lights";
 import type { Palette } from "../theme/palette";
@@ -86,8 +86,34 @@ describe("the person's own colour", () => {
 
 describe("the light of her form", () => {
   it("is what lies behind the page, and names nothing else", () => {
-    const may = ["--lm-aurora-1", "--lm-aurora-2", "--lm-aurora-3", "--lm-dots", "--lm-scroll", "--lm-scroll-hover"];
+    const may = ["--lm-aurora-1", "--lm-aurora-2", "--lm-aurora-3", "--lm-dots", "--lm-scroll", "--lm-scroll-hover", "--lm-mt-her", "--lm-mt-her-1", "--lm-mt-her-2"];
     for (const p of PALETTES) expect(Object.keys(rule(at(p, "[data-her]"))).sort(), p).toEqual([...may].sort());
+  });
+
+  const strength = (v: string | undefined, name: string) => {
+    const m = new RegExp(`^oklch\\(([\\d.]+) calc\\(([\\d.]+) \\* var\\(--lm-${name}-c, 1\\)\\) var\\(--lm-${name}(?:-[12])?, \\d+\\)(?: / ([\\d.]+))?\\)$`).exec(v ?? "");
+    expect(m, String(v)).toBeTruthy();
+    return m!.slice(1).map(Number) as [l: number, c: number, alpha: number];
+  };
+
+  it.each(PALETTES)("leaves every word on the map of a design readable in %s, and what is hers there is seen and never amber", (p) => {
+    const v = worn(p, "[data-her]");
+    const ground = hex(v["--lm-mt-bg"]!);
+    const [sl, sc] = strength(v["--lm-mt-her"], "her-sign");
+    const glass = /^rgba\((\d+), (\d+), (\d+), ([\d.]+)\)$/.exec(v["--lm-mt-dim"]!)!.slice(1).map(Number);
+    for (const [form, tones] of Object.entries(TONES)) {
+      const tone = tones[LIGHT_OF[p]];
+      const [hue, coloured] = signOf(tone);
+      expect(coloured === 0 || hue < AMBER.from || hue > AMBER.to, `${form}: ${hue}`).toBe(true);
+      expect(contrast(oklch(sl, sc * coloured, hue), ground), `sign of ${form}`).toBeGreaterThanOrEqual(3);
+      for (const n of [1, 2] as const) {
+        const [l, c, alpha] = strength(v[`--lm-mt-her-${n}`], "her");
+        const lit = oklch(l, c * tone[3], tone[n - 1]!).map((x, i) => x * alpha + ground[i]! * (1 - alpha)) as RGB;
+        for (const ink of ["--lm-mt-ink", "--lm-mt-hot"]) expect(contrast(hex(v[ink]!), lit), `${ink}: ${form}`).toBeGreaterThanOrEqual(7);
+        const dim = [0, 1, 2].map((i) => (glass[i]! / 255) * glass[3]! + lit[i]! * (1 - glass[3]!)) as RGB;
+        expect(contrast(dim, lit), `dim: ${form}, light ${n}`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
   });
 
   it.each(PALETTES)("takes no word away in %s, whoever she is", (p) => {

@@ -1,0 +1,172 @@
+// A design as a tree: the middle, its areas, under each its first decisions, and under those what rests on them. Of what a
+// decision rests on in its own area, the one most rests on directly is its branch; every other tie is no branch and is
+// shown only for what is open. Pure.
+
+import type { Lab, LabAsk } from "../../../lib/contract";
+import { homeOf } from "../model";
+
+/** one: right under its area; sub: further out. */
+export type TwigKind = "heart" | "area" | "one" | "sub" | "ask" | "idea";
+/** What would become of a branch, or what it waits for: said by a word after its name. */
+export type How = "comes" | "changes" | "goes" | "moves" | "tied" | "again" | "clash";
+export interface Sign {
+  how: How;
+  word: string;
+  /** The part of what she would change that is answered here. */
+  part?: string;
+}
+export type Side = 1 | -1;
+export interface Twig {
+  id: string;
+  kind: TwigKind;
+  name: string;
+  /** What an area is about, what a decision says. */
+  text: string;
+  draft: boolean;
+  /** What it hangs on; null for the middle. */
+  up: string | null;
+  /** The heavier branch first, her question before all. */
+  kids: readonly string[];
+  area: string | null;
+  hue: number;
+  side: Side;
+  /** How many decisions hang on it, all the way out. */
+  below: number;
+  sign?: Sign;
+}
+export interface Tree {
+  twigs: ReadonlyMap<string, Twig>;
+  /** In the order the sentence tells them, else in the order they came. */
+  areas: readonly string[];
+  /** What hangs on the middle: the areas, and a question or an idea that is about none. */
+  roots: readonly string[];
+  /** `from` rests on `to`, and hangs somewhere else. */
+  ties: readonly { from: string; to: string; why: string }[];
+}
+
+/** Whether it stands there however its branch is folded: a question, and what would come. */
+export const stays = (t: Twig): boolean => t.kind === "ask" || t.sign?.how === "comes";
+
+export const HEART = "heart";
+export const askTwig = (ask: Pick<LabAsk, "id">): string => `ask:${ask.id}`;
+/** Decisions the name of an area counts as when the sides are weighed: a small one takes room too. */
+const NAMED = 3;
+
+/** Whose question it is: the area of the first decision it touches; null when it touches none. */
+export function areaOfAsk(ask: Pick<LabAsk, "touches">, tree: Pick<Tree, "twigs">): string | null {
+  for (const id of ask.touches) {
+    const area = tree.twigs.get(id)?.area;
+    if (area) return area;
+  }
+  return null;
+}
+
+/** `was`: the sides the areas stood on. One that stands stays on its side, or a decision more would send others across. */
+export function treeOf(lab: Lab, ask: LabAsk | null = null, was?: ReadonlyMap<string, Side>): Tree {
+  const alive = new Map(lab.areas.filter((a) => a.state !== "out").map((a) => [a.id, a]));
+  const told = (lab.order?.sentence ?? []).flatMap((p) => p.areas);
+  const areas = [...new Set([...told, ...alive.keys()])].filter((id) => alive.has(id));
+  const points = new Map(lab.points.filter((p) => p.state !== "out" && alive.has(p.area)).map((p) => [p.id, p]));
+  const nth = new Map([...points.keys()].map((id, i) => [id, i]));
+  // a tie that was written twice is one
+  const links = [...new Map(lab.links.filter((l) => l.point !== l.on && points.has(l.point) && points.has(l.on)).map((l) => [`${l.point}>${l.on}`, l])).values()];
+  const weight = new Map<string, number>();
+  const rests = new Map<string, string[]>();
+  for (const { point, on } of links) {
+    weight.set(on, (weight.get(on) ?? 0) + 1);
+    rests.set(point, [...(rests.get(point) ?? []), on]);
+  }
+  const heavy = (id: string) => weight.get(id) ?? 0;
+
+  const up = new Map<string, string>();
+  for (const p of points.values()) {
+    const own = (rests.get(p.id) ?? []).filter((on) => points.get(on)!.area === p.area).sort((a, b) => heavy(b) - heavy(a) || nth.get(a)! - nth.get(b)!);
+    for (const on of own) {
+      // a ring is cut where it would come back to itself
+      let at: string | undefined = on;
+      while (at && at !== p.id) at = up.get(at);
+      if (at) continue;
+      up.set(p.id, on);
+      break;
+    }
+  }
+  const kids = new Map<string, string[]>();
+  for (const p of points.values()) {
+    const at = up.get(p.id) ?? p.area;
+    kids.set(at, [...(kids.get(at) ?? []), p.id]);
+  }
+  const below = new Map<string, number>();
+  const carried = new Map<string, number>();
+  const count = (id: string): void => {
+    let [n, c] = [0, heavy(id)];
+    for (const k of kids.get(id) ?? []) {
+      count(k);
+      n += 1 + below.get(k)!;
+      c += 1 + carried.get(k)!;
+    }
+    below.set(id, n);
+    carried.set(id, c);
+  };
+  areas.forEach(count);
+  for (const row of kids.values()) row.sort((a, b) => carried.get(b)! - carried.get(a)! || nth.get(a)! - nth.get(b)!);
+
+  const side = sidesOf(areas, below, was);
+  const twigs = new Map<string, Twig>();
+  twigs.set(HEART, { id: HEART, kind: "heart", name: lab.name, text: lab.sentence, draft: false, up: null, kids: areas, area: null, hue: 0, side: 1, below: points.size });
+  for (const id of areas) {
+    const a = alive.get(id)!;
+    twigs.set(id, { id, kind: "area", name: a.name, text: a.about, draft: a.state === "draft", up: HEART, kids: kids.get(id) ?? [], area: id, hue: a.hue, side: side.get(id)!, below: below.get(id)! });
+  }
+  for (const p of points.values()) {
+    const on = up.get(p.id);
+    twigs.set(p.id, { id: p.id, kind: on ? "sub" : "one", name: p.name, text: p.text === p.name ? "" : p.text, draft: p.state === "draft", up: on ?? p.area, kids: kids.get(p.id) ?? [], area: p.area, hue: alive.get(p.area)!.hue, side: side.get(p.area)!, below: below.get(p.id)! });
+  }
+  const roots = [...areas];
+  const tree = { twigs, areas, roots, ties: links.filter((l) => up.get(l.point) !== l.on).map((l) => ({ from: l.point, to: l.on, why: l.why })) };
+  /** On its area, or on the middle where it is about none: at the side that carries less. */
+  const hang = (twig: Pick<Twig, "id" | "kind" | "name" | "text">, area: string | null, first: boolean): void => {
+    const home = twigs.get(area ?? HEART)!;
+    const all = (s: Side) => areas.reduce((n, id) => n + (side.get(id) === s ? below.get(id)! + NAMED : 0), 0);
+    twigs.set(twig.id, { ...twig, draft: false, up: home.id, kids: [], area, hue: home.hue, side: area ? home.side : all(1) <= all(-1) ? 1 : -1, below: 0 });
+    twigs.set(home.id, { ...home, kids: first ? [twig.id, ...home.kids] : [...home.kids, twig.id] });
+    if (!area) roots.push(twig.id);
+  };
+  // no part of the design until somebody takes it: at the end of what is
+  for (const i of lab.ideas) {
+    const home = homeOf(i, lab);
+    if (i.state === "open") hang({ id: i.id, kind: "idea", name: i.name, text: i.text }, home && alive.has(home) ? home : null, false);
+  }
+  if (ask) hang({ id: askTwig(ask), kind: "ask", name: ask.ask, text: ask.why }, areaOfAsk(ask, tree), true);
+  return tree;
+}
+
+/** Right down one side and up the other, the sentence goes round: the first half of what there is stands at the right. */
+function sidesOf(areas: readonly string[], below: ReadonlyMap<string, number>, was?: ReadonlyMap<string, Side>): Map<string, Side> {
+  const size = (id: string) => below.get(id)! + NAMED;
+  const out = new Map<string, Side>();
+  if (was && areas.some((id) => was.has(id))) {
+    const taken = { 1: 0, [-1]: 0 };
+    for (const id of areas) if (was.has(id)) taken[was.get(id)!] += size(id);
+    for (const id of areas) {
+      const s = was.get(id) ?? (taken[1] <= taken[-1] ? 1 : -1);
+      if (!was.has(id)) taken[s] += size(id);
+      out.set(id, s);
+    }
+    return out;
+  }
+  const all = areas.reduce((n, id) => n + size(id), 0);
+  let run = 0;
+  for (const id of areas) {
+    out.set(id, run + size(id) / 2 < all / 2 ? 1 : -1);
+    run += size(id);
+  }
+  return out;
+}
+export const sidesIn = (tree: Tree): Map<string, Side> => new Map(tree.areas.map((id) => [id, tree.twigs.get(id)!.side]));
+
+/** From it to the middle, itself first. */
+export function wayIn(tree: Tree, id: string): string[] {
+  const out: string[] = [];
+  for (let at: string | null = id; at; at = tree.twigs.get(at)?.up ?? null) out.push(at);
+  return out;
+}

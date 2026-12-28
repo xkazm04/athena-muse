@@ -28,7 +28,7 @@ her is a way of designing, with examples. A project can be a person's household,
 
 What went wrong in how we worked: every sample project was a few days old, so an empty page looked calm; a model that
 judged its own kind of work gave round 2 seven and eight of ten; three rounds were made before the owner saw one.
-The texts in `src/athena/pages/` (`DESIGNING.md`, `USING.md`, `EXAMPLES.md`, `LOOKING.md`) still teach round 2.
+The texts in `src/athena/pages/` teach the chosen direction since [ADR 0178](../../adr/0178-an-overview-holds-the-life-of-a-project.md).
 
 ## Chosen direction: reached in a study, not yet in the app
 Three models each designed the same two projects, 4 to 5 months old with about 250 records, without seeing each other's

@@ -23,8 +23,18 @@ export const TONES: Record<AthenaForm, Record<Light, Tone>> = {
   first: { night: [216, 200, 226, 1], dusk: [192, 206, 72, 0.9], day: [206, 194, 214, 0.9] },
 };
 
+/** Amber says on the map that something waits for the person: no line or sign of hers stands between these hues. */
+export const AMBER = { from: 45, to: 105 } as const;
+/** What a line or a sign of hers wears: her first hue that is not amber, or no colour at all where she has none. */
+export function signOf([first, second, third, strength]: Tone): readonly [hue: number, strength: number] {
+  const hue = [first, second, third].find((h) => h < AMBER.from || h > AMBER.to);
+  return hue === undefined ? [first, 0] : [hue, strength];
+}
+
 /** Her light, as the frame wears it beside `data-her`. */
 export function lightOf(form: AthenaForm, light: Light): CSSProperties {
-  const [first, second, third, strength] = TONES[form][light];
-  return { "--lm-her-1": first, "--lm-her-2": second, "--lm-her-3": third, "--lm-her-c": strength } as CSSProperties;
+  const tone = TONES[form][light];
+  const [first, second, third, strength] = tone;
+  const [sign, coloured] = signOf(tone);
+  return { "--lm-her-1": first, "--lm-her-2": second, "--lm-her-3": third, "--lm-her-c": strength, "--lm-her-sign": sign, "--lm-her-sign-c": coloured } as CSSProperties;
 }

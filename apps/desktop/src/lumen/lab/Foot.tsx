@@ -2,11 +2,12 @@
 // right now, each said in its own mark, or what belongs to the point pointed at. Nothing is said when
 // nothing is marked. A line too long for its place gives way to a shorter one, never to dots.
 
-import { useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import type { Lab } from "../../lib/contract";
 import { t } from "../locale/t";
 import { CutText } from "../shell/parts";
 import type { Marks } from "./model";
+import { useAttention } from "./views/attention";
 import { doingWords, tiesWords } from "./words";
 
 interface Mark {
@@ -16,8 +17,9 @@ interface Mark {
   short?: string;
 }
 
-/** What is marked on the canvas now, the most pressing first. */
-export function markLine(lab: Lab, marks: Marks, offered: boolean): Mark[] {
+/** What is marked on the canvas now, the most pressing first. `plain`: what is no decision yet says so by
+ *  itself there, with a dashed edge, a word on its card and at the bar what can be done with it. */
+export function markLine(lab: Lab, marks: Marks, offered: boolean, plain = false): Mark[] {
   const out: Mark[] = [];
   if (marks.asked.size)
     out.push(
@@ -27,6 +29,7 @@ export function markLine(lab: Lab, marks: Marks, offered: boolean): Mark[] {
     );
   if (marks.clash.size) out.push({ key: "clash", mark: "clash", words: t("lab.line.clash", { n: lab.clashes.length }), short: t("lab.line.clash.short") });
   if (marks.lit.size) out.push({ key: "lit", mark: "lit", words: t("lab.line.lit"), short: t("lab.line.lit.short") });
+  if (plain) return out;
   if (marks.drafts.size) out.push({ key: "draft", mark: "draft", words: t("lab.line.draft"), short: t("lab.line.draft.short") });
   if (lab.ideas.length) out.push({ key: "idea", mark: "idea", words: t("lab.line.idea"), short: t("lab.line.idea.short") });
   return out;
@@ -45,44 +48,67 @@ export interface FootProps {
   /** Every draft stays on the canvas until this is pressed again. */
   held: boolean;
   onHold: () => void;
+  /** How many should be looked at again. */
+  again?: number;
+  /** Goes to them instead of holding them on the canvas; then what waits otherwise is a button too. */
+  onList?: (which: "drafts" | "again" | "clash") => void;
   /** Shows what was taken out. */
   onOut?: () => void;
   /** What she is on, or what the person just did, in place of its bare words; null says nothing. */
   said?: ReactNode;
   /** The question's panel, made small. */
   pill?: ReactNode;
+  /** Which view of the design is on. */
+  view?: ReactNode;
+  /** Drafts and ideas need no word here: the view itself says them. */
+  plain?: boolean;
 }
 
-export function Foot({ lab, marks, offered, pointed, empty, quiet, onDrafts, held, onHold, onOut, said, pill }: FootProps) {
+export function Foot({ lab, marks, offered, pointed, empty, quiet, onDrafts, held, onHold, again = 0, onList, onOut, said, pill, view, plain }: FootProps) {
   const drafts = marks.drafts.size;
+  const place = useCallback((foot: HTMLElement | null) => useAttention.setState({ foot }), []);
   const line = useMemo<Mark[][]>(() => {
-    if (quiet) return [];
+    // the map says all of it itself, where it is
+    if (quiet || plain) return [];
     if (pointed) {
       const [all, few] = [tiesWords(lab, pointed), tiesWords(lab, pointed, 1)];
       const each = (words: string[]) => words.map((w, i) => ({ key: `${i}`, words: w }));
       if (all.length) return [each(all), each(few), each(few.slice(0, 2)), each(few.slice(0, 1))];
     }
-    const now = markLine(lab, marks, offered);
+    // what is a button of its own beside this line is not said twice
+    const now = markLine(lab, marks, offered, plain).filter((s) => !(onList && s.key === "clash"));
     const short = (all: boolean) => now.map((s) => ({ ...s, words: (all || s.key === "asked") && s.short ? s.short : s.words }));
-    // how many drafts wait is said beside this line, so that word goes first when all have no room
-    return now.length ? [now, short(false), short(true), short(true).filter((s) => s.key !== "draft")] : [];
-  }, [lab, marks, offered, pointed, quiet]);
+    // how many drafts wait is said beside this line, so that word goes first when all have no room, then the last ones
+    const few = short(true).filter((s) => s.key !== "draft");
+    return now.length ? [now, short(false), short(true), ...few.map((_, i) => few.slice(0, few.length - i)), []] : [];
+  }, [lab, marks, offered, pointed, quiet, plain, onList]);
   return (
-    <div className="lm-lab-foot">
+    <div className={`lm-lab-foot${plain ? " lm-mind-words" : ""}`} data-plain={plain || undefined}>
       <div className="lm-lab-foot__now">
+        {view}
         {said !== undefined ? said : lab.doing.length && !empty ? <Said text={doingWords(lab, lab.doing[0]!)} /> : null}
         {drafts ? (
-          <button type="button" className="lm-lab-foot__drafts" onPointerEnter={() => onDrafts(true)} onPointerLeave={() => onDrafts(false)} onFocus={() => onDrafts(true)} onBlur={() => onDrafts(false)} aria-pressed={held} title={t(held ? "lab.drafts.less" : "lab.drafts.all")} onClick={onHold}>
-            {t("lab.drafts", { n: drafts })}
+          <button type="button" className="lm-lab-foot__drafts" onPointerEnter={() => onDrafts(true)} onPointerLeave={() => onDrafts(false)} onFocus={() => onDrafts(true)} onBlur={() => onDrafts(false)} aria-pressed={onList ? undefined : held} title={onList ? undefined : t(held ? "lab.drafts.less" : "lab.drafts.all")} onClick={onList ? () => onList("drafts") : onHold}>
+            <CutText className="lm-lab-foot__cut" text={t("lab.drafts", { n: drafts })} />
+          </button>
+        ) : null}
+        {onList && again ? (
+          <button type="button" className="lm-lab-foot__drafts" onClick={() => onList("again")}>
+            <CutText className="lm-lab-foot__cut" text={t("lab.map.again", { n: again })} />
+          </button>
+        ) : null}
+        {onList && lab.clashes.length ? (
+          <button type="button" className="lm-lab-foot__drafts" onClick={() => onList("clash")}>
+            <CutText className="lm-lab-foot__cut" text={t("lab.line.clash", { n: lab.clashes.length })} />
           </button>
         ) : null}
         {lab.out.length && onOut ? (
           <button type="button" className="lm-lab-foot__drafts" onClick={onOut}>
-            {t("lab.taken", { n: lab.out.length })}
+            <CutText className="lm-lab-foot__cut" text={t("lab.taken", { n: lab.out.length })} />
           </button>
         ) : null}
       </div>
-      <Line tries={line} />
+      {plain ? <div ref={place} className="lm-lab-foot__mind" /> : <Line tries={line} />}
       {pill ? <div className="lm-lab-foot__pill">{pill}</div> : null}
     </div>
   );
@@ -105,10 +131,16 @@ function Line({ tries }: { tries: Mark[][] }) {
     if (!el) return;
     const all = [...el.children] as HTMLElement[];
     const fit = () => {
-      for (const [i, one] of all.entries()) {
-        all.forEach((x, j) => (x.hidden = j !== i));
-        if (one.scrollWidth <= el.clientWidth + 1) break;
+      // widths are read by plain styles and said once: each `hidden` changed makes the whole page match its rules anew
+      let i = 0;
+      for (; i < all.length - 1; i++) {
+        all.forEach((x, j) => x.style.setProperty("display", j === i ? "inline-flex" : "none", "important"));
+        if (all[i]!.scrollWidth <= el.clientWidth + 1) break;
       }
+      all.forEach((x, j) => {
+        x.style.removeProperty("display");
+        if (x.hidden !== (j !== i)) x.hidden = j !== i;
+      });
     };
     fit();
     if (typeof ResizeObserver === "undefined") return;

@@ -14,7 +14,7 @@ from athena import admission
 from athena.app import Daemon
 from athena.contracts import ROUTES, LabMoved
 from athena.errors import ApiError
-from athena.lab import session, think
+from athena.lab import places, session, think
 from athena.offloop import body_of
 
 
@@ -69,6 +69,12 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         )
         return JSONResponse(moved)
 
+    def hand(request: Request) -> Response:
+        changes = body_of(_body, request).get("changes")
+        if not isinstance(changes, list) or not changes:
+            raise ApiError("bad_request", "send changes as a list")
+        return JSONResponse(_followed(daemon, session.hand(daemon, request.path_params["id"], changes)))
+
     def keep(request: Request) -> Response:
         body = body_of(_body, request)
         ids, wanted = _ids(body.get("ids")), _flag(body, "keep")
@@ -90,9 +96,25 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         take, p = _flag(body_of(_body, request), "take"), request.path_params
         return JSONResponse(_followed(daemon, session.idea(daemon, p["id"], p["idea_id"], take=take)))
 
+    def way(request: Request) -> Response:
+        """Changes nothing of the design, and starts nothing."""
+        chosen = body_of(_body, request).get("way")
+        return JSONResponse(session.way(daemon, request.path_params["id"], chosen))
+
+    def offer(request: Request) -> Response:
+        body = body_of(_body, request)
+        take, leave = _ids(body.get("take")), _ids(body.get("leave"))
+        if take is None or leave is None or not (take or leave):
+            raise ApiError("bad_request", "send take and leave as lists of parts, with at least one in them")
+        return JSONResponse(_followed(daemon, session.settle(daemon, request.path_params["id"], take, leave)))
+
     def undo(request: Request) -> Response:
         space_id = request.path_params["id"]
         return JSONResponse(_followed(daemon, session.undo(daemon, space_id), undone=True))
+
+    def again(request: Request) -> Response:
+        space_id = request.path_params["id"]
+        return JSONResponse(_followed(daemon, session.stand_again(daemon, space_id), undone=True))
 
     def thinking(request: Request) -> Response:
         """Starts what is not under way and answers the lab at once, with what she is on."""
@@ -121,15 +143,27 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         listed = session.rounds(daemon, request.path_params["id"])
         return JSONResponse({"rounds": listed})
 
+    def stands(request: Request) -> Response:
+        """How the map was left. The design did not move, so nothing follows."""
+        space_id = request.path_params["id"]
+        if request.method == "GET":
+            return JSONResponse(places.read(daemon, space_id))
+        return JSONResponse(places.put(daemon, space_id, body_of(_body, request)))
+
     return [
         Route(ROUTES["labs"], labs, methods=["GET", "POST"]),
         Route(ROUTES["lab"], lab, methods=["GET"]),
         Route(ROUTES["lab_answer"], answer, methods=["POST"]),
         Route(ROUTES["lab_say"], say, methods=["POST"]),
+        Route(ROUTES["lab_hand"], hand, methods=["POST"]),
         Route(ROUTES["lab_keep"], keep, methods=["POST"]),
         Route(ROUTES["lab_idea"], idea, methods=["POST"]),
         Route(ROUTES["lab_undo"], undo, methods=["POST"]),
+        Route(ROUTES["lab_again"], again, methods=["POST"]),
         Route(ROUTES["lab_think"], thinking, methods=["POST"]),
         Route(ROUTES["lab_stop"], stop, methods=["POST"]),
         Route(ROUTES["lab_rounds"], rounds, methods=["GET"]),
+        Route(ROUTES["lab_way"], way, methods=["POST"]),
+        Route(ROUTES["lab_offer"], offer, methods=["POST"]),
+        Route(ROUTES["lab_places"], stands, methods=["GET", "PUT"]),
     ]
