@@ -53,7 +53,7 @@ class App:
     """What a desktop app does: starts the bridge and speaks to it over its pipes."""
 
     def __init__(self, link_id: str, data: Path) -> None:
-        argv = [sys.executable, "-P", "-m", "athena.link_bridge", "--link", link_id, "--data", str(data)]
+        argv = [sys.executable, "-I", "-m", "athena.link_bridge", "--link", link_id, "--data", str(data)]
         self.child = subprocess.Popen(
             argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=data
         )
@@ -257,3 +257,5 @@ def test_the_default_folder(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> 
     assert link_bridge.default_data() == tmp_path
     monkeypatch.delenv("ATHENA_DATA_DIR")
     assert link_bridge.default_data().name == "ai.athena.meta"
+    monkeypatch.setenv("ATHENA_IDENTITY", "ai.athena.desktop")
+    assert link_bridge.default_data().name == "ai.athena.desktop"
