@@ -7,6 +7,9 @@ import type { ArEntry } from "./entry";
 export const settingsDevices = {
   // the item
   "settings.devices.title": "الأجهزة",
+  "settings.devices.page": "كلها على خط واحد",
+  "settings.devices.page.hint": "تُظهر صفحة الأجهزة حال كل جهاز، وفيها تُعدّ Athena الجهاز الجديد معك.",
+  "settings.devices.page.open": "افتح الأجهزة",
   "settings.devices.sub": "هذا الحاسوب والأجهزة المقترنة به",
   "settings.devices.question": "ما الأجهزة التي تتشارك Athena نفسها؟",
   "settings.devices.thisComputer": "هذا الحاسوب",

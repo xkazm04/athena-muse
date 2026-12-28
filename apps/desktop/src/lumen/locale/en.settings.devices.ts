@@ -6,6 +6,9 @@ import type { Entry } from "./entry";
 export const settingsDevices = {
   // the item
   "settings.devices.title": "Devices",
+  "settings.devices.page": "All of them on one line",
+  "settings.devices.page.hint": "The page Devices shows how each one is, and Athena sets up a new one with you there.",
+  "settings.devices.page.open": "Open Devices",
   "settings.devices.sub": "This computer and the ones it pairs with",
   "settings.devices.question": "Which devices share this Athena?",
   "settings.devices.thisComputer": "This computer",
