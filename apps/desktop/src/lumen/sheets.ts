@@ -21,6 +21,7 @@ import "./needs/needs.css";
 import "./her/her.css";
 import "./pages/bring.css";
 import "./pages/fill.css";
+import "./pages/find.css";
 import "./pages/frame/frame.css";
 import "./partner/partner.css";
 import "./home/far.css";

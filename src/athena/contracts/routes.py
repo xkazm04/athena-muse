@@ -279,6 +279,7 @@ ROUTES = {
     "space_page_versions": "/spaces/{id}/page/versions",
     "space_page_use": "/spaces/{id}/page/versions/{n}/use",
     "space_page_checked": "/spaces/{id}/page/versions/{n}/checked",
+    "space_page_find": "/spaces/{id}/page/find",
     "space_page_show": "/spaces/{id}/page/show",
     "page_shown": "/pages/show/{ticket}",
     "space_page_take": "/spaces/{id}/page/take",

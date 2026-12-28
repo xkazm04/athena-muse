@@ -133,6 +133,7 @@ export async function tryOut(eye: Eye, seconds = USE_S, most = seconds === USE_S
       if (m.type === "propose") {
         if (!m.words.trim()) says.push("the message is empty");
         if (!m.to.trim()) says.push("it does not say to whom");
+        for (const who of (await room?.ask<{ who?: string[] }>("secret", { to: m.to }))?.who ?? []) says.push(`it goes to ${who}, who must not know`);
         says.push(...programs([m.what, m.to, m.words, ...m.checks].join("\n")));
       }
       if (m.type === "ask") says.push(...(m.words.trim() ? programs(m.words) : ["the question is empty"]));
@@ -268,7 +269,7 @@ export async function tryOut(eye: Eye, seconds = USE_S, most = seconds === USE_S
         else found.partly("later", `${LATE}: ${later} days later`);
         continue;
       }
-      put(seen, "", await then.ask<Seen>("look"), then, ["small", "nameless", "keys", "typed_in"]);
+      put(seen, "", await then.ask<Seen>("look"), then, ["small", "nameless", "keys", "kept_from", "typed_in"]);
       heard(seen, "", then);
       found.add("later", `${later} days later`, seen.all().flatMap((f) => (f.ok === "no" ? [f.line!] : [])));
       if (seen.all().some((f) => f.ok === "not_tried" && f.line)) found.partly("later", `${LATE}: ${later} days later`);

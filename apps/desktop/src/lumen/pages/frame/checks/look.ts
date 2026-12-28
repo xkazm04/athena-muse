@@ -15,7 +15,7 @@ const AT_ONCE = 3;
 export interface Seen {
   small: string[]; marks: string[]; cut: string[]; broken: string[]; lying: string[]; pale: string[]; bad: string[]; raw: string[]; nameless: string[];
   keys: string[]; veiled: string[]; bare: string[]; beside: string[]; turned: string[]; names: string[];
-  lists: string[]; figures: string[]; unmarked: string[]; typedIn: string[]; minus: string[]; markup: string[]; wide: number; many: number; failed?: string;
+  lists: string[]; figures: string[]; unmarked: string[]; keptFrom: string[]; typedIn: string[]; minus: string[]; markup: string[]; wide: number; many: number; failed?: string;
 }
 /** Each check: its name in `PageFinding`, and what she is told when it fails, to mend by. */
 export const LOOKS = {
@@ -40,6 +40,7 @@ export const LOOKS = {
   turned: "Words that are read from the right are laid from the left",
   unmarked: "Something Athena drafted stands there without its mark",
   typed_in: "The name of a record is typed into the code",
+  kept_from: "Somebody who must not know is among those to be asked",
   markup: "Words out of a record are taken for code",
   minus: "A number of days is below zero",
 } as const;
@@ -76,7 +77,7 @@ export class Findings<N extends string> {
   }
 }
 
-const SEEN: [LookName, keyof Seen][] = [["small", "small"], ["small", "marks"], ["cut", "cut"], ["broken", "broken"], ["lying", "lying"], ["pale", "pale"], ["nameless", "nameless"], ["keys", "keys"], ["veiled", "veiled"], ["bare", "bare"], ["beside", "beside"], ["turned", "turned"], ["bad", "bad"], ["raw", "raw"], ["lists", "lists"], ["figures", "figures"], ["unmarked", "unmarked"], ["typed_in", "typedIn"], ["minus", "minus"], ["markup", "markup"]];
+const SEEN: [LookName, keyof Seen][] = [["small", "small"], ["small", "marks"], ["cut", "cut"], ["broken", "broken"], ["lying", "lying"], ["pale", "pale"], ["nameless", "nameless"], ["keys", "keys"], ["veiled", "veiled"], ["bare", "bare"], ["beside", "beside"], ["turned", "turned"], ["bad", "bad"], ["raw", "raw"], ["lists", "lists"], ["figures", "figures"], ["unmarked", "unmarked"], ["kept_from", "keptFrom"], ["typed_in", "typedIn"], ["minus", "minus"], ["markup", "markup"]];
 
 /** Puts one look under its checks. `but`: what does not count here. */
 export function put(found: Findings<LookName>, where: string, seen: Seen | null, room: Room, but: readonly LookName[] = []): void {
@@ -164,7 +165,7 @@ export async function look(eye: Eye, seconds = LOOK_S): Promise<{ found: PageFin
       // distance from one side lies on something else then, and no page is ever shown so
       room.size(DESK);
       await room.ask("turn", { dir: document.documentElement.dir === "rtl" ? "ltr" : "rtl" });
-      put(found, "right to left", await see(room), room, ["small", "lying", "pale", "nameless", "keys", "veiled", "bare", "beside", "turned", "bad", "lists", "figures", "unmarked", "typed_in", "minus", "raw"]);
+      put(found, "right to left", await see(room), room, ["small", "lying", "pale", "nameless", "keys", "veiled", "bare", "beside", "turned", "bad", "lists", "figures", "unmarked", "kept_from", "typed_in", "minus", "raw"]);
     }),
     () => one("everything drafted", { trial: "drafts" }),
     () => one("", { trial: "today" }, async (room) => void missed.push(...(await everyView(found, room, over)))),

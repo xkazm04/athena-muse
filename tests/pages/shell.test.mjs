@@ -72,6 +72,60 @@ test("the line of places stands over every view, marks the present one and keeps
   await sleep(700);
   assert.equal(await words("h1"), "What comes"); // a place lies beside the other, not behind it
 });
+const FIELDS = PAGE.replace("orders: () =>", `kitchen: () => el("section", el("h1", "Kitchen"), el("form", { onsubmit: (e) => e.preventDefault() }, el("input", { name: "name", "aria-label": "Name" }), el("button", "Add"))), orders: () =>`)
+  .replace("{ orders: \"Orders\"", '{ kitchen: "Kitchen", orders: "Orders"').replace('places: ["orders"', 'places: ["kitchen", "orders"');
+test("what is typed in a place is there again, whichever way one leaves it, and the check goes back to look", async () => {
+  await show({ html: FIELDS });
+  await w.pressOn(place("kitchen"), 700);
+  const typed = () => w.inside(`document.querySelector('.p-main [name="name"]')?.value ?? null`);
+  await w.pressOn('[name="name"]', 60);
+  for (const k of "ab") await w.key(k);
+  for (const to of [place("home"), place("orders"), '.p-foot [data-opens="record:note:first"]']) {
+    await w.pressOn(to, 700);
+    assert.equal(await typed(), null);
+    await w.pressOn(place("kitchen"), 700);
+    assert.equal(await typed(), "ab", to);
+  }
+  const said = async (html) => {
+    d.lay({ case: CASE, html });
+    return (await check(w, "use", 400, 6, "typing")).found.find((f) => f.check === "typing");
+  };
+  assert.equal((await said(FIELDS)).ok, "yes");
+  assert.match((await said(FIELDS.replace('{ name: "name", "aria-label"', '{ id: "f" + Math.random(), "aria-label"'))).line, /Name.*then/); // a field with another name each time is really lost
+});
+test("words a day field could not read stay, also when a button beside it writes something else", async () => {
+  const kase = { ...CASE, records: CASE.records.map((r) => (r.key === "first" ? { ...r, fields: { ...r.fields, day: "2027-01-20" }, guessed: ["day"] } : r)) };
+  const html = PAGE.replace("notes: () =>", `notes: () => el("form", { id: "f", onsubmit: (e) => e.preventDefault() }, el("button", { type: "button", id: "right", onclick: () => athena.keep("note", "first") }, "That day is right"), athena.field("day", { label: "Another day", id: "other", value: athena.get("note", "first").day, onchange: (day) => athena.put("note", "first", { day }) })), all_notes: () =>`);
+  await show({ kase, html, trial: "today" });
+  await w.pressOn(place("notes"), 700);
+  await w.pressOn("#other", 60);
+  await w.inside(`document.querySelector("#other").select()`);
+  for (const k of "xy") await w.key(k);
+  await w.pressOn("#right", 300);
+  assert.match(await w.inside(`document.querySelector("#other").value`), /^xy$/);
+  assert.equal(await w.inside(`A.get("note", "first").assumed ?? null`), null);
+});
+test("a page's plain rules for its own elements leave what the frame draws as it is", async () => {
+  const BROAD = `<style>*{letter-spacing:2px;margin:3px}div{padding:9px;display:block}input,select,textarea{background:#fff;color:#000;border:3px solid red;min-height:70px;width:100%}button,button:hover{background:#0a0;color:#fff;min-height:80px;padding:30px;text-transform:uppercase;border-radius:0}a{color:red}h1{font-size:90px}h2{color:red}ul,li,p,span,dl,dt,dd{font-size:30px;line-height:3}nav{display:block}form{display:block;padding:40px}svg{width:90px;height:90px}button::after{content:"!"}</style>`;
+  const worn = () => w.inside(`(() => { const all = [...document.querySelectorAll(".a-view, .p-main, .inner, .p-top, .p-top *, .p-foot, .p-foot *, .a-way, .a-way *, .a-plain, .a-plain *")]; const skip = /^(perspective-origin|transform-origin)$/;
+    return all.flatMap((e) => ["", "::before", "::after"].map((p) => { const s = getComputedStyle(e, p || null); return e.tagName + "." + (e.getAttribute("class") ?? "") + p + " " + [...s].filter((n) => (e.matches(".a-view, .p-main, .inner") ? /^(display|width|height|margin|padding|grid)/ : /^[^-]|^-w/).test(n) && !skip.test(n)).map((n) => n + ":" + s.getPropertyValue(n)).join(";"); })); })()`);
+  const looks = async (html) => {
+    await show({ html });
+    const home = await worn();
+    await w.pressOn(place("orders"), 700);
+    await w.pressOn('[data-opens="record:order:bell"]', 900);
+    for (const x of [3, 6]) {
+      await w.mouse("mouseMoved", x, 60); // nothing is under the hand
+      await sleep(350);
+    }
+    return [...home, ...(await worn())];
+  };
+  const [as, broad] = [await looks(PAGE), await looks(BROAD + PAGE)];
+  assert.equal(as.length, broad.length);
+  for (const [i, was] of as.entries()) if (was !== broad[i]) { const a = was.split(";"), b = broad[i].split(";"); assert.fail(`${was.split(" ")[0]}: ${b.flatMap((x, n) => (x === a[n] ? [] : [`${a[n]} -> ${x}`])).slice(0, 6).join("; ")}`); }
+  await show({ html: `<style>:root{--send:rgb(1,2,3);--ink-2:rgb(4,5,6)}</style>` + PAGE });
+  assert.deepEqual(await w.inside(`[getComputedStyle(document.querySelector("#p-quick .send")).backgroundColor, getComputedStyle(document.querySelector('.p-top [data-opens="orders"]')).color]`), ["rgb(1, 2, 3)", "rgb(4, 5, 6)"]);
+});
 test("any record opens plainly, with what it names and what names it, unless the page has a better view of it", async () => {
   await show();
   await w.pressOn(place("orders"), 700);
@@ -149,6 +203,60 @@ test("a page without places, notes and scene stands as it always did", async () 
 test("a list says its own sentence, and what nobody has told is not none", async () => {
   await show();
   assert.deepEqual(await w.inside(`[A.shown("orders").in_words, A.shown("dear").length, A.shown("dear").in_words, A.shown("dear").why]`), ["2 orders on their way", 0, "Nobody has said what is dear", "The most is not told yet"]);
+});
+const moved = (r, day, turn, fields) => ({ ...r, changed: day, turn, fields: { ...r.fields, ...fields }, was: [{ day: r.changed, turn: r.turn, fields: r.fields }] });
+test("what is new since they were last here comes from the records, and what they do now is no news", async () => {
+  const [shop, wheel, bell, note] = CASE.records, kase = { ...CASE, visit: { day: "2027-01-08", turn: 4 }, records: [{ ...shop, turn: 2 }, moved({ ...wheel, turn: 3 }, "2027-01-10", 7, { cost: 1300, came: undefined }), bell, { ...note, turn: 6, changed: "2027-01-09" }, moved({ kind: "value", key: "most", fields: { value: 100 }, source: note.source, changed: "2027-01-01", turn: 1 }, DAY, 8, { value: 200 })] };
+  await show({ kase });
+  const since = () => w.inside("A.since()");
+  assert.deepEqual(await since(), { day: "2027-01-08", changes: [{ kind: "value", key: "most", day: DAY, what: "The most: 200" }, { kind: "order", key: "wheel", day: "2027-01-10", what: "Cost: €1,300, Came: empty" }, { kind: "note", key: "first", day: "2027-01-09", what: "new" }] });
+  await show();
+  assert.deepEqual(await since(), { day: "", changes: [] });
+});
+test("after an act that was not done: the same rules, nothing written, no press needed", async () => {
+  const told = { kind: "value", key: "most", fields: { value: 1000 }, source: CASE.records[0].source, changed: DAY, turn: 1 };
+  await show({ kase: { ...CASE, records: [...CASE.records, told] } });
+  assert.deepEqual(await w.inside(`(() => { const a = A.after([["order", "bell", { cost: 5000 }], ["order", null, { what: "Lamp", cost: 9 }], ["value", "most", { value: 2000 }]]), b = A.after(["order", "wheel", null]);
+    return [a.shown("dear").map((r) => r.what), a.shown("orders").in_words, a.value("most"), b.shown("orders").map((r) => r.what), A.shown("dear").map((r) => r.what), A.value("most"), A.list("order").length]; })()`),
+  [["Bells"], "3 orders on their way", 2000, ["Bells"], ["A wheel"], 1000, 2]);
+  assert.deepEqual([(await w.heard("act")).length, (await w.heard("unpressed")).length], [0, 0]);
+  assert.match(await w.inside(`(() => { try { A.after(["order", "bell", { price: 1 }]); } catch (e) { return e.message; } })()`), /has no field "price"/);
+});
+test("her words stand while what they rest on does, and come back with the Undo", async () => {
+  const line = (id, rests_on, held) => ({ id, name: "The wheel", line: "Dear, and here since Friday.", rests_on, held });
+  const kase = { ...CASE, lines: [line("card:order:wheel", ["order:wheel.cost"], { "order:wheel.cost": 1250.5 }), line("fact:whole", ["order:bell"], { "order:bell": { from: "corvin", what: "Bells" } })] };
+  const html = PAGE.replace("home: () => el(\"main\",", 'home: () => el("main", el("button", { id: "dearer", onclick: () => athena.put("order", "wheel", { cost: 1300 }) }, "Dearer"), el("button", { id: "undo", onclick: () => athena.undo() }, "Undo"),');
+  await show({ kase, html, trial: "today" });
+  const says = () => w.inside(`[A.says("card:order:wheel")?.name, A.says("fact:whole")?.name, A.says("month:2027-01")]`);
+  assert.deepEqual(await says(), ["The wheel", "The wheel", null]);
+  await w.pressOn("#dearer", 300);
+  assert.deepEqual(await says(), [null, "The wheel", null]);
+  await w.pressOn("#undo", 300);
+  assert.deepEqual(await says(), ["The wheel", "The wheel", null]);
+  // closed and opened again they are held against what stood there when they were written, never against what stood there on opening
+  const cost = (n) => ({ ...kase, records: kase.records.map((r) => (r.key === "wheel" ? { ...r, fields: { ...r.fields, cost: n } } : r)) });
+  for (const trial of ["today", undefined]) for (const [n, name] of [[1300, undefined], [1250.5, "The wheel"]]) {
+    await show({ kase: cost(n), html, ...(trial ? { trial } : {}) });
+    assert.equal((await says())[0] ?? undefined, name, `${trial} ${n}`);
+  }
+});
+test("somebody who must not know: the page can leave them out, their record says it, a key is no way round, and the check speaks", async () => {
+  const people = kind("person", "Person", "name", field("name", "words"), field("asked", "choice", { choices: ["not asked", "said yes"], start: "not asked" }));
+  const kase = { ...CASE, own: { ...CASE.own, kinds: [...CASE.own.kinds, people], lists: [...CASE.own.lists, { key: "to_ask", label: "Still to ask", kind: "person", where: [{ field: "asked", is: "not asked" }] }] },
+    records: [...CASE.records, row("person", "gran", { name: "Grandma", asked: "not asked" }), row("person", "jo", { name: "Aunt Jo", asked: "not asked" })],
+    promise: { ...CASE.promise, reads: { ...CASE.promise.reads, person: ["name", "asked"] }, lists: [...CASE.promise.lists, "to_ask"], kept_from: [{ who: "Grandma", what: "the book", until: "2027-05-08" }] } };
+  const html = PAGE.replace("home: () => el(\"main\",", `home: () => el("main", el("button", { id: "mail", onclick: () => athena.propose({ what: "Ask", to: "gran", words: "Hello", checks: [] }) }, "Ask"), el("button", { id: "gran", "data-opens": "record:person:gran" }, "Her"), el("section", { "data-list": "to_ask" }, athena.shown("to_ask").map((p) => el("p", { "data-record": "person:" + p.key }, p.name))),`);
+  await show({ kase, html });
+  assert.deepEqual(await w.inside("A.kept_from"), [{ who: "Grandma", what: "the book", until: "2027-05-08", kind: "person", key: "gran" }]);
+  await w.pressOn("#mail", 200);
+  assert.equal((await w.heard("propose"))[0].to, "Grandma"); // the window refuses by the name
+  await w.pressOn("#gran", 700);
+  assert.equal(await words(".a-secret"), "Must not know of this until 8 May 2027: the book");
+  const speaks = async () => (await check(w, "look", 60, 4)).found.find((f) => f.check === "kept_from");
+  d.lay({ case: kase, html });
+  assert.match((await speaks()).line, /Grandma must not know of the book and is on "Still to ask"/);
+  d.lay({ case: { ...kase, records: kase.records.map((r) => (r.key === "gran" ? { ...r, fields: { name: "Grandma" } } : r)) }, html });
+  assert.equal((await speaks()).ok, "yes");
 });
 test("the shell passes the checks: a list that is shortened beside its own sentence too", async () => {
   d.lay({ case: CASE, html: PAGE, drawings: DRAWN });
