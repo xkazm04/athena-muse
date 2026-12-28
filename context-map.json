@@ -2890,6 +2890,7 @@
         "apps/desktop/src/lumen/places/parts.tsx",
         "apps/desktop/src/lumen/places/pick.test.tsx",
         "apps/desktop/src/lumen/places/ProjectPick.tsx",
+        "apps/desktop/src/lumen/places/Remembered.tsx",
         "apps/desktop/src/lumen/places/places.css",
         "apps/desktop/src/lumen/places/places.test.tsx",
         "apps/desktop/src/lumen/places/project/Agents.tsx",

@@ -17,6 +17,7 @@ import { tidy } from "../../testing/tidy";
 import { homeIs } from "../home/testing/homes";
 import { FakeEngine } from "../journey/testing/engine";
 import { resetNeeds } from "../needs/store";
+import { resetRemembered } from "../places/Remembered";
 import { ask, done, heldRuns, runs, send, text } from "../shell/testing/runs";
 import { begin, resetPartner } from "./store";
 
@@ -92,6 +93,54 @@ describe("what is typed on home", () => {
     expect(api.startNeed).not.toHaveBeenCalled();
     expect(window.location.hash).toBe("#home");
     expect(within(thread()).getByText("Price my flat")).toBeTruthy();
+  });
+});
+
+describe("what she kept while she answered", () => {
+  const memory = { id: "mem_new", line: "The dentist is on Friday", space_id: "spc_r", was: { id: "mem_old", line: "The dentist is on Tuesday" } };
+  const line = () => document.querySelector<HTMLElement>(".lm-kept")!;
+  beforeEach(resetRemembered);
+
+  it("stands under her words with what held before, and one press takes both back, once", async () => {
+    await home();
+    const run = await ask("It is on Friday now", "turn_1");
+    await send(run, { type: "tool", name: "remember", label: "Remembered: The dentist is on Friday", class: "auto", memory });
+    await text(run, "turn_1", "Noted.");
+    expect(line().textContent).toContain("Remembered: The dentist is on Friday");
+    expect(line().textContent).toContain("Was: The dentist is on Tuesday");
+    const answer = deferred<{ id: string; undone: boolean }>();
+    vi.mocked(api.undoMemory).mockReturnValue(answer.promise);
+    const button = within(line()).getByRole<HTMLButtonElement>("button", { name: "Take it back" });
+    await click(button);
+    expect(button.disabled).toBe(true);
+    await act(async () => answer.resolve({ id: "mem_new", undone: true }));
+    expect(api.undoMemory).toHaveBeenCalledTimes(1);
+    expect(api.undoMemory).toHaveBeenCalledWith("spc_r", "mem_new", "mem_old");
+    expect(within(line()).getByRole("status").textContent).toBe("Taken back. What held before holds again.");
+    expect(within(line()).queryByRole("button")).toBeNull();
+  });
+
+  it("says why when it changed since, reads as taken back in a conversation read again, and says what always holds", async () => {
+    const kept = (m: object): TurnPart => ({ kind: "tool", name: "remember", label: "Remembered", class: "auto", memory: { ...memory, ...m } });
+    await home([...pair("1", "On Friday", [kept({ undone: true })]), ...pair("2", "Never before ten", [kept({ id: "mem_wish", line: "Never before ten", was: undefined, always: true })])]);
+    const [first, second] = [...document.querySelectorAll<HTMLElement>(".lm-kept")];
+    expect(within(first!).queryByRole("button")).toBeNull();
+    expect(second!.textContent).toContain("She will always hold to: Never before ten");
+    vi.mocked(api.undoMemory).mockRejectedValue(new DaemonError(409, "bad_request", "This changed since she kept it."));
+    await click(within(second!).getByRole("button", { name: "Take it back" }));
+    expect(within(second!).getByText("This changed since she kept it.")).toBeTruthy();
+    expect(within(second!).getByRole("button", { name: "Take it back" })).toBeTruthy();
+  });
+
+  it("in a project it stands under her voice", async () => {
+    await home();
+    vi.mocked(api.forgotten).mockResolvedValue([]);
+    await go("#projects/spc_r/memory");
+    const run = await ask("It is on Friday now", "turn_1");
+    await send(run, { type: "tool", name: "remember", label: "Remembered: The dentist is on Friday", class: "auto", memory });
+    await text(run, "turn_1", "Noted.");
+    await done(run, "turn_1");
+    expect(document.querySelector(".lm-voice .lm-kept")!.textContent).toContain("Was: The dentist is on Tuesday");
   });
 });
 

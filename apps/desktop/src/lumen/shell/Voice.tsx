@@ -18,6 +18,7 @@ import { fitWholeLines } from "./lines";
 import { useLayers, useSheet } from "./state";
 import { finishTyping, stoodWhole, useAway, useThreadSpeaks, useVoice } from "./words";
 import { ReadControls } from "../voice/Mic";
+import { Remembered } from "../places/Remembered";
 import { ProseLines, proseText } from "../../ui/Prose";
 
 /** Her words without the line that says why they ended, which stands under them (`Why`); a reply that is
@@ -81,6 +82,7 @@ export function VoiceBody({ compact = false, clampRef }: { compact?: boolean; cl
   const simulated = useVoice((s) => s.simulated);
   const typing = useVoice((s) => s.shown < s.full.length);
   const lost = useVoice((s) => s.lost);
+  const remembered = useVoice((s) => s.remembered);
   useStood();
   return (
     <div className="lm-voice" data-speaking={speaking ? "" : undefined} data-compact={compact ? "" : undefined}>
@@ -104,6 +106,9 @@ export function VoiceBody({ compact = false, clampRef }: { compact?: boolean; cl
         </div>
         <Line clampRef={clampRef} />
         <Why />
+        {remembered.map((m) => (
+          <Remembered key={m.id} memory={m} />
+        ))}
       </div>
     </div>
   );

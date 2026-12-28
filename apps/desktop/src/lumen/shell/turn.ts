@@ -196,6 +196,7 @@ export async function runTurn(
             break;
           case "tool":
             words.doing(e.label);
+            if (e.memory) words.remembered(e.memory);
             break;
           case "card":
             // The gate filed a card: the sheet's card pulses; the store reads the cards again.
