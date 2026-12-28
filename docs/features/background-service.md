@@ -1,7 +1,8 @@
 # The background service
 
-The desktop shell starts Athena's service (`uv run athena-daemon`), watches it and ends it
-(`apps/desktop/src-tauri/src/daemon.rs`; ADR 0002).
+The desktop shell starts Athena's service, watches it and ends it (`apps/desktop/src-tauri/src/daemon.rs`; ADR 0002). An
+installed copy starts it with the Python that came with it, a development build with `uv run` in its checkout
+([the installers](packaging.md), ADR NEXT-wpa).
 
 ## What the person sees
 

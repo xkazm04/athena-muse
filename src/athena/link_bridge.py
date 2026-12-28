@@ -26,6 +26,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any, BinaryIO
 
+from athena import identity
 from athena.connectors.seal import SealUnavailable
 from athena.links import offer, sealed
 
@@ -59,7 +60,8 @@ class Refused(Exception):
 
 
 def default_data() -> Path:
-    """Where the desktop app keeps Athena's data, unless `ATHENA_DATA_DIR` says otherwise."""
+    """Where this copy of the desktop app keeps Athena's data (`identity`), unless `ATHENA_DATA_DIR` says
+    otherwise. What the person pastes always names the folder (`links.config`): this is for a run by hand."""
     given = os.environ.get("ATHENA_DATA_DIR")
     if given:
         return Path(given)
@@ -70,7 +72,7 @@ def default_data() -> Path:
         base = home / "Library" / "Application Support"
     else:
         base = Path(os.environ.get("XDG_DATA_HOME") or home / ".local" / "share")
-    return base / "ai.athena.meta"
+    return base / identity.current()
 
 
 class Bridge:

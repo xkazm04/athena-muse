@@ -56,7 +56,8 @@ impl Handshake {
 /// the service's own last lines (or the system's error), shown as they are.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct Refusal {
-    /// `away` (coming back), `folder`, `spawn`, `exited` (at start), `stopped` or `stuck`.
+    /// `away` (coming back), `folder`, `runtime` (what the installer brought is missing or does not
+    /// start), `spawn`, `exited` (at start), `stopped` or `stuck`.
     pub why: &'static str,
     pub words: String,
 }
@@ -95,7 +96,7 @@ pub(crate) trait Host: Send + Sync {
     fn probe(&self, info: &DaemonInfo) -> Probe;
     /// Whether anything listens on the service's port.
     fn alive(&self, info: &DaemonInfo) -> bool;
-    fn spawn(&self, tail: &Tail) -> Result<Box<dyn Process>, String>;
+    fn spawn(&self, tail: &Tail) -> Result<Box<dyn Process>, Refusal>;
     /// The service that goes on after its launcher ended.
     fn left(&self, info: DaemonInfo, pid: u32) -> Box<dyn Process>;
     fn now(&self) -> Duration;
@@ -154,12 +155,57 @@ fn chosen_data_dir(set: Option<std::ffi::OsString>, default: PathBuf) -> PathBuf
     }
 }
 
-/// Repo root: `ATHENA_REPO` if set, else three levels above this crate (never a fixed machine path).
-fn repo_root() -> PathBuf {
-    if let Some(p) = std::env::var_os("ATHENA_REPO") {
-        return PathBuf::from(p);
+/// The Python an installed Athena brings, in the shell's resource folder (ADR NEXT-wpa).
+const RUNTIME: &str = "runtime/python.exe";
+/// Isolated from the person's own Python settings and packages, and writing no bytecode beside the program:
+/// what is installed stays as the installer left it.
+const RUN: [&str; 4] = ["-I", "-B", "-m", "athena.server"];
+
+/// Named the way a person writes a path, without the `\\?\` Windows' own long form begins with, which Tauri
+/// hands over: this Python's name goes on to the programs it starts and into the settings of connected apps.
+fn bundled(resources: Option<&Path>) -> Option<PathBuf> {
+    let resources = plain(resources?);
+    Some(resources.join("runtime").join("python.exe")).filter(|p| p.is_file())
+}
+
+fn plain(path: &Path) -> PathBuf {
+    match path.to_str().and_then(|p| p.strip_prefix(r"\\?\")) {
+        Some(rest) if rest.as_bytes().get(1) == Some(&b':') => PathBuf::from(rest),
+        _ => path.to_path_buf(),
     }
-    Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().nth(3).map(Path::to_path_buf).unwrap_or_default()
+}
+
+/// `uv run` in the checkout this crate was built in, or in `ATHENA_REPO`. Only a debug build has it, and with
+/// it the checkout's path: a release build is one that leaves this computer, and it must never start what a
+/// folder of that name holds there. `debug_assertions` rather than `tauri::is_dev`, because a debug build
+/// started without the dev server is still a developer's.
+#[cfg(debug_assertions)]
+fn checkout() -> Option<Command> {
+    let repo = match std::env::var_os("ATHENA_REPO") {
+        Some(p) => PathBuf::from(p),
+        None => Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().nth(3).map(Path::to_path_buf).unwrap_or_default(),
+    };
+    let mut cmd = Command::new("uv");
+    cmd.arg("run").arg("--project").arg(repo).arg("athena-daemon");
+    Some(cmd)
+}
+
+#[cfg(not(debug_assertions))]
+fn checkout() -> Option<Command> {
+    None
+}
+
+/// What starts the service, and the `why` when that does not start: the bundled runtime first, else the
+/// checkout, else nothing.
+fn launcher(runtime: Option<PathBuf>, checkout: Option<Command>) -> Result<(Command, &'static str), Refusal> {
+    if let Some(python) = runtime {
+        let mut cmd = Command::new(python);
+        cmd.args(RUN).env("ATHENA_PACKAGED", "1");
+        return Ok((cmd, "runtime"));
+    }
+    let mut cmd = checkout.ok_or_else(|| Refusal { why: "runtime", words: RUNTIME.to_string() })?;
+    cmd.env_remove("ATHENA_PACKAGED");
+    Ok((cmd, "spawn"))
 }
 
 fn publish(shared: &Shared, state: State) {
@@ -174,8 +220,18 @@ fn quitting(shared: &Shared) -> bool {
 }
 
 /// Start the daemon and keep it running, on a background thread, so the windows paint at once.
-pub fn start(shared: Daemon, data_dir: PathBuf) {
-    std::thread::spawn(move || supervise(&shared, &System { data_dir, started: Instant::now() }));
+pub fn start(shared: Daemon, place: Place) {
+    std::thread::spawn(move || supervise(&shared, &System { place, started: Instant::now() }));
+}
+
+/// Where this copy of Athena is and which one it is.
+pub struct Place {
+    pub data_dir: PathBuf,
+    /// The shell's resource folder, where an installed copy has its runtime.
+    pub resources: Option<PathBuf>,
+    /// The app identifier (`ai.athena.meta` in development, `ai.athena.desktop` installed): what the service
+    /// keeps outside the data folder is named by it.
+    pub identity: String,
 }
 
 struct Running {
@@ -209,7 +265,7 @@ fn bring_up(shared: &Shared, host: &dyn Host, tail: &Tail) -> Result<Running, Op
         if quitting(shared) {
             return Err(None);
         }
-        *child = Some(host.spawn(tail).map_err(|e| Some(Refusal { why: "spawn", words: e }))?);
+        *child = Some(host.spawn(tail).map_err(Some)?);
     }
     // A slow start is waited for as long as the process lives; the window says it takes long.
     loop {
@@ -324,19 +380,19 @@ fn last_words(host: &dyn Host, why: &'static str, tail: &Tail, token: Option<&st
 
 /// The system's side of `Host`.
 struct System {
-    data_dir: PathBuf,
+    place: Place,
     started: Instant,
 }
 
 impl System {
     fn file(&self) -> PathBuf {
-        self.data_dir.join("daemon.json")
+        self.place.data_dir.join("daemon.json")
     }
 }
 
 impl Host for System {
     fn prepare(&self) -> Result<(), String> {
-        std::fs::create_dir_all(&self.data_dir).map_err(|e| e.to_string())
+        std::fs::create_dir_all(&self.place.data_dir).map_err(|e| e.to_string())
     }
 
     fn handshake(&self) -> Option<Handshake> {
@@ -369,18 +425,22 @@ impl Host for System {
         listening(&info.url)
     }
 
-    fn spawn(&self, tail: &Tail) -> Result<Box<dyn Process>, String> {
-        let mut cmd = Command::new("uv");
-        cmd.arg("run")
-            .arg("--project")
-            .arg(repo_root())
-            .arg("athena-daemon")
-            .arg("--data")
-            .arg(&self.data_dir)
+    fn spawn(&self, tail: &Tail) -> Result<Box<dyn Process>, Refusal> {
+        let runtime = bundled(self.place.resources.as_deref());
+        // A shortcut starts the shell in the install folder, and a program that stands in a folder keeps it
+        // from being removed: the service stands in its data instead.
+        let own_ground = runtime.is_some() && self.place.data_dir.is_absolute();
+        let (mut cmd, why) = launcher(runtime, checkout())?;
+        if own_ground {
+            cmd.current_dir(&self.place.data_dir);
+        }
+        cmd.arg("--data")
+            .arg(&self.place.data_dir)
             .args(port_arg())
             .stdin(Stdio::null())
             .stdout(Stdio::null())
-            .stderr(Stdio::piped());
+            .stderr(Stdio::piped())
+            .env("ATHENA_IDENTITY", &self.place.identity);
         // The program the Task Scheduler entry may start (LIFECYCLE.md, 5): only for the person's own
         // data, which is what a plain start of it opens.
         match std::env::current_exe() {
@@ -393,7 +453,7 @@ impl Host for System {
             const CREATE_NO_WINDOW: u32 = 0x0800_0000;
             cmd.creation_flags(CREATE_NO_WINDOW);
         }
-        let mut child = cmd.spawn().map_err(|e| e.to_string())?;
+        let mut child = cmd.spawn().map_err(|e| Refusal { why, words: e.to_string() })?;
 
         // Keep the last stderr lines so a failure can say why.
         if let Some(stderr) = child.stderr.take() {
@@ -424,7 +484,8 @@ impl Host for System {
     }
 }
 
-/// `taskkill /T`: `uv run` parents the real daemon; kill the whole tree or Python outlives the app.
+/// `taskkill /T`: in development `uv run` parents the real service, and the service parents what it started
+/// (the hearing program, a model's CLI): kill the whole tree or some of it outlives the app.
 fn kill_tree(pid: u32) {
     #[cfg(windows)]
     {
@@ -570,7 +631,7 @@ pub fn info_now(shared: &Shared) -> Now {
     }
 }
 
-/// Quit: end the daemon and anything `uv` started under it, and start nothing again. A service that
+/// Quit: end the service and everything under it, and start nothing again. A service that
 /// was started by something else is not held here, so it is left alone.
 pub fn stop(shared: &Shared) {
     shared.quitting.store(true, Ordering::SeqCst);
@@ -597,6 +658,71 @@ mod tests {
         let own = PathBuf::from("own");
         assert_eq!(chosen_data_dir(None, own.clone()), own);
         assert_eq!(chosen_data_dir(Some(OsString::new()), own.clone()), own);
+    }
+
+    fn folder(name: &str) -> PathBuf {
+        let made = std::env::temp_dir().join(format!("athena-shell-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&made);
+        std::fs::create_dir_all(&made).unwrap();
+        made
+    }
+
+    fn said_to(cmd: &Command, name: &str) -> Option<Option<String>> {
+        cmd.get_envs().find(|(k, _)| *k == name).map(|(_, v)| v.map(|v| v.to_string_lossy().into_owned()))
+    }
+
+    #[test]
+    fn the_runtime_that_came_with_the_installer_is_used_before_a_checkout() {
+        let resources = folder("runtime");
+        assert_eq!(bundled(Some(&resources)), None);
+        let python = resources.join("runtime").join("python.exe");
+        std::fs::create_dir_all(python.parent().unwrap()).unwrap();
+        std::fs::write(&python, "").unwrap();
+        let (cmd, why) = launcher(bundled(Some(&resources)), Some(Command::new("uv"))).unwrap();
+        assert_eq!((cmd.get_program(), why), (python.as_os_str(), "runtime"));
+        assert_eq!(cmd.get_args().collect::<Vec<_>>(), ["-I", "-B", "-m", "athena.server"]);
+        assert_eq!(said_to(&cmd, "ATHENA_PACKAGED"), Some(Some("1".into())));
+        std::fs::remove_dir_all(resources).unwrap();
+    }
+
+    #[test]
+    fn the_runtime_is_named_as_a_person_writes_it() {
+        assert_eq!(plain(Path::new(r"\\?\C:\Apps\Athena")), Path::new(r"C:\Apps\Athena"));
+        // a share has another meaning without it, and stays
+        assert_eq!(plain(Path::new(r"\\?\UNC\there\Athena")), Path::new(r"\\?\UNC\there\Athena"));
+        assert_eq!(plain(Path::new("/opt/athena")), Path::new("/opt/athena"));
+    }
+
+    #[test]
+    fn a_checkout_is_not_a_packaged_copy() {
+        let (cmd, why) = launcher(None, Some(Command::new("uv"))).unwrap();
+        assert_eq!((cmd.get_program().to_str(), why), (Some("uv"), "spawn"));
+        assert_eq!(said_to(&cmd, "ATHENA_PACKAGED"), Some(None), "taken away, whatever the shell had");
+    }
+
+    #[test]
+    fn with_neither_it_refuses_with_a_why_of_its_own() {
+        assert_eq!(launcher(None, None).map(|(_, why)| why).unwrap_err().why, "runtime");
+        // a release build has no checkout to fall back to
+        assert_eq!(checkout().is_some(), cfg!(debug_assertions));
+    }
+
+    /// A service whose own child started another: ending it ends all three. The last one keeps `held` open for
+    /// writing, and a file that is open cannot be removed.
+    #[cfg(windows)]
+    #[test]
+    fn ending_the_service_ends_what_it_started_and_what_that_started() {
+        let dir = folder("tree");
+        let held = dir.join("held");
+        let mut cmd = Command::new("cmd");
+        std::os::windows::process::CommandExt::raw_arg(&mut cmd, "/c \"cmd /c ping -n 600 127.0.0.1 > held\"");
+        cmd.current_dir(&dir).stdout(Stdio::null());
+        let mut service = Launched(cmd.spawn().unwrap());
+        assert!(settles(|| held.metadata().is_ok_and(|m| m.len() > 0)), "the grandchild never wrote");
+        assert!(std::fs::remove_file(&held).is_err(), "nothing holds the file, so this test proves nothing");
+        assert!(service.end());
+        assert!(settles(|| std::fs::remove_file(&held).is_ok()), "something the service started outlived it");
+        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[derive(Clone, Copy, Default)]
@@ -691,7 +817,7 @@ mod tests {
             self.probe(info) != Probe::Gone
         }
 
-        fn spawn(&self, tail: &Tail) -> Result<Box<dyn Process>, String> {
+        fn spawn(&self, tail: &Tail) -> Result<Box<dyn Process>, Refusal> {
             let mut w = self.0.lock().unwrap();
             let n = w.spawned.len();
             let life = *w.lives.get(n).or(w.lives.last()).expect("a life to spawn");
@@ -890,9 +1016,10 @@ mod tests {
         let data_dir = PathBuf::from(std::env::var_os("ATHENA_DATA_DIR").expect("ATHENA_DATA_DIR names a new folder"));
         assert!(!data_dir.join("athena.db").exists(), "that folder is in use");
         let shared = new_shared();
-        start(Arc::clone(&shared), data_dir.clone());
+        let place = || Place { data_dir: data_dir.clone(), resources: None, identity: "ai.athena.test".into() };
+        start(Arc::clone(&shared), place());
         let first = wait_for_info(&shared).unwrap();
-        let system = System { data_dir, started: Instant::now() };
+        let system = System { place: place(), started: Instant::now() };
         kill_tree(system.handshake().unwrap().pid);
         assert!(settles(|| !listening(&first.url)));
         let gone = Instant::now();

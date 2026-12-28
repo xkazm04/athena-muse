@@ -8,7 +8,7 @@
   },
   "stats": {
     "contexts": 48,
-    "files": 2283
+    "files": 2298
   },
   "groups": [
     {
@@ -3278,14 +3278,16 @@
       "name": "desktop-host",
       "group": "platform",
       "category": "config",
-      "description": "The Tauri shell: starts and stops the daemon, tray, browser tabs and hands, capabilities; the build, dev modes and repo gates.",
+      "description": "The Tauri shell: starts and stops the daemon, tray, browser tabs and hands, capabilities; the build, the installers and their acceptance ladder, dev modes and repo gates.",
       "keywords": [
         "tauri",
         "rust",
         "tray",
         "process lifecycle",
         "capabilities",
-        "ci"
+        "ci",
+        "installer",
+        "release"
       ],
       "file_paths": [
         "apps/desktop/eslint.config.js",
@@ -3317,6 +3319,8 @@
         "apps/desktop/src-tauri/src/tray.rs",
         "apps/desktop/src-tauri/tauri.conf.json",
         "apps/desktop/src-tauri/tauri.inspect.conf.json",
+        "apps/desktop/src-tauri/tauri.release.conf.json",
+        "apps/desktop/src-tauri/windows/hooks.nsh",
         "apps/desktop/tsconfig.json",
         "apps/desktop/vite.config.ts",
         "apps/desktop/vite.inspect.config.mjs",
@@ -3327,8 +3331,20 @@
         "scripts/gates.mjs",
         "scripts/preflight.mjs",
         "scripts/readme_shots.py",
+        "scripts/release/accept.mjs",
+        "scripts/release/build.mjs",
+        "scripts/release/cells.mjs",
+        "scripts/release/notices.mjs",
+        "scripts/release/pe.mjs",
+        "scripts/release/pins.json",
+        "scripts/release/runtime.mjs",
+        "scripts/release/sign.mjs",
+        "scripts/release/vendored.json",
+        "scripts/release/version.mjs",
+        "scripts/release/windows.mjs",
         "scripts/scale_fixture.py",
         "scripts/showcase_fixture.py",
+        "src/athena/identity.py",
         "tests/conftest.py",
         "tests/fixtures/usage_claude.json",
         "tests/fixtures/usage_claude_signed_out.json",
@@ -3348,6 +3364,7 @@
         "tests/test_overview.py",
         "tests/test_pictures.py",
         "tests/test_projects_used.py",
+        "tests/test_release_tools.py",
         "tests/test_scale_fixture.py",
         "tests/test_showcase.py",
         "tests/test_web_read.py"

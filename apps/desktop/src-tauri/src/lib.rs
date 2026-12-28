@@ -149,7 +149,12 @@ pub fn run() {
         })
         .setup(move |app| {
             let data_dir = daemon::data_dir(app.path().app_data_dir()?);
-            daemon::start(shared.clone(), data_dir.clone());
+            let place = daemon::Place {
+                data_dir: data_dir.clone(),
+                resources: app.path().resource_dir().ok(),
+                identity: app.config().identifier.clone(),
+            };
+            daemon::start(shared.clone(), place);
             let hands = browser::new_shared(data_dir);
             app.manage(hands.clone());
             browser::start(app.handle().clone(), hands, shared.clone());
