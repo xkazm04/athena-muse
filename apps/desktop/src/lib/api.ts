@@ -49,7 +49,6 @@ import {
   type LabNew,
   type LabOfferBody,
   type LabPlaces,
-  type LabPlacesBody,
   type LabRounds,
   type LabWayBody,
   type LabSayBody,
@@ -939,10 +938,10 @@ export const offerInLab = (id: string, body: LabOfferBody) => request<LabMoved>(
 export const stopLab = (id: string) => request<Lab>("POST", path(ROUTES.lab_stop, { id }));
 export const labRounds = async (id: string) =>
   (await request<LabRounds>("GET", path(ROUTES.lab_rounds, { id }))).rounds;
-/** Where the person put things on the canvas; what nobody moved is not in it. */
+/** How the map of a design was left: what was moved, what is unfolded, and the side of each area. */
 export const labPlaces = (id: string) => request<LabPlaces>("GET", path(ROUTES.lab_places, { id }));
-/** Answers all of them. Moving a thing is no round, so taking it back is the window's: it sends what was before. */
-export const placeInLab = (id: string, body: LabPlacesBody) => request<LabPlaces>("PUT", path(ROUTES.lab_places, { id }), body);
+/** Takes the place of all of it. Moving a branch is no round, so taking it back is the window's: it sends what was before. */
+export const placeInLab = (id: string, body: LabPlaces) => request<LabPlaces>("PUT", path(ROUTES.lab_places, { id }), body);
 
 // After delivery (ADR 0081): the outcome with its receipts, then grow, reuse or close under one signature.
 export const spaceOutcome = (id: string) => request<Outcome>("GET", path(ROUTES.space_outcome, { id }));

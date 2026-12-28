@@ -10,7 +10,7 @@ import { isolated, t, type MessageKey } from "../locale/t";
 import { nameOf } from "./model";
 import { linesOf, needing, partDid, type OfferLine, type OfferSign } from "./offers";
 import { answerOffer, useLab } from "./store";
-import { useAttention } from "./views/canvas/attention";
+import { useAttention } from "./views/attention";
 
 const icon = (d: string) => (
   <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">

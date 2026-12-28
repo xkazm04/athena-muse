@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { LEAST, MOST, NO_INSETS, around, boxToScreen, boxToWorld, distanceOf, fit, meet, panBy, seen, stop, toScreen, toWorld, zoomAt } from "./camera";
 import { flight } from "./flight";
-import { between, chance } from "../lab/map/testing/designs";
+import { between, chance } from "../lab/mind/testing/designs";
 import type { Camera, View } from "./types";
 
 const r = chance(7);

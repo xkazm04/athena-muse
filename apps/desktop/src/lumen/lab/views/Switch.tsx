@@ -3,8 +3,6 @@
 
 import { create } from "zustand";
 import { t, type MessageKey } from "../../locale/t";
-import { LOOKS } from "../map/looks";
-import { TRYING, useLook, wear } from "./look";
 import type { ViewName } from "./types";
 import "./views.css";
 
@@ -37,25 +35,13 @@ export function show(view: ViewName): void {
 
 export function Switch() {
   const on = useView((s) => s.view);
-  const look = useLook((s) => s.look);
   return (
-    <>
-      <div className="lm-lab-switch" role="group" aria-label={t("lab.map.views")}>
-        {NAMES.map(({ view, words }) => (
-          <button key={view} type="button" data-view={view} aria-pressed={view === on} onClick={() => show(view)}>
-            {t(words)}
-          </button>
-        ))}
-      </div>
-      {TRYING && on === "canvas" ? (
-        <div className="lm-lab-switch" role="group" data-tries="">
-          {LOOKS.map(({ id, name }) => (
-            <button key={id} type="button" data-look-to={id} aria-pressed={id === look} onClick={() => wear(id)}>
-              {name}
-            </button>
-          ))}
-        </div>
-      ) : null}
-    </>
+    <div className="lm-lab-switch" role="group" aria-label={t("lab.map.views")}>
+      {NAMES.map(({ view, words }) => (
+        <button key={view} type="button" data-view={view} aria-pressed={view === on} onClick={() => show(view)}>
+          {t(words)}
+        </button>
+      ))}
+    </div>
   );
 }

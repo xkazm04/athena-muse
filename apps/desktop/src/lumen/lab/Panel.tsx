@@ -15,7 +15,7 @@ import { Offer, type OfferProps } from "./Offer";
 import { Picture } from "./Picture";
 import { leftNames } from "./offers";
 import { answer, askOf, leaveOwn, openTools, putAway, redo, say, stepBack, stop, think, type Told, undo, useLab, write } from "./store";
-import { useAttention } from "./views/canvas/attention";
+import { useAttention } from "./views/attention";
 import { BACK } from "./views/names.words";
 import { didWords, doingWords, heldWords, lookedWords, namesOf, offWords, roundWords, shortened, stepName, troubleWords } from "./words";
 import { Said } from "./Foot";

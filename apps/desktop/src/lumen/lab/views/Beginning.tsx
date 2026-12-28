@@ -4,9 +4,8 @@ import { useEffect, type ReactNode } from "react";
 import type { Lab } from "../../../lib/contract";
 import { t } from "../../locale/t";
 import { doingWords } from "../words";
-import { useAttention } from "./canvas/attention";
+import { useAttention } from "./attention";
 import type { ViewName } from "./types";
-import "./canvas/says.css";
 
 /** Letters from which a sentence is written smaller on the canvas: it has to be taken in at one look. */
 export const LONG = 110;

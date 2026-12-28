@@ -15,7 +15,8 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { READABLE } from "../lab/map/measure";
+import { READABLE } from "../lab/mind/MindMap";
+import { SMALL } from "../lab/mind/size";
 
 const lumen = fileURLToPath(new URL("..", import.meta.url));
 const appTokens = fileURLToPath(new URL("../../theme/tokens.css", import.meta.url));
@@ -142,7 +143,7 @@ describe("Lumen's stylesheets", () => {
     for (const [name, px] of Object.entries(type)) expect(px, name).toBeGreaterThanOrEqual(12);
   });
 
-  it("hold the canvas's own scale to the same floor, on the screen", () => expect(READABLE).toBeGreaterThanOrEqual(12));
+  it("hold the canvas's own scale to 13 px on the screen", () => expect(SMALL * READABLE).toBeGreaterThanOrEqual(13));
 
   it("give a class its looks in one part of the app only", () => {
     const by = new Map<string, Set<string>>();

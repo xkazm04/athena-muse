@@ -20,7 +20,6 @@ import { useAgain } from "./views/again";
 import { Beginning } from "./views/Beginning";
 import { Guard } from "./views/Guard";
 import { hold } from "./views/hand";
-import { walk } from "./views/canvas/walk";
 import type { ListOf } from "./views/names";
 import { NamesPage } from "./views/NamesPage";
 import { reachOf } from "./views/reach";
@@ -315,8 +314,6 @@ export function LabStage({ lab, panel, pill, start = null, stays = false, onPane
   const { again, was } = useAgain(lab, reach, !cards);
   const holds = useCallback((ids: readonly string[]) => void onChange?.(ids.map(hold)), [onChange]);
   const list = useCallback((of: ListOf) => onward({ at: "list", of }), [onward]);
-  /** From one to the next on the canvas; the list of their names where nobody walks. */
-  const steps = useCallback((of: ListOf) => void ((walk as (of: ListOf) => unknown)(of) === false && list(of)), [list]);
   const changes = idea?.changes ?? (docked ? ask?.options.find((o) => o.id === over)?.changes : undefined);
   // an answer without a change is shown too: that nothing follows from it is worth knowing before it is pressed
   const does = useMemo(() => (changes ? wouldOf(lab, reach, changes) : null), [lab, reach, changes]);
@@ -452,7 +449,7 @@ export function LabStage({ lab, panel, pill, start = null, stays = false, onPane
           onDrafts={setDrafts}
           held={held}
           again={again.size}
-          onList={cards ? undefined : steps}
+          onList={cards ? undefined : list}
           onHold={() => {
             // let go, they go at once, though the pointer or the focus still rests on the line
             if (held) setDrafts(false);

@@ -22,7 +22,7 @@ LAB_AREAS_MAX = 30
 LAB_PARTS_MIN = 2  # of the sentence the cards stand under
 LAB_PARTS_MAX = 7
 LAB_POINTS_MAX = 300
-LAB_SPOT_MAX = 200_000  # px from the middle of the canvas, either way
+LAB_SPOT_MAX = 200_000  # px a branch of the map is moved at most, either way
 
 #: `draft`: Athena's, until the person keeps it or an answer settles it; `out`: taken out, never deleted.
 LabState = Literal["draft", "kept", "out"]
@@ -444,42 +444,34 @@ class LabIdeaBody(TypedDict):
     take: bool
 
 
-class LabSpot(TypedDict):
-    """Where the person put a point or an idea, or the design's own card (`heart`): its top left corner in
-    px at 100 %. Of an area it is where its name stands, and what is in it comes along. What nobody moved
-    has none."""
+class LabOff(TypedDict):
+    """How far the person moved a branch from where the map puts it, in px at 100 %, with all under it."""
 
     id: str
     x: float  # from -LAB_SPOT_MAX to LAB_SPOT_MAX, and so is y
     y: float
 
 
-class LabStood(LabSpot):
-    """Where something stands that nobody moved, and the room it takes: so the design looks the same
-    tomorrow and on another computer. Of an area it is its ground, and `name_x`, `name_y` say where its name
-    stands."""
+class LabShown(TypedDict):
+    """What is unfolded of one branch, where that differs from the depth of the whole map."""
 
-    w: float  # from 0 to LAB_SPOT_MAX, and so is h
-    h: float
-    name_x: NotRequired[float]
-    name_y: NotRequired[float]
+    id: str
+    shows: Literal[0, 1, 2]  # nothing, the few that carry it, all that hangs right on it
+
+
+class LabSide(TypedDict):
+    id: str  # an area
+    side: Literal["right", "left"]  # in a window that is read from the left
 
 
 class LabPlaces(TypedDict):
-    """Where things stand on the canvas. No part of the design: no round, no revision, and no undo here."""
+    """How the design's map was left. No part of the design: no round, no revision, and no undo here. A PUT
+    takes the place of all of it."""
 
-    spots: list[LabSpot]
-    settled: NotRequired[list[LabStood]]  # omitted while the canvas has not come to rest once
-    look: NotRequired[str]  # with `settled`: the look it was arranged for, whose cards have these sizes
-
-
-class LabPlacesBody(TypedDict):
-    """`clear` first, then `set`. Clearing all of them is "Tidy up"."""
-
-    set: list[LabSpot]
-    clear: list[str]
-    settled: NotRequired[list[LabStood]]  # takes the place of all that was settled; `look` comes with it
-    look: NotRequired[str]
+    offs: list[LabOff]
+    depth: Literal[1, 2, 3]  # what carries it, the main decisions, everything
+    own: list[LabShown]
+    sides: list[LabSide]  # an area stays on its side when others grow
 
 
 class LabWayBody(TypedDict):

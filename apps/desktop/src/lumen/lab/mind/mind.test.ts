@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import type { Lab, LabAsk } from "../../../lib/contract";
 import type { Box } from "../../canvas/types";
-import { DESIGNS, aLab, aPoint, anyLab, between, chance } from "../map/testing/designs";
+import { DESIGNS, aLab, aPoint, anyLab, between, chance } from "./testing/designs";
 import { piecesOf } from "../text";
 import { arrange, type Sizes } from "./arrange";
 import { CARRY, atDepth, canFold, hidden, openTo, press, shown, there, worn, type Depth, type Folds } from "./folds";

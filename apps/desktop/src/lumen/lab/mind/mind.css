@@ -1,0 +1,396 @@
+/* The mind map, in Home's own words (theme/palettes.css, --lm-mt-*): one cool light on a ruled ground, words on lines and no
+ * boxes; amber is only what waits for the person. Left and right are the screen's: a branch that grows to the left ends its
+ * words at the line's inner end in every language. */
+
+[data-lumen] .lm-mind {
+  --lm-mind-deep: color-mix(in oklab, var(--lm-mt-cool) 62%, var(--lm-mt-bg));
+  position: relative;
+  inline-size: 100%;
+  block-size: 100%;
+  background: radial-gradient(ellipse 75% 65% at 50% 46%, transparent, var(--lm-mt-bg) 100%), repeating-linear-gradient(color-mix(in srgb, var(--lm-mt-cool) 5%, transparent) 0 1px, transparent 1px 5px), var(--lm-mt-bg);
+  color: var(--lm-mt-ink);
+}
+[data-lumen] .lm-mind .lm-cv {
+  cursor: grab;
+}
+/* the ruled ground stands still, as Home's does */
+[data-lumen] .lm-mind .lm-cv__ground {
+  display: none;
+}
+
+/* ---------- the branches ---------- */
+[data-lumen] .lm-mind-lines {
+  position: absolute;
+  inset-block-start: 0;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: visible;
+  pointer-events: none;
+  fill: none;
+  stroke-linecap: round;
+}
+[data-lumen] .lm-mind-lines g {
+  --lm-mind-wide: 1.15px;
+  transition: opacity 0.25s;
+}
+[data-lumen] .lm-mind-lines g[data-kind="one"] {
+  --lm-mind-wide: 1.5px;
+}
+[data-lumen] .lm-mind-lines g[data-kind="area"] {
+  --lm-mind-wide: 1.9px;
+}
+[data-lumen] .lm-mind-lines [data-part="strands"] {
+  stroke: var(--lm-mt-area, var(--lm-mind-deep));
+  stroke-width: calc(0.9px * min(1.6, var(--lm-mind-thick, 1)));
+  opacity: 0.62;
+}
+[data-lumen] .lm-mind-lines [data-part="halo"] {
+  stroke: var(--lm-mt-area, var(--lm-mt-cool));
+  stroke-width: calc(4.5 * var(--lm-mind-wide) * var(--lm-mind-thick, 1));
+  opacity: 0.13;
+}
+[data-lumen] .lm-mind-lines [data-part="lit"] {
+  stroke: var(--lm-mt-area, var(--lm-mt-cool));
+  stroke-width: calc(var(--lm-mind-wide) * var(--lm-mind-thick, 1));
+}
+[data-lumen] .lm-mind-lines :is([data-kind="area"], [data-lit]) [data-part="lit"] {
+  stroke: var(--lm-mt-area-hot, var(--lm-mt-hot));
+}
+[data-lumen] .lm-mind-lines [data-lit] [data-part="strands"] {
+  opacity: 0.95;
+}
+[data-lumen] .lm-mind-lines [data-dim] {
+  opacity: 0.2;
+}
+[data-lumen] .lm-mind-lines [data-draft] [data-part="lit"] {
+  stroke-dasharray: 3 6;
+  opacity: 0.8;
+}
+[data-lumen] .lm-mind-lines [data-ties] {
+  stroke: var(--lm-mt-cool);
+  stroke-width: calc(1.6px * var(--lm-mind-thick, 1));
+  stroke-dasharray: 2 7;
+  opacity: 0.75;
+}
+/* paper has no glow */
+[data-lumen][data-palette="pearl"] .lm-mind-lines [data-part="halo"] {
+  opacity: 0;
+}
+
+/* ---------- the names ---------- */
+[data-lumen] .lm-mind-n {
+  position: absolute;
+  inset-block-start: 0;
+  transform-origin: 50% 0;
+  transition: opacity 0.25s;
+}
+[data-lumen] .lm-mind-n[data-dim] {
+  opacity: 0.36;
+}
+[data-lumen] .lm-mind-n[data-gone] {
+  opacity: 0;
+  pointer-events: none;
+}
+[data-lumen] .lm-mind-n[data-open] {
+  z-index: var(--lm-z-in);
+}
+[data-lumen] .lm-mind-name {
+  outline: none;
+  cursor: pointer;
+  transition: color 0.2s;
+}
+/* what hangs to the left ends at the line's inner end; its own words may be of either way of reading */
+[data-lumen] .lm-mind-n[data-out="left"] > *:dir(ltr) {
+  margin-inline-start: auto;
+}
+[data-lumen] .lm-mind-n[data-out="left"] > *:dir(rtl) {
+  margin-inline-end: auto;
+}
+[data-lumen] :is(.lm-mind-n[data-out="left"] > :is(.lm-mind-name, .lm-mind-about):dir(ltr), .lm-mind-n[data-out="right"] > :is(.lm-mind-name, .lm-mind-about):dir(rtl)) {
+  text-align: end;
+}
+[data-lumen] .lm-mind-name:is(:hover, :focus-visible),
+[data-lumen] .lm-mind-n[data-open] > .lm-mind-name {
+  color: var(--lm-mt-hot);
+}
+[data-lumen] .lm-mind-name:focus-visible {
+  outline: 2px solid var(--lm-mt-you);
+  outline-offset: 5px;
+  border-radius: 6px;
+}
+[data-lumen] .lm-mind-n[data-kind="heart"] {
+  padding: 21px 6px;
+}
+[data-lumen] .lm-mind-n[data-kind="heart"] > .lm-mind-name {
+  color: var(--lm-mt-hot);
+  text-align: center;
+  transform: scale(var(--lm-mind-heart, 1));
+}
+[data-lumen] .lm-mind-n[data-kind="heart"]::before,
+[data-lumen] .lm-mind-n[data-kind="heart"]::after {
+  content: "";
+  position: absolute;
+  inset-inline: -34px;
+  block-size: 1.5px;
+  background: linear-gradient(90deg, transparent, var(--lm-mt-hot) 22% 78%, transparent);
+  box-shadow: 0 0 16px 0 color-mix(in srgb, var(--lm-mt-cool) 60%, transparent);
+}
+[data-lumen] .lm-mind-n[data-kind="heart"]::before {
+  inset-block-start: 0;
+}
+[data-lumen] .lm-mind-n[data-kind="heart"]::after {
+  inset-block-end: 0;
+}
+/* from far away an area's name keeps its size on the screen and grows away from its branch */
+[data-lumen] .lm-mind-n[data-kind="area"] > .lm-mind-name {
+  color: var(--lm-mt-area-name, var(--lm-mt-hot));
+  text-shadow: 0 0 3px var(--lm-mt-bg), 0 0 8px var(--lm-mt-bg), 0 0 14px var(--lm-mt-bg);
+  transform: scale(var(--lm-mind-lift, 1));
+  transform-origin: 0 100%;
+}
+[data-lumen] .lm-mind-n[data-kind="area"]:is([data-out="right"][data-rises], [data-out="left"]:not([data-rises])) > .lm-mind-name {
+  transform-origin: 100% 100%;
+}
+[data-lumen] .lm-mind-n[data-kind="sub"] > .lm-mind-name {
+  color: color-mix(in srgb, var(--lm-mt-ink) 84%, transparent);
+}
+[data-lumen] .lm-mind-about {
+  margin: 10px 0 0;
+  color: var(--lm-mt-dim);
+}
+[data-lumen] .lm-mind-name > i {
+  display: inline-block;
+  inline-size: 7px;
+  block-size: 7px;
+  margin-inline-end: 9px;
+  border-radius: 50%;
+  background: var(--lm-mt-you);
+  box-shadow: 0 0 12px 1px color-mix(in srgb, var(--lm-mt-you) 50%, transparent);
+  vertical-align: 0.12em;
+}
+[data-lumen] .lm-mind-name > em {
+  margin-inline-start: 0.5em;
+  font-style: normal;
+  line-height: 0;
+  letter-spacing: 0;
+  color: var(--lm-mt-you);
+}
+/* where letting go would take what is carried */
+[data-lumen] .lm-mind-n[data-drop] > .lm-mind-name {
+  color: var(--lm-mt-you);
+}
+
+/* ---------- the number at a branch ---------- */
+[data-lumen] .lm-mind-more {
+  position: absolute;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  font: 460 var(--lm-fs-lead) / 24px var(--lm-sans);
+  color: var(--lm-mt-dim);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.2s, opacity 0.15s;
+}
+[data-lumen] .lm-mind-more:hover {
+  color: var(--lm-mt-hot);
+}
+[data-lumen] .lm-mind-more::before {
+  content: "";
+  position: absolute;
+  inset: -4px -6px;
+}
+[data-lumen] .lm-mind-more[data-less] {
+  opacity: 0;
+}
+[data-lumen] .lm-mind-n:is(:hover, :focus-within) > .lm-mind-more[data-less] {
+  opacity: 1;
+}
+
+/* ---------- what hangs under a name that is read ---------- */
+[data-lumen] .lm-mind-note {
+  position: relative;
+  box-sizing: border-box;
+  inline-size: 350px;
+  margin-block-start: 4px;
+  padding: 15px 18px 16px;
+  border-end-start-radius: 16px;
+  border-end-end-radius: 16px;
+  background: linear-gradient(var(--lm-mt-glass2), var(--lm-mt-glass) 70%), var(--lm-mt-bg);
+  box-shadow: inset 0 -1px 0 var(--lm-mt-edge), inset 1px 0 0 var(--lm-mt-edge), inset -1px 0 0 var(--lm-mt-edge), 0 26px 50px -18px var(--lm-mt-shade);
+  font: 400 var(--fs-read) / 1.5 var(--lm-sans);
+  color: color-mix(in srgb, var(--lm-mt-ink) 88%, transparent);
+  cursor: default;
+  user-select: text;
+}
+[data-lumen] .lm-mind-note::before {
+  content: "";
+  position: absolute;
+  inset: -1px 0 auto;
+  block-size: 2px;
+  background: linear-gradient(90deg, transparent, var(--lm-mt-cool) 14% 86%, transparent);
+  box-shadow: 0 0 14px 0 color-mix(in srgb, var(--lm-mt-cool) 60%, transparent);
+}
+[data-lumen][data-palette="pearl"] :is(.lm-mind-note, .lm-mind-n)::before,
+[data-lumen][data-palette="pearl"] .lm-mind-n::after {
+  box-shadow: none;
+}
+[data-lumen] .lm-mind-note > p {
+  margin: 0;
+  text-wrap: pretty;
+}
+[data-lumen] .lm-mind-note h4 {
+  margin: 13px 0 0;
+  font: 430 var(--lm-fs-lead) / 1.4 var(--lm-sans);
+  color: var(--lm-mt-dim);
+}
+[data-lumen] .lm-mind-note ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+[data-lumen] .lm-mind :is(.lm-mind-note, .lm-mind-bar) button {
+  border: 0;
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+[data-lumen] .lm-mind .lm-mind-note li > button {
+  padding: 5px 0 0;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--lm-mt-hot);
+}
+[data-lumen] .lm-mind-note :is(li > button, .lm-mind-acts > button):is(:hover, :focus-visible) {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+}
+[data-lumen] .lm-mind-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin-block-start: 14px;
+}
+[data-lumen] .lm-mind .lm-mind-acts > button {
+  padding: 4px 0;
+  font-size: var(--lm-fs-lead);
+  line-height: 1.3;
+  color: var(--lm-mt-cool);
+}
+[data-lumen] .lm-mind .lm-mind-acts > button[data-first] {
+  color: var(--lm-mt-hot);
+}
+[data-lumen] .lm-mind-note textarea {
+  display: block;
+  box-sizing: border-box;
+  inline-size: 100%;
+  margin: 0 0 8px;
+  padding: 6px 0;
+  border: 0;
+  border-block-end: 1px solid var(--lm-mt-faint);
+  outline: none;
+  background: none;
+  font: 400 var(--fs-read) / 1.45 var(--lm-sans);
+  color: var(--lm-mt-ink);
+  resize: none;
+}
+[data-lumen] .lm-mind-note textarea[data-part="name"] {
+  font-weight: 540;
+}
+[data-lumen] .lm-mind-note textarea:focus {
+  border-block-end-color: var(--lm-mt-cool);
+}
+[data-lumen] .lm-mind-note textarea::placeholder {
+  color: var(--lm-mt-dim);
+}
+
+/* ---------- from further away the words leave from the outside in ---------- */
+[data-lumen] .lm-mind[data-far="far"] .lm-mind-n:is([data-kind="one"], [data-kind="sub"], [data-kind="ask"]),
+[data-lumen] .lm-mind[data-far="far"] :is(.lm-mind-about, .lm-mind-more, .lm-mind-note),
+[data-lumen] .lm-mind[data-far="mid"] .lm-mind-n[data-kind="sub"] > .lm-mind-name {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ---------- over the map ---------- */
+[data-lumen] .lm-mind-bar {
+  position: absolute;
+  z-index: var(--lm-z-in);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 4px;
+  align-items: center;
+  inline-size: fit-content;
+  margin-inline: auto 0;
+  font: 400 var(--fs-md) / 1.2 var(--lm-sans);
+  color: var(--lm-mt-dim);
+}
+[data-lumen] .lm-mind-bar[data-foot] {
+  margin-inline: auto;
+}
+[data-lumen] .lm-mind-bar::before {
+  content: "";
+  position: absolute;
+  inset: -12px -40px -10px;
+  z-index: var(--lm-z-texture);
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--lm-mt-bg) 92%, transparent) 40px calc(100% - 40px), transparent);
+  mask-image: linear-gradient(transparent, var(--lm-mt-ink) 12px calc(100% - 12px), transparent);
+  pointer-events: none;
+}
+[data-lumen] .lm-mind .lm-mind-bar button {
+  position: relative;
+  padding: 8px 10px;
+  white-space: nowrap;
+  transition: color 0.25s;
+}
+[data-lumen] .lm-mind .lm-mind-bar button:is(:hover, :focus-visible, [aria-pressed="true"]) {
+  color: var(--lm-mt-hot);
+}
+[data-lumen] .lm-mind .lm-mind-bar button[aria-disabled] {
+  color: var(--lm-mt-faint);
+  cursor: default;
+}
+[data-lumen] .lm-mind-bar button::after {
+  content: "";
+  position: absolute;
+  inset: auto 10px 2px;
+  block-size: 1.5px;
+  border-radius: 1px;
+  background: var(--lm-mt-hot);
+  box-shadow: 0 0 9px 1px color-mix(in srgb, var(--lm-mt-cool) 70%, transparent);
+  opacity: 0;
+  transform: scaleX(0);
+  transition: transform 0.4s var(--lm-ease), opacity 0.25s;
+}
+[data-lumen] .lm-mind-bar button[aria-pressed="true"]::after {
+  opacity: 1;
+  transform: none;
+}
+[data-lumen] .lm-mind-bar output {
+  min-inline-size: 48px;
+  text-align: center;
+}
+[data-lumen] .lm-mind-bar > i {
+  inline-size: 14px;
+}
+[data-lumen] .lm-mind-small {
+  position: absolute;
+  z-index: var(--lm-z-in);
+  /* it lies on words where the map is larger than the window: none of them is seen through it */
+  background: var(--lm-mt-bg);
+  box-shadow: 0 0 14px 8px var(--lm-mt-bg);
+  cursor: pointer;
+}
+[data-lumen] .lm-mind-small[data-idle] {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] .lm-mind :is(*, *::after) {
+    transition: none;
+  }
+}

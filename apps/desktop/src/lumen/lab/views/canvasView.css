@@ -36,6 +36,33 @@
   margin-inline-start: calc(var(--lm-lab-free) - var(--lm-lab-page));
 }
 
+/* ---- from nothing: on the canvas the person's sentence stands in the middle of the empty ground. */
+
+[data-lumen] .lm-lab-begin[data-on="canvas"] {
+  justify-items: center;
+  max-inline-size: none;
+  /* the free part beside her panel, also before that comes: there the design will have its middle, and nothing moves */
+  padding-inline-end: calc(var(--lm-lab-dock) + 20px + clamp(12px, 4vw, 84px));
+  text-align: center;
+  background: repeating-linear-gradient(color-mix(in srgb, var(--lm-mt-cool) 5%, transparent) 0 1px, transparent 1px 5px), var(--lm-mt-bg);
+}
+[data-lumen] .lm-lab-begin[data-on="canvas"] .lm-lab-begin__said {
+  max-inline-size: 22em;
+  text-wrap: balance;
+}
+/* a line across, as in the first meeting */
+[data-lumen] .lm-lab-begin[data-on="canvas"] .lm-lab-begin__rule {
+  background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--lm-ink) 62%, transparent) 30% 70%, transparent);
+}
+[data-lumen] .lm-lab-begin[data-on="canvas"] .lm-lab-begin__under {
+  justify-items: center;
+}
+[data-lumen] .lm-lab-begin[data-on="canvas"][data-long] .lm-lab-begin__said {
+  --lm-begin: 1.05;
+  max-inline-size: 28em;
+  line-height: 1.24;
+}
+
 @media (prefers-reduced-motion: reduce) {
   [data-lumen] .lm-lab-cv {
     transition: none;

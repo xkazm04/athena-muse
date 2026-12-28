@@ -1,5 +1,5 @@
 // Think lab's stage on the canvas with her panel beside it, on the four invented designs: no daemon, no model. For
-// looking at what she says on the ground and measuring it. In the address: `design`, `look`, `light` (night, dusk, day),
+// looking at what she says on the ground and measuring it. In the address: `design`, `light` (night, dusk, day),
 // `lang` (ar), `offer` (she asks first: the question's option of that number as an offer), `begun` (a design nothing is
 // drawn of yet). `window.bench` answers with an option, or moves on to another question.
 
@@ -14,10 +14,9 @@ import { useGround } from "../../src/lumen/lab/ground";
 import { LabStage } from "../../src/lumen/lab/LabStage";
 import { LabPanel } from "../../src/lumen/lab/Panel";
 import { askOf, useLab } from "../../src/lumen/lab/store";
-import { wouldBe } from "../../src/lumen/lab/views/canvas/ghosts";
 import { reachOf } from "../../src/lumen/lab/views/reach";
 import { useView } from "../../src/lumen/lab/views/Switch";
-import { wouldOf } from "../../src/lumen/lab/views/would";
+import { wouldBe, wouldOf } from "../../src/lumen/lab/views/would";
 import { applyLocale, setLocale } from "../../src/lumen/locale/t";
 
 const designs = import.meta.glob<{ default: Lab }>("./designs/*.json");

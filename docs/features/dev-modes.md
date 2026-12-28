@@ -111,13 +111,13 @@ says what the console said and which words do not fit. No waiting time has to be
 
 A first look took 19 s and one at an app left up 11 s (24 Dec 2026, one computer, other work running).
 
-## The lab's canvas by itself
+## The lab's map by itself
 
-`apps/desktop/bench/canvas.html` shows the canvas a design will stand on, without a daemon, over four invented designs and
-one of 500 decisions made of them (`design=big`). The app does not use it yet. `node scripts/canvas_look.mjs OUT --look plain
---count` takes its pictures and counts what overlaps and how long a frame takes; `node scripts/canvas_walk.mjs OUT` drags,
-picks, writes and finds there with a real mouse and real keys, checks what came of it and exits 1 at the first thing that is
-not so (13 to 20 s, 28 Dec 2026, one computer at full load).
+`apps/desktop/bench/says.html` shows a lab as its map with her panel beside it, without a daemon, on four invented designs
+(`?design=clinic&light=day&lang=ar`). `node scripts/lab_mind_look.mjs OUT` opens it in a real window at every depth and with
+one decision read, and counts words that lie on each other or under a bar, words wider than their place was counted, and
+letters under 13 px; it exits 1 when there is one. `--shots` takes the pictures, `--pace` counts pictures a second while the
+ground moves with everything unfolded.
 
 ## See her after years of use
 

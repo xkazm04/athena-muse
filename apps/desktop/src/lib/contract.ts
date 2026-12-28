@@ -8459,7 +8459,7 @@ export const LAB_AREAS_MAX = 30;
 export const LAB_PARTS_MIN = 2;
 export const LAB_PARTS_MAX = 7;
 export const LAB_POINTS_MAX = 300;
-/** px from the middle of the canvas, either way */
+/** px a branch of the map is moved at most, either way */
 export const LAB_SPOT_MAX = 200_000;
 /** `draft`: Athena's, until the person keeps it or an answer settles it; `out`: taken out, never deleted. */
 export type LabState = "draft" | "kept" | "out";
@@ -8922,47 +8922,39 @@ export interface LabIdeaBody {
   take: boolean;
 }
 
-/**
- * Where the person put a point or an idea, or the design's own card (`heart`): its top left corner in
- * px at 100 %. Of an area it is where its name stands, and what is in it comes along. What nobody moved
- * has none.
- */
-export interface LabSpot {
+/** How far the person moved a branch from where the map puts it, in px at 100 %, with all under it. */
+export interface LabOff {
   id: string;
   /** from -LAB_SPOT_MAX to LAB_SPOT_MAX, and so is y */
   x: number;
   y: number;
 }
 
+/** What is unfolded of one branch, where that differs from the depth of the whole map. */
+export interface LabShown {
+  id: string;
+  /** nothing, the few that carry it, all that hangs right on it */
+  shows: 0 | 1 | 2;
+}
+
+export interface LabSide {
+  /** an area */
+  id: string;
+  /** in a window that is read from the left */
+  side: "right" | "left";
+}
+
 /**
- * Where something stands that nobody moved, and the room it takes: so the design looks the same
- * tomorrow and on another computer. Of an area it is its ground, and `name_x`, `name_y` say where its name
- * stands.
+ * How the design's map was left. No part of the design: no round, no revision, and no undo here. A PUT
+ * takes the place of all of it.
  */
-export interface LabStood extends LabSpot {
-  /** from 0 to LAB_SPOT_MAX, and so is h */
-  w: number;
-  h: number;
-  name_x?: number;
-  name_y?: number;
-}
-
-/** Where things stand on the canvas. No part of the design: no round, no revision, and no undo here. */
 export interface LabPlaces {
-  spots: LabSpot[];
-  /** omitted while the canvas has not come to rest once */
-  settled?: LabStood[];
-  /** with `settled`: the look it was arranged for, whose cards have these sizes */
-  look?: string;
-}
-
-/** `clear` first, then `set`. Clearing all of them is "Tidy up". */
-export interface LabPlacesBody {
-  set: LabSpot[];
-  clear: string[];
-  /** takes the place of all that was settled; `look` comes with it */
-  settled?: LabStood[];
-  look?: string;
+  offs: LabOff[];
+  /** what carries it, the main decisions, everything */
+  depth: 1 | 2 | 3;
+  own: LabShown[];
+  /** an area stays on its side when others grow */
+  sides: LabSide[];
 }
 
 export interface LabWayBody {

@@ -2,7 +2,7 @@
 // of a clash carries such a list, so a view can show where it would land and what it would reach. Pure; the
 // daemon still checks every change when it is made (`lab/changes.py`).
 
-import type { Lab, LabChange } from "../../../lib/contract";
+import type { Lab, LabArea, LabChange, LabPoint } from "../../../lib/contract";
 import { follow, type Reach } from "./reach";
 
 export interface WouldAdd {
@@ -100,4 +100,18 @@ export function wouldOf(lab: Lab, reach: Reach, given: readonly LabChange[]): Wo
   const first = new Set(out.again);
   out.further = follow(moved, reach.by).filter((id) => !own.has(id) && !first.has(id));
   return out;
+}
+
+/** What would come wears amber, not a colour of its own: it gets one when it is there. */
+const NO_HUE = 205;
+/** The design as it would be. */
+export function wouldBe(lab: Lab, would: Would): Lab {
+  const areas: LabArea[] = [...lab.areas, ...would.areas.map((a) => ({ id: a.id, name: a.name, about: "", state: "kept" as const, hue: NO_HUE }))];
+  const here = new Set(areas.map((a) => a.id));
+  const loose = new Set(would.unlinks.map((l) => `${l.point}>${l.on}`));
+  const points: LabPoint[] = [
+    ...lab.points.filter((p) => !would.outs.has(p.id)).map((p) => ({ ...p, name: would.changes.get(p.id) ?? p.name, text: would.texts.get(p.id) ?? p.text, area: would.moves.get(p.id) ?? p.area })),
+    ...would.adds.filter((a) => here.has(a.area)).map((a) => ({ id: a.id, area: a.area, name: a.name, text: a.text, state: "kept" as const, origin: "athena" as const, at_rev: lab.rev })),
+  ];
+  return { ...lab, areas, points, links: [...lab.links.filter((l) => !loose.has(`${l.point}>${l.on}`)), ...would.links.map((l) => ({ ...l, why: "" }))] };
 }

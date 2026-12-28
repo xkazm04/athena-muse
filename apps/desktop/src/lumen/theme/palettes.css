@@ -531,6 +531,18 @@
   --lm-mt-day-line: #0d5d64;
 }
 
+/* An area of a design on the map: its line, the light along it, its name. From the area's own hue. */
+[data-lumen] [data-area-hue] {
+  --lm-mt-area: oklch(0.74 0.11 var(--lm-hue));
+  --lm-mt-area-hot: oklch(0.86 0.08 var(--lm-hue));
+  --lm-mt-area-name: color-mix(in oklab, var(--lm-mt-hot) 38%, oklch(0.78 0.13 var(--lm-hue)));
+}
+[data-lumen][data-palette="pearl"] [data-area-hue] {
+  --lm-mt-area: oklch(0.5 0.1 var(--lm-hue));
+  --lm-mt-area-hot: oklch(0.4 0.1 var(--lm-hue));
+  --lm-mt-area-name: oklch(0.4 0.1 var(--lm-hue));
+}
+
 [data-lumen][data-palette="dune"] {
   --lm-mt-bg: #120b0b;
   --lm-mt-ink: #fff5e8;

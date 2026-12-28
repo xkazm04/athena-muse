@@ -2,7 +2,7 @@
 import { act, fireEvent, render } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { tidy } from "../../testing/tidy";
-import { onAPage } from "../lab/map/testing/map";
+import { onAPage } from "../lab/mind/testing/page";
 import { Canvas, notches, type CanvasApi } from "./Canvas";
 
 onAPage();
