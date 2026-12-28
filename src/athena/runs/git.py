@@ -100,9 +100,9 @@ class Git:
         """`feed` goes to its standard input; `index` stands in for the checkout's own."""
         return self._start(args, cwd, copy, feed, index, raw=False)
 
-    def _bytes(self, args: list[str], *, cwd: Path) -> bytes:
-        """What a command prints, as it is."""
-        done = self._start(args, cwd, None, None, None, raw=True)
+    def _bytes(self, args: list[str], *, cwd: Path, feed: bytes | None = None) -> bytes:
+        """What a command prints, as it is; `feed` goes in as it is too, its line ends included."""
+        done = self._start(args, cwd, None, feed, None, raw=True)
         if done.returncode != 0:
             raise GitError(f"git {args[0]}")
         return done.stdout
@@ -125,7 +125,7 @@ class Git:
         args: list[str],
         cwd: Path,
         copy: Copy | None,
-        feed: str | None,
+        feed: bytes | None,
         index: Path | None,
         *,
         raw: Literal[True],
@@ -136,7 +136,7 @@ class Git:
         args: list[str],
         cwd: Path,
         copy: Copy | None,
-        feed: str | None,
+        feed: str | bytes | None,
         index: Path | None,
         *,
         raw: bool,

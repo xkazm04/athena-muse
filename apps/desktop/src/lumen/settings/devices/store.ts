@@ -239,7 +239,7 @@ export const useDevices = create<DevicesState>((set, get) => {
     },
 
     async join(address, code) {
-      await act("join", (client) => client.joinDevice(address.trim(), code.trim(), ["chat", "approve", "memory"]));
+      await act("join", (client) => client.joinDevice(address.trim(), code.trim(), ["chat", "approve", "memory", "work"]));
     },
 
     toggleGrant(pairingId, grant) {

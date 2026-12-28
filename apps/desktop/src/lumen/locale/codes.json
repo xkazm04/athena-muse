@@ -2396,6 +2396,191 @@
     "en": "Something went wrong on the way. What is in stays.",
     "slots": []
   },
+  "helping.asker_stopped": {
+    "en": "The computer that asked for it stopped it.",
+    "slots": []
+  },
+  "helping.bad_order": {
+    "en": "That order could not be read, so nothing was started.",
+    "slots": []
+  },
+  "helping.broke": {
+    "en": "Something went wrong in Athena on the computer that worked on it.",
+    "slots": []
+  },
+  "helping.busy": {
+    "en": "All the agents this computer lends are working.",
+    "slots": []
+  },
+  "helping.carries_more": {
+    "en": "That order carries something no order may, such as a command. Nothing was started.",
+    "slots": []
+  },
+  "helping.closed": {
+    "en": "Athena was closed on the computer that worked on it.",
+    "slots": []
+  },
+  "helping.cut_short": {
+    "en": "The code did not arrive whole, so nothing was started.",
+    "slots": []
+  },
+  "helping.damaged": {
+    "en": "The code that came is damaged, so none of it was taken.",
+    "slots": []
+  },
+  "helping.gone_there": {
+    "en": "{device} no longer has this piece.",
+    "slots": [
+      "device"
+    ]
+  },
+  "helping.more_came": {
+    "en": "More came than was asked for, so none of it was taken.",
+    "slots": []
+  },
+  "helping.no_agents": {
+    "en": "Athena cannot contain an agent on this computer yet.",
+    "slots": []
+  },
+  "helping.no_device": {
+    "en": "That computer is not paired with this one.",
+    "slots": []
+  },
+  "helping.no_job": {
+    "en": "That piece is not known here.",
+    "slots": []
+  },
+  "helping.no_key": {
+    "en": "{device} is not paired with this computer.",
+    "slots": [
+      "device"
+    ]
+  },
+  "helping.no_test_way": {
+    "en": "None of this project's checks can run a single test file, so nobody could tell whether a piece is done.",
+    "slots": []
+  },
+  "helping.no_test_way_for": {
+    "en": "None of this project's checks can run these test files: {files}",
+    "slots": [
+      "files"
+    ]
+  },
+  "helping.not_adopted": {
+    "en": "This project was not made from a folder, so there is no code to work on.",
+    "slots": []
+  },
+  "helping.not_agreed": {
+    "en": "That computer has not agreed to work on this repository for this one.",
+    "slots": []
+  },
+  "helping.not_agreed_there": {
+    "en": "{device} has not agreed to work on this repository.",
+    "slots": [
+      "device"
+    ]
+  },
+  "helping.not_allowed_there": {
+    "en": "{device} does not let this computer work there. Pair the two computers again and allow it on {device}.",
+    "slots": [
+      "device"
+    ]
+  },
+  "helping.not_fetched": {
+    "en": "Nobody fetched the result within a day, so it was let go.",
+    "slots": []
+  },
+  "helping.not_fetched_here": {
+    "en": "The result could not be brought here from {device}.",
+    "slots": [
+      "device"
+    ]
+  },
+  "helping.not_known_there": {
+    "en": "{device} no longer knows this computer.",
+    "slots": [
+      "device"
+    ]
+  },
+  "helping.not_packed": {
+    "en": "The code could not be made ready to travel.",
+    "slots": []
+  },
+  "helping.not_reached": {
+    "en": "{device} cannot be reached now.",
+    "slots": [
+      "device"
+    ]
+  },
+  "helping.not_there": {
+    "en": "The code is built on a version this computer does not have.",
+    "slots": []
+  },
+  "helping.off": {
+    "en": "This computer is not set up to work with other devices.",
+    "slots": []
+  },
+  "helping.old_pairing": {
+    "en": "{device} is paired without being allowed to work on your projects. Pair the two computers again and allow it there.",
+    "slots": [
+      "device"
+    ]
+  },
+  "helping.other_order": {
+    "en": "Another order was given under the same name, so this one was not started.",
+    "slots": []
+  },
+  "helping.other_parent": {
+    "en": "What came was not built on the version it was given, so none of it was taken.",
+    "slots": []
+  },
+  "helping.phone": {
+    "en": "Only a computer can give work to another one.",
+    "slots": []
+  },
+  "helping.piece": {
+    "en": "A piece for {device}",
+    "slots": [
+      "device"
+    ]
+  },
+  "helping.refused_there": {
+    "en": "{device} did not take it: {why}",
+    "slots": [
+      "device",
+      "why"
+    ]
+  },
+  "helping.silent": {
+    "en": {
+      "one": "{device} was not heard from for {n} minute.",
+      "other": "{device} was not heard from for {n} minutes."
+    },
+    "slots": [
+      "device",
+      "n"
+    ]
+  },
+  "helping.stopped": {
+    "en": "It was stopped here.",
+    "slots": []
+  },
+  "helping.too_large": {
+    "en": "The code is larger than the {mb} MB a paired computer may send.",
+    "slots": [
+      "mb"
+    ]
+  },
+  "helping.unclear_there": {
+    "en": "{device} answered something Athena could not read.",
+    "slots": [
+      "device"
+    ]
+  },
+  "helping.withdrawn": {
+    "en": "The computer that worked on it no longer agrees to.",
+    "slots": []
+  },
   "lab.about_gone": {
     "en": "What you pointed at is not in the design any more.",
     "slots": []

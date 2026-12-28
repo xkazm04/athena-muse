@@ -9642,6 +9642,9 @@ export interface Helper {
   device: string;
   name: string;
   agreed: boolean;
+  /** why it cannot be agreed to: its pairing is without `work` */
+  reason?: string;
+  reason_code?: Phrase;
 }
 
 /**
@@ -9651,6 +9654,9 @@ export interface Helper {
 export interface Helping {
   helpers: Helper[];
   workers: number;
+  /** why this computer would take no work on it now, whoever is agreed */
+  reason?: string;
+  reason_code?: Phrase;
 }
 
 export interface HelpingBody {

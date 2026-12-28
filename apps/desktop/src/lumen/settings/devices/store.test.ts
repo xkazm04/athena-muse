@@ -165,7 +165,7 @@ describe("the acts", () => {
   it("trims what is typed into a join", async () => {
     wire();
     await useDevices.getState().join(" 100.64.0.9 ", " 123456 ");
-    expect(calls[0]).toBe('join ["100.64.0.9","123456",["chat","approve","memory"]]');
+    expect(calls[0]).toBe('join ["100.64.0.9","123456",["chat","approve","memory","work"]]');
   });
 
   it("an answer older than a read issued after it is not applied", async () => {

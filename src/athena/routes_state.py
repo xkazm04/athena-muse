@@ -129,6 +129,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
             was_active = daemon.settings.active_space() == space_id
             erased = spaces.erase(space_id)
             daemon.agents.forget_space(space_id)  # every lease on it ends with it (ADR 0060)
+            daemon.helping.close_space(space_id)  # before its folder is settled
             daemon.runs.forget_space(space_id, runs)
             if "left" in erased and not spaces.settle(space_id):
                 del erased["left"]  # only the runs' folder was waiting

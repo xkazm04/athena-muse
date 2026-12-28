@@ -48,7 +48,8 @@ class Room:
     why: Said | None = None  # why none is free
 
 
-#: Called from the hands' own thread: a new status on the way, then once the outcome.
+#: Called from the hands' own thread: a new status on the way, then once the outcome. After `lost` one more
+#: outcome may follow, when the computer is heard from again.
 Heard = Callable[[str, TryStatus | Outcome], None]
 
 
@@ -56,7 +57,8 @@ class Hands(Protocol):
     def room(self, space_id: str) -> Room: ...
 
     def start(self, order: Order, heard: Heard) -> None:
-        """Returns at once. Raises ApiError when it cannot start; then nothing was started."""
+        """Returns at once. Raises ApiError when it cannot start; then nothing was started. Of an order that
+        `left` says still works, the same order again is how it is heard again."""
 
     def stop(self, order_id: str) -> None:
         """Ends one; one that has ended or is not known is left as it is."""
