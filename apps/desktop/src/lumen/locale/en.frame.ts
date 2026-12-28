@@ -32,6 +32,7 @@ export const frame = {
   "frame.opening": "Opening the page",
   "frame.again": "The page stopped answering. Athena opened it again. What was entered before is kept.",
   "frame.stopped": "The page stopped answering twice. Athena shows the version before it.",
+  "frame.flooded": "The page called Athena without a pause, so she closed it. What was entered before is kept.",
   "frame.unopened": "The page did not open: {reason}",
   "frame.unopened.later": "it did not answer",
   "frame.retry": "Try again",

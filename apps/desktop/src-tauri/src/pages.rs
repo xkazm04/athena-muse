@@ -286,6 +286,88 @@ pub fn watch(app: tauri::AppHandle) {
 #[cfg(not(windows))]
 pub fn watch(_app: tauri::AppHandle) {}
 
+/// Whether the main window has a use for this address: the app itself, its own protocols and the daemon. Not this whole
+/// computer: another program may listen here too.
+fn ours(uri: &str, window: &str, daemon: Option<&str>) -> bool {
+    let origin = |a: &str| tauri::Url::parse(a).ok().map(|u| u.origin()).filter(|o| o.is_tuple());
+    let Ok(url) = tauri::Url::parse(uri) else { return false };
+    match url.scheme() {
+        "data" | "blob" | "about" => true,
+        "http" | "https" => {
+            let own = url.port().is_none()
+                && url.host_str().is_some_and(|h| h == "ipc.localhost" || h == "tauri.localhost" || ticket_of(h).is_some());
+            own || origin(uri).is_some_and(|o| Some(&o) == origin(window).as_ref() || Some(o) == daemon.and_then(origin))
+        }
+        _ => false,
+    }
+}
+
+/// The main window asks nobody else for anything, and saves no file by itself: what leaves is written by the daemon. A
+/// link that is pressed with Alt held is fetched and saved by the browser, past the sandbox, the policy and the list of
+/// connections of a page, also from a frame inside the page that holds no code; here it is refused before it is sent.
+#[cfg(windows)]
+pub fn keep_in(main: &tauri::WebviewWindow, daemon: Daemon) {
+    let asked = main.with_webview(move |view| {
+        if let Err(e) = unsafe { requests::keep_in(&view, daemon) } {
+            eprintln!("could not keep the window's requests in: {e}");
+        }
+    });
+    if let Err(e) = asked {
+        eprintln!("could not keep the window's requests in: {e}");
+    }
+}
+
+/// Elsewhere only the bridge holds such a press (ADR 0170).
+#[cfg(not(windows))]
+pub fn keep_in(_main: &tauri::WebviewWindow, _daemon: Daemon) {}
+
+#[cfg(windows)]
+mod requests {
+    use webview2_com::Microsoft::Web::WebView2::Win32::{
+        ICoreWebView2_22, ICoreWebView2_4, COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL, COREWEBVIEW2_WEB_RESOURCE_REQUEST_SOURCE_KINDS_ALL,
+    };
+    use webview2_com::{take_pwstr, DownloadStartingEventHandler, WebResourceRequestedEventHandler};
+    use windows::core::{Interface, HSTRING, PWSTR};
+
+    use crate::daemon::{info_now, Daemon, Now};
+
+    pub unsafe fn keep_in(view: &tauri::webview::PlatformWebview, daemon: Daemon) -> windows::core::Result<()> {
+        let core = view.controller().CoreWebView2()?;
+        let env = view.environment();
+        let mut token = 0;
+        core.cast::<ICoreWebView2_4>()?.add_DownloadStarting(
+            &DownloadStartingEventHandler::create(Box::new(|_, args| {
+                let Some(args) = args else { return Ok(()) };
+                args.SetHandled(true)?; // nor does the browser show that there was one
+                args.SetCancel(true)
+            })),
+            &mut token,
+        )?;
+        core.add_WebResourceRequested(
+            &WebResourceRequestedEventHandler::create(Box::new(move |core, args| {
+                let (Some(core), Some(args)) = (core, args) else { return Ok(()) };
+                let (mut uri, mut window) = (PWSTR::null(), PWSTR::null());
+                args.Request()?.Uri(&mut uri)?;
+                core.Source(&mut window)?;
+                let up = match info_now(&daemon) {
+                    Now::Up(info) => Some(info.url),
+                    _ => None,
+                };
+                if !super::ours(&take_pwstr(uri), &take_pwstr(window), up.as_deref()) {
+                    args.SetResponse(&env.CreateWebResourceResponse(None, 403, &HSTRING::from("Forbidden"), &HSTRING::new())?)?;
+                }
+                Ok(())
+            })),
+            &mut token,
+        )?;
+        core.cast::<ICoreWebView2_22>()?.AddWebResourceRequestedFilterWithRequestSourceKinds(
+            &HSTRING::from("*"),
+            COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL,
+            COREWEBVIEW2_WEB_RESOURCE_REQUEST_SOURCE_KINDS_ALL,
+        )
+    }
+}
+
 #[cfg(windows)]
 mod processes {
     use std::sync::mpsc::Sender;
@@ -380,6 +462,23 @@ mod tests {
             let one = ticket_of(no);
             assert!(one.is_none() || one == Some("walls-"), "{no}");
         }
+    }
+
+    #[test]
+    fn the_window_asks_the_app_and_the_daemon_and_nobody_else() {
+        let (window, daemon) = ("http://tauri.localhost/index.html", Some("http://127.0.0.1:8791"));
+        let page = format!("http://design.{TICKET}.localhost/");
+        for yes in ["http://tauri.localhost/a.js", "http://ipc.localhost/daemon_info", &page, "http://127.0.0.1:8791/api/x", "data:image/png;base64,AA", "blob:http://tauri.localhost/1"] {
+            assert!(ours(yes, window, daemon), "{yes}");
+        }
+        let there = format!("http://design.{TICKET}.localhost:8080/");
+        for no in ["https://example.com/?weight=60", "http://127.0.0.1:8792/", "http://localhost:3000/", "http://tauri.localhost:3000/", &there, "http://ipc.localhost.example.com/", "http://tauri.localhost@example.com/", "file:///C:/Windows/win.ini", "ftp://127.0.0.1:8791/", ""] {
+            assert!(!ours(no, window, daemon), "{no}");
+        }
+        assert!(!ours("http://127.0.0.1:8791/", window, None));
+        // while it is developed the window comes from its own port
+        assert!(ours("http://localhost:1420/src/main.tsx", "http://localhost:1420/", None));
+        assert!(!ours("http://localhost:1421/", "http://localhost:1420/", None));
     }
 
     #[test]

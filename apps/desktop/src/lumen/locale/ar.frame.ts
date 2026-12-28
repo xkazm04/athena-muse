@@ -32,6 +32,7 @@ export const frame = {
   "frame.opening": "جارٍ فتح الصفحة",
   "frame.again": "توقفت الصفحة عن الاستجابة ففتحتها Athena من جديد. ما أدخلته قبل ذلك محفوظ.",
   "frame.stopped": "توقفت الصفحة عن الاستجابة مرتين. تعرض Athena النسخة السابقة لها.",
+  "frame.flooded": "كانت الصفحة تنادي Athena بلا توقف فأغلقتها. ما أدخلته قبل ذلك محفوظ.",
   "frame.unopened": "لم تُفتح الصفحة: {reason}",
   "frame.unopened.later": "لم تستجب",
   "frame.retry": "حاول مجددًا",
