@@ -436,13 +436,15 @@ class Conductor:
                 ways = list(by_file.test_with(road, folder, []))[: plan.TEST_WITH_MAX]
             from athena.buildup import adopt  # here: it is built on modules that are built on the daemon
 
+            files = list(git.held(top, "HEAD"))
             asked = plan.Asked(
                 goal,
                 next((p for p in road["priorities"] if p["id"] == goal["priority"]), None),
-                list(git.held(top, "HEAD")),
+                files,
                 reader.read(folder.resolve(strict=True), adopt.limits(daemon)),
                 ways,
                 self._number("swarm_attempts_max"),
+                plan.named_in(goal, files, Path(top).resolve()),
             )
             engine = engine_for(daemon, kept.space_id)
             if engine.simulated:

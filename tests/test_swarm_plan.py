@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import random
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -122,6 +123,23 @@ def test_a_long_listing_is_cut_by_folders_and_names_no_secret() -> None:
     told = plan.listing(files, 50)
     assert "src/part3/ (20 files)" in told and "README.md" in told and ".env" not in told
     assert len(told.splitlines()) <= 50
+
+
+def test_a_file_the_goal_names_is_read_with_it(tmp_path: Path) -> None:
+    held = {
+        "docs/plan.md": "Three parts.\npassword = hunter2hunter2",
+        "plan.md": "Another.",
+        "secrets/key.md": "x",
+    }
+    for name, text in held.items():
+        (tmp_path / name).parent.mkdir(exist_ok=True)
+        (tmp_path / name).write_text(text, encoding="utf-8")
+    goal: Goal = {**GOAL, "done_when": "It is as docs/plan.md and secrets/key.md say, and gone/away.md."}
+    named = plan.named_in(goal, [*held, "gone/away.md"], tmp_path.resolve())
+    assert [path for path, _ in named] == ["docs/plan.md"]
+    assert "Three parts." in named[0][1] and "hunter2" not in named[0][1]
+    (tmp_path / "docs/plan.md").write_text("x" * (plan.NAMED_BYTES + 1), encoding="utf-8")
+    assert plan.named_in(goal, list(held), tmp_path.resolve()) == []
 
 
 def test_nothing_the_person_sends_makes_a_piece_look_done() -> None:
