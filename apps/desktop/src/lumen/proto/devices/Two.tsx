@@ -1,11 +1,11 @@
 // Devices, version two: cards (ADR NEXT-sp). Each device has a tall card of its own, and one line runs through all of
-// them, on which it stands, as large as the card holds. Three or four are in view and the rest is to the side. A card
-// that is pressed opens where it stands until it is the whole page: the device over the line, and what is to be known
+// them, on which it stands, as large as the card holds. Three are in view and the rest is to the side; the two that can
+// be added stay in view beside them. A card that is pressed opens where it stands until it is the whole page: the device over the line, and what is to be known
 // about it hanging from the line. One that is added stands at the far end of the line, this computer at the near one,
 // and the line between them fills with light.
 
 import "./devices.css";
-import { type CSSProperties, type KeyboardEvent, type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState, type WheelEvent } from "react";
+import { type CSSProperties, type KeyboardEvent, type ReactNode, type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState, type WheelEvent } from "react";
 import { frameOf } from "../../home/poses";
 import { t } from "../../locale/t";
 import { Drawing, Knocks, lookOf } from "./Drawing";
@@ -16,12 +16,20 @@ import { comesAs, lineOf, needsWords } from "./words";
 /** Px at the sides and between two cards; so many of them in view; the one that waits is so much wider. */
 const EDGE = 28;
 const GAP = 16;
-const VIEW = 3.42;
+const VIEW = 2.8;
 const WIDE = 1.22;
-/** The room under the line, for a name and an answer: px, or a share of the card's height. The room a device has over the
+/** With no more devices than this, everything is in view and the cards that add one are as large as the rest. */
+const FEW = 2;
+/** The cards that add one: as wide, as a share of the window and at least, and the least room their words have. */
+const ADDS = 0.15;
+const ADDS_LEAST = 200;
+const ADDS_UNDER = 112;
+/** The least room under the line, for a name and an answer: px, or a share of the card's height; words that need more
+ *  get it, and are this far from the edge. The room a device has over the
  *  line and beside it. */
 const UNDER = 204;
 const UNDER_OF = 0.27;
+const FOOT = 22;
 const OVER = 0.9;
 const BESIDE = 0.86;
 /** The same for the whole page, where the facts hang from it, and where one is added. */
@@ -40,8 +48,14 @@ export default function Two() {
   const { w, h, at, open } = page;
   const { bar, dock } = frameOf(h);
   const high = h - bar - dock - 20;
-  const line = Math.round(high - Math.max(UNDER, high * UNDER_OF)) + 0.5;
-  const cw = Math.min(560, (w - 2 * EDGE - 3 * GAP) / VIEW);
+  const n = page.all.length;
+  const few = n <= FEW;
+  const root = useRef<HTMLDivElement>(null);
+  const need = useNeed(root, page);
+  const line = Math.round(high - Math.max(UNDER, high * UNDER_OF, need.reel, few ? need.adds : 0)) + 0.5;
+  const third = Math.min(620, (w - 2 * EDGE - (n + 1) * GAP) / (n + 2 + (page.all.some(waitsForYou) ? WIDE - 1 : 0)));
+  const adds = few ? 2 * third + GAP : Math.max(ADDS_LEAST, w * ADDS);
+  const cw = few ? third : Math.min(560, (w - 2 * EDGE - 3 * GAP - adds) / VIEW);
   const [from, setFrom] = useState<DOMRect | null>(null);
   const press = (el: HTMLElement, next: NonNullable<Page["at"]>) => {
     setFrom(el.closest("li")?.getBoundingClientRect() ?? null);
@@ -49,11 +63,11 @@ export default function Two() {
   };
   const grows = from ? ({ "--ppd-t": `${from.top}px`, "--ppd-r": `${w - from.right}px`, "--ppd-b": `${h - from.bottom}px`, "--ppd-l0": `${from.left}px` } as CSSProperties) : undefined;
   return (
-    <div className="lm-pp" data-lm-pp="devices" data-v="two" data-at={at?.what} style={{ "--ppd-top": `${bar}px`, "--ppd-high": `${high}px`, "--ppd-cw": `${cw}px`, "--ppd-ly": `${bar + 8 + line}px`, "--ppd-line": `${line}px` } as CSSProperties}>
+    <div ref={root} className="lm-pp" data-lm-pp="devices" data-v="two" data-at={at?.what} style={{ "--ppd-top": `${bar}px`, "--ppd-high": `${high}px`, "--ppd-cw": `${cw}px`, "--ppd-ly": `${bar + 8 + line}px`, "--ppd-line": `${line}px` } as CSSProperties}>
       <h1 className="lm-ppd-hear">{t("pp.devices.title")}</h1>
       {page.view ? (
         <>
-          <Cards page={page} cw={cw} line={line} onPress={press} />
+          <Cards page={page} cw={cw} line={line} adds={adds} addsLine={few ? line : Math.round((high - GAP) / 2 - Math.max(ADDS_UNDER, need.adds)) + 0.5} onPress={press} />
           {page.problem ? <Stale /> : null}
           {open ? (
             <section className="lm-ppd-big" aria-label={open.name} style={{ ...grows, "--ppd-ly": `${h * WHOLE}px` } as CSSProperties}>
@@ -73,7 +87,28 @@ export default function Two() {
   );
 }
 
-function Cards({ page, cw, line, onPress }: { page: Page; cw: number; line: number; onPress(el: HTMLElement, at: NonNullable<Page["at"]>): void }) {
+/** The room that the words under the line take in the fullest card: an answer is never cut, however large the type is. */
+function useNeed(root: RefObject<HTMLElement>, page: Page): { reel: number; adds: number } {
+  const [need, setNeed] = useState({ reel: 0, adds: 0 });
+  const { all, w, h, now } = page;
+  useLayoutEffect(() => {
+    const read = () => {
+      const under = (of: string) =>
+        [...(root.current?.querySelectorAll<HTMLElement>(`${of} > li`) ?? [])].reduce((most, li) => {
+          const top = li.querySelector<HTMLElement>(".lm-ppd-title")!.offsetTop;
+          const last = li.lastElementChild as HTMLElement;
+          return Math.max(most, last.offsetTop + last.offsetHeight - top + FOOT);
+        }, 0);
+      const next = { reel: under(".lm-ppd-reel > ul"), adds: under(".lm-ppd-adds") };
+      setNeed((n) => (n.reel === next.reel && n.adds === next.adds ? n : next));
+    };
+    read();
+    void document.fonts?.ready.then(read);
+  }, [root, all, w, h, now]);
+  return need;
+}
+
+function Cards({ page, cw, line, adds, addsLine, onPress }: { page: Page; cw: number; line: number; adds: number; addsLine: number; onPress(el: HTMLElement, at: NonNullable<Page["at"]>): void }) {
   const { all, now, mirror, at } = page;
   const ref = useRef<HTMLUListElement>(null);
   const [ends, setEnds] = useState({ start: true, end: true });
@@ -93,7 +128,7 @@ function Cards({ page, cw, line, onPress }: { page: Page; cw: number; line: numb
   // the arrows go from card to card
   const key = (e: KeyboardEvent) => {
     if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
-    const doors = [...(ref.current?.querySelectorAll<HTMLElement>(".lm-ppd-door") ?? [])];
+    const doors = [...e.currentTarget.querySelectorAll<HTMLElement>(".lm-ppd-door")];
     const i = doors.findIndex((d) => d.closest("li")!.contains(document.activeElement));
     const next = doors[i + ((e.key === "ArrowRight") !== mirror ? 1 : -1)];
     if (i < 0 || !next) return;
@@ -103,47 +138,51 @@ function Cards({ page, cw, line, onPress }: { page: Page; cw: number; line: numb
   };
   const over = line * OVER;
   return (
-    <div className="lm-ppd-cards" {...(at ? { inert: "" } : {})}>
-      <ul ref={ref} aria-label={t("pp.devices.list")} onScroll={read} onWheel={wheel} onKeyDown={key}>
-        {all.map((d, i) => {
-          const yours = waitsForYou(d);
-          const wide = yours ? cw * WIDE : cw;
-          return (
-            <li key={d.key} data-look={lookOf(d)} style={{ inlineSize: wide, "--ppd-i": Math.min(i, 5) } as CSSProperties}>
-              <button type="button" className="lm-ppd-door" onClick={(e) => onPress(e.currentTarget, { what: "device", key: d.key })}>
-                <Stands form={d.form} w={wide * BESIDE} h={over}>
-                  <Drawing form={d.form} look={lookOf(d)} birds={d.form === "phone" ? 26 : 38} />
-                  {d.standing === "asking" ? <Knocks /> : null}
-                </Stands>
-                <span className="lm-ppd-title">
-                  <b dir="auto">{d.name}</b>
-                  <small>{lineOf(d, now)}</small>
-                </span>
-              </button>
-              {d.standing === "asking" ? <Answer of={d} /> : d.standing === "needs" ? <p className="lm-ppd-note">{needsWords(d)}</p> : null}
-            </li>
-          );
-        })}
+    <div className="lm-ppd-cards" onKeyDown={key} {...(at ? { inert: "" } : {})}>
+      <div className="lm-ppd-reel" data-more={ends.end ? undefined : ""}>
+        <ul ref={ref} aria-label={t("pp.devices.list")} onScroll={read} onWheel={wheel}>
+          {all.map((d, i) => {
+            const yours = waitsForYou(d);
+            const wide = yours ? cw * WIDE : cw;
+            return (
+              <li key={d.key} data-look={lookOf(d)} style={{ inlineSize: wide, "--ppd-i": Math.min(i, 5) } as CSSProperties}>
+                <button type="button" className="lm-ppd-door" onClick={(e) => onPress(e.currentTarget, { what: "device", key: d.key })}>
+                  <Stands form={d.form} w={wide * BESIDE} h={over}>
+                    <Drawing form={d.form} look={lookOf(d)} birds={d.form === "phone" ? 26 : 38} />
+                    {d.standing === "asking" ? <Knocks /> : null}
+                  </Stands>
+                  <span className="lm-ppd-title">
+                    <b dir="auto">{d.name}</b>
+                    <small>{lineOf(d, now)}</small>
+                  </span>
+                </button>
+                {d.standing === "asking" ? <Answer of={d} /> : d.standing === "needs" ? <p className="lm-ppd-note">{needsWords(d)}</p> : null}
+              </li>
+            );
+          })}
+        </ul>
+        {at ? null : (
+          <>
+            {ends.start ? null : <Turn to="start" onClick={() => go(-1)} />}
+            {ends.end ? null : <Turn to="end" onClick={() => go(1)} />}
+          </>
+        )}
+      </div>
+      <ul className="lm-ppd-adds" data-few={all.length <= FEW || undefined} style={{ inlineSize: adds, "--ppd-line": `${addsLine}px` } as CSSProperties}>
         {(["phone", "pc"] as const).map((kind, i) => (
-          <li key={kind} data-look="outline" style={{ inlineSize: cw * 0.86, "--ppd-i": Math.min(all.length + i, 6) } as CSSProperties}>
+          <li key={kind} data-look="outline" style={{ "--ppd-i": 3 + i } as CSSProperties}>
             <button type="button" className="lm-ppd-door" onClick={(e) => onPress(e.currentTarget, { what: "add", kind })}>
-              <Stands form={comesAs(kind)} w={cw * 0.86 * BESIDE} h={over * 0.86}>
+              <Stands form={comesAs(kind)} w={(all.length <= FEW ? cw * 0.86 : adds - 36) * 0.84} h={addsLine * (all.length <= FEW ? 0.74 : 0.86)}>
                 <Drawing form={comesAs(kind)} look="outline" />
               </Stands>
               <span className="lm-ppd-title">
                 <b>{t(kind === "phone" ? "pp.devices.add.phone" : "pp.devices.add.pc")}</b>
-                <small>{t("pp.devices.add.hint")}</small>
+                <small>{t(all.length < 2 && kind === "phone" ? "pp.devices.say.alone" : "pp.devices.add.hint")}</small>
               </span>
             </button>
           </li>
         ))}
       </ul>
-      {at ? null : (
-        <>
-          {ends.start ? null : <Turn to="start" onClick={() => go(-1)} />}
-          {ends.end ? null : <Turn to="end" onClick={() => go(1)} />}
-        </>
-      )}
     </div>
   );
 }

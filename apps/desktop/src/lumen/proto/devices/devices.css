@@ -897,6 +897,15 @@
   inset-inline-start: 6%;
 }
 
+/* without devices there is nothing else to see: the words stand in the middle */
+[data-lumen] .lm-pp:is([data-v="two"], [data-v="three"]) .lm-ppd-head {
+  inset-block-start: 38%;
+  inset-inline: 0;
+  justify-items: center;
+  inline-size: auto;
+  text-align: center;
+}
+
 [data-lumen] .lm-ppd-head h2 {
   font-family: inherit;
   font-size: var(--lm-fs-home-thing);
@@ -968,16 +977,78 @@
   position: absolute;
   inset-inline: 0;
   inset-block-start: calc(var(--ppd-top) + 8px);
+  display: flex;
+  gap: 16px;
   block-size: var(--ppd-high);
+  padding-inline-end: 28px;
 }
 
-[data-lumen] .lm-ppd-cards ul {
+/* the devices slide by; the ones that can be added stay */
+[data-lumen] .lm-ppd-reel {
+  position: relative;
+  flex: 0 1 auto;
+  min-inline-size: 0;
+}
+
+[data-lumen] .lm-ppd-reel[data-more] > ul {
+  mask-image: linear-gradient(90deg, var(--lm-mt-bg) calc(100% - 44px), transparent);
+}
+
+[data-lumen] .lm-ppd-reel[data-more] > ul:dir(rtl) {
+  mask-image: linear-gradient(-90deg, var(--lm-mt-bg) calc(100% - 44px), transparent);
+}
+
+[data-lumen] .lm-ppd-adds {
+  display: grid;
+  flex: none;
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 16px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+[data-lumen] .lm-ppd-adds > li {
+  padding: 0 18px;
+}
+
+[data-lumen] .lm-ppd-adds .lm-ppd-title {
+  padding-block-start: 14px;
+}
+
+[data-lumen] .lm-ppd-adds .lm-ppd-title b {
+  font-size: var(--lm-fs-home-value);
+  font-weight: 560;
+  letter-spacing: 0;
+  text-wrap: pretty;
+}
+
+/* with few devices they are as large as the rest */
+[data-lumen] .lm-ppd-adds[data-few] {
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+}
+
+[data-lumen] .lm-ppd-adds[data-few] > li {
+  padding: 0 24px;
+}
+
+[data-lumen] .lm-ppd-adds[data-few] .lm-ppd-title {
+  padding-block-start: 20px;
+}
+
+[data-lumen] .lm-ppd-adds[data-few] .lm-ppd-title b {
+  font-size: var(--lm-fs-home-thing);
+  font-weight: 470;
+}
+
+[data-lumen] .lm-ppd-reel > ul {
   display: flex;
   gap: 16px;
   block-size: 100%;
-  padding: 0 28px;
+  padding-inline: 28px 0;
   overflow: auto hidden;
-  scroll-padding-inline: 28px;
+  scroll-padding-inline: 28px 60px;
   scrollbar-width: none;
   list-style: none;
 }
@@ -1242,6 +1313,8 @@
   position: absolute;
   inset-block: 0 calc(100% - var(--ppd-ly));
   inset-inline: 52px 46%;
+  /* only a picture: the way back lies under it */
+  pointer-events: none;
   display: flex;
   align-items: flex-end;
   justify-content: space-between;

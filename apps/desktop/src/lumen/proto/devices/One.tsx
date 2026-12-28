@@ -20,6 +20,7 @@ import { headOf, lineOf, needsWords, othersWait } from "./words";
 /** Px between the line and the question box: the words of a device. The tallest of them; the room a name has, and between two. */
 const WORDS = 122;
 const HIGH = 0.4;
+const HIGH_ALONE = 0.36;
 const NAME = 124;
 const GAP = 4;
 /** What is not here now stands further away. */
@@ -68,21 +69,26 @@ export default function One() {
   const start = from < things.length ? from : 0;
   const shown = things.length <= fits ? things : things.slice(start, start + fits - 1);
   const rest = things.length - shown.length;
-  const placed = onLine(shown.map((x) => x.form), w - 2 * edge - (rest ? NAME * 0.7 : 0), h * HIGH, NAME, GAP, shown.map((x) => (x.look === "dim" ? FAR : 1)));
+  const row = onLine(shown.map((x) => x.form), w - 2 * edge - (rest ? NAME * 0.7 : 0), h * (all.length < 2 ? HIGH_ALONE : HIGH), NAME, GAP, shown.map((x) => (x.look === "dim" ? FAR : 1)));
+  // few of them stand beside her, not before her face; she is to the left whichever way the page is read
+  const lead = row[0] ? row[0].x - row[0].slot / 2 : 0;
+  const placed = row.map((p) => ({ ...p, x: p.x + (mirror ? -lead : lead) }));
 
   // the threads come from under her chin
   const ry = ovalOf(w, bar, ly);
   const [hx, hy] = [(stand.her?.eyeX ?? 0) * w + ry * 0.13, (stand.her?.eyeY ?? 0) * h + ry];
   // what she is made of steps back where they stand
   const her = useHer((s) => s.her);
+  const left = lead < 20 ? 0 : Math.min(...placed.map((p) => (mirror ? w - edge - p.x : edge + p.x) - p.w / 2));
   const top = Math.min(ly, ...placed.map((p) => ly - p.h));
+  const read = !!page.view;
   const [alone, adds] = [at?.what === "device", at?.what === "add"];
   useEffect(() => {
-    if (!her || !there) return;
+    if (!her || !there || !read) return;
     if (adds) her.words({ left: w * (COMES_AT - 0.07), right: w * (COMES_AT + 0.07), top: h * 0.4, bottom: ly }, true);
-    else her.words({ left: 0, right: w, top: alone ? 0 : top + (ly - top) * 0.35, bottom: ly - 3 }, true);
+    else her.words({ left: alone ? 0 : left, right: w, top: alone ? 0 : top + (ly - top) * 0.35, bottom: ly - 3 }, true);
     return () => her.words(null);
-  }, [her, there, w, h, ly, top, alone, adds]);
+  }, [her, there, read, w, h, ly, top, left, alone, adds]);
   const picked = at?.what === "device" ? at.key : at ? `add.${at.kind}` : null;
   return (
     <div className="lm-pp" data-lm-pp="devices" data-v="one" data-at={at?.what} data-there={there || undefined} style={{ "--ppd-ly": `${ly}px`, "--ppd-top": `${bar}px` } as CSSProperties}>
