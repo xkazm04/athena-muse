@@ -113,7 +113,9 @@ def test_listing_the_needs_writes_nothing_until_their_days_change(daemon: Daemon
     lifecycle.start(daemon, "Compare three loans for me")
     first = lifecycle.listed(daemon)[0]["expires"]
     writes = daemon.store.db.total_changes
-    assert lifecycle.listed(daemon)[0]["expires"] == first
+    with said(daemon) as seen:
+        assert lifecycle.listed(daemon)[0]["expires"] == first
+    assert seen and not any("MAX(t.created)" in sql for sql in seen)  # when each was last talked to
     assert daemon.store.db.total_changes == writes
     Params(daemon.settings).set("need_keep_days", 30)
     assert lifecycle.listed(daemon)[0]["expires"] > first  # the setting reaches the needs already there
