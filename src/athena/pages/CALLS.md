@@ -13,7 +13,7 @@ athena.papers({
 })
 
 athena.el("button", { class: "x", "data-opens": "day:2027-01-15", style: { "--c": "var(--sky)" }, onclick: f }, "words", [more], maybe && one)
-athena.list("visit", r => ...)     // records: { kind, key, ...fields, from, day, assumed? }
+athena.list("visit", r => ...)     // records: { kind, key, ...its fields, source: { from, day }, assumed? }
 athena.get("visit", key)           // one, or null
 athena.put("visit", key, { who })  // the person's act: adds or changes, at once. athena.put([[kind, key, fields], ...]) for several with one undo
 athena.remove("visit", key)

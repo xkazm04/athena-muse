@@ -35,12 +35,31 @@ model, and its marks are its own: they are no proof that the owner agrees.
 - Opened views are the weakest: 5 to 7. The judge still held each page back at the end of its rounds.
 - A page took 12 to 14 minutes of calls and est. $2.91 to $3.47 at list prices.
 
+**First tries that nobody mended**, on cases the texts were not tuned on, in English, German and Arabic. Marks out of ten by a model:
+
+| Round | Pages | Opened views | Proud | Shown by the judge |
+|---|---|---|---|---|
+| First, the larger writer | 4 | 4, 4, 5, 6 | 5, 6, 6, 6 | 0 |
+| First, the smaller writer | 4 | 3, 4, 4, 5 | 4, 4, 4, 5 | 0 |
+| Second, texts mended, the larger writer | 5 | 5, 5, 5, 6, 7 | 5, 6, 6, 6, 8 | 1 |
+
+One page of the second round (a German one) had also been in the first. It went from 4 to 6 for its opened views and from 5 to 6 for proud. A second reader who did
+not know the first held all five back; the one that was shown got 6 and 7 from them. So it does not hold yet without a mending round.
+
+What the first round taught: the texts themselves allowed boxes that scroll, one example opened onto a stub, and the look squeezed opened views to
+the height of the window. A page whose code adds up by itself left a rent of 3,900 a month out of a budget. Therefore:
+
+6. **An opened view is read first; writing waits behind a press.** Nothing inside a page scrolls by itself.
+7. **A page's code adds up nothing.** Every figure and list is one the person signed (`own/`), and the frame hands it over with its sentence.
+
 ## Rejected
+
+- **The smaller writer for this step**, for now. Both drew from the same walk by the larger one, and it had more serious faults: 21 against 15 on four pages.
 
 - **A set of parts to build from.** It makes every project the same, and the owner asked for a philosophy instead.
 - **A smaller floor for "notes".** It is where the density came back in.
 
 ## Open
 
-- Whether the smaller writer (`calls.WRITER`) holds the standard; Arabic, long names and a year of entries.
+- Whether the smaller writer holds on the mended texts; long names and a year of entries.
 - The views and papers in the promise and in the closed frame are the contract's to add.
