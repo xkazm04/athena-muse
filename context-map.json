@@ -2251,6 +2251,8 @@
         "apps/desktop/src/lumen/settings/devices/vitals.test.tsx",
         "apps/desktop/src/lumen/settings/devices/vitals.tsx",
         "apps/desktop/src/lumen/settings/devices/words.ts",
+        "apps/desktop/src/lumen/settings/devices/work.test.tsx",
+        "apps/desktop/src/lumen/settings/devices/work.tsx",
         "apps/desktop/src/lumen/settings/engine.test.ts",
         "apps/desktop/src/lumen/settings/engine.tsx",
         "apps/desktop/src/lumen/settings/events.ts",
