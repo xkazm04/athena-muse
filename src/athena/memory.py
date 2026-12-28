@@ -790,21 +790,25 @@ class Memory:
         this computer restored) becomes this computer's own. A personal row never left, so it has none."""
         _withdrawn(db, row, why, _stamp(self._now()))
 
-    def _trash(self, db: sqlite3.Connection, mem_id: str, *, mark: bool = True) -> ForgottenRow:
+    def _trash(
+        self, db: sqlite3.Connection, mem_id: str, *, mark: bool = True, cleared: bool = False
+    ) -> ForgottenRow:
         """Moves a row into the trash in the open transaction. The delete trigger drops it from the
         index, so recall stops finding it at once. A core row is marked deleted for paired devices
-        unless `mark` is False (a paired device's marker is being applied)."""
+        unless `mark` is False (a paired device's marker is being applied). `cleared`: with every other
+        exchange of its project, so what she wrote out of it stays (`memory_told`)."""
         row = db.execute("SELECT * FROM memory WHERE id = ?", (mem_id,)).fetchone()
         if row is not None:
-            memory_told.tell(self._store, db, row)
+            if not cleared:
+                memory_told.tell(self._store, db, row)
             if mark:
                 self._mark(db, row, "deleted")
         now = self._now()
         until = now + timedelta(seconds=MEMORY_UNDO_S)
         db.execute(
-            f"INSERT OR REPLACE INTO memory_trash({_COLUMNS}, at, deleted, until) "
-            f"SELECT {_COLUMNS}, rowid, ?, ? FROM memory WHERE id = ?",
-            (_stamp(now), _stamp(until), mem_id),
+            f"INSERT OR REPLACE INTO memory_trash({_COLUMNS}, at, deleted, until, did) "
+            f"SELECT {_COLUMNS}, rowid, ?, ?, ? FROM memory WHERE id = ?",
+            (_stamp(now), _stamp(until), memory_told.CLEARED if cleared else None, mem_id),
         )
         db.execute("DELETE FROM memory WHERE id = ?", (mem_id,))
         return _forgotten(db.execute("SELECT * FROM memory_trash WHERE id = ?", (mem_id,)).fetchone())
@@ -838,6 +842,16 @@ class Memory:
             if said is not None:
                 out["exchange"] = self._trash(db, said["id"])["id"]
             return out
+
+    def clear_exchanges(self, space_id: str) -> list[str]:
+        """Every exchange of a project goes into the trash together, the newest first, as when it is
+        delivered; their ids. Only her recall of them ends: what she wrote out of them stays."""
+        with self._store.tx() as db:
+            rows = db.execute(
+                "SELECT id FROM memory WHERE space_id = ? AND kind = 'episode' ORDER BY rowid DESC",
+                (space_id,),
+            ).fetchall()
+            return [self._trash(db, r["id"], cleared=True)["id"] for r in rows]
 
     def forgotten(self, space_id: str) -> list[ForgottenRow]:
         """Exactly this space's deleted memories that can still be restored, last deleted first."""
@@ -933,7 +947,7 @@ class Memory:
                 (now, now),
             )
             went = db.execute(
-                "SELECT t.id, t.text, t.card_id, t.turn_id, m.id AS same FROM memory_trash t"
+                "SELECT t.id, t.text, t.card_id, t.turn_id, t.did, m.id AS same FROM memory_trash t"
                 " LEFT JOIN memory m ON m.id = t.now_id AND m.text = t.text WHERE t.until <= ?",
                 (now,),
             ).fetchall()
@@ -944,7 +958,8 @@ class Memory:
             for r in went:
                 if r["same"] is not None:
                     memory_told.renamed(db, r["id"], r["same"])
-            memory_told.gone(db, [*(r for r in went if r["same"] is None), *past], now)
+            forgotten = [r for r in went if r["same"] is None and r["did"] != memory_told.CLEARED]
+            memory_told.gone(db, [*forgotten, *past], now)
             went += past
             trash = db.execute("DELETE FROM memory_trash WHERE until <= ?", (now,)).rowcount
             episodes = 0
