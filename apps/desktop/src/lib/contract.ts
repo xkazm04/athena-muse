@@ -8452,6 +8452,8 @@ export const LAB_POINT_NAME_MAX = 44;
 export const LAB_TEXT_MAX = 600;
 /** what the person says at once */
 export const LAB_WORDS_MAX = 2000;
+/** where one reply of hers leads: one for each sentence */
+export const LAB_STEPS_MAX = 3;
 /** changes one answer of a model may hold */
 export const LAB_CHANGES_MAX = 40;
 export const LAB_AREAS_MAX = 30;
@@ -8493,6 +8495,8 @@ export type LabSourceOf =
  * No word of the lab alone: a project's pages will have the same two.
  */
 export type ChangeWay = "do" | "ask";
+/** One decision to read, a branch with what hangs on it, or all of it from afar. */
+export type LabNear = "near" | "area" | "whole";
 /** `shaken`: kept, and it rested on something that was taken out. */
 export type LabWhat = "new" | "changed" | "kept" | "out" | "clash" | "shaken";
 export type LabDoingWhat = "asks" | "drafts" | "words" | "lookup" | "picture";
@@ -8773,6 +8777,15 @@ export interface LabOffer {
   basis_rev: number;
 }
 
+/**
+ * Where the map goes while one sentence of her reply is read: the first step with the first sentence, and
+ * so on. No ids and `whole`: all of it from afar; no ids otherwise: it is about nothing on the map.
+ */
+export interface LabStep {
+  ids: string[];
+  near: LabNear;
+}
+
 /** One step of the design. Rounds are only ever added; taking one back is a round too. */
 export interface LabRound {
   id: string;
@@ -8793,6 +8806,8 @@ export interface LabRound {
   taken?: boolean;
   /** Athena's */
   reply?: string;
+  /** with `reply`, at most LAB_STEPS_MAX; omitted when it shows nothing */
+  steps?: LabStep[];
   /** of a `page` round: what was searched for */
   looked_up?: string;
   /** changes that did not fit and were left out; omitted when none */

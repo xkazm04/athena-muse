@@ -198,6 +198,20 @@ Code: `lab/mind/wish.ts` (what a sentence means), `obey.ts` (doing it, over `Lea
 stands), `Wished.tsx` (the line). Invented sentences, not heard from people, are in `lab/mind/testing/wishes.ts` with how many were
 right when each list was first run. No name, text or question of the four invented designs is taken for a wish.
 
+## Where she leads
+
+Her answer to the person's words may carry `steps` (`LabRound.steps`, at most `LAB_STEPS_MAX`), one for each sentence: ids and
+`near`, `area` or `whole`. While her voice is on, the answer is read out and the map goes where each sentence is about as it begins
+([ADR 0176](../adr/0176-the-map-is-moved-in-words-by-lists-of-words-and-at-once.md)). Without sound it goes to the first and,
+when one can have read that far, to the last; with reduced motion only to the first. The line under the map names the place, also
+to a screen reader, and holds Stop and Read again. A hand on the map or a wish ends her leading for that answer. While the panel is
+small her answer stands in writing above that line until the next step or its Close.
+
+Code: `lab/reading.py` (a step for each sentence), `lab/session.py` (`_shown`: only what stands in the design after the round),
+`lab/mind/leading.ts` (when which step is taken), `Led.tsx` (the line and her words), `voice/readout.ts` (`readSentences`). The scripted
+engine leads for "tell me about" and "walk me through". `scripts/lab_steps.py` asks 24 questions and prints each sentence with what
+the map would show, for a person to judge.
+
 ## The two ways in the window
 
 Two buttons in the question box (`lab/Way.tsx`): "Change it directly" and "Ask me first", there also while she thinks.

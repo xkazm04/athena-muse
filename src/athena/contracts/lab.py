@@ -17,6 +17,7 @@ LAB_AREA_NAME_MAX = 30
 LAB_POINT_NAME_MAX = 44
 LAB_TEXT_MAX = 600  # a point's text, an idea's, a why
 LAB_WORDS_MAX = 2000  # what the person says at once
+LAB_STEPS_MAX = 3  # where one reply of hers leads: one for each sentence
 LAB_CHANGES_MAX = 40  # changes one answer of a model may hold
 LAB_AREAS_MAX = 30
 LAB_PARTS_MIN = 2  # of the sentence the cards stand under
@@ -40,6 +41,8 @@ LabSourceOf = Literal["answer", "words", "hand", "draft", "idea", "keep", "undo"
 #: parts.
 #: No word of the lab alone: a project's pages will have the same two.
 ChangeWay = Literal["do", "ask"]
+#: One decision to read, a branch with what hangs on it, or all of it from afar.
+LabNear = Literal["near", "area", "whole"]
 #: `shaken`: kept, and it rested on something that was taken out.
 LabWhat = Literal["new", "changed", "kept", "out", "clash", "shaken"]
 LabDoingWhat = Literal["asks", "drafts", "words", "lookup", "picture"]
@@ -311,6 +314,14 @@ class LabOffer(TypedDict):
     basis_rev: int
 
 
+class LabStep(TypedDict):
+    """Where the map goes while one sentence of her reply is read: the first step with the first sentence, and
+    so on. No ids and `whole`: all of it from afar; no ids otherwise: it is about nothing on the map."""
+
+    ids: list[str]
+    near: LabNear
+
+
 class LabRound(TypedDict):
     """One step of the design. Rounds are only ever added; taking one back is a round too."""
 
@@ -325,6 +336,7 @@ class LabRound(TypedDict):
     idea: NotRequired[str]  # the idea's name, when the round took one or refused it
     taken: NotRequired[bool]  # with `idea`
     reply: NotRequired[str]  # Athena's
+    steps: NotRequired[list[LabStep]]  # with `reply`, at most LAB_STEPS_MAX; omitted when it shows nothing
     looked_up: NotRequired[str]  # of a `page` round: what was searched for
     dropped: NotRequired[int]  # changes that did not fit and were left out; omitted when none
     took: NotRequired[int]  # of an `offer` round: how many parts they took, and how many they left

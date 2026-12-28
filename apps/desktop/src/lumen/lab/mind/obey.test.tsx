@@ -29,7 +29,7 @@ const lab: Lab = { ...DESIGNS.bakery!, asks: [askFor("one", "a_money", "p_reserv
 const space: SpaceSummary = { id: lab.space_id, name: lab.name, brief: lab.sentence, apps: [], hue: 205, created: "2026-12-26T09:00:00Z", updated: "2026-12-26T09:00:00Z", counts: { episodes: 0, facts: 0 }, lab: true };
 let map: StandIn;
 const speaking = () =>
-  useVoiceStatus.setState({ loaded: true, status: { hear: { engine: "device", state: "ready" }, speak: { engine: "device", state: "ready" }, voices: [] } as unknown as VoiceStatus });
+  useVoiceStatus.setState({ loaded: true, status: { hear: { engine: "on_device", state: "ready" }, speak: { engine: "on_device", state: "ready" }, voices: [] } as unknown as VoiceStatus });
 
 beforeEach(async () => {
   show("cards");

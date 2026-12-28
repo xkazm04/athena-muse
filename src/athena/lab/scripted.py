@@ -38,6 +38,10 @@ _DRAWS, _LOOKS_UP, _IDEA_DUE = "\nPICTURES\n", 'add "look_up"', "one idea is due
 #: What the person's words hold when they want something to choose from.
 _IDEAS, _DECIDE = re.compile(r"\bideas\b", re.I), re.compile(r"\bdecide\b\s*(.*)", re.I)
 
+#: What the person's words hold when they want to be led over the design.
+_SHOW_ME = re.compile(r"\b(?:tell me about|walk me through|show me around)\b|جولة|حدثيني عن", re.I)
+_ARABIC = re.compile("[\u0621-\u064a]")
+
 #: Her ideas that wait, as that call is told of them, and the words that take one or refuse it.
 _WAITS = re.compile(r"^(i_\d+) (.+?): .*\n  its changes: (\[.*\])$", re.M)
 _TAKE, _REFUSE = re.compile(r"\btake\b", re.I), re.compile(r"\brefuse\b|^ ?(?:and )?(?:no|not)\b", re.I)
@@ -230,15 +234,33 @@ def _several(said: list[str], last: str, points: list[tuple[str, str, str]], at:
     return out
 
 
+def _led(said: str, areas: list[tuple[str, str]], points: list[tuple[str, str, str]]) -> dict[str, Any]:
+    """Three sentences over the design, each with its step: its first area, a point, and all of it."""
+    (area, its_name), (point, _, name) = areas[0], points[-1]
+    if _ARABIC.search(said):
+        told = f"(محاكاة) يبدأ التصميم من «{its_name}». ثم يأتي القرار «{name}». وهذا هو التصميم كله."
+    else:
+        told = f"{MARK} It begins with {its_name}. Then comes this decision: {name}. And this is all of it."
+    steps = [
+        {"ids": [area], "near": "area"},
+        {"ids": [point], "near": "near"},
+        {"ids": [], "near": "whole"},
+    ]
+    return {"said": told, "steps": steps, "changes": [], "still_open": True}
+
+
 def words(user: str) -> dict[str, Any]:
     """What the person said, kept as a point where they pointed, else in the last area; several when there
     is a ";" between them (`_several`); an idea when they say "ideas", what they want to decide when they say
-    "decide", and an idea that waits when they take or refuse it."""
+    "decide", and an idea that waits when they take or refuse it; three sentences that lead over the
+    design when they ask to be told about it (`_led`)."""
     said = json.loads(m.group(1)) if (m := _SAYS.search(user)) else ""
     areas, points = [key for key, _ in _AREA.findall(user)], _POINT.findall(user)
     at = m.group(1) if (m := _POINTS_AT.search(user)) else ""
     name = _free([n for _, _, n in points], "In your words")
     text = f"{MARK} {' '.join(said.split())}"[:600]
+    if points and _SHOW_ME.search(said):
+        return _led(said, _AREA.findall(user), points)
     if areas and _IDEAS.search(said):
         idea = _idea(user, areas, [n for _, _, n in points])
         return {"said": f"{MARK} Here is one to choose.", "changes": [], "ideas": [idea]}

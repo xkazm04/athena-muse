@@ -142,7 +142,7 @@ def say(daemon: Daemon, space_id: str, text: Any, about: list[str], ask_id: str 
         moved = session.words(
             daemon, space_id, words, got.reply, got.changes, now.basis, answers,
             stay if moves or got.refused else None, took=got.took, refused=got.refused, ideas=got.ideas,
-            decide=got.decide, settled=settled, look_up=wanted[0] if wanted else "",
+            decide=got.decide, settled=settled, steps=got.steps, look_up=wanted[0] if wanted else "",
             way="ask" if session.asks_first(now.kept) else "do",
         )  # fmt: skip
     except EngineError as e:

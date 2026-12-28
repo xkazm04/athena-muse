@@ -19,6 +19,7 @@ import { t } from "../locale/t";
 import { ago } from "../places/load";
 import { Fit } from "../places/parts";
 import { LabStage } from "./LabStage";
+import { HerWords, Leading, useHerLead, useLeads } from "./mind/Led";
 import { obey, useWished } from "./mind/obey";
 import { Wished } from "./mind/Wished";
 import { areaOf, nameOf, pointOf } from "./model";
@@ -82,6 +83,8 @@ function Design({ space }: { space: SpaceSummary }) {
   // heard, a thought goes by itself while she speaks too: the two of them talk (ADR 0176)
   useHeardHandler((text, alone) => (alone && obey(text)) || (canRead() && !useLab.getState().saying ? "goes" : false));
   const wished = useWished((s) => s.line !== null);
+  useHerLead();
+  const leads = useLeads();
 
   const picture = useMemo<PictureLoader>(() => picturesOf((ref) => api.spacePicture(id, ref.src.split("/").pop() ?? "")), [id]);
   const about = useCallback((of: string) => {
@@ -155,7 +158,12 @@ function Design({ space }: { space: SpaceSummary }) {
         panel={has ? (fold, looks) => <LabPanel onClose={fold} over={over} onOver={setOver} onOffer={setPart} onLooks={looks} picture={picture} /> : undefined}
         pill={(open) => <LabPill onOpen={open} />}
         begin={has ? null : <Now lab={lab} />}
-        brief={(panel) => (wished ? <Wished /> : <LabNote panel={panel} drawn={has} />)}
+        brief={(panel) => (
+          <>
+            {panel ? null : <HerWords />}
+            {wished ? <Wished /> : leads ? <Leading /> : <LabNote panel={panel} drawn={has} />}
+          </>
+        )}
         onKeep={(ids, on) => void keep(ids, on)}
         onIdea={(idea, take) => void decide(idea, take)}
         onAbout={about}

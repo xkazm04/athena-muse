@@ -27,6 +27,17 @@ design. ADR 0069 and ADR 0096 say that heard words go into the box and are not s
 7. **A mistake costs one click.** Where a name was understood, the line that says what is shown offers the same words to
    Athena.
 
+8. **Her answer leads.** The call that writes it also writes `steps`, one for each sentence: the ids it is about, and how near
+   (`near` one decision, `area` a branch, `whole` from afar). There is no call of its own. At most three: a reply has three
+   sentences and 400 characters when it shows or tells something, 260 otherwise. The code drops ids that do not stand in the
+   design after her answer and steps without a sentence. An answer without steps is a good answer and is never asked for again.
+   The prompt grew by 99 words.
+9. **The map takes a step as its sentence begins to be heard.** An answer in the lab is read out sentence by sentence while her
+   voice is on. Without sound, or in a language her voice cannot read, the map takes only the first and the last step, the last
+   when one can have read that far. With reduced motion it goes to the first and no further, since every step is a jump.
+10. **The person's hand wins.** A drag, the wheel, a press, a key of the map, or a wish ends her leading for this answer. Nothing
+    is said and nothing moved back. The map offers "Back" while she leads; her voice goes on and has its own Stop.
+
 ## How well it understands
 
 Measured on sentences written before the grammar had seen them, run once and counted before anything was mended. Of 50 by
@@ -34,6 +45,9 @@ another writer: 15 of 25 wishes understood, none of 25 thoughts taken for a wish
 **20 of 40**. The 20 missed went to Athena whole, but for one that asked which of three was meant. The plain ones among them
 were taken in afterwards, so that list says nothing about the grammar as it is now. Someone who talks freely should expect
 about every second wish to take the slow way. No thought in any of the lists is taken for a wish.
+
+How often a model's steps are about their sentences is not measured yet; `scripts/lab_steps.py` does it with 24 invented
+questions.
 
 ## Consequences
 

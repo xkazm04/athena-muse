@@ -970,6 +970,51 @@
   white-space: nowrap;
 }
 
+/* her answer over the line, while the panel that has it is small */
+[data-lumen] .lm-lab-foot__now:has(> .lm-lab-her) {
+  position: relative;
+}
+
+[data-lumen] .lm-lab-her {
+  position: absolute;
+  inset-block-end: calc(100% + 10px);
+  inset-inline-start: 0;
+  z-index: var(--lm-z-in);
+  display: flex;
+  align-items: start;
+  gap: 10px;
+  inline-size: max-content;
+  max-inline-size: min(34em, 60vw);
+  padding: 12px 10px 12px 16px;
+  border: 1px solid var(--lm-line2);
+  border-radius: 14px;
+  background: var(--lm-mt-bg, var(--lm-bg));
+  font: 450 var(--lm-fs-body) / 1.5 var(--lm-sans);
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-lab-her > button {
+  flex: none;
+  inline-size: 28px;
+  block-size: 28px;
+  border-radius: 8px;
+  font-size: 1.2em;
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-lab-her > button:hover {
+  background: var(--lm-hover);
+}
+
+[data-lumen] .lm-lab-note .lm-read__btn {
+  inline-size: 24px;
+  block-size: 24px;
+}
+
+[data-lumen] .lm-lab-note[data-leads] .lm-lab-foot__words {
+  max-inline-size: 44em;
+}
+
 /* ---------- what was taken out ---------- */
 
 [data-lumen] .lm-lab-gone {

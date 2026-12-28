@@ -7,6 +7,7 @@ import { nameOf } from "../model";
 import { stepBack, useLab } from "../store";
 import { namesOf } from "../words";
 import { useLead } from "./lead";
+import { stopLeading } from "./leading";
 import { wishOf, type Around, type Wish } from "./wish";
 
 interface Line {
@@ -39,6 +40,8 @@ export function obey(text: string): boolean {
   const { which, it } = useWished.getState();
   const wish = wishOf(text, lab, { ask, which });
   if (!wish) return false;
+  // where they want to look is not where she goes on
+  stopLeading();
   const line = (said: string, more: Partial<WishedState> = {}, words: string | null = text) => useWished.setState({ line: { words, said }, which: null, ...more });
   if (wish.as === "undo") {
     // a step of the design is told, with the way forward again, where every other one is

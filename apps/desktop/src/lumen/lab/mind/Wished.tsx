@@ -3,6 +3,7 @@
 import { t } from "../../locale/t";
 import { Said } from "../Foot";
 import { say } from "../store";
+import { HerVoice } from "./Led";
 import { useWished } from "./obey";
 
 export function Wished() {
@@ -19,6 +20,7 @@ export function Wished() {
           {t("lab.wish.hers")}
         </button>
       ) : null}
+      <HerVoice />
     </span>
   );
 }

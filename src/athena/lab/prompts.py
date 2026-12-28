@@ -224,11 +224,16 @@ or refused one and your question is still unanswered, add "still_open": true.
 make sense beside what they said, is over: give its number in "over".
 "said" is your reply, one or two sentences, at most 260 characters in all, never their own words back: \
 which points you changed or took out because of it, and what follows for the project. It names nothing you \
-did not change. With "ideas" it says which one you would take and why, or what they have in common, and \
-repeats none of them. With "decide" it says in one sentence that the question is coming, and nothing of its \
-options.
+did not change. When they ask to be shown or told about the design, it does that instead, in at most three \
+sentences and 400 characters. With "ideas" it says which one you would take and why, or what they have in \
+common, and repeats none of them. With "decide" it says in one sentence that the question is coming, and \
+nothing of its options.
+"steps" moves the map while they hear "said": one for each sentence, in order, such as \
+{{"ids":["p_x"],"near":"near"}}. "ids": what that sentence is about, by the ids below or of points you add \
+now. "near": "near" to read a point, "area" for an area with all in it, "whole" for several things from \
+afar. A sentence about nothing on the canvas has "ids": []. Leave "steps" out when there is nothing to show.
 
-Answer with one JSON object and nothing else: {{"said":"...","changes":[...],"over":[]}}"""
+Answer with one JSON object and nothing else: {{"said":"...","steps":[...],"changes":[...],"over":[]}}"""
 
 PAGES = f"""{PAGES_HEADING}
 {VOICE}

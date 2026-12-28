@@ -40,6 +40,7 @@ from athena.contracts import (
     LabOffer,
     LabRound,
     LabSourceOf,
+    LabStep,
     LabSummary,
     LabTrouble,
     PictureRef,
@@ -278,9 +279,7 @@ def held(daemon: Daemon, space_id: str, why: LabHeld | None) -> None:
     tell(daemon, space_id)
 
 
-def _told(
-    labs: Labs, space_id: str, source: LabSourceOf, changed: list[LabChanged], **more: str | bool | int
-) -> LabRound:
+def _told(labs: Labs, space_id: str, source: LabSourceOf, changed: list[LabChanged], **more: Any) -> LabRound:
     """A round as the wire carries it."""
     head: LabRound = {
         "id": mint(ROUND_PREFIX),
@@ -304,7 +303,7 @@ def _round(
     over: Collection[str] = (),
     settled: Collection[str] = (),
     offer: offers.Offer | None = None,
-    **more: str | bool | int,
+    **more: Any,
 ) -> LabRound:
     """The design with what was made of it, the questions that still fit it, and the round appended. `over`:
     waiting questions that leave with this round, though their changes would still fit; `settled`: what the
@@ -509,6 +508,7 @@ def words(
     decide: str = "",
     settled: Collection[str] = (),
     look_up: str = "",
+    steps: Iterable[LabStep] = (),
     way: ChangeWay = "do",
 ) -> LabMoved:
     """The person's own words, read by a model as changes; they answer that question when it still waits.
@@ -517,7 +517,8 @@ def words(
     ideas that waited and that they said so of; the changes of one they took are made before `changes`, which
     win. `ideas`: what they asked for to choose from, as in `add`. `decide`: what they want to decide next,
     and `settled`: the earlier such wishes that these words answer. `look_up`: what they asked to have looked
-    up. Everything here goes with this round when it is taken back.
+    up. `steps`: where the map goes with each sentence of her reply, among what stands after this round.
+    Everything here goes with this round when it is taken back.
 
     `way`: how they wanted it when they said it. With `ask`, then or now, what the words would change and the
     ideas they took make an offer, and the design is as it was; an idea they refused is refused, since that
@@ -552,7 +553,9 @@ def words(
             _put_idea(made, {**row, "state": "refused"})
             made.changed.append({"id": row["id"], "what": "out"})
         _offer(kept, made, ideas, basis.rev)
-        more = {"ask": ask["ask"]} if ask else {}
+        more: dict[str, Any] = {"ask": ask["ask"]} if ask else {}
+        if shown := _shown(made.design, steps):
+            more["steps"] = shown
         told = _round(
             labs, space_id, kept, "words", made,
             changes=[] if asking else [*(c for row in yes for c in row["changes"]), *changes],
@@ -564,6 +567,26 @@ def words(
         if look_up:
             _to_look_up(kept, [(look_up, "")], kept["rev"])
     return _moved(daemon, space_id, told)
+
+
+def _shown(design: Design, steps: Iterable[LabStep]) -> list[LabStep]:
+    """The steps with only what stands in the design. One whose things are all gone is a step to nothing, and
+    those at the end are left out; none at all when nothing is shown."""
+    out: list[LabStep] = []
+    for step in steps:
+        ids = [k for k in step["ids"] if _stands(design, k)]
+        lost = bool(step["ids"]) and not ids
+        out.append({"ids": ids, "near": "near" if lost else step["near"]})
+    while out and not out[-1]["ids"] and out[-1]["near"] != "whole":
+        out.pop()
+    return out
+
+
+def _stands(design: Design, key: str) -> bool:
+    idea = design["ideas"].get(key)
+    if idea is not None:
+        return bool(idea["state"] == "open")
+    return alive(design["areas"].get(key)) or alive(design["points"].get(key))
 
 
 def asks_first(kept: Kept) -> bool:
