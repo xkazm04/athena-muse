@@ -290,6 +290,14 @@ CREATE INDEX IF NOT EXISTS lab_rounds_worked ON lab_rounds (space_id, created)
   WHERE source NOT IN ('draft', 'page');
 CREATE UNIQUE INDEX IF NOT EXISTS lab_rounds_n ON lab_rounds (space_id, n);
 CREATE INDEX IF NOT EXISTS lab_rounds_created ON lab_rounds (created, space_id, source);
+CREATE TABLE IF NOT EXISTS swarms (
+  id TEXT PRIMARY KEY, space_id TEXT NOT NULL, status TEXT NOT NULL, created TEXT NOT NULL,
+  body TEXT NOT NULL, place TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS swarms_space ON swarms (space_id, created);
+CREATE TABLE IF NOT EXISTS swarm_jobs (
+  job TEXT NOT NULL, peer_id TEXT NOT NULL, space_id TEXT NOT NULL, status TEXT NOT NULL,
+  created TEXT NOT NULL, body TEXT NOT NULL, place TEXT NOT NULL, PRIMARY KEY (peer_id, job));
+CREATE INDEX IF NOT EXISTS swarm_jobs_space ON swarm_jobs (space_id);
 CREATE TABLE IF NOT EXISTS consults (
   id TEXT PRIMARY KEY, space_id TEXT NOT NULL, surface TEXT NOT NULL, ref TEXT NOT NULL,
   body TEXT NOT NULL, state TEXT NOT NULL, started TEXT NOT NULL);
@@ -418,7 +426,8 @@ BUILDUP_TABLES = ("buildups", "workspaces")
 DEVELOP_TABLES = ("develop_state",)
 #: What coding agents did in a project (LIFECYCLE.md, 6): each run's report, and in `place` the folders and
 #: commits on this computer; `night` is the night it was started by itself. Erased with the space.
-RUN_TABLES = ("agent_runs",)
+#: So are its swarms, and what this computer did in it for a paired one.
+RUN_TABLES = ("agent_runs", "swarms", "swarm_jobs")
 #: A design worked on in Think lab and every round of it (ADR 0101), by `space_id`: erased with the space.
 LAB_TABLES = ("labs", "lab_rounds")
 #: The questions the person put to other makers' models, and what they said (ADR 0135): erased with the

@@ -9171,6 +9171,13 @@ export const ROUTES = {
   space_runs: "/spaces/{id}/runs",
   run_stop: "/runs/{id}/stop",
   run_way: "/runs/{id}/way",
+  // docs/concepts/swarms: several contained agents on one signed plan
+  space_swarms: "/spaces/{id}/swarms",
+  swarm: "/swarms/{id}",
+  swarm_sign: "/swarms/{id}/sign",
+  swarm_stop: "/swarms/{id}/stop",
+  swarm_answer: "/swarms/{id}/answer",
+  space_helping: "/spaces/{id}/helping",
   // ADR 0173: the versions of a project's folder; {version} is one's id, `own` or a waiting run's id
   space_versions: "/spaces/{id}/versions",
   space_version: "/spaces/{id}/versions/{version}",
@@ -9435,3 +9442,266 @@ export const ROUTES = {
   space_fill_stop: "/spaces/{id}/fill/stop",
   space_fill_sure: "/spaces/{id}/fill/sure",
 } as const;
+
+// === src/athena/contracts/swarms.py
+// Swarms (docs/concepts/swarms): one signed plan, several contained agents, chapters at the end.
+
+export type SwarmStatus =
+  | "drafting"
+  | "to_sign"
+  | "working"
+  | "asking"
+  | "paused"
+  | "finishing"
+  | "handed_over"
+  | "stopped"
+  | "failed";
+/** `yardstick` writes the tests a piece must pass, `build` does the work, `look_up` answers a question. */
+export type PieceKind = "yardstick" | "build" | "look_up";
+export type PieceStatus = "waiting" | "working" | "judging" | "joined" | "dropped" | "asking";
+/** `lost`: the computer it ran on was not heard from; that says nothing about the work. */
+export type TryStatus = "starting" | "working" | "checking" | "passed" | "failed" | "lost" | "stopped";
+/** `unsure` is never a pass. */
+export type SwarmVerdict = "accept" | "again" | "unsure";
+export type SwarmChange = "split" | "repeat" | "drop" | "add" | "yardstick";
+
+export interface SwarmReview {
+  verdict: SwarmVerdict;
+  /** the reviewer's words, shown as such */
+  remarks: string;
+}
+
+/** One agent's go at a piece. Of several for one piece at most one is joined. */
+export interface SwarmTry {
+  id: string;
+  agent: CodingAgent;
+  status: TryStatus;
+  started: string;
+  /** a paired computer's id; omitted for this one */
+  device?: string;
+  ended?: string;
+  used?: RunUsed;
+  checks?: RunCheck[];
+  review?: SwarmReview;
+  /** why it failed, was lost or stopped, in Athena's words */
+  reason?: string;
+  reason_code?: Phrase;
+  /** its work is in the swarm's branch */
+  joined?: boolean;
+}
+
+export interface SwarmPiece {
+  /** empty in a body: a new one */
+  id: string;
+  kind: PieceKind;
+  title: string;
+  done_when: string;
+  /** the folders and files it may change, from the repository's top; empty for `look_up` */
+  area: string[];
+  /** the pieces joined before it starts */
+  after: string[];
+  /** how many agents try it at once, the best is kept; 1 is the usual */
+  attempts: number;
+  /** a SwarmChapter's id */
+  chapter: string;
+  status: PieceStatus;
+  tries: SwarmTry[];
+  /** why it was dropped or asks */
+  reason?: string;
+  reason_code?: Phrase;
+}
+
+/** What the person reads and signs, or leaves out, as one. */
+export interface SwarmChapter {
+  /** empty in a body: a new one */
+  id: string;
+  title: string;
+  what: string;
+  /** the AgentRun whose card hands it over; omitted until then and for research */
+  run?: string;
+  /** of research: the ids of the records it kept */
+  findings?: string[];
+}
+
+/** What the signature allows. `workers` gives back; the other three only fill up. */
+export interface SwarmLimits {
+  /** agents at once on this computer */
+  workers: number;
+  tokens_max: number;
+  minutes_max: number;
+  tries_max: number;
+}
+
+export interface SwarmUsed {
+  /** as the agents' programs and Athena's own calls said */
+  tokens: number;
+  /** set aside for the tries that work now */
+  held: number;
+  /** while the computer was awake */
+  minutes: number;
+  tries: number;
+}
+
+/** What Athena decided by herself within the signature, in the order it happened. */
+export interface SwarmDecision {
+  at: string;
+  what: SwarmChange;
+  piece: string;
+  why: string;
+}
+
+/** What stops a piece until the person says. `options` in words; an answer names one by its place. */
+export interface SwarmQuestion {
+  id: string;
+  piece?: string;
+  text: string;
+  options: string[];
+}
+
+/** A paired computer that may help. `ready` is false with the reason it cannot now. */
+export interface SwarmDevice {
+  id: string;
+  name: string;
+  ready: boolean;
+  workers: number;
+  /** the plan lets it work */
+  chosen: boolean;
+  reason?: string;
+  reason_code?: Phrase;
+}
+
+export interface Swarm {
+  id: string;
+  space_id: string;
+  /** a Goal's id; empty for research in a project without a folder */
+  goal: string;
+  title: string;
+  status: SwarmStatus;
+  pieces: SwarmPiece[];
+  chapters: SwarmChapter[];
+  limits: SwarmLimits;
+  used: SwarmUsed;
+  devices: SwarmDevice[];
+  /** how one test file is run, `{files}` in each; signed with the plan */
+  test_with: string[];
+  decisions: SwarmDecision[];
+  created: string;
+  signed?: string;
+  ended?: string;
+  question?: SwarmQuestion;
+  /** why it paused, stopped or failed */
+  reason?: string;
+  reason_code?: Phrase;
+}
+
+/** GET /spaces/{id}/swarms, newest first. */
+export interface Swarms {
+  swarms: Swarm[];
+  /** whether one could start here now */
+  able: boolean;
+  /** why not */
+  reason?: string;
+  reason_code?: Phrase;
+}
+
+/** POST /spaces/{id}/swarms: draft a plan for a goal of the roadmap, or for a question. */
+export interface SwarmBody {
+  goal?: string;
+  question?: string;
+}
+
+/** POST /swarms/{id}, before the signature: an omitted part stays, a list given replaces the list. */
+export interface SwarmPlanBody {
+  /** their status and tries are not read */
+  pieces?: SwarmPiece[];
+  chapters?: SwarmChapter[];
+  limits?: SwarmLimits;
+  /** the ids of those that may help */
+  devices?: string[];
+  test_with?: string[];
+}
+
+/** POST /swarms/{id}/stop. */
+export interface SwarmStopBody {
+  /** what is joined becomes chapters; false drops it */
+  hand_over: boolean;
+}
+
+/** POST /swarms/{id}/answer. */
+export interface SwarmAnswerBody {
+  question: string;
+  option: number;
+}
+
+/** Every POST about one swarm answers with it as it stands. */
+export interface SwarmAnswer {
+  swarm: Swarm;
+}
+
+export interface Helper {
+  device: string;
+  name: string;
+  agreed: boolean;
+}
+
+/**
+ * GET and POST /spaces/{id}/helping: which paired computers may have this one work on the project's
+ * repository, as its owner agreed here. Always in the sandbox.
+ */
+export interface Helping {
+  helpers: Helper[];
+  workers: number;
+}
+
+export interface HelpingBody {
+  devices: string[];
+  workers: number;
+}
+
+// --- between paired computers, grant `work` ---------------------------------------------------------------
+
+/** One repository this computer would work on for the asking one. */
+export interface WorkOffer {
+  /** its first commit's id, which two copies of one repository share */
+  repo: string;
+  free: number;
+  agents: CodingAgent[];
+  /** commits it has, newest first, so a bundle can leave them out */
+  has: string[];
+}
+
+/** GET /peer/work. */
+export interface WorkOffers {
+  offers: WorkOffer[];
+  /** why none */
+  reason?: string;
+  reason_code?: Phrase;
+}
+
+/** The head of POST /peer/work; the git bundle follows it. No command is in it and none is taken. */
+export interface WorkOrder {
+  /** the try's id: the same order twice starts once */
+  job: string;
+  repo: string;
+  base: string;
+  kind: PieceKind;
+  title: string;
+  done_when: string;
+  area: string[];
+  /** test files in `base` its work must pass and may not change */
+  tests: string[];
+  /** of the reviewer on an earlier try */
+  remarks: string[];
+  minutes: number;
+}
+
+/** GET /peer/work/{job}. The result is a bundle at /peer/work/{job}/result once `head` is there. */
+export interface WorkState {
+  job: string;
+  status: TryStatus;
+  head?: string;
+  used?: RunUsed;
+  checks?: RunCheck[];
+  reason?: string;
+  reason_code?: Phrase;
+}
