@@ -61,7 +61,7 @@
   padding: 4px;
   border: 1px solid var(--lm-line2);
   border-radius: var(--lm-r-sm);
-  background: var(--lm-pop);
+  background: linear-gradient(var(--lm-pop), var(--lm-pop)), var(--lm-bg2);
   box-shadow: var(--lm-shadow-pop);
   font: 500 var(--lm-fs-ui) var(--lm-sans);
   color: var(--lm-ink);
@@ -87,6 +87,71 @@
 [data-lumen] .lm-lm-bar button:hover {
   background: var(--lm-raised);
 }
+/* the area a new thought goes to */
+[data-lumen] .lm-lm-goes {
+  pointer-events: none;
+  border-radius: var(--lm-r);
+  outline: calc(2px / var(--lm-zoom, 1)) solid var(--lm-project, var(--lm-a1));
+  outline-offset: calc(10px / var(--lm-zoom, 1));
+  background: color-mix(in oklab, var(--lm-project, var(--lm-a1)) 9%, transparent);
+}
+
+/* the field one writes in: over everything on the ground */
+[data-lumen] .lm-lm-write {
+  z-index: var(--lm-z-bp);
+}
+[data-lumen] .lm-lm-field {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  border: 1px solid var(--lm-a1);
+  border-radius: var(--lm-r-sm);
+  background: linear-gradient(var(--lm-pop), var(--lm-pop)), var(--lm-bg2);
+  box-shadow: var(--lm-shadow-pop);
+  color: var(--lm-ink);
+}
+[data-lumen] .lm-lm-field textarea {
+  field-sizing: content;
+  box-sizing: border-box;
+  inline-size: 100%;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  resize: none;
+  user-select: text;
+}
+[data-lumen] .lm-lm-field textarea::placeholder {
+  color: var(--lm-ink3);
+}
+[data-lumen] .lm-lm-field__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-block-start: auto;
+  padding-block-start: 10px;
+  font: 500 var(--lm-fs-ui) var(--lm-sans);
+  color: var(--lm-ink2);
+}
+[data-lumen] .lm-lm-field__foot > span {
+  flex: 1 1 auto;
+}
+[data-lumen] .lm-lm-field__foot button {
+  min-block-size: 28px;
+  padding-inline: 10px;
+  border: 1px solid var(--lm-line3);
+  border-radius: var(--lm-r-xs);
+  background: transparent;
+  font: inherit;
+  color: var(--lm-ink);
+  cursor: pointer;
+}
+[data-lumen] .lm-lm-field__foot button:hover {
+  background: var(--lm-raised);
+}
+
 /* while something is carried or drawn, nothing stands in its way */
 [data-lumen] .lm-cv[data-hand] .lm-lm-bar {
   visibility: hidden;

@@ -6,4 +6,16 @@ export interface MapWords {
   move: string;
   ask: string;
   out: string;
+  /** Writing on the ground: a new thought, or a decision's own words. */
+  write: string;
+  reword: (name: string) => string;
+  name: string;
+  text: string;
+  /** Where a new thought goes. */
+  into: (area: string) => string;
+  keep: string;
+  /** Asked once before words are thrown away: the question, yes, and no. */
+  lose: string;
+  drop: string;
+  stay: string;
 }

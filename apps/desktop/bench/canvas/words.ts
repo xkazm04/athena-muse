@@ -7,4 +7,13 @@ export const WORDS: MapWords = {
   move: "Move",
   ask: "Ask Athena about these",
   out: "Take out",
+  write: "A new thought",
+  reword: (name) => `The words of ${name}`,
+  name: "Its name",
+  text: "What it says",
+  into: (area) => `Goes to ${area}`,
+  keep: "Keep",
+  lose: "Throw away what you wrote?",
+  drop: "Throw away",
+  stay: "Write on",
 };
