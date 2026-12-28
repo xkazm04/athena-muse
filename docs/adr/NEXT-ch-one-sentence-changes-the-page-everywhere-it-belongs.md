@@ -28,6 +28,9 @@ expected it to reach every place it belongs; and they had to be able to trust th
 9. **Nothing typed is lost.** Every refusal gives the words back to the box with the reason.
 10. **What leaves is a file of the person's own**, in a folder of the project, written by the service. It says what is still a
     draft. A paper is built anew from what draws, so that opening it runs nothing and asks nothing of the network.
+11. **Her own look at the project makes nothing wait.** Of ADR 0136 this changes one point: `record_list` and the answer of
+    `page_tell` mark a turn only where something the project keeps came from outside. All of it is looked at, not only the
+    rows shown, because a figure or a link says words out of other records.
 
 ## Rejected
 

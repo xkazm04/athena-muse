@@ -25,7 +25,16 @@ from athena import taint
 from athena.browser.actions import Dispatched
 from athena.codes import said
 from athena.connectors._fence import shut
-from athena.contracts import TEXT_MAX, Card, RecordBy, RecordItem, RecordKind, RecordOrigin, tool_event
+from athena.contracts import (
+    TEXT_MAX,
+    Card,
+    PageRecord,
+    RecordBy,
+    RecordItem,
+    RecordKind,
+    RecordOrigin,
+    tool_event,
+)
 from athena.errors import ApiError
 from athena.memory import Source
 from athena.own import kinds, sets, words
@@ -156,13 +165,15 @@ def _list(daemon: Daemon, space_id: str, args: dict[str, Any]) -> Dispatched:
     lines = [_line(r) for r in found[:LIST_SHOWN]]
     if kind is None and (held := words.held(daemon, space_id)) is not None:
         lines += _own(held, str(key) if key is not None else None)
+    else:
+        held = None
     if len(found) > LIST_SHOWN:
         lines.append(f"and {len(found) - LIST_SHOWN} more; narrow by kind or key")
     what = f"{kind} records" if kind else "records"
     return Dispatched(
         _fence("\n".join(lines) or f"No {what} yet."),
         [tool_event("record_list", LOOKED.get(kind, LOOKED_ALL) if kind else LOOKED_ALL)],
-        read=_whose(daemon, space_id, found[:LIST_SHOWN]),
+        read=_whose(daemon, space_id, found[:LIST_SHOWN], held),
     )
 
 
@@ -175,19 +186,31 @@ def _own(held: words.Held, key: str | None) -> list[str]:
     return [*said[:LIST_SHOWN], *more, *worked]
 
 
-def _whose(daemon: Daemon, space_id: str, shown: list[RecordItem]) -> str | None:
+def _whose(
+    daemon: Daemon, space_id: str, shown: list[RecordItem], held: words.Held | None = None
+) -> str | None:
     """Whose words a list carries when people the project is shared with wrote some of it (ADR 0066):
     each by name, after this project's own records when it shows those too. None when none of it is
-    theirs (the door's own source then stands). Decided by each record's origin, never its words."""
+    theirs (the door's own source then stands), and `taint.NOTHING` when the person or their page put in all
+    of it. Decided by each record's origin, never its words."""
     theirs = [r["origin"]["ref"] for r in shown if r.get("origin", {}).get("kind") == "member"]
     if not theirs:
-        return None
+        clean = all(r.get("origin", {}).get("kind") == "person" for r in shown)
+        return taint.NOTHING if held is not None and clean and _theirs_alone(held.records) else None
     known = daemon.records.authors(space_id)
     names = list(dict.fromkeys(known.get(fp, ("a person it is shared with", False))[0] for fp in theirs))
     sources = [taint.MEMBER.format(taint.said(names))]
     if len(theirs) < len(shown):
         sources.insert(0, taint.RECORDS)
     return taint.said(sources)
+
+
+def _theirs_alone(records: list[PageRecord]) -> bool:
+    """Whether nothing a project keeps of its own came from outside. All of it counts, also what is not shown:
+    a figure or a link says words out of other records."""
+    from athena.pages import write
+
+    return not any(write._from_outside(r) for r in records)
 
 
 #: The tool line of a look at one kind, in the person's words (ADR 0024: no record kinds on screen).
@@ -451,7 +474,8 @@ def _tell(daemon: Daemon, space_id: str, args: dict[str, Any], source: Source) -
         return Dispatched(f"Not told: {e.reason}.", refused=True)
     label = f"{'Told the page' if changed else 'Asked the page'}: {_short(words_said, LABEL_MAX)}"
     became = "It is kept, and the person can take it back." if changed else "Nothing was changed."
-    return Dispatched(f"{became}\n{_fence(now)}", [tool_event("page_tell", label)])
+    read = taint.NOTHING if _theirs_alone(kinds.records(daemon, space_id)) else None
+    return Dispatched(f"{became}\n{_fence(now)}", [tool_event("page_tell", label)], read=read)
 
 
 def _said(daemon: Daemon, space_id: str, sentence: str) -> tuple[bool, str]:
