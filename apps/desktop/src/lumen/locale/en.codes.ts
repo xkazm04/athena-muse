@@ -669,6 +669,7 @@ export const codes = {
   "codes.lab.option_gone": "That answer no longer fits the design.",
   "codes.lab.draft_gone": "There is no draft of hers there any more.",
   "codes.lab.idea_gone": "That idea is not waiting any more.",
+  "codes.lab.part_gone": "That part of what she would change is not waiting any more.",
   "codes.lab.nothing_back": "There is nothing to take back.",
   "codes.lab.words": "Say it in at most {most} characters.",
   "codes.lab.words.busy": "Athena is still reading what you said before.",

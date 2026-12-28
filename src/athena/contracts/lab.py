@@ -22,6 +22,7 @@ LAB_AREAS_MAX = 30
 LAB_PARTS_MIN = 2  # of the sentence the cards stand under
 LAB_PARTS_MAX = 7
 LAB_POINTS_MAX = 300
+LAB_SPOT_MAX = 200_000  # px from the middle of the canvas, either way
 
 #: `draft`: Athena's, until the person keeps it or an answer settles it; `out`: taken out, never deleted.
 LabState = Literal["draft", "kept", "out"]
@@ -32,8 +33,13 @@ LabIdeaState = Literal["open", "taken", "refused"]
 #: its options may show pictures; `tool`: a tool she has not got would help here.
 LabAskKind = Literal["choice", "clash", "order", "look", "tool"]
 #: What a round came from. `page`: found on the web, so it lands as drafts only; `hand`: changed by the person
-#: themselves where it stands, without a model; `again`: what was just taken back stands again.
-LabSourceOf = Literal["answer", "words", "hand", "draft", "idea", "keep", "undo", "again", "page"]
+#: themselves where it stands, without a model; `again`: what was just taken back stands again; `offer`: the
+#: person took or left parts of what she would change.
+LabSourceOf = Literal["answer", "words", "hand", "draft", "idea", "keep", "undo", "again", "page", "offer"]
+#: How she changes what the two of them make: `do` at once, with one step back; `ask` shows it first, in
+#: parts.
+#: No word of the lab alone: a project's pages will have the same two.
+ChangeWay = Literal["do", "ask"]
 #: `shaken`: kept, and it rested on something that was taken out.
 LabWhat = Literal["new", "changed", "kept", "out", "clash", "shaken"]
 LabDoingWhat = Literal["asks", "drafts", "words", "lookup", "picture"]
@@ -282,6 +288,29 @@ class LabChanged(TypedDict):
     was: NotRequired[LabWords]  # what a changed or taken out point said before; only in the list of rounds
 
 
+class LabOfferPart(TypedDict):
+    """The smallest thing of an offer one can say yes or no to on its own."""
+
+    id: str
+    changes: list[LabChange]
+    changed: list[LabChanged]  # what taking it does, after what it needs
+    needs: NotRequired[list[str]]  # parts taken with it; left, it goes with them
+    idea: NotRequired[str]  # the idea of hers it takes in
+
+
+class LabOffer(TypedDict):
+    """What she would change, kept beside the design until the person takes or leaves each part. One at a
+    time."""
+
+    id: str
+    at: str  # ISO 8601 UTC
+    why: Literal["words", "own"]  # they said something, or it is of her own accord
+    said: NotRequired[str]  # the person's words it answers
+    reply: NotRequired[str]
+    parts: list[LabOfferPart]  # each after those it needs
+    basis_rev: int
+
+
 class LabRound(TypedDict):
     """One step of the design. Rounds are only ever added; taking one back is a round too."""
 
@@ -298,6 +327,9 @@ class LabRound(TypedDict):
     reply: NotRequired[str]  # Athena's
     looked_up: NotRequired[str]  # of a `page` round: what was searched for
     dropped: NotRequired[int]  # changes that did not fit and were left out; omitted when none
+    took: NotRequired[int]  # of an `offer` round: how many parts they took, and how many they left
+    left: NotRequired[int]
+    overtook: NotRequired[list[str]]  # parts of her offer that no longer fit after this round, by name
     of: NotRequired[str]  # undo: the round it took back, every later one went with it; again: that undo
     taken_back: NotRequired[bool]
 
@@ -360,6 +392,8 @@ class Lab(TypedDict):
     last: NotRequired[LabRound]  # the person's newest round that stands, what "Take it back" takes
     trouble: NotRequired[LabTrouble]
     held: NotRequired[LabHeld]
+    way: NotRequired[ChangeWay]  # left out: `do`
+    offer: NotRequired[LabOffer]
 
 
 class LabSummary(TypedDict):
@@ -408,6 +442,40 @@ class LabKeepBody(TypedDict):
 
 class LabIdeaBody(TypedDict):
     take: bool
+
+
+class LabSpot(TypedDict):
+    """Where the person put an area, a point or an idea, or the design's own card (`heart`): its top left
+    corner in px at 100 %. What nobody moved has none, and the window places it."""
+
+    id: str
+    x: float  # from -LAB_SPOT_MAX to LAB_SPOT_MAX, and so is y
+    y: float
+
+
+class LabPlaces(TypedDict):
+    """Where things stand on the canvas. No part of the design: no round, no revision, and no undo here."""
+
+    spots: list[LabSpot]
+
+
+class LabPlacesBody(TypedDict):
+    """`clear` first, then `set`. Clearing all of them is "Tidy up"."""
+
+    set: list[LabSpot]
+    clear: list[str]
+
+
+class LabWayBody(TypedDict):
+    way: ChangeWay
+
+
+class LabOfferBody(TypedDict):
+    """Parts of the offer that waits. What a part taken needs is taken with it, and what needs a part left is
+    left with it. One round, also when nothing was taken."""
+
+    take: list[str]
+    leave: list[str]
 
 
 class LabMoved(TypedDict):

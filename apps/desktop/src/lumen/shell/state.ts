@@ -251,9 +251,11 @@ interface StageHooks {
   /** What the question box says while it is empty, where its words go somewhere of the stage's own. */
   hint: string | null;
   key: KeyHandler | null;
+  /** What stands in the question box beside its own buttons: how the stage takes what is written there. */
+  beside: ReactNode;
 }
 
-export const useStageHooks = create<StageHooks>()(() => ({ prompts: null, ask: null, hint: null, key: null }));
+export const useStageHooks = create<StageHooks>()(() => ({ prompts: null, ask: null, hint: null, key: null, beside: null }));
 
 /** Tests start from a clean shell. */
 export function resetShell(): void {
@@ -263,7 +265,7 @@ export function resetShell(): void {
   useTyped.setState({}, true);
   left.clear();
   usePop.setState({ open: null });
-  useStageHooks.setState({ prompts: null, ask: null, hint: null, key: null });
+  useStageHooks.setState({ prompts: null, ask: null, hint: null, key: null, beside: null });
   useHead.setState({ spec: null });
   backHandler = null;
 }

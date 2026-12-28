@@ -143,6 +143,7 @@ export function didWords(lab: Lab, round: LabRound, back?: LabRound, before?: La
     if (round.source === "again") return what ? HAND.again(quoted([what])) : names.length ? HAND.again(quoted(names)) : HAND.again("");
     return what ? t("lab.told.undo", { what }) : names.length ? HAND.back(quoted(names)) : t("lab.told.undone");
   }
+  if (round.source === "offer") return [round.took ? t("lab.told.took", { n: round.took }) : "", round.left ? t("lab.told.left", { n: round.left }) : ""].filter(Boolean).join(" ");
   if (round.source === "words" && round.said) return t("lab.told.words", { said: round.said });
   if (round.idea) return t(round.taken ? "lab.told.idea" : "lab.told.idea.no", { idea: round.idea });
   if (round.source === "hand") return handWords(lab, round, before);

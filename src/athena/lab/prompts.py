@@ -25,6 +25,7 @@ from athena.contracts import (
     LabRound,
     LabToolName,
 )
+from athena.lab import offers
 from athena.lab.changes import ABOUT_MAX, Design, alive
 from athena.lab.store import Kept
 
@@ -282,6 +283,18 @@ that would make it real in at least two areas, on the design as it stands withou
 one they refused or one that waits, and never a feature every such project has.
 Add "ideas":[{IDEA}] beside "changes". When there is truly none, "ideas" is []."""
 
+# --- when they want to be asked first --------------------------------------------------------------------
+
+ASK_FIRST = (
+    "They want to be asked first. The changes you write are shown to them part by part, and none is made "
+    'until they take it. So "said" says what you would do ("I would ..."), never that something was done.'
+)
+UNWANTED = "They did not want these; do not bring them again unless they ask."
+OFFER_WAITS = (
+    "What you would change is not answered yet. New changes take its place, all of it: write again what of "
+    "it still holds beside these words, and leave out the rest."
+)
+
 # --- her tools, told only while they are there -----------------------------------------------------------
 
 DRAW = f'Every area gets a picture. Add "draw" to each area_add: what its picture shows, {SCENE}'
@@ -418,6 +431,23 @@ def _ideas(design: Design, whole: bool) -> list[str]:
     ]
 
 
+def _offered(kept: Kept, whole: bool = False) -> list[str]:
+    """What she would change and they have not answered; `whole` with the changes of each part."""
+    offer = kept.get("offer")
+    if not offer:
+        return []
+    out: list[str] = []
+    for part in offer["parts"]:
+        out.append(f"- {offers.would(kept['design'], part)}")
+        if whole:
+            out.append(f"  its changes: {json.dumps(part['changes'], ensure_ascii=False)}")
+    return out
+
+
+def _left(kept: Kept) -> list[str]:
+    return [f"- {x['would']}" for x in kept.get("left", [])]
+
+
 def _order(kept: Kept, rounds: list[LabRound]) -> str:
     order = kept["design"]["order"]
     if order is not None:
@@ -475,6 +505,9 @@ def _step(design: Design, r: LabRound, by_id: dict[str, LabRound]) -> str | None
         return f"They changed the design by hand.{what}"
     if r["source"] == "keep":
         return f"They looked at your drafts.{what}"
+    if r["source"] == "offer":
+        both = [f"{did} {r[did]}" for did in ("took", "left") if r.get(did)]
+        return f"Of what you would change they {' and '.join(both)}.{what}"
     if r["source"] == "undo":
         back = by_id.get(r.get("of", ""))
         if back is None:
@@ -521,8 +554,10 @@ def _user(
     *,
     by_name: Collection[str] = (),
     wished: Iterable[str] = (),
+    offered: bool = False,
 ) -> str:
-    """`wished`: see `words`; numbered after the questions that wait."""
+    """`wished`: see `words`; numbered after the questions that wait. `offered`: with the changes of what
+    waits in her offer."""
     design = kept["design"]
     text, _ = design_text(design, close, by_name=by_name)
     parts = [f"The person's sentence: {_quoted(kept['sentence'], len(kept['sentence']))}", ""]
@@ -537,6 +572,9 @@ def _user(
         ("QUESTIONS THAT WAIT FOR THEM", [f"{n}. {a}" for n, a in enumerate(asked, 1)]),
         ("PUT AWAY, never again in these words", [_quoted(s["ask"]) for s in kept["skipped"]][-GONE_SHOWN:]),
         ("TAKEN OUT OR REFUSED, not to come back", _gone(design)),
+        (UNWANTED, _left(kept)),
+        ("YOU WOULD CHANGE THIS, and they have neither taken nor left it", _offered(kept, offered)),
+        ("HOW THEY WANT IT", [ASK_FIRST] if kept.get("way") == "ask" else []),
     ]
     for title, lines in [*everywhere, *sections]:
         if lines:
@@ -705,10 +743,11 @@ def words(
         ("PICTURES", [DRAW] if have.draws else []),
         ("LOOKING THINGS UP", look_up),
         ("YOUR IDEAS THAT WAIT FOR THEM", _ideas(design, True)),
-        ("NOW", now),
+        ("NOW", [*([OFFER_WAITS] if kept.get("offer") else []), *now]),
     ]
     by_name = _found_by_name(kept, about)
-    return _messages(WORDS, _user(kept, rounds, close, sections, by_name=by_name, wished=wished))
+    told = _user(kept, rounds, close, sections, by_name=by_name, wished=wished, offered=True)
+    return _messages(WORDS, told)
 
 
 def repair(messages: list[dict[str, Any]], answer: str, problems: list[str]) -> list[dict[str, Any]]:

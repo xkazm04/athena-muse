@@ -9,7 +9,9 @@ import json
 import re
 from typing import Any
 
+from athena.lab.plain import shortened
 from athena.lab.prompts import (
+    ASK_FIRST,
     ASKS_HEADING,
     DRAFTS_HEADING,
     PAGES_HEADING,
@@ -204,10 +206,34 @@ def _about_ideas(user: str, said: str) -> dict[str, Any] | None:
     return {**out, "still_open": True}
 
 
+def _several(said: list[str], last: str, points: list[tuple[str, str, str]], at: str) -> list[dict[str, Any]]:
+    """Things said with ";" between them, each a change of its own: "without" and a point's name takes that
+    one out, the first of the others rewords the point they point at, and each further one is a new point,
+    resting on that one."""
+    named = {name.casefold(): key for key, _, name in points}
+    about = at if at.startswith("p_") else ""
+    out: list[dict[str, Any]] = []
+    reworded = not about
+    for n, words_ in enumerate(said, 1):
+        gone = named.get(words_[8:].casefold()) if words_.lower().startswith("without ") else None
+        if gone:
+            out.append({"do": "point_out", "id": gone, "why": f"{MARK} You did not want it."})
+        elif not reworded:
+            reworded = True
+            out.append({"do": "point_change", "id": about, "text": f"{MARK} {words_}"[:600]})
+        else:
+            new = _point(f"said_{n}", at if at.startswith("a_") else last, shortened(words_, 40))
+            out.append({**new, "text": f"{MARK} {words_}"[:600]})
+            if about:
+                why = f"{MARK} You said them together."
+                out.append({"do": "link", "point": new["id"], "on": about, "why": why})
+    return out
+
+
 def words(user: str) -> dict[str, Any]:
-    """What the person said, kept as a point where they pointed, else in the last area; an idea when they say
-    "ideas", what they want to decide when they say "decide", and an idea that waits when they take or refuse
-    it."""
+    """What the person said, kept as a point where they pointed, else in the last area; several when there
+    is a ";" between them (`_several`); an idea when they say "ideas", what they want to decide when they say
+    "decide", and an idea that waits when they take or refuse it."""
     said = json.loads(m.group(1)) if (m := _SAYS.search(user)) else ""
     areas, points = [key for key, _ in _AREA.findall(user)], _POINT.findall(user)
     at = m.group(1) if (m := _POINTS_AT.search(user)) else ""
@@ -221,7 +247,10 @@ def words(user: str) -> dict[str, Any]:
         return {"said": f"{MARK} That question comes next.", "changes": [], "decide": what}
     if (judged := _about_ideas(user, " ".join(said.split()))) is not None:
         return judged
-    reply = f"{MARK} I kept what you said as a point."
+    reply = f"{MARK} I {'would keep' if ASK_FIRST in user else 'kept'} what you said as a point."
+    several = [x for raw in said.split(";") if (x := " ".join(raw.split()))]
+    if areas and len(several) > 1:
+        return {"said": reply, "changes": _several(several, areas[-1], points, at)}
     if at.startswith("p_"):
         return {"said": reply, "changes": [{"do": "point_change", "id": at, "text": text}]}
     opened = [] if areas else [_area("a_words", "Your words", "What you said", user)]
