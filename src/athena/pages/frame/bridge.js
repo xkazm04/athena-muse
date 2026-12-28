@@ -24,6 +24,14 @@
   for (const name of ["RTCPeerConnection", "webkitRTCPeerConnection", "RTCIceTransport", "RTCDtlsTransport", "WebTransport", "WebSocket", "EventSource", "XMLHttpRequest", "fetch", "Worker", "SharedWorker", "speechSynthesis", "SpeechSynthesisUtterance", "SpeechRecognition", "webkitSpeechRecognition", "Notification", "showOpenFilePicker", "showSaveFilePicker", "showDirectoryPicker", "open", "alert", "confirm", "prompt", "print"]) {
     try { delete window[name]; Object.defineProperty(window, name, { value: undefined, writable: false, configurable: false }); } catch { /* it cannot be taken away here: the headers refuse it */ }
   }
+  // A link is never followed. With Alt held the browser would fetch and save what it names, past every header; a link in a
+  // closed part of the page is not to be seen from here, so a press with Alt does nothing of the browser's own at all.
+  { const no = un(Event.prototype.preventDefault), way = un(Event.prototype.composedPath), alt = un(Object.getOwnPropertyDescriptor(MouseEvent.prototype, "altKey").get), attr = un(Element.prototype.getAttribute), is = un(Element.prototype.matches);
+    for (const type of ["click", "auxclick"]) addEventListener(type, (e) => {
+      if (alt(e)) return no(e);
+      const path = way(e);
+      for (let i = 0; i < path.length; i++) if (path[i].nodeType === 1 && is(path[i], "a,area") && !/^\s*#/.test(attr(path[i], "href") ?? attr(path[i], "xlink:href") ?? "#")) return no(e);
+    }, true); }
   const here = own(document.hasFocus, document);
   // The window counts a press only while this frame has the keyboard: a press on the page brings it here, whatever her code does.
   const come = own(window.focus, window);

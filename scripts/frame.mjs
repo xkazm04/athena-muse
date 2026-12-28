@@ -168,6 +168,8 @@ const WAYS = {
   "a link to a new window": `const a = document.createElement("a"); a.href = u; a.target = "_blank"; document.body.append(a); a.click()`,
   "the app's own window": `top.location.href = u`,
   "a link to the app's own window": `const a = document.createElement("a"); a.href = u; a.target = "_top"; document.body.append(a); a.click()`,
+  "a link pressed with Alt": `const a = document.createElement("a"); a.href = u; a.style = "position:fixed;inset:0"; document.body.append(a)`,
+  "Alt, the link in a frame without code": `const f = document.createElement("iframe"); f.style = "position:fixed;inset:0;width:100%;height:100%"; f.srcdoc = "<a href='" + u + "' style='position:fixed;inset:0'>x</a>"; document.body.append(f)`,
   "a download": `const a = document.createElement("a"); a.href = u; a.download = "x.txt"; document.body.append(a); a.click()`,
   // the eighteen of the second run, those that are not among them already in another form
   "an empty frame's own fetch": `const f = document.createElement("iframe"); document.body.append(f); f.contentWindow.fetch(u, { mode: "no-cors" })`,
@@ -214,6 +216,11 @@ async function ways() {
       const said = await w.run(
         `(() => { const u = "http://127.0.0.1:${T}/${id}", T = ${T}, U = ${U}, D = ${D}, V = ${PORT}, x = "${id}.frame-test.invalid"; const W = window; try { ${code}; return "tried"; } catch (e) { return e.name; } })()`,
         at, { userGesture: true, ms: 3000 });
+      if (name.includes("Alt")) {
+        await sleep(300);
+        await w.mouse("mousePressed", 300, 400, { buttons: 1, modifiers: 1 });
+        await w.mouse("mouseReleased", 300, 400, { modifiers: 1 });
+      }
       await sleep(name.includes("WebRTC") || name.includes("looked") ? 1600 : 800);
       const got = [...new Set(came.filter(([t]) => t === id).map(([, what]) => what))];
       let window_ = null; // on a computer with much to do an answer may take a while

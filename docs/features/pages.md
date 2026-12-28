@@ -21,6 +21,8 @@ The page itself and how it comes about: [A page of her own](page-of-her-own.md).
 - **A page that hangs** (`alive.ts`) is opened again; the second time within ten minutes `onStuck` asks for the version before.
 - **A page that calls without a pause** is closed (`line.ts`: 400 messages a second on the line, or more than 3 past it) and opens
   again only when the person asks. The line carries texts, and one over 1.5 million letters is not read.
+- **The window's own requests** (`pages::keep_in`): the app, its protocols and the service, nobody else, and no download. A new
+  address the main window needs has to be named in `pages::ours`.
 - **The walls are tried at every start** (`walls.ts`, `pages/frame/walls.js`), 8 seconds in. A page from somebody else opens only when
   they held.
 - **The checks** (`lumen/pages/frame/checks`, `pages/frame/checks.js`): a page is opened on trial copies of its records, under the one the
@@ -50,4 +52,6 @@ The page itself and how it comes about: [A page of her own](page-of-her-own.md).
 - A page with many controls may not be walked to its end in 45 seconds; of rows alike, and of buttons with one name, one is pressed.
 - What can be dragged counts as reachable by keyboard when anything on its own row can be pressed. Whether that moves it is not looked at.
 - The marks and lists of a kind nobody wrote down yet are looked at on records the trial makes up (`show.MADE`).
+- A page can hold 1 GB in Blobs without being ended: the browser keeps them outside the page's process, and the watch looks at that
+  process alone.
 - Not tried: macOS, Linux, a touch screen, a screen reader.

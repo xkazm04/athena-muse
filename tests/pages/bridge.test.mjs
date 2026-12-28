@@ -1,6 +1,7 @@
 // The bridge (src/athena/pages/frame/bridge.js) in a real browser, in the frame and behind the headers it has in the app,
 // with real presses and keys. Also: node --test tests/pages/bridge.test.mjs. Needs Edge or Chrome (scripts/stage.mjs).
 import assert from "node:assert/strict";
+import { createServer } from "node:http";
 import { after, before, test } from "node:test";
 import { Page, endAll, sleep, startBrowser } from "../../scripts/stage.mjs";
 import { example, openHost, serveHost, startPage, throwaway } from "../../scripts/frame_stage.mjs";
@@ -392,6 +393,31 @@ test("what goes over the line is a text, her code cannot rewrite it on its way, 
   assert.equal((await w.heard("act")).length, 1);
   const errors = (await w.heard("error")).length;
   assert.ok(errors > 0 && errors <= 40, `${errors} errors`);
+});
+
+test("a link is never followed, whatever key is held, wherever it stands and whatever her code took away", async () => {
+  const came = [], web = createServer((q, r) => (came.push(q.url), r.writeHead(200, { "content-type": "text/html" }), r.end("outside")));
+  await new Promise((done) => web.listen(0, "127.0.0.1", done));
+  await browser.send("Browser.setDownloadBehavior", { behavior: "deny" });
+  const u = (n) => `http://127.0.0.1:${web.address().port}/${n}`, at = "position:fixed;left:20px;top:20px;width:300px;height:90px;background:teal";
+  const links = {
+    plain: `<a id="a" href="${u("plain")}" style="${at}">x</a>`,
+    shadow: `<div id="h" style="${at}"></div><script>h.attachShadow({ mode: "closed" }).innerHTML = '<a href="${u("shadow")}" style="${at}">x</a>'</script>`,
+    drawn: `<svg style="${at}"><a href="${u("drawn")}"><rect width="300" height="90"/></a></svg>`,
+    stubborn: `<a id="a" href="${u("stubborn")}" style="${at}">x</a><script>for (const t of ["click", "pointerdown"]) a.addEventListener(t, (e) => e.stopImmediatePropagation(), true); Event.prototype.preventDefault = Event.prototype.composedPath = () => {};</script>`,
+  };
+  try {
+    for (const [, html] of Object.entries(links)) for (const modifiers of [0, 1, 2, 8]) {
+      await show({}, { case: CASE, html });
+      await w.mouse("mouseMoved", 60, 100);
+      await w.mouse("mousePressed", 60, 100, { buttons: 1, modifiers });
+      await w.mouse("mouseReleased", 60, 100, { modifiers });
+      await sleep(250);
+    }
+    assert.deepEqual(came, []);
+  } finally {
+    web.close();
+  }
 });
 
 test("the kept example stands without an error, by night and by day", async () => {
