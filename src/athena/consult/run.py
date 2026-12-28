@@ -1,4 +1,4 @@
-"""One press (ADR NEXT-co): each seat is asked alone, once, at the same time, with no tools, through the
+"""One press (ADR 0135): each seat is asked alone, once, at the same time, with no tools, through the
 engines every other call uses. What comes back is one JSON object, or that seat failed and says why;
 nothing is repaired by a second call. Code counts who chose the same; a seat of the maker Athena thinks with
 is shown and not counted. Nothing here answers the question."""

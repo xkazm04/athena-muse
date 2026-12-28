@@ -307,9 +307,6 @@ const QUESTION = new RegExp(
 
 const asksOf = (raw: string, t: string): boolean => /[?؟][\s"'”’)]*$/.test(raw) || QUESTION.test(lead(t));
 
-/** It is put as a question. What is only shaped like one ("could you go back") is one too; whoever asks looks for that first. */
-export const asks = (text: string): boolean => sentence(text).asks;
-
 // ---------- small helpers ----------
 
 export const cap = (text: string): string => (text ? text[0]!.toUpperCase() + text.slice(1) : "");

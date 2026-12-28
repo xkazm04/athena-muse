@@ -7,7 +7,7 @@ import type { TrackVerdictBody } from "../../lib/contract";
 import { DaemonError } from "../../lib/daemon";
 import type { ReportState } from "../store";
 import { Block, type BlockContext } from "./Block";
-import { creatorName, day, isStale, rel, youtubeId } from "./format";
+import { creatorName, day, rel, youtubeId } from "./format";
 import { FIXTURE, FIXTURE_LATER, FIXTURE_NOW, REPORT_STATES, emptyQueueView, playerView } from "./reportStates";
 import { tidy } from "../../testing/tidy";
 
@@ -25,7 +25,7 @@ const ready = (view: NonNullable<ReportState["view"]>): ReportState => ({ load: 
 /** Every part of a view, in its order, as a page of parts draws them (an old view says how old). */
 function Parts({ state, now, genres, onVerdict }: PartsProps) {
   const view = state.view!;
-  const stale = isStale(view, now) ? `as of ${rel(view.rendered_at, now)}` : undefined;
+  const stale = now.getTime() - new Date(view.rendered_at).getTime() > 30 * 60 * 1000 ? `as of ${rel(view.rendered_at, now)}` : undefined;
   const ctx: BlockContext = { now, genres, onVerdict, onDecide: vi.fn() };
   return (
     <div>

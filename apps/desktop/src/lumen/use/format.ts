@@ -2,7 +2,7 @@
 // this only says it in the reader's language (Western digits in Arabic, ADR 0087), with its unit and,
 // for money, its currency. A record's own words (a title, a name) are data and shown as they are.
 
-import type { Binding, BlockValue, RecordBy, RecordItem, RecordKind, RecordOrigin } from "../../lib/contract";
+import type { Binding, BlockValue, RecordBy, RecordItem, RecordOrigin, StoredKind } from "../../lib/contract";
 import { comma, dateFormat, numberFormat } from "../locale/format";
 import { t, type MessageKey } from "../locale/t";
 
@@ -162,7 +162,7 @@ export function when(iso: string | undefined): string {
   return dtf({ day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(d);
 }
 
-const KIND_WORDS: Record<RecordKind, MessageKey> = {
+const KIND_WORDS: Record<StoredKind, MessageKey> = {
   creator: "use.kinds.creator",
   track: "use.kinds.track",
   thread: "use.kinds.thread",
@@ -178,6 +178,7 @@ const KIND_WORDS: Record<RecordKind, MessageKey> = {
   rsvp: "use.kinds.rsvp",
   note: "use.kinds.note",
   item: "use.kinds.item",
+  own: "use.kinds.own",
 };
 
 /** A record kind as a noun for `n` of it: "track", "tracks". */
@@ -186,10 +187,10 @@ const KIND_WORDS: Record<RecordKind, MessageKey> = {
  * ("tracks"): English's "other" and Arabic's "few" (2 would pick Arabic's dual, 11 its singular).
  */
 const PLURAL = 3;
-export const kindWord = (kind: RecordKind, n = PLURAL) => t(KIND_WORDS[kind], { n });
+export const kindWord = (kind: StoredKind, n = PLURAL) => t(KIND_WORDS[kind], { n });
 
 /** A record kind counted: "1 track", "3 tracks". */
-export const kindCount = (kind: RecordKind, n: number) => t("use.count", { n, what: kindWord(kind, n) });
+export const kindCount = (kind: StoredKind, n: number) => t("use.count", { n, what: kindWord(kind, n) });
 
 const NAME_FIELDS = ["title", "name", "subject", "what", "label", "summary"];
 

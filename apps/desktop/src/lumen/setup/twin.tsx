@@ -97,7 +97,7 @@ const asksOf = (ch: Channel) => [t("setup.twin.ask.new"), ...TOPICS.filter((l) =
 // ---------- kinds ----------
 
 const WORDS = {
-  gmail: { how: "setup.twin.gmail.how", connect: "setup.twin.gmail.connect", waiting: "setup.twin.gmail.waiting", failed: "setup.twin.gmail.failed", note: "setup.twin.gmail.readOnly" },
+  gmail: { how: "setup.twin.gmail.how", connect: "setup.twin.gmail.connect", waiting: "setup.twin.gmail.waiting", failed: "setup.twin.gmail.failed", note: "setup.twin.gmail.reads" },
   outlook: { how: "setup.twin.outlook.how", connect: "setup.twin.outlook.connect", waiting: "setup.twin.outlook.waiting", failed: "setup.twin.outlook.failed", note: "setup.twin.outlook.reads" },
   slack: { how: "setup.twin.slack.how", connect: "setup.twin.slack.connect", waiting: "setup.twin.slack.waiting", failed: "setup.twin.slack.failed", note: "setup.twin.slack.sealed" },
 } as const satisfies Record<Exclude<Account, "whatsapp">, Record<string, MessageKey>>;

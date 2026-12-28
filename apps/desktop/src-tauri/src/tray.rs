@@ -1,5 +1,6 @@
 //! Staying on for schedules and night work (LIFECYCLE.md, 5 and 6). Closing the main window while a
-//! schedule is on or a project has night work hides Athena to a tray icon and the daemon keeps running; Quit in the tray ends both. A second launch
+//! schedule is on or a project has night work hides Athena to a tray icon and the daemon keeps running; Quit
+//! in the tray ends both. The window asks the person first, once (`standing/leaving.ts`). A second launch
 //! reaches the Athena already running, and `--background` (the Task Scheduler entry, made by the
 //! daemon) starts her hidden.
 
@@ -21,6 +22,13 @@ const TRAY_ID: &str = "athena";
 const ASK_WAIT: Duration = Duration::from_secs(2);
 /// A background start with nothing to do ends after this: the daemon has had its first look by then.
 const IDLE_CHECK: Duration = Duration::from_secs(60);
+
+/// How long the window has to say it heard that it was asked to close. A page that is broken or not drawn
+/// yet says nothing, and the window is put away without a question.
+const HEARD_WAIT: Duration = Duration::from_millis(1500);
+
+/// Whether a close still waits for the window's word.
+pub type Waiting = Mutex<bool>;
 
 /// The tray's words: English until the window sends the person's language (`tray_words`).
 pub struct Words {
@@ -88,11 +96,46 @@ pub fn closing(app: &AppHandle) {
     let app = app.clone();
     std::thread::spawn(move || match ask(&app) {
         Close::Tray => {
-            let inner = app.clone();
-            let _ = app.run_on_main_thread(move || put_away(&inner));
+            *app.state::<Waiting>().lock().unwrap() = true;
+            tell(&app, "athena:closing");
+            std::thread::sleep(HEARD_WAIT);
+            if std::mem::take(&mut *app.state::<Waiting>().lock().unwrap()) {
+                let inner = app.clone();
+                let _ = app.run_on_main_thread(move || put_away(&inner));
+            }
         }
         Close::Quit => app.exit(0),
     });
+}
+
+#[derive(Debug, PartialEq)]
+enum Said {
+    Heard,
+    Away,
+    Quit,
+}
+
+/// What the window answers to being asked to close; a word this build does not know keeps her running.
+fn said_by(answer: &str) -> Said {
+    match answer {
+        "heard" => Said::Heard,
+        "quit" => Said::Quit,
+        _ => Said::Away,
+    }
+}
+
+/// The window heard that it was asked to close, or says what the person chose.
+#[tauri::command]
+pub fn window_closing(app: AppHandle, state: State<'_, Waiting>, answer: String) {
+    *state.lock().unwrap() = false;
+    match said_by(&answer) {
+        Said::Heard => {}
+        Said::Away => {
+            let inner = app.clone();
+            let _ = app.run_on_main_thread(move || put_away(&inner));
+        }
+        Said::Quit => app.exit(0),
+    }
 }
 
 /// Tells the window it went out of sight or came back, so what it shows as unread stays true.
@@ -218,6 +261,14 @@ mod tests {
     fn a_busy_daemon_is_kept_and_a_gone_one_is_not() {
         assert_eq!(on_close(Err(true)), Close::Tray);
         assert_eq!(on_close(Err(false)), Close::Quit);
+    }
+
+    #[test]
+    fn only_a_plain_quit_from_the_window_ends_her() {
+        assert_eq!(said_by("quit"), Said::Quit);
+        assert_eq!(said_by("heard"), Said::Heard);
+        assert_eq!(said_by("away"), Said::Away);
+        assert_eq!(said_by("something newer"), Said::Away);
     }
 
     #[test]

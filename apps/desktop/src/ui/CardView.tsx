@@ -21,8 +21,6 @@ export const ACTION_WORDS: Record<Card["action"], string> = {
   propose_brief: "Change the brief",
   add_app: "Add an app",
   forget: "Forget a memory",
-  portal_read: "Read a page",
-  portal_act: "Act on a page",
   sketch: "Draw the sketch",
   ask: "Ask a question",
   // Read-only, offered to outside agents only (ADR 0021); never filed as a card, named for completeness.
@@ -69,7 +67,7 @@ export const ACTION_WORDS: Record<Card["action"], string> = {
   usage_status: "Look at your plans and budgets",
   usage_settings: "List the usage settings",
   usage_set: "Change a usage setting",
-  run_merge: "Merge an agent's work",
+  run_merge: "Put a finished piece into your project",
   schedule_fetch: "Set a schedule",
   goal_done: "Mark a goal done",
   look_into: "Look into a project",

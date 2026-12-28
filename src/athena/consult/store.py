@@ -1,4 +1,4 @@
-"""The questions put to others (ADR NEXT-co), one row each, their words as JSON in `body`: kept as long as the
+"""The questions put to others (ADR 0135), one row each, their words as JSON in `body`: kept as long as the
 project's turns, erased with it and carried by an export. A build-up that is not signed has no project yet:
 its rows get one at the signature (`belongs`) and go with it when it is given up (`forget`)."""
 

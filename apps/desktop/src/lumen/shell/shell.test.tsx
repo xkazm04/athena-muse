@@ -20,7 +20,6 @@ import { openShell, type MainState } from "../../testing/shell";
 
 vi.mock("../../lib/api");
 vi.mock("../../lib/windows");
-vi.mock("../../theme/Backdrop", () => ({ Backdrop: () => null }));
 vi.mock("../../lib/daemon", async (real) => (await import("../../testing/quiet")).quietDaemon(await real()));
 
 const space = (over: Partial<SpaceSummary> = {}) => aProject({ kinds: ["creator", "track", "thread", "file", "stat"], ...over });
@@ -485,6 +484,13 @@ describe("Lumen in the booted app", () => {
     expect(document.querySelector("[data-lm-bar] .lm-island")).toBeTruthy();
   });
 
+  it("holds the whole list behind More in the window, whatever its length", () => {
+    const css = readFileSync(resolve(process.cwd(), "src/lumen/shell/frame.css"), "utf8");
+    const pop = /\[data-lumen\] \.lm-pop \{([^}]*)\}/.exec(css)![1]!;
+    expect(pop).toMatch(/max-block-size: calc\(100vh - var\(--lm-bar\)/);
+    expect(pop).toMatch(/overflow-y: auto/);
+  });
+
   it("orders the rail by use and keeps closed projects out of it", async () => {
     const used = (id: string, name: string, day: number, over: Partial<SpaceSummary> = {}) => space({ id, name, used: `2026-12-${10 + day}T10:00:00Z`, ...over });
     const spaces = [used("spc_1", "One", 1), used("spc_2", "Two", 2), used("spc_3", "Three", 3), used("spc_4", "Four", 4), used("spc_5", "Five", 5), used("spc_6", "Six", 6), used("spc_c", "Shut", 9, { phase: "closed" })];
@@ -517,7 +523,7 @@ describe("Lumen in the booted app", () => {
     const shown = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)]
       .filter(([, sel, body]) => sel!.includes(".lm-proj__nm") && /display:\s*block/.test(body!))
       .flatMap(([, sel]) => sel!.split(/,\s*\n/).map((x) => x.trim()));
-    for (const dots of [".lm-rail[data-compact]", '[data-reply="header"]']) {
+    for (const dots of [".lm-proj[data-dot]", '[data-reply="header"]']) {
       expect(shown.some((sel) => sel.includes(dots) && sel.includes(":hover") && sel.includes(":focus-visible")), dots).toBe(true);
     }
   });
@@ -615,7 +621,7 @@ describe("Lumen in the booted app", () => {
     await open("#p/spc_a/use");
     await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Pages" })));
     const pages = screen.getByRole("dialog", { name: "Pages" });
-    expect([...pages.querySelectorAll(".lm-popitem")].map((b) => b.textContent)).toEqual(["Projects", "Her book", "Memory", "Chores", "Think lab", "Twins", "Devices", "Settings"]);
+    expect([...pages.querySelectorAll(".lm-popitem")].map((b) => b.textContent)).toEqual(["Projects", "Her book", "Memory", "Think lab", "Twins", "Devices", "Settings"]);
     await act(async () => void fireEvent.click(within(pages).getByRole("button", { name: "Twins" })));
     expect(useMain.getState().route).toEqual({ view: "twins" });
     cleanup();

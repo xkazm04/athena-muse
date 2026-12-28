@@ -1,4 +1,4 @@
-# Lumen's places - home, every project, a project's page, memory, her book and the chores
+# Lumen's places - home, every project, a project's page, memory and her book
 
 Built 2026-12-22 (the port's wave 2, the places track). Decision: ADR 0099, which also maps every old
 view and hash. The shell around them: [Lumen](lumen.md). Design language: the Lumen prototype
@@ -16,7 +16,7 @@ again. A place's blueprint chip says nothing on it was composed for the person.
   person's signature. First the talk with her that belongs to no project (below), and beside it the six newest
   projects with Start a project, Think lab and All projects, and what waits, opening the signing sheet. Under them
   the needs not kept; her book with
-  what it cost (est.); core memory's counts; the chores; and the twins, devices and Settings, each
+  what it cost (est.); core memory's counts; and the twins, devices and Settings, each
   a place of its own.
 - **The talk on Home** ([the conversation outside any project](partner.md), ADR 0119). What is typed or
   said on Home goes into it; a need is not started by typing any more.
@@ -65,19 +65,18 @@ again. A place's blueprint chip says nothing on it was composed for the person.
   pages newest first, each opened whole: what the person asked, what she did step by step, her answer,
   how long it took and its cost (est.). What waits, what was decided, what it cost month by month (the
   daemon's ledger), and a select for whose conversation. Asking here asks in that project.
-- **The chores** (`#chores`, `#chores/<id>`). The library by area (the taxonomy's names), proven
-  first; a chore's record with its promise, where it stands, its bench figures on invented cases, its
-  proofs and its brief; where they stand; a chore of the person's own (the build-up); and what Athena
-  does on her own in every project, with any project that could not be read named.
+- **What Athena does on her own, in every project** (on `#projects`, `Everywhere.tsx`). A row for each
+  routine and schedule: its project (it opens that project's page), when it runs next, what one run may
+  spend (est.), its last run, Pause and Run now; any project that could not be read is named.
 - **Old addresses.** Every hash of the older views lands on its home; `#stage...` is rewritten to
-  `#start`. The setup's "Start your first project" opens the build-up.
+  `#start`, and `#chores...` to `#projects` (ADR NEXT-ch). The setup's "Start your first project" opens the build-up.
 
 ## How it works
 
 - `apps/desktop/src/lumen/places/`: `register.ts` registers the six stages; `Home.tsx`,
-  `Projects.tsx`, `project/` (the page and its panels), `Memory.tsx`, `Book.tsx`, `Chores.tsx`;
+  `Projects.tsx`, `project/` (the page and its panels), `Memory.tsx`, `Book.tsx`, `Everywhere.tsx`;
   `load.ts` (`useRead`: one daemon read with its states, the last answer kept while a refresh reads);
-  `parts.tsx`; the word modules (`choreWords.ts`, `project/routineWords.ts`, `appWords.ts`,
+  `parts.tsx`; the word modules (`project/routineWords.ts`, `appWords.ts`,
   `agentWords.ts`); `places.css`.
 - `lumen/shell/LumenShell.tsx`: `placeOf` picks the stage for a route and `isLumenRoute` names every
   route the shell draws; the stepper's Its page. `main/route.ts`: `isRedirected`; `main/App.tsx` sends
@@ -94,18 +93,17 @@ again. A place's blueprint chip says nothing on it was composed for the person.
 
 ## Verified
 
-- `lumen/places/places.test.tsx` (31 tests): every old hash lands on its home with its title;
-  `#chores/<id>` opens the chore and closing it returns to the library; home's projects newest first,
+- `lumen/places/places.test.tsx` (36 tests): every old hash lands on its home with its title;
+  home's projects newest first,
   its waiting title and Start a project; every project's refusal and retry, an empty project made by
   name and its refusal; the bar's All projects and the empty rail's Start a project; a missing project;
   the name kept when emptied and saved on blur; erasing a busy project refused in plain words; a routine run now, and a
   failed run with its refusal; a fact
   kept, opened and made core; memory's refusal and retry; the book's pages newest first and one opened
-  whole; an empty book and costs; the library narrowed to an area and its retry; the taxonomy's names,
-  an agent's tool names and request body, and an app's request body.
+  whole; an empty book and costs; an agent's tool names and request body, and an app's request body.
 - What the retired frame's tests guarded, now held against the places (2026-12-22, the retire track):
   `memory.test.tsx` (16), `book.test.tsx` (13: `#athena/costs` reached from outside the book, on a reload, a
-  link or from another place, opens what it cost at L1), `chores.test.tsx` (16) and `home.test.tsx` (16) beside
+  link or from another place, opens what it cost at L1), `everywhere.test.tsx` (4) and `home.test.tsx` (23) beside
   the places, and `project/page.test.tsx` (16), `project/apps.test.tsx` (19: the first app on a project with none keeps the line that says what was found), `project/agents.test.tsx`
   (17) and `project/routines.test.tsx` (11) beside a project's page, each over a mocked daemon.
 - `main/App.test.tsx`: live events (projects reloaded, an erased project's page left for all projects,

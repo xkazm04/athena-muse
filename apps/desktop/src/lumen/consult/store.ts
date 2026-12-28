@@ -1,4 +1,4 @@
-// The question on screen and the others who may be asked about it (ADR NEXT-co): read from the daemon, asked only
+// The question on screen and the others who may be asked about it (ADR 0135): read from the daemon, asked only
 // on the person's press. One question is open at a time, so one is held; what was asked about another comes back
 // from the daemon when that one is opened again.
 

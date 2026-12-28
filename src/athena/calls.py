@@ -7,17 +7,25 @@ be used, kept on disk.
 
 from __future__ import annotations
 
+import copy
 import json
 import re
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, cast
+from typing import Any, Literal, cast
 
 from athena.app import Daemon
-from athena.contracts import Surface
+from athena.contracts import EngineId, Surface
 from athena.engine import Engine, EngineError, TextDelta
-from athena.engine.cli import check_stopped
-from athena.spend import SpendRefused
+from athena.engine.cli import CallLimits, call_limits, check_stopped
+from athena.spend import Budget, SpendRefused
+
+#: The two parts a page of her own is made by, on each engine they were measured on: one writes, one reads
+#: and mends. Any other engine does both with the project's own model.
+WRITER: dict[EngineId, str] = {"claude_code": "sonnet", "claude_api": "claude-sonnet-5-6"}
+READER: dict[EngineId, str] = {"claude_code": "opus", "claude_api": "claude-opus-5-6"}
+#: Who a step asks; `same` is the project's own model.
+Part = Literal["writer", "reader", "same"]
 
 _FENCE = re.compile(r"```[a-zA-Z]*\s*\n(.*?)```", re.S)
 
@@ -42,7 +50,7 @@ def call_model(
     surface: Surface = "design",
     tag: str | None = None,
 ) -> str:
-    """One model call with no tools, ledgered on `surface` (a draft's steps: `design`) with `tag` when
+    """One model call with no tools, ledgered on `surface` with `tag` when
     given (what the call was for within its surface); answers the text. Raises EngineError (after
     ledgering it) when the call fails, and before calling when the project's spending limits refuse it
     (ADR 0043: the call is a turn of its own)."""
@@ -56,14 +64,16 @@ def call_measured(
     messages: list[dict[str, Any]],
     surface: Surface = "design",
     tag: str | None = None,
+    budget: Budget | None = None,
 ) -> Called:
-    """`call_model`, answering what the call cost and how long it took as well as its text."""
+    """`call_model`, answering what the call cost and how long it took as well as its text. `budget`: the
+    turn it is a call of, whose limit it is then held to (None: a turn of its own)."""
     check_stopped()  # a Stop pressed between calls (a repair round) starts no new one
     parts: list[str] = []
     try:
         # Leaving the hold writes the call's ledger row, failed or not (ADR 0062); an EngineError
         # goes on to the caller after it.
-        with daemon.spend.held(engine, space_id, messages, [], surface=surface, tag=tag) as hold:
+        with daemon.spend.held(engine, space_id, messages, [], budget, surface=surface, tag=tag) as hold:
             for chunk in hold.watch(engine.complete(messages, [])):
                 if isinstance(chunk, TextDelta):
                     parts.append(chunk.text)
@@ -80,6 +90,43 @@ def call_measured(
         cost_usd=hold.cost_usd,
         latency_ms=row["latency_ms"] if row is not None else 0,
     )
+
+
+def on_part(engine: Engine, part: Part) -> Engine:
+    """The engine as that part runs on it: a copy on the part's model, or itself where it has none."""
+    model = {"writer": WRITER, "reader": READER}.get(part, {}).get(engine.id)
+    if model is None or model == engine.model:
+        return engine
+    other = copy.copy(engine)
+    other.model = model
+    return other
+
+
+@dataclass(frozen=True)
+class Call:
+    """What a step of making a page asks its models with. Whoever runs the steps makes it once and hands it
+    to each, so that no step looks for an engine, a limit or a Stop by itself."""
+
+    daemon: Daemon
+    space_id: str
+    engine: Engine
+    budget: Budget
+    #: What ends each of its calls: the clock (`page_call_s`) and the person's Stop (`limits.cancel`).
+    limits: CallLimits
+
+    def ask(self, part: Part, system: str, prompt: str, surface: Surface, tag: str | None = None) -> Called:
+        """One call with no tools, on the ledger under `surface`. Raises EngineError as `call_measured`."""
+        messages = [{"role": "system", "content": system}, {"role": "user", "content": prompt}]
+        with call_limits(self.limits):
+            return call_measured(
+                self.daemon,
+                on_part(self.engine, part),
+                self.space_id,
+                messages,
+                surface,
+                tag,
+                self.budget,
+            )
 
 
 def _holds(values: list[Any], key: str) -> bool:
@@ -129,8 +176,8 @@ def json_values(text: str, key: str | None = None) -> list[Any]:
 
 def closed(text: str) -> str | None:
     """`text` with the brackets it leaves open closed at the end, or None when nothing is left open (or
-    it ends inside a string). Measured: one engine's chore answer was whole but one `}` short, three
-    times running; the loader still validates what this yields, so a cut answer still fails."""
+    it ends inside a string). Measured: one engine's long answer was whole but one `}` short, three
+    times running; the caller still checks what this yields, so a cut answer still fails."""
     stack: list[str] = []
     in_string = escaped = False
     for ch in text:
@@ -182,8 +229,8 @@ def first_object(text: str, key: str) -> dict[str, Any] | list[Any] | None:
     return None
 
 
-#: An unusable answer is kept as `failed-<n>.txt` in the draft's folder, the newest FAILED_KEPT of them,
-#: so an answer that could not be read is never lost (measured: twice in the parity runs).
+#: An unusable answer is kept as `failed-<n>.txt` in the folder it was asked for, the newest FAILED_KEPT
+#: of them, so an answer that could not be read is never lost (measured: twice in the parity runs).
 FAILED_KEPT = 3
 _FAILED = re.compile(r"failed-(\d+)\.txt")
 

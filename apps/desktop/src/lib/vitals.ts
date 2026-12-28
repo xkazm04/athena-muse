@@ -37,9 +37,3 @@ export interface Vitals {
   runs: null;
   sleep: null;
 }
-
-/** `GET /vitals`. */
-export interface VitalsResponse {
-  ok: boolean;
-  vitals: Vitals;
-}

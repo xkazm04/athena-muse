@@ -19,9 +19,12 @@ hermetic.install()
 quick.install()
 
 from athena.app import Daemon  # noqa: E402
+from athena.report import compose  # noqa: E402
 from athena.server import create_app  # noqa: E402
 
 TOKEN = "t"
+# a page waits some seconds for the records that arrive with the first; no test has to
+compose.SETTLE_S = 0.0
 
 
 @pytest.fixture

@@ -6,7 +6,7 @@
 // signed out with what it blocks and a sign-in through her browser that is looked at when that tab moves
 // on, a look followed live, a site that could not be checked, and a read refused with a retry. The name
 // saved on blur, a busy project not erased and a missing project are in places.test.tsx.
-import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
+import { act, fireEvent, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../../lib/api";
 import type { Site, SpaceSummary } from "../../../lib/contract";
@@ -24,7 +24,6 @@ import { openShell, type MainState } from "../../../testing/shell";
 vi.mock("../../../lib/api");
 vi.mock("../../../lib/windows");
 vi.mock("../../../lib/notify");
-vi.mock("../../../theme/Backdrop", () => ({ Backdrop: () => null }));
 vi.mock("../../../lib/daemon", async (real) => (await import("../../../testing/quiet")).quietDaemon(await real()));
 
 const B = space({ id: "spc_b", name: "Garden", brief: "" });
@@ -65,7 +64,7 @@ beforeEach(() => {
     ],
     stopped: [],
     elsewhere: "A copy of its facts is on Studio PC, which erases it too.",
-    erase: "Erasing Taxes removes 3 facts, 2 exchanges and its conversation. Chores are not affected.",
+    erase: "Erasing Taxes removes 3 facts, 2 exchanges and its conversation.",
   });
   vi.mocked(api.spaceRoutines).mockResolvedValue([]);
   vi.mocked(api.spaceSites).mockResolvedValue([]);
@@ -122,23 +121,11 @@ describe("its name and brief", () => {
     expect(within(about).queryByRole("button", { name: "Work here" })).toBeNull();
   });
 
-  it("marks an open draft, and says what waits on the person here", async () => {
-    await open([space({ draft: { id: "drf_1", step: "author", job: "running" }, pending: { total: 2, cards: 2, drafts: 0, unknown: 0 } as never }), B]);
+  it("says what waits on the person here", async () => {
+    await open([space({ pending: { total: 2, cards: 2, drafts: 0, unknown: 0 } as never }), B]);
     const about = panel("Name and brief");
-    expect(about.querySelector(".lm-ph .lm-tag")!.textContent).toBe("Draft open");
+    expect(about.querySelector(".lm-ph .lm-tag")).toBeNull();
     expect(within(about).getByText("2 wait on you")).toBeTruthy();
-    cleanup();
-    await open();
-    expect(panel("Name and brief").querySelector(".lm-ph .lm-tag")).toBeNull();
-  });
-
-  it("its draft mark follows a draft_job event: the projects are read again", async () => {
-    await open([space({ draft: { id: "drf_1", step: "author", job: "running" } }), B]);
-    expect(panel("Name and brief").querySelector(".lm-ph .lm-tag")!.textContent).toBe("Draft open");
-    vi.mocked(api.spaces).mockResolvedValue([space(), B]);
-    await act(async () => useMain.getState().handleEvent({ type: "draft_job", draft_id: "drf_1", job: { id: "job_1", state: "done" } } as never));
-    expect(api.spaces).toHaveBeenCalled();
-    expect(panel("Name and brief").querySelector(".lm-ph .lm-tag")).toBeNull();
   });
 });
 
@@ -211,7 +198,7 @@ describe("erasing it", () => {
     vi.mocked(api.eraseSpace).mockResolvedValue({ id: "spc_a", episodes: 2, facts: 3, turns: 4 } as never);
     await open();
     const erase = panel("Erase");
-    expect(within(erase).getByText("Erasing Taxes removes 3 facts, 2 exchanges and its conversation. Chores are not affected.")).toBeTruthy();
+    expect(within(erase).getByText("Erasing Taxes removes 3 facts, 2 exchanges and its conversation.")).toBeTruthy();
     const button = within(erase).getByRole("button", { name: "Hold to erase Taxes" });
     fireEvent.click(button);
     expect(api.eraseSpace).not.toHaveBeenCalled();
@@ -232,7 +219,7 @@ describe("erasing it", () => {
   it("when what it keeps cannot be read, says erasing's plain words, and one layer up why, with a retry", async () => {
     vi.mocked(api.retention).mockRejectedValueOnce(new DaemonError(503, "bad_request", "Athena's background service is not reachable"));
     await open();
-    expect(within(panel("Erase")).getByText("Erasing a project takes its memory and its conversation with it. Chores are not affected.")).toBeTruthy();
+    expect(within(panel("Erase")).getByText("Erasing a project takes its memory and its conversation with it.")).toBeTruthy();
     await act(async () => void fireEvent.click(within(panel("Erase")).getByRole("button", { name: "Open Erase" })));
     const column = screen.getByRole("complementary", { name: "About Erase" });
     expect(within(column).getByRole("alert").textContent).toContain("not reachable");
@@ -332,6 +319,6 @@ describe("its sites", () => {
     vi.mocked(api.spaceSites).mockResolvedValue([]);
     await act(async () => void fireEvent.click(within(panel("Sites")).getByRole("button", { name: "Try again" })));
     expect(within(panel("Sites")).queryByRole("alert")).toBeNull();
-    expect(within(panel("Sites")).getByText("No sites yet. A build-up or a chore signs you in to the sites it needs.")).toBeTruthy();
+    expect(within(panel("Sites")).getByText("No sites yet. A site comes in with a schedule that reads it, once you sign for it.")).toBeTruthy();
   });
 });

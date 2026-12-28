@@ -1,6 +1,6 @@
 """What a turn outside any project has beside an ordinary one, in one place for `turn.py`.
 
-A turn is a talk when the person asked it in core: no project, no need, no stage, no chore, no connected
+A turn is a talk when the person asked it in core: no project, no need, no stage, no connected
 app. `talking` holds what the turn learns about itself while it runs; `frame` and `tools` are what her
 instructions and her tools gain; `through` takes the marker that says what the exchange is about out of her
 words as they stream; `ended` stamps both turns with it and answers how the exchange is remembered."""

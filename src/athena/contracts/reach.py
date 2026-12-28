@@ -74,15 +74,15 @@ SiteAccess = Literal["signed_in", "signed_out", "unknown"]
 
 
 class Site(TypedDict):
-    """One of a project's sites (ADR 0014): the browser's trust list. Written only by a chore's
-    onboarding (its access step); a look (the overview, a hand, "Sign in again") changes only
+    """One of a project's sites (ADR 0014): the browser's trust list. Written by a signed
+    schedule or by wiring a page on this computer; a look (the overview, a hand, "Sign in again") changes only
     `access`, `checked_at` and `reason`. Erased with the project."""
 
     origin: str
     label: str
     probe_url: str  # the address a look opens
     access: SiteAccess
-    blocks: list[str]  # the kept chores that need it, by title
+    blocks: list[str]  # what needs it, by name
     checked_at: NotRequired[str]  # when it was last looked at; omitted = never
     reason: NotRequired[str]  # plain words: what the last look found
 
@@ -439,8 +439,11 @@ class FileItem(TypedDict):
     mime: str
     size: int
     sha256: str
-    origin: str  # the site it was downloaded from
+    origin: str  # the site it was downloaded from, or "you" for one the person brought
     created: str
+    #: How far she has read it into the project; omitted for a file nobody asked her to read.
+    reading: NotRequired[Literal["waiting", "read", "partly", "cannot"]]
+    unread: NotRequired[str]  # partly, cannot: what she could not read, in plain words
 
 
 class FileList(TypedDict):

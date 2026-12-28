@@ -20,7 +20,7 @@ from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any, cast
 from urllib.parse import urlsplit
 
-from athena import wake
+from athena import clock, wake
 from athena.clock import mint, now_iso
 from athena.codes import sentences_of
 from athena.contracts import (
@@ -436,7 +436,7 @@ class Routines:
         if rows[0]["kind"] == "fetch" and not self._trusted(rows[0]["space_id"], rows[0]["url"] or ""):
             return False  # it waits on the signature for its site
         at = self.due_at(routine_id, int(rows[0]["cadence_s"]), rows[0]["created"])
-        return at <= (now or datetime.now(UTC))
+        return at <= (now or clock.now())
 
     # --- writing ------------------------------------------------------------------------------------
 

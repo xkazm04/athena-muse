@@ -20,7 +20,7 @@ same project open in both:
   panel, L2 on a record, the sheet with a card to sign, the dock and its suggestions, and each reply
   placement: Floating while she speaks and at rest, Header and Corner.
 - **Develop** (Papertrail): her outcome while she speaks, the outcome, the three paths, Grow.
-- **Places:** home, projects, a project's own page, memory, her book and its costs, the chores.
+- **Places:** home, projects, a project's own page, memory, her book and its costs, the chores (since taken out).
 - **Settings:** Look, engine and voice.
 - **Twins:** the overview, empty on the showcase daemon and full over the twins' generated fixture
   (`lumen/twins/fixture/`, its `GET /twins` answered from it in the browser).

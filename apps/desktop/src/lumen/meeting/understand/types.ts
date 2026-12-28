@@ -92,5 +92,3 @@ export type Meaning =
   | { kind: "said"; as?: "hello" | "thanks" | "praise" }
   /** Noise, a nod, half a sentence. */
   | { kind: "nothing" };
-
-export type Kind = Meaning["kind"];

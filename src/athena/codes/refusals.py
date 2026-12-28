@@ -52,8 +52,6 @@ CODES: dict[str, Entry] = {
     "refusals.busy.erasing": "this project is being erased",
     "refusals.busy.here": "Athena is working in this project; try again when she is done",
     "refusals.busy.reading": "Athena is still reading this; try again when she is done",
-    "refusals.busy.this": "Athena is still working on this; try again when she is done",
-    "refusals.busy.answering": "Athena is still answering; try again when she is done",
     "refusals.busy.working": "Athena is working; try again when she is done",
     "refusals.busy.twin": "Athena is still working on this twin; try again when she is done",
     "refusals.busy.routine": "That routine is running already",

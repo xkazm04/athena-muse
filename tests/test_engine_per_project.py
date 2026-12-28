@@ -240,10 +240,6 @@ def test_every_project_surface_builds_for_its_project(
     twin = client.post("/twins", json={"space_id": twin_space}).json()["id"]
     assert client.post(f"/twins/{twin}/say", json={"text": ""}).json()["reason"] == "spy"
     assert asked[-1] == twin_space
-    # A draft's stage turn: the draft makes its own project.
-    draft = client.post("/drafts", json={"need": "track my invoices"}).json()
-    assert client.post(f"/drafts/{draft['id']}/say", json={"text": ""}).json()["reason"] == "spy"
-    assert asked[-1] == draft["space_id"] and draft["space_id"]
     # The person's turn.
     assert client.post("/run", json={"text": "hi", "space_id": twin_space}).json()["reason"] == "spy"
     assert asked[-1] == twin_space

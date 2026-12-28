@@ -5,7 +5,6 @@ tables are erased with the project (spaces.erase) and carried by an export."""
 from __future__ import annotations
 
 import json
-import re
 from typing import Any, cast
 
 from athena.buildup import BUILDUP_PREFIX
@@ -13,8 +12,6 @@ from athena.clock import mint, now_iso
 from athena.contracts import BRIEF_MAX, BuildUpPlan, WorkspaceSpec
 from athena.errors import ApiError
 from athena.store import Store
-
-BUILDUP_ID = re.compile(re.escape(BUILDUP_PREFIX) + r"[0-9a-f]{12}")
 
 #: What a row keeps. The blueprint, the picture, the signature, the carry and the previews are computed.
 Kept = dict[str, Any]

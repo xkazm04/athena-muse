@@ -32,7 +32,7 @@ export interface Page {
   rightLabel: string;
 }
 
-/** A page a window adds after the conversation (the main window's report, chore, costs...). */
+/** A page a window adds after the conversation (the main window's report, costs...). */
 export type BackPage = Omit<Page, "kind" | "num" | "stopped" | "live"> & { glyph: string };
 
 const SIM_BAND = "Simulated - connect Muse in the main window for real answers";

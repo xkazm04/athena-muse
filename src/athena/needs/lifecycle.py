@@ -1,6 +1,6 @@
 """A need's life (docs/concepts/next-gen-ui/LIFECYCLE.md §1, §4): started by its first words, kept for
-`need_keep_days` after the person last talked to it, then erased with its conversation, records and files;
-or made a project, with its page as it stands.
+`need_keep_days` after the person last used it (a turn, a tick), then erased with its conversation, records
+and files; or made a project, with its page as it stands.
 
 A need is a space with `life` `once`: parts, records, files and cards work in it as in a project. It is not
 listed with the projects, not counted to their cap, runs no routine, is not shared, and writes nothing to
@@ -91,13 +91,16 @@ def touch(daemon: Daemon, space_id: str) -> None:
 
 
 def expiries(daemon: Daemon) -> dict[str, datetime]:
-    """When each need is forgotten: from when it was last talked to, by the days as they are set now."""
+    """When each need is forgotten: from when it was last used, by the days as they are set now. A list that
+    is ticked in the shop and never written to again is in use: every record kept in it counts."""
     rows = daemon.store.query(
-        "SELECT s.id, COALESCE((SELECT MAX(t.created) FROM turns t WHERE t.space_id = s.id), s.created)"
-        " AS talked FROM spaces s WHERE s.life = 'once'"
+        "SELECT s.id, MAX(s.created,"
+        " COALESCE((SELECT MAX(t.created) FROM turns t WHERE t.space_id = s.id), ''),"
+        " COALESCE((SELECT MAX(r.created) FROM records r WHERE r.space_id = s.id), '')) AS used"
+        " FROM spaces s WHERE s.life = 'once'"
     )
     days = timedelta(days=Params(daemon.settings).number("need_keep_days"))
-    return {r["id"]: talked + days for r in rows if (talked := clock.parse_iso(r["talked"])) is not None}
+    return {r["id"]: used + days for r in rows if (used := clock.parse_iso(r["used"])) is not None}
 
 
 def _restamp(daemon: Daemon) -> None:

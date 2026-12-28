@@ -5,6 +5,8 @@ from __future__ import annotations
 from typing import Any, Literal, NotRequired, TypedDict
 
 from athena.contracts.base import AnswerSource, EngineId, Phrase, RecordKind
+from athena.contracts.own import OwnSet
+from athena.contracts.pages import PagePromise
 from athena.contracts.projects import CodingAgent, Retention, SpaceSummary
 from athena.contracts.stream import DoneEvent, ErrorEvent, StartEvent, TextEvent, TurnStamp
 from athena.contracts.trust import KeepApplied, KeepBody, KeepReview, Receipt, SpendCaps
@@ -204,6 +206,13 @@ class KindPayload(TypedDict):
     extra: NotRequired[dict[str, Any]]
 
 
+class QuestionHeard(TypedDict):
+    """Something the person had already said that this question rests on, so they see they were heard."""
+
+    what: str
+    value: str
+
+
 class Question(TypedDict):
     """One question of the plan (FRAMEWORK §4). It earns its place only if one of its options changes
     the blueprint."""
@@ -221,6 +230,7 @@ class Question(TypedDict):
     options: list[QuestionOption]
     when: NotRequired[list[Condition]]  # asked only while this holds
     material: NotRequired[KindMaterial]  # a registered kind's stage
+    heard: NotRequired[list[QuestionHeard]]
 
 
 class DevelopDefault(TypedDict):
@@ -264,6 +274,10 @@ class BuildUpPlan(TypedDict):
     develop: DevelopDefault
     done: list[str]  # what "done" means
     example: NotRequired[PlanExample]  # a scripted replay of a golden path; omitted for a real plan
+    #: What the project's own page will stand on, and what that page promises; omitted on a plan made before
+    #: a project had a page of its own.
+    own: NotRequired[OwnSet]
+    promise: NotRequired[PagePromise]
 
 
 class Answer(TypedDict):
@@ -325,6 +339,10 @@ class AccessGrant(TypedDict):
     label: str
     kind: PartSourceKind
     access: Literal["read"]
+    #: `signed`: it stands; `gone`: the person took it back since. Omitted on a grant signed before either
+    #: was kept, which reads as `signed`.
+    state: NotRequired[Literal["signed", "gone"]]
+    enforced: NotRequired[bool]  # the daemon itself refuses what this does not allow; omitted: it does not
 
 
 class AssumedLine(TypedDict):
@@ -367,6 +385,11 @@ class AccessSignature(TypedDict):
     setup: NotRequired[list[str]]
     #: A folder's onboarding only: the priorities and goals the signature agrees to, as a run is told them.
     work: NotRequired[list[SignedPriority]]
+    #: With a page of its own: what the project will keep, and each figure's sentence as it will be counted
+    #: (`OwnFigure.says`); omitted together when it has none.
+    keeps: NotRequired[list[str]]
+    counts: NotRequired[list[str]]
+    page_cost_usd: NotRequired[float]  # what writing the page will take, est.; omitted when nobody can say
 
 
 class CarryLine(TypedDict):
@@ -424,6 +447,8 @@ class BuildUp(TypedDict):
     #: She waits to hear where the software of this request is built (POST /buildups/{id}/folder); there is
     #: no plan before that.
     place: NotRequired[FolderAsk]
+    #: The project the page grows in while she still asks; its page is `/spaces/{page_space}/page`.
+    page_space: NotRequired[str]
     #: An idea with no folder yet: the one its signature makes, after which it is that folder's onboarding.
     makes: NotRequired[FolderMade]
     #: An adopted folder's goals are being drafted from the answers (openwork/first.py): no signature yet.

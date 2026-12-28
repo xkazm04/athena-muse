@@ -1,6 +1,6 @@
 # Asking other models
 
-Built 2026-12-28. Decision: [ADR NEXT-co](../adr/NEXT-co-a-consult-asks-once-on-the-persons-press-and-applies-nothing.md).
+Built 2026-12-28. Decision: [ADR 0135](../adr/0135-a-consult-asks-once-on-the-persons-press-and-applies-nothing.md).
 Contract: `src/athena/contracts/consult.py`. Code: `src/athena/consult/`, `src/athena/engine/strongest.py`.
 
 ## What it does

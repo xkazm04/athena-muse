@@ -131,6 +131,12 @@ export const shell = {
 
   // the shell's stand-in Use stage (shell/UseStage.tsx), superseded by src/lumen/use; its words are in en.use.ts
   // planned stages
+  // a page that broke
+  "page.failed.title": "حدث خطأ هنا",
+  "page.failed": "تعذّر عرض هذه الصفحة الآن.",
+  "page.failed.again": "عرضها مجددًا",
+  "page.failed.home": "الذهاب إلى الصفحة الرئيسية",
+
   // the dock
   "ask.label": "اسأل Athena",
   "ask.input": "اسأل Athena",
@@ -143,6 +149,10 @@ export const shell = {
   "ask.stopping": "يجري الإيقاف…",
   "ask.stopped": "توقّف هنا بطلبك.",
   "ask.unreachable": "تعذّر الوصول إلى خدمة Athena في الخلفية",
+  "ask.unsent": "لم يُرسَل",
+  "ask.unsent.why": "لم يُرسَل لأنه تعذّر الوصول إليها",
+  "ask.unsent.again": "إرسال مجددًا",
+  "ask.unsent.drop": "حذف",
   "ask.lost": "انقطع الاتصال قبل أن يكتمل ردّها. إن أكملته فسيظهر هنا.",
   "ask.lost.retry": "جلب ردّها",
   "ask.lost.unread": "ردّها ليس في المحادثة بعد.",
@@ -233,6 +243,7 @@ export const shell = {
   "sheet.working": "وُقّع. يجري تنفيذه الآن، ويمكنك إغلاق هذه النافذة.",
   "sheet.check.unworded": "ليس لدى Athena بعد كلمات واضحة لهذا النوع من الإجراءات. اقرأ كل قيمة أدناه قبل أن توقّع.",
   "sheet.exact": "التفاصيل الدقيقة",
+  "sheet.details": "التفاصيل",
   "sheet.places.previous": "البطاقة السابقة",
   "sheet.places.next": "البطاقة التالية",
   "sheet.places.at": "{at} من {n}",
@@ -243,8 +254,7 @@ export const shell = {
   "sheet.does.forget": "يزيل هذا من ذاكرتها.",
   "sheet.does.remember": "يحفظ هذا ضمن ما تعرفه.",
   "sheet.does.remember.replace": "يحفظ هذا ويزيل المعلومة التي يحلّ محلها.",
-  "sheet.does.portal_act": "ينفّذ إجراءً في تطبيق تدريبي لإحدى المهام.",
-  "sheet.does.run_merge": "يدمج عمل وكيل في شيفرتك.",
+  "sheet.does.run_merge": "يُدخل جزءًا مكتملًا في مشروعك، في نسخة جديدة.",
   "sheet.does.twin_send": "يرسل هذه الرسالة باسمك.",
   "sheet.does.twin_copy": "لا يرسل شيئًا: تنسخ الكلمات وترسلها بنفسك.",
   "sheet.does.twin_note": "يكتب هذه الملاحظة في صفحتك على Notion.",

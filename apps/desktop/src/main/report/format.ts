@@ -1,7 +1,7 @@
 // Plain words for what the report shows. Nothing here computes a number: every figure is the daemon's,
 // and the screen only formats it.
 
-import type { RecordItem, ReportView, ThreadChannel, TrackVerdict } from "../../lib/contract";
+import type { RecordItem, ThreadChannel, TrackVerdict } from "../../lib/contract";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -24,15 +24,6 @@ export function rel(iso: string | undefined, now: Date): string {
   y.setDate(y.getDate() - 1);
   if (d.toDateString() === y.toDateString()) return "yesterday";
   return day(iso);
-}
-
-/** How old a report may be before each part says "as of ...". */
-export const STALE_MS = 30 * 60 * 1000;
-
-export function isStale(view: ReportView, now: Date, failed = false): boolean {
-  if (failed) return true;
-  const t = new Date(view.rendered_at).getTime();
-  return Number.isFinite(t) && now.getTime() - t > STALE_MS;
 }
 
 /** "1,204"; the daemon's figure, formatted only. */
@@ -130,16 +121,6 @@ export const str = (item: RecordItem, field: string): string | undefined => {
   const v = item.body[field];
   return typeof v === "string" && v ? v : undefined;
 };
-
-/** The genres already used on a project's tracks, most used first, for the queue's suggestions. */
-export function genresOf(tracks: RecordItem[]): string[] {
-  const n = new Map<string, number>();
-  for (const t of tracks) {
-    const g = str(t, "genre")?.trim();
-    if (g) n.set(g, (n.get(g) ?? 0) + 1);
-  }
-  return [...n.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([g]) => g);
-}
 
 /** "1 part could not be shown" (the screen never says "block"; see the WP1.3 report). */
 export const droppedLine = (n: number): string => `${n} ${n === 1 ? "part" : "parts"} could not be shown`;

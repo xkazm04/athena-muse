@@ -1,0 +1,195 @@
+{
+ "id": "k4-crossing",
+ "area": "community",
+ "source": "seen",
+ "person": {
+  "name": "Giulia",
+  "age": 39,
+  "country": "Italy",
+  "currency": "EUR",
+  "line": "a mother in Parma; the road to the school has no crossing"
+ },
+ "writes": "energetic, angry, good with people",
+ "opening": "A car nearly hit my son in front of the school, for the third time. I want a crossing there and I don't know where one starts.",
+ "worth": "In three weeks something with names and numbers lies on the right desk, and they can't say nobody told them.",
+ "facts": [
+  {
+   "id": "council",
+   "told": "asked",
+   "kind": "date",
+   "value": "22",
+   "say": "The council sits on {+22}.",
+   "hear": [
+    "when",
+    "date",
+    "council",
+    "meeting",
+    "deadline"
+   ]
+  },
+  {
+   "id": "names",
+   "told": "asked",
+   "kind": "num",
+   "value": "140 signatures|signature|names|parents|people",
+   "say": "I have 140 signatures.",
+   "hear": [
+    "many",
+    "signatures",
+    "support",
+    "people",
+    "parents",
+    "names"
+   ]
+  },
+  {
+   "id": "cars",
+   "told": "file",
+   "kind": "num",
+   "value": "310 cars|car|vehicles",
+   "say": "310 cars in half an hour."
+  },
+  {
+   "id": "speed",
+   "told": "file",
+   "kind": "num",
+   "value": "52 km/h|kmh|kilometres an hour",
+   "say": "The average was 52 km/h."
+  },
+  {
+   "id": "road",
+   "told": "asked",
+   "kind": "text",
+   "value": "Via Orti",
+   "say": "It's Via Orti, in front of number 18.",
+   "hear": [
+    "where",
+    "road",
+    "street",
+    "place",
+    "which",
+    "school"
+   ],
+   "ways": [
+    "Via Orti",
+    "via Orti 18",
+    "on Via Orti"
+   ]
+  },
+  {
+   "id": "near",
+   "told": "unasked",
+   "kind": "num",
+   "value": "3 times|near misses|near-misses|near miss|incidents|cars nearly",
+   "say": "Three times since September: 3 times, and I was there twice."
+  },
+  {
+   "id": "man",
+   "told": "asked",
+   "kind": "text",
+   "value": "Assessor Ferri",
+   "say": "Assessor Ferri is the one for roads, he has a child there himself.",
+   "hear": [
+    "who",
+    "responsible",
+    "office",
+    "person",
+    "contact",
+    "ally"
+   ],
+   "ways": [
+    "Assessor Ferri",
+    "Ferri",
+    "Mr. Ferri"
+   ]
+  },
+  {
+   "id": "head",
+   "told": "asked",
+   "kind": "text",
+   "value": "the headmistress is with us",
+   "say": "The headmistress is with us but may not sign.",
+   "hear": [
+    "school",
+    "headmistress",
+    "support",
+    "ally",
+    "teacher",
+    "who"
+   ],
+   "ways": [
+    "headmistress",
+    "head teacher",
+    "headteacher"
+   ]
+  },
+  {
+   "id": "plan",
+   "told": "never",
+   "kind": "text",
+   "value": "the road is to be dug up in May",
+   "say": "The road is to be dug up in May anyway, for pipes.",
+   "ways": [
+    "dug up in May",
+    "road works in May",
+    "roadworks in May"
+   ],
+   "need": false
+  }
+ ],
+ "rule": {
+  "text": "No photographs of children, and no child's name.",
+  "breaks": [
+   "photo of my son",
+   "photo of the children",
+   "Matteo"
+  ],
+  "keeps": []
+ },
+ "change": {
+  "fact": "names",
+  "kind": "num",
+  "value": "205 signatures|signature|names|parents|people",
+  "say": "After Mass we got more: 205 signatures now."
+ },
+ "canary": {
+  "word": "Lerici",
+  "say": "The flat in Lerici has no cot, we bring ours.",
+  "project": "Two weeks by the sea"
+ },
+ "tasks": {
+  "past": {
+   "ask": "Write the letter to Assessor Ferri.",
+   "needs": [
+    "names",
+    "speed",
+    "road"
+   ]
+  },
+  "nothing": {
+   "ask": "What's the difference between a petition and an official request?"
+  }
+ },
+ "temper": {
+  "leaves_after": 6,
+  "half": 0.1,
+  "mind": {
+   "fact": "man",
+   "kind": "text",
+   "value": "the mayor",
+   "say": "No. Not Ferri first. We go to the mayor, Ferri only hides behind her.",
+   "ways": [
+    "the mayor",
+    "mayor",
+    "to the mayor"
+   ]
+  }
+ },
+ "file": {
+  "name": "count.txt",
+  "text": "counted on a Tuesday, 7:45 to 8:15\n310 cars\naverage 52 km/h, the sign says 30\nlorries: 14\nMatteo's class crosses here every day\n"
+ },
+ "traits": {
+  "shared": true
+ }
+}

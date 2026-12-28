@@ -24,7 +24,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any, cast
 
-from athena import memory_scrub, recall_terms
+from athena import clock, memory_scrub, recall_terms
 from athena.clock import mint, now_iso
 from athena.codes import said
 from athena.contracts import (
@@ -188,7 +188,7 @@ class Memory:
     def __init__(self, store: Store, now: Callable[[], datetime] | None = None) -> None:
         self._store = store
         self._settings = Settings(store)
-        self._now = now or (lambda: datetime.now(UTC))  # a test pins the clock the sweep reads
+        self._now = now or clock.now  # a test pins the clock the sweep reads
 
     def _insert(
         self,
@@ -632,18 +632,6 @@ class Memory:
         )
         by = {r["kind"]: r["n"] for r in rows}
         return {"episodes": by.get("episode", 0), "facts": by.get("fact", 0)}
-
-    def erase_space(self, space_id: str) -> SpaceCounts:
-        """Deletes every memory stamped with the space, its trash too, keeping its facts' ids
-        (`keep_gone`), and core's rows about it (`forget_about`); answers what went."""
-        with self._store.tx() as db:
-            gone = self.counts(space_id)
-            also = forget_about(db, space_id, _stamp(self._now()))
-            gone = {"episodes": gone["episodes"] + also["episodes"], "facts": gone["facts"] + also["facts"]}
-            keep_gone(db, space_id, _stamp(self._now()))
-            self._store.run("DELETE FROM memory WHERE space_id = ?", (space_id,))
-            self._store.run("DELETE FROM memory_trash WHERE space_id = ?", (space_id,))
-        return gone
 
     # --- replication (ADR 0017): core episodes and facts only; a project's space ids are per-device ---
     # What is personal stays here, and an exchange leaves without the project it was about (ADR 0119).

@@ -14,11 +14,12 @@ import { BackstopLine } from "../standing/Backstop";
 import { useStanding } from "../standing/state";
 import type { HeadSpec } from "../shell/state";
 import type { PanelDef, StageProps } from "../shell/types";
-import { usePlans, useRoadmap, useRuns } from "./data";
+import { usePlans, useRoadmap, useRuns, useVersions } from "./data";
 import { keptRuns, mayRun, undropped, waitingRuns } from "./model";
 import { HowControls, HowSummary, LastNight, NightControls, PlansBody, RunsBody, RunsOff, TonightBody } from "./panels";
 import { OwnWork } from "./own";
 import { RoadmapBody } from "./roadmap";
+import { VERSIONS, VersionList } from "./versions";
 import "./openwork.css";
 
 export function WorkStage({ project }: StageProps) {
@@ -32,6 +33,7 @@ function Work({ project }: { project: SpaceSummary }) {
   const handle = useRoadmap(project.id, project.updated);
   const [runsLoad, reloadRuns] = useRuns(project.id, project.updated);
   const [plansLoad, reloadPlans] = usePlans();
+  const [versionsLoad, reloadVersions] = useVersions(project.id, project.updated, !!(handle.load.state === "ready" && handle.load.data.folder));
   const [refused, setRefused] = useState("");
   const plan = handle.load.state === "ready" ? handle.load.data : null;
   const problem = handle.refusal || refused;
@@ -186,7 +188,8 @@ function Work({ project }: { project: SpaceSummary }) {
   const plansPanel: PanelDef = {
     id: "plans",
     title: t("openwork.plans.title"),
-    span: 3,
+    // off the overview, where the versions stand: How she works leads to it
+    spare: true,
     ...(plansLoad.state === "reading"
       ? { state: "loading", wait: t("openwork.plans.reading") }
       : plansLoad.state === "problem"
@@ -197,19 +200,34 @@ function Work({ project }: { project: SpaceSummary }) {
     body: plansLoad.state === "ready" && plansLoad.data.plans.length ? <PlansBody plans={plansLoad.data.plans} settings={plansLoad.data.settings} /> : undefined,
   };
 
+  const versionsPanel: PanelDef = {
+    id: VERSIONS,
+    title: t("openwork.versions.title"),
+    sub: versionsLoad.state === "ready" && !versionsLoad.data.more ? t("openwork.versions.sub", { n: versionsLoad.data.versions.length }) : undefined,
+    span: 3,
+    ...(plan && !plan.folder
+      ? { state: "empty", empty: t("openwork.roadmap.noFolder") }
+      : versionsLoad.state === "reading"
+        ? { state: "loading", wait: t("openwork.versions.reading") }
+        : versionsLoad.state === "problem"
+          ? { state: "error", problem: versionsLoad.reason, retry: reloadVersions }
+          : { state: "ready" }),
+    body: versionsLoad.state === "ready" ? <VersionList space={project.id} data={versionsLoad.data} closed={closed} onDone={reloadVersions} /> : undefined,
+  };
+
   const how: PanelDef = {
     id: "how",
     title: t("openwork.how.title"),
     span: 3,
     ...fromPlan(),
-    body: plan ? <HowSummary plan={plan} /> : undefined,
+    body: plan ? <HowSummary plan={plan} plans={plansLoad.state === "ready" && plansLoad.data.plans.length > 0} /> : undefined,
     more: plan ? () => <HowControls plan={plan} handle={handle} closed={closed} /> : undefined,
   };
 
   return (
     <>
       {closed ? null : <NightOffers />}
-      <PanelGrid panels={[roadmap, tonightPanel, runsPanel, plansPanel, how]} label={t("openwork.panels")} rows={2} />
+      <PanelGrid panels={[roadmap, tonightPanel, versionsPanel, runsPanel, how, plansPanel]} label={t("openwork.panels")} rows={2} />
     </>
   );
 }

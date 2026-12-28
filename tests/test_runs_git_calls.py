@@ -21,11 +21,12 @@ __all__ = ["kit"]
 #: Counted 24 Dec 2026 on Windows with git 2.56, the same on every run: no setup, one check, no submodule.
 #: Before the questions were joined these were 23, 17 and 35. A question asked again on purpose, just
 #: before the merge, is in the last. Raise one only for a question that has to be asked.
-MOST_TO_REVIEW, MOST_TO_MERGE, MOST_TO_CHECKED_MERGE = 18, 12, 25
+#: Three more for each merge since 28 Dec 2026: whether the piece is in, its branch removed, its number.
+MOST_TO_REVIEW, MOST_TO_MERGE, MOST_TO_CHECKED_MERGE = 18, 15, 28
 #: Counted 26 Dec 2026, the same way: a run that starts from the work of one that waits (ADR 0102), its
 #: merge right after that one's, and taking it off that one's work when that is declined. The last asks
 #: whether the branch has the declined work by another way (a cherry-pick) before anything is moved.
-MOST_ON_ANOTHER, MOST_TO_MERGE_NEXT, MOST_TO_TAKE_OFF = 20, 12, 17
+MOST_ON_ANOTHER, MOST_TO_MERGE_NEXT, MOST_TO_TAKE_OFF = 20, 15, 17
 
 
 @contextmanager

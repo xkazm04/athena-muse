@@ -1,4 +1,4 @@
-"""Puts questions to the real models behind the seats (ADR NEXT-co) and writes who chose what, how long it
+"""Puts questions to the real models behind the seats (ADR 0135) and writes who chose what, how long it
 took and what it cost. It answers whether a second maker names something the first one missed.
 
     uv run python scripts/consult_try.py --yes-real --n 20 --data <an empty folder> --out answers.json

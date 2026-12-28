@@ -41,10 +41,11 @@ import urllib.request
 import webbrowser
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import asdict, dataclass, field
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, ClassVar, Protocol
 
+from athena import clock
 from athena.connectors import health
 from athena.connectors.health import is_quota_refusal, refresh_is_terminal
 from athena.connectors.oauth import FlowManager, OAuthFlow
@@ -52,7 +53,6 @@ from athena.connectors.seal import MemorySeal, SealPort, SealUnavailable, select
 from athena.connectors.spec import ConnectorSpec, load_builtin
 
 __all__ = [
-    "HEALTH",
     "MAX_RESPONSE_BYTES",
     "REQUEST_TIMEOUT_S",
     "CodeRefused",
@@ -78,9 +78,6 @@ REQUEST_TIMEOUT_S = 20.0
 MAX_RESPONSE_BYTES = 1_048_576
 #: Refresh ahead when under five minutes of a grant remain.
 REFRESH_FLOOR_S = 300.0
-#: Health is three-valued, rendered with its age, probed on events and never on render. A check
-#: that reached no verdict is an attempt beside it, never a fourth value (connectors/health.py).
-HEALTH: tuple[str, ...] = ("healthy", "broken", "unknown")
 #: A ``Retry-After`` the model is told is an integer of seconds, at most a day.
 RETRY_AFTER_CAP_S = 86_400
 RECORDS_FILENAME = "connections.json"
@@ -177,7 +174,7 @@ def _expires_in(grant: Mapping[str, Any], label: str, error: type[VaultError]) -
 
 
 def _now() -> datetime:
-    return datetime.now(UTC)
+    return clock.real_now()  # a real token expires on the real day
 
 
 def _iso(when: datetime | None) -> str:

@@ -1,4 +1,4 @@
-"""scripts/consult_try.py: it starts only on a yes to real calls, and writes who chose what (ADR NEXT-co)."""
+"""scripts/consult_try.py: it starts only on a yes to real calls, and writes who chose what (ADR 0135)."""
 
 from __future__ import annotations
 

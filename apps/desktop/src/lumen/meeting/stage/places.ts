@@ -154,6 +154,10 @@ export function lyingOf(p: PlaceOf, v: View, hx: number, breath: number, string:
   return [x - (p.middle[0] + LEFT) * k, string - row * k, k];
 }
 
+/** How large a form that stands on the line may be (`near`), so that the highest of her begins this far down the window
+ *  and not at its edge. `string`: the height of the line. */
+export const nearUnder = (top: number, string: number): number => (string > top ? 1 - top / string : 1);
+
 /** In a round window that is all there is, the cut she has for small sizes fills it: `x`, `y`, radius, in points of
  *  her picture. */
 export function lyingThrough([x, y, r]: readonly [number, number, number], { width, height }: View, breath: number): Lying {

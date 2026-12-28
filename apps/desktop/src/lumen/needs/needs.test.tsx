@@ -23,7 +23,6 @@ import { openShell } from "../../testing/shell";
 
 vi.mock("../../lib/api");
 vi.mock("../../lib/windows");
-vi.mock("../../theme/Backdrop", () => ({ Backdrop: () => null }));
 vi.mock("../../lib/daemon", async (real) => (await import("../../testing/quiet")).quietDaemon(await real()));
 
 const week = () => new Date(Date.now() + 7 * 86_400_000 - 60_000).toISOString();
@@ -86,7 +85,6 @@ beforeEach(() => {
   vi.mocked(api.startNeed).mockResolvedValue({ need });
   vi.mocked(api.conversation).mockResolvedValue([person, reply]);
   vi.mocked(api.cards).mockResolvedValue([]);
-  vi.mocked(api.chores).mockResolvedValue([]);
   vi.mocked(api.spaces).mockResolvedValue([]);
   vi.mocked(api.spaceReport).mockRejectedValue(new Error("not read here"));
   vi.mocked(api.memory).mockResolvedValue({ rows: [], showing: 0, total: 0 });

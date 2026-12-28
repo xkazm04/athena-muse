@@ -257,7 +257,7 @@ def test_removing_the_schedule_takes_the_moved_card(daemon: Daemon, pages: Pages
 def test_a_move_to_a_site_already_trusted_is_followed(daemon: Daemon, pages: Pages) -> None:
     space, routine = made(daemon, pages)
     with Pages() as new, LoopbackShell(daemon.relay) as shell:
-        daemon.sites.add(space, new.origin, "", f"{new.origin}/", "A chore")
+        daemon.sites.add(space, new.origin, "", f"{new.origin}/", "A page she uses")
         new.listings = [A]
         moved(shell, pages.origin, new.origin)
         run = Host(daemon, Lister).run_now(routine)

@@ -71,7 +71,6 @@ ENGINE_ENV = (
 #: Where the daemon finds programs and data, and what it trusts: an inherited one changes what a
 #: test reads, starts or admits.
 DAEMON_ENV = (
-    "ATHENA_PLAYBOOKS",
     "ATHENA_MUSE",
     "ATHENA_CHROME",
     "ATHENA_TOKEN",

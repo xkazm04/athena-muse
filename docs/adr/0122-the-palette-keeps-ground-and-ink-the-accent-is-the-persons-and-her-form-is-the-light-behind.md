@@ -1,6 +1,7 @@
 # 0122 - The palette keeps ground and ink, the accent is the person's, and her form is the light behind
 
-Status: accepted, changed by 0126 (without a colour of the person's, her form may bring one)
+Status: accepted, changed by 0126 (without a colour of the person's, her form may bring one); amended
+2026-12-28 (her ring is no longer among what her form colours: nothing read that colour)
 Date: 2026-12-27
 
 ## Context
@@ -20,7 +21,7 @@ If both were free to set anything, a choice of taste could take a warning's mean
    |---|---|---|
    | Ground, ink, lines, the colours that mean something, the frame that signs | the palette | everything the other two do not |
    | Accent | the person | buttons, links, the focus ring, small headings (`data-accent`, `--lm-own-hue`) |
-   | Atmosphere | her form | the three lights behind the page, the dots, the scrollbars, her ring (`data-her`, `--lm-her-1` to `-3`) |
+   | Atmosphere | her form | the three lights behind the page, the dots, the scrollbars (`data-her`, `--lm-her-1` to `-3`) |
 
 2. **The person chooses a hue and nothing else.** `Look.accent` is a hue on the OKLCH wheel, 0 to 359. How light and how
    strong it is, the palette decides, so it reads by night, at dusk and by day. Without one the field is left out and the

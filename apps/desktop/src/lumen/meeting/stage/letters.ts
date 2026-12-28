@@ -199,6 +199,3 @@ export function drawFaint(x: CanvasRenderingContext2D, g: Glyph): void {
   for (const m of g.marks) x.stroke(pathOf(MARKS[m]!));
   x.setLineDash([]);
 }
-
-/** The strokes of a letter, for whoever draws it elsewhere (a relief, a test). */
-export const strokesOf = (g: Glyph): string[] => [LETTERS[g.c]?.path ?? "", ...g.marks.map((m) => MARKS[m]!)].filter(Boolean);

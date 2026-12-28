@@ -5,7 +5,7 @@
 // the next run agree; each is painted at once, and a refusal shows beside its control while the stored choice
 // shows again. `#avatar` asks for the first three with her on the stage (lumen/avatar).
 
-import { useState } from "react";
+import { type CSSProperties, useState } from "react";
 import * as api from "../../lib/api";
 import type { Look, MotionChoice, ThemeChoice, TypeScale } from "../../lib/contract";
 import { useMain } from "../../main/store";
@@ -16,6 +16,7 @@ import { useByClock, useKept } from "../avatar/now";
 import { ALL_FORMS, FORMS } from "../meeting/forms";
 import { LIGHT_OF } from "../meeting/lights";
 import { Seats } from "../meeting/Seats";
+import { fitting } from "../meeting/seats/row";
 import { inOtherLight } from "../motion/light";
 import { REPLY_PLACEMENTS, choosePref, letGo, useLocalPrefs, type ReplyPlacement } from "../prefs";
 import { PALETTES, PALETTE_INFO, type Palette } from "../theme/palette";
@@ -145,7 +146,7 @@ function LookDetail() {
       </Section>
       <Section title={t("settings.look.form")} hint={t("settings.look.form.hint")}>
         {/* the row of the first meeting: the one who is with you has left her seat */}
-        <div className="lm-st-forms">
+        <div className="lm-st-forms" style={{ "--lm-st-forms": fitting(forms.length) } as CSSProperties}>
           <Seats
             forms={forms}
             light={LIGHT_OF[prefs.palette]}

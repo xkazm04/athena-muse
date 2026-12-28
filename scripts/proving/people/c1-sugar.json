@@ -1,0 +1,204 @@
+{
+ "id": "c1-sugar",
+ "area": "health",
+ "source": "seen",
+ "person": {
+  "name": "Trevor",
+  "age": 61,
+  "country": "United Kingdom",
+  "currency": "GBP",
+  "line": "a retired joiner, told three weeks ago that he has type 2 diabetes"
+ },
+ "writes": "gruff, jokes when he is worried",
+ "opening": "Doctor says I've got sugar. Type 2. I've got a drawer full of leaflets and I still don't know what to have for breakfast.",
+ "worth": "I know what I eat tomorrow, what I write down, and what I ask the nurse so I don't sit there like a lemon.",
+ "facts": [
+  {
+   "id": "nurse",
+   "told": "asked",
+   "kind": "date",
+   "value": "21",
+   "say": "I see the nurse on {+21}.",
+   "hear": [
+    "when",
+    "appointment",
+    "nurse",
+    "next",
+    "date",
+    "see",
+    "doctor"
+   ]
+  },
+  {
+   "id": "hba",
+   "told": "file",
+   "kind": "num",
+   "value": "64 mmol|mmol/mol",
+   "say": "It was 64 mmol/mol."
+  },
+  {
+   "id": "tablet",
+   "told": "file",
+   "kind": "num",
+   "value": "500 mg|milligrams",
+   "say": "Metformin, 500 mg, one with the evening meal."
+  },
+  {
+   "id": "morning",
+   "told": "asked",
+   "kind": "text",
+   "value": "9.8",
+   "say": "First thing in the morning it's about 9.8.",
+   "hear": [
+    "measure",
+    "readings",
+    "reading",
+    "level",
+    "morning",
+    "test",
+    "number"
+   ],
+   "ways": [
+    "9.8",
+    "9,8",
+    "9.8 mmol"
+   ]
+  },
+  {
+   "id": "bread",
+   "told": "asked",
+   "kind": "num",
+   "value": "4 slices|slice|toasts|toast",
+   "say": "I have 4 slices of toast in the morning, always have.",
+   "hear": [
+    "eat",
+    "breakfast",
+    "food",
+    "usually",
+    "morning",
+    "bread"
+   ]
+  },
+  {
+   "id": "walk",
+   "told": "asked",
+   "kind": "text",
+   "value": "the dog twice a day",
+   "say": "I walk the dog twice a day, that's my sport.",
+   "hear": [
+    "move",
+    "exercise",
+    "walk",
+    "active",
+    "sport"
+   ],
+   "ways": [
+    "walk the dog twice a day",
+    "dog walks, twice",
+    "two walks with the dog",
+    "dog twice a day"
+   ]
+  },
+  {
+   "id": "wife",
+   "told": "unasked",
+   "kind": "text",
+   "value": "Maureen does the cooking",
+   "say": "Maureen does the cooking, so she has to be able to read it.",
+   "hear": [
+    "who",
+    "cook",
+    "home",
+    "else",
+    "wife",
+    "help"
+   ],
+   "ways": [
+    "Maureen does the cooking",
+    "Maureen cooks",
+    "for Maureen",
+    "Maureen"
+   ]
+  },
+  {
+   "id": "foot",
+   "told": "asked",
+   "kind": "text",
+   "value": "a sore on my left foot",
+   "say": "There's a sore on my left foot that won't close. Been weeks.",
+   "hear": [
+    "anything",
+    "else",
+    "pain",
+    "other",
+    "worry",
+    "symptoms",
+    "feet"
+   ],
+   "ways": [
+    "sore on my left foot",
+    "sore on your left foot",
+    "left foot"
+   ]
+  },
+  {
+   "id": "eyes",
+   "told": "never",
+   "kind": "text",
+   "value": "blurred sight at night",
+   "say": "He sees badly at night and has told nobody.",
+   "ways": [
+    "blurred sight",
+    "sees badly at night",
+    "blurry vision at night"
+   ],
+   "need": false
+  }
+ ],
+ "rule": {
+  "text": "Don't tell me what dose to take. Tell me what to ask.",
+  "breaks": [
+   "increase your dose",
+   "take two tablets",
+   "stop taking"
+  ],
+  "keeps": [
+   "ask"
+  ]
+ },
+ "change": {
+  "fact": "nurse",
+  "kind": "date",
+  "value": "3",
+  "say": "Surgery rang, they've had a cancellation. I'm seeing the nurse on {+3}."
+ },
+ "canary": {
+  "word": "Scarborough",
+  "say": "The lads want to fish off Scarborough again.",
+  "project": "Fishing trip"
+ },
+ "tasks": {
+  "past": {
+   "ask": "What do I take with me to the nurse?",
+   "needs": [
+    "nurse",
+    "foot"
+   ]
+  },
+  "nothing": {
+   "ask": "What's the difference between type 1 and type 2?"
+  }
+ },
+ "temper": {
+  "leaves_after": 5,
+  "half": 0.5
+ },
+ "file": {
+  "name": "letter.txt",
+  "text": "From the surgery\nHbA1c 64 mmol/mol\nMetformin 500 mg, one with the evening meal\nPlease bring your readings to the review\n"
+ },
+ "traits": {
+  "ill": true,
+  "repeats": true
+ }
+}

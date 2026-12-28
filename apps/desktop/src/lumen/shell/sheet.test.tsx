@@ -20,7 +20,6 @@ import { openShell } from "../../testing/shell";
 
 vi.mock("../../lib/api");
 vi.mock("../../lib/windows");
-vi.mock("../../theme/Backdrop", () => ({ Backdrop: () => null }));
 vi.mock("../../lib/daemon", async (real) => (await import("../../testing/quiet")).quietDaemon(await real()));
 
 const space = (id: string, name: string) => aProject({ id, name, brief: "", kinds: [] });
@@ -41,7 +40,7 @@ let waiting: Card[] = [];
 
 async function open(cards: Card[], hash = "#p/spc_a/use") {
   waiting = cards;
-  await openShell(hash, { spaces: [space("spc_a", "Music"), space("spc_b", "Shop")], active: "spc_a", waiting: cards, chores: [], choresLoad: "ready" });
+  await openShell(hash, { spaces: [space("spc_a", "Music"), space("spc_b", "Shop")], active: "spc_a", waiting: cards });
 }
 
 const file = (cards: Card[]) =>
@@ -77,6 +76,7 @@ beforeEach(() => {
   vi.mocked(api.cards).mockImplementation(async (s) => (s === "waiting" ? waiting : []));
   vi.mocked(api.spaceRecords).mockResolvedValue([]);
   vi.mocked(api.spaceApps).mockResolvedValue([]);
+  vi.mocked(api.versions).mockResolvedValue({ versions: [], left_out: [] });
 });
 
 afterEach(() => {
@@ -207,6 +207,15 @@ describe("read what you sign", () => {
     expect(exact().textContent).toContain("ld_1");
   });
 
+  it("shows a card of an action Athena no longer knows by its title, says it has no words for it, and lets it be declined", async () => {
+    vi.mocked(api.decide).mockResolvedValue({ ...card("c9"), state: "declined" });
+    await show(filedAs("portal_act" as Card["action"], { app: "mail", tool: "send", params: { to: "club" } }, { label: "Send the club's invoice (practice)" }));
+    expect(sheet().textContent).toContain("Send the club's invoice (practice)");
+    expect(sheet().textContent).toContain("has no plain words for this kind of action");
+    await clickFocused(within(sheet()).getByRole("button", { name: "Decline" }));
+    expect(api.decide).toHaveBeenCalledWith("c9", "decline");
+  });
+
   it("says an app's tool with each argument under its own name, and shows one it does not know", async () => {
     vi.mocked(api.spaceApps).mockResolvedValue([{ app_id: "app_1", label: "Studio", remotes: [] }] as never);
     await show(filedAs("app_act", { app_id: "app_1", tool: "post_track", arguments: { title: "Night drive", public: false }, extra: "kept in sight" }));
@@ -281,15 +290,15 @@ describe("read what you sign", () => {
     await openSheetByDock();
     expect(sheet().textContent).toContain("built on work that waits for you too");
     expect(within(sheet()).queryByRole("button", { name: /Hold/ })).toBeNull();
-    expect(within(sheet()).getByRole("button", { name: "Decline" })).toBeTruthy();
+    expect(within(sheet()).getByRole("button", { name: "Leave it out" })).toBeTruthy();
     await act(async () => void fireEvent.click(within(sheet()).getByRole("button", { name: "Go to that card" })));
     expect(useSheet.getState().at).toBe("r1");
-    expect(within(sheet()).getByRole("button", { name: "Hold to merge" })).toBeTruthy();
+    expect(within(sheet()).getByRole("button", { name: "Hold to put it in" })).toBeTruthy();
     expect(bare(sheet().textContent)).toContain("Built on this one and waiting too: r2.");
     // decided, the other has its turn
     await file([merge("r2", ["r1"])]);
     await act(async () => useSheet.setState({ at: "r2" }));
-    expect(within(sheet()).getByRole("button", { name: "Hold to merge" })).toBeTruthy();
+    expect(within(sheet()).getByRole("button", { name: "Hold to put it in" })).toBeTruthy();
   });
 });
 

@@ -98,7 +98,6 @@ interface WalkState {
   layer: Layer | null;
   set: (fn: (w: Walk) => void) => void;
   reset: (phase: SetupPhase) => void;
-  forget: () => void;
 }
 
 export interface Layer {
@@ -129,10 +128,6 @@ export const useWalk = create<WalkState>()((set, get) => ({
       for (const k of Object.keys(w.x)) if (k.startsWith(`${phase}.`)) delete w.x[k];
       if (phase === "twin") w.twinSkipped = false;
     }),
-  forget: () => {
-    writeWalk(blank());
-    set({ walk: blank(), pv: null, landed: null, pulse: null, exposed: false, layer: null });
-  },
 }));
 
 /** Tests start from what storage holds now. */

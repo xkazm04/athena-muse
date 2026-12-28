@@ -13,7 +13,6 @@ from __future__ import annotations
 
 import re
 from abc import ABC, abstractmethod
-from difflib import SequenceMatcher
 from typing import Any, ClassVar, Protocol, cast
 
 from athena.app import Daemon
@@ -24,7 +23,6 @@ from athena.contracts import (
     SUGGESTIONS_MAX,
     SUGGESTIONS_MIN,
     Ask,
-    NodeSite,
     Sketch,
     SketchNode,
     SketchOp,
@@ -62,23 +60,12 @@ def _or(items: tuple[str, ...]) -> str:
 
 
 def sketch_tool(rubric: Rubric, subject: str) -> dict[str, Any]:
-    """The `sketch` tool over the rubric's kinds and places; `subject` is what the sketch draws. On a
-    rubric with `app` nodes it takes a node's real website too (ADR 0014)."""
-    sited = (
-        {
-            "site": "add or change, app nodes only: the real website's address where this happens, like "
-            "https://portal.example.org, when the person named it or it is certain; never invent one. "
-            "It stays your proposal until the person confirms it"
-        }
-        if "app" in rubric.kinds
-        else {}
-    )
+    """The `sketch` tool over the rubric's kinds and places; `subject` is what the sketch draws."""
     return _tool(
         "sketch",
         f"Change the sketch of {subject} at once: add a node, change one, remove a node or a link, "
         "or link two nodes. Places never move; a new node takes the next place.",
-        sited
-        | {
+        {
             "op": "add, change, remove or link",
             "id": "The node's id (add: optional, one is given if empty; change and remove: required)",
             "kind": f"{_or(rubric.kinds)} (add: required)",
@@ -167,32 +154,10 @@ class Design(Protocol):
         ...
 
 
-#: Her new guesses per reply (pieces not in the person's words). Measured: without a cap one engine drew
-#: every place in pencil on the first reply and asked nothing (onboarding parity baseline, case 2).
-PROPOSALS_MAX = 2
-#: Labels of rubbed-out guesses kept per draft (the oldest drop off).
-RUBBED_MAX = 30
-#: How close a new guess may come to a rubbed-out one before it counts as the same guess.
-RUBBED_LIKE = 0.85
 #: The first frame's ask result: one more silent round to draw what the person already said.
 ASKED_FIRST = (
     "Asked. Now draw everything else the person already told you, with their words as quotes; "
     "write no more words and ask nothing else."
-)
-
-
-def _norm(label: str) -> str:
-    return " ".join(label.casefold().split())
-
-
-def _rubbed(label: str, rubbed: list[str]) -> bool:
-    """Whether `label` is (nearly) a guess the person rubbed out."""
-    new = _norm(label)
-    return any(new == _norm(r) or SequenceMatcher(None, new, _norm(r)).ratio() >= RUBBED_LIKE for r in rubbed)
-
-
-TOO_MANY_PROPOSALS = (
-    f"Not drawn: at most {PROPOSALS_MAX} new guesses per reply. Ask the person about the rest instead."
 )
 
 
@@ -210,8 +175,6 @@ class SketchDesign(ABC):
     rules: ClassVar[str] = ""
     #: What the sketch draws, in the `sketch` tool's description.
     subject: ClassVar[str] = "what the person described"
-    #: Her new guesses per reply, or None for no cap (the chore's design caps them; a twin's does not).
-    proposals_max: ClassVar[int | None] = None
 
     def __init__(
         self,
@@ -222,7 +185,6 @@ class SketchDesign(ABC):
         space_id: str,
         skipped: frozenset[str] = frozenset(),
         asked: dict[str, int] | None = None,
-        rubbed: list[str] | None = None,
     ) -> None:
         self.daemon = daemon
         self.rubric = rubric
@@ -233,10 +195,6 @@ class SketchDesign(ABC):
         self.asked = dict(asked or {})
         self.applied: list[SketchOp] = []
         self.ask: Ask | None = None
-        #: Her new pieces this reply that are not the person's words (PROPOSALS_MAX caps them).
-        self.proposed = 0
-        #: Labels of her guesses the person rubbed out: listed in the frame, refused if proposed again.
-        self.rubbed = list(rubbed or [])
         #: The first frame (an empty sketch) may take one more silent round after her question.
         self.first = not sketch["nodes"]
         self._drawing_left = 0
@@ -279,16 +237,10 @@ class SketchDesign(ABC):
                 whose = "the person's" if n["origin"] == "you" else "your proposal"
                 state = "confirmed" if n["confirmed"] else "not confirmed"
                 line = f'- [{n["id"]}] {n["kind"]} in {n["slot"]}: "{n["label"]}" ({whose}, {state})'
-                if "site" in n:
-                    agreed = "confirmed" if n["site"]["confirmed"] else "your proposal"
-                    line += f"; website {n['site']['url']} ({agreed})"
                 parts.append(line)
             parts += [f"- link {e['from']} -> {e['to']}" for e in self.sketch["edges"]]
         else:
             parts.append("- (empty)")
-        if self.rubbed:
-            parts.append("### Rubbed out by the person (never propose these again; ask instead)")
-            parts += [f'- "{label}"' for label in self.rubbed]
         parts.append(
             "### Coverage now (1 = the person confirmed a node, 0.5 = only your proposals, 0 = empty, "
             "skipped = the person left it open)"
@@ -351,7 +303,7 @@ class SketchDesign(ABC):
             return f"Give {low} to {high} different short answers, separated by ' | '.", []
         if any(len(s) > LABEL_MAX for s in suggestions):
             return f"Each suggested answer is at most {LABEL_MAX} characters.", []
-        # one of the rubric's places; the chore's are Slot
+        # one of the rubric's places
         ask: Ask = {"slot": cast("Slot", slot), "text": text, "suggestions": suggestions, "follow_up": used}
         self.ask = ask
         if self.first:
@@ -369,8 +321,6 @@ class SketchDesign(ABC):
                 fields: dict[str, Any] = {
                     k: _arg(call, k) for k in ("label", "detail", "kind", "slot") if _arg(call, k)
                 }
-                if _arg(call, "site") and "app" in self.rubric.kinds:
-                    fields["site"] = {"url": _arg(call, "site")}
                 ops = [{"op": "change", "node": cast("SketchNode", {"id": _arg(call, "id"), **fields})}]
             elif op == "remove" and _arg(call, "id"):
                 ops = [{"op": "remove", "node": cast("SketchNode", {"id": _arg(call, "id")})}]
@@ -391,15 +341,9 @@ class SketchDesign(ABC):
             return f"Not drawn: {e}. The sketch is unchanged.", []
         if op == "add":
             node = applied[0]["node"]
-            guess = not node["confirmed"]  # neither the person's words nor an answer they picked
-            if guess and _rubbed(node["label"], self.rubbed):
-                return f'Not drawn: the person rubbed out "{node["label"]}". Do not propose it again.', []
-            if guess and self.proposals_max is not None and self.proposed >= self.proposals_max:
-                return TOO_MANY_PROPOSALS, []
             note = _note(node, _arg(call, "quote"), said)
         self.sketch = sketch
         self.applied += applied
-        self.proposed += sum(1 for o in applied if o["op"] == "add" and not o["node"]["confirmed"])
         return _done(applied) + note, [{"type": "sketch", "ops": applied}]
 
     def _new_node(self, call: ToolCall) -> SketchNode:
@@ -417,9 +361,6 @@ class SketchDesign(ABC):
             node["detail"] = _arg(call, "detail")
         if _arg(call, "quote"):
             node["quote"] = _arg(call, "quote")
-        if _arg(call, "site") and "app" in self.rubric.kinds:
-            # Always her pencil, even on the person's own node: they confirm the address on screen.
-            node["site"] = cast("NodeSite", {"url": _arg(call, "site"), "confirmed": False})
         return node
 
     def _next_id(self) -> str:

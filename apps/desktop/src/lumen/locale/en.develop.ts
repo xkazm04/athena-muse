@@ -9,7 +9,6 @@ export const develop = {
   "develop.toUse": "Back to Use",
   "develop.est": "est.",
   "develop.simulated": "Simulated",
-  "develop.planned": "Planned",
   "develop.basis.buildup": "From its build-up",
   "develop.basis.history": "From its history",
   "develop.basis.buildup.from": "Athena's suggestion follows what you answered about after delivery when it was built up.",

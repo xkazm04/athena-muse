@@ -261,6 +261,29 @@ CREATE TABLE IF NOT EXISTS consults (
   id TEXT PRIMARY KEY, space_id TEXT NOT NULL, surface TEXT NOT NULL, ref TEXT NOT NULL,
   body TEXT NOT NULL, state TEXT NOT NULL, started TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS consults_ref ON consults (surface, ref, started);
+CREATE TABLE IF NOT EXISTS own_sets (
+  space_id TEXT PRIMARY KEY, rev INTEGER NOT NULL, language TEXT NOT NULL, region TEXT,
+  readings TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS own_kinds (
+  space_id TEXT NOT NULL, key TEXT NOT NULL, spec TEXT NOT NULL, since TEXT NOT NULL, retired TEXT,
+  PRIMARY KEY (space_id, key));
+CREATE TABLE IF NOT EXISTS own_values (
+  space_id TEXT NOT NULL, key TEXT NOT NULL, spec TEXT NOT NULL, PRIMARY KEY (space_id, key));
+CREATE TABLE IF NOT EXISTS own_figures (
+  space_id TEXT NOT NULL, key TEXT NOT NULL, spec TEXT NOT NULL, signed TEXT, PRIMARY KEY (space_id, key));
+CREATE TABLE IF NOT EXISTS own_lists (
+  space_id TEXT NOT NULL, key TEXT NOT NULL, spec TEXT NOT NULL, PRIMARY KEY (space_id, key));
+CREATE TABLE IF NOT EXISTS pages (
+  space_id TEXT NOT NULL, n INTEGER NOT NULL, day TEXT NOT NULL, by TEXT NOT NULL, asked TEXT NOT NULL,
+  code TEXT NOT NULL, html TEXT NOT NULL, promise TEXT NOT NULL, found TEXT NOT NULL, read TEXT NOT NULL,
+  used INTEGER NOT NULL, PRIMARY KEY (space_id, n));
+CREATE TABLE IF NOT EXISTS page_changes (
+  space_id TEXT NOT NULL, n INTEGER NOT NULL, by TEXT NOT NULL, words TEXT NOT NULL, before TEXT,
+  page_before INTEGER, touched TEXT NOT NULL, of TEXT, day TEXT NOT NULL, undone TEXT,
+  PRIMARY KEY (space_id, n));
+CREATE TABLE IF NOT EXISTS fills (
+  space_id TEXT PRIMARY KEY, state TEXT NOT NULL, body TEXT NOT NULL, change INTEGER, started TEXT NOT NULL,
+  ended TEXT);
 """ + "".join(
     # A twin's parts, one table each: `owner` is the twin (a turn's is its mission), `body` the row's JSON;
     # a preview's id is the hash of the voice it was written for.
@@ -361,9 +384,25 @@ DEVELOP_TABLES = ("develop_state",)
 RUN_TABLES = ("agent_runs",)
 #: A design worked on in Think lab and every round of it (ADR 0101), by `space_id`: erased with the space.
 LAB_TABLES = ("labs", "lab_rounds")
-#: The questions the person put to other makers' models, and what they said (ADR NEXT-co): erased with the
+#: The questions the person put to other makers' models, and what they said (ADR 0135): erased with the
 #: space. One asked in a build-up that is not signed yet has no project ("") until it is.
 CONSULT_TABLES = ("consults",)
+
+#: A page of her own: what the project keeps that is its own (`own_sets` holds the set's revision, language,
+#: region and readings; the four after it one row for each kind, value, figure and list), the page's versions
+#: with their code (`pages.html`; `code` is its sha256), every change to the page or its records with what
+#: stood before it (`before`: JSON by "kind:key"; NULL once a forgotten source took it), and what is being put
+#: in. All by `space_id`: erased with the space. The records themselves are rows of `records`, kind `own`.
+PAGE_TABLES = (
+    "own_sets",
+    "own_kinds",
+    "own_values",
+    "own_figures",
+    "own_lists",
+    "pages",
+    "page_changes",
+    "fills",
+)
 
 #: Every table a twin keeps, each with `space_id`: erasing a space empties them (spaces.erase).
 TWIN_TABLES = (
@@ -425,7 +464,7 @@ _ADDED = (
     ("spaces", "replay_hold", "INTEGER"),  # ADR 0055: 1 replays before switching; NULL or 0 does not
     ("spaces", "replay_bar", "INTEGER"),  # ADR 0055: the agreement it asks of a replay; NULL is the default
     ("ledger", "tag", "TEXT"),  # what a call was for within its surface (a report's layout marker); NULL none
-    ("ledger", "effort", "TEXT"),  # how hard a program was asked to think (ADR NEXT-co); NULL its default
+    ("ledger", "effort", "TEXT"),  # how hard a program was asked to think (ADR 0135); NULL its default
     # ADR 0045: a report version's question and bound kinds (the layout catalogue's key), how each part
     # came to be there, why it was saved, whether a pin saved it, and the layout it reused; NULL on a
     # version saved before (a composition, every part composed).

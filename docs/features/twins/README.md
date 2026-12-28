@@ -126,20 +126,13 @@ are erased with the Project.
 
 ## Verified
 
-- `scripts/twin_seam.py` drove the retired page end to end (its selectors are still the old page's: it
-  is kept, not ported, as porting its walk is not cheap and the owner put projects and golden paths
-  before the communication connectors on 22 Dec) against a throwaway daemon on the scripted
-  engine, with Gmail and Notion faked in the daemon's own process (simulated, labelled): setup,
-  rehearsal, go live, a mission from the page and one from the task inbox. Screenshots: [`shots/`](shots/).
 - `scripts/twin_fixture.py` generates the invented example through the daemon's own rules
   (byte-identical) into `apps/desktop/src/lumen/twins/fixture/twins.ts`; `tests/test_twin_fixture.py`
   fails when it is stale, and `lumen/twins/fixture.test.tsx` draws the overview, a live twin, a twin
   being set up and its voice from it.
-- Fidelity against the Passport prototype: 0 deviations on 15 roles in four states ([`fidelity/`](fidelity/)).
 - In the rehearsal, t3 is held (77 against a bar of 80, plus one risk) and t5 is sent alone (91).
 
-Reference: the picked prototype [`reference/passport/`](reference/passport/index.html) (opens from
-disk) and its shared data, schema and states in [`reference/shared/`](reference/shared/). The tests read
+Reference: the example's data, its schema and its states in [`reference/shared/`](reference/shared/). The tests read
 `reference/shared/twin-data.json`; do not move it without updating `tests/twins_kit.py`.
 
 ## Known limits (v1)

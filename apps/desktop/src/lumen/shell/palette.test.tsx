@@ -10,7 +10,7 @@ import { FIXTURE } from "../../main/report/reportStates";
 import { useMain } from "../../main/store";
 import { setLocale } from "../locale/t";
 import { useLocalPrefs } from "../prefs";
-import { asPreset, fromPreset, withPalette, wornBy } from "../theme/character";
+import { fromPreset, withPalette, wornBy } from "../theme/character";
 import { resetShell } from "./state";
 import { resetTurn } from "./turn";
 import { resetVoice } from "./words";
@@ -20,7 +20,6 @@ import { openShell } from "../../testing/shell";
 
 vi.mock("../../lib/api");
 vi.mock("../../lib/windows");
-vi.mock("../../theme/Backdrop", () => ({ Backdrop: () => null }));
 vi.mock("../../lib/daemon", async (real) => (await import("../../testing/quiet")).quietDaemon(await real()));
 
 const space = (over: Partial<SpaceSummary> = {}) => aProject({ id: "spc_w", name: "Wedding", brief: "", hue: 120, created: "2026-12-22T10:00:00Z", updated: "2026-12-22T10:00:00Z", kinds: [], ...over });
@@ -63,13 +62,11 @@ describe("a look's palette", () => {
     expect(fromPreset("ledger")).not.toHaveProperty("palette");
     expect(wornBy(fromPreset("celebration"))["data-palette"]).toBe("pearl");
     expect(wornBy(fromPreset("ledger"))).not.toHaveProperty("data-palette");
-    expect(asPreset(fromPreset("celebration"))).toBe(true);
     // the person's own palette again is a tuned look, theirs
     const own = withPalette(CELEBRATION, null);
     expect(own).not.toHaveProperty("palette");
     expect(own.by).toBe("person");
     expect(own).not.toHaveProperty("why");
-    expect(asPreset(own)).toBe(false);
     expect(withPalette(own, "dune").palette).toBe("dune");
   });
 

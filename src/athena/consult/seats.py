@@ -1,4 +1,4 @@
-"""Who may be asked (ADR NEXT-co): one seat per maker, the program on the person's plan before their key, on
+"""Who may be asked (ADR 0135): one seat per maker, the program on the person's plan before their key, on
 the strongest model the maker really offers here (`engine/strongest.py`).
 
 A maker is asked only once the person has switched it on. That is their consent to what is sent, to whom and

@@ -59,10 +59,6 @@
     "en": "Letting a person into a project you share",
     "slots": []
   },
-  "action.portal_act": {
-    "en": "Acting in a chore's practice app",
-    "slots": []
-  },
   "action.project_start": {
     "en": "Starting a project a connected app asked for",
     "slots": []
@@ -80,7 +76,7 @@
     "slots": []
   },
   "action.run_merge": {
-    "en": "Merging an agent's work into your code",
+    "en": "Putting a finished piece into your project",
     "slots": []
   },
   "action.schedule_fetch": {
@@ -2205,7 +2201,7 @@
     "slots": []
   },
   "openwork.adopt.commit": {
-    "en": "That repository has no commit yet. Make one, then point her at it.",
+    "en": "The history of that folder holds no version yet, so there is nothing to start from.",
     "slots": []
   },
   "openwork.adopt.data": {
@@ -2213,7 +2209,7 @@
     "slots": []
   },
   "openwork.adopt.git": {
-    "en": "Git is not installed on this computer, so she cannot work on a folder.",
+    "en": "The program that keeps the versions of a folder is not on this computer, so she cannot work on one.",
     "slots": []
   },
   "openwork.adopt.missing": {
@@ -2231,7 +2227,7 @@
     ]
   },
   "openwork.adopt.top": {
-    "en": "That folder is not the top of a git repository. A run works on a branch of its own, so she needs one.",
+    "en": "That folder has no history of versions yet, or is a part of one that has. Point her at the folder that holds the whole project.",
     "slots": []
   },
   "openwork.adopt.wide": {
@@ -2314,7 +2310,7 @@
     "slots": []
   },
   "openwork.roadmap.review": {
-    "en": "A run of that goal waits for your signature. Sign or decline its merge first.",
+    "en": "A finished piece for that goal waits for your signature. Put it in or leave it out first.",
     "slots": []
   },
   "openwork.roadmap.running": {
@@ -2324,6 +2320,61 @@
   "openwork.roadmap.stale": {
     "en": "The roadmap changed since you read it. Read it again.",
     "slots": []
+  },
+  "openwork.versions.aside": {
+    "en": "What you had changed in the other state is kept apart, under {name}.",
+    "slots": [
+      "name"
+    ]
+  },
+  "openwork.versions.back": {
+    "en": "Back to version {to}, as version {version}. The ones in between stay.",
+    "slots": [
+      "to",
+      "version"
+    ]
+  },
+  "openwork.versions.back_day": {
+    "en": "Back to how it was on {day}, as a new version. The ones in between stay.",
+    "slots": [
+      "day"
+    ]
+  },
+  "openwork.versions.gone": {
+    "en": "That version is not there any more.",
+    "slots": []
+  },
+  "openwork.versions.kept": {
+    "en": "What you changed is kept.",
+    "slots": []
+  },
+  "openwork.versions.kept_as": {
+    "en": "What you changed is kept, as version {version}.",
+    "slots": [
+      "version"
+    ]
+  },
+  "openwork.versions.nothing": {
+    "en": "There was nothing of yours to keep.",
+    "slots": []
+  },
+  "openwork.versions.same": {
+    "en": "That version holds the same files as the one you have now.",
+    "slots": []
+  },
+  "openwork.versions.shown": {
+    "en": "The folder shows the project's main state again.",
+    "slots": []
+  },
+  "openwork.versions.stuck": {
+    "en": "That did not work, and nothing was changed. Another program may be holding a file open. Close it, then try again.",
+    "slots": []
+  },
+  "openwork.versions.untouched": {
+    "en": "Not touched, because it is never kept in a version: {files}.",
+    "slots": [
+      "files"
+    ]
   },
   "partner.focus.closed": {
     "en": "That project is closed to this conversation.",
@@ -2487,10 +2538,6 @@
     "en": "That picture is not kept here.",
     "slots": []
   },
-  "refusals.busy.answering": {
-    "en": "Athena is still answering; try again when she is done",
-    "slots": []
-  },
   "refusals.busy.asked": {
     "en": "Athena is answering someone now; ask again in a minute",
     "slots": []
@@ -2517,10 +2564,6 @@
   },
   "refusals.busy.someone": {
     "en": "Athena is answering someone in that project now; try again in a minute",
-    "slots": []
-  },
-  "refusals.busy.this": {
-    "en": "Athena is still working on this; try again when she is done",
     "slots": []
   },
   "refusals.busy.twin": {
@@ -3000,7 +3043,7 @@
     "slots": []
   },
   "retention.what.drafts": {
-    "en": "chore drafts",
+    "en": "old drafts",
     "slots": []
   },
   "retention.what.episodes": {
@@ -3096,6 +3139,20 @@
     "en": "It was already running.",
     "slots": []
   },
+  "runs.again": {
+    "en": "Left out, to be built again on your version.",
+    "slots": []
+  },
+  "runs.again_later": {
+    "en": "It is next to be built, on your version. It did not start yet: {why}",
+    "slots": [
+      "why"
+    ]
+  },
+  "runs.again_now": {
+    "en": "She builds it again now, on your version. What you changed stays.",
+    "slots": []
+  },
   "runs.agent_failed": {
     "en": "{agent} stopped with an error: {why}",
     "slots": [
@@ -3110,13 +3167,13 @@
     ]
   },
   "runs.base_declined": {
-    "en": "It was built on \"{goal}\", which was declined or taken back, and its changes do not stand without that work. Start the goal over.",
+    "en": "It was built on \"{goal}\", which you left out or took back, and its changes do not stand without that work. Start the goal over.",
     "slots": [
       "goal"
     ]
   },
   "runs.base_stuck": {
-    "en": "Nothing was merged: it was built on work that your branch does not hold, and git could not take it off that work: {why}",
+    "en": "Nothing was put in: it was built on work that your version does not hold, and it could not be taken off that work: {why}",
     "slots": [
       "why"
     ]
@@ -3146,21 +3203,19 @@
     "slots": []
   },
   "runs.continue_conflict": {
-    "en": "{branch} conflicts with the earlier work, so no agent was started. Start the goal over.",
-    "slots": [
-      "branch"
-    ]
+    "en": "Your version and the earlier work changed the same place, so nothing was started. Start the goal over.",
+    "slots": []
   },
   "runs.continue_gone": {
-    "en": "The earlier run's commit is not in the folder any more, so start the goal over.",
+    "en": "The earlier work is not in the folder any more, so start the goal over.",
     "slots": []
   },
   "runs.declined": {
-    "en": "The merge was declined.",
+    "en": "You left it out.",
     "slots": []
   },
   "runs.detached": {
-    "en": "The project's folder has no branch checked out. Check one out first.",
+    "en": "Another program shows a different state of the project's folder. Show the main one again first.",
     "slots": []
   },
   "runs.goal_not_ready": {
@@ -3168,11 +3223,17 @@
     "slots": []
   },
   "runs.goal_waiting": {
-    "en": "A run of that goal waits for your signature. Sign or decline its merge first.",
+    "en": "A finished piece for that goal waits for your signature. Put it in or leave it out first.",
     "slots": []
   },
+  "runs.kept_both": {
+    "en": "Both stay: yours is called {files} now.",
+    "slots": [
+      "files"
+    ]
+  },
   "runs.left_branch": {
-    "en": "The agent left its branch, so nothing was taken from its working copy.",
+    "en": "The agent left the place it was to work in, so nothing was taken from its copy.",
     "slots": []
   },
   "runs.limit": {
@@ -3192,7 +3253,7 @@
     ]
   },
   "runs.linked": {
-    "en": "A folder of the run's working copy became a link to somewhere else ({path}), so nothing was restored or taken from it.",
+    "en": "A folder of the copy it worked in became a link to somewhere else ({path}), so nothing was put back or taken from it.",
     "slots": [
       "path"
     ]
@@ -3202,121 +3263,126 @@
     "slots": []
   },
   "runs.merge_branch": {
-    "en": "Check out {branch} first: the run started from it.",
-    "slots": [
-      "branch"
-    ]
+    "en": "Another program shows a different state of this folder. Nothing is lost.",
+    "slots": []
   },
   "runs.merge_busy": {
-    "en": "A merge or rebase is under way in your folder. Finish it, then sign again.",
+    "en": "Another program is in the middle of changing this folder. Try again when it is done.",
     "slots": []
   },
   "runs.merge_card": {
-    "en": "Merge \"{goal}\" into {branch}",
+    "en": "A finished piece: \"{goal}\"",
     "slots": [
-      "branch",
       "goal"
     ]
   },
   "runs.merge_conflict": {
-    "en": "It conflicts with what your branch holds by now, so nothing was merged. Merge {branch} by hand and sign to close the goal, or decline it and start the goal over.",
+    "en": "This piece and your version both changed the same place, in {files}. Nothing was put in.",
     "slots": [
-      "branch"
+      "files"
     ]
   },
   "runs.merge_dirty": {
-    "en": "Your folder has changes that are not committed. Commit them or set them aside, then sign again.",
-    "slots": []
+    "en": "You changed {files} since the newest version.",
+    "slots": [
+      "files"
+    ]
   },
   "runs.merge_gone": {
-    "en": "The run's commit is not in the folder any more.",
+    "en": "The work of this piece is not in the folder any more.",
     "slots": []
   },
   "runs.merge_in_way": {
-    "en": "Your folder has {path}, which git does not track and this merge would write over. Move or rename it, then sign again.",
+    "en": "You have a {files} of your own, and the piece brings one too.",
     "slots": [
-      "path"
+      "files"
+    ]
+  },
+  "runs.merge_in_way_keep": {
+    "en": "You have a {files} of your own, and the piece brings one too. Yours is never kept in a version, so it cannot give way.",
+    "slots": [
+      "files"
     ]
   },
   "runs.merge_moved": {
-    "en": "{branch} moved while the checks ran. Sign again.",
-    "slots": [
-      "branch"
-    ]
+    "en": "Your version changed while the two were tried together. Sign again.",
+    "slots": []
   },
   "runs.merge_no_folder": {
     "en": "The project's folder is not where it was.",
     "slots": []
   },
   "runs.merge_no_run": {
-    "en": "That run is not waiting to be merged.",
+    "en": "That piece is not waiting for your signature.",
     "slots": []
   },
   "runs.merge_order": {
-    "en": "It builds on \"{goal}\", which waits for you too. Sign or decline that one first.",
+    "en": "It builds on \"{goal}\", which waits for you too. Put that one in or leave it out first.",
     "slots": [
       "goal"
     ]
   },
   "runs.merge_order_checking": {
-    "en": "It builds on \"{goal}\", whose merge is being checked now. Sign this one when that is done.",
+    "en": "It builds on \"{goal}\", which is being tried with your version now. Sign this one when that is done.",
     "slots": [
       "goal"
     ]
   },
   "runs.merge_renewed": {
-    "en": "Work it was built on was declined or taken back, so it was taken off that work. A new card asks for its merge.",
+    "en": "Work it was built on was left out or taken back, so it was taken off that work. A new card asks for it.",
     "slots": []
   },
   "runs.merged": {
-    "en": "Merged into {branch}.",
-    "slots": [
-      "branch"
-    ]
+    "en": "It is in.",
+    "slots": []
   },
   "runs.merged_already": {
-    "en": "Merged into {branch}. {command} does not pass on {branch} without this run either.",
+    "en": "It is in. {command} does not pass on your version without this piece either.",
     "slots": [
-      "branch",
       "command"
     ]
   },
+  "runs.merged_as": {
+    "en": "It is in, as version {version}.",
+    "slots": [
+      "version"
+    ]
+  },
   "runs.merged_before": {
-    "en": "It was merged already.",
+    "en": "It is in already.",
     "slots": []
   },
   "runs.merged_broke": {
-    "en": "Nothing was merged: the merged result could not be checked.",
+    "en": "Nothing was put in: the two could not be tried together.",
     "slots": []
   },
   "runs.merged_check": {
-    "en": "Nothing was merged: with this run in it, {command} does not pass, and it passes on {branch} alone.",
+    "en": "Nothing was put in: with this piece {command} does not pass, and it passes on your version alone.",
     "slots": [
-      "branch",
       "command"
     ]
   },
   "runs.merged_setup": {
-    "en": "Nothing was merged: setup did not pass on the merged result: {command}",
+    "en": "Nothing was put in: setup did not pass on the two together: {command}",
     "slots": [
       "command"
     ]
   },
   "runs.merged_stopped": {
-    "en": "Nothing was merged: the check of the merged result was stopped. Sign again.",
+    "en": "Nothing was put in: trying the two together was stopped. Sign again.",
     "slots": []
   },
   "runs.merged_too_long": {
     "en": {
-      "one": "Nothing was merged: checking the merged result ran past its {n} minute.",
-      "other": "Nothing was merged: checking the merged result ran past its {n} minutes."
+      "one": "Nothing was put in: trying the two together ran past its {n} minute.",
+      "other": "Nothing was put in: trying the two together ran past its {n} minutes."
     },
     "slots": [
       "n"
     ]
   },
   "runs.merged_unknown": {
-    "en": "Nothing was merged: {command} did not pass on the merged result, and it could not be checked on the branch alone.",
+    "en": "Nothing was put in: {command} did not pass on the two together, and it could not be tried on your version alone.",
     "slots": [
       "command"
     ]
@@ -3328,10 +3394,8 @@
     ]
   },
   "runs.moved_branch": {
-    "en": "{branch} already holds commits of this run, though you have not signed them. Look at {branch} before you go on.",
-    "slots": [
-      "branch"
-    ]
+    "en": "Work of this run is in your project already, though you have not signed it. Look at the newest version before you go on.",
+    "slots": []
   },
   "runs.night_broke": {
     "en": "Something went wrong in Athena when she tried to start a run.",
@@ -3359,7 +3423,7 @@
     "slots": []
   },
   "runs.no_copy": {
-    "en": "Git could not make the working copy: {why}",
+    "en": "The copy to build in could not be made: {why}",
     "slots": [
       "why"
     ]
@@ -3369,7 +3433,7 @@
     "slots": []
   },
   "runs.no_repo": {
-    "en": "The project's folder is not a git repository with a commit.",
+    "en": "The project's folder has no history with a version to start from.",
     "slots": []
   },
   "runs.no_start": {
@@ -3391,7 +3455,7 @@
     "slots": []
   },
   "runs.not_restored": {
-    "en": "Athena could not put your repository's settings back. Look at .git/config and .git/hooks before you commit.",
+    "en": "Something changed this folder's hidden settings while the piece was built, and Athena could not put them back. Have somebody look at them before another program works on this folder.",
     "slots": []
   },
   "runs.nothing_changed": {
@@ -3401,6 +3465,16 @@
   "runs.nothing_queued": {
     "en": "No goal is queued.",
     "slots": []
+  },
+  "runs.pick_up_moved": {
+    "en": "Its goal has moved on since. Set the goal back to proposed first.",
+    "slots": []
+  },
+  "runs.picked_up": {
+    "en": "\"{goal}\" waits for your signature again.",
+    "slots": [
+      "goal"
+    ]
   },
   "runs.setup_failed": {
     "en": "Setup did not pass, so no agent was started: {command}",
@@ -3436,6 +3510,20 @@
     "slots": [
       "n"
     ]
+  },
+  "runs.took_piece": {
+    "en": "Yours is kept in a version of its own, and the piece's {files} takes its place.",
+    "slots": [
+      "files"
+    ]
+  },
+  "runs.way_checking": {
+    "en": "It is being tried with your version now. Stop that first, or wait for it.",
+    "slots": []
+  },
+  "runs.way_clear": {
+    "en": "Nothing of yours is in its way any more. Sign again.",
+    "slots": []
   },
   "search.cannot": {
     "en": "{engine} cannot search the web. Choose in Settings who searches.",

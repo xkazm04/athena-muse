@@ -1,5 +1,5 @@
 // The sheet of the first press: who can be asked, with a switch each, what is sent and what it uses, the exact words,
-// then Ask. A switch turned on here is the person's yes to that maker, kept with its day (ADR NEXT-co).
+// then Ask. A switch turned on here is the person's yes to that maker, kept with its day (ADR 0135).
 
 import { useMain } from "../../main/store";
 import type { ConsultMaker, ConsultSeat } from "../../lib/contract";

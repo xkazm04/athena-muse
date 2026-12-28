@@ -116,12 +116,6 @@ def drafting(kept: dict[str, Any]) -> bool:
     return now is not None and kept.get("goals_drafting") == digest(now)
 
 
-def failed(kept: dict[str, Any]) -> bool:
-    """The last draft for the answers as they stand did not come: the goals are by rule."""
-    now = basis(kept)
-    return now is not None and kept.get("goals_failed") == digest(now)
-
-
 def after_answer(daemon: Daemon, kept: dict[str, Any]) -> dict[str, Any]:
     """Starts the draft when what the goals rest on is answered and has changed since the last one.
     Answers the build-up as kept now."""
@@ -264,7 +258,7 @@ def _messages(now: dict[str, Any], repo: reader.Repo | None, words: str | None) 
         parts = [f"Folder: {repo.name}", *parts, "Last commits:", wrap_untrusted(commits, "commits")]
         for doc in repo.docs:
             if doc.kind in READ_KINDS:
-                parts += [f"\nFile {doc.path}:", wrap_untrusted(doc.text, "file")]
+                parts += [f"\nFile {doc.named}:", wrap_untrusted(doc.text, "file")]
     system = (_idea_rules if repo is None else _rules)(len(now["features"]))
     if words is not None:
         system = f"{system}\n\n{words}"

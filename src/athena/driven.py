@@ -16,7 +16,7 @@ import contextvars
 import logging
 import queue
 import threading
-from collections.abc import Callable, Generator, Iterator
+from collections.abc import AsyncGenerator, Callable, Generator, Iterator
 from typing import Any
 
 from starlette.concurrency import run_in_threadpool
@@ -39,14 +39,44 @@ class Driven:
         self.stop = threading.Event()  # the person pressed Stop
         self.ended = threading.Event()  # the turn ran to its end, or was stopped and closed
         self._out: queue.Queue[Any] = queue.Queue()
+        self._wake: Callable[[], None] = lambda: None  # tells `heard` that something waits here
 
     def put(self, item: Any) -> None:
         if not self.left.is_set():
             self._out.put(item)
+            self._wake()
+
+    async def heard(self) -> AsyncGenerator[dict[str, Any]]:
+        """`events` for the request of the window that asked. It waits for her next event without holding a
+        thread: any number of turns can be read at once, and a window that leaves while she still thinks is
+        let go at once."""
+        loop, more = asyncio.get_running_loop(), asyncio.Event()
+
+        def wake() -> None:
+            with contextlib.suppress(RuntimeError):  # the app is closing: its loop is gone, nobody reads
+                loop.call_soon_threadsafe(more.set)
+
+        self._wake = wake
+        try:
+            yield self.first
+            while True:
+                try:
+                    item = self._out.get_nowait()
+                except queue.Empty:
+                    await more.wait()  # set after each `put`, so what came since the look above is seen
+                    more.clear()
+                    continue
+                if item is _END:
+                    return
+                if isinstance(item, BaseException):
+                    raise item
+                yield item
+        finally:
+            self.left.set()
 
     def events(self) -> Generator[dict[str, Any]]:
-        """The turn's events for the window that asked, from its first; leaving (closing this) leaves the
-        turn running. A turn that crashed raises here, as its stream did before it was driven."""
+        """The turn's events, from its first, for a reader on a thread of its own; leaving (closing this)
+        leaves the turn running. A turn that crashed raises here, as its stream did before it was driven."""
         try:
             yield self.first
             while True:

@@ -184,7 +184,7 @@ class Conversation:
 
     def close_unanswered(self) -> int:
         """Puts a stopped reply under each question the app closed on; how many. Only for the daemon's
-        start, when no turn runs. A question asked before these rows were kept, a design's, a chore's
+        start, when no turn runs. A question asked before these rows were kept, a design's
         and a connected app's have none, so they stay as they are."""
         closed = 0
         reason = said("engines.closed").text
@@ -293,6 +293,3 @@ class Conversation:
             (space_id, since),
         )
         return [Moment(r["id"], r["created"], _focus(r)) for r in rows]
-
-    def erase_space(self, space_id: str) -> int:
-        return self._store.run("DELETE FROM turns WHERE space_id = ?", (space_id,))

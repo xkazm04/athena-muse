@@ -1,4 +1,4 @@
-"""A question put to other makers' models (ADR NEXT-co, consult.md): who is asked, what leaves, what comes
+"""A question put to other makers' models (ADR 0135, consult.md): who is asked, what leaves, what comes
 back, and that nothing leaves without the person's yes and their press. No model is called."""
 
 from __future__ import annotations

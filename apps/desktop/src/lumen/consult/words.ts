@@ -1,4 +1,4 @@
-// What the others said, in one line written by code (ADR NEXT-co). It counts and names; it never says that one of
+// What the others said, in one line written by code (ADR 0135). It counts and names; it never says that one of
 // them is right. The maker Athena thinks with is told apart and not counted.
 
 import type { Consult, ConsultSaid, EngineId, KeyProvider } from "../../lib/contract";

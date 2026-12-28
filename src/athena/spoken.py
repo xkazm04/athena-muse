@@ -4,7 +4,7 @@ Her text follows the writing tone (`manner.instructions`); what she says aloud f
 (`tone.voice_of`): her own line for the ear, shorter and more direct than her text. While speaking is on,
 one section of a chat turn's instructions asks for it after her reply, between OPEN and CLOSE, worded by
 the tone's `detail` and `delivery`. Speaking off adds nothing, so her instructions are exactly what they
-were. Only a chat turn the person asked asks for one: a stage's or a chore's turn writes for its own
+were. Only a chat turn the person asked asks for one: a stage's turn writes for its own
 frame, and a connected app reads her words, never hears them.
 
 The turn takes the line out of her words as they stream (`Split`), so it is never shown or kept as text,

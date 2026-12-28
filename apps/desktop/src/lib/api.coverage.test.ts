@@ -21,6 +21,7 @@ const NOT_WRAPPED: Record<string, string> = {
   mcp_lease: "an engine's lease for her MCP server, minted by the daemon",
   link_mcp: "a connected app's MCP door, behind its own link token (ADR 0068)",
   people_requests: "no screen asks the others of a shared project yet; `athena-people ask` does",
+  page_shown: "a page of her own in its frame: the shell brings the ticket, never a window",
   people_reports: "no screen shows the owner's reports you were sent yet; `athena-people reports` does",
 };
 

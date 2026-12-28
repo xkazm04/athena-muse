@@ -10,7 +10,7 @@ const person = (id: string, text: string, over: Partial<Turn> = {}): Turn => ({ 
 const hers = (id: string, answers: string | undefined, parts: TurnPart[], over: Partial<Turn> = {}): Turn => ({ id, space_id: "", role: "athena", text: "", created: at(), parts, ...(answers ? { answers } : {}), ...over });
 const words = (text: string): TurnPart => ({ kind: "text", text });
 const opening: OpeningPart = { kind: "opening", lines: [{ line: "Nothing waits for you today.", line_code: { code: "partner.opening.calm", values: {} } }] };
-const talk = (over: Partial<Talk> = {}): Talk => ({ n: 1, asked: "And now?", turnId: null, parts: [], simulated: false, running: true, why: "", byYou: false, lost: null, ...over });
+const talk = (over: Partial<Talk> = {}): Talk => ({ n: 1, voice: 1, asked: "And now?", turnId: null, parts: [], simulated: false, running: true, why: "", byYou: false, lost: null, ...over });
 
 const relay: Focus = { kind: "project", space_id: "spc_a" };
 

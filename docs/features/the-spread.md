@@ -45,9 +45,8 @@ moments, formats, the bookmark's target, the keymap, the page-being-written tabl
 elsewhere, project switches, the look's switches, the stopped page, Stop, settled equals live, report parts,
 legacy turns, inert HTML, keys and the still leaf), `tests/test_turn_moments.py`
 (moments and length from a pinned clock, the stopped turn kept and left out of the model's history, older rows
-unchanged, plain tool lines, the elsewhere route). The open book's main-window tests went with it (ADR 0099). The
-preview harness (`/preview.html?spread=open|folded`, fixture from `scripts/spread_fixture.py`; `shell` and the
-open book's back pages went with the main window's book) was measured against the prototype with the contest's style contract:
+unchanged, plain tool lines, the elsewhere route). The open book's main-window tests went with it (ADR 0099). The book
+was measured against the prototype on a preview page, since removed, with the contest's style contract:
 at 1280 x 800 and 1920 x 1080, 25 roles, the only deviations are the ribbon tabs' widths (one more tab, "What it
 cost"); folded at 400 x 620, 14 roles, the only deviations are widths 14 px narrower inside her window's coat.
 
@@ -55,6 +54,6 @@ cost"); folded at 400 x 620, 14 roles, the only deviations are widths 14 px narr
 
 - A person's Stop is not stored: the daemon cannot write the row in time when the window aborts the stream.
 - Moments are kept from this build on; older turns show no moments and no length.
-- The report's arrangement history and first layout, and a chore's frames, have no source and are not drawn.
+- The report's arrangement history and first layout have no source and are not drawn.
 - Her window carries the conversation and the waiting page; the back pages were retired with the main window's open book.
 - The report as other assistants see it has no "Open in Athena": there is no URL scheme yet (ADR 0021).

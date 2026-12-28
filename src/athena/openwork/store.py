@@ -536,7 +536,7 @@ def markdown(name: str, plan: Roadmap) -> str:
         held = "a sandbox"
     elif plan["unsandboxed_agreed"]:
         held = (
-            "none: a run is you on this computer and can do anything you can, approving its own merge "
+            "none: a run is you on this computer and can do anything you can, approving its own work "
             "included (you turned this on)"
         )
     else:

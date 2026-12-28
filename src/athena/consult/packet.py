@@ -1,4 +1,4 @@
-"""What leaves this computer when the person asks others about a question (ADR NEXT-co): the question, its
+"""What leaves this computer when the person asks others about a question (ADR 0135): the question, its
 answers and what each would mean, and what is already decided. Never the project's name, a file, a person's
 record, or what Athena herself would choose.
 

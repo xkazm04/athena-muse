@@ -103,12 +103,6 @@ export function registerIntake(mode: IntakeMode, { wide }: { wide: boolean }): v
   useJourneyRegistry.setState({ wide: { ...useJourneyRegistry.getState().wide, [mode]: wide } });
 }
 
-export function kindOf(q: Question): KindDef | undefined {
-  const kinds = useJourneyRegistry.getState().kinds;
-  for (const k of kindKeys(q)) if (kinds[k]) return kinds[k];
-  return undefined;
-}
-
 export function useKind(q: Question | null): KindDef | undefined {
   const kinds = useJourneyRegistry((s) => s.kinds);
   if (!q) return undefined;

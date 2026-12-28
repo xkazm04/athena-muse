@@ -223,7 +223,7 @@ The same kind of replay shows what reusing a report's layout saves.
 ## Open
 
 - A draft held again after an unconfirmed automatic send has no fresh context and is not kept.
-- Web-channel drafts, a twin's Notion notes and a chore draft's kept or refused cards are not examples.
+- Web-channel drafts, and a twin's Notion notes are not examples.
 - The redactor reads patterns: a name in no header and after no greeting, an amount in words or a street
   address stays. Each example counts what was replaced.
 - No window lists the examples, shows a replay or offers "switch anyway" yet.

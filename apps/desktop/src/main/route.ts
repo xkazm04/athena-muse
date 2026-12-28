@@ -1,8 +1,8 @@
 // Hash routes of the main window. `core` stands for the core space in a path (the wire's "").
-// A leading slash is accepted (`#/chores`) and written without one, like every other route. Every address
+// A leading slash is accepted (`#/projects`) and written without one, like every other route. Every address
 // but the twins' and Settings' lands in Lumen (ADR 0099): a project's phases, the setup, a build-up, and the
-// places (home, the projects, a project's own page, memory, her book, the chores, Think lab). `#stage/...`, the chore
-// onboarding the build-up superseded, lands on the build-up's first question.
+// places (home, the projects, a project's own page, memory, her book, Think lab). `#stage/...`, kept
+// from before the build-up, lands on its first question, and `#chores/...` on the list of projects.
 
 import { CORE, CORE_ITEM } from "../lib/contract";
 import type { Phase } from "../lumen/shell/types";
@@ -20,10 +20,6 @@ export type Route =
   | { view: "memory"; id: string }
   /** Her book (ADR 0024, ADR 0099): the conversation; `page` opens one page by its key ("p3", "costs", ...). */
   | { view: "athena"; page?: string }
-  /** The chore library and what she does on her own in every project. */
-  | { view: "chores" }
-  /** One chore, open over the library. */
-  | { view: "chore"; id: string }
   /** Think lab's door (ADR 0101): begin a design, and the designs there are. A design itself opens at its
    *  project's address. */
   | { view: "lab" }
@@ -57,16 +53,15 @@ const LUMEN_PHASES: readonly string[] = ["build", "use", "develop"];
 const isPhase = (v: string | undefined): v is Phase => v !== undefined && LUMEN_PHASES.includes(v);
 
 /** An address kept from an older shell that now names another place: the window writes the new one in its
- *  stead (`#stage/new` becomes `#start`). */
-export const isRedirected = (hash: string): boolean => /^#\/?stage(\/|$)/.test(hash);
+ *  stead (`#stage/new` becomes `#start`, `#chores` becomes `#projects`). */
+export const isRedirected = (hash: string): boolean => /^#\/?(stage|chores)(\/|$)/.test(hash);
 
 /** `id` is a space id or CORE (""). */
 export function parseHash(hash: string): Route {
   const parts = hash.replace(/^#\/?/, "").split("/").filter(Boolean).map(decodeURIComponent);
   if (parts.length === 0 || parts[0] === "home") return { view: "home" };
   if (parts[0] === "athena") return parts[1] ? { view: "athena", page: parts[1] } : { view: "athena" };
-  if (parts[0] === "chores") return parts[1] ? { view: "chore", id: parts[1] } : { view: "chores" };
-  // the chore onboarding (onboarding v2) is superseded by the build-up: every one of its addresses starts one
+  // `#stage/...` set a project up before the build-up did: every one of its addresses starts a build-up
   if (parts[0] === "stage") return { view: "buildup", id: null };
   if (parts[0] === "lab") return { view: "lab" };
   if (parts[0] === "avatar") return { view: "avatar", step: parts[1] ?? null };
@@ -111,10 +106,6 @@ export function toHash(route: Route): string {
       return "#home";
     case "athena":
       return route.page ? `#athena/${encodeURIComponent(route.page)}` : "#athena";
-    case "chores":
-      return "#chores";
-    case "chore":
-      return `#chores/${encodeURIComponent(route.id)}`;
     case "lab":
       return "#lab";
     case "avatar":

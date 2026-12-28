@@ -33,6 +33,20 @@ const SURFACE: Record<Surface, MessageKey> = {
   replay: "settings.costs.surface.replay",
   consult: "settings.costs.surface.consult",
   run: "runs.surface",
+  stand: "settings.costs.surface.stand",
+  page: "settings.costs.surface.page",
+  page_mend: "settings.costs.surface.page_mend",
+  page_live: "settings.costs.surface.page_live",
+  page_read: "settings.costs.surface.page_read",
+  page_say: "settings.costs.surface.page_say",
+  page_carry: "settings.costs.surface.page_carry",
+  page_says: "settings.costs.surface.page_says",
+  page_reread: "settings.costs.surface.page_reread",
+  trade: "settings.costs.surface.trade",
+  fill: "settings.costs.surface.fill",
+  fill_read: "settings.costs.surface.fill_read",
+  consult: "settings.costs.surface.consult",
+  reading_file: "settings.costs.surface.reading_file",
 };
 
 /** A month with no calls. */

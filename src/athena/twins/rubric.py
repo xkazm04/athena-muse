@@ -1,8 +1,8 @@
 """The twin's rubric (ADR 0010): its places, what each requires, readiness, and its pieces on the wire.
 
-A twin's parts are sketch nodes on the drafts machinery: a node's `slot` is the piece's place and its
-`kind` says what the piece is, so the shaping rules (coverage from the sketch, ink proven by a quote,
-one question at a time) are the chore's, unchanged. On the wire a node is a `Piece`: `slot` reads
+A twin's parts are sketch nodes (`athena.sketching`): a node's `slot` is the piece's place and its `kind`
+says what the piece is, so the shaping rules (coverage from the sketch, ink proven by a quote,
+one question at a time) are its own. On the wire a node is a `Piece`: `slot` reads
 `place`, the kind is not shown, and a piece learned from the person's messages keeps `evidence` (the
 sample ids) and `shown` (the words it shows in, `shown.py`).
 """

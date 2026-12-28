@@ -1,4 +1,4 @@
-"""Routes over the questions put to others (ADR NEXT-co). A press answers at once; what each says comes with
+"""Routes over the questions put to others (ADR 0135). A press answers at once; what each says comes with
 `consult_changed`. Reading asks nobody, and says word for word what a press would send."""
 
 from __future__ import annotations

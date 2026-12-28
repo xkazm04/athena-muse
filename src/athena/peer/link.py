@@ -47,7 +47,6 @@ from datetime import datetime
 from typing import Any, Literal, Protocol
 
 __all__ = [
-    "LINK_STATES",
     "STALE_AFTER_PASSES",
     "HelloSeen",
     "LinkState",
@@ -56,15 +55,6 @@ __all__ = [
 ]
 
 LinkState = Literal["phone", "awaiting_key", "online", "stale", "asleep", "unreachable", "removed_there"]
-LINK_STATES: tuple[LinkState, ...] = (
-    "phone",
-    "awaiting_key",
-    "online",
-    "stale",
-    "asleep",
-    "unreachable",
-    "removed_there",
-)
 #: A hello older than this many probe periods is no longer evidence of now.
 STALE_AFTER_PASSES = 3
 #: The status a peer answers a token it does not know with: it removed this device.

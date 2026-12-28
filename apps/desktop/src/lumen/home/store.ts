@@ -30,6 +30,9 @@ export interface HomeState {
   looked: Looked;
 }
 export type Looked = Readonly<Record<string, number>>;
+/** In `looked`, beside the places: when they last read what she answered outside any project. The rest of what belongs to
+ *  no project is not read with it. */
+export const TALK = "talk";
 
 const NONE: HomeState = { view: null, load: "idle", problem: "", seen: null, looked: {} };
 export const useHome = create<HomeState>()(() => ({ ...NONE }));
@@ -42,6 +45,9 @@ useMain.subscribe((s, was) => {
   const id = placeOn(was.route);
   if (id !== undefined && id !== placeOn(s.route)) useHome.setState(({ looked }) => ({ looked: { ...looked, [id]: Date.now() } }));
 });
+
+/** What she answered them outside any project was read by now. */
+export const talkRead = (): void => useHome.setState(({ looked }) => ({ looked: { ...looked, [TALK]: Date.now() } }));
 
 function keptMoment(): number | null {
   try {

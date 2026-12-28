@@ -1,4 +1,4 @@
-// Settings, Engine: who else she may ask (ADR NEXT-co). Each maker as it stands on this computer, the one command
+// Settings, Engine: who else she may ask (ADR 0135). Each maker as it stands on this computer, the one command
 // that installs or signs in its program, and a switch: turned on it is the person's yes, kept with its day.
 // Nothing is on by itself, and nothing here asks a model anything.
 

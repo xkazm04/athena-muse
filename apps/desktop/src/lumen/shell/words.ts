@@ -174,6 +174,11 @@ export function answerTurn(you: string, where: string | null): TurnWords {
  *  there last. */
 const useThread = create<{ on: boolean; read: number | null }>()(() => ({ on: false, read: null }));
 
+/** The replies that stood whole before the person, on whatever page: by their number. */
+const stood = new Set<number>();
+export const stoodWhole = (seq: number): void => void stood.add(seq);
+export const hasStood = (seq: number): boolean => stood.has(seq);
+
 /** Words of a turn outside any project, which the thread on Home shows whole. */
 const threads = ({ where, from }: VoiceState): boolean => where === null && from !== undefined;
 
@@ -184,6 +189,7 @@ const threads = ({ where, from }: VoiceState): boolean => where === null && from
 export function threadShows(on: boolean, aloud = false): void {
   const s = useVoice.getState();
   const read = !on && threads(s) && !s.speaking && !s.lost && !aloud;
+  if (read) stoodWhole(s.seq);
   useThread.setState(read ? { on, read: s.seq } : { on });
 }
 
@@ -258,11 +264,6 @@ export function turnText(delta: string): void {
   useVoice.setState({ full, shown: full.length, doing: "" });
 }
 
-/** Her turn's spoken line (`spoken`, before `done`). */
-export function turnSpoken(line: string): void {
-  useVoice.setState({ spoken: line });
-}
-
 export function turnDoing(label: string): void {
   useVoice.setState({ doing: label });
 }
@@ -288,6 +289,7 @@ export function resetVoice(): void {
   typing?.abort();
   typing = null;
   held.clear();
+  stood.clear();
   fresh = null;
   useThread.setState({ on: false, read: null });
   useVoice.setState({ ...EMPTY });

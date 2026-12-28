@@ -1,0 +1,441 @@
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:var(--face);color:var(--ink);background:var(--ground);font-size:14px;line-height:1.35;--study:var(--accent);--exam:var(--warn)}
+#app{height:100vh;display:grid;grid-template-rows:auto minmax(0,1fr);grid-template-columns:minmax(0,1fr)}
+button,input,select{font:inherit;color:inherit;font-size:13px}
+button{background:var(--raised);border:1px solid var(--rule-2);border-radius:var(--r-xs);padding:4px 10px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.go{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+input,select{background:var(--well);border:1px solid var(--rule-2);border-radius:var(--r-xs);padding:3px 6px;min-width:0;max-width:100%}
+input[type=number]{width:74px}
+input[type=range]{padding:0;width:120px;accent-color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+header{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:20px;padding:12px 18px;border-bottom:1px solid var(--rule)}
+h1{font-family:var(--serif);font-weight:500;font-size:23px;line-height:1.2;margin:0 0 3px}
+header p{margin:0;color:var(--ink-2);font-size:13px}
+.stop{border-inline-start:4px solid var(--warn);padding-inline-start:12px}
+.stop b{display:block}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:5px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 320px;min-height:0}
+.lead{display:flex;flex-direction:column;min-height:0;min-width:0;padding:8px 14px 8px 18px}
+.scroll{flex:1;min-height:0;overflow:auto}
+.grid{display:grid;grid-template-columns:200px minmax(0,1fr);min-height:100%}
+.sub{display:grid;grid-template-rows:subgrid;min-width:0}
+.who{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;text-align:start;background:none;border:0;border-top:1px solid var(--rule);border-radius:0;padding:3px 8px 3px 0;min-width:0;width:100%;overflow-wrap:anywhere}
+.who strong{font-size:14px}
+.who span{font-size:12px;color:var(--ink-2)}
+.lane,.axis,.load{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);min-width:0}
+.lane{border-top:1px solid var(--rule)}
+.cell{display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:2px;padding:2px 1px;min-width:0;position:relative}
+.cell.today{background:color-mix(in oklab,var(--accent) 13%,transparent)}
+.cell.after{background:color-mix(in oklab,var(--ink) 9%,transparent)}
+.cell.deadline{border-inline-end:3px solid var(--bad)}
+.mark{display:block;width:100%;min-height:12px;padding:0;border-radius:3px;background:color-mix(in oklab,var(--study) 45%,var(--ground));border:1px solid var(--study);touch-action:none;cursor:grab;font-size:12px;line-height:1;flex:0 1 auto}
+.mark.done{background:var(--good);border-color:var(--good);color:var(--ground)}
+.mark.sel{outline:2px solid var(--ink);outline-offset:1px}
+.mark[data-assumed]{border-style:dashed}
+.flag{background:var(--exam);color:var(--ground);font-weight:700;font-size:12px;text-align:center;border-radius:2px 8px 8px 2px;padding:6px 0;line-height:1.2}
+.axis{text-align:center;font-size:12px;color:var(--ink-2);align-self:end}
+.axis div{padding:1px 0;min-width:0}
+.axis .today{background:var(--accent);color:var(--on-accent);border-radius:4px 4px 0 0}
+.axis .m{display:block;height:16px;text-align:start;white-space:nowrap}
+.axis .today .m{color:var(--on-accent)}
+.load{height:46px;border-top:1px solid var(--rule-2);position:relative}
+.bar{position:relative;min-width:0}
+.bar i{position:absolute;inset-inline:2px;bottom:0;background:var(--ink-3);border-radius:2px 2px 0 0}
+.bar.over i{background:var(--bad)}
+.bar.over b{position:absolute;top:0;inset-inline:0;text-align:center;font-size:12px}
+.bar.fx,.cell.fx{background-image:repeating-linear-gradient(45deg,transparent 0 4px,color-mix(in oklab,var(--ink-2) 55%,transparent) 4px 5.5px)}
+.bar.fx2{border-bottom:4px dotted var(--accent)}
+.limit{position:absolute;inset-inline:0;border-top:1px dashed var(--ink-2);pointer-events:none}
+.side-label{align-self:end;font-size:12px;color:var(--ink-2);padding:0 8px 3px 0}
+.foot{border-top:1px solid var(--rule);padding-top:6px;font-size:13px;color:var(--ink-2);display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center}
+.foot label{display:inline-flex;align-items:center;gap:6px}
+aside{border-inline-start:1px solid var(--rule);overflow:auto;min-height:0;padding:10px 16px;background:var(--ground-2)}
+h2{font-size:15px;margin:0 0 4px}
+section{padding:0 0 10px;margin-bottom:10px;border-bottom:1px solid var(--rule)}
+ul{list-style:none;margin:0;padding:0}
+li{padding:5px 0;min-width:0;overflow-wrap:anywhere}
+.task{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:start;padding:3px 0}
+.task button.tick{width:30px;height:30px;padding:0}
+.small{font-size:12px;color:var(--ink-2)}
+.done-row .what{text-decoration:line-through;color:var(--ink-2)}
+.days{display:flex;flex-wrap:wrap;gap:5px}
+.field{display:grid;grid-template-columns:110px minmax(0,1fr);gap:8px;align-items:center;margin:5px 0;font-size:13px}
+.guess{border-bottom:1px dashed var(--ink-2)}
+.pager{display:flex;gap:4px;align-items:center}
+@media (max-width:760px){
+#app{height:auto;display:block}
+header,main{grid-template-columns:minmax(0,1fr)}
+header{gap:10px;padding:12px}
+main{display:flex;flex-direction:column}
+.lead{padding:8px 12px}
+.scroll{overflow:visible;flex:none}
+.grid{grid-template-columns:128px minmax(0,1fr)}
+aside{border-inline-start:0;border-top:1px solid var(--rule);overflow:visible;padding:12px}
+}
+</style>
+<div id="app"></div>
+<script>
+(function(){
+const el=athena.el, app=document.getElementById("app");
+const T=()=>athena.today;
+const ms=d=>{const p=d.split("-");return Date.UTC(+p[0],p[1]-1,+p[2])};
+const add=(d,n)=>new Date(ms(d)+n*864e5).toISOString().slice(0,10);
+const diff=(a,b)=>Math.round((ms(b)-ms(a))/864e5);
+const F=(d,o)=>new Intl.DateTimeFormat("en-GB",Object.assign({timeZone:"UTC"},o)).format(new Date(ms(d)));
+const day=d=>d?F(d,{weekday:"short",day:"numeric",month:"short"}).replace(",",""):"no day yet";
+const num=n=>new Intl.NumberFormat("en-GB",{maximumFractionDigits:1}).format(n);
+const has=v=>v!==undefined&&v!==null&&v!=="";
+let sel=null, offset=0, per=33, what=null, adding=false;
+const ticked=new Set();
+
+function on(node,ev,fn){node.addEventListener(ev,fn);return node}
+function btn(label,fn,attrs){return on(el("button",Object.assign({type:"button"},attrs||{}),label),"click",fn)}
+function input(type,value,fk,label,change){
+  const i=el("input",{type:type,"data-fk":fk,"aria-label":label});
+  if(type==="number"){i.min="0";i.step="any"}
+  i.value=has(value)?value:"";
+  if(change)on(i,"change",()=>change(type==="number"?(i.value===""?"":Number(i.value)):i.value));
+  return i;
+}
+function fig(key,rec,words){
+  const f=athena.figure(key,rec)||{};
+  if(!has(f.value))return null;
+  return el("span",{"data-figure":rec?key+":"+rec:key,class:f.assumed?"guess":""},words(num(f.value),f));
+}
+const examName=k=>{const e=k&&athena.get("exam",k);return e?e.name:""};
+const unit=e=>e.unit||"units";
+const unitOf=(n,e)=>String(n)==="1"?unit(e).replace(/s$/,""):unit(e);
+const daysW=v=>v+(String(v)==="1"?" day":" days");
+const triesW=n=>num(n)+(Number(n)===1?" try left":" tries left");
+// the first day, from today on and before its exam, that still has room for this block under the daily limit
+function roomDay(b){
+  const lim=athena.value("day_hours"), e=b.exam&&athena.get("exam",b.exam);
+  for(let i=0;i<60;i++){
+    const d=add(T(),i);
+    if(e&&e.date&&d>=e.date)return null;
+    const s=athena.list("block",x=>x.day===d&&x.key!==b.key).reduce((a,x)=>a+(Number(x.hours)||0),0);
+    if(!has(lim)||s+(Number(b.hours)||0)<=lim)return d;
+  }
+  return null;
+}
+
+function officeWords(){
+  const list=athena.list("exam",e=>!e.date||e.date>=T()).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+  return "Hello,\n\nI have these exams coming up:\n"+list.map(e=>"- "+e.name+(e.date?", "+day(e.date):"")).join("\n")+
+  "\n\nFor each of them: can it be moved to a later date or withdrawn from, what is the last day to do that, and does withdrawing count as a try?\n\nThank you.";
+}
+function propose(){
+  athena.propose({what:"Ask the exam office about moving or withdrawing",to:"the exam office",words:officeWords(),checks:["The exam names and dates are right"]});
+}
+const unchecked=()=>athena.shown("exams").filter(e=>!has(e.move)||e.move==="not looked into"||(e.move==="can be moved"&&!has(e.move_by)));
+
+function header(){
+  const exams=athena.shown("exams"), next=exams[0];
+  const past=athena.list("exam",e=>e.date&&e.date<T()).sort((a,b)=>a.date.localeCompare(b.date));
+  const now=athena.list("exam",e=>e.date===T());
+  const left=el("div");
+  if(past.length){
+    const e=past[0];
+    const d=input("date","","past-date","New date for "+e.name);
+    const move=failed=>{if(!d.value||d.value<=T()){d.focus();return}
+      const c={date:d.value};if(failed&&e.tries>0)c.tries=e.tries-1;athena.put("exam",e.key,c)};
+    left.append(el("h1",{"data-record":"exam:"+e.key},e.name+" was on "+day(e.date)+". What came of it?"),
+      el("div",{class:"row"},btn("Passed, take it off",()=>athena.remove("exam",e.key)),el("span",{class:"small"},"or pick the new day"),d,
+      btn("Not passed, sit it then",()=>move(true)),btn("It moved there",()=>move(false))),
+      past.length>1?el("p",{},(past.length-1)+" more past exams wait for the same answer."):null);
+  }else if(now.length){
+    left.append(el("h1",{},now.map(e=>e.name).join(" and ")+" is today."),
+      el("p",{},next?"Next after that: "+next.name+", "+day(next.date)+".":"No later exam is written down."));
+  }else if(!next){
+    left.append(el("h1",{},"No exam ahead is written down."),el("div",{class:"row"},btn("Add an exam",()=>{adding=true;sel=null;draw()},{class:"go"})));
+  }else{
+    const h=athena.figure("hours_left",next.key)||{};
+    left.append(el("h1",{},"Start with "+next.name+": it comes first, "+day(next.date)+", ",fig("days",next.key,v=>"in "+daysW(v)),"."));
+    const p=el("p");
+    const rest=athena.figure("units_left",next.key)||{}, passDone=has(rest.value)&&rest.value<=0;
+    if(passDone)p.append("The first pass is done; what is left is review. ");
+    else if(has(h.value))p.append("One pass over the ",fig("units_left",next.key,v=>v+" "+unitOf(v,next)+" left")," takes ",fig("hours_left",next.key,v=>v+" h"),h.assumed?" (on drafted figures)":"",". ");
+    else p.append("How long one pass takes is not known yet. ");
+    const nh=fig("next_hours",null,v=>v+" h");
+    if(nh)p.append("Before it there are at most ",nh,": "+num(athena.value("day_hours"))+" h every day, review not counted, and class days and pharmacy Saturdays may give less.");
+    const most=(athena.figure("next_hours")||{}).value;
+    if(!passDone&&has(h.value)&&has(most)&&most<h.value)p.append(el("strong",{}," That is not enough for one pass."));
+    left.append(p);
+    const u=athena.figure("unsized")||{};
+    left.append(el("div",{class:"row"},
+      u.value>0?el("span",{class:"small"},fig("unsized",null,v=>v+" of the exams can't be sized yet, so the order of study for them is blind.")):null,
+      btn("Ask Athena what to start with",()=>athena.ask("Which exam should I start with, and how should I split this week?","my exams"))));
+  }
+  const right=el("div");
+  const open=unchecked();
+  if(open.length){
+    right.className="stop";
+    right.append(el("b",{},"The last day to move or withdraw is not known"),
+      el("p",{},"It may pass days before an exam, and missing it can cost a try. Ask this week. Open for "+(open.length===exams.length?"every exam ahead":open.map(e=>e.name).join(", "))+"."),
+      el("div",{class:"row"},btn("Write to the exam office",propose,{class:"go"}),
+        btn("I have an answer",()=>{sel={kind:"exam",key:open[0].key};adding=false;draw()})));
+  }else{
+    const by=exams.filter(e=>e.move==="can be moved"&&has(e.move_by)&&e.move_by>=T()).sort((a,b)=>a.move_by.localeCompare(b.move_by))[0];
+    if(by){right.className="stop";right.append(el("b",{},"Last day to move "+by.name+": "+(by.move_by===T()?"today":day(by.move_by))),el("p",{},"After that day it stays where it is."))}
+    else if(exams.length){
+      const gone=exams.filter(e=>e.move==="can be moved");
+      right.className="stop";
+      right.append(el("b",{},gone.length?"No exam ahead can be moved any more":"No exam ahead can be moved"),
+        el("p",{},gone.length?"As entered here, the last day has passed: "+gone.map(e=>e.name+", "+day(e.move_by)).join("; ")+".":"That is what is entered here for each of them, so the dates stand."));
+    }
+  }
+  return el("header",{},left,right);
+}
+
+function markFor(b,cw){
+  const m=el("button",{type:"button",class:"mark"+(b.done===true?" done":"")+(sel&&sel.kind==="block"&&sel.key===b.key?" sel":""),
+    "data-record":"block:"+b.key,"data-fk":"mark-"+b.key,
+    "aria-label":b.what+", "+day(b.day)+", "+(has(b.hours)?num(b.hours)+" hours":"no hours")+(b.done===true?", done":"")+". Opens it; arrow keys move it a day.",
+    title:b.what},b.done===true?"✓":null);
+  m.style.height=Math.max(12,Math.min(34,(b.hours||1)*10))+"px";
+  let x0=null,dx=0,dragged=false;
+  on(m,"pointerdown",e=>{x0=e.clientX;dx=0;dragged=false;try{m.setPointerCapture(e.pointerId)}catch(_){}});
+  on(m,"pointermove",e=>{if(x0===null)return;dx=e.clientX-x0;if(Math.abs(dx)>5){dragged=true;m.style.transform="translateX("+dx+"px)"}});
+  on(m,"pointercancel",()=>{x0=null;m.style.transform=""});
+  on(m,"pointerup",()=>{if(x0===null)return;x0=null;const n=Math.round(dx/cw);m.style.transform="";
+    if(dragged&&n){const to=add(b.day,n);if(to>=T())athena.put("block",b.key,{day:to})}});
+  on(m,"click",()=>{if(dragged){dragged=false;return}sel={kind:"block",key:b.key};adding=false;draw()});
+  on(m,"keydown",e=>{const n=e.key==="ArrowRight"?1:e.key==="ArrowLeft"?-1:0;if(!n)return;e.preventDefault();const to=add(b.day,n);if(to>=T())athena.put("block",b.key,{day:to})});
+  return m;
+}
+function fallDays(key,from,to){
+  try{return new Set((athena.falls("fixed",key,from,to)||[]).map(d=>typeof d==="string"?d:d.day))}catch(_){return new Set()}
+}
+const limit=()=>what!==null?what:athena.value("day_hours");
+
+function lead(width){
+  const exams=athena.shown("exams"), box=el("div",{class:"lead"});
+  const scroll=el("div",{class:"scroll"});box.append(scroll);
+  const names=width<=760?128:200;
+  const room=Math.max(160,(width<=760?width-24:width-320-34)-names);
+  const last=exams.reduce((a,e)=>e.date>a?e.date:a,add(T(),13));
+  const total=diff(T(),last)+1;
+  per=Math.min(total,Math.max(10,Math.floor(room/(width<=760?21:19.5))));
+  offset=Math.max(0,Math.min(offset,total-per));
+  const days=[];for(let i=0;i<per;i++)days.push(add(T(),offset+i));
+  const cw=room/per;
+  const blocks=athena.list("block",b=>b.day&&b.day>=T());
+  const by={};blocks.forEach(b=>{const k=(b.exam&&exams.some(e=>e.key===b.exam)?b.exam:"")+"|"+b.day;(by[k]=by[k]||[]).push(b)});
+  const other=blocks.some(b=>!exams.some(e=>e.key===b.exam));
+  const n=exams.length+(other?1:0);
+  const grid=el("div",{class:"grid"});scroll.append(grid);
+  grid.style.gridTemplateRows="auto"+(n?" repeat("+n+",minmax(58px,1fr))":"")+" auto";
+  const place=(node,c,r,span)=>{node.style.gridColumn=c;node.style.gridRow=span?r+" / span "+span:r;return node};
+
+  const pager=el("div",{class:"side-label"});
+  if(total>per)pager.append(el("div",{class:"pager"},btn("‹",()=>{offset-=7;draw()},{"aria-label":"Earlier days","data-fk":"earlier"}),
+    btn("›",()=>{offset+=7;draw()},{"aria-label":"Later days","data-fk":"later"}),el("span",{},(total-offset-per)>0?(total-offset-per)+" more days":"to the end")));
+  else pager.append("Exams, nearest first");
+  grid.append(place(pager,1,1));
+  const axis=el("div",{class:"axis"});
+  days.forEach((d,i)=>{
+    const first=i===0||d.slice(8)==="01";
+    const fits=first&&!(i===0&&days[1]&&days[1].slice(8)==="01");
+    axis.append(el("div",{class:d===T()?"today":"",title:day(d)+(d===T()?", today":"")},
+      el("span",{class:"m"},fits?F(d,{month:"short"}):""),el("div",{},F(d,{weekday:"narrow"})),el("div",{},String(+d.slice(8)))));
+  });
+  grid.append(place(axis,2,1));
+
+  const fixed=athena.list("fixed"), sets=fixed.map(f=>fallDays(f.key,days[0],days[days.length-1]));
+  const cell=(d,k,e)=>{
+    const c=el("div",{class:"cell"+(d===T()?" today":"")+(e&&d>e.date?" after":"")+(e&&e.move_by===d?" deadline":"")+(sets.some((s,j)=>j%2===0&&s.has(d))?" fx":"")});
+    if(e&&e.date===d)c.append(el("div",{class:"flag",title:e.name+" exam, "+day(d)},String(+d.slice(8))));
+    (by[k+"|"+d]||[]).forEach(b=>c.append(markFor(b,cw)));
+    return c;
+  };
+  if(exams.length){
+    const list=el("div",{class:"sub","data-list":"exams"}),lanes=el("div",{class:"sub"});
+    exams.forEach((e,i)=>{
+      const w=btn([],()=>{sel={kind:"exam",key:e.key};adding=false;draw()},{class:"who","data-record":"exam:"+e.key,"data-fk":"exam-"+e.key});
+      w.append(el("strong",{},e.name),el("span",{},fig("days",e.key,daysW),has(e.tries)?" · "+triesW(e.tries):""));
+      const h=athena.figure("hours_left",e.key)||{};
+      const rest=athena.figure("units_left",e.key)||{}, passDone=has(rest.value)&&rest.value<=0;
+      const at=num(e.done||0)+" of "+num(e.total||0)+" "+unit(e);
+      w.append(el("span",{},passDone?at+", first pass done":has(h.value)?[at+" · ",fig("hours_left",e.key,v=>v+" h left")]:
+        has(e.total)?num(e.total)+" "+unit(e)+(has(e.done)?", "+num(e.done)+" done":"")+", hours unknown":"size not known"));
+      const pd=passDone?null:fig("per_day",e.key,v=>v+" "+unitOf(v,e)+" a day, no review");
+      const gap=i?diff(exams[i-1].date,e.date):null;
+      if(gap!==null&&gap<=5)w.append(el("span",{"data-own":""},(gap===0?"same day as ":daysW(gap)+" after ")+exams[i-1].name));
+      else if(pd)w.append(el("span",{},pd));
+      list.append(w);
+      const lane=el("div",{class:"lane"});days.forEach(d=>lane.append(cell(d,e.key,e)));lanes.append(lane);
+    });
+    grid.append(place(list,1,2,exams.length),place(lanes,2,2,exams.length));
+  }
+  if(other){
+    grid.append(place(el("div",{class:"who"},el("strong",{},"Other")),1,exams.length+2));
+    const lane=el("div",{class:"lane"});days.forEach(d=>lane.append(cell(d,"",null)));grid.append(place(lane,2,exams.length+2));
+  }
+  grid.append(place(el("div",{class:"side-label"},"Hours planned each day",el("br"),"dashed: "+(has(limit())?num(limit())+" h a day":"no limit told")),1,n+2));
+  const load=el("div",{class:"load"});
+  const sums=days.map(d=>athena.list("block",b=>b.day===d&&b.done!==true).reduce((a,b)=>a+(Number(b.hours)||0),0));
+  const lim=Number(limit())||0, top=Math.max(lim,1,...sums)*1.15;
+  days.forEach((d,i)=>{
+    const over=has(limit())&&sums[i]>lim;
+    const fx=sets.map((s,j)=>s.has(d)?j:-1).filter(j=>j>=0);
+    const bar=el("div",{class:"bar"+(over?" over":"")+(fx.some(j=>j%2===0)?" fx":"")+(fx.some(j=>j%2===1)?" fx2":""),
+      title:day(d)+": "+num(sums[i])+" h planned"+fx.map(j=>", "+fixed[j].name).join("")});
+    const s=el("i");s.style.height=(sums[i]/top*100)+"%";bar.append(s);
+    if(over)bar.append(el("b",{"aria-label":"over the limit"},"!"));
+    load.append(bar);
+  });
+  if(lim){const l=el("div",{class:"limit"});l.style.bottom=(lim/top*100)+"%";load.append(l)}
+  grid.append(place(load,2,n+2));
+
+  const foot=el("div",{class:"foot"});
+  const next=exams[0], out=el("span",{"data-own":""});
+  const say=()=>{
+    if(!next){out.textContent="";return}
+    const h=athena.figure("hours_left",next.key)||{}, v=Number(limit())||0, have=diff(T(),next.date)*v;
+    out.textContent=num(v)+" h a day gives at most "+num(have)+" h before "+next.name+
+      (has(h.value)?(h.value<=0?"; the first pass is done, so they are all for review.":have<h.value?": "+num(h.value-have)+" h short of one pass.":"; one pass takes "+num(h.value)+" h, review not counted."):"; its size is not known.");
+  };
+  const r=el("input",{type:"range",min:"0",max:"8",step:"0.5","data-fk":"lever","aria-label":"Try another number of hours a day"});
+  r.value=has(limit())?limit():4;
+  on(r,"input",()=>{what=Number(r.value);say()});
+  on(r,"change",()=>{what=Number(r.value);draw()});
+  say();
+  foot.append(el("label",{},"What if:",r),out);
+  if(what!==null&&what!==athena.value("day_hours"))foot.append(btn("Back to my "+num(athena.value("day_hours")||0)+" h",()=>{what=null;draw()}));
+  foot.append(el("label",{},"After classes I can still do",input("number",athena.value("class_hours"),"class","Hours I can study on a day with classes",v=>athena.set("class_hours",v)),"h"));
+  const low=fig("next_hours_low",null,v=>"If every day before the next exam had classes: "+v+" h.");
+  foot.append(low||el("span",{},"Not told yet. Check your timetable."));
+  foot.append(el("span",{class:"small"},fixed.map((f,j)=>(j%2?"dotted line: ":"hatched: ")+f.name+(f.from?(f.to?" "+f.from+"–"+f.to:" from "+f.from):"")).concat(["plain grey: after the exam"]).join(" · ")+". Drag a study mark to another day."));
+  box.append(foot);
+  return box;
+}
+
+function taskRow(b,late){
+  const done=b.done===true;
+
+  const info=el("div",{},el("div",{class:"what"},b.what),
+    el("div",{class:"small"},[examName(b.exam),has(b.hours)?num(b.hours)+" h":""].filter(Boolean).join(" · ")),
+    late&&!done?el("div",{class:"small"},"planned "+day(b.day)+", not ticked"):null);
+  if(late&&!done){
+    const to=roomDay(b);
+    info.append(el("div",{class:"row"},to?btn("Move to "+(to===T()?"today":day(to)),()=>athena.put("block",b.key,{day:to})):
+      [el("span",{class:"small"},"No day with room for it"+(b.exam?" before the exam":"")+"."),btn("Take it off",()=>athena.remove("block",b.key))]));
+  }
+  if(done){
+    info.append(el("div",{class:"row"},btn("Not done after all",()=>{ticked.delete(b.key);athena.put("block",b.key,{done:false})})));
+    const e=b.exam&&athena.get("exam",b.exam);
+    if(e)info.append(el("div",{class:"row small"},"Now at",input("number",e.done,"at-"+b.key,unit(e)+" of "+e.name+" done",v=>athena.put("exam",e.key,{done:v})),
+      (has(e.total)?"of "+num(e.total)+" ":"")+unit(e)));
+  }
+  const t=btn(done?"✓":"",()=>{if(done)return;ticked.add(b.key);athena.put("block",b.key,{done:true})},{class:"tick"+(done?" go":""),"aria-label":(done?"Done: ":"Mark done: ")+b.what,"data-fk":"tick-"+b.key});
+  const li=el("li",{class:"task"+(done?" done-row":"")},t,info);
+  if(!done)li.setAttribute("data-record","block:"+b.key);
+  return li;
+}
+
+function today(){
+  const a=el("div");
+  const list=athena.shown("today"), missed=athena.shown("missed");
+  const s=el("section",{},el("h2",{},"Today, "+day(T())));
+  const fx=athena.shown("fixed_today");
+  if(fx.length)s.append(el("ul",{"data-list":"fixed_today"},fx.map(f=>el("li",{class:"small","data-record":"fixed:"+f.key},"Taken: "+f.name+(f.from?" from "+f.from:"")+(f.to?" to "+f.to:"")))));
+  const th=fig("today_hours",null,v=>v+" h still planned");
+  if(th&&list.length)s.append(el("div",{class:"small"},th));
+  s.append(el("ul",{"data-list":"today"},list.map(b=>taskRow(b,false))));
+  const gone=athena.list("block",b=>b.done===true&&(ticked.has(b.key)||b.day===T()));
+  if(gone.length)s.append(el("ul",{},gone.map(b=>taskRow(b,false))));
+  if(!list.length){
+    const nx=athena.list("block",b=>b.day>T()&&b.done!==true).sort((x,y)=>x.day.localeCompare(y.day))[0];
+    s.append(el("p",{class:"small"},"No open study block for today."));
+    if(nx)s.append(el("div",{"data-record":"block:"+nx.key},el("div",{},"Next: "+nx.what),el("div",{class:"small"},day(nx.day)+(has(nx.hours)?" · "+num(nx.hours)+" h":"")),
+      roomDay(nx)===T()?el("div",{class:"row"},btn("Move it to today",()=>athena.put("block",nx.key,{day:T()}))):null));
+  }
+  a.append(s);
+  if(missed.length)a.append(el("section",{},el("h2",{},"Planned and not ticked ("+missed.length+")"),el("ul",{"data-list":"missed"},missed.map(b=>taskRow(b,true)))));
+
+  const uns=athena.shown("exams").filter(e=>!has(e.total)||!has(e.done)||!has(e.pace));
+  if(uns.length&&list.length+missed.length+gone.length>2){
+    const o=uns.find(e=>e.key==="orgchem")||uns[0];
+    a.append(el("section",{},el("div",{class:"row"},btn("Size "+o.name,()=>{sel={kind:"exam",key:o.key};adding=false;draw()}),
+      uns.length>1?el("span",{class:"small"},(uns.length-1)+" more to size"):null)));
+  }else if(uns.length){
+    const o=uns.find(e=>e.key==="orgchem")||uns[0];
+    const need=[["total","In all"],["done","Have already"],["pace","In one hour"]].filter(x=>!has(o[x[0]]));
+    a.append(el("section",{},el("h2",{},"Size "+o.name),
+      el("p",{class:"small"},(has(o.tries)?triesW(o.tries)+". ":"")+"Try one old paper or a sample without notes, then count in any unit: tasks, pages, topics."),
+      has(o.unit)?null:field("Counted in",input("text",o.unit,"sz-unit","Unit for "+o.name,v=>athena.put("exam",o.key,{unit:v}))),
+      need.map(x=>field(x[1],input("number",o[x[0]],"sz-"+x[0],x[1]+", "+o.name,v=>athena.put("exam",o.key,{[x[0]]:v})))),
+      uns.length>1?el("p",{class:"small"},(uns.length-1)+" more to size: press its name."):null));
+  }
+  const empty=athena.shown("empty_days");
+  if(empty.length)a.append(el("section",{},el("h2",{},"No study block, next 14 days"),
+    el("div",{class:"days","data-list":"empty_days"},empty.map(d=>{const k=typeof d==="string"?d:d.day;
+      return btn(k===T()?"today":day(k),()=>{sel={kind:"new",day:k};draw()},{"data-day":k,"data-fk":"free-"+k})}))));
+  return a;
+}
+const field=(label,node)=>el("label",{class:"field"},el("span",{},label),node);
+
+function newBlock(examKey,d){
+  const w=input("text","","nb-what","What to study"),dd=input("date",d||T(),"nb-day","Day"),h=input("number",1,"nb-h","Hours");
+  const s=el("select",{"aria-label":"Exam","data-fk":"nb-exam"},el("option",{value:""},"no exam"),athena.list("exam").map(e=>el("option",{value:e.key},e.name)));
+  s.value=examKey||(athena.shown("exams")[0]||{}).key||"";
+  return el("div",{},field("What",w),field("Exam",s),field("Day",dd),field("Hours",h),
+    btn("Add study block",()=>{if(!w.value.trim()){w.focus();return}
+      const c={what:w.value.trim(),day:dd.value||T(),hours:Number(h.value)||1,done:false};if(s.value)c.exam=s.value;
+      sel=null;athena.put("block","b-"+Date.now(),c);draw()},{class:"go"}));
+}
+function detail(){
+  const a=el("div"), close=btn("Back to today",()=>{sel=null;adding=false;draw()});
+  a.append(el("div",{class:"row"},close));
+  if(adding){
+    const nm=input("text","","ne-name","Exam name"),d=input("date","","ne-date","Exam date");
+    a.append(el("h2",{},"New exam"),field("Name",nm),field("Date",d),btn("Add exam",()=>{if(!nm.value.trim()){nm.focus();return}
+      adding=false;athena.put("exam","e-"+Date.now(),{name:nm.value.trim(),date:d.value,move:"not looked into"});draw()},{class:"go"}));
+    return a;
+  }
+  if(sel.kind==="new"){a.append(el("h2",{},"Plan "+day(sel.day)),newBlock(null,sel.day));return a}
+  const r=athena.get(sel.kind,sel.key);
+  if(!r)return null;
+  const put=k=>v=>athena.put(sel.kind,r.key,{[k]:v});
+  const head=el("div",{"data-record":sel.kind+":"+r.key},el("h2",{},sel.kind==="exam"?r.name:r.what),
+    r.source?el("div",{class:"small"},(r.assumed?"Drafted, not confirmed. ":"")+"From "+r.source.from+(r.source.day?", "+day(r.source.day):"")):null);
+  a.append(head);
+  if(r.assumed)a.append(el("div",{class:"row"},btn("That's right",()=>athena.keep(sel.kind,r.key))));
+  const f=(k,label,type)=>field(label,input(type,r[k],sel.kind+"-"+r.key+"-"+k,label,put(k)));
+  if(sel.kind==="exam"){
+    const m=el("select",{"data-fk":"mv","aria-label":"Can it be moved"},["not looked into","can be moved","cannot be moved"].map(v=>el("option",{value:v},v)));
+    m.value=r.move||"not looked into";on(m,"change",()=>put("move")(m.value));
+    a.append(f("date","Exam date","date"),f("total","In all","number"),f("unit","Counted in","text"),f("done","Have already","number"),f("pace","In one hour","number"),
+      f("tries","Tries left","number"),field("Moving it",m),f("move_by","Last day to move","date"),
+      el("h2",{},"Plan a study block"),newBlock(r.key),
+      el("div",{class:"row"},btn("Remove this exam",()=>{const k=r.key;sel=null;athena.remove("exam",k);draw()})));
+  }else{
+    a.append(f("what","What","text"),f("day","Day","date"),f("hours","Hours","number"),
+      el("div",{class:"row"},btn(r.done===true?"Not done after all":"Mark done",()=>{if(r.done!==true)ticked.add(r.key);athena.put("block",r.key,{done:r.done!==true})},{class:"go"}),
+      btn("Remove",()=>{const k=r.key;sel=null;athena.remove("block",k);draw()})));
+  }
+  return a;
+}
+
+function draw(){
+  const fk=document.activeElement&&document.activeElement.getAttribute("data-fk");
+  const old=app.querySelector(".scroll"),olds=app.querySelector("aside");
+  const y=old?old.scrollTop:0,ys=olds?olds.scrollTop:0;
+  const side=el("aside",{"aria-label":"Today and details"});
+  let d=(sel||adding)?detail():null;
+  if(!d){sel=null;adding=false;d=today()}
+  side.append(d);
+  const l=lead(window.innerWidth);
+  app.replaceChildren(header(),el("main",{},l,side));
+  l.querySelector(".scroll").scrollTop=y;side.scrollTop=ys;
+  if(fk){const n=Array.from(app.querySelectorAll("[data-fk]")).find(x=>x.getAttribute("data-fk")===fk);if(n)n.focus({preventScroll:true})}
+}
+let w=window.innerWidth,t=null;
+window.addEventListener("resize",()=>{clearTimeout(t);t=setTimeout(()=>{if(window.innerWidth!==w){w=window.innerWidth;draw()}},60)});
+athena.on(draw);
+draw();
+})();
+</script>

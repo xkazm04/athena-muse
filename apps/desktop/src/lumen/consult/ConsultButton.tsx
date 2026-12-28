@@ -1,4 +1,4 @@
-// The small button on a question: what would another maker's model choose, and why (ADR NEXT-co, consult.md).
+// The small button on a question: what would another maker's model choose, and why (ADR 0135, consult.md).
 // `<ConsultButton surface about onTake />` stands wherever a question does; `about` is the daemon's `ref` for it
 // (React keeps the name `ref` for itself). The question, its answers and what is sent are read by the daemon.
 

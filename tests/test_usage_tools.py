@@ -4,7 +4,6 @@ waits, and the setting changes when the person signs. Nobody but her own turn is
 
 from __future__ import annotations
 
-from pathlib import Path
 from typing import Any
 
 import pytest
@@ -14,15 +13,12 @@ from agents_kit import connect, names, rpc
 from athena import mcp, turn
 from athena.agents.store import offered_names
 from athena.app import Daemon
-from athena.chores.portal import Portal
-from athena.chores.spec import PLAYBOOKS_ENV, load_chore
 from athena.engine import ToolCall
 from athena.errors import ApiError
 from athena.links.asked import Asked
 from athena.memory import Source
 from athena.operations import checkers
 from athena.usage.tools import NAMES
-from chores_kit import make_chore
 from links_kit import Engine, linked, tool, use
 from taint_kit import live, signing, waiting
 from usage_kit import Fakes, codex, fakes, key, plan, window
@@ -145,14 +141,6 @@ def test_every_ordinary_chat_turn_has_the_three(daemon: Daemon) -> None:
             out = mcp.call_tool(daemon, lease, "usage_set", {"key": "hold_at_pct", "value": 80})
             assert out["isError"] is False
         daemon.usage.params.set("hold_at_pct", None)
-
-
-def test_a_portal_turn_has_none(daemon: Daemon, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv(PLAYBOOKS_ENV, str(tmp_path))
-    portal = Portal(load_chore(make_chore(tmp_path)), "desk")
-    engine: Any = Engine("Fine.")
-    list(turn.run_turn(daemon, engine, "go through the bills", "", portal=portal))
-    assert engine.tools[0] and not NAMES & set(engine.tools[0])
 
 
 def test_no_agent_and_no_outside_host_is_offered_any(client: TestClient, daemon: Daemon) -> None:

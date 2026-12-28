@@ -1,4 +1,4 @@
-"""The strongest model of each maker, for a seat that advises (ADR NEXT-co). Nothing here changes what a turn
+"""The strongest model of each maker, for a seat that advises (ADR 0135). Nothing here changes what a turn
 runs on: that is Settings' choice alone (ADR 0032).
 
 Names go stale within weeks (Codex's strongest changed on 11 December 2026), so they stand in this one file,

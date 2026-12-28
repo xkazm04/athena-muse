@@ -13,7 +13,8 @@ from __future__ import annotations
 
 import json
 import time
-from collections.abc import Generator, Iterator
+from collections.abc import AsyncGenerator, Generator, Iterator
+from contextlib import aclosing
 from typing import TYPE_CHECKING, Any
 
 from starlette.concurrency import run_in_threadpool
@@ -266,13 +267,10 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         first = next(events)
         turn = daemon.turns.drive(first, events)
 
-        def lines() -> Generator[bytes]:
-            read = turn.events()
-            try:
-                for event in read:
+        async def lines() -> AsyncGenerator[bytes]:
+            async with aclosing(turn.heard()) as heard:
+                async for event in heard:
                     yield (json.dumps(event, ensure_ascii=False) + "\n").encode("utf-8")
-            finally:
-                read.close()
 
         return StreamingResponse(lines(), media_type="application/x-ndjson")
 

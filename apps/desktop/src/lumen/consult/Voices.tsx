@@ -1,4 +1,4 @@
-// What came back from the others (ADR NEXT-co): a ring on each answer somebody chose, one line under the question that
+// What came back from the others (ADR 0135): a ring on each answer somebody chose, one line under the question that
 // code wrote, and the reasons behind it. The rings are all alike and cool: that two stand on an answer is not
 // Athena's advice, which alone wears the accent. Nothing here answers the question.
 
