@@ -3250,6 +3250,7 @@
         "scripts/proving/free.json",
         "scripts/proving/free.py",
         "scripts/proving/judge.py",
+        "scripts/proving/keeps.py",
         "scripts/proving/launch.py",
         "scripts/proving/lives.py",
         "scripts/proving/look.css",
@@ -3294,7 +3295,8 @@
         "scripts/proving/score.py",
         "scripts/proving/sums.css",
         "scripts/proving/window.py",
-        "tests/test_proving.py"
+        "tests/test_proving.py",
+        "tests/test_proving_keeps.py"
       ],
       "entry_points": [],
       "api_surface": ""
