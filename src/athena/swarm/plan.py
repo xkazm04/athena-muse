@@ -349,9 +349,13 @@ Rules:
   and write the plan either way: the person chooses.
 - {CHAPTERS_MIN} to {CHAPTERS_MAX} chapters, in the order somebody reads them. A person signs or leaves out
   each one by itself, so each stands without the ones after it. At most {PIECES_MAX} pieces.
-- A piece of kind `build` is one agent's work of about half an hour. Before each there is one piece of kind
-  `yardstick`, which only writes the tests it must pass, in new test files; the build names it in `after`.
-  Each yardstick belongs to exactly one build.
+- A piece of kind `build` is as much as one agent does in one sitting, and that is a lot: a whole part of the
+  goal with all its layers, some thousand lines. Each piece costs its own copy, set-up, tests, reading and
+  review, so take as few as there are parts that can be worked on at the same time. What touches the same
+  files, or cannot be tried without the other, is one piece. One that would take a few minutes belongs to
+  its neighbour.
+- Before each build there is one piece of kind `yardstick`, which only writes the tests it must pass, in new
+  test files; the build names it in `after`. Each yardstick belongs to exactly one build.
 - `area`: the files and folders a piece may change, from the repository's top, as narrow as it can be. Pieces
   whose areas meet never work at the same time, so cut along the files. A build's area holds no test file of
   its yardstick.
