@@ -18,6 +18,7 @@ from athena.calls import first_object
 from athena.clock import mint, now_iso
 from athena.codes import of as in_words
 from athena.codes import phrase, said, sentence
+from athena.connectors._fence import shut
 from athena.consult import packet, seats, store
 from athena.contracts import (
     CONSULT_NONE,
@@ -78,7 +79,7 @@ class _Unread(Exception):
 def _line(value: Any, most: int) -> str:
     """A seat's words as one plain line, cut at a word where it is too long."""
     text = _UNSEEN.sub(" ", value).replace("<<<", "").replace(">>>", "") if isinstance(value, str) else ""
-    text = " ".join(text.split())
+    text = shut(" ".join(text.split()))  # what is left may have come together to a mark
     if len(text) <= most:
         return text
     head = text[: most - 1]

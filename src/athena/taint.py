@@ -286,7 +286,6 @@ FENCES: dict[str, Fence] = {
     "athena.routines.pages.fenced": A_ROUTINE,
     "athena.routines.stats.run": A_ROUTINE,
     "athena.routines.watch.run": A_ROUTINE,
-    "athena.told._line": THE_CARDS,
     "athena.told.cards": THE_CARDS,
     "athena.turn._asked_by_app": AN_APPS_ASK,
     "athena.twins.missions._answer": A_TWIN,

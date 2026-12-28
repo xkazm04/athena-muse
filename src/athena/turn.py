@@ -33,6 +33,7 @@ from athena.browser.actions import Dispatched
 from athena.buildup import decided as decisions
 from athena.clock import mint
 from athena.codes import Said, said, sentence
+from athena.connectors._fence import shut
 from athena.contracts import (
     AGENT_NOTE_MAX,
     APP_LABEL_MAX,
@@ -407,8 +408,7 @@ APPS_ASKED = (
 
 def _asked_by_app(who: str, text: str) -> str:
     """A connected app's question as her model reads it: fenced, under the app's name."""
-    words = text.replace("<<<", "<< <").replace(">>>", "> >>")
-    return f"{who} (a connected app, not the person) asks:\n<<<\n{words}\n>>>"
+    return f"{who} (a connected app, not the person) asks:\n<<<\n{shut(text)}\n>>>"
 
 
 #: How a reply that did not finish reads in her history (ADR NEXT-v), by who ended it.
