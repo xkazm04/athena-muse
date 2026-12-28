@@ -48,7 +48,7 @@ export const Ways = memo(function Ways({ look, scene, at, z, asked, ghosts }: { 
 });
 
 /** The ghosts themselves, over the cards: nothing of it takes a press, so nothing slides under a pointer. */
-export function Cards({ see, look, scene, at, ghosts }: { see: Seen; look: Look; scene: Scene; at: Arrangement; ghosts: Ghosts }) {
+export function Cards({ see, look, scene, at, ghosts, lit }: { see: Seen; look: Look; scene: Scene; at: Arrangement; ghosts: Ghosts; lit: ReadonlySet<string> }) {
   const again = ghosts.again.flatMap((id) => {
     const [thing, box] = [scene.things.get(id), at.boxes.get(id)];
     const measured = ghosts.sizes.get(id);
@@ -58,12 +58,12 @@ export function Cards({ see, look, scene, at, ghosts }: { see: Seen; look: Look;
   return (
     <>
       {ghosts.areas.map(({ area, whole }) => (
-        <div key={area.id} className="lm-say-area" style={standsAt(grow(whole, 14))} aria-hidden />
+        <div key={area.id} className="lm-say-area" data-lit={lit.has(area.id) ? "" : undefined} style={standsAt(grow(whole, 14))} aria-hidden />
       ))}
       {[...again, ...cards]
         .filter((c) => inSight(see, c.box))
         .map((c) => (
-          <div key={c.id} className="lm-say-ghost" data-ghost-of={c.id} data-how={"how" in c ? c.how : "again"} {...hued(c.thing.hue)} style={{ ...standsAt(c.box), ...hue(c.thing.hue) }} aria-hidden>
+          <div key={c.id} className="lm-say-ghost" data-ghost-of={c.id} data-how={"how" in c ? c.how : "again"} data-lit={lit.has(c.id) ? "" : undefined} {...hued(c.thing.hue)} style={{ ...standsAt(c.box), ...hue(c.thing.hue) }} aria-hidden>
             <look.Card thing={c.thing} box={c.box} measured={c.measured} says={saysAt(c.measured, look.card, see.camera.z)} distance={see.distance} lit={null} picked={false} signs={c.signs} />
           </div>
         ))}

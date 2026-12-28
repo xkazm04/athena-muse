@@ -9,5 +9,7 @@ export interface Ground {
   where: (() => void) | null;
   /** The view before that flight, or before a flight of hers: "Back" and Escape bring it again. */
   from: Camera | null;
+  /** The part of what she would change that is pointed at, in the list or on the ground: both are lit. */
+  part: string | null;
 }
-export const useGround = create<Ground>()(() => ({ where: null, from: null }));
+export const useGround = create<Ground>()(() => ({ where: null, from: null, part: null }));

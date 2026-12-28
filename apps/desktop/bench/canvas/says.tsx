@@ -9,7 +9,7 @@ import "../../src/lumen/shell/frame.css";
 import "../../src/lumen/shell/stage.css";
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
-import type { Lab, LabAsk, LabOption } from "../../src/lib/contract";
+import type { Lab, LabAsk, LabChange, LabOfferPart, LabOption } from "../../src/lib/contract";
 import { LabStage } from "../../src/lumen/lab/LabStage";
 import { LabPanel } from "../../src/lumen/lab/Panel";
 import { askOf, useLab } from "../../src/lumen/lab/store";
@@ -31,6 +31,19 @@ function after(lab: Lab, ask: LabAsk, option: LabOption): Lab {
   const changed = [...next.areas.filter((a) => !had.has(a.id)), ...next.points.filter((p) => !had.has(p.id))].map((p) => ({ id: p.id, what: "new" as const }));
   const round = { n: lab.rounds + 1, source: "answer", at: new Date().toISOString(), ask: ask.ask, answer: option.label, changed: [...changed, ...[...would.changes.keys()].map((id) => ({ id, what: "changed" as const }))] };
   return { ...next, rev: lab.rev + 1, rounds: round.n, last: round, asks: lab.asks.filter((a) => a.id !== ask.id) } as unknown as Lab;
+}
+
+/** The changes of an answer as parts, as the daemon cuts them: a tie goes with what it is about. */
+function partsOf(changes: readonly LabChange[]): LabOfferPart[] {
+  const parts: LabOfferPart[] = [];
+  const of = (id: string) => parts.find((p) => p.changes.some((c) => "id" in c && c.id === id));
+  for (const c of changes) {
+    const own = c.do === "link" ? of(c.point) : undefined;
+    const needs = [c.do === "point_add" ? of(c.area)?.id : undefined, c.do === "link" ? of(c.on)?.id : undefined].filter((x): x is string => !!x);
+    if (own) (own.changes.push(c), (own.needs = [...new Set([...(own.needs ?? []), ...needs])].filter((n) => n !== own.id)));
+    else parts.push({ id: `t${parts.length}`, changes: [c], changed: [], needs });
+  }
+  return parts;
 }
 
 function Stage() {
@@ -63,7 +76,7 @@ async function begin() {
   applyLocale(asked.get("lang") === "ar" ? "ar" : "en");
   useView.setState({ view: "canvas" });
   const on = asked.has("offer") ? lab.asks[Number(asked.get("offer"))]! : null;
-  const offer = on && { id: "o", why: "own", reply: null, at: "", rev: lab.rev, parts: on.options[0]!.changes.map((c, i) => ({ id: `p${i}`, changes: [c], changed: [{ id: "id" in c ? c.id : "point" in c ? c.point : "", what: "changed" }], needs: [] })) };
+  const offer = on && { id: "o", why: "own", at: "", basis_rev: lab.rev, parts: partsOf(on.options[0]!.changes) };
   const empty = { areas: [], points: [], links: [], clashes: [], ideas: [], asks: [], rounds: 0 };
   const start = { ...lab, ...(asked.has("begun") ? empty : {}), ...(offer ? { offer } : {}) } as unknown as Lab;
   useLab.setState({ id: lab.space_id, lab: start, ask: start.asks[0]?.id ?? null });

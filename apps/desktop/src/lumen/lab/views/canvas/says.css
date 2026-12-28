@@ -106,6 +106,74 @@
   box-shadow: inset 0 0 0 1px var(--lm-bad);
 }
 
+/* what she asks about before she does it, answered at its ghost */
+[data-lumen] .lm-say-part {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid color-mix(in oklab, var(--lm-mt-you) 55%, transparent);
+  border-radius: var(--lm-r-sm);
+  background: color-mix(in oklab, var(--lm-mt-you) 8%, var(--lm-bg));
+  font: 560 var(--lm-fs-ui) / 17px var(--lm-sans);
+  color: var(--lm-ink);
+  overflow-wrap: anywhere;
+}
+[data-lumen] .lm-say-part > :is(small, .lm-say-part__with) {
+  font: 400 var(--lm-fs-label) / 16px var(--lm-sans);
+  color: var(--lm-ink2);
+}
+[data-lumen] .lm-say-part[data-part] > small {
+  font-weight: 560;
+  color: var(--lm-mt-you);
+}
+[data-lumen] .lm-say-part > b {
+  font-weight: inherit;
+}
+[data-lumen] .lm-say-part[data-small] > b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[data-lumen] .lm-say-part__do {
+  display: flex;
+  gap: 6px;
+  margin-block-start: auto;
+}
+[data-lumen] .lm-say-part__do > button {
+  flex: 1;
+  block-size: 32px;
+  border: 1px solid var(--lm-line3);
+  border-radius: var(--lm-r-xs);
+  background: var(--lm-raised);
+  font: 560 var(--lm-fs-ui) / 1 var(--lm-sans);
+  color: var(--lm-ink);
+  cursor: pointer;
+}
+[data-lumen] .lm-say-part__do > button:first-child {
+  border-color: var(--lm-mt-you);
+}
+[data-lumen] .lm-say-part__do > button:hover {
+  background: color-mix(in oklab, var(--lm-mt-you) 22%, var(--lm-bg));
+}
+[data-lumen] .lm-say-part__do > button[aria-disabled] {
+  opacity: 0.5;
+  cursor: default;
+}
+/* one thing, in the list and on the ground */
+[data-lumen] .lm-say-part[data-lit] {
+  border-color: var(--lm-mt-you);
+  background: color-mix(in oklab, var(--lm-mt-you) 16%, var(--lm-bg));
+}
+[data-lumen] :is(.lm-say-ghost, .lm-say-area)[data-lit] {
+  outline: calc(3px / var(--lm-zoom, 1)) solid var(--lm-mt-you);
+  outline-offset: calc(3px / var(--lm-zoom, 1));
+  border-radius: 10px;
+}
+[data-lumen] .lm-say-line[data-lit] {
+  border-radius: var(--lm-r-xs);
+  background: color-mix(in oklab, var(--lm-mt-you) 14%, transparent);
+}
+
 /* ---- over the ground, in its own size ---- */
 [data-lumen] :is(.lm-say-edge, .lm-say-below) {
   position: absolute;

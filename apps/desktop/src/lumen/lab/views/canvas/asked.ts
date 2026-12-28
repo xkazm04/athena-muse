@@ -8,9 +8,9 @@ import type { Arrangement, Look } from "../../map/look";
 import { READABLE } from "../../map/measure";
 import type { Scene } from "../../map/scene";
 import { linesOf, piecesOf, type Measure } from "../../text";
-import { freeFirst, isFree } from "./free";
+import { free, freeFirst, isFree } from "./free";
 import { cutTo } from "./ghosts";
-import { farthest, inFront, standing } from "./lines";
+import { cornerOf, farthest, inFront, standing } from "./lines";
 
 /** Her question as a card of the world: its letters are read from 40 % on. */
 export const ASK = { wide: 640, pad: 34, head: 30, headLine: 40, size: 36, line: 44, weight: 600, gap: 10 };
@@ -45,7 +45,7 @@ export function askedAt(ask: LabAsk, look: Look, scene: Scene, at: Arrangement, 
   const far = (b: Box) => to.reduce((n, o) => n + Math.hypot(mid(o).x - mid(b).x, mid(o).y - mid(b).y), 0);
   const near = [...to].sort((a, b) => far(a) - far(b))[0] ?? at.heart;
   const own = new Set(scene.areas.filter((a) => ask.touches.includes(a.id) || a.things.some((id) => ask.touches.includes(id))).map((a) => a.id));
-  const ground = standing(look, scene, at, own);
+  const ground = standing(look, scene, at, own, undefined, [cornerOf(look, at)]);
   const room = was && was.w >= size.w && was.h >= size.h && isFree(ground, was) ? was : freeFirst(ground, near, size, inFront(look, at));
   const m = mid(room);
   return { room, card: { x: m.x - ASK.wide / 2, y: m.y - h / 2, w: ASK.wide, h }, to };
@@ -54,18 +54,25 @@ export function askedAt(ask: LabAsk, look: Look, scene: Scene, at: Arrangement, 
 /** Words of the screen's own size that belong to a place: `near` in the world, the rest in px of the screen. */
 export interface Word {
   id: string;
-  how: "new" | "moved" | "changed" | "out" | "clash" | "sum";
+  how: "new" | "moved" | "changed" | "out" | "clash" | "sum" | "part";
   words: string;
+  /** Px it takes, when it is more than its words. */
+  size?: Size;
+  /** What it takes at least, when all of it has no room in the window. */
+  least?: Size;
   near: Box;
 }
 export const WORD = { size: 13, line: 17, weight: 560, wide: 188, pad: { x: 9, y: 5 }, most: 4 };
 export interface Put extends Word {
   /** Its place in the world at this zoom. */
   box: Box;
+  /** It stands in its smallest size. */
+  small?: boolean;
 }
 
 /** Each word on free ground of its own at this zoom, as near as there is room to what it says, and in the part of the
- *  window one sees when what it says is there too. `was`: where they stood; those that still stand well stay. */
+ *  window one sees when what it says is there too. `was`: where they stood; those that still stand well stay. What
+ *  has a size of its own is there to be pressed: without room in the window it is not put anywhere. */
 export function wordsAt(words: readonly Word[], taken: { look: Look; scene: Scene; at: Arrangement; own: ReadonlySet<string>; more: readonly Box[] }, z: number, measure: Measure, seen?: Box, was: readonly Put[] = []): Put[] {
   const { look, scene, at, own, more } = taken;
   const put: Put[] = [];
@@ -73,14 +80,22 @@ export function wordsAt(words: readonly Word[], taken: { look: Look; scene: Scen
   for (const w of words) {
     const ground = standing(look, scene, at, own, z, [...more, ...put.map((p) => p.box)]);
     const inner = WORD.wide - 2 * WORD.pad.x;
-    const said = cutTo(w.words, WORD.most, inner / WORD.size, WORD.weight, measure);
+    const said = w.size ? w.words : cutTo(w.words, WORD.most, inner / WORD.size, WORD.weight, measure);
     const pieces = piecesOf(said, WORD.weight, measure);
     const lines = linesOf(pieces, inner / WORD.size);
-    const wide = lines > 1 ? WORD.wide : Math.ceil(pieces.reduce((n, p) => n + p.width + p.space, 0) * WORD.size) + 2 * WORD.pad.x + 3;
-    const size = { w: wide / z, h: (lines * WORD.line + 2 * WORD.pad.y) / z };
+    const wide = w.size?.w ?? (lines > 1 ? WORD.wide : Math.ceil(pieces.reduce((n, p) => n + p.width + p.space, 0) * WORD.size) + 2 * WORD.pad.x + 3);
+    const size = { w: wide / z, h: (w.size?.h ?? lines * WORD.line + 2 * WORD.pad.y) / z };
     const sees = seen && (w.how === "sum" || meet(w.near, seen)) ? seen : undefined;
+    if (w.size && !sees) continue;
     const stood = was.find((p) => p.id === w.id && p.how === w.how)?.box;
     const stays = stood && Math.abs(stood.w - size.w) < 1 && Math.abs(stood.h - size.h) < 1 && (!sees || inside(stood, sees)) && isFree(ground, grow(stood, air));
+    if (w.size) {
+      const least = { w: w.least!.w / z, h: w.least!.h / z };
+      const full = stays ? stood : free(ground, w.near, size, { air, within: sees! });
+      const box = full ?? free(ground, w.near, least, { air, within: sees! });
+      if (box) put.push({ ...w, box, small: !full });
+      continue;
+    }
     const box = stays ? stood : freeFirst(ground, w.near, size, sees, air);
     put.push({ ...w, words: said, box });
   }

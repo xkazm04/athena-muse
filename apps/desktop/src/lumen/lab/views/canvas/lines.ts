@@ -2,7 +2,7 @@
 // to itself, so they are read here from where things stand. Pure.
 
 import { boxToScreen, fit, grow, meet, mid } from "../../../canvas/camera";
-import type { Box, Camera, Spot, View } from "../../../canvas/types";
+import type { Box, Camera, Size, Spot, View } from "../../../canvas/types";
 import type { Arrangement, AreaPlace, Look } from "../../map/look";
 import { drawn } from "../../map/looks/branches/draw";
 import { roadsOf } from "../../map/looks/islands/roads";
@@ -117,6 +117,15 @@ export function inFront(look: Look, at: Arrangement): Box {
   const [w, h] = [(size.w - i.left - i.right - 24) / z, (size.h - i.top - i.bottom - 24) / z];
   const m = mid(at.bounds);
   return { x: m.x - w / 2, y: m.y - h / 2, w, h };
+}
+
+/** Px the ground's own buttons take in its corner. */
+export const CORNER: Size = { w: 210, h: 64 };
+/** That corner in the world, as one sees it then: nothing comes to stand under it. */
+export function cornerOf(look: Look, at: Arrangement): Box {
+  const z = farthest(look, at);
+  const front = inFront(look, at);
+  return { x: front.x, y: front.y + front.h - CORNER.h / z, w: CORNER.w / z, h: CORNER.h / z };
 }
 
 /** All that stands and is drawn on the ground. `own`: areas what comes belongs to; of every other one all its ground is

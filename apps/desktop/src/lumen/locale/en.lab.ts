@@ -258,6 +258,8 @@ export const lab = {
   "lab.says.where": "Show me where",
   "lab.says.back": "Back",
   "lab.says.more": { one: "and {n} more", other: "and {n} more" },
+  "lab.says.left": "You left {names}.",
+  "lab.says.lost": { one: "{n} more to answer in the list.", other: "{n} more to answer in the list." },
   "lab.says.would.areas": { one: "Opens {n} area.", other: "Opens {n} areas." },
   "lab.says.would.adds": { one: "Adds {n} point.", other: "Adds {n} points." },
   "lab.says.would.changes": { one: "Rewords {n} point.", other: "Rewords {n} points." },

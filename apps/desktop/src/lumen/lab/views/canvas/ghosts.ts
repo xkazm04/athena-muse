@@ -11,8 +11,8 @@ import { sceneOf, type Area, type Scene, type Thing } from "../../map/scene";
 import { linesOf, piecesOf, type Measure } from "../../text";
 import { reachOf } from "../reach";
 import type { Would } from "../would";
-import { freeFirst } from "./free";
-import { farthest, inFront, nameOn, standing } from "./lines";
+import { freeFirst, isFree, type Ground } from "./free";
+import { cornerOf, farthest, inFront, nameOn, standing } from "./lines";
 
 export interface GhostCard {
   id: string;
@@ -80,15 +80,18 @@ function onCard(t: Thing, box: Size, look: Look, measure: Measure): { thing: Thi
 
 const NOTHING: ReadonlySet<string> = new Set();
 
-/** `taken`: what stands on the ground already and is no part of the design, as her question's card. */
-export function ghostsOf(lab: Lab, would: Would, look: Look, measure: Measure, at: Arrangement, scene: Scene, taken: readonly Box[] = []): Ghosts {
+/** `taken`: what stands on the ground already and is no part of the design, as her question's card. `was`: where ghosts of
+ *  the same names stood a moment ago; those that still stand well stay. */
+export function ghostsOf(lab: Lab, would: Would, look: Look, measure: Measure, at: Arrangement, scene: Scene, taken: readonly Box[] = [], was?: Ghosts | null): Ghosts {
+  const settle = (ground: Ground, near: Box, size: Size, stood: Box | undefined): Box =>
+    stood && Math.abs(stood.w - size.w) < 1 && Math.abs(stood.h - size.h) < 1 && isFree(ground, stood) ? stood : freeFirst(ground, near, size, front);
   const then = wouldBe(lab, would);
   const next = sceneOf(then, reachOf(then));
   const sizeOf = (id: string) => measureCard(next.things.get(id)!, look.card, measure);
   const front = inFront(look, at);
   const cards: GhostCard[] = [];
   const areas: { area: Area; place: AreaPlace; whole: Box }[] = [];
-  const put: Box[] = [...taken];
+  const put: Box[] = [...taken, cornerOf(look, at)];
   const boxes = new Map<string, Box>();
   const fresh = new Set(would.areas.map((a) => a.id));
 
@@ -101,7 +104,7 @@ export function ghostsOf(lab: Lab, would: Would, look: Look, measure: Measure, a
       if (!place) continue;
       const own = area.things.flatMap((id) => (later.boxes.has(id) ? [[id, later.boxes.get(id)!] as const] : []));
       const whole = around([place.box, nameOn(look, area, place, farthest(look, at)), ...own.map(([, b]) => b)]);
-      const to = freeFirst(standing(look, scene, at, NOTHING, undefined, put), whole, whole, front);
+      const to = settle(standing(look, scene, at, NOTHING, undefined, put), whole, whole, was?.areas.find((a) => a.area.name === area.name)?.whole);
       const by: Spot = { x: to.x - whole.x, y: to.y - whole.y };
       const shift = (b: Box): Box => ({ ...b, x: b.x + by.x, y: b.y + by.y });
       areas.push({ area, whole: to, place: { ...place, box: shift(place.box), head: { x: place.head.x + by.x, y: place.head.y + by.y } } });
@@ -125,7 +128,7 @@ export function ghostsOf(lab: Lab, would: Would, look: Look, measure: Measure, a
     const on = tied(next.ties.filter((t) => t.from === id).map((t) => t.to));
     const by = on.length ? on : tied(next.ties.filter((t) => t.to === id).map((t) => t.from));
     const near = by[0] ?? place?.box ?? at.heart;
-    const box = freeFirst(standing(look, scene, at, new Set([thing.area]), undefined, put), near, measured, front);
+    const box = settle(standing(look, scene, at, new Set([thing.area]), undefined, put), near, measured, was?.cards.find((c) => c.thing.name === thing.name && c.how !== "changed")?.box);
     cards.push({ id, how: would.moves.has(id) ? "moved" : "new", thing, box, measured });
     boxes.set(id, box);
     put.push(box);

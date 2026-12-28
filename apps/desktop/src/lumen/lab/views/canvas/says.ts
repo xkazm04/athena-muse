@@ -4,7 +4,7 @@
 import { createElement as h, Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import type { Lab } from "../../../../lib/contract";
 import type { Seen } from "../../../canvas/Canvas";
-import { around, fit, grow, mid, toWorld } from "../../../canvas/camera";
+import { around, fit, grow, meet, mid, toWorld } from "../../../canvas/camera";
 import type { Box, Camera } from "../../../canvas/types";
 import type { MapApi, Slots } from "../../map/LabMap";
 import type { Arrangement, Look, Signs } from "../../map/look";
@@ -15,11 +15,16 @@ import type { Scene } from "../../map/scene";
 import { measureIn, type Measure } from "../../text";
 import { useLook } from "../look";
 import type { ViewProps } from "../types";
+import { andList } from "../../../locale/format";
+import { isolated, t } from "../../../locale/t";
+import { wouldOf } from "../would";
 import { askedAt, asksAt, wordsAt, type Asked, type Put, type Word } from "./asked";
 import { becomes, ghostsOf, type Ghosts } from "./ghosts";
 import { AreaName, AskCard, AskSign, Below, Cards, Outside, Stems, Ways, Words } from "./Ghostly";
 import { useGround } from "./ground";
-import { namesOn } from "./lines";
+import { CORNER, namesOn } from "./lines";
+import { PartCards } from "./PartCards";
+import { idsOf, partsOn, type PartOn } from "./parts";
 import { wouldSay } from "./words";
 
 export type Ghost = NonNullable<Signs["ghost"]>;
@@ -45,9 +50,8 @@ function kept<A extends readonly unknown[], R>(make: (...of: A) => R): (...of: A
 const ASK_MOST = 0.8;
 const ASK_PAD = 60;
 
-/** Px kept free along the window's edge, and by the buttons in its corner. */
+/** Px kept free along the window's edge. */
 const EDGE = 12;
-const CORNER = { w: 210, h: 64 };
 
 /** What is too small to be read now, and what has no words on the ground. */
 function wordsOf(ghosts: Ghosts, look: Look, scene: Scene, at: Arrangement, z: number): Word[] {
@@ -66,6 +70,8 @@ function wordsOf(ghosts: Ghosts, look: Look, scene: Scene, at: Arrangement, z: n
   return [...unread, ...outs, ...clashes];
 }
 
+const NO_PARTS: readonly PartOn[] = [];
+
 /** The words' own face, as the canvas has it. */
 function useMeasure(turn: string): Measure | null {
   const [measure, setMeasure] = useState<Measure | null>(null);
@@ -77,7 +83,11 @@ function useMeasure(turn: string): Measure | null {
 }
 
 export function useSays(props: ViewProps, map: RefObject<MapApi | null>): Says {
-  const { lab, ask, would, fresh, turn } = props;
+  const { lab, ask, reach, would: pointed, fresh, turn } = props;
+  // what she would change stands there too, all of it at once, until an answer is pointed at
+  const offered = useMemo(() => (lab.offer?.parts.length ? wouldOf(lab, reach, lab.offer.parts.flatMap((p) => p.changes)) : null), [lab, reach]);
+  const would = pointed ?? offered;
+  const offers = !pointed && !!offered;
   const look = lookOf(useLook((s) => s.look));
   const measure = useMeasure(turn);
   const stood = useRef<{ id: string; room: Box; card: Box } | null>(null);
@@ -93,25 +103,36 @@ export function useSays(props: ViewProps, map: RefObject<MapApi | null>): Says {
       }),
     [ask, look, measure],
   );
-  const shown = useRef<Ghosts | null>(null);
+  /** The ghosts as they stand, and as they stood before the design last changed. */
+  const shown = useRef<{ rev: number; is: Ghosts } | null>(null);
+  const had = useRef<Ghosts | null>(null);
   const ghostsOn = useMemo(
-    () => kept((at: Arrangement, scene: Scene, asked: Asked | null): Ghosts | null => (would && measure ? ghostsOf(lab, would, look, measure, at, scene, asked ? [asked.room] : []) : null)),
+    () => kept((at: Arrangement, scene: Scene, asked: Asked | null): Ghosts | null => (would && measure ? ghostsOf(lab, would, look, measure, at, scene, asked ? [asked.room] : [], shown.current?.is) : null)),
     [lab, would, look, measure],
+  );
+  const partsNow = useMemo(
+    () => kept((at: Arrangement, ghosts: Ghosts | null): readonly PartOn[] => (offers && ghosts && measure ? partsOn(lab, ghosts, at, measure, (names) => t("lab.offer.with", { names: andList(names.map(isolated)) })) : NO_PARTS)),
+    [lab, offers, measure],
   );
   const last = useRef<readonly Put[]>([]);
   const wordsOn = useMemo(
     () =>
-      kept((at: Arrangement, scene: Scene, ghosts: Ghosts | null, asked: Asked | null, { camera, view }: Seen): readonly Put[] => {
+      kept((at: Arrangement, scene: Scene, ghosts: Ghosts | null, asked: Asked | null, parts: readonly PartOn[], { camera, view }: Seen): readonly Put[] => {
         if (!ghosts || !would || !measure) return (last.current = []);
         const z = camera.z;
         const own = new Set(ghosts.cards.flatMap((c) => c.thing.area ?? []));
-        const more = [...ghosts.cards.map((c) => c.box), ...ghosts.areas.map((a) => a.whole), ...(asked ? [asked.room] : [])];
+        const taken = [...ghosts.cards.map((c) => c.box), ...ghosts.areas.map((a) => a.whole), ...(asked ? [asked.room] : [])];
         // what is free of panels, and of the buttons in its corner
         const from = toWorld(camera, view, { x: view.insets.left, y: view.insets.top });
         const seen = grow({ ...from, w: (view.size.w - view.insets.left - view.insets.right) / z, h: (view.size.h - view.insets.top - view.insets.bottom) / z }, -EDGE / z);
         const corner = { ...toWorld(camera, view, { x: view.insets.left, y: view.size.h - view.insets.bottom - CORNER.h }), w: CORNER.w / z, h: CORNER.h / z };
-        const sum: Word[] = asked ? [{ id: "sum", how: "sum", words: wouldSay(would), near: asked.room }] : [];
-        return (last.current = wordsAt([...sum, ...wordsOf(ghosts, look, scene, at, z)], { look, scene, at, own, more: [...more, corner] }, z, measure, seen, last.current));
+        const sum: Word[] = asked && !parts.length ? [{ id: "sum", how: "sum", words: wouldSay(would), near: asked.room }] : [];
+        const seenParts = parts.filter((p) => meet(p.near, seen));
+        const put = wordsAt([...sum, ...(parts.length ? [...parts, ...wordsOf(ghosts, look, scene, at, z).filter((w) => w.how === "clash")] : wordsOf(ghosts, look, scene, at, z))], { look, scene, at, own, more: [...taken, corner] }, z, measure, seen, last.current);
+        // what found no room at its ghost is said, and stands in the list
+        const lost = seenParts.length - put.filter((p) => p.how === "part").length;
+        const more: Put[] = lost > 0 && asked ? wordsAt([{ id: "lost", how: "sum", words: t("lab.says.lost", { n: lost }), near: asked.room }], { look, scene, at, own, more: [...taken, ...put.map((p) => p.box)] }, z, measure, seen, last.current) : [];
+        return (last.current = [...put, ...more]);
       }),
     [look, measure, would],
   );
@@ -119,10 +140,14 @@ export function useSays(props: ViewProps, map: RefObject<MapApi | null>): Says {
     (see: Seen, at: Arrangement, scene: Scene) => {
       const asked = askedOn(at, scene);
       const ghosts = ghostsOn(at, scene, asked);
-      if (ghosts) shown.current = ghosts;
-      return { asked, ghosts, words: wordsOn(at, scene, ghosts, asked, see) };
+      if (ghosts) {
+        if (shown.current && shown.current.rev !== lab.rev) had.current = shown.current.is;
+        shown.current = { rev: lab.rev, is: ghosts };
+      }
+      const parts = partsNow(at, ghosts);
+      return { asked, ghosts, parts, words: wordsOn(at, scene, ghosts, asked, parts, see) };
     },
-    [askedOn, ghostsOn, wordsOn],
+    [lab.rev, askedOn, ghostsOn, partsNow, wordsOn],
   );
 
   // ---------- there and back ----------
@@ -189,14 +214,20 @@ export function useSays(props: ViewProps, map: RefObject<MapApi | null>): Says {
     if (heard.current === lab.rev) return;
     heard.current = lab.rev;
     const news = fresh ?? [];
-    const put = shown.current && becomes(shown.current, lab, news);
-    shown.current = null;
+    const stale = shown.current?.rev !== lab.rev;
+    const before = stale ? shown.current?.is : had.current;
+    const put = before && becomes(before, lab, news);
+    had.current = null;
+    if (stale) shown.current = null;
     if (put?.size) (map.current as Putting | null)?.put?.(put);
     map.current?.to(news.filter((x) => x.what === "new" || x.what === "changed").map((x) => x.id));
   }, [lab, fresh, map]);
 
   const outs = useMemo(() => new Map<string, Ghost>([...(would?.outs ?? [])].map((id) => [id, "out"])), [would]);
   const name = useCallback((id: string) => would?.changes.get(id) ?? [...(would?.adds ?? []), ...(would?.areas ?? []), ...lab.points, ...lab.areas].find((x) => x.id === id)?.name ?? "", [lab, would]);
+  const lit = useGround((s) => s.part);
+  const litIds = useMemo(() => new Set(offers && lit ? (lab.offer?.parts.find((p) => p.id === lit) ? idsOf(lab.offer.parts.find((p) => p.id === lit)!) : []) : []), [offers, lit, lab]);
+  useEffect(() => () => useGround.setState({ part: null }), []);
   const slots = useMemo<Slots>(
     () => ({
       under: (see, at, scene) => {
@@ -205,22 +236,24 @@ export function useSays(props: ViewProps, map: RefObject<MapApi | null>): Says {
       },
       over: (see, at, scene) => {
         const { asked, ghosts, words } = all(see, at, scene);
-        return h(Fragment, null, h(Stems, { words, names: words.length ? [...namesOn(look, scene, at, see.camera.z), at.heart, ...(asked ? [asked.room] : [])] : [] }), asked && ask && h(AskCard, { see, asked, words: ask.ask }), ghosts && h(Cards, { see, look, scene, at, ghosts }));
+        return h(Fragment, null, h(Stems, { words, names: words.length ? [...namesOn(look, scene, at, see.camera.z), at.heart, ...(asked ? [asked.room] : [])] : [] }), asked && ask && h(AskCard, { see, asked, words: ask.ask }), ghosts && h(Cards, { see, look, scene, at, ghosts, lit: litIds }));
       },
       pins: (see, at, scene) => {
-        const { asked, ghosts, words } = all(see, at, scene);
+        const { asked, ghosts, parts, words } = all(see, at, scene);
+        const one = parts.length ? lab.offer?.parts.find((p) => p.id === lit) : undefined;
         return h(
           Fragment,
           null,
           asked && h(AskSign, { see, asked }),
           ghosts?.areas.map(({ area, place }) => h(AreaName, { key: area.id, look, area, place, see })),
-          h(Words, { words, z: see.camera.z }),
-          ghosts && h(Outside, { see, boxes: ghosts.boxes, name }),
+          h(Words, { words: words.filter((w) => w.how !== "part"), z: see.camera.z }),
+          parts.length > 0 && h(PartCards, { parts, words: words.filter((w) => w.how === "part") }),
+          ghosts && h(Outside, { see, boxes: one ? new Map(idsOf(one).flatMap((id) => (ghosts.boxes.has(id) ? [[id, ghosts.boxes.get(id)!] as const] : []))) : ghosts.boxes, name }),
           from && h(Below, { see, onBack: back }),
         );
       },
     }),
-    [all, ask, look, name, from, back],
+    [all, ask, lab, look, name, from, back, lit, litIds],
   );
   return { lab, ghosts: outs, slots };
 }

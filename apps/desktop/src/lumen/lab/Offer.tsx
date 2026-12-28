@@ -10,6 +10,7 @@ import { isolated, t, type MessageKey } from "../locale/t";
 import { nameOf } from "./model";
 import { linesOf, needing, partDid, type OfferLine, type OfferSign } from "./offers";
 import { answerOffer, useLab } from "./store";
+import { useGround } from "./views/canvas/ground";
 
 const icon = (d: string) => (
   <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -76,11 +77,19 @@ function Line({ line, parts, next, busy, onOffer }: { line: OfferLine; parts: re
   const { sign, name, says } = partDid(lab, parts, part);
   const { with: also, after } = needing(parts, part.id);
   const named = (of: readonly LabOfferPart[]) => andList(of.map((p) => isolated(partDid(lab, parts, p).name)));
-  const point = () => onOffer(done ? null : part.changed.map((c) => c.id).concat(line.on).filter((id) => nameOf(lab, id) !== null));
-  const leave = () => onOffer(null);
+  const lit = useGround((s) => !done && s.part === part.id);
+  const point = () => {
+    // the same part at its ghost on the canvas
+    useGround.setState({ part: done ? null : part.id });
+    onOffer(done ? null : part.changed.map((c) => c.id).concat(line.on).filter((id) => nameOf(lab, id) !== null));
+  };
+  const leave = () => {
+    useGround.setState({ part: null });
+    onOffer(null);
+  };
   const takes = also.length && !done ? t("lab.offer.with", { names: named(also) }) : "";
   return (
-    <li className="lm-offer__part" data-sign={sign} data-done={done} data-offer-next={next ? "" : undefined} tabIndex={-1} onPointerEnter={point} onPointerLeave={leave} onFocus={point} onBlur={leave}>
+    <li className="lm-offer__part lm-say-line" data-lit={lit ? "" : undefined} data-sign={sign} data-done={done} data-offer-next={next ? "" : undefined} tabIndex={-1} onPointerEnter={point} onPointerLeave={leave} onFocus={point} onBlur={leave}>
       <span className="lm-offer__sign" title={t(SIGN[sign].word)}>
         {SIGN[sign].icon}
         <span className="lm-lab-sr">{t(SIGN[sign].word) + comma()}</span>

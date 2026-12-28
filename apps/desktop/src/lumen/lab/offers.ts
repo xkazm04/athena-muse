@@ -69,6 +69,10 @@ export function answered(had: Offered | null, before: Lab, after: Lab, take: rea
   return { offer: { ...offer, parts }, done, at: last[last.length - 1] ?? null };
 }
 
+/** What was left by the answer given on this design, by name. */
+export const leftNames = (offered: Offered | null, on: Lab): string[] =>
+  offered ? offered.offer.parts.filter((p) => offered.done[p.id]?.how === "left" && offered.done[p.id]!.lab === on).map((p) => partDid(on, offered.offer.parts, p).name) : [];
+
 /** One thing said of a part; with `was`, the words that stood there before. */
 export interface Says {
   was?: string;

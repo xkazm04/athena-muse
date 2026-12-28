@@ -13,6 +13,7 @@ import { giveWay, type Opened } from "./gives";
 import { drawing } from "./model";
 import { Offer, type OfferProps } from "./Offer";
 import { Picture } from "./Picture";
+import { leftNames } from "./offers";
 import { answer, askOf, leaveOwn, openTools, putAway, redo, say, stepBack, stop, think, type Told, undo, useLab, write } from "./store";
 import { useGround } from "./views/canvas/ground";
 import { BACK } from "./views/names.words";
@@ -185,9 +186,12 @@ function Found({ lab, round }: { lab: Lab; round: LabRound }) {
 function Last({ lab, opened, onMore }: { lab: Lab; opened: boolean; onMore: () => void }) {
   const found = useLab((s) => s.found);
   const said = useLast(lab);
+  const offered = useLab((s) => s.offered);
   if (!said) return null;
   const { round, before, back } = said;
-  const did = didWords(lab, round, back, before);
+  // what was left is named: a number alone would send them looking for it
+  const left = round.source === "offer" && before ? leftNames(offered, before) : [];
+  const did = left.length ? [round.took ? t("lab.told.took", { n: round.took }) : "", t("lab.says.left", { names: namesOf(left) })].filter(Boolean).join(" ") : didWords(lab, round, back, before);
   const undone = round.source === "undo";
   // a question put away, or an idea refused, changes nothing, and that is what was wanted
   const quiet = !round.changed.length && (round.source !== "words" || !!round.reply) && !round.answer;
