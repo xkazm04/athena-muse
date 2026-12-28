@@ -16,7 +16,7 @@ from athena import engine as engine_mod
 from athena.buildup.trade import Missing
 from athena.calls import Call
 from athena.codes import phrase
-from athena.contracts import Fill, FillSure, OwnSet, PageRow, Phrase
+from athena.contracts import Fill, FillSureBody, OwnSet, PageRow, Phrase
 from athena.engine import EngineError
 from athena.engine.cli import CallLimits
 from athena.errors import ApiError
@@ -159,6 +159,32 @@ def stop(daemon: Daemon, space_id: str) -> Fill:
                 now.state, now.ended = "stopped", clock.now_iso()
                 state.put(daemon.store, space_id, now)
         _say(daemon, space_id, "stopped")
+    return view(daemon, space_id)
+
+
+def settle(daemon: Daemon, space_id: str, body: FillSureBody) -> Fill:
+    """The person's word on what only they can say: it stands as told by them, on a line of their own, or
+    goes for good."""
+    with daemon.records.batch(), daemon.store.tx():
+        now = state.get(daemon.store, space_id)
+        asked = (body["record"], body["field"], body["origin"])
+        here = [s for s in now.body["sure"] if (s["record"], s["field"], s["origin"]) == asked] if now else []
+        if now is None or not here or now.undone:
+            raise ApiError("unknown_ref", "that is not asked any more")
+        one = here[-1]
+        if body["take"]:
+            kind, _, key = one["record"].partition(":")
+            row: PageRow = {"kind": kind, "key": key, "fields": {one["field"]: one["says"]}}
+            places = (
+                {one["record"]: {one["field"]: one["at"]}}
+                if one["origin"] == "person" and "at" in one
+                else {}
+            )
+            line = open_line(daemon, space_id, by="person", words="You said that it is so")
+            kinds.put_own(daemon, space_id, [row], by="person", origin="person", change=line, places=places)
+        now.body["sure"] = [s for s in now.body["sure"] if s not in here]
+        state.put(daemon.store, space_id, now)
+    _say(daemon, space_id, now.state)
     return view(daemon, space_id)
 
 
@@ -315,7 +341,7 @@ class _Run:
                 if claims is not None and (ref_of(row), f) not in by:
                     fields[f] = v
                     continue
-                one: FillSure = {
+                one: state.Waits = {
                     "record": ref_of(row),
                     "field": f,
                     "says": v,

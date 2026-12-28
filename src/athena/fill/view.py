@@ -11,6 +11,7 @@ from athena.contracts import Fill, FillAsk, FillSure, OwnSet, PageRecord, Phrase
 from athena.fill import relied, shape, state
 from athena.fill import talk as talks
 from athena.fill.putting import name_of, of_talk
+from athena.fill.state import Waits
 from athena.own import kinds, past
 from athena.usage.params import Params
 
@@ -24,7 +25,7 @@ def view(daemon: Daemon, space_id: str, *, runs: bool) -> Fill:
     with daemon.store.still():
         now = state.get(daemon.store, space_id)
         own, there = kinds.of(daemon, space_id), kinds.records(daemon, space_id)
-        files = {f["id"] for f in daemon.files.list(space_id)}
+        files = {f["id"]: f["name"] for f in daemon.files.list(space_id)}
     how = now.state if now else "done"
     why: Phrase | None = now.body.get("failed") if now else None
     if now and now.undone:
@@ -48,8 +49,8 @@ def view(daemon: Daemon, space_id: str, *, runs: bool) -> Fill:
             out["sure"] = sure
         if said := talks.said(talks.lines(now.body["talk"]), places):
             out["said"] = said
-        if why is None and set(now.body["cut"]) & files:
-            why = phrase("fill.cut", n=len(set(now.body["cut"]) & files))
+        if why is None and set(now.body["cut"]) & set(files):
+            why = phrase("fill.cut", n=len(set(now.body["cut"]) & set(files)))
     if why is not None:
         out["reason_code"] = why
     if now.change is not None:
@@ -90,10 +91,13 @@ def _file(source: Mapping[str, Any]) -> bool:
     return str(source["origin"]).startswith("file:")
 
 
-def _sure(own: OwnSet, there: list[PageRecord], waits: list[FillSure], files: set[str]) -> list[FillSure]:
+def _sure(
+    own: OwnSet, there: list[PageRecord], waits: list[Waits], files: Mapping[str, str]
+) -> list[FillSure]:
     """What still waits for their word: it goes when they have answered it, in whatever way, or the file or
     the record is gone."""
-    by, out = {name_of(r): r for r in there}, []
+    by = {name_of(r): r for r in there}
+    out: list[FillSure] = []
     for s in waits:
         kind, _, key = s["record"].partition(":")
         spec = shape.fields(own, kind, key).get(s["field"])
@@ -109,7 +113,13 @@ def _sure(own: OwnSet, there: list[PageRecord], waits: list[FillSure], files: se
             continue
         if s["why"] == "relied" and not shape.empty(now) and now != relied.neutral(spec):
             continue
-        out.append(s)
+        name = shape.named(own, kind, key, r["fields"] if r else {})
+        one = cast(FillSure, {**s, "name": name, "label": str(spec["label"])})
+        if not shape.empty(now) and now != relied.neutral(spec):
+            one["now"] = now
+        if s["origin"].startswith("file:"):
+            one["file"] = files[s["origin"][5:]]
+        out.append(one)
     return out
 
 

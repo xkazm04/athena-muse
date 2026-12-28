@@ -30,6 +30,18 @@ class FillSure(TypedDict):
     origin: str  # "person", "file:fil_..."
     at: NotRequired[str]  # the line of the talk, or the place in the file
     why: Literal["relied", "differs"]
+    name: str  # what the record is called
+    label: str  # what the field is called
+    now: NotRequired[Any]  # what stands there, when it says something else
+    file: NotRequired[str]  # the name of the file
+
+
+#: Their answer to one of them.
+class FillSureBody(TypedDict):
+    record: str
+    field: str
+    origin: str
+    take: bool  # it is so: it stands as their word; False: it does not go in, and is asked no more
 
 
 class FillPart(TypedDict):

@@ -4,6 +4,7 @@ a window that is closed, and what the person does meanwhile."""
 from __future__ import annotations
 
 import threading
+import time
 from typing import Any
 
 import pytest
@@ -14,6 +15,7 @@ from athena.app import Daemon
 from athena.engine import EngineError
 from athena.fill import run as fill
 from athena.fill import state
+from athena.fill import talk as talks
 from athena.own import kinds
 from athena.server import create_app
 from conftest import TOKEN
@@ -60,6 +62,27 @@ def test_what_nobody_vouched_for_is_asked_and_does_not_stand(daemon: Daemon, eng
     ]
     put(daemon, space, "person:anna", {"paid": False})  # they answered, whatever they said
     assert [s["record"] for s in fill.view(daemon, space).get("sure", [])] == ["person:ben"]
+
+
+def test_their_answer_makes_it_stand_or_lets_it_go(daemon: Daemon, engine: kit.Script) -> None:
+    engine.says["reads"] = {"claims": [], "relied": []}
+    space = kit.made(daemon)
+    kit.filled(daemon, space, engine)
+    window = TestClient(create_app(daemon, token=TOKEN), headers={"Authorization": f"Bearer {TOKEN}"})
+    url = f"/spaces/{space}/fill/sure"
+    yes = {"record": "person:anna", "field": "paid", "origin": "person", "take": True}
+    no = {"record": "person:ben", "field": "nuts", "origin": "person", "take": False}
+    [first, _] = window.get(f"/spaces/{space}/fill").json()["sure"]
+    assert (first["name"], first["label"]) == ("Anna", "paid") and "now" not in first
+    assert len(window.post(url, json=yes).json()["sure"]) == 1
+    assert "sure" not in window.post(url, json=no).json()
+    now = kit.all_of(daemon, space)
+    assert now["person:anna"]["fields"]["paid"] is True and "guessed" not in now["person:anna"]
+    assert "nuts" not in now["person:ben"]["fields"]
+    assert window.post(url, json=yes).status_code == 404  # nothing is asked twice
+    assert window.post(url, json={**yes, "take": "yes"}).status_code == 400
+    kinds.back(daemon, space, 3)  # a line of their own, taken back by itself
+    assert set(held(daemon, space)) >= {"person:anna", "step:show"}
 
 
 @pytest.mark.parametrize("broken", ["off", "fails"])
@@ -211,6 +234,30 @@ def test_it_goes_on_while_nobody_looks_and_the_person_can_work_meanwhile(
         assert window.get(f"/spaces/{space}/fill").json()["state"] == "done"
     now = held(daemon, space)
     assert now["step:show"]["what"] == "The great show" and now["person:anna"]["paid"] is True
+
+
+@pytest.mark.parametrize("kept", [True, False])
+def test_the_work_waits_for_the_signature_to_be_written(
+    disk: Daemon, engine: kit.Script, monkeypatch: pytest.MonkeyPatch, kept: bool
+) -> None:
+    monkeypatch.setattr(fill, "RUNNER", fill._thread)
+    space = kit.made(disk)
+    talk = {"sentence": "I run a workshop. Thirty places at most.", "answers": []}
+    monkeypatch.setattr(state, "talk", lambda _store, _space: talks.of(talk))
+    thread = None
+    try:
+        with disk.store.tx():
+            fill.sign(disk, space)
+            thread = fill._live[(id(disk.store), space)].thread
+            time.sleep(0.2)
+            if not kept:
+                raise RuntimeError("the signature did not hold")
+    except RuntimeError:
+        pass
+    assert thread is not None
+    thread.join(5)
+    assert ("value:places" in held(disk, space)) is kept
+    assert (state.get(disk.store, space) is not None) is kept
 
 
 def test_closing_the_app_ends_it(daemon: Daemon, engine: kit.Script, monkeypatch: pytest.MonkeyPatch) -> None:

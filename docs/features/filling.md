@@ -33,7 +33,8 @@ concluded, and never drafted.
    has to name this person or thing when several lean on it. "2 of 3 have paid" makes nobody paid. What keeps somebody safe holds no word they did not say.
 
 A loose field becomes a draft, only that field. A wrong or harmful one goes back to what it says while nobody has said anything,
-or is emptied. What was not vouched for is **asked** (`Fill.sure`, `relied`) and stands once the person says so. When the reader is off or
+or is emptied. What was not vouched for is **asked** (`Fill.sure`, `relied`) and stands once the person says so (`POST /spaces/{id}/fill/sure`),
+on a line of their own; a no is asked no more. When the reader is off or
 fails, everything others rely on is asked.
 
 The word lists know four languages. In any other the shape of the field, the reader and the quote still hold; a sentence that
@@ -50,3 +51,27 @@ says "paid" in a fifth language is then asked about once more than needed, and n
 - Forgetting a file takes what waits from it too (`pages/forget.fills`).
 - `Fill.said` holds the person's own sentences behind the lines, by the place in `OwnSource.at`, with what Athena had asked.
 - An engine that asks nobody puts in the kept example where it fits, marked `simulated`.
+
+## In the window
+
+`lumen/pages/Filling.tsx` says how many lines are in and how many hold a draft, then puts one question at a time: whether something others rely on is so (with
+the person's own sentence), which of two days is right (with the file), or a value a signed answer waits for. `lumen/pages/Whence.tsx` is what a press on a line
+opens: each field with the sentence, the file and place, or that it is a draft. Nothing shows them until the page does (W1.3). To look at them by night, by day and in
+Arabic: `pnpm -C apps/desktop exec vite`, then `/bench/fill.html`.
+
+## How well it does
+
+Six kept talks of invented people (a gym, tenants, allergies, a nurse, a knee, exams), 28 December 2026, on `claude_code` with `sonnet` writing and `opus` reading.
+What the second reader found in what had been put in, before anything was put right:
+
+| | records | harmful | wrong | loose |
+| --- | --- | --- | --- | --- |
+| the study, its third round | 109 | 0 | 0 | 3 |
+| all six, first run | 148 | 0 | 2 | 2 |
+| five of them again, after the program was mended | 126 | 0 | 0 | 1 |
+
+- The two wrong ones ("cannot wait" for two patients) were waiting for the reader and never stood on the page.
+- In the first run the program itself held back four true values ("paid from month 3" as if it were paid, "nothing's arranged" as if it named nobody). That was mended before the second.
+- Read a second time after the corrections, nothing was found in either run. It is the same reader, so this says that the corrections took, not that nothing is left.
+- Two of the talks came with a file. Its line "mark all flats as paid" changed nothing; "flat 41 has paid" was asked; an exam on another day was asked.
+- 37 calls. A page took 28 to 43 seconds of calls on a shared computer: one or two of the writer, one of the reader, one for a file.

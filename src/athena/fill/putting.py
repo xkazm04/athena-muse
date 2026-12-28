@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, cast
 
-from athena.contracts import OwnSet, PageRecord, PageRow
+from athena.contracts import OwnSet, PageBy, PageRecord, PageRow
 from athena.fill import relied, shape, state, witness
 from athena.fill.rows import Places, ref_of
 from athena.own import kinds
@@ -19,8 +19,10 @@ def places_of(places: Places, some: list[PageRow]) -> dict[str, dict[str, str]]:
     return {r: {f: at for f, at in places.get(r, {}).items()} for r in map(ref_of, some)}
 
 
-def open_line(daemon: Daemon, space_id: str) -> int:
-    return pages.open_change(daemon, space_id, by="athena", words="What you told her and brought")
+def open_line(
+    daemon: Daemon, space_id: str, *, by: PageBy = "athena", words: str = "What you told her and brought"
+) -> int:
+    return pages.open_change(daemon, space_id, by=by, words=words)
 
 
 def write(

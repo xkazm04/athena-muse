@@ -282,4 +282,5 @@ ROUTES = {
     "space_page_take": "/spaces/{id}/page/take",
     "space_fill": "/spaces/{id}/fill",
     "space_fill_stop": "/spaces/{id}/fill/stop",
+    "space_fill_sure": "/spaces/{id}/fill/sure",
 }

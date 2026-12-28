@@ -13,10 +13,11 @@ from importlib import resources
 from typing import TYPE_CHECKING, Any
 
 from athena.calls import Call, first_object
-from athena.contracts import FileItem, FilePart, FillSure, OwnSet, PageRecord, PageRow
+from athena.contracts import FileItem, FilePart, OwnSet, PageRecord, PageRow
 from athena.engine import EngineError
 from athena.fill import relied, shape
 from athena.fill import talk as talks
+from athena.fill.state import Waits
 from athena.own import rules
 
 if TYPE_CHECKING:
@@ -55,7 +56,7 @@ class Found:
 
     rows: list[PageRow] = field(default_factory=list)
     places: dict[str, dict[str, str]] = field(default_factory=dict)
-    sure: list[FillSure] = field(default_factory=list)
+    sure: list[Waits] = field(default_factory=list)
 
 
 @cache

@@ -8048,6 +8048,22 @@ export interface FillSure {
   /** the line of the talk, or the place in the file */
   at?: string;
   why: "relied" | "differs";
+  /** what the record is called */
+  name: string;
+  /** what the field is called */
+  label: string;
+  /** what stands there, when it says something else */
+  now?: unknown;
+  /** the name of the file */
+  file?: string;
+}
+/** Their answer to one of them. */
+export interface FillSureBody {
+  record: string;
+  field: string;
+  origin: string;
+  /** it is so: it stands as their word; False: it does not go in, and is asked no more */
+  take: boolean;
 }
 
 export interface FillPart {
@@ -9290,4 +9306,5 @@ export const ROUTES = {
   space_page_take: "/spaces/{id}/page/take",
   space_fill: "/spaces/{id}/fill",
   space_fill_stop: "/spaces/{id}/fill/stop",
+  space_fill_sure: "/spaces/{id}/fill/sure",
 } as const;

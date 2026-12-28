@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Literal, NotRequired, TypedDict
 
 from athena import clock
 from athena.fill import talk as talks
@@ -14,6 +14,17 @@ from athena.store import Store
 
 #: What stands for a file that was read to its end.
 WHOLE = -1
+
+
+class Waits(TypedDict):
+    """What only the person can say is so, as it is kept; `view` adds how it is called (`FillSure`)."""
+
+    record: str
+    field: str
+    says: Any
+    origin: str
+    at: NotRequired[str]
+    why: Literal["relied", "differs"]
 
 
 @dataclass

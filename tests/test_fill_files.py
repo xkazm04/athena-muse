@@ -85,6 +85,10 @@ def test_what_a_file_says_otherwise_is_asked_and_not_taken_over(disk: Daemon, en
         "origin": f"file:{file}",
         "at": "l2",
         "why": "differs",
+        "name": "The show",
+        "label": "day",
+        "now": "2027-02-20",
+        "file": "hall.txt",
     }
     disk.records.forget_source(space, {"kind": "file", "ref": file})
     assert "sure" not in fill.view(disk, space)
