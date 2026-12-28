@@ -15,12 +15,14 @@ import { isArmed, startDevices, useDevices } from "../../settings/devices/store"
 import { joinWords } from "../../settings/devices/words";
 import { useAskHandler, useBackHandler, useStageHead } from "../../shell/api";
 import { focusPanel, openSheet, unfocus, useLayers } from "../../shell/state";
-import { failedThere, farOf, MILES, useAdding } from "./adding";
+import { failedThere, farOf, MILES, useAdding, LOOKS_MS } from "./adding";
 import { type Device, devicesOf, mayOf } from "./model";
 import { addressHere, needsWords, roomWords, shareWords, sinceWords, stepWords } from "./words";
 
 /** The shell's layer a whole view stands on: Escape closes it as it closes every other. */
 const LAYER = "pp-devices";
+/** Where the road between the devices is got by hand. */
+const TAILSCALE = "https://tailscale.com/download";
 
 /** What is open over the page. */
 export type At = { what: "device"; key: string } | { what: "add"; kind: DeviceKind };
@@ -173,8 +175,17 @@ export function Answer({ of }: { of: Device }) {
   const asked = GRANTS.filter((g) => row.requested_grants.includes(g));
   const none = asked.every((g) => off.includes(g));
   const { answer, toggleGrant } = useDevices.getState();
+  // it is answered and gone: the keyboard goes to the first of the devices, unless something else took it
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const page = ref.current?.closest(".lm-pp");
+    return () =>
+      void requestAnimationFrame(() => {
+        if (document.activeElement === document.body && !page?.querySelector(".lm-ppd-adding")) page?.querySelector<HTMLElement>("li > button")?.focus({ preventScroll: true });
+      });
+  }, []);
   return (
-    <div className="lm-ppd-answer">
+    <div ref={ref} className="lm-ppd-answer">
       <div className="lm-ppd-ticks" role="group" aria-label={t("pp.devices.ask.may")}>
         {asked.map((g) => (
           <button key={g} type="button" role="checkbox" aria-checked={!off.includes(g)} onClick={() => toggleGrant(id, g)}>
@@ -593,21 +604,48 @@ function Code({ page, kind }: { page: Page; kind: DeviceKind }) {
   );
 }
 
+/** By hand the road comes first as well: without it no code leads here. What to do is said, and once it is there the way
+ *  goes on by itself. */
+function Road({ page, kind }: { page: Page; kind: DeviceKind }) {
+  useEffect(() => {
+    const looks = setInterval(() => void useDevices.getState().load(), LOOKS_MS);
+    return () => clearInterval(looks);
+  }, []);
+  const absent = page.view?.overlay.state === "absent";
+  return (
+    <>
+      <p className="lm-ppd-says">{t("pp.devices.hand.road")}</p>
+      <p className="lm-ppd-why">{t(absent ? (kind === "phone" ? "pp.devices.hand.road.phone" : "pp.devices.hand.road.pc") : "pp.devices.hand.road.signIn")}</p>
+      {absent ? (
+        <div className="lm-ppd-deeds">
+          <a className="lm-ppd-deed" data-main="" href={TAILSCALE} target="_blank" rel="noreferrer">
+            {t("pp.devices.hand.road.get")}
+          </a>
+        </div>
+      ) : null}
+      <p className="lm-ppd-note">{t("pp.devices.hand.road.goes")}</p>
+    </>
+  );
+}
+
 /** Without her, once her way failed: this computer shows a code, or it types the other one's. */
 function ByHand({ page, kind }: { page: Page; kind: DeviceKind }) {
+  const road = page.view?.overlay.state === "up";
   const [side, setSide] = useState<"this" | "other" | null>(kind === "phone" ? "this" : null);
   const { again } = useAdding.getState();
   const live = useRef(false);
   // a phone's code is made when it is asked for, and only if none lives
   useEffect(() => {
-    if (side !== "this" || live.current) return;
+    if (side !== "this" || !road || live.current) return;
     live.current = true;
     if (!isLive(useDevices.getState().opened[kind], Date.now(), [])) void useDevices.getState().openPairing(kind);
-  }, [side, kind]);
+  }, [side, kind, road]);
   return (
     <Now>
-      <p className="lm-ppd-says">{t(side === null ? "pp.devices.hand.which" : kind === "phone" ? "pp.devices.add.phone" : "pp.devices.add.pc")}</p>
-      {side === null ? (
+      {road ? <p className="lm-ppd-says">{t(side === null ? "pp.devices.hand.which" : kind === "phone" ? "pp.devices.add.phone" : "pp.devices.add.pc")}</p> : null}
+      {!road ? (
+        <Road page={page} kind={kind} />
+      ) : side === null ? (
         <div className="lm-ppd-deeds">
           <button type="button" className="lm-ppd-deed" data-main="" onClick={() => setSide("this")}>
             {t("pp.devices.hand.this")}

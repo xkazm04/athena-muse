@@ -301,6 +301,7 @@
 }
 
 [data-lumen] .lm-ppd-deed {
+  text-decoration: none;
   min-block-size: 2.7em;
   padding: 0.5em 1.35em;
   border: 1px solid var(--lm-mt-edge);
