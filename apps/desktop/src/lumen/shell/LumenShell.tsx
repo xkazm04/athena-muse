@@ -126,9 +126,8 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
   // The page that is shown: the one asked for, once the one before it has been taken leave of (lumen/motion).
   const stageRef = useRef<HTMLElement>(null);
   const route = usePassage(asked, stageRef);
-  const spaces = useMain((s) => s.spaces);
   const spacesLoad = useMain((s) => s.spacesLoad);
-  const active = useMain((s) => s.active);
+  const noProjects = useMain((s) => s.spacesLoad === "ready" && !s.spaces.length);
   const navigate = useMain((s) => s.navigate);
   const waitingCount = useMain((s) => s.waiting.length);
   useLightBy(useMain((s) => s.settings?.look?.light_by));
@@ -152,9 +151,11 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
   const place = placeOf(route);
   const id = route.view === "lumen" ? route.id : isPlaceRoute(route) ? placeProject(route) : null;
   // A need not kept yet stands on the Use stage like a project, but is in none of the projects' lists.
-  const needs = useNeeds((s) => s.needs);
   const needsLoad = useNeeds((s) => s.load);
-  const project: SpaceSummary | null = id ? (spaces.find((s) => s.id === id) ?? needs.find((s) => s.id === id) ?? null) : null;
+  // The one project, never the list: a change in any other draws nothing here.
+  const known = useMain((s) => (id ? s.spaces.find((p) => p.id === id) : undefined));
+  const need = useNeeds((s) => (id && !known ? s.needs.find((n) => n.id === id) : undefined));
+  const project: SpaceSummary | null = known ?? need ?? null;
   // What belongs to a project stays with it: her words wait there (words.ts), and its open sheet closes on
   // the way to anywhere else.
   const here = id ?? null;
@@ -180,11 +181,11 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
   const step = route.view === "setup" ? (route.step ?? SETUP_FIRST) : route.view === "settings" ? route.item : isPlaceRoute(route) ? placeStep(route) : null;
 
   // `#lumen` opens the active project, else the first; the address then names it.
+  const unnamed = route.view === "lumen" && !route.id;
+  const pick = useMain((s) => (unnamed && s.spacesLoad === "ready" ? (s.spaces.find((p) => p.id === s.active) ?? s.spaces[0])?.id : undefined));
   useEffect(() => {
-    if (route.view !== "lumen" || route.id || spacesLoad !== "ready" || !spaces.length) return;
-    const pick = spaces.find((s) => s.id === active) ?? spaces[0]!;
-    navigate(lumenRoute(pick.id));
-  }, [route, spacesLoad, spaces, active, navigate]);
+    if (pick) navigate(lumenRoute(pick));
+  }, [pick, navigate]);
 
   // The locale on the root (lang, dir), from the person's choice.
   useEffect(() => {
@@ -324,7 +325,7 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
         ? { kicker: [t("pages.twins")], title: t("shell.reading") }
     : project
       ? { kicker: [project.name, phaseLabel(phase ?? "use")], title: project.brief || project.name }
-      : { kicker: [t("brand.name")], title: missing ? t("shell.missing") : spacesLoad === "ready" && !spaces.length ? t("shell.noProjects") : t("shell.reading") };
+      : { kicker: [t("brand.name")], title: missing ? t("shell.missing") : noProjects ? t("shell.noProjects") : t("shell.reading") };
 
   const Stage = owner?.Component;
   // A place draws its own reading, missing and refused states; a phase needs its project first.
@@ -343,7 +344,7 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
         data-home={home}
         // A project's own stages wear its tint, the accent from its hue (palettes.css), as the prototype
         // tints each project; the setup, Settings, the twins and the other places wear the person's own colour
-        // and the light of her form instead (ADR 0122).
+        // and the light of her form instead (ADR 0127).
         // A need's or a project's character is worn there too, on six axes and its own hue (ADR NEXT-a).
         data-tint={project ? "" : undefined}
         {...wornBy(project?.character)}
@@ -387,7 +388,7 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
                 </PageGuard>
               </ShownRouteProvider>
             ) : (
-              <Elsewhere missing={missing} none={spacesLoad === "ready" && !spaces.length} problem={useMain.getState().spacesProblem} />
+              <Elsewhere missing={missing} none={noProjects} problem={useMain.getState().spacesProblem} />
             )}
           </div>
         </main>

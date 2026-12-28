@@ -6,7 +6,6 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import BaseRoute, Route
@@ -17,6 +16,7 @@ from athena.consult import packet, run, seats
 from athena.contracts import ROUTES, Consults
 from athena.errors import ApiError
 from athena.keys import KeyStore
+from athena.offloop import body_of
 
 
 async def _body(request: Request) -> dict[str, Any]:
@@ -48,49 +48,39 @@ def listed(daemon: Daemon, keys: KeyStore, surface: Any, ref: Any) -> Consults:
 def routes(daemon: Daemon) -> list[BaseRoute]:
     keys = KeyStore(daemon.data_dir)
 
-    async def consults(request: Request) -> Response:
+    def consults(request: Request) -> Response:
         if request.method == "GET":
             q = request.query_params
-            return JSONResponse(await run_in_threadpool(listed, daemon, keys, q.get("surface"), q.get("ref")))
-        body = await _body(request)
+            return JSONResponse(listed(daemon, keys, q.get("surface"), q.get("ref")))
+        body = body_of(_body, request)
         if not set(body) <= {"surface", "ref", "question"}:  # the window sends no other text
             raise ApiError("bad_request", "send surface, ref and the person's own question")
-        made = await run_in_threadpool(
-            run.ask, daemon, body.get("surface"), body.get("ref"), body.get("question")
-        )
+        made = run.ask(daemon, body.get("surface"), body.get("ref"), body.get("question"))
         return JSONResponse(made, status_code=201)
 
-    async def consult(request: Request) -> Response:
+    def consult(request: Request) -> Response:
         consult_id = request.path_params["id"]
         if request.method == "DELETE":
-            await run_in_threadpool(run.delete, daemon, consult_id)
+            run.delete(daemon, consult_id)
             return JSONResponse({"id": consult_id, "deleted": True})
-        return JSONResponse(await run_in_threadpool(run.one, daemon, consult_id))
+        return JSONResponse(run.one(daemon, consult_id))
 
-    async def stop(request: Request) -> Response:
-        return JSONResponse(await run_in_threadpool(run.stop, daemon, request.path_params["id"]))
+    def stop(request: Request) -> Response:
+        return JSONResponse(run.stop(daemon, request.path_params["id"]))
 
-    async def take(request: Request) -> Response:
-        body = await _body(request)
-        return JSONResponse(
-            await run_in_threadpool(
-                run.take, daemon, request.path_params["id"], body.get("seat"), body.get("took")
-            )
-        )
+    def take(request: Request) -> Response:
+        body = body_of(_body, request)
+        return JSONResponse(run.take(daemon, request.path_params["id"], body.get("seat"), body.get("took")))
 
-    async def makers(request: Request) -> Response:
+    def makers(request: Request) -> Response:
         q = request.query_params
         again = q.get("again") == "true"
         whole = again or q.get("whole") == "true"
-        return JSONResponse(
-            await run_in_threadpool(lambda: seats.makers(daemon, keys, whole=whole, again=again))
-        )
+        return JSONResponse(seats.makers(daemon, keys, whole=whole, again=again))
 
-    async def maker(request: Request) -> Response:
-        body = await _body(request)
-        return JSONResponse(
-            await run_in_threadpool(seats.set_maker, daemon, keys, request.path_params["maker"], body)
-        )
+    def maker(request: Request) -> Response:
+        body = body_of(_body, request)
+        return JSONResponse(seats.set_maker(daemon, keys, request.path_params["maker"], body))
 
     return [
         Route(ROUTES["consults"], consults, methods=["GET", "POST"]),

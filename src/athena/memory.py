@@ -24,7 +24,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any, cast
 
-from athena import clock, memory_scrub, recall_terms
+from athena import clock, copies, memory_scrub, recall_terms
 from athena.clock import mint, now_iso
 from athena.codes import said
 from athena.contracts import (
@@ -298,14 +298,22 @@ class Memory:
         within = f"{inside} {sent}AND m.kind = ? "
         bound = (*params, *exclude, *skip)
         found: list[tuple[float, int, sqlite3.Row]] = []
+        ranks: list[sqlite3.Row] = []
+        if self._store.fts:  # ranking every match is what recall costs, so both kinds share one
+            ranks = self._store.query(
+                "WITH hit AS MATERIALIZED (SELECT rowid AS at, rank AS score FROM memory_fts"
+                " WHERE memory_fts MATCH ?), best AS (SELECT m.rowid AS at, hit.score AS score,"
+                " ROW_NUMBER() OVER (PARTITION BY m.kind ORDER BY hit.score, m.rowid DESC) AS nth"
+                f" FROM hit CROSS JOIN memory m ON m.rowid = hit.at WHERE {inside} {sent})"
+                " SELECT m.*, best.at AS at, best.score AS score FROM best JOIN memory m ON m.rowid = best.at"
+                " WHERE best.nth <= ? ORDER BY best.score, best.at DESC",
+                (recall_terms.match(terms), *bound, limit),
+            )
+        # only an Arabic word can be hidden behind a vowel mark; any other the index has found
+        marked = any(recall_terms.is_arabic(t.word) for t in terms) or not self._store.fts
         for kind in ("fact", "episode"):
             if self._store.fts:
-                rows = self._store.query(
-                    "SELECT m.*, m.rowid AS at, memory_fts.rank AS score FROM memory_fts "
-                    "JOIN memory m ON m.rowid = memory_fts.rowid "
-                    f"WHERE memory_fts MATCH ? AND {within}ORDER BY memory_fts.rank LIMIT ?",
-                    (recall_terms.match(terms), *bound, kind, limit),
-                )
+                rows = [r for r in ranks if r["kind"] == kind]
             else:
                 patterns = recall_terms.likes(terms)
                 like = " OR ".join("lower(m.text) LIKE ?" for _ in patterns)
@@ -315,7 +323,7 @@ class Memory:
                     (*patterns, *bound, kind, limit),
                 )
             ranked = [(float(r["score"]), -r["at"], r) for r in rows]
-            if len(ranked) < limit:
+            if marked and len(ranked) < limit:
                 have = {r["id"] for r in rows}
                 ranked += self._marked(within, (*bound, kind), terms, have)[: limit - len(ranked)]
             found += ranked
@@ -594,8 +602,8 @@ class Memory:
         ids are kept, no words, so a paired device cannot bring them back) and exchanges older than
         the retention setting. Never a fact. The copies of their words that cards, receipts and the
         conversation's lines hold go with them (`memory_scrub`). When it ended any, the log is checkpointed
-        and emptied (ADR 0058): with secure delete on, the words are then in no byte of the database's
-        files."""
+        and emptied (ADR 0058) and the copy made before an upgrade goes: with secure delete on, the words are
+        then in no byte of the database's files."""
         now = _stamp(self._now())
         days = self._settings.episode_days()
         with self._store.tx() as db:
@@ -617,8 +625,10 @@ class Memory:
                     "DELETE FROM memory WHERE kind = 'episode' AND created < ?", (cutoff,)
                 ).rowcount
             memory_scrub.scrub(db, went)
+            if trash or episodes:
+                copies.owe(self._store.data)
         if trash or episodes:
-            self._store.checkpoint()
+            self._store.gone_for_good()
         return Swept(trash=trash, episodes=episodes)
 
     def _cutoff(self) -> str | None:

@@ -8,7 +8,7 @@ import { HoldButton } from "../shell/parts";
 import * as api from "../../lib/api";
 import { EPISODE_DAYS_MAX, type ExportBundle, type SpaceSummary } from "../../lib/contract";
 import { isClosed, useMain } from "../../main/store";
-import { ErasedLeft } from "../places/parts";
+import { ErasedLeft, useFound } from "../places/parts";
 import { t, wordsDir } from "../locale/t";
 import { Field, Glance, Options, Refused, Section, saveFile } from "./parts";
 import { createRead, useWrites } from "./reads";
@@ -51,6 +51,7 @@ export function useDataItem(): ItemDef {
 function DataDetail() {
   const view = useMain((s) => s.settings);
   const spaces = useMain((s) => s.spaces);
+  const { list, box, foot } = useFound(spaces);
   if (!view) return null;
   return (
     <>
@@ -62,12 +63,16 @@ function DataDetail() {
       <ProjectsMax />
       <Section title={t("settings.data.erase")} hint={t("settings.data.erase.hint")}>
         <ErasedLeft />
+        {box}
         {spaces.length ? (
-          <ul className="lm-st-list">
-            {spaces.map((s) => (
-              <EraseRow key={s.id} space={s} />
-            ))}
-          </ul>
+          <>
+            <ul className="lm-st-list">
+              {list.map((s) => (
+                <EraseRow key={s.id} space={s} />
+              ))}
+            </ul>
+            {foot}
+          </>
         ) : (
           <p className="lm-st-hint">{t("settings.data.noProjects")}</p>
         )}

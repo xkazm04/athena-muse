@@ -708,6 +708,12 @@ export const codes = {
   "codes.lab.pictures.full": { one: "This design has had the one picture you allow. The limit is in Settings.", other: "This design has had the {n} pictures you allow. The limit is in Settings." },
   "codes.lab.pictures.held": "The plan that draws is nearly used up, so nothing is drawn until there is room.",
   "codes.lab.search.off": "Looking things up for a design is off in Settings.",
+  // data
+  "codes.data.newer": "This data was last used by a newer Athena (version {version}). Start that one. Nothing here was changed.",
+  "codes.data.newer_copy": "This data was last used by a newer Athena (version {version}). Start that one, or go back to the copy of {day}: {copy}, in the folder copies beside the data. Nothing here was changed.",
+  "codes.data.no_room": "Athena is newer than your data and has to bring it up to date. She makes a copy of it first, and there is no room for one: it needs {need} MB, and {free} MB are free. Nothing was changed.",
+  "codes.data.copy_bad": "Athena is newer than your data and has to bring it up to date. The copy she makes of it first did not come out right, so she stopped. Nothing was changed.",
+  "codes.data.step": "Athena is newer than your data and could not bring it up to date: step {step} did not go through. Your data is as it was, and the copy made before is {copy}, in the folder copies beside it.",
   // partner
   "codes.partner.opening.calm": "Nothing waits for you today.",
   "codes.partner.opening.waiting": { one: "{name}: {n} thing waits for your signature.", other: "{name}: {n} things wait for your signature." },

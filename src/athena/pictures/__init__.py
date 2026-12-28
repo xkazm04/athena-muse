@@ -34,7 +34,6 @@ from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 
-from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
 from starlette.responses import Response
 from starlette.routing import BaseRoute, Route
@@ -354,7 +353,7 @@ def path_of(daemon: Daemon, space_id: str, picture_id: str) -> Path | None:
 def routes(daemon: Daemon) -> list[BaseRoute]:
     """GET /spaces/{id}/pictures/{picture_id}: its bytes with their media type."""
 
-    async def one(request: Request) -> Response:
+    def one(request: Request) -> Response:
         space_id, picture_id = str(request.path_params["id"]), str(request.path_params["picture_id"])
         if not daemon.spaces.exists(space_id):
             raise ApiError("unknown_ref", "no such project")
@@ -362,7 +361,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         where = path_of(daemon, space_id, picture_id)
         if found is None or where is None:
             raise ApiError("unknown_ref", said("pictures.unknown"))
-        data = await run_in_threadpool(where.read_bytes)
+        data = where.read_bytes()
         if kind_of(data) != found.get("mime"):
             raise ApiError("unknown_ref", said("pictures.unknown"))
         headers = {

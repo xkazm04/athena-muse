@@ -10,7 +10,8 @@ import { useRegistry } from "../shell/registry";
 import { resetShell } from "../shell/state";
 import { resetTurn, runTurn, useTurn } from "../shell/turn";
 import { registerUse } from "./register";
-import { useTurnPanels } from "./turns";
+import { useLensFollows, useTurnPanels } from "./turns";
+import { resetVoice, useVoice } from "../shell/words";
 
 vi.mock("../../lib/api");
 vi.mock("../../lib/daemon", async (importOriginal) => ({ ...(await importOriginal<typeof import("../../lib/daemon")>()), streamRun: vi.fn() }));
@@ -37,6 +38,39 @@ afterEach(() => {
   cleanup();
   undo();
   vi.clearAllMocks();
+});
+
+describe("the lens as she speaks", () => {
+  it("goes to the panel she named last, over words cut in the middle of its title, without drawing the page again", () => {
+    resetVoice();
+    vi.stubGlobal("CSS", { escape: (s: string) => s }); // jsdom has none
+    const view = { spec: { blocks: [{ id: "b1", title: "Critical path" }, { id: "b2", title: "Open gates" }] } } as unknown as Parameters<typeof useLensFollows>[0];
+    const none: Parameters<typeof useLensFollows>[1] = [];
+    let drawn = 0;
+    const seen: string[] = [];
+    function Page() {
+      drawn += 1;
+      useLensFollows(view, none);
+      const at = (id: string) => (el: HTMLElement | null) => void (el && (el.scrollIntoView = () => void seen.push(id)));
+      return (
+        <>
+          <div data-lm-panel="b1" ref={at("b1")} />
+          <div data-lm-panel="b2" ref={at("b2")} />
+        </>
+      );
+    }
+    render(<Page />);
+    const says = (full: string) => act(() => useVoice.setState({ full, speaking: true }));
+    says("The critical pa");
+    expect(seen).toEqual([]);
+    says("The critical path is late");
+    says("The critical path is late, and the open gates wait");
+    says("The critical path is late, and the open gates wait. The critical");
+    expect(seen).toEqual(["b1", "b2"]);
+    expect(drawn).toBe(1);
+    vi.unstubAllGlobals();
+    resetVoice();
+  });
 });
 
 describe("her turns on the stage", () => {

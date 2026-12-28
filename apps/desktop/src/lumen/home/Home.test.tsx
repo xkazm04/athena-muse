@@ -81,6 +81,7 @@ beforeEach(() => {
   vi.mocked(api.needs).mockResolvedValue({ needs: [oven] });
   vi.mocked(api.cards).mockResolvedValue([]);
   vi.mocked(api.conversation).mockResolvedValue([]);
+  vi.mocked(api.conversationPage).mockResolvedValue({ turns: [], earlier: 0 });
   vi.mocked(api.spaces).mockResolvedValue([cafe, flat, shed]);
   vi.mocked(api.setActiveSpace).mockImplementation(async (id) => ({ space_id: id }));
   vi.mocked(api.spaceReport).mockRejectedValue(new Error("not read here"));

@@ -286,6 +286,23 @@ class Routines:
         )
         return [self._routine(r, now) for r in rows]
 
+    def everywhere(self) -> list[Routine]:
+        """Every project's routines, project by project: what a page of all of them reads once. A project
+        made since the last tick gets its default ones first, as its own page would give it."""
+        for r in self._store.query(
+            "SELECT id, kinds FROM spaces s WHERE id != '' AND COALESCE(life, '') != 'once'"
+            " AND kept_turn IS NULL AND kinds LIKE '[_%'"
+            " AND NOT EXISTS (SELECT 1 FROM routines WHERE space_id = s.id)"
+        ):
+            kept = set(json.loads(r["kinds"]))
+            if any(kept.issuperset(needs) for needs in NEEDS.values()):
+                self.set_defaults(r["id"])
+        rows = self._store.query(
+            "SELECT r.* FROM routines r JOIN spaces s ON s.id = r.space_id"
+            " WHERE COALESCE(s.life, '') != 'once' ORDER BY s.rowid, r.created, r.rowid"
+        )
+        return [self._routine(r) for r in rows]
+
     def standing(self, space_id: str | None = None) -> list[Standing]:
         """What holds of each routine's runs, in one read (ADR 0061: the project list), for every
         routine in a project that is not closed, or for one project's."""
@@ -426,8 +443,10 @@ class Routines:
             "at_time": rows[0]["at_time"] if rows else None,
             "url": rows[0]["url"] if rows else None,
         }
-        minutes = Params(Settings(self._store)).number("fetch_retry_minutes")
-        return due_after(r, kept[0] if kept else None, minutes)
+        last = kept[0] if kept else None
+        unread = last is not None and last.get("unread")  # only such a one asks how long to wait
+        minutes = Params(Settings(self._store)).number("fetch_retry_minutes") if unread else 0
+        return due_after(r, last, minutes)
 
     def due(self, routine_id: str, now: datetime | None = None) -> bool:
         rows = self._store.query("SELECT * FROM routines WHERE id = ?", (routine_id,))
@@ -623,6 +642,15 @@ class Routines:
             self._store.run("DELETE FROM routines WHERE id = ?", (routine_id,))
 
     def ensure_defaults(self, space_id: str) -> list[Routine]:
+        """`set_defaults`, and the project's routines as they are then."""
+        self.set_defaults(space_id)
+        return self.of_space(space_id) if self._takes_routines(space_id) else []
+
+    def _takes_routines(self, space_id: str) -> bool:
+        """LIFECYCLE.md §1: nothing runs in a need between visits."""
+        return not self._store.query("SELECT 1 FROM spaces WHERE id = ? AND life = 'once'", (space_id,))
+
+    def set_defaults(self, space_id: str) -> None:
         """The project's default routines for the kinds it keeps (watch: creator+track; inbox: thread;
         stats: stat, in a channel; outreach: agreement+thread) and one `twin:<id>` routine per live twin;
         idempotent."""
@@ -631,8 +659,8 @@ class Routines:
         rows = self._store.query("SELECT kinds, life, kept_turn FROM spaces WHERE id = ?", (space_id,))
         if not rows or space_id == "":
             raise ApiError("unknown_ref", "no such project")
-        if rows[0]["life"] == "once":  # LIFECYCLE.md §1: nothing runs in a need between visits
-            return []
+        if rows[0]["life"] == "once":
+            return
         # A project kept from a need was never signed to run anything, so its kinds bring no routine.
         kept = set() if rows[0]["kept_turn"] is not None else set(json.loads(rows[0]["kinds"] or "[]"))
         have = {
@@ -676,16 +704,30 @@ class Routines:
                 "SELECT 1 FROM routines WHERE id = ?", (routine_id,)
             ):
                 self._insert(space_id, routine_id, "twin", set_cadence or CADENCE_S["twin"])
-        return self.of_space(space_id)
 
-    def spaces_with_work(self) -> list[str]:
-        """Every project that keeps a kind, has a twin, or already has routines: what a tick ensures."""
+    def spaces_with_work(self) -> dict[str, tuple[Any, ...]]:
+        """Every open project that keeps a kind, has a twin, or already has routines: what a tick ensures,
+        each with all that `set_defaults` decides by. While that is the same as last time, so is what the
+        project has, and a tick needs not go through it. Three reads, however many projects."""
         rows = self._store.query(
-            "SELECT id FROM spaces WHERE id != '' AND COALESCE(life, '') != 'once' AND "
-            "((kinds IS NOT NULL AND kinds != '[]') "
+            "SELECT id, kinds, kept_turn FROM spaces WHERE id != '' AND COALESCE(life, '') != 'once' AND "
+            "COALESCE(phase, '') != 'closed' AND ((kinds IS NOT NULL AND kinds != '[]') "
             "OR id IN (SELECT space_id FROM twins) OR id IN (SELECT space_id FROM routines)) "
             "ORDER BY created, rowid"
         )
+        has: dict[str, list[tuple[Any, ...]]] = {r["id"]: [(r["kinds"], r["kept_turn"])] for r in rows}
+        for sql in (
+            "SELECT space_id, id, state FROM twins ORDER BY id",
+            "SELECT space_id, id, kind, cadence_s, state, url FROM routines ORDER BY id",
+        ):
+            for r in self._store.query(sql):
+                if r["space_id"] in has:
+                    has[r["space_id"]].append(tuple(r)[1:])
+        return {space_id: tuple(parts) for space_id, parts in has.items()}
+
+    def on_ids(self) -> list[str]:
+        """The routines that are on, in the order they were made: the ones that can be due."""
+        rows = self._store.query("SELECT id FROM routines WHERE state = 'on' ORDER BY created, rowid")
         return [r["id"] for r in rows]
 
 

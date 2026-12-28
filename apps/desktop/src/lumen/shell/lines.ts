@@ -22,8 +22,9 @@ export function wholeHeight(room: number, lines: readonly LaidLine[]): number {
 }
 
 /** The text's lines as laid out: its words' boxes (text only, so a block inside counts line by line),
- *  those that share a line merged, from the text's top. */
-function laidLines(el: HTMLElement, cs: CSSStyleDeclaration): LaidLine[] {
+ *  those that share a line merged, from the text's top. Read down to the first words that begin below
+ *  `room`, which no fit asks about: a long reply costs what is seen of it, not its length. */
+function laidLines(el: HTMLElement, cs: CSSStyleDeclaration, room: number): LaidLine[] {
   const doc = el.ownerDocument;
   const range = doc.createRange();
   if (typeof range.getClientRects !== "function") return [];
@@ -32,7 +33,13 @@ function laidLines(el: HTMLElement, cs: CSSStyleDeclaration): LaidLine[] {
   const walk = doc.createTreeWalker(el, NodeFilter.SHOW_TEXT);
   for (let n = walk.nextNode(); n; n = walk.nextNode()) {
     range.selectNodeContents(n);
-    for (const r of range.getClientRects()) if (r.height > 0) boxes.push(r);
+    let above = false;
+    for (const r of range.getClientRects()) {
+      if (r.height <= 0) continue;
+      boxes.push(r);
+      above ||= r.top - top <= room;
+    }
+    if (boxes.length && !above && boxes[boxes.length - 1]!.top - top > room) break;
   }
   boxes.sort((a, b) => a.top - b.top);
   const lines: LaidLine[] = [];
@@ -54,7 +61,7 @@ export function fitWholeLines(el: HTMLElement | null | undefined): void {
   const cs = getComputedStyle(el);
   const room = parseFloat(cs.getPropertyValue("max-block-size") || cs.maxHeight);
   if (!Number.isFinite(room)) return;
-  const lines = laidLines(el, cs);
+  const lines = laidLines(el, cs, room);
   const line = parseFloat(cs.lineHeight);
   if (!lines.length && !Number.isFinite(line)) return;
   el.style.setProperty("max-block-size", `${lines.length ? wholeHeight(room, lines) : wholeLines(room, line)}px`);

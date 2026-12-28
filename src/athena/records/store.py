@@ -39,7 +39,7 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from typing import Any, Protocol, cast
 
-from athena import regions
+from athena import copies, regions
 from athena.clock import mint, now_iso
 from athena.contracts import (
     RECORDS_PAGE_MAX,
@@ -71,7 +71,7 @@ from athena.records.kinds import (
     older_key,
     validate,
 )
-from athena.store import Store, readable
+from athena.store import RECORD_OPEN, Store, readable
 
 log = logging.getLogger(__name__)
 
@@ -490,29 +490,37 @@ class Records:
             "SELECT r.* FROM records r JOIN ("
             f"  SELECT kind, key, MAX(rev) AS rev FROM records WHERE {' AND '.join(where)} GROUP BY kind, key"
             ") m ON r.kind = m.kind AND r.key = m.key AND r.rev = m.rev "
-            "WHERE r.space_id = ? ORDER BY r.rowid DESC LIMIT ?",
-            (*params, space_id, -1 if limit is None else limit),  # SQLite: a negative LIMIT is none
+            f"WHERE {' AND '.join(f'r.{w}' for w in where)} ORDER BY r.rowid DESC LIMIT ?",
+            (*params, *params, -1 if limit is None else limit),  # SQLite: a negative LIMIT is none
         )
         return [_item(r) for r in rows]
 
-    def open_everywhere(self, kinds: tuple[RecordKind, ...]) -> list[RecordItem]:
+    def open_everywhere(
+        self, kinds: tuple[RecordKind, ...], due_by: str = "", begins_from: str = ""
+    ) -> list[RecordItem]:
         """The latest revision of every key of these kinds that is still open (its status `open`; an event's,
         not cancelled), in every project that keeps the kind, in one read (ADR 0061): what the project list
-        counts as overdue, and what Home says is coming. Like `every`, never a wire answer. One whose row
-        cannot be read is left out and logged."""
+        counts as overdue, and what Home says is coming. With `due_by` (YYYY-MM-DD), without what is due or
+        begins on a later day; with `begins_from`, without an event that began on an earlier one. Like
+        `every`, never a wire answer. One whose row cannot be read is left out and logged."""
         marks = ",".join("?" * len(kinds))
-        status = "json_extract(r.body, '$.status')"
+        day = "json_extract(body, CASE kind WHEN 'event' THEN '$.starts_at' ELSE '$.due' END)"
         rows = self._store.query(
-            "SELECT r.* FROM records r JOIN ("
-            f"  SELECT space_id, kind, key, MAX(rev) AS rev FROM records WHERE kind IN ({marks})"
-            "  GROUP BY space_id, kind, key"
-            ") m ON r.space_id = m.space_id AND r.kind = m.kind AND r.key = m.key AND r.rev = m.rev "
-            "JOIN spaces s ON s.id = r.space_id "
-            f"WHERE CASE WHEN json_valid(r.body) THEN {status} = 'open' OR (r.kind = 'event' AND"
-            f" COALESCE({status}, '') != 'cancelled') ELSE 1 END AND EXISTS "
-            "(SELECT 1 FROM json_each(CASE WHEN json_valid(s.kinds) THEN s.kinds ELSE '[]' END) k"
-            " WHERE k.value = r.kind)",
-            tuple(check_kind(k) for k in kinds),
+            "SELECT * FROM (SELECT * FROM records"
+            f" WHERE {RECORD_OPEN} AND kind IN ({marks})"
+            f" AND CASE WHEN json_valid(body) AND ? != '' THEN {day} < ? AND (kind != 'event' OR {day} >= ?)"
+            f" OR {day} NOT GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]*' ELSE 1 END) r"
+            " WHERE NOT EXISTS (SELECT 1 FROM records n WHERE n.space_id = r.space_id AND n.kind = r.kind"
+            " AND n.key = r.key AND n.rev > r.rev)"
+            " AND EXISTS (SELECT 1 FROM spaces s,"
+            " json_each(CASE WHEN json_valid(s.kinds) THEN s.kinds ELSE '[]' END) k"
+            " WHERE s.id = r.space_id AND k.value = r.kind)",
+            (
+                *(check_kind(k) for k in kinds),
+                due_by,
+                due_by + "~",
+                begins_from,
+            ),  # "~": after any time of that day
         )
         return readable("a dated record", rows, _item)
 
@@ -654,7 +662,10 @@ class Records:
                     self.on_removed(space_id, kind, key)
             if self.on_forgotten is not None:
                 self.on_forgotten(space_id, origin)
+            if gone:
+                copies.owe(self._store.data)
         if gone:
+            self._store.gone_for_good()  # the log and the copies held its words too
             rev = regions.bump(self._store, space_id)  # ADR 0050: a removal moves the project on too
             if self._events is not None:
                 self._events.publish(

@@ -1,11 +1,11 @@
-# 0126 - A form may bring the accent of whoever has chosen none
+# 0131 - A form may bring the accent of whoever has chosen none
 
 Status: accepted
 Date: 2026-12-28
 
 ## Context
 
-ADR 0122 gave the accent (buttons, links, the focus ring, small headings) to the person alone, and without a choice to the
+ADR 0127 gave the accent (buttons, links, the focus ring, small headings) to the person alone, and without a choice to the
 palette: cyan by night, turquoise at dusk, sea teal by day. Her form colours only the light behind the page. Beside
 Battoulah, indigo and gold, the palette's cyan belongs to neither of them, and her gold as one of the three lights made
 the page brown in one corner. The owner asked on 28 December 2026 that her default colour lie between Iris and Orchid.
@@ -25,7 +25,7 @@ the page brown in one corner. The owner asked on 28 December 2026 that her defau
 
 ## Consequences
 
-- Changes ADR 0122, which had rejected that her form sets the accent, because two people with the same form could not differ
+- Changes ADR 0127, which had rejected that her form sets the accent, because two people with the same form could not differ
   and because choosing a face would recolour every button. The first does not happen, because a chosen colour always wins.
   The second does, for whoever has chosen none, and is what was asked for.
 - A project's pages wear the project's colour, as before.

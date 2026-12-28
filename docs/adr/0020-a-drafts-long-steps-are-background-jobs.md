@@ -1,7 +1,7 @@
 # 0020 - A draft's long steps are background jobs
 
 Status: accepted
-Superseded by [NEXT-ch](NEXT-ch-chores-are-gone.md); the limits of a call, keeping unusable answers and the rule for JSON in a fence stand.
+Superseded by [0132](0132-chores-are-gone.md); the limits of a call, keeping unusable answers and the rule for JSON in a fence stand.
 Date: 2026-11-02
 
 ## Context

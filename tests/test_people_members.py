@@ -3,11 +3,14 @@ refused at the door, removal, leaving and coming back."""
 
 from __future__ import annotations
 
+import contextlib
 import copy
 import json
 import shutil
 import sqlite3
+import threading
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from typing import Any
 
@@ -619,3 +622,51 @@ def test_someone_who_cannot_be_reached_is_tried_less_and_less(
     assert waits == [1, 2, 4, 8, 16, 32, 60, 60, 60]
     links.heard(olga.store, s, "ab" * 32)
     assert links.link(olga.store, s, "ab" * 32).next_at is None
+
+
+# --- the same parcel by two ways at once --------------------------------------------------------------
+
+
+def twice_at_once(at: Side, sealed: bytes, monkeypatch: pytest.MonkeyPatch, where: Any, name: str) -> Any:
+    """``sealed`` through ``at``'s door as a bundle file and straight, in the same moment: both have come to
+    ``where.name`` before either goes on, unless one keeps the other out until it is done."""
+    both, real = threading.Barrier(2), getattr(where, name)
+
+    def met(*args: Any, **kw: Any) -> Any:
+        got = real(*args, **kw)
+        with contextlib.suppress(threading.BrokenBarrierError):
+            both.wait(timeout=0.5)
+        return got
+
+    with monkeypatch.context() as patched, ThreadPoolExecutor(2) as pool:
+        patched.setattr(where, name, met)
+        return [f.result() for f in [pool.submit(at.hears, sealed) for _ in range(2)]]
+
+
+def test_a_welcome_heard_twice_at_once_makes_one_project(
+    people: People, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    olga, ada = people("Olga", "Ada")
+    s = share(olga)
+    say_yes(olga, ada, s)
+    exchange(ada, olga, s)
+    sign(olga)
+    welcome = olga.says(s, ada)
+    assert welcome is not None
+    got = twice_at_once(ada, welcome.sealed, monkeypatch, links, "heard")
+    assert all(isinstance(g, Received) and not g.refused for g in got), got
+    assert len(roster.projects(ada.store)) == 1 and ada.state(s) == "active"
+    assert [x["name"] for x in ada.daemon.spaces.list()].count("Summer party") == 1
+
+
+def test_a_yes_heard_twice_at_once_asks_the_owner_once(
+    people: People, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    olga, ada = people("Olga", "Ada")
+    s = share(olga)
+    say_yes(olga, ada, s)
+    yes = ada.says(s, olga)
+    assert yes is not None
+    got = twice_at_once(olga, yes.sealed, monkeypatch, members, "_issued")
+    assert all(isinstance(g, Received) for g in got), got  # neither is told that the invitation is used
+    assert len(olga.cards()) == 1 and olga.state(s, ada) == "pending"

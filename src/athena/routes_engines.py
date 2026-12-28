@@ -8,7 +8,6 @@ from collections.abc import Callable
 from typing import Any
 
 import httpx
-from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import BaseRoute, Route
@@ -80,17 +79,15 @@ def _plan(daemon: Daemon, engine: EngineId) -> str | None:
 def routes(
     daemon: Daemon, keys: KeyStore, transport: Callable[[], httpx.BaseTransport | None]
 ) -> list[BaseRoute]:
-    async def engine_models(request: Request) -> Response:
+    def engine_models(request: Request) -> Response:
         engine = engine_id(request)
         # the provider or the program is asked, which takes a moment: off the event loop
-        listed = await run_in_threadpool(
-            lambda: models.listing(
-                engine,
-                keys,
-                local_only=daemon.settings.local_only(),
-                transport=transport(),
-                plan=_plan(daemon, engine),
-            )
+        listed = models.listing(
+            engine,
+            keys,
+            local_only=daemon.settings.local_only(),
+            transport=transport(),
+            plan=_plan(daemon, engine),
         )
         return JSONResponse(listed)
 

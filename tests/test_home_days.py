@@ -15,6 +15,7 @@ from athena.lab.store import Labs
 from athena.report import compute
 from home_kit import FARES, Home, at_home
 from records_kit import NEW_YORK, PRAGUE, Zone
+from store_kit import selects
 
 __all__ = ["at_home"]
 
@@ -149,3 +150,31 @@ def test_first_is_the_oldest_of_all_there_is(at_home: Home) -> None:
     assert h.view()["first"] == talked
     h.project()  # made a month ago
     assert h.view()["first"] == h.at(days=-30)
+
+
+def test_the_days_that_are_over_are_counted_once_and_again_when_something_of_them_changed(
+    at_home: Home,
+) -> None:
+    h = at_home
+    space, other = h.project(), h.project()
+    with h.ago(days=3):
+        h.said(space, "What was open?")
+        unknown = h.receipt(space, outcome="unknown")
+    h.said(space, "What is open?")
+    began = _days(h, space)
+    assert began == [[3, 2], [0, 2]]
+
+    def counts() -> int:
+        with selects(h.daemon.store.db) as seen:
+            h.view()
+        return sum("COUNT(DISTINCT t.app)" in sql for sql in seen)
+
+    h.said(other, "And here?")
+    assert counts() == 1  # today alone
+    h.daemon.store.run("UPDATE receipts SET outcome = 'ok' WHERE id = ?", (unknown,))
+    assert counts() == 2  # it went through after all
+    assert _days(h, space)[0] == [3, 3]
+    h.daemon.store.run("DELETE FROM turns WHERE space_id = ? AND role = 'athena'", (space,))
+    assert _days(h, space) == [[3, 2], [0, 1]]
+    h.now += timedelta(days=1)
+    assert _days(h, space) == [[4, 2], [1, 1]]

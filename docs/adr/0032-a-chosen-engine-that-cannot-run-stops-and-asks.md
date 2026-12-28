@@ -1,6 +1,6 @@
 # 0032 - A chosen engine that cannot run stops and asks
 
-Status: accepted; the amendment's unknown stored engine amended by [0059](0059-engines-fail-closed.md) on 2026-12-21 (kept, and the turn stops on it); amended by [NEXT-co](0135-a-consult-asks-once-on-the-persons-press-and-applies-nothing.md) (a press may ask other makers once)
+Status: accepted; the amendment's unknown stored engine amended by [0059](0059-engines-fail-closed.md) on 2026-12-21 (kept, and the turn stops on it); amended by [0135](0135-a-consult-asks-once-on-the-persons-press-and-applies-nothing.md) (a press may ask other makers once)
 Date: 2026-12-21
 
 ## Context

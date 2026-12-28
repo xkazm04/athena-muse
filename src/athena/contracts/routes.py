@@ -146,6 +146,7 @@ ROUTES = {
     "space_leases": "/spaces/{id}/leases",
     "space_lease": "/spaces/{id}/leases/{lease_id}",
     "space_routines": "/spaces/{id}/routines",
+    "routines": "/routines",
     "routine": "/routines/{id}",
     "routine_run": "/routines/{id}/run",
     "routine_runs": "/routines/{id}/runs",

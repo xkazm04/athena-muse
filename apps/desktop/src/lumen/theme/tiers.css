@@ -1,0 +1,105 @@
+/* How much the window draws (ADR 0120): `data-tier` on the root, written by ui/tier.ts. `full` is the look
+ * as designed and no rule here touches it. `light` keeps her light, still and drawn soft rather than
+ * blurred, and the panels take a ground of their own in place of the glass's blur. `plain` keeps one glow and
+ * solid panels. Only paint changes: no size, no place, no word. */
+
+/* ---------- light and plain: nothing is blurred, nothing is blended with what is under it ---------- */
+
+[data-lumen]:is([data-tier="light"] *, [data-tier="plain"] *) {
+  --lm-panel-blur: none;
+}
+
+/* the clear glass takes a ground; paper, velvet and grid have one already (character.css) */
+[data-lumen]:is([data-tier="light"] *):not([data-material="paper"], [data-material="velvet"], [data-material="grid"]) {
+  --lm-panel-fill: var(--lm-glass), linear-gradient(var(--lm-ground) 0 0);
+}
+
+/* (a choice drawn in outline is told by its filter: it stays) */
+[data-lumen]:is([data-tier="light"] *, [data-tier="plain"] *) *:not(.jr-pk-layer),
+[data-lumen]:is([data-tier="light"] *, [data-tier="plain"] *) *::before,
+[data-lumen]:is([data-tier="light"] *, [data-tier="plain"] *) *::after {
+  backdrop-filter: none;
+}
+
+/* What was clear over the page's own blur stands on the page's ground. */
+[data-lumen]:is([data-tier="light"] *, [data-tier="plain"] *) .lm-field {
+  background: linear-gradient(var(--lm-field) 0 0), var(--lm-bg);
+}
+
+/* Her light: the three lights where they rest, each a soft falloff instead of a blurred disc. */
+[data-lumen]:is([data-tier="light"] *) .lm-aurora {
+  --lm-l1: var(--lm-aurora-1);
+  --lm-l2: var(--lm-aurora-2);
+  --lm-l3: var(--lm-aurora-3);
+  filter: none;
+  background:
+    radial-gradient(33% 37% at 20% 15%, color-mix(in oklab, var(--lm-l1) 77%, transparent), color-mix(in oklab, var(--lm-l1) 69%, transparent) 20%, color-mix(in oklab, var(--lm-l1) 48%, transparent) 40%, color-mix(in oklab, var(--lm-l1) 25%, transparent) 60%, color-mix(in oklab, var(--lm-l1) 8%, transparent) 80%, transparent),
+    radial-gradient(30% 34% at 85% 18%, color-mix(in oklab, var(--lm-l2) 77%, transparent), color-mix(in oklab, var(--lm-l2) 69%, transparent) 20%, color-mix(in oklab, var(--lm-l2) 48%, transparent) 40%, color-mix(in oklab, var(--lm-l2) 25%, transparent) 60%, color-mix(in oklab, var(--lm-l2) 8%, transparent) 80%, transparent),
+    radial-gradient(38% 33% at 52% 99%, color-mix(in oklab, var(--lm-l3) 77%, transparent), color-mix(in oklab, var(--lm-l3) 69%, transparent) 20%, color-mix(in oklab, var(--lm-l3) 48%, transparent) 40%, color-mix(in oklab, var(--lm-l3) 25%, transparent) 60%, color-mix(in oklab, var(--lm-l3) 8%, transparent) 80%, transparent);
+}
+
+[data-lumen]:is([data-tier="light"] *) .lm-aurora:dir(rtl) {
+  transform: scaleX(-1);
+}
+
+[data-lumen]:is([data-tier="light"] *, [data-tier="plain"] *) .lm-aurora i {
+  display: none;
+}
+
+/* The grain only keeps the dark from banding here, so it is laid on faintly and not blended. */
+[data-lumen]:is([data-tier="light"] *) .lm-grain {
+  mix-blend-mode: normal;
+  opacity: calc(var(--lm-grain-opacity) * 0.3);
+}
+
+/* A panel's texture is laid on as it is. */
+[data-lumen]:is([data-tier="light"] *, [data-tier="plain"] *) .lm-panel::after {
+  mix-blend-mode: normal;
+}
+
+/* A lit panel keeps its edge of light, still. */
+[data-lumen]:is([data-tier="light"] *, [data-tier="plain"] *) .lm-panel[data-lit]::before {
+  animation: none;
+  background: linear-gradient(115deg, var(--lm-a1), transparent 38% 62%, var(--lm-a2));
+}
+
+/* More below: the foot of the page fades over the panels, which scroll without being masked. */
+[data-lumen]:is([data-tier="light"] *, [data-tier="plain"] *) .lm-canvas[data-more]:not([data-focusing]) {
+  mask-image: none;
+}
+
+[data-lumen]:is([data-tier="light"] *, [data-tier="plain"] *) .lm-stage__body:has(> .lm-canvas[data-more]:not([data-focusing]))::after {
+  content: "";
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline: 0;
+  z-index: var(--lm-z-in);
+  block-size: 28px;
+  pointer-events: none;
+  background: linear-gradient(180deg, transparent, var(--lm-bg));
+}
+
+/* ---------- plain: one glow, solid panels ---------- */
+
+[data-lumen]:is([data-tier="plain"] *) {
+  --ambient: paused;
+  --lm-panel-shadow: none;
+  background: radial-gradient(80% 60% at 20% 0%, color-mix(in oklab, var(--lm-a3) 45%, var(--lm-bg)), var(--lm-bg));
+}
+
+[data-lumen]:is([data-tier="plain"] *) .lm-atmo,
+[data-lumen]:is([data-tier="plain"] *) .lm-grain,
+[data-lumen]:is([data-tier="plain"] *) .lm-panel::after {
+  display: none;
+}
+
+[data-lumen]:is([data-tier="plain"] *) .lm-panel {
+  background: var(--lm-panel-fill), linear-gradient(var(--lm-bg) 0 0);
+}
+
+/* This sheet moves nothing of its own; the block is here because every sheet carries one. */
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen]:is([data-tier="light"] *) .lm-aurora {
+    animation: none;
+  }
+}

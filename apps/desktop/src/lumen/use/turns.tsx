@@ -11,7 +11,7 @@ import { t, type MessageKey } from "../locale/t";
 import { look } from "../shell/attention";
 import type { BlockRenderer, PanelDef } from "../shell/types";
 import { runTurn, useTurn } from "../shell/turn";
-import { useVoice } from "../shell/words";
+import { useVoice, type VoiceState } from "../shell/words";
 import type { PartScope } from "./context";
 import { FitList } from "./fit";
 import { partPanel } from "./panel";
@@ -143,24 +143,35 @@ export function useLensFollows(view: ReportView | null, replyPanels: PanelDef[])
     if (el) void look(el, replyPanels[0]?.title);
   }, [shownFirst, replyPanels]);
 
-  const full = useVoice((s) => s.full);
-  const speaking = useVoice((s) => s.speaking);
   const named = useRef<string | null>(null);
+  // Read off the voice itself, not drawn: only what is new in her words is looked through.
   useEffect(() => {
-    if (!speaking || !view || !full) {
-      if (!speaking) named.current = null;
-      return;
-    }
-    const text = full.toLocaleLowerCase();
-    let hit: { id: string; title: string; at: number } | null = null;
-    for (const b of view.spec.blocks) {
-      const at = text.lastIndexOf(b.title.toLocaleLowerCase());
-      if (b.title.length >= 4 && at >= 0 && (!hit || at > hit.at)) hit = { id: b.id, title: b.title, at };
-    }
-    if (!hit || hit.id === named.current) return;
-    named.current = hit.id;
-    const el = document.querySelector(`[data-lm-panel="${CSS.escape(hit.id)}"]`);
-    el?.scrollIntoView?.({ block: "nearest" });
-    if (el) void look(el, hit.title);
-  }, [full, speaking, view]);
+    const titles = (view?.spec.blocks ?? []).filter((b) => b.title.length >= 4).map((b) => ({ id: b.id, title: b.title, low: b.title.toLocaleLowerCase() }));
+    if (!titles.length) return;
+    const reach = Math.max(...titles.map((b) => b.title.length));
+    let read = "";
+    const follow = ({ full, speaking }: VoiceState) => {
+      if (!speaking) {
+        named.current = null;
+        read = "";
+        return;
+      }
+      if (full === read) return;
+      // a title may have begun in the words read before
+      const text = full.slice(full.startsWith(read) ? Math.max(0, read.length - reach) : 0).toLocaleLowerCase();
+      read = full;
+      let hit: { id: string; title: string; at: number } | null = null;
+      for (const b of titles) {
+        const at = text.lastIndexOf(b.low);
+        if (at >= 0 && (!hit || at > hit.at)) hit = { id: b.id, title: b.title, at };
+      }
+      if (!hit || hit.id === named.current) return;
+      named.current = hit.id;
+      const el = document.querySelector(`[data-lm-panel="${CSS.escape(hit.id)}"]`);
+      el?.scrollIntoView?.({ block: "nearest" });
+      if (el) void look(el, hit.title);
+    };
+    follow(useVoice.getState());
+    return useVoice.subscribe(follow);
+  }, [view]);
 }

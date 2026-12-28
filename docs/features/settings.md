@@ -39,14 +39,16 @@ and the stored choice is shown again.
   page shows the key `locale.ar.draft` beside Arabic, since the Arabic is a draft no native speaker has
   reviewed. Under `ar`, her chat, build-up and report instructions carry one `## Language` section
   asking for Modern Standard Arabic; a twin's never do ([Arabic](arabic.md), ADR 0089).
+- **Effects (ADR 0120).** The look's row `effects`, `auto` by default, `full` or `light`: how much the main window draws.
+  With `auto` each window goes by how fast its own computer draws ([Lumen](lumen.md), "How much the window draws").
 - **Her form, and light by the clock (ADR 0109).** The look has two more rows: `form`, which of her eleven forms she
   has (`flock` by default; one this version does not know reads as `flock` and stays in its row), and `light_by`, `hand`
   or `clock`. By the clock the windows paint Pearl from 7, Dune from 17 and Lumen from 21 (`lumen/theme/clock.ts`), and
   `palette` stays what the person chose, so going back to the hand brings it back.
-- **The person's own colour (ADR 0122).** The look may carry `accent`, a hue from 0 to 359 on the OKLCH wheel; the palette
+- **The person's own colour (ADR 0127).** The look may carry `accent`, a hue from 0 to 359 on the OKLCH wheel; the palette
   decides how light and strong it is. The field is left out until somebody chooses, and `accent: "own"` in
   `POST /settings/look` leaves it out again. Without it the windows wear what her form brings, or the palette's own
-  (ADR 0126). A stored value that is no hue reads as none.
+  (ADR 0131). A stored value that is no hue reads as none.
 - **What she calls the person (ADR 0110).** `GET POST /settings/person` keeps one name, at most 40 characters, for every
   project. It goes into her chat instructions, her talk with a paired computer's Athena, a question's thread and the
   meeting's questions; never into the first message to an engine, a routine, a twin, a connected app or an answer that is

@@ -115,9 +115,27 @@ export function Canvas(props: CanvasProps) {
   const lit = useMemo(() => (pointed ? belongs(lab, pointed) : drafts ? marks.drafts : null), [lab, pointed, drafts, marks.drafts]);
   const over = useCallback((e: { target: EventTarget }) => onPoint((e.target as HTMLElement).closest<HTMLElement>("[data-rove]")?.dataset.rove ?? null), [onPoint]);
 
-  const card = (a: AreaView, across: boolean) => (
-    <Card key={a.area.id} view={a} across={across} lab={lab} marks={marks} offered={offered} lit={lit} fit={fit} tab={tab} onInto={onInto} picture={picture} />
-  );
+  // why each is marked, in words: read once for each round, not at every point the pointer passes
+  const said = useMemo(() => new Map([...lab.points, ...lab.ideas].map((p) => [p.id, stateWords(lab, p.id, marks, offered).join(comma())])), [lab, marks, offered]);
+  const card = (a: AreaView, across: boolean) => {
+    const own = [a.area.id, ...a.points.map((p) => p.id), ...a.ideas.map((i) => i.id)];
+    const on = lit ? own.filter((id) => lit.has(id)) : [];
+    return (
+      <Card
+        key={a.area.id}
+        view={a}
+        across={across}
+        marks={marks}
+        said={said}
+        on={on.join(" ")}
+        far={!!lit && !on.length}
+        fit={fit}
+        tabbed={[...own, `more:${a.area.id}`].find((id) => tab(id) === 0) ?? null}
+        onInto={onInto}
+        picture={picture}
+      />
+    );
+  };
   const name = t("lab.canvas", { name: lab.name, areas: t("lab.areas", { n: lab.areas.length }), points: t("lab.points", { n: lab.points.length }) });
   return (
     <div
@@ -166,7 +184,7 @@ export function Canvas(props: CanvasProps) {
           <h3 className="lm-lab-card__head">
             <span className="lm-lab-card__name">{t("lab.ideas")}</span>
           </h3>
-          <Ideas ideas={view.ideas} lab={lab} marks={marks} offered={offered} lit={lit} tab={tab} onInto={onInto} />
+          <Ideas ideas={view.ideas} marks={marks} said={said} lit={lit} tab={tab} onInto={onInto} />
         </section>
       ) : null}
     </div>
@@ -177,21 +195,26 @@ interface CardProps {
   view: AreaView;
   /** Below all columns, over the whole width: its title stands beside its points. */
   across: boolean;
-  lab: Lab;
   marks: Marks;
-  offered: boolean;
-  lit: ReadonlySet<string> | null;
+  /** Why each point and idea is marked, in words. */
+  said: ReadonlyMap<string, string>;
+  /** What is lit on this card, its ids in one string: pointing at another card leaves this one as it is. */
+  on: string;
+  /** Something is lit, and nothing of it here. */
+  far: boolean;
   fit: Fit;
-  tab: (id: string) => 0 | -1;
+  /** The one on this card that Tab comes to. */
+  tabbed: string | null;
   onInto: (id: string) => void;
   picture?: PictureLoader;
 }
 
-function Card({ view, across, lab, marks, offered, lit, fit, tab, onInto, picture }: CardProps) {
+const Card = memo(function Card({ view, across, marks, said, on, far, fit, tabbed, onInto, picture }: CardProps) {
   const { area, groups, ideas } = view;
   const more = fit.more[area.id];
   const left = more ? { n: more.n } : { n: 0 };
-  const near = !lit || lit.has(area.id) || view.points.some((p) => lit.has(p.id)) || ideas.some((i) => lit.has(i.id));
+  const lit = new Set(on.split(" "));
+  const tab = (id: string) => (id === tabbed ? 0 : -1);
   return (
     <section
       className="lm-lab-card"
@@ -202,7 +225,7 @@ function Card({ view, across, lab, marks, offered, lit, fit, tab, onInto, pictur
       data-across={across ? "" : undefined}
       data-drawn={picture && area.picture ? "" : undefined}
       data-hue=""
-      data-far={near ? undefined : ""}
+      data-far={far ? "" : undefined}
       style={{ "--lm-hue": area.hue } as CSSProperties}
     >
       <i className="lm-lab-card__ground" data-fly={`ground:${area.id}`} data-ground="" aria-hidden="true" />
@@ -217,7 +240,7 @@ function Card({ view, across, lab, marks, offered, lit, fit, tab, onInto, pictur
           data-ref={area.name}
           data-draft={area.state === "draft" ? "" : undefined}
           data-new={marks.lit.has(area.id) ? "" : undefined}
-          data-on={lit?.has(area.id) ? "" : undefined}
+          data-on={lit.has(area.id) ? "" : undefined}
           tabIndex={tab(area.id)}
           dir="auto"
           onClick={() => onInto(area.id)}
@@ -236,7 +259,7 @@ function Card({ view, across, lab, marks, offered, lit, fit, tab, onInto, pictur
             ) : null}
             <ul className="lm-lab-points" role="list">
               {g.points.map((p) => (
-                <Point key={p.id} point={p} hidden={fit.hidden.has(p.id)} on={!!lit?.has(p.id)} clash={marks.clash.has(p.id)} fresh={marks.lit.has(p.id)} asked={marks.asked.has(p.id)} said={stateWords(lab, p.id, marks, offered).join(comma())} tab={tab(p.id)} onInto={onInto} />
+                <Point key={p.id} point={p} hidden={fit.hidden.has(p.id)} on={lit.has(p.id)} clash={marks.clash.has(p.id)} fresh={marks.lit.has(p.id)} asked={marks.asked.has(p.id)} said={said.get(p.id) ?? ""} tab={tab(p.id)} onInto={onInto} />
               ))}
             </ul>
           </div>
@@ -246,7 +269,7 @@ function Card({ view, across, lab, marks, offered, lit, fit, tab, onInto, pictur
         </button>
         {ideas.length ? (
           <>
-            <Ideas ideas={ideas} lab={lab} marks={marks} offered={offered} lit={lit} tab={tab} onInto={onInto} />
+            <Ideas ideas={ideas} marks={marks} said={said} lit={lit} tab={tab} onInto={onInto} />
             <span className="lm-lab-count" data-idea="" data-new={ideas.some((i) => marks.lit.has(i.id)) ? "" : undefined}>
               <i className="lm-lab-dot" aria-hidden="true" />
               <span>{t("lab.ideas.n", { n: ideas.length })}</span>
@@ -256,7 +279,7 @@ function Card({ view, across, lab, marks, offered, lit, fit, tab, onInto, pictur
       </div>
     </section>
   );
-}
+});
 
 const Point = memo(function Point({ point, hidden, on, clash, fresh, asked, said, tab, onInto }: { point: LabPoint; hidden: boolean; on: boolean; clash: boolean; fresh: boolean; asked: boolean; said: string; tab: 0 | -1; onInto: (id: string) => void }) {
   return (
@@ -304,7 +327,7 @@ export const Bang = () => (
   </>
 );
 
-function Ideas({ ideas, lab, marks, offered, lit, tab, onInto }: { ideas: LabIdea[]; lab: Lab; marks: Marks; offered: boolean; lit: ReadonlySet<string> | null; tab: (id: string) => 0 | -1; onInto: (id: string) => void }) {
+function Ideas({ ideas, marks, said, lit, tab, onInto }: { ideas: LabIdea[]; marks: Marks; said: ReadonlyMap<string, string>; lit: ReadonlySet<string> | null; tab: (id: string) => 0 | -1; onInto: (id: string) => void }) {
   return (
     <ul className="lm-lab-points lm-lab-points--ideas" role="list">
       {ideas.map((i) => (
@@ -314,7 +337,7 @@ function Ideas({ ideas, lab, marks, offered, lit, tab, onInto }: { ideas: LabIde
             <span className="lm-lab-point__name" dir="auto">
               <span className="lm-lab-point__words">{i.name}</span>
             </span>
-            <Heard words={[t("lab.is.idea"), ...stateWords(lab, i.id, marks, offered)].join(comma())} />
+            <Heard words={[t("lab.is.idea"), said.get(i.id)].filter(Boolean).join(comma())} />
           </button>
         </li>
       ))}

@@ -37,6 +37,8 @@ export const once = {
   "once.list.none": "None now. When you agree to answer something on a page, it stands here for a while, then goes.",
   "once.list.reading": "Reading your needs…",
   "once.list.problem": "Could not read your needs",
+  "once.list.find": "Find a need",
+  "once.list.find.none": "No need matches.",
   "once.kept": "The answer you kept",
   "once.problem": "That did not work",
 } satisfies Record<string, Entry>;

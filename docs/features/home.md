@@ -264,6 +264,10 @@ Measured on 27 December 2026 on one Windows computer (ARM64), on disk, in the th
 
 - **The number of statements does not grow with the projects.** The 35th is asked only while something may have happened
   and nobody knows. A test holds it: the same number at 6 projects and at 40.
+- **The days that are over are counted once.** Nothing is done on them any more. Each later read only asks whether
+  something of them went, came from elsewhere or went through after all, and counts today. On 28 December 2026, with 500
+  projects, 3,000 needs, 47,000 turns and 46,000 records, the median of nine reads went from 404 to 110 ms with that, and with reading of
+  the open records only those that are late or come within the week.
 - **Over HTTP**, on a connection that stays open, the three years took 33 ms in the median and 39 ms at most, of 40. The
   answer was 13.2 KB.
 - **The bar** asks for the ways on all computers (`GET /usage/across`): 0.4, 0.8 and 1.1 ms in the median and 0.7, 2.0 and
