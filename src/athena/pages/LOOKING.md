@@ -17,7 +17,8 @@ you read either: the person will not have read them.
    patch that nobody meant, or a surface much larger than what lies on it?
 4. **Sorts.** Can you tell what may be moved, what is fixed and what waits, without a legend?
 5. **Does the picture explain itself?** If you had to work out how to read it, it is a riddle, however clever.
-6. **An opened view** has a thought and a layout of its own, and one sees at once what it came from. A form or a list that merely
+6. **An opened view** is judged like the first: one sentence, one question, one thing that is largest, and one sees at once what it came from. "Everything
+   about it" under a good picture is a fault, and so are cards that all look alike, each with the same buttons. A form or a list that merely
    repeats the card is a fault, and so is a box that scrolls inside the page. A view may be longer than the window ("further-down" shows its end): that is none.
 7. **A paper**: would you hang it up in your own kitchen? Is what matters readable from two steps away?
 8. **Would you be proud of it** beside the last picture? If not, name what is missing: usually one strong decision, seldom one more

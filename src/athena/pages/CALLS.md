@@ -18,9 +18,12 @@ athena.get("visit", key)           // one, or null
 athena.put("visit", key, { who })  // the person's act: adds or changes, at once. athena.put([[kind, key, fields], ...]) for several with one undo
 athena.remove("visit", key)
 athena.figure("open_nights")       // { value, in_words, says, missing, assumed, why }: worked out by the rule they signed. in_words is its sentence now, or is not there;
+                                   // assumed: how many of the records behind it are drafts of yours; say it ("nine, all still to be confirmed").
                                    // value is undefined while something is not known: then say so. A figure for each of several: athena.figure("room", key)
 athena.shown("this_week")          // the records on a signed list, in its order (of a list of days: the days)
-athena.figures, athena.lists       // which there are, with their labels
+athena.value("rate"), athena.told("rate")   // what holds for the whole project, and { value, day, from }: when it was told. athena.set("rate", 25) changes it
+athena.stands("visit", key), athena.next("visit", key), athena.falls("visit", key, from, to)   // of what comes again and again: { state, day, since }, the next day, the days it falls on
+athena.figures, athena.lists, athena.values   // which there are, with their labels
 athena.ask("words", "about what")  // puts a question to Athena, in her own box
 athena.project, athena.person, athena.sentence, athena.answers, athena.today /* "2027-01-11" */, athena.language, athena.kinds
 ```

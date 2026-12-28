@@ -29,10 +29,12 @@ Answer with one JSON object and nothing else.
   "acts": ["what can be done without opening anything"]
  },
  "opens": [
-  {"view": "day", "from": "what is pressed on the first view", "answers": "the one question this view answers",
+  {"view": "day", "from": "what is pressed on the first view", "moment": "who has just pressed it, and what they want in the next half minute", "answers": "the one question this view answers",
+   "largest": "the one thing that is largest: what was pressed, grown",
    "says": "its one sentence, true today, which answers the question before anything is pressed",
    "picture": "what is drawn across the whole window for that question, so that somebody could sketch it: not the card made larger, not a form, not a list of everything",
    "writes": "what can be written here, and which press brings the field",
+   "leaves_out": ["what else is known about it and does not help in that half minute, and where it is found"],
    "acts": ["..."], "opens": ["a view one step deeper, only when a day above needs it"]}
  ],
  "papers": [
@@ -54,7 +56,8 @@ Answer with one JSON object and nothing else.
 ## The sorts of things
 
 Things that look the same but behave differently are the most common fault of a page. Before you draw, name the sorts:
-**what may be moved, what is fixed, what waits for somebody else, what is only a proposal, what is done.** Two to five
+**what may be moved, what is fixed, what waits for somebody else, what is only a proposal, what is done.** What you drafted and they have not confirmed
+**waits for them**: it is never missing and never settled. Two to five
 sorts, no more. For each one: how the page knows it from the records, what a person may do with it, what it refuses, and
 how it is told apart by its shape or place as well as its colour. An appointment at the hospital cannot be dragged, and
 looks as if it cannot. If two sorts may do the same and mean the same, they are one.
@@ -80,8 +83,15 @@ person as what they carry, a choice as its two sides. **Four such views at the v
 deeper ones counted: each has to be thought through, and a fifth is usually the second half of one that is there. What only a rare day needs is
 a part of one of them.
 
-An opened view is where most pages fall apart: it becomes a form, or a list of all there is. So give it the same care as the first one. Say its
-sentence. See its picture. If you cannot say what is drawn there, the thing pressed should simply do its one act where it stands.
+**An opened view is for one moment, like the first. It is never "everything about it".** This is where most pages fall apart: a good picture at the top,
+and under it all that is known and all that could be changed. So give it the same measure as the first view: one sentence, one question, one thing
+that is largest, about ninety words, **at most three acts**. Fill in `leaves_out`; it should be the longest list you write here. If you cannot say what is
+drawn there, the thing pressed should simply do its one act where it stands.
+
+- **Eleven questions, nine drafts, sixteen people: one at a time.** The one that comes first stands large with its answers beside it; a small row
+  below shows how many follow, and the next one comes when this one is settled. The whole list is for paper, or for a view whose one question is "which of them?".
+- **What is changed once a year has no button.** The thing itself is pressed: the "20" in "at €20 an hour" becomes a field.
+- **Draw it for as much as there is today.** With one visit in the day, the visit is large and the hours are small. A picture made for forty, holding one, looks forgotten.
 
 ## What to ask
 

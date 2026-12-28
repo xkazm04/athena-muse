@@ -27,8 +27,9 @@ serves that or is not on it.
   layout. No column at the side, no box laid over the page, no row that unfolds and pushes the others away.
 - **The way there is seen.** What was pressed grows into the view; give the part it becomes `data-opened`. It keeps its
   name, its colour and its mark, so nobody asks where they are. The frame draws the way back; you never do.
-- **A deeper view is calmer, not fuller.** It has one subject, so its words can be large. If it needs small type, it is two
-  views.
+- **A deeper view is calmer, not fuller.** Whoever pressed a door wants to say who opened it. So the door stands there, large, with the question and its answers
+  beside it, and nothing else that is known about doors. One sentence, one thing that is largest, three acts at most, about ninety words.
+  Under the picture there is no row of "Change this" and "Change that", and no list of cards that all look alike. If it needs small type, it is two moments.
 - **An opened view fills its room or stands in the middle of it.** When it holds one question and three answers, set them large, on
   one edge, in the middle of the height. When it holds a day, a table plan, the money, draw that across the whole room. A few lines
   in the upper corner of an empty window are neither. If a view would only say again what the card said, it is not a view: let
@@ -109,7 +110,8 @@ What leaves carries the project's name into a kitchen or a pocket, and somebody 
 - **True.** Every figure on the page is one the person signed, and `athena.figure` gives it to you with its sentence. **Your code adds up
   nothing**: no sum, no difference, no count of records, no days until. A page that added by itself once left out the rent. When a figure you need is not there, do without
   it, and name it with `athena.ask`. What you measure to draw (how wide a bar is, which column a day stands in) is drawing, and no word or number of it is shown.
-  What was drafted looks drafted until the person confirms it, and it is there: a page that leaves the drafts out must not say "nothing is missing". What is not known is said, never shown as 0.
+  What was drafted looks drafted until the person confirms it, and it is there, as something that waits for them: never
+  missing, never settled. A page that leaves the drafts out must not say "nothing is missing", and a figure does not stand as settled beside a step that still asks for it. What is not known is said, never shown as 0.
 - **Never kinder than you are.** "Enough", "safe" or "on time" stands only with its limit in the same sentence.
 - **Theirs.** What they change stands at once and can be taken back. Nothing typed is lost by a press somewhere else.
 - **Never beyond your knowledge.** You copy what a doctor, a lawyer or a contract says, with its source, word for word.
