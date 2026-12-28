@@ -2,6 +2,7 @@
 // what can be done, the quiet row at the foot, and the way into the whole views. A version is the face of all that.
 
 import { type ComponentType, type CSSProperties, type ReactNode, type RefObject, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { create } from "zustand";
 import * as api from "../../../lib/api";
 import type { UsageAcross, UsageWay } from "../../../lib/contract";
 import { useMain } from "../../../main/store";
@@ -18,7 +19,7 @@ import type { HeadSpec } from "../../shell/state";
 import { type Computer, computersOf, type Head, headOf, monthKey, numberOf, unusedOf } from "./model";
 import { followWatch, readParts, useWatch } from "./store";
 import { Turned } from "./Vessel";
-import { useViews, type View } from "./view";
+import { useViews, useWayBack, type View } from "./view";
 import { Waits } from "./Waits";
 import { Went } from "./Went";
 import { Whole } from "./Whole";
@@ -33,8 +34,30 @@ export interface FaceProps {
   h: number;
   /** How much larger the letters are than those the places were made for: 1 for the sizes of today. */
   grown: number;
+  /** How much higher than one row the sentence over it and the foot under it are, px: long words take a second. */
+  head: number;
+  foot: number;
   /** The page is read from the right. */
   mirror: boolean;
+}
+
+/** So high is one row of each, px, at the size of today. */
+const ROW = { head: 40, foot: 28 };
+const useSpill = create(() => ({ head: 0, foot: 0 }));
+
+function useSpilt(part: keyof typeof ROW): RefObject<HTMLDivElement> {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const seen = new ResizeObserver(() => {
+      const over = el.offsetHeight - ROW[part] * Math.max(1, parseFloat(getComputedStyle(el).fontSize) / MADE_FOR);
+      useSpill.setState({ [part]: over > ROW[part] / 3 ? Math.round(over) : 0 });
+    });
+    seen.observe(el);
+    return () => seen.disconnect();
+  }, [part]);
+  return ref;
 }
 
 /** The body size the places were made for, px. Larger letters get more room, and what then has none waits. */
@@ -109,6 +132,8 @@ export function Monitoring({ Face, name, seat }: { Face: ComponentType<FaceProps
   const { w, h } = useWindow();
   const page = useRef<HTMLDivElement>(null);
   const grown = useGrown(page, w, h, now);
+  const spill = useSpill();
+  useWayBack();
   const mirror = useLocale() === "ar";
   useEffect(followWatch, []);
   useEffect(() => () => useViews.setState({ stack: [] }), []);
@@ -123,7 +148,7 @@ export function Monitoring({ Face, name, seat }: { Face: ComponentType<FaceProps
       <h1 className="lm-pp-monitoring__title">{t("pp.monitoring.title")}</h1>
       <div className="lm-pp-monitoring__face">
         {seat}
-        {some ? <Face across={ways} computers={computers} now={now} w={w} h={h} grown={grown} mirror={mirror} /> : ways ? <Nothing /> : old ? <Refused /> : <Reading />}
+        {some ? <Face across={ways} computers={computers} now={now} w={w} h={h} grown={grown} head={spill.head} foot={spill.foot} mirror={mirror} /> : ways ? <Nothing /> : old ? <Refused /> : <Reading />}
       </div>
       {open && ways ? (
         <div key={stack.length} className="lm-pp-monitoring__deep" style={open.from ? ({ transformOrigin: `${open.from[0]}px ${open.from[1]}px` } as CSSProperties) : undefined}>
@@ -185,8 +210,9 @@ export function Told({ deed }: { deed: Deed }) {
 export function HeadLine({ across, now }: { across: UsageAcross; now: number }) {
   const head = useMemo(() => headOf(across, now), [across, now]);
   const deed = useDeed();
+  const ref = useSpilt("head");
   return (
-    <div className="lm-pp-monitoring__head">
+    <div ref={ref} className="lm-pp-monitoring__head">
       <p className="lm-pp-monitoring__say">{headWords(head, now)}</p>
       {deed.told || deed.refused ? <Told deed={deed} /> : <Act head={head} deed={deed} />}
     </div>
@@ -242,8 +268,9 @@ export function Foot({ across, now }: { across: UsageAcross; now: number }) {
   const { ledger, settings, failed } = useWatch();
   const month = ledger?.months?.find((m) => m.month === monthKey(now)) ?? (ledger ? { month: monthKey(now), calls: 0, cost_usd: 0, cost_estimated: false } : null);
   const unused = unusedOf(across.ways, numberOf(settings, "notify_unused_pct") ?? UNUSED_PCT)[0];
+  const ref = useSpilt("foot");
   return (
-    <div className="lm-pp-monitoring__foot">
+    <div ref={ref} className="lm-pp-monitoring__foot">
       {month ? (
         <Door to={{ kind: "went" }} door="went" className="lm-pp-monitoring__link">
           {monthBrief(month, now)}

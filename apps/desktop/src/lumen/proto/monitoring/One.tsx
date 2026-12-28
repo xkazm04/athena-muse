@@ -26,7 +26,7 @@ export default function One() {
   return <Monitoring name="vessels" Face={Vessels} />;
 }
 
-function Vessels({ across, computers, now, w, h, grown, mirror }: FaceProps) {
+function Vessels({ across, computers, now, w, h, grown, head, foot, mirror }: FaceProps) {
   const edge = Math.max(28, w * 0.04);
   const room = w - 2 * edge;
   const fits = Math.max(1, Math.floor(room / (LEAST * (0.5 + grown / 2))));
@@ -37,7 +37,7 @@ function Vessels({ across, computers, now, w, h, grown, mirror }: FaceProps) {
   const more = pages > 1 ? MORE * grown : 0;
   const each = Math.min(MOST, (room - more) / Math.max(1, shown.length));
   const left = (w - more - each * shown.length) / 2;
-  const ly = Math.round(h * LINE - (grown - 1) * PUSHED);
+  const ly = Math.round(h * LINE - (grown - 1) * PUSHED - foot * 0.6);
   const flows = Math.round(h * FLOWS);
   const mid = (i: number) => left + each * (i + 0.5);
 
@@ -53,7 +53,7 @@ function Vessels({ across, computers, now, w, h, grown, mirror }: FaceProps) {
   const px = (x: number) => (mirror ? w - x : x);
 
   return (
-    <div className="lm-pp-monitoring__vessels" style={{ "--lm-ly": `${ly}px`, "--lm-flows": `${flows}px` } as CSSProperties}>
+    <div className="lm-pp-monitoring__vessels" style={{ "--lm-ly": `${ly}px`, "--lm-flows": `${flows}px`, "--lm-under": `${head}px` } as CSSProperties}>
       <HeadLine across={across} now={now} />
       <i className="lm-pp-monitoring__line" aria-hidden="true" />
       <svg className="lm-pp-monitoring__flows" viewBox={`0 0 ${w} ${flows}`} aria-hidden="true">

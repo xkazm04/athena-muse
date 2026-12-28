@@ -22,7 +22,7 @@ import { figureOf, resetWord, sayWay, shareWord, spanWord } from "./words";
 
 /** A lane is no higher than this, however few there are, and as many stand there as are not lower than that. */
 const MOST = 190;
-const LEAST = 30;
+const LEAST = 28;
 /** Lower than this it says everything in one line. */
 const TWO_LINES = 42;
 
@@ -39,7 +39,7 @@ function Her() {
   return <Seat id="home" stand={stand} />;
 }
 
-function Lanes({ across, now, w, h, grown, mirror }: FaceProps) {
+function Lanes({ across, now, w, h, grown, foot, mirror }: FaceProps) {
   const [scale, setScale] = useState<ScaleKey>("week");
   const [first, setFirst] = useState(0);
   const id = useId().replace(/[^\w-]/g, "");
@@ -47,7 +47,7 @@ function Lanes({ across, now, w, h, grown, mirror }: FaceProps) {
   const pose = useMemo(() => poseFor("far", w, h), [w, h]);
   const { dock } = frameOf(h);
   const edge = Math.max(28, w * 0.05);
-  const [top, bottom] = [pose.ly + 34 * grown, h - dock - 74 - (grown - 1) * 100];
+  const [top, bottom] = [pose.ly + 34 * grown, h - dock - 74 - (grown - 1) * 100 - foot];
   const fits = Math.max(1, Math.floor((bottom - top) / (LEAST * grown)));
   const all = across.ways;
   const shown = all.length > fits ? all.slice(first, first + fits) : all;

@@ -255,7 +255,7 @@
 
 [data-lumen] .lm-pp-monitoring__row {
   position: absolute;
-  inset-block: calc(var(--lm-bar) + 9.5vh) calc(100% - var(--lm-ly));
+  inset-block: calc(var(--lm-bar) + 9.5vh + var(--lm-under)) calc(100% - var(--lm-ly));
   display: flex;
 }
 

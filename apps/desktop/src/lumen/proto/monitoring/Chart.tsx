@@ -66,6 +66,8 @@ const LABEL = 92;
 /** How high what is said at now stands, px, and how far from the hill. */
 const SAID = 74;
 const OFF = 14;
+/** Half as wide as what is said at now, px. */
+const HALF = 66;
 /** In the corner over the top the list is chosen, so much room it takes, px. */
 const CORNER = 92;
 /** How wide it is at most, px. */
@@ -133,11 +135,12 @@ function Drawn({ spans, now, mirror, label, top, out }: ChartProps) {
   // over the top
   const point = last ? start(scale.x(last.at)) : 0;
   const tall = without === null && !ahead ? SAID * 0.6 : SAID;
-  const side = !last || point < w * 0.72 ? "start" : scale.y(last.used) - tall - OFF > TOP + 26 ? "over" : "top";
-  const said = side === "start" ? point + OFF + 6 : side === "over" ? Math.min(w - 66, point) : Math.min(w - CORNER, point);
+  const near = last ? usedAt(spans, Math.min(running!.to, last.at + (HALF / w) * (to - from)))?.used ?? last.used : 0;
+  const side = !last || point < w * 0.72 ? "start" : scale.y(near) - tall - OFF > TOP + 26 ? "over" : "top";
+  const said = side === "start" ? point + OFF + 6 : side === "over" ? Math.min(w - HALF, point) : Math.min(w - CORNER, point);
   // beside its point it stands over what lies ahead of it, as far as it reaches
   const beyond = last && side === "start" && ahead ? usedAt(spans, Math.min(running!.to, last.at + (REACH / w) * (to - from))) : null;
-const high = !last || side === "top" ? 0 : Math.max(TOP + 6, scale.y(beyond?.used ?? last.used) - (side === "start" ? (beyond ? tall + 8 : tall / 2) : tall + OFF));
+  const high = !last || side === "top" ? 0 : Math.max(TOP + 6, scale.y(beyond?.used ?? (side === "over" ? near : last.used)) - (side === "start" ? (beyond ? tall + 8 : tall / 2) : tall + OFF));
   return (
     <div ref={box} className="lm-pp-monitoring__plot" role="img" aria-label={label} onPointerMove={move} onPointerLeave={() => setOver(null)}>
       {w && h ? (

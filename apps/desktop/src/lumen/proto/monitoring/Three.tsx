@@ -13,14 +13,16 @@ import { calledOf, figureOf, heardWord, hereName, resetWord, sayWay } from "./wo
 
 /** The line lies here, as a share of the window: over it the names of the ways, under it the computers. */
 const LINE = 0.375;
+/** The names, figures and times over it need so much, px, however low the window is. */
+const OVER = 286;
 /** Larger letters push it down: so many px for letters twice the size. */
-const PUSHED = 130;
+const PUSHED = 160;
 /** A way wants so much room, px, and takes no more than that; the rest wait behind "more". */
 const LEAST = 112;
 const MOST = 230;
 /** Between two computers, px. */
 const APART = 118;
-const NEAR = 60;
+const NEAR = 50;
 /** The threads of one way, and px between two of them. */
 const THREADS = 10;
 const GAP = 4.4;
@@ -29,15 +31,15 @@ export default function Three() {
   return <Monitoring name="board" Face={Board} />;
 }
 
-function Board({ across, computers, now, w, h, grown, mirror }: FaceProps) {
+function Board({ across, computers, now, w, h, grown, head, foot, mirror }: FaceProps) {
   const [page, setPage] = useState(0);
   const [low, setLow] = useState(0);
   const going = useGoing();
   const edge = Math.max(28, w * 0.05);
   const names = Math.max(170, w * 0.15);
   const { dock } = frameOf(h);
-  const ly = Math.round(h * LINE + (grown - 1) * PUSHED);
-  const bottom = h - dock - 52 * grown;
+  const ly = Math.round(Math.max(OVER, h * LINE) + (grown - 1) * PUSHED + head);
+  const bottom = h - dock - 52 * grown - foot;
 
   const all = across.ways;
   const room = w - 2 * edge - names;
@@ -52,8 +54,10 @@ function Board({ across, computers, now, w, h, grown, mirror }: FaceProps) {
   const rows = Math.max(1, Math.floor((bottom - ly - 30) / (NEAR * (0.5 + grown / 2))));
   const parts = Math.max(1, Math.ceil(computers.length / rows));
   const there = computers.slice((low % parts) * rows, (low % parts) * rows + rows);
-  const step = Math.min(APART, (bottom - ly - 30) / Math.max(1, there.length));
-  const y = (k: number) => ly + 14 + step * (k + 0.5);
+  // "more computers" stands over the first of them
+  const down = parts > 1 ? 18 * grown : 0;
+  const step = Math.min(APART, (bottom - ly - 30 - down) / Math.max(1, there.length));
+  const y = (k: number) => ly + 14 + down + step * (k + 0.5);
   const end = y(there.length - 1) + step * 0.5;
   const px = (x: number) => (mirror ? w - x : x);
 
