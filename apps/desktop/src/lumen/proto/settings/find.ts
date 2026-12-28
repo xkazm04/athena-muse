@@ -25,7 +25,7 @@ function stem(word: string): string {
     return own.length >= 3 ? own : word;
   }
   for (const end of ["ing", "ies", "es", "ed", "er", "s"]) if (word.endsWith(end) && word.length - end.length >= 3) return word.slice(0, -end.length);
-  return word;
+  return word.length > 3 ? word.replace(/e$/, "") : word; // "page" as "pages", "voice" as "voices"
 }
 
 export const wordsIn = (text: string): string[] => plain(text).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
