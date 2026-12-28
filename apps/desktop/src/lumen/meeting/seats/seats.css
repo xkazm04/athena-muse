@@ -71,7 +71,9 @@
 
 [data-lumen] .lm-seat__name {
   position: absolute;
-  inset-block-end: 0.5em;
+  /* one line, half a letter above the end of the seat; where the seat is too narrow the second goes under it, not
+   * over her */
+  inset-block-start: calc(100% - 2.1em);
   inset-inline-start: 50%;
   inline-size: max-content;
   max-inline-size: 100%;
