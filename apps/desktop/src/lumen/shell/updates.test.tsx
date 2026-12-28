@@ -1,4 +1,4 @@
-// ADR NEXT-wpb: the bar's quiet line and Settings' Version, over what the daemon answers.
+// ADR 0176: the bar's quiet line and Settings' Version, over what the daemon answers.
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";

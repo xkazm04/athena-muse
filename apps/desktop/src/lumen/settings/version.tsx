@@ -1,4 +1,4 @@
-// Settings · Version (ADR NEXT-wpb): the version that runs, what the last look for a newer one said and when, a look
+// Settings · Version (ADR 0176): the version that runs, what the last look for a newer one said and when, a look
 // now, and the switch. Nothing is downloaded or installed here: a newer version's page opens in the browser.
 
 import { useEffect } from "react";

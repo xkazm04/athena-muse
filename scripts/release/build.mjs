@@ -1,4 +1,4 @@
-// One command from the codebase to an installer for one processor (docs/features/packaging.md, ADR NEXT-wpa).
+// One command from the codebase to an installer for one processor (docs/features/packaging.md, ADR 0175).
 //
 //   node scripts/release/build.mjs --arch x64|arm64
 //

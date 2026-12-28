@@ -1,4 +1,4 @@
-; Athena's own part of the installer (ADR NEXT-wpa). Tauri's template (tauri-bundler 2.10, nsis/installer.nsi) lays the
+; Athena's own part of the installer (ADR 0175). Tauri's template (tauri-bundler 2.10, nsis/installer.nsi) lays the
 ; files down and takes away the ones it knows. What it does not know is here:
 ;
 ; - The window, the service and the bridges other apps keep open run from this folder, and Windows does not replace a

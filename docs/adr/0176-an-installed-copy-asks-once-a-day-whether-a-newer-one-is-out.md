@@ -1,4 +1,4 @@
-# NEXT-wpb - An installed copy asks once a day whether a newer one is out
+# 0176 - An installed copy asks once a day whether a newer one is out
 
 Status: accepted
 Date: 2026-12-28

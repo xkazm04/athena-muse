@@ -1,4 +1,4 @@
-# NEXT-wpa - An installed Athena brings its own Python, and an installer is accepted by using it
+# 0175 - An installed Athena brings its own Python, and an installer is accepted by using it
 
 Status: accepted
 Date: 2026-12-28

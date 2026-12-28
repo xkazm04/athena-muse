@@ -204,7 +204,7 @@ def test_without_the_desktop_app_nothing_is_offered_or_touched(
     assert tasks.calls == [] and schedules.held(at_home) == 1
 
 
-# --- one entry for each copy of Athena (ADR NEXT-wpa) --------------------------------------------------
+# --- one entry for each copy of Athena (ADR 0175) --------------------------------------------------
 
 
 @pytest.mark.parametrize("identity", [None, "", "ai.athena.meta"])

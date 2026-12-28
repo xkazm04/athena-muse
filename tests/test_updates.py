@@ -1,4 +1,4 @@
-"""ADR NEXT-wpb: an installed copy asks the release page whether a newer Athena is out. The page here is a
+"""ADR 0176: an installed copy asks the release page whether a newer Athena is out. The page here is a
 transport of the test's own; the real network is never asked."""
 
 from __future__ import annotations

@@ -1,7 +1,7 @@
 # The Windows installers
 
 One command makes an installer from the codebase, for x64 or for ARM64. What it installs needs no Python, git, uv or
-checkout on the person's computer ([ADR NEXT-wpa](../adr/NEXT-wpa-an-installed-athena-brings-its-own-python.md)).
+checkout on the person's computer ([ADR 0175](../adr/0175-an-installed-athena-brings-its-own-python.md)).
 
 ```bash
 node scripts/release/build.mjs --arch arm64          # or x64; both may run side by side

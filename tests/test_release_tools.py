@@ -1,4 +1,4 @@
-"""scripts/release: what a build must refuse, it refuses, each by name (ADR NEXT-wpa). The installers
+"""scripts/release: what a build must refuse, it refuses, each by name (ADR 0175). The installers
 themselves are tried by scripts/release/accept.mjs."""
 
 from __future__ import annotations

@@ -1,5 +1,5 @@
 """Which Athena this is. The desktop shell hands its app identifier to the service (`ATHENA_IDENTITY`): a
-development copy is `ai.athena.meta`, an installed one `ai.athena.desktop` (ADR NEXT-wpa). What Athena keeps
+development copy is `ai.athena.meta`, an installed one `ai.athena.desktop` (ADR 0175). What Athena keeps
 outside her data folder is named by it, so the two on one computer never touch each other's."""
 
 from __future__ import annotations

@@ -1,4 +1,4 @@
-"""An install's sharing key that is there and does not open (ADR NEXT-wpc): the data folder came from another
+"""An install's sharing key that is there and does not open (ADR 0177): the data folder came from another
 computer, or from another account on this one. It is never replaced. Sharing is off and says why wherever the
 key is asked for, everything else works, and what was removed or declined meanwhile is said once it opens."""
 

@@ -19,7 +19,7 @@ Nothing is sent from a store's hook. A row is marked on itself once considered (
 crash, or once a project that held things for months is shared. A side that may not add now (a viewer,
 someone who left, a closed project) leaves its rows unmarked, and they go out if it ever may again.
 Only a removal is written at once, in its own transaction, since the row that would remember it is gone.
-One made while this install's key does not open (ADR NEXT-wpc) is said once it does: the project is
+One made while this install's key does not open (ADR 0177) is said once it does: the project is
 remembered (``UNSAID``), and ``publish`` compares what is here with what the others were sent.
 """
 

@@ -1,4 +1,4 @@
-"""Whether a newer version of Athena is out (ADR NEXT-wpb): one question to the release page, asked by an
+"""Whether a newer version of Athena is out (ADR 0176): one question to the release page, asked by an
 installed copy alone. `GET /updates` answers what is known and asks nobody; `POST /updates/check` asks now.
 
 Only the running copy's shell says that it is installed (`ATHENA_PACKAGED=1`); a copy run from its source
