@@ -121,6 +121,8 @@ export interface Look {
   Name: ComponentType<NameProps>;
   /** Its names are written to the side their area's things lie to (`AreaPlace.side`); else always from their place on. */
   sided?: boolean;
+  /** At rest few names lie over the cards (`calmNames`, names.ts), and what is looked at has the nearest ones only. */
+  calm?: boolean;
   /** How many there are to be looked at stands over an area's name, and may reach these px into its box from above; or
    *  beside it. */
   brim?: number | "beside";

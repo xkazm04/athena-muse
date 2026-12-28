@@ -36,8 +36,6 @@ export const lab = {
   "lab.line.clash.short": "Clash",
   "lab.line.draft": "Faint: a draft",
   "lab.line.draft.short": "Faint: draft",
-  "lab.line.ring": "Dotted ring: a draft",
-  "lab.line.ring.short": "Draft",
   "lab.line.idea": "Hollow dot: an idea",
   "lab.line.idea.short": "Idea",
   // and what belongs to the point pointed at

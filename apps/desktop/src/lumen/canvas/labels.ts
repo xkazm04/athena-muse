@@ -17,6 +17,11 @@ export interface Label extends Size {
   shuns?: readonly Box[];
   /** Where it is at home though one of those lies there too: areas may overlap. */
   home?: Box;
+  /** Where it has to stand whole, on the screen, and what it may not cover there; no room, and it stays away. */
+  inside?: Box;
+  clear?: readonly Box[];
+  /** Its row is low: it is tried at every few px up and down, and on one line rather than farther away. */
+  fine?: boolean;
   /** Px between it and what it names at most; no number: as far as it takes. */
   away?: number;
 }
@@ -37,6 +42,8 @@ export function within(b: Box, { size, insets: i }: View): Box {
   return { ...b, x: b.x + by(b.x, b.w, i.left + EDGE, size.w - i.right - EDGE), y: b.y + by(b.y, b.h, i.top + EDGE, size.h - i.bottom - EDGE) };
 }
 
+const holds = (a: Box, b: Box) => b.x >= a.x && b.y >= a.y && b.x + b.w <= a.x + a.w && b.y + b.h <= a.y + a.h;
+
 /** The nearest place to its thing where it touches nothing, in the first of its shapes that finds one. When each would lie
  *  over what is not its own, the shape that stays nearest: farther away it would be read as the name of something else. */
 function nearest(l: Label, own: Box, v: View, boxes: readonly Box[]): Box | null {
@@ -47,17 +54,19 @@ function nearest(l: Label, own: Box, v: View, boxes: readonly Box[]): Box | null
     let best: Box | null = null;
     let least = Infinity;
     const [x, y] = [own.x + (own.w - w) / 2, own.y + (own.h - h) / 2];
-    const [sx, sy] = [Math.max(20, (w + own.w) / 2 / 4), Math.max(8, h / 4)];
+    const by = l.fine ? 4 : 1;
+    const [sx, sy] = [Math.max(20, (w + own.w) / 2 / 4), Math.max(8, h / 4) / by];
     for (let i = -TRIES; i <= TRIES; i++)
-      for (let j = -TRIES; j <= TRIES; j++) {
+      for (let j = -TRIES * by; j <= TRIES * by; j++) {
         const box = within({ x: x + i * sx, y: y + j * sy, w, h }, v);
         const far = Math.hypot(box.x - x, box.y - y);
-        if (far >= least || (l.away !== undefined && !meet(grow(own, l.away + 1), box)) || boxes.some((b) => meet(b, box, GAP)) || astray({ x: box.x + w / 2, y: box.y + h / 2 }, shuns)) continue;
+        if (far >= least || (l.inside && !holds(l.inside, box)) || l.clear?.some((b) => meet(b, box)) || (l.away !== undefined && !meet(grow(own, l.away + 1), box)) || boxes.some((b) => meet(b, box, GAP)) || astray({ x: box.x + w / 2, y: box.y + h / 2 }, shuns)) continue;
         best = box;
         least = far;
       }
     return best && { box: best, far: least };
   };
+  if (l.fine) return shapes.flatMap((s) => look(s, l.shuns ?? []) ?? look(s, []) ?? []).sort((a, b) => a.far - b.far)[0]?.box ?? null;
   if (l.shuns?.length)
     for (const shape of shapes) {
       const found = look(shape, l.shuns);

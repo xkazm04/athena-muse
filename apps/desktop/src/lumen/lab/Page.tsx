@@ -22,6 +22,21 @@ const WAYS = [["all", false], ["first", false], ["first", true], ["names", false
 /** A point's page is read, so its letters stop at reading size and a longer one scrolls. */
 export const POINT_STEPS: readonly PageStep[] = run(2, 7 / 6, "all");
 
+/** Letters on a line of a page that is read: at least so many, or two columns are one. */
+const LINE = 48;
+/** Px of `width` around the words, and part of its size a letter takes, in the words of a decision (lab.css: 1.16). */
+const [FRAME, LETTER, SAYS] = [58, 0.47, 1.16];
+/** How such a page is set in this width, with letters of at least `floor` px: in two columns only where both have a line one
+ *  can read, and in letters no larger than leave one. */
+export function readingIn(width: number, floor: number): { two: boolean; steps: readonly PageStep[] } {
+  const most = (w: number) => w / (floor * SAYS * LETTER * LINE);
+  const least = POINT_STEPS[POINT_STEPS.length - 1]!.k;
+  const half = (width - FRAME) / 2 - 1.7 * floor * least;
+  const two = most(half) >= least;
+  const fits = POINT_STEPS.filter((s) => s.k <= most(two ? half : width - FRAME));
+  return { two, steps: fits.length ? fits : POINT_STEPS.slice(-1) };
+}
+
 /** A list of names is read in one go down its columns: in reading size, and a long one scrolls. */
 export const LIST_STEPS: readonly PageStep[] = run(1.3, 13 / 12, "all");
 

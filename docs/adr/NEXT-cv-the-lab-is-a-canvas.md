@@ -20,7 +20,7 @@ People find things by where they are. That only works when a place is kept.
    it looks the same tomorrow. What is new gets a free place beside what it belongs to. All of it is arranged again only
    when somebody presses "Tidy up".
 3. **Nothing is folded.** Every decision is always on the ground. From far away a card is a sheet of colour, and the names
-   that matter most stand over it in letters one can read.
+   that matter most stand over it in letters one can read: few from far away, more with coming nearer.
 4. **One look is worn at a time**, behind one seam (`map/look.ts`): how it arranges, and how the ground, the ties, the cards
    and the names are drawn. The hand, the keys, the camera and the words are the same in all. Three are built; which one is
    worn is one constant, and the owner chooses by eye.

@@ -94,9 +94,27 @@ export const COUNT = `(() => {
     const name = top && (document.querySelector('[data-name="' + top + '"] > *') ?? [...document.querySelectorAll('[data-thing="' + top + '"] *')].find((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim()) && parseFloat(getComputedStyle(e).fontSize) * z > 11.95));
     if (top && (!name || !inside(box(name)))) unread.push(scene.things.get(top).name);
   }
+  // a calm look says few names: each one in its own row, over no card and no branch of another area
+  const calm = document.querySelector('[data-look="branches"]'), astray = [], per = {};
+  if (calm) {
+    unread.length = 0;
+    for (const e of document.querySelectorAll(".lm-lm-name[data-name]")) {
+      const t = scene.things.get(e.dataset.name), r = box(e.firstElementChild);
+      if (!t.area) continue;
+      per[t.area] = (per[t.area] ?? 0) + 1;
+      if ([...document.querySelectorAll("[data-thing]")].some((c) => scene.things.get(c.dataset.thing)?.area !== t.area && hit(box(c), r))) astray.push(t.name + " / a card");
+      const limbs = [...document.querySelectorAll(".lm-br-limb")];
+      limbs.forEach((p, i) => {
+        if (scene.areas[i]?.id === t.area) return;
+        const m = p.getScreenCTM().inverse();
+        for (let x = r.left; x <= r.right; x += 4) for (let y = r.top; y <= r.bottom; y += 4) if (p.isPointInFill(new DOMPoint(x, y).matrixTransform(m))) return void astray.push(t.name + " / a branch");
+      });
+    }
+    for (const [a, n] of Object.entries(per)) if (n > 1) astray.push(a + " has " + n);
+  }
   // more words than room, and no sign that there are more
   for (const e of document.querySelectorAll(".lm-lm-far > *, [data-thing] :is(b, span)")) if (e.textContent.trim() && on(box(e)) && (e.scrollWidth > e.clientWidth + 2 || e.scrollHeight > e.clientHeight + 4) && e.clientHeight && getComputedStyle(e).overflow !== "visible" && !/ellipsis/.test(getComputedStyle(e).textOverflow) && getComputedStyle(e).webkitLineClamp === "none") cut.push(e.textContent.slice(0, 40));
-  return { areas: scene.areas.length, unnamed, unread, cut, zoom: Math.round(window.bench.api().camera().z * 1000) / 1000, things: things.length, thingsOnThings: pairs(things), labels: labels.length, labelsOnLabels: over.length, over, textsOnScreen: words.length, lettersUnder12: small.length, smallest: small.sort((a, b) => a[0] - b[0]).slice(0, 5), nodes: document.querySelectorAll(".lm-cv *").length };
+  return { areas: scene.areas.length, astray, unnamed, unread, cut, zoom: Math.round(window.bench.api().camera().z * 1000) / 1000, boxed: document.querySelectorAll(".lm-lm-name[data-name]").length, things: things.length, thingsOnThings: pairs(things), labels: labels.length, labelsOnLabels: over.length, over, textsOnScreen: words.length, lettersUnder12: small.length, smallest: small.sort((a, b) => a[0] - b[0]).slice(0, 5), nodes: document.querySelectorAll(".lm-cv *").length };
 })()`;
 
 /** Ms between frames while the canvas is moved and zoomed for two seconds: the middle, the slowest twentieth, the slowest. */

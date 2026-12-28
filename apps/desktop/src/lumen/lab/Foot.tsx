@@ -11,13 +11,14 @@ import { doingWords, tiesWords } from "./words";
 
 interface Mark {
   key: string;
-  mark?: "asked" | "lit" | "clash" | "draft" | "ring" | "idea";
+  mark?: "asked" | "lit" | "clash" | "draft" | "idea";
   words: string;
   short?: string;
 }
 
-/** What is marked on the canvas now, the most pressing first. `ringed`: a draft wears a dotted ring there. */
-export function markLine(lab: Lab, marks: Marks, offered: boolean, ringed = false): Mark[] {
+/** What is marked on the canvas now, the most pressing first. `plain`: what is no decision yet says so by
+ *  itself there, with a dashed edge, a word on its card and at the bar what can be done with it. */
+export function markLine(lab: Lab, marks: Marks, offered: boolean, plain = false): Mark[] {
   const out: Mark[] = [];
   if (marks.asked.size)
     out.push(
@@ -27,7 +28,8 @@ export function markLine(lab: Lab, marks: Marks, offered: boolean, ringed = fals
     );
   if (marks.clash.size) out.push({ key: "clash", mark: "clash", words: t("lab.line.clash", { n: lab.clashes.length }), short: t("lab.line.clash.short") });
   if (marks.lit.size) out.push({ key: "lit", mark: "lit", words: t("lab.line.lit"), short: t("lab.line.lit.short") });
-  if (marks.drafts.size) out.push(ringed ? { key: "draft", mark: "ring", words: t("lab.line.ring"), short: t("lab.line.ring.short") } : { key: "draft", mark: "draft", words: t("lab.line.draft"), short: t("lab.line.draft.short") });
+  if (plain) return out;
+  if (marks.drafts.size) out.push({ key: "draft", mark: "draft", words: t("lab.line.draft"), short: t("lab.line.draft.short") });
   if (lab.ideas.length) out.push({ key: "idea", mark: "idea", words: t("lab.line.idea"), short: t("lab.line.idea.short") });
   return out;
 }
@@ -57,11 +59,11 @@ export interface FootProps {
   pill?: ReactNode;
   /** Which view of the design is on. */
   view?: ReactNode;
-  /** It marks a draft with a dotted ring, not with fainter words. */
-  ringed?: boolean;
+  /** Drafts and ideas need no word here: the view itself says them. */
+  plain?: boolean;
 }
 
-export function Foot({ lab, marks, offered, pointed, empty, quiet, onDrafts, held, onHold, again = 0, onList, onOut, said, pill, view, ringed }: FootProps) {
+export function Foot({ lab, marks, offered, pointed, empty, quiet, onDrafts, held, onHold, again = 0, onList, onOut, said, pill, view, plain }: FootProps) {
   const drafts = marks.drafts.size;
   const line = useMemo<Mark[][]>(() => {
     if (quiet) return [];
@@ -71,12 +73,12 @@ export function Foot({ lab, marks, offered, pointed, empty, quiet, onDrafts, hel
       if (all.length) return [each(all), each(few), each(few.slice(0, 2)), each(few.slice(0, 1))];
     }
     // what is a button of its own beside this line is not said twice
-    const now = markLine(lab, marks, offered, ringed).filter((s) => !(onList && s.key === "clash"));
+    const now = markLine(lab, marks, offered, plain).filter((s) => !(onList && s.key === "clash"));
     const short = (all: boolean) => now.map((s) => ({ ...s, words: (all || s.key === "asked") && s.short ? s.short : s.words }));
     // how many drafts wait is said beside this line, so that word goes first when all have no room, then the last ones
     const few = short(true).filter((s) => s.key !== "draft");
     return now.length ? [now, short(false), short(true), ...few.map((_, i) => few.slice(0, few.length - i)), []] : [];
-  }, [lab, marks, offered, pointed, quiet, ringed, onList]);
+  }, [lab, marks, offered, pointed, quiet, plain, onList]);
   return (
     <div className="lm-lab-foot">
       <div className="lm-lab-foot__now">
@@ -149,7 +151,7 @@ function Line({ tries }: { tries: Mark[][] }) {
         <span key={i} className="lm-lab-line__try" hidden={i > 0}>
           {marks.map((s) => (
             <span key={s.key} className="lm-lab-line__said" data-mark={s.mark}>
-              {s.mark === "idea" || s.mark === "ring" ? <i className="lm-lab-dot" aria-hidden="true" /> : null}
+              {s.mark === "idea" ? <i className="lm-lab-dot" aria-hidden="true" /> : null}
               {s.mark === "clash" ? (
                 <b className="lm-lab-bang" aria-hidden="true">
                   !

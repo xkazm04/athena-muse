@@ -54,3 +54,16 @@ describe("the names that have room", () => {
     for (const b of boxes) expect(within(b, view)).toEqual(b);
   });
 });
+
+describe("a name that is bound to a place", () => {
+  const row = { x: 280, y: 290, w: 200, h: 44 };
+  it("stands whole inside it and over nothing it has to leave clear, or stays away", () => {
+    const l = label("a", 300, 300, { inside: row, clear: [{ x: 300, y: 300, w: 20, h: 20 }], fine: true });
+    const [box] = boxesOf([l], roomy([l], at, view));
+    expect(box!.x).toBeGreaterThanOrEqual(row.x);
+    expect(box!.x + box!.w).toBeLessThanOrEqual(row.x + row.w);
+    expect(meet(box!, l.clear![0]!)).toBe(false);
+    const none = label("a", 300, 300, { inside: { ...row, w: 100 } });
+    expect(roomy([none], at, view).size).toBe(0);
+  });
+});

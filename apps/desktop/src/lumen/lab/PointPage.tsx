@@ -6,7 +6,7 @@ import type { Lab, LabLink, LabOrigin } from "../../lib/contract";
 import { t, type MessageKey } from "../locale/t";
 import type { Room } from "./fit";
 import { areaOf, homeOf, ideaOf, nameOf, pointOf, tiesOf, viewOf, type Marks } from "./model";
-import { AREA_STEPS, Page, POINT_STEPS } from "./Page";
+import { AREA_STEPS, Page, readingIn } from "./Page";
 import { wouldWords } from "./words";
 
 const FROM: Record<LabOrigin, MessageKey> = { person: "lab.from.person", athena: "lab.from.athena", page: "lab.from.page" };
@@ -17,6 +17,8 @@ interface Common {
   room: Room | null;
   turn: string;
   onOut: () => void;
+  /** The app's smallest letters, in px. */
+  floor?: number;
   /** Where that leads, when it is not its card. */
   outWords?: string;
   /** Puts it into the question box, to say something about it. */
@@ -28,7 +30,8 @@ export interface PointPageProps extends Common {
   onKeep?: (ids: string[], keep: boolean) => void;
 }
 
-export function PointPage({ lab, id, marks, room, turn, onInto, onOut, outWords, onKeep, onAbout }: PointPageProps) {
+export function PointPage({ lab, id, marks, room, turn, onInto, onOut, outWords, onKeep, onAbout, floor = 12 }: PointPageProps) {
+  const { two, steps } = useMemo(() => readingIn(room?.width ?? 0, floor), [room?.width, floor]);
   const point = pointOf(lab, id)!;
   const area = areaOf(lab, point.area)!;
   const { on, by } = tiesOf(lab, id);
@@ -54,7 +57,7 @@ export function PointPage({ lab, id, marks, room, turn, onInto, onOut, outWords,
       label={point.name}
       hue={area.hue}
       kind="point"
-      steps={POINT_STEPS}
+      steps={steps}
       room={room}
       says={`${lab.rev}:${turn}`}
       out={outWords ?? t("lab.out.area", { area: area.name })}
@@ -80,7 +83,7 @@ export function PointPage({ lab, id, marks, room, turn, onInto, onOut, outWords,
         </>
       }
     >
-      <div className="lm-lab-one">
+      <div className="lm-lab-one" data-two={two ? "" : undefined}>
         <article className="lm-lab-one__main">
           <h2 className="lm-lab-page__name" data-asked={marks.asked.has(id) ? "" : undefined} dir="auto">
             <span className="lm-lab-point__words">{point.name}</span>
@@ -164,7 +167,8 @@ export interface IdeaPageProps extends Common {
 }
 
 /** An idea's page: what it is, and in sentences what would change if it came in. */
-export function IdeaPage({ lab, id, room, turn, onOut, outWords, onIdea, onAbout }: IdeaPageProps) {
+export function IdeaPage({ lab, id, room, turn, onOut, outWords, onIdea, onAbout, floor = 12 }: IdeaPageProps) {
+  const { two, steps } = useMemo(() => readingIn(room?.width ?? 0, floor), [room?.width, floor]);
   const idea = ideaOf(lab, id)!;
   const home = homeOf(idea, lab);
   const area = home ? areaOf(lab, home) : undefined;
@@ -174,7 +178,7 @@ export function IdeaPage({ lab, id, room, turn, onOut, outWords, onIdea, onAbout
       label={idea.name}
       hue={area?.hue}
       kind="idea"
-      steps={POINT_STEPS}
+      steps={steps}
       room={room}
       says={`${lab.rev}:${turn}`}
       out={outWords ?? (area ? t("lab.out.area", { area: area.name }) : t("lab.out"))}
@@ -199,7 +203,7 @@ export function IdeaPage({ lab, id, room, turn, onOut, outWords, onIdea, onAbout
         </>
       }
     >
-      <div className="lm-lab-one">
+      <div className="lm-lab-one" data-two={two ? "" : undefined}>
         <article className="lm-lab-one__main">
           <h2 className="lm-lab-page__name" dir="auto">
             {idea.name}

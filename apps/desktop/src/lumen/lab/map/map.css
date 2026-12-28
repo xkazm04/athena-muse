@@ -95,6 +95,15 @@
 [data-lumen] .lm-lm-head {
   cursor: grab;
 }
+/* only the name that is drawn is pressed: the box it is laid out in stands beside it, over cards of another area */
+[data-lumen] .lm-lm-head,
+[data-lumen] .lm-lm-head > .lm-lm-turned {
+  pointer-events: none;
+}
+[data-lumen] .lm-lm-head > .lm-lm-turned > *,
+[data-lumen] .lm-lm-head > .lm-lm-marked {
+  pointer-events: auto;
+}
 
 /* what was put somewhere lies over what was arranged there, and what is carried over all */
 [data-lumen] .lm-lm-thing[data-put] {
