@@ -68,8 +68,8 @@ Every change is sent as `voice` on `/events`; a session's moments as `voice_sess
   kept in her memory as text, and sends it once as `spoken` (`SpokenEvent`) before `done`. A sentence of it
   holding a draft or a quoted message, code, an address or anything like a key is dropped whole, and the
   line is cut at a sentence by `SPOKEN_MAX` (600 characters, about 31 s of speech, est. from the 63 s
-  measured for 1,200). Speaking off adds nothing: her instructions are exactly what they were. A stage's or
-  a chore's turn and a turn a connected app asked for never ask for one. The scripted engine writes one
+  measured for 1,200). Speaking off adds nothing: her instructions are exactly what they were. A stage's
+  turn and a turn a connected app asked for never ask for one. The scripted engine writes one
   too, starting "Simulated." ("محاكاة." under Arabic), as long as the frame's detail asks; after a call it
   says the whole reply, the words before the call included.
 

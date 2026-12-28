@@ -76,7 +76,6 @@ beforeEach(() => {
   wireEngine(fake);
   vi.mocked(api.setActiveSpace).mockImplementation(async (id) => ({ space_id: id }));
   vi.mocked(api.cards).mockResolvedValue([]);
-  vi.mocked(api.chores).mockResolvedValue([]);
 });
 
 tidy();

@@ -110,11 +110,11 @@ def test_what_a_module_makes_while_it_is_read_passes_a_change_on() -> None:
 
 
 def test_a_file_a_test_read_and_a_folder_it_listed_pick_it() -> None:
-    files = {"playbooks/a/spec.json": "1"}
-    read = {"tests/test_sell.py": ["playbooks/a/spec.json"], "tests/test_alone.py": ["playbooks/"]}
+    files = {"samples/a/spec.json": "1"}
+    read = {"tests/test_sell.py": ["samples/a/spec.json"], "tests/test_alone.py": ["samples/"]}
     was = record(**standing(**files), read=read)
-    assert picked(standing(**{"playbooks/a/spec.json": "2"}), was) == {"sell"}
-    assert picked(standing(**files, **{"playbooks/b/spec.json": "1"}), was) == {"alone"}
+    assert picked(standing(**{"samples/a/spec.json": "2"}), was) == {"sell"}
+    assert picked(standing(**files, **{"samples/b/spec.json": "1"}), was) == {"alone"}
 
 
 def test_what_cannot_be_traced_and_what_was_never_recorded_run() -> None:

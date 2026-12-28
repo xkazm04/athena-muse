@@ -7,10 +7,10 @@ import type { Block, BlockValue, Card, SpaceSummary } from "../../lib/contract";
 export type Phase = "build" | "use" | "develop";
 
 /** A place in Lumen that is not a project's phase (ADR 0099): home, every project, a project's own page,
- *  memory, her book, the chores, Think lab (a design stands on that stage too, at its project's address) and
+ *  memory, her book, Think lab (a design stands on that stage too, at its project's address) and
  *  the page where she is chosen. */
-export type PlaceKey = "home" | "projects" | "project" | "memory" | "book" | "chores" | "lab" | "avatar";
-export const PLACE_KEYS: readonly PlaceKey[] = ["home", "projects", "project", "memory", "book", "chores", "lab", "avatar"];
+export type PlaceKey = "home" | "projects" | "project" | "memory" | "book" | "lab" | "avatar";
+export const PLACE_KEYS: readonly PlaceKey[] = ["home", "projects", "project", "memory", "book", "lab", "avatar"];
 
 /** What can own the stage: one of a project's phases, the first-run setup, Settings, the twins (no project), or a place. */
 export type StageKey = Phase | "setup" | "settings" | "twins" | PlaceKey;
@@ -202,7 +202,7 @@ export interface StageProps {
   project: SpaceSummary | null;
   phase: Phase | null;
   /** The setup's step, from `#setup/<step>`; on a place, its own part of the address: the memory's project
-   *  ("core" for core), the chore, the book's page. */
+   *  ("core" for core), the book's page. */
   step: string | null;
 }
 

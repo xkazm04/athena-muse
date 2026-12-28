@@ -73,7 +73,7 @@ WAIT_MAX = 20.0
 FREE_BEFORE_OUTPUT = ("cyber", "cryptanalysis", "general_harms")
 #: Characters a token, for the words that came before a stream broke (as `spend` estimates them).
 CHARS_PER_TOKEN = 4
-#: Replies kept for their thinking beyond the live tool loop's (a bench or a replay reuses an engine).
+#: Replies kept for their thinking beyond the live tool loop's (a replay reuses an engine).
 SAID_MAX = 32
 WHO = "Anthropic"
 

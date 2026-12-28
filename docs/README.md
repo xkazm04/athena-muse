@@ -1,6 +1,6 @@
 # Docs index
 
-- [features](features/README.md) - what is built: chore onboarding, Twins; and what is still open
+- [features](features/README.md) - what is built, from Needs to the Twins; and what is still open
 - [concepts](concepts/README.md) - each concept in one line: alive, built or history
 - [Lumen](concepts/next-gen-ui/README.md) - five simulated projects on a spatial stage Athena conducts, each from a one-sentence build-up through use to what happens after delivery, with a first-run setup built up one question at a time (engine, then optional tone and a per-channel twin). Each project starts with its own kind of intake under one set of rules. [Open prototype](concepts/next-gen-ui/index.html) · [Port plan](concepts/next-gen-ui/PORT.md)
 - [Athenas, alive](concepts/athenas/README.md) - eleven looks for Athena as living beings that wake, speak, listen and think, each by night, at dusk and by day, one contract for all; the app shows them in the first meeting, this folder keeps the contract, the viewer and the notes. [Open the page](concepts/athenas/index.html)

@@ -8,9 +8,8 @@ real account.
     uv run python scripts/browser_seam.py --attach <data>  # drive an app already running on that data folder
     uv run python scripts/browser_seam.py --live-turn      # also one Claude Code turn with tools on
 
-The fixture becomes the project's site the only way a site is trusted (ADR 0014): a chore's
-onboarding, here `access_seam.onboard` (the daemon's own code on a stand-in engine, simulated), with
-the channel page as the address her look opens.
+The test page becomes the project's site by hand (`trusted`), beside the running daemon, with the
+channel page as the address her look opens.
 
 The shell runs as a separate app identity (`ai.athena.meta.seam`), so it never shares a data folder,
 a browser profile or a port with the person's own Athena. Ports: fixture 8781, daemon 8782, Vite 1433.
@@ -36,14 +35,25 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from access_seam import onboard  # noqa: E402
-
 from athena.browser import fixture  # noqa: E402
 
 IDENTIFIER = "ai.athena.meta.seam"
 FIXTURE_PORT = 8781
 DAEMON_PORT = 8782
 VITE_PORT = 1433
+
+
+def trusted(data: Path, origin: str, url: str) -> str:
+    """A project whose trusted site is the test page, written beside the running daemon."""
+    from athena.app import Daemon
+
+    daemon = Daemon.open(data)
+    try:
+        space = str(daemon.spaces.create({"name": "Browser test"})["id"])
+        daemon.sites.add(space, origin, "The test page", url, "")
+        return space
+    finally:
+        daemon.store.close()
 
 
 class Seam:
@@ -445,7 +455,7 @@ def main(argv: list[str] | None = None) -> int:
                 time.sleep(0.5)
         time.sleep(3)
         print("engine:", engine, flush=True)
-        _, sid = onboard(data, fixture_url, f"{fixture_url}/channel")
+        sid = trusted(data, fixture_url, f"{fixture_url}/channel")
         results = drive(seam, args.live_turn, sid)
         results["engine"] = engine
         failed = [k for k, v in results.items() if isinstance(v, dict) and v.get("ok") is False]

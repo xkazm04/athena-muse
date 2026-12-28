@@ -196,7 +196,7 @@ def test_her_next_turn_reads_the_words_that_had_come_marked_as_cut(daemon: Daemo
 
 
 def test_a_stopped_design_turn_keeps_no_reply(daemon: Daemon) -> None:
-    from athena.drafts.shape import Design
+    from athena.sketching.design import Design
 
     class Frame(Design):
         surface = "stage"  # type: ignore[assignment]

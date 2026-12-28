@@ -21,6 +21,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from athena.app import Daemon
+from athena.calls import call_model, first_object
 from athena.connectors.addresses import one_address
 from athena.connectors.providers import slack
 from athena.connectors.service import READ_CAP, ServiceError, fenced
@@ -33,7 +34,6 @@ from athena.contracts import (
     ThreadList,
     ThreadSummary,
 )
-from athena.drafts.author import call_model, first_object
 from athena.engine import Engine, EngineError
 from athena.errors import ApiError
 from athena.twins import chats, lines

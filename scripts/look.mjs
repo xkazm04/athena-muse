@@ -12,7 +12,7 @@
 //                                                   use it and skip the start, and an edit shows at the next look
 //   node scripts/look.mjs --stop                    ends that one
 //
-// Places: home, lab, use-relay, use-forma, use-vinohrady, develop, project, memory, book, chores, twins, settings, avatar, avatar-light, avatar-colour,
+// Places: home, lab, use-relay, use-forma, use-vinohrady, develop, project, memory, book, projects, twins, settings, avatar, avatar-light, avatar-colour,
 // her.
 // Exit 1 when the page threw or logged an error. What is started, and that it touches nothing of the person's
 // and costs nothing, is `scripts/stage.mjs`.

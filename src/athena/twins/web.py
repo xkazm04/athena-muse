@@ -33,6 +33,7 @@ from typing import TYPE_CHECKING, Any, Literal, cast
 
 from athena.browser import sites
 from athena.browser.sites import origin_of
+from athena.calls import call_model, first_object
 from athena.clock import mint, now_iso
 from athena.clock import now as clock_now
 from athena.codes import Said, clipped, said
@@ -53,7 +54,6 @@ from athena.contracts import (
     TwinDetail,
     TwinMessageKind,
 )
-from athena.drafts.author import call_model, first_object
 from athena.engine import EngineError
 from athena.errors import ApiError
 from athena.twins.decide import DraftFacts, decide

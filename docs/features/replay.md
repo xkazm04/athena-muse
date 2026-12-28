@@ -109,7 +109,7 @@ The same kind of replay shows what reusing a report's layout saves.
   A replay writes its run: close the app first, one writer at a time. `--examples` and `--savings` only
   read (ADR 0063): the folder is opened read-only, nothing is recovered or swept and no byte of it
   changes, so they are safe beside a running app.
-- **Code.** `src/athena/replay/run.py` (`rule` is pure), `__main__.py`; `drafts/author.py`
+- **Code.** `src/athena/replay/run.py` (`rule` is pure), `__main__.py`; `calls.py`
   `call_measured` answers a call's cost and latency beside its text.
 
 ## A hold on switching
@@ -169,7 +169,7 @@ The same kind of replay shows what reusing a report's layout saves.
     reused layout would have spared them), and their recorded tokens. A composition for another
     question is no repeat.
 - **Code.** `src/athena/replay/savings.py`; `report/compose.py` (`layout_key`, `prompt_for`, the tag);
-  `ledger.py` and `drafts/author.py` (`tag`).
+  `ledger.py` and `calls.py` (`tag`).
 
 ## Tests
 
@@ -223,7 +223,7 @@ The same kind of replay shows what reusing a report's layout saves.
 ## Open
 
 - A draft held again after an unconfirmed automatic send has no fresh context and is not kept.
-- Web-channel drafts, a twin's Notion notes and a chore draft's kept or refused cards are not examples.
+- Web-channel drafts, and a twin's Notion notes are not examples.
 - The redactor reads patterns: a name in no header and after no greeting, an amount in words or a street
   address stays. Each example counts what was replaced.
 - No window lists the examples, shows a replay or offers "switch anyway" yet.

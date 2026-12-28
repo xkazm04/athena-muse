@@ -31,9 +31,6 @@ runs/
 # (agent runs has a package and a window folder of the same name, and both are source)
 !src/athena/runs/
 !apps/desktop/src/lumen/runs/
-# a chore's rendered sheets and raw media (never committed; only indexes and fixtures are)
-playbooks/*/senses/render/
-playbooks/*/senses/media/
 *.stackdump
 # written by the shell's build script (tauri-build)
 apps/desktop/src-tauri/gen/schemas/

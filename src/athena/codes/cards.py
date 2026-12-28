@@ -117,7 +117,6 @@ CODES: dict[str, Entry] = {
     "action.propose_brief": "Changing the project's brief",
     "action.add_app": "Adding an app to the project",
     "action.forget": "Forgetting something she was told",
-    "action.portal_act": "Acting in a chore's practice app",
     "action.run_merge": "Merging an agent's work into your code",
     "action.schedule_fetch": "Setting a schedule that reads a page",
     "action.goal_done": "Marking a goal of the roadmap done",

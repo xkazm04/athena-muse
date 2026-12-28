@@ -22,7 +22,7 @@ first"). Asking for the phase it is already in changes nothing.
 **A closed project refuses**, with the error word `space_closed` (409) and a plain reason naming
 what was refused:
 
-- a new turn of any kind (chat, a draft's design turn, a twin's setup turn, a chore's portal):
+- a new turn of any kind (chat, a twin's setup turn):
   `turn.validate`;
 - a signed card filed there (a twin's send included): `turn.execute`; the card can still be
   declined;

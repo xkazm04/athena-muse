@@ -346,7 +346,7 @@ describe("one app, a layer down", () => {
 
   it("stops using a paired computer's copy only when held; a refused detach stays in place, saying why", async () => {
     await open([app({ remotes: [STUDIO_COPY] })]);
-    vi.mocked(api.detachRemote).mockRejectedValueOnce(new DaemonError(409, "bad_request", "Studio PC's copy is in use by a running chore."));
+    vi.mocked(api.detachRemote).mockRejectedValueOnce(new DaemonError(409, "bad_request", "Studio PC's copy is in use by a running turn."));
     const page = await openApp("Gravitone");
     const copy = page.querySelector<HTMLElement>(".lm-pl-copy")!;
     expect(copy.textContent).toContain("on Studio PC");
@@ -355,7 +355,7 @@ describe("one app, a layer down", () => {
     expect(api.detachRemote).not.toHaveBeenCalled();
     await hold(within(copy).getByRole("button", { name: "Hold to stop using it" }));
     expect(api.detachRemote).toHaveBeenCalledWith("spc_a", "app_0001", "dev_0000000000a2");
-    expect(within(copy).getByRole("alert").textContent).toBe("Studio PC's copy is in use by a running chore.");
+    expect(within(copy).getByRole("alert").textContent).toBe("Studio PC's copy is in use by a running turn.");
     expect(page.querySelector(".lm-pl-copy")).toBeTruthy();
   });
 

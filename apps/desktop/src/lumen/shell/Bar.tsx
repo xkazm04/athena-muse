@@ -378,7 +378,6 @@ function Pages() {
     ["places.projects", { view: "projects" }],
     ["places.book", { view: "athena" }],
     ["places.memory", { view: "core" }],
-    ["places.chores", { view: "chores" }],
     ["lab.title", { view: "lab" }],
     ["pages.twins", { view: "twins" }],
     ["pages.devices", { view: "settings", item: "devices" }],

@@ -27,6 +27,7 @@ from typing import Any, cast
 
 from athena import admission
 from athena.app import Daemon
+from athena.calls import call_model, first_object
 from athena.clock import mint, now_iso
 from athena.clock import now as clock_now
 from athena.connectors.service import THREAD_CAP, fenced
@@ -41,7 +42,6 @@ from athena.contracts import (
     TwinMark,
     TwinMessageKind,
 )
-from athena.drafts.author import call_model, first_object
 from athena.engine import Engine, EngineError
 from athena.errors import ApiError
 from athena.replay import examples

@@ -38,11 +38,11 @@ from athena.contracts import (
     Surface,
     TwinAsk,
 )
-from athena.drafts import sketch as sketches
-from athena.drafts.shape import SketchDesign
-from athena.drafts.sketch import SketchError
 from athena.engine import Engine, ToolCall
 from athena.errors import ApiError
+from athena.sketching import sketch as sketches
+from athena.sketching.design import SketchDesign
+from athena.sketching.sketch import SketchError
 from athena.turn import run_turn
 from athena.twins import style
 from athena.twins.rubric import KINDS, PLACES, TWIN_RUBRIC, coverage, piece, readiness, ready

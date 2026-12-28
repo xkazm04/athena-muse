@@ -59,10 +59,6 @@
     "en": "Letting a person into a project you share",
     "slots": []
   },
-  "action.portal_act": {
-    "en": "Acting in a chore's practice app",
-    "slots": []
-  },
   "action.project_start": {
     "en": "Starting a project a connected app asked for",
     "slots": []
@@ -2379,10 +2375,6 @@
     "en": "That picture is not kept here.",
     "slots": []
   },
-  "refusals.busy.answering": {
-    "en": "Athena is still answering; try again when she is done",
-    "slots": []
-  },
   "refusals.busy.asked": {
     "en": "Athena is answering someone now; ask again in a minute",
     "slots": []
@@ -2409,10 +2401,6 @@
   },
   "refusals.busy.someone": {
     "en": "Athena is answering someone in that project now; try again in a minute",
-    "slots": []
-  },
-  "refusals.busy.this": {
-    "en": "Athena is still working on this; try again when she is done",
     "slots": []
   },
   "refusals.busy.twin": {
@@ -2888,7 +2876,7 @@
     "slots": []
   },
   "retention.what.drafts": {
-    "en": "chore drafts",
+    "en": "old drafts",
     "slots": []
   },
   "retention.what.episodes": {

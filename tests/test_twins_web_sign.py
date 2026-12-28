@@ -20,7 +20,6 @@ from twins_web_kit import (
     CREATOR,
     DRAFTED,
     INBOX,
-    MAILBOX,
     THREAD_URL,
     TRACK,
     TRACK_URL,
@@ -175,7 +174,7 @@ def test_mail_never_writes_on_a_page_that_is_not_one_of_the_projects_sites(
     daemon: Daemon, client: TestClient
 ) -> None:
     card, _ = drafted(daemon, "mail_web", reply=True)
-    daemon.sites.remove(card["space_id"], MAILBOX)
+    daemon.store.run("DELETE FROM sites WHERE space_id = ?", (card["space_id"],))
     with WebShell(daemon.relay) as shell:
         r = sign(client, card)
     assert r.status_code == 400

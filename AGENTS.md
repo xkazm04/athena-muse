@@ -2,10 +2,8 @@
 
 ## What this is
 
-Athena is a personal AI agent as a desktop app. What is built lives in `docs/features/` (chore onboarding,
-ADR 0007; Twins, ADRs 0008-0010; outside agents working a project through Athena, ADR 0027, whose real-account run waits for the owner). Concepts in
+Athena is a personal AI agent as a desktop app. What is built lives in `docs/features/` (Twins, ADRs 0008-0010; outside agents working a project through Athena, ADR 0027, whose real-account run waits for the owner). Concepts in
 `docs/concepts/` are designs; [its page](docs/concepts/README.md) says which of them live, which are built and which are history. A concept moves to `docs/features/` once built.
-Chores are data under `playbooks/<id>/`, rehearsed on a headless bench (ADR 0005).
 
 ## Commands
 
@@ -35,15 +33,6 @@ Dev modes ([features/dev-modes](docs/features/dev-modes.md), ADR 0065): `pnpm -C
 stamps each element with its source (`;` then `i`, right-click copies `apps/desktop/src/...:LINE`);
 `app:empty` runs on a fresh data folder and window storage, without the shell's model keys.
 
-Chores (ADR 0005):
-
-```bash
-uv run python -m athena.senses build|prove|render|status <id> [--reader fixture|muse_code|meta]
-uv run python -m athena.bench <id> [--engine claude_code|codex|claude_api|muse_code|muse|local|scripted] [--model M] [--no-write]
-```
-
-`senses build` writes `senses/sensed.json` (fixture builds are byte-identical), `prove` writes
-`senses/proofs.json`; the bench writes `playbooks/<id>/bench.json` and a full report under `runs/`.
 Settings picks Athena's engine in the app, and a chosen engine that cannot run stops the turn with
 the reason: Athena never switches provider on her own. With nothing chosen there, `ATHENA_ENGINE`
 pins it; with neither, Muse when a key is stored, else simulated. An installed CLI wrapper is offered

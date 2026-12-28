@@ -223,7 +223,7 @@ describe("what Athena does on her own, on a project's page", () => {
     expect(rows()).toHaveLength(ROUTINES.length);
     cleanup();
     await open([]);
-    expect(within(routinesPanel()).getByText("Athena does nothing here on her own. A build-up or a chore sets it up.")).toBeTruthy();
+    expect(within(routinesPanel()).getByText("Athena does nothing here on her own. A build-up sets it up, or you add a schedule.")).toBeTruthy();
     expect(rows()).toHaveLength(0);
   });
 

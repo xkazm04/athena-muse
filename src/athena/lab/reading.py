@@ -16,8 +16,8 @@ from collections.abc import Collection
 from dataclasses import dataclass, field
 from typing import Any
 
+from athena.calls import first_object, json_error
 from athena.contracts import LAB_POINT_NAME_MAX, LAB_TEXT_MAX, LabSource, LabSourceOf, LabToolName
-from athena.drafts.author import first_object, json_error
 from athena.lab import changes as lab
 from athena.lab.changes import Design, alive
 from athena.lab.lists import homed, renamed, taken

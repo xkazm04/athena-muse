@@ -40,8 +40,6 @@ ActionName = Literal[
     "propose_brief",
     "add_app",
     "forget",
-    "portal_read",
-    "portal_act",
     "sketch",
     "ask",
     "twin_send",
@@ -98,10 +96,7 @@ CATALOG: dict[ActionName, ActionClass] = {
     "propose_brief": "gated",
     "add_app": "gated",
     "forget": "gated",
-    # A chore's invented portals (ADR 0005): a READ tool answers at once, any other files a card.
-    "portal_read": "auto",
-    "portal_act": "gated",
-    # The stage (ADR 0007): offered only on a draft's design turn; they change the sketch, nothing else.
+    # Offered only on a design turn (a twin's setup, ADR 0010); they change the sketch, nothing else.
     "sketch": "auto",
     "ask": "auto",
     # Twins (ADR 0009): one Gmail message (in-thread when replying), one Notion append or create. A
@@ -109,7 +104,7 @@ CATALOG: dict[ActionName, ActionClass] = {
     "twin_send": "gated",
     "twin_note": "gated",
     # Her browser (ADR 0013). The class is the floor: a page hand on a tab whose site is not one of
-    # the project's sites (ADR 0014: set up only by a chore's onboarding) files a card whatever its
+    # the project's sites (ADR 0014) files a card whatever its
     # class says, and a signed card runs only on the tab and the page load it was asked on.
     "page_open": "auto",
     "page_read": "auto",

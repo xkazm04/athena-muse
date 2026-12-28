@@ -20,7 +20,6 @@ const DOES_KEYS: Record<string, MessageKey> = {
   add_app: "sheet.does.add_app",
   forget: "sheet.does.forget",
   remember: "sheet.does.remember",
-  portal_act: "sheet.does.portal_act",
   run_merge: "sheet.does.run_merge",
   twin_send: "sheet.does.twin_send",
   twin_send_web: "sheet.does.twin_send",
@@ -369,14 +368,6 @@ const DESCRIBE: Record<string, (card: Card) => CardView> = {
     const out = view(card.args);
     out.arg("sheet.field.step", "tool", among(SETUP_STEP));
     out.arg("sheet.field.pairs", "kind", among({ pc: "sheet.setup.pc", phone: "sheet.setup.phone" }));
-    return out;
-  },
-
-  portal_act: (card) => {
-    const out = view(card.args);
-    out.arg("sheet.field.app", "app");
-    out.arg("sheet.field.tool", "tool");
-    eachArg(out, card.args, "params");
     return out;
   },
 

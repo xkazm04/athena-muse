@@ -76,8 +76,7 @@ for the slowest question.
 ### A fact from a turn that read outside words (ADR 0064)
 
 A turn is tainted once an answer from outside enters it: a page or a tab in her browser, an answer
-from one of the project's apps, the project's records or the report parts in her reply, or, in a
-chore's portal turn, the chore's page. The door decides, never the words: every door but her own
+from one of the project's apps, the project's records or the report parts in her reply. The door decides, never the words: every door but her own
 memory and the project's own changes (`recall`, `remember`, `forget`, `propose_brief`, `add_app`)
 taints, unless it filed a card instead of answering. Her own rounds and the turn's MCP lease share one
 taint. A `remember` no running turn of hers asks for fails closed: an outside agent's lease, a plain
@@ -237,7 +236,7 @@ day) and is the last thing in her instructions, so what stands before it is the 
   Any other (a page's, an app's, an agent's, a sender's words) is listed by the kind of action, in Athena's
   words, and "what exactly is on the card". So the list taints nothing: a tainted turn's `remember` waits on
   a card, and if that card tainted the next turn, no later fact would be kept without a signature.
-- A turn an app asked for, a chore's turn (which has its own list) and a need get no card list. A design
+- A turn an app asked for and a need get no card list. A design
   turn gets neither.
 
 ## Verified
@@ -267,7 +266,7 @@ day) and is the last thing in her instructions, so what stands before it is the 
   fact and calls `remember`: no fact, one card naming the site (before the fix: the fact written, no
   card); signing keeps it with `read`, `card_id`, `by` and the turn, and an `ok` receipt; declining
   keeps nothing; a turn that read nothing keeps at once; the exchange says what it read; each door
-  taints (a page, the tabs, an app's answer, the records, the report parts, a portal's frame, a door
+  taints (a page, the tabs, an app's answer, the records, the report parts, a door
   no list names), her own memory and the project's changes do not, nor a door that filed a card; the
   sources are named together; the turn's MCP lease shares the taint; a card signed after a close keeps
   nothing and waits; a core fact is offered to paired computers only once signed. A plain lease, an
@@ -308,7 +307,7 @@ day) and is the last thing in her instructions, so what stands before it is the 
 - Lumen's Use stage shows
   what a turn recalled in a project, with "not this one" asking again without it
   ([lumen-use.md](lumen-use.md)); a stored turn's recalled part is drawn nowhere.
-- Design turns, a chore's portal and the twin's setup do not say what they recalled, and take no
+- Design turns and the twin's setup do not say what they recalled, and take no
   `exclude`.
 - A correction's new words do not travel (the old ones are withdrawn); a restore does not reach a
   computer that already applied the marker (it is in that computer's trash for a day).

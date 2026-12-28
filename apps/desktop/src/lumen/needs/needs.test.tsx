@@ -85,7 +85,6 @@ beforeEach(() => {
   vi.mocked(api.startNeed).mockResolvedValue({ need });
   vi.mocked(api.conversation).mockResolvedValue([person, reply]);
   vi.mocked(api.cards).mockResolvedValue([]);
-  vi.mocked(api.chores).mockResolvedValue([]);
   vi.mocked(api.spaces).mockResolvedValue([]);
   vi.mocked(api.spaceReport).mockRejectedValue(new Error("not read here"));
   vi.mocked(api.memory).mockResolvedValue({ rows: [], showing: 0, total: 0 });

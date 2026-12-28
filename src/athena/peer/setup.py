@@ -805,7 +805,7 @@ def _stream(
             hidden = CONTINUE if daemon.conversation.list(SETUP_SPACE, 1) else SETUP_OPENING
         design = SetupDesign(daemon, service)
         outcome = yield from _rounds(
-            daemon, engine, _messages(daemon, hidden), tools(), SETUP_SPACE, "turn", None, design
+            daemon, engine, _messages(daemon, hidden), tools(), SETUP_SPACE, "turn", design
         )
         if outcome is None:
             return

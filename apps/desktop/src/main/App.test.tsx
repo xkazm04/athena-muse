@@ -181,7 +181,6 @@ describe("a meeting before this start", () => {
     window.location.hash = hash;
     resetMain();
     daemonAnswers(engine);
-    vi.mocked(api.chores).mockResolvedValue([]);
     vi.mocked(api.needs).mockResolvedValue({ needs: [] } as never);
     await boot();
   };
@@ -383,7 +382,6 @@ describe("routes", () => {
     "#projects/core/memory",
     "#athena",
     "#athena/p3",
-    "#chores",
     "#lab",
     "#start",
     "#twins",
@@ -401,6 +399,11 @@ describe("routes", () => {
     expect(parseHash("#twin/tw_1/draft/dr_2")).toEqual({ view: "twin_draft", id: "tw_1", draft: "dr_2" });
     expect(parseHash("#twin")).toEqual({ view: "twins" });
     expect(parseHash("#twin/tw_1/mission")).toEqual({ view: "twin", id: "tw_1" });
+  });
+
+  it.each(["#chores", "#/chores", "#chores/care-circle", "#chores/a%20b"])("sends %s, kept from before the chores went, to the list of projects", (hash) => {
+    expect(parseHash(hash)).toEqual({ view: "projects" });
+    expect(isRedirected(hash)).toBe(true);
   });
 
   it("sends the stage's old addresses to the build-up, which superseded it (ADR 0099)", () => {

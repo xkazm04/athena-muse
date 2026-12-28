@@ -39,7 +39,7 @@ def read_by_the_code() -> set[str]:
 
 def test_every_variable_the_code_reads_is_cleared_or_kept_with_a_reason() -> None:
     read = read_by_the_code()
-    assert {"META_API_KEY", "ATHENA_ENGINE", "ATHENA_PLAYBOOKS", "ATHENA_TWIN_POLL"} <= read  # the scan works
+    assert {"META_API_KEY", "ATHENA_ENGINE", "ATHENA_TWIN_POLL"} <= read  # the scan works
     unlisted = sorted(read - set(hermetic.CLEARED) - set(hermetic.KEPT))
     assert unlisted == [], f"add each to hermetic.CLEARED, or to KEPT with its reason: {unlisted}"
     assert set(hostile(Path("x"))) <= set(hermetic.CLEARED)

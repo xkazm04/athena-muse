@@ -3,8 +3,7 @@
 A turn is tainted once an answer that may carry outside words enters its context, whatever the words
 say: a page or a tab in her browser, an answer from one of the project's apps (a tool server on this
 computer or on a paired device), the project's records or the report parts drawn from them (a routine
-writes records from pages and mail), in a chore's portal turn the chore's page, which is in her
-instructions from the start, and in a turn a connected app asked for, the app's own words. The door an
+writes records from pages and mail), and in a turn a connected app asked for, the app's own words. The door an
 answer came through decides (`turn.dispatch`), never its text: an answer from any door but her own
 memory and the project's own changes taints, unless the door filed a card instead of answering.
 
@@ -43,7 +42,6 @@ RECORDS = "this project's records"  # `record_list`, `record_put` and the report
 #: one: the records' door, which knows each record's origin, names whose words they are.
 MEMBER = "words from {}"
 ASKED = "what {} asked"  # a connected app's question, by the person's name for it: tainted from the start
-PORTAL = "the page of {}"  # a chore's portal, by its app's name
 TOOL = "a tool's answer"  # any other door: it taints all the same (fail closed)
 #: Who asked, when no running turn of hers did: what it read is out of Athena's sight (ADR 0064).
 AGENT = "an outside agent"  # an agent's lease (ADR 0027): its own reading and other agents' notes
@@ -185,9 +183,6 @@ THE_RECORDS = Fence(RECORDS, f"record_list and the report parts in her reply: {_
 AN_APPS_ASK = Fence(
     ASKED, "a connected app's own words, in an ask it caused: that turn is tainted from the start"
 )
-THE_PORTAL = Fence(
-    PORTAL, "a chore's page: in a portal turn's instructions, so the turn is tainted from the start"
-)
 A_TWIN = Fence(
     None, "a twin's own model call (a draft, its goals, its voice, its setup): it offers no remember"
 )
@@ -250,10 +245,6 @@ FENCES: dict[str, Fence] = {
     "athena.buildup.idea.by_engine": AN_IDEA,  # ADR 0104: an idea that has no folder yet
     "athena.buildup.reading.about_project": A_GROWTH,  # the records and facts of a project being grown
     "athena.openwork.first._messages": A_FOLDER,  # its goals, drafted from the answers and the folder
-    "athena.chores.portal": THE_PORTAL,
-    "athena.chores.portal.Portal.frame": THE_PORTAL,
-    "athena.chores.portal.Portal._fenced": THE_PORTAL,
-    "athena.chores.portal.Portal.read": THE_PORTAL,
     "athena.connectors._fence._markers": THE_FENCE,
     "athena.connectors._fence.wrap_untrusted": THE_FENCE,
     "athena.connectors.service.fenced": A_TWIN,  # mail and Notion: only a twin reads a connector

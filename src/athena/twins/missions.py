@@ -59,6 +59,7 @@ from typing import Any, Literal, NoReturn, cast
 
 from athena import operations, receipts
 from athena.app import Daemon
+from athena.calls import call_model, first_object
 from athena.clock import mint, now_iso
 from athena.clock import now as clock_now
 from athena.codes import Said, clipped, said
@@ -80,7 +81,6 @@ from athena.contracts import (
     TwinMessageKind,
     WaitReason,
 )
-from athena.drafts.author import call_model, first_object
 from athena.engine import Engine, EngineError
 from athena.errors import ApiError
 from athena.gate import SetAside
