@@ -1318,6 +1318,8 @@ export interface LedgerRow {
    * where the key changes only with the kinds that hold records, the pins or the brief.
    */
   tag?: string;
+  /** how hard the program was asked to think; omitted at its own default */
+  effort?: string;
 }
 
 /**

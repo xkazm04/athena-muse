@@ -13,8 +13,11 @@ it is Athena's own, why (`reason`).
 - **Claude Code** takes `sonnet`, `opus` and `haiku` for the current model of each kind and has no
   command that lists them; **Muse Code** and **Muse** use Meta's names in Athena's price table; the
   simulated engine has one. These are Athena's own lists.
-- **Codex** lists what `codex debug models` offers (its `list` entries) once it is built; while it is
-  planned, its list is empty and says so.
+- **Codex** lists what `codex debug models` offers (its `list` entries), under its sign-in here.
+
+Claude Fable is offered for Claude Code only where the sign-in names a plan that includes it: elsewhere
+`claude -p` bills it as extra usage without asking, while a plan's call shows as costing nothing
+(`strongest.fable_fits`).
 
 Nothing is asked of a provider under local-only, or at an address off the engine's manifest, or without
 a key: Athena's own list comes back with the reason, and nothing leaves. A note carries each model's
@@ -53,6 +56,7 @@ from athena.engine.manifest import endpoint_refusal, is_loopback, manifest
 from athena.engine.meta import _http_error, http_client, redirected
 from athena.engine.prices import PRICES
 from athena.engine.sign_in import program_env
+from athena.engine.strongest import fable_fits
 from athena.keys import KeyStore
 
 TIMEOUT = (5.0, 20.0, 20.0, 20.0)
@@ -81,6 +85,11 @@ CLAUDE_CODE_MODELS: tuple[tuple[str, str, str], ...] = (
     ("sonnet", "Sonnet", "Claude Code's name for the current Sonnet; inside your plan"),
     ("opus", "Opus", "Claude Code's name for the current Opus; uses your plan's allowance faster"),
     ("haiku", "Haiku", "Claude Code's name for the current Haiku; the quickest"),
+)
+FABLE_MODEL = (
+    "fable",
+    "Fable",
+    "Claude Code's name for the current Fable; past half of your week's allowance it may be billed",
 )
 DECLARED_WHY: dict[EngineId, str] = {
     "claude_code": "Athena's own list: Claude Code has no command that lists its models",
@@ -128,12 +137,14 @@ def _ordered(models: list[EngineModel]) -> list[EngineModel]:
     return sorted(models, key=lambda m: not m.get("default", False))
 
 
-def declared(engine_id: EngineId) -> list[EngineModel]:
-    """Athena's own list for the engine: its default and the models in her price table."""
+def declared(engine_id: EngineId, plan: str | None = None) -> list[EngineModel]:
+    """Athena's own list for the engine: its default and the models in her price table. `plan` is the one
+    Claude Code's sign-in names."""
     default = engine_model(engine_id)
     metered = manifest(engine_id).billing == "own_key"
     if engine_id == "claude_code":
-        found = [_entry(i, label, default, note) for i, label, note in CLAUDE_CODE_MODELS]
+        offered = (*CLAUDE_CODE_MODELS, *([FABLE_MODEL] if fable_fits(plan) else []))
+        found = [_entry(i, label, default, note) for i, label, note in offered]
     elif engine_id in PLANNED:
         found = []
     elif engine_id == "scripted":
@@ -157,8 +168,8 @@ def declared(engine_id: EngineId) -> list[EngineModel]:
     return _ordered(found)
 
 
-def _own(engine_id: EngineId, why: str) -> EngineModels:
-    return {"engine": engine_id, "models": declared(engine_id), "source": "declared", "reason": why}
+def _own(engine_id: EngineId, why: str, plan: str | None = None) -> EngineModels:
+    return {"engine": engine_id, "models": declared(engine_id, plan), "source": "declared", "reason": why}
 
 
 # --- asking the provider ----------------------------------------------------------------------------
@@ -303,13 +314,15 @@ def listing(
     local_only: bool = False,
     transport: httpx.BaseTransport | None = None,
     runner: Runner | None = None,
+    plan: str | None = None,
 ) -> EngineModels:
     """The engine's models, asked of its provider where that may be done now, else Athena's own list
-    with why. Never raises for a provider that could not be asked: the reason says what happened."""
+    with why. Never raises for a provider that could not be asked: the reason says what happened.
+    `plan` is the plan Claude Code's sign-in names."""
     if engine_id in PLANNED:
         return _own(engine_id, PLANNED[engine_id])
     if engine_id in DECLARED_WHY:
-        return _own(engine_id, DECLARED_WHY[engine_id])
+        return _own(engine_id, DECLARED_WHY[engine_id], plan)
     if engine_id == "codex":
         program = cli.which(PROGRAMS["codex"])
         if program is None:

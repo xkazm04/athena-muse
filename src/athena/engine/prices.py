@@ -2,7 +2,8 @@
 est. Meta's from dev.meta.ai/docs/pricing-rate-limits (2026-10-24); Anthropic's from its models table
 (cached 2026-11-03; the 5.6 models from the table cached 2026-12-10), and its prompt-cache rates from its
 pricing page (read 2026-12-21); OpenAI's from its pricing page, Standard tier, short and long context
-(read 2026-12-21, ADR 0095).
+(read 2026-12-21, ADR 0095); Fable's from its model page and xAI's from its models page (both read
+2026-12-28).
 
 Input tokens read from or written to a provider's prompt cache are priced at their own rates where the
 list names them (`CACHE`) and the engine reports them (ADR 0062). Elsewhere every input token is priced
@@ -20,6 +21,7 @@ PRICES: dict[str, tuple[float, float]] = {
     "claude-haiku-5-5": (0.10, 0.50),
     "claude-sonnet-5-6": (2.00, 10.00),
     "claude-opus-5-6": (4.00, 20.00),
+    "claude-fable-5-2": (8.00, 40.00),
     # OpenAI, Standard tier, up to 272,000 input tokens (LONG past it)
     "gpt-6.3-astra": (8.00, 40.00),
     "gpt-6.2-astra": (8.00, 40.00),
@@ -29,6 +31,8 @@ PRICES: dict[str, tuple[float, float]] = {
     "gpt-6-sol": (2.00, 10.00),
     "gpt-6.1-terra": (1.00, 5.00),
     "gpt-6-luna": (0.10, 0.50),
+    # xAI has no engine here: the row is ready for one
+    "grok-4.7": (2.00, 6.00),
 }
 #: A model priced higher past a prompt length, every input token counted, cached ones too: (input
 #: tokens up to which PRICES holds, the rates past it).
@@ -43,6 +47,7 @@ LONG: dict[str, tuple[int, tuple[float, float]]] = {
     "gpt-6-sol": (272_000, (4.00, 15.00)),
     "gpt-6.1-terra": (272_000, (2.00, 7.50)),
     "gpt-6-luna": (272_000, (0.20, 0.75)),
+    "grok-4.7": (199_999, (4.00, 12.00)),  # "200k prompt tokens or more"
 }
 #: Prompt-cache rates, USD per 1M tokens: (a write, a read). A write is priced at the higher of the
 #: list's two rates (Anthropic's one-hour write, 2x the input rate over a five-minute write's 1.25x;
@@ -54,6 +59,7 @@ CACHE: dict[str, tuple[float, float]] = {
     "claude-haiku-5-5": (0.20, 0.01),
     "claude-sonnet-5-6": (4.00, 0.10),
     "claude-opus-5-6": (8.00, 0.20),
+    "claude-fable-5-2": (16.00, 0.20),
     "gpt-6.3-astra": (20.00, 0.40),
     "gpt-6.2-astra": (20.00, 0.40),
     "gpt-6-astra": (25.00, 1.00),
@@ -62,6 +68,7 @@ CACHE: dict[str, tuple[float, float]] = {
     "gpt-6-sol": (5.00, 0.20),
     "gpt-6.1-terra": (2.50, 0.05),
     "gpt-6-luna": (0.25, 0.01),
+    "grok-4.7": (2.00, 0.50),  # no rate of its own for a write
 }
 #: The cache rates past a LONG model's prompt length; a model with none there prices its cached tokens
 #: at its long input rate.
@@ -75,6 +82,7 @@ LONG_CACHE: dict[str, tuple[float, float]] = {
     "gpt-6-sol": (10.00, 0.40),
     "gpt-6.1-terra": (5.00, 0.10),
     "gpt-6-luna": (0.50, 0.02),
+    "grok-4.7": (4.00, 1.00),
 }
 
 

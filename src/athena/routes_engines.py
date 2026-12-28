@@ -18,7 +18,7 @@ from athena import meeting_words
 from athena.app import Daemon
 from athena.contracts import EngineId
 from athena.driven import attended
-from athena.engine import KEYED, LABELS, candidate, models
+from athena.engine import KEYED, LABELS, candidate, cli, models, sign_in
 from athena.errors import ApiError
 from athena.keys import KEY_MAX, KeyStore
 from athena.spaces import MODEL_MAX
@@ -69,6 +69,14 @@ def _key(raw: object, engine: EngineId) -> str | None:
     return key
 
 
+def _plan(daemon: Daemon, engine: EngineId) -> str | None:
+    """The plan the Claude account in use names (ADR 0072), asked of Claude Code on this computer."""
+    program = cli.which(engine_mod.PROGRAMS[engine]) if engine == "claude_code" else None
+    if program is None:
+        return None
+    return sign_in.status(engine, program, daemon.usage.accounts.folder()).plan
+
+
 def routes(
     daemon: Daemon, keys: KeyStore, transport: Callable[[], httpx.BaseTransport | None]
 ) -> list[BaseRoute]:
@@ -76,11 +84,13 @@ def routes(
         engine = engine_id(request)
         # the provider or the program is asked, which takes a moment: off the event loop
         listed = await run_in_threadpool(
-            models.listing,
-            engine,
-            keys,
-            local_only=daemon.settings.local_only(),
-            transport=transport(),
+            lambda: models.listing(
+                engine,
+                keys,
+                local_only=daemon.settings.local_only(),
+                transport=transport(),
+                plan=_plan(daemon, engine),
+            )
         )
         return JSONResponse(listed)
 

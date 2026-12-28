@@ -69,7 +69,11 @@ TOKEN_ENV = "CLAUDE_CODE_OAUTH_TOKEN"
 _INPUT_KEYS = ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens")
 
 
-def argv(program: str, model: str, system_file: Path) -> list[str]:
+#: Claude Code otherwise answers from another model, on its own, when the one asked for is not there.
+NO_FALLBACK = {"CLAUDE_CODE_DISABLE_MODEL_ACCESS_FALLBACK": "1"}
+
+
+def argv(program: str, model: str, system_file: Path, effort: str = "") -> list[str]:
     return [
         program,
         "-p",
@@ -86,6 +90,7 @@ def argv(program: str, model: str, system_file: Path) -> list[str]:
         "--setting-sources",
         "",
         "--no-session-persistence",
+        *(["--effort", effort] if effort else []),
     ]
 
 
@@ -254,6 +259,7 @@ def read_stream(lines: list[str]) -> tuple[str, Usage | None, str | None]:
     texts: list[str] = []
     usage: Usage | None = None
     error: str | None = None
+    model: str | None = None
     for line in lines:
         try:
             event = json.loads(line)
@@ -262,7 +268,9 @@ def read_stream(lines: list[str]) -> tuple[str, Usage | None, str | None]:
         if not isinstance(event, dict):
             continue
         if event.get("type") == "assistant":
-            content = (event.get("message") or {}).get("content") or []
+            message = event.get("message") or {}
+            model = str(message.get("model") or "") or model
+            content = message.get("content") or []
             texts.extend(
                 str(part.get("text") or "")
                 for part in content
@@ -275,6 +283,7 @@ def read_stream(lines: list[str]) -> tuple[str, Usage | None, str | None]:
                 sum(int(raw.get(k) or 0) for k in _INPUT_KEYS),
                 int(raw.get("output_tokens") or 0),
                 float(cost) if isinstance(cost, int | float) else None,
+                model=model,
             )
             if event.get("is_error"):
                 error = str(event.get("result") or event.get("subtype") or "an error")[:200]
@@ -389,15 +398,17 @@ class ClaudeCodeEngine(OpLineEngine):
         runner: Runner | None = None,
         streamer: Streamer | None = None,
         folder: Path | None = None,
+        effort: str = "",
     ) -> None:
         super().__init__(program, model=model, runner=runner)
+        self.effort = effort
         self._folder = folder
         self._streamer: Streamer = streamer or stream_cli
         #: A chat turn runs `agent()` against Athena's MCP server instead of op lines (ADR 0015).
         self.tools_on = tools_on()
 
     def _env(self) -> dict[str, str]:
-        return account_env(child_env(), self._folder)
+        return account_env(child_env(), self._folder) | NO_FALLBACK
 
     def agent(self, messages: list[dict[str, Any]], access: McpAccess) -> Iterator[TextDelta | Usage]:
         """One Claude Code run with Athena's tools on: its words as they are written (partial messages),
@@ -466,7 +477,8 @@ class ClaudeCodeEngine(OpLineEngine):
             _with_note(system_text(messages, tools) or "You are Athena."), encoding="utf-8"
         )
         prompt = transcript(messages, notes=notes, include_system=False)
-        result = self._run(CliCall(argv(self.program, self.model, system_file), prompt, self._env(), workdir))
+        args = argv(self.program, self.model, system_file, self.effort)
+        result = self._run(CliCall(args, prompt, self._env(), workdir))
         text, usage, error = read_stream(result.stdout)
         if error is not None:
             raise Spent(f"Claude Code answered with an error: {error}", usage)

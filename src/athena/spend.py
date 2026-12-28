@@ -254,6 +254,7 @@ class Hold:
     engine: EngineId
     cost_estimated: bool
     tag: str | None = None
+    effort: str = ""
     #: The hold's row in `spend_holds`; None when the call holds nothing (an engine not paid per call,
     #: or an unlisted rate).
     id: str | None = None
@@ -531,6 +532,7 @@ class Spend:
             engine.id,
             engine.cost_estimated,
             tag=tag,
+            effort=str(getattr(engine, "effort", "")),
             id=hold_id,
             _reach=self._reached if hold_id is not None else None,
         )
@@ -603,6 +605,7 @@ class Spend:
             cost_estimated=hold.cost_estimated or (cost is not None and hold.usage is None),
             error=hold.error,
             tag=hold.tag,
+            effort=hold.effort,
             at=clock.iso(clock.now()),
         )
 

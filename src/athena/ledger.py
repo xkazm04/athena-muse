@@ -36,6 +36,8 @@ def _row(r: sqlite3.Row) -> LedgerRow:
             out["error_code"] = code
     if r["tag"] is not None:
         out["tag"] = r["tag"]
+    if r["effort"]:
+        out["effort"] = r["effort"]
     return out
 
 
@@ -93,12 +95,14 @@ class Ledger:
         error: str | None = None,
         tag: str | None = None,
         at: str | None = None,
+        effort: str = "",
     ) -> LedgerRow:
         """`at` is the row's stamp (UTC ISO 8601, `clock.iso`); now when not given."""
         with self._store.tx() as db:
             cur = db.execute(
                 "INSERT INTO ledger(ts, surface, space_id, engine, model, input_tokens, output_tokens,"
-                " cost_usd, cost_estimated, latency_ms, ok, error, tag) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                " cost_usd, cost_estimated, latency_ms, ok, error, tag, effort)"
+                " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (
                     at or now_iso(),
                     surface,
@@ -113,6 +117,7 @@ class Ledger:
                     int(ok),
                     error,
                     tag,
+                    effort or None,
                 ),
             )
             row = db.execute("SELECT * FROM ledger WHERE id = ?", (cur.lastrowid,)).fetchone()
