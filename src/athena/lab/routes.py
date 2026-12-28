@@ -106,9 +106,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         take, leave = _ids(body.get("take")), _ids(body.get("leave"))
         if take is None or leave is None or not (take or leave):
             raise ApiError("bad_request", "send take and leave as lists of parts, with at least one in them")
-        return JSONResponse(
-            _followed(daemon, session.settle(daemon, request.path_params["id"], take, leave))
-        )
+        return JSONResponse(_followed(daemon, session.settle(daemon, request.path_params["id"], take, leave)))
 
     def undo(request: Request) -> Response:
         space_id = request.path_params["id"]
