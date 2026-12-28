@@ -2,18 +2,22 @@
 // thing. How it looks is the look's (looks/), where it is seen from the canvas's (../../canvas). It draws from a scene
 // and never from the daemon.
 
-import { memo, useCallback, useMemo, useRef, useState, type CSSProperties } from "react";
+import { memo, useCallback, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import type { Lab } from "../../../lib/contract";
 import { Canvas, Pinned, inSight, standsAt, type CanvasApi, type Seen } from "../../canvas/Canvas";
 import { mid, toScreen } from "../../canvas/camera";
 import { roomy, type Label } from "../../canvas/labels";
-import type { Insets } from "../../canvas/types";
+import type { Distance, Insets, Spot } from "../../canvas/types";
 import type { Marks } from "../model";
 import { measureIn } from "../text";
 import type { Reach } from "../views/reach";
-import type { Lit, Look, Signs } from "./look";
+import { useCarry, useCarrying, useSpots, type CarryStore } from "./carry";
+import { Guides } from "./Guides";
+import type { Arrangement, AreaPlace, HeadProps, Lit, Look, Signs } from "./look";
 import { measureAll, saysAt } from "./measure";
-import { sceneOf } from "./scene";
+import { usePicked } from "./picked";
+import { carriedTo, placed, seated, type Spots } from "./place";
+import { sceneOf, type Scene } from "./scene";
 import "./map.css";
 
 export interface LabMapProps {
@@ -30,20 +34,73 @@ export interface LabMapProps {
   face: string;
   turn: string;
   label: string;
-  picked: string | null;
-  onPick: (id: string | null) => void;
+  /** What is picked from outside: it takes the place of what the person picked whenever it changes. */
+  picked?: readonly string[];
+  /** What is picked now, whoever picked it on the map; one alone is what is looked at. */
+  onPicked?: (ids: readonly string[]) => void;
   onOpen?: (id: string) => void;
+  /** Where the person put things: over what the look arranges. An area's corner takes along what stands in it. */
+  places?: Spots;
+  /** Things were put somewhere, told once when they are let go; without it nothing can be moved. */
+  onPlace?: (moved: Spots) => void;
   api?: (api: CanvasApi | null) => void;
   calm?: boolean;
 }
 
-export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, turn, label, picked, onPick, onOpen, api, calm }: LabMapProps) {
+interface LinesProps {
+  look: Look;
+  scene: Scene;
+  arranged: Arrangement;
+  spots: Spots;
+  at: Arrangement;
+  store: CarryStore;
+  distance: Distance;
+  eye: string | null;
+  lit: ReadonlyMap<string, Lit>;
+}
+/** The ground and the ties: the one thing drawn anew at each step of a drag, so that no line hangs in the air. */
+const Lines = memo(function Lines({ look, scene, arranged, spots, at, store, distance, eye, lit }: LinesProps) {
+  const carry = useCarry(store);
+  const live = useMemo(() => (carry ? placed(arranged, scene, new Map([...spots, ...carriedTo(carry, carry.by, spots)])) : at), [carry, arranged, scene, spots, at]);
+  return (
+    <>
+      <look.Ground scene={scene} at={live} distance={distance} quiet={!!eye} />
+      {eye && <look.Ties scene={scene} at={live} distance={distance} quiet of={eye} lit={lit} />}
+    </>
+  );
+});
+
+/** An area's name: what one takes hold of to move the area. */
+function Head({ look, store, place, ...head }: Omit<HeadProps, "place"> & { look: Look; store: CarryStore; place: AreaPlace }) {
+  const { area } = head;
+  const by = useSyncExternalStore(store.on, () => {
+    const carry = store.get();
+    return carry?.area?.id === area.id ? carry.by : null;
+  });
+  const at: Spot = by ? { x: place.head.x + by.x, y: place.head.y + by.y } : place.head;
+  return (
+    <Pinned at={at} least={look.head.least} most={look.head.most} className="lm-lm-head" data-hold="" data-area={area.id} data-hue="" style={{ "--lm-hue": area.hue } as CSSProperties}>
+      <look.Head {...head} place={place} />
+    </Pinned>
+  );
+}
+
+export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, turn, label, picked: given, onPicked, onOpen, places, onPlace, api, calm }: LabMapProps) {
   const scene = useMemo(() => sceneOf(lab, reach), [lab, reach]);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- measured again when the letters under the page change
   const sizes = useMemo(() => measureAll(scene.things.values(), look.card, measureIn(face)), [scene, look, face, turn]);
-  const at = useMemo(() => look.arrange(scene, sizes), [scene, sizes, look]);
+  const arranged = useMemo(() => seated(look.arrange(scene, sizes), scene, sizes), [scene, sizes, look]);
+  const [spots, put] = useSpots(places);
+  const at = useMemo(() => placed(arranged, scene, spots), [arranged, scene, spots]);
+  const root = useRef<HTMLDivElement>(null);
+  const canvas = useRef<CanvasApi | null>(null);
+  const stands = useRef(at);
+  stands.current = at;
+  const [picked, pick] = usePicked(given, scene, onPicked);
+  const { store, grab } = useCarrying({ root, canvas, scene, at: stands, spots, picked, onPlace, put });
   const [over, setOver] = useState<string | null>(null);
-  const of = over ?? picked;
+  // several picked are a handful to do something with, and nothing is looked at
+  const of = over ?? (picked.size === 1 ? [...picked][0]! : null);
   const eye = of && scene.things.has(of) ? of : null;
   const lit = useMemo(() => {
     const m = new Map<string, Lit>();
@@ -63,8 +120,9 @@ export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, t
   );
   // drawn again only when something about it changed: a step of the camera changes nothing on most cards
   const Card = useMemo(() => memo(look.Card), [look]);
-  const enter = useCallback((id: string) => setOver(id), []);
-  const leave = useCallback((id: string) => setOver((o) => (o === id ? null : o)), []);
+  // what is carried stays what is looked at, though the pointer belongs to the canvas now
+  const enter = useCallback((id: string) => void (!store.get() && setOver(id)), [store]);
+  const leave = useCallback((id: string) => void (!store.get() && setOver((o) => (o === id ? null : o))), [store]);
   const waits = useMemo(() => {
     const n = new Map<string, number>();
     for (const t of scene.things.values()) if (t.area && (t.state === "draft" || again?.has(t.id) || marks.clash.has(t.id))) n.set(t.area, (n.get(t.area) ?? 0) + 1);
@@ -74,34 +132,37 @@ export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, t
 
   const world = (see: Seen) => (
     <>
-      <look.Ground scene={scene} at={at} distance={see.distance} quiet={!!eye} />
-      {eye && <look.Ties scene={scene} at={at} distance={see.distance} quiet of={eye} lit={lit} />}
+      <Lines look={look} scene={scene} arranged={arranged} spots={spots} at={at} store={store} distance={see.distance} eye={eye} lit={lit} />
       {inSight(see, at.heart) && (
         <div className="lm-lm-heart" style={standsAt(at.heart)}>
           <look.Heart scene={scene} box={at.heart} distance={see.distance} />
         </div>
       )}
-      {[...at.boxes].map(([id, box]) => {
+      {[...at.boxes].map(([id, stood]) => {
+        const carry = store.get();
+        const from = carry?.things.get(id);
+        const box = from ? { ...from, x: from.x + carry!.by.x, y: from.y + carry!.by.y } : stood;
         const thing = scene.things.get(id);
         const measured = sizes.get(id);
-        if (!thing || !measured || (!inSight(see, box) && id !== eye)) return null;
+        if (!thing || !measured || (!inSight(see, box) && id !== eye && !from)) return null;
         return (
           <div
             key={id}
             className="lm-lm-thing"
             data-thing={id}
             data-hue={thing.hue === null ? undefined : ""}
+            data-put={spots.has(id) ? "" : undefined}
             role="button"
             tabIndex={-1}
             aria-label={`${thing.name}. ${thing.text}`}
-            aria-pressed={picked === id}
+            aria-pressed={picked.has(id)}
             style={{ ...standsAt(box), ...(thing.hue === null ? {} : { "--lm-hue": thing.hue }) }}
             onPointerEnter={() => enter(id)}
             onPointerLeave={() => leave(id)}
-            onClick={() => onPick(picked === id ? null : id)}
+            onClick={() => pick([id])}
             onDoubleClick={() => onOpen?.(id)}
           >
-            <Card thing={thing} box={box} measured={measured} says={saysAt(measured, look.card, see.camera.z)} distance={see.distance} lit={lit.get(id) ?? null} picked={picked === id} signs={signs.get(id)!} />
+            <Card thing={thing} box={stood} measured={measured} says={saysAt(measured, look.card, see.camera.z)} distance={see.distance} lit={lit.get(id) ?? null} picked={picked.has(id)} signs={signs.get(id)!} />
           </div>
         );
       })}
@@ -132,9 +193,7 @@ export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, t
     return (
       <>
         {heads.map(({ area, place }) => (
-          <Pinned key={area.id} at={place.head} least={look.head.least} most={look.head.most} className="lm-lm-head" data-hue="" style={{ "--lm-hue": area.hue } as CSSProperties}>
-            <look.Head area={area} place={place} distance={see.distance} count={area.things.length} waits={waits.get(area.id) ?? 0} quiet={!!eye} />
-          </Pinned>
+          <Head key={area.id} look={look} store={store} area={area} place={place} distance={see.distance} count={area.things.length} waits={waits.get(area.id) ?? 0} quiet={!!eye} />
         ))}
         {names.map((id) => {
           const thing = scene.things.get(id)!;
@@ -149,5 +208,19 @@ export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, t
     );
   };
 
-  return <Canvas ref={api} label={label} bounds={at.bounds} insets={insets} world={world} pins={pins} calm={calm} onGround={() => onPick(null)} className="lm-lm" data-look={look.id} />;
+  const taken = useCallback(
+    (a: CanvasApi | null) => {
+      canvas.current = a;
+      api?.(a);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- given once: a new function each time would let go and take again
+    [],
+  );
+  return (
+    <div ref={root} className="lm-lm-all">
+      <Canvas ref={taken} label={label} bounds={at.bounds} insets={insets} world={world} pins={pins} calm={calm} onGround={() => pick([])} onGrab={grab} className="lm-lm" data-look={look.id}>
+        <Guides store={store} canvas={canvas} />
+      </Canvas>
+    </div>
+  );
 }

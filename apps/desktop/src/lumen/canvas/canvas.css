@@ -26,17 +26,17 @@
   background-image: radial-gradient(circle at 1px 1px, var(--lm-dots) 1px, transparent 1.5px);
 }
 
+/* `left` stands on the elements: the world has no reading direction, x grows to the right in every language */
 [data-lumen] .lm-cv__world {
   position: absolute;
   inset-block-start: 0;
-  left: 0; /* the world has no reading direction: x grows to the right in every language */
   inline-size: 0;
   block-size: 0;
   transform-origin: 0 0;
 }
 
 /* moved as a picture while the hand is on it, drawn sharp again when it rests */
-[data-lumen] .lm-cv[data-moving] .lm-cv__world {
+[data-lumen] .lm-cv:is([data-moving], [data-hand]) .lm-cv__world {
   will-change: transform;
 }
 [data-lumen] .lm-cv[data-hand] :is(.lm-cv__world, .lm-cv__pins) {
@@ -46,7 +46,13 @@
 [data-lumen] .lm-cv__pins {
   position: absolute;
   inset-block-start: 0;
-  left: 0;
   inline-size: 0;
   block-size: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] .lm-cv * {
+    transition: none;
+    animation: none;
+  }
 }

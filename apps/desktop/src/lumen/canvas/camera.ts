@@ -61,6 +61,16 @@ export function fit(b: Box, { size, insets: i }: View, { most = 1, pad = 48 }: {
   return { x: b.x + b.w / 2, y: b.y + b.h / 2, z: clampZ(Math.min(most, w / Math.max(1, b.w), h / Math.max(1, b.h))) };
 }
 
+/** The shortest way to where one sees `b` with `pad` px around it, at the same zoom; the same camera when one sees it.
+ *  Of what is larger than the screen its beginning. */
+export function bring(c: Camera, v: View, b: Box, pad = 32): Camera {
+  const s = boxToScreen(c, v, b);
+  const by = (from: number, size: number, least: number, most: number) => (from < least || size > most - least ? least - from : from + size > most ? most - from - size : 0);
+  const dx = by(s.x, s.w, v.insets.left + pad, v.size.w - v.insets.right - pad);
+  const dy = by(s.y, s.h, v.insets.top + pad, v.size.h - v.insets.bottom - pad);
+  return dx || dy ? panBy(c, dx, dy) : c;
+}
+
 /** The next stop in or out. */
 export function stop(z: number, step: 1 | -1): number {
   const all = step > 0 ? STOPS.filter((s) => s > z * 1.02) : STOPS.filter((s) => s < z * 0.98);
@@ -86,4 +96,6 @@ export const around = (boxes: Iterable<Box>): Box => {
 export const grow = (b: Box, by: number): Box => ({ x: b.x - by, y: b.y - by, w: b.w + 2 * by, h: b.h + 2 * by });
 /** Whether two boxes come nearer to each other than `gap`. */
 export const meet = (a: Box, b: Box, gap = 0): boolean => a.x < b.x + b.w + gap && b.x < a.x + a.w + gap && a.y < b.y + b.h + gap && b.y < a.y + a.h + gap;
+/** How far two boxes are from each other, 0 when they meet. */
+export const apart = (a: Box, b: Box): number => Math.hypot(Math.max(0, a.x - b.x - b.w, b.x - a.x - a.w), Math.max(0, a.y - b.y - b.h, b.y - a.y - a.h));
 export const mid = (b: Box): Spot => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });

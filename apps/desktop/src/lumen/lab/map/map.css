@@ -1,5 +1,11 @@
 /* A design on the canvas: what every look shares. Colours come from palettes.css; an area's from its hue. */
 
+[data-lumen] .lm-lm-all {
+  position: relative;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
 [data-lumen] .lm-lm-thing {
   outline: none;
   cursor: pointer;
@@ -7,6 +13,34 @@
 
 [data-lumen] .lm-lm-name,
 [data-lumen] .lm-lm-head {
-  pointer-events: none;
   white-space: nowrap;
+}
+[data-lumen] .lm-lm-name {
+  pointer-events: none;
+}
+[data-lumen] .lm-lm-head {
+  cursor: grab;
+}
+
+/* what was put somewhere lies over what was arranged there, and what is carried over all */
+[data-lumen] .lm-lm-thing[data-put] {
+  z-index: var(--lm-z-in);
+}
+[data-lumen] .lm-lm-thing[data-carried] {
+  z-index: var(--lm-z-scan);
+}
+
+/* in line with a neighbour: one fine line through both */
+[data-lumen] .lm-lm-guide {
+  position: absolute;
+  inset-block-start: 0;
+  pointer-events: none;
+  background: var(--lm-a1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] .lm-lm-all * {
+    transition: none;
+    animation: none;
+  }
 }

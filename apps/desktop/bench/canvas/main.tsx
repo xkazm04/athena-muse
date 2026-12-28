@@ -1,7 +1,7 @@
 // The lab's canvas by itself: no daemon, no shell. For drawing its looks, comparing them on the same designs and
 // measuring them. The four designs were made by simulated people in December 2026 (invented; nobody real said them).
 // In the address: `design` (clinic, bakery, train, school), `look`, `light` (night, dusk, day), `bare` (no buttons), `at` (x,y,zoom),
-// `picked` (an id), `signs` (gives some decisions a sign, to see them). Everything else hangs on `window.bench`.
+// `picked` (ids), `signs` (gives some decisions a sign, to see them). Everything else hangs on `window.bench`.
 
 import "../../src/theme/base.css";
 import "../../src/lumen/theme/palette";
@@ -9,6 +9,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import type { Lab } from "../../src/lib/contract";
 import type { CanvasApi } from "../../src/lumen/canvas/Canvas";
+import type { Spot } from "../../src/lumen/canvas/types";
 import { LabMap } from "../../src/lumen/lab/map/LabMap";
 import type { Look } from "../../src/lumen/lab/map/look";
 import { marksOf } from "../../src/lumen/lab/model";
@@ -27,12 +28,13 @@ function Bench() {
   const [design, setDesign] = useState(asked.get("design") ?? "clinic");
   const [name, setName] = useState(asked.get("look") ?? nameOf(Object.keys(looks)[0]!));
   const [light, setLight] = useState<Light>((asked.get("light") as Light | null) ?? "night");
-  const [picked, setPicked] = useState<string | null>(asked.get("picked"));
+  const [picked, setPicked] = useState<readonly string[]>(() => asked.get("picked")?.split(",") ?? []);
+  const [places, setPlaces] = useState<ReadonlyMap<string, Spot>>(new Map());
   const [lab, setLab] = useState<Lab | null>(null);
   const [look, setLook] = useState<Look | null>(null);
   const [fonts, setFonts] = useState(0);
   const api = useRef<CanvasApi | null>(null);
-  useEffect(() => void designs[`./designs/${design}.json`]!().then((m) => (setLab(m.default), setPicked((p) => (asked.get("picked") === p ? p : null)))), [design]);
+  useEffect(() => void designs[`./designs/${design}.json`]!().then((m) => (setLab(m.default), setPlaces(new Map()))), [design]);
   useEffect(() => void looks[Object.keys(looks).find((p) => nameOf(p) === name)!]!().then((m) => setLook(Object.values(m).find((v) => v && typeof v === "object" && "arrange" in v)!)), [name]);
   useEffect(() => {
     const came = () => setFonts((n) => n + 1);
@@ -53,12 +55,12 @@ function Bench() {
     const at = asked.get("at")?.split(",").map(Number);
     if (at && look && lab) requestAnimationFrame(() => api.current?.fly({ x: at[0]!, y: at[1]!, z: at[2]! }, { jump: true }));
   }, [look, lab]);
-  Object.assign(window, { bench: { api: () => api.current, lab, look, pick: setPicked, design: setDesign, show: setName, light: setLight } });
+  Object.assign(window, { bench: { api: () => api.current, lab, look, places, picked, pick: (id: string | null) => setPicked(id ? [id] : []), design: setDesign, show: setName, light: setLight } });
   const all = Object.keys(looks).map(nameOf);
   return (
     <div data-lumen="" data-palette={PALETTE[light]} style={{ position: "fixed", inset: 0, background: "var(--lm-bg)" }}>
       {lab && reach && marks && look && (
-        <LabMap key={`${design}:${look.id}`} lab={lab} reach={reach} marks={marks} again={again} ghosts={ghosts} look={look} face={face} turn={String(fonts)} label={lab.name} picked={picked} onPick={setPicked} api={(a) => (api.current = a)} />
+        <LabMap key={`${design}:${look.id}`} lab={lab} reach={reach} marks={marks} again={again} ghosts={ghosts} look={look} face={face} turn={String(fonts)} label={lab.name} picked={picked} onPicked={setPicked} places={places} onPlace={(moved) => setPlaces((p) => new Map([...p, ...moved]))} api={(a) => (api.current = a)} />
       )}
       {!asked.has("bare") && (
         <div data-panel style={{ position: "absolute", insetBlockEnd: 12, insetInlineStart: 12, display: "flex", gap: 6, padding: 6, borderRadius: 10, background: "var(--lm-pop)", border: "1px solid var(--lm-line2)", font: "500 13px var(--lm-sans)", color: "var(--lm-ink)" }}>

@@ -4,7 +4,8 @@
 // the world never hears of the camera: it is told the distance, which changes rarely.
 
 import { createContext, forwardRef, useCallback, useContext, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from "react";
-import { NO_INSETS, clampZ, distanceOf, fit, grow, meet, middle, panBy, seen, stop, toScreen, toWorld, zoomAt } from "./camera";
+import { motionStilled } from "../../ui/look";
+import { NO_INSETS, bring, clampZ, distanceOf, fit, grow, meet, middle, panBy, seen, stop, toScreen, toWorld, zoomAt } from "./camera";
 import { flight } from "./flight";
 import type { Box, Camera, Distance, Insets, Spot, View } from "./types";
 import "./canvas.css";
@@ -22,6 +23,11 @@ const MARGIN = 0.6;
 const NUDGE = 96;
 /** Px of the ground's dots on the screen: never closer than this, and four times as far at most. */
 const DOTS = 22;
+/** Px from the edge where something held makes the ground move, and how fast at the edge itself, in px a second. */
+const EDGE = 40;
+const EDGE_PACE = 900;
+/** Px one notch of a mouse's wheel moves the ground: Windows sends whole notches of 120. */
+const NOTCH = 120;
 
 /** What one sees, as React knows it: at rest, and in steps while one moves. */
 export interface Seen {
@@ -30,6 +36,16 @@ export interface Seen {
   distance: Distance;
   /** The part of the world worth drawing. */
   box: Box;
+}
+
+/** Something the hand took hold of. Nothing is told to it before the press is a drag. */
+export interface Grab {
+  begin?: () => void;
+  /** How far it was pulled, in px of the world from where it was taken; also when the ground moved under a still hand. */
+  move: (by: Spot, keys: { ctrl: boolean }) => void;
+  end: () => void;
+  /** Escape, or the pointer was lost: all of it as it was. */
+  cancel: () => void;
 }
 
 export interface CanvasApi {
@@ -43,6 +59,10 @@ export interface CanvasApi {
   whole(jump?: boolean): void;
   /** The place in the world under a pointer (its `clientX`, `clientY`). */
   under(client: { clientX: number; clientY: number }): Spot;
+  /** Moves the ground just as far that one sees a box, at the zoom one has. */
+  show(box: Box): void;
+  /** Told at every step of the camera, for what follows it by style alone. */
+  watch(step: () => void): () => void;
 }
 
 export interface CanvasProps extends Omit<HTMLAttributes<HTMLDivElement>, "children" | "onDoubleClick"> {
@@ -63,6 +83,8 @@ export interface CanvasProps extends Omit<HTMLAttributes<HTMLDivElement>, "child
   onGround?: (at: Spot, e: MouseEvent) => void;
   onTwice?: (at: Spot, e: MouseEvent) => void;
   onSeen?: (see: Seen) => void;
+  /** What a press takes hold of; null: what stands there is pressed, or the ground is moved. */
+  onGrab?: (e: PointerEvent<HTMLElement>) => Grab | null;
   /** Without flights: the person asked for less movement. */
   calm?: boolean;
   /** What a turn of the wheel does without a key, as in Figma: it moves the ground. Two fingers always do. */
@@ -90,21 +112,37 @@ export function Pinned({ at, least = 1, most = 1, children, style, ...rest }: { 
   );
 }
 
+/** The hand on the canvas, from the press on: places on the screen from the canvas's corner, `from` in the world. */
+interface Hand {
+  id: number;
+  begun: Spot;
+  at: Spot;
+  from: Spot;
+  drags: boolean;
+  ctrl: boolean;
+  grab: Grab | null;
+}
+/** What is not empty ground. */
+const HELD = "[data-thing], [data-hold], button, a, input, textarea, [contenteditable], [data-panel]";
+
 const isBox = (to: Camera | Box): to is Box => "w" in to;
 
-/** Whether a turn of the wheel came from a mouse: whole notches of 120, and never sideways. */
-const notched = (e: WheelEvent): boolean => {
-  const turned = (e as WheelEvent & { wheelDeltaY?: number }).wheelDeltaY ?? 0;
-  return e.deltaMode === 1 || (e.deltaX === 0 && turned !== 0 && turned % 120 === 0);
+/** The notches a mouse's wheel was turned, down is more; 0 when two fingers did it: they come in steps of any size, and
+ *  the browser gives them a `wheelDelta` of three times their way. */
+export const notches = (e: Pick<WheelEvent, "deltaMode" | "deltaX" | "deltaY">): number => {
+  const turned = (e as { wheelDeltaY?: number }).wheelDeltaY ?? 0;
+  if (e.deltaMode === 1) return turned ? -turned / 120 : e.deltaY / 3;
+  return e.deltaX === 0 && turned !== 0 && turned % 120 === 0 && turned !== -3 * e.deltaY ? -turned / 120 : 0;
 };
 
-export const Canvas = forwardRef<CanvasApi, CanvasProps>(function Canvas({ label, bounds, insets = NO_INSETS, start, world, pins, children, onGround, onTwice, onSeen, calm = false, wheel: turns = "pan", className, onKeyDown, ...rest }, api) {
+export const Canvas = forwardRef<CanvasApi, CanvasProps>(function Canvas({ label, bounds, insets = NO_INSETS, start, world, pins, children, onGround, onTwice, onSeen, onGrab, calm = false, wheel: turns = "pan", className, onKeyDown, ...rest }, api) {
   const root = useRef<HTMLDivElement>(null);
   const ground = useRef<HTMLDivElement>(null);
   const plane = useRef<HTMLDivElement>(null);
   const live = useRef<Camera>(start ?? { x: 0, y: 0, z: 1 });
   const view = useRef<View>({ size: { w: 0, h: 0 }, insets });
   const all = useRef(new Set<Pin>());
+  const watching = useRef(new Set<() => void>());
   const placed = useRef(false);
   const wanted = useRef({ start, bounds });
   wanted.current = { start, bounds };
@@ -130,6 +168,7 @@ export const Canvas = forwardRef<CanvasApi, CanvasProps>(function Canvas({ label
       ground.current.style.backgroundPosition = `${x}px ${y}px`;
     }
     for (const pin of all.current) place(pin);
+    for (const step of watching.current) step();
   }, [place]);
   const commit = useCallback(() => {
     const camera = { ...live.current };
@@ -138,8 +177,17 @@ export const Canvas = forwardRef<CanvasApi, CanvasProps>(function Canvas({ label
     setSee(now);
   }, []);
   const resting = useRef<ReturnType<typeof setTimeout>>();
+  const hand = useRef<Hand | null>(null);
+  const pull = useCallback(() => {
+    const h = hand.current;
+    if (!h?.drags || !h.grab) return;
+    const p = toWorld(live.current, view.current, h.at);
+    h.grab.move({ x: p.x - h.from.x, y: p.y - h.from.y }, { ctrl: h.ctrl });
+  }, []);
   const moved = useCallback(() => {
     write();
+    // what is held stays under the hand when the ground moves
+    pull();
     root.current?.setAttribute("data-moving", "");
     clearTimeout(resting.current);
     resting.current = setTimeout(() => {
@@ -151,7 +199,7 @@ export const Canvas = forwardRef<CanvasApi, CanvasProps>(function Canvas({ label
     const far = Math.hypot(now.x - was.camera.x, now.y - was.camera.y) * now.z > STEP * view.current.size.w;
     const by = now.z / was.camera.z;
     if (far || by > ZOOMED || by < 1 / ZOOMED || distanceOf(now.z, was.distance) !== was.distance) commit();
-  }, [commit, write]);
+  }, [commit, write, pull]);
   useEffect(() => () => clearTimeout(resting.current), []);
   useEffect(() => void (see && onSeen?.(see)), [see, onSeen]);
   // what React just drew is where the camera is now, not where it was when React began
@@ -176,7 +224,7 @@ export const Canvas = forwardRef<CanvasApi, CanvasProps>(function Canvas({ label
     (to: Camera, jump: boolean) => {
       halt();
       const way = flight(live.current, to, view.current);
-      if (jump || calm || !way.ms) {
+      if (jump || calm || motionStilled() || !way.ms) {
         live.current = to;
         return moved();
       }
@@ -212,6 +260,14 @@ export const Canvas = forwardRef<CanvasApi, CanvasProps>(function Canvas({ label
       zoom: (step) => go(zoomAt(live.current, view.current, middle(view.current), step ? stop(live.current.z, step) : 1), false),
       whole: (jump = false) => go(fit(wanted.current.bounds, view.current), jump),
       under: (e) => toWorld(live.current, view.current, on(e)),
+      show: (box) => {
+        const to = bring(live.current, view.current, box);
+        if (to !== live.current) go(to, false);
+      },
+      watch: (step) => {
+        watching.current.add(step);
+        return () => void watching.current.delete(step);
+      },
     }),
     [go, on],
   );
@@ -248,49 +304,116 @@ export const Canvas = forwardRef<CanvasApi, CanvasProps>(function Canvas({ label
       if ((e.target as Element).closest?.("[data-scroll]") && !e.ctrlKey) return;
       e.preventDefault();
       const px = e.deltaMode === 1 ? 16 : 1;
-      if (e.ctrlKey || e.metaKey || (turns === "zoom" && notched(e) && !e.shiftKey)) {
+      const clicks = notches(e);
+      const down = clicks ? clicks * NOTCH : e.deltaY * px;
+      if (e.ctrlKey || e.metaKey || (turns === "zoom" && clicks && !e.shiftKey)) {
         // two fingers come in small steps, a mouse in large ones
-        const turned = e.deltaY * px;
+        const turned = down;
         by(zoomAt(live.current, view.current, on(e), live.current.z * Math.exp(-turned * (Math.abs(turned) < 40 ? 0.01 : 0.0018))));
-      } else by(panBy(live.current, -(e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX) * px, -(e.shiftKey && !e.deltaX ? 0 : e.deltaY) * px));
+      } else if (e.shiftKey && !e.deltaX) by(panBy(live.current, -down, 0));
+      else by(panBy(live.current, -e.deltaX * px, -down));
     };
     // not passive: the page behind must neither scroll nor zoom
     el.addEventListener("wheel", wheel, { passive: false });
     return () => el.removeEventListener("wheel", wheel);
   }, [by, on, turns]);
 
-  const hand = useRef<{ id: number; x: number; y: number; drags: boolean } | null>(null);
   const space = useRef(false);
+  /** A drag has just ended, or was given up with the button still down: the click that follows is none. */
+  const dragged = useRef(false);
+  const edging = useRef(0);
+  const edge = useCallback(() => {
+    if (edging.current) return;
+    let was: number | null = null;
+    const step = (now: number) => {
+      const h = hand.current;
+      const { size, insets: i } = view.current;
+      // only towards the side it is pulled to: what stands at an edge can be taken away from it in peace
+      const deep = (at: number, begun: number, least: number, most: number) => (at < begun ? -Math.min(1, Math.max(0, (least + EDGE - at) / EDGE)) : Math.min(1, Math.max(0, (at - most + EDGE) / EDGE)));
+      const [x, y] = h?.drags && h.grab ? [deep(h.at.x, h.begun.x, i.left, size.w - i.right), deep(h.at.y, h.begun.y, i.top, size.h - i.bottom)] : [0, 0];
+      if (!x && !y) return void (edging.current = 0);
+      const px = (EDGE_PACE * Math.min(50, now - (was ?? now - 16))) / 1000;
+      was = now;
+      live.current = panBy(live.current, -x * px, -y * px);
+      moved();
+      edging.current = requestAnimationFrame(step);
+    };
+    edging.current = requestAnimationFrame(step);
+  }, [moved]);
+  /** The hand lets go, whichever way it came to that. */
+  const letGo = useCallback((how: "end" | "cancel") => {
+    const h = hand.current;
+    if (!h) return;
+    hand.current = null;
+    cancelAnimationFrame(edging.current);
+    edging.current = 0;
+    if (!h.drags) return;
+    dragged.current = true;
+    const el = root.current;
+    if (el?.hasPointerCapture?.(h.id)) el.releasePointerCapture(h.id);
+    el?.removeAttribute("data-hand");
+    h.grab?.[how]();
+  }, []);
+  useEffect(() => {
+    const key = (e: globalThis.KeyboardEvent) => {
+      const h = hand.current;
+      if (!h?.drags || !h.grab) return;
+      if (e.key === "Escape" && e.type === "keydown") {
+        e.preventDefault();
+        e.stopPropagation();
+        letGo("cancel");
+      } else if (e.key === "Control" && h.ctrl !== (e.type === "keydown")) {
+        h.ctrl = e.type === "keydown";
+        pull();
+      } else if (e.key === "Alt") e.preventDefault(); // a menu would take the keyboard away
+    };
+    window.addEventListener("keydown", key, true);
+    window.addEventListener("keyup", key, true);
+    return () => {
+      window.removeEventListener("keydown", key, true);
+      window.removeEventListener("keyup", key, true);
+      letGo("cancel");
+    };
+  }, [letGo, pull]);
+
   const down = (e: PointerEvent<HTMLDivElement>) => {
-    const free = !(e.target as Element).closest("[data-thing], button, a, input, textarea, [contenteditable], [data-panel]");
-    if (e.button === 1 || (e.button === 0 && (free || space.current))) {
-      halt();
-      hand.current = { id: e.pointerId, x: e.clientX, y: e.clientY, drags: false };
-      if (e.button === 1) e.preventDefault();
-    }
+    halt();
+    if (hand.current) return;
+    dragged.current = false;
+    const target = e.target as Element;
+    if (target.closest("[data-panel], input, textarea, [contenteditable]")) return;
+    const grounds = e.button === 1 || (e.button === 0 && space.current);
+    const grab = !grounds && e.button === 0 ? (onGrab?.(e) ?? null) : null;
+    if (!grounds && !grab && (e.button !== 0 || target.closest(HELD))) return;
+    const at = on(e);
+    hand.current = { id: e.pointerId, begun: at, at, from: toWorld(live.current, view.current, at), drags: false, ctrl: e.ctrlKey, grab };
+    if (e.button === 1) e.preventDefault();
   };
   const move = (e: PointerEvent<HTMLDivElement>) => {
     const h = hand.current;
     if (!h || h.id !== e.pointerId) return;
+    const at = on(e);
     if (!h.drags) {
-      if (Math.hypot(e.clientX - h.x, e.clientY - h.y) < SLOP) return;
+      if (Math.hypot(at.x - h.begun.x, at.y - h.begun.y) < SLOP) return;
       h.drags = true;
       root.current?.setPointerCapture?.(e.pointerId);
-      root.current?.setAttribute("data-hand", "");
+      root.current?.setAttribute("data-hand", h.grab ? "holds" : "");
+      h.grab?.begin?.();
     }
-    by(panBy(live.current, e.clientX - h.x, e.clientY - h.y));
-    [h.x, h.y] = [e.clientX, e.clientY];
+    const was = h.at;
+    h.at = at;
+    h.ctrl = e.ctrlKey;
+    if (h.grab) {
+      pull();
+      edge();
+    } else by(panBy(live.current, at.x - was.x, at.y - was.y));
   };
-  const dragged = useRef(false);
   const up = (e: PointerEvent<HTMLDivElement>) => {
-    const h = hand.current;
-    if (!h || h.id !== e.pointerId) return;
-    hand.current = null;
-    root.current?.removeAttribute("data-hand");
-    dragged.current = h.drags;
-    if (h.drags) requestAnimationFrame(() => (dragged.current = false));
+    if (hand.current?.id === e.pointerId) letGo(e.type === "pointerup" ? "end" : "cancel");
+    // the click comes in the same moment as the release, if one comes at all
+    if (e.type === "pointerup" && dragged.current) requestAnimationFrame(() => (dragged.current = false));
   };
-  const bare = (e: MouseEvent) => !dragged.current && !(e.target as Element).closest("[data-thing], button, a, input, textarea, [data-panel]");
+  const bare = (e: MouseEvent) => !(e.target as Element).closest(HELD);
 
   const keys = (e: KeyboardEvent<HTMLDivElement>) => {
     onKeyDown?.(e);
@@ -323,17 +446,19 @@ export const Canvas = forwardRef<CanvasApi, CanvasProps>(function Canvas({ label
       onPointerMove={move}
       onPointerUp={up}
       onPointerCancel={up}
+      onLostPointerCapture={(e) => e.target === root.current && up(e)}
+      onClickCapture={(e) => dragged.current && (e.stopPropagation(), e.preventDefault())}
       onKeyDown={keys}
       onKeyUp={(e) => void (e.key === " " && (space.current = false))}
       onClick={(e) => bare(e) && onGround?.(self.under(e), e)}
       onDoubleClick={(e) => bare(e) && onTwice?.(self.under(e), e)}
     >
       <div ref={ground} className="lm-cv__ground" aria-hidden />
-      <div ref={plane} className="lm-cv__world">
+      <div ref={plane} className="lm-cv__world" style={{ left: 0 }}>
         {drawn && world(drawn)}
       </div>
       <Pins.Provider value={pin}>
-        <div className="lm-cv__pins">{drawn && pins?.(drawn)}</div>
+        <div className="lm-cv__pins" style={{ left: 0 }}>{drawn && pins?.(drawn)}</div>
       </Pins.Provider>
       {children}
     </div>
