@@ -15,6 +15,7 @@ import "./openwork/openwork.css";
 import "./voice/voice.css";
 import "./consult/consult.css";
 import "./journey/journey.css";
+import "./interview/interview.css";
 import "./home/home.css";
 import "./needs/needs.css";
 import "./her/her.css";

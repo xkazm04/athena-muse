@@ -37,6 +37,8 @@ export class FakeError extends Error {
 export interface FakeOptions {
   plans?: readonly BuildUpPlan[];
   sentences?: readonly string[];
+  /** The questions are a talk (lumen/interview). Without it the first one has something to touch, so the stage asks. */
+  talk?: boolean;
   /** Words she narrates while she reads. */
   reading?: string;
 }
@@ -94,6 +96,13 @@ export class FakeEngine {
     return b;
   }
 
+  /** One she has read already, with its questions on the stage. */
+  read(sentence: string): BuildUp {
+    const { id } = this.start({ sentence });
+    this.say(id, {});
+    return this.get(id);
+  }
+
   start(body: NewBuildUpBody): BuildUp {
     const id = `bld_fake${++this.n}`;
     const b: BuildUp = {
@@ -122,7 +131,8 @@ export class FakeEngine {
     const ev: BuildUpEvent[] = [{ type: "start", turn_id: turn, engine: b.engine, simulated: true, seq: ++seq }];
     const words = (s: string) => s.split(/(?<= )/).forEach((delta) => ev.push({ type: "text", delta, turn_id: turn, seq: ++seq }));
     if (!b.plan) {
-      const plan = planFor(b.sentence, this.opts.plans, this.opts.sentences);
+      const read = planFor(b.sentence, this.opts.plans, this.opts.sentences);
+      const plan = this.opts.talk ? read : { ...read, questions: read.questions.map((q, i) => (i ? q : { ...q, material: q.material ?? { items: [] } })) };
       words(this.opts.reading ?? `I can already picture part of it. ${plan.questions.length} questions fill in the rest; hover an option to preview it.`);
       b = this.put({ ...b, plan }, null);
     } else if (body.question && body.text) {

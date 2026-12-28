@@ -133,7 +133,7 @@ export function followHome(): () => void {
   };
   void loadHome();
   const stop = useMain.subscribe((s, was) => {
-    if (s.spaces !== was.spaces || s.waiting !== was.waiting || s.turnDone !== was.turnDone || s.resynced !== was.resynced) again();
+    if (s.spaces !== was.spaces || s.waiting !== was.waiting || s.turnDone !== was.turnDone || s.buildupsRev !== was.buildupsRev || s.resynced !== was.resynced) again();
   });
   // they are back after they were away: other things are new now
   const returned = useHome.subscribe((s, was) => s.seen !== was.seen && again());

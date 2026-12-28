@@ -82,7 +82,7 @@ place, so *Today*, *Everything* and her corner say the same number. What a sched
 nobody has to do anything about it.
 
 It has one order over all projects. First what is late, because somebody may be waiting for it. Then what may have
-happened, before it is done twice. Then what she cannot do without a yes, then her questions, and last what stands still
+happened, before it is done twice. Then what she cannot do without a yes, the paper of a new project among it, then her questions, and last what stands still
 until somebody helps. These five take turns, each with what waits longest in it: the first of each, then the second of
 each. So ten old cards do not hide the one promise that is late.
 

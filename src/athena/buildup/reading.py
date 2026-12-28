@@ -13,11 +13,12 @@ from __future__ import annotations
 
 import json
 import typing
-from typing import Any, Literal
+from typing import Any, Literal, NamedTuple
 
 from athena import language
 from athena.buildup import plan as plans
 from athena.buildup import rules
+from athena.buildup.mend import mend
 from athena.calls import call_model, first_object, json_values
 from athena.connectors._fence import cut_text, wrap_untrusted
 from athena.contracts import (
@@ -26,15 +27,18 @@ from athena.contracts import (
     OPTION_LABEL_MAX,
     PART_LABEL_MAX,
     Answer,
+    BuildUpHeard,
     BuildUpPlan,
     Locale,
     PartGlyph,
     PartSourceKind,
     Profile,
+    ProfileEvidence,
     Question,
 )
 from athena.engine import Engine, EngineError
 from athena.own import words as own_words
+from athena.pages import can
 
 if typing.TYPE_CHECKING:
     from athena.app import Daemon
@@ -42,10 +46,13 @@ if typing.TYPE_CHECKING:
 PLAN_HEADING = "## Reading a request into a build-up plan"
 SOFTWARE_HEADING = "## When the request is for software"
 ONLY_PLAN_HEADING = "## This one is only planned"
+TALK_HEADING = "## How the talk goes"
+FACTS_MIN = 2  # questions for bare facts in a talk about something new
 WORDS_HEADING = "## Reading the person's own words as an answer"
 GOLDEN_LINE = "Earlier golden path: "  # a grown build-up's earlier replay, which the scripted engine reads
 KEEP_KEY = "keep"  # a grown plan: the questions whose earlier answers still hold
 REPAIRS = 1
+LINE_MAX = 400  # what she says about somebody's own words
 #: Where software is built (idea.py): still to be asked, or nowhere, because it is only planned.
 Where = Literal["ask", "nowhere"]
 #: What the plan is told of a project it grows that was not built up, at most.
@@ -56,19 +63,21 @@ PROJECT_FACT_CHARS = 240
 PROJECT_SCHEDULES = 12
 
 _SCHEMA = f"""{{
-  "reading": "one or two plain sentences: how you read the request",
+  "reading": "one or two plain sentences to the person: what you understood",
+  "heard": [{{"what": "a fact they told, by its name", "value": "its day, sum or number, as they said it"}}],
   "title": "at most {BUILDUP_TITLE_MAX} characters, a question when the request is one",
   "title_key": "optional: the title's key words, exactly as they stand in it (the date, the thing)",
   "request": "the request as you restate it, in the person's terms",
   "domain": "plain words, like Money & tax",
   "profile": {{"stakes": 0-3, "reversibility": 0-2, "unknowns": 0-2, "parties": 0-3, "sensitivity": 0-2,
     "recurrence": "one_off | recurring | ongoing", "horizon": "hours | weeks | months",
-    "expertise": "novice | practitioner | expert", "evidence": ["the dominant kind first", ...]}},
+    "expertise": "novice | practitioner | expert", "evidence": ["the dominant first, of:
+      {" | ".join(typing.get_args(ProfileEvidence))}"]}},
   "intake": "{" | ".join(rules.INTAKES)}",
   "archetype": "{" | ".join(rules.ARCHETYPES)}",
   "questions": [{{"id": "goal", "module": "{" | ".join(rules.MODULES)}",
-    "kind": "choice | multi | scale | assume", "ask": "at most {ASK_TEXT_MAX} characters",
-    "short": "its name in a list", "why": "Why I ask: what the answer changes",
+    "kind": "choice | multi | scale | assume | words", "ask": "at most {ASK_TEXT_MAX} characters",
+    "short": "its name in a list", "why": "what the answer changes on the page, one sentence",
     "statement": "assume only: what you will assume", "ends": ["scale only: one end", "the other"],
     "suggest": ["the suggested option's value; for multi every value you suggest"],
     "because": "why you suggest it",
@@ -116,6 +125,39 @@ Rules:
   never leaves this computer: an option that would is locked, with the rule.
 - Read what a connected account can give instead of asking for it.
 - Plain words throughout, never technical vocabulary."""
+
+TALK = f"""{TALK_HEADING}
+The person sees one question at a time, beside a page that changes with every answer. You talk as a good
+friend who happens to know the trade: no praise, no jargon, no exclamation marks.
+
+- `heard`: every fact their sentence tells already (a day, a sum, a number, a name, what may not happen), as
+  they said it. Nothing you worked out or suppose. Never ask for what stands there.
+- **Three or four questions**, no more: one or two are added later from what they tell. Ask only what
+  changes the page: what an ordinary
+  day with this looks like, what decides whether it goes well, what is fixed. What you can sensibly assume
+  you assume, without a question.
+- **Two of them, at least, ask for the figures without which nothing can be worked out**: the days, the
+  amounts, how many there are in all. These are of kind `words`: only the person can know the answer. Ask
+  plainly, several of one sort at once ("Which days are fixed, and what does each cost?"). No `suggest`, no
+  `because`; `options` only for two to four likely answers of a few words, without `adds`, else [].
+  Never more than two of them one after the other. First the thing itself, then the figures.
+- At most two may ask what a page hangs on and people forget to say, and only when the answer changes it,
+  in your own words and about their own things: which days or things are not theirs to move; when two want
+  the same evening, which goes first; who else acts on this, and whether they open the page or hear it
+  from the person; what the person does with it on an ordinary day, and where they are then; what must
+  never be missed, however small; which kinds of things there are. What you can work out by playing an
+  ordinary day through you propose instead: as a question of kind `assume`, or not at all.
+- When two things they said do not go together, that is a question.
+- A question of module `after` only when they spoke of what comes later.
+
+{{can}}
+
+When what they want hangs on something a page cannot do, say so in `reading` in one plain sentence, and let
+a question be how it works all the same, with ways through that a page can do as its options."""
+
+
+def talk_rules() -> str:
+    return TALK.replace("{can}", can.text())
 
 
 SOFTWARE = f"""{SOFTWARE_HEADING}
@@ -177,7 +219,8 @@ def _frame(
     where: Where | None = None,
     locale: Locale = "en",
 ) -> str:
-    lines = [RULES, ""]
+    # what a project keeps on asking in a later round is only what changed: no talk from the beginning
+    lines = [RULES, "", talk_rules() if earlier is None and about is None else can.text(), ""]
     if where is not None:
         lines += [SOFTWARE if where == "ask" else ONLY_PLAN, ""]
     if (words := language.json_lines(locale)) is not None:  # ADR 0089: her questions in the person's language
@@ -277,14 +320,23 @@ def write_plan(
         where=where,
         locale=language.of(daemon.settings),
     )
+    new = earlier is None and about is None and not engine.simulated
+    first: tuple[plans.Read, list[str]] | None = None  # good but for the questions it does not ask
     for attempt in range(REPAIRS + 1):
         text = call_model(daemon, engine, space_id, messages, "design", "buildup:plan")
         if where == "ask" and (found := plans.software(first_object(text, "software"))) is not None:
             return found, []
         raw = first_object(text, "questions")
-        result = plans.read(raw, profile=profile, connected=connected)
+        result = plans.read(mend(raw), profile=profile, connected=connected)
         if result.plan is not None:
-            return result, keep_of(raw)
+            facts = sum(q["kind"] == "words" for q in result.plan["questions"])
+            if not new or facts >= FACTS_MIN or attempt == REPAIRS:
+                return result, keep_of(raw)
+            first = (result, keep_of(raw))
+            few = f"it asks {facts} question(s) of kind `words`; at least {FACTS_MIN} must ask for figures"
+            result = result._replace(problems=[few])
+        elif first is not None:
+            return first
         if attempt == REPAIRS:
             raise EngineError(
                 "She could not write a plan under the schema: " + "; ".join(result.problems[:3])
@@ -302,34 +354,92 @@ def write_plan(
     raise EngineError("She could not write a plan")  # pragma: no cover - the loop returns or raises
 
 
+class Talk(NamedTuple):
+    """What she is told of the talk when she reads somebody's own words."""
+
+    sentence: str
+    heard: list[BuildUpHeard]
+    later: list[Question]  # the questions that apply and are still open, after this one
+    more: bool  # whether she may still add a question of her own
+
+
 def words_messages(
-    question: Question, suggest: list[str], text: str, locale: Locale = "en"
+    question: Question, suggest: list[str], text: str, locale: Locale = "en", talk: Talk | None = None
 ) -> list[dict[str, Any]]:
     many = "one or more values" if rules.takes_many(question) else "exactly one value"
+    if question["kind"] == "words":
+        many = "one value or none"
     lines = [
         WORDS_HEADING,
-        "The person answered a question in their own words. Read which options their words choose.",
+        "You are Athena, making a page of their own with somebody. They answered your question in their own",
+        "words. Read all of it: words that choose none of the options are as good an answer as any.",
+    ]
+    if talk is not None:
+        lines.append(f"What they first said: {json.dumps(talk.sentence, ensure_ascii=False)}")
+        if talk.heard:
+            lines.append(
+                "What you know by now: " + "; ".join(f"{h['what']}: {h['value']}" for h in talk.heard)
+            )
+    lines += [
         f"Question: {question['ask']}",
         f"Kind: {question['kind']} ({many})",
         "Options (value: label); a locked one is never chosen:",
+        *_offered(question),
+        "Suggested: " + ", ".join(suggest),
     ]
-    for o in question["options"]:
-        lock = f" [locked: {o['locked']}]" if "locked" in o else ""
-        lines.append(f"- {o['value']}: {o['label']}{lock}")
-    lines.append("Suggested: " + ", ".join(suggest))
-    lines.append(
-        'Answer with one JSON object only: {"values": ["an option value", ...], "line": "one plain sentence: '
-        'how you read their words"}'
-    )
+    if talk is not None and talk.later:
+        lines.append("You would ask next:")
+        for q in talk.later:
+            lines.append(f"* {q['id']} ({q['kind']}): {q['ask']}")
+            lines += [f"  - {o['value']}: {o['label']}" for o in q["options"] if "locked" not in o]
+    lines += [
+        "",
+        can.text(),
+        "",
+        "Answer with one JSON object only:",
+        '{"values": ["an option value", ...], "heard": [{"what": "...", "value": "..."}], "line": "...",',
+        ' "open": true or false, "answered": {"a later question": ["its values"]},',
+        ' "rest": {"a later question": "..."}, "next": null}',
+        "- `values`: the options their words choose, [] when they choose none. Never one they did not mean.",
+        "- `heard`: every fact in these words, asked for or not: a day, a sum, a number, a name, a habit,",
+        "  what must not happen. Each by its name in a few words, its value as they said it. Nothing you",
+        "  worked out yourself.",
+        "  What puts right something you know already has the same name as there.",
+        "- `open`: true when your question is still not answered by what they said.",
+        "- `line`: one or two short sentences to them, no question, no praise: what you understood; when it",
+        "  is still open, say what is, and what you go on with until they say otherwise, your suggestion.",
+        "  When what they want is something a page cannot do, say so here plainly.",
+        "- `answered`: which of the later questions these words answer too; for one of kind words that they",
+        "  have told already, []. Those are not asked any more. Leave out what they do not answer.",
+        "- `rest`: a later question of kind words they have told a part of, asked anew: only for the part",
+        "  you still do not know, never again for what they said. {} when there is none.",
+    ]
+    if talk is not None and talk.more:
+        lines += [
+            "- `next`: only when two things they said do not go together, or when a page cannot do what they",
+            '  want and they must choose how it works all the same: {"ask": "one question", "why": "what the',
+            '  answer changes on the page", "options": ["two to four short answers a page can hold"]}.',
+            "  Else null.",
+        ]
     if (words := language.json_lines(locale)) is not None:  # ADR 0089: her line in the person's language
         lines.append(words)
     return [{"role": "system", "content": "\n".join(lines)}, {"role": "user", "content": text}]
+
+
+def _offered(question: Question) -> list[str]:
+    out = []
+    for o in question["options"]:
+        lock = f" [locked: {o['locked']}]" if "locked" in o else ""
+        out.append(f"- {o['value']}: {o['label']}{lock}")
+    return out
 
 
 def check_values(question: Question, values: list[str]) -> str | None:
     """Why these values are not an answer to the question; None when they are."""
     by_value = {o["value"]: o for o in question["options"]}
     if not values:
+        if question["kind"] == "words":  # their words are the answer, or it stays open
+            return None
         return "choose at least one option"
     for v in values:
         if v not in by_value:
@@ -343,30 +453,95 @@ def check_values(question: Question, values: list[str]) -> str | None:
     return None
 
 
+class Words(NamedTuple):
+    """What somebody's own words came to. Words that choose nothing are no error: `values` is empty."""
+
+    values: list[str]
+    line: str  # what she says to them
+    heard: tuple[dict[str, str], ...]
+    answered: dict[str, list[str]]  # later questions they answered too
+    rest: dict[str, str]  # later questions they told a part of, asked for the rest alone
+    next: Question | None  # one more question, not in the plan yet
+
+
+def _next(raw: Any, module: Any) -> Question | None:
+    """A question she adds, when it is whole; one that is not is not asked."""
+    if not isinstance(raw, dict):
+        return None
+    given = [o for o in raw["options"] if isinstance(o, str)] if isinstance(raw.get("options"), list) else []
+    return more(raw.get("ask"), raw.get("why"), given, module)
+
+
+def more(ask: Any, why: Any, options: list[str], module: Any) -> Question | None:
+    """A question for the person's own words, from what a model gave; None when it cannot be asked."""
+    ask, why = (" ".join(x.split()) if isinstance(x, str) else "" for x in (ask, why))
+    if not 1 <= len(ask) <= ASK_TEXT_MAX or not 1 <= len(why) <= plans.TEXT_MAX:
+        return None
+    labels = [x for x in (" ".join(o.split()) for o in options) if 1 <= len(x) <= OPTION_LABEL_MAX]
+    return {
+        "id": "",
+        "module": module,
+        "kind": "words",
+        "ask": ask,
+        "why": why,
+        "suggest": [],
+        "because": "",
+        "options": [{"value": f"o{i}", "label": x} for i, x in enumerate(labels[: plans.QUICK_MAX], 1)],
+    }
+
+
+def _chosen(question: Question, raw: Any) -> list[str]:
+    """The values of an answer that hold for this question; [] when they are no answer to it."""
+    values = list(dict.fromkeys(v for v in raw if isinstance(v, str))) if isinstance(raw, list) else []
+    there = {o["value"] for o in question["options"] if "locked" not in o}
+    values = [v for v in values if v in there]
+    if values and rules.takes_many(question):
+        values += [o["value"] for o in question["options"] if o.get("required") and o["value"] not in values]
+    return values if check_values(question, values) is None else []
+
+
 def read_words(
-    daemon: Daemon, engine: Engine, space_id: str, question: Question, suggest: list[str], text: str
-) -> tuple[list[str], str]:
-    """The options the person's words choose, and her line about it; EngineError when the engine fails
-    or its answer is not an answer to the question."""
+    daemon: Daemon,
+    engine: Engine,
+    space_id: str,
+    question: Question,
+    suggest: list[str],
+    text: str,
+    talk: Talk | None = None,
+) -> Words:
+    """What the person's own words tell and choose. EngineError only when the engine fails: an answer of hers
+    that cannot be read is as if the words chose nothing, since they are kept either way."""
     answer = call_model(
         daemon,
         engine,
         space_id,
-        words_messages(question, suggest, text, language.of(daemon.settings)),
+        words_messages(question, suggest, text, language.of(daemon.settings), talk),
         "design",
         "buildup:words",
     )
     found = next((v for v in json_values(answer, "values") if isinstance(v, dict) and "values" in v), None)
-    values = found.get("values") if found is not None else None
-    if not isinstance(values, list) or not all(isinstance(v, str) for v in values):
-        raise EngineError("She could not read your words as one of the options; choose one, or say it again")
-    values = list(dict.fromkeys(values))
-    if rules.takes_many(question):
-        values += [o["value"] for o in question["options"] if o.get("required") and o["value"] not in values]
-    why = check_values(question, values)
-    if why is not None:
-        raise EngineError(
-            f"She read your words as an answer she cannot take ({why}); choose one, or say it again"
-        )
-    line = found.get("line") if found is not None else None
-    return values, " ".join(line.split())[:240] if isinstance(line, str) else ""
+    if found is None:
+        return Words([], "", (), {}, {}, None)
+    line, later = found.get("line"), {q["id"]: q for q in talk.later} if talk is not None else {}
+    answered: dict[str, list[str]] = {}
+    for qid, values in found["answered"].items() if isinstance(found.get("answered"), dict) else ():
+        q = later.get(qid)
+        if q is not None and ((held := _chosen(q, values)) or q["kind"] == "words"):
+            answered[qid] = held
+    rest = found["rest"] if isinstance(found.get("rest"), dict) else {}
+    asks = {k: " ".join(v.split()) for k, v in rest.items() if isinstance(v, str)}
+    return Words(
+        _chosen(question, found.get("values")),
+        " ".join(line.split())[:LINE_MAX] if isinstance(line, str) else "",
+        plans.heard(found.get("heard")),
+        answered,
+        {
+            k: v
+            for k, v in asks.items()
+            if k in later
+            and k not in answered
+            and later[k]["kind"] == "words"
+            and 1 <= len(v) <= ASK_TEXT_MAX
+        },
+        _next(found.get("next"), question["module"]) if talk is not None and talk.more else None,
+    )

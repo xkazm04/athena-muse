@@ -893,6 +893,7 @@ export const codes = {
   "codes.openwork.idea.unmade": "تعذّر إنشاء المجلد: {reason}. لم يبقَ شيء هناك.",
   "codes.openwork.idea.left": "تعذّر إنشاء المجلد: {reason}. ما زال شيء منه في {folder}. احذفه بنفسك، أو اختر مكانًا آخر.",
   "codes.openwork.onboard.consent": "اختر أحد الخيارين. لا تأخذ هذا من الكلام أبدًا.",
+  "codes.openwork.onboard.no_option": "هذه الكلمات لا تختار أيًا من الخيارات هنا. اختر واحدًا، أو قلها بطريقة أخرى.",
   "codes.openwork.roadmap.running": "تشغيلٌ يعمل على هذا الهدف. أوقف التشغيل أولًا.",
   "codes.openwork.roadmap.review": "جزء مكتمل لهذا الهدف ينتظر توقيعك. أدخله أو اتركه أولًا.",
   "codes.openwork.roadmap.orphan": "ما زالت تحت إحدى الأولويات أهداف. انقلها أو استبعدها أولًا.",

@@ -322,7 +322,7 @@ function Words({ view, talk, kind, down }: Hung<"words">) {
   };
   return (
     <div className="lm-tl-sheet" style={nth(0)}>
-      <textarea ref={field} dir={wordsDir(text)} rows={3} value={text} maxLength={2000} aria-label={t("talk.field.own")} placeholder={kind.invite ?? t("talk.field.own")} onChange={(e) => setText(e.currentTarget.value)} onKeyDown={key} onInput={() => talk?.typed()} />
+      <textarea ref={field} dir={text ? wordsDir(text) : undefined} rows={3} value={text} maxLength={2000} aria-label={t("talk.field.own")} placeholder={kind.invite ?? t("talk.field.own")} onChange={(e) => setText(e.currentTarget.value)} onKeyDown={key} onInput={() => talk?.typed()} />
       <button type="button" className="lm-tl-take" disabled={!text.trim()} onMouseDown={noFocus} onClick={send}>
         {t("talk.reason.go")}
       </button>

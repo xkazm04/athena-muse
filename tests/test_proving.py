@@ -24,7 +24,6 @@ from athena import clock
 from athena.buildup import golden
 from athena.buildup import reading as reading_of_hers
 from athena.contracts.projects import BRIEF_MAX
-from athena.engine import EngineError
 
 PROVING = Path(__file__).resolve().parents[1] / "scripts" / "proving"
 sys.path.insert(0, str(PROVING))
@@ -303,13 +302,12 @@ def test_words_she_cannot_take_are_said_and_the_person_goes_on(
         here.one_question("/buildups/b", {"current": "q", "plan": {"questions": [question]}})
         return here
 
-    # her own sentence, so that a change of it is noticed here
-    with pytest.raises(EngineError) as e:
-        monkeypatch.setattr(reading_of_hers, "call_model", lambda *_: '{"values": []}')
-        monkeypatch.setattr(reading_of_hers.language, "of", lambda *_: "en")
-        daemon: Any = SimpleNamespace(settings=None)
-        reading_of_hers.read_words(daemon, daemon, "", cast("Any", question), ["a"], "words")
-    here = says(e.value.reason)
+    # she refuses nobody's words any more; a run of an app from before still counts it
+    monkeypatch.setattr(reading_of_hers, "call_model", lambda *_: '{"values": []}')
+    monkeypatch.setattr(reading_of_hers.language, "of", lambda *_: "en")
+    daemon: Any = SimpleNamespace(settings=None)
+    assert not reading_of_hers.read_words(daemon, daemon, "", cast("Any", question), ["a"], "words").values
+    here = says(play.REFUSED)
     assert put == [("PUT", "/buildups/b/answers/q", {"values": ["a"]})]
     assert fact["say"] in here.data["said"][-1]["text"] and "refused" in here.data["acts"][-1]
     with pytest.raises(play.EngineFailed):

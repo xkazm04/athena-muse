@@ -50,6 +50,11 @@ from athena.contracts import (
 from athena.report.validate import key_in
 
 ID = re.compile(r"[a-z][a-z0-9_-]{0,31}")
+HEARD_MAX = 24  # facts read out of one message
+HEARD_NAME_MAX, HEARD_VALUE_MAX = 60, 160
+FACTS_MAX = 3  # questions for bare facts (`words`) one plan may ask
+QUICK_MAX = 4  # quick answers beside one
+IN_A_ROW = 2  # of them, one after the other
 QUESTIONS_MAX = 12  # written; at most the budget's ceiling is asked
 OPTIONS_MIN, OPTIONS_MAX = 2, 8
 PARTS_MAX = 40
@@ -85,6 +90,7 @@ class Read(NamedTuple):
     decided: dict[str, str]  # question id -> why Athena answers it herself
     dropped: list[str]  # questions that changed nothing in the blueprint
     reading: str  # her narration, when the model wrote one
+    heard: tuple[dict[str, str], ...] = ()  # the facts the first sentence told already
 
 
 class Software(NamedTuple):
@@ -119,6 +125,22 @@ def _text(raw: Any, where: str, n: int, *, required: bool = True) -> str:
     if len(text) > n:
         raise _Bad(f"{where} is at most {n} characters ({len(text)} given)")
     return text
+
+
+def heard(raw: Any) -> tuple[dict[str, str], ...]:
+    """The facts she names out of the person's words, each with its name; what is no such pair is left out:
+    a fact she named badly is no reason to refuse the rest."""
+    out: dict[str, dict[str, str]] = {}
+    for x in raw if isinstance(raw, list) else []:
+        if not isinstance(x, dict):
+            continue
+        what, value = x.get("what"), x.get("value")
+        if isinstance(value, int | float) and not isinstance(value, bool):
+            value = str(value)
+        if isinstance(what, str) and isinstance(value, str) and what.strip() and value.strip():
+            name = " ".join(what.split())[:HEARD_NAME_MAX]
+            out[name.casefold()] = {"what": name, "value": " ".join(value.split())[:HEARD_VALUE_MAX]}
+    return tuple(out.values())[:HEARD_MAX]
 
 
 def _lines(raw: Any, where: str, *, at_least: int = 0) -> list[str]:
@@ -163,7 +185,8 @@ def profile_of(raw: Any) -> Profile:
     allowed = typing.get_args(ProfileEvidence)
     if not isinstance(evidence, list) or not evidence or len(set(map(str, evidence))) != len(evidence):
         raise _Bad("profile.evidence must list one or more kinds of evidence, the dominant first, once each")
-    out["evidence"] = [_one(e, allowed, "profile.evidence[]") for e in evidence]
+    # in words of its own: as good as none said, and no reason to have the whole plan written again
+    out["evidence"] = [e for e in evidence if e in allowed] or ["text"]
     return cast("Profile", out)
 
 
@@ -212,8 +235,8 @@ def _part(raw: Any, where: str) -> dict[str, Any]:
         out["detail"] = _text(raw["detail"], f"{where}.detail", TEXT_MAX)
     if role == "source" and raw.get("kind") is not None:
         out["kind"] = _one(raw["kind"], typing.get_args(PartSourceKind), f"{where}.kind")
-    if role == "tile" and raw.get("glyph") is not None:
-        out["glyph"] = _one(raw["glyph"], typing.get_args(PartGlyph), f"{where}.glyph")
+    if role == "tile" and raw.get("glyph") in typing.get_args(PartGlyph):
+        out["glyph"] = raw["glyph"]  # a drawing nobody has is left out: the panel stands without it
     if role == "output" and raw.get("gate") is True:
         out["gate"] = True
     if raw.get("when") is not None:
@@ -335,6 +358,18 @@ def _question(raw: Any, where: str, parts: set[str]) -> dict[str, Any]:
             raise _Bad(f"{where}.ends must name the scale's two ends")
         out["ends"] = [_text(e, f"{where}.ends[]", SHORT_MAX) for e in ends]
     options = raw.get("options")
+    if kind == "words":  # what only the person knows: quick answers at most, and nothing of hers to suggest
+        quick = options if isinstance(options, list) else []
+        out.update(suggest=[], because="", options=[])
+        plain = ("value", "label", "short", "detail")
+        for i, o in enumerate(quick[:QUICK_MAX]):
+            o = {k: v for k, v in o.items() if k in plain} if isinstance(o, dict) else o
+            out["options"].append(_option(o, f"{where}.options[{i}]", parts))
+        if len({o["value"] for o in out["options"]}) != len(out["options"]):
+            raise _Bad(f"{where}.options: each value once")
+        if raw.get("when") is not None:
+            out["when"] = _conditions(raw["when"], f"{where}.when")
+        return out
     if not isinstance(options, list) or not OPTIONS_MIN <= len(options) <= OPTIONS_MAX:
         raise _Bad(f"{where}.options holds {OPTIONS_MIN} to {OPTIONS_MAX} options")
     opts = [_option(o, f"{where}.options[{i}]", parts) for i, o in enumerate(options)]
@@ -468,6 +503,22 @@ def intake_first(questions: list[dict[str, Any]], intake: str) -> list[dict[str,
     return lead + [q for q in questions if q["id"] not in led]
 
 
+def spread(questions: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The questions with at most IN_A_ROW for bare facts one after the other, as long as there is another
+    that may come between: asked for nothing but figures, a person fills in a form."""
+    out: list[dict[str, Any]] = []
+    left = list(questions)
+    while left:
+        row = [q["kind"] for q in out[-IN_A_ROW:]]
+        full = row == ["words"] * IN_A_ROW
+        there = {q["id"] for q in out}
+        ready = [q for q in left if all(c["question"] in there for c in q.get("when", []))]
+        take = next((q for q in ready if q["kind"] != "words"), left[0]) if full else left[0]
+        out.append(take)
+        left.remove(take)
+    return out
+
+
 def read(
     raw: Any, *, profile: Profile | None = None, connected: list[str] | None = None, reading: bool = True
 ) -> Read:
@@ -493,7 +544,7 @@ def read(
                 ):
                     ch["gate"] = True
     # §8: locks the daemon applies; a model's own lock stays, in its words.
-    problems: list[str] = []
+    taken: list[str] = []  # questions nobody could answer
     for q in d["questions"]:
         for o in q["options"]:
             if "locked" not in o:
@@ -503,14 +554,17 @@ def read(
             if "locked" in o:
                 o.pop("required", None)
         locked = {o["value"] for o in q["options"] if "locked" in o}
-        if set(q["suggest"]) & locked:
-            problems.append(
-                f"question {q['id']}: it suggests a locked option ({', '.join(set(q['suggest']) & locked)})"
-            )
-        if all("locked" in o for o in q["options"]):
-            problems.append(f"question {q['id']}: every option is locked; offer one the person may choose")
-    if problems:
-        return Read(None, problems, {}, [], narration)
+        if q["options"] and len(locked) == len(q["options"]):
+            taken.append(q["id"])
+        elif set(q["suggest"]) & locked:  # what nobody may choose is not suggested; the next one is
+            free = [o["value"] for o in q["options"] if o["value"] not in locked]
+            q["suggest"] = [v for v in q["suggest"] if v not in locked] or free[:1]
+    d["questions"] = [q for q in d["questions"] if q["id"] not in taken]
+    for one in (*d["questions"], *d["parts"]):
+        if kept := [c for c in one.get("when", []) if c["question"] not in taken]:
+            one["when"] = kept
+        else:
+            one.pop("when", None)
     # Read, not asked: an evidence option whose sources a connected account reads is always chosen.
     decided: dict[str, str] = {}
     for q in d["questions"]:
@@ -546,7 +600,7 @@ def read(
         "budget": budget,
         "intake": intake,
         "archetype": rules.archetype(prof, d["_archetype"]),
-        "questions": intake_first(d["questions"], intake),
+        "questions": spread(intake_first(d["questions"], intake)),
         "parts": d["parts"],
         "gates": d["gates"],
         "locks": locks[: LINES_MAX * 2],
@@ -561,7 +615,12 @@ def read(
     ]
     built["questions"] = [q for q in built["questions"] if q["id"] not in dropped]
     # §3: the budget is a ceiling on what is asked; Athena decides the rest herself, and says so.
-    asked = [q for q in built["questions"] if q["id"] not in decided]
-    for q in asked[budget["ceiling"] :]:
+    # What only the person knows is never decided for them: it is asked, or (past FACTS_MAX) left out.
+    facts = [q["id"] for q in built["questions"] if q["kind"] == "words"]
+    built["questions"] = [q for q in built["questions"] if q["id"] not in facts[FACTS_MAX:]]
+    dropped += facts[FACTS_MAX:]
+    asked = [q for q in built["questions"] if q["id"] not in decided and q["kind"] != "words"]
+    for q in asked[max(1, budget["ceiling"] - len(facts[:FACTS_MAX])) :]:
         decided[q["id"]] = f"Within the budget of {budget['ceiling']} questions, I decided this one"
-    return Read(built, [], decided, dropped, narration)
+    told = heard(raw.get("heard")) if isinstance(raw, dict) else ()
+    return Read(built, [], decided, dropped, narration, told)

@@ -118,6 +118,11 @@
     inset-block-end 0.7s var(--lm-tl-ease);
 }
 
+/* words of another direction than the window stand in the middle too */
+[data-lumen] .lm-tl .lm-tl-say[dir]:is(:dir(ltr), :dir(rtl)) {
+  text-align: center;
+}
+
 [data-lumen]:lang(ar) .lm-tl-say {
   letter-spacing: 0;
 }
@@ -145,7 +150,7 @@
 }
 
 [data-lumen] .lm-tl-say span[data-old] {
-  opacity: 0.68;
+  opacity: 0.8;
 }
 
 /* what you said lies on her line for a moment, and hers makes room for it */

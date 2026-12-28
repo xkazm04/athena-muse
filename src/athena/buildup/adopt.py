@@ -776,9 +776,12 @@ def _words(
             values = _take_words(kept, question, text, lines)
             if values is None:  # a choice of hers: the engine reads which option the words mean
                 current = bp.given_of(kept["answers"]).get(question["id"]) or bp.suggested(question)
-                values, line = reading.read_words(
+                read = reading.read_words(
                     daemon, engine, str(kept.get("adopts") or ""), question, current, text
                 )
+                if not read.values:  # what a program may do in a folder is never settled by a guess
+                    raise ApiError("bad_request", said("openwork.onboard.no_option"))
+                values, line = read.values, read.line or line
             else:
                 session.store(daemon).put(kept, bump=False)
             kept = session.answer(daemon, buildup_id, question["id"], values, source="note", note=text)

@@ -9,6 +9,7 @@ import type { BuildUp, BuildUpEvent, BuildUpFolderBody, BuildUpSayBody, KindPayl
 import { DaemonError } from "../../lib/daemon";
 import { lumenRoute, toHash } from "../../main/route";
 import { reasonOf, useMain } from "../../main/store";
+import { talks } from "../interview/steps";
 import { said } from "../locale/said";
 import { t } from "../locale/t";
 import { beginTurn, endTurn, turnSimulated, turnText, useVoice } from "../shell/words";
@@ -136,8 +137,10 @@ export async function startBuildUp(sentence: string, grows?: string, reuses?: st
 export type SayBody = BuildUpSayBody & { profile?: Profile };
 
 export async function readBuildUp(body: SayBody = {}, you?: string): Promise<void> {
-  const id = useSession.getState().id;
+  const { id, buildup } = useSession.getState();
   if (!id) return;
+  // a talk shows her words itself (interview/): what she says is in the build-up that comes
+  const quiet = talks(buildup);
   reader?.abort();
   const ctl = new AbortController();
   reader = ctl;
@@ -163,11 +166,13 @@ export async function readBuildUp(body: SayBody = {}, you?: string): Promise<voi
         if (!accept(e)) return;
         switch (e.type) {
           case "start":
+            if (quiet) break;
             beginTurn(you ?? "");
             turnSimulated(e.simulated);
             spoke = true;
             break;
           case "text":
+            if (quiet) break;
             if (!spoke) beginTurn(you ?? "");
             spoke = true;
             turnText(e.delta);
