@@ -1,5 +1,5 @@
 // The acceptance ladder: an installer is tried on this computer, from an empty folder to nothing left behind, and
-// every rung says what it found (docs/features/packaging.md, ADR 0175).
+// every rung says what it found (docs/features/packaging.md, ADR 0183).
 //
 //   node scripts/release/accept.mjs <installer> [--upgrade-from <older installer>] [--browser] [--as-administrator] [--spoil <name>] [--report <file>]
 //

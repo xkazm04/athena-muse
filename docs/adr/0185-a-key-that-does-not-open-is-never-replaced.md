@@ -1,4 +1,4 @@
-# 0177 - A key that does not open is never replaced
+# 0185 - A key that does not open is never replaced
 
 Status: accepted; amends [0066](0066-people-are-not-devices.md)
 Date: 2026-12-28

@@ -1,5 +1,5 @@
 // What the release scripts share: the two cells of the support matrix, where a build leaves its things, and how
-// a program is run (docs/features/packaging.md, ADR 0175).
+// a program is run (docs/features/packaging.md, ADR 0183).
 
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";

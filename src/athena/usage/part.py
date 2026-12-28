@@ -70,7 +70,7 @@ class Usage:
         from athena import updates  # it reads the daemon, which is built with this part
 
         while True:
-            for part in (self.round, updates.poll):  # the second: is a newer Athena out (ADR 0176)
+            for part in (self.round, updates.poll):  # the second: is a newer Athena out (ADR 0184)
                 with contextlib.suppress(Exception):
                     await asyncio.to_thread(part, daemon)
             await asyncio.sleep(TICK_S)

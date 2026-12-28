@@ -2,7 +2,7 @@
 
 The desktop shell starts Athena's service, watches it and ends it (`apps/desktop/src-tauri/src/daemon.rs`; ADR 0002). An
 installed copy starts it with the Python that came with it, a development build with `uv run` in its checkout
-([the installers](packaging.md), ADR 0175).
+([the installers](packaging.md), ADR 0183).
 
 ## What the person sees
 

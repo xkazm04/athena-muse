@@ -1,4 +1,4 @@
-// Whether a newer Athena is out (ADR 0176): what the daemon knows of it, read once for the bar's line and for
+// Whether a newer Athena is out (ADR 0184): what the daemon knows of it, read once for the bar's line and for
 // Settings, and again when the window's event stream says it moved. The window asks nobody itself. The version whose
 // line was put away is kept on this computer, so the next one is told again.
 

@@ -155,7 +155,7 @@ fn chosen_data_dir(set: Option<std::ffi::OsString>, default: PathBuf) -> PathBuf
     }
 }
 
-/// The Python an installed Athena brings, in the shell's resource folder (ADR 0175).
+/// The Python an installed Athena brings, in the shell's resource folder (ADR 0183).
 const RUNTIME: &str = "runtime/python.exe";
 /// Isolated from the person's own Python settings and packages, and writing no bytecode beside the program:
 /// what is installed stays as the installer left it.

@@ -9,7 +9,7 @@ The same key opens what others seal for this install (ADR 0070): a parcel is a l
 the Curve25519 form of its receiver's signing key, so no second key has to be exchanged or read aloud.
 
 A key that is there and does not open here (the folder came from another computer, or from another account
-on this one) is never replaced (ADR 0177): it is how the others know this Athena. It is kept byte for
+on this one) is never replaced (ADR 0185): it is how the others know this Athena. It is kept byte for
 byte, and whoever asks for the key gets ``IdentityUnopened``, which says why sharing is off.
 """
 
