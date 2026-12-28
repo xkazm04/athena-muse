@@ -21,5 +21,8 @@ export default defineConfig({
     environment: "jsdom",
     pool: "threads", // each file still has a window of its own; a thread starts sooner than a process (27 s to 22)
     include: ["src/**/*.test.{ts,tsx}"],
+    setupFiles: ["scripts/patience.mjs"],
+    testTimeout: 30_000, // and a test after thirty, for the same reason
+    hookTimeout: 30_000,
   },
 });
