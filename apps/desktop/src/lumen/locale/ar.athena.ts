@@ -20,7 +20,7 @@ export const athena = {
   // her days
   "athena.days": "الأيام",
   "athena.days.none": "لم أفعل شيئًا بعد.",
-  "athena.days.last": { zero: "لم أعمل على شيء.", one: "عملت على {name}.", two: "عملت على {name} وعلى مشروع آخر.", few: "عملت على {name}، وعلى {n} مشاريع في المجموع.", many: "عملت على {name}، وعلى {n} مشروعًا في المجموع.", other: "عملت على {name}، وعلى {n} مشروع في المجموع." },
+  "athena.days.last": { zero: "عملت على {name}.", one: "عملت على {name}.", two: "عملت على {name} وعلى مشروع آخر.", few: "عملت على {name}، وعلى {n} مشاريع في المجموع.", many: "عملت على {name}، وعلى {n} مشروعًا في المجموع.", other: "عملت على {name}، وعلى {n} مشروع في المجموع." },
   "athena.days.last.us": "فعلت شيئًا خارج مشاريعك.",
   "athena.days.waits": "هناك ما ينتظرك.",
   "athena.days.did": "ما أُنجز، مشروعًا مشروعًا",

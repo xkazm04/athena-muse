@@ -70,7 +70,7 @@ beforeEach(() => {
   vi.mocked(api.spaceSites).mockResolvedValue([]);
   vi.mocked(api.spaceApps).mockResolvedValue([]);
   vi.mocked(api.listAgents).mockResolvedValue([]);
-  // the memory place, which "Open its memory" opens
+  // what she keeps for it, which its button opens
   vi.mocked(api.memory).mockResolvedValue({ rows: [], showing: 0, total: 0 });
   vi.mocked(api.forgotten).mockResolvedValue([]);
   vi.mocked(api.memoryConflicts).mockResolvedValue({ conflicts: [], total: 0 } as never);
@@ -145,8 +145,8 @@ describe("what she keeps here", () => {
     const after = within(panel("Memory")).getByRole("switch", { name: /^Core's facts reach this project/ });
     expect(after.getAttribute("aria-checked")).toBe("false");
     expect(after.textContent).toContain("Kept out: only this project's own memory");
-    await act(async () => void fireEvent.click(within(panel("Memory")).getByRole("button", { name: "Open its memory" })));
-    expect(useMain.getState().route).toEqual({ view: "memory", id: "spc_a" });
+    await act(async () => void fireEvent.click(within(panel("Memory")).getByRole("button", { name: "What she keeps for it" })));
+    expect(useMain.getState().route).toEqual({ view: "athena", in: "projects", id: "spc_a" });
   });
 
   it("a refused switch says why and keeps what was", async () => {

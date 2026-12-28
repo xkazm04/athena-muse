@@ -4,7 +4,7 @@
 // now. Pressing one brings the view near to that place, and there it is whole; the days have the window for themselves.
 // Below the line, on the person's side, is what they can tell her.
 
-import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { type AthenaIn, type AthenaRoute } from "../../../main/route";
 import { useMain } from "../../../main/store";
 import type { Stand } from "../../her/scene";
@@ -21,6 +21,7 @@ import { withRefs } from "../../shell/Dock";
 import { useAskHandler, useStageHead } from "../../shell/api";
 import type { HeadSpec } from "../../shell/state";
 import { runTurn } from "../../shell/turn";
+import { setHere } from "../../shell/words";
 import { Days } from "./Days";
 import { goTo, SaidLine, Teach, useEscape, useReturn, useSize, useVisit, Waiting } from "./kit";
 import { type Day, dayKey, daysOf, openingOf } from "./model";
@@ -130,6 +131,10 @@ export function AthenaPlace() {
   const project = useMain((s) => (where ? s.spaces.find((p) => p.id === where) : undefined));
   useStageHead(useMemo<HeadSpec>(() => ({ kicker: [t("brand.name")], title: t(at.in ? NAME[at.in] : "brand.name") }), [at.in]));
   // what is asked goes there
+  // Her answer to it is shown here too: this project is the one that is open. The shell tells it from the address, in its
+  // own effect after this one's and before the next page's (shell/words.ts).
+  useEffect(() => setHere(project?.id ?? null), [project?.id]);
+  useLayoutEffect(() => () => setHere(null), [project?.id]);
   useAskHandler(
     (words, refs) => {
       if (!project) return false;

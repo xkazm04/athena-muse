@@ -4,7 +4,7 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
-import type { App, AppTool, LedgerPage, MemoryRow, Routine, RoutineRun, Turn } from "../../lib/contract";
+import type { App, AppTool, LedgerPage, MemoryRow, Routine, RoutineRun } from "../../lib/contract";
 import { DaemonError } from "../../lib/daemon";
 import { useMain } from "../../main/store";
 import { homeIs } from "../home/testing/homes";
@@ -27,7 +27,6 @@ vi.mock("../../lib/daemon", async (real) => (await import("../../testing/quiet")
 const fact = (id: string, line: string, over: Partial<MemoryRow> = {}): MemoryRow =>
   ({ id, kind: "fact", line, created: "2026-12-20T10:00:00Z", by: "person", ...over }) as MemoryRow;
 
-const turn = (id: string, role: "person" | "athena", text: string, created: string): Turn => ({ id, space_id: "", role, text, created });
 const LEDGER: LedgerPage = { rows: [], totals: { calls: 0, cost_usd: 0, cost_estimated: true } };
 
 async function open(hash: string, over: MainState = {}) {
@@ -72,11 +71,11 @@ describe("every old address lands on its Lumen home", () => {
     ["#home", "Nothing waits on you"],
     ["#projects", "2 projects"],
     ["#projects/spc_a", "Taxes"],
-    ["#projects/core", "What Athena keeps in core"],
-    ["#projects/core/memory", "What Athena keeps in core"],
-    ["#projects/spc_a/memory", "What Athena keeps in Taxes"],
-    ["#athena", "Your conversation in Core"],
-    ["#athena/p1", "Your conversation in Core"],
+    ["#projects/core", "Athena: What I know of you"],
+    ["#projects/core/memory", "Athena: What I know of you"],
+    ["#projects/spc_a/memory", "Athena: What I keep for your projects"],
+    ["#athena", "Athena"],
+    ["#athena/p1", "Athena: The days"],
     ["#chores", "2 projects"],
     ["#lab", "Design something too big for one answer"],
   ])("%s", async (hash, title) => {
@@ -102,7 +101,7 @@ describe("home", () => {
     await open("#home", { coreCounts: { facts: 4, episodes: 9 } });
     const projects = panel("Your projects");
     expect([...projects.querySelectorAll(".lm-pl-project b")].map((b) => b.textContent)).toEqual(["Garden", "Taxes"]);
-    expect(within(panel("Core memory")).getByText("4 facts and 9 exchanges Athena keeps in core.")).toBeTruthy();
+    expect(within(panel("What she knows of you")).getByText("4 facts and 9 exchanges Athena keeps outside your projects.")).toBeTruthy();
     expect(within(panel("Waiting on your signature")).getByText("Nothing waits on your signature.")).toBeTruthy();
     await act(async () => void fireEvent.click(within(projects).getByRole("button", { name: "Start a project" })));
     expect(window.location.hash).toBe("#start");
@@ -241,61 +240,6 @@ describe("what Athena does on her own, on a project's page", () => {
     vi.mocked(api.runRoutine).mockRejectedValueOnce(new DaemonError(409, "bad_request", "A closed project starts nothing new."));
     await act(async () => void fireEvent.click(within(rowOf(outreach.name)).getByRole("button", { name: "Run now" })));
     expect(within(rowOf(outreach.name)).getByRole("alert").textContent).toBe("A closed project starts nothing new.");
-  });
-});
-
-describe("memory", () => {
-  it("lists a project's facts, keeps one in the person's words, and makes one core from its record", async () => {
-    vi.mocked(api.memory).mockImplementation(async (_ref, kind) =>
-      kind === "fact" ? { rows: [fact("mem_1", "Files jointly with Sam")], showing: 1, total: 1 } : { rows: [], showing: 0, total: 0 },
-    );
-    vi.mocked(api.addMemory).mockResolvedValue(fact("mem_2", "The accountant is Ana") as never);
-    vi.mocked(api.makeCore).mockResolvedValue(undefined as never);
-    await open("#projects/spc_a/memory");
-    const facts = panel("Facts");
-    expect(within(facts).getByRole("button", { name: /Files jointly with Sam/ }).textContent).toContain("you told her");
-    fireEvent.change(within(facts).getByRole("textbox", { name: "Tell Athena something to keep" }), { target: { value: "The accountant is Ana" } });
-    await act(async () => void fireEvent.click(within(facts).getByRole("button", { name: "Keep" })));
-    expect(api.addMemory).toHaveBeenCalledWith("spc_a", "The accountant is Ana");
-    await act(async () => void fireEvent.click(within(facts).getByRole("button", { name: /Files jointly with Sam/ })));
-    const record = screen.getByRole("region", { name: "A fact" });
-    await act(async () => void fireEvent.click(within(record).getByRole("button", { name: "Make it core" })));
-    expect(api.makeCore).toHaveBeenCalledWith("spc_a", "mem_1");
-  });
-
-  it("says a refusal with a retry, and reads again on the retry", async () => {
-    vi.mocked(api.memory).mockRejectedValue(new DaemonError(0, "bad_request", "Athena's background service is not reachable"));
-    await open("#projects/core");
-    const facts = panel("Facts");
-    expect(within(facts).getByRole("alert").textContent).toContain("not reachable");
-    vi.mocked(api.memory).mockResolvedValue({ rows: [], showing: 0, total: 0 });
-    await act(async () => void fireEvent.click(within(facts).getByRole("button", { name: "Try again" })));
-    expect(within(panel("Facts")).queryByRole("alert")).toBeNull();
-  });
-});
-
-describe("her book", () => {
-  it("lists the pages newest first and opens one whole", async () => {
-    vi.mocked(api.conversationPage).mockResolvedValue({ turns: [
-      turn("t1", "person", "What is due in April?", "2026-12-20T10:00:00Z"),
-      turn("t2", "athena", "The first instalment.", "2026-12-20T10:00:05Z"),
-      turn("t3", "person", "And in June?", "2026-12-21T10:00:00Z"),
-      turn("t4", "athena", "Nothing more.", "2026-12-21T10:00:04Z"),
-    ] });
-    await open("#athena");
-    const pages = panel("Pages");
-    const rows = [...pages.querySelectorAll(".lm-row b")].map((b) => b.textContent);
-    expect(rows[0]).toContain("And in June?");
-    expect(rows[1]).toContain("What is due in April?");
-    await act(async () => void fireEvent.click(within(pages).getAllByRole("button", { name: /And in June/ })[0]!));
-    const record = screen.getByRole("region", { name: "Page 2" });
-    expect(within(record).getByText("Nothing more.")).toBeTruthy();
-  });
-
-  it("says plainly when nothing was said yet", async () => {
-    await open("#athena");
-    expect(within(panel("Pages")).getByText("Nothing said in Core yet. Ask below.")).toBeTruthy();
-    expect(within(panel("What it cost")).getByText("No calls here yet.")).toBeTruthy();
   });
 });
 

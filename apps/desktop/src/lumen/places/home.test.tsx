@@ -1,5 +1,5 @@
 // Home, every project and the old addresses as Lumen places (ADR 0099), over a mocked daemon: home's count of
-// what waits with the first cards and the signing sheet, its doors to her book, core memory and
+// what waits with the first cards and the signing sheet, its doors to Athena's days, what she knows of the person and
 // the twins, devices and Settings; the newest projects with their life and what waits; every project
 // newest first with its facts, its column one layer up and Work here; the name form closed at the most
 // projects; and the addresses: an empty one lands home, and a stage address is rewritten in place.
@@ -8,7 +8,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
 import type { Card, PendingCounts, SettingsView, SpaceSummary } from "../../lib/contract";
 import { DaemonError } from "../../lib/daemon";
-import { isRedirected, parseHash, toHash } from "../../main/route";
+import { isRedirected, parseHash } from "../../main/route";
 import { resetMain, useMain } from "../../main/store";
 import { homeIs } from "../home/testing/homes";
 import { useLocalPrefs } from "../prefs";
@@ -142,22 +142,22 @@ describe("home", () => {
     expect(useMain.getState().route).toEqual({ view: "lumen", id: "spc_a", phase: "use" });
   });
 
-  it("says what her book's calls were billed, plan use apart, and whose conversation it holds, and opens her book", async () => {
+  it("says what the calls were billed, plan use apart, and opens Athena's days", async () => {
     await open("#home", { active: "spc_a", ledger: { rows: [], totals: { calls: 3, cost_usd: 0.0123, cost_estimated: true, plan_calls: 2, plan_usd: 1.5 } } });
-    const book = panel("Her book");
-    expect(within(book).getByText("3 calls so far · $0.0123 est. billed on your keys").title).toBe("$0.0123 est. billed on your keys, plan use worth $1.50 at list prices");
-    expect(within(book).getByText("Your conversation in Taxes: what you asked, what she did, and what it cost.")).toBeTruthy();
-    await act(async () => void fireEvent.click(within(book).getByRole("button", { name: "Open her book" })));
-    expect(useMain.getState().route).toEqual({ view: "athena" });
+    const days = panel("Athena");
+    expect(within(days).getByText("3 calls so far · $0.0123 est. billed on your keys").title).toBe("$0.0123 est. billed on your keys, plan use worth $1.50 at list prices");
+    expect(within(days).getByText("What was done each day, as she explains it, and what the two of you said.")).toBeTruthy();
+    await act(async () => void fireEvent.click(within(days).getByRole("button", { name: "Look back on the days" })));
+    expect(useMain.getState().route).toEqual({ view: "athena", in: "days" });
   });
 
-  it("opens core memory with its count, and says when the count is not known yet", async () => {
+  it("opens what she knows of the person with its count, and says when the count is not known yet", async () => {
     await open("#home");
-    expect(within(panel("Core memory")).getByText("What Athena keeps in core.")).toBeTruthy();
+    expect(within(panel("What she knows of you")).getByText("What Athena keeps outside your projects.")).toBeTruthy();
     cleanup();
     await open("#home", { coreCounts: { facts: 4, episodes: 9 } });
-    await act(async () => void fireEvent.click(within(panel("Core memory")).getByRole("button", { name: "Open core memory" })));
-    expect(useMain.getState().route).toEqual({ view: "core" });
+    await act(async () => void fireEvent.click(within(panel("What she knows of you")).getByRole("button", { name: "Open what she knows of you" })));
+    expect(useMain.getState().route).toEqual({ view: "athena", in: "you" });
   });
 
   it("reaches the twins, the devices and Settings, each on a page of its own", async () => {
@@ -175,18 +175,18 @@ describe("home", () => {
 });
 
 describe("every project", () => {
-  it("with none: a start, core memory, and a title that says so", async () => {
+  it("with none: a start, what she knows of the person, and a title that says so", async () => {
     await open("#projects", { spaces: [], coreCounts: { facts: 7, episodes: 4 } });
     expect(h1()).toBe("No projects yet");
     expect(within(panel("Start a project")).getByRole("textbox", { name: "Or name an empty project" })).toBeTruthy();
-    expect(within(panel("Core memory")).getByText("7 facts and 4 exchanges Athena keeps in core.")).toBeTruthy();
+    expect(within(panel("What she knows of you")).getByText("7 facts and 4 exchanges Athena keeps outside your projects.")).toBeTruthy();
   });
 
   it("one panel per project, newest first, with its brief's first line, what she keeps and what waits; Open goes to its phase and Its page to its page", async () => {
     await open("#projects", { spaces: [A, { ...B, pending: pending(1) }] });
     expect(h1()).toBe("2 projects");
     const grid = screen.getByRole("region", { name: "Every project" });
-    expect([...grid.querySelectorAll(".lm-panel")].map((p) => p.getAttribute("aria-label"))).toEqual(["Start a project", "Work on a folder", "Garden", "Taxes", "Core memory", "What Athena does on her own, in every project"]);
+    expect([...grid.querySelectorAll(".lm-panel")].map((p) => p.getAttribute("aria-label"))).toEqual(["Start a project", "Work on a folder", "Garden", "Taxes", "What she knows of you", "What Athena does on her own, in every project"]);
     const taxes = panel("Taxes");
     expect(within(taxes).getByText("File the year's return")).toBeTruthy();
     expect(taxes.textContent).toContain("3 facts, 2 exchanges");
@@ -213,8 +213,8 @@ describe("every project", () => {
     expect(api.setActiveSpace).toHaveBeenCalledWith("spc_a");
     expect(useMain.getState().active).toBe("spc_a");
     expect(within(screen.getByRole("complementary", { name: "About Taxes" })).getByText("Athena is working in this project")).toBeTruthy();
-    await act(async () => void fireEvent.click(within(screen.getByRole("complementary", { name: "About Taxes" })).getByRole("button", { name: "Memory" })));
-    expect(useMain.getState().route).toEqual({ view: "memory", id: "spc_a" });
+    await act(async () => void fireEvent.click(within(screen.getByRole("complementary", { name: "About Taxes" })).getByRole("button", { name: "What she keeps for it" })));
+    expect(useMain.getState().route).toEqual({ view: "athena", in: "projects", id: "spc_a" });
   });
 
   it("tags the project Athena works in, and says how each stands", async () => {
@@ -304,12 +304,9 @@ describe("finding a project", () => {
 });
 
 describe("the old addresses", () => {
-  it("an empty address lands on home, and the book's own addresses round-trip", () => {
+  it("an empty address lands on home", () => {
     expect(parseHash("")).toEqual({ view: "home" });
     expect(parseHash("#")).toEqual({ view: "home" });
-    for (const hash of ["#athena/costs", "#athena/waiting", "#athena/report", "#projects/core/memory"]) expect(toHash(parseHash(hash))).toBe(hash);
-    expect(parseHash("#projects/core")).toEqual({ view: "core" });
-    expect(parseHash("#projects/core/memory")).toEqual({ view: "memory", id: "" });
   });
 
   it.each(["#stage", "#stage/drf_00000000c1b0", "#/stage/new"])("%s is rewritten to #start in place, adding no step to the history", async (hash) => {

@@ -39,6 +39,10 @@ export function Days({ days, now, asked, turn }: DaysProps) {
   const ready = useAthena((s) => (s.pages.data || s.pages.problem) && (s.sums.data || s.sums.problem));
   const active = useMain((s) => s.active);
   const [whole, setWhole] = useState(false);
+  // what was found over the weeks is read on its day
+  useEffect(() => {
+    if (turn) setWhole(false);
+  }, [turn]);
   const given = asked && IS_DAY.test(asked) ? (asked > today ? today : asked) : null;
   // an address of her book is led to its day once; what waits is signed where everything is signed
   useEffect(() => {

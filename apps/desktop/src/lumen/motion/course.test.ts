@@ -9,7 +9,7 @@ describe("the way from one page to the next", () => {
     ["#home", "#projects", "deeper"],
     ["#projects", "#projects/spc_1", "deeper"],
     ["#projects", "#p/spc_1/use", "deeper"],
-    ["#projects/spc_1", "#projects/spc_1/memory", "deeper"],
+    ["#projects/spc_1", "#projects/spc_1/memory", "across"],
     ["#twins", "#twin/tw_1", "deeper"],
     ["#twin/tw_1", "#twin/tw_1/voice", "deeper"],
     ["#home", "#start", "deeper"],
@@ -29,7 +29,7 @@ describe("the way from one page to the next", () => {
 
   it("is none on one page: what changes in it is its own to show", () => {
     expect(way("#settings", "#settings/look")).toBeNull();
-    expect(way("#athena", "#athena/costs")).toBeNull();
+    expect(way("#athena", "#athena/you")).toBeNull();
     expect(way("#setup/engine", "#setup/tone")).toBeNull();
     expect(way("#avatar", "#avatar/light")).toBeNull();
     expect(samePage(parseHash("#start"), parseHash("#build/b1"))).toBe(true);

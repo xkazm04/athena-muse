@@ -61,7 +61,9 @@ export const whatOf = (item: AloneItem): string => said(item.what, item.what_cod
 
 /** So much of a day is told in a project's line, in the order of `PARTS`; opened, all of it is there. */
 const TOLD = 2;
-function partWords({ part, n, names }: ReturnType<typeof partsOf>[number]): string {
+function partWords({ part, n, names }: Parts[number], did: readonly AloneItem[]): string {
+  const acted = did.filter((i) => i.kind === "action" && i.outcome === "ok");
+  if (part === "acted" && acted.length === 1) return whatOf(acted[0]!);
   if (!names.length || !hasNames(part)) return t(`athena.line.${part}`, { n });
   // the first of them is named, and the others are counted
   const what = names.length > 1 ? t("athena.days.projects.more", { names: names[0]!, n: names.length - 1 }) : names[0]!;
@@ -79,7 +81,7 @@ export function lineOf(group: Group): { needs: string; rest: string } {
   const [waits, rest] = [true, false].map((is) => partsOf(group).filter((p) => (p.part === "waiting") === is)) as [Parts, Parts];
   const wrong = rest.find((p) => p.part === "failed" || p.part === "unknown");
   const good = rest.filter((p) => p !== wrong).slice(0, waits.length || wrong ? 1 : TOLD);
-  const say = (some: Parts) => some.map(partWords).join(" · ");
+  const say = (some: Parts) => some.map((p) => partWords(p, group.did)).join(" · ");
   return { needs: say(waits), rest: say(wrong && !waits.length ? [...good, wrong] : good.length || !wrong ? good : [wrong]) };
 }
 

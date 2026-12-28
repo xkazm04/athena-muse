@@ -6,6 +6,7 @@ import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } fr
 import * as api from "../../../lib/api";
 import { type AlwaysRoom, CORE, type ForgottenRow, MEMORY_TEXT_MAX, type MemoryDetail, type MemoryKind, type MemoryPage, type MemoryRow, type SpaceSummary } from "../../../lib/contract";
 import { isClosed, reasonOf, useMain } from "../../../main/store";
+import { comma } from "../../locale/format";
 import { t } from "../../locale/t";
 import { ago, day, stamp } from "../load";
 import { Refusal } from "../parts";
@@ -107,7 +108,7 @@ export function PutRight({ fact, onDone }: { fact: MemoryRow; onDone: () => void
   const plain = fact.kind === "fact";
   const who = whoFinds(fact, spaces);
   const about = [
-    [originOf(fact) || t("athena.by.unknown"), stamp(fact.created)].join(", "),
+    [originOf(fact) || t("athena.by.unknown"), stamp(fact.created)].join(comma()),
     fact.was ? t("athena.was.until", { day: day(fact.was.until) }) : "",
     fact.read ? t("athena.read", { what: fact.read }) : "",
     who?.whole ?? "",

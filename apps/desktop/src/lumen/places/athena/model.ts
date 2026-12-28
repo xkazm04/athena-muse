@@ -11,7 +11,6 @@ export interface Paged<T> {
   more: boolean;
 }
 
-
 /** A day of the person's own calendar, as the daemon names one: 2026-12-28. */
 export function dayKey(at: number): string {
   const d = new Date(at);
@@ -51,13 +50,6 @@ export function pageDayOf(at: number, hours: PageHours): string {
 export const isGoing = ({ kind, outcome }: AloneItem): boolean => kind === "run" && outcome === "unknown";
 /** Whether the person should look at it: it waits for them, it did not work, or nobody knows whether it went. */
 export const needsEye = (item: AloneItem): boolean => !isGoing(item) && (item.outcome === "waiting" || item.outcome === "failed" || item.outcome === "unknown");
-
-/** What came of the things she did, in numbers. */
-export function outcomesOf(did: readonly AloneItem[]): Record<AloneItem["outcome"], number> {
-  const out = { ok: 0, nothing: 0, waiting: 0, failed: 0, unknown: 0 };
-  for (const item of did) out[isGoing(item) ? "ok" : item.outcome]++;
-  return out;
-}
 
 /** What tells most of what she did: what waits for the person, what may have happened, what came to something, a night's
  *  work before a look; then what did not work, and what found nothing. */
@@ -144,12 +136,6 @@ export function opensOn(days: ReadonlyMap<string, Day>, today: string): string {
   return isBare(days.get(today)) && !isBare(days.get(before)) ? before : today;
 }
 
-/** From which day on all of it is here; "" when nothing is before it. `null`: nothing was read yet. */
-export function wholeFrom(read: Paged<{ day: string }> | null, today: string): string {
-  if (!read) return dayAfter(today, 1);
-  return read.more ? (read.rows[read.rows.length - 1]?.day ?? "") : "";
-}
-
 /** A newer reading of the first page over the ones that were read before it: what is in both is taken from the newer,
  *  and what stands before its oldest stays. `whole`: the newer one is all there is. */
 export function joined<T extends { day: string }>(newer: readonly T[], older: readonly T[], whole: boolean): T[] {
@@ -211,8 +197,8 @@ export function partsOf({ space, did, facts, talk, cards }: Group): { part: Part
     else add(i.kind === "action" ? "acted" : "kept");
   }
   for (const f of facts) add(space ? "kept" : "learned", facts.length === 1 ? f.line : "");
-  for (const _ of cards) add("decided");
-  for (const _ of talk) add("talked");
+  cards.forEach(() => add("decided"));
+  talk.forEach(() => add("talked"));
   // looks that found nothing are told only where there is nothing else to tell
   if (all.size > 1) all.delete("looked");
   return PARTS.flatMap((part) => {
