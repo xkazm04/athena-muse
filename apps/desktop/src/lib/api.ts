@@ -272,6 +272,14 @@ import {
   type DetailStreamEvent,
   type ItemDetail,
   type OverviewSpec,
+  type RunWay,
+  type RunWayBody,
+  type Told,
+  type VersionChanges,
+  type VersionFileText,
+  type VersionLook,
+  type Versions,
+  type VersionsBody,
 } from "./contract";
 import { DaemonError, request, requestBlob, streamNdjson, UNREACHABLE } from "./daemon";
 import type {
@@ -976,6 +984,19 @@ export const agentRuns = (spaceId: string) =>
   request<AgentRuns>("GET", path(ROUTES.space_runs, { id: spaceId }));
 export const startRun = (spaceId: string, body: RunStartBody = {}) =>
   request<RunAnswer>("POST", path(ROUTES.space_runs, { id: spaceId }), body);
+/** The versions of a project's folder (ADR 0133): the list, keeping or going back, and what one holds. */
+export const versions = (spaceId: string) => request<Versions>("GET", path(ROUTES.space_versions, { id: spaceId }));
+export const changeVersions = (spaceId: string, body: VersionsBody) =>
+  request<Versions>("POST", path(ROUTES.space_versions, { id: spaceId }), body);
+export const versionChanges = (spaceId: string, version: string) =>
+  request<VersionChanges>("GET", path(ROUTES.space_version_changes, { id: spaceId, version }));
+export const versionLook = (spaceId: string, version: string) =>
+  request<VersionLook>("GET", path(ROUTES.space_version, { id: spaceId, version }));
+export const versionFile = (spaceId: string, version: string, file: string) =>
+  request<VersionFileText>("GET", `${path(ROUTES.space_version_file, { id: spaceId, version })}?path=${encodeURIComponent(file)}`);
+/** How a piece goes on that something of the person's stands in the way of; it never signs. */
+export const runWay = (runId: string, way: RunWay) =>
+  request<Told>("POST", path(ROUTES.run_way, { id: runId }), { way } satisfies RunWayBody);
 export const stopRun = (runId: string) => request<RunAnswer>("POST", path(ROUTES.run_stop, { id: runId }), {});
 /** Stop on a chat turn: a turn whose window left runs to its end and is kept (ADR NEXT-f); this ends it. */
 export const stopTurn = (turnId: string) => request<TurnStopped>("POST", path(ROUTES.turn_stop, { id: turnId }), {});

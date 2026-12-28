@@ -61,7 +61,9 @@ months, an open-ended project; anything else, a static one. Not said, no offer. 
 need from the quiet list, offer or none.
 
 **Filling a gap.** The page takes a text file (read in the window) or pasted words and sends them as the
-person's own message, so what she draws from them is theirs. Other file types cannot be read yet.
+person's own message, so what she draws from them is theirs. What is longer than one message (`TEXT_MAX`)
+is read from its beginning, and the message and the page say how much of it was. Other file types cannot be
+read yet.
 
 **Keeping** makes the space a project and keeps the page as it stands: the parts she last drew become its
 report, pinned, and the answer it was kept with stays beside them. Its overview is kept too, first and
@@ -73,8 +75,9 @@ default routine starts in it. Kept as open-ended, it opens on a roadmap she draf
 beside the answer it was kept with, and the whole page is a press away
 ([open-work.md](open-work.md#without-a-folder)): it has no folder for runs to work in.
 
-**Forgetting.** A turn pushes the expiry out again by `need_keep_days` (7 by default, 1 to 90, changeable
-in chat like any setting; a change reaches the needs already there). A sweep at start and every hour
+**Forgetting.** A turn, and every line kept, ticked or changed in it, pushes the expiry out again by
+`need_keep_days` (7 by default, 1 to 90, changeable in chat like any setting; a change reaches the needs
+already there): a list somebody ticks in the shop stays, though not a word is written to it. A sweep at start and every hour
 erases what is past it, as does reading the list. Erasing takes the conversation, records, files and
 cards; what a paid key cost stays on the ledger. "Forget now" is the same, at once.
 

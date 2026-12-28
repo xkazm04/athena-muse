@@ -258,6 +258,19 @@ def test_a_turn_pushes_the_expiry_out_and_the_days_are_a_setting(client: TestCli
     assert listed["expires"] < clock.iso(clock.now() + timedelta(days=2))
 
 
+def test_a_list_that_is_ticked_stays_though_nobody_writes_a_word(
+    client: TestClient, daemon: Daemon, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    need = _need(client, FLAT)
+    item = daemon.records.put(need, "item", {"text": "Milk", "list": "Shop"}, "athena")
+    six = clock.iso(clock.now() + timedelta(days=6))
+    with monkeypatch.context() as later:
+        later.setattr("athena.records.store.now_iso", lambda: six)
+        daemon.records.tick(item["id"], {"done": True})
+    assert lifecycle.sweep(daemon, clock.now() + timedelta(days=8)) == 0
+    assert lifecycle.sweep(daemon, clock.now() + timedelta(days=14)) == 1
+
+
 def test_a_need_begun_while_the_sweep_reads_is_left_alone(
     daemon: Daemon, monkeypatch: pytest.MonkeyPatch
 ) -> None:

@@ -23,6 +23,7 @@ import hashlib
 import json
 import logging
 import threading
+import time
 import weakref
 from collections.abc import Callable
 from datetime import datetime
@@ -67,6 +68,10 @@ if TYPE_CHECKING:
 log = logging.getLogger(__name__)
 
 NO_RECORDS = "this project keeps no records"
+
+#: Records that follow each other within this many seconds arrive together; a page waits for them, at most
+#: `SETTLE_MAX_S`.
+SETTLE_S, SETTLE_MAX_S = 4.0, 60.0
 
 #: Runs a shape-triggered composition off the caller's thread. Tests swap it to run inline.
 SPAWN: Callable[[Callable[[], None]], None] = lambda fn: threading.Thread(  # noqa: E731
@@ -586,6 +591,14 @@ def _age_s(iso: str) -> float:
     return (clock.now() - then).total_seconds()
 
 
+def _settled(daemon: Daemon, space_id: str) -> None:
+    """Waits until the records that arrive together are there: a reply, an app and a shared project each
+    write theirs one by one, and a page over the first alone would stand for `RECOMPOSE_MIN_S`."""
+    until, seen = time.monotonic() + SETTLE_MAX_S, -1
+    while seen != (seen := daemon.records.written(space_id)) and time.monotonic() < until:
+        time.sleep(SETTLE_S)
+
+
 def on_records_changed(
     daemon: Daemon, engine: Callable[[], Engine], space_id: str, kind: str, before: int, after: int
 ) -> bool:
@@ -614,6 +627,7 @@ def on_records_changed(
 
     def run() -> None:
         try:
+            _settled(daemon, space_id)
             compose(daemon, engine(), space_id, trigger="shape")
         except Exception as e:  # off-thread: the last good report stands
             log.warning("report recompose for %s (%s changed shape): %s", space_id, kind, e)

@@ -273,7 +273,7 @@ def test_signing_a_line_in_order_asks_no_check_again(kit: Kit) -> None:
     runs = line(kit)
     checked = ran(kit)
     for run in runs:
-        assert sign(kit, run)["outcome"] == "Merged into main."
+        assert sign(kit, run)["outcome"] == "It is in."
     assert ran(kit) == checked  # each merged result is what its checks saw
     assert files(kit, "main") == {"lines.txt", "a.txt", "b.txt", "c.txt"}
     assert [listed(kit, r)["status"] for r in runs] == ["done"] * 3
@@ -295,7 +295,7 @@ def test_work_merged_by_hand_holds_nothing_up(kit: Kit) -> None:
     first, second, _ = line(kit)
     git(kit.repo, "merge", "--no-ff", "-q", "-m", "by hand", first["branch"])
     assert sign(kit, second)["state"] == "approved"
-    assert sign(kit, first)["outcome"] == "It was merged already."
+    assert sign(kit, first)["outcome"] == "It is in already."
 
 
 # --- declining --------------------------------------------------------------------------------------------
@@ -550,7 +550,7 @@ def test_work_the_person_took_into_the_branch_themselves_counts_as_in(kit: Kit) 
     git(kit.repo, "cherry-pick", first["branch"])
     second = work(kit, "g2", **{"b.txt": "b\n"})
     assert "left_out" not in second and files(kit, second["branch"]) == {"lines.txt", "a.txt", "b.txt"}
-    assert sign(kit, first)["outcome"] == "It was merged already."
+    assert sign(kit, first)["outcome"] == "It is in already."
 
 
 def test_a_decline_ends_nothing_the_person_merged_as_one_commit(kit: Kit) -> None:
@@ -560,7 +560,7 @@ def test_a_decline_ends_nothing_the_person_merged_as_one_commit(kit: Kit) -> Non
     git(kit.repo, "commit", "-q", "-m", "both")
     decline(kit, first)
     assert listed(kit, second)["status"] == "review"
-    assert sign(kit, second)["outcome"] == "It was merged already."
+    assert sign(kit, second)["outcome"] == "It is in already."
     assert kit.work.status(kit.space, "g2") == "done"
 
 

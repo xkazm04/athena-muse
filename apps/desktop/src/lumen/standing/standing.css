@@ -307,3 +307,49 @@
     animation: none;
   }
 }
+
+/* The window was asked to close while something runs (Closing.tsx): above everything, the page dimmed behind it. */
+[data-lumen] .lm-closing {
+  position: fixed;
+  inset: 0;
+  z-index: var(--lm-z-toast);
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: color-mix(in oklab, var(--lm-bg) 70%, transparent);
+}
+
+[data-lumen] .lm-closing__box {
+  display: grid;
+  gap: 12px;
+  max-inline-size: 460px;
+  max-block-size: 100%;
+  padding: 22px 24px;
+  overflow-y: auto;
+  border-radius: var(--lm-r-md);
+  background: var(--lm-pop);
+  border: 1px solid var(--lm-line2);
+  box-shadow: var(--lm-shadow-pop);
+  font-size: var(--lm-fs-body);
+  line-height: 1.5;
+}
+
+[data-lumen] .lm-closing__box :is(h3, p) {
+  margin: 0;
+}
+
+[data-lumen] .lm-closing__box h3 {
+  font-weight: 500;
+  font-size: var(--lm-fs-lead);
+}
+
+[data-lumen] .lm-closing__kept {
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-closing__acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

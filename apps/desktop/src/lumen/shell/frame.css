@@ -469,12 +469,12 @@
   }
 }
 
-/* The other projects' names step aside, their dots staying, only when the rail would not fit (Bar.tsx). */
-[data-lumen] .lm-rail[data-compact] .lm-proj:not([aria-current="page"]) .lm-proj__nm {
+/* Names step aside from the end, their dots staying, only as many as the rail has no room for (fit.ts). */
+[data-lumen] .lm-proj[data-dot] .lm-proj__nm {
   display: none;
 }
 
-[data-lumen] .lm-rail[data-compact] .lm-proj:not([aria-current="page"]) {
+[data-lumen] .lm-proj[data-dot] {
   padding-inline: 11px;
 }
 
@@ -497,7 +497,7 @@
 
 /* A dot names its project while hovered or focused from the keyboard: the name stands under it as a tag
  * (its accessible name is the button's label all along). */
-[data-lumen] .lm-rail[data-compact] .lm-proj:not([aria-current="page"]):is(:hover, :focus-visible) .lm-proj__nm,
+[data-lumen] .lm-proj[data-dot]:is(:hover, :focus-visible) .lm-proj__nm,
 [data-lumen][data-reply="header"] .lm-proj:not([aria-current="page"]):is(:hover, :focus-visible) .lm-proj__nm {
   position: absolute;
   inset-block-start: calc(100% + 8px);
@@ -544,7 +544,12 @@
   inline-size: max-content;
   min-inline-size: 260px;
   max-inline-size: 360px;
+  max-block-size: calc(100vh - var(--lm-bar) - var(--lm-dock) - 12px); /* ends above the dock, which lies over it */
   padding: 14px 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--lm-line2) transparent;
   border-radius: var(--lm-r-md);
   background: var(--lm-pop);
   border: 1px solid var(--lm-line2);

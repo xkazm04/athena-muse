@@ -13,7 +13,8 @@ project's own page, memory and her book are its places ([the places](lumen-place
 The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](lumen-settings.md)) are places of their own; nothing draws in the older frame any more.
 
 - **The bar.** Athena's brand and seal (resting, working while she answers, waiting while a card waits). It leads home.
-  The person's projects, the open one named, the rest by name or, when the rail would not fit (or her
+  The person's projects, each in the place it has had since it came into the rail (`shell/rail.ts`), the open
+  one named, the rest by name or, one by one from the end when the rail has no room (or all of them while her
   replies stand in the header), by coloured dot that shows its name as a tag while hovered or focused from
   the keyboard and is labelled with it all along, and "N more" beyond five, ending with All projects; with none, Start a project. Chips:
   Simulated whenever the engine is scripted, Setup, Blueprint, Replies (where her replies appear), Look

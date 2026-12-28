@@ -75,11 +75,19 @@ from athena.store import Store, readable
 
 log = logging.getLogger(__name__)
 
-#: The batch open on this call, if any: the Records it belongs to and, per project, how many revisions
-#: of each kind were appended inside it.
-_BATCH: ContextVar[tuple[Records, dict[str, dict[RecordKind, int]]] | None] = ContextVar(
-    "athena_records_batch", default=None
-)
+
+class _Pending:
+    """What a batch appended so far."""
+
+    def __init__(self) -> None:
+        #: Per project, how many revisions of each kind.
+        self.kinds: dict[str, dict[RecordKind, int]] = {}
+        #: Per project and kind, how many records there were before its first change, and are after its last.
+        self.counts: dict[tuple[str, RecordKind], tuple[int, int]] = {}
+
+
+#: The batch open on this call, if any: the Records it belongs to and what it holds.
+_BATCH: ContextVar[tuple[Records, _Pending] | None] = ContextVar("athena_records_batch", default=None)
 
 RECORD_PREFIX = "rec_"
 _BY: tuple[RecordBy, ...] = ("person", "athena", "routine", "daemon", "member")
@@ -200,27 +208,48 @@ class Records:
     @contextmanager
     def batch(self) -> Iterator[None]:
         """Every revision appended inside tells the windows once per project when the block ends, raise
-        or not (what was appended stays appended). A batch inside a batch joins the outer one."""
+        or not (what was appended stays appended), and the report's trigger hears each kind once, so a page
+        is composed over all of it and not over the first. A batch inside a batch joins the outer one."""
         open_now = _BATCH.get()
         if open_now is not None and open_now[0] is self:
             yield
             return
-        pending: dict[str, dict[RecordKind, int]] = {}
+        pending = _Pending()
         token = _BATCH.set((self, pending))
         try:
             yield
         finally:
             _BATCH.reset(token)
-            for space_id, kinds in pending.items():
+            for space_id, kinds in pending.kinds.items():
                 self._publish(space_id, kinds)
+            for (space_id, kind), (before, after) in pending.counts.items():
+                if before != after:
+                    self._tell_change(space_id, kind, before, after)
 
     def _appended(self, space_id: str, kind: RecordKind) -> None:
         open_now = _BATCH.get()
         if open_now is not None and open_now[0] is self:
-            kinds = open_now[1].setdefault(space_id, {})
+            kinds = open_now[1].kinds.setdefault(space_id, {})
             kinds[kind] = kinds.get(kind, 0) + 1
             return
         self._publish(space_id, {kind: 1})
+
+    def _changed(self, space_id: str, kind: RecordKind, before: int, after: int) -> None:
+        """A kind holds more or fewer records: told now, or once at the end of an open batch."""
+        open_now = _BATCH.get()
+        if open_now is not None and open_now[0] is self:
+            counts = open_now[1].counts
+            counts[space_id, kind] = (counts.get((space_id, kind), (before, after))[0], after)
+            return
+        self._tell_change(space_id, kind, before, after)
+
+    def _tell_change(self, space_id: str, kind: RecordKind, before: int, after: int) -> None:
+        if self.on_change is None:
+            return
+        try:
+            self.on_change(space_id, kind, before, after)
+        except Exception:  # the report's trigger never fails what was written
+            log.exception("records.on_change failed for %s %s", space_id, kind)
 
     def _publish(self, space_id: str, kinds: dict[RecordKind, int]) -> None:
         if not kinds:
@@ -349,11 +378,8 @@ class Records:
                 ),
             )
         self._appended(space_id, kind)
-        if latest is None and self.on_change is not None:
-            try:
-                self.on_change(space_id, kind, before, before + 1)
-            except Exception:  # the report's trigger never fails a put
-                log.exception("records.on_change failed for %s %s", space_id, kind)
+        if latest is None:
+            self._changed(space_id, kind, before, before + 1)
         return self.get(record_id)
 
     @staticmethod
@@ -642,11 +668,8 @@ class Records:
                     }
                 )
         for kind in shared:
-            if after[kind] != before[kind] and self.on_change is not None:
-                try:
-                    self.on_change(space_id, kind, before[kind], after[kind])
-                except Exception:  # the report's trigger never fails the person's act
-                    log.exception("records.on_change failed for %s %s", space_id, kind)
+            if after[kind] != before[kind]:
+                self._changed(space_id, kind, before[kind], after[kind])
         return gone
 
     def remove(self, record_id: str) -> RecordItem:
@@ -672,12 +695,13 @@ class Records:
         if not gone:
             return False
         self._appended(space_id, kind)
-        if self.on_change is not None:
-            try:
-                self.on_change(space_id, kind, before, before - 1)
-            except Exception:  # the report's trigger never fails the person's act
-                log.exception("records.on_change failed for %s %s", space_id, kind)
+        self._changed(space_id, kind, before, before - 1)
         return True
+
+    def written(self, space_id: str) -> int:
+        """A number that grows with every revision written to the project, also inside an open batch."""
+        rows = self._store.query("SELECT MAX(rowid) AS n FROM records WHERE space_id = ?", (space_id,))
+        return int(rows[0]["n"] or 0)
 
     def erase(self, space_id: str) -> int:
         """Removes every record of the project; answers how many rows went (spaces.erase does this too)."""

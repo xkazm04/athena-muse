@@ -3,14 +3,14 @@ works off the event loop."""
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast, get_args
 
 from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import BaseRoute, Route
 
-from athena.contracts import ROUTES, RunAnswer
+from athena.contracts import ROUTES, RunAnswer, RunWay, Told
 from athena.errors import ApiError
 
 if TYPE_CHECKING:
@@ -49,7 +49,20 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         stopped: RunAnswer = {"run": await run_in_threadpool(runs.stop, request.path_params["id"])}
         return JSONResponse(stopped)
 
+    async def way(request: Request) -> Response:
+        try:
+            body = await request.json()
+        except ValueError:
+            body = None
+        wanted = body.get("way") if isinstance(body, dict) else None
+        if wanted not in get_args(RunWay):
+            raise ApiError("bad_request", f"way is one of {', '.join(get_args(RunWay))}")
+        said = await run_in_threadpool(runs.way, request.path_params["id"], cast("RunWay", wanted))
+        told: Told = {"said": said.text, "said_code": said.code}
+        return JSONResponse(told)
+
     return [
         Route(ROUTES["space_runs"], of_space, methods=["GET", "POST"]),
         Route(ROUTES["run_stop"], stop, methods=["POST"]),
+        Route(ROUTES["run_way"], way, methods=["POST"]),
     ]

@@ -37,6 +37,8 @@ export const once = {
   "once.add.unread": "تعذرت قراءة هذا الملف.",
   "once.add.cut": "النص طويل، فلن يُرسل إلا جزؤه الأول.",
   "once.add.message": "هذا ما لدي (من {name}):",
+  "once.add.message.cut": "هذه بداية ما لدي (من {name}): أول {read} من الأحرف، أي نحو {pct} منه.",
+  "once.add.read": "{name}: المحتوى طويل، ولم تُقرأ إلا بدايته: {read} من الأحرف، أي نحو {pct} منه. لقراءة المزيد، الصق الجزء التالي هنا.",
   "once.add.pasted": "نص ملصق",
   "once.list": "حاجات لم تحفظها",
   "once.list.sub": {

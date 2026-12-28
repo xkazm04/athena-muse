@@ -28,6 +28,7 @@ import { PageGuard } from "./PageGuard";
 import { useKeyboardOwner, type KeyboardOwner } from "./keys";
 import { useStageOwner } from "./registry";
 import { Sheet } from "./Sheet";
+import { ClosingAsk } from "../standing/Closing";
 import { WindowControls } from "./WindowControls";
 import { addRef, closePop, closeSheet, setBlueprint, setPointing, unfocus, useLayers, usePoint, usePop, useStageHooks } from "./state";
 import { leaveTurn, useTurn } from "./turn";
@@ -414,6 +415,7 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
         {/* on her own page the window is hers from edge to edge: what hangs from her line stands where the dock is */}
         {stage === "avatar" ? null : <Dock key={`dock:${locale}`} ref={askRef} project={project} reply={ownWords && reply === "corner" ? "float" : reply} her={setup ? undefined : home ? "home" : "corner"} />}
         <Sheet key={`sheet:${locale}`} project={project} />
+        <ClosingAsk key={`closing:${locale}`} />
         <div className="lm-grain" aria-hidden="true" />
         <WindowControls />
       </div>
