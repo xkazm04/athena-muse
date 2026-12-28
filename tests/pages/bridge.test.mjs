@@ -121,6 +121,39 @@ test("a press takes only its own fields out of what is assumed", async () => {
   assert.deepEqual(await w.inside(`A.get("patient", "eva").assumed`), ["weight"]);
 });
 
+const ROWS = `<style>#rows button{display:block;height:44px;width:200px}</style><div id="rows"></div><script>
+window.A = athena; athena.on(draw); draw();
+function draw() { document.getElementById("rows").replaceChildren(...athena.list("patient", (r) => r.weight !== 1).map((r) => athena.el("p", { style: { margin: "0" } }, athena.el("i", { "data-record": "patient:" + r.key }, r.name), athena.el("button", { id: "b-" + r.key, onclick: () => { athena.put("patient", r.key, { weight: 1 }); const b = document.querySelector("#rows button"); b?.focus(); } }, "Done")))); }
+</script>`;
+// the button stands beside what is marked as the record, as on a real page
+test("the second press of an impatient hand is not for the row that slid under it, also of a button beside its row", async () => {
+  const done = () => w.inside(`A.list("patient", (r) => r.weight === 1).length`), fresh = () => show({}, { case: CASE, html: ROWS });
+  const [first, next] = await fresh().then(() => w.inside(`[...document.querySelectorAll("#rows button")].map((b) => "#" + b.id)`)), at = await w.where(first);
+  const all = await w.inside(`A.list("patient").length`);
+  assert.ok(all > 2);
+  for (const wait of [30, 120, 150]) {
+    await fresh();
+    for (let i = 0; i < 3; i++) await w.press(...at, wait);
+    assert.equal(await done(), 1, `${wait} ms`);
+  }
+  // a hand that waits for it goes on in the same place, and one that goes on elsewhere need not wait
+  await fresh(); await w.press(...at, 750); await w.press(...at, 200);
+  assert.equal(await done(), 2);
+  await fresh(); const second = await w.where(next); await w.press(...second, 30); await w.press(...at, 200);
+  assert.equal(await done(), 2);
+  // by keyboard the focus moves on to the next row
+  await fresh(); await w.press(700, 700, 60); await w.inside(`document.querySelector("#rows button").focus(); 1`); await w.key("Enter"); await sleep(60); await w.key("Enter"); await sleep(200);
+  assert.equal(await done(), 1);
+  await sleep(500); await w.key("Enter"); await sleep(200);
+  assert.equal(await done(), 2);
+});
+test("two presses on the same row both count", async () => {
+  await show({}, { case: CASE, html: `<p data-record="patient:jan"><button id="b">More</button></p><script>window.A = athena; document.getElementById("b").onclick = () => athena.put("patient", "jan", { weight: athena.get("patient", "jan").weight + 1 });</script>` });
+  const was = await w.inside(`A.get("patient", "jan").weight`);
+  await w.pressOn("#b", 30); await w.pressOn("#b", 200);
+  assert.equal(await w.inside(`A.get("patient", "jan").weight`), was + 2);
+});
+
 test("what is not kept goes back, and what is kept stands as the window says", async () => {
   await show();
   await w.inside(`window.go = () => A.put("patient", "jan", { weight: 99 }); 1`);
@@ -209,6 +242,8 @@ test("what Athena carries on waits while somebody types", async () => {
 
 test("what is assumed is marked, whatever the page does", async () => {
   await show();
+  // the line is under the very words that were drafted, and no box stands around the record
+  assert.deepEqual(await w.inside(`(() => { const e = document.querySelector('[data-record="patient:eva"]'); return [[...CSS.highlights.get("athena-draft")].filter((r) => e.contains(r.startContainer)).map(String).length > 0, getComputedStyle(e, "::highlight(athena-draft)").textDecorationStyle, getComputedStyle(e).outlineStyle]; })()`), [true, "dotted", "none"]);
   assert.deepEqual(await w.inside(`(() => { const e = document.querySelector('[data-record="patient:eva"]'), k = document.getElementById("kilos"); return [e.hasAttribute("data-assumed"), e.title, k.hasAttribute("data-assumed"), k.title]; })()`), [true, "Drafted by Athena", true, "Rests on 1 drafted by Athena"]);
   await w.inside(`document.querySelector('[data-record="patient:eva"]').removeAttribute("data-assumed"); 1`);
   await sleep(120);

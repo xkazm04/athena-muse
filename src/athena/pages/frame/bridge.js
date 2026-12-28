@@ -102,7 +102,12 @@
 
   // A second press on the same spot, right after something moved there, is not taken (0.7 s, 12 px).
   let last = null;
-  const recordAt = (e) => e.target?.closest?.("[data-record]")?.dataset.record;
+  /** The record a press is about: the one it is in, or, for a button beside its row, the only one in the nearest box around it. */
+  const recordAt = (e) => {
+    const of = e.target?.closest?.("[data-record]")?.dataset.record; if (of) return of;
+    for (let a = e.target?.parentElement; a && a !== document.body; a = a.parentElement) { const ids = new Set([...a.querySelectorAll("[data-record]")].map((x) => x.dataset.record)); if (ids.size) return ids.size === 1 ? [...ids][0] : undefined; }
+    return undefined;
+  };
   const nameAt = (e) => { const c = e.target?.closest?.("button,a,input,select,textarea,summary,[role],[tabindex]"); return c ? `${c.tagName}|${c.getAttribute("aria-label") ?? c.textContent}` : ""; };
   const slip = (e) => {
     if (!real(e) || !last || nowMs() - last.t >= 700 || Math.hypot(e.clientX - last.x, e.clientY - last.y) >= 12) return false;
@@ -114,6 +119,15 @@
   const stop = (e) => { e.preventDefault(); e.stopImmediatePropagation(); };
   addEventListener("pointerdown", (e) => { slipped = slip(e); if (slipped) { spare.hand = spare.wish = 0; stop(e); return; } if (real(e)) last = { t: nowMs(), x: e.clientX, y: e.clientY, of: recordAt(e), name: nameAt(e), acted: false }; }, true);
   for (const type of ["mousedown", "pointerup", "mouseup", "click", "dblclick"]) addEventListener(type, (e) => { if (slipped && real(e) && e.detail >= 0 && last && Math.hypot(e.clientX - last.x, e.clientY - last.y) < 12) stop(e); }, true);
+  // By keyboard the same: Enter again, with the focus moved on to the next row. A key in between says that it is meant.
+  let entered = null, held_ = false;
+  addEventListener("keydown", (e) => {
+    if (!real(e) || ["Shift", "Control", "Alt", "Meta"].includes(e.key)) return;
+    if (e.key !== "Enter" && e.key !== " ") { entered = null; return; }
+    const of = recordAt(e); held_ = !!entered?.of && nowMs() - entered.t < 400 && of !== entered.of;
+    if (held_) { if (e.repeat) entered.t = nowMs(); spare.key = spare.wish = 0; stop(e); } else entered = { t: nowMs(), of };
+  }, true);
+  addEventListener("keyup", (e) => { if (held_ && real(e) && (e.key === "Enter" || e.key === " ")) { held_ = false; stop(e); } }, true);
 
   // ---- the records --------------------------------------------------------------------------------------------------
   const KINDS = Object.fromEntries(set.kinds.filter((k) => !k.retired).map((k) => [k.key, k])), VALUES = Object.fromEntries(set.values.map((v) => [v.key, v]));
@@ -471,6 +485,31 @@
     }
     for (const e of document.querySelectorAll("[data-record]")) { const id = e.dataset.record, on = lit.has(id); if (on !== e.hasAttribute("data-carried")) e.toggleAttribute("data-carried", on); marked(e, !!rows.get(id)?.guessed?.length, mark("drafted")); }
     for (const e of document.querySelectorAll("[data-figure]")) { const n = now.get(e.dataset.figure)?.assumed ?? 0; marked(e, n > 0, mark("rests", { n })); }
+    underline(); keepPlace();
+  };
+  // A draft has a dotted line under the very words that were drafted. They are lit, not wrapped: the page's own elements stay as she
+  // made them. Where they cannot be found, the first words of its row carry the line.
+  const lines_ = typeof Highlight === "function" && CSS.highlights ? new Highlight() : null, drafted_ = new Set();
+  if (lines_) CSS.highlights.set("athena-draft", lines_);
+  let left_ = null; // what was pressed last, until the keyboard has a place
+  const saidAs = (v) => (typeof v === "number" ? [number(v), String(v)] : /^\d{4}-\d\d-\d\d$/.test(String(v)) ? ["long", "short"].flatMap((month) => [tag, "en-GB", "en-US"].map((t) => new Intl.DateTimeFormat(t, { day: "numeric", month, timeZone: "UTC" }).format(stamp(v)))).concat(number(v)) : Array.isArray(v) ? v.map(String) : typeof v === "string" ? [v] : []).filter(Boolean);
+  const underline = () => {
+    if (!lines_) return;
+    lines_.clear(); drafted_.clear();
+    for (const e of document.querySelectorAll("[data-record][data-assumed]")) {
+      const r = rows.get(e.dataset.record); if (!r) continue;
+      const words = [], walk = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
+      for (let n = walk.nextNode(); n; n = walk.nextNode()) if (n.data.trim() && n.parentElement.closest("[data-record]") === e) words.push(n);
+      let found = false;
+      const light = (n, from, to) => { const g = document.createRange(); g.setStart(n, from); g.setEnd(n, to); lines_.add(g); found = true; };
+      for (const f of r.guessed ?? []) for (const w of saidAs(r.fields[f])) {
+        const alone = (t) => { for (let i = t.indexOf(w); i >= 0; i = t.indexOf(w, i + 1)) if (!/[\p{L}\p{N}]/u.test(t[i - 1] ?? "") && !/[\p{L}\p{N}]/u.test(t[i + w.length] ?? "")) return i; return -1; }; // "1" is not in "10 kg"
+        const n = words.find((x) => alone(x.data) >= 0); if (!n) continue;
+        const from = alone(n.data); light(n, from, from + w.length); break;
+      }
+      if (!found && words.length) { const n = words[0], from = n.data.search(/\S/); light(n, from, n.data.trimEnd().length); }
+      if (found) drafted_.add(e);
+    }
   };
   let asked = false;
   function soon() { if (asked) return; asked = true; frame(() => { asked = false; paint(); }); }
@@ -661,11 +700,16 @@
   });
   // What was pressed is gone with its row, or hidden: what stands in its place has the keyboard then, or whoever works without a
   // mouse begins at the top of the page again. A page that puts it somewhere itself is left alone.
-  addEventListener("click", (e) => {
-    const b = e.target?.closest?.(CAN); if (!b) return;
-    const s = spotOf(document.body, b);
-    frame(() => { const a = document.activeElement; if ((b.isConnected && b.checkVisibility()) || (a && a !== document.body && a !== b)) return; const all = [...document.body.querySelectorAll(CAN)], n = Math.min(Math.max(s.n, 0), all.length - 1), to = spotIn(document.body, s); (to?.checkVisibility() ? to : all.slice(n).find((x) => x.checkVisibility()) ?? all.slice(0, n).findLast((x) => x.checkVisibility()))?.focus({ preventScroll: true }); });
-  }, true);
+  // It may go only when an answer comes, so it is looked at after every drawing until the keyboard is somewhere.
+  addEventListener("click", (e) => { const b = e.target?.closest?.(CAN); if (b) { left_ = { b, s: spotOf(document.body, b) }; frame(() => keepPlace()); } }, true);
+  addEventListener("focusin", (e) => { if (left_ && e.target !== left_.b) left_ = null; }, true);
+  function keepPlace() {
+    if (!left_ || (left_.b.isConnected && left_.b.checkVisibility())) return;
+    const { b, s } = left_, a = document.activeElement; left_ = null;
+    if (a && a !== document.body && a !== b) return;
+    const all = [...document.body.querySelectorAll(CAN)], n = Math.min(Math.max(s.n, 0), all.length - 1), to = spotIn(document.body, s);
+    (to?.checkVisibility() ? to : all.slice(n).find((x) => x.checkVisibility()) ?? all.slice(0, n).findLast((x) => x.checkVisibility()))?.focus({ preventScroll: true });
+  }
   // The frame's sandbox lets no form be sent, and the browser then keeps quiet about it: the page would never hear `submit`.
   // So the bridge tells it. The browser presses the form's button itself when Enter is pressed in a field.
   const submit = (form, by_ = null) => { if (form.noValidate || by_?.formNoValidate || form.reportValidity()) form.dispatchEvent(new SubmitEvent("submit", { bubbles: true, cancelable: true, submitter: by_ })); };
@@ -760,5 +804,5 @@
     },
   };
   Object.defineProperty(window, "athena", { value: Object.freeze(api), writable: false, configurable: false });
-  if (trial) Object.defineProperty(window, "__athenaIn", { value: Object.freeze({ stand: (e) => { stand = e; }, send, set, promise, rows: () => rows, recs: () => recs, now: () => now, rules, today: () => today, spare, back: () => back(0), open, up: stepBack, views: () => ({ views: Object.keys(views ?? {}), papers: Object.keys(papers), at: hereNow() }), standing, inWords, number, hear: (f) => { trying = f; } }), configurable: true });
+  if (trial) Object.defineProperty(window, "__athenaIn", { value: Object.freeze({ stand: (e) => { stand = e; }, drafted: (e) => drafted_.has(e), rested: () => { last = null; slipped = false; }, send, set, promise, rows: () => rows, recs: () => recs, now: () => now, rules, today: () => today, spare, back: () => back(0), open, up: stepBack, views: () => ({ views: Object.keys(views ?? {}), papers: Object.keys(papers), at: hereNow() }), standing, inWords, number, hear: (f) => { trying = f; } }), configurable: true });
 })();

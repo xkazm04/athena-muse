@@ -112,7 +112,7 @@
   const named = (e) => sq(e.getAttribute("aria-label") || (e.getAttribute("aria-labelledby") || "").split(" ").map((i) => document.getElementById(i)?.textContent ?? "").join(" ") || (e.tagName === "SELECT" ? "" : e.textContent) || [...(e.labels ?? [])].map((l) => l.textContent).join(" ") || e.title || e.placeholder || (/^(button|submit)$/.test(e.type) ? e.value : "") || e.querySelector?.("img[alt],svg title")?.textContent);
   const typed = (e) => e.isContentEditable || e.tagName === "TEXTAREA" || (e.tagName === "INPUT" && !/^(checkbox|radio|range|button|submit|color|file|date|time|month|week|datetime-local)$/.test(e.type));
   const sort = (e) => [e.tagName, e.type || "", String(e.className?.baseVal ?? e.className ?? "").split(/\s+/).filter((c) => c && !/^(is|on|set|hot|open|done|now|sel|cur|active)$/.test(c)).sort().join("."), ...[...e.attributes].filter((a) => /^data-/.test(a.name) && !/^data-(told|now|assumed|carried)$/.test(a.name)).map((a) => `${a.name}=${a.value.split(/[-:/]|\d/)[0].slice(0, 14)}`), e.closest('[role="dialog"],dialog,[popover]') ? "card" : ""].join("|");
-  const sig = () => { const count = {}; return controls().map((e) => { const s = sort(e), n = (count[s] = (count[s] ?? -1) + 1); return { e, sort: s, n, name: short(named(e), 60), typed: typed(e), row: !!e.closest("[data-record]"), digits: e.type === "number", tag: e.tagName, drag: !!e.__drag || e.draggable === true }; }); };
+  const sig = () => { const count = {}; return controls().map((e) => { const s = sort(e), n = (count[s] = (count[s] ?? -1) + 1); return { e, sort: s, n, name: short(named(e), 60), typed: typed(e), row: !!e.closest("[data-record]"), of: e.closest("[data-record]")?.dataset.record, digits: e.type === "number", tag: e.tagName, drag: !!e.__drag || e.draggable === true }; }); };
   const find = ({ sort: s, n, name }) => { const all = sig().filter((c) => c.sort === s); return (all.find((c) => c.name === name && c.n === n) ?? all.find((c) => c.name === name) ?? all[n])?.e ?? null; };
 
   /** On a fresh copy it may stand a moment later than the page itself. */
@@ -155,21 +155,42 @@
     const alone = (x) => /^[−-]?\d{1,3}(?:[,.\u00a0\u202f ]\d{3})*(?:[.,]\d{1,2})?$/.test(x.t) || /^[−-]?\d+$/.test(x.t);
     return all.filter((x) => alone(x) && !x.paper && !/^20\d\d$/.test(x.t) && !x.p.closest("[data-record],[data-figure],[data-day],[data-says],button,input,select,textarea,time,ol,svg,.athena-day,[aria-hidden=true]")).filter((x) => {
       const n = Math.abs(num(x.t)); if (known.has(n) || !Number.isFinite(n)) return false;
-      const row = x.p.parentElement, near = row ? [...row.children].filter((c) => /^\d{1,2}$/.test(sq(c.textContent))).length : 0; // the days of a month, the hours of a day
-      return near < 4;
+      // the days of a month, the hours of a day: a row of them, each alone or with a word
+      for (let row = x.p.parentElement, i = 0; row && i < 2; row = row.parentElement, i++) if ([...row.children].filter((c) => /(^|\D)\d{1,2}$/.test(sq(c.textContent)) && sq(c.textContent).length < 14).length > 3) return false;
+      return true;
     }).map((x) => `${x.t}${x.p.parentElement ? ` (in "${short(x.p.parentElement.innerText ?? "", 40)}")` : ""}`);
   };
+  const shifted = (d, by) => new Date(Date.parse(d) + by * 864e5).toISOString().slice(0, 10);
+  /** The day is said there, its month in a word. */
+  const dayIn = (words_, d) => { const t = words_.toLowerCase(), [, m, n] = d.split("-").map(Number); return MONTHS.some(([w, i]) => i === m && (new RegExp(`(^|\\D)0?${n}\\.?\\s*(?:de |of )?${w}`).test(t) || new RegExp(`${w}\\.?\\s*0?${n}(\\D|$)`).test(t))); };
   /** The days that are written on the row of a record: none is its own, and one is the day before or after it. */
   const beside = (all) => {
     const rows = new Map(); for (const x of all) { const id = x.p.closest("[data-record]")?.dataset.record; if (id && !x.paper) rows.set(id, `${rows.get(id) ?? ""} | ${x.t}`); }
-    const shift = (d, by) => new Date(Date.parse(d) + by * 864e5).toISOString().slice(0, 10), out = [];
+    const out = [];
     for (const [id, words_] of rows) {
       const r = In.rows().get(id), kind = In.set.kinds.find((k) => k.key === r?.kind); if (!kind || kind.fields.some((f) => f.type === "rhythm")) continue;
       const own = kind.fields.filter((f) => f.type === "day").map((f) => r.fields[f.key]).filter((d) => /^\d{4}-\d\d-\d\d$/.test(d ?? "")); if (!own.length) continue;
-      const t = words_.toLowerCase(), says = (d) => { const [, m, n] = d.split("-").map(Number); return MONTHS.some(([w, i]) => i === m && (new RegExp(`(^|\\D)0?${n}\\.?\\s*(?:de |of )?${w}`).test(t) || new RegExp(`${w}\\.?\\s*0?${n}(\\D|$)`).test(t))); };
-      for (const d of own) { if (own.some(says)) break; const near = [shift(d, -1), shift(d, 1)].find((x) => says(x) && x !== In.today()); if (near) { out.push(`${short(titleOf(r) || id, 30)}: ${near} instead of ${d}`); break; } }
+      const says = (d) => dayIn(words_, d);
+      for (const d of own) { if (own.some(says)) break; const near = [shifted(d, -1), shifted(d, 1)].find((x) => says(x) && x !== In.today()); if (near) { out.push(`${short(titleOf(r) || id, 30)}: ${near} instead of ${d}`); break; } }
     }
     return out;
+  };
+  /** A day the whole project holds to, named beside the day before or after it. */
+  const besideValue = (all) => {
+    const days = In.set.values.filter((v) => v.type === "day").map((v) => ({ ...v, day: In.rows().get(`value:${v.key}`)?.fields.value })).filter((v) => /^\d{4}-\d\d-\d\d$/.test(v.day ?? ""));
+    const own = new Set([In.today(), ...days.map((v) => v.day), ...[...In.rows().values()].flatMap((r) => Object.values(r.fields)).filter((d) => typeof d === "string")]);
+    return days.flatMap(({ key, day }) => all.filter((x) => !x.paper && !x.p.closest("[data-record]") && holds(x.t.toLowerCase(), key.replaceAll("_", " ").toLowerCase()) && !dayIn(x.t, day)).flatMap((x) => { const near = [shifted(day, -1), shifted(day, 1)].find((d) => dayIn(x.t, d) && !own.has(d)); return near ? [`${short(x.t, 40)}: ${near} instead of ${day}`] : []; }));
+  };
+  /** A number typed beside the name of a signed figure, which is another one. */
+  const typedFigure = (all) => {
+    const named_ = In.set.figures.flatMap((f) => { const now = In.now().get(f.key); return now && typeof now.value === "number" && (f.label ?? "").length > 7 ? [{ label: f.label.toLowerCase(), value: now.value }] : []; });
+    return one(all.filter((x) => !x.paper).map((x) => block(x.p))).flatMap((b) => {
+      if (b.closest("[data-record],[data-figure],button") || b.querySelector("[data-figure],input,select,textarea,button")) return [];
+      const t = sq(b.innerText ?? ""), low = t.toLowerCase(), f = named_.filter((x) => holds(low, x.label)).sort((a, c) => c.label.length - a.label.length)[0];
+      if (!f || t.length > f.label.length + 60) return [];
+      const said = (low.replace(f.label, " ").match(/\d+(?:[.,]\d+)?/g) ?? []).map((n) => Number(n.replace(",", ".")));
+      return said.length === 1 && Math.abs(said[0] - Math.abs(f.value)) >= 1 ? [`"${short(t, 60)}" says ${said[0]}, the signed figure of that name is ${Math.round(f.value * 100) / 100}`] : [];
+    });
   };
   /** Words that are read from the right, laid from the left. */
   const turned = (all) => all.filter((x) => !x.paper && !x.svg && /[\p{Script=Arabic}\p{Script=Hebrew}]{3}/u.test(x.t) && !/[A-Za-z]{3}/.test(x.t)).filter((x) => getComputedStyle(block(x.p)).direction === "ltr" || (getComputedStyle(block(x.p)).textAlign === "left")).map((x) => short(x.t, 40));
@@ -179,7 +200,7 @@
   const middle = (e) => { e.scrollIntoView({ block: "nearest", inline: "nearest" }); const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; };
   const point = (x, y, more = {}) => ({ clientX: x, clientY: y, button: 0, buttons: 1, detail: 1, pointerId: 7, pointerType: "mouse", isPrimary: true, ...more });
   const STANDS = "button,a[href],input,select,textarea,summary,[tabindex],[contenteditable]";
-  const hit = (x, y) => { const e = document.elementFromPoint(x, y); if (!e) return; In.stand(e.closest(STANDS)); fire(e, PointerEvent, "pointerdown", point(x, y)); fire(e, MouseEvent, "mousedown", point(x, y)); const f = document.elementFromPoint(x, y) ?? e; fire(f, PointerEvent, "pointerup", point(x, y, { buttons: 0 })); fire(f, MouseEvent, "mouseup", point(x, y, { buttons: 0 })); if (f === e || f.contains(e) || e.contains(f)) fire(f.contains(e) ? f : e, MouseEvent, "click", point(x, y, { buttons: 0 })); };
+  const hit = (x, y, more = {}) => { if (!more.again) In.rested(); const e = document.elementFromPoint(x, y); if (!e) return; In.stand(e.closest(STANDS)); fire(e, PointerEvent, "pointerdown", point(x, y)); fire(e, MouseEvent, "mousedown", point(x, y)); const f = document.elementFromPoint(x, y) ?? e; fire(f, PointerEvent, "pointerup", point(x, y, { buttons: 0 })); fire(f, MouseEvent, "mouseup", point(x, y, { buttons: 0 })); if (f === e || f.contains(e) || e.contains(f)) fire(f.contains(e) ? f : e, MouseEvent, "click", point(x, y, { buttons: 0 })); };
   const key = (e, k) => { const o = { key: k, code: k === " " ? "Space" : k }; const go = fire(e, KeyboardEvent, "keydown", o); fire(e, KeyboardEvent, "keyup", o); return go; };
   const enter = (e, w) => {
     fire(e, FocusEvent, "focusin"); fire(e, FocusEvent, "focus", { bubbles: false });
@@ -195,6 +216,19 @@
   // ---- what was written ------------------------------------------------------------------------------------------------------
   const whole = () => new Map([...In.rows()].map(([id, r]) => [id, JSON.stringify(Object.entries(r.fields).sort(([a], [b]) => (a < b ? -1 : 1)))]));
   const moved = (a, b) => ({ changed: [...b.keys()].filter((id) => a.has(id) && a.get(id) !== b.get(id)), made: [...b.keys()].filter((id) => !a.has(id)), gone: [...a.keys()].filter((id) => !b.has(id)) });
+  /** The choices of a record that were changed, in words. */
+  const chosen = (before, of) => { const r = In.rows().get(of), kind = In.set.kinds.find((k) => k.key === r?.kind), old = new Map(JSON.parse(before.get(of) ?? "[]")); return (kind?.fields ?? []).filter((f) => f.type === "choice" && r.fields[f.key] && r.fields[f.key] !== old.get(f.key)).map((f) => `${f.label ?? f.key}: ${r.fields[f.key]}`); };
+  /** New records of one kind that are the same in every word. */
+  const twins = (made, now) => made.filter((id, i) => made.slice(0, i).some((o) => o.split(":")[0] === id.split(":")[0] && now.get(o) === now.get(id))).map((id) => short(titleOf(In.rows().get(id)) || id, 40));
+  /** The fields that are written together, and what stands beside them: their form, or the nearest box that holds a button too. */
+  const group = (e) => { let a = e.form ?? e.parentElement; for (let i = 0; !e.form && i < 4 && a && a !== document.body && !a.querySelector("button,select"); i++) a = a.parentElement; return a ?? document.body; };
+  const put = (e, w) => {
+    In.stand(e); fire(e, FocusEvent, "focusin"); fire(e, FocusEvent, "focus", { bubbles: false }); key(e, w.at(-1));
+    if (e.isContentEditable) e.textContent = w; else Object.getOwnPropertyDescriptor(e.tagName === "TEXTAREA" ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype, "value").set.call(e, w);
+    fire(e, InputEvent, "input", { data: w });
+  };
+  const leave = (e) => { if (!e.isContentEditable) fire(e, Event, "change"); fire(e, FocusEvent, "blur", { bubbles: false }); fire(e, FocusEvent, "focusout"); };
+  const choose = (e, i) => { In.stand(e); e.selectedIndex = i; fire(e, Event, "input"); fire(e, Event, "change"); };
   const none = (m) => !m.changed.length && !m.made.length && !m.gone.length;
   /** All that can be seen of the page, but for what the eye does not tell from before. */
   const face = () => [document.documentElement.className, document.body.outerHTML, ...[...document.querySelectorAll("input,select,textarea")].map((e) => `${e.value}|${e.checked}`), ...[...document.querySelectorAll("body, body *")].flatMap((e, i) => (e.scrollTop || e.scrollLeft ? [`${i}|${e.scrollTop}|${e.scrollLeft}`] : [])), scrollY, In.views().at, document.querySelectorAll(":popover-open,dialog[open]").length].join("\n");
@@ -232,6 +266,11 @@
   const stands = (text, v) => {
     const t = text.toLowerCase();
     if (typeof v === "string" && /^\d{4}-\d\d-\d\d$/.test(v)) { const [, m, d] = v.split("-").map(Number), n = Math.round((Date.parse(v) - Date.parse(In.today())) / 864e5); return t.includes(v) || (Math.abs(n) < 2 && !/\d/.test(t)) || new RegExp(`(^|\\D)${Math.abs(n)}(\\D|$)`).test(t) || (new RegExp(`(^|\\D)0?${d}(\\D|$)`).test(t) && (MONTHS.some(([w, i]) => i === m && t.includes(w)) || new RegExp(`(^|\\D)0?${m}(\\D|$)`).test(t))); }
+    // a month by its name; one more than eleven months away needs its year
+    if (typeof v === "string" && /^\d{4}-\d\d$/.test(v)) {
+      const [y, m] = v.split("-").map(Number), [ty, tm] = In.today().split("-").map(Number), far = Math.abs((y - ty) * 12 + m - tm) > 11, year = new RegExp(`(^|\\D)${y}(\\D|$)`).test(t), years = /(^|\D)(19|20)\d\d(\D|$)/.test(t);
+      return t.includes(v) || ((year || (!far && !years)) && MONTHS.some(([w, i]) => i === m && new RegExp(`(^|\\P{L})${w}(\\P{L}|$)`, "u").test(t))) || new RegExp(`(^|\\D)0?${m}[./ ]+${y}(\\D|$)`).test(t);
+    }
     if (typeof v !== "number") return t.includes(String(v).toLowerCase());
     const got = t.match(/[−-]?\d+(?:[.,\u00a0\u202f'’]\d+)*/g) ?? [];
     if (!got.length) return true; // "none", "nobody", or a drawing
@@ -248,7 +287,7 @@
   const looks = (e) => [e, ...[...e.querySelectorAll("*")].slice(0, 12)].map((x) => ["", "::before", "::after"].map((w) => { const s = getComputedStyle(x, w || null); return w && s.content === "none" ? "" : [...LOOKS.map((k) => s[k]), ...LINES.map((l) => drawnLine(s, l)), s.textDecorationLine === "none" ? "" : s.textDecoration].join("~") + (w ? s.content : ""); }).join("^")).join("|");
   const unmarked = (stood) => {
     const out = [], all = sq(document.body.innerText);
-    const bare = (e) => { if (!e.hasAttribute("data-assumed")) return true; const calm = [e, ...e.querySelectorAll("*")].slice(0, 13).map((x) => [x, x.style?.transition]); for (const [x] of calm) x.style?.setProperty("transition", "none", "important"); const on = looks(e); e.removeAttribute("data-assumed"); const offs = looks(e); e.setAttribute("data-assumed", ""); for (const [x, t] of calm) if (x.style) x.style.transition = t ?? ""; return on === offs; };
+    const bare = (e) => { if (!e.hasAttribute("data-assumed")) return true; if (In.drafted(e) && getComputedStyle(e, "::highlight(athena-draft)").textDecorationLine.includes("underline")) return false; const calm = [e, ...e.querySelectorAll("*")].slice(0, 13).map((x) => [x, x.style?.transition]); for (const [x] of calm) x.style?.setProperty("transition", "none", "important"); const on = looks(e); e.removeAttribute("data-assumed"); const offs = looks(e); e.setAttribute("data-assumed", ""); for (const [x, t] of calm) if (x.style) x.style.transition = t ?? ""; return on === offs; };
     // named in passing, in a sentence or on the row of something else, is not shown: "no date, Law for pharmacists"
     const own = (t, id) => stood.some((x) => x.t.includes(t) && x.t.length < t.length + 12 && [undefined, id].includes(x.p.closest("[data-record]")?.dataset.record));
     let left_ = 60; // of three hundred alike the first sixty tell
@@ -282,7 +321,7 @@
     async once({ first }) {
       await drawn();
       const all = texts(), w = words(all), root = document.documentElement, onPaper = In.views().at.startsWith("take:"); // on a paper the marks of the screen do not count
-      return { ...Object.fromEntries(Object.entries(w).map(([k, l]) => [k, one(l).slice(0, 12)])), nameless: one(controls().filter((e) => !named(e)).map((e) => short(e.outerHTML, 70))).slice(0, 8), wide: Math.max(0, root.scrollWidth - innerWidth), ...(onPaper ? { lists: [], figures: [], unmarked: [] } : { lists: lists().slice(0, 6), figures: figures().slice(0, 6), unmarked: one(unmarked(all)).slice(0, 8) }), ...(first ? { typedIn: typedIn().asked.slice(0, 6), names: typedIn().names.slice(0, 40) } : { typedIn: [], names: [] }), keys: one(keyless()).slice(0, 8), veiled: one(veiled()).slice(0, 8), bare: one(bare(all)).slice(0, 6), beside: one(beside(all)).slice(0, 6), turned: one(turned(all)).slice(0, 6), minus: lines().filter((t) => /(^|\s)[-−]\d+ (day|hour|week|month|min)|\bin [-−]\d/.test(t)).slice(0, 4), many: all.length, markup: document.title === "1" || document.querySelector("img[src=x]") ? ["a name with < and > in it became a part of the page"] : [] };
+      return { ...Object.fromEntries(Object.entries(w).map(([k, l]) => [k, one(l).slice(0, 12)])), nameless: one(controls().filter((e) => !named(e)).map((e) => short(e.outerHTML, 70))).slice(0, 8), wide: Math.max(0, root.scrollWidth - innerWidth), ...(onPaper ? { lists: [], figures: [], unmarked: [] } : { lists: lists().slice(0, 6), figures: [...figures(), ...typedFigure(all)].slice(0, 6), unmarked: one(unmarked(all)).slice(0, 8) }), ...(first ? { typedIn: typedIn().asked.slice(0, 6), names: typedIn().names.slice(0, 40) } : { typedIn: [], names: [] }), keys: one(keyless()).slice(0, 8), veiled: one(veiled()).slice(0, 8), bare: one(bare(all)).slice(0, 6), beside: one([...beside(all), ...besideValue(all)]).slice(0, 6), turned: one(turned(all)).slice(0, 6), minus: lines().filter((t) => /(^|\s)[-−]\d+ (day|hour|week|month|min)|\bin [-−]\d/.test(t)).slice(0, 4), many: all.length, markup: document.title === "1" || document.querySelector("img[src=x]") ? ["a name with < and > in it became a part of the page"] : [] };
     },
     /** What can be opened from what stands there now, and what the page has at all. */
     async doors() { const v = In.views(); return { ...v, ids: one([...document.querySelectorAll("[data-opens],[data-takes]")].filter(seen).map((e) => e.dataset.opens ?? `take:${e.dataset.takes}`)) }; },
@@ -297,10 +336,10 @@
       const before = whole(), at = lines(), often = counted(), [x, y] = middle(e), was = face(), set_ = e.matches('[aria-pressed=true],[aria-selected=true],[aria-checked=true],[aria-current]:not([aria-current=false])');
       hit(x, y); await drawn();
       const one_ = whole(), first = moved(before, one_), r = { first, says: named(e) };
-      r.lost = (document.activeElement === document.body || !seen(document.activeElement)) && !!e.closest(STANDS);
-      r.double = first.made.filter((id, i) => first.made.slice(0, i).some((o) => o.split(":")[0] === id.split(":")[0] && one_.get(o) === one_.get(id))).map((id) => short(titleOf(In.rows().get(id)) || id, 40));
+      const nowhere = () => document.activeElement === document.body || !seen(document.activeElement); r.lost = nowhere() && !!e.closest(STANDS); if (r.lost) { await wait(120); r.lost = nowhere(); }
+      r.double = twins(first.made, one_);
       if (none(first) && !set_ && !waits(e) && !e.__drag && (e.matches('button,a,[role="button"],[data-opens],[data-takes]') || e.onclick || hears.click.has(e)) && face() === was) { await wait(320); r.still = face() === was; }
-      if (again !== undefined) { await wait(again); hit(x, y); await drawn(); const two = whole(), second = moved(one_, two); r.second = second; const mine = new Set([...first.changed, ...first.made, ...first.gone]); r.others = [...second.changed, ...second.gone, ...second.made.filter((id) => id.startsWith("value:"))].filter((id) => !mine.has(id)).map((id) => short(titleOf(In.rows().get(id) ?? { kind: "", fields: {} }) || id, 40)); const called = (id) => { const x = In.rows().get(id), k = In.set.kinds.find((q) => q.key === x.kind); return k?.fields.find((f) => f.key === k.title)?.type === "words" ? titleOf(x) : ""; };
+      if (again !== undefined) { await wait(again); hit(x, y, { again: true }); await drawn(); const two = whole(), second = moved(one_, two); r.second = second; const mine = new Set([...first.changed, ...first.made, ...first.gone]); r.others = [...second.changed, ...second.gone, ...second.made.filter((id) => id.startsWith("value:"))].filter((id) => !mine.has(id)).map((id) => short(titleOf(In.rows().get(id) ?? { kind: "", fields: {} }) || id, 40)); const called = (id) => { const x = In.rows().get(id), k = In.set.kinds.find((q) => q.key === x.kind); return k?.fields.find((f) => f.key === k.title)?.type === "words" ? titleOf(x) : ""; };
         // two hours noted one after the other are two hours; two people of one name are a slip
         r.others.push(...second.made.filter((id) => called(id).length > 2 && first.made.some((o) => two.get(o) === two.get(id))).map((id) => `${short(called(id), 40)}, a second time`)); return r; }
       r.look = await acts.look({});
@@ -326,17 +365,35 @@
       r.close ||= gone(); return r;
     },
     /** Typed and not given yet; then something else is pressed. */
-    async keeps({ on, other }) {
-      const e = await seek(on), o = await seek(other); if (!e || !o) return { missing: true };
+    async keeps({ on, other, beside: i }) {
+      const e = await seek(on), near = e && i !== undefined ? [...group(e).querySelectorAll("select,button")].filter((x) => seen(x) && !x.disabled && x.type !== "reset" && !e.contains(x)) : [];
+      // the nearest choice first, then the buttons
+      const o = i === undefined ? await seek(other) : near.sort((a, b) => (b.tagName === "SELECT") - (a.tagName === "SELECT"))[i];
+      if (!e) return { missing: true }; if (!o) return i === undefined ? { missing: true } : { none: true };
       const w = on.digits ? "17" : "Half a word", at = lines(), was = whole(), before = JSON.stringify([...was.values()]);
-      In.stand(e); fire(e, FocusEvent, "focusin"); fire(e, FocusEvent, "focus", { bubbles: false }); key(e, w.at(-1));
-      if (e.isContentEditable) e.textContent = w; else Object.getOwnPropertyDescriptor(e.tagName === "TEXTAREA" ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype, "value").set.call(e, w);
-      fire(e, InputEvent, "input", { data: w });
-      const [x, y] = middle(o); if (!e.isContentEditable) fire(e, Event, "change"); fire(e, FocusEvent, "blur", { bubbles: false }); fire(e, FocusEvent, "focusout");
-      hit(x, y); await drawn(); await wait(60);
+      put(e, w); const then = named(o); leave(e); const [x, y] = middle(o);
+      if (o.tagName === "SELECT") { if (o.options.length > 1) choose(o, (o.selectedIndex + 1) % o.options.length); } else hit(x, y);
+      await drawn(); await wait(60);
       const f = e.isConnected && seen(e) ? e : find(on); if (!f) return { gone: true };
       const now = f.isContentEditable ? f.textContent : f.value, kept = now.includes(w) || JSON.stringify([...whole().values()]) !== before || lines().some((t) => !at.includes(t) && t.includes(w));
-      In.back(); await drawn(); return { says: named(e), kept };
+      In.back(); await drawn(); return { says: named(e), then, kept };
+    },
+    /** Every empty field beside it is filled, and the button that gives them is pressed once. */
+    async gives({ on }) {
+      const e = await seek(on); if (!e) return { missing: true };
+      const g = group(e), b = [...g.querySelectorAll("button,input[type=submit]")].find((x) => seen(x) && !x.disabled && (e.compareDocumentPosition(x) & 4)); if (!b) return { double: [] };
+      for (const f of [...g.querySelectorAll("input,textarea")].filter((x) => typed(x) && seen(x) && !x.value)) { put(f, f.type === "number" || f.inputMode === "numeric" ? "2" : "Half a word"); leave(f); }
+      const before = whole(); hit(...middle(b)); await drawn(); await wait(60);
+      const now = whole(), r = { says: named(b), double: twins(moved(before, now).made, now) }; In.back(); await drawn(); return r;
+    },
+    /** What this control can write into the choices of that record. */
+    async writes({ on, of }) {
+      const e = await seek(on); if (!e) return { missing: true };
+      const was = whole(), at = lines(), sets = []; let opens = false;
+      const note = async () => { await drawn(); sets.push(...chosen(was, of)); if (!none(moved(was, whole()))) { In.back(); await drawn(); } };
+      if (e.tagName === "SELECT") for (let i = 0; i < Math.min(e.options.length, 8); i++) { const s = find(on) ?? e; if (i === s.selectedIndex) continue; choose(s, i); await note(); }
+      else { hit(...middle(e)); await drawn(); opens = none(moved(was, whole())) && lines().some((t) => !at.includes(t)); await note(); }
+      return { sets, opens };
     },
     async type({ on, words: w }) {
       const e = await seek(on); if (!e) return { missing: true };
@@ -361,7 +418,7 @@
         const f = find(on) ?? e; for (const k of [" ", "Enter"]) { key(f, k); await drawn(); } out.keys = !none(moved(before, whole())); In.back(); await drawn();
       } else {
         const data = new DataTransfer(), [x, y] = middle(e); fire(e, PointerEvent, "pointerdown", point(x, y)); fire(e, DragEvent, "dragstart", { dataTransfer: data, clientX: x, clientY: y }); await drawn();
-        for (const t of document.querySelectorAll("body *")) { if (t === e || t.contains(e) || !seen(t) || t.children.length > 40) continue; const [u, v] = [t.getBoundingClientRect().x + 4, t.getBoundingClientRect().y + 4]; if (fire(t, DragEvent, "dragover", { dataTransfer: data, clientX: u, clientY: v })) continue; fire(t, DragEvent, "drop", { dataTransfer: data, clientX: u, clientY: v }); await drawn(); if (!none(moved(before, whole()))) { out.hand = true; break; } }
+        for (const t of document.querySelectorAll("body *")) { if (t === e || t.contains(e) || !seen(t) || t.children.length > 40) continue; const [u, v] = [t.getBoundingClientRect().x + 4, t.getBoundingClientRect().y + 4]; if (fire(t, DragEvent, "dragover", { dataTransfer: data, clientX: u, clientY: v })) continue; fire(t, DragEvent, "drop", { dataTransfer: data, clientX: u, clientY: v }); await drawn(); if (!none(moved(before, whole()))) { out.hand = true; out.sets = chosen(before, out.of = e.closest("[data-record]")?.dataset.record); break; } }
         fire(e, DragEvent, "dragend", { dataTransfer: data }); await drawn(); out.hand ??= false; In.back(); await drawn();
         const f = find(on) ?? e; out.keys = false; for (const k of ["ArrowRight", "ArrowDown"]) { key(f, k); await drawn(); if (!none(moved(before, whole()))) { out.keys = true; In.back(); await drawn(); break; } }
         const row = f.closest("[data-record]") ?? f; out.pressed = !!f.onclick || !!f.__on?.click || /^(BUTTON|A)$/.test(f.tagName) || controls().some((c) => c !== f && row.contains(c)); // moved by pressing it, or something on its own row
@@ -376,6 +433,8 @@
     async state() { return { lines: lines(), rows: whole().size }; },
     async shut() { key(document.activeElement ?? document.body, "Escape"); await drawn(); return {}; },
   };
+  /** After these it says whether the page is again what it was: then the next try needs no fresh copy of it. */
+  const USES = new Set(["press", "type", "keeps", "gives", "writes", "drag"]);
   let line = Promise.resolve();
-  In.hear(({ what, no, ...more }) => { line = line.then(async () => { let said; try { said = await acts[what](more); } catch (e) { said = { failed: String(e?.message ?? e).slice(0, 200) }; } In.send("tried", { no, ...said }); }); });
+  In.hear(({ what, no, ...more }) => { line = line.then(async () => { let said; try { const before = USES.has(what) ? [whole(), face()] : null; said = await acts[what](more); if (before) { await drawn(); said.clean = none(moved(before[0], whole())) && face() === before[1]; } } catch (e) { said = { failed: String(e?.message ?? e).slice(0, 200) }; } In.send("tried", { no, ...said }); }); });
 })();

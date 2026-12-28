@@ -159,15 +159,15 @@ class Cdp {
       ws.addEventListener("error", () => failed(new Error("the browser did not answer")));
     });
   }
-  send(method, params = {}, sessionId = undefined) {
+  send(method, params = {}, sessionId = undefined, ms = ANSWER_MS) {
     const id = ++this.#id;
     this.ws.send(JSON.stringify({ id, method, params, sessionId }));
     return new Promise((done, failed) => {
       // a page that stopped answering fails the run and says at what, instead of holding it for good
       const late = setTimeout(() => {
         this.#waiting.delete(id);
-        failed(new Error(`no answer in ${ANSWER_MS / 1000} s: ${method} ${String(params.expression ?? "").slice(0, 160)}`));
-      }, ANSWER_MS);
+        failed(new Error(`no answer in ${ms / 1000} s: ${method} ${String(params.expression ?? "").slice(0, 160)}`));
+      }, ms);
       const over = (f) => (value) => (clearTimeout(late), f(value));
       this.#waiting.set(id, [over(done), over(failed)]);
     });
@@ -260,11 +260,12 @@ export class Page {
     });
     return page;
   }
-  send(method, params) {
-    return this.browser.send(method, params, this.sessionId);
+  send(method, params, ms = undefined) {
+    return this.browser.send(method, params, this.sessionId, ms);
   }
-  async eval(expression) {
-    const { result, exceptionDetails } = await this.send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
+  /** `ms`: for what takes longer than any other answer. */
+  async eval(expression, ms = undefined) {
+    const { result, exceptionDetails } = await this.send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true }, ms);
     if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text);
     return result.value;
   }

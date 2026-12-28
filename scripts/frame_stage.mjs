@@ -93,11 +93,11 @@ const checks = () => (built ??= (async () => {
   return done.outputFiles[0].text;
 })());
 /** What the checks find on the page that is laid there: `word` is look or use. */
-export const check = (w, word, seconds, patience = 1) => w.page.eval(`(async () => {
+export const check = (w, word, seconds, patience = 1, until = "") => w.page.eval(`(async () => {
   if (!window.checks) await new Promise((done) => { const s = document.createElement("script"); s.src = "/checks.js"; s.onload = done; document.head.append(s); });
   const at = document.createElement("div"); at.style.cssText = "position:fixed;inset:0;overflow:clip"; document.body.append(at);
-  try { return await checks.${word}({ at, patience: ${JSON.stringify([patience].flat())}, show: { look: "dark" }, ticket: (body) => fetch("/ticket", { method: "POST", body: JSON.stringify(body) }).then((r) => (r.ok ? r.text() : Promise.reject(new Error("no ticket")))), address: (t) => "http://design." + t + ".localhost:" + location.port + "/" }${seconds ? `, ${seconds}` : ""}); } finally { at.remove(); }
-})()`);
+  try { return await checks.${word}({ at, patience: ${JSON.stringify([patience].flat())}, until: ${JSON.stringify(until)}, show: { look: "dark" }, ticket: (body) => fetch("/ticket", { method: "POST", body: JSON.stringify(body) }).then((r) => (r.ok ? r.text() : Promise.reject(new Error("no ticket")))), address: (t) => "http://design." + t + ".localhost:" + location.port + "/" }${seconds ? `, ${seconds}` : ""}); } finally { at.remove(); }
+})()`, (seconds ?? 120) * 1000 + 60_000); // its own end comes first
 
 /** A server for that window and for the pages in it, at one port. `change`: the headers a page is sent with, for a test
  *  that takes a wall down. */

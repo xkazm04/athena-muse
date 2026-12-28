@@ -317,7 +317,8 @@ test("a rule that cannot be read is found before there is a record, and says why
   const why = (rule, more = {}) => figures({ ...help, ...more, figures: [{ key: "n", rule }] }, [], MON).get("n").error;
   const where = (w) => why({ count: "turn", where: [w] });
   assert.match(where({ field: "says", is: true }), /no field "says"/);
-  assert.match(where({ field: "day", over: { value: "limit" } }), /"over" takes a number/);
+  assert.match(where({ field: "day", over: { value: "limit" } }), /no value "limit"/);
+  assert.match(where({ field: "day", over: "many" }), /"over" takes a number/);
   assert.match(where({ field: "day", before: "soon" }), /"before" takes a day/);
   assert.match(where({ field: "day", before: { value: "end" } }), /no value "end"/);
   assert.match(where({ field: "yes" }), /unknown condition/);

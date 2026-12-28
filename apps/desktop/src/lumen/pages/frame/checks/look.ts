@@ -61,6 +61,10 @@ export class Findings<N extends string> {
   partly(name: N, line: string): void {
     this.unfinished.set(name, line);
   }
+  /** This check has found something. */
+  fault(name?: string): boolean {
+    return !!this.lines.get(name as N)?.length;
+  }
   all(): PageFinding[] {
     return (Object.keys(this.says) as N[]).map((check) => {
       const l = this.lines.get(check) ?? [];
@@ -129,8 +133,8 @@ async function everyView(found: Findings<LookName>, room: Room, over: () => bool
 const DESK = roomOf(1440, 900), SMALL = roomOf(1280, 720), WIDE = roomOf(1920, 1080), LARGE = roomOf(1280, 720, 16 / 14);
 
 export async function look(eye: Eye, seconds = LOOK_S): Promise<{ found: PageFinding[]; seconds: number }> {
-  const from = performance.now(), over = () => performance.now() - from > seconds * 1000 || !!eye.signal?.aborted;
   const found = new Findings<LookName>(LOOKS), missed: string[] = [];
+  const from = performance.now(), over = () => performance.now() - from > seconds * 1000 || !!eye.signal?.aborted || found.fault(eye.until);
   const see = (room: Room, first = false) => room.ask<Seen>("look", { first });
   const other: Partial<PageShowBody> = { look: eye.show.look === "dark" ? "light" : "dark", dress: {} };
   const one = async (where: string, body: Partial<PageShowBody>, more?: (room: Room, seen: Seen | null) => Promise<void>, size: Size = DESK, but: readonly LookName[] = []) => {

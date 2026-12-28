@@ -268,8 +268,8 @@ export interface OwnFigure {
 }
 
 export interface OwnOrder {
-  /** a field or a path */
-  by: string;
+  /** a field or a path; of several the first that is filled */
+  by: string | string[];
   down?: true;
   /** these before the others, in this order; true of a yes_no */
   first?: (string | boolean)[];
