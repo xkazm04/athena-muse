@@ -574,7 +574,7 @@ class Life:
             origin=origin,
             label=page.name,
             probe_url=page.url,
-            access="open",
+            access="unknown",
             blocks="[]",
             created=clock.iso(set_at),
         )

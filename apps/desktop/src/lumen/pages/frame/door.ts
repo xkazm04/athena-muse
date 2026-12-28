@@ -17,9 +17,12 @@ const WORN: Readonly<Record<string, string>> = {
   good: "--lm-good", warn: "--lm-warn", bad: "--lm-bad",
 };
 
-/** Large letters make the page larger as a whole; it need not know (`:root[data-type-scale="large"]`, 16 of 14 pixels). */
+/** Larger letters make the page larger as a whole; it need not know. The factor is the stage's body
+ *  letters at that step over the standard 14 pixels (--lm-fs-body: 14, 16, 18). */
 export const LARGE = 16 / 14;
-export const scaleNow = (): number => (document.documentElement.dataset.typeScale === "large" ? LARGE : 1);
+export const LARGEST = 18 / 14;
+const SCALES: Readonly<Record<string, number>> = { large: LARGE, largest: LARGEST };
+export const scaleNow = (): number => SCALES[document.documentElement.dataset.typeScale ?? ""] ?? 1;
 
 /** Windows' WebView2 gives a protocol of ours an http address; elsewhere it keeps its own. In a browser (a test, the
  *  showcase) the server of the window brings the ticket to the service (scripts/stage.mjs). */
@@ -49,6 +52,7 @@ export function dressOf(at: HTMLElement): Record<string, string> {
 export const MARKS = [
   "drafted", "rests", "fromYou", "fromDraft", "fromFile", "fromElse", "open", "away", "done", "over", "late", "lateLong", "instead",
   "doneNext", "doneToday", "none", "which", "number", "time", "pick", "prev", "next", "dayField",
+  "back", "print", "copy", "save", "nothing", "now",
 ] as const;
 
 /** The marks as the window's catalog says them, when the page speaks the window's language. */

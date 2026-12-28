@@ -20,7 +20,9 @@ export interface DayOut {
 }
 
 export type Leaving =
-  | { as: "text" | "print"; name: string; body: string; list?: string }
+  | { as: "text"; name: string; body: string; list?: string }
+  /** `sheet`: the paper as the page drew it. A stranger's HTML: it is never put into a window of ours. */
+  | { as: "print"; name: string; body: string; sheet?: string; list?: string }
   | { as: "calendar"; name: string; days: DayOut[]; list?: string }
   | { as: "table"; name: string; head: string[]; rows: (string | number)[][]; list?: string };
 
@@ -36,7 +38,9 @@ export type Heard =
   | { type: "ask"; id: number; press: number; words: string; about: string[] }
   | { type: "propose"; id: number; press: number; what: string; to: string; words: string; checks: string[]; done?: [string, string, Record<string, unknown>] }
   | { type: "out"; id: number; press: number; leaving: Leaving }
-  | { type: "past"; id: number; of: string; title: string; x: number; y: number; last?: { field: string; day: string } }
+  | { type: "past"; id: number; press: number; of: string; title: string; x: number; y: number; last?: { field: string; day: string } }
+  /** Where the page stands: "home", "view:key" or "take:paper". */
+  | { type: "view"; id: number; at: string }
   | { type: "tried"; id: number; said: Record<string, unknown> };
 
 export type What = "waiting" | "kept" | "copied" | "sent" | "not_sent";
@@ -49,6 +53,8 @@ export type Told =
   | { type: "says"; words: unknown[] }
   | { type: "look"; look: "dark" | "light"; dress: Record<string, string> }
   | { type: "day"; day: string }
+  | { type: "open"; to: string }
+  | { type: "back" }
   | { type: "yours"; yours: boolean }
   | ({ type: "try"; what: string } & Record<string, unknown>);
 
@@ -58,6 +64,10 @@ export const PRESS_MS = 60_000;
 const VOUCH_MS = 250;
 /** The most a page may say at once: a table to take away. */
 const SAID_MAX = 1_500_000;
+/** More than this in a second is no page at work: it is closed. A page that is used says a dozen things a second at most. */
+export const MANY = 400;
+/** So many messages past the open line, ever: a page has no use for one, and one may be of any size. */
+export const PAST_LINE = 3;
 const ROWS_MAX = 5000;
 const REF = /^[a-z][a-z0-9_]{0,60}:[^\p{Cc}]{1,200}$/u;
 const DAY = /^\d{4}-\d\d-\d\d$/;
@@ -81,7 +91,8 @@ const rows = (x: unknown): PageRow[] =>
 
 function leaving(m: Raw): Leaving | null {
   const name = words(m.name, 200).trim(), more = typeof m.list === "string" ? { list: m.list.slice(0, 80) } : {};
-  if (m.as === "text" || m.as === "print") return { as: m.as, name, body: words(m.body), ...more };
+  if (m.as === "text") return { as: "text", name, body: words(m.body), ...more };
+  if (m.as === "print") return { as: "print", name, body: words(m.body), ...(typeof m.sheet === "string" && m.sheet ? { sheet: m.sheet } : {}), ...more };
   if (m.as === "calendar")
     return {
       as: "calendar", name, ...more,
@@ -131,11 +142,13 @@ export function read(m: unknown): Heard | null {
       const out = leaving(m);
       return out && { type: "out", id, press, leaving: out };
     }
+    case "view":
+      return typeof m.at === "string" && m.at ? { type: "view", id, at: m.at.slice(0, 260) } : null;
     case "past": {
       const x = Number(m.x), y = Number(m.y);
       if (!REF.test(String(m.of)) || !Number.isFinite(x) || !Number.isFinite(y)) return null;
       const l = isRaw(m.last) && DAY.test(String(m.last.day)) ? { last: { field: String(m.last.field), day: String(m.last.day) } } : {};
-      return { type: "past", id, of: String(m.of), title: words(m.title, 200), x, y, ...l };
+      return { type: "past", id, press, of: String(m.of), title: words(m.title, 200), x, y, ...l };
     }
     case "tried":
       return { type: "tried", id, said: m };
@@ -168,6 +181,12 @@ export class Presses {
     }
   }
 
+  /** That it was real, without using it up: for what only shows something. */
+  async was(n: number): Promise<boolean> {
+    const press = this.good.get(n);
+    return !!press && this.now() - press.at <= PRESS_MS && press.vouched;
+  }
+
   async take(n: number, what: "act" | "wish"): Promise<boolean> {
     const press = this.good.get(n);
     if (!press?.[what] || this.now() - press.at > PRESS_MS) return false;
@@ -182,21 +201,43 @@ export interface Line {
 }
 
 /** Opens the line of the page in `frame`: the first door it opens, and no second one. */
-export function lineTo(frame: HTMLIFrameElement, hear: (heard: Heard) => void, onDoor: () => void = () => {}): Line {
-  let port: MessagePort | null = null;
+export function lineTo(frame: HTMLIFrameElement, hear: (heard: Heard) => void, onDoor: () => void = () => {}, onFlood: () => void = () => {}): Line {
+  let port: MessagePort | null = null, from = 0, many = 0, past = 0;
+  const end = () => {
+    window.removeEventListener("message", door);
+    if (port) {
+      port.onmessage = null;
+      port.close();
+    }
+  };
+  /** Whether one more is too many; then the line is shut, and nothing that still comes is looked at. */
+  const floods = (aside = false) => {
+    const now = performance.now();
+    if (now - from > 1000) [from, many] = [now, 0];
+    if (aside) past++;
+    if (++many <= MANY && past <= PAST_LINE) return false;
+    end();
+    onFlood();
+    return true;
+  };
   const door = (e: MessageEvent) => {
-    if (e.source === null || e.source !== frame.contentWindow || port || e.origin !== "null") return;
+    if (e.source === null || e.source !== frame.contentWindow) return;
+    // once the line is open a page has nothing to say here: it is counted, and its words are not even unpacked
+    if (floods(!!port) || port || e.origin !== "null") return;
     const [first] = e.ports;
     if (!isRaw(e.data) || e.data.athena !== 1 || e.data.type !== "door" || e.data.bridge !== 1 || !first) return;
     port = first;
     port.onmessage = (m) => {
-      let small = false;
+      if (floods()) return;
+      const said: unknown = m.data;
+      if (typeof said !== "string" || said.length > SAID_MAX) return; // its length first: nothing is read that is too long
+      let what: unknown = null;
       try {
-        small = JSON.stringify(m.data).length <= SAID_MAX;
+        what = JSON.parse(said);
       } catch {
-        /* not something a page of ours says */
+        return; // not something the bridge says
       }
-      const heard = small ? read(m.data) : null;
+      const heard = read(what);
       if (heard) hear(heard);
     };
     onDoor();
@@ -204,12 +245,6 @@ export function lineTo(frame: HTMLIFrameElement, hear: (heard: Heard) => void, o
   window.addEventListener("message", door);
   return {
     send: (told) => port?.postMessage(told),
-    end: () => {
-      window.removeEventListener("message", door);
-      if (port) {
-        port.onmessage = null;
-        port.close();
-      }
-    },
+    end,
   };
 }
