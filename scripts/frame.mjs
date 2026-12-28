@@ -8,7 +8,10 @@
 //   node scripts/frame.mjs memory     a page that fills buffers
 //   node scripts/frame.mjs keyboard   ten ways to take the keyboard, twelve letters each
 //   node scripts/frame.mjs press      a real press on the page counts, also after one on Athena's box; one on the box does not
-//   node scripts/frame.mjs save       the export in Settings lies on disk whole; what a page would save does not
+//   node scripts/frame.mjs save       the export, an invitation and a people bundle lie on disk whole, each by its own button,
+//                                     and what a page would save does not
+//   node scripts/frame.mjs levels     three small pages by keyboard alone: open, back, write, redraw, paper; what a screen reader
+//                                     is told; at two sizes, by night and day, one in Arabic
 //   node scripts/frame.mjs drop       a page may drag, and a file let go over it or over the window opens nothing
 //   node scripts/frame.mjs still      a page scrolls inside itself, and nothing around it moves
 //   node scripts/frame.mjs pictures   the kept page and the card over it, by night, dusk and day, in both languages
@@ -22,6 +25,7 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { ROOT, WIN, cleanEnv, endAll, freePort, sleep, start } from "./stage.mjs";
 import { example, startPage, throwaway } from "./frame_stage.mjs";
+import { PIECES } from "../tests/pages/pieces.mjs";
 
 const { values: opt, positionals } = parseArgs({ allowPositionals: true, options: { port: { type: "string", default: "1550" }, name: { type: "string", default: "" }, rounds: { type: "string", default: "1" } } });
 const [word = "ways"] = positionals;
@@ -75,6 +79,8 @@ async function attach(url) {
     if (d.id) (waiting.get(d.id)?.(d), waiting.delete(d.id));
     if (d.method === "Target.attachedToTarget" && d.params.targetInfo.type === "iframe") kids.set(d.params.sessionId, d.params.targetInfo);
     if (d.method === "Target.detachedFromTarget") kids.delete(d.params.sessionId);
+    if (d.method === "Runtime.exceptionThrown" && kids.has(d.sessionId)) w.wrong?.push((d.params.exceptionDetails.exception?.description ?? d.params.exceptionDetails.text).split("\n")[0]);
+    if (d.method === "Log.entryAdded" && kids.has(d.sessionId) && d.params.entry.level === "error") w.wrong?.push(d.params.entry.text);
     if (d.method === "Input.dragIntercepted") w.onDrag?.(d.params.data);
   };
   const send = (method, params = {}, sessionId = undefined, ms = 15_000) =>
@@ -104,8 +110,14 @@ async function attach(url) {
     await send("Input.dispatchKeyEvent", { type: "keyDown", text: k, ...base });
     await send("Input.dispatchKeyEvent", { type: "keyUp", ...base });
   };
+  const NAMED = { Tab: 9, Enter: 13, Escape: 27, " ": 32, End: 35, Home: 36 };
+  const tap = async (k, modifiers = 0) => {
+    const base = { key: k, code: k === " " ? "Space" : k, windowsVirtualKeyCode: NAMED[k], modifiers };
+    await send("Input.dispatchKeyEvent", { type: k === "Enter" || k === " " ? "keyDown" : "rawKeyDown", ...(k === "Enter" ? { text: "\r" } : k === " " ? { text: " " } : {}), ...base });
+    await send("Input.dispatchKeyEvent", { type: "keyUp", ...base });
+  };
   const at = { shown: undefined };
-  Object.assign(w, { send, run, until, mouse, press, key, kids, kid: () => at.shown, at, close: () => ws.close() });
+  Object.assign(w, { send, run, until, mouse, press, key, tap, kids, kid: () => at.shown, at, close: () => ws.close() });
   return w;
 }
 
@@ -510,6 +522,37 @@ async function save() {
   const text = file ? readFileSync(join(s.saved, file), "utf8") : "";
   found["the export of the person"] = { file: file ?? null, bytes: Buffer.byteLength(text), whole: !!file && text === wanted, sections: file ? Object.keys(JSON.parse(text).manifest.sections).length : 0 };
   console.log("the export of the person".padEnd(44), JSON.stringify(found["the export of the person"]));
+  // an invitation and a bundle for the people, by their own buttons; a second service on a folder of its own is the guest
+  const guest = await startPage({ data: throwaway("guest"), origin: "http://localhost:1" });
+  const words = (part) => `[...document.querySelectorAll(".lm-st-detail button")].find((b) => b.offsetWidth && b.textContent.trim() === ${JSON.stringify(part)})`;
+  const pressOn = async (part) => {
+    await w.until(`${words(part)} && !${words(part)}.disabled`, 20_000);
+    await w.run(`${words(part)}.scrollIntoView({ block: "center" }), 1`);
+    await sleep(500);
+    await w.press(...(await w.run(`(() => { const r = ${words(part)}.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`)));
+  };
+  const comes = async (like) => {
+    for (let i = 0; i < 80; i++, await sleep(100)) {
+      const f = there().find((n) => like.test(n));
+      if (f) return (await sleep(300), readFileSync(join(s.saved, f)));
+    }
+    return Buffer.alloc(0);
+  };
+  await s.d.ask(`/people/projects/${s.d.space}/share`, { name: "Olga" });
+  await w.run(`import("/src/main/store.ts").then((m) => (m.useMain.getState().navigate({ view: "settings", item: "people" }), 1))`);
+  await pressOn("Make the invitation and save the file");
+  const invited = await comes(/^athena-invitation-/), envelope = invited.length ? JSON.parse(invited.toString("utf8")) : null;
+  const offer = envelope ? await guest.ask("/people/offers/import", { envelope }) : null;
+  found["an invitation"] = { bytes: invited.length, whole: offer?.state === "invited", "the guest reads": offer?.project_name ?? null };
+  console.log("an invitation".padEnd(44), JSON.stringify(found["an invitation"]));
+  await guest.ask(`/people/offers/${offer.invite_id}/accept`, { name: "Ada" });
+  await s.d.ask("/people/bundles/import", { bundle_b64: (await guest.ask("/people/bundles/export", {})).bundle_b64 });
+  const card = Object.values(await s.d.ask("/cards?state=waiting")).flat().find((c) => c.action === "people_admit") ?? null;
+  if (card) await s.d.ask(`/decisions/${card.id}`, { verdict: "approve" });
+  await pressOn("Save a bundle for everyone");
+  const parcel = await comes(/^athena-people-.*\.bundle$/), read = parcel.length ? await guest.ask("/people/bundles/import", { bundle_b64: parcel.toString("base64url") }) : null;
+  found["a bundle for the people"] = { bytes: parcel.length, whole: !!read && !read.refused.length && read.envelopes > 0, "the guest reads": read?.envelopes ?? 0 };
+  console.log("a bundle for the people".padEnd(44), JSON.stringify(found["a bundle for the people"]));
   // a bundle is no text: every byte of it. With a press behind it, as in the app: the browser holds back a second file without one
   await w.run(`import("/src/lumen/settings/parts.tsx").then((m) => (addEventListener("pointerup", () => m.saveFile("bytes.bundle", Uint8Array.from({ length: 70000 }, (_, i) => i % 256), "application/octet-stream"), { once: true }), 1))`);
   await w.press(640, 32);
@@ -542,11 +585,131 @@ async function save() {
   console.log("refused by the shell".padEnd(44), found.refused);
   web.close();
   written({ version: s.version, found, left: there() });
-  const [person, bundle, ...page] = Object.values(found).filter((f) => typeof f === "object");
-  return person.whole && bundle.whole && page.every((p) => !p.saved && !p.asked);
+  const all = Object.values(found).filter((f) => typeof f === "object"), theirs = all.filter((f) => "whole" in f), page = all.filter((f) => "saved" in f);
+  return theirs.length === 4 && theirs.every((f) => f.whole) && page.every((p) => !p.saved && !p.asked);
 }
 
-const RUNS = { ways, walls, save, hang, memory, keyboard, press, still, drop, pictures };
+/** The levels of a page where they will stand: in the window, under its policy, with a real keyboard and nothing else. */
+async function levels() {
+  const s = await startApp();
+  const { w } = s, walks = [];
+  w.wrong = [];
+  const inside = (code) => w.run(code, w.kid()), settled = () => sleep(750);
+  /** What a screen reader has to say of the place the keyboard is at, and of the region around it. */
+  const told = async () => {
+    const all = (await w.send("Accessibility.getFullAXTree", {}, w.kid())).result?.nodes ?? [], by = new Map(all.map((n) => [n.nodeId, n])), said = (n) => (n ? { role: n.role?.value ?? "", name: n.name?.value ?? "" } : null);
+    const on = all.filter((n) => !n.ignored && n.properties?.some((p) => p.name === "focused" && p.value.value)).at(-1);
+    let up = on;
+    while (up && up.role?.value !== "region") up = by.get(up.parentId);
+    return { ...said(on), region: said(up)?.name ?? null };
+  };
+  const where = () => inside(`document.querySelector(".a-view")?.dataset.view ?? "none"`);
+  /** Tab, forward or back, until the keyboard is there: nothing is focused by code. */
+  const tabTo = async (what, back = false) => {
+    for (let i = 0; i < 40; i++) {
+      if ((await inside(`!!document.activeElement?.matches(${JSON.stringify(what)})`)) === true) return true;
+      await w.tap("Tab", back ? 8 : 0);
+      await sleep(25);
+    }
+    return false;
+  };
+  const shot = async (name) => {
+    const { result } = await w.send("Page.captureScreenshot", { format: "png" });
+    writeFileSync(join(OUT, `levels-${name}.png`), Buffer.from(result.data, "base64"));
+  };
+  // what is pressed on the first view, the field in what it opens, the paper; the same walk for each piece
+  const WALK = {
+    table: { opens: '[data-opens^="thing:"]', field: "#who", words: "zoe", kept: (key) => `athena.get("thing", ${JSON.stringify(key)}).who`, view: "thing", takes: '[data-takes="away"]', region: "A thing" },
+    arabic: { opens: '[data-opens^="visit:"]', writing: "#add summary", field: '#add input', words: "noor", kept: (key) => `athena.get("visit", ${JSON.stringify(key)}).note`, view: "visit", takes: '[data-takes="door"]' },
+    nearly: null,
+  };
+  const WALKS = [["table", [1440, 900], "lumen"], ["table", [1440, 900], "pearl"], ["table", [1280, 720], "lumen"], ["table", [1280, 720], "pearl"], ["nearly", [1440, 900], "pearl"], ["nearly", [1280, 720], "lumen"], ["arabic", [1440, 900], "lumen"], ["arabic", [1280, 720], "pearl"]];
+  for (const [name, [width, height], palette] of WALKS.filter(([n]) => n.includes(opt.name))) {
+    const id = `${name}-${width}-${palette === "lumen" ? "night" : "day"}`, walk = WALK[name], did = {}, ok = (what, good, more) => { did[what] = more === undefined ? good : { good, ...more }; if (!good) console.log(`  ${id}: ${what} FAILED`, more === undefined ? "" : JSON.stringify(more)); };
+    w.wrong.length = 0;
+    await w.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
+    await w.run(`stand.dress(${JSON.stringify({ locale: name === "arabic" ? "ar" : "en", palette })}), 1`);
+    await sleep(600); // the first time the Arabic words are on their way
+    await look(s, PIECES[name], { look: palette === "pearl" ? "light" : "dark" });
+    await w.send("Runtime.enable", {}, w.kid());
+    await w.send("Log.enable", {}, w.kid());
+    await inside(`(window.refused = [], addEventListener("securitypolicyviolation", (e) => refused.push(e.violatedDirective + " " + e.blockedURI)), 1)`);
+    await shot(`${id}-1`);
+    // from Athena's own box backwards into the page
+    await w.run(`document.getElementById("question").focus(), 1`);
+    await w.tap("Tab", 8);
+    await sleep(150);
+    ok("the keyboard comes in", await inside("document.activeElement !== document.body && document.hasFocus()"));
+    if (!walk) {
+      ok("found by keyboard", await tabTo("[data-main]", true));
+      await w.tap(" ");
+      await sleep(900);
+      ok("written", (await w.run("stood.acts.length")) === 1 && /^Watered today/.test(await inside(`document.querySelector("h1").textContent`)));
+      ok("the keyboard has a place", (await inside("document.activeElement !== document.body")) === true, await told());
+    } else {
+      // open, and what is said there
+      ok("found by keyboard", await tabTo(walk.opens, true));
+      const opened = await inside("document.activeElement.dataset.opens"), key = opened.split(":")[1];
+      const rolled = await inside(`[...document.querySelectorAll("*")].reduce((a, e) => a + e.scrollTop, 0)`);
+      ok("said at what opens", true, await told());
+      await w.tap("Enter");
+      await settled();
+      const open = await told();
+      ok("open", (await where()) === walk.view && open.role === "button" && !!open.name && !!open.region, open);
+      await shot(`${id}-2`);
+      // write; half a word, and the page is drawn again by somebody else's change
+      if (walk.writing) (ok("the writing is found", await tabTo(walk.writing)), await w.tap("Enter"), await sleep(300));
+      ok("the field is found", await tabTo(walk.field), await told());
+      const [first, ...rest] = walk.words;
+      await inside(`document.activeElement.select(), 1`);
+      await w.key(first);
+      const [kind] = opened.split(":"), row = PIECES[name].case.records.find((r) => r.kind === kind && r.key !== key);
+      await w.run(`stand.also({ fresh: ${JSON.stringify({ rows: [{ ...row, fields: { ...row.fields, name: "Changed" } }], removed: [] })} }), 1`);
+      await sleep(400);
+      ok("typed words outlive a redraw", (await inside(`document.activeElement.value`)) === first);
+      for (const k of rest) await w.key(k);
+      await w.tap(walk.writing ? "Enter" : "Tab");
+      await sleep(900);
+      ok("written", (await inside(walk.kept(key))) === walk.words && (await w.run("stood.acts.length")) === 1);
+      ok("somebody else's change came in when the field was left", (await inside(`athena.get(${JSON.stringify(kind)}, ${JSON.stringify(row.key)}).name`)) === "Changed");
+      ok("the keyboard has a place", (await inside("document.activeElement !== document.body")) === true, await told());
+      await w.tap("Escape");
+      await settled();
+      const back = await told();
+      ok("back", (await where()) === "home" && (await inside("document.activeElement.dataset.opens")) === opened, back);
+      ok("rolled as it was", Math.abs((await inside(`[...document.querySelectorAll("*")].reduce((a, e) => a + e.scrollTop, 0)`)) - rolled) < 2);
+      // the paper: whole on the page, then in the window's own words
+      ok("the paper is found", await tabTo(walk.takes));
+      await w.tap("Enter");
+      await settled();
+      ok("the paper is open", (await where()) === "take", await told());
+      await shot(`${id}-3`);
+      ok("its button is found", await tabTo("[data-main]"), await told());
+      await w.tap("Enter");
+      await sleep(700);
+      const card = await w.run(`(() => { const d = document.querySelector('[role="dialog"]'); return d && { name: d.getAttribute("aria-label") ?? document.getElementById(d.getAttribute("aria-labelledby"))?.textContent, words: d.querySelector("pre")?.textContent.length ?? 0, focus: d.contains(document.activeElement) }; })()`);
+      ok("the window shows what leaves", !!card?.name && card.words > 20 && card.focus, card ?? {});
+      await shot(`${id}-4`);
+      await w.tap("Escape");
+      await sleep(400);
+      ok("the card is closed, nothing left", (await w.run(`!document.querySelector('[role="dialog"]') && stood.files.length === 0`)) === true);
+      ok("the keyboard is at the page again", (await inside("document.hasFocus()")) === true);
+      if (await inside("document.hasFocus()")) await w.tap("Escape");
+      await settled();
+      ok("back from the paper", (await where()) === "home" && (await inside(`document.activeElement.matches(${JSON.stringify(walk.takes)})`)) === true, await told());
+    }
+    const refused = await inside("refused");
+    ok("nothing refused, nothing thrown", !w.wrong.length && !refused.length, { wrong: [...w.wrong], refused });
+    ok("fits the window", (await inside("document.documentElement.scrollWidth <= innerWidth + 1")) === true);
+    walks.push({ id, did });
+    const all = Object.values(did).map((d) => (typeof d === "object" ? d.good : d));
+    console.log(id.padEnd(22), `${all.filter((g) => g === true).length} of ${all.length}`, did.open ? `| open: ${did.open.role} "${did.open.name}" in "${did.open.region}" | back: ${did.back.role} "${did.back.name}"` : "");
+  }
+  written({ version: s.version, walks });
+  return walks.every((x) => Object.values(x.did).every((d) => (typeof d === "object" ? d.good : d) === true));
+}
+
+const RUNS = { ways, walls, save, hang, memory, keyboard, press, still, drop, pictures, levels };
 if (!WIN) console.log("tried on Windows alone; elsewhere the browser is another one");
 let good = false;
 // ended from outside it would leave its app behind

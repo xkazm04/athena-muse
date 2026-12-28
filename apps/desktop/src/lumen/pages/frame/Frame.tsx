@@ -42,6 +42,10 @@ export interface FrameProps {
   says?: PageWord[];
   /** Today, when it changed since it was shown. */
   day?: string;
+  /** Opens a view of the page ("view:key"), or goes one level back (""). A new object each time. */
+  go?: { to: string };
+  /** The page stands somewhere else now: "home" or "view:key". */
+  onView?: (at: string) => void;
   /** One press on the page; rejects with the reason when it was not kept. */
   onAct: (act: PageActBody) => Promise<PageActed>;
   onUndo: () => void;
@@ -67,7 +71,7 @@ type Card =
   | { is: "past"; of: string; title: string; x: number; y: number; last?: { field: string; day: string }; changes: PageChange[] | null };
 
 export const Frame: FC<FrameProps> = (props) => {
-  const { space, version, own, show, fresh, says, day } = props;
+  const { space, version, own, show, fresh, says, day, go } = props;
   const locale = useLocale();
   const box = useRef<HTMLDivElement>(null), at = useRef<HTMLIFrameElement>(null);
   const line = useRef<Line | null>(null), keyboard = useRef<Keyboard | null>(null);
@@ -194,6 +198,8 @@ export const Frame: FC<FrameProps> = (props) => {
           return void wish(m, () => put({ is: "propose", id: m.id, press: m.press, proposal: { what: m.what, to: m.to, words: m.words, checks: m.checks, ...(m.done ? { done: m.done } : {}) } }));
         case "out":
           return void wish(m, () => put({ is: "out", id: m.id, leaving: m.leaving }));
+        case "view":
+          return latest.current.onView?.(m.at);
         case "past":
           return void (async () => {
             if (!(await presses.was(m.press)) || over) return;
@@ -252,6 +258,9 @@ export const Frame: FC<FrameProps> = (props) => {
   useEffect(() => {
     if (day) line.current?.send({ type: "day", day });
   }, [day]);
+  useEffect(() => {
+    if (go) line.current?.send(go.to ? { type: "open", to: go.to } : { type: "back" });
+  }, [go]);
   const [scale, setScale] = useState(scaleNow);
   useLayoutEffect(() => {
     const paint = () => {
@@ -287,6 +296,17 @@ export const Frame: FC<FrameProps> = (props) => {
   useLayoutEffect(() => {
     if (at.current) at.current.inert = covered;
   }, [covered, round]);
+  // the browser took the keyboard from the page when it was covered: closed, the card gives it back, unless somebody else has it
+  useEffect(() => {
+    if (!covered) return;
+    const frame = at.current;
+    return () => {
+      if (!frame?.isConnected || (document.activeElement && document.activeElement !== document.body)) return;
+      frame.inert = false;
+      keyboard.current?.allow();
+      frame.focus({ preventScroll: true });
+    };
+  }, [covered]);
 
   const turned = document.documentElement.dir === "rtl";
   return (
@@ -324,7 +344,7 @@ export const Frame: FC<FrameProps> = (props) => {
         <Propose key={card.id} proposal={card.proposal} onKeep={props.onPropose} onDone={(what) => void kept(card, what)} onClose={(told) => (told || answer(card.id, "not_sent"), drop(card))} />
       ) : null}
       {card?.is === "out" ? (
-        <Leaves key={card.id} leaving={card.leaving} region={own.region} onKeep={async (file) => (await props.onOut(file), answer(card.id, "kept"), setNote(t("frame.out.kept", { name: file.name })), drop(card))} onClose={() => (answer(card.id, "not_sent"), drop(card))} />
+        <Leaves key={card.id} leaving={card.leaving} region={own.region} onKeep={async (file) => (await props.onOut(file), answer(card.id, "kept"), setNote(t("frame.out.kept", { name: file.name })), drop(card))} onCopied={() => answer(card.id, "copied")} onClose={() => (answer(card.id, "not_sent"), drop(card))} />
       ) : null}
       {card?.is === "past" ? (
         <PastOf key={`${card.of}:${card.x}`} card={card} at={{ x: card.x * scale, y: card.y * scale }} own={own} onBack={back} onMove={async (says_, field, to) => {
