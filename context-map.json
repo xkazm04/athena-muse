@@ -282,6 +282,8 @@
         "erase"
       ],
       "file_paths": [
+        "apps/desktop/src/lib/present.test.ts",
+        "apps/desktop/src/lib/present.ts",
         "src/athena/delivery.py",
         "src/athena/memory.py",
         "src/athena/memory_frame.py",

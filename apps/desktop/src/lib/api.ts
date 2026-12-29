@@ -392,6 +392,8 @@ export const holdMemory = (spaceIdOrCore: string, memId: string, on: boolean) =>
 /** Take back what she kept in one press; `was`: the fact it took the place of, which stands again. */
 export const undoMemory = (spaceIdOrCore: string, memId: string, was?: string) =>
   request<MemoryUndone>("POST", path(ROUTES.memory_undo, { id: spaceRef(spaceIdOrCore), mem_id: memId }), (was ? { was } : {}) satisfies MemoryUndoBody);
+/** Somebody is at this window (`present.ts`). */
+export const present = () => request<OkAnswer>("POST", ROUTES.present, {});
 /** What she tidied in this memory by herself, by day; one line of it taken back, or a whole day (ADR 0180). */
 export const tidied = (spaceIdOrCore: string) => request<TidiedPage>("GET", path(ROUTES.tidied, { id: spaceRef(spaceIdOrCore) }));
 export const undoTidied = (spaceIdOrCore: string, lineId: string) =>

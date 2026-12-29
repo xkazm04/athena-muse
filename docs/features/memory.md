@@ -88,10 +88,11 @@ Once a day at a quiet moment she goes over what was said since the last time, an
 - **Where.** One place in a call: a project, the talk outside projects about one of them, or the talk between the two of them. A fact stays in
   the place of its exchange. Closed projects are left alone. Correcting what an exchange was about moves the fact kept from it too; what was
   between the two of them is not let out by that.
-- **When.** Five minutes without anything done in a window, no turn, run or model call; only while Athena runs anyway. The first thing the
-  person does ends the call under way, and the part is read at the next quiet moment. At most 6 calls a day (`TIDY_CALLS_A_DAY`), each with up
-  to 24 exchanges, on the place's own engine and its smaller model, within plan limits and budget, and never on a simulated one. A place whose
-  engine may not be asked now waits an hour and holds up no other.
+- **When.** Five minutes without a key, a press or a scroll in a window (`lib/present.ts`), no turn, run or model call; only while Athena runs
+  anyway. The first of these ends the call under way, and the part is read at the next quiet moment. What an open window sends by itself does not
+  count (`tidy/quiet.py`). Not seen: a key or a scroll inside a project's own page, until something on it is kept. At most 6 calls a day
+  (`TIDY_CALLS_A_DAY`), each with up to 24 exchanges, on the place's own engine and its smaller model, within plan limits and budget, and never on a
+  simulated one. A place whose engine may not be asked now waits an hour and holds up no other.
 - **A long life never read** is caught up over days, the newest first, after what is new; the page says "48 of 300 so far". So is a
   data folder from before this: it opens with every memory as it was, all of its talk waits, and the newest is read first.
 - **Undo** for a line and for a day. What changed since stays as it is, and the page says so. What was taken back is not done again.

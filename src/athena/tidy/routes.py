@@ -38,7 +38,12 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         space_id, day = known(request), request.path_params["day"]
         return answered(space_id, day, write.undo_day(daemon, space_id, day))
 
+    def present(_: Request) -> Response:
+        """Somebody is at a window. That a request came that is no reading has told it (`by_a_person`)."""
+        return JSONResponse({"ok": True})
+
     return [
+        Route(ROUTES["present"], present, methods=["POST"]),
         Route(ROUTES["tidied"], tidied, methods=["GET"]),
         Route(ROUTES["tidied_undo"], line_undo, methods=["POST"]),
         Route(ROUTES["tidied_day_undo"], day_undo, methods=["POST"]),

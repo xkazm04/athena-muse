@@ -17,13 +17,14 @@ from starlette.testclient import TestClient
 from athena import export
 from athena.app import Daemon
 from athena.contracts import TIDY_CALLS_A_DAY
+from athena.contracts.routes import ROUTES
 from athena.engine import EngineError
 from athena.engine.cli import current_limits
 from athena.errors import ApiError
 from athena.memory import Source
 from athena.server import create_app
 from athena.tidy import ground, part, run, write
-from athena.tidy.quiet import REST_S
+from athena.tidy.quiet import BY_ITSELF, REST_S
 from crash_kit import Crash, die, reopen
 from memory_kit import holders, word
 from old_data_kit import old_database
@@ -350,6 +351,20 @@ def test_she_begins_only_at_rest_and_once_a_day(daemon: Daemon, rest: Rest, clie
     with daemon.spend.held(Script(), space, [], [], surface="turn", tag="t"):  # type: ignore[arg-type]
         assert not run.may_begin(daemon)
     run.go(daemon, lambda _s: Reader())  # type: ignore[arg-type, return-value]
+    assert not run.may_begin(daemon)
+
+
+def test_what_an_open_window_sends_by_itself_is_nobody(
+    daemon: Daemon, rest: Rest, client: TestClient
+) -> None:
+    """Measured with the window left open: a friend was asked for every minute, and she never came to rest."""
+    space = project(daemon, "Kitchen")
+    told(daemon, space, SAID)
+    for name in BY_ITSELF:
+        answer = client.post(ROUTES[name].format(id=space, n=1), json={})
+        assert answer.status_code != 405, name
+    assert run.may_begin(daemon)
+    assert client.post(ROUTES["present"], json={}).status_code == 200  # a key, a press or a scroll
     assert not run.may_begin(daemon)
 
 

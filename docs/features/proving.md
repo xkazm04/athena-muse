@@ -127,6 +127,10 @@ Measured 2026-12-29, the 24 simulated people of the free lane:
   paste", "after seven in the evening", "with Dr. Osei", and once whom it is about ("The carrier picks up at 14:30, every day, and does not wait" became
   "from today they come at 13:15"; the program that counts calls that one wrongly ended). The old line stands under "was" and Undo brings it back.
 - About half of what was kept is the lives' own chatter ("Put the shelf before the lamp"), which a person would not miss.
+- **In the window,** once, 2026-12-29: a simulated life of three days, the built window in a headless browser without the Tauri shell, 3 calls. Nobody
+  touched it: she began after 356 s. A key 1 s later ended the call within a second and nothing was written; 5 minutes on she went over both places in 9 s, the
+  memory page showed it without being opened again, and Undo of "Lunch is at noon" brought it back. Seven windows left open for 17 minutes (Home with friends,
+  a project's own page, the lab, the project, Settings, her window) no longer stir her; before, Home asked for the friends every minute and in 16 minutes she never rested.
 - **Traps** (`traps.json`, three short talks in English, German and Arabic, written by hand by the author of the checks): what is easily got wrong. Four runs;
   what the first three got wrong was mended in the checks or the instruction, and the fourth had nothing wrong. So it shows that those gaps are closed, no rate.
 - **What it costs:** a call takes 6 s in the middle and 17 s at most, with about 4,600 tokens in and 950 out. A day of ordinary use is one call for each place that
