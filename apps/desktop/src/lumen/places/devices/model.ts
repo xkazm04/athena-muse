@@ -72,9 +72,11 @@ export function devicesOf(view: DevicesView | null, now: number): Device[] {
 }
 
 /** What this page says of a view. Of a computer's reading, new every few seconds, that is its room, and whether it has a
- *  battery (`formOf`); the figures are in Settings. */
+ *  battery (`formOf`); the figures are in Settings. How a link is known (`evidence`: when it last said hello) is told by
+ *  nobody: what follows from it is the link's state. */
 const saidOf = (view: DevicesView): string =>
   JSON.stringify(view, (key, value: unknown) => {
+    if (key === "evidence") return undefined;
     if (key !== "vitals" || !value) return value;
     const { room, slots, battery_pct } = value as Vitals;
     return { room, slots, battery: typeof battery_pct === "number" };

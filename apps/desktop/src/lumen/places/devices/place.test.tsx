@@ -103,8 +103,9 @@ it("asks who else is near only where one of them can be picked, a step before th
   expect(screen.getByRole("button", { name: "attic" })).toBeTruthy();
 });
 
-it("is drawn again when it would say something else, not for every reading of the processor", () => {
-  const reading = (of: Partial<Vitals>): DevicesView => ({ ...VIEW, self: { ...VIEW.self, vitals: { at: "2026-10-24T12:00:00Z", cpu_pct: 10, cores: 8, ram_total_mb: 16_000, ram_free_mb: 8000, ram_pct: 50, gpus: null, power: "mains", battery_pct: null, disk_free_mb: 9000, room: "ok", slots: 3, held: null, runs: null, sleep: null, ...of } } });
+it("is drawn again when it would say something else, not for every reading of the processor or hello", () => {
+  let hello = 0;
+  const reading = (of: Partial<Vitals>): DevicesView => ({ ...VIEW, peers: VIEW.peers.map((p) => ({ ...p, link: { state: "online", since: null, evidence: { hello_at: (hello += 1) } } })), self: { ...VIEW.self, vitals: { at: "2026-10-24T12:00:00Z", cpu_pct: 10, cores: 8, ram_total_mb: 16_000, ram_free_mb: 8000, ram_pct: 50, gpus: null, power: "mains", battery_pct: null, disk_free_mb: 9000, room: "ok", slots: 3, held: null, runs: null, sleep: null, ...of } } });
   const drawn = vi.fn();
   useDevices.setState({ view: reading({}), load: async () => undefined });
   render(
