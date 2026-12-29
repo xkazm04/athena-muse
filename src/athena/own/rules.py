@@ -264,6 +264,14 @@ def beat(v: Any) -> Beat | None:
     return _beat(("" if v is None else text(v)).strip().lower())
 
 
+def weekly(v: Any, day: str) -> bool | None:
+    """Whether what comes every day or on days of the week falls on that day; None: it comes otherwise."""
+    b = beat(v)
+    if b is None or not (b.on or b.days == 1):
+        return None
+    return b.days == 1 or _weekday(_n(day)) in b.on
+
+
 class Parts(NamedTuple):
     b: Beat | None
     last: Any

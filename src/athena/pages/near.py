@@ -9,7 +9,7 @@ from datetime import date, timedelta
 from typing import cast
 
 from athena.contracts import OwnKind, OwnList, OwnSet, PageNear, PageNearRow, PageRecord
-from athena.own import figures
+from athena.own import figures, rules
 
 #: More than these are counted, not named.
 ROWS_MAX = 3
@@ -51,7 +51,7 @@ def _open(own: OwnSet, by: dict[str, PageRecord], day: str) -> Iterator[tuple[st
 
     rows = list(by.values())
     asks = {k["key"]: k["passed"]["day"] for k in own["kinds"] if "passed" in k}
-    later = (date.fromisoformat(day) + timedelta(days=2)).isoformat()
+    tomorrow, later = ((date.fromisoformat(day) + timedelta(days=n)).isoformat() for n in (1, 2))
     for ref in figures.passed(own, rows, later):
         its = asks[by[ref]["kind"]]
         yield ref, its, on(ref, its), True
@@ -60,8 +60,18 @@ def _open(own: OwnSet, by: dict[str, PageRecord], day: str) -> Iterator[tuple[st
             if f["type"] == "rhythm":
                 for ref in (x for x in by if by[x]["kind"] == k["key"]):
                     now = figures.stands(own, by[ref], f["key"], day)
-                    late = now["how"] == "late"
-                    yield ref, f["key"], str(now.get("since" if late else "day") or ""), late
+                    if now["how"] != "late":
+                        yield ref, f["key"], str(now.get("day") or ""), False
+                        continue
+                    # somebody else's daily walk is noted by nobody: the next time takes the place of the last
+                    says, until = by[ref]["fields"].get(f["key"]), on(ref, f.get("until", ""))
+                    if rules.weekly(says, day) is None:
+                        yield ref, f["key"], str(now["since"]), True
+                    else:
+                        falls = [
+                            d for d in (day, tomorrow) if rules.weekly(says, d) and not (until and until < d)
+                        ]
+                        yield ref, f["key"], falls[0] if falls else "", False
     listed = {x["key"]: x["records"] for x in figures.lists(own, rows, day)}
     owes: set[str] = set(asks)  # the kinds that say themselves what is still open
     plain: list[tuple[str, str]] = []

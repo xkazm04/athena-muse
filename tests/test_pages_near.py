@@ -66,6 +66,21 @@ def test_a_day_she_drafted_is_never_called_due(daemon: Daemon) -> None:
     assert near(own, kinds.records(daemon, space), DAY) is None
 
 
+def test_what_comes_every_week_is_never_missed_for_the_next_time_takes_its_place(daemon: Daemon) -> None:
+    """Nobody ticks off somebody else's daily walk: it was "was due" on the second day."""
+    own = _own()
+    cast(Any, own)["kinds"][-1]["fields"][-1]["last"] = "seen"
+    cast(Any, own)["kinds"][-1]["fields"].append({"key": "seen", "label": "last", "type": "day"})
+    space = made(daemon, own)
+    old = {"seen": "2027-01-04"}
+    put(daemon, space, "visit:walk", {"name": "Walk", "often": "every day", **old})
+    put(daemon, space, "visit:cook", {"name": "Cook", "often": "tue fri", **old})
+    put(daemon, space, "visit:shop", {"name": "Shop", "often": "sat", **old})
+    put(daemon, space, "visit:filter", {"name": "Change the filter", "often": "every 5 days", **old})
+    got = near(own, kinds.records(daemon, space), DAY)
+    assert _said(got) == [("Walk", DAY), ("Cook", NEXT), ("Change the filter", "2027-01-09")]
+
+
 def test_what_comes_again_is_near_on_its_day_and_many_are_counted(daemon: Daemon) -> None:
     own = _own()
     space = made(daemon, own)

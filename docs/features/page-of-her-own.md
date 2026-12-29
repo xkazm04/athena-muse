@@ -122,7 +122,7 @@ text (`LOOK.md`), its sheet (`look.css`), one page with its words as the example
 - What is due stands in the same corner of every page, worked out by code (`pages/near.py`, `PageView.near`, `Near.tsx`): what is
   due today and tomorrow, then what was missed and is still open, at most three and the number of the rest. It reads what the person
   signed: the kinds that ask once their day has passed, what comes again, and lists in the order of a day. A day she only drafted is
-  never called due. Once a day it unfolds by itself, before any news of the page, and a row opens its record. An end that was told
+  never called due. What comes every day or every week is never called missed, for its next time takes the place of the last. Once a day it unfolds by itself, before any news of the page, and a row opens its record. An end that was told
   on an earlier visit is no news again.
 - What the window says over the box stands in one column (`.lm-own__over`): what was done last, then her answer. After a change the page
   brings what was lit into sight above that column (`sight` and `lit` over the line, `bridge.js`); where it cannot be moved up the column
