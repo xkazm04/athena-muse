@@ -1,7 +1,7 @@
 // Settings (ADR NEXT-sp): one line to say what should change, and the control itself for an answer. Under it what matters
 // now, and everything there is by name. `#settings/<item>` opens the part an item is in.
 
-import { type CSSProperties, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, memo, type MutableRefObject, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useHer } from "../../her/store";
 import { Seat } from "../../her/Seat";
 import { t, useLocale } from "../../locale/t";
@@ -37,12 +37,17 @@ export function Ask({ step }: StageProps) {
   const { w, h, low } = useWindowSize();
   const mirror = useLocale() === "ar";
   const there = useHer((x) => x.seen === "home");
-  const [question, setQuestion] = useState("");
+  const question = useRef(""); // kept for the way back from a part; the letters draw the page alone
 
   const over = deep.at.id ?? deep.at.group;
   const kind = over ? "deep" : "page";
   const place = useMemo(() => standSmall(w, h, kind === "page" && low ? LINE.low : LINE[kind], mirror ? 1 - HER_X[kind] : HER_X[kind]), [w, h, low, kind, mirror]);
   const one = s.controls.find((c) => c.id === deep.at.id);
+  // back from a part the page comes by itself; the first time the entrance of the page brings it (motion/arrive.ts)
+  const back = useRef(false);
+  useEffect(() => {
+    if (over) back.current = true;
+  }, [over]);
 
   return (
     <div className="lm-set" data-there={there || undefined} data-deep={over ? "" : undefined} data-low={low || undefined} style={{ "--ly": `${place.ly}px` } as CSSProperties}>
@@ -53,19 +58,23 @@ export function Ask({ step }: StageProps) {
       ) : deep.at.group ? (
         <Part group={deep.at.group} controls={s.controls} items={s.items} lately={lately} deep={deep} />
       ) : (
-        <Page s={s} lately={lately} deep={deep} question={question} ask={setQuestion} />
+        <Page s={s} lately={lately} deep={deep} kept={question} back={back.current} />
       )}
     </div>
   );
 }
 
-function Page({ s, lately, deep, question, ask }: { s: ReturnType<typeof useSettings>; lately: readonly Change[]; deep: Deep; question: string; ask: (q: string) => void }) {
+const Page = memo(function Page({ s, lately, deep, kept, back }: { s: ReturnType<typeof useSettings>; lately: readonly Change[]; deep: Deep; kept: MutableRefObject<string>; back: boolean }) {
   const { controls } = s;
+  const [question, setQuestion] = useState(kept.current);
+  const ask = (q: string) => setQuestion((kept.current = q));
   const field = useRef<HTMLInputElement>(null);
   const answer = useRef<HTMLDivElement>(null);
   const index = useMemo(() => indexOf(controls, (c) => groupName(c.group)), [controls]);
-  const asked = useDeferredValue(question.trim());
-  const hits = useMemo(() => find(asked, index).map((x) => x.control), [asked, index]);
+  const words = useDeferredValue(question.trim());
+  const hits = useMemo(() => find(words, index).map((x) => x.control), [words, index]);
+  // one letter that names nothing is the beginning of a word: what stood there stays until the next
+  const asked = hits.length || [...words].length > 1 ? words : "";
   const [picked, pick] = useState<string | null>(null);
   useEffect(() => pick(null), [asked]);
   useEffect(() => field.current?.focus({ preventScroll: true }), []);
@@ -84,13 +93,13 @@ function Page({ s, lately, deep, question, ask }: { s: ReturnType<typeof useSett
 
   const state = s.reading ? t("settings.readingAll") : deep.unknown ? t("settings.unnamed", { name: deep.unknown }) : needs.length ? t("settings.ask.need", { n: needs.length }) : t("settings.ask.calm", { n: controls.length });
   return (
-    <div className="lm-set-ask" data-asking={asked ? "" : undefined}>
+    <div className="lm-set-ask" data-asking={asked ? "" : undefined} data-back={back || undefined}>
       <form
         role="search"
         onSubmit={(e) => {
           e.preventDefault();
           if (best) answer.current?.querySelector<HTMLElement>("[role=radio][aria-checked=true], button, input, select, textarea")?.focus();
-          else if (question.trim()) send();
+          else if (asked) send();
         }}
       >
         <p aria-live="polite">{asked ? (hits.length ? t("settings.ask.found", { n: hits.length }) : t("settings.ask.nothing")) : state}</p>
@@ -184,7 +193,7 @@ function Page({ s, lately, deep, question, ask }: { s: ReturnType<typeof useSett
                     </button>
                   ) : null}
                 </h3>
-                <Rows controls={near} onOpen={(c) => deep.open({ id: c.id })} />
+                <Rows controls={near} onOpen={deep.show} />
               </section>
             ) : null}
           </div>
@@ -203,10 +212,10 @@ function Page({ s, lately, deep, question, ask }: { s: ReturnType<typeof useSett
       </div>
     </div>
   );
-}
+});
 
 /** What is missing, what changed lately, what is not as she comes: the first few, each with what can be done. */
-function Now({ controls, lately, deep }: { controls: readonly Control[]; lately: readonly Change[]; deep: Deep }) {
+const Now = memo(function Now({ controls, lately, deep }: { controls: readonly Control[]; lately: readonly Change[]; deep: Deep }) {
   const changed = lately.flatMap((x) => {
     const c = controls.find((y) => y.id === x.id);
     return c && !c.needs ? [{ c, x }] : [];
@@ -226,7 +235,7 @@ function Now({ controls, lately, deep }: { controls: readonly Control[]; lately:
       ))}
     </ul>
   );
-}
+});
 
 function NowOne({ c, change, deep }: { c: Control; change?: Change; deep: Deep }) {
   const { run, busy, refused } = useChange();

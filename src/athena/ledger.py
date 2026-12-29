@@ -5,14 +5,17 @@ from __future__ import annotations
 
 import sqlite3
 import threading
+from datetime import timedelta
 from functools import reduce
 
-from athena.clock import now_iso
+from athena.clock import iso, now, now_iso
 from athena.codes import sentence
 from athena.contracts import (
     CORE,
+    LEDGER_CALLED_STEPS,
     EngineId,
     LedgerBy,
+    LedgerCalled,
     LedgerMonth,
     LedgerPage,
     LedgerPart,
@@ -115,6 +118,17 @@ NOTHING: LedgerTotals = {
 }
 
 
+#: One range of the index a project, as `usage.money` reads a month, so no older call is looked at.
+_CALLED = """
+WITH RECURSIVE s(id) AS (
+  SELECT MIN(space_id) FROM ledger
+  UNION ALL
+  SELECT (SELECT MIN(space_id) FROM ledger WHERE space_id > s.id) FROM s WHERE s.id IS NOT NULL)
+SELECT DISTINCT l.engine, CAST(strftime('%s', l.ts) AS INTEGER) / ? AS part FROM s CROSS JOIN ledger AS l
+WHERE l.space_id = s.id AND l.ts >= ? ORDER BY l.engine, part
+"""
+
+
 class Ledger:
     def __init__(self, store: Store) -> None:
         self._store = store
@@ -179,11 +193,13 @@ class Ledger:
         space_id: str | None = None,
         months: int | None = None,
         by: LedgerBy | None = None,
+        called: int | None = None,
     ) -> LedgerPage:
         """Newest first; totals over every row (one project's, when `space_id` is given), as
         `money_columns` counts them. With `months`, the same totals for each of the newest that many
         calendar months (UTC) that have calls, newest first (ADR 0083); and with `by`, over every project
-        only, each of those months in its parts."""
+        only, each of those months in its parts. With `called`, over every project too, when each engine was
+        called in the last so many hours."""
         params: tuple[str, ...] = () if space_id is None else (space_id,)
         where = "" if space_id is None else " WHERE space_id = ?"
         rows = self._store.query(f"SELECT * FROM ledger{where} ORDER BY id DESC LIMIT ?", (*params, limit))
@@ -196,12 +212,22 @@ class Ledger:
                 out["months"] = [{"month": month, **by_month[month]} for month in newest]
                 if by is not None:
                     out["by"] = self._in_parts(by, newest)
+            if called is not None:
+                out["called"] = self._called(called)
             return out
         total = self._store.query(f"SELECT {money_columns()} FROM ledger{where}", params)[0]
         out = {"rows": [_row(r) for r in rows], "totals": totals_of(total)}
         if months is not None:
             out["months"] = self._months(where, params, months)
         return out
+
+    def _called(self, hours: int) -> list[LedgerCalled]:
+        part = hours * 3600 // LEDGER_CALLED_STEPS
+        since = iso(now() - timedelta(hours=hours))
+        at: dict[EngineId, list[int]] = {}
+        for r in self._store.query(_CALLED, (part, since)):
+            at.setdefault(r["engine"], []).append(r["part"] * part)
+        return [{"engine": engine, "at": moments} for engine, moments in at.items()]
 
     def _everything(self) -> dict[str, LedgerTotals]:
         """Every call's totals by month (UTC)."""

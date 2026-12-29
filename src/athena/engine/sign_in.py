@@ -14,16 +14,19 @@ computer: nothing goes over the network, and no token's contents are read, kept,
 - **Muse Code** has no command known to say it without a run, so it reads `unknown`, with that reason.
 
 Each program is run with the environment its engine's runs get (no other provider's key), in an empty
-folder, under a short limit. What it answers is kept for FRESH_S, so Settings, read often, does not run
-it each time; a person who has just signed in sees it within that.
+folder, under a short limit. What it answers is kept for FRESH_S. Settings does not wait for it (`known`):
+it shows what is kept, an older answer is asked for again behind it, and the windows are told when it is
+another. A sign-in or sign-out made in the app is kept as it ends (`remember`).
 """
 
 from __future__ import annotations
 
 import json
+import logging
 import tempfile
 import threading
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -34,10 +37,14 @@ from athena.engine.claude_code import account_env
 from athena.engine.cli import CallLimits, CliCall, CliResult, Runner, call_limits, child_env, run_cli
 from athena.engine.codex import codex_env
 
+log = logging.getLogger(__name__)
+
 #: The longest a program is given to say whether it is signed in.
 TIMEOUT_S = 15.0
 #: How long an answer is kept before the program is asked again.
 FRESH_S = 15.0
+#: How old an answer may be before Settings asks behind it: less than a sign-in in a terminal takes.
+BEHIND_S = 5.0
 PLAN_MAX = 40
 #: Tests replace the program call here; None runs the program.
 RUNNER: Runner | None = None
@@ -66,6 +73,7 @@ class SignIn:
 
 
 _kept: dict[tuple[EngineId, str, str], tuple[float, SignIn]] = {}
+_asking: set[tuple[EngineId, str, str]] = set()  # asked behind a kept answer now, once each
 _lock = threading.Lock()
 
 
@@ -99,7 +107,8 @@ def _plan(answer: dict[str, Any]) -> str | None:
     return None
 
 
-def _claude(said: CliResult) -> SignIn:
+def claude_said(said: CliResult) -> SignIn:
+    """What `claude auth status --json` comes to."""
     try:
         answer: Any = json.loads("\n".join(said.stdout) or "null")
     except ValueError:
@@ -137,7 +146,7 @@ def read(
     run = runner or RUNNER or run_cli
     try:
         if engine_id == "claude_code":
-            return _claude(_ask([program, "auth", "status", "--json"], engine_id, run, folder))
+            return claude_said(_ask([program, "auth", "status", "--json"], engine_id, run, folder))
         if engine_id == "codex":
             return _codex(_ask([program, "login", "status"], engine_id, run))
     except EngineError as e:
@@ -163,7 +172,46 @@ def status(engine_id: EngineId, program: str, folder: Path | None = None) -> Sig
     return found
 
 
-def remember(engine_id: EngineId, program: str, found: SignIn) -> None:
-    """Keeps an answer read elsewhere (a probe asked the program itself), so Settings shows it."""
+def known(engine_id: EngineId, program: str, changed: Callable[[], object] | None = None) -> SignIn:
+    """What is kept of the computer's own sign-in, whatever its age, so that no page waits for a program;
+    only the first time is there nothing, and the program is waited for. With `changed`, an answer older
+    than BEHIND_S is asked for again meanwhile, and `changed` is called (from a thread of its own) when
+    the new one is another."""
+    key = (engine_id, program, "")
     with _lock:
-        _kept[(engine_id, program, "")] = (time.monotonic(), found)
+        kept = _kept.get(key)
+        old = kept is not None and time.monotonic() - kept[0] >= BEHIND_S
+        ask = changed is not None and old and key not in _asking
+        if ask:
+            _asking.add(key)
+    if kept is None:
+        return status(engine_id, program)
+    if ask and changed is not None:
+        name = f"athena-sign-in-{engine_id}"
+        threading.Thread(target=_behind, args=(key, kept, changed), name=name, daemon=True).start()
+    return kept[1]
+
+
+def _behind(
+    key: tuple[EngineId, str, str], kept: tuple[float, SignIn], changed: Callable[[], object]
+) -> None:
+    try:
+        try:
+            found = read(key[0], key[1])
+            with _lock:
+                if _kept.get(key) is not kept:  # kept or dropped meanwhile by what is newer than this
+                    return
+                _kept[key] = (time.monotonic(), found)
+        finally:
+            with _lock:
+                _asking.discard(key)
+        if found != kept[1]:
+            changed()
+    except Exception as e:  # the kind alone: what a program says may name an account
+        log.warning("whether %s is signed in was not read (%s)", LABELS[key[0]], type(e).__name__)
+
+
+def remember(engine_id: EngineId, program: str, found: SignIn, folder: Path | None = None) -> None:
+    """Keeps an answer read elsewhere (a probe, or the end of a sign-in), so Settings shows it at once."""
+    with _lock:
+        _kept[(engine_id, program, str(folder or ""))] = (time.monotonic(), found)

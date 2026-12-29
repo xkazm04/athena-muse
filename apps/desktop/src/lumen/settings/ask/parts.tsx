@@ -1,7 +1,7 @@
 // What Settings is built of (ADR NEXT-sp): a control that is changed where it stands, a row of it, and the whole view
 // that lies over the page with its way back.
 
-import { type KeyboardEvent, type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type KeyboardEvent, memo, type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useMain } from "../../../main/store";
 import { motionStilled } from "../../../ui/look";
 import { useAppEvents } from "../../../ui";
@@ -296,7 +296,20 @@ export function Usual({ c }: { c: Control }) {
   );
 }
 
-function Row({ c, onOpen, change, told }: { c: Control; onOpen: (c: Control) => void; change?: Change; told?: boolean }) {
+/** What of a control a row shows, as text. What it does is the same for as long as this is. */
+const shownOf = new WeakMap<Control, string>();
+function shown(c: Control): string {
+  let text = shownOf.get(c);
+  if (text === undefined) shownOf.set(c, (text = JSON.stringify(c, (k, v: unknown) => (k === "mark" ? (v as { props?: unknown } | undefined)?.props : v))));
+  return text;
+}
+
+type RowIs = { c: Control; onOpen: (c: Control) => void; change?: Change; told?: boolean };
+
+/** The controls are made anew whenever one of them is another; only that one's row is drawn again. */
+const Row = memo(OneRow, (a, b) => a.onOpen === b.onOpen && a.change === b.change && a.told === b.told && (a.c === b.c || shown(a.c) === shown(b.c)));
+
+function OneRow({ c, onOpen, change, told }: RowIs) {
   return (
     <li className="lm-set-row" data-id={c.id} data-ref={c.title} data-told={told || undefined} data-needs={c.needs?.standing} data-own={c.usual !== undefined || undefined} data-way={c.way.kind}>
       <div className="lm-set-row__what">
@@ -345,6 +358,8 @@ const ITEM_OF: Record<Group, Item> = { mind: "engine", manner: "manner", reach: 
 export interface Deep {
   at: At;
   open(to: Partial<At>, from?: HTMLElement | null): void;
+  /** Opens one control, from the row it is in. */
+  show(c: Control): void;
   back(): void;
   /** Where the thing stood that was pressed: what opens comes from there. */
   origin: DOMRect | null;
@@ -426,8 +441,11 @@ export function useDeep(step: string | null, { controls }: Settings): Deep {
     requestAnimationFrame(() => (last?.from?.closest<HTMLElement>("button, a")?.focus({ preventScroll: true })));
   }, [go]);
 
+  const show = useCallback<Deep["show"]>((c) => open({ id: c.id }), [open]);
+
   useLayer(at.group !== null || at.id !== null, back);
-  return { at, open, back, origin, unknown: step && !isItem(step) ? step : null };
+  const unknown = step && !isItem(step) ? step : null;
+  return useMemo(() => ({ at, open, show, back, origin, unknown }), [at, open, show, back, origin, unknown]);
 }
 
 /** What it does as a page: it says its name, and what changes in Athena is read anew. */
@@ -517,7 +535,7 @@ export function About({ items }: { items: readonly ItemDef[] }) {
 }
 
 /** One control with the whole page to itself. */
-export function OneThing({ c, deep, items }: { c: Control; deep: Deep; items: readonly ItemDef[] }) {
+export const OneThing = memo(function OneThing({ c, deep, items }: { c: Control; deep: Deep; items: readonly ItemDef[] }) {
   return (
     <Whole id={c.id} title={c.title} sub={c.hint ?? groupName(c.group)} deep={deep}>
       <div className="lm-set-one" data-ref={c.title}>
@@ -527,7 +545,7 @@ export function OneThing({ c, deep, items }: { c: Control; deep: Deep; items: re
       </div>
     </Whole>
   );
-}
+});
 
 /** What could not be read, in the daemon's words, with the way to read it again. */
 export function Unread({ problems }: Pick<Settings, "problems">) {

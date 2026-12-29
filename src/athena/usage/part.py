@@ -35,7 +35,7 @@ class Usage:
         self._events = events
         self._one = threading.Lock()  # one round at a time: the loop's or the person's Refresh
         self.params = Params(settings)
-        self.accounts = Accounts(store, data_dir)
+        self.accounts = Accounts(store, data_dir, changed=self.changed)
         self.plans = Plans(store, self.params, self.accounts)
         self.money = Money(store, self.params, data_dir)
         self.acting = Acting(store, self.params, self.plans, self.accounts, self.money)

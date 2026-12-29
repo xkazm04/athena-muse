@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 from collections.abc import Iterator
 from contextlib import contextmanager
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -13,8 +14,8 @@ from starlette.testclient import TestClient
 
 from athena import clock
 from athena.app import Daemon
-from athena.clock import mint, now_iso
-from athena.contracts import RecordKind
+from athena.clock import iso, mint, now_iso
+from athena.contracts import LEDGER_CALLED_STEPS, RecordKind
 from athena.memory import Look
 from athena.needs import lifecycle
 from athena.portfolio import store as readings
@@ -274,6 +275,40 @@ def test_a_call_on_the_computers_own_model_stands_apart_from_those_an_account_pa
 
 @pytest.mark.parametrize("ask", ["by=space", "months=2&by=engine", "months=2&by=space&space=core"])
 def test_parts_are_of_the_months_of_every_project(client: TestClient, ask: str) -> None:
+    assert client.get(f"/ledger?{ask}").status_code == 400
+
+
+def test_the_moments_of_calls_reach_as_far_back_as_asked_however_many_there_were(
+    client: TestClient, daemon: Daemon
+) -> None:
+    one, two = (daemon.spaces.create({"name": n})["id"] for n in ("One", "Two"))
+    part = 200 * 3600 // LEDGER_CALLED_STEPS
+    now = clock.now()
+    # 900 calls in one part of the time, one long before them, and one before all that is asked for
+    here = int(now.timestamp()) // part * part - 3 * part
+    long_ago = here - 300 * part
+    for at in (here - 500 * part, long_ago, *(here + n % part for n in range(900))):
+        _call(daemon, one, 0.1, iso(datetime.fromtimestamp(at, UTC)))
+    daemon.ledger.record(
+        surface="report", space_id=two, engine="codex", model="m", latency_ms=1, ok=False, at=iso(now)
+    )
+    with said(daemon) as seen:
+        page = client.get("/ledger?limit=1&called=200").json()
+    assert page["called"] == [
+        {"engine": "codex", "at": [int(now.timestamp()) // part * part]},
+        {"engine": "muse", "at": [long_ago, here]},
+    ]
+    assert "called" not in client.get("/ledger?limit=1").json()
+    asked = next(s for s in seen if "strftime" in s)
+    assert "SCAN l" not in plan(daemon, asked)  # one range of the index a project, and no other call
+    daemon.spaces.erase(one)
+    assert client.get("/ledger?limit=1&called=200").json()["called"] == page["called"]
+
+
+@pytest.mark.parametrize("ask", ["called=0", "called=week", "called=1489", "called=24&space=core"])
+def test_the_moments_of_calls_are_of_every_project_and_of_a_time_there_is(
+    client: TestClient, ask: str
+) -> None:
     assert client.get(f"/ledger?{ask}").status_code == 400
 
 

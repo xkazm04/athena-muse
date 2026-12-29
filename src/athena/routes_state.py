@@ -21,6 +21,7 @@ from athena.app import Daemon
 from athena.contracts import (
     CORE,
     CORE_ITEM,
+    LEDGER_CALLED_HOURS_MAX,
     LEDGER_LIMIT_DEFAULT,
     LEDGER_MONTHS_MAX,
     MEMORY_LIMIT_DEFAULT,
@@ -111,6 +112,18 @@ def _by(request: Request) -> LedgerBy | None:
     if "months" not in request.query_params or "space" in request.query_params:
         raise ApiError("bad_request", "by tells apart the months of every project: send months, and no space")
     return cast("LedgerBy", raw)
+
+
+def _called(request: Request) -> int | None:
+    """`?called=N` on the ledger, hours: None when not asked."""
+    raw = request.query_params.get("called")
+    if raw is None:
+        return None
+    if not raw.isdigit() or not 1 <= int(raw) <= LEDGER_CALLED_HOURS_MAX:
+        raise ApiError("bad_request", f"called must be a whole number from 1 to {LEDGER_CALLED_HOURS_MAX}")
+    if "space" in request.query_params:
+        raise ApiError("bad_request", "called tells of every project: send no space")
+    return int(raw)
 
 
 def routes(daemon: Daemon) -> list[BaseRoute]:
@@ -390,7 +403,8 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         limit = _limit(request, LEDGER_LIMIT_DEFAULT, LEDGER_LIMIT_MAX)
         space = request.query_params.get("space")  # one project's rows and totals; absent = every row
         scope = None if space is None else _space_arg(space)
-        return JSONResponse(daemon.ledger.page(limit, scope, _months(request), _by(request)))
+        page = daemon.ledger.page(limit, scope, _months(request), _by(request), _called(request))
+        return JSONResponse(page)
 
     def receipts(request: Request) -> Response:
         """One audit (ADR 0041): every project's receipts, newest first, a page at a time."""

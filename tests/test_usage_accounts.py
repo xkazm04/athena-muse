@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from starlette.testclient import TestClient
 
 from athena.app import Daemon
 from athena.contracts import USAGE_ACCOUNTS_MAX, UsageAccount, UsageAccountState
@@ -21,6 +22,7 @@ from athena.engine import EngineError
 from athena.engine.cli import CliCall, CliResult
 from athena.errors import ApiError
 from athena.usage.accounts import DEFAULT_ID, Accounts, by_hand, read_status, source_of
+from settings_kit import heard
 
 NOW = datetime(2026, 12, 21, 12, 0, tzinfo=UTC)
 #: The fields `claude auth status --json` answered on 2.1.354, with made up values.
@@ -218,6 +220,32 @@ def test_no_answer_is_unknown_but_whose_it_is_stays(accounts: Accounts, claude: 
     claude.status[""] = OUT
     accounts.look_due(NOW, force=True)
     assert "email" not in accounts.rows()[0]
+
+
+def test_a_sign_in_made_here_shows_in_settings_at_once(
+    daemon: Daemon, client: TestClient, claude: Claude, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    asked: list[str] = []
+
+    def by_settings(call: CliCall) -> CliResult:
+        asked.append(call.argv[0])
+        return CliResult([json.dumps(OUT)], "", 1)
+
+    monkeypatch.setattr("athena.engine.sign_in.RUNNER", by_settings)
+    accounts = daemon.usage.accounts
+    accounts.programs.run, accounts.programs.launch = claude.run, claude.launch
+
+    def shown() -> str:
+        engines = client.get("/settings").json()["engines"]
+        return next(str(o["sign_in"]) for o in engines if o["id"] == "claude_code")
+
+    assert shown() == "signed_out"
+    before = len(asked)
+    accounts.sign_in(DEFAULT_ID)
+    told = heard(daemon)
+    claude.opened[-1][1]()  # the person finished there
+    assert told == [{"type": "usage"}] and not accounts.take_news()  # told now, and not once more later
+    assert shown() == "signed_in" and len(asked) == before  # and no program is asked a second time
 
 
 def test_the_sign_in_is_claude_codes_own(accounts: Accounts, claude: Claude, tmp_path: Path) -> None:

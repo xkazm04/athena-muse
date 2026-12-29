@@ -85,7 +85,13 @@ export function useDevicesItem(): ItemDef {
   // Read now and follow the nudges while Settings is on screen; counted, so the page's own hold is one more. Who is
   // near is asked when that page opens: only its join form shows them.
   useEffect(() => startDevices(false), []);
-  const model = useDevicesModel(false);
+  // the line says who there is and whether one could be read; what is being done on the page is the page's own
+  const view = useDevices((s) => s.view);
+  const problem = useDevices((s) => s.problem);
+  const model = useMemo<DevicesModel>(() => {
+    const state = useDevices.getState();
+    return { state: { ...state, view, problem }, now: Date.now(), actions: state };
+  }, [view, problem]);
   const focused = useLayers((s) => s.focused) === "devices";
   return devicesItem(model, focused);
 }

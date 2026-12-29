@@ -6,21 +6,28 @@ import type { UsageAcross, UsageWay } from "../../../lib/contract";
 import { useMain } from "../../../main/store";
 import { hereOn, shareOf } from "../../around/model";
 import { limitName, nameOf, noteOf } from "../../around/words";
+import { useNow } from "../../home/now";
 import { money } from "../../locale/cost";
 import { dateFormat, wholeUsdOf } from "../../locale/format";
 import { t } from "../../locale/t";
 import { Chart } from "./Chart";
+import { useMoment } from "./clock";
 import { accountOf, callsOf, holdable, paidRows, sourceOf, tally, wholeOf } from "./model";
-import { Door, signIn, switchTo, Told, useDeed, WayMark } from "./parts";
+import { Door, Failed, signIn, switchTo, Told, useDeed, WayMark } from "./parts";
 import { Budget, Flag, Row, Stepper, Watched } from "./sets";
-import { useSpans } from "./spans";
-import { loadReadings, useWatch } from "./store";
+import { chosenOf, readWhole, useSpans } from "./spans";
+import { type PartKey, useWatch } from "./store";
 import { useViews } from "./view";
 import { heardWord, readWord, shareWord, stateWords, surfaceWord } from "./words";
 
 /** So many windows back are drawn, and so many projects and kinds of work are named. */
 const WINDOWS = 5;
 const NAMED = 4;
+/** So small a part of one window is less than a px of the picture. */
+const UNSEEN = 400;
+const MONTH_S = 30 * 86_400;
+/** What it shows beside its use. */
+const OF_WAY: readonly PartKey[] = ["usage", "accounts", "routines"];
 
 export function Back() {
   const back = useViews((s) => s.back);
@@ -44,26 +51,26 @@ export function Group({ title, note, children }: { title: string; note?: string;
   );
 }
 
-export function Whole({ id, across, now, mirror }: { id: string; across: UsageAcross; now: number; mirror: boolean }) {
+export function Whole({ id, across, mirror }: { id: string; across: UsageAcross; mirror: boolean }) {
   const way = across.ways.find((w) => w.id === id);
   const back = useViews((s) => s.back);
   useEffect(() => {
     if (!way) back(); // its computer was taken out meanwhile
   }, [way, back]);
-  return way ? <Way way={way} now={now} mirror={mirror} /> : null;
+  return way ? <Way way={way} mirror={mirror} /> : null;
 }
 
-function Way({ way, now, mirror }: { way: UsageWay; now: number; mirror: boolean }) {
+function Way({ way, mirror }: { way: UsageWay; mirror: boolean }) {
+  const now = useNow();
   const deed = useDeed();
-  const [chosen, setChosen] = useState(way.first ?? way.windows[way.windows.length - 1]?.id);
-  const { accounts, usage } = useWatch();
+  const [chosen, setChosen] = useState(chosenOf(way));
+  const accounts = useWatch((s) => s.accounts);
+  const usage = useWatch((s) => s.usage);
   const source = sourceOf(way);
   const limit = way.windows.find((w) => w.id === chosen) ?? way.windows[0];
-  const [asked, read] = [limit?.id, limit?.read_at];
-  useEffect(() => {
-    if (source && asked) void loadReadings(source, asked);
-  }, [source, asked, read]);
-  const every = useSpans(way, limit, now);
+  useEffect(() => readWhole(way, limit), [way, limit]);
+  const drawnAt = useMoment(((limit?.length_s ?? MONTH_S) * 1000) / UNSEEN, way);
+  const every = useSpans(way, limit, drawnAt);
   const spans = useMemo(() => every.slice(-WINDOWS), [every]);
 
   const here = hereOn(way);
@@ -141,6 +148,7 @@ function Way({ way, now, mirror }: { way: UsageWay; now: number; mirror: boolean
           }
         >
           <Settings way={way} />
+          <Failed of={OF_WAY} />
         </Group>
       </div>
     </article>

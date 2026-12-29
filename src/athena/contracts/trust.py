@@ -18,6 +18,8 @@ REVIEW_EPISODES = 20  # the newest exchanges a delivery review lists
 REVIEW_CARDS = 20  # the newest signed or declined cards a delivery review lists as decisions
 LEDGER_LIMIT_DEFAULT = 100
 LEDGER_MONTHS_MAX = 24  # calendar months `GET /ledger?months=` totals (ADR 0083)
+LEDGER_CALLED_HOURS_MAX = 1488  # hours, 62 days: how far back `GET /ledger?called=` tells when calls were
+LEDGER_CALLED_STEPS = 400  # into so many parts it cuts that time; calls in one part are told once
 LedgerBy = Literal["space", "surface"]  # what `GET /ledger?by=` tells the calls of a month apart by
 SPEND_CAP_MAX = 10_000.0  # the largest limit a project may set, in US dollars
 RECEIPT_VERSION = 1  # the shape of an action receipt (ADR 0041); a new shape is a new version
@@ -534,6 +536,17 @@ class LedgerPage(TypedDict):
     #: With `?months=N&by=space` or `by=surface`, and no `space`: each of those months in its parts, newest
     #: month first and within one the part with the most calls first. The parts of a month add up to it.
     by: NotRequired[list[LedgerPart]]
+    #: With `?called=N`, and no `space`: when each engine was called in the last N hours, however many calls
+    #: that were. An engine that was not called then is not among them.
+    called: NotRequired[list[LedgerCalled]]
+
+
+class LedgerCalled(TypedDict):
+    """When one engine was called, for a picture of it: no call is left out, and those in the same
+    `LEDGER_CALLED_STEPS`th of the time asked for are told once."""
+
+    engine: EngineId
+    at: list[int]  # where each such part begins, seconds since 1970 (UTC), the oldest first
 
 
 class SpendCaps(TypedDict):
