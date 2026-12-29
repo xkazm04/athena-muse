@@ -3,7 +3,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
-import type { CandidateProbe, Connection, EngineStatus, GlobalSpend, LedgerPage, Link, SettingsView, SpaceSummary, VoiceStatus } from "../../lib/contract";
+import type { CandidateProbe, Connection, EngineStatus, Link, SettingsView, SpaceSummary, VoiceStatus } from "../../lib/contract";
 import * as daemon from "../../lib/daemon";
 import { DaemonError } from "../../lib/daemon";
 import { Shell } from "../../main/App";
@@ -16,10 +16,8 @@ import { resetTurn } from "../shell/turn";
 import { resetVoice } from "../shell/words";
 import { paletteAt } from "../theme/clock";
 import { useConnections } from "./accounts";
-import { useLedger } from "./costs";
 import { onSettingsEvent } from "./events";
 import { useLinks } from "./links";
-import { useSpend } from "./spend";
 import { resetVoiceStatus, takeStatus, useVoiceStatus } from "../voice/status";
 import { lookAfter } from "./testing/look";
 import { option } from "./testing/option";
@@ -59,7 +57,6 @@ const view = (over: Partial<SettingsView> = {}): SettingsView =>
     ...over,
   }) as SettingsView;
 
-const spend: GlobalSpend = { month: "2026-12", spent_usd: 3.2, held_usd: 0, cost_estimated: true, month_usd: 10, metered: ["claude_api"], unmetered: [{ engine: "claude_code", why: "A plan is not billed per call." }] };
 const voice: VoiceStatus = {
   hear: { engine: "off", state: "off" },
   speak: { engine: "on_device", state: "absent", size_mb: 357 },
@@ -71,11 +68,6 @@ const connections: Connection[] = [
   { kind: "gmail", status: "connected", writes: false, account: "me@example.test" },
   { kind: "notion", status: "disconnected", writes: false },
 ];
-const ledger: LedgerPage = {
-  rows: [{ id: 1, ts: "2026-12-20T10:00:00Z", surface: "turn", space_id: "spc_1", engine: "claude_api", model: "claude-haiku", input_tokens: 1200, output_tokens: 300, cost_usd: 0.004, cost_estimated: true, latency_ms: 812, ok: true }],
-  totals: { calls: 1, cost_usd: 0.004, cost_estimated: true },
-  months: [{ month: new Date().toISOString().slice(0, 7), calls: 1, cost_usd: 0.004, cost_estimated: true }],
-};
 const space = { id: "spc_1", name: "Music channel", brief: "", apps: [], hue: 200, created: "", updated: "", counts: { episodes: 4, facts: 3 } } as SpaceSummary;
 
 const preview: CandidateProbe = {
@@ -109,18 +101,16 @@ beforeEach(() => {
   resetShell();
   resetVoice();
   resetTurn();
-  for (const s of [useSpend, useConnections, useLinks, useLedger]) s.getState().reset();
+  for (const s of [useConnections, useLinks]) s.getState().reset();
   resetVoiceStatus();
   vi.mocked(daemon.getConnection).mockResolvedValue({ url: "http://127.0.0.1:1", token: "t" });
   vi.mocked(api.isNotBuilt).mockImplementation((e: unknown): e is DaemonError => e instanceof DaemonError && e.error === "not_built");
   vi.mocked(api.cards).mockResolvedValue([]);
   vi.mocked(api.engine).mockResolvedValue(engine);
-  vi.mocked(api.globalSpend).mockResolvedValue(spend);
   vi.mocked(api.usageSettings).mockResolvedValue([{ key: "notify_budget_pct", label: "", kind: "number", value: 80 }]);
   vi.mocked(api.voiceStatus).mockResolvedValue(voice);
   vi.mocked(api.connections).mockResolvedValue(connections);
   vi.mocked(api.links).mockResolvedValue([]);
-  vi.mocked(api.ledger).mockResolvedValue(ledger);
   vi.mocked(api.engineModels).mockResolvedValue({ engine: "claude_api", models: [{ id: "claude-haiku", label: "Claude Haiku", default: true }], source: "provider" });
   vi.mocked(daemon.request).mockRejectedValue(new DaemonError(404, "bad_request", "Not Found"));
 });

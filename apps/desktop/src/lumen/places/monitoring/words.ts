@@ -145,6 +145,8 @@ export function monthWords(m: LedgerMonth, of: Measure): string {
 
 /** What a call was for, as Settings' costs call it. */
 export const surfaceWord = (surface: Surface | string): string => {
-  const word = t((surface === "run" ? "runs.surface" : `settings.costs.surface.${surface}`) as MessageKey);
+  // of every kind there is, the word is known: one that has none is found by the types
+  const key: MessageKey = surface === "run" ? "runs.surface" : `settings.costs.surface.${surface as Exclude<Surface, "run">}`;
+  const word = t(key);
   return word.charAt(0).toUpperCase() + word.slice(1);
 };

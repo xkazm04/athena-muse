@@ -1,7 +1,7 @@
 /* The controls of Settings, as an item draws them, and the glance of the cap and the ledger. Lumen's tokens only, type
  * through --lm-fs-* (12 px floor), logical properties only, a reduced-motion block at the end. */
 
-/* ---------- a glance (costs.tsx, spend.tsx, devices/item.tsx) ---------- */
+/* ---------- a glance (devices/item.tsx) ---------- */
 
 [data-lumen] .lm-st-glance {
   display: flex;
@@ -73,26 +73,6 @@
 
 [data-lumen] .lm-st-mark[data-warn] {
   border-color: color-mix(in oklab, var(--lm-warn) 55%, transparent);
-}
-
-[data-lumen] .lm-st-bars {
-  display: flex;
-  align-items: flex-end;
-  gap: 4px;
-  block-size: 28px;
-}
-
-[data-lumen] .lm-st-bars i {
-  flex: 1;
-  max-inline-size: 18px;
-  min-block-size: 2px;
-  border-start-start-radius: 3px;
-  border-start-end-radius: 3px;
-  background: color-mix(in oklab, var(--lm-a1) 55%, transparent);
-}
-
-[data-lumen] .lm-st-bars i[data-now] {
-  background: var(--lm-a1);
 }
 
 /* ---------- the controls ---------- */
@@ -582,51 +562,6 @@
   font-family: var(--lm-mono);
   font-size: var(--lm-fs-meta);
   overflow-wrap: anywhere;
-}
-
-[data-lumen] .lm-st-table {
-  inline-size: 100%;
-  border-collapse: collapse;
-  font-size: var(--lm-fs-meta);
-}
-
-[data-lumen] .lm-st-table th {
-  padding: 6px 8px;
-  border-block-end: 1px solid var(--lm-line2);
-  font: 500 var(--lm-fs-label) / 1.2 var(--lm-mono);
-  letter-spacing: var(--lm-track-tag);
-  text-align: start;
-  text-transform: uppercase;
-  color: var(--lm-ink3);
-}
-
-[data-lumen] .lm-st-table th[data-num] {
-  text-align: end;
-}
-
-[data-lumen] .lm-st-table td {
-  padding: 7px 8px;
-  border-block-end: 1px solid var(--lm-line);
-  color: var(--lm-ink2);
-  vertical-align: top;
-}
-
-[data-lumen] .lm-st-table td small {
-  display: block;
-  font-size: var(--lm-fs-label);
-  line-height: 1.4;
-  color: var(--lm-ink3);
-  overflow-wrap: anywhere;
-}
-
-[data-lumen] .lm-st-table tr[data-failed] td:first-child {
-  color: var(--lm-bad);
-}
-
-[data-lumen] .lm-st-table td[data-num] {
-  font-family: var(--lm-mono);
-  text-align: end;
-  white-space: nowrap;
 }
 
 /* L1's column: the shared words of .lm-pm, plus a list of facts */
