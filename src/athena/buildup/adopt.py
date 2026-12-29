@@ -53,6 +53,7 @@ from athena.contracts import (
 from athena.engine import Engine, EngineError
 from athena.errors import ApiError
 from athena.keys import KeyStore
+from athena.many import stand
 from athena.openwork import facts as facts_mod
 from athena.openwork import first, reader
 from athena.openwork import store as roadmaps
@@ -156,7 +157,7 @@ def taken(daemon: Daemon, space_id: str) -> ApiError:
 def unsigned(daemon: Daemon, root: Path) -> tuple[str | None, dict[str, Any] | None]:
     """The project that has the folder and whose onboarding nobody signed, and that onboarding while it is
     open; neither for a folder no project has. One that works in it, or was closed, is refused."""
-    space_id = roadmaps.project_of(daemon, root)
+    space_id = roadmaps.project_of(daemon, root) or stand.of_folder(daemon, root)
     if space_id is None:
         return None, None
     space = daemon.spaces.get(space_id)
@@ -175,6 +176,8 @@ def begin(daemon: Daemon, keys: KeyStore, path: Any) -> AdoptAnswer:
     with daemon.store.tx():
         if space_id is None:
             space_id = project(daemon, root.name, root)
+        elif roadmaps.project_of(daemon, root) is None:  # she only looked after it so far (ADR 0189)
+            roadmaps.point_at(daemon, space_id, root)
         engine_id = session._engine_id(daemon, keys, space_id)
         kept = session.store(daemon).create(
             {

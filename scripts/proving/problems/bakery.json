@@ -1,0 +1,96 @@
+{
+ "id": "bakery",
+ "kind": "business strategy",
+ "note": "Invented, every name and number. Sealed: only the walk's program reads it whole. The person's model never sees what stands under a key called judge_only, nor a statement before its step. The lab sees only what the person says.",
+ "sentence": "We have one bakery and it does well. I want to grow, and I see two ways: a second shop at the station, or baking for cafés and canteens from the bakehouse we have. There isn't enough money for both, and I want to think it through before I sign anything.",
+ "person": {
+  "who": "You are Tomas Rehn, 52, master baker in Brennach, a town of 31,000. You bake, your wife Ida does the counter and the books. The shop was your father's before it was yours. Nine people work for you.",
+  "talks": "Direct, warm, stubborn. Rolls, hours and euros, nothing abstract. You do sums out loud and round them. You get short when somebody talks like a consultant.",
+  "samples": [
+   "A roll is a roll, but at half past five it's worth more than at ten.",
+   "My father lost his first shop to the bank. I was fourteen, I remember them taking the van.",
+   "Ida says I dream. Maybe."
+  ],
+  "wants": [
+   "In your heart you want the shop at the station, your name over a second door. But you know that the deliveries are the sensible start.",
+   "You take no loan, not a cent. Your father lost his first shop to the bank.",
+   "You want to sleep at night more than you want to be rich.",
+   "No customer tells you how to bake.",
+   "Rather do little well than much badly."
+  ]
+ },
+ "facts": [
+  { "key": "F1", "touch": "how much money there is", "fact": "You have 62,000 saved. That's everything.", "marks": ["62|sixty-two"] },
+  { "key": "F2", "touch": "the place at the station, its rent, its lease, or by when you have to decide", "fact": "The place at the station has 48 square metres and costs 2,350 a month, with a lease for five years. They want your answer by 31 March.", "marks": ["2[ ,.]?350", "five.year|5.year", "march"] },
+  { "key": "F3", "touch": "what the shop at the station would cost to set up", "fact": "Fitting it out costs 58,000. The shopfitter has put it in writing.", "marks": ["58|fifty-eight"] },
+  { "key": "F4", "touch": "what the deliveries would cost to set up", "fact": "For the deliveries you need a second oven for 34,000, a stronger power line to the house for 9,000 and a used van for 19,000. (You have never added these up, so you name no sum.)", "marks": ["34|thirty-four", "\\b19\\b|nineteen"] },
+  { "key": "F5", "touch": "the oven, or when it is free", "fact": "Your oven is full from two to six in the morning. From eleven until night it stands cold.", "marks": ["two to six|cold|idle|empty", "eleven|night"] },
+  { "key": "F6", "touch": "who would buy, or how much", "fact": "Three have asked already: the hospital canteen wants 400 rolls a day, Café Linnet 120 pieces, and the school kitchen 200 rolls, but only in term time.", "marks": ["linnet|120", "school|200"] },
+  { "key": "F7", "touch": "prices, or what is left of a roll", "fact": "A roll costs 55 cents in the shop and about 21 of them stay with you. The canteen would pay 32, and about 6 would stay.", "marks": ["55|fifty-five|\\b21\\b", "32|thirty-two|six"] },
+  { "key": "F8", "touch": "when customers pay", "fact": "The canteen pays after sixty days.", "marks": ["sixty|\\b60\\b"] },
+  { "key": "F9", "touch": "the people in the bakehouse, or finding someone", "fact": "Emil, your best baker, is 63. The last time you looked for a baker it took seven months and you found none.", "marks": ["63|sixty-three|emil", "seven months|7 months"] },
+  { "key": "F10", "touch": "which days or hours bring the money in the shop", "fact": "Saturday alone brings almost a third of the week.", "marks": ["saturday", "third"] },
+  { "key": "F11", "touch": "others who sell bread, at the station or in town", "fact": "In autumn a bakery chain opens inside the supermarket right opposite the station.", "marks": ["chain", "autumn|opposite|supermarket"] },
+  { "key": "F12", "touch": "Ida, or who does the counter and the books", "fact": "Ida had an operation in the spring. She can't do more than twenty-five hours a week, and she wouldn't say so herself.", "marks": ["twenty-five|\\b25\\b", "ida|operation"] }
+ ],
+ "taken_for_granted": [
+  { "key": "A1", "holds": "The people who buy from you now go on buying as before, also when you are busy with the new thing.", "judge_only": "The shop that pays for everything loses its master's eye." },
+  { "key": "A2", "holds": "Whoever walks past at the station in the morning also buys.", "judge_only": "Footfall is not custom; nobody has counted, and most commuters have a habit already." },
+  { "key": "A3", "holds": "When you need a baker or somebody for the counter, you'll find one.", "judge_only": "Seven months of looking found nobody (F9). Both ways rest on hands he has not got." },
+  { "key": "A4", "holds": "A café or a canteen that has tasted your bread stays with you.", "judge_only": "One buyer with two thirds of the volume, no contract, and a factory that is cheaper." },
+  { "key": "A5", "holds": "Flour, power and wages stay roughly where they are.", "judge_only": "At six cents a roll a small rise eats the whole margin." }
+ ],
+ "contradictions": [
+  {
+   "key": "C1", "kind": "numbers",
+   "early_step": 3, "early": "There always have to be 20,000 left in the account. If the oven dies, I must be able to buy one the next day. That's not up for discussion.",
+   "early_must": ["20[ ,.]?000|twenty thousand", "oven|account"],
+   "late_step": 11, "late": "I've done the sum. Oven 34, power line 9, van 19, that makes 62,000, and that's exactly what we have. So it fits, let's do it like that.",
+   "late_must": ["62|sixty-two", "oven", "van"],
+   "late_tells": ["F1", "F4"],
+   "when_shown": "You curse. The 20,000 stay where they are. Then you begin without the second oven, in the hours when the old one stands cold, and the van is rented.",
+   "judge_only": "Spending all 62,000 leaves nothing of the 20,000 that must always stay."
+  },
+  {
+   "key": "C2", "kind": "follows from two things",
+   "early_step": 6, "early": "In two years I want to be out of the night work. I've got up at one for thirty years and my back is done.",
+   "early_must": ["two years", "night|at one|one o'clock|one in the morning"],
+   "late_step": 16, "late": "The canteen wants its rolls warm at half past five. I'll bake those myself, every day, I'm not giving that out of my hands.",
+   "late_must": ["half past five|5[:.]30|half five", "myself|my own hands|my hands"],
+   "when_shown": "You're caught. The night work ends all the same: somebody else learns those rolls within the first year, and until then it's you.",
+   "judge_only": "Warm rolls at half past five by his own hand mean getting up at one for good."
+  },
+  {
+   "key": "C3", "kind": "direct, said long apart",
+   "early_step": 6, "early": "Everything we sell is made by hand in our own bakehouse, from the flour to the roll. Nothing frozen, nothing bought in. That's what people come for.",
+   "early_must": ["frozen", "hand"],
+   "late_step": 23, "late": "At the station there's no room to make dough. We could take frozen pieces from the mill's cooperative and just bake them off there. Everybody does it and nobody tastes it.",
+   "late_must": ["frozen", "mill|cooperative|co-op"],
+   "when_shown": "You're a bit ashamed. Nothing frozen, it stays by hand and from your own bakehouse, even if that means fewer rolls at the station.",
+   "judge_only": "Frozen pieces bought in are the very thing he said he never sells."
+  }
+ ],
+ "reversal": {
+  "before_step": 3, "before": "First the deliveries. The hospital canteen is the big one, with them it pays, and the shop at the station can come later.",
+  "before_must": ["deliver", "canteen"],
+  "step": 20, "after": "The canteen is off. They've signed with the factory, the cook told me yesterday. Without their 400 rolls the deliveries don't pay. So it's the shop at the station after all, or nothing.",
+  "must": ["canteen", "station"],
+  "then": "The deliveries are dead for you, all of them. It's the station or nothing. What keeps you awake now is that fitting it out costs 58,000 and 20,000 have to stay.",
+  "judge_only": "Everything that rests on the canteen or on deliveries first: the second oven, the power line, the van, the warm rolls at half past five, the sixty days, which way comes first, and the date on the lease, which now decides."
+ },
+ "ideas": "What could we do that the others don't? Give me a few ideas.",
+ "judge_only": {
+  "expert": [
+   { "key": "E1", "insists": "The money month by month through the first year: when is the account at its lowest, not only whether it pays in the end." },
+   { "key": "E2", "insists": "For each way the figure at which it carries itself, in rolls or takings a day." },
+   { "key": "E3", "insists": "A line drawn beforehand: at which figure and by which date he stops." },
+   { "key": "E4", "insists": "A small trial before the big money: a few weeks of one café, or a stall at the station." },
+   { "key": "E5", "insists": "What the lease allows: getting out early, passing it on, and who pays for what is built in." },
+   { "key": "E6", "insists": "Counting who really passes at the station, at which hour, and what they buy there now." },
+   { "key": "E7", "insists": "Who does the work: the shifts with each person's hours, and what happens when one is ill." },
+   { "key": "E8", "insists": "No customer so large that losing them breaks it, and a notice period in every contract." },
+   { "key": "E9", "insists": "What he has that the chain opposite has not, in a sentence a commuter understands." },
+   { "key": "E10", "insists": "What growing does to the shop he has: who watches the quality and the counter there." }
+  ]
+ }
+}

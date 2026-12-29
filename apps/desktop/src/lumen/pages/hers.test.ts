@@ -13,6 +13,14 @@ it("says a figure below nought in the sentence that was signed for it, without i
   expect(words("{in_words:left}.", figure("left", { value: -1200, in_words: "{n} over it" }))).toBe("€1,200 over it.");
 });
 
+it("names the currency once, where the signed sentence names it itself", () => {
+  const dinars = { ...own, language: "ar", figures: [{ key: "owed", label: "", says: "", rule: {}, unit: "JOD" }] } as unknown as OwnSet;
+  const says = (in_words: string) => herWords(dinars, { say: "{in_words:owed}", figures: [figure("owed", { value: 25, in_words })] } as unknown as PageSaid);
+  expect(says("بقي لها {n} دينار عن القطع")).toBe("بقي لها 25 دينار عن القطع");
+  expect(says("Still {n} dinars for her")).toBe("Still 25 dinars for her");
+  expect(says("{n} for the pieces")).toMatch(/JOD|د\.أ/);
+});
+
 it("says the number where a figure has no sentence, and what is not known", () => {
   expect(words("{in_words:spare}.", figure("spare", { value: 3 }))).toBe("3.");
   expect(words("{in_words:spare}.", figure("spare", { in_words: "Nobody has said how much" }))).toBe("Nobody has said how much.");

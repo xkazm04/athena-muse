@@ -102,3 +102,9 @@ export function decimalMark(region: string | undefined): string {
   const there = new Intl.Locale(`und-${region}`).maximize();
   return new Intl.NumberFormat(`${there.language}-${region}-u-nu-latn`).formatToParts(1.5).find((p) => p.type === "decimal")?.value ?? ".";
 }
+
+/** Every word a currency is called by in these languages: its name, its sign, its code; in small letters. */
+export function currencyNames(currency: string, languages: readonly string[]): string[] {
+  return languages.flatMap((tag) => (["name", "narrowSymbol", "code"] as const).flatMap((currencyDisplay) =>
+    new Intl.NumberFormat(tag, { style: "currency", currency, currencyDisplay }).formatToParts(2).filter((p) => p.type === "currency").flatMap((p) => p.value.toLowerCase().split(/\s+/))));
+}

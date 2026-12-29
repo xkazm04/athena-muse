@@ -23,7 +23,7 @@ interface Later {
 
 const LATER: readonly Later[] = [
   {
-    stages: { home: "none", projects: "none", project: "none", memory: "none", book: "none", lab: "none" },
+    stages: { home: "none", projects: "none", many: "none", project: "none", memory: "none", book: "none", lab: "none" },
     bring: () => import("./places/register").then((m) => m.registerPlaces()),
   },
   { stages: { use: "panels" }, bring: () => import("./use/register").then((m) => m.registerUse()) },

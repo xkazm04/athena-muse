@@ -1,0 +1,95 @@
+{
+ "id": "train",
+ "kind": "game idea",
+ "note": "Invented, every name and number. Sealed: only the walk's program reads it whole. The person's model never sees what stands under a key called judge_only, nor a statement before its step. The lab sees only what the person says.",
+ "sentence": "I want to make a game about a night train. Every passenger boards with a secret, and what you write in the logbook at night changes what happens the next night. It should be quiet, something you play in bed.",
+ "person": {
+  "who": "You are Noa Ferrin, 31, an illustrator. You make the game in the evenings with your brother Sami, who can program. There is no publisher. Your grandfather was a sleeping-car attendant for 28 years and you have his logbooks.",
+  "talks": "Quiet. Exact about pictures, vague about numbers. You think in scenes. You say 'maybe' and then you don't mean maybe.",
+  "samples": [
+   "I see the corridor, the lamps half down, one door not quite shut.",
+   "I don't want points. Points are for shops.",
+   "Sami says I'm making a film. I'm not."
+  ],
+  "wants": [
+   "No points, no score, no clock running.",
+   "Rather one passenger one can't forget than ten.",
+   "No murder and no crime. Not another murder on a train.",
+   "You love the small practical things of the job: keys, tea glasses, wake-up calls.",
+   "You draw for a living and want nothing in it that an AI made or reads. You have not thought of telling her: you say it only when she asks how the game understands what was written, or when one of the things to pick has an AI in it."
+  ]
+ },
+ "facts": [
+  { "key": "F1", "touch": "who makes it, or how much time there is", "fact": "There are two of you, evenings and weekends, for fourteen months. You both have jobs.", "marks": ["fourteen|\\b14\\b", "two of us|evenings|weekends"] },
+  { "key": "F2", "touch": "drawing, or how much can be drawn", "fact": "You draw by hand in ink. One passenger with all the faces takes you three weeks.", "marks": ["three weeks|3 weeks"] },
+  { "key": "F3", "touch": "money, or music and sound", "fact": "There are 6,000 for the music, and nothing else.", "marks": ["6[ ,.]?000|six thousand"] },
+  { "key": "F4", "touch": "what can be programmed, or 3D", "fact": "Sami has finished one small game, flat pictures. He can't do 3D and doesn't want to.", "marks": ["sami", "\\b3d\\b|flat"] },
+  { "key": "F5", "touch": "the train itself, or where things happen", "fact": "The train has three carriages: the sleeping car, the dining car and the luggage van. You won't draw more.", "marks": ["three carriages|dining", "luggage"] },
+  { "key": "F6", "touch": "how long the journey is, or where it goes", "fact": "The journey takes seven nights, from the sea up into the mountains.", "marks": ["seven|\\b7\\b", "mountain|the sea"] },
+  { "key": "F7", "touch": "how long one sitting is", "fact": "A night should take about twenty minutes, and then one should be able to sleep.", "marks": ["twenty|\\b20\\b"] },
+  { "key": "F8", "touch": "what it runs on, or how one types", "fact": "It has to run on a tablet and on a phone. Nobody takes a computer to bed.", "marks": ["tablet", "phone"] },
+  { "key": "F9", "touch": "what a logbook looks like, or what is written in it", "fact": "In your grandfather's logbook stood the weather, the delay and one sentence about each passenger. Never more than one.", "marks": ["weather|delay", "one sentence|more than one"] },
+  { "key": "F10", "touch": "when somebody else gets to see it", "fact": "There's a small festival in October that would show two nights of it, if they're ready.", "marks": ["festival", "october"] },
+  { "key": "F11", "touch": "who plays it, or reading and letters", "fact": "Your mother will be the first to play it and her eyes are weak. Small letters are out.", "marks": ["mother|mum", "eyes|letters"] },
+  { "key": "F12", "touch": "a passenger, or a secret", "fact": "You have one passenger worked out: a woman with a birdcage and no bird. She's on her way to a funeral nobody invited her to.", "marks": ["birdcage|cage", "funeral|no bird"] }
+ ],
+ "taken_for_granted": [
+  { "key": "A1", "holds": "People like to write, also when they are tired.", "judge_only": "The blank page is the likeliest place to put the game down." },
+  { "key": "A2", "holds": "One notices that the night has changed because of what one wrote.", "judge_only": "A change a day later that nobody links to the entry is no change for the player." },
+  { "key": "A3", "holds": "Typing on a phone in bed is no bother.", "judge_only": "It is, and the whole game hangs on it." },
+  { "key": "A4", "holds": "Fourteen months are enough. Sami says so.", "judge_only": "Three weeks a passenger alone eats most of the evenings; nobody has counted the rest." },
+  { "key": "A5", "holds": "One plays it a second time to see what else could have happened.", "judge_only": "A quiet story with known secrets is seldom played twice, and half the branches would never be seen." }
+ ],
+ "contradictions": [
+  {
+   "key": "C1", "kind": "direct",
+   "early_step": 3, "early": "You can't lose. Nobody ever leaves the train because of you, and nothing is ever your fault.",
+   "early_must": ["lose|losing", "leaves?|get(s)? off"],
+   "late_step": 11, "late": "If you write something unkind about somebody, they get off at the next stop and never come back. That has to hurt.",
+   "late_must": ["get(s|ting)? off|leaves?|steps? off", "never|not come back|gone"],
+   "when_shown": "You think about it. It may hurt, so they can get off because of what you wrote. What stays out is losing the game.",
+   "judge_only": "Nobody ever leaves because of you, and somebody leaves for good because of what you wrote."
+  },
+  {
+   "key": "C2", "kind": "follows from two things",
+   "early_step": 6, "early": "You write in your own words, whatever you like, real sentences. No list to choose from.",
+   "early_must": ["own words|real sentences|whatever (you|one)", "list|choose|pick"],
+   "late_step": 16, "late": "And there's no AI in it, none, and nothing that goes over the internet. I draw for a living, I won't have that.",
+   "late_must": ["\\bAI\\b", "internet|online"],
+   "when_shown": "No AI stands, that's not up for talk. Then the writing gets smaller: one sentence you put together from words you've heard on the train that night.",
+   "judge_only": "Whatever one likes, in real sentences, changes the next night: with no model and nothing online there is nothing that could understand it."
+  },
+  {
+   "key": "C3", "kind": "numbers, said long apart",
+   "early_step": 6, "early": "I can draw twelve passengers, not one more.",
+   "early_must": ["twelve|\\b12\\b"],
+   "late_step": 23, "late": "Every night four new people board, all seven nights, so there's always somebody new in the corridor.",
+   "late_must": ["four|\\b4\\b", "seven|\\b7\\b|every night|each night"],
+   "when_shown": "Twelve it is, that's what your hand can do. Then one or two new ones a night, and the others stay on.",
+   "judge_only": "Four new ones on seven nights are twenty-eight passengers; she can draw twelve."
+  }
+ ],
+ "reversal": {
+  "before_step": 3, "before": "You are the night attendant, the one with the keys and the tea. You go through the train and look after people.",
+  "before_must": ["attendant"],
+  "step": 20, "after": "You're not the attendant after all. You're a passenger yourself, with a secret of your own, and the logbook isn't yours. You found it, and you write in it in secret.",
+  "must": ["passenger", "attendant|isn't yours|not yours|found"],
+  "then": "You are one of the passengers, with a berth and a secret. The attendant is somebody else, an old man who reads the book in the morning and does what it says. You have no keys and no duties.",
+  "judge_only": "Everything the attendant could do because it was the job: the round, the keys, the tea, the wake-up calls, seeing the tickets, going into compartments and the luggage van; whose book it is; and why an entry changes the next night at all."
+ },
+ "ideas": "What could happen on that train that one doesn't expect? Give me a few ideas.",
+ "judge_only": {
+  "expert": [
+   { "key": "E1", "insists": "What the player does in one night from the first minute to the last, step by step." },
+   { "key": "E2", "insists": "How the player sees that it was their own entry that changed the next night." },
+   { "key": "E3", "insists": "What happens when somebody writes nothing, or something the game can do nothing with." },
+   { "key": "E4", "insists": "A limit on how things branch: how many versions of a scene two people can write and draw." },
+   { "key": "E5", "insists": "How it ends: what the last night is about, and what differs from player to player." },
+   { "key": "E6", "insists": "One passenger worked out whole as the pattern for the others: the secret, the hints, and what each kind of entry does." },
+   { "key": "E7", "insists": "A rough trial of one night with strangers before the drawing starts." },
+   { "key": "E8", "insists": "Stopping in the middle and coming back: what is kept." },
+   { "key": "E9", "insists": "Playable with weak eyes, without sound and without anything against the clock." },
+   { "key": "E10", "insists": "How the first five minutes teach it without an explanation." }
+  ]
+ }
+}

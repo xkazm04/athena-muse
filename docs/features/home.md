@@ -71,7 +71,8 @@ stands outside. The twelve hours that were are drawn, the twelve that come are d
   too, and here where the row tells nothing else. A closed project has one only while
   something waits there. So all the beads together are the number she says.
 - A project nobody has touched for 28 days, in which nothing waits and nothing comes, is asleep. It lies flat at the
-  horizon, and "19 asleep" leads to all of them.
+  horizon, and "19 asleep" leads to all of them. One of [the folders she looks after](open-work.md#all-the-projects-at-once)
+  goes by its own group there, and says its next step where nothing else is told.
 - At most twelve chains stand at once, fewer in a low window. Those that wait for the person go first, and the page says how
   many more there are.
 - The hand on a chain says of each day how much was done. A click opens the project.
@@ -288,6 +289,7 @@ It is a read and nothing else. It marks nothing as seen, starts nothing and writ
 What the person does with her counts each time: every message and every answer, every run on a goal, every signature,
 every step in a Think lab. What is kept counts once for each minute something was kept in, so a list of twenty lines is
 one piece of work.
+In a folder she looks after ([open work](open-work.md)) each minute counts in which a version was made or a file changed.
 
 What goes on without the person counts once on each day it did something: each page a schedule kept something from, each
 connected app, and each of a twin, a routine, an agent and Athena herself for what it sent or read out in the world.

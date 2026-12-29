@@ -16,6 +16,14 @@ ROUTES = {
     "standing_backstop": "/standing/backstop",
     "standing_awake": "/standing/awake",
     "adopt": "/adopt",
+    # ADR 0189: every project that lies in one folder, seen in one look, and the list to check
+    "many": "/many",
+    "many_stop": "/many/stop",
+    "many_change": "/many/change",
+    "many_paper": "/many/paper",
+    "many_sign": "/many/sign",
+    "many_round": "/many/round",
+    "many_fresh": "/many/fresh",
     "space_roadmap": "/spaces/{id}/roadmap",
     # POST: draft the first roadmap of a project kept from a need (no folder), from what was said in it;
     # answers the Roadmap with `drafting`. Refused with a folder, with a priority already, or closed.

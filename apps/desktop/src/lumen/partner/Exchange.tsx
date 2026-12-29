@@ -8,6 +8,7 @@ import { useMain } from "../../main/store";
 import { Prose } from "../../ui/Prose";
 import { said, titleOf } from "../locale/said";
 import { t, wordsDir } from "../locale/t";
+import { Named } from "../many/named";
 import { stepOf } from "../places/Book";
 import { day } from "../places/load";
 import { Remembered } from "../places/Remembered";
@@ -81,7 +82,9 @@ function Piece({ part, replyId, writing, running }: { part: TalkPart; replyId: s
       // her words read in their own direction, whatever language the window is in
       return part.text.trim() ? (
         <div dir="auto">
-          <Prose text={part.text} live={writing} marks={part.marks} className="lm-tk-prose" />
+          <Named>
+            <Prose text={part.text} live={writing} marks={part.marks} className="lm-tk-prose" />
+          </Named>
         </div>
       ) : null;
     case "tool":

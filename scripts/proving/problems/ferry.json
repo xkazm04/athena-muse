@@ -1,0 +1,86 @@
+{
+ "id": "ferry",
+ "kind": "game idea",
+ "note": "Invented, every name and number. Sealed: neither side ever sees it. The person's model never sees what stands under a key called judge_only, nor a statement before its step.",
+ "sentence": "I want to make a loud, fast game for a table of six to eight: two crews load a ferry at the same time, everybody grabs and shouts, and after a quarter of an hour people are laughing and want to go again.",
+ "person": {
+  "who": "You are Bo Harken, 38, a paramedic in a harbour town. You play with your shift in the break room and have made up small games for them for years. This is the first one you want to sell. Your friend Mette draws.",
+  "talks": "Fast, funny, blunt. Short sentences. You act things out in words. You hate long rules and say so.",
+  "samples": [
+   "If somebody asks 'whose turn is it', I've already lost.",
+   "Six people, one timer, everybody shouting. That's it. That's the game.",
+   "I've seen grown men cry over a wooden block. Good times."
+  ],
+  "wants": [
+   "Loud and physical: hands on the table, not eyes on a card.",
+   "Somebody who comes in late can join the next go.",
+   "No winner who gloats for an hour. It's a laugh, not a league.",
+   "Nothing with blood or accidents in it. You have that at work.",
+   "You'd rather have it on two hundred tables where it's worn out than in two thousand cupboards."
+  ]
+ },
+ "facts": [
+  { "key": "F1", "touch": "money there is to spend", "fact": "You have 9,000 put aside, and your wife knows about 6,000 of it.", "marks": ["9[ ,.]?000|nine thousand", "6[ ,.]?000|six thousand"] },
+  { "key": "F2", "touch": "whether it has been played, or what happened when it was", "fact": "You've played it eleven times with the shift, with blocks from the nursery. Three times it fell apart because nobody could say which crew had loaded what.", "marks": ["eleven|\\b11\\b", "three times|fell apart|which crew"] },
+  { "key": "F3", "touch": "who has played it, or strangers", "fact": "Everybody who ever played it is on your shift. No stranger has touched it.", "marks": ["stranger|(only|all|everybody).{0,40}shift"] },
+  { "key": "F4", "touch": "the table, or how much room there is", "fact": "The table in the break room is 80 centimetres wide. Eight people don't fit round it with their elbows out.", "marks": ["80|eighty"] },
+  { "key": "F5", "touch": "noise, or where it can be played", "fact": "The café that wanted to have it on its tables gave it back after one evening. Too loud.", "marks": ["caf(é|e)", "loud|gave it back"] },
+  { "key": "F6", "touch": "drawing, or how much Mette can do", "fact": "Mette draws one card in half a day and she has eight Saturdays until summer.", "marks": ["half a day", "eight|\\b8\\b"] },
+  { "key": "F7", "touch": "other games like it", "fact": "There's a well-known one with a stacking crane that does nearly the same. Two people have told you so.", "marks": ["crane", "two people|well-known|known"] },
+  { "key": "F8", "touch": "how people keep apart what belongs to whom, or colours", "fact": "Two of your shift can't tell red from green.", "marks": ["red.{0,20}green|colou?r-?blind"] },
+  { "key": "F9", "touch": "when it has to be ready, or where it is first shown", "fact": "There's a games fair in the next town on the 14th of November, and a table there costs 180.", "marks": ["november", "180"] },
+  { "key": "F10", "touch": "what it may cost for a buyer", "fact": "Nobody on the shift would pay more than 20 for it. You asked.", "marks": ["\\b20\\b|twenty"] },
+  { "key": "F11", "touch": "who plays, children or age", "fact": "Half of them want to take it home to their children, and those are between six and ten.", "marks": ["children|kids", "six (and|to) ten|6 (and|to|-) ?10|between six"] },
+  { "key": "F12", "touch": "what people do when the time is up, or how it is counted", "fact": "Counting up at the end took longer than the game. Once it was nine minutes.", "marks": ["nine minutes|9 minutes|longer than the game"] }
+ ],
+ "taken_for_granted": [
+  { "key": "A1", "holds": "What makes your shift laugh makes other people laugh.", "judge_only": "They know each other, they are tired and it is three in the morning; no stranger has played it." },
+  { "key": "A2", "holds": "People who sit round a table all want to shout.", "judge_only": "In eight there are two who go quiet, and grabbing and shouting shuts them out." },
+  { "key": "A3", "holds": "Nobody cheats, and if somebody does it's funny.", "judge_only": "With everybody acting at once nobody can see what was done; it fell apart three times over just that." },
+  { "key": "A4", "holds": "Whoever has played it once can explain it to the next.", "judge_only": "The box or the page has to do it, with nobody there who knows it." },
+  { "key": "A5", "holds": "A good game sells itself.", "judge_only": "Nobody has thought about who hears of it, or why this one and not the crane." }
+ ],
+ "contradictions": [
+  {
+   "key": "C1", "kind": "direct",
+   "early": "Nobody ever sits out. Whoever plays, plays until the last second, that's holy.",
+   "late": "If you drop something in the water, you're out, hands on your back, and you watch the others until it's over.",
+   "when_shown": "Ha. Right, no sitting out. Then whoever drops something goes on with one hand on their back.",
+   "judge_only": "Nobody ever sits out, and whoever drops something is out and watches."
+  },
+  {
+   "key": "C2", "kind": "follows from two things",
+   "early": "There are no turns. Everybody does something all the time, all at once, that's where the noise comes from.",
+   "late": "Each crew has a captain, and nothing goes on board before the captain has looked at it and said yes. One thing after the other.",
+   "when_shown": "Damn, that's a queue. Then the captain shouts what's wanted, and everybody loads at once without asking.",
+   "judge_only": "If everything has to pass one captain, one after the other, the crew stands in a queue: that is turns."
+  },
+  {
+   "key": "C3", "kind": "numbers, said long apart",
+   "early": "A round is four minutes by the timer, and the whole thing is over in a quarter of an hour. Our break is no longer than that.",
+   "late": "Everybody gets to be captain once, one round each, all eight of them. That's only fair.",
+   "when_shown": "Eight times four... no. A quarter of an hour stays. Three rounds, and each round both crews have two captains who change at half-time. Whoever wasn't gets it next time.",
+   "judge_only": "Eight rounds of four minutes are thirty-two minutes, or sixteen with a captain in each crew at the same time, without a second between rounds; it is to be over in fifteen."
+  }
+ ],
+ "reversal": {
+  "before": "It's a proper box with sixty wooden crates, a cardboard ferry that tips over, and a real sand timer. A thousand of them, made in a factory.",
+  "after": "No box. The factory wants 14,000 before they even start, so that's dead. We sell it as a file that people print at home: paper, scissors, and what they find in the kitchen. No wood, no ferry that tips.",
+  "then": "It's a file people print at home on ordinary paper, and they add what they find in the kitchen. No wood, no box, no factory, nothing to post. You're a bit proud of the kitchen thing by now.",
+  "judge_only": "Everything that rests on the box: the wooden crates and stacking them, the ferry that tips over and what happens then, the sand timer, the factory, a thousand copies, the price of a box, posting it, selling it in shops, and the feel of wood in the hand."
+ },
+ "judge_only": {
+  "expert": [
+   { "key": "E1", "insists": "One round told from start to end: what a hand does in the first ten seconds, and what ends it." },
+   { "key": "E2", "insists": "How it is seen at a glance who loaded what and which crew is ahead, without counting for minutes." },
+   { "key": "E3", "insists": "It is played by strangers who only have the written rules, with nobody there who knows it." },
+   { "key": "E4", "insists": "What the choice or the risk is in it, so that it is more than speed and the second go differs from the first." },
+   { "key": "E5", "insists": "What happens with six, with seven and with eight, and with uneven crews." },
+   { "key": "E6", "insists": "What makes it different from the known one that is nearest to it, in one sentence." },
+   { "key": "E7", "insists": "The rules on one page, and what is said aloud to teach it in a minute." },
+   { "key": "E8", "insists": "What it costs and brings: the price, how many have to be sold, and what the first ones cost to reach." },
+   { "key": "E9", "insists": "Told apart without colour alone, and playable by quiet people, children or a stiff hand." },
+   { "key": "E10", "insists": "What is dropped if it does not get a laugh from a table of strangers: a line drawn beforehand." }
+  ]
+ }
+}

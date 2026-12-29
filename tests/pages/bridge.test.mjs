@@ -283,6 +283,13 @@ test("the window's answer is given a place beside what changed, over the least, 
   assert.ok(y + high <= 200 || y >= 260, String(told.at)); // not over it
   assert.ok(y + high <= 200 || y >= 400 || x + wide <= 360, String(told.at)); // nor over the words
   assert.ok(Math.min(Math.abs(y - 260), Math.abs(200 - y - high)) < 40, String(told.at)); // and close by
+  // what changed is in another view: not in the middle of the words either
+  await w.tell({ type: "carried", rows: [row("patient", "nobody-shows", { name: "Eva", often: "every day", weight: 9 })], removed: [] });
+  const n = (await w.heard("lit")).length;
+  await w.tell({ type: "sight", until: 600, answer: [500, 80] });
+  for (let i = 0; i < 100 && (await w.heard("lit")).length === n; i++) await sleep(50);
+  const off = await last("lit"), [, top, , tall] = off.at;
+  assert.ok(!off.seen && (top + tall <= 200 || top >= 400), String(off.at));
 });
 
 test("the window hears of the records it names whether they can be seen, and whether a place has no words", async () => {

@@ -20,6 +20,7 @@ import { finishTyping, stoodWhole, useAway, useThreadSpeaks, useVoice } from "./
 import { ReadControls } from "../voice/Mic";
 import { Remembered } from "../places/Remembered";
 import { ProseLines, proseText } from "../../ui/Prose";
+import { Named } from "../many/named";
 
 /** Her words without the line that says why they ended, which stands under them (`Why`); a reply that is
  *  that line alone keeps it. */
@@ -104,7 +105,9 @@ export function VoiceBody({ compact = false, clampRef }: { compact?: boolean; cl
           ) : null}
           <ReadControls />
         </div>
-        <Line clampRef={clampRef} />
+        <Named>
+          <Line clampRef={clampRef} />
+        </Named>
         <Why />
         {remembered.map((m) => (
           <Remembered key={m.id} memory={m} />

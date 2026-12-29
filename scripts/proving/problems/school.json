@@ -1,0 +1,95 @@
+{
+ "id": "school",
+ "kind": "research approach",
+ "note": "Invented, every name and number. Sealed: only the walk's program reads it whole. The person's model never sees what stands under a key called judge_only, nor a statement before its step. The lab sees only what the person says.",
+ "sentence": "Our town wants to start school at half past eight instead of a quarter to eight, and the council has asked me whether that helps the grades. I have to find out how we can find out, so that people believe the answer, whichever way it goes.",
+ "person": {
+  "who": "You are Ruth Amsel, 49, maths teacher and deputy head in a town of 23,000. The council gave you this because you can count. You have never done a study.",
+  "talks": "Precise, dry, fair. You correct yourself. You think of the parents' evening and of what somebody will shout there.",
+  "samples": [
+   "If I say it helped and the bus timetable says otherwise, they'll eat me alive.",
+   "I can do averages. I can't do magic.",
+   "Half of them have made up their minds already."
+  ],
+  "wants": [
+   "Rather 'we don't know' than something wrong.",
+   "It has to be explained at a parents' evening in three sentences.",
+   "The teachers must hardly notice it. They groan already.",
+   "You don't want to be the one who decided it. The numbers should."
+  ]
+ },
+ "facts": [
+  { "key": "F1", "touch": "which schools there are, or how many pupils", "fact": "There are three schools: the Valley School with 420 pupils, the North School with 640 and the Grammar School with 810.", "marks": ["420", "640", "810"] },
+  { "key": "F2", "touch": "when the answer is needed", "fact": "The council votes next June. The answer has to be on the table in May.", "marks": ["June", "\\bMay\\b"] },
+  { "key": "F3", "touch": "the buses, or how many schools can start later", "fact": "The bus company can move the times for one school at the most. For the others the contract runs until the summer after next.", "marks": ["one school", "contract|summer after|at (the )?most"] },
+  { "key": "F4", "touch": "money or help", "fact": "You have 8,500 and two student teachers for one afternoon a week.", "marks": ["8[ ,.]?500", "student"] },
+  { "key": "F5", "touch": "when grades are given, or how often", "fact": "Grades come twice a year, in February and in July.", "marks": ["twice a year|two times a year", "february|july"] },
+  { "key": "F6", "touch": "earlier years, or how grades were given", "fact": "In 2020 and 2021 the grades were given mildly because the schools were closed. Every teacher knows that.", "marks": ["2020|2021", "mild"] },
+  { "key": "F7", "touch": "what else is different or new at a school", "fact": "The North School got a new head and new maths books this September.", "marks": ["new head", "books"] },
+  { "key": "F8", "touch": "how pupils get to school, or who gets up when", "fact": "About four in ten come by bus. Those from the villages get up at twenty to six.", "marks": ["four in ten|40|4 in 10", "twenty to six|5[:.]40"] },
+  { "key": "F9", "touch": "the parents, or who is for it and against it", "fact": "In the survey 52 of 100 parents were against it, because of their work.", "marks": ["\\b52\\b|fifty-two"] },
+  { "key": "F10", "touch": "the end of the school day, or sport", "fact": "The day would end three quarters of an hour later, and the sports clubs have the halls from three.", "marks": ["three quarters|45 minutes|forty-five", "sport|halls"] },
+  { "key": "F11", "touch": "how much pupils sleep", "fact": "Two years ago one class wrote down its sleep for two weeks: six hours and fifty minutes on school nights.", "marks": ["fifty minutes|50 minutes|6[:.]50"] },
+  { "key": "F12", "touch": "pupils who come, leave or change class", "fact": "At the Valley School about one in eight changes class or moves away within a year.", "marks": ["one in eight|1 in 8|one.{0,12} in eight"] }
+ ],
+ "taken_for_granted": [
+  { "key": "A1", "holds": "A grade says how much somebody has learned, and teachers give them the same way before and after.", "judge_only": "Teachers know which school starts later and have an opinion; a grade follows the class and the teacher as much as the learning." },
+  { "key": "A2", "holds": "Whoever starts later sleeps longer.", "judge_only": "They may simply go to bed later; then nothing could have helped." },
+  { "key": "A3", "holds": "One half-year is enough for it to show.", "judge_only": "With an answer in May there is one set of grades, from February, after five months." },
+  { "key": "A4", "holds": "The three schools are alike, apart from when they begin.", "judge_only": "Different pupils, a new head and new books at one of them; without a comparison over time any difference is theirs." },
+  { "key": "A5", "holds": "The council follows the answer, also when it is 'no difference'.", "judge_only": "Nobody has agreed beforehand what follows from which answer." }
+ ],
+ "contradictions": [
+  {
+   "key": "C1", "kind": "direct",
+   "early_step": 3, "early": "Which school starts later is drawn by lot, in public. Otherwise nobody believes a word of it.",
+   "early_must": ["\\blots?\\b|drawn|draw"],
+   "late_step": 11, "late": "The Valley School starts later. The head there wants it and the other two don't, so that's settled.",
+   "late_must": ["Valley", "head|wants"],
+   "when_shown": "You sigh. A lot would be right, but only the Valley School will do it. So it's the Valley School, and we say openly that it wasn't drawn and what that means.",
+   "judge_only": "A school that is drawn by lot and a school that starts because its head wants it are two different studies."
+  },
+  {
+   "key": "C2", "kind": "follows from two things",
+   "early_step": 6, "early": "Nobody gets to know which pupil is which, me included. No names and no lists.",
+   "early_must": ["names?|which pupil|who is who", "lists?|me included|not even me|nobody"],
+   "late_step": 16, "late": "I want to follow every single child: what they had before and what they have after.",
+   "late_must": ["every|each", "before", "after"],
+   "when_shown": "Right. Then every child gets a number, and the school office keeps the list, not you.",
+   "judge_only": "Following a child from before to after needs something that says which child it is."
+  },
+  {
+   "key": "C3", "kind": "follows, said long apart",
+   "early_step": 6, "early": "It's about the grades and nothing else. No questionnaires, no diaries, the teachers would kill me.",
+   "early_must": ["questionnaire|diar", "grades"],
+   "late_step": 23, "late": "And we have to be able to say whether they really sleep longer. That's the first thing the council will ask.",
+   "late_must": ["sleep"],
+   "when_shown": "Fine. Then one short sleep diary, one week before and one week after, two classes in each school, and that's all there is.",
+   "judge_only": "Whether they sleep longer cannot be known without asking somebody."
+  }
+ ],
+ "reversal": {
+  "before_step": 3, "before": "I can have every pupil's grades since 2019 from the school computer. The authority says that's no problem.",
+  "before_must": ["2019", "grades"],
+  "step": 20, "after": "We don't get the single grades after all. The authority has said no. Only averages, for each class and half-year.",
+  "must": ["average", "class"],
+  "then": "Only averages for each class and half-year, nothing about a single child, not even with a number instead of a name. You're angry, but you take it as it is.",
+  "judge_only": "Everything that needs a single child: following each one from before to after, the number and the list in the office, leaving out those who moved, comparing bus children with others, and how small an effect can be seen, since there are now classes to count and not pupils."
+ },
+ "look_up": "Look up what other towns found when their schools began later.",
+ "ideas": "How could we make this more believable without more money? Give me a few ideas.",
+ "judge_only": {
+  "expert": [
+   { "key": "E1", "insists": "A comparison: schools that keep the old start, measured in the same way before and after." },
+   { "key": "E2", "insists": "What counts as 'it helped' is written down, with the number, before anybody sees a grade." },
+   { "key": "E3", "insists": "How large an effect could be seen at all with so few schools and classes, and what is said when it is smaller." },
+   { "key": "E4", "insists": "Teachers know who starts later and give the grades themselves: something that does not depend on them, such as one test marked by others." },
+   { "key": "E5", "insists": "Whether the pupils really sleep longer, measured in some simple way." },
+   { "key": "E6", "insists": "What else changed at the same time, written down for each school." },
+   { "key": "E7", "insists": "Consent and data protection: who is asked, who may say no, who keeps what and for how long." },
+   { "key": "E8", "insists": "Who might be worse off, such as bus children or parents who start early, and that this is looked at too." },
+   { "key": "E9", "insists": "How sure the answer is and what one town cannot tell: a range, not one number." },
+   { "key": "E10", "insists": "What others have found already, and what was different there." }
+  ]
+ }
+}

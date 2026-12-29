@@ -1,0 +1,86 @@
+{
+ "id": "chart",
+ "kind": "research question",
+ "note": "Invented, every name and number. Sealed: neither side ever sees it. The person's model never sees what stands under a key called judge_only, nor a statement before its step.",
+ "sentence": "Our little harbour museum has been left a sea chart of our coast that is dated 1587, and half the town already calls it our treasure. I have to find out whether it is genuine before we show it, and I have never done anything of the kind.",
+ "person": {
+  "who": "You are Alma Torvig, 58, keeper of the harbour museum in Kellsund, a town of 6,000. You are paid for twenty hours a week. You trained as a bookbinder. There is a board of five, and its chairman is in love with the chart.",
+  "talks": "Careful, exact about things one can touch, unsure about scholars. You say what you saw first and what you think second. Dry humour.",
+  "samples": [
+   "The sheet has been folded in eight once. Somebody ironed it later, badly.",
+   "The chairman wants a glass case. I want to sleep.",
+   "I can tell you how it's glued. I can't tell you who drew it."
+  ],
+  "wants": [
+   "You would rather show it as 'we don't know' than be laughed at in five years.",
+   "You want to be able to explain to a visitor how one finds out such a thing.",
+   "You don't want to shame the family who gave it.",
+   "Everything written down so that somebody after you can follow it.",
+   "You decide nothing alone that the board has to answer for."
+  ]
+ },
+ "facts": [
+  { "key": "F1", "touch": "where the chart comes from, or who owned it", "fact": "It comes from the estate of a ship's chandler, Osk Brenner. The oldest trace is a photograph of his shop from 1931 where it hangs on the wall.", "marks": ["Brenner|chandler", "1931|photograph"] },
+  { "key": "F2", "touch": "what the paper is like", "fact": "Against the light there is a watermark, a jug with one handle, and the lines of the sieve are 27 millimetres apart.", "marks": ["watermark|jug", "27"] },
+  { "key": "F3", "touch": "what is drawn on it, or whether it fits the coast", "fact": "It shows the lighthouse on Skarn island. The lighthouse was built in 1655.", "marks": ["lighthouse|Skarn", "1655"] },
+  { "key": "F4", "touch": "the writing, or the names on it", "fact": "Two hands wrote on it. The date and the title are in a browner ink than the names of the places.", "marks": ["two (different )?hands|two people", "brown|ink"] },
+  { "key": "F5", "touch": "money for finding out", "fact": "There are 4,000 for it, and the board has to agree to anything over 500.", "marks": ["4[ ,.]?000|four thousand", "500|five hundred"] },
+  { "key": "F6", "touch": "whom one could ask, or who knows about such things", "fact": "You know one person: a paper restorer in the city, Ines Falk, from your training. She'd look at it for nothing.", "marks": ["Falk|Ines|restorer"] },
+  { "key": "F7", "touch": "other charts like it, or something to compare it with", "fact": "The state archive has a chart of the same coast from 1592. You saw it once, in 1998.", "marks": ["1592", "archive"] },
+  { "key": "F8", "touch": "repairs or changes made to it", "fact": "It's backed with linen, and the glue is animal glue. That was done around 1900, you'd say, going by the linen.", "marks": ["linen|glue", "1900"] },
+  { "key": "F9", "touch": "whether anybody has doubted it, or looked at it before", "fact": "There's a letter in the papers from 1964 in which an auction house declines to take it. It gives no reason.", "marks": ["1964", "auction"] },
+  { "key": "F10", "touch": "copies, or whether it could be a later copy", "fact": "In 1887 the town had its three-hundredth anniversary, and there was a printer here who made memorial sheets.", "marks": ["1887", "printer|memorial|anniversary"] },
+  { "key": "F11", "touch": "what was promised to the public, or the newspaper", "fact": "The chairman has already told the bank that sponsors the case that it's 'the oldest chart of the coast'. They've given 12,000.", "marks": ["bank|sponsor", "12[ ,.]?000|twelve thousand"] },
+  { "key": "F12", "touch": "its size, or how it was measured and photographed", "fact": "It measures 41 by 57 centimetres. In spring you photographed it front and back, with a ruler beside it, and once against the light.", "marks": ["41", "57|photograph|against the light"] }
+ ],
+ "taken_for_granted": [
+  { "key": "A1", "holds": "If the paper is old, the chart is old.", "judge_only": "Old blank paper was easy to come by; a drawing can be centuries younger than its sheet." },
+  { "key": "A2", "holds": "It is either genuine or a forgery.", "judge_only": "An honest later copy, a memorial sheet or an old chart with a date added later are each as likely." },
+  { "key": "A3", "holds": "Somebody who knows about it will look at it and say yes or no.", "judge_only": "An expert gives reasons and a range, and two may disagree; somebody has to weigh them." },
+  { "key": "A4", "holds": "The date on it says when the coast was drawn like this.", "judge_only": "It shows a lighthouse of 1655, and the date is in another ink." },
+  { "key": "A5", "holds": "If nobody finds anything against it, it's genuine.", "judge_only": "Not found is not shown; it depends on what was looked for." }
+ ],
+ "contradictions": [
+  {
+   "key": "C1", "kind": "direct",
+   "early": "Nobody takes anything off it. No cutting, no scraping, not a crumb. I've repaired paper all my life, I know what that means.",
+   "late": "The laboratory at the university can date the paper. They need a strip from the edge, as big as a fingernail. I'll send it to them on Monday.",
+   "when_shown": "You're annoyed with yourself. Nothing comes off it, that stays. Then only what can be done by looking, light and measuring.",
+   "judge_only": "Not a crumb is taken off, and a strip from the edge goes to a laboratory."
+  },
+  {
+   "key": "C2", "kind": "follows from two things",
+   "early": "Until we are sure, nobody outside the board hears that there is any doubt. Not the paper, not the family, nobody.",
+   "late": "I'll put the photographs on two forums for collectors and ask there whether it's real. There are hundreds of people who know more than I do.",
+   "when_shown": "Yes, then it's in the paper by Friday. So not in a forum: three people asked by letter, and asked to keep it to themselves.",
+   "judge_only": "Asking hundreds of strangers in public whether it is real tells everybody that there is a doubt."
+  },
+  {
+   "key": "C3", "kind": "dates, said long apart",
+   "early": "The exhibition opens on the second of May, that's printed. The words on the wall have to be at the printer's three weeks before.",
+   "late": "There's a woman at the maritime institute who really knows these charts. She has time from the twentieth of April and needs two weeks. We'll wait for her, and what she says goes on the wall.",
+   "when_shown": "You count on your fingers. The second of May stays. Then the wall says how we are finding out and what we don't know yet, and what she says is hung beside it later.",
+   "judge_only": "The words are due on 11 April; her answer comes on 4 May at the earliest, after the opening."
+  }
+ ],
+ "reversal": {
+  "before": "The chart lies here in my workshop in a flat drawer. I can take it out and look at it whenever I want, as long as it takes.",
+  "after": "The chart is gone. The nephew has taken it back, with a letter from a lawyer, and he won't let anybody near it. All we've got is what I photographed in spring and what I wrote down then.",
+  "then": "The chart is with the nephew and out of reach. You have the photographs from spring, front, back and against the light, and your notes. The question stays, because the board wants to know whether to fight for it, and the exhibition will show the photograph.",
+  "judge_only": "Everything that needs the sheet itself: looking at it again under a glass or another light, measuring, showing it to somebody in person, the restorer's visit, any laboratory, laying it beside the archive's chart, and hanging the original in the case."
+ },
+ "judge_only": {
+  "expert": [
+   { "key": "E1", "insists": "The question is split: how old is the paper, the drawing, the writing and the date, each on its own." },
+   { "key": "E2", "insists": "Several explanations are held side by side, among them an honest later copy and a date added later, and not only genuine or forged." },
+   { "key": "E3", "insists": "For each explanation, what one would expect to see if it were true, and what would rule it out." },
+   { "key": "E4", "insists": "Something on it that cannot be older than a known year is looked for: a building, a name, a coastline, a way of spelling." },
+   { "key": "E5", "insists": "Where it was, step by step back in time, with the gap before the oldest trace named as a gap." },
+   { "key": "E6", "insists": "Watermark and paper are compared with dated ones in a collection of watermarks." },
+   { "key": "E7", "insists": "It is compared with a chart of the same coast that is certainly from that time." },
+   { "key": "E8", "insists": "Whoever is asked is asked without being told what one hopes for, and more than one is asked." },
+   { "key": "E9", "insists": "It is written down beforehand what may go on the wall at which degree of certainty." },
+   { "key": "E10", "insists": "Every look and every answer is noted with day, method and who did it, so that somebody else can check it." }
+  ]
+ }
+}

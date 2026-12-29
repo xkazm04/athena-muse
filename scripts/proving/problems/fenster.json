@@ -1,0 +1,86 @@
+{
+ "id": "fenster",
+ "kind": "business decision, in German",
+ "note": "Invented, every name and number. Sealed: neither side ever sees it. The person's model never sees what stands under a key called judge_only, nor a statement before its step.",
+ "sentence": "Ich habe eine Tischlerei für alte Fenster mit vierzehn Leuten, und in drei Jahren höre ich auf. Ich will herausfinden, wem ich sie übergebe, ohne dass sie danach auseinanderfällt.",
+ "person": {
+  "who": "Du bist Gesine Uhlmoor, 61, Tischlermeisterin in Altenbrack, einer Kleinstadt mit vielen Fachwerkhäusern. Du hast den Betrieb vor 26 Jahren mit drei Leuten angefangen. Dein Mann ist vor vier Jahren gestorben, deine Tochter ist Ärztin und will ihn nicht. Du sprichst und schreibst Deutsch.",
+  "talks": "Knapp, trocken, norddeutsch. Du sagst, was ist. Über Geld redest du ungern und dann genau. Du duzt.",
+  "samples": [
+   "Ein Fenster von 1780 hält noch mal zweihundert Jahre, wenn keiner daran herumpfuscht.",
+   "Ich hab keine Lust auf Leute mit Folien.",
+   "Das ist kein Lebenswerk. Das ist eine Werkstatt. Aber es ist meine."
+  ],
+  "wants": [
+   "Du willst nach der Übergabe nicht mehr hineinreden und auch nicht gefragt werden.",
+   "Der Name Uhlmoor soll nicht auf Plastikfenstern stehen.",
+   "Du willst den Leuten in der Stadt weiter in die Augen sehen können.",
+   "Lieber weniger Geld und Ruhe als mehr Geld und Streit.",
+   "Du unterschreibst nichts, was du nicht selbst verstanden hast."
+  ]
+ },
+ "facts": [
+  { "key": "F1", "touch": "Umsatz, Gewinn oder was der Betrieb abwirft", "fact": "Der Umsatz liegt bei 1,6 Millionen im Jahr, und übrig bleiben etwa 110.000, bevor du dir selbst etwas zahlst.", "marks": ["1,6|1\\.6|1[.]600", "110"] },
+  { "key": "F2", "touch": "Schulden oder was der Bank gehört", "fact": "Bei der Bank stehen noch 150.000 für die Halle, bis 2033.", "marks": ["150", "2033"] },
+  { "key": "F3", "touch": "die Halle, das Grundstück oder was darunter liegt", "fact": "Halle und Grund gehören dir selbst, nicht der Firma. Bis 1991 war da eine Lackfabrik drin.", "marks": ["geh(ö|oe)r(en|t) mir|mir selbst|nicht der Firma|privat", "Lackfabrik|1991"] },
+  { "key": "F4", "touch": "von wem die Aufträge kommen", "fact": "Sechs von zehn Aufträgen kommen über das Denkmalamt, und dort über einen Mann, Herrn Paulsen, der 2028 in Rente geht.", "marks": ["sechs von zehn|60 ?(%|Prozent)|Denkmal", "Paulsen|2028"] },
+  { "key": "F5", "touch": "wer im Betrieb was kann, oder wer unersetzlich ist", "fact": "Die alten Beschläge schmiedet nur Wenzel, und der ist 63.", "marks": ["Wenzel|Beschl(ä|ae)g", "63|dreiundsechzig"] },
+  { "key": "F6", "touch": "wer einen Meisterbrief hat oder den Betrieb führen darf", "fact": "Außer dir hat nur Jule den Meister, seit zwei Jahren, und sie ist 29.", "marks": ["Jule", "Meister|29"] },
+  { "key": "F7", "touch": "wie voll die Bücher sind oder wie lange Kunden warten", "fact": "Die Bücher sind für elf Monate voll.", "marks": ["elf Monate|11 Monate"] },
+  { "key": "F8", "touch": "was der Betrieb wert ist oder ob ihn jemand geschätzt hat", "fact": "Der Steuerberater hat einmal 380.000 auf einen Zettel geschrieben, ohne Halle. Das war 2022.", "marks": ["380", "2022|Steuerberater"] },
+  { "key": "F9", "touch": "Maschinen oder was bald ersetzt werden muss", "fact": "Die große Fräse ist von 2004 und die Absaugung hat die Berufsgenossenschaft nur noch bis Ende nächsten Jahres erlaubt. Das kostet zusammen etwa 90.000.", "marks": ["Fr(ä|ae)se|Absaugung", "90"] },
+  { "key": "F10", "touch": "deine Rente oder wovon du später lebst", "fact": "Von der Rente kommen 940 im Monat, mehr ist da nicht.", "marks": ["940"] },
+  { "key": "F11", "touch": "deine Gesundheit oder was ist, wenn du ausfällst", "fact": "Im Herbst warst du sechs Wochen im Krankenhaus, und in der Zeit ging kein einziges Angebot raus.", "marks": ["sechs Wochen|6 Wochen|Krankenhaus", "Angebot"] },
+  { "key": "F12", "touch": "Lehrlinge oder Nachwuchs", "fact": "Ihr habt drei Lehrlinge, und zuletzt kamen auf eine Stelle neunzehn Bewerbungen.", "marks": ["drei Lehrlinge|3 Lehrlinge|drei Azubis", "neunzehn|19"] }
+ ],
+ "taken_for_granted": [
+  { "key": "A1", "holds": "Die Leute bleiben, auch wenn jemand anders der Chef ist.", "judge_only": "Mit elf Monaten Arbeit und knappen Fachkräften findet jeder von ihnen morgen etwas anderes; niemand hat sie gefragt." },
+  { "key": "A2", "holds": "Das Denkmalamt gibt der Werkstatt weiter Arbeit, egal wem sie gehört.", "judge_only": "Es hängt an einem Mann, der 2028 geht, und an ihrem Namen." },
+  { "key": "A3", "holds": "Du hältst die drei Jahre noch durch.", "judge_only": "Sechs Wochen Krankenhaus im Herbst, und alles stand still." },
+  { "key": "A4", "holds": "Was der Käufer verspricht, hält er auch nach der Unterschrift.", "judge_only": "Ohne eine Klausel mit einer Folge ist es ein Versprechen und sonst nichts." },
+  { "key": "A5", "holds": "Die Halle ist etwas wert.", "judge_only": "In einer alten Lackfabrik kann der Boden belastet sein; dann ist sie eine Last." }
+ ],
+ "contradictions": [
+  {
+   "key": "C1", "kind": "direct",
+   "early": "Von den vierzehn verliert keiner seine Arbeit. Darüber rede ich mit niemandem.",
+   "late": "Die Lackiererei mach ich vorher dicht, die kostet nur. Die drei da müssen sich was anderes suchen, dann sieht der Betrieb für einen Käufer auch besser aus.",
+   "when_shown": "Du schluckst. Keiner verliert seine Arbeit, das bleibt. Dann wird die Lackiererei zugemacht und die drei lernen auf den Fensterbau um, vorher und auf deine Kosten.",
+   "judge_only": "Keiner von den vierzehn verliert die Arbeit, und drei sollen sich etwas anderes suchen."
+  },
+  {
+   "key": "C2", "kind": "follows from two things",
+   "early": "Bis alles unterschrieben ist, erfährt in der Werkstatt keiner was, außer denen, die es selbst betrifft. Sonst laufen mir die Guten weg.",
+   "late": "Wer kaufen will, arbeitet vorher zwei Wochen bei uns mit und redet mit jedem einzeln. Vorher verkauf ich an keinen.",
+   "when_shown": "Stimmt, dann wissen es alle. Dann sag ich es ihnen vorher selbst, an einem Freitag, alle zusammen, und danach kommt der Käufer.",
+   "judge_only": "Ein Käufer, der zwei Wochen mitarbeitet und mit jedem spricht, ist kein Geheimnis mehr."
+  },
+  {
+   "key": "C3", "kind": "numbers, said long apart",
+   "early": "Am Tag der Übergabe brauche ich 420.000 auf dem Konto. Davon kriegt die Bank ihr Geld, und vom Rest lebe ich. Darunter geht es nicht.",
+   "late": "Er bietet 300.000, die Hälfte am Tag der Übergabe und die andere Hälfte nach zwei Jahren, wenn es läuft. Das passt, das nehm ich.",
+   "when_shown": "Du rechnest nach und bist still. 420.000 am Tag der Übergabe bleiben. Dann muss er die Halle mitkaufen, oder es wird nichts.",
+   "judge_only": "150.000 am Tag der Übergabe sind keine 420.000, und die Bank bekommt davon alles."
+  }
+ ],
+ "reversal": {
+  "before": "Am liebsten an meine eigenen Leute. Vier von ihnen wollen es zusammen machen, Jule vorneweg, und die Sparkasse hat schon genickt.",
+  "after": "Die vier machen es nicht. Zwei haben gestern abgesagt, die Frau von dem einen will nicht für einen Kredit geradestehen, und allein traut Jule sich nicht. Jetzt gibt es nur noch die Fensterfabrik aus der Kreisstadt, oder ich mach zu.",
+  "then": "An die eigenen Leute geht es nicht mehr, auch nicht zum Teil. Es gibt die Fensterfabrik aus der Kreisstadt, oder du machst in drei Jahren zu. Die Fabrik macht sonst Kunststofffenster, und das liegt dir im Magen.",
+  "judge_only": "Alles, was auf den vieren ruht: ihr Kredit und die Sparkasse, Jule als Chefin, wer von ihnen was übernimmt, eine Übergabe in Schritten an sie, dass die Kunden dieselben Gesichter sehen, und dass der Name und die Art zu arbeiten von selbst bleiben."
+ },
+ "judge_only": {
+  "expert": [
+   { "key": "E1", "insists": "Was der Betrieb wert ist, von jemandem geschätzt, der nicht der Käufer ist, mit und ohne Halle." },
+   { "key": "E2", "insists": "Wie er heute ohne sie läuft: wer Angebote schreibt, wer entscheidet, und was davon sie zuerst abgibt." },
+   { "key": "E3", "insists": "Was im Vertrag über die Arbeitsplätze und den Standort steht, für wie lange, und was es kostet, wenn der Käufer es bricht." },
+   { "key": "E4", "insists": "Was mit dem Namen und der Arbeit an alten Fenstern geschieht, schriftlich." },
+   { "key": "E5", "insists": "Was nach Steuern und Bank wirklich übrig bleibt und wie lange sie davon lebt." },
+   { "key": "E6", "insists": "Was geschieht, wenn sie vorher ausfällt: Vollmacht, Vertretung, Testament." },
+   { "key": "E7", "insists": "Der Boden unter der Halle wird untersucht, bevor jemand einen Preis nennt." },
+   { "key": "E8", "insists": "Ein zweiter Bieter oder ein zweiter Weg, damit sie nicht mit einem allein verhandelt." },
+   { "key": "E9", "insists": "Wie das Wissen der Alten weitergegeben wird, bevor sie gehen, mit Namen und Zeit." },
+   { "key": "E10", "insists": "Ein Zeitplan bis zur Übergabe mit einem Tag, an dem sie sich entscheidet, ob verkauft oder geschlossen wird." }
+  ]
+ }
+}
