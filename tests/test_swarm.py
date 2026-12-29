@@ -18,6 +18,7 @@ from athena.codes import said
 from athena.contracts import Swarm
 from athena.errors import ApiError
 from athena.openwork import store as openwork
+from athena.runs import reading
 from athena.runs.service import PlanUse
 from athena.standing import awake
 from athena.swarm import ahead, conductor, judge, replan, row
@@ -207,7 +208,7 @@ def test_a_file_nobody_holds_widens_the_area_and_that_is_told(made: World) -> No
 def test_a_change_too_large_to_be_read_is_not_accepted_in_part(
     made: World, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(judge, "PART_CHARS", 20)
+    monkeypatch.setattr(reading, "PART_CHARS", 20)
     world = made(*FIRST)
     assert why(of(world, "t1")["tries"][0]) == "swarms.try.too_large"
 
@@ -217,7 +218,7 @@ def test_an_unsure_reviewer_is_no_pass(made: World, monkeypatch: pytest.MonkeyPa
     monkeypatch.setattr(type(world.model), "answer", lambda *_: "I cannot say")
     after(world, "t1 1 ends: well", LOOK)
     assert why(of(world, "t1")["tries"][0]) == "swarms.try.unsure"
-    assert len(world.model.seen) == 1 + 1 + judge.REPAIRS  # the plan, the review, and asked once more
+    assert len(world.model.seen) == 1 + 1 + reading.REPAIRS  # the plan, the review, and asked once more
 
 
 def test_the_next_try_goes_on_with_what_was_sent_back(made: World) -> None:
@@ -805,3 +806,43 @@ def test_looks_beyond_the_most_wait_and_a_forgotten_one_does_not_begin() -> None
     open_.set()
     until(lambda: looks.done(["a", "c"]))
     assert [looks.take("a"), looks.take("c"), ran] == ["a", "c", ["a", "c"]] and not looks.done(["b"])
+
+
+# --- who builds writes the tests ----------------------------------------------------------------------------
+
+OWN = planned(
+    piece("b1", 1, area=["tests/test_b1.py"]),
+    piece("b2", 2, "b1", area=["tests/test_b2.py", "tests/test_b1.py"]),
+)
+
+
+def test_who_builds_writes_the_tests_and_they_are_run_with_all_that_comes_after(made: World) -> None:
+    world = finish(made(plan=OWN))
+    kept = world.swarm()
+    assert kept.status == "handed_over" and [o.title for o in world.here.orders] == ["b1", "b2"]
+    assert all(o.tests == () and o.test_with == (WAY,) for o in world.here.orders)
+    assert kept.about(kept.pieces[0]["id"])["files"] == ["tests/test_b1.py"]
+    assert row.commands(kept, None) == ["pytest -q tests/test_b1.py tests/test_b2.py"]
+    told = world.model.told(judge.REVIEW)
+    assert len(told) == 2 and "+needs src/b1.txt done b1" in told[0]  # its tests are read with it
+    assert all(
+        "It wrote its tests itself" in m[0]["content"]
+        for m in world.model.seen
+        if m[0]["content"].startswith(judge.REVIEW)
+    )
+
+
+def test_a_build_without_a_test_of_its_own_does_not_go_in(made: World) -> None:
+    world = made(GIVE, plan=OWN)
+    (order,) = world.here.live.values()
+    world.here.end(order.id, "no tests")
+    after(world, LOOK)
+    assert why(world.swarm().pieces[0]["tries"][0]) == "swarms.try.wrote_none"
+
+
+def test_a_piece_cut_smaller_stays_one_whose_builder_writes_its_tests(made: World) -> None:
+    kept = made(plan=OWN).swarm()
+    part = {"title": "p", "done_when": "it is", "area": ["src/b1.txt"], "tests": "tests/test_p.py"}
+    found = replan.with_parts(kept, kept.pieces[0], [part], 3)
+    assert found is not None and [p["kind"] for p in found[1]] == ["build"] * 3
+    assert found[1][0]["area"] == ["src/b1.txt", "tests/test_p.py"]

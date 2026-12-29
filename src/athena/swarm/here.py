@@ -349,7 +349,7 @@ class _Desk:
             if why is not None:
                 return Outcome("failed", head=head, why=why)
             now("checking")
-            if order.kind == "yardstick":
+            if order.kind == "yardstick" or not order.tests:  # a build with none given writes its own
                 changed = at.git.differing(order.repo, order.base, head)
                 tests = [one.path for one in changed if one.how != "D" and is_test(one.path)]
                 if not tests:

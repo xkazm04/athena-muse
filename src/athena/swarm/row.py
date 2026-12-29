@@ -400,11 +400,11 @@ def mend(kept: Kept, chapter: str, broke: list[str]) -> bool:
 
 
 def builders(kept: Kept) -> dict[str, SwarmPiece]:
-    """Each yardstick's one build, by the yardstick."""
+    """Each yardstick's one build, by the yardstick; one that is in and wrote its tests itself, by itself."""
     kinds = {p["id"]: p["kind"] for p in kept.pieces}
-    return {
-        a: p for p in kept.pieces if p["kind"] == "build" for a in p["after"] if kinds.get(a) == "yardstick"
-    }
+    builds = [p for p in kept.pieces if p["kind"] == "build"]
+    theirs = {a: p for p in builds for a in p["after"] if kinds.get(a) == "yardstick"}
+    return theirs | {p["id"]: p for p in builds if kept.about(p["id"]).get("files")}
 
 
 def own_yardsticks(kept: Kept, piece: SwarmPiece) -> list[str]:
@@ -412,8 +412,14 @@ def own_yardsticks(kept: Kept, piece: SwarmPiece) -> list[str]:
 
 
 def yardsticks(kept: Kept) -> dict[str, list[str]]:
-    """The files of every yardstick that is in, by its piece."""
-    return {p["id"]: kept.about(p["id"]).get("files", []) for p in kept.pieces if p["kind"] == "yardstick"}
+    """The files of every yardstick that is in, and the tests of a build that wrote its own, by the piece."""
+    return {p["id"]: kept.about(p["id"]).get("files", []) for p in kept.pieces}
+
+
+def writes_own(kept: Kept, piece: SwarmPiece) -> bool:
+    """Whether who builds this writes its tests with it."""
+    mends = kept.about(piece["id"]).get("mends")
+    return piece["kind"] == "build" and not mends and not plan.apart(kept.pieces)
 
 
 def tests_for(kept: Kept, piece: SwarmPiece) -> list[str]:
@@ -435,7 +441,7 @@ def commands(kept: Kept, of: Collection[str] | None) -> list[str]:
         way = plan.fitting(kept.body["test_with"], run) if run else None
         if way is not None:
             by_way.setdefault(way, []).extend(run)
-    return [plan.command(way, sorted(files)) for way, files in by_way.items()]
+    return [plan.command(way, sorted(set(files))) for way, files in by_way.items()]
 
 
 def nobodys(kept: Kept, piece_id: str, path: str) -> bool:

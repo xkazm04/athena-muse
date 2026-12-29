@@ -146,6 +146,8 @@ def made(order: Order, how: str, mark: str, files: dict[str, str]) -> dict[str, 
     name = re.sub(r".*/|\.txt$", "", own)
     was = [line for line in files.get(own, "").splitlines() if not line.startswith("done")]
     done = {own: lines(f"done {name}", f"by {mark}", *was)}
+    if not order.tests and how != "no tests":  # who builds it writes its tests
+        done |= {p: lines(f"needs {own} done {name}", f"by {mark}") for p in order.area if "test_" in p}
     out: dict[str, str | None] = {
         "wrong": {own: lines(f"half {name}", f"by {mark}", *was)},
         "changes its test": {own: lines(f"half {name}", f"by {mark}"), **dict.fromkeys(order.tests, "ok\n")},

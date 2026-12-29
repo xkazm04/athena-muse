@@ -94,8 +94,9 @@ def read(raw: Any) -> Change:
 def with_parts(
     kept: Kept, piece: SwarmPiece, parts: Sequence[dict[str, Any]], attempts_max: int
 ) -> tuple[SwarmChange, list[SwarmPiece]] | None:
-    """The plan with `parts` before `piece`, each a yardstick and a build, and what that is called: `split`
-    when all of it lies in the piece's own area, else `add`. None when it would not be a plan."""
+    """The plan with `parts` before `piece`, each a yardstick and a build, or a build that writes its tests
+    itself where all do; and what that is called: `split` when all of it lies in the piece's own area, else
+    `add`. None when it would not be a plan."""
     if not 1 <= len(parts) <= PARTS_MAX or piece["kind"] != "build":
         return None
     pieces = kept.pieces
@@ -110,8 +111,12 @@ def with_parts(
             cut(str(part.get("title") or ""), TITLE_MAX),
             cut(str(part.get("done_when") or ""), plan.DONE_MAX),
         )
-        first = plan.piece(plan.new_id(), "yardstick", title, done, [tests], before, 1, piece["chapter"])
         places = [areas.area_of(str(a)) or str(a) for a in area]
+        if not plan.apart(pieces):  # who builds it writes its tests
+            places = list(dict.fromkeys([*places, tests]))
+            new.append(plan.piece(plan.new_id(), "build", title, done, places, before, 1, piece["chapter"]))
+            continue
+        first = plan.piece(plan.new_id(), "yardstick", title, done, [tests], before, 1, piece["chapter"])
         new += [
             first,
             plan.piece(

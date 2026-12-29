@@ -247,8 +247,8 @@ AN_ORDER = Fence(
 
 A_RUN = Fence(
     None,
-    "a run's second reader and the agent that mends (ADR NEXT-R): no turn reads them; the reader has no tools "
-    "and answers one of three verdicts, and the agent works in the run's own copy as the first one did",
+    "a run's second reader and the agent that mends (ADR NEXT-R): no turn reads them; the reader has no "
+    "tools and answers one of three verdicts, and the agent works in the run's own copy as the first one did",
 )
 
 A_SWARM = Fence(

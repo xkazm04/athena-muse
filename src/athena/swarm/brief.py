@@ -46,6 +46,17 @@ def _build(order: Order, commands: Sequence[str]) -> list[str]:
             "test. You may not change them: they are put back before they are run.",
             *_listed(order.tests),
         ]
+    else:
+        out += [
+            "",
+            "Write its tests with it, in files whose names say that they are tests, as this project names "
+            "them. Test what the words above ask for, each sentence of them, and the cases at its edges: "
+            "nothing there, one, very many, something that points at itself or at nothing. Without a test "
+            "that passes it is not taken.",
+        ]
+        if order.test_with:
+            out += ["", "A test file is run like this, with its name in the place of {files}:"]
+            out += _listed(order.test_with)
     if commands:
         out += ["", "This is run when you finish, and must pass. Run it yourself first:", *_listed(commands)]
     return out

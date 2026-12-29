@@ -531,6 +531,7 @@ class Conductor:
             ways,
             self._number("swarm_attempts_max"),
             plan.named_in(goal, files, Path(top).resolve()),
+            daemon.usage.params.on("swarm_tests_apart"),
         )
         if engine.simulated:
             return plan.by_rule(asked), ways
@@ -977,7 +978,8 @@ class Conductor:
             seen.why = row.said_of(outcome) or said("swarms.try.nothing")
             return seen
         mine = piece["id"] if piece["kind"] == "yardstick" else None
-        guarded = [f for pid, files in row.yardsticks(kept).items() if pid != mine for f in files]
+        others = {p["id"] for p in kept.pieces if p["kind"] == "yardstick" and p["id"] != mine}
+        guarded = [f for pid, files in row.yardsticks(kept).items() if pid in others for f in files]
         message = row.message(kept, piece["title"])
         git, top = sight.git, sight.top
         work = judge.taken(git, top, facts["base"], outcome["head"], guarded, message)
@@ -1003,7 +1005,7 @@ class Conductor:
             else:
                 seen.checks, seen.why = judge.fails(sight, work.commit, plan.command(way, run))
         else:
-            seen.checks, seen.why = self._pass(sight, kept, piece, work.commit)
+            seen.checks, seen.why = self._pass(sight, kept, piece, work.commit, work.files)
         if seen.why is None:
             built = row.built_after(kept, piece)
             found = judge.review(
@@ -1016,6 +1018,7 @@ class Conductor:
                 row.asked_before(kept, piece, one["id"]),
                 reading.named_at(sight.git, sight.top, kept.place["base"], kept.goal_words()),
                 row.tests_for(kept, piece),
+                own=row.writes_own(kept, piece),
             )
             if isinstance(found, Said):
                 seen.why = found
@@ -1027,12 +1030,29 @@ class Conductor:
                 )
         return seen
 
+    def _own(
+        self, sight: judge.Sight, kept: Kept, piece: SwarmPiece, commit: str, files: Collection[str]
+    ) -> list[str] | Said:
+        """How a build's own tests run: those another agent wrote, or those among the files it changed."""
+        if not row.writes_own(kept, piece):
+            return row.commands(kept, row.own_yardsticks(kept, piece))
+        there = sight.git.held(sight.top, commit)
+        run = [f for f in files if is_test(f) and f in there]
+        if not run:
+            return said("swarms.try.wrote_none")
+        if odd := next((f for f in run if not plan.runnable(f)), None):
+            return said("swarms.try.name", path=odd)
+        way = plan.fitting(kept.body["test_with"], run)
+        return said("swarms.try.other_tests") if way is None else [plan.command(way, run)]
+
     def _pass(
-        self, sight: judge.Sight, kept: Kept, piece: SwarmPiece, commit: str
+        self, sight: judge.Sight, kept: Kept, piece: SwarmPiece, commit: str, files: Collection[str]
     ) -> tuple[list[RunCheck], Said | None]:
         """A build's own tests, or for one that mends a chapter what its checks had found."""
         mends = kept.about(piece["id"]).get("mends")
-        own = row.commands(kept, None if mends else row.own_yardsticks(kept, piece))
+        own = row.commands(kept, None) if mends else self._own(sight, kept, piece, commit, files)
+        if isinstance(own, Said):
+            return [], own
         checks, why = judge.passes(sight, commit, own)
         if why is None and mends:
             more, why = sight.run(commit, mends)
@@ -1053,7 +1073,8 @@ class Conductor:
             return None
         others = row.commands(kept, [pid for pid, p in row.builders(kept).items() if p["status"] == "joined"])
         if piece["kind"] == "build":
-            own = row.commands(kept, row.own_yardsticks(kept, piece))
+            own = self._own(sight, kept, piece, commit, one.work.files)
+            assert not isinstance(own, Said)  # its own look found them
             if head != base or set(others) - set(own):  # else its own tests ran on these very files
                 checks, why = judge.passes(sight, commit, [*others, *own])
             else:
@@ -1116,6 +1137,8 @@ class Conductor:
                 about["files"] = [f for f in dict.fromkeys([*had, *one.work.files]) if f in there]
                 if (why := about.pop("correcting", None)) is not None:
                     row.decide(now, "yardstick", mine["id"], why, lines)
+            elif row.writes_own(now, mine):
+                about["files"] = [f for f in one.work.files if is_test(f) and f in there]
             row.unchecked(now, mine["chapter"])
         self._ref(sight.git, sight.top, self.get(kept.id))
 
