@@ -73,7 +73,8 @@ export function usePage(): Page {
   const [at, setAt] = useState<At | null>(null);
   const from = useRef<HTMLElement | null>(null);
   const on = useLayers((s) => s.focused === LAYER);
-  useEffect(() => startDevices(), []);
+  // who else is near is asked where one of them can be picked (`ByHand`)
+  useEffect(() => startDevices(false), []);
   useStageHead(useMemo(() => ({ kicker: [t("brand.name"), t("devices.title")], title: t("devices.title") }), []));
 
   const show = useCallback((next: At, how?: "again" | "hand") => {
@@ -649,6 +650,9 @@ function ByHand({ page, kind }: { page: Page; kind: DeviceKind }) {
   const [side, setSide] = useState<"this" | "other" | null>(kind === "phone" ? "this" : null);
   const { again } = useAdding.getState();
   const live = useRef(false);
+  // one step before the form that lists them, so that they stand in it when it opens
+  const picks = kind === "pc" && road;
+  useEffect(() => (picks ? startDevices() : undefined), [picks]);
   // a phone's code is made when it is asked for, and only if none lives
   useEffect(() => {
     if (side !== "this" || !road || live.current) return;

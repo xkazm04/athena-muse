@@ -87,3 +87,16 @@ it("does it by hand from there, and gives the keyboard back to the device that w
   act(() => void back());
   await waitFor(() => expect(focused()).toBe("add.phone"));
 });
+
+it("asks who else is near only where one of them can be picked, a step before the form", async () => {
+  vi.mocked(api.devices).mockResolvedValue(VIEW);
+  vi.mocked(api.overlayPeers).mockResolvedValue({ ok: true, state: "up", self_ip: null, peers: [{ name: "attic", ip: "100.64.0.7", os: "windows", online: true }], showing: 1, total: 1, footer: "" });
+  useAdding.setState({ left: { kind: "pc", failure: { by: "refused", words: "She did not answer." } } });
+  open(VIEW);
+  await act(async () => new Promise((r) => setTimeout(r, 0))); // an ask goes out a moment after the hold
+  expect(api.overlayPeers).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Do it by hand" }));
+  await waitFor(() => expect(api.overlayPeers).toHaveBeenCalledTimes(1));
+  fireEvent.click(screen.getByRole("button", { name: "The other one" }));
+  expect(screen.getByRole("button", { name: "attic" })).toBeTruthy();
+});
