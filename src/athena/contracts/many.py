@@ -47,6 +47,21 @@ class ManyMadeOf(TypedDict):
     code: int
 
 
+class ManyNote(TypedDict):
+    """One thing the names and documents of a folder show (ADR 0191). A member of a series is written 7,
+    2026-11, --11 (a November of no year), 2026-Q3 or 2025."""
+
+    #: Names that are not there between the others or would be by now; those left while others were worked on;
+    #: the last of a series; a day its own document names.
+    kind: Literal["gap", "still", "last", "day"]
+    name: str  # what the series is called, "" when it has no name; with `day` the line it stands in
+    of: list[str]  # with `day` that day
+    unit: NotRequired[Literal["number", "month", "quarter", "year", "day"]]
+    since: NotRequired[str]  # still, last: the day they were changed
+    source: NotRequired[str]  # day: the document
+    folders: NotRequired[Literal[True]]  # gap: it is folders that are named so
+
+
 class SpaceLooked(TypedDict):
     """A project she looks after without working in it: what code sees in its folder, kept right by itself,
     and where it stands as a model told it once."""
@@ -65,6 +80,7 @@ class SpaceLooked(TypedDict):
     began: NotRequired[str]  # the first day somebody worked there, as far back as its days are kept
     again: NotRequired[int]  # with `asleep`: the month (1-12) in which it comes again, where its days show it
     moved: NotRequired[Literal[True]]  # much was done there since she read it
+    notes: NotRequired[list[ManyNote]]  # what its names show, two at most; omitted when they say nothing
     state: ManyStanding
     stands: NotRequired[str]  # with `read`: where it stands, one sentence of hers
     next: NotRequired[str]  # with `read`: one next step of hers; omitted when nothing is open
@@ -97,9 +113,8 @@ class ManyProject(TypedDict):
     sign: NotRequired[ManySign]  # with `by` guess
     ticked: bool  # Athena should look after it
     parts: list[ManyPart]
-    again: NotRequired[
-        int
-    ]  # asleep, and busy in the same months of several years: the month (1-12) it comes again
+    #: Asleep, and busy in the same months of several years: the month (1-12) in which it comes again.
+    again: NotRequired[int]
     unread: NotRequired[Literal[True]]  # its history of versions cannot be read; the dates are its files'
     space_id: NotRequired[str]  # it is a project of Athena's already
 

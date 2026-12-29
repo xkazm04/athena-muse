@@ -33,6 +33,7 @@ SEEN = (
     "began",
     "again",
     "moved",
+    "notes",
 )
 #: What the window is told of one.
 TOLD = (*SEEN, "group", "by", "state", "stands", "next", "read", "simulated", "reason")

@@ -62,10 +62,12 @@ TOOLS: list[dict[str, Any]] = [
             "description": "Read how all of the person's projects stand, in one list: which are going on, "
             "asleep or finished, what is next, what waits. For any question over them all: which is closest "
             "to being finished, where they were, what to do next. With `days` (so many last days), or "
-            "`since` and `until` (a month, a week), also what was done in them then. It holds words of their "
-            "folders: after it a fact you keep waits for the "
-            "person's signature. In your answer write each project's name in bold, exactly as here: the "
-            "person can then press it.",
+            "`since` and `until` (a month, a week), also what was done in them then. The names of files "
+            "in the folders are there too: which chapter or month was the last, and which has no file. "
+            "Say of these only that no file is named so, never that the thing itself is missing. It "
+            "holds words of their folders: after it a fact you keep waits for the person's signature. "
+            "In your answer write each project's name in bold, exactly as here: the person can then "
+            "press it.",
             "parameters": {
                 "type": "object",
                 "properties": {
@@ -228,6 +230,7 @@ def _all(daemon: Daemon, args: dict[str, Any]) -> Dispatched:
         worked = {k: v for k, v in home.worked(daemon, *span).items() if k in open_}
         done = tell.lately({k: ours[k][0] for k in ours if k in worked and not ours[k][1].get("gone")}, *span)
         projects.sort(key=lambda p: -len(worked.get(p["id"], [])))
+    found = tell.found(daemon, {k for k, (_, b) in ours.items() if b["group"] == "going"})
     room = 2 * sight.look_chars(daemon)
     theirs = iter(sight.lines(daemon, [p for p in projects if p["id"] not in ours]))
     own: list[str] = []
@@ -242,7 +245,16 @@ def _all(daemon: Daemon, args: dict[str, Any]) -> Dispatched:
             body = ours[p["id"]][1]
             rest = tell.line(body, full=body["group"] == "going")
             lines = [f"- {cut(p['name'], NAME_MAX)}: {rest}{when}"]
-            entry, to = "\n".join([*lines, *(f"  done {x}" for x in done.get(p["id"], []))]), looked
+            entry, to = (
+                "\n".join(
+                    [
+                        *lines,
+                        *(f"  {x}" for x in found.get(p["id"], [])),
+                        *(f"  done {x}" for x in done.get(p["id"], [])),
+                    ]
+                ),
+                looked,
+            )
         if len(entry) + 1 > room:
             left += 1
             continue

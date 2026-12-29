@@ -10,7 +10,7 @@ from datetime import date, timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from athena.many import ask, look, stand
+from athena.many import ask, inventory, look, stand
 from athena.openwork import reader
 
 if TYPE_CHECKING:
@@ -20,6 +20,7 @@ if TYPE_CHECKING:
 DAYS_MAX = 366
 DONE_EACH = 8
 FOR_S = 10.0
+FOUND_EACH = 8
 
 GROUP = {"going": "going on", "asleep": "asleep", "done": "probably finished"}
 
@@ -49,6 +50,13 @@ def line(body: dict[str, Any], full: bool) -> str:
     else:
         said.append("not read yet")
     return "; ".join(said)
+
+
+def found(daemon: Daemon, going: set[str]) -> dict[str, list[str]]:
+    """What the names and documents of the folders show (ADR 0191), by project: of one that is not going on
+    less, so that the lively ones keep the room."""
+    rows = inventory.every(daemon).items()
+    return {k: inventory.lines(v)[: FOUND_EACH if k in going else 2] for k, v in rows}
 
 
 def span_of(args: dict[str, Any], today: date) -> tuple[date, date] | str | None:

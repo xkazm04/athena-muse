@@ -550,6 +550,17 @@
   color: var(--lm-ink3);
 }
 
+/* what the names in its folder show */
+[data-lumen] .lm-mn-notes {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--lm-fs-ui);
+  color: var(--lm-ink2);
+}
+
 /* what is not in the list */
 [data-lumen] .lm-mn-left {
   margin-block-start: 28px;
