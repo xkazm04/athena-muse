@@ -108,8 +108,8 @@
     const from = first < today ? today : first;
     for (let n = 1; n < 4000; n++) { const d = b.days ? iso(day0(from) + n * b.days) : later(from, n * b.months); if (day0(d) > end) return; yield d; }
   }
-  /** What falls between two days. What was missed before today stands on today, once. */
-  function days(f, r, from, to, today) { const out = new Set(); for (const d of falls(f, r, today)) { const on = d < today ? today : d; if (on > to) break; if (on >= from) out.add(on); } return [...out]; }
+  /** What falls between two days. What was missed before today stands on today, once; but what comes on days of the week and was never once noted is ticked by nobody, and stands on its own days only. */
+  function days(f, r, from, to, today) { const out = new Set(), p = parts(f, r), unticked = p.b && p.b.on && !p.last && !p.fixed; for (const d of falls(f, r, today)) { if (unticked && d < today) continue; const on = d < today ? today : d; if (on > to) break; if (on >= from) out.add(on); } return [...out]; }
   function next(f, r, today) { for (const d of falls(f, r, today)) return d; return undefined; }
   function figures(stand, records, today) { return worked(stand, records, today).all(); }
   function shown(stand, records, today, key, day) { try { return worked(stand, records, today, day).list(key); } catch (e) { if (e && e.untold) return []; throw e; } }

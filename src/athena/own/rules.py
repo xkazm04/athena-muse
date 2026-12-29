@@ -370,9 +370,14 @@ def _falls(f: Mapping[str, Any], r: Rec, today: str) -> Iterator[str]:
 
 
 def days(f: Mapping[str, Any], r: Rec, begin: str, to: str, today: str) -> list[str]:
-    """What falls between two days. What was missed before today stands on today, once."""
+    """What falls between two days. What was missed before today stands on today, once; but what comes on days
+    of the week and was never once noted is ticked by nobody, and stands on its own days only."""
     out: dict[str, None] = {}
+    p = _parts(f, r)
+    unticked = p.b is not None and bool(p.b.on) and not p.last and not p.fixed
     for d in _falls(f, r, today):
+        if unticked and d < today:
+            continue
         on = today if d < today else d
         if on > to:
             break
