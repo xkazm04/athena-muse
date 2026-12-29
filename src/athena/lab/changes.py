@@ -409,8 +409,9 @@ class _Work:
         self.put("points", key, row)
         try:
             self.reckon(key, text, c.get("sum"))
-        except Unfit:
+        except Unfit:  # it never was: nothing of it is told, or taken back
             del self.design["points"][key]
+            del self.before["points"][key]
             raise
         self.mark(key, "new")
         self.keep_area(area)
