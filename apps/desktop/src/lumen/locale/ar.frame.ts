@@ -66,6 +66,7 @@ export const frame = {
   "frame.plain.add": "أضف",
   "frame.plain.remove": "أخرجه",
   "frame.plain.sure": "أنا متأكد: يجوز تغيير ما يحفظ سلامة شخص ما",
+  "frame.plain.exact": "بالضبط {n}.",
   "frame.plain.unknown": "غير معروف بعد",
   "frame.find.name": "بحث",
   "frame.find.ask": "ابحث عن أي شيء في هذا المشروع",
