@@ -14,6 +14,7 @@ changes in their own repository in a night."""
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import json
 import logging
 import os
@@ -40,6 +41,7 @@ from athena.runs.service import SLEPT_S, _came_to, _inside, _model, _place, _Ran
 from athena.swarm import brief as words
 from athena.swarm.areas import within
 from athena.swarm.hands import Heard, Order, Outcome, Room
+from athena.swarm.ready import Ready
 from athena.usage.readers import LocalOnly
 
 if TYPE_CHECKING:
@@ -101,22 +103,33 @@ class _Standing(_Seat):
     copy: Copy
     minutes: int
     tail_lines: int
+    ready: Ready
     left: list[str] = field(default_factory=list)  # what setup left that git does not ignore
 
     def set_up(self, own: str | None, commit: str) -> None:
         """The roadmap's setup: with the network on `own`, the person's commit under this one, then without
         it on `commit` itself. When setup only installs packages and nothing that names them changed in
         between, the second would make the same again, and is left out. Raises _SetupFailed."""
-        if own is not None:
-            self._setup(network=True)
+        if own is not None and packages.can_move(self.job.setup, self.job.cwd):
+            name = hashlib.sha256(json.dumps([own, self.job.setup]).encode()).hexdigest()[:16]
+            self.ready.stand(name, self.copy.root, self._online, self._made, self.stop)
+            self.left = self.git.after_setup(self.copy)
+        elif own is not None:
+            self._online()
         if own != commit:
             self.git.stand_on(self.copy, commit)
             if own is None or not self._same_packages(own, commit):
                 self._setup(network=False)
 
+    def _online(self) -> None:
+        self._setup(network=True)
+
+    def _made(self) -> list[str]:
+        return [*self.git.left_ignored(self.copy), *self.left]
+
     def _same_packages(self, own: str, commit: str) -> bool:
         changed = [one.path for one in self.git.differing(self.copy.root, own, commit)]
-        return packages.only_installs(self.job.setup, self.copy.root) and not packages.named_in(changed)
+        return packages.only_installs(self.job.setup, self.job.cwd) and not packages.named_in(changed)
 
     def _setup(self, *, network: bool) -> None:
         for number, command in enumerate(self.job.setup):
@@ -178,6 +191,7 @@ class _Desk:
         self.daemon = daemon
         self.lock = threading.Lock()
         self.live: dict[str, _Live] = {}
+        self.ready = Ready(daemon.data_dir.resolve() if daemon.data_dir is not None else Path())
 
     # --- whether anything can work ----------------------------------------------------------------------
 
@@ -255,7 +269,7 @@ class _Desk:
             )
             lines = int(self.daemon.usage.params.number("run_tail_lines"))
             deadline = clock.awake_s() + minutes * 60
-            at = _Standing(agent, program, job, stop, deadline, git, copy, int(minutes), lines)
+            at = _Standing(agent, program, job, stop, deadline, git, copy, int(minutes), lines, self.ready)
             at.set_up(own, commit)
             at.job = replace(job, cwd=_inside(copy, repo, folder))  # the commit may have the folder by now
             yield at

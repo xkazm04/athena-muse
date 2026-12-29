@@ -648,6 +648,17 @@ class Git:
             raise GitError("git ls-files")
         return [path for path in listed.stdout.split("\0") if path]
 
+    def left_ignored(self, copy: Copy) -> list[str]:
+        """What stands in the copy that git ignores, a whole folder as one path."""
+        listed = self._run(
+            ["ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--directory"],
+            cwd=copy.root,
+            copy=copy,
+        )
+        if listed.returncode != 0:
+            raise GitError("git ls-files")
+        return [path for path in listed.stdout.split("\0") if path]
+
     def stage(self, copy: Copy, leave: list[str], scratch: Path) -> bool:
         """Stages everything git does not ignore but `leave` and the submodules; whether anything is
         staged. The paths to leave go in a file in `scratch`: a command line holds only so many."""

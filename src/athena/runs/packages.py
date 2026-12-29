@@ -19,6 +19,7 @@ _INSTALLS = (
     re.compile(rf"yarn(?:\s+--cwd[ =](?P<at>[\w./-]+))?(?:\s+install)?{_FLAGS}"),
     re.compile(rf"uv(?:\s+--(?:directory|project)[ =](?P<at>[\w./-]+))?\s+sync{_FLAGS}"),
 )
+_MOVE = (_INSTALLS[0], _INSTALLS[2])
 #: Scripts of a project's own that its package manager runs by itself after an install.
 _OWN_STEPS = ("preinstall", "install", "postinstall", "prepublish", "preprepare", "prepare", "postprepare")
 _NAMES = frozenset(
@@ -59,6 +60,22 @@ def only_installs(setup: Sequence[str], root: Path) -> bool:
         if found is None or _builds(root / (found["at"] or "."), python=command.lstrip().startswith("uv")):
             return False
     return True
+
+
+def can_move(setup: Sequence[str], root: Path) -> bool:
+    """Whether what `setup` installs in `root` works in another folder too: npm's and yarn's does. Others
+    write the folder into it, or link to a store that already makes them quick."""
+    for command in setup:
+        found = next((m for one in _MOVE if (m := one.fullmatch(command.strip()))), None)
+        if found is None:
+            return False
+        try:
+            told = (root / (found["at"] or ".") / "package.json").read_text(encoding="utf-8")
+        except (OSError, ValueError):
+            return False
+        if re.search(r"""["'](?:file|link|portal):""", told):  # a link to a folder of the project itself
+            return False
+    return bool(setup) and only_installs(setup, root)
 
 
 def _builds(folder: Path, *, python: bool) -> bool:

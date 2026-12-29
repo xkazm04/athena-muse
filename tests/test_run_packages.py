@@ -80,3 +80,13 @@ def test_what_names_the_packages() -> None:
 
 def test_no_setup_at_all_has_nothing_to_run_again(tmp_path: Path) -> None:
     assert packages.only_installs([], tmp_path)
+
+
+def test_only_what_npm_and_yarn_install_can_be_copied(tmp_path: Path) -> None:
+    _node(tmp_path, dependencies={"next": "16"})
+    (tmp_path / "pyproject.toml").write_text("[project]\nname = 'x'\n", encoding="utf-8")
+    assert packages.can_move(["npm ci --no-audit"], tmp_path) and packages.can_move(["yarn"], tmp_path)
+    for setup in ([], ["pnpm install"], ["uv sync"], ["npm ci", "uv sync"], ["npm run build"]):
+        assert not packages.can_move(setup, tmp_path), setup
+    _node(tmp_path, dependencies={"own": "file:tools/own"})
+    assert not packages.can_move(["npm ci"], tmp_path)

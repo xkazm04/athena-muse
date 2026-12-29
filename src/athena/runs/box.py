@@ -47,6 +47,8 @@ if TYPE_CHECKING:
 FOLDER, STORE = "box", "store"
 #: Beside the places: copies nobody needs any more, until they are deleted (`clear`).
 GONE = "gone"
+#: What a setup left, for the next copies of the same commit (`athena.swarm.ready`).
+READY = "ready"
 #: Every place there can be, so that one is closed to the others before it is used.
 PLACES = tuple(f"{n:02}" for n in range(1, 61))
 #: A probe's good answer is believed this long, for one version of the program.
@@ -306,13 +308,21 @@ def clear(slot: Path, data: Path) -> bool:
     held: then what can be deleted is, and the place is taken until the next start."""
     if not is_place(slot, data) or not slot.is_dir():
         return True
-    aside = slot.parent / GONE
+    return put_away(slot, data)
+
+
+def put_away(folder: Path, data: Path) -> bool:
+    """Moves a folder beside the places aside and deletes it behind everything else; at once where it cannot
+    be moved. False when some of it is left."""
+    if not folder.is_dir():
+        return True
+    aside = data.resolve() / FOLDER / GONE
     with contextlib.suppress(OSError):
         aside.mkdir(exist_ok=True)
-        slot.rename(aside / secrets.token_hex(8))
+        folder.rename(aside / secrets.token_hex(8))
         _delete_behind(aside)
         return True
-    return _delete(slot)
+    return _delete(folder)
 
 
 _clearing = threading.Lock()
@@ -338,6 +348,7 @@ def sweep(git: Git, data: Path, keep: Collection[Path]) -> None:
     """At a start, when nothing works yet: removes every place but those that hold one of `keep`, and what a
     guard has still to put back (`*.kept.json`)."""
     root = data.resolve() / FOLDER
+    put_away(root / READY, data)
     if (root / GONE).is_dir():
         _delete_behind(root / GONE)
     for slot in [root / name for name in PLACES if (root / name).is_dir()]:
@@ -431,7 +442,7 @@ def rules(place: Place, cwd: Path, *, setup: bool = False) -> dict[str, str]:
     opened = {str(at): "read" for at in [*_on_path(home, shut), *(home / name for name in OPENED)]}
     shut += [one for name in OWN for one in _around(data / name, ways)]
     shut += [one for one in _around(data, ways) if one.parent != data / FOLDER]
-    shut += [data / FOLDER / name for name in (*PLACES, GONE) if data / FOLDER / name != place.slot]
+    shut += [data / FOLDER / name for name in (*PLACES, GONE, READY) if data / FOLDER / name != place.slot]
     with contextlib.suppress(OSError):  # beside the copy: its scratch stays readable, a guard's notes do not
         shut += [one for one in place.slot.iterdir() if one.name.endswith(".json")]
     out = {str(one): "deny" for one in shut} | opened

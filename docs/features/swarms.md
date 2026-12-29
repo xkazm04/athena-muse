@@ -129,6 +129,11 @@ Where the setup only installs packages and the agent changed nothing that names 
 (`runs/packages.py`): it would make the same again, and a package that is built on this computer cannot be installed
 without the network at all. A setup command that is not known as an install is always run again.
 
+**Packages once.** What npm or yarn installed on the person's commit is kept (`box/ready`, `swarm/ready.py`) before anyone
+works in the copy, and every later try and look on that commit gets a copy of it. Several installs at once took five
+minutes each where one alone took 80 seconds. No agent reaches the folder; it goes 20 minutes after the last use, and at a start of the app.
+Other package managers are not copied: pnpm and uv link to a store and write the folder's own path.
+
 uv looks for settings in every folder above a project and gives up at one the sandbox closed, so each place holds an
 empty `uv.toml`. Node cannot start where a folder above the copy is closed as a whole, which happens when Athena's data
 folder lies in a folder with more than 200 things in it, like `Temp`.
