@@ -1705,6 +1705,12 @@ export interface SpaceLooked {
   versions: boolean;
   /** the folder is not there now */
   gone?: true;
+  /** the first day somebody worked there, as far back as its days are kept */
+  began?: string;
+  /** with `asleep`: the month (1-12) in which it comes again, where its days show it */
+  again?: number;
+  /** much was done there since she read it */
+  moved?: true;
   state: ManyStanding;
   /** with `read`: where it stands, one sentence of hers */
   stands?: string;
@@ -1748,6 +1754,8 @@ export interface ManyProject {
   /** Athena should look after it */
   ticked: boolean;
   parts: ManyPart[];
+  /** asleep, and busy in the same months of several years: the month (1-12) it comes again */
+  again?: number;
   /** its history of versions cannot be read; the dates are its files' */
   unread?: true;
   /** it is a project of Athena's already */
@@ -8947,7 +8955,8 @@ export interface HomeMark {
  * of twenty lines is one piece of work). What goes on without the person counts once on each day it did
  * something: a schedule by the pages it kept something from, a connected app by its questions, and each of a
  * twin, a routine, an agent and Athena herself by what it sent or read out in the world. So a schedule that
- * finds something every hour weighs less than one message and its answer, and never hides a day's work.
+ * finds something every hour weighs less than one message and its answer, and never hides a day's work. In a
+ * folder she looks after each minute counts in which a version was made or a file was changed (ADR 0189).
  */
 export interface HomeDays {
   /** the last day, YYYY-MM-DD on this computer's clock; HOME_DAYS of them, this one with them */

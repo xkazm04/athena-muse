@@ -30,6 +30,7 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from athena.contracts import MANY_GOING_DAYS
+from athena.many import days
 from athena.openwork import facts, reader
 
 log = logging.getLogger(__name__)
@@ -49,6 +50,7 @@ WALK_DEPTH = 6
 FOLDERS_MAX = 400
 WORKERS = 8
 COMMITS = 200
+DAYS_COMMITS = 20_000  # versions whose day is counted
 CHANGED_MAX = 200  # changed files whose day is looked at
 LISTED_MAX = 99
 #: What is read of one project's documents.
@@ -344,6 +346,8 @@ class History:
     #: Who made most of them, by name, and every name and address that goes with it.
     maker: str = ""
     makers: tuple[str, ...] = ()
+    #: When something was kept there: the person's own versions, and the files changed since.
+    stamps: list[float] = field(default_factory=list)
 
 
 def _kept_at(root: Path) -> tuple[str, bool]:
@@ -412,8 +416,8 @@ def history(root: Path, now: float, mine: frozenset[str] = frozenset()) -> Histo
         "--format=%ct%x1f%ae%x1f%an%x1f%D%x1f%s",
     )
     commits = [line.split("\x1f", 4) for line in (log or "").splitlines() if line.count("\x1f") >= 4]
-    days = [t for c in commits if (t := float(c[0] or 0)) <= now + 86400]
-    out.last = max(days, default=0.0)
+    made = [t for c in commits if (t := float(c[0] or 0)) <= now + 86400]
+    out.last = max(made, default=0.0)
     if commits:
         out.subject = commits[0][4]
         out.ended = "tag: " in commits[0][3]
@@ -425,6 +429,7 @@ def history(root: Path, now: float, mine: frozenset[str] = frozenset()) -> Histo
         out.makers = tuple(
             sorted({x.casefold() for c in commits if out.maker in (c[1], c[2]) for x in c[1:3] if x})
         )
+        out.stamps = _worked(git, frozenset() if out.theirs else me, now)
         out.first = " ".join(sorted((git("rev-list", "--max-parents=0", "HEAD") or "").split()))
     changed = git(
         "status", "--porcelain=v1", "-z", "--no-renames", "--untracked-files=normal",
@@ -438,7 +443,21 @@ def history(root: Path, now: float, mine: frozenset[str] = frozenset()) -> Histo
             day = (root / path).lstat().st_mtime
             if day <= now + 86400:
                 out.last = max(out.last, day)
+                out.stamps.append(day)
     return out
+
+
+def _worked(git: Callable[..., str | None], me: frozenset[str] | set[str], now: float) -> list[float]:
+    """When its versions were made, by whoever is in `me`, by anybody when that is empty."""
+    since = datetime.fromtimestamp(now - days.BACK_DAYS * 86400, UTC).date().isoformat()
+    log = git(
+        "log", "--no-show-signature", "--branches", "HEAD", "-n", str(DAYS_COMMITS), f"--since={since}",
+        "--format=%at%x1f%ae%x1f%an",
+    )  # fmt: skip
+    rows = [line.split("\x1f", 2) for line in (log or "").splitlines() if line.count("\x1f") >= 2]
+    return [
+        float(r[0]) for r in rows if r[0].isdigit() and (not me or {r[1].casefold(), r[2].casefold()} & me)
+    ]
 
 
 # --- one folder ------------------------------------------------------------------------------------------
@@ -472,7 +491,10 @@ def describe(
         return {"left": "others", "by": shown(past.maker, NAME_CHARS), "makers": list(past.makers)}
     docs = reader.documents(root, LIMITS, fetch=False)
     line = next(filter(None, (line_of(p["text"]) for p in facts.purposes(docs))), "")
-    files = walk(root, now) if past is None or not past.last or not line else None
+    stamps: list[float] = []
+    files = None
+    if past is None or not past.last or not line:
+        files = walk(root, now, lambda at, _: stamps.append(at))
     if past is None and files is not None and not asked:
         if not files.documents:
             return {"left": "nothing" if files.other else "empty"}
@@ -496,6 +518,7 @@ def describe(
         "unsaved": past.unsaved if past else 0,
         "listed": listed,
         "parts": [],
+        "days": days.of(past.stamps if past is not None and past.last else stamps, now),
         "versions": past is not None and past.read and bool(past.last),
     }
     if line:

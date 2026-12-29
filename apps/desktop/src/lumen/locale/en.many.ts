@@ -77,6 +77,8 @@ export const many = {
   "many.offer.no": "No",
   "many.age": "Read {when}",
   "many.age.since": "Read {when}, something happened there since",
+  "many.season": "comes again in {month}",
+  "many.moved": "Much was done there since she read it.",
   "many.panel": "Where it stands",
   "many.panel.next": "Next",
   "many.panel.last": "Last changed {when}",

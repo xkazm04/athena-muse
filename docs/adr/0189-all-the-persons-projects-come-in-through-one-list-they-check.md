@@ -48,6 +48,11 @@ of what they do. Many of these people have never heard of git.
 14. **Undo erases,** by the one way a project is erased (`erase.py`), on the day it was signed, and leaves what was used.
 15. **A name in bold is pressable when it is exactly one project's name.** It leads nowhere but to what it says, so
     a link of the model's own stays text.
+16. **Its days come with it, as days and counts.** They are kept in `many_days` and not read anew by `GET /home`. A
+    minute counts once, as for every other project, so a folder copied at once makes no mountain. Only the person's own
+    versions count where some are theirs.
+17. **What comes again is said by its month, not by a season,** which is another one in the southern half of the world.
+    Its days alone show it, and its group stays "asleep".
 
 ## Rejected
 
@@ -59,8 +64,8 @@ of what they do. Many of these people have never heard of git.
 
 ## Consequences
 
-- What sleeps for a season (a garden in winter) is told as asleep, and what ended without a sign as asleep too. Both
-  are one press to put right.
+- What sleeps for a season (a garden in winter) is told as asleep, with the month it comes again where two years show
+  it, and what ended without a sign as asleep too. Both are one press to put right.
 - A project whose every version was made under another name than the one git knows here is taken for somebody
   else's, and left out with that reason and that name. "That was me" takes in all that was made under it.
 - Where it stands is as old as the reading, and says so; it is read again only when asked.

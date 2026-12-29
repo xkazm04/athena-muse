@@ -1642,6 +1642,7 @@
         "apps/desktop/src/lumen/many/words.ts",
         "src/athena/many/__init__.py",
         "src/athena/many/checklist.py",
+        "src/athena/many/days.py",
         "src/athena/many/look.py",
         "src/athena/many/ask.py",
         "src/athena/many/fresh.py",

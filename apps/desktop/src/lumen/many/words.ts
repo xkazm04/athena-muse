@@ -43,6 +43,10 @@ export function whenOf(iso: string, now: Date = new Date()): string {
   return dateFormat({ month: "short", year: "numeric" }).format(at);
 }
 
+/** "comes again in March"; "" where its days do not show that, and while it does not rest. */
+export const againOf = (of: { group: ManyGroup; again?: number }): string =>
+  of.group === "asleep" && of.again ? t("many.season", { month: dateFormat({ month: "long" }).format(new Date(2000, of.again - 1, 1)) }) : "";
+
 /** Left out, and not to be taken in: a link leads elsewhere, and what holds keys stays shut. */
 export const mayTake = (left: ManyLeft): boolean => left.kind !== "elsewhere" && left.kind !== "private";
 

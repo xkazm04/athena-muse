@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, Any
 
 from athena import clock
 from athena.contracts import MANY_GOING_DAYS, Many
-from athena.many import look, stand
+from athena.many import days, look, stand
 
 if TYPE_CHECKING:
     from athena.app import Daemon
@@ -70,6 +70,9 @@ class Fresh:
         for space_id, what in seen.items():
             if what is None:  # it could not be looked at: what stood before stands on
                 continue
+            worked = what.pop("days", None)
+            if worked is not None and days.keep(self._daemon, space_id, worked):
+                self._daemon.events.publish({"type": "space_changed", "space_id": space_id})
             drop = tuple(k for k in (*stand.SEEN, "sign") if k not in what)
             if stand.change(self._daemon, space_id, what, ("gone",) if "gone" in what else drop):
                 self._daemon.events.publish({"type": "space_changed", "space_id": space_id})
@@ -112,8 +115,17 @@ def _seen(folder: Path, was: Body, now: float) -> Body:
         "unsaved": sum(r["unsaved"] for r in rows),
         "listed": sum(r["listed"] for r in rows),
     }
+    out["days"] = days.added(r["days"] for r in rows)
     out["group"], out["by"] = group_now(was, max(rows, key=lambda r: str(r["last"])), now)
+    out |= days.told(out["days"], now, out["group"])
+    if "read" in was and _since(out["days"], _at(was["read"])) >= days.MOVED_DAYS:
+        out["moved"] = True
     return out
+
+
+def _since(worked: days.Days, read: float) -> int:
+    """On how many days something was done there after the day she read it."""
+    return sum(day > days.day_of(read).isoformat() for day in worked)
 
 
 def _at(iso: str) -> float:

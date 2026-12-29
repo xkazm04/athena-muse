@@ -7,7 +7,7 @@ import { NAME_MAX, type ManyGroup, type ManyProject } from "../../lib/contract";
 import { t, type MessageKey } from "../locale/t";
 import { change } from "./data";
 import * as icons from "./icons";
-import { GROUPS, signOf, whatOf, whenOf } from "./words";
+import { againOf, GROUPS, signOf, whatOf, whenOf } from "./words";
 
 const MOVES: Record<ManyGroup, [MessageKey, ReactNode]> = {
   going: ["many.act.going", icons.going],
@@ -71,6 +71,7 @@ export function Row({ project: p, joining, onJoin }: { project: ManyProject; joi
       )}
       <span className="lm-mn-when">
         {whenOf(p.last)}
+        {againOf(p) ? <small>{againOf(p)}</small> : null}
         {undone ? <small>{t("many.open.n", { n: undone })}</small> : null}
       </span>
       {joining || naming || p.space_id ? null : <Acts p={p} onName={() => setNaming(true)} onJoin={() => (onJoin(p), focusOn(p.id))} />}

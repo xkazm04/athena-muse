@@ -17,7 +17,7 @@ from athena.clock import now_iso
 from athena.codes import Said, said
 from athena.contracts import MANY_NAMES_MAX, NAME_MAX, Many, ManyGroup, ManyLeftKind
 from athena.errors import ApiError
-from athena.many import look
+from athena.many import days, look
 from athena.many.fresh import Fresh
 from athena.many.round import Round
 from athena.openwork import facts
@@ -466,12 +466,15 @@ def total(row: Row) -> Row:
         "last": max(r["last"] for r in rows),
         "unsaved": sum(r["unsaved"] for r in rows),
         "listed": sum(r["listed"] for r in rows),
+        "days": days.added(r.get("days", {}) for r in rows),
     }
 
 
 def _shown(row: Row, taken: dict[str, str]) -> Row:
     keys = ("name", "folder", "line", "made_of", "newest", "group", "by", "sign", "ticked", "unread")
     out = {"id": id_of(row["folder"]), **{k: row[k] for k in keys if k in row}, **total(row)}
+    if month := days.told(out.pop("days"), time.time(), row["group"]).get("again"):
+        out["again"] = month
     out["parts"] = [{k: p[k] for k in ("folder", "name", "why")} for p in row["parts"]]
     out["ticked"] = _wanted(row, taken)
     if row["folder"] in taken:

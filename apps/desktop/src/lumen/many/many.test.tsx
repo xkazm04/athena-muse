@@ -321,6 +321,15 @@ describe("where was I", () => {
     expect(groupOf(space("Old"), now + 60 * 86_400_000)).toBe("asleep");
   });
 
+  it("offers to read again only where much was done since, and says what comes again", async () => {
+    await asked({ state: "done", n: 3, done: 3 }, [space("Harbor", { ...READ, moved: true }), space("Lantern", READ), space("Garden", { ...READ, group: "asleep", again: 3 })]);
+    expect(within(group("Asleep")).getByText(/comes again in .*March/)).toBeTruthy();
+    const again = screen.getAllByRole("button", { name: /Read it again/ });
+    expect(again).toHaveLength(1);
+    await press(again[0]!);
+    expect(api.steerMany).toHaveBeenLastCalledWith({ act: "again", space_id: "space_Harbor" });
+  });
+
   it("says when something happened after she read it", () => {
     expect(ageOf(space("Harbor", READ))).toMatch(/something happened there since/);
     expect(ageOf(space("Harbor", { ...READ, last: "2026-12-01T10:00:00Z" }))).not.toMatch(/since/);

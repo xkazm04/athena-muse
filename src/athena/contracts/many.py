@@ -62,6 +62,9 @@ class SpaceLooked(TypedDict):
     newest: NotRequired[str]
     versions: bool  # it keeps versions, so she could be asked to work in it
     gone: NotRequired[Literal[True]]  # the folder is not there now
+    began: NotRequired[str]  # the first day somebody worked there, as far back as its days are kept
+    again: NotRequired[int]  # with `asleep`: the month (1-12) in which it comes again, where its days show it
+    moved: NotRequired[Literal[True]]  # much was done there since she read it
     state: ManyStanding
     stands: NotRequired[str]  # with `read`: where it stands, one sentence of hers
     next: NotRequired[str]  # with `read`: one next step of hers; omitted when nothing is open
@@ -94,6 +97,9 @@ class ManyProject(TypedDict):
     sign: NotRequired[ManySign]  # with `by` guess
     ticked: bool  # Athena should look after it
     parts: list[ManyPart]
+    again: NotRequired[
+        int
+    ]  # asleep, and busy in the same months of several years: the month (1-12) it comes again
     unread: NotRequired[Literal[True]]  # its history of versions cannot be read; the dates are its files'
     space_id: NotRequired[str]  # it is a project of Athena's already
 
