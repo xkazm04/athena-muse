@@ -159,6 +159,26 @@
   overscroll-behavior: contain;
 }
 
+/* the line of what came back, where it stands beside its question and not under it */
+[data-lumen] :is(.lm-cs-float[data-line], .lm-lab-panel) .lm-cs-line {
+  flex-wrap: wrap;
+}
+
+/* the rings and the way to the reasons in one line, and what was said under them in all the width */
+[data-lumen] :is(.lm-cs-float[data-line], .lm-lab-panel) .lm-cs-line > p[role="status"] {
+  flex: 1 0 100%;
+  order: 1;
+}
+
+[data-lumen] .lm-cs-float[data-line] > .lm-cs-line {
+  padding: 10px 14px;
+  border: 1px solid var(--lm-line2);
+  border-radius: var(--lm-r-md);
+  background: var(--lm-pop);
+  backdrop-filter: blur(20px);
+  box-shadow: var(--lm-shadow-pop);
+}
+
 [data-lumen] .lm-cs-p {
   margin: 0;
   line-height: 1.45;

@@ -681,7 +681,7 @@ def dispatch(
         done = _door(daemon, space_id, call, asked, hidden, core=by_app is None)
     # ADR 0119: a look at a project says itself whether it read words from outside
     own = call.name in OWN or (call.name in looks.NAMES and done.read is None)
-    if not own and done.card is None:
+    if not own and done.card is None and done.read != taint.NOTHING:
         taint.raised(asked, _read_from(daemon, space_id, call.name, done))
         if call.name not in records.NAMES | report_parts.NAMES and not done.refused:
             # a need checks a record said to be read against what this turn read (needs/records.py)

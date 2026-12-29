@@ -172,7 +172,9 @@ def test_a_turn_in_each_project_answers_with_parts_that_pass_the_door(
         assert lines.startswith("(Simulated)") and lines.count("(Simulated)") == 1, lines
         assert not re.search(r"[.!?][A-Z(]", lines), lines  # the closing line is a sentence of its own
         kept = d.conversation.list(space)[-1]
-        assert [p["kind"] for p in kept["parts"]] == ["text", "blocks", "text"]
+        kinds = [p["kind"] for p in kept["parts"]]
+        recalled = ["recalled"] if name == showcase.RELAY else []  # the one with something in memory
+        assert kinds == [*recalled, "text", "blocks", "text"]
 
 
 #: The tiles each built-up project's play fills; every other tile of its blueprint waits.

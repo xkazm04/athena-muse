@@ -1,6 +1,6 @@
 """Another reader of what an agent made: a model with no tools, which is told what was asked and shown the
 change, and not what the agent says of it. A swarm's pieces go through it (`swarm/judge.py`), and so does the
-work of a single agent before its card is filed (`of_run`, ADR NEXT-R).
+work of a single agent before its card is filed (`of_run`, ADR 0190).
 
 Tests say whether what somebody thought of holds. The reader looks for what nobody thought of: on 29
 December 2026 it found, four times out of four, the one serious fault in a feature of 1,300 lines whose own

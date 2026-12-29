@@ -178,3 +178,82 @@ def interview(daemon: Daemon, ref: str) -> Asked | Said | None:
 
 
 place("interview", interview)
+
+
+# --- a lab's question ------------------------------------------------------------------------------------
+
+
+def lab_ref(space_id: str, ask_id: str) -> str:
+    return f"{space_id}:{ask_id}"
+
+
+def _would(design: dict[str, Any], changes: list[Any]) -> str:
+    """What an answer changes, by name. Headings are English, like every other one of the call."""
+    rows = {**design["areas"], **design["points"]}
+    did: dict[str, list[str]] = {"Adds": [], "Changes": [], "Takes out": []}
+    for c in changes:
+        was = rows.get(c.get("id"), {}).get("name", "")
+        if c["do"] in ("area_add", "point_add"):
+            did["Adds"].append(c["name"])
+        elif c["do"] in ("point_out", "area_out") and was:
+            did["Takes out"].append(was)
+        elif c["do"] in ("point_change", "area_change") and was:
+            to = c.get("text") or c.get("about") or c.get("name") or ""
+            did["Changes"].append(f"{was}: {to}" if to else was)
+        elif c["do"] == "point_move" and was and c["area"] in rows:
+            did["Changes"].append(f"{was}: {rows[c['area']]['name']}")
+    return " ".join(f"{how}: {'; '.join(names).rstrip('.')}." for how, names in did.items() if names)
+
+
+def _bears(design: dict[str, Any], ask: dict[str, Any]) -> list[str]:
+    """The decisions the person kept that bear on a question: those an answer would change, those tied to
+    them, those beside them in their areas. When there are none of these, the newest that were kept."""
+    from athena.lab.changes import alive, touches
+
+    points, links = design["points"], [x for x in design["links"].values() if alive(x)]
+    changes = [c for o in ask["options"] for c in o["changes"]]
+    first = [*touches(design, changes), *(c["on"] for c in changes if c["do"] == "link")]
+    if clash := design["clashes"].get(ask.get("clash", "")):
+        first = [clash["a"], clash["b"], *first]
+    tied = [x["on"] for x in links if x["point"] in first] + [x["point"] for x in links if x["on"] in first]
+    areas = {points[k]["area"] for k in first if k in points} | {c["area"] for c in changes if "area" in c}
+    areas |= {c["id"] for c in changes if c["do"] == "area_change"}
+    beside = [k for k, p in points.items() if p["area"] in areas]
+    kept = [k for k, p in points.items() if p["state"] == "kept"]  # a draft is hers, and nobody decided it
+    near = [k for k in dict.fromkeys([*first, *tied, *beside]) if k in kept]
+    return near or kept[::-1]
+
+
+def lab(daemon: Daemon, ref: str) -> Asked | Said | None:
+    """A question that waits in Think lab (ADR 0101). What she would take and why, why she asks, the sentence
+    the person began with and what is only a draft are left out."""
+    from athena.lab.store import Labs
+
+    space_id, _, ask_id = ref.partition(":")
+    try:
+        now = Labs(daemon.store).read(space_id)
+    except ApiError:
+        return None
+    ask = next((a for a in now.kept["asks"] if a["id"] == ask_id), None)
+    if ask is None:
+        return None
+    if ask["kind"] == "tool":
+        return said("consult.tool")
+    design = now.kept["design"]
+    rows = {**design["areas"], **design["points"]}
+    return Asked(
+        space_id=space_id,
+        question=ask["ask"],
+        choices=tuple(
+            Choice(o["id"], o["label"], f"{o['says']} {_would(design, o['changes'])}".strip())
+            for o in ask["options"]
+        ),
+        decided=tuple(
+            f"{rows[p['area']]['name']}: {p['name']}. {p['text']}"
+            for p in (design["points"][k] for k in _bears(design, ask))
+        ),
+        names=(now.name, now.kept.get("first_name") or ""),
+    )
+
+
+place("lab", lab)

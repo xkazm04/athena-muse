@@ -58,6 +58,14 @@ CREATE TABLE IF NOT EXISTS memory_was (
   ended_turn TEXT, did TEXT);
 CREATE INDEX IF NOT EXISTS memory_was_now ON memory_was (now_id);
 CREATE INDEX IF NOT EXISTS memory_was_space ON memory_was (space_id);
+CREATE TABLE IF NOT EXISTS tidy_lines (
+  id TEXT PRIMARY KEY, space_id TEXT NOT NULL, about TEXT, day TEXT NOT NULL, at TEXT NOT NULL,
+  what TEXT NOT NULL, fact_id TEXT, was_id TEXT, from_id TEXT, undone TEXT);
+CREATE INDEX IF NOT EXISTS tidy_lines_space ON tidy_lines (space_id, day);
+CREATE INDEX IF NOT EXISTS tidy_lines_was ON tidy_lines (was_id);
+CREATE TABLE IF NOT EXISTS tidy_never (
+  space_id TEXT NOT NULL, about TEXT NOT NULL, sha256 TEXT NOT NULL, at TEXT NOT NULL,
+  PRIMARY KEY (space_id, about, sha256));
 CREATE TABLE IF NOT EXISTS memory_gone (id TEXT PRIMARY KEY, gone TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS memory_marks (
   id TEXT PRIMARY KEY, kind TEXT NOT NULL, created TEXT NOT NULL, sha256 TEXT NOT NULL, why TEXT NOT NULL,
@@ -326,6 +334,10 @@ CREATE TABLE IF NOT EXISTS page_changes (
 CREATE TABLE IF NOT EXISTS page_visits (
   space_id TEXT PRIMARY KEY, seen TEXT NOT NULL, turn INTEGER NOT NULL, before_day TEXT NOT NULL,
   before_turn INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS page_runs (
+  space_id TEXT PRIMARY KEY, state TEXT NOT NULL, body TEXT NOT NULL, started TEXT NOT NULL, ended TEXT);
+CREATE TABLE IF NOT EXISTS page_boxes (
+  space_id TEXT PRIMARY KEY, mode TEXT NOT NULL, body TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS fills (
   space_id TEXT PRIMARY KEY, state TEXT NOT NULL, body TEXT NOT NULL, change INTEGER, started TEXT NOT NULL,
   ended TEXT);
@@ -380,6 +392,11 @@ LINK_TABLES = ("link_uses",)
 #: The action receipts of a project (ADR 0041) and the operations they settle (ADR 0056): erased with the
 #: space, like its cards.
 AUDIT_TABLES = ("receipts", "operations")
+
+#: What she kept, ended and joined by herself (ADR 0180), one row for each line, with ids and no words; and
+#: the digests of facts the person forgot or took back, which she never keeps by herself again. Erased with
+#: the space.
+TIDY_TABLES = ("tidy_lines", "tidy_never")
 
 #: What the person signed that Athena may read in a project, one row for each source, and when they took it
 #: back (ADR 0139): erased with the space.
@@ -442,8 +459,9 @@ CONSULT_TABLES = ("consults",)
 #: region and readings; the four after it one row for each kind, value, figure and list), the page's versions
 #: with their code (`pages.html`; `code` is its sha256), every change to the page or its records with what
 #: stood before it (`before`: JSON by "kind:key"; NULL once a forgotten source took it), what is being put
-#: in, and when they were last on it (`page_visits`). All by `space_id`: erased with the space. The records
-#: themselves are rows of `records`, kind `own`.
+#: in, when they were last on it (`page_visits`), how far the writing of it came (`page_runs`), and the box
+#: under it (`page_boxes`): how she changes it, what waits for a yes there and what was said last.
+#: All by `space_id`: erased with the space. The records themselves are rows of `records`, kind `own`.
 PAGE_TABLES = (
     "own_sets",
     "own_kinds",
@@ -454,6 +472,8 @@ PAGE_TABLES = (
     "page_changes",
     "fills",
     "page_visits",
+    "page_runs",
+    "page_boxes",
 )
 
 #: For a count of `records`: a row that stands for something kept. A value told for the whole project is no
@@ -565,11 +585,16 @@ _ADDED = (
     ("memory_trash", "always", "INTEGER"),
     ("memory_trash", "now_id", "TEXT"),  # the fact that took the place of a wrong one; NULL: it was deleted
     ("memory_trash", "did", "TEXT"),  # as `memory_was.did` (memory_past.py)
+    # ADR 0180: 1 on an exchange she has gone over for what it leaves to keep; NULL is not yet
+    ("memory", "tidied", "INTEGER"),
+    ("memory_trash", "tidied", "INTEGER"),
+    ("memory_was", "tidied", "INTEGER"),
     ("pages", "kind", "TEXT"),  # ADR 0177: what sort of page; NULL is "picture"
     ("pages", "look", "TEXT"),  # the folder under pages/looks whose sheet it wears; NULL: the frame's alone
     ("pages", "drawings", "TEXT"),  # name -> code, JSON
     ("pages", "lines", "TEXT"),  # her words on it, each with what it rests on (`PageLine`), JSON
     ("pages", "made", "TEXT"),  # day and hour
+    ("pages", "dropped", "INTEGER"),  # 1: a try that did not open or a mend that made it worse; never shown
     ("spaces", "partner_sight", "INTEGER"),  # 0 closed to it, 1 opened by the person; NULL by its engine
     ("spaces", "character", "TEXT"),  # ADR NEXT-a (lumen.md): how its page wears Lumen, JSON; NULL is none
 )
@@ -591,6 +616,11 @@ _LATE = (
     "CREATE INDEX IF NOT EXISTS files_unshared ON files (space_id) WHERE shared IS NULL",
     # the few facts every turn is given whole
     "CREATE INDEX IF NOT EXISTS memory_always ON memory (space_id) WHERE always = 1",
+    # the newest facts of a space, by the day they were said
+    "CREATE INDEX IF NOT EXISTS memory_newest ON memory (space_id, kind, created)",
+    # the exchanges she has not gone over yet
+    "CREATE INDEX IF NOT EXISTS memory_unread ON memory (space_id, created)"
+    " WHERE kind = 'episode' AND tidied IS NULL",
     "CREATE INDEX IF NOT EXISTS turns_created ON turns (created, space_id, app)",
     "CREATE INDEX IF NOT EXISTS records_created ON records (created, space_id, by, origin_ref)",
 )

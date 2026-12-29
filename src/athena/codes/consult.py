@@ -13,6 +13,7 @@ CODES: dict[str, Entry] = {
     "consult.local_only": "Local-only is on in Settings, so no question leaves this computer.",
     "consult.local_project": "This runs on a model on this computer, so its questions stay here.",
     "consult.folder": "This question names what is in a folder on this computer, so it stays here.",
+    "consult.tool": "This question is about what Athena can use on this computer, so it stays here.",
     "consult.gone": "That question is not open any more.",
     # Why one of them is not.
     "consult.off": "You have not switched this one on.",

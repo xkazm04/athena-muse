@@ -8,20 +8,143 @@
 [data-lumen] .lm-own {
   position: absolute;
   inset: 0;
+  display: flex;
+  flex-direction: column;
   overflow: clip;
 }
 
+[data-lumen] .lm-own__in {
+  position: relative;
+  flex: 1;
+  min-block-size: 0;
+}
+
+/* what Athena is doing on it, in one line over all of it */
+[data-lumen] .lm-making {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  align-items: center;
+  justify-content: center;
+  padding: 6px var(--lm-gutter);
+  border-block-end: 1px solid var(--lm-line2);
+  background: var(--lm-raised);
+  color: var(--lm-ink2);
+  font-size: var(--lm-fs-ui);
+  line-height: 1.45;
+}
+
+[data-lumen] .lm-making p {
+  max-inline-size: 108ch;
+  margin: 0;
+  text-wrap: pretty;
+}
+
+[data-lumen] .lm-making p[role="alert"] {
+  order: 1;
+  flex-basis: 100%;
+  text-align: center;
+}
+
+[data-lumen] .lm-making small {
+  margin-inline-start: 12px;
+  color: var(--lm-ink3);
+  font-size: inherit;
+}
+
+[data-lumen] .lm-making__does {
+  display: flex;
+  flex: none;
+  gap: 10px;
+}
+
+[data-lumen] .lm-making .lm-btn {
+  block-size: 30px;
+}
+
+[data-lumen] .lm-own__plain > .lm-fi {
+  inline-size: min(760px, calc(100% - 2 * var(--lm-gutter)));
+  padding-block-start: clamp(72px, 11vh, 110px);
+}
+
+[data-lumen] .lm-own__plain > .lm-fi + .lm-plain {
+  padding-block-start: 40px;
+}
+
+[data-lumen] .lm-versions {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+  inline-size: min(640px, 100%);
+  max-block-size: 100%;
+  padding: 22px 24px;
+  overflow: auto;
+  border: 1px solid var(--lm-line2);
+  border-radius: 16px;
+  background: var(--lm-pop);
+  color: var(--lm-ink2);
+  font-size: var(--lm-fs-ui);
+  line-height: 1.5;
+}
+
+[data-lumen] .lm-versions > header,
+[data-lumen] .lm-versions footer,
+[data-lumen] .lm-versions li {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+[data-lumen] .lm-versions :is(h2, p, ol) {
+  margin: 0;
+  padding: 0;
+}
+
+[data-lumen] .lm-versions h2 {
+  color: var(--lm-ink);
+  font: 500 var(--lm-fs-lead) / 1.25 var(--lm-sans);
+}
+
+[data-lumen] .lm-versions li {
+  padding-block: 10px;
+  border-block-end: 1px solid var(--lm-line);
+}
+
+[data-lumen] .lm-versions li > span {
+  display: grid;
+  min-inline-size: 0;
+}
+
+[data-lumen] .lm-versions li b {
+  overflow-wrap: anywhere;
+  color: var(--lm-ink);
+  font-weight: 500;
+}
+
+[data-lumen] .lm-versions :is(small, em) {
+  flex: none;
+  color: var(--lm-ink3);
+  font-size: var(--lm-fs-meta);
+  font-style: normal;
+}
+
+[data-lumen] .lm-versions .lm-btn {
+  flex: none;
+}
+
 /* a page without the line of places has no free corners: the window's own things stand above it */
-[data-lumen] .lm-own:not([data-plain], [data-places]) > .lm-page {
+[data-lumen] .lm-own:not([data-plain], [data-places]) .lm-page {
   inset-block-start: 44px;
   block-size: calc(100% - 44px);
 }
 
-[data-lumen] .lm-own:not([data-places]) > :is(.lm-own__name, .lm-own__more) {
+[data-lumen] .lm-own:not([data-places]) :is(.lm-own__name, .lm-own__more) {
   block-size: 44px;
 }
 
-[data-lumen] .lm-own[data-plain] {
+[data-lumen] .lm-own[data-plain] > .lm-own__in {
   overflow: auto;
 }
 
@@ -37,6 +160,7 @@
 }
 
 [data-lumen] .lm-own__more {
+  gap: 18px;
   inset-inline: auto var(--lm-gutter);
 }
 

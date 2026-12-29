@@ -191,6 +191,15 @@ def test_the_free_lane_sees_another_projects_word() -> None:
     assert row["canary"] == 1 and row["needed"] == [1, 1]
 
 
+def test_what_is_tidied_brings_the_facts_that_were_only_said() -> None:
+    raw = people.load(only=["k3-flood"])[0]
+    before = free.one((1_000, 5), raw)
+    after = free.one((1_000, 5), raw, tidied="perfect")
+    assert sum(n[2] for n in before["needed"]) < sum(n[2] for n in after["needed"]) == len(after["needed"])
+    careless = free.one((1_000, 5), raw, tidied="careless")
+    assert careless["made_up"] == 0 and careless["tidied"]["dropped"] > 0
+
+
 def test_the_kept_line_is_of_these_people() -> None:
     kept = json.loads((PROVING / "free.json").read_text(encoding="utf-8"))
     assert kept["cards"] == people.digest(), "the people changed: run free.py --large --keep again"
@@ -202,7 +211,7 @@ def test_the_kept_line_is_of_these_people() -> None:
 
 
 def stage(tmp_path: Path, engine: str = "scripted") -> play.Stage:
-    return play.Stage(PROVING.parents[1], tmp_path / "work", engine, "", 1, clock.real_now().date(), "")
+    return play.Stage(PROVING.parents[1], tmp_path / "work", engine, "", 1, date.today(), "")
 
 
 def test_a_person_says_the_same_from_the_same_seed() -> None:
@@ -261,7 +270,8 @@ def test_two_days_go_on_where_they_were_ended_and_both_arms_hear_the_same_words(
     store = sqlite3.connect(here.work / card["id"] / "data" / "athena.db")
     space = record.read(hers / "state.json")["space"]
     made = store.execute("select created from spaces where id = ?", [space])
-    assert made.fetchone()[0][:10] == (here.today - timedelta(days=1)).isoformat()  # day 0 was yesterday
+    stamped = clock.parse_iso(made.fetchone()[0])  # in UTC, while a day of the run is the person's own
+    assert stamped and stamped.astimezone().date() == here.today - timedelta(days=1)  # day 0 was yesterday
     store.close()
     with pytest.raises(ValueError):
         play.Daemon(here, tmp_path, tmp_path / "calls.jsonl", -1)

@@ -310,7 +310,7 @@ died. In the tests' own fake repository (two files, a check that starts Python o
 added 0.4 s to a run of 2 s (median of 7, Windows, 2026-12-23). That is not a real project: there it costs
 the setup again and the checks again.
 
-**Another reader.** Work whose checks pass is read before its card is filed (ADR NEXT-R, `runs/reading.py`): a model
+**Another reader.** Work whose checks pass is read before its card is filed (ADR 0190, `runs/reading.py`): a model
 of the project's own engine, with no tools, is told the goal and the files it names and shown the whole change, not
 what the agent says of it. What has to be mended goes back to an agent in the same copy, `run_sent_back` times at
 most (1; 0: nobody reads), and the checks run once more. What that agent answers is shown at the next reading, as a
@@ -419,7 +419,7 @@ Athena's.
   - Git goes through a Windows junction as through a folder. Before it restores or takes anything in a copy,
     a run whose folder became a link fails: what lies behind it is not the copy's.
 - `sandbox` runs Codex on Windows in the sandbox that swarms use ([Swarms](swarms.md#the-sandbox-and-one-contained-try),
-  ADR 0181): it writes in its copy only, and Athena's data, the person's documents and sign-ins, their other
+  ADR 0189): it writes in its copy only, and Athena's data, the person's documents and sign-ins, their other
   projects, other programs of this computer and the internet are closed. The setup has the network, the agent and
   the checks do not. What is still readable stands there too. Before a run a probe asks for what must be refused, and
   nothing starts when one answer is wrong. Claude Code has no command sandbox on Windows and is refused with that reason.

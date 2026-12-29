@@ -1,5 +1,5 @@
 ---
-product: "Athena on Muse"
+product: "Athena"
 stack: "Python 3.12 daemon (uv, Starlette, SQLite) + Tauri 2 / React 18 / TypeScript desktop"
 vault: []                      # -> <main checkout>/.perfect/, git-ignored; never inside a worktree, which is removed
 vault_subdir: Perfect
@@ -15,7 +15,7 @@ active_runs_ledger: ""         # none; read `git worktree list` and each live tr
 locale_count: 2                # English and Arabic
 ---
 
-# /perfect overlay for Athena on Muse
+# /perfect overlay for Athena
 
 ## Gates
 

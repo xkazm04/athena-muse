@@ -1,4 +1,4 @@
-"""The two ways she changes a design (ADR NEXT-W, docs/features/think-lab.md): at once, as ever, or asked
+"""The two ways she changes a design (ADR 0186, docs/features/think-lab.md): at once, as ever, or asked
 first, where what she would change waits as an offer of parts and the design is still until one is taken."""
 
 from __future__ import annotations

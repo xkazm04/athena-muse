@@ -129,6 +129,8 @@ TABLES: dict[str, dict[str, str]] = {
     "pages": {},
     "page_changes": {},
     "page_visits": {},
+    "page_runs": {},
+    "page_boxes": {},
     "fills": {},
 }
 
@@ -151,6 +153,8 @@ KEPT_OUT: dict[str, str] = {
         "redacted examples are taken along"
     ),
     "standing_found": "digests of what schedules and routines found, read or still owe: no words",
+    "tidy_lines": "what Athena tidied by herself and on which day, as ids: the memories themselves are here",
+    "tidy_never": "digests of facts you forgot, so that they are not kept again: no words",
     "asleep": "when this computer's daemon could not run its checks: about this computer, not your work",
     "operations": "what Athena was in the middle of doing (ADR 0056): the receipts carry what came of it",
     "spend_holds": "the model calls running when the bundle was made (ADR 0062): the ledger carries each one",

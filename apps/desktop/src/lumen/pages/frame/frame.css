@@ -300,13 +300,10 @@
   inset: 0;
   z-index: var(--lm-z-texture);
   overflow: clip;
+  /* less than one step of light, so nobody sees it. At 0 the browser draws it 1.5 times a second instead of 60 (WebView2,
+     December 2026): every check is slow, and calls faded and unmarked what was only not drawn yet */
+  opacity: 0.004;
   pointer-events: none;
-}
-
-[data-lumen] .lm-ontrial__left {
-  margin: 0;
-  font-size: var(--lm-fs-label);
-  color: var(--lm-ink3);
 }
 
 @media (prefers-reduced-motion: reduce) {

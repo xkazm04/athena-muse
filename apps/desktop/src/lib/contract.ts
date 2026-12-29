@@ -126,6 +126,11 @@ export interface ExportLeftOut {
  * it grows (asked again only if it changed).
  */
 export type AnswerSource = "you" | "athena" | "assumed" | "note" | "memory";
+/**
+ * How she changes what the two of them make, a design in Think lab or a project's page: `do` at once, with
+ * one step back; `ask` shows it first, in parts.
+ */
+export type ChangeWay = "do" | "ask";
 
 // === src/athena/contracts/own.py
 // What a project keeps that is its own: kinds, values, figures, lists. One field a line, for the
@@ -444,6 +449,8 @@ export type PageKind = "picture";
 export interface PageVersion {
   n: number;
   kind: PageKind;
+  /** its scene is there: it may come after the page is shown */
+  drawn?: true;
   /** the folder under pages/looks whose sheet it wears, for pages of that look only */
   look?: string;
   day: string;
@@ -533,6 +540,86 @@ export interface PageRecord {
   /** what it held before, the oldest first, at most OWN_WAS_MAX */
   was?: PageWas[];
 }
+/** Where the writing of a page stands: there from the signature on, and kept when it has ended. */
+export interface PageRun {
+  id: string;
+  /** `trying` is the window's part: it opens version `n`, unseen, and tells `space_page_checked`. */
+  step: "waiting" | "writing" | "trying" | "mending" | "done" | "stopped" | "failed";
+  n?: number;
+  /** nobody knows yet whether it opens (`PageCheckedBody.first`) */
+  first?: true;
+  /**
+   * The version that may take the place of what is shown (`space_page_use`), as soon as nobody types there,
+   * nothing is open and nothing waits.
+   */
+  ready?: number;
+  /** until it can be used, then until she is through; none: longer than it took so far */
+  minutes?: number;
+  /** no window has tried it for a while: it goes on once one is open */
+  waits?: true;
+  /** the change under which a mended page took the place last, for its Undo */
+  line?: number;
+  simulated?: true;
+}
+/** A page that is being written, whichever project the person looks at. */
+export interface PageAtWork {
+  space_id: string;
+  language: string;
+  /** the version in use, 0 for the plain view */
+  shown: number;
+  run: PageRun;
+}
+
+/** POST /pages/runs */
+export interface PagesAtWork {
+  runs: PageAtWork[];
+}
+/** One field of what she would change, as it stands and as it would. A side that holds nothing is left out. */
+export interface PagePartField {
+  label: string;
+  type: OwnFieldType;
+  unit?: string;
+  /** a link is given by the name of what it points to */
+  before?: unknown;
+  after?: unknown;
+  /** nobody told her: it would stand there as her draft */
+  draft?: true;
+}
+/** One thing she would do, taken or left by itself. */
+export interface PagePart {
+  id: string;
+  /** `stand`: what the page keeps and counts; `page`: the page itself, tried before it is shown. */
+  does: "new" | "change" | "out" | "stand" | "page";
+  /** "kind:key" */
+  of?: string;
+  /** what the record is called; "" for the page itself */
+  name: string;
+  fields?: PagePartField[];
+  /** `stand`: what is new to keep or to count, a line each */
+  lines?: string[];
+  /** taken with it: this one cannot stand without those */
+  needs?: string[];
+}
+/**
+ * What she would change while the person wants to be asked first. Nothing of it stands on the page. One at a
+ * time: the next takes its place.
+ */
+export interface PageProposal {
+  id: string;
+  day: string;
+  /** what the person had typed; "" when it follows from an entry */
+  words: string;
+  /** with its numbers in it, as they are once all of it is taken */
+  say: string;
+  parts: PagePart[];
+}
+/** Words the page could not follow, back for the box: what was wished did not open. */
+export interface PageBack {
+  id: string;
+  words: string;
+  why: string;
+  why_code?: Phrase;
+}
 
 export interface PageView {
   space_id: string;
@@ -549,7 +636,14 @@ export interface PageView {
   records?: PageRecord[];
   version?: PageVersion;
   new?: PageVersion;
+  run?: PageRun;
   says?: PageSays;
+  /** left out: `do`, she changes it at once */
+  change_mode?: ChangeWay;
+  proposal?: PageProposal;
+  /** So long the person has entered nothing when an entry is carried on; left out: it is not. */
+  back?: PageBack;
+  carry_ms?: number;
   /** day and hour of its first page: what lay before is neither late nor missed */
   began?: string;
   reason?: string;
@@ -614,6 +708,8 @@ export interface PageCarried {
   figures: OwnFigureValue[];
   lists: OwnListed[];
   passed: string[];
+  /** the person is asked first: nothing was changed */
+  proposal?: PageProposal;
 }
 /**
  * One line of what was done to the page or its records. `of`: hers was carried on from these; taking one
@@ -638,8 +734,10 @@ export interface PageOffer {
 export interface PageSaid {
   /** the last two changed nothing */
   what: "told" | "wished" | "asked" | "elsewhere" | "not_done";
-  /** keeps {left} and {cost:jawa}; the window puts the numbers in, in the page's language */
+  /** keeps {left}, {cost:jawa} and {value:rate}; the window puts the numbers in */
   say: string;
+  /** what the values named in `say` hold, by their keys */
+  values?: Record<string, unknown>;
   rows: PageRecord[];
   figures: OwnFigureValue[];
   lists: OwnListed[];
@@ -650,9 +748,25 @@ export interface PageSaid {
   stands: string[];
   offers: PageOffer[];
   change?: number;
-  /** the new version */
+  /** the new version: the window tries it before it takes the place */
   page?: number;
+  /** the person is asked first: nothing was changed */
+  proposal?: PageProposal;
   cost_usd?: number;
+}
+
+/** POST /spaces/{id}/page/mode */
+export interface PageModeBody {
+  change_mode: ChangeWay;
+}
+/**
+ * Parts of the proposal by their ids; both empty puts all of it away.
+ * POST /spaces/{id}/page/proposal
+ */
+export interface PageProposalBody {
+  id: string;
+  take: string[];
+  leave: string[];
 }
 /** `odd`: names of a hundred letters, markup, line breaks, a sum in a name, "about ten" where a number is. */
 export type PageTrial = "empty" | "one" | "many" | "drafts" | "gaps" | "odd";
@@ -677,8 +791,13 @@ export interface PageLived {
   words: string;
   leaves: string[];
 }
-/** Comes when it was looked at, and once more when it was used. */
+/** Comes when it was opened, when it was looked at, and once more when it was used. */
 export interface PageCheckedBody {
+  /**
+   * Whether it can be shown at all: it opens, nothing is thrown, every place comes up, the signed figures
+   * are right.
+   */
+  first?: PageFinding[];
   found?: PageFinding[];
   days?: PageLived[];
   used?: PageFinding[];
@@ -1545,7 +1664,9 @@ export type Surface =
   /** the second reader of what was put in */
   | "fill_read"
   | "consult"
-  | "reading_file";
+  | "reading_file"
+  /** her memory gone over by herself, once a day */
+  | "tidy";
 export type ActionName =
   | "recall"
   | "remember"
@@ -5494,7 +5615,7 @@ export interface Consults {
  */
 export interface ConsultAskBody {
   surface: ConsultSurface;
-  /** interview: `<build-up id>:<question id>` */
+  /** interview: `<build-up id>:<question id>`; lab: `<space id>:<ask id>` */
   ref: string;
   /** at most CONSULT_WORDS_MAX */
   question?: string;
@@ -8572,12 +8693,6 @@ export type LabSourceOf =
   | "again"
   | "page"
   | "offer";
-/**
- * How she changes what the two of them make: `do` at once, with one step back; `ask` shows it first, in
- * parts.
- * No word of the lab alone: a project's pages will have the same two.
- */
-export type ChangeWay = "do" | "ask";
 /** One decision to read, a branch with what hangs on it, or all of it from afar. */
 export type LabNear = "near" | "area" | "whole";
 /** `shaken`: kept, and it rested on something that was taken out. */
@@ -9413,6 +9528,8 @@ export const ROUTES = {
   partner_opening: "/partner/opening",
   space_partner_sight: "/spaces/{id}/partner-sight",
   health: "/health",
+  // ADR 0180: a key, a press or a scroll in a window, told once a minute at most
+  present: "/present",
   // everything at one moment, for the page the window opens on
   home: "/home",
   engine: "/engine",
@@ -9432,6 +9549,10 @@ export const ROUTES = {
   memory_undo: "/spaces/{id}/memory/{mem_id}/undo",
   memory_forgotten: "/spaces/{id}/forgotten",
   memory_restore: "/spaces/{id}/forgotten/{mem_id}/restore",
+  // what she tidied in it by herself
+  tidied: "/spaces/{id}/tidied",
+  tidied_undo: "/spaces/{id}/tidied/{line_id}/undo",
+  tidied_day_undo: "/spaces/{id}/tidied/days/{day}/undo",
   settings_memory: "/settings/memory",
   settings_manner: "/settings/manner",
   export: "/export",
@@ -9659,6 +9780,8 @@ export const ROUTES = {
   space_page_write: "/spaces/{id}/page/write",
   space_page_stop: "/spaces/{id}/page/stop",
   space_page_say: "/spaces/{id}/page/say",
+  space_page_mode: "/spaces/{id}/page/mode",
+  space_page_proposal: "/spaces/{id}/page/proposal",
   space_page_act: "/spaces/{id}/page/act",
   space_page_carry: "/spaces/{id}/page/carry",
   space_page_says: "/spaces/{id}/page/says",
@@ -9670,7 +9793,10 @@ export const ROUTES = {
   space_page_find: "/spaces/{id}/page/find",
   space_page_show: "/spaces/{id}/page/show",
   page_shown: "/pages/show/{ticket}",
+  pages_at_work: "/pages/runs",
   space_page_take: "/spaces/{id}/page/take",
+  space_page_taken: "/spaces/{id}/page/taken",
+  space_page_taken_one: "/spaces/{id}/page/taken/{file_id}",
   space_fill: "/spaces/{id}/fill",
   space_fill_stop: "/spaces/{id}/fill/stop",
   space_fill_sure: "/spaces/{id}/fill/sure",
@@ -9977,4 +10103,69 @@ export interface WorkState {
   checks?: RunCheck[];
   reason?: string;
   reason_code?: Phrase;
+}
+
+// === src/athena/contracts/tidy.py
+// What she did with her memory by herself, once a day (ADR 0180).
+
+/** How often she asks a model for it in one day, at most. Settings says the number beside the switch. */
+export const TIDY_CALLS_A_DAY = 6;
+/** The days with something in them that the page shows, the last first. */
+export const TIDY_DAYS_SHOWN = 14;
+/**
+ * `kept`: a fact out of what was said; `changed`: a fact another one took the place of; `ended`: one that
+ * holds no more, with nothing in its place; `joined`: two that said the same.
+ */
+export type TidiedWhat = "kept" | "changed" | "ended" | "joined";
+
+/** The exchange a line comes from: the person's words on one line. */
+export interface TidiedSaid {
+  id: string;
+  line: string;
+  created: string;
+}
+
+export interface TidiedLine {
+  id: string;
+  what: TidiedWhat;
+  /** the fact that stands; for `ended`, the one that does not any more */
+  line: string;
+  /** `changed`: what held before; `joined`: the one that went into it */
+  was?: string;
+  always?: true;
+  /** omitted for `joined`, and once that exchange is not kept any more */
+  said?: TidiedSaid;
+  /** the person took it back */
+  undone?: true;
+}
+
+export interface TidiedDay {
+  /** the person's day, YYYY-MM-DD */
+  day: string;
+  lines: TidiedLine[];
+}
+
+/** The exchanges from before she began to do this: how many she has gone over, of how many. */
+export interface TidiedOlder {
+  read: number;
+  of: number;
+}
+
+/** GET /spaces/{id}/tidied: exactly this space's, core's under `core`. */
+export interface TidiedPage {
+  /** the setting `memory_tidy` */
+  on: boolean;
+  days: TidiedDay[];
+  /** while some of them are left */
+  older?: TidiedOlder;
+}
+
+/**
+ * POST /spaces/{id}/tidied/{line_id}/undo answers one line, 409 when it was changed since;
+ * POST /spaces/{id}/tidied/days/{day}/undo a whole day. `stayed`: the lines left as they are because they
+ * were changed since.
+ */
+export interface TidiedUndone {
+  undone: number;
+  stayed: number;
 }

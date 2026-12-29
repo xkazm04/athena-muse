@@ -1521,7 +1521,7 @@ class Runs:
         minutes: float,
         result: Result,
     ) -> Result:
-        """Work whose checks pass is read by somebody who did not make it (ADR NEXT-R). What has to be mended
+        """Work whose checks pass is read by somebody who did not make it (ADR 0190). What has to be mended
         goes back to an agent, `run_sent_back` times at most; a mend that does not pass is taken out again,
         and what is still open then stands on the card. Nothing here fails a run."""
         daemon, git, top = self._need(), self._git(), Path(run.place["repo"])

@@ -3,14 +3,17 @@
 // option. What stands above a question is there before the question is and stays until the person moves on, so
 // nothing is pushed around while they read. It wears the decision panel's own rules (needs/decision.css).
 
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { LAB_WORDS_MAX, type Lab, type LabAsk, type LabOption, type LabRound } from "../../lib/contract";
+import { ConsultButton } from "../consult/ConsultButton";
+import { latest, useConsult } from "../consult/store";
+import { PickedBy, Proposed, Verdict } from "../consult/Voices";
 import type { PictureLoader } from "../needs/Decision";
 import { useWholeEnd } from "../needs/wholeEnd";
 import { useMain } from "../../main/store";
 import { t } from "../locale/t";
 import { giveWay, type Opened } from "./gives";
-import { drawing } from "./model";
+import { asksOf, drawing } from "./model";
 import { Offer, type OfferProps } from "./Offer";
 import { Picture } from "./Picture";
 import { leftNames } from "./offers";
@@ -59,9 +62,10 @@ export function LabPanel({ onClose, over, onOver, onOffer, onLooks, picture }: L
   const [more, setMore] = useState<{ of: Opened; at: string } | null>(null);
   const at = `${told?.round.id}:${shown}`;
   const opened = more?.at === at ? more.of : undefined;
+  const others = useConsult((s) => [latest(s)?.id, ...(latest(s)?.said.map((x) => x.state) ?? []), s.problem].join());
   const onMore = (of: Opened) => setMore(opened === of ? null : { of, at });
   // measured again with everything that changes its height
-  const now = useLab((s) => [s.lab?.rev, s.ask, s.told?.round.id, s.found?.id, s.refused, s.swapped, s.behind.length, !!s.saying, s.unsaid?.why, s.own?.open, Math.ceil((s.own?.text.length ?? 0) / 24), s.resting, s.lab?.doing.map((d) => d.id).join(), s.lab?.trouble?.reason, s.lab?.held?.reason, s.lab?.offer?.parts.map((p) => p.id).join(), s.offered?.at, opened].join("|"));
+  const now = useLab((s) => [s.lab?.rev, s.ask, s.told?.round.id, s.found?.id, s.refused, s.swapped, s.behind.length, !!s.saying, s.unsaid?.why, s.own?.open, Math.ceil((s.own?.text.length ?? 0) / 24), s.resting, s.lab?.doing.map((d) => d.id).join(), s.lab?.trouble?.reason, s.lab?.held?.reason, s.lab?.offer?.parts.map((p) => p.id).join(), s.offered?.at, opened].join("|")) + others;
   useWholeEnd(body, now, WHOLE, giveWay);
 
   // after a move made in the panel the keyboard goes on from the question that stands there now, never on one
@@ -116,7 +120,7 @@ export function LabPanel({ onClose, over, onOver, onOffer, onLooks, picture }: L
     onClose();
   };
   return (
-    <section ref={ref} className="lm-dc lm-lab-panel" data-place="dock" aria-label={t("lab.panel")} tabIndex={-1} onKeyDown={onKey}>
+    <section ref={ref} className="lm-dc lm-lab-panel" data-place="dock" data-asks={ask ? "" : undefined} aria-label={t("lab.panel")} tabIndex={-1} onKeyDown={onKey}>
       <header className="lm-dc__head">
         <h2 className="lm-dc__title">{t("lab.panel")}</h2>
         <button type="button" className="lm-dc__small" title={t("lab.panel.small.title")} aria-label={t("decision.small")} onClick={onClose}>
@@ -405,6 +409,7 @@ function Question({ lab, ask, heading, opened, onMore, over, onOver, onLooks, pi
   const where = useAttention((s) => s.where);
   const picked = move?.kind === "answer" && move.ask === ask.id ? (move.option ?? null) : null;
   const waits = !!move || saying?.ask === ask.id;
+  const about = asksOf(lab.space_id, ask.id);
   const looks = ask.kind === "look" && !lab.tools.pictures.on && !ask.options.some((o) => o.picture);
   return (
     <section className="lm-dc-q" data-kind={ask.kind} aria-label={ask.ask}>
@@ -418,6 +423,7 @@ function Question({ lab, ask, heading, opened, onMore, over, onOver, onLooks, pi
           </button>
         ) : null}
       </div>
+      <Verdict />
       <div className="lm-lab-why">
         {ask.why ? (
           <p className="lm-dc-q__why" dir="auto">
@@ -439,16 +445,19 @@ function Question({ lab, ask, heading, opened, onMore, over, onOver, onLooks, pi
           </button>
         </p>
       ) : null}
-      {own ? null : (
-        <div className="lm-lab-ways">
-          <button type="button" className="lm-link" disabled={waits} onClick={() => write(ask.id)}>
-            {t("decision.say.open")}
-          </button>
-          <button type="button" className="lm-link" disabled={waits} onClick={() => void putAway(ask)}>
-            {t("lab.later")}
-          </button>
-        </div>
-      )}
+      <div className="lm-lab-ways">
+        {own ? null : (
+          <>
+            <button type="button" className="lm-link" disabled={waits} onClick={() => write(ask.id)}>
+              {t("decision.say.open")}
+            </button>
+            <button type="button" className="lm-link" disabled={waits} onClick={() => void putAway(ask)}>
+              {t("lab.later")}
+            </button>
+          </>
+        )}
+        <ConsultButton surface="lab" about={about} apart />
+      </div>
     </section>
   );
 }
@@ -496,6 +505,7 @@ function Option({ lab, ask, option, picked, waits, over, onOver, onLooks, pictur
         </span>
       ) : null}
       <span className="lm-dc-opt__text">
+        <PickedBy option={option.id} />
         <span className="lm-dc-opt__label" dir="auto">
           {option.label}
         </span>
@@ -539,6 +549,7 @@ function OwnWords({ ask }: { ask: LabAsk }) {
   const unsaid = useLab((s) => s.unsaid);
   const text = own?.text ?? "";
   const mine = saying?.ask === ask.id;
+  const note = useId();
   const why = unsaid?.ask === ask.id ? unsaid.why : "";
   const waits = !!move || mine;
   const send = () => {
@@ -577,8 +588,10 @@ function OwnWords({ ask }: { ask: LabAsk }) {
           {why}
         </p>
       ) : null}
+      {own?.from ? <Proposed id={note} from={own.from} /> : null}
       <textarea
         ref={ref}
+        aria-describedby={own?.from ? note : undefined}
         className="lm-dc-say__in lm-lab-own__in"
         rows={2}
         dir={text ? "auto" : undefined}

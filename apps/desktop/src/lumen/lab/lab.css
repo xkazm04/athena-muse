@@ -1474,6 +1474,28 @@
   gap: 6px 18px;
 }
 
+/* who else may be asked, at the end of the line */
+[data-lumen] .lm-lab-ways > .lm-cs {
+  margin-inline-start: auto;
+}
+/* the rings stand beside the answer's name, in the page's direction whatever the name's own is, and make no line higher */
+[data-lumen] .lm-lab-opt .lm-dc-opt__text:has(> .lm-cs-picks) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+[data-lumen] .lm-lab-opt .lm-dc-opt__text > .lm-cs-picks {
+  grid-area: 1 / 2;
+  align-self: start;
+  margin-block: -3px;
+  margin-inline-start: 8px;
+}
+[data-lumen] .lm-lab-opt .lm-dc-opt__text > .lm-cs-picks ~ * {
+  grid-column: 1 / -1;
+}
+[data-lumen] .lm-lab-opt .lm-dc-opt__text > .lm-cs-picks + .lm-dc-opt__label {
+  grid-area: 1 / 1;
+}
+
 /* one rule over the person's own words, theirs */
 [data-lumen] .lm-lab-panel .lm-dc__body[data-whole]:has(+ .lm-lab-own) {
   border-block-end-color: transparent;

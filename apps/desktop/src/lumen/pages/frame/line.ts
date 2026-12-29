@@ -42,6 +42,8 @@ export type Heard =
   | { type: "past"; id: number; press: number; of: string; title: string; x: number; y: number; last?: { field: string; day: string } }
   /** Where the page stands: "home", "view:key" or "take:paper". */
   | { type: "view"; id: number; at: string; places?: true }
+  /** The answer to `quiet`: somebody is at the page, or something on it is not kept yet. */
+  | { type: "quiet"; id: number; busy: boolean }
   | { type: "tried"; id: number; said: Record<string, unknown> };
 
 export type What = "waiting" | "kept" | "copied" | "sent" | "not_sent";
@@ -56,6 +58,7 @@ export type Told =
   | { type: "day"; day: string }
   | { type: "open"; to: string }
   | { type: "back" }
+  | { type: "quiet" }
   | { type: "yours"; yours: boolean }
   | ({ type: "try"; what: string } & Record<string, unknown>);
 
@@ -153,6 +156,8 @@ export function read(m: unknown): Heard | null {
       const l = isRaw(m.last) && DAY.test(String(m.last.day)) ? { last: { field: String(m.last.field), day: String(m.last.day) } } : {};
       return { type: "past", id, press, of: String(m.of), title: words(m.title, 200), x, y, ...l };
     }
+    case "quiet":
+      return { type: "quiet", id, busy: m.busy !== false };
     case "tried":
       return { type: "tried", id, said: m };
     default:

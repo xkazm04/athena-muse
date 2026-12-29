@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
@@ -146,10 +146,27 @@ def _block(ref: str, kind: Any, spec: Any, numbers: list[HostFigure], rows: list
     return {"id": ref, "kind": kind, "title": spec["label"], "figures": numbers, "rows": rows, "more": 0}
 
 
-def filled(sentence: str, now: list[OwnFigureValue]) -> str:
-    """A sentence of hers with the numbers in it, where no window puts them in ("{left} left to do")."""
-    by = {f["id"]: said(f.get("value")) or "not known" for f in now}
-    return re.sub(r"\{([a-z0-9_:.-]+)\}", lambda m: by.get(m[1], m[0]), sentence, flags=re.IGNORECASE)
+def filled(
+    sentence: str, now: list[OwnFigureValue], records: Sequence[PageRecord] = (), own: OwnSet | None = None
+) -> str:
+    """A sentence of hers with the numbers in it, where no window puts them in ("{left} left to do",
+    "{value:rate} an hour"). With `own` a sum of money has its currency behind it."""
+    money = {x["key"]: x.get("unit", "") for x in own["figures"]} if own else {}
+    money |= {f"value:{v['key']}": v.get("unit", "") for v in own["values"]} if own else {}
+
+    def as_said(key: str, value: object) -> str:
+        unit = money.get(key, "")
+        return (
+            f"{said(value)} {unit}" if value is not None and re.fullmatch("[A-Z]{3}", unit) else said(value)
+        )
+
+    by = {f["id"]: as_said(f["key"], f.get("value")) or "not known" for f in now}
+    by |= {
+        (key := f"value:{r['key']}"): as_said(key, r["fields"].get("value"))
+        for r in records
+        if r["kind"] == "value"
+    }
+    return re.sub(r"\{([^{}\s]+)\}", lambda m: by.get(m[1], m[0]), sentence)
 
 
 def lines(h: Held) -> list[str]:

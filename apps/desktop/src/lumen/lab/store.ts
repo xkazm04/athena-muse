@@ -5,7 +5,7 @@
 
 import { create } from "zustand";
 import * as api from "../../lib/api";
-import type { AppEvent, ChangeWay, Lab, LabAsk, LabChange, LabMoved, LabOption, LabRound, LabSummary } from "../../lib/contract";
+import type { AppEvent, ChangeWay, KeyProvider, Lab, LabAsk, LabChange, LabMoved, LabOption, LabRound, LabSummary } from "../../lib/contract";
 import { DaemonError } from "../../lib/daemon";
 import { joined } from "../../lib/joined";
 import { lumenRoute } from "../../main/route";
@@ -63,7 +63,7 @@ interface LabState {
   /** The offer they are answering, part by part, until their next step of another kind. */
   offered: Offered | null;
   /** A question's own box: what stands in it, kept while it or the panel is closed. */
-  own: { ask: string; text: string; open: boolean } | null;
+  own: { ask: string; text: string; open: boolean; /** Whose proposal it still is, word for word. */ from?: KeyProvider } | null;
   /** What stands in the boxes of other questions, by question. */
   aside: Readonly<Record<string, string>>;
   /** Words that were not taken, and why. */
@@ -366,9 +366,16 @@ export async function say(text: string, about: readonly string[] = [], ask?: str
 /** The person writes their own answer to a question, or opens the box for it. */
 export const write = (ask: string, text?: string): void =>
   useLab.setState((s) => {
-    if (s.own?.ask === ask) return { own: { ask, text: text ?? s.own.text, open: true } };
+    if (s.own?.ask === ask) return { own: { ...(text === undefined ? s.own : { ask, text }), open: true } };
     return { own: { ask, text: text ?? s.aside[ask] ?? "", open: true }, aside: s.own?.text ? { ...s.aside, [s.own.ask]: s.own.text } : s.aside };
   });
+/** Another maker's answer goes into the person's own words, to change and send; what they had written stays before it. */
+export function take(ask: string, text: string, from: KeyProvider): void {
+  const { own, aside } = useLab.getState();
+  const had = ((own?.ask === ask ? own.text : aside[ask]) ?? "").trim();
+  write(ask, had && had !== text ? `${had}\n${text}` : text);
+  if (!had || had === text) useLab.setState((s) => ({ own: s.own && { ...s.own, from } }));
+}
 /** They leave it; what they wrote is there when they come back to it. */
 export const leaveOwn = (): void => useLab.setState((s) => ({ own: s.own && { ...s.own, open: false }, unsaid: null }));
 

@@ -57,5 +57,5 @@ A fourth permission, **use the apps this computer offers** (`apps`), lets a pair
 ## Work
 
 A computer paired with the grant `work` may have pieces of a swarm done here, and only for a project where that was agreed
-on this computer ([Swarms](swarms.md#work-on-a-paired-computer), ADR 0180). A pairing made before the grant was there
+on this computer ([Swarms](swarms.md#work-on-a-paired-computer), ADR 0188). A pairing made before the grant was there
 has to be made again. A phone and a friend's computer never get it.

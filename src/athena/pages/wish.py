@@ -1,0 +1,218 @@
+"""A wish about the page itself: her changes to its code become a version of their own, tried by the window
+like any other and shown as soon as it opens (`run`). What was told with it stands at once; one Undo takes
+both. A wish whose page does not open is put away: the page before it was never gone, and the words come
+back."""
+
+from __future__ import annotations
+
+import json
+import re
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Any, cast
+
+from athena import clock
+from athena.codes import phrase, said
+from athena.contracts import OwnSet, PageFinding, PagePromise, PageRecord
+from athena.errors import ApiError
+from athena.pages import box, edits, runs, versions
+from athena.pages import promise as promised
+
+if TYPE_CHECKING:
+    from athena.app import Daemon
+
+_REMOVES = re.compile(r"\bathena\.remove\(\s*([\"'`])(\w+)\1")
+_SETS = re.compile(r"\bathena\.set\(\s*([\"'`])([\w-]+)\1")
+_PUTS = re.compile(r"\bathena\.put\(\s*([\"'`])(\w+)\1\s*,\s*null\b")
+
+
+@dataclass(frozen=True)
+class Changed:
+    """The page as it would be, and what its code may read, show and change then."""
+
+    html: str
+    promise: PagePromise
+    n: int  # the version it was made from
+
+
+def changed(
+    text: str, html: str, n: int, promise: PagePromise, own: OwnSet
+) -> tuple[Changed | None, list[str]]:
+    """The page with the changes in her answer, or why they do not fit; neither where there are none."""
+    found = edits.parsed(text)
+    if not found:
+        return None, []
+    if not n:
+        return None, ["there is no page of yours yet: give no changes to code"]
+    new = edits.applied(html, found)
+    if new.bad:
+        return None, new.bad
+    return Changed(new.html, wider(promise, own, new.html, [e.new for e in found]), n), []
+
+
+def wider(promise: PagePromise, own: OwnSet, html: str, news: Iterable[str]) -> PagePromise:
+    """The promise with what the changes ask for besides: only what the project keeps, and never less than
+    before."""
+    text = "\n".join(news)
+
+    def named(key: str, where: str = html) -> bool:
+        return re.search(rf"[\"'`]{re.escape(key)}[:\"'`]", where) is not None
+
+    def word(key: str) -> bool:
+        return re.search(rf"(?<![\w-]){re.escape(key)}(?![\w-])", text) is not None
+
+    out = cast(PagePromise, json.loads(json.dumps(promise)))
+    out["figures"] += [f["key"] for f in own["figures"] if f["key"] not in out["figures"] and named(f["key"])]
+    out["lists"] += [x["key"] for x in own["lists"] if x["key"] not in out["lists"] and named(x["key"])]
+    reads, changes = out["reads"], out["changes"]
+
+    def may(kind: str, names: Iterable[str]) -> None:
+        there = changes.get(kind, [])
+        if more := [x for x in dict.fromkeys(names) if x not in there]:
+            changes[kind] = [*there, *more]
+
+    for k in own["kinds"]:
+        kind, fields = k["key"], [f["key"] for f in k["fields"] if not f.get("retired")]
+        if kind not in reads and not named(kind, text):
+            continue
+        more = [f for f in fields if f not in reads.get(kind, []) and word(f)]
+        if more or kind not in reads:
+            reads[kind] = [*reads.get(kind, []), *more]
+        written = [
+            f
+            for m in promised._WRITES.finditer(text)
+            if m[2] == kind
+            for f in promised._written(text, m.end() - 1)
+        ]
+        may(kind, [f for f in written if f in fields])
+        may(kind, ["+" for m in _PUTS.finditer(text) if m[2] == kind])
+        may(kind, ["-" for m in _REMOVES.finditer(text) if m[2] == kind])
+    values = {v["key"] for v in own["values"]}
+    may("value", [m[2] for m in _SETS.finditer(text) if m[2] in values])
+    return out
+
+
+def worse(
+    new: Changed,
+    own: OwnSet,
+    records: Sequence[PageRecord],
+    was: tuple[str, OwnSet, PagePromise, Sequence[PageRecord]],
+) -> list[str]:
+    """What her code would do that it must not, and did not do before."""
+    before = counts(promised.check(was[0], was[1], was[2], was[3]))
+    found = promised.check(new.html, own, new.promise, records)
+    now = counts(found)
+    return [f.get("line", "") for f in found if now.get(f["check"], 0) > before.get(f["check"], 0)]
+
+
+def counts(found: Iterable[PageFinding]) -> dict[str, int]:
+    from athena.pages import run
+
+    return run._faults(found)
+
+
+# --- its way through the run -----------------------------------------------------------------------------
+
+
+def free(daemon: Daemon, space_id: str) -> None:
+    """Whether a wish can begin: not while another one, or a whole new page, is still on its way."""
+    now = runs.get(daemon.store, space_id)
+    if now is None or now.state != "running":
+        return
+    if now.body["anew"] or ("wish" in now.body and not now.body["opened"]):
+        raise ApiError("space_busy", said("own.say.trying"))
+
+
+def begin(daemon: Daemon, space_id: str, new: Changed, words: str, line: int) -> int:
+    """Keeps the version and gives it to the window to try, inside the caller's transaction. `line`: what was
+    told with it, 0 for nothing. What was still being mended goes on with this one."""
+    from athena.own import kinds
+
+    free(daemon, space_id)
+    old = runs.get(daemon.store, space_id)
+    own, records = kinds.of(daemon, space_id), kinds.records(daemon, space_id)
+    made = versions.add(daemon, space_id, new.html, new.promise, by="athena", asked=words)
+    versions.found(daemon, space_id, made["n"], promised.check(new.html, own, new.promise, records))
+    going = old is not None and old.state == "running"
+    if old is not None and "wish" in old.body:
+        old.body["wish"]["was"] = None  # one step back is enough
+    body = runs.fresh(new.n, new.promise)
+    body.update(phase="trying", n=made["n"], ours=[made["n"]])
+    body["scene"] = old.body["scene"] if old else versions.drawings(daemon, space_id, new.n).get("scene", "")
+    body["wish"] = {
+        "words": words,
+        "line": line,
+        "faults": {} if going else counts(versions.version(daemon, space_id, new.n)["found"]),
+        "was": [old.state, old.body, old.started, old.ended] if old else None,
+    }
+    runs.put(daemon.store, space_id, runs.Row("running", body, clock.now_iso()))
+    return made["n"]
+
+
+def left(body: Mapping[str, Any], faults: dict[str, int]) -> dict[str, int]:
+    """What a run still has to mend: of a wish only what the page before it did not have."""
+    if "wish" not in body:
+        return faults
+    had = body["wish"]["faults"]
+    return {check: n for check, n in faults.items() if n > had.get(check, 0)}
+
+
+def given_up(daemon: Daemon, space_id: str, now: runs.Row) -> bool:
+    """The page of a wish does not open. The run before it stands again, and the words go back to the box."""
+    wish = now.body.get("wish")
+    if wish is None:
+        return False
+    for n in now.body["ours"]:
+        versions.drop(daemon, space_id, n)
+    held = box.get(daemon, space_id)
+    why = phrase("pages.run.wish_kept" if wish["line"] else "pages.run.wish")
+    held.body["back"] = {
+        "id": now.body["id"],
+        "words": wish["words"],
+        "why": why,
+        "day": clock.now_iso()[:10],
+    }
+    box.put(daemon, space_id, held)
+    if wish["was"]:
+        now.state, now.body, now.started, now.ended = wish["was"]
+    else:
+        del now.body["wish"]
+        now.state, now.ended = "done", clock.now_iso()
+    return True
+
+
+def used(daemon: Daemon, space_id: str, body: dict[str, Any]) -> None:
+    """A version of the wish took the place: its line and the one of what was told with it go back together,
+    and a mend of it goes back with both."""
+    wish, line = body.get("wish"), body["line"]
+    if wish is None or not line:
+        return
+
+    def ties(n: int, to: int) -> None:
+        daemon.store.run(
+            "UPDATE page_changes SET of = ? WHERE space_id = ? AND n = ?", (json.dumps([to]), space_id, n)
+        )
+
+    if not wish["line"]:
+        wish["line"] = line
+        return
+    ties(line, wish["line"])
+    if not wish.get("tied"):
+        ties(wish["line"], line)
+        wish["tied"] = True
+
+
+def undone(daemon: Daemon, space_id: str, lines: set[int]) -> None:
+    """The person took back what they had wished before its page was there: it comes no more."""
+    now = runs.get(daemon.store, space_id)
+    wish = now.body.get("wish") if now else None
+    if now is None or not wish or wish["line"] not in lines or wish.get("tied"):
+        return
+    page = versions.used(daemon, space_id)
+    if page is None or page["n"] in now.body["ours"]:
+        return
+    for n in now.body["ours"]:
+        versions.drop(daemon, space_id, n)
+    now.body["ready"] = None
+    now.state, now.ended = "done", clock.now_iso()
+    runs.put(daemon.store, space_id, now)

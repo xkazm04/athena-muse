@@ -7,6 +7,8 @@
   delete window.__athenaIn;
   const one = (l) => [...new Set(l)], sq = (w) => String(w ?? "").replace(/\s+/g, " ").trim(), short = (w, n = 50) => (sq(w).length > n ? `${sq(w).slice(0, n)}...` : sq(w));
   const wait = (ms) => new Promise((d) => setTimeout(d, ms)), drawn = () => new Promise((d) => { const t = setTimeout(d, 120); requestAnimationFrame(() => requestAnimationFrame(() => { clearTimeout(t); d(); })); });
+  /** What still moves stands where it goes: words that fade in are not pale, however few pictures this computer draws. */
+  const settled = () => { for (const a of document.getAnimations()) try { a.finish(); } catch { /* it never ends: what it shows is what stands there */ } };
   const seen = (e) => e.checkVisibility({ opacityProperty: true, visibilityProperty: true });
   const idOf = (r) => `${r.kind}:${r.key}`, titleOf = (r) => { const k = In.set.kinds.find((x) => x.key === r.kind); return k ? sq(r.fields[k.title]) : ""; };
   const RAW = /\b20\d\d-\d\d-\d\d\b/;
@@ -63,6 +65,8 @@
   /** What is left of a line of words once every box around it has hidden its part; a line's box is taller than its letters. */
   const left = (x, q) => { const d = Math.min(x.size * 0.22, (q.bottom - q.top) * 0.22); let [l, r, t, b] = [q.left, q.right, q.top + d, q.bottom - d]; for (const { b: c } of around(x.p)) { l = Math.max(l, c.left); r = Math.min(r, c.right); t = Math.max(t, c.top); b = Math.min(b, c.bottom); } return r - l > 1 && b - t > 1 ? { l, r, t, b } : null; };
   /** Something opaque lies over the middle of it: a card that is open. */
+  /** What lies over a page on a ground of its own (a day picker, a card) stands beside its words, and hides some of them. */
+  const afloat = (x, y) => { for (let e = x.p; e && !e.contains(y.p); e = e.parentElement) { const s = getComputedStyle(e); if (/absolute|fixed/.test(s.position) && colour(s.backgroundColor)[3] > 0.85) return true; } return false; };
   const covered = (x, q) => { const cx = (q.l + q.r) / 2, cy = (q.t + q.b) / 2, top = x.p.getRootNode().elementFromPoint(cx, cy); if (!top || top === x.p || top.contains(x.p) || x.p.contains(top) || x.cs.pointerEvents === "none") return false; for (let e = top; e && !e.contains(x.p); e = e.parentElement) { const s = getComputedStyle(e); if (s.backgroundImage !== "none" || colour(s.backgroundColor)[3] > 0.85) return true; } return false; };
 
   /** The words stand out of the box that is drawn around them. */
@@ -99,9 +103,12 @@
     for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length && boxes[j].q.t < boxes[i].q.b; j++) {
       const a = boxes[i], b = boxes[j]; if (a.x.p === b.x.p) continue;
       const w = Math.min(a.q.r, b.q.r) - Math.max(a.q.l, b.q.l), h = Math.min(a.q.b, b.q.b) - Math.max(a.q.t, b.q.t);
-      if (w > 2 && h > 2 && w * h > 0.08 * Math.min(area(a.q), area(b.q)) && !covered(a.x, a.q) && !covered(b.x, b.q)) lying.push(`${short(a.x.t, 30)} / ${short(b.x.t, 30)}`);
+      if (w > 2 && h > 2 && w * h > 0.08 * Math.min(area(a.q), area(b.q)) && !covered(a.x, a.q) && !covered(b.x, b.q)) {
+        const both = { l: Math.max(a.q.l, b.q.l), r: Math.min(a.q.r, b.q.r), t: Math.max(a.q.t, b.q.t), b: Math.min(a.q.b, b.q.b) }; // what covers a long line may hide its end only
+        if (!covered(a.x, both) && !covered(b.x, both)) lying.push(`${short(a.x.t, 30)} / ${short(b.x.t, 30)}`);
+      }
       // two labels on one line with nothing between them are read as one word
-      else if (h > 0.6 * Math.min(a.q.b - a.q.t, b.q.b - b.q.t) && w > -0.2 * Math.min(a.x.size, b.x.size) && w <= 14 && [a, b].every((y) => /\p{L}{3}/u.test(y.x.t)) && block(a.x.p) !== block(b.x.p) && !covered(a.x, a.q) && !covered(b.x, b.q)) lying.push(`${short(a.x.t, 30)} runs into ${short(b.x.t, 30)}`);
+      else if (h > 0.6 * Math.min(a.q.b - a.q.t, b.q.b - b.q.t) && w > -0.2 * Math.min(a.x.size, b.x.size) && w <= 14 && [a, b].every((y) => /\p{L}{3}/u.test(y.x.t)) && block(a.x.p) !== block(b.x.p) && !afloat(a.x, b.x) && !afloat(b.x, a.x) && !covered(a.x, a.q) && !covered(b.x, b.q)) lying.push(`${short(a.x.t, 30)} runs into ${short(b.x.t, 30)}`);
     }
     return { small, marks, cut, broken, lying, pale, bad, raw };
   };
@@ -219,8 +226,8 @@
   const moved = (a, b) => ({ changed: [...b.keys()].filter((id) => a.has(id) && a.get(id) !== b.get(id)), made: [...b.keys()].filter((id) => !a.has(id)), gone: [...a.keys()].filter((id) => !b.has(id)) });
   /** The choices of a record that were changed, in words. */
   const chosen = (before, of) => { const r = In.rows().get(of), kind = In.set.kinds.find((k) => k.key === r?.kind), old = new Map(JSON.parse(before.get(of) ?? "[]")); return (kind?.fields ?? []).filter((f) => f.type === "choice" && r.fields[f.key] && r.fields[f.key] !== old.get(f.key)).map((f) => `${f.label ?? f.key}: ${r.fields[f.key]}`); };
-  /** New records of one kind that are the same in every word. */
-  const twins = (made, now) => made.filter((id, i) => made.slice(0, i).some((o) => o.split(":")[0] === id.split(":")[0] && now.get(o) === now.get(id))).map((id) => short(titleOf(In.rows().get(id)) || id, 40));
+  /** New records of one kind that are the same in every word; two values are two things, whatever they hold. */
+  const twins = (made, now) => made.filter((id, i) => !id.startsWith("value:") && made.slice(0, i).some((o) => o.split(":")[0] === id.split(":")[0] && now.get(o) === now.get(id))).map((id) => short(titleOf(In.rows().get(id)) || id, 40));
   /** The fields that are written together, and what stands beside them: their form, or the nearest box that holds a button too. */
   const group = (e) => { let a = e.form ?? e.parentElement; for (let i = 0; !e.form && i < 4 && a && a !== document.body && !a.querySelector("button,select"); i++) a = a.parentElement; return a ?? document.body; };
   const put = (e, w) => {
@@ -327,7 +334,7 @@
       return { ...b, ...Object.fromEntries(KEYS.map((k) => [k, b[k].filter((t) => a[k].includes(t))])), wide: Math.min(a.wide, b.wide) };
     },
     async once({ first }) {
-      await drawn();
+      await drawn(); settled();
       const all = texts(), w = words(all), root = document.documentElement, onPaper = In.views().at.startsWith("take:"); // on a paper the marks of the screen do not count
       return { ...Object.fromEntries(Object.entries(w).map(([k, l]) => [k, one(l).slice(0, 12)])), nameless: one(controls().filter((e) => !named(e)).map((e) => short(e.outerHTML, 70))).slice(0, 8), wide: Math.max(0, root.scrollWidth - innerWidth), ...(onPaper ? { lists: [], figures: [], unmarked: [] } : { lists: lists().slice(0, 6), figures: [...figures(), ...typedFigure(all)].slice(0, 6), unmarked: one(unmarked(all)).slice(0, 8) }), ...(first ? { keptFrom: keptFrom().slice(0, 6), typedIn: typedIn().asked.slice(0, 6), names: typedIn().names.slice(0, 40) } : { keptFrom: [], typedIn: [], names: [] }), keys: one(keyless()).slice(0, 8), veiled: one(veiled()).slice(0, 8), bare: one(bare(all)).slice(0, 6), beside: one([...beside(all), ...besideValue(all)]).slice(0, 6), turned: one(turned(all)).slice(0, 6), minus: lines().filter((t) => /(^|\s)[-−]\d+ (day|hour|week|month|min)|\bin [-−]\d/.test(t)).slice(0, 4), many: all.length, markup: document.title === "1" || document.querySelector("img[src=x]") ? ["a name with < and > in it became a part of the page"] : [] };
     },

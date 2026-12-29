@@ -99,3 +99,7 @@ class ExportLeftOut(TypedDict):
 #: in the signature), the person's own words as Athena read them, or an earlier build-up of the project
 #: it grows (asked again only if it changed).
 AnswerSource = Literal["you", "athena", "assumed", "note", "memory"]
+
+#: How she changes what the two of them make, a design in Think lab or a project's page: `do` at once, with
+#: one step back; `ask` shows it first, in parts.
+ChangeWay = Literal["do", "ask"]

@@ -30,6 +30,7 @@ TAKEN: dict[str, tuple[str, dict[str, Any] | None]] = {
     "space_page_stop": ("POST", {}),
     "space_page_say": ("POST", {"words": "The law exam moved to the 14th", "about": ["exam:law"]}),
     "space_page_act": ("POST", ACT),
+    "space_page_mode": ("POST", {"change_mode": "ask"}),
     "space_page_carry": ("POST", {"changes": [1]}),
     "space_page_says": ("POST", {}),
     "space_page_changes": ("GET", None),
@@ -55,7 +56,8 @@ def at(key: str, space: str, n: str = "1") -> str:
     return ROUTES[key].replace("{id}", space).replace("{n}", n)
 
 
-@pytest.mark.parametrize("key", TAKEN)
+#: A file needs a data folder, which a daemon in memory has none of (`test_pages_take`).
+@pytest.mark.parametrize("key", [k for k in TAKEN if k != "space_page_take"])
 def test_each_route_answers_and_a_project_that_is_not_there_is_404(
     client: TestClient, daemon: Daemon, key: str
 ) -> None:
