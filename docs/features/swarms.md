@@ -3,7 +3,7 @@
 Built 28 December 2026. The person signs one plan; several contained agents work on its pieces at once, here and on
 paired computers; Athena judges, joins and replans within what was signed; the person gets chapters to sign one by one.
 Why it is so, and what was turned down: [the design](../concepts/swarms/README.md), ADRs
-[0192](../adr/0192-one-signed-plan-many-agents-chapters-at-the-end.md),
+[0195](../adr/0195-one-signed-plan-many-agents-chapters-at-the-end.md),
 [0193](../adr/0193-a-paired-computer-works-only-where-it-agreed.md) and
 [0194](../adr/0194-agents-work-in-a-sandbox-that-is-asked-first.md). A project without a folder
 has its swarm look something up instead: [Research](#research-a-question-for-a-swarm).
@@ -18,7 +18,7 @@ when one agent would do (`Swarm.alone`), and it can be signed all the same.
 
 ## The plan and what becomes of it
 
-What happens is decided in `athena.swarm` ([ADR 0192](../adr/0192-one-signed-plan-many-agents-chapters-at-the-end.md)).
+What happens is decided in `athena.swarm` ([ADR 0195](../adr/0195-one-signed-plan-many-agents-chapters-at-the-end.md)).
 
 **The plan.** From a goal of the roadmap, one call of the project's engine without tools drafts pieces, areas, an
 order, two to six chapters and the way one test file is run. A file of the repository that the goal names is

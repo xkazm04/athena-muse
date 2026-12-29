@@ -356,6 +356,13 @@ CREATE TABLE IF NOT EXISTS page_boxes (
 CREATE TABLE IF NOT EXISTS fills (
   space_id TEXT PRIMARY KEY, state TEXT NOT NULL, body TEXT NOT NULL, change INTEGER, started TEXT NOT NULL,
   ended TEXT);
+CREATE TABLE IF NOT EXISTS makings (
+  space_id TEXT PRIMARY KEY, rev INTEGER NOT NULL, body TEXT NOT NULL, created TEXT NOT NULL,
+  updated TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS making_steps (
+  id TEXT PRIMARY KEY, space_id TEXT NOT NULL, n INTEGER NOT NULL, rev INTEGER NOT NULL,
+  who TEXT NOT NULL, what TEXT NOT NULL, body TEXT NOT NULL, created TEXT NOT NULL);
+CREATE UNIQUE INDEX IF NOT EXISTS making_steps_n ON making_steps (space_id, n);
 """ + "".join(
     # A twin's parts, one table each: `owner` is the twin (a turn's is its mission), `body` the row's JSON;
     # a preview's id is the hash of the voice it was written for.
@@ -503,6 +510,8 @@ COUNTED = (
     " MAX(m.rev) FROM records m WHERE m.space_id = r.space_id AND m.kind = 'own' AND m.key = r.key)"
     " AND json_extract(r.body, '$.gone'))))"
 )
+#: An Athena being made and every step of it (ADR 0192), by `space_id`: erased with the space.
+MAKING_TABLES = ("makings", "making_steps")
 
 #: Every table a twin keeps, each with `space_id`: erasing a space empties them (spaces.erase).
 TWIN_TABLES = (
@@ -616,6 +625,7 @@ _ADDED = (
     ("pages", "dropped", "INTEGER"),  # 1: a try that did not open or a mend that made it worse; never shown
     ("spaces", "partner_sight", "INTEGER"),  # 0 closed to it, 1 opened by the person; NULL by its engine
     ("spaces", "character", "TEXT"),  # ADR NEXT-a (lumen.md): how its page wears Lumen, JSON; NULL is none
+    ("spaces", "making", "INTEGER NOT NULL DEFAULT 0"),  # ADR 0192: 1 for an Athena being made
 )
 
 #: Indexes over columns `_ADDED` brings: what a shared project has not considered yet, in order written; and

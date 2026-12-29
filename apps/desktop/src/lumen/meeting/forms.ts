@@ -1,12 +1,13 @@
-// Her forms, as the meeting and Settings offer them (ADR 0109). The list is data: a form is an id of the
-// wire's `AthenaForm`, a row here, and a folder under `public/athenas/beings/`. Taking one away in these three
-// places is all it needs. The order here is the order of the row the person chooses from: neighbours are as
-// different as they can be, and the one she starts with stands first.
+// The eleven forms that come with the app, as the meeting and Settings offer them (ADR 0109). The list is data: a form
+// is an id of the wire's `BuiltInForm`, a row here, and a folder under `public/athenas/beings/`. Taking one away in
+// these three places is all it needs. The order here is the order of the row the person chooses from: neighbours are as
+// different as they can be, and the one she starts with stands first. Those on this computer beside them have no
+// row here: whoever may be either asks lumen/athenas/known.ts.
 
 import type { MessageKey } from "../locale/t";
-import type { AthenaForm } from "./types";
+import type { AthenaForm, BuiltInForm } from "./types";
 
-export const DEFAULT_FORM: AthenaForm = "flock";
+export const DEFAULT_FORM: BuiltInForm = "flock";
 
 /** The small sounds of the page, as `Sound` plays them. */
 export interface Chimes {
@@ -27,7 +28,7 @@ export interface FormInfo {
 
 const beats = (c: Chimes, at: readonly number[], play: (i: number) => void) => at.forEach((ms, i) => (ms ? c.later(ms, () => play(i)) : play(i)));
 
-export const FORMS: Record<AthenaForm, FormInfo> = {
+export const FORMS: Record<BuiltInForm, FormInfo> = {
   // wings, one after the other
   flock: {
     name: "meet.form.flock",
@@ -131,6 +132,12 @@ export const FORMS: Record<AthenaForm, FormInfo> = {
   },
 };
 
-export const ALL_FORMS = Object.keys(FORMS) as AthenaForm[];
+export const ALL_FORMS = Object.keys(FORMS) as BuiltInForm[];
 
-export const isForm = (v: unknown): v is AthenaForm => typeof v === "string" && v in FORMS;
+/** One of the eleven. */
+export const isBuiltIn = (v: unknown): v is BuiltInForm => typeof v === "string" && Object.hasOwn(FORMS, v);
+const OWN = /^x-[0-9a-f]{12}$/;
+/** The id of a package. Whether she is on this computer is another question. */
+export const isOwn = (v: unknown): v is string => typeof v === "string" && OWN.test(v);
+/** Somebody who can be worn. */
+export const isForm = (v: unknown): v is AthenaForm => isBuiltIn(v) || isOwn(v);

@@ -268,7 +268,7 @@ AN_ORDER = Fence(
 
 A_SWARM = Fence(
     None,
-    "a swarm's own calls (ADR 0192): they offer no tools; a plan comes back checked and waits for the "
+    "a swarm's own calls (ADR 0195): they offer no tools; a plan comes back checked and waits for the "
     "signature, a review is one of three verdicts, and what an agent changed or claimed is only read",
 )
 

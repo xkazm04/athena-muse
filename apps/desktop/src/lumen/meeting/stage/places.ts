@@ -1,8 +1,9 @@
 // Where each form lies on the stage (ADR 0109): with her eyes where the eyes belong, as large as the oval asks for,
 // and how she lies on the line while she sleeps. All of it was measured in her picture and tuned by eye, in points of
-// that picture. A form that is cut goes with her row here.
+// that picture. A form that is cut goes with her row here. One who is not here has a rule (lumen/athenas/place.ts), and
+// whoever may be either asks lumen/athenas/known.ts.
 
-import type { AthenaForm, Light, Point, SleepPose } from "../types";
+import type { BuiltInForm, Light, Point, SleepPose } from "../types";
 import { OVAL, toPage, type View } from "./camera";
 import type { Lying } from "./painter";
 
@@ -41,7 +42,7 @@ function eyes([x, y]: Point, [x2, y2]: Point): Pick<PlaceOf, "eyes" | "middle" |
   return { eyes: between, middle: between, tilt: Math.atan2(y - y2, x2 - x) };
 }
 
-export const PLACE_OF: Record<AthenaForm, PlaceOf> = {
+export const PLACE_OF: Record<BuiltInForm, PlaceOf> = {
   flock: {
     ...eyes([918, 345], [1061, 308]),
     size: 16,

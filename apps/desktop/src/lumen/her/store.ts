@@ -11,6 +11,8 @@ export interface HerState {
   seen: SeatId | null;
   /** This form of hers could not be had. */
   missing: AthenaForm | null;
+  /** Somebody else than the one who is worn stands there while a page is about her: whoever was just made. */
+  guest: AthenaForm | null;
 }
 
-export const useHer = create<HerState>()(() => ({ her: null, seen: null, missing: null }));
+export const useHer = create<HerState>()(() => ({ her: null, seen: null, missing: null, guest: null }));

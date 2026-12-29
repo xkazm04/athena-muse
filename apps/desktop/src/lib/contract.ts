@@ -132,6 +132,221 @@ export type AnswerSource = "you" | "athena" | "assumed" | "note" | "memory";
  */
 export type ChangeWay = "do" | "ask";
 
+// === src/athena/contracts/athenas.py
+// Group `platform`: Athenas beside the eleven built in (ADR 0192): what a package of one holds, those
+// on this computer, the catalogue they come from, and how a package comes in and goes out.
+
+// --- a package -------------------------------------------------------------------------------------------
+// A zip of `manifest.json` and `look.webp`. One the owner of the app signed also holds the files its
+// `code` names and `signature.json`. A file or a key that is not named here makes it refused.
+
+export const ATHENA_FORMAT = "athena-package/1";
+export const ATHENA_NAME_MAX = 40;
+/** what she says of herself */
+export const ATHENA_LINE_MAX = 120;
+/** who made her */
+export const ATHENA_BY_MAX = 60;
+/**
+ * What she is made of. It decides how her picture is taken apart, how she moves and how she wakes up. There
+ * is one so far; the key stays in every format, so that another can come.
+ */
+export type AthenaMatter = "embers";
+/** fmt: skip */
+export type AthenaColour =
+  | "ember"
+  | "gold"
+  | "rose"
+  | "red"
+  | "violet"
+  | "blue"
+  | "cyan"
+  | "green"
+  | "silver"
+  | "white";
+export type AthenaPose = "front" | "turned_left" | "turned_right" | "looking_down" | "looking_up";
+export type AthenaCrop = "face" | "bust" | "half";
+export type AthenaFace = "plane" | "lines" | "matter";
+export type AthenaEyes = "iris" | "slit" | "lids" | "glow";
+export type AthenaHeart = "throat" | "chest" | "none";
+/** The recipes there are. `design`, a project's own page, is reserved: a file of that kind is refused. */
+export type RecipeId = "athena";
+/**
+ * What stands behind her. `built_in`: one of the eleven. `signed`: she may bring code, and the owner of the
+ * app signed exactly these files. `pictures`: a picture and numbers, drawn by the app's own code.
+ * `own_code`: a coding agent on this computer wrote her body here; she cannot leave it.
+ */
+export type AthenaTrust = "built_in" | "signed" | "pictures" | "own_code";
+export type AthenaCame = "built_in" | "made_here" | "catalogue" | "file";
+
+/**
+ * How she was made: the answers, each out of its list, so that somebody else can begin from them. No
+ * words of the person who made her are here.
+ */
+export interface AthenaMade {
+  recipe: RecipeId;
+  version: number;
+  matter: AthenaMatter;
+  colour: AthenaColour;
+  pose: AthenaPose;
+  crop: AthenaCrop;
+  face: AthenaFace;
+  eyes: AthenaEyes;
+  heart: AthenaHeart;
+}
+
+/** Nine heights each, from the inner to the outer end, in points of her picture. */
+export interface AthenaEye {
+  /** its two ends */
+  x: number[];
+  crease: number[];
+  /** the upper lid while it is open */
+  rim: number[];
+  shut: number[];
+  /** middle and radius: x, y, r */
+  iris: number[];
+}
+
+export interface AthenaMouth {
+  x: number[];
+  /** nine heights: the closed line */
+  seam: number[];
+  /** the two ends of the opening */
+  open: number[];
+  top: number[];
+  bottom: number[];
+  /** how far the chin sinks, nine depths */
+  fall: number[];
+  end: number;
+  height: number;
+}
+
+/** Where things are in her picture. All in its points, x to the right and y down. */
+export interface AthenaPlaces {
+  /** two, the left one of the picture first */
+  eyes: AthenaEye[];
+  mouth: AthenaMouth;
+  chin: number[];
+  crown: number[];
+  heart: number[];
+}
+
+/** `manifest.json` of a package, as the daemon wrote it again after checking it. */
+export interface AthenaManifest {
+  /** ATHENA_FORMAT */
+  format: string;
+  /** `x-` and twelve hex digits */
+  id: string;
+  name: string;
+  /** may be empty */
+  line: string;
+  /** what is random in her */
+  seed: number;
+  /** she has a form for the day; without it she stands in every light as at night */
+  day: boolean;
+  /** of her picture */
+  width: number;
+  height: number;
+  places: AthenaPlaces;
+  /** three, 0 to HUE_MAX: the light behind the app while she is worn */
+  hues?: number[];
+  /** of `pictures`; omitted when she brings a body of her own */
+  matter?: AthenaMatter;
+  made?: AthenaMade;
+  by?: string;
+  /** an SPDX id */
+  licence?: string;
+  /** of `signed` and `own_code`: her files, `being.js` first */
+  code?: string[];
+}
+
+// --- on this computer -----------------------------------------------------------------------------------
+
+/** One Athena, as a row or a page shows her. */
+export interface AthenaCard {
+  id: string;
+  trust: AthenaTrust;
+  came: AthenaCame;
+  /** Omitted for one built in, whose name and line the window has in the person's language. */
+  name?: string;
+  line?: string;
+  by?: string;
+  licence?: string;
+  matter?: AthenaMatter;
+  made?: AthenaMade;
+  bytes?: number;
+  /** sha256 over her files: which version this is */
+  digest?: string;
+  /** those the window has made; omitted when none */
+  films?: ("night" | "dusk" | "day")[];
+  /** the project she was made in, while there is one */
+  space_id?: string;
+  /** taken out of the catalogue after she came here */
+  withdrawn?: boolean;
+  /** why she cannot be shown */
+  broken?: string;
+  broken_code?: Phrase;
+}
+
+/**
+ * GET /athenas: the eleven, then the person's own, the newest last. `removed`: those that can be had back
+ * until Athena closes.
+ */
+export interface AthenaShelf {
+  athenas: AthenaCard[];
+  removed: AthenaCard[];
+}
+
+/**
+ * A package that was read and checked and is not installed. It waits under `offer` until it is taken or
+ * Athena closes.
+ */
+export interface AthenaOffer {
+  offer: string;
+  card: AthenaCard;
+  /** one with this id is here already, in another version */
+  replaces?: boolean;
+  /** exactly this one is here already */
+  here?: boolean;
+}
+
+/**
+ * POST /athenas/{id}/send: her package as a file on this computer, and the form that asks for it. Nothing
+ * was sent.
+ */
+export interface AthenaSend {
+  path: string;
+  form_url: string;
+  /** everything the file says about her */
+  card: AthenaCard;
+}
+
+// --- the catalogue --------------------------------------------------------------------------------------
+
+/**
+ * `shipped`: the list that came with the app, because the catalogue has no address yet. `offline`: the last
+ * one that was read, or the shipped one.
+ */
+export type CatalogueState = "shipped" | "fresh" | "offline";
+
+export interface CatalogueEntry {
+  card: AthenaCard;
+  /** installed, in this version */
+  here?: boolean;
+  /** installed, in an older version */
+  newer?: boolean;
+}
+
+/** GET /catalogue: read from its address only by this request, never by itself. */
+export interface Catalogue {
+  state: CatalogueState;
+  entries: CatalogueEntry[];
+  /** when it was read, ISO 8601 UTC */
+  read?: string;
+  /** with `offline` */
+  why?: string;
+  why_code?: Phrase;
+}
+
 // === src/athena/contracts/own.py
 // What a project keeps that is its own: kinds, values, figures, lists. One field a line, for the
 // generator gives a line's comment to its field.
@@ -1304,11 +1519,11 @@ export type LightBy = "hand" | "clock";
  */
 export type Effects = "auto" | "full" | "light";
 /**
- * ADR 0109: who Athena is on the screen. Each id is a folder of `apps/desktop/public/athenas/beings/` and
- * a row of the window's `meeting/forms.ts`. Taking one away in these three places is all it needs: a stored
- * form that is gone reads as the default.
+ * ADR 0109: the Athenas that come with the app. Each id is a folder of
+ * `apps/desktop/public/athenas/beings/` and a row of the window's `meeting/forms.ts`. Taking one away in
+ * these three places is all it needs: a stored form that is gone reads as the default.
  */
-export type AthenaForm =
+export type BuiltInForm =
   | "flock"
   | "breath"
   | "narrator"
@@ -1320,6 +1535,11 @@ export type AthenaForm =
   | "ink"
   | "battoulah"
   | "first";
+/**
+ * ADR 0192: who Athena is on the screen: a BuiltInForm, or the id of a package on this computer, `x-` and
+ * twelve hex digits. One that is not here any more stays chosen, and a window shows the default meanwhile.
+ */
+export type AthenaForm = BuiltInForm | string;
 /** ADR 0082: the language of the app's own words; the direction follows from it. */
 export type Locale = "en" | "ar";
 export type TextDirection = "ltr" | "rtl";
@@ -4175,6 +4395,8 @@ export interface SpaceSummary {
   built_up?: boolean;
   /** A design worked on in Think lab (GET /labs/{id}, ADR 0101); omitted for every other project. */
   lab?: boolean;
+  /** An Athena is made in it (GET /makings/{id}, ADR 0192); omitted for every other project. */
+  making?: boolean;
   /**
    * Nothing is in it yet (ADR 0106): no record, file, site, app or twin, and, where no build-up made it, no
    * word said or kept. Omitted otherwise, for an open-ended project, whose `goals` say how it stands, and
@@ -6163,8 +6385,11 @@ export const VARIANTS: Readonly<Partial<Record<BlockKind, readonly PartVariant[]
 };
 /** a checklist line's group head (ItemBody.group) */
 export const ITEM_GROUP_MAX = 40;
-/** Where a picture came from: a site's page it was read from, or drawn by a generator. The window labels each. */
-export type PictureOrigin = "site" | "generated";
+/**
+ * Where a picture came from: a site's page it was read from, or drawn by a generator. The window labels each.
+ * own: the person brought it
+ */
+export type PictureOrigin = "site" | "generated" | "own";
 
 /** A picture an option, a tile or a detail shows, served by the daemon, and where it came from. */
 export interface PictureRef {
@@ -8586,7 +8811,10 @@ export type AppEventType =
   // a page of her own (wave 1)
   | "page_changed"
   | "fill_changed"
-  | "consult_changed";
+  | "consult_changed"
+  // ADR 0192
+  | "athenas_changed"
+  | "making_changed";
 
 /** One run of a schedule that found something new or saw a figure change: told once, by the run. */
 export interface FindsNotice {
@@ -8631,6 +8859,8 @@ export interface FindsNotice {
  * `waits` when its paper is written and waits for the signature.
  * standing_changed: nothing more (the computer is kept awake or let go, went on or off mains, or the person
  * answered whether it may be: read `/standing` again).
+ * athenas_changed: nothing more (one came, went, or has her films now: read `/athenas` again).
+ * making_changed: `space_id`, `making_rev` (read that making again unless the revision drawn is newer).
  * partner: `space_id` (always core), `turn_id`, and `nudge` when it is one to tell the person of: she said
  * something first, or a task handed over to a project ended.
  * page_changed: `space_id`, `page_state`, and `page_n` when a version came into use (what she is doing on
@@ -8682,6 +8912,8 @@ export interface AppEvent {
   session?: VoiceNote;
   /** lab_changed */
   lab_rev?: number;
+  /** making_changed */
+  making_rev?: number;
   /** buildup_changed */
   buildup_id?: string;
   /** buildup_changed */
@@ -8805,7 +9037,7 @@ export type HomeWaitKind =
   | "card"
   /** a talk about a new project is over, and its paper waits for the signature */
   | "paper"
-  /** a question of hers that is open, in a need or a project */
+  /** a question of hers that is open, in a need or a project, or in the making of an Athena */
   | "ask"
   /** what stands on a project's page is behind its day and still open */
   | "behind"
@@ -8891,7 +9123,8 @@ export interface HomeWait {
   space_id: string;
   /**
    * The card, receipt, build-up, turn, record or routine it is about; of what stands on a page the first
-   * record, "kind:key". "" where it is sealed, and where it is about several projects.
+   * record, "kind:key". "" where it is sealed, and where it is about several projects; of a making its
+   * project.
    */
   ref: string;
   /**
@@ -9613,6 +9846,237 @@ export interface LabRounds {
   rounds: LabRound[];
 }
 
+// === src/athena/contracts/makings.py
+// Group `projects`: an Athena of one's own, made by talking (ADR 0192): the recipe, one making of it.
+
+/**
+ * The one switch of it all (ADR 0192). Off, nothing in the app leads to a making and its limits stand in
+ * no list of settings; what was made already goes on working. Its own code and tests do not look at it.
+ */
+export const MAKING_OPEN = false;
+
+export const RECIPE_FORMAT = "athena-recipe/1";
+/** who she is, in the person's words */
+export const MAKING_WHO_MAX = 300;
+/** what the person says at once */
+export const MAKING_WORDS_MAX = 1000;
+/** bytes of a picture the person brings */
+export const MAKING_UPLOAD_MAX = 20_000_000;
+/** The steps a recipe may name, and there are no others. */
+export type RecipeStep = "talk" | "rounds" | "alive" | "day" | "finish";
+export type RecipeKind = "athena";
+export type MakingStep = "talk" | "rounds" | "alive" | "day" | "finish" | "done";
+/** What is decided one by one, each out of its list. The person's own words (`who`) are apart. */
+export type MakingField = "matter" | "colour" | "pose" | "crop" | "face" | "eyes" | "heart";
+/**
+ * Why she cannot come alive from a picture: it is too bright, she runs over its edge, she is one lit surface
+ * instead of pieces, there are too few pieces, or no eyes and mouth were found.
+ */
+export type MakingWhyNot = "bright" | "edge" | "surface" | "sparse" | "face";
+/**
+ * `pictures`: a round. `lids`: the same picture with closed eyes and an open mouth, which tells where
+ * they are.
+ */
+export type MakingDoingWhat = "talk" | "pictures" | "lids";
+/** Who draws: the person's ChatGPT plan through Codex, their own OpenAI key, nobody (they bring pictures). */
+export type MakingDrawer = "codex" | "openai" | "scripted" | "none";
+
+export interface Recipe {
+  id: RecipeId;
+  kind: RecipeKind;
+  version: number;
+  steps: RecipeStep[];
+}
+
+/** GET /recipes. */
+export interface RecipeList {
+  recipes: Recipe[];
+  /** as a making that begins now would find it */
+  draws: MakingDraws;
+}
+
+/** What is decided so far; the rest is omitted, and Athena picks it when a round is drawn. */
+export interface MakingChosen {
+  matter?: AthenaMatter;
+  colour?: AthenaColour;
+  pose?: AthenaPose;
+  crop?: AthenaCrop;
+  face?: AthenaFace;
+  eyes?: AthenaEyes;
+  heart?: AthenaHeart;
+}
+
+export interface MakingOption {
+  /** one of the field's list, or `any`: Athena decides, and the field stays open */
+  value: string;
+  label: string;
+  label_code?: Phrase;
+  says?: string;
+  says_code?: Phrase;
+}
+
+/** What Athena asks now. Words of the person's answer it as well as an option does. */
+export interface MakingAsk {
+  /** a field of the talk, `who`, `draw`, `round`, `alive`, `day` or `name` */
+  id: string;
+  text: string;
+  text_code?: Phrase;
+  /** what an option decides; omitted when she asks for words */
+  field?: MakingField;
+  options: MakingOption[];
+  /** the value she would take */
+  advise?: string;
+}
+
+/** One picture of a round. `fits` is there once a window has looked at it. */
+export interface MakingPicture {
+  picture: PictureRef;
+  /** what it was drawn with; empty for one the person brought */
+  chosen: MakingChosen;
+  /** the person brought it */
+  own?: boolean;
+  fits?: boolean;
+  why_not?: MakingWhyNot;
+}
+
+export interface MakingRound {
+  n: number;
+  /** ISO 8601 UTC */
+  at: string;
+  pictures: MakingPicture[];
+  /** what the person said was to be different */
+  wish?: string;
+  /** the picture_id this round began from */
+  like?: string;
+  /** pictures that could not be drawn */
+  missing?: number;
+  /** what it cost, when it was billed */
+  usd?: number;
+}
+
+export interface MakingKept {
+  picture_id: string;
+  /**
+   * The hidden second picture, once it is there: the same with closed eyes and an open mouth. She cannot
+   * come alive without it, since eyes found in one picture alone were sure and wrong for some.
+   */
+  lids?: PictureRef;
+}
+
+export interface MakingSaid {
+  by: "you" | "athena";
+  text: string;
+  /** a line she says by rule; never on the person's words or a model's */
+  text_code?: Phrase;
+  at: string;
+}
+
+export interface MakingDoing {
+  what: MakingDoingWhat;
+  since: string;
+  /** pictures: how many are there already */
+  n?: number;
+  /** pictures: how many there will be */
+  of?: number;
+  /** pictures: what those not there yet are drawn with */
+  trying?: MakingChosen[];
+}
+
+/** Who draws, and what the next round takes. `why`: why nobody does; own pictures always work. */
+export interface MakingDraws {
+  by: MakingDrawer;
+  /** of the next round */
+  pictures: number;
+  /** pictures this making may still draw */
+  left: number;
+  /** what the next round costs at most, on a key */
+  usd?: number;
+  /** the same for the second picture, which is drawn when one is kept */
+  usd_second?: number;
+  why?: string;
+  why_code?: Phrase;
+}
+
+export interface MakingTrouble {
+  what: MakingDoingWhat;
+  reason: string;
+  reason_code?: Phrase;
+}
+
+/** One Athena being made, a project of its own. `rev` grows with everything here. */
+export interface Making {
+  space_id: string;
+  recipe: RecipeId;
+  version: number;
+  rev: number;
+  step: MakingStep;
+  chosen: MakingChosen;
+  rounds: MakingRound[];
+  /** oldest first, the last forty */
+  said: MakingSaid[];
+  draws: MakingDraws;
+  /** the drawing words as they stand, for a drawing program elsewhere */
+  words: string;
+  /** the same for the second picture, once one is kept */
+  words_lids?: string;
+  can_undo: boolean;
+  who?: string;
+  ask?: MakingAsk;
+  doing?: MakingDoing;
+  /** She reads what the person said last; true also beside `doing`, since one may talk while she draws. */
+  reading?: boolean;
+  trouble?: MakingTrouble;
+  kept?: MakingKept;
+  /** with a form for the day or without; omitted until the person said */
+  day?: boolean;
+  /** herself, from the moment she is alive */
+  card?: AthenaCard;
+}
+
+/** POST /makings. `like`: an Athena here or in the catalogue whose answers it begins with. */
+export interface MakingNew {
+  recipe: RecipeId;
+  like?: string;
+}
+
+export interface MakingSayBody {
+  words: string;
+}
+
+export interface MakingChooseBody {
+  /** `who` takes `any` alone: anything else about her is said in words */
+  field: MakingField | "who";
+  value: string;
+}
+
+/** Another round. `like`: a picture of this making it is to begin from. */
+export interface MakingDrawBody {
+  like?: string;
+  wish?: string;
+}
+
+/** What a window saw in a picture. */
+export interface MakingLookedBody {
+  picture_id: string;
+  fits: boolean;
+  why_not?: MakingWhyNot;
+}
+
+export interface MakingKeepBody {
+  picture_id: string;
+}
+
+export interface MakingDayBody {
+  want: boolean;
+}
+
+export interface MakingFinishBody {
+  name: string;
+  line?: string;
+  /** she is worn from now on */
+  wear?: boolean;
+}
+
 // === src/athena/contracts/replay.py
 // Group `engines`: the examples the person judged, and engines set side by side on them.
 
@@ -10153,6 +10617,35 @@ export const ROUTES = {
   consult_take: "/consults/{id}/take",
   consult_makers: "/consult/makers",
   consult_maker: "/consult/makers/{maker}",
+  // Athenas beside the eleven, the catalogue and the recipe (ADR 0192). A making's `id` is its project.
+  // `{file}` may hold a slash: a signed one's files lie in folders.
+  // `athena_open`, `athena_film`, `making_picture` and `making_alive` take a file's bytes as the body.
+  athenas: "/athenas",
+  athena: "/athenas/{id}",
+  athena_file: "/athenas/{id}/files/{file}",
+  athena_film: "/athenas/{id}/films/{light}",
+  athena_restore: "/athenas/{id}/restore",
+  athena_package: "/athenas/{id}/package",
+  athena_send: "/athenas/{id}/send",
+  athena_open: "/athenas/open",
+  athena_take: "/athenas/offers/{offer}/take",
+  catalogue: "/catalogue",
+  catalogue_offer: "/catalogue/{id}/offer",
+  catalogue_picture: "/catalogue/{id}/picture",
+  recipes: "/recipes",
+  makings: "/makings",
+  making: "/makings/{id}",
+  making_say: "/makings/{id}/say",
+  making_choose: "/makings/{id}/choose",
+  making_draw: "/makings/{id}/draw",
+  making_picture: "/makings/{id}/pictures",
+  making_looked: "/makings/{id}/looked",
+  making_keep: "/makings/{id}/keep",
+  making_alive: "/makings/{id}/alive",
+  making_day: "/makings/{id}/day",
+  making_finish: "/makings/{id}/finish",
+  making_undo: "/makings/{id}/undo",
+  making_stop: "/makings/{id}/stop",
   // after delivery (ADR 0081)
   space_outcome: "/spaces/{id}/outcome",
   space_develop: "/spaces/{id}/develop",

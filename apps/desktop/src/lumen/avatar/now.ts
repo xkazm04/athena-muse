@@ -3,15 +3,19 @@
 
 import { useShallow } from "zustand/react/shallow";
 import { useMain } from "../../main/store";
+import { useStand } from "../athenas/shelf";
 import { resolvePrefs, useClockTurn, useLocalPrefs, type LumenPrefs } from "../prefs";
 
 /** The choices, and the same object until one of them is another one: settings that come back as they were chosen
- *  draw nothing again. */
+ *  draw nothing again. `form` is the one who was chosen, also while somebody else has to stand there for her
+ *  (lumen/athenas/known.ts, `standOf`): whoever wears her is drawn again when that changes. */
 export function useKept(): LumenPrefs {
   useClockTurn();
   const local = useLocalPrefs((s) => s.local);
   const session = useLocalPrefs((s) => s.session);
-  return useMain(useShallow((s) => resolvePrefs(s.settings, local, session)));
+  const kept = useMain(useShallow((s) => resolvePrefs(s.settings, local, session)));
+  useStand(kept.form);
+  return kept;
 }
 
 /** Their clock decides the light. */

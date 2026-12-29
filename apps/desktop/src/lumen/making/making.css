@@ -1,0 +1,719 @@
+/* Where an Athena of one's own is made (MakingPlace.tsx, ADR 0192): the first meeting's page (../meeting/page) in
+ * the app's window, between the bar and the dock. Everything takes its height from the line, as there. What is drawn
+ * by a picture stands on the line without a frame: a picture is black around whoever is in it, and by night black is
+ * nothing at all. */
+
+[data-lumen].lm-mk {
+  --lm-mk-bar: var(--lm-bar);
+  --lm-mk-dock: var(--lm-dock);
+  --lm-mt-foot: calc(var(--lm-dock) + 4px);
+
+  display: block;
+}
+
+/* she and her line are the ground here, as at home: nothing else drifts behind them */
+[data-lumen][data-stage="making"] > .lm-atmo {
+  visibility: hidden;
+}
+
+/* the question box is a line of its own, as at home */
+[data-lumen][data-stage="making"] .lm-field {
+  border-color: transparent;
+  border-radius: 0;
+  background: none;
+  box-shadow: 0 1px 0 var(--lm-mt-faint);
+  backdrop-filter: none;
+}
+
+[data-lumen][data-stage="making"] .lm-field:focus-within {
+  border-color: transparent;
+  box-shadow: 0 1.5px 0 var(--lm-mt-you);
+}
+
+[data-lumen][data-stage="making"] :is(.lm-siglabel, .lm-sigcard:not([data-refused]), .lm-suggest, .lm-chip--bp) {
+  display: none;
+}
+
+[data-lumen][data-stage="making"] :is(.lm-dock, .lm-dock__voice, .lm-ask, .lm-ask .lm-vrow, .lm-sigdock) {
+  pointer-events: none;
+}
+
+[data-lumen][data-stage="making"] :is(.lm-dock__voice, .lm-ask, .lm-vrow, .lm-sigdock) > :not(.lm-vrow) {
+  pointer-events: auto;
+}
+
+/* ---------- the places: knots in the line, and the one where the person is ---------- */
+
+[data-lumen] .lm-mk-path__side {
+  position: absolute;
+  inset-block-start: var(--lm-mt-ly);
+  display: flex;
+  gap: calc(20 * var(--lm-mt-u));
+}
+
+[data-lumen] .lm-mk-path__side[data-where="before"] {
+  inset-inline-start: var(--lm-gutter);
+}
+
+[data-lumen] .lm-mk-path__side[data-where="after"] {
+  inset-inline-end: var(--lm-gutter);
+}
+
+[data-lumen] .lm-mk-knot {
+  position: relative;
+  padding: 18px 4px 12px;
+  font-size: var(--lm-fs-mt-fine);
+  line-height: 1;
+  color: var(--lm-mt-dim);
+  transition: color 0.2s;
+}
+
+[data-lumen] .lm-mk-knot::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 50%;
+  inline-size: 7px;
+  block-size: 7px;
+  margin-block-start: -3.5px;
+  margin-inline-start: -3.5px;
+  border-radius: 50%;
+  background: var(--lm-mt-cool);
+  box-shadow: 0 0 12px var(--lm-mt-cool);
+  transition: scale 0.3s var(--lm-mt-ease);
+}
+
+[data-lumen] .lm-mk-knot[aria-current] {
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-mk-knot[aria-current]::before {
+  background: var(--lm-mt-you);
+  box-shadow: 0 0 14px 1px var(--lm-mt-you);
+}
+
+[data-lumen] button.lm-mk-knot:is(:hover, :focus-visible) {
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] button.lm-mk-knot:is(:hover, :focus-visible)::before {
+  scale: 1.5;
+}
+
+/* ---------- colours: embers on threads ---------- */
+
+[data-lumen] .lm-mk-answers {
+  max-inline-size: 94vw;
+}
+
+[data-lumen] .lm-mk-answers[data-kind="colour"] {
+  gap: calc(6 * var(--lm-mt-u));
+}
+
+[data-lumen] [data-glow] {
+  --lm-mk-hot: color-mix(in oklab, var(--lm-mk-glow) 38%, var(--lm-glow-heart));
+}
+
+[data-lumen] [data-glow="ember"] {
+  --lm-mk-glow: var(--lm-glow-ember);
+}
+
+[data-lumen] [data-glow="gold"] {
+  --lm-mk-glow: var(--lm-glow-gold);
+}
+
+[data-lumen] [data-glow="rose"] {
+  --lm-mk-glow: var(--lm-glow-rose);
+}
+
+[data-lumen] [data-glow="red"] {
+  --lm-mk-glow: var(--lm-glow-red);
+}
+
+[data-lumen] [data-glow="violet"] {
+  --lm-mk-glow: var(--lm-glow-violet);
+}
+
+[data-lumen] [data-glow="blue"] {
+  --lm-mk-glow: var(--lm-glow-blue);
+}
+
+[data-lumen] [data-glow="cyan"] {
+  --lm-mk-glow: var(--lm-glow-cyan);
+}
+
+[data-lumen] [data-glow="green"] {
+  --lm-mk-glow: var(--lm-glow-green);
+}
+
+[data-lumen] [data-glow="silver"] {
+  --lm-mk-glow: var(--lm-glow-silver);
+}
+
+[data-lumen] [data-glow="white"] {
+  --lm-mk-glow: var(--lm-glow-snow);
+}
+
+/* the ground under a hand that rests on a colour */
+[data-lumen] .lm-mk-ground {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-color: var(--lm-mk-glow, transparent);
+  mask-image: radial-gradient(ellipse 62% 74% at 50% var(--lm-mt-ly), color-mix(in srgb, var(--lm-mask) 19%, transparent), color-mix(in srgb, var(--lm-mask) 7%, transparent) 45%, transparent);
+  opacity: 0;
+  transition:
+    opacity 0.45s,
+    background-color 0.35s;
+}
+
+[data-lumen] .lm-mk-ground[data-on] {
+  opacity: 1;
+}
+
+[data-lumen] .lm-mk-ember {
+  --lm-mk-low: 0;
+
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  inline-size: calc(78 * var(--lm-mt-u));
+  padding: calc((30 + 16 * var(--lm-mk-low)) * var(--lm-mt-u)) 0 10px;
+  font-size: var(--lm-fs-mt-sub);
+  color: var(--lm-mt-dim);
+  opacity: 0;
+  translate: 0 -16px;
+  transition:
+    opacity 0.5s,
+    translate 0.6s var(--lm-mt-ease),
+    color 0.2s;
+  transition-delay: calc(var(--lm-mt-i) * 45ms), calc(var(--lm-mt-i) * 45ms), 0s;
+}
+
+[data-lumen] .lm-mk-ember:nth-child(even) {
+  --lm-mk-low: 1.6;
+}
+
+[data-lumen] .lm-mt-deck[data-hang="down"] .lm-mk-ember {
+  opacity: 1;
+  translate: 0 0;
+  pointer-events: auto;
+}
+
+[data-lumen] .lm-mk-ember::before {
+  content: "";
+  position: absolute;
+  inset-block: 0 auto;
+  inset-inline-start: 50%;
+  inline-size: 1px;
+  block-size: calc((30 + 16 * var(--lm-mk-low)) * var(--lm-mt-u));
+  background: linear-gradient(transparent, var(--lm-mt-faint));
+}
+
+[data-lumen] :is(.lm-mk-ember, .lm-mk-decided) i {
+  inline-size: 22px;
+  block-size: 22px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--lm-mk-hot), var(--lm-mk-glow) 34%, transparent 68%);
+  scale: 1.5;
+  transition: scale 0.35s var(--lm-mt-ease);
+}
+
+[data-lumen] .lm-mk-ember:is(:hover, :focus-visible, [aria-pressed="true"]) {
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-mk-ember:is(:hover, :focus-visible, [aria-pressed="true"]) i {
+  scale: 2.1;
+}
+
+[data-lumen] .lm-mk-ember[data-glow="any"] i {
+  border: 1.5px dashed var(--lm-mt-dim);
+  background: none;
+  scale: 1;
+}
+
+/* ---------- what is decided: a row of its own, at the same height at every place ---------- */
+
+[data-lumen] :is(.lm-mk-decided, .lm-mk-ends) {
+  position: absolute;
+  inset-block-end: calc(var(--lm-mt-foot) - 22px);
+  display: flex;
+  align-items: center;
+  block-size: 34px;
+  font-size: var(--lm-fs-mt-sub);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-mk-decided {
+  inset-inline: 160px;
+  justify-content: center;
+  gap: 4px;
+}
+
+[data-lumen] .lm-mk-decided button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 11px;
+  transition: color 0.2s;
+}
+
+[data-lumen] .lm-mk-decided button {
+  white-space: nowrap;
+}
+
+[data-lumen] .lm-mk-decided b {
+  overflow: hidden;
+  max-inline-size: 22em;
+  font-weight: 520;
+  color: var(--lm-mt-you);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-lumen] .lm-mk-decided i {
+  inline-size: 12px;
+  block-size: 12px;
+}
+
+[data-lumen] .lm-mk-decided button:is(:hover, :focus-visible, [aria-pressed="true"]) {
+  color: var(--lm-mt-ink);
+}
+
+/* stop, and one step back */
+[data-lumen] .lm-mk-ends {
+  inset-inline-end: var(--lm-gutter);
+  gap: 6px;
+}
+
+/* ---------- what can be done, right under the line ---------- */
+
+[data-lumen] .lm-mk-under {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: calc(var(--lm-mt-ly) + 16 * var(--lm-mt-u));
+  display: grid;
+  justify-items: center;
+  gap: calc(6 * var(--lm-mt-u));
+  pointer-events: none;
+}
+
+/* something hangs from the line there */
+[data-lumen] .lm-mk-under[data-low] {
+  inset-block-start: calc(var(--lm-mt-ly) + 68 * var(--lm-mt-u));
+}
+
+[data-lumen] .lm-mk-under > * {
+  pointer-events: auto;
+}
+
+[data-lumen] .lm-mk-under__says {
+  max-inline-size: 60vw;
+  text-align: center;
+  text-wrap: balance;
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-mk-under__row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: calc(10 * var(--lm-mt-u));
+}
+
+[data-lumen] :is(.lm-mk-under__more, .lm-mk-under__row > small) {
+  font-size: var(--lm-fs-mt-sub);
+  color: var(--lm-mt-dim);
+}
+
+/* a quiet thing to press */
+[data-lumen] .lm-mk-do {
+  padding: 6px 10px;
+  border-radius: 9px;
+  font-size: var(--lm-fs-mt-sub);
+  color: var(--lm-mt-dim);
+  transition: color 0.2s;
+}
+
+[data-lumen] .lm-mk-do:enabled:is(:hover, :focus-visible, [aria-pressed="true"]) {
+  color: var(--lm-mt-you);
+}
+
+[data-lumen].lm-mk button:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+/* ---------- pictures: they stand on the line ---------- */
+
+[data-lumen].lm-mk[data-place="pictures"] .lm-mt-say {
+  inset-block: calc(var(--lm-bar) + 12 * var(--lm-mt-u)) auto;
+  inline-size: min(46em, 90vw);
+}
+
+[data-lumen] .lm-mk-round {
+  position: absolute;
+  inset-block: 0 auto;
+  inset-inline: 0;
+  block-size: var(--lm-mt-ly);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: none;
+}
+
+/* as wide as the largest would be, with its middle at --lm-mk-x */
+[data-lumen] .lm-mk-slot {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-start: calc(var(--lm-mk-w) / -2);
+  inline-size: var(--lm-mk-w);
+  block-size: var(--lm-mk-hi);
+  transform: translateX(calc(var(--lm-mk-x) * var(--lm-mk-way)));
+  transition: transform 0.55s var(--lm-mt-ease);
+  mix-blend-mode: lighten;
+}
+
+[data-lumen] .lm-mk-slot > :is(.lm-mk-print, .lm-mk-sparks) {
+  position: absolute;
+  inset: 0;
+  transform: scale(var(--lm-mk-k));
+  transform-origin: 50% 100%;
+  transition: transform 0.55s var(--lm-mt-ease);
+}
+
+[data-lumen] .lm-mk-print {
+  display: grid;
+  place-items: end center;
+  mask-image: linear-gradient(var(--lm-mt-ink) 84%, transparent 99%);
+  pointer-events: auto;
+}
+
+[data-lumen] .lm-mk-print img {
+  max-inline-size: 100%;
+  max-block-size: 100%;
+  object-fit: contain;
+  object-position: 50% 100%;
+  animation: lm-mk-rises 1.6s var(--lm-mt-ease) backwards;
+  transition:
+    opacity 0.4s,
+    filter 0.4s;
+  opacity: var(--lm-mk-dim, 1);
+  filter: saturate(var(--lm-mk-grey, 1));
+}
+
+@keyframes lm-mk-rises {
+  from {
+    opacity: 0;
+    filter: brightness(2.4) blur(7px);
+    translate: 0 26px;
+  }
+}
+
+[data-lumen] .lm-mk-round:not([data-large]) .lm-mk-print:not([data-not]):is(:hover, :focus-visible) {
+  transform: scale(calc(var(--lm-mk-k) * 1.04));
+}
+
+[data-lumen] .lm-mk-round[data-hand]:not([data-large]):has(.lm-mk-print:hover) .lm-mk-print:not(:hover) img {
+  --lm-mk-dim: 0.7;
+}
+
+[data-lumen] .lm-mk-print[data-not] img {
+  --lm-mk-dim: 0.5;
+  --lm-mk-grey: 0.3;
+}
+
+[data-lumen] .lm-mk-round[data-large] .lm-mk-slot:not([data-at]) .lm-mk-print:not(:hover, :focus-visible) img {
+  --lm-mk-dim: 0.7;
+}
+
+[data-lumen] .lm-mk-slot[data-at] .lm-mk-print[data-not] img {
+  --lm-mk-dim: 0.7;
+}
+
+/* whichever the keyboard is on has a light of its own on the line */
+[data-lumen].lm-mk .lm-mk-print:focus-visible {
+  outline: none;
+}
+
+[data-lumen] .lm-mk-slot::after {
+  content: "";
+  position: absolute;
+  inset-block-end: -1px;
+  inset-inline: 22%;
+  block-size: 3px;
+  border-radius: 50%;
+  background: var(--lm-mt-you);
+  box-shadow: 0 0 16px 1px var(--lm-mt-you);
+  opacity: 0;
+  scale: 0.3 1;
+  transition:
+    opacity 0.25s,
+    scale 0.35s var(--lm-mt-ease);
+}
+
+[data-lumen] .lm-mk-slot:has(.lm-mk-print:focus-visible)::after,
+[data-lumen] .lm-mk-slot:has(.lm-mk-print[data-kept])::after {
+  opacity: 1;
+  scale: 1 1;
+}
+
+[data-lumen] .lm-mk-slot__foot {
+  position: absolute;
+  inset-inline: calc((1 - var(--lm-mk-k)) * 50%);
+  inset-block-start: calc(100% + 13 * var(--lm-mt-u));
+  text-align: center;
+  text-wrap: balance;
+  font-size: var(--lm-fs-mt-sub);
+  line-height: 1.35;
+  color: var(--lm-mt-dim);
+}
+
+/* under the words of the pictures, where there are any */
+[data-lumen].lm-mk[data-place="pictures"] .lm-mk-under {
+  inset-block-start: calc(var(--lm-mt-ly) + 26 * var(--lm-mt-u));
+}
+
+[data-lumen].lm-mk[data-place="pictures"]:has(.lm-mk-slot__foot:not(:empty)) .lm-mk-under {
+  inset-block-start: calc(var(--lm-mt-ly) + 54 * var(--lm-mt-u));
+}
+
+/* the rounds before */
+[data-lumen] .lm-mk-rounds {
+  position: absolute;
+  inset-block-start: calc(var(--lm-mt-ly) + 54 * var(--lm-mt-u));
+  inset-inline-end: var(--lm-gutter);
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font-size: var(--lm-fs-mt-sub);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-mk-rounds i {
+  display: block;
+  inline-size: 8px;
+  block-size: 8px;
+  border-block-start: 1.5px solid currentcolor;
+  border-inline-end: 1.5px solid currentcolor;
+  rotate: 45deg;
+}
+
+[data-lumen] .lm-mk-rounds i[data-to="before"] {
+  rotate: -135deg;
+}
+
+[data-lumen] .lm-mk-rounds i:dir(rtl) {
+  rotate: -45deg;
+}
+
+[data-lumen] .lm-mk-rounds i[data-to="before"]:dir(rtl) {
+  rotate: 135deg;
+}
+
+/* a place where a picture will be: sparks rise from the line in the colour that is tried */
+[data-lumen] .lm-mk-sparks::before {
+  content: "";
+  position: absolute;
+  inset-inline: 12%;
+  inset-block-end: 0;
+  block-size: 24%;
+  background: radial-gradient(ellipse 50% 100% at 50% 100%, color-mix(in srgb, var(--lm-mk-glow) 34%, transparent), transparent);
+  animation: lm-mk-breathes 3.4s ease-in-out infinite alternate;
+}
+
+[data-lumen] .lm-mk-sparks i {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-start: calc(12% + mod(var(--lm-mk-n) * 37, 100) * 0.76%);
+  inline-size: 3px;
+  block-size: 3px;
+  border-radius: 50%;
+  background: var(--lm-mk-hot);
+  box-shadow: 0 0 8px 1px var(--lm-mk-glow);
+  opacity: 0;
+  animation: lm-mk-spark calc(2.6s + mod(var(--lm-mk-n) * 7, 11) * 0.21s) linear calc(var(--lm-mk-n) * -0.61s) infinite;
+}
+
+@keyframes lm-mk-spark {
+  0% {
+    opacity: 0;
+    translate: 0 0;
+  }
+
+  12% {
+    opacity: 0.95;
+  }
+
+  70% {
+    opacity: 0.5;
+  }
+
+  100% {
+    opacity: 0;
+    translate: calc((var(--lm-mk-n) - 9) * 2px) -300px;
+  }
+}
+
+@keyframes lm-mk-breathes {
+  from {
+    opacity: 0.45;
+  }
+}
+
+/* on paper a dark picture is a print of its own */
+[data-lumen].lm-mk[data-light="day"] .lm-mk-slot {
+  mix-blend-mode: normal;
+}
+
+[data-lumen].lm-mk[data-light="day"] .lm-mk-print {
+  mask-image: none;
+}
+
+[data-lumen].lm-mk[data-light="day"] .lm-mk-print img {
+  border-radius: 14px;
+}
+
+/* there a picture steps back by getting darker: let through, black on paper is grey */
+[data-lumen].lm-mk[data-light="day"] .lm-mk-print img {
+  opacity: 1;
+  filter: brightness(var(--lm-mk-dim, 1)) saturate(var(--lm-mk-grey, 1));
+}
+
+/* ---------- alive: the picture somebody comes out of lies exactly where they will stand ---------- */
+
+[data-lumen] .lm-mk-over {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  mix-blend-mode: lighten;
+  mask-image: linear-gradient(var(--lm-mt-ink) 54%, transparent 66.5%);
+}
+
+[data-lumen] .lm-mk-over > div {
+  position: absolute;
+  inset: 0;
+  direction: ltr; /* a picture is laid by numbers that count from the left in every language */
+}
+
+[data-lumen] .lm-mk-over img {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  transform-origin: 0 0;
+  opacity: 0;
+}
+
+[data-lumen] .lm-mk-over img[data-found] {
+  opacity: 1;
+  transition: opacity 0.8s;
+}
+
+/* in the first moment there is nothing but the line and whoever wakes */
+[data-lumen].lm-mk :is(.lm-mk-path, .lm-mk-under, .lm-mk-ends, .lm-mk-decided) {
+  transition: opacity 0.6s;
+}
+
+[data-lumen].lm-mk[data-place="alive"]:is([data-waking="works"], [data-waking="wakes"]) :is(.lm-mk-path, .lm-mk-under, .lm-mk-ends, .lm-mk-decided) {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* a name, if there is one already */
+[data-lumen] .lm-mk-offer {
+  inline-size: 18em;
+  padding: 6px 4px;
+  border-block-end: 1px solid var(--lm-mt-faint);
+  text-align: center;
+  font-size: var(--lm-fs-mt-text);
+  color: var(--lm-mt-you);
+  user-select: text;
+}
+
+/* ---------- yours: a name, written on the line ---------- */
+
+[data-lumen] .lm-mk-yours {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: calc(var(--lm-mt-ly) + 14 * var(--lm-mt-u));
+  display: grid;
+  justify-items: center;
+  gap: calc(7 * var(--lm-mt-u));
+}
+
+[data-lumen] .lm-mk-yours input {
+  inline-size: min(26em, 80vw);
+  text-align: center;
+  user-select: text;
+}
+
+[data-lumen] .lm-mk-name {
+  font-size: var(--lm-fs-mt-big);
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-mk-line {
+  font-size: var(--lm-fs-mt-text);
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] :is(.lm-mk-yours input, .lm-mk-offer)::placeholder {
+  color: var(--lm-mt-dim);
+  opacity: 1;
+}
+
+/* ---------- what goes on, and what did not work ---------- */
+
+[data-lumen] :is(.lm-mk-note, .lm-mk-refused) {
+  position: absolute;
+  inset-inline: 0;
+  /* between what is decided and the box, where nothing else stands */
+  inset-block-end: calc(var(--lm-mt-foot) - 45px);
+  inline-size: fit-content;
+  max-inline-size: 94vw;
+  margin-inline: auto;
+  text-align: center;
+  font-size: var(--lm-fs-mt-sub);
+}
+
+[data-lumen] .lm-mk-note {
+  color: var(--lm-mt-dim);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+
+[data-lumen] .lm-mk-note[data-on] {
+  opacity: 1;
+}
+
+/* what is over in a moment is not announced */
+[data-lumen] .lm-mk-note[data-soon] {
+  transition-delay: 0.9s;
+}
+
+[data-lumen] .lm-mk-refused {
+  padding: 5px 14px;
+  border-radius: 10px;
+  background: var(--lm-mt-bg);
+  color: var(--lm-mt-bad);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] :is(.lm-mk-print img, .lm-mk-sparks i, .lm-mk-sparks::before) {
+    animation: none;
+  }
+
+  [data-lumen] .lm-mk-sparks i {
+    opacity: 0.5;
+    translate: 0 calc(mod(var(--lm-mk-n) * 53, 100) * -2.4px);
+  }
+
+  [data-lumen] :is(.lm-mk-slot, .lm-mk-slot > *) {
+    transition: none;
+  }
+}
