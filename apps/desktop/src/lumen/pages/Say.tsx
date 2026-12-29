@@ -5,9 +5,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type FC, type ReactNode } from "react";
 import * as api from "../../lib/api";
-import type { ChangeWay, PageCarried, PageOffer, PagePart, PageProposal, PageSaid, PageView } from "../../lib/contract";
+import type { ChangeWay, PageCarried, PageLetter, PageOffer, PagePart, PageProposal, PageSaid, PageView } from "../../lib/contract";
 import { DaemonError } from "../../lib/daemon";
-import { comma } from "../locale/format";
+import { andList, comma } from "../locale/format";
 import { refusal, said } from "../locale/said";
 import { t, type MessageKey } from "../locale/t";
 import { useAskBeside, useAskHandler } from "../shell/api";
@@ -24,13 +24,15 @@ export interface SayProps {
   onView: (view: PageView) => void;
   /** What they pointed at before they typed: "kind:key", or the key of a figure or a list. */
   about?: string[];
-  /** The page changed with her answer, or with what she carried on. */
-  onChanged: (what: PageSaid | PageCarried) => void;
+  /** The page changed with her answer, or with what she carried on. `beside`: what she says of it, to stand by itself. */
+  onChanged: (what: PageSaid | PageCarried, beside?: string) => void;
   /** One press on what she advised, by the person's own hand. Rejects with why it was not kept. */
   onTake: (offer: PageOffer, sure: boolean) => Promise<unknown>;
   onUndo: (line: number) => void;
   /** The line of what the person entered last: what stands here has had its time, and the entry is carried on. */
   entered?: number;
+  /** What changed stands elsewhere on the page than what is shown: goes there. */
+  away?: () => void;
   /** The line that was taken back last. */
   undone?: number;
 }
@@ -43,11 +45,11 @@ const STANDS_MS = 20_000;
 type Now =
   | { what: "reads" }
   | { what: "why"; words: string }
-  | { what: "said"; words: string; line?: number; page?: number; offers: PageOffer[]; asks?: PageOffer };
+  | { what: "said"; words: string; line?: number; page?: number; offers: PageOffer[]; asks?: PageOffer; letter?: PageLetter };
 /** Words that came back into the box already, so that one who emptied it is not given them again. */
 const came = new Set<string>();
 
-export const Say: FC<SayProps> = ({ space, view, onView, about = [], onChanged, onTake, onUndo, entered, undone }) => {
+export const Say: FC<SayProps> = ({ space, view, onView, about = [], onChanged, onTake, onUndo, away, entered, undone }) => {
   const [now, setNow] = useState<Now | null>(null);
   const [busy, setBusy] = useState(false);
   const reads = useRef(false), last = useRef(view);
@@ -71,8 +73,11 @@ export const Say: FC<SayProps> = ({ space, view, onView, about = [], onChanged, 
   const carrying = useCarrying(space, view.carry_ms, (what) => {
     if (what.proposal) wait(what.proposal);
     if (!what.change) return;
+    const words = what.say ?? t("frame.own.done");
+    // while she reads the next words this is no answer to them: it stands beside
+    if (reads.current) return onChanged(what, words);
     onChanged(what);
-    setNow({ what: "said", words: what.say ?? t("frame.own.done"), line: what.change, offers: [] });
+    setNow({ what: "said", words, line: what.change, offers: [] });
   });
   useEffect(() => {
     if (!entered) return;
@@ -98,7 +103,7 @@ export const Say: FC<SayProps> = ({ space, view, onView, about = [], onChanged, 
       const { own } = told.stands.length && gone ? await api.spacePage(space).catch(() => last.current) : last.current;
       // what waits for a yes stands with its parts, and says itself that nothing changed yet
       const laid = !!told.proposal && !gone;
-      setNow(laid && !told.offers.length ? null : { what: "said", words: laid ? "" : herWords(own, told), line: told.change, page: told.page, offers: told.offers });
+      setNow(laid && !told.offers.length ? null : { what: "said", words: laid ? "" : herWords(own, told), line: told.change, page: told.page, offers: told.offers, letter: told.letter });
       // the same words go to her conversation; what the page cannot do stands in the box again
       return told.what === "elsewhere" ? false : told.what === "not_done" ? "back" : true;
     } catch (e) {
@@ -122,6 +127,8 @@ export const Say: FC<SayProps> = ({ space, view, onView, about = [], onChanged, 
       setNow({ what: "why", words: refusal(e, t("say.refused")) });
     }
   };
+  // what she said of the page and the page does not show, once she is through with it
+  const absent = there && view.run?.step === "done" ? view.run.absent : undefined, untrue = absent?.length ? t("say.absent", { what: andList(absent) }) : "";
   const line = now?.what !== "said" ? undefined : there ? (view.run?.line ?? now.line) : now.line;
   const { back } = view;
   useEffect(() => {
@@ -174,9 +181,10 @@ export const Say: FC<SayProps> = ({ space, view, onView, about = [], onChanged, 
       {now ? (
         <div className="lm-say__now">
           <p role="status" dir="auto" data-what={now.what}>
-            {now.what === "reads" ? t("say.reads") : [now.words, ready ? t("say.ready") : tries ? t("say.tries") : ""].filter(Boolean).join(" ")}
+            {now.what === "reads" ? t("say.reads") : [now.words, ready ? t("say.ready") : tries ? t("say.tries") : "", untrue].filter(Boolean).join(" ")}
           </p>
           {ready ? <button type="button" className="lm-btn" onClick={() => void show(ready)}>{t("say.show")}</button> : null}
+          {away && line ? <button type="button" className="lm-link" onClick={away}>{t("say.away")}</button> : null}
           {line ? (
             <button type="button" className="lm-link" onClick={() => (setNow(null), onUndo(line))}>{t("frame.own.undo")}</button>
           ) : null}
@@ -185,6 +193,7 @@ export const Say: FC<SayProps> = ({ space, view, onView, about = [], onChanged, 
           )}
         </div>
       ) : null}
+      {now?.what === "said" && now.letter ? <Letter letter={now.letter} /> : null}
       {now?.what === "said" && now.asks ? (
         <div className="lm-say__offers">
           <button type="button" className="lm-btn" disabled={busy} onClick={() => void take(now.asks!, true)}>{t("say.sure")}</button>
@@ -201,6 +210,19 @@ export const Say: FC<SayProps> = ({ space, view, onView, about = [], onChanged, 
     </section>
   );
 };
+
+/** What was asked for to be sent: the person copies it. A gap says what is missing, and stays a gap in the copy. */
+function Letter({ letter }: { letter: PageLetter }): ReactNode {
+  const [copied, setCopied] = useState<MessageKey | null>(null), parts = letter.words.split(/\[\[(.+?)\]\]/), gaps = parts.filter((_, i) => i % 2);
+  const copy = () => void navigator.clipboard.writeText(parts.map((x, i) => (i % 2 ? "____" : x)).join("")).then(() => setCopied("say.letter.copied"), () => setCopied("say.letter.not_copied"));
+  return (
+    <div className="lm-say__letter" role="group" aria-label={t("say.letter", { to: letter.to })}>
+      <p dir="auto" tabIndex={0}>{parts.map((x, i) => (i % 2 ? <mark key={i}>____ ({x})</mark> : x))}</p>
+      {gaps.length ? <small role="note">{t("say.letter.gaps", { what: andList([...new Set(gaps)]) })}</small> : null}
+      <button type="button" className="lm-btn" onClick={copy}>{t(copied ?? "say.letter.copy")}</button>
+    </div>
+  );
+}
 
 const SIGN: Record<PagePart["does"], { word: MessageKey; d: string }> = {
   new: { word: "lab.offer.new", d: "M12 5v14M5 12h14" },

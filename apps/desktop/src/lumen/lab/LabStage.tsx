@@ -12,7 +12,7 @@ import { AreaPage } from "./AreaPage";
 import { Canvas } from "./Canvas";
 import type { Room } from "./fit";
 import { Foot } from "./Foot";
-import { walk } from "./mind/walk";
+import { useWalking, walk } from "./mind/walk";
 import { LooksPage } from "./LooksPage";
 import { ALL, OUT, areaOf, ideaOf, intoFrom, levelKey, marksOf, outOf, pictured, standing, type Level } from "./model";
 import type { PictureLoader } from "./Picture";
@@ -68,7 +68,7 @@ export interface LabStageProps {
   stays?: boolean;
   /** The option pointed at, in the panel or among its pictures. */
   over?: string | null;
-  onOver?: (option: string | null) => void;
+  onOver?: (option: string | null, focused?: boolean) => void;
   /** Answers with a picture. `picked` is the option on its way, and nothing else is taken while `waits`. */
   onPick?: (e: MouseEvent, option: LabOption) => void;
   picked?: string | null;
@@ -83,6 +83,7 @@ export interface LabStageProps {
   onIdea?: (id: string, take: boolean) => void;
   /** Puts a point or an idea into the question box. */
   onAbout?: (id: string) => void;
+  onPlaces?: (ids: readonly string[]) => void;
   /** Changes the design by hand; null when they were refused. Without it nothing can be changed there. */
   onChange?: (changes: LabChange[]) => Promise<LabRound | null>;
   /** Her question, answered in the person's own words in the panel, or put away for now. */
@@ -131,7 +132,7 @@ function useSizes() {
   return { root, foot, em, face, size };
 }
 
-export function LabStage({ lab, panel, pill, start = null, stays = false, onPanel, ask = lab.asks[0] ?? null, last: made = lab.last ?? null, before, offer = null, over = null, onOver, onPick, picked = null, waits = false, looked, picture, onKeep, onIdea, onAbout, onChange, onOwn, onLater, onPart, onUndo, onRedo, onBack, begin, brief, answer, voices }: LabStageProps) {
+export function LabStage({ lab, panel, pill, start = null, stays = false, onPanel, ask = lab.asks[0] ?? null, last: made = lab.last ?? null, before, offer = null, over = null, onOver, onPick, picked = null, waits = false, looked, picture, onKeep, onIdea, onAbout, onPlaces, onChange, onOwn, onLater, onPart, onUndo, onRedo, onBack, begin, brief, answer, voices }: LabStageProps) {
   const locale = useLocale();
   const { root, foot, em, face, size } = useSizes();
   const turn = `${locale}:${size.floor}:${size.face}:${size.fonts}`;
@@ -153,6 +154,7 @@ export function LabStage({ lab, panel, pill, start = null, stays = false, onPane
   // the pictures go with their question
   const at = level.at === "looks" && level.id !== ask?.id ? ALL : standing(lab, level);
   const back = useRef<string | null>(null);
+  const listed = useRef<Element | null>(null);
   // the pages stepped through since the canvas: each one goes back to the one it was opened from
   const [trail, setTrail] = useState<readonly Level[]>([]);
   // the last round is lit until the next thing the person does
@@ -181,8 +183,10 @@ export function LabStage({ lab, panel, pill, start = null, stays = false, onPane
   );
   const onward = useCallback(
     (to: Level) => {
-      // from one point's page to another's is a step aside: the way back stays where the reading began
-      if (!(at.at === "point" && to.at === "point")) setTrail((t) => (at.at === "all" ? [] : [...t.slice(-20), at]));
+      // the same page again is no step, or Escape would have to leave it twice
+      if (levelKey(to) === levelKey(at)) return;
+      // from one point's page to another's, or from list to list, is a step aside: the way back stays where the reading began
+      if (!(at.at === to.at && (to.at === "point" || to.at === "list"))) setTrail((t) => (at.at === "all" ? [] : [...t.slice(-20), at]));
       go(to);
     },
     [at, go],
@@ -321,20 +325,40 @@ export function LabStage({ lab, panel, pill, start = null, stays = false, onPane
 
   // ---------- for the other views: the links followed all the way, and what a choice would do ----------
   const reach = useMemo(() => reachOf(lab), [lab]);
-  const { again, was } = useAgain(lab, reach, !cards);
+  const { again, was } = useAgain(lab, reach, !cards || at.at === "point");
   const holds = useCallback((ids: readonly string[]) => void onChange?.(ids.map(hold)), [onChange]);
-  const list = useCallback((of: ListOf) => onward({ at: "list", of }), [onward]);
+  const list = useCallback(
+    (of: ListOf) => {
+      if (level.at === "all") listed.current = document.activeElement;
+      onward({ at: "list", of });
+    },
+    [onward, level.at],
+  );
+  // closed, the keyboard is where it was when the list was opened: on the map at least on the name it stood on
+  useEffect(() => {
+    if (level.at !== "all" || !listed.current) return;
+    const was = listed.current;
+    listed.current = null;
+    if (document.activeElement !== document.body) return;
+    const to = was !== document.body && was.isConnected && !was.closest("[inert]") ? was : root.current?.querySelector('[data-twig] > [role="treeitem"][tabindex="0"]');
+    if (to instanceof HTMLElement) to.focus({ preventScroll: true });
+  }, [level.at, root]);
   const changes = idea?.changes ?? (docked || !cards ? ask?.options.find((o) => o.id === over)?.changes : undefined);
   // an answer without a change is shown too: that nothing follows from it is worth knowing before it is pressed
   const does = useMemo(() => (changes ? wouldOf(lab, reach, changes) : null), [lab, reach, changes]);
   const chosen = picks && (lab.points.some((p) => p.id === picks) || lab.areas.some((a) => a.id === picks) || lab.ideas.some((i) => i.id === picks)) ? picks : null;
   const opened = useCallback(
     (id: string) => {
+      // on the map every way to one ends at the same card
+      if (!cards && at.at === "list" && useWalking.getState().card?.(id, at.of)) {
+        listed.current = null;
+        return go(ALL);
+      }
       back.current = id;
       const point = lab.points.some((p) => p.id === id);
       onward(point ? { at: "point", id } : ideaOf(lab, id) ? { at: "idea", id } : { at: "area", id });
     },
-    [lab, onward],
+    [lab, onward, cards, go, at],
   );
   const outWords = from_.at === "all" ? (cards ? undefined : t("lab.out.view")) : from_.at === "list" ? t("lab.out.list") : from_.at === "area" ? t("lab.out.area", { area: areaOf(lab, from_.id)?.name ?? "" }) : t("lab.out.view");
 
@@ -416,6 +440,7 @@ export function LabStage({ lab, panel, pill, start = null, stays = false, onPane
                 onKeep={onKeep ?? NOBODY}
                 onIdea={onIdea ?? NOBODY}
                 onAbout={onAbout ?? NOBODY}
+                onPlaces={onPlaces ?? NOBODY}
                 onHolds={holds}
                 onList={list}
               />
@@ -447,7 +472,7 @@ export function LabStage({ lab, panel, pill, start = null, stays = false, onPane
         ) : at.at === "list" ? (
           <NamesPage key={levelKey(at)} lab={lab} reach={reach} again={again} was={was} of={at.of} room={room} turn={turn} waits={waits} focus={back.current ?? undefined} onInto={opened} onOut={out} outWords={outWords} onHolds={holds} onKeep={onKeep} onIdea={onIdea} onChange={onChange} />
         ) : at.at === "point" ? (
-          <PointPage key={levelKey(at)} lab={lab} floor={size.floor} id={at.id} marks={marks} room={paged} turn={turn} onInto={into} onOut={out} outWords={outWords} onKeep={onKeep} onAbout={onAbout} />
+          <PointPage key={levelKey(at)} lab={lab} floor={size.floor} id={at.id} marks={marks} room={paged} turn={turn} onInto={into} onOut={out} outWords={outWords} onKeep={onKeep} onAbout={onAbout} again={again} was={was} waits={waits} onHolds={holds} onChange={onChange} />
         ) : at.at === "idea" ? (
           <IdeaPage key={levelKey(at)} lab={lab} floor={size.floor} id={at.id} room={paged} turn={turn} onOut={out} outWords={outWords} onIdea={onIdea} onAbout={onAbout} />
         ) : at.at === "out" ? (
@@ -470,7 +495,8 @@ export function LabStage({ lab, panel, pill, start = null, stays = false, onPane
           onDrafts={setDrafts}
           held={held}
           again={again.size}
-          onList={cards ? undefined : (of) => walk(of) === false && list(of)}
+          loose={reach.alone.size}
+          onList={cards ? undefined : (of) => (under || walk(of) === false) && list(of)}
           onHold={() => {
             // let go, they go at once, though the pointer or the focus still rests on the line
             if (held) setDrafts(false);

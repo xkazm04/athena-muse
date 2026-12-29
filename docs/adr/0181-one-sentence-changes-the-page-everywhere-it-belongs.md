@@ -51,3 +51,7 @@ expected it to reach every place it belongs; and they had to be able to trust th
   Of 14 entries by hand 7 changed something else, in about 6 s and for about 6 cents each.
 - A changed page waits until nobody is at the page. When something there looks half done, the box says that it is ready
   and offers "Show it".
+- What a wish adds pushes nothing out of the first view. The trial writes down what stands there at two sizes; after a wish,
+  whatever stood there and does not any more is a fault she mends once. A list that visibly goes on further down is none by
+  itself, and a page nobody measured is not held against the wish. An answered question leaves the open ones in the same press.
+  Her answer lies near what changed, over the fewest words: the page gives back a place and a size and nothing of its content.

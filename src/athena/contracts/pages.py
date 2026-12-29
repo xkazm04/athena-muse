@@ -169,6 +169,7 @@ class PageRun(TypedDict):
     ]  # until it can be used, then until she is through; none: longer than it took so far
     waits: NotRequired[Literal[True]]  # no window has tried it for a while: it goes on once one is open
     line: NotRequired[int]  # the change under which a mended page took the place last, for its Undo
+    absent: NotRequired[list[str]]  # what her answer said is on the page, and is not: done, and told so
     simulated: NotRequired[Literal[True]]
 
 
@@ -226,6 +227,25 @@ class PageBack(TypedDict):
     why_code: NotRequired[Phrase]
 
 
+#: Something with a day that is due or was missed.
+class PageNearRow(TypedDict):
+    of: str  # "kind:key"
+    title: str  # what it is called; of one whose day has passed and that asks, the question
+    day: str
+    how: Literal["today", "tomorrow", "near", "late", "asks"]
+    drafted: NotRequired[Literal[True]]  # she put that day there, and the person has not touched it since
+    who: NotRequired[str]  # the name of what it is linked to first: whose turn it is, which exam
+
+
+#: What is due today and tomorrow, then what is behind and still open, the latest first: the same days that
+#: call on Home. One that she only drafted is told as hers and is never behind.
+class PageNear(TypedDict):
+    day: str  # today
+    rows: list[PageNearRow]
+    more: int  # so many are not named
+    rest: NotRequired[list[str]]  # "kind:key" of those: whether the page shows them is asked of the page
+
+
 class PageView(TypedDict):
     space_id: str
     state: PageState
@@ -240,6 +260,7 @@ class PageView(TypedDict):
     new: NotRequired[PageVersion]
     run: NotRequired[PageRun]
     says: NotRequired[PageSays]
+    near: NotRequired[PageNear]  # beside a page of hers, on a day that has something
     change_mode: NotRequired[ChangeWay]  # left out: `do`, she changes it at once
     proposal: NotRequired[PageProposal]
     #: So long the person has entered nothing when an entry is carried on; left out: it is not.
@@ -319,6 +340,12 @@ class PageOffer(TypedDict):
     rows: list[PageRow]
 
 
+#: What was asked for to be sent: the person copies it. `[[the day of it]]` is a gap nobody has filled.
+class PageLetter(TypedDict):
+    to: str
+    words: str
+
+
 class PageSaid(TypedDict):
     what: Literal["told", "wished", "asked", "elsewhere", "not_done"]  # the last two changed nothing
     say: str  # keeps {left}, {cost:jawa} and {value:rate}; the window puts the numbers in
@@ -330,6 +357,7 @@ class PageSaid(TypedDict):
     removed: list[str]
     stands: list[str]  # the keys of kinds, values, figures and lists that changed
     offers: list[PageOffer]
+    letter: NotRequired[PageLetter]
     change: NotRequired[int]
     page: NotRequired[int]  # the new version: the window tries it before it takes the place
     proposal: NotRequired[PageProposal]  # the person is asked first: nothing was changed

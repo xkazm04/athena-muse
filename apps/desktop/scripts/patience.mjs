@@ -5,3 +5,8 @@
 import { configure } from "@testing-library/react";
 
 configure({ asyncUtilTimeout: 10_000 });
+
+// jsdom lays nothing out, and where the words of a range stand it cannot even be asked. A timer that asks (`follow` in
+// lumen/her/written.ts) then throws beside the tests, and only when the computer is slow enough for it to come round.
+// Here such words stand nowhere, as every element does; a test that needs a place says which.
+if (typeof Range !== "undefined") Range.prototype.getBoundingClientRect ??= () => new DOMRect();

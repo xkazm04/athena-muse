@@ -1,4 +1,4 @@
-"""This computer works for a paired one (docs/concepts/swarms, "Another computer"; ADR 0188).
+"""This computer works for a paired one (docs/concepts/swarms, "Another computer"; ADR 0193).
 
 **The agreement stands here.** Which paired computers may have work done on a project's repository, and with
 how many agents, is said in this computer's own window (`POST /spaces/{id}/helping`, behind the window's

@@ -22,9 +22,14 @@ the app, or press Stop.
    step that ended is asked for again.
 6. **A page written anew over one that is there** is gone through first and offered then: the person has a page that works.
 7. **The minutes left come from what the steps took**: here, or as measured on one page until there is something from here. When a step takes much longer than that, no number is said.
+8. **What is due is said by code, on every page** (added after three invented people were walked through two weeks). Today, tomorrow and what was missed stand in the corner
+   of the window, from the records and their rhythms (`pages/near.py`), whatever the page itself puts first. What she only drafted is never called due, and a weekly turn that nobody
+   ever ticks off stands on its own days alone.
 
 ## Rejected
 
 - **Showing the page only when it is mended:** six to eight minutes more of the plain view, for faults that seldom stop anybody.
 - **The daemon puts the page in place:** it cannot know that somebody is in the middle of a word.
 - **Running on a hidden window of the daemon's own:** a second frame with its own walls to keep, for the time in which nobody looks anyway.
+- **Leaving what is due to the page she writes:** on the eve of a bill of 3,480 its first look showed a visit in three weeks. A sentence in the instructions helps new pages only.
+- **Asking the model each morning what matters:** a wait and a cost every day for what the records already say.

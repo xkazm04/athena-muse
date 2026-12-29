@@ -16,7 +16,7 @@ from athena.contracts import TIDY_DAYS_SHOWN, TidiedDay, TidiedLine, TidiedPage,
 from athena.errors import ApiError
 from athena.memory import Source, line
 from athena.memory_unread import persons_words, refused
-from athena.tidy import ground
+from athena.tidy import differ, ground, wish
 from athena.tidy.ask import Answer
 from athena.tidy.part import FACT, FROM, UNREAD, Fact, Part, Said, settle
 from athena.usage.params import Params
@@ -29,6 +29,8 @@ log = logging.getLogger(__name__)
 #: Two facts, or a fact and what the person says later, are about the same thing from here on when nothing
 #: takes the old one's place.
 _ENDS_ALONE = 0.5
+#: The facts of core that every project may read.
+FOR_ALL = "space_id = '' AND about IS NULL AND personal IS NULL"
 
 
 class Writing:
@@ -53,7 +55,7 @@ class Writing:
         self.moved: set[str] = set()  # facts this part has ended or joined
 
     def _stands(self, fact: Fact) -> bool:
-        where, bound = self.place.where()
+        where, bound = self.place.where() if not fact.for_all else (FOR_ALL, ())
         row = self.db.execute(
             f"SELECT text FROM memory WHERE id = ? AND kind = 'fact' AND {where}", (fact.id, *bound)
         ).fetchone()
@@ -106,7 +108,7 @@ class Writing:
         """What was kept of these words already, while they were talking, and is about the same thing: it took
         the old one's place, whoever says that nothing did."""
         for f in reversed(self.known.values()):
-            stood = f.id not in {old.id, *self.moved} and f.at >= old.at
+            stood = f.id not in {old.id, *self.moved} and f.at >= old.at and not f.for_all
             if stood and ground.stands_whole(f.text, source.words) and ground.about_it(old.text, f.text):
                 return f.text
         return None
@@ -119,6 +121,8 @@ class Writing:
             return self.dropped.append("end: said before it")
         if self._undone_before(old_id, said_at=source.at):
             return self.dropped.append("end: taken back")
+        if old.for_all:
+            return self._ask_which(old, source, now)
         origin = Source(turn_id=source.turn_id)
         now = now if now is not None else self._stands_for(old, source)
         if now is None:
@@ -135,7 +139,14 @@ class Writing:
                 self.keep(source_id, source.words, always=False)
             return
         # said and kept already in nearly these words: that one takes its place
-        now = next((f.text for f in self.known.values() if f.id != old_id and ground.same(f.text, now)), now)
+        now = next(
+            (
+                f.text
+                for f in self.known.values()
+                if f.id != old_id and not f.for_all and ground.same(f.text, now)
+            ),
+            now,
+        )
         if ground.same(old.text, now) or not (
             ground.about_it(old.text, now) or ground.about_it(old.text, source.words)
         ):
@@ -146,6 +157,16 @@ class Writing:
         )
         self.moved.add(old_id)
         self._line("changed", fact=done.row["id"], was=old_id, of=source_id)
+
+    def _ask_which(self, old: Fact, source: Said, now: str | None) -> None:
+        """What is kept for every project does not hold any more by what was said between the two of them. It
+        stays as it is, what was said is kept beside it, and she asks the person (`differ`)."""
+        if now is None or not ground.about_it(old.text, now) or ground.same(old.text, now):
+            return self.dropped.append("end: for every project")
+        self.keep(source.id, now, always=False)
+        own = next((f for f in self.known.values() if not f.for_all and ground.same(f.text, now)), None)
+        if own is not None:
+            differ.note(self.db, old.id, own.id)
 
     def keep(self, source_id: str, fact: str, *, always: bool) -> None:
         source = self.said.get(source_id)
@@ -162,6 +183,7 @@ class Writing:
         past = self.db.execute(f"SELECT text, ended FROM memory_was WHERE {where}", bound).fetchall()
         if any(r["ended"] >= source.at and ground.same(r["text"], fact) for r in past):
             return self.dropped.append("keep: held once")
+        always = always and wish.may_be(fact, source.words)  # else it is a fact like any other
         row = self.daemon.memory.write_fact(
             self.place.space_id,
             fact,
@@ -176,7 +198,7 @@ class Writing:
 
     def join(self, stays_id: str, goes_id: str) -> None:
         stays, goes = self.known.get(stays_id), self.known.get(goes_id)
-        if stays is None or goes is None or {stays_id, goes_id} & self.moved:
+        if stays is None or goes is None or {stays_id, goes_id} & self.moved or stays.for_all or goes.for_all:
             return self.dropped.append("join: not here")
         if not ground.joinable(stays.text, goes.text):
             return self.dropped.append("join: not the same")

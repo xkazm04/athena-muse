@@ -6,7 +6,7 @@ import json
 from collections.abc import Sequence
 from typing import TYPE_CHECKING, NamedTuple
 
-from athena import clock
+from athena import called, clock
 from athena.codes import Said, said
 from athena.contracts import (
     OwnFigureValue,
@@ -23,7 +23,7 @@ from athena.contracts import (
 )
 from athena.errors import ApiError
 from athena.own import figures, kinds, past, rules
-from athena.pages import box, compose, plain, runs, versions, visits, wish
+from athena.pages import box, compose, near, plain, runs, versions, visits, wish
 from athena.pages.stand import spared
 
 if TYPE_CHECKING:
@@ -67,6 +67,9 @@ def view(daemon: Daemon, space_id: str) -> PageView:
     }
     if used:
         out["version"] = used
+        today = past.day_of(clock.now_iso())
+        if soon := near.near(own, records, today, began or "", called.them(daemon)):
+            out["near"] = soon
     else:
         out["records"] = records
     if every and not every[0]["used"] and (used is None or every[0]["n"] > used["n"]):
@@ -177,7 +180,7 @@ def act(daemon: Daemon, space_id: str, body: PageActBody) -> PageActed:
         if line not in versions.touched(daemon, space_id):
             daemon.store.run("DELETE FROM page_changes WHERE space_id = ? AND n = ?", (space_id, line))
             line = 0
-        visits.seen(daemon, space_id)
+        visits.seen(daemon, space_id, line)
         refs = {f"{r['kind']}:{r['key']}" for r in some}
     return _acted(daemon, space_id, shows, line, refs, list(remove))
 

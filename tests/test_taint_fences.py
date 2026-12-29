@@ -72,6 +72,7 @@ def test_a_fence_a_turn_reads_names_a_source_its_card_says() -> None:
         taint.APP_FILE,
         taint.RECORDS,
         taint.ASKED,
+        taint.FOLDERS,
     }
     for where, fence in taint.FENCES.items():
         assert fence.why, where

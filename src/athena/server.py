@@ -50,6 +50,8 @@ from athena.intake import routes as routes_intake
 from athena.keys import KeyStore
 from athena.lab import routes as routes_lab
 from athena.links import routes as routes_links
+from athena.many import routes as routes_many
+from athena.many.checklist import Checklist
 from athena.needs import asks as need_asks
 from athena.needs import detail as need_detail
 from athena.needs import lifecycle as needs
@@ -131,6 +133,7 @@ async def health(_: Request) -> Response:
 
 
 def create_app(daemon: Daemon, token: str, origins: tuple[str, ...] = APP_ORIGINS) -> Starlette:
+    many = Checklist(daemon)  # all the projects at once (ADR 0189)
     routes: list[BaseRoute] = [
         Route("/health", health),
         *routes_state.routes(daemon),
@@ -151,6 +154,7 @@ def create_app(daemon: Daemon, token: str, origins: tuple[str, ...] = APP_ORIGIN
         *routes_standing.routes(daemon),
         *routes_partner.routes(daemon),  # the conversation outside any project
         *routes_openwork.routes(daemon),
+        *routes_many.routes(many),
         *routes_runs.routes(daemon),
         *routes_helping.routes(daemon),  # which paired computers this one works for
         *routes_swarms.routes(daemon),
@@ -205,6 +209,7 @@ def create_app(daemon: Daemon, token: str, origins: tuple[str, ...] = APP_ORIGIN
             await asyncio.to_thread(daemon.peers.start)
         await asyncio.to_thread(daemon.voice.start)
         await asyncio.to_thread(daemon.intake.start, daemon)  # files that still waited to be read
+        await asyncio.to_thread(many.round.resume)  # the projects she was still reading (ADR 0189)
         reaper = asyncio.create_task(reap_apps(daemon))
         sweeper = asyncio.create_task(sweep_memory(daemon))
         try:
@@ -245,6 +250,8 @@ def create_app(daemon: Daemon, token: str, origins: tuple[str, ...] = APP_ORIGIN
             with contextlib.suppress(Exception):
                 await asyncio.to_thread(daemon.voice.shutdown)
             with contextlib.suppress(Exception):
+                await asyncio.to_thread(many.shutdown)  # she goes on reading with the next start
+            with contextlib.suppress(Exception):
                 await asyncio.to_thread(daemon.intake.shutdown)  # one being read waits for the next start
             with contextlib.suppress(Exception):
                 await asyncio.to_thread(fill.shutdown, daemon)  # what is in stays, and goes on when asked
@@ -262,7 +269,7 @@ def create_app(daemon: Daemon, token: str, origins: tuple[str, ...] = APP_ORIGIN
             if daemon.peers is not None:
                 await asyncio.to_thread(daemon.peers.close)
 
-    return Starlette(
+    app = Starlette(
         lifespan=lifespan,
         routes=routes,
         middleware=[
@@ -276,6 +283,8 @@ def create_app(daemon: Daemon, token: str, origins: tuple[str, ...] = APP_ORIGIN
         ],
         exception_handlers={ApiError: api_error},
     )
+    app.state.many = many  # a test asks it to look now
+    return app
 
 
 def write_handshake(data_dir: Path, port: int, token: str) -> Path:

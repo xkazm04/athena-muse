@@ -5,6 +5,7 @@ before it ended."""
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, TypedDict
+from weakref import WeakKeyDictionary
 
 from athena import clock
 from athena.contracts import OwnSet
@@ -12,9 +13,14 @@ from athena.own import past
 
 if TYPE_CHECKING:
     from athena.app import Daemon
+    from athena.store import Store
 
 #: Opened again within this time it is the same visit: a window that was closed for lunch, a page shown anew.
 AWAY_S = 4 * 3600
+
+#: The lines of the visit that lasts, by project: what they pressed and what followed from their words is no
+#: news to them when the page is opened again meanwhile. Gone with the app; then it is told once more.
+_mine: WeakKeyDictionary[Store, dict[str, set[int]]] = WeakKeyDictionary()
 
 
 class Gone(TypedDict):
@@ -30,6 +36,7 @@ class Since(TypedDict):
     day: str
     turn: int
     gone: list[Gone]
+    mine: list[int]  # the changes of this visit that are their own
 
 
 def begin(daemon: Daemon, space_id: str) -> None:
@@ -48,6 +55,7 @@ def begin(daemon: Daemon, space_id: str) -> None:
         [last] = old
         seen = clock.parse_iso(last["seen"])
         if seen is None or (now - seen).total_seconds() >= AWAY_S:
+            _mine.get(daemon.store, {}).pop(space_id, None)
             db.execute(
                 "UPDATE page_visits SET before_day = ?, before_turn = ? WHERE space_id = ?",
                 (past.day_of(last["seen"]), last["turn"], space_id),
@@ -55,8 +63,10 @@ def begin(daemon: Daemon, space_id: str) -> None:
         db.execute("UPDATE page_visits SET seen = ?, turn = ? WHERE space_id = ?", (at, turn, space_id))
 
 
-def seen(daemon: Daemon, space_id: str) -> None:
-    """They pressed something, so they are still there and have seen what it did."""
+def seen(daemon: Daemon, space_id: str, line: int = 0) -> None:
+    """They pressed or told something, so they are still there and have seen what it did: `line`."""
+    if line:
+        _mine.setdefault(daemon.store, {}).setdefault(space_id, set()).add(line)
     daemon.store.run(
         "UPDATE page_visits SET seen = ?, turn = ? WHERE space_id = ?",
         (clock.now().isoformat(), _turn(daemon, space_id), space_id),
@@ -69,7 +79,13 @@ def since(daemon: Daemon, space_id: str, own: OwnSet) -> Since | None:
     if not rows or not rows[0]["before_day"]:
         return None
     turn = int(rows[0]["before_turn"])
-    return {"day": rows[0]["before_day"], "turn": turn, "gone": _gone(daemon, space_id, own, turn)}
+    mine = sorted(_mine.get(daemon.store, {}).get(space_id, ()))
+    return {
+        "day": rows[0]["before_day"],
+        "turn": turn,
+        "gone": _gone(daemon, space_id, own, turn),
+        "mine": mine,
+    }
 
 
 def _turn(daemon: Daemon, space_id: str) -> int:

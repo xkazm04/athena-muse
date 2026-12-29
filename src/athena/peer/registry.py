@@ -56,7 +56,7 @@ __all__ = [
 
 PEERS_FILENAME = "peers.json"
 #: The grants ladder: talk to this device's panel, answer its approval cards, replicate memory, use the apps
-#: it offers, have its agents work on a repository both have (ADR 0188).
+#: it offers, have its agents work on a repository both have (ADR 0193).
 GRANTS: tuple[str, ...] = ("chat", "approve", "memory", "apps", "work")
 #: What only a computer may hold: a phone never gets it, whatever it asked for.
 PC_ONLY = frozenset({"work"})

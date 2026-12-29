@@ -140,6 +140,12 @@ def about_it(fact: str, source: str, share: float = 0.0) -> bool:
     return held > 0 and held >= share
 
 
+def leaves_open(old: str, new: str) -> bool:
+    """Whether the old fact says something, beside its numbers and days, that the new one does not."""
+    words = [w for w in words_of(old) if not w.word.isdigit() and _core(w.word) not in _AS_WORDS]
+    return bool(words) and held_in(words, new) < 1
+
+
 def joinable(a: str, b: str) -> bool:
     """Whether one of two facts may stand for both, with no number and no name lost."""
     if numbers(a) != numbers(b) or _name_missing(a, b) or _name_missing(b, a):

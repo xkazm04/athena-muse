@@ -41,6 +41,7 @@ NOTHING = ""  # a door looked at every row it showed, and none of them came from
 RECORDS = "this project's records"  # `record_list`, `record_put` and the report parts in a reply
 #: A record a person the project is shared with wrote (ADR 0066), by their name, when `record_list` shows
 #: one: the records' door, which knows each record's origin, names whose words they are.
+FOLDERS = "your project folders"  # `all_projects`: what a model said of them after reading them
 MEMBER = "words from {}"
 ASKED = "what {} asked"  # a connected app's question, by the person's name for it: tainted from the start
 TOOL = "a tool's answer"  # any other door: it taints all the same (fail closed)
@@ -221,6 +222,10 @@ A_SENTENCE = Fence(
 AN_OVERVIEW = Fence(
     None, "an overview's listings call: it offers no tools; a row is kept only where its page writes it"
 )
+A_FOLDER_LOOKED_AT = Fence(
+    None, "a folder's one reading: it offers no tools; its answer is two sentences the person reads"
+)
+THE_FOLDERS = Fence(FOLDERS, "all_projects: how the projects she looks after stand")
 THE_FENCE = Fence(None, "the fence itself, or a reader looking for one: it fences no new text")
 THE_CARDS = Fence(
     None,
@@ -257,7 +262,7 @@ A_SEAT_IN_THE_LAB = Fence(
 
 AN_ORDER = Fence(
     None,
-    "a paired computer's words for a contained coding agent (ADR 0188): no turn reads them, only "
+    "a paired computer's words for a contained coding agent (ADR 0193): no turn reads them, only "
     "the agent they are handed to",
 )
 
@@ -269,7 +274,7 @@ A_RUN = Fence(
 
 A_SWARM = Fence(
     None,
-    "a swarm's own calls (ADR 0187): they offer no tools; a plan comes back checked and waits for the "
+    "a swarm's own calls (ADR 0192): they offer no tools; a plan comes back checked and waits for the "
     "signature, a review is one of three verdicts, and what an agent changed or claimed is only read",
 )
 
@@ -309,6 +314,8 @@ FENCES: dict[str, Fence] = {
     "athena.lab.prompts._user": A_DESIGN,  # a design's points, where a page's words may stand
     "athena.lab.prompts.scenes": A_DESIGN,
     "athena.lab.think.say": A_SEAT_IN_THE_LAB,
+    "athena.many.ask.material": A_FOLDER_LOOKED_AT,  # ADR 0189
+    "athena.partner.looks._all": THE_FOLDERS,
     "athena.mcp_views.as_text": AN_OUTSIDE_LEASE,  # the views an outside host reads
     "athena.mcp_views.own_text": AN_OUTSIDE_LEASE,
     "athena.needs.detail._pages_text": A_LAYER,  # COMPOSITION.md 4: the suppliers a search found

@@ -2696,6 +2696,86 @@
     "en": "Athena could not turn this into changes, so nothing changed. Say it another way.",
     "slots": []
   },
+  "many.away": {
+    "en": "The folder is not there any more. It was moved, renamed or its disk is not connected.",
+    "slots": []
+  },
+  "many.broke": {
+    "en": "The look broke off. Try again.",
+    "slots": []
+  },
+  "many.busy": {
+    "en": "She is still looking. Wait until she is done, or stop her.",
+    "slots": []
+  },
+  "many.data": {
+    "en": "Athena keeps her own data there. Choose the folder your projects lie in.",
+    "slots": []
+  },
+  "many.engine": {
+    "en": "{reason}",
+    "slots": [
+      "reason"
+    ]
+  },
+  "many.gone": {
+    "en": "The list has changed meanwhile. Here it is as it stands now.",
+    "slots": []
+  },
+  "many.held": {
+    "en": "The plan she thinks with is nearly used up. She goes on when there is room again.",
+    "slots": []
+  },
+  "many.missing": {
+    "en": "There is no folder at that path.",
+    "slots": []
+  },
+  "many.name": {
+    "en": "Give it a name.",
+    "slots": []
+  },
+  "many.never": {
+    "en": "She does not open that folder.",
+    "slots": []
+  },
+  "many.none": {
+    "en": "Tick at least one project first.",
+    "slots": []
+  },
+  "many.one": {
+    "en": "That folder is one project by itself. Choose the folder it lies in, beside the others.",
+    "slots": []
+  },
+  "many.other": {
+    "en": "Your engine is another one now, and these words would go to {provider}. Go on only if you agree to that.",
+    "slots": [
+      "provider"
+    ]
+  },
+  "many.path": {
+    "en": "Give the folder's full path.",
+    "slots": []
+  },
+  "many.reading": {
+    "en": "She is reading it now.",
+    "slots": []
+  },
+  "many.signed": {
+    "en": "She looks after it already.",
+    "slots": []
+  },
+  "many.slow": {
+    "en": "That folder did not answer in time. If it is on another computer, turn that on first.",
+    "slots": []
+  },
+  "many.unread": {
+    "en": "She could not make sense of what lies there.",
+    "slots": []
+  },
+  "many.wide": {
+    "en": "That folder holds everything on this computer. Choose the one your projects lie in.",
+    "slots": []
+  },
   "memory.always.full": {
     "en": "There is no room for it among what always holds here ({of} characters), so it stays a plain fact. Take the pin off another one first.",
     "slots": [
@@ -3183,6 +3263,12 @@
       "name"
     ]
   },
+  "partner.nudge.day": {
+    "en": "{name}: something on its page has its day today.",
+    "slots": [
+      "name"
+    ]
+  },
   "partner.nudge.silent": {
     "en": {
       "one": "{name} has been quiet for {n} day. Shall we look at it?",
@@ -3190,6 +3276,12 @@
     },
     "slots": [
       "n",
+      "name"
+    ]
+  },
+  "partner.nudge.tomorrow": {
+    "en": "{name}: something on its page has its day tomorrow.",
+    "slots": [
       "name"
     ]
   },
@@ -3206,6 +3298,12 @@
   "partner.opening.calm": {
     "en": "Nothing waits for you today.",
     "slots": []
+  },
+  "partner.opening.day": {
+    "en": "{name}: something on its page has its day today.",
+    "slots": [
+      "name"
+    ]
   },
   "partner.opening.finds": {
     "en": {

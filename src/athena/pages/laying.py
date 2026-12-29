@@ -21,9 +21,9 @@ from athena.contracts import (
     PageRow,
 )
 from athena.errors import ApiError
-from athena.fill import shape
+from athena.fill import shape, talk
 from athena.own import kinds, past, rules, words
-from athena.pages import plain, runs, store, versions, wish, write
+from athena.pages import plain, runs, store, versions, visits, wish, write
 from athena.pages.stand import spared
 
 if TYPE_CHECKING:
@@ -274,6 +274,7 @@ def read(
             if free := _cut(row, names - kept_back):
                 (out.drafts if hers else out.told).append(free)
     _removed(answer, now, out, not_these or set())
+    _fallen(now, own, out, {f"{k}:{key}": f for k, key, f, _ in given}, not_these or set())
     out.offers = _offered(own, there, guarded)
     out.offers += _hers(answer, own, keys, OFFERS_MAX - len(out.offers))
     return out
@@ -296,6 +297,67 @@ def _removed(answer: Mapping[str, Any], now: Base, out: Plan, not_these: set[str
             out.remove.append(ref)
     out.told = [r for r in out.told if ref_of(r) not in out.remove]
     out.drafts = [r for r in out.drafts if ref_of(r) not in out.remove]
+
+
+def _fallen(
+    now: Base, own: OwnSet, out: Plan, given: Mapping[str, Mapping[str, Any]], not_these: set[str]
+) -> None:
+    """A day she had only drafted falls with what it stood on: a record that goes, or whose day is emptied,
+    named that day, the two are linked, and nothing else that stays names it. What her answer gives anew she
+    has thought of herself."""
+    if not (out.remove or any(r.get("empty") for r in (*out.told, *out.drafts))):
+        return
+    there, gone = now.by, dict[str, set[str]]()
+    kept = {ref: _days(own, r) for ref, r in there.items() if ref not in out.remove}
+    for ref in out.remove:
+        gone[ref] = _days(own, there[ref])
+    for row in (*out.told, *out.drafts):
+        if (ref := ref_of(row)) in there and row.get("empty"):
+            left = {f: v for f, v in there[ref]["fields"].items() if f not in row["empty"]}
+            kept[ref] = _days(own, {**there[ref], "fields": left})
+            gone[ref] = _days(own, there[ref]) - kept[ref]
+    stays = {day for days_ in kept.values() for day in days_}
+    for ref, r in there.items():
+        if ref in out.remove or ref in not_these:
+            continue
+        lost = {d for of, days_ in gone.items() if _linked(own, there[of], r) for d in days_} - stays
+        spec = shape.fields(own, r["kind"], r["key"])
+        empty = [
+            f
+            for f in r.get("guessed", [])
+            if _is_day(spec, f) and f not in given.get(ref, {}) and str(r["fields"].get(f))[5:] in lost
+        ]
+        if empty:
+            there_is = next((x for x in out.drafts if ref_of(x) == ref), None)
+            if there_is is None:
+                out.drafts.append({"kind": r["kind"], "key": r["key"], "empty": empty})
+            else:
+                there_is["empty"] = [*there_is.get("empty", []), *empty]
+
+
+def _days(own: OwnSet, r: PageRecord) -> set[str]:
+    """The days a record names in its words, and those the person gave it, as "01-11". A day field she
+    drafted names none."""
+    spec, held = shape.fields(own, r["kind"], r["key"]), r["fields"]
+    out = {str(v)[5:] for f, v in held.items() if _is_day(spec, f) and v and f not in r.get("guessed", [])}
+    said = " \n ".join(str(v) for f, v in held.items() if isinstance(v, str) and not _is_day(spec, f))
+    return out | {f"{month:02}-{day:02}" for month, day in talk.days(said)}
+
+
+def _is_day(spec: Mapping[str, Any], f: str) -> bool:
+    return bool(spec.get(f, {}).get("type") == "day")
+
+
+def _linked(own: OwnSet, a: PageRecord, b: PageRecord) -> bool:
+    def points(x: PageRecord, to: PageRecord) -> bool:
+        for f, spec in shape.fields(own, x["kind"], x["key"]).items():
+            if spec["type"] in ("link", "links") and spec.get("kind") == to["kind"]:
+                held = x["fields"].get(f)
+                if to["key"] in (held if isinstance(held, list) else [held]):
+                    return True
+        return False
+
+    return points(a, b) or points(b, a)
 
 
 def _hers(answer: Mapping[str, Any], own: OwnSet, keys: set[str], most: int) -> list[PageOffer]:
@@ -353,6 +415,7 @@ def lay(
         if not wrote and plan.stand is None:
             daemon.store.run("DELETE FROM page_changes WHERE space_id = ? AND n = ?", (space_id, line))
             line = 0
+        visits.seen(daemon, space_id, line)
         own, records = kinds.of(daemon, space_id), kinds.records(daemon, space_id)
     now = store.counted(own, records)
     return Laid(

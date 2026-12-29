@@ -58,6 +58,10 @@ CREATE TABLE IF NOT EXISTS memory_was (
   ended_turn TEXT, did TEXT);
 CREATE INDEX IF NOT EXISTS memory_was_now ON memory_was (now_id);
 CREATE INDEX IF NOT EXISTS memory_was_space ON memory_was (space_id);
+CREATE TABLE IF NOT EXISTS memory_words (
+  n INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, words TEXT NOT NULL, hers INTEGER);
+CREATE TABLE IF NOT EXISTS memory_differ (
+  core_id TEXT PRIMARY KEY, own_id TEXT NOT NULL, at TEXT NOT NULL, asked TEXT);
 CREATE TABLE IF NOT EXISTS tidy_lines (
   id TEXT PRIMARY KEY, space_id TEXT NOT NULL, about TEXT, day TEXT NOT NULL, at TEXT NOT NULL,
   what TEXT NOT NULL, fact_id TEXT, was_id TEXT, from_id TEXT, undone TEXT);
@@ -281,6 +285,17 @@ CREATE TABLE IF NOT EXISTS develop_state (
 CREATE TABLE IF NOT EXISTS open_projects (
   space_id TEXT PRIMARY KEY, folder TEXT NOT NULL, body TEXT NOT NULL, created TEXT NOT NULL,
   updated TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS many (
+  id INTEGER PRIMARY KEY CHECK (id = 1), body TEXT NOT NULL, updated TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS many_round (
+  id INTEGER PRIMARY KEY CHECK (id = 1), body TEXT NOT NULL, updated TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS many_projects (
+  space_id TEXT PRIMARY KEY, folder TEXT NOT NULL, body TEXT NOT NULL, updated TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS many_days (
+  space_id TEXT NOT NULL, day TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (space_id, day)) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS many_days_day ON many_days (day, space_id, n);
+CREATE TABLE IF NOT EXISTS many_inventory (
+  space_id TEXT PRIMARY KEY, body TEXT NOT NULL, updated TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS reuse_playbooks (
   id TEXT PRIMARY KEY, title TEXT NOT NULL, made TEXT NOT NULL, body TEXT NOT NULL,
   runs INTEGER NOT NULL DEFAULT 0);
@@ -437,6 +452,10 @@ PEOPLE_TABLES = (
 #: An open-ended project's folder, roadmap and how it is worked (LIFECYCLE.md, 6), by `space_id`: erased
 #: with the space, its readable copy with it.
 OPEN_TABLES = ("open_projects",)
+
+#: The folder a project stands for that she looks after and works nothing in, how it stands, and the days
+#: somebody worked there (ADR 0189) and what code finds in it (ADR 0191).
+MANY_TABLES = ("many_projects", "many_days", "many_inventory")
 
 #: A project's build-ups (ADR 0080, 0091): the one that grows it or made it, and the workspace spec its
 #: signature built. A build-up not yet signed for a new project has no `space_id` until it is.
@@ -646,6 +665,27 @@ END""",
 END""",
 )
 
+# The words a fact may be asked for with (ADR 0187) are of these very words of it: they go when it goes, is
+# ended or is corrected, wherever that is written.
+_WORDS_GO = (
+    """CREATE TRIGGER IF NOT EXISTS memory_words_gone AFTER DELETE ON memory BEGIN
+  DELETE FROM memory_words WHERE id = old.id;
+END""",
+    """CREATE TRIGGER IF NOT EXISTS memory_words_old AFTER UPDATE OF text ON memory BEGIN
+  DELETE FROM memory_words WHERE id = old.id;
+END""",
+)
+_WORDS_FTS = (
+    "CREATE VIRTUAL TABLE IF NOT EXISTS memory_fts_words"
+    " USING fts5(words, content='memory_words', content_rowid='n')",
+    """CREATE TRIGGER IF NOT EXISTS memory_words_ai AFTER INSERT ON memory_words BEGIN
+  INSERT INTO memory_fts_words(rowid, words) VALUES (new.n, new.words);
+END""",
+    """CREATE TRIGGER IF NOT EXISTS memory_words_ad AFTER DELETE ON memory_words BEGIN
+  INSERT INTO memory_fts_words(memory_fts_words, rowid, words) VALUES ('delete', old.n, old.words);
+END""",
+)
+
 #: The first SQLite whose FTS5 takes the persistent `secure-delete` option (ADR 0058): a delete removes
 #: its words from the index's pages instead of leaving them until a merge. An index with it set is not
 #: readable by an older FTS5 once a row was deleted, so it is set only from this version on.
@@ -800,6 +840,7 @@ class Store:
         found._db.execute("PRAGMA query_only=ON")
         try:  # whether recall has its index here, as `migrate` would have found it
             found._db.execute("SELECT rowid FROM memory_fts LIMIT 0")
+            found._db.execute("SELECT rowid FROM memory_fts_words LIMIT 0")
             found.fts = True
         except sqlite3.OperationalError:
             found.fts = False
@@ -934,19 +975,24 @@ class Store:
             raise copies.Unopened(said("data.step", step=n, copy=copy.name)) from e
 
     def _index(self) -> None:
-        """The recall index, made when it is not there. FTS5 not compiled in: recall falls back to LIKE."""
+        """The recall indexes, made when not there. FTS5 not compiled in: recall falls back to LIKE."""
         db = self._db
-        had = db.execute("SELECT 1 FROM sqlite_master WHERE name = 'memory_fts'").fetchone()
+        for stmt in _WORDS_GO:
+            db.execute(stmt)
+        indexes = (("memory_fts", _FTS), ("memory_fts_words", _WORDS_FTS))
         try:
-            for stmt in _FTS:
-                db.execute(stmt)
-            if had is None:  # a new index over rows already kept (FTS5 arrived later): fill it
-                db.execute("INSERT INTO memory_fts(memory_fts) VALUES ('rebuild')")
+            for name, made in indexes:
+                had = db.execute("SELECT 1 FROM sqlite_master WHERE name = ?", (name,)).fetchone()
+                for stmt in made:
+                    db.execute(stmt)
+                if had is None:  # a new index over rows already kept (FTS5 arrived later): fill it
+                    db.execute(f"INSERT INTO {name}({name}) VALUES ('rebuild')")
             self.fts = True
         except sqlite3.OperationalError:
             self.fts = False
         if self.fts and sqlite3.sqlite_version_info >= FTS_SECURE_DELETE:  # kept by the index itself
-            db.execute("INSERT INTO memory_fts(memory_fts, rank) VALUES ('secure-delete', 1)")
+            for name, _ in indexes:
+                db.execute(f"INSERT INTO {name}({name}, rank) VALUES ('secure-delete', 1)")
 
     def good_start(self) -> None:
         """The daemon is up on this data: counted while a copy from before an upgrade is kept."""

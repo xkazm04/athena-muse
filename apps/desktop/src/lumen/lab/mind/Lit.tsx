@@ -7,7 +7,7 @@ import { boxToScreen } from "../../canvas/camera";
 import type { Box } from "../../canvas/types";
 import type { Placed } from "./arrange";
 import { spotFor } from "./clear";
-import { MID } from "./stage";
+import { MID } from "./far";
 import type { Tree } from "./tree";
 
 /** How many are named; of the others one sees where they are. */
@@ -43,7 +43,7 @@ export function Lit({ root, canvas, tree, ids, standing, watch }: LitProps) {
         const s = boxToScreen(camera, view, p);
         return [{ e: e as HTMLElement, x: s.x + s.w / 2, y: s.y + s.h / 2 }];
       });
-      const taken = [...page.querySelectorAll('[data-twig]:is([data-kind="area"], [data-kind="heart"]):not([data-gone]) > .lm-mind-name, .lm-mind-bar:not([data-idle]), .lm-mind-small:not([data-idle])')].map(boxOf);
+      const taken = [...page.querySelectorAll('[data-twig]:is([data-kind="area"], [data-kind="heart"]):not([data-gone], [data-lost]) > .lm-mind-name, .lm-mind-bar:not([data-idle]), .lm-mind-small:not([data-idle])')].map(boxOf);
       taken.push(...spots.map((s) => ({ x: s.x - 5, y: s.y - 5, w: 10, h: 10 })));
       const free: Box = { x: view.insets.left + 4, y: 4, w: view.size.w - view.insets.left - view.insets.right - 8, h: view.size.h - view.insets.bottom - 8 };
       for (const { e, x, y } of spots) {

@@ -6,9 +6,11 @@ from __future__ import annotations
 import pytest
 
 from athena.app import Daemon
-from athena.contracts import ROUTES
+from athena.contracts import LAB_LOOSE, ROUTES
 from athena.errors import ApiError
+from athena.lab import changes as lab_changes
 from athena.lab import prompts, session, think
+from athena.lab.changes import headline
 from athena.lab.store import Labs
 from lab_kit import ask, asked, begun, bring, design, option, out, point, reword
 
@@ -190,3 +192,123 @@ def test_the_list_of_rounds_tells_what_a_point_said_before(daemon: Daemon, drawn
     assert told[second["id"]] == {"name": second["name"], "text": second["text"]}
     last = session.view(daemon, drawn)["last"]  # the newest round beside the design is told without them
     assert last is not None and all("was" not in c for c in last["changed"])
+
+
+def test_new_words_for_a_thought_leave_none_of_the_old_ones(daemon: Daemon, drawn: str) -> None:
+    area = session.view(daemon, drawn)["areas"][0]["id"]
+    long = "The night baker trains one person before anybody leaves for good"
+    session.hand(
+        daemon,
+        drawn,
+        [
+            {"do": "point_add", "id": "p_cut", "area": area, "name": headline(long), "text": long},
+            {
+                "do": "point_add",
+                "id": "p_short",
+                "area": area,
+                "name": "One is trained",
+                "text": "One is trained",
+            },
+            {
+                "do": "point_add",
+                "id": "p_more",
+                "area": area,
+                "name": "No lease yet",
+                "text": "The permit first.",
+            },
+        ],
+    )
+    assert headline(long) == "The night baker trains one person before…"
+
+    def after(key: str, **new: str) -> tuple[str, str]:
+        moved = session.hand(daemon, drawn, [{"do": "point_change", "id": key, **new}])
+        row = next(p for p in moved["lab"]["points"] if p["id"] == key)
+        return row["name"], row["text"]
+
+    assert after("p_short", name="Two are trained") == ("Two are trained", "Two are trained")
+    two = long.replace("one person", "two people")
+    assert after("p_cut", text=two) == ("The night baker trains two people before…", two)
+    assert after("p_cut", name="Two people are trained") == (
+        "Two people are trained",
+        "Two people are trained",
+    )
+    # a text that says more than its name is a text of its own
+    assert after("p_more", name="No lease before May") == ("No lease before May", "The permit first.")
+
+
+LONG = (
+    "Nobody leaves the lamp alone in a storm, and whoever is on watch wakes the next one before going to bed"
+)
+
+
+def test_a_name_too_long_for_one_stands_whole_as_the_text(daemon: Daemon, drawn: str) -> None:
+    area = {"do": "area_add", "id": "a_long", "name": LONG, "about": LONG}
+    made = session.hand(daemon, drawn, [area])["lab"]["areas"][-1]
+    assert len(made["name"]) <= 30 and made["name"].endswith("…") and made["about"] == LONG
+    thought = {**point("p_long", LONG, made["id"]), "text": "And a word more."}
+    lab = session.hand(daemon, drawn, [thought])["lab"]
+    one = next(p for p in lab["points"] if p["text"] == f"{LONG} And a word more.")
+    assert one["name"] == headline(LONG)
+    session.hand(daemon, drawn, [{"do": "area_change", "id": made["id"], "name": f"Now {LONG}"}])
+    assert session.view(daemon, drawn)["areas"][-1]["about"] == f"Now {LONG}"
+    # what else it said stays below it
+    session.hand(
+        daemon, drawn, [{"do": "area_change", "id": made["id"], "name": "Watch", "about": "At night."}]
+    )
+    session.hand(daemon, drawn, [{"do": "area_change", "id": made["id"], "name": LONG}])
+    assert session.view(daemon, drawn)["areas"][-1]["about"] == f"{LONG} At night."
+
+
+def test_what_the_person_writes_keeps_its_length_and_the_same_words_twice(daemon: Daemon, drawn: str) -> None:
+    first = session.view(daemon, drawn)["areas"][0]
+    about = "What a keeper does between dusk and dawn, hour by hour. " * 20
+    lab = session.hand(
+        daemon,
+        drawn,
+        [{"do": "area_add", "id": "a_two", "name": first["name"], "about": about.strip()}],
+    )["lab"]
+    assert (lab["areas"][-1]["name"], lab["areas"][-1]["about"]) == (f"{first['name']} 2", about.strip())
+    twice = [point("p_x1", "x" * 44, "a_two"), point("p_x2", "x" * 44, "a_two")]
+    lab = session.hand(daemon, drawn, twice)["lab"]
+    assert {p["name"] for p in lab["points"] if p["area"] == "a_two"} == {"x" * 44, "x" * 42 + " 2"}
+
+
+def loosely(n: int) -> list[dict[str, str]]:
+    place = {"do": "area_add", "id": LAB_LOOSE, "name": "Not sorted yet", "about": "Not sorted yet"}
+    return [place, point(f"p_loose{n}", f"Loose {n}", LAB_LOOSE)]
+
+
+def test_a_thought_that_belongs_nowhere_yet_has_a_place_of_its_own(daemon: Daemon, drawn: str) -> None:
+    areas = [a["id"] for a in session.view(daemon, drawn)["areas"]]
+    for n in range(3):
+        lab = session.hand(daemon, drawn, loosely(n))["lab"]
+    assert [a["id"] for a in lab["areas"]] == [*areas, LAB_LOOSE]
+    ids = [p["id"] for p in lab["points"] if p["area"] == LAB_LOOSE]
+    assert len(ids) == 3 and session.listed(daemon)[0]["areas"] == len(areas)
+    # nothing is drafted for it, and she is told what it is
+    kept = Labs(daemon.store).get(drawn)
+    assert kept is not None and LAB_LOOSE not in think._owed(daemon, kept)
+    assert "has not sorted yet" in prompts.design_text(kept["design"], [])[0]
+    # empty it is gone, and it comes back with the next one
+    lab = session.hand(daemon, drawn, [{"do": "point_move", "id": k, "area": areas[0]} for k in ids])["lab"]
+    assert [a["id"] for a in lab["areas"]] == areas and not any(o["id"] == LAB_LOOSE for o in lab["out"])
+    assert LAB_LOOSE in [a["id"] for a in session.hand(daemon, drawn, loosely(7))["lab"]["areas"]]
+
+
+def test_she_offers_places_for_all_of_them_and_does_nothing_unasked(daemon: Daemon, drawn: str) -> None:
+    for n in range(2):
+        lab = session.hand(daemon, drawn, loosely(n))["lab"]
+    ids = [p["id"] for p in lab["points"] if p["area"] == LAB_LOOSE]
+    lab = think.say(daemon, drawn, "Where do these belong?", ids, None, first=True)["lab"]
+    assert lab.get("way") != "ask"
+    assert [c["do"] for p in lab["offer"]["parts"] for c in p["changes"]] == ["point_move", "point_move"]
+    assert {p["area"] for p in lab["points"] if p["id"] in ids} == {LAB_LOOSE}
+
+
+def test_nobody_else_puts_anything_there(daemon: Daemon, drawn: str) -> None:
+    session.hand(daemon, drawn, loosely(1))
+    kept = Labs(daemon.store).get(drawn)
+    assert kept is not None
+    out_ = {"do": "area_out", "id": LAB_LOOSE, "why": "It is empty."}
+    made = lab_changes.apply(kept["design"], [point("p_hers", "Hers", LAB_LOOSE), out_], "words", 99)
+    assert len(made.dropped) == 2 and not made.changed

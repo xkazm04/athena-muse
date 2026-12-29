@@ -98,7 +98,7 @@ class Daemon:
     lab: Desk = field(default_factory=Desk)  # what she is on in each lab now (ADR 0101)
     quiet: Quiet = field(default_factory=Quiet)  # when the person was last there (ADR 0180)
     friends: Friends = field(default_factory=Friends)  # whose Athenas are there now (ADR 0118)
-    helping: Help = field(default_factory=Help)  # work done here for a paired computer (ADR 0188)
+    helping: Help = field(default_factory=Help)  # work done here for a paired computer (ADR 0193)
     away: Away = field(default_factory=Away)  # work given to a paired computer, being followed
 
     @classmethod

@@ -45,6 +45,7 @@ from athena.codes import (
     fill,
     helping,
     lab,
+    many,
     needs,
     openwork,
     own,
@@ -85,6 +86,7 @@ AREAS: dict[str, Mapping[str, Entry]] = {
     "character": character.CODES,
     "detail": detail.CODES,  # the layer under a checklist line, and its pictures
     "openwork": openwork.CODES,
+    "many": many.CODES,
     "runs": runs.CODES,
     "sandbox": sandbox.CODES,  # whether agents can be contained here
     "swarms": swarms.CODES,

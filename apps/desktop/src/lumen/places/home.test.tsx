@@ -29,7 +29,7 @@ const space = (over: Partial<SpaceSummary> = {}) => aProject({ name: "Taxes", br
 const A = space();
 const B = space({ id: "spc_b", name: "Garden", brief: "", hue: 120, updated: "2026-12-20T10:00:00Z", counts: { episodes: 0, facts: 1 } });
 
-const pending = (total: number): PendingCounts => ({ total, cards: total, drafts: 0, unknown: 0, overdue: 0, routines: 0 });
+const pending = (total: number): PendingCounts => ({ total, cards: total, drafts: 0, unknown: 0, overdue: 0, days: 0, routines: 0 });
 
 const card = (id: string, space_id: string, label: string): Card => ({ id, space_id, action: "propose_brief", label, args: {}, state: "waiting", created: "2026-12-21T10:00:00Z" });
 
@@ -187,7 +187,7 @@ describe("every project", () => {
     await open("#projects", { spaces: [A, { ...B, pending: pending(1) }] });
     expect(h1()).toBe("2 projects");
     const grid = screen.getByRole("region", { name: "Every project" });
-    expect([...grid.querySelectorAll(".lm-panel")].map((p) => p.getAttribute("aria-label"))).toEqual(["Start a project", "Work on a folder", "Garden", "Taxes", "Core memory", "What Athena does on her own, in every project"]);
+    expect([...grid.querySelectorAll(".lm-panel")].map((p) => p.getAttribute("aria-label"))).toEqual(["Start a project", "All your projects at once", "Work on a folder", "Garden", "Taxes", "Core memory", "What Athena does on her own, in every project"]);
     const taxes = panel("Taxes");
     expect(within(taxes).getByText("File the year's return")).toBeTruthy();
     expect(taxes.textContent).toContain("3 facts, 2 exchanges");

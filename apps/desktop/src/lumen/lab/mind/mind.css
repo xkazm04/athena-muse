@@ -131,7 +131,7 @@
 [data-lumen] .lm-mind-name {
   outline: none;
   cursor: pointer;
-  transition: color 0.2s;
+  transition: color 0.2s, opacity 0.2s;
 }
 /* what hangs to the left ends at the line's inner end; its own words may be of either way of reading */
 [data-lumen] .lm-mind-n[data-out="left"] > *:dir(ltr) {
@@ -158,7 +158,7 @@
 [data-lumen] .lm-mind-n[data-kind="heart"] > .lm-mind-name {
   color: var(--lm-mt-hot);
   text-align: center;
-  transform: scale(var(--lm-mind-heart, 1));
+  transform: scale(var(--lm-mind-lift, 1));
 }
 [data-lumen] .lm-mind-n[data-kind="heart"]::before,
 [data-lumen] .lm-mind-n[data-kind="heart"]::after {
@@ -182,7 +182,8 @@
   transform: scale(var(--lm-mind-lift, 1));
   transform-origin: 0 100%;
 }
-[data-lumen] .lm-mind-n[data-kind="area"]:is([data-out="right"][data-rises], [data-out="left"]:not([data-rises])) > .lm-mind-name {
+[data-lumen] .lm-mind-n[data-kind="area"]:is([data-out="right"][data-rises], [data-out="left"]:not([data-rises])):not([data-turned]) > .lm-mind-name,
+[data-lumen] .lm-mind-n[data-kind="area"]:is([data-out="left"][data-rises], [data-out="right"]:not([data-rises]))[data-turned] > .lm-mind-name {
   transform-origin: 100% 100%;
 }
 [data-lumen] .lm-mind-n[data-kind="sub"] > .lm-mind-name {
@@ -191,6 +192,20 @@
 [data-lumen] .lm-mind-about {
   margin: 10px 0 0;
   color: var(--lm-mt-dim);
+}
+/* over whatever lies under it, for as long as its name is pointed at */
+[data-lumen] .lm-mind-about.lm-mind-none {
+  position: absolute;
+  inset-inline: 0;
+  z-index: var(--lm-z-in);
+  margin: 0;
+  padding: 7px 0 4px;
+  background: color-mix(in srgb, var(--lm-mt-bg) 86%, transparent);
+  opacity: 0;
+  pointer-events: none;
+}
+[data-lumen] .lm-mind-name:is(:hover, :focus-visible) ~ .lm-mind-none {
+  opacity: 1;
 }
 [data-lumen] .lm-mind-name i {
   display: inline-block;
@@ -295,6 +310,9 @@
   inset: -4px -6px;
 }
 [data-lumen] .lm-mind-more[data-less] {
+  /* it may stand where lines part: its word is read over them */
+  background: color-mix(in srgb, var(--lm-mt-bg) 86%, transparent);
+  border-radius: 6px;
   opacity: 0;
 }
 [data-lumen] .lm-mind-n:is(:hover, :focus-within) > .lm-mind-more[data-less] {
@@ -425,6 +443,11 @@
   margin: 0;
   text-wrap: pretty;
 }
+[data-lumen] .lm-mind-rolls > .lm-mind-carries {
+  margin-block-start: 10px;
+  font-size: var(--lm-fs-lead);
+  color: var(--lm-mt-dim);
+}
 [data-lumen] .lm-mind-note h4 {
   margin: 13px 0 0;
   font: 430 var(--lm-fs-lead) / 1.4 var(--lm-sans);
@@ -453,6 +476,34 @@
 [data-lumen] .lm-mind-note :is(li > button, .lm-mind-acts > button):is(:hover, :focus-visible) {
   text-decoration: underline;
   text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+}
+[data-lumen] .lm-mind-rolls > small {
+  font-size: var(--lm-fs-lead);
+  color: var(--lm-mt-dim);
+}
+/* why the one rests on the other */
+[data-lumen] .lm-mind-note li > p {
+  margin: 0;
+  font-size: var(--lm-fs-lead);
+  line-height: 1.4;
+  color: var(--lm-mt-dim);
+}
+[data-lumen] .lm-mind .lm-mind-note li > button[data-more] {
+  min-block-size: 24px;
+  font-size: var(--lm-fs-lead);
+  font-weight: 430;
+  color: var(--lm-mt-cool);
+}
+[data-lumen] .lm-mind-note h4[data-warns] {
+  margin-block-start: 0;
+  color: var(--lm-mt-you);
+}
+[data-lumen] .lm-mind-note h4[data-warns] + ul {
+  margin-block-end: 12px;
+}
+[data-lumen] .lm-mind-note li[aria-selected="true"] > button {
+  text-decoration: underline 1px;
   text-underline-offset: 0.25em;
 }
 [data-lumen] .lm-mind-acts {
@@ -495,7 +546,7 @@
 [data-lumen] .lm-mind-option:has(> .lm-cs-picks[data-lit]) {
   outline-offset: 4px;
 }
-[data-lumen] .lm-mind-note textarea {
+[data-lumen] .lm-mind-note :is(textarea, input) {
   display: block;
   box-sizing: border-box;
   inline-size: 100%;
@@ -509,13 +560,10 @@
   color: var(--lm-mt-ink);
   resize: none;
 }
-[data-lumen] .lm-mind-note textarea[data-part="name"] {
-  font-weight: 540;
-}
-[data-lumen] .lm-mind-note textarea:focus {
+[data-lumen] .lm-mind-note :is(textarea, input):focus {
   border-block-end-color: var(--lm-mt-cool);
 }
-[data-lumen] .lm-mind-note textarea::placeholder {
+[data-lumen] .lm-mind-note :is(textarea, input)::placeholder {
   color: var(--lm-mt-dim);
 }
 
@@ -525,6 +573,14 @@
 [data-lumen] .lm-mind[data-far="mid"] .lm-mind-n:is([data-kind="sub"], [data-kind="idea"]) > .lm-mind-name {
   opacity: 0;
   pointer-events: none;
+}
+/* from very far an area whose name found no room beside heavier ones: its branch says where it is */
+[data-lumen] .lm-mind-n[data-lost]:not(:focus-within) > .lm-mind-name {
+  opacity: 0;
+}
+/* the keyboard does not go through what nobody can see */
+[data-lumen] .lm-mind[data-far="far"] .lm-mind-note {
+  visibility: hidden;
 }
 
 /* what she speaks of has its name written over the map there (Lit.tsx) */
@@ -653,17 +709,21 @@
 }
 [data-lumen] .lm-lab-foot[data-plain] .lm-lab-foot__now {
   flex: 0 1 auto;
+  flex-wrap: wrap;
   gap: 0 4px;
   min-inline-size: 0;
 }
-/* where all of it has one line, what was done last gives way first */
-@media (width >= 1180px) {
-  [data-lumen] .lm-lab-foot[data-plain] {
-    flex-wrap: nowrap;
-  }
-  [data-lumen] .lm-lab-foot[data-plain] > :is(.lm-lab-foot__mind, .lm-lab-foot__pill) {
-    flex: none;
-  }
+[data-lumen] .lm-lab-foot[data-plain] .lm-lab-foot__drafts {
+  flex: none;
+  color: inherit;
+}
+[data-lumen] .lm-lab-foot[data-plain] > .lm-lab-foot__pill {
+  margin-inline-start: auto;
+}
+/* where it takes two lines, what waits and her question have the first, and the map's words the second */
+[data-lumen] .lm-lab-foot[data-plain][data-two] > .lm-lab-foot__mind {
+  order: 1;
+  flex-basis: 100%;
 }
 [data-lumen] .lm-lab-foot[data-plain] .lm-lab-switch {
   gap: 0;
@@ -689,7 +749,8 @@
 }
 /* what she says about the whole of it stands beside the zoom, in the row nothing is brought under */
 [data-lumen] .lm-mind-said {
-  max-inline-size: min(40em, calc(100% - 420px));
+  /* as wide as the row leaves beside the zoom: few lines lie over less of the map */
+  max-inline-size: min(62em, calc(100% - var(--lm-mind-taken) - 330px));
   margin-inline: 0 auto;
   min-block-size: 34px;
   gap: 0 14px;
@@ -710,6 +771,69 @@
 [data-lumen] .lm-mind-said > span {
   line-height: 1.25;
 }
+/* old and new words, beside each other, as long as the answer is meant or the hand is on them */
+[data-lumen] .lm-mind-turns {
+  flex: 1 0 100%;
+  display: flex;
+  flex-direction: column;
+  max-block-size: min(300px, 34vh);
+  margin-block-start: 8px;
+  padding-inline: 18px;
+  background: linear-gradient(var(--lm-mt-glass2), var(--lm-mt-glass) 70%), var(--lm-mt-bg);
+  border: 1px solid var(--lm-mt-edge);
+  border-radius: 10px;
+}
+[data-lumen] .lm-mind-turns dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 16px;
+  margin: 0;
+  padding-block: 9px;
+}
+[data-lumen] .lm-mind-turns dl + dl {
+  border-block-start: 1px solid var(--lm-mt-edge);
+}
+[data-lumen] .lm-mind-turns dl:not([data-how="changes"]) > *,
+[data-lumen] .lm-mind-turns__of {
+  grid-column: 1 / -1;
+}
+[data-lumen] .lm-mind-turns__of {
+  font-weight: 540;
+}
+[data-lumen] .lm-mind-turns div > dt {
+  font-size: var(--lm-fs-lead);
+  color: var(--lm-mt-dim);
+}
+[data-lumen] .lm-mind-turns dl > div:last-child > dt {
+  color: var(--lm-mt-you);
+}
+[data-lumen] .lm-mind-turns dd {
+  margin: 0;
+  line-height: 1.35;
+  text-wrap: pretty;
+}
+[data-lumen] .lm-mind-turns dd b {
+  font-weight: 560;
+}
+[data-lumen] .lm-mind-said > .lm-mind-nth {
+  white-space: nowrap;
+  color: var(--lm-mt-dim);
+}
+[data-lumen] .lm-mind-said:has(> .lm-mind-news:is(:empty, [hidden])):has(> span:empty):not(:has(> button)) {
+  display: none;
+}
+/* what happened last, in whole words */
+[data-lumen] .lm-mind-news :is(.lm-lab-note, .lm-lab-foot__doing) {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0 14px;
+}
+[data-lumen] .lm-mind-news .lm-lab-foot__words.lm-lab-foot__words {
+  max-inline-size: none;
+  overflow: visible;
+  white-space: normal;
+  line-height: 1.25;
+}
 
 [data-lumen] .lm-mind-small {
   position: absolute;
@@ -727,4 +851,40 @@
   [data-lumen] .lm-mind :is(*, *::after) {
     transition: none;
   }
+}
+/* why what was written was not taken: beside the field it stands in */
+[data-lumen] .lm-lab-refused {
+  margin: 0 0 8px;
+  font-size: var(--lm-fs-lead);
+  color: var(--lm-mt-you);
+}
+
+/* ---------- what belongs nowhere yet: quiet, and tied to nothing ---------- */
+[data-lumen] .lm-mind-lines [data-loose] {
+  opacity: 0.12;
+}
+[data-lumen] .lm-mind-n[data-loose][data-kind="area"] > .lm-mind-name {
+  color: var(--lm-mt-dim);
+}
+[data-lumen] .lm-mind .lm-mind-sort {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  text-align: start;
+  color: var(--lm-mt-cool);
+  cursor: pointer;
+}
+[data-lumen] .lm-mind .lm-mind-sort:is(:hover, :focus-visible) {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+/* it is written over the map, which stays as it is */
+[data-lumen] .lm-mind-jot {
+  position: absolute;
+  z-index: var(--lm-z-in);
+  inline-size: fit-content;
+  margin-inline: auto;
+}
+[data-lumen] .lm-mind-jot > .lm-mind-note {
+  border-radius: 16px;
 }

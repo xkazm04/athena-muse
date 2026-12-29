@@ -32,6 +32,7 @@ export const LOOKS = {
   keys: "Something acts on a press and the keyboard cannot reach or press it",
   veiled: "Something that cannot be seen lies over a control and takes the press",
   wide: "The page is wider than the window",
+  below: "On the overview, seen only after scrolling",
   raw: "A day stands there as a machine writes it",
   bad: "A word a program left behind stands on the page",
   lists: "A signed list differs from its rule",
@@ -39,6 +40,7 @@ export const LOOKS = {
   bare: "A number stands alone and is no signed figure and nothing of the records",
   beside: "The row of a record says the day before or after its own",
   turned: "Words that are read from the right are laid from the left",
+  answered: "A question that is answered stays among the open ones",
   unmarked: "Something Athena drafted stands there without its mark",
   typed_in: "The name of a record is typed into the code",
   kept_from: "Somebody who must not know is among those to be asked",
@@ -99,6 +101,18 @@ export function heard(found: Findings<LookName>, where: string, room: Room): voi
   found.add("unpressed", where, room.heard.flatMap((m) => (m.type === "unpressed" ? [m.of] : m.type === "act" ? ["a record"] : [])));
 }
 
+interface Fits { below: string[]; goes: string[]; stands: string[]; room: string }
+/** What `fits` learned at each size: no fault by itself. A wish is measured against it (`wish.py`). */
+interface Rooms { room: string[]; goes: string[]; stands: string[] }
+/** The overview at one size: what of it nobody sees without scrolling, and what stands where, for whoever puts something there later. */
+async function fits(found: Findings<LookName>, room: Room, where: string, rooms: Rooms): Promise<void> {
+  const seen = await room.ask<Fits & { failed?: string }>("fits");
+  if (!seen || seen.failed) return found.partly("below", LATE);
+  found.add("below", where, seen.below);
+  rooms.room.push(`${where} ${seen.room}`);
+  for (const k of ["goes", "stands"] as const) rooms[k].push(...seen[k].map((name) => `${name} [${where}]`));
+}
+
 /** Whether a page can be shown at all: it comes up, throws nothing, writes nothing by itself, every place on it opens, and
  *  what was signed is right. */
 export const OPENS_S = 15;
@@ -132,8 +146,15 @@ const VIEWS_MAX = 20, DEEP = 3;
 interface Doors { views: string[]; papers: string[]; at: string; ids: string[] }
 const nameOf = (id: string) => (id.startsWith("take:") ? id : id.split(":")[0]!);
 
+/** What stands in each view, by its id: figures and records. */
+type Shown = Record<string, string[]>;
+async function stood(room: Room, at: string, shown: Shown): Promise<void> {
+  const seen = await room.ask<{ shown?: string[] }>("shown");
+  if (seen?.shown) shown[at] = seen.shown;
+}
+
 /** Opens each view once, from what stands there, and each paper. What no press leads to today is named, not guessed. */
-async function everyView(found: Findings<LookName>, room: Room, over: () => boolean, but: readonly LookName[] = [], most = VIEWS_MAX): Promise<{ late: string[]; never: string[] }> {
+async function everyView(found: Findings<LookName>, room: Room, over: () => boolean, but: readonly LookName[] = [], most = VIEWS_MAX, shown?: Shown): Promise<{ late: string[]; never: string[] }> {
   const home = await room.ask<Doors>("doors");
   if (!home) return { late: ["the views below the first"], never: [] };
   if (!home.views.length) return { late: [], never: [] };
@@ -151,6 +172,7 @@ async function everyView(found: Findings<LookName>, room: Room, over: () => bool
     if (!went) late.push(id);
     else if (went.at === id) {
       put(found, id, await room.ask<Seen>("look", {}), room, but);
+      if (shown) await stood(room, id, shown);
       const doors = await room.ask<Doors>("doors");
       if (!doors) late.push(`what "${id}" opens`);
       add(doors?.ids ?? [], path);
@@ -163,7 +185,7 @@ async function everyView(found: Findings<LookName>, room: Room, over: () => bool
 const DESK = roomOf(1440, 900), SMALL = roomOf(1280, 720), WIDE = roomOf(1920, 1080), LARGE = roomOf(1280, 720, 16 / 14);
 
 export async function look(eye: Eye, seconds = LOOK_S): Promise<{ found: PageFinding[]; seconds: number }> {
-  const found = new Findings<LookName>(LOOKS), missed: string[] = [], unled: string[] = [];
+  const found = new Findings<LookName>(LOOKS), missed: string[] = [], unled: string[] = [], rooms: Rooms = { room: [], goes: [], stands: [] }, shown: Shown = {};
   const from = performance.now(), over = () => performance.now() - from > seconds * 1000 || !!eye.signal?.aborted || found.fault(eye.until);
   const see = (room: Room, first = false) => room.ask<Seen>("look", { first });
   const other: Partial<PageShowBody> = { look: eye.show.look === "dark" ? "light" : "dark", dress: {} };
@@ -182,13 +204,36 @@ export async function look(eye: Eye, seconds = LOOK_S): Promise<{ found: PageFin
   };
   let named: (names: string[] | null) => void = () => {};
   const names = new Promise<string[] | null>((done) => (named = done));
+  /** What is told is told in a room of its own: it writes there. */
+  const told = async () => {
+    if (over()) return void missed.push("the answers");
+    const room = await openRoom(eye, { trial: "today" }, DESK);
+    if (typeof room === "string") return found.partly("answered", LATE);
+    try {
+      const doors = (await room.ask<Doors>("doors"))?.ids ?? [], known = new Set<string>();
+      for (const id of ["", ...doors]) {
+        if (known.has(nameOf(id)) || known.size > 8 || id.startsWith("take:")) continue;
+        known.add(nameOf(id));
+        if (over()) return found.partly("answered", LATE);
+        if (id && (await room.ask<{ at: string }>("go", { path: [id] }))?.at !== id) continue;
+        const seen = await room.ask<{ left?: string[] }>("answered", {}, 15000);
+        if (!seen?.left) return found.partly("answered", LATE);
+        found.add("answered", id, seen.left);
+      }
+    } finally {
+      room.end();
+    }
+  };
   const work: (() => Promise<void>)[] = [
     () => one("", { trial: "today" }, async (room, seen) => {
       named(seen?.names ?? null);
+      await fits(found, room, "1440 x 900", rooms);
+      await stood(room, "home", shown);
       for (const [where, size] of [["1280 x 720", SMALL], ["1920 x 1080", WIDE], ["large letters", LARGE]] as const) {
         if (over()) return void missed.push(where);
         room.size(size);
         put(found, where, await see(room), room);
+        if (size === SMALL) await fits(found, room, where, rooms);
       }
       // a page in one language turned round: what falls apart is laid out by left and right. What was put on a line of time by its
       // distance from one side lies on something else then, and no page is ever shown so
@@ -198,10 +243,11 @@ export async function look(eye: Eye, seconds = LOOK_S): Promise<{ found: PageFin
     }),
     () => one("everything drafted", { trial: "drafts" }),
     () => one("", { trial: "today" }, async (room) => {
-      const { late, never } = await everyView(found, room, over);
+      const { late, never } = await everyView(found, room, over, [], VIEWS_MAX, shown);
       missed.push(...late);
       unled.push(...never);
     }),
+    () => told(),
     () => one("no records", { trial: "empty" }, async (room) => {
       // a name out of the records that stands there without them was typed into the page
       const all = await Promise.race([names, new Promise<null>((done) => setTimeout(() => done(null), 4000))]);
@@ -218,6 +264,8 @@ export async function look(eye: Eye, seconds = LOOK_S): Promise<{ found: PageFin
     for (let next = work.shift(); next; next = work.shift()) await next();
   }));
   const all = found.all();
+  if (rooms.room.length) all.push(...(["room", "goes", "stands"] as const).map((check) => ({ check, ok: "yes" as const, line: rooms[check].join(" | ") })));
+  if (shown.home) all.push({ check: "shown", ok: "yes", line: JSON.stringify(shown) });
   if (missed.length) all.push({ check: "views", ok: "not_tried", line: `Not looked at: ${missed.join(" | ")}` });
   if (unled.length) all.push({ check: "places", ok: "not_tried", line: `No press leads there today: ${unled.join(" | ")}` });
   return { found: all, seconds: Math.round((performance.now() - from) / 100) / 10 };

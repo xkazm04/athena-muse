@@ -79,6 +79,8 @@ export interface ViewProps {
   /** Keeps drafts, or leaves them out. An area's id means all of its drafts. */
   onKeep: (ids: string[], keep: boolean) => void;
   onIdea: (id: string, take: boolean) => void;
+  /** She offers a place for each of these thoughts, which belong nowhere yet. */
+  onPlaces: (ids: readonly string[]) => void;
   /** Puts it into the question box, to say something about it. */
   onAbout: (id: string) => void;
   /** These still hold, whatever changed under them. A step of its own: Undo brings the marks back. */

@@ -61,6 +61,27 @@ describe("a sentence under the page", () => {
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     expect(onUndo).toHaveBeenCalledWith(9);
   });
+  it("puts its answer right when the page does not show what it said", async () => {
+    vi.spyOn(api, "sayOnPage").mockResolvedValue(said({ what: "wished", say: "Every wage stands at the top.", page: 2 }));
+    const { rerender } = render(draw({ view: { ...view, own } }));
+    await type("The wages, please");
+    const there = { ...view, own, version: { n: 2 }, run: { id: "r", step: "done", absent: ["Still owed: Hana"] } } as unknown as PageView;
+    rerender(draw({ view: there }));
+    expect(screen.getAllByRole("status").some((s) => s.textContent === "Every wage stands at the top. I said this stands on the page, and it does not: Still owed: Hana.")).toBe(true);
+  });
+  it("lays out the letter that was asked for, with a gap that says what is missing", async () => {
+    vi.spyOn(api, "sayOnPage").mockResolvedValue(said({ what: "asked", say: "The day is missing.", letter: { to: "Dana", words: "Dear Dana,\ncome on [[the day of the fitting]], please." } }));
+    render(draw({ view: { ...view, own } }));
+    await type("Write to Dana");
+    const letter = screen.getByRole("group", { name: "A letter to Dana" });
+    expect(letter.querySelector("mark")?.textContent).toBe("____ (the day of the fitting)");
+    expect(letter.textContent).toContain("Still missing in it: the day of the fitting.");
+    const copied = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("navigator", Object.assign(Object.create(navigator), { clipboard: { writeText: copied } }));
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Copy the letter" })));
+    expect(copied).toHaveBeenCalledWith("Dear Dana,\ncome on ____, please.");
+    vi.unstubAllGlobals();
+  });
   it("says a sum in the currency it has from now on", async () => {
     vi.spyOn(api, "sayOnPage").mockResolvedValue(said({ say: "At most {value:price}.", change: 9, stands: ["price"], values: { price: 40 } }));
     vi.spyOn(api, "spacePage").mockResolvedValue({ ...view, own: { ...own, values: [{ key: "price", label: "price", type: "money", unit: "GBP" }] } });
@@ -149,6 +170,23 @@ describe("an entry", () => {
     expect(screen.getByText("I also moved the advice day.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     expect(onUndo).toHaveBeenCalledWith(6);
+  });
+  it("carried on while she reads the next words is no answer to them: it stands beside", async () => {
+    let carries: (c: PageCarried) => void = () => {}, answers: (s: PageSaid) => void = () => {};
+    vi.spyOn(api, "carryOnPage").mockReturnValue(new Promise((done) => void (carries = done)));
+    vi.spyOn(api, "sayOnPage").mockReturnValue(new Promise((done) => void (answers = done)));
+    const at = { view: { ...view, carry_ms: 2500 } };
+    const { rerender } = render(draw(at));
+    rerender(draw({ ...at, entered: 4 }));
+    await later(2600);
+    const asks = useStageHooks.getState().ask!("What is left before Friday?", []);
+    await later(10);
+    const more = carried({ change: 6, say: "I also moved the advice day." });
+    await act(async () => carries(more));
+    expect(onChanged).toHaveBeenLastCalledWith(more, "I also moved the advice day.");
+    expect(screen.queryByText("I also moved the advice day.")).toBeNull();
+    await act(async () => (answers(said({ what: "asked", say: "The form is left." })), void (await asks)));
+    expect(screen.getByText("The form is left.")).toBeTruthy();
   });
   it("that was taken back, or switched off, is not carried on, and what fails says nothing", async () => {
     const carry = vi.spyOn(api, "carryOnPage").mockRejectedValue(new DaemonError(503, "engine_unavailable", "No internet."));

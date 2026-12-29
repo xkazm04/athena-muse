@@ -7,7 +7,7 @@ Date: 2026-12-29
 
 A single agent wrote its own tests and passed them. Its card told the person "I have not read the change myself.
 Look at it before you sign", which leaves the reading to somebody who may not read code. A swarm has a second
-reader for each piece (ADR 0187), and that reader was the part of the swarm that found what the tests did not.
+reader for each piece (ADR 0192), and that reader was the part of the swarm that found what the tests did not.
 
 On 29 December 2026 the same goal went to one agent and to a swarm (`docs/concepts/swarms/EXERCISES.md`, 2). The
 agent's work passed its own tests and 40 hidden ones, and held one serious fault: a check that never ends when

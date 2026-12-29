@@ -25,13 +25,25 @@ class Reader(Script):
 
     simulated = False
 
-    def __init__(self, finds: Finds | None = None) -> None:
+    def __init__(self, finds: Finds | None = None, given: dict[str, str] | None = None) -> None:
         super().__init__()
         self.finds = finds
+        self.given = given  # the words for a fact (ADR 0187), by a part of it
+        self.wanted: list[dict[str, Any]] = []
         self.asked: list[dict[str, Any]] = []
 
     def complete(self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> Any:
         asked = json.loads(messages[-1]["content"])
+        if "facts" in asked:
+            self.wanted.append(asked)
+            found = {
+                i: words
+                for i, fact in asked["facts"].items()
+                for part, words in (self.given or {}).items()
+                if part in fact
+            }
+            self.rounds = [json.dumps({"words": found}) if self.given is not None else "none"]
+            return super().complete(messages, tools)
         self.asked.append(asked)
         found = self.finds(asked["said"], asked["known"]) if self.finds else {}
         self.rounds = [json.dumps(found)]

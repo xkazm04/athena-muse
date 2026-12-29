@@ -13,6 +13,7 @@ import { HoldButton } from "../shell/parts";
 import { drill, openSheet } from "../shell/state";
 import { kindCount, originWords, when } from "./format";
 import { RecordCard, Said, useLoad } from "./records";
+import { openAt } from "./opens";
 
 const PENDING: Record<PendingKind, MessageKey> = {
   card: "use.pending.card",
@@ -20,6 +21,8 @@ const PENDING: Record<PendingKind, MessageKey> = {
   unknown: "use.pending.unknown",
   overdue_request: "use.pending.overdue_request",
   overdue_commitment: "use.pending.overdue_commitment",
+  day: "use.pending.day",
+  behind: "use.pending.behind",
   routine_failing: "use.pending.routine_failing",
   routine_blocked: "use.pending.routine_blocked",
   routine_missed: "use.pending.routine_missed",
@@ -53,23 +56,24 @@ export function Waiting({ spaceId }: { spaceId: string }) {
                 const meta = [t(PENDING[item.kind]), item.since ? when(item.since) : "", end ? t(end.label) : ""].filter(Boolean).join(" · ");
                 const card = item.kind === "card" || item.kind === "twin_draft";
                 const record = item.kind === "overdue_request" || item.kind === "overdue_commitment" || item.kind === "unknown";
+                const page = item.kind === "day" || item.kind === "behind";
                 const inner = (
                   <>
                     <span>
                       <b>{item.line}</b>
                       <small>{meta}</small>
                     </span>
-                    {card || record || end ? <i className="lm-chev" aria-hidden="true" /> : null}
+                    {card || record || page || end ? <i className="lm-chev" aria-hidden="true" /> : null}
                   </>
                 );
-                return card || record || end ? (
+                return card || record || page || end ? (
                   <button
                     key={`${item.ref}-${i}`}
                     type="button"
                     className="lm-row"
                     data-ref={item.line}
                     title={item.line}
-                    onClick={() => (end ? end.go() : card ? openSheet(item.ref) : drill(item.line, <RecordById id={item.ref} />))}
+                    onClick={() => (end ? end.go() : card ? openSheet(item.ref) : page ? openAt(spaceId, item.ref) : drill(item.line, <RecordById id={item.ref} />))}
                   >
                     {inner}
                   </button>

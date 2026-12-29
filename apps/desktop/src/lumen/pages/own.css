@@ -35,6 +35,82 @@
   line-height: 1.45;
 }
 
+/* what Athena is doing takes the place of "Versions" and holds the way there */
+[data-lumen] .lm-making-over[data-step] ~ [data-versions] {
+  display: none;
+}
+
+/* over a page of hers it takes no room: one word in the corner, and what it says under that */
+[data-lumen] .lm-making-over > div {
+  position: absolute;
+  inset-block-start: calc(100% - 8px);
+  inset-inline-end: 0;
+  z-index: var(--lm-z-pop);
+  inline-size: min(400px, calc(100vw - 2 * var(--lm-gutter)));
+}
+
+[data-lumen] .lm-making-over > div[hidden] {
+  display: none;
+}
+
+[data-lumen] .lm-making-over .lm-making {
+  justify-content: start;
+  padding: 12px 16px;
+  border: 1px solid var(--lm-line3);
+  border-radius: var(--lm-r-sm);
+  background: linear-gradient(var(--lm-pop), var(--lm-pop)), var(--lm-bg2); /* large words of a page would shine through */
+  box-shadow: var(--lm-shadow-pop);
+  color: var(--lm-ink);
+  white-space: normal;
+}
+
+/* what is due, in the same place */
+[data-lumen] .lm-nears {
+  display: grid;
+  margin: 0;
+  padding: 8px 6px;
+  border: 1px solid var(--lm-line3);
+  border-radius: var(--lm-r-sm);
+  background: linear-gradient(var(--lm-pop), var(--lm-pop)), var(--lm-bg2);
+  box-shadow: var(--lm-shadow-pop);
+  font-size: var(--lm-fs-ui);
+  line-height: 1.4;
+  list-style: none;
+}
+
+[data-lumen] .lm-nears :is(button, li > small) {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  inline-size: 100%;
+  min-block-size: 28px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: var(--lm-r-sm);
+  background: none;
+  color: var(--lm-ink);
+  font: inherit;
+  text-align: start;
+}
+
+[data-lumen] .lm-nears button {
+  cursor: pointer;
+}
+
+[data-lumen] .lm-nears button:hover {
+  background: var(--lm-raised);
+}
+
+[data-lumen] .lm-nears small {
+  flex: none;
+  color: var(--lm-ink2);
+  font-size: inherit;
+}
+
+[data-lumen] .lm-nears small[data-late] {
+  color: var(--lm-warn);
+}
+
 [data-lumen] .lm-making p {
   max-inline-size: 108ch;
   margin: 0;
@@ -160,11 +236,11 @@
 }
 
 [data-lumen] .lm-own__more {
-  gap: 18px;
+  gap: clamp(12px, 1.2vw, 18px);
   inset-inline: auto var(--lm-gutter);
 }
 
-[data-lumen] :is(.lm-own__name, .lm-own__more) button {
+[data-lumen] :is(.lm-own__name, .lm-own__more, .lm-making-over) > button {
   overflow: hidden;
   padding: 8px 0;
   border: 0;
@@ -177,7 +253,7 @@
   cursor: pointer;
 }
 
-[data-lumen] :is(.lm-own__name, .lm-own__more) button:hover {
+[data-lumen] :is(.lm-own__name, .lm-own__more, .lm-making-over) > button:hover {
   color: var(--lm-ink);
 }
 
@@ -192,16 +268,38 @@
   background: color-mix(in oklab, var(--lm-bg) 62%, transparent);
 }
 
-[data-lumen] .lm-own__said {
+/* what the window says over the box, one above the other: what was done last, and her answer (say.css) */
+[data-lumen] .lm-own__over {
   position: absolute;
   inset-block-end: clamp(74px, 11vh, 116px);
-  inset-inline: 0;
+  inset-inline: 16px;
   z-index: var(--lm-z-pop);
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+
+/* what changed stands at the foot of the page, where nothing can be moved up: the answer goes to the top */
+[data-lumen] .lm-own__over[data-up] {
+  inset-block: clamp(60px, 8vh, 82px) auto;
+}
+
+/* beside what changed (beside.ts): as wide as the page has room for it there */
+[data-lumen] .lm-own__over[data-beside] {
+  inset-block-end: auto;
+  justify-items: start;
+}
+
+[data-lumen] .lm-own__over > * {
+  pointer-events: auto;
+}
+
+[data-lumen] .lm-own__said {
   display: flex;
   gap: 18px;
-  inline-size: fit-content;
-  max-inline-size: min(70ch, calc(100% - 32px));
-  margin: 0 auto;
+  max-inline-size: min(70ch, 100%);
+  margin: 0;
   padding: 10px 18px;
   border: 1px solid var(--lm-line3);
   border-radius: var(--lm-r-sm);

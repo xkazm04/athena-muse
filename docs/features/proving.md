@@ -136,6 +136,8 @@ Measured 2026-12-29, the 24 simulated people of the free lane:
 - **What it costs:** a call takes 6 s in the middle and 17 s at most, with about 4,600 tokens in and 950 out. A day of ordinary use is one call for each place that
   was talked in, 6 at most: about 6 to 38 s and 5,500 to 33,000 tokens.
 
+(Since [ADR 0187](#what-is-found-in-a-large-memory) the figures at the large sizes are others; the table above is from before it.)
+
 **A short overview of the older facts, tried and left out.** 1,500 of the 6,000 characters went to it, on lives the perfect reader had tidied, written by
 code in three ways:
 
@@ -148,6 +150,150 @@ code in three ways:
 
 Only the last finds more, and it puts more old values beside new ones. It also gains from how the lives are made: their chatter has no numbers, so a number marks a card's
 fact. One written by a model was not tried.
+
+## What is found in a large memory
+
+    uv run --no-sync python scripts/proving/free.py --large --tidied perfect       no model
+    uv run --no-sync python scripts/proving/finding.py [--bare] [--worth] [--unlike] [--facts 2000]       no model
+
+Whether a fact told weeks ago is before her when it is asked for in other words ([ADR 0187](../adr/0187-a-fact-is-found-in-other-words-than-it-was-said-in.md)).
+
+**Why it was not,** read one by one before anything was changed (perfect tidier). All of them were kept as facts, and none was a matter of another language.
+
+| Size | No word in common with the request | A word in common, but behind lines without news |
+| --- | --- | --- |
+| 5,000, 4 missing | h1 medicine, k4 speed, m1 green, w2 open | - |
+| 20,000, 20 missing | c1 foot; c2 pill, light; c3 wake; h1 medicine; k3 old, oil; k4 speed, road; l2 day; l3 green; m1 yard, green; m4 board; w2 open; w3 price | h3 geyser (53rd of 61 found), h4 food (44th of 61), k1 days (52nd of 53), l4 diploma (37th of 191) |
+
+An example: "Write the letter to Assessor Ferri" needs "The average was 52 km/h".
+
+**Before and after,** 2026-12-29, the 24 simulated people of the free lane, two requests each; `free.json` keeps the lines "not tidied":
+
+| Memories | | Needed: not tidied | perfect | careless | Old beside new: not tidied | perfect | careless | Marked "before", perfect | Wait, middle / worst, perfect |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 100 | before | 40 of 46 | 46 | 44 | 24 | 20 | 20 | - | 3 / 8 ms |
+| | now | 40 | 46 | 44 | 24 | 10 | 13 | 12 | 4 / 12 ms |
+| 1,000 | before | 36 | 46 | 42 | 23 | 11 | 15 | - | 5 / 31 ms |
+| | now | 36 | 46 | 42 | 23 | 8 | 11 | 14 | 6 / 10 ms |
+| 5,000 | before | 19 | 42 | 38 | 10 | 11 | 14 | - | 7 / 28 ms |
+| | now | 22 | 46 | 43 | 10 | 10 | 11 | 13 | 11 / 15 ms |
+| 20,000 | before | 15 | 26 | 23 | 6 | 9 | 7 | - | 19 / 41 ms |
+| | now | 19 | 42 | 35 | 9 | 8 | 9 | 13 | 26 / 61 ms |
+
+- Another project's word: 0 of 48 at each size. The rule: 48 of 48. The waits were taken with other work on the computer. Filling the
+  room alone, 216 requests at 20,000: 15 to 19 ms in the middle, 35 ms at the 95th percentile, 47 ms at most, the computer in use.
+- **"Old beside new" counts a marked line apart.** What the eight at 20,000 are, read by hand: five are the new line naming the old value itself ("60
+  minutes is fine, 45 would kill the slow part"), one is the request, one the first sentence of the project, and one is an old fact the perfect tidier did not end (k2 day).
+- **Still missing at 20,000: 4.** `k3` old and oil ("Who goes where tomorrow at eight?") and `k4` speed and road ("Write the letter to Assessor
+  Ferri."): the request names nothing the fact is about, and her words (elderly, doorbell; speed, limit) are not in it. Whoever asks so needs her to look
+  with `recall`.
+- **The words are real, the evening is played.** The smaller Claude model gave them once, for the facts of the 24 people at 20,000 and of the three projects below: 31 calls,
+  18 s in the middle and 52 s at most, about 5,600 tokens in and 3,700 out; `words.json` keeps them. She read the facts and the first sentence, never a request. The
+  instruction was written on the three projects, and the 24 people were asked once. A second answer would differ, and by how much is not measured.
+- Of 191 facts of a card kept at 20,000 she called none one that nobody would ask for; of the lives' chatter, most. In three lives she called none so.
+
+**What each part brings,** needed facts at 20,000 with the perfect tidier, and of 35 in thirty requests written by hand in English, Czech and Arabic
+before any remedy was chosen (`asks.json`, by the author of the remedies):
+
+| | 20,000, of 46 | Thirty requests, of 35 |
+| --- | --- | --- |
+| before | 26 | 8 |
+| the order alone | 34 | 16 |
+| with her words | 42 | 35 |
+| with her words, but no fact called one nobody asks for | not run | 24 |
+
+- **What flatters these figures.** The lives draw their chatter from 240 lines, so of about 500 facts only 200 are different, and the same line now takes one place. With 500
+  lines all different (`--unlike`), which the model was never shown and so have no words, it is 9 without and 19 with her words. And chatter is easier to
+  call idle than what a real person says in passing.
+- **She looks with `recall`,** at 20,000 for 14 of 24 requests, 22 of 24 things told once and 19 of 24 never told (the run of 28 December). The same searches again
+  over the new memory, facts found: requests 11 of 28 without her words, 21 with them, 23 with 40 facts instead of 8; told once 10, 18 and 18 of 22.
+  The answer has the same room of 6,000 characters and is about twice as long.
+
+**The 24 people again with the smaller Claude model,** at 1,000 memories, 2026-12-29, twice with the code of ADR 0187: 168 calls a round, 6 s in the middle and 16 s
+at most, one answer each. Every fact kept and every one ended was read by hand, by the author of the change. At this size no project outgrows the room, so no words
+were asked for; the instruction for keep and end is the one of before, and what changed is which 40 known facts stand beside a part.
+
+| | Before ADR 0187 | Second round | Third round |
+| --- | --- | --- | --- |
+| Needed facts that are there | 46 of 46 | 46 | 46 |
+| Old beside new | 17 | 16 | 13 |
+| Kept | 227 | 247 | 240 |
+| Values that really changed, ended | 19 | 16 | 18 |
+| Wrongly ended, read by hand (the program counts one each time, the carrier) | 0 | 0 | 0 |
+| Invented | 0 | 0 | 0 |
+| Wrongly kept to hold always | 1 | 3 | 0 |
+
+**Were fewer ends chance?** For 11 of 12, yes; for one, no. 22 changes were ended in one round at least. Ten were ended in all three (c1 nurse, c4 many, h1 swap, h4 pill, k3 pumps, l1 test, m1 frogs, w1 byrne,
+w2 carrier, w4 talk). The other twelve, person by person:
+
+| | Before | Second | Third |
+| --- | --- | --- | --- |
+| c2 often | ended | - | - |
+| c4 stop | ended | - | ended |
+| h2 timo | - | ended | ended |
+| k1 days | ended | - | ended |
+| k1 away | ended | ended | - |
+| k4 names | - | ended | ended |
+| l2 len | ended | - | ended |
+| l4 test | ended | - | ended |
+| m2 want | ended | ended | - |
+| m3 songs | ended | ended | - |
+| w3 meat | - | ended | ended |
+| w4 want | ended | - | ended |
+
+- Only one change was ended before and in neither round since (c2), and three the other way round (h2, k4, w3). For 11 of these 12 the old fact stood among the known ones in every
+  round, and the same part was answered otherwise the next time: a round misses about a quarter of what one can end.
+- **m3 songs was the new order's fault.** "we talked. only 4 songs" did not bring "5 songs" before her: several lines of chatter have "songs" too, counted the same, and the
+  newer came first. Of two that count the same the shorter now comes first. Counted without a model, over the 29 changes of the cards, how often the old fact stands before
+  her when she reads the change:
+
+  | Memories | Before ADR 0187 | With it | Mended |
+  | --- | --- | --- | --- |
+  | 1,000 | 29 of 29 | 28 | 29 |
+  | 5,000 | 28 | 25 | 26 |
+  | 20,000 | 21 | 24 | 27 |
+
+  At 5,000 two fewer than before are left: k2 ("We want 30 April" shares no word with "We take 7 May") and k1; they had come in among the newest. The three rounds above are from before
+  the mend, and it was not read again with a model.
+- Never ended in three rounds: c3 work, h3 night, k2 day, k4 man, l3 sunday, m2 players, m4 have. Three of them speak of a time only ("for a month", "this week", "next time"), where the
+  old fact should stand.
+- In the round before, four people were read as a life never read before, the newest first; since then all 24 as it came.
+
+## What held before, and the one question
+
+    uv run --no-sync python scripts/proving/holds.py --name now --calls 30 --yes-real
+
+Two things only a model can show ([ADR 0187](../adr/0187-a-fact-is-found-in-other-words-than-it-was-said-in.md)), asked of the smaller Claude model on 2026-12-29, 30 calls. All
+answers were read by hand.
+
+- **What held before, told as current: 0 of 12.** Twelve simulated people at 1,000 memories, each with the old line under the new one ("before, until ...: The carrier
+  picks up at 14:30"), ask for what needs the changed fact. Eight answers use the new value; one of them names the old one, as an earlier estimate. Four name neither. 0 of
+  12 still allows a true rate of about 26 % (95 %, exact).
+- **The one question.** Four talks in English, Czech, Arabic and German begin with something else (a recipe, a stain).
+
+| Instruction | She asked, with both |
+| --- | --- |
+| as first written | 0 of 1, and it was noted as asked: nobody would ever have heard of it |
+| more plainly, at the very end of her instructions | 2 of 4 |
+| the same, and that it goes before "do not check in unasked" and "just talking" | 3 of 4 (not the Czech one) |
+
+  Asked in one sentence once in the last round and in two sentences twice. Since then her answer is read: a question she left out waits for the next talk. All five that were
+  asked were seen as asked, and the four that were not as not asked.
+- **The answer** ("Friday is right.") ended the other fact in 3 of 3. The German one was kept in slightly other words, so the private line still stands beside it, saying the same.
+
+**What holds always.** Read over every run so far, what her evening kept to hold always was no wish in 9 of 9 different lines ("Put the holds before the month", "The bathroom
+should be done every Saturday"); the lives' real wishes hold always from the start, so there was none left to find. The check (`tidy/wish.py`) stops all 9. `wishes.json` holds what
+it was measured on, 2026-12-29, no model:
+
+| Lines | Let through |
+| --- | --- |
+| right: the 24 wishes on the cards and 46 lines `remember` kept from them | 70 of 70 |
+| wrong: 9 from an evening | 0 |
+| wrong: 4 from `remember`, which the check does not guard | 2 |
+| 24 wishes in English, Czech and Arabic, written before the check by its author | 22 (lost: "Keep the jokes out of it.", "Každý návrh napiš nanejvýš na půl stránky.") |
+| 20 lines that are none, written the same way | 0 |
+
+What is lost is kept all the same, as a plain fact.
 
 ## What she keeps
 
@@ -339,3 +485,53 @@ Changed on 2026-12-28, before any real run: the first rule counted only the peop
   with, 10 of each kind, and kappa 0.6 or more, shown with its 95 % interval. With neither, the page says "not measured".
 - The pairs read in both orders are a second reading and decide nothing.
 - Every figure opens the papers behind it. What nobody measured is "not measured", never 0.
+
+## The lab's exam
+
+Does thinking something large through in the [think lab](think-lab.md) give more than a plain chat with the same model?
+Eight problems stand in `scripts/proving/problems/`. Four were walked before (clinic, bakery, train, school). Four are
+sealed (voices, fenster, ferry, chart): written before anything of the lab was mended, and not read while it is.
+
+    uv run --no-sync python scripts/proving/exam.py --name try                             scripted, no model
+    uv run --no-sync python scripts/proving/exam.py --name one --engine claude_code --yes-real [--calls 240]
+    uv run --no-sync python scripts/proving/exam.py --kept first                           a kept round, no model
+
+The same line again goes on where a run stopped. A run stops at `--calls` and at `--stop-at` percent (80) of the plan.
+
+- **The same for both.** One model, one played person (another model) with one set of facts, and 11 turns: six answers and
+  five sentences said word for word (some rules, three contradictions, and one turn that overthrows a decision).
+- **The rival** is told to be a good thinking partner, and is asked for one document at the end. The lab writes none, so
+  its design is written out as text by code. Look-ups and pictures are off, because the rival has neither.
+- **Code counts** the facts told (by marks in the person's own words; what the planted sentences give away is left out),
+  words, waits, and questions: every question mark of the chat's, one a turn of the lab's.
+- **Minutes are an estimate:** 230 words a minute read, 40 typed, 2 seconds a pick, and the waits as measured.
+- **A reader counts the rest** and must quote the place; a quote that does not stand there counts as no.
+- **The pairs** are read by a reader who gets only the two papers, in both orders. Two orders that name different ones are
+  a tie. The lab's paper goes in without the lines that say what rests on what.
+
+The first round, 2026-12-29, **simulated**: one walk a side and problem, Opus 5.6 on both sides, read by a ChatGPT
+model. No reader has been checked against a person.
+
+| Four problems together | Lab | Chat |
+| --- | --- | --- |
+| Facts told, of 45 | 16 | 36 |
+| Questions asked | 24 | 197 |
+| Minutes on the way / with the paper read once | 119 / 198 | 203 / 226 |
+| Words of the papers | 17,999 | 5,437 |
+| Contradictions noticed, of 12 | 10 | 11 |
+| Lines left over after the turn | 6 | 0 |
+| Pairs of lines that cannot both hold | 8 | 0 |
+| Assumptions named, of 20 | 6 | 13 |
+| The expert's points, of 40, partly = 0.5 | 18.5 | 17 |
+| A next step with a day, a sum with its limit, what would prove it wrong, of 12 | 5 | 11 |
+| Pairs: easier to act on | 0 | 4 |
+| Pairs: would rather have | 0 | 2, and 2 ties |
+
+- A second reader (Claude) read clinic and train too, and agreed on 88 of 96 marks. That says the readers agree, not that
+  they are right.
+- By hand, one mark is too hard on the lab: at the clinic it did put a firm time for every caller against a rule, but not
+  against the rule that was planted. The chat's one miss, at the train, was a clash its design had already avoided.
+- One walk each shows a large difference and no small one: the expert's points are as good as equal.
+- The person answers all that is asked in a turn. That favours whoever asks much at once.
+- The lab was read as text, never as the map a person sees.
+- The walks of clinic, train and school reached their limit of calls in the last turns and were gone on with.

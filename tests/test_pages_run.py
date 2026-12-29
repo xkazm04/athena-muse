@@ -17,7 +17,7 @@ from athena.contracts import PageRow, PageView
 from athena.engine import EngineError, TextDelta, ToolCall, Usage
 from athena.errors import ApiError
 from athena.own import kinds
-from athena.pages import run, runs, store, versions
+from athena.pages import run, runs, store, versions, wish
 from fill_kit import TALK, made
 from own_kit import DAY, on
 from pages_kit import FIRST, PROMISE, Fake, no, opens, surfaces, tried, yes
@@ -124,6 +124,20 @@ def test_a_mended_page_takes_the_place_under_a_line_that_goes_back(daemon: Daemo
     view = store.view(daemon, space)
     assert view["version"]["by"] == "back" and "ready" not in view["run"]
     assert versions.html(daemon, space, view["version"]["n"]) == FIRST
+
+
+def test_a_mend_of_a_wished_page_says_what_they_wished_for(daemon: Daemon, engine: Script) -> None:
+    space = signed(daemon)
+    opens(daemon, space, 1)
+    run.use(daemon, space, 1)
+    tried(daemon, space, 1)
+    n = wish.begin(daemon, space, wish.Changed(FIRST, PROMISE, 1), "Say it larger", 0)
+    run.wished(daemon, space)
+    opens(daemon, space, n)
+    run.use(daemon, space, n)
+    tried(daemon, space, n, no("pale", "one"))
+    assert engine.asked.count("mend") == 1
+    assert versions.version(daemon, space, n + 1)["asked"] == "Say it larger"
 
 
 def test_an_act_on_the_draft_stands_after_the_mend(daemon: Daemon, engine: Script) -> None:

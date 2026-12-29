@@ -40,6 +40,7 @@ import "./lab/views/canvasView.css";
 import "./standing/standing.css";
 import "./settings/settings.css";
 import "./places/places.css";
+import "./many/many.css";
 import "./settings/devices/devices.css";
 import "./settings/people/people.css";
 import "./avatar/hues.css";

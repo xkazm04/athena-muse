@@ -77,7 +77,7 @@ from athena.contracts import (
 from athena.engine import Engine, EngineError, McpAccess, TextDelta, ToolCall
 from athena.engine.cli import CallLimits, call_limits, current_limits, under
 from athena.errors import ApiError
-from athena.memory import CUT, Kept, Source, memory_sha
+from athena.memory import BEFORE_SAID, CUT, Kept, Source, memory_sha
 from athena.needs import lifecycle as need_life
 from athena.needs import threads as need_threads
 from athena.needs import turn as need_turn
@@ -92,6 +92,7 @@ from athena.spaces import normalise_origin
 from athena.spend import Budget, Hold, SpendRefused
 from athena.standing import tools as standing_tools
 from athena.standing import trust as standing_trust
+from athena.tidy import differ
 from athena.usage import tools as usage_tools
 from athena.usage.params import Params
 
@@ -102,6 +103,8 @@ if TYPE_CHECKING:
 HISTORY_TURNS = 20
 #: How long a turn's MCP lease lives at least; longer when an answer may run longer, by a margin.
 AGENT_LEASE_S = 420.0
+#: How many facts one `recall` answers with. With 8, two thirds of its room stayed empty (proving.md).
+RECALL_FACTS = 40
 AGENT_LEASE_MARGIN_S = 120.0
 #: How often a turn a connected app asked for looks whether the person disconnected the app.
 ENDED_POLL_S = 0.25
@@ -1199,6 +1202,8 @@ def _stream(
         aloud = spoken.section(daemon.settings) if chat else None
         split = spoken.Split() if aloud is not None else None
         company = partner.begun(daemon) if chat and not once and space_id == "" else None  # ADR 0119
+        # ADR 0187: two facts that do not agree, asked about once, where a talk begins
+        which, asks = differ.section(daemon, hidden) if company is not None else ("", None)
         messages, held = _framed(daemon, space_id, text, hidden, by_app, aloud, company)
         if design is None and held:  # before her reply (ADR 0048)
             recalled: dict[str, Any] = {"type": "recalled", "items": held}
@@ -1235,6 +1240,8 @@ def _stream(
                 messages[0]["content"] += "\n\n" + section
         if design is None:  # last, so what stands before it is the same from turn to turn
             messages[0]["content"] += "\n\n" + told.today()
+        if which:  # a turn that ends with a question of hers, or the one after it: nothing may cover it
+            messages[0]["content"] += "\n\n" + which
 
         agentic = design is None and daemon.mcp_url is not None
 
@@ -1327,6 +1334,8 @@ def _stream(
             answers=asked["id"],
         )
         about = partner.ended(daemon, company, asked["id"], turn_id) if company is not None else None
+        if asks is not None:
+            differ.asked(daemon, asks, reply)
         if by_app is None and not once:  # an app's words and a need's are never in her memory
             # ADR 0064: the exchange says what the turn read from outside, as a fact it kept would
             exchange = replace(source, read=outside.said())
@@ -1381,10 +1390,17 @@ def _run_auto(
         query = str(call.arguments.get("query", ""))
         seen_by: dict[str, Any] = {"skip": hidden, "core": core, "outsider": not _hers(source, core)}
         chars = _memory_chars(daemon)
-        rows = daemon.memory.recall(space_id, query, **seen_by)
+        rows = daemon.memory.recall(space_id, query, facts=RECALL_FACTS, **seen_by)
         # what held once has room of its own, a quarter: it never pushes out what holds now
         past = daemon.memory.ended(space_id, query, chars // 4, **seen_by)
-        found = daemon.memory.entries(rows, chars - sum(map(len, past)), CUT)
+        before = daemon.memory.before(rows, chars // 8)
+        room = chars - sum(map(len, (*past, *before.values())))
+        found = [
+            entry + before.get(r["id"], "")
+            for r, entry in zip(rows, daemon.memory.entries(rows, room, CUT), strict=True)
+        ]
+        if before:
+            found.insert(0, BEFORE_SAID)
         if past:
             found += [PAST_SAID, *past]
         return Dispatched(
@@ -1423,6 +1439,9 @@ def _run_auto(
             return _ask_to_keep(
                 daemon, space_id, fact, source, read, kept, replaces=old, because=because, always=always
             )
+        if (holds := differ.settle(daemon, old["id"], fact, source)) is not None:  # they said which holds
+            where = replace(kept, personal="personal" in holds)
+            return _remembered(daemon, space_id, where, Kept(holds, old), because)
         done = daemon.memory.supersede(there, old["id"], fact, source=source, because=because, always=always)
         if done.was is None:
             return Dispatched(f"That is kept already, in these words, as [{old['id']}].")

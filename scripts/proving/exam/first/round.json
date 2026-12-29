@@ -1,0 +1,17 @@
+{
+  "made": "2026-12-29",
+  "problems": [
+    "clinic",
+    "bakery",
+    "train",
+    "school"
+  ],
+  "model": "opus",
+  "person": "sonnet",
+  "readers": [
+    "codex",
+    "claude_code"
+  ],
+  "written": false,
+  "simulated": true
+}

@@ -147,7 +147,7 @@ dl>div{display:grid;grid-template-columns:28% auto;gap:16px;align-items:baseline
 .bar b{position:absolute;right:0;top:0;bottom:0;background:var(--warm);box-shadow:0 0 10px #ffc17e80}
 .trail{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;margin:0 calc(var(--pad) - 1.65vw)}
 .trail button{position:relative;display:grid;justify-items:center;text-align:center;align-content:start;gap:1px;line-height:1.26;padding:clamp(11px,1.8vh,22px) 4px 5px}
-.trail span{font-size:var(--sm);color:var(--cool)}
+.trail span{font-size:var(--sm);color:var(--cool);min-height:1.26em}
 .trail b{font-size:clamp(15px,1.79vh,18px);font-weight:515}
 .trail .later :is(b,span){color:var(--ink-2);font-weight:450}
 .trail .now :is(b,span){color:var(--warm)}

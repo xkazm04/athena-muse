@@ -78,6 +78,31 @@ def test_what_does_not_fit_goes_back_once_and_the_rest_stands(daemon: Daemon) ->
     assert len(engine.asked) == 2
 
 
+def test_a_day_they_named_and_that_stands_nowhere_is_asked_for_once(daemon: Daemon) -> None:
+    left_out = {"kind": "step", "key": "show", "fields": {"what": "The show"}, "from": "t1"}
+    whole = {**left_out, "fields": {"what": "The show", "on": "2027-02-20"}}
+    says = [{"values": {}, "records": [left_out]}, {"values": {}, "records": [whole]}]
+    engine = kit.Script(rows=says)
+    found = kit.rows(daemon, kit.made(daemon), engine)
+    assert '"20 February" (t1)' in engine.asked[1][1]
+    assert fields(found.told)["step:show"]["on"] == "2027-02-20" and found.left == []
+
+
+@pytest.mark.parametrize(
+    ("words", "days"),
+    [
+        ("The notary has us on the 12th of January at 10.", {(1, 12)}),
+        ("Zuletzt am 3. März geimpft, wieder am 5.4.2027", {(3, 3), (4, 5)}),
+        ("Od 7. července do 9. června, 3.5 hodiny", {(7, 7), (6, 9)}),
+        ("المعرض يوم ٢٠ شباط، والتسليم 5 كانون الثاني", {(2, 20), (1, 5)}),
+        ("I may 3 times run 3 marathons in 2 decades; March 4, then 10 more", {(3, 4)}),
+        ("Rent 936.40 a month, 12.5 kg, version 1.2.3", set()),
+    ],
+)
+def test_a_day_is_read_out_of_a_sentence(words: str, days: set[tuple[int, int]]) -> None:
+    assert set(talks.days(words)) == days
+
+
 def test_told_never_points_to_a_draft_as_told(daemon: Daemon) -> None:
     found = one(
         daemon,

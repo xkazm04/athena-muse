@@ -11,7 +11,7 @@ import { useKeyHandler } from "../shell/api";
 import { arc, BESIDE, HALF, HOUR, hourOf, onDial, place, type Placed, roomForClock, wire } from "./dial";
 import { distanceKey } from "./Distance";
 import { useHomeKind } from "./kind";
-import { allNews, inTalk, isWrong, type Moment, openPlace, openThing, placeName, rankOf, type Wait } from "./model";
+import { allNews, inTalk, isMany, isOfMany, isWrong, type Moment, openMoment, openThing, placeName, rankOf, type Wait } from "./model";
 import { frameOf } from "./poses";
 import { Say } from "./Say";
 import type { HomeProps } from "./types";
@@ -157,7 +157,7 @@ function Label({ of, now, edge, wide, onNear }: { of: Placed<Moment>; now: numbe
   const style = { insetBlockStart: of.y - HIGH, inlineSize: wide, ...(of.side === "left" ? { left: edge } : { right: edge }), ...comesAt(m, now) };
   return (
     <li className="lm-mark" data-side={of.side} data-when={m.when} data-yours={m.yours || undefined} data-fresh={(m.fresh && !m.yours) || undefined} data-wrong={isWrong(m) || undefined} style={style}>
-      <button type="button" title={wholeOf(m, now)} onClick={() => openPlace(m.where, inTalk(m))} onPointerEnter={() => onNear(true)} onPointerLeave={() => onNear(false)} onFocus={() => onNear(true)} onBlur={() => onNear(false)}>
+      <button type="button" title={wholeOf(m, now)} onClick={() => openMoment(m)} onPointerEnter={() => onNear(true)} onPointerLeave={() => onNear(false)} onFocus={() => onNear(true)} onBlur={() => onNear(false)}>
         <span className="lm-mark__when">
           {m.kind === "forgets" ? null : <time>{m.when === "is" ? t("home.now") : whenOf(m, now)}</time>}
           <span dir="auto">{placeName(m.where, inTalk(m))}</span>
@@ -181,7 +181,7 @@ function Spots({ all, oval, now }: { all: Moment[]; oval: HomeProps["pose"]["ova
         const { deed, title } = tellOf(m, now);
         return (
           <li key={m.key} className="lm-spot" data-when={m.when} data-yours={m.yours || undefined} data-wrong={isWrong(m) || undefined} data-side={x < oval.x ? "left" : "right"} style={{ left: x, top: y }}>
-            <button type="button" aria-label={`${words}: ${wholeOf(m, now)}`} onClick={() => openPlace(m.where, inTalk(m))}>
+            <button type="button" aria-label={`${words}: ${wholeOf(m, now)}`} onClick={() => openMoment(m)}>
               <i />
               <span className="lm-spot__tip" aria-hidden="true">
                 <small dir="auto">{words}</small>
@@ -209,7 +209,7 @@ function Beyond({ before, unsaid, after, now }: { before: Moment[]; unsaid: numb
   if (!told && !comes.length) return null;
   const one = (m: Moment) => (
     <li key={m.key} data-when={m.when} data-yours={m.yours || undefined} data-fresh={(m.fresh && !m.yours) || undefined} data-wrong={isWrong(m) || undefined}>
-      <button type="button" title={`${placeName(m.where, inTalk(m))}: ${wholeOf(m, now)}`} onClick={() => openPlace(m.where, inTalk(m))}>
+      <button type="button" title={`${placeName(m.where, inTalk(m))}: ${wholeOf(m, now)}`} onClick={() => openMoment(m)}>
         <span>
           <time>{whenOf(m, now)}</time> <b>{deedOf(m, now)}</b>
         </span>
@@ -237,7 +237,8 @@ function Beyond({ before, unsaid, after, now }: { before: Moment[]; unsaid: numb
   );
 }
 
-/** What waits, hanging from the line. A question of hers opens one step nearer, where its answers are. */
+/** What waits, hanging from the line. A question of hers opens one step nearer, where its answers are, and so does
+ *  much that is told as one. */
 function Cards({ things, total, now }: { things: Wait[]; total: number; now: number }) {
   const choose = useHomeKind((s) => s.choose);
   const her = useHer((s) => s.her);
@@ -253,13 +254,13 @@ function Cards({ things, total, now }: { things: Wait[]; total: number; now: num
     <ul className="lm-home__cards" aria-label={t("home.waits")}>
       {shown.map((thing, i) => (
         <li key={thing.key} style={{ "--lm-i": i } as CSSProperties}>
-          <button type="button" className="lm-hcard" data-kind={thing.kind} onClick={() => (thing.options?.length ? choose("near", thing.key) : openThing(thing))} onPointerEnter={(e) => bend(e.currentTarget, true)} onPointerLeave={(e) => bend(e.currentTarget, false)}>
+          <button type="button" className="lm-hcard" data-kind={thing.kind} onClick={() => (thing.options?.length || isMany(thing) ? choose("near", thing.key) : openThing(thing))} onPointerEnter={(e) => bend(e.currentTarget, true)} onPointerLeave={(e) => bend(e.currentTarget, false)}>
             <span className="lm-hcard__kind">{kindOf(thing)}</span>
             <span className="lm-hcard__name" dir="auto">
-              {nameOf(thing)}
+              {thing.sealed ? t("home.mark.day.sealed") : nameOf(thing)}
             </span>
             <span className="lm-hcard__where">
-              <bdi>{placeName(thing.where)}</bdi>
+              {isOfMany(thing) ? null : <bdi>{placeName(thing.where)}</bdi>}
               <span>{sinceOf(thing, now)}</span>
             </span>
           </button>

@@ -147,6 +147,8 @@ def told(view: PageView, now: Row, used: int, took_: dict[str, float]) -> None:
         out["ready"] = body["ready"]
     if "new" in view and view["new"]["n"] in body["ours"]:
         del view["new"]  # the run offers its versions itself, when they were tried
+    if body.get("absent"):
+        out["absent"] = body["absent"]
     if body["line"]:
         out["line"] = body["line"]
     view["run"] = out

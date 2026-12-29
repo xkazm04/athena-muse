@@ -1,4 +1,4 @@
-"""A paired computer as the hands of a swarm (docs/concepts/swarms, "Another computer"; ADR 0188).
+"""A paired computer as the hands of a swarm (docs/concepts/swarms, "Another computer"; ADR 0193).
 
 `AwayHands` gives one try to one computer: it sends the order with the commits that computer lacks, asks where
 it stands until it ends, and brings what came of it into the person's repository, looked at first

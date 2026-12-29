@@ -136,6 +136,9 @@ def test_a_set_that_cannot_hold_is_told_a_line_for_each_fault() -> None:
     assert any('no kind is called "value"' in w for w in _wrong(lambda o: o["kinds"][0].update(key="value")))
     assert any("no such field" in w for w in kiln(title="nobody"))
     assert any("passed" in w for w in kiln(passed={"day": "name", "asks": "?", "field": "state"}))
+    assert any("done" in w for w in kiln(done="state")) and any("done" in w for w in kiln(done="nobody"))
+    often = {"key": "often", "label": "often", "type": "rhythm", "begins": "state"}
+    assert any("begins is a field" in w for w in _wrong(lambda o: o["kinds"][1]["fields"].append(often)))
     assert any("no such kind" in w for w in _wrong(lambda o: o["kinds"].pop(0)))
     assert any("twice" in w for w in _wrong(lambda o: o["figures"].append(o["figures"][0])))
     assert any("no kind" in w for w in rule({"count": "pot"}))

@@ -31,6 +31,8 @@ FACT = 400
 #: Of the newest so many facts, so many that may say the same are shown two by two.
 _NEWEST = 100
 _PAIRS = 4
+#: Of what is kept for every project, so many are shown beside the talk between the two of them.
+_FOR_ALL = 10
 #: How many of the facts found for one exchange are looked at.
 _FOUND = 12
 #: What held once is shown when the exchanges have this share of its words.
@@ -39,7 +41,7 @@ _LIKE_PAST = 0.5
 FROM = "tidy_from"  # settings: since when she goes over what is said; older exchanges are caught up
 UNREAD = "m.kind = 'episode' AND m.tidied IS NULL"
 #: Where nothing is kept any more: a closed project, or talk about one.
-_OPEN = (
+OPEN = (
     "NOT EXISTS (SELECT 1 FROM spaces s WHERE s.id IN (m.space_id, m.about)"
     " AND COALESCE(s.phase, '') = 'closed')"
 )
@@ -85,6 +87,9 @@ class Fact:
     text: str
     always: bool = False
     by_person: bool = False
+    #: Kept for every project, and shown where the two of them talk: it is never ended by what is said there,
+    #: she asks (ADR 0187).
+    for_all: bool = False
 
 
 @dataclass
@@ -95,6 +100,8 @@ class Part:
     past: list[tuple[str, str]]  # (what held once, until when)
     #: Every exchange this part settles, those with nothing of the person's in them too.
     ids: list[str] = field(default_factory=list)
+    #: Said since she began; else it was said before, and is caught up.
+    fresh: bool = True
 
 
 def _words(daemon: Daemon, row: sqlite3.Row) -> str:
@@ -122,7 +129,7 @@ def _next_place(daemon: Daemon, since: str, skip: Collection[Place]) -> tuple[Pl
     then what is older, the newest of it first."""
     for fresh, when, order in ((True, ">=", "MIN(m.created)"), (False, "<", "MAX(m.created) DESC")):
         rows = daemon.store.query(
-            f"SELECT m.space_id, m.about FROM memory m WHERE {UNREAD} AND m.created {when} ? AND {_OPEN}"
+            f"SELECT m.space_id, m.about FROM memory m WHERE {UNREAD} AND m.created {when} ? AND {OPEN}"
             f" GROUP BY m.space_id, m.about ORDER BY {order}, m.space_id",
             (since,),
         )
@@ -144,7 +151,7 @@ def take(daemon: Daemon, since: str, skip: Collection[Place] = ()) -> Part | Non
         f" ORDER BY {order} LIMIT ?",
         (place.space_id, place.about, since, EXCHANGES),
     )
-    part, room = Part(place, [], [], []), CHARS
+    part, room = Part(place, [], [], [], fresh=fresh), CHARS
     for row in rows:
         words = _words(daemon, row)[:ONE]
         if part.said and len(words) > room:
@@ -155,6 +162,8 @@ def take(daemon: Daemon, since: str, skip: Collection[Place] = ()) -> Part | Non
             part.said.append(Said(row["id"], row["created"], row["turn_id"], words))
     part.said.sort(key=lambda s: s.at)
     part.known, part.past = _known(daemon, part), _past(daemon, part)
+    if place.personal:
+        part.known = sorted([*part.known, *_for_all(daemon, part)], key=lambda f: f.at)
     return part
 
 
@@ -194,8 +203,9 @@ def _known(daemon: Daemon, part: Part) -> list[Fact]:
             rows.setdefault(one["id"], one)
             rows.setdefault(other["id"], other)
     if len(rows) < KNOWN:  # what no word found, the newest first: a small memory is shown whole
-        for r in daemon.store.query(
-            f"SELECT * FROM memory WHERE {where} AND kind = 'fact' ORDER BY created DESC, rowid DESC LIMIT ?",
+        for r in daemon.store.query(  # one nobody would ask for (ADR 0187) comes behind the others
+            f"SELECT * FROM memory WHERE {where} AND kind = 'fact' ORDER BY"
+            " id IN (SELECT id FROM memory_words WHERE words = ''), created DESC, rowid DESC LIMIT ?",
             (*bound, KNOWN),
         ):
             if len(rows) < KNOWN:
@@ -211,6 +221,18 @@ def _known(daemon: Daemon, part: Part) -> list[Fact]:
         for r in rows.values()
     ]
     return sorted(facts, key=lambda f: f.at)
+
+
+def _for_all(daemon: Daemon, part: Part) -> list[Fact]:
+    """The facts kept for every project that these exchanges' words find: what is said between the two of them
+    may contradict one."""
+    out: dict[str, Fact] = {}
+    for s in part.said:
+        for r in daemon.memory.recall("", s.words, 0, facts=_FOUND, outsider=True):
+            if len(out) < _FOR_ALL:
+                text = daemon.memory.words([r])[0]
+                out.setdefault(r["id"], Fact(r["id"], r.get("edited", r["created"]), text, for_all=True))
+    return list(out.values())
 
 
 def _twice(daemon: Daemon, place: Place) -> list[tuple[sqlite3.Row, sqlite3.Row]]:

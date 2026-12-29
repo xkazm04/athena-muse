@@ -52,8 +52,12 @@ def _own_answer(h: History) -> OutcomeFact | None:
     found = own_words.answer(h.own) if h.own is not None else None
     if found is None:
         return None
-    label, value, unit, records = found
-    shown = words.figure_said({"value": value, **({"unit": unit} if unit else {})})
+    label, value, unit, records, about = found
+    shown = (
+        said("figure.unit" if unit else "figure.number", n=f"{about}{own_words.said(value)}", unit=unit)
+        if about
+        else words.figure_said({"value": value, **({"unit": unit} if unit else {})})
+    )
     return None if shown is None else _fact(label, shown, [], said("develop.outcome.answer.own", n=records))
 
 

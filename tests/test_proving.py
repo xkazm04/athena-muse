@@ -31,6 +31,7 @@ sys.path.insert(0, str(PROVING))
 import asked  # noqa: E402
 import cards as people  # noqa: E402
 import chat  # noqa: E402
+import finding  # noqa: E402
 import free  # noqa: E402
 import judge  # noqa: E402
 import launch  # noqa: E402
@@ -198,6 +199,38 @@ def test_what_is_tidied_brings_the_facts_that_were_only_said() -> None:
     assert sum(n[2] for n in before["needed"]) < sum(n[2] for n in after["needed"]) == len(after["needed"])
     careless = free.one((1_000, 5), raw, tidied="careless")
     assert careless["made_up"] == 0 and careless["tidied"]["dropped"] > 0
+
+
+def test_what_was_said_long_ago_is_found_in_other_words() -> None:
+    """Thirty requests in three languages, with the words she gave once and without them (ADR 0187)."""
+    missing = {True: 0, False: 0}
+    for case in finding.load():
+        for bare in missing:
+            life = finding.grow(case, free.TODAY, 500)
+            try:
+                if not bare:
+                    finding.name_facts(case, life, False)
+                missing[bare] += sum(len(r["missing"]) for r in finding.asked(case, life))
+            finally:
+                lives.close(life)
+    assert missing[False] == 0 and missing[True] > 5
+
+
+def test_what_holds_always_is_a_wish() -> None:
+    """Every line kept to hold always in the runs with real models, and lines of our own (`wishes.json`)."""
+    from athena.tidy import wish
+
+    lines = json.loads((PROVING / "wishes.json").read_text(encoding="utf-8"))
+    passed = {k: sum(wish.may_be(x["fact"], x["said"]) for x in lines[k]) for k in ("right", "wrong")}
+    assert passed == {
+        "right": len(lines["right"]),
+        "wrong": 2,
+    }  # both are from `remember`, not from an evening
+    assert all(
+        wish.may_be(x, x) for x in ("Sag bitte immer du zu mir.", "أريد دائمًا أن تكتب لي الأرقام بالكيلوغرام")
+    )
+    ours = {k: sum(wish.may_be(x, x) for x in lines[k]) for k in ("own_right", "own_wrong")}
+    assert ours == {"own_right": 22, "own_wrong": 0}
 
 
 def test_the_kept_line_is_of_these_people() -> None:

@@ -3,7 +3,7 @@
 // one line opens as a view of its own, so nothing on it is ever small.
 
 import { useState, type ReactNode } from "react";
-import type { BuildUp } from "../../lib/contract";
+import type { BuildUp, OwnSet } from "../../lib/contract";
 import { andList, usdOf } from "../locale/format";
 import { t, type MessageKey } from "../locale/t";
 import { secretWords } from "../pages/frame/secret";
@@ -31,13 +31,24 @@ interface Part {
   lines: readonly string[];
 }
 
+/** Which field says that a thing is done, and from which day one that comes again counts, where the set says so. */
+const says = (own: OwnSet | undefined): string[] =>
+  (own?.kinds ?? []).flatMap((k) => {
+    const named = (key: string | undefined) => k.fields.find((f) => f.key === key);
+    const done = named(k.done), turns = k.fields.filter((f) => f.type === "rhythm"), firsts = turns.map((f) => named(f.begins));
+    return [
+      ...(done && !turns.length ? [t(done.type === "day" ? "interview.paper.done_on" : "interview.paper.done", { what: k.name, field: done.label })] : []),
+      ...firsts.flatMap((f) => (f ? [t("interview.paper.begins", { what: k.name, field: f.label })] : [])),
+    ];
+  });
+
 /** What stands on it, each part with its lines, in the order it matters to whoever signs. */
 export function partsOf(b: BuildUp, standing: readonly string[] = []): Part[] {
   const s = b.signature;
   const parts: Part[] = [
     { key: "interview.paper.told", lines: (b.heard ?? []).map((h) => t("interview.paper.fact", { what: h.what, value: h.value })) },
     { key: "interview.paper.secret", lines: (s?.kept_from ?? []).map(secretWords) },
-    { key: "interview.paper.counts", lines: [...(s?.worked ?? []), ...(s?.counts ?? [])] },
+    { key: "interview.paper.counts", lines: [...(s?.worked ?? []), ...(s?.counts ?? []), ...(s ? says(b.plan?.own) : [])] },
     { key: "interview.paper.keeps", lines: s?.keeps?.length ? [andList(s.keeps)] : [] },
     { key: "interview.paper.reads", lines: b.blueprint.parts.filter((p) => p.role === "source").map((p) => p.label) },
     { key: "interview.paper.waits", lines: [...(s?.gates ?? b.plan?.gates ?? []), t("interview.paper.outside")] },

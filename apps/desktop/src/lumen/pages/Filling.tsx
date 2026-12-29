@@ -20,9 +20,9 @@ export interface FillingProps {
   onValue: (ask: FillAsk, value: unknown) => Promise<void>;
   /** They would rather bring a file it stands in. */
   onFile: (ask: FillAsk) => void;
-  onStop: () => void;
-  /** Goes on where it stopped (`startFill`). */
-  onGo: () => void;
+  /** Absent while the line over the page has the Stop for both, as `onGo` is (`startFill`). */
+  onStop?: () => void;
+  onGo?: () => void;
   /** Their word on what only they can say (`answerFill`). */
   onSure: (sure: FillSure, take: boolean) => Promise<void>;
   /** The file, at the place it says so (`showFile`). */
@@ -110,7 +110,7 @@ function Sure({ sure, own, said, onSure, onShow }: { sure: FillSure; own: OwnSet
   const { busy, press, why } = usePress(t("fill.refused"));
   const [kind = "", ...key] = sure.record.split(":");
   const field = fieldsOf(own, kind, key.join(":")).find((f) => f.key === sure.field);
-  const words = (v: unknown) => (field ? valueWords(field, v) : String(v));
+  const words = (v: unknown) => (field ? valueWords(field, v, {}, own.region) : String(v));
   const file = sure.origin.startsWith("file:") ? sure.origin.slice(5) : null;
   const differs = sure.why === "differs";
   return (
@@ -208,11 +208,11 @@ export const Filling: FC<FillingProps> = ({ fill, own, onValue, onFile, onStop, 
           <h3>{title}</h3>
           <p>{running ? t("fill.lead.running") : fill.state === "undone" ? t("fill.lead.undone") : fill.reason_code ? inWords("", fill.reason_code) : lines ? (drafts ? t("fill.lead.drafts", { n: drafts }) : t("fill.lead.told")) : t("fill.lead.none")}</p>
         </div>
-        {running ? (
+        {running ? onStop && (
           <button type="button" className="lm-btn" onClick={onStop}>
             {t("fill.stop")}
           </button>
-        ) : fill.state === "stopped" ? (
+        ) : fill.state === "stopped" ? onGo && (
           <button type="button" className="lm-btn" data-primary="" onClick={onGo}>
             {t("fill.go")}
           </button>

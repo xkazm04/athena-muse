@@ -63,6 +63,9 @@ it("words that are folded away or too far off to be read are none", () => {
   expect(gone()).toBe(false);
 });
 
-it("on a window with room it stays: there the map moves its words out from under it", () => {
-  expect(setup(800).gone()).toBe(false);
+it("on a window with room too, where the map finds no place at which its words are all free of it", () => {
+  const { put, gone } = setup(800);
+  expect(gone()).toBe(true);
+  put(ASIDE);
+  expect(gone()).toBe(false);
 });

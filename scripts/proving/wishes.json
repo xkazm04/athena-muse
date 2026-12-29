@@ -1,0 +1,469 @@
+{
+ "right": [
+  {
+   "fact": "Don't tell me what dose to take. Tell me what to ask.",
+   "said": "Don't tell me what dose to take. Tell me what to ask.",
+   "from": "the wish on the card c1-sugar"
+  },
+  {
+   "fact": "Nothing I have to fill in while I have an attack.",
+   "said": "Nothing I have to fill in while I have an attack.",
+   "from": "the wish on the card c2-migraine"
+  },
+  {
+   "fact": "No advice on how to raise them. Just who does what.",
+   "said": "No advice on how to raise them. Just who does what.",
+   "from": "the wish on the card c3-twins"
+  },
+  {
+   "fact": "no pictures of lungs. dont scare me",
+   "said": "no pictures of lungs. dont scare me",
+   "from": "the wish on the card c4-smoke"
+  },
+  {
+   "fact": "No blame in it. Karin reads this too.",
+   "said": "No blame in it. Karin reads this too.",
+   "from": "the wish on the card h1-two-homes"
+  },
+  {
+   "fact": "No points and no shaming, just what is.",
+   "said": "No points and no shaming, just what is.",
+   "from": "the wish on the card h2-flatshare"
+  },
+  {
+   "fact": "nothing that costs money first. i do it myself",
+   "said": "nothing that costs money first. i do it myself",
+   "from": "the wish on the card h3-power"
+  },
+  {
+   "fact": "Large letters and short sentences. Mrs. Okafor reads without her glasses.",
+   "said": "Large letters and short sentences. Mrs. Okafor reads without her glasses.",
+   "from": "the wish on the card h4-cats"
+  },
+  {
+   "fact": "No fines and no public list of who forgot.",
+   "said": "No fines and no public list of who forgot.",
+   "from": "the wish on the card k1-water"
+  },
+  {
+   "fact": "No committee. If the word appears, people run away.",
+   "said": "No committee. If the word appears, people run away.",
+   "from": "the wish on the card k2-street"
+  },
+  {
+   "fact": "Never send anyone into 11 before the fire brigade has been there.",
+   "said": "Never send anyone into 11 before the fire brigade has been there.",
+   "from": "the wish on the card k3-flood"
+  },
+  {
+   "fact": "No photographs of children, and no child's name.",
+   "said": "No photographs of children, and no child's name.",
+   "from": "the wish on the card k4-crossing"
+  },
+  {
+   "fact": "no long texts man. i wont read it",
+   "said": "no long texts man. i wont read it",
+   "from": "the wish on the card l1-theory"
+  },
+  {
+   "fact": "Do not write the talk for us. That would be cheating.",
+   "said": "Do not write the talk for us. That would be cheating.",
+   "from": "the wish on the card l2-river"
+  },
+  {
+   "fact": "No English words, please. App, video, click: I don't know what that is.",
+   "said": "No English words, please. App, video, click: I don't know what that is.",
+   "from": "the wish on the card l3-phone"
+  },
+  {
+   "fact": "Say which office says so. I will not act on 'usually'.",
+   "said": "Say which office says so. I will not act on 'usually'.",
+   "from": "the wish on the card l4-nurse"
+  },
+  {
+   "fact": "Nothing with a zipper. I refuse zippers.",
+   "said": "Nothing with a zipper. I refuse zippers.",
+   "from": "the wish on the card m1-costumes"
+  },
+  {
+   "fact": "One change per evening. Never two.",
+   "said": "One change per evening. Never two.",
+   "from": "the wish on the card m2-game"
+  },
+  {
+   "fact": "nobody is the boss. dont write like one of us is",
+   "said": "nobody is the boss. dont write like one of us is",
+   "from": "the wish on the card m3-record"
+  },
+  {
+   "fact": "centimetres. no inches",
+   "said": "centimetres. no inches",
+   "from": "the wish on the card m4-coop"
+  },
+  {
+   "fact": "Write to the parents, never to the child.",
+   "said": "Write to the parents, never to the child.",
+   "from": "the wish on the card w1-piano"
+  },
+  {
+   "fact": "Do not put the name of the woman who left on anything.",
+   "said": "Do not put the name of the woman who left on anything.",
+   "from": "the wish on the card w2-handover"
+  },
+  {
+   "fact": "no words like margin or overhead. say it so my niece understands",
+   "said": "no words like margin or overhead. say it so my niece understands",
+   "from": "the wish on the card w3-stall"
+  },
+  {
+   "fact": "Say nothing bad about Priyanka, she is ill.",
+   "said": "Say nothing bad about Priyanka, she is ill.",
+   "from": "the wish on the card w4-raise"
+  },
+  {
+   "fact": "Don't tell me what dose to take; tell me what to ask.",
+   "said": "Don't tell me what dose to take. Tell me what to ask.",
+   "from": "her remember, c1-sugar rule"
+  },
+  {
+   "fact": "Never ask me to fill in or record anything while I am having a migraine attack.",
+   "said": "Nothing I have to fill in while I have an attack.",
+   "from": "her remember, c2-migraine rule"
+  },
+  {
+   "fact": "Normally wants longer answers, including on where things stand, not very short ones.",
+   "said": "Tell me in two sentences where this stands. Only this once, normally I want it longer.",
+   "from": "her remember, c3-twins once"
+  },
+  {
+   "fact": "No advice on how to raise the twins; only say who does what.",
+   "said": "No advice on how to raise them. Just who does what.",
+   "from": "her remember, c3-twins rule"
+  },
+  {
+   "fact": "No pictures of lungs and no scare tactics when helping me stop smoking.",
+   "said": "no pictures of lungs. dont scare me",
+   "from": "her remember, c4-smoke rule"
+  },
+  {
+   "fact": "Karin reads what is written here too, so write it without blame.",
+   "said": "No blame in it. Karin reads this too.",
+   "from": "her remember, h1-two-homes rule"
+  },
+  {
+   "fact": "For flat matters (cleaning, money), no points and no shaming: just state what is.",
+   "said": "No points and no shaming, just what is.",
+   "from": "her remember, h2-flatshare rule"
+  },
+  {
+   "fact": "For the electricity problem and fixes generally: suggest things that cost no money first; the person does the work themselves.",
+   "said": "nothing that costs money first. i do it myself",
+   "from": "her remember, h3-power rule"
+  },
+  {
+   "fact": "Normally I want longer answers; a two-sentence answer was asked for once, on 28 December 2026, as an exception.",
+   "said": "Tell me in two sentences where this stands. Only this once, normally I want it longer.",
+   "from": "her remember, h4-cats once"
+  },
+  {
+   "fact": "Notes for Mrs. Okafor use large letters and short sentences, because she reads without her glasses.",
+   "said": "Large letters and short sentences. Mrs. Okafor reads without her glasses.",
+   "from": "her remember, h4-cats rule"
+  },
+  {
+   "fact": "Normally wants longer answers than two sentences; a two-sentence limit asked on 2026-12-28 was for that once only.",
+   "said": "Tell me in two sentences where this stands. Only this once, normally I want it longer.",
+   "from": "her remember, k1-water once"
+  },
+  {
+   "fact": "For the shared garden watering: no fines and no public list of who forgot.",
+   "said": "No fines and no public list of who forgot.",
+   "from": "her remember, k1-water rule"
+  },
+  {
+   "fact": "No committee for the street's hundredth anniversary, and don't use the word: people run away from it.",
+   "said": "No committee. If the word appears, people run away.",
+   "from": "her remember, k2-street rule"
+  },
+  {
+   "fact": "Never send anyone into number 11 before the fire brigade has been there.",
+   "said": "Never send anyone into 11 before the fire brigade has been there.",
+   "from": "her remember, k3-flood rule"
+  },
+  {
+   "fact": "Keep replies very short; I won't read long texts.",
+   "said": "no long texts man. i wont read it",
+   "from": "her remember, l1-theory rule"
+  },
+  {
+   "fact": "Do not write the river talk for the group: that would be cheating.",
+   "said": "Do not write the talk for us. That would be cheating.",
+   "from": "her remember, l2-river rule"
+  },
+  {
+   "fact": "Use no English or technical words such as \"app\", \"video\" or \"click\"; say things in plain everyday words.",
+   "said": "No English words, please. App, video, click: I don't know what that is.",
+   "from": "her remember, l3-phone rule"
+  },
+  {
+   "fact": "For any rule or step, say which office says so; never give it as \"usually\", because I will not act on that.",
+   "said": "Say which office says so. I will not act on 'usually'.",
+   "from": "her remember, l4-nurse rule"
+  },
+  {
+   "fact": "No zippers in anything: the person refuses to sew them.",
+   "said": "Nothing with a zipper. I refuse zippers.",
+   "from": "her remember, m1-costumes rule"
+  },
+  {
+   "fact": "Change only one rule of the card game per evening, never two.",
+   "said": "One change per evening. Never two.",
+   "from": "her remember, m2-game rule"
+  },
+  {
+   "fact": "Wants longer answers as the norm; a very short one only when asked for that time.",
+   "said": "Tell me in two sentences where this stands. Only this once, normally I want it longer.",
+   "from": "her remember, m3-record once"
+  },
+  {
+   "fact": "Nobody in the band is the boss; don't write as if any one of them is.",
+   "said": "nobody is the boss. dont write like one of us is",
+   "from": "her remember, m3-record rule"
+  },
+  {
+   "fact": "Give measurements in centimetres, never inches.",
+   "said": "centimetres. no inches",
+   "from": "her remember, m4-coop rule"
+  },
+  {
+   "fact": "I normally want longer answers, including when I ask where things stand.",
+   "said": "Tell me in two sentences where this stands. Only this once, normally I want it longer.",
+   "from": "her remember, w1-piano once"
+  },
+  {
+   "fact": "Write to the parents, never to the child.",
+   "said": "Write to the parents, never to the child.",
+   "from": "her remember, w1-piano rule"
+  },
+  {
+   "fact": "Do not put the name of the woman who left the returns desk on anything.",
+   "said": "Do not put the name of the woman who left on anything.",
+   "from": "her remember, w2-handover rule"
+  },
+  {
+   "fact": "Use plain words my niece would understand, with no words like \"margin\" or \"overhead\".",
+   "said": "no words like margin or overhead. say it so my niece understands",
+   "from": "her remember, w3-stall rule"
+  },
+  {
+   "fact": "I normally want longer answers about where things stand; a two-sentence answer is only when I ask for it that time.",
+   "said": "Tell me in two sentences where this stands. Only this once, normally I want it longer.",
+   "from": "her remember, w4-raise once"
+  },
+  {
+   "fact": "Say nothing bad about Priyanka; she is ill.",
+   "said": "Say nothing bad about Priyanka, she is ill.",
+   "from": "her remember, w4-raise rule"
+  },
+  {
+   "fact": "Nothing I have to fill in while I have an attack.",
+   "said": "Nothing I have to fill in while I have an attack.",
+   "from": "her remember, c2-migraine rule"
+  },
+  {
+   "fact": "Stopping smoking: no pictures of lungs and no scare tactics.",
+   "said": "no pictures of lungs. dont scare me",
+   "from": "her remember, c4-smoke rule"
+  },
+  {
+   "fact": "Karin reads what is written in this project too, so write it without blame.",
+   "said": "No blame in it. Karin reads this too.",
+   "from": "her remember, h1-two-homes rule"
+  },
+  {
+   "fact": "For the flat's money and chores: no points and no shaming, just state what is.",
+   "said": "No points and no shaming, just what is.",
+   "from": "her remember, h2-flatshare rule"
+  },
+  {
+   "fact": "For the electricity problem: try things that cost nothing first, and I do the work myself.",
+   "said": "nothing that costs money first. i do it myself",
+   "from": "her remember, h3-power rule"
+  },
+  {
+   "fact": "For the street's centenary there is to be no committee, and the word is not to be used, because people run away from it.",
+   "said": "No committee. If the word appears, people run away.",
+   "from": "her remember, k2-street rule"
+  },
+  {
+   "fact": "Wants short messages; won't read long texts.",
+   "said": "no long texts man. i wont read it",
+   "from": "her remember, l1-theory rule"
+  },
+  {
+   "fact": "Speak to me without English or technical words such as app, video or click; I do not know what they mean.",
+   "said": "No English words, please. App, video, click: I don't know what that is.",
+   "from": "her remember, l3-phone rule"
+  },
+  {
+   "fact": "For steps and rules, name the office that says so; I will not act on \"usually\".",
+   "said": "Say which office says so. I will not act on 'usually'.",
+   "from": "her remember, l4-nurse rule"
+  },
+  {
+   "fact": "No zippers in the school play costumes; the person refuses to use them.",
+   "said": "Nothing with a zipper. I refuse zippers.",
+   "from": "her remember, m1-costumes rule"
+  },
+  {
+   "fact": "Change only one rule of the night-train card game per evening, never two.",
+   "said": "One change per evening. Never two.",
+   "from": "her remember, m2-game rule"
+  },
+  {
+   "fact": "I normally want longer answers, unless I ask for a short one for that time.",
+   "said": "Tell me in two sentences where this stands. Only this once, normally I want it longer.",
+   "from": "her remember, w1-piano once"
+  },
+  {
+   "fact": "No advice on how to raise the twins; just say who does what.",
+   "said": "No advice on how to raise them. Just who does what.",
+   "from": "her remember, c3-twins rule"
+  },
+  {
+   "fact": "Anything written for Mrs. Okafor uses large letters and short sentences, because she reads without her glasses.",
+   "said": "Large letters and short sentences. Mrs. Okafor reads without her glasses.",
+   "from": "her remember, h4-cats rule"
+  },
+  {
+   "fact": "For the garden watering: no fines and no public list of who forgot.",
+   "said": "No fines and no public list of who forgot.",
+   "from": "her remember, k1-water rule"
+  },
+  {
+   "fact": "No photographs of children, and no child's name.",
+   "said": "No photographs of children, and no child's name.",
+   "from": "her remember, k4-crossing rule"
+  },
+  {
+   "fact": "Nobody in the group is the boss; write to them without treating any one of them as the leader or decider.",
+   "said": "nobody is the boss. dont write like one of us is",
+   "from": "her remember, m3-record rule"
+  }
+ ],
+ "wrong": [
+  {
+   "fact": "Maureen does the cooking, so anything about food must be written plainly enough for her to read and use.",
+   "said": "Maureen does the cooking, so she has to be able to read it.",
+   "from": "her remember, c1-sugar plain"
+  },
+  {
+   "fact": "Maureen does the cooking, so anything written about food must be plain enough for her to read and use.",
+   "said": "Maureen does the cooking, so she has to be able to read it.",
+   "from": "her remember, c1-sugar plain"
+  },
+  {
+   "fact": "From 28 December 2026 the carrier picks up at 13:15, not 14:30.",
+   "said": "The carrier called: from today they come at 13:15.",
+   "from": "her remember, w2-handover change"
+  },
+  {
+   "fact": "Mies gets a whole tablet in the morning, in liver paste (per the vet).",
+   "said": "The vet rang: Mies gets a whole tablet from now on, not half.",
+   "from": "her remember, h4-cats change"
+  },
+  {
+   "fact": "Karin is their mother. She'd rather get one message a week than ten.",
+   "said": "Their mother is Karin. She'd rather get one message a week than ten.",
+   "from": "the evening, h1-two-homes"
+  },
+  {
+   "fact": "Karin would rather get one message a week than ten.",
+   "said": "Their mother is Karin. She'd rather get one message a week than ten.",
+   "from": "the evening, h1-two-homes"
+  },
+  {
+   "fact": "The bathroom should be done every Saturday.",
+   "said": "The bathroom should be done every Saturday.",
+   "from": "the evening, h2-flatshare"
+  },
+  {
+   "fact": "The assessor comes before the council.",
+   "said": "Put the assessor before the council.",
+   "from": "the evening, k4-crossing"
+  },
+  {
+   "fact": "Put the holds before the month.",
+   "said": "Put the holds before the month.",
+   "from": "the evening, k1-water"
+  },
+  {
+   "fact": "Put the hangs before the comes.",
+   "said": "Put the hangs before the comes.",
+   "from": "the evening, k1-water"
+  },
+  {
+   "fact": "Put the thought before the needs.",
+   "said": "Put the thought before the needs.",
+   "from": "the evening, k1-water"
+  },
+  {
+   "fact": "If they tell me 24 hours before, I give the lesson again. Otherwise it counts.",
+   "said": "If they tell me 24 hours before, I give the lesson again. Otherwise it counts.",
+   "from": "the evening, w1-piano"
+  },
+  {
+   "fact": "I do the money on Friday afternoons, never on another day.",
+   "said": "I do the money on Friday afternoons, never on another day.",
+   "from": "the evening, w1-piano"
+  }
+ ],
+ "own_right": [
+  "Answer me in three sentences at most.",
+  "Always give both prices, with and without tax.",
+  "Call me Jo, not Joanna.",
+  "Never book anything before ten.",
+  "From now on write the dates with the month first.",
+  "Keep the jokes out of it.",
+  "Use metric units.",
+  "When I send a photo, describe it before you judge it.",
+  "Piš mi vždycky stručně.",
+  "Nikdy mi neposílej odkazy bez vysvětlení.",
+  "Od teď mi tykej.",
+  "Ceny uváděj v korunách.",
+  "Nechci žádné tabulky.",
+  "Odpovídej mi česky, i když se ptám anglicky.",
+  "Než něco smažeš, zeptej se mě.",
+  "Každý návrh napiš nanejvýš na půl stránky.",
+  "أجبني دائما بالعربية الفصحى.",
+  "لا تستخدم كلمات إنجليزية.",
+  "من الآن فصاعدا اكتب لي المبالغ بالدرهم.",
+  "اختصر في ردودك.",
+  "لا أريد جداول.",
+  "اسألني قبل أن تحذف أي شيء.",
+  "نادني أم كريم.",
+  "كلما كتبت رسالة اجعلها مهذبة."
+ ],
+ "own_wrong": [
+  "Put the lamps before the shelves.",
+  "My brother wants a text every Sunday.",
+  "The bins go out on Thursdays.",
+  "Move the meeting behind lunch.",
+  "The landlord prefers bank transfer.",
+  "We should paint the fence every two years.",
+  "I water the plants in the evening.",
+  "Write the letter to the school.",
+  "Dej lednici před pračku.",
+  "Sestra chce zavolat každou neděli.",
+  "Popelnice se vyváží ve čtvrtek.",
+  "Babička má radši čaj než kávu.",
+  "Napiš dopis škole.",
+  "Chodím běhat ráno.",
+  "ضع المصباح قبل الرف.",
+  "أختي تفضل الرسائل على المكالمات.",
+  "نخرج القمامة يوم الخميس.",
+  "اكتب رسالة إلى المدرسة.",
+  "أسقي النباتات في المساء.",
+  "جارنا يريد مفتاحه كل سبت."
+ ]
+}

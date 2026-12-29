@@ -1,4 +1,4 @@
-# 0188 - A paired computer works only where it agreed, and is sent words and commits
+# 0193 - A paired computer works only where it agreed, and is sent words and commits
 
 Status: accepted
 Date: 2026-12-28

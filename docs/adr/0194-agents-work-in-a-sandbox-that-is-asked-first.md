@@ -1,4 +1,4 @@
-# 0189 - Agents work in a sandbox that is asked first
+# 0194 - Agents work in a sandbox that is asked first
 
 Status: accepted
 Date: 2026-12-28

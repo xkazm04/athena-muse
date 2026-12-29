@@ -1,7 +1,7 @@
 // What the person does to a design by hand, as the changes the daemon takes. It checks each one again, gives the
 // final id and answers with the round, whose `changed` names what is new.
 
-import type { LabChange, LabPoint } from "../../../lib/contract";
+import type { LabArea, LabChange, LabPoint } from "../../../lib/contract";
 
 /** A short id from a name; the daemon gives another where one is taken. */
 const idOf = (kind: "p" | "a", name: string): string => {
@@ -9,11 +9,12 @@ const idOf = (kind: "p" | "a", name: string): string => {
   return `${kind}_${bare || "mine"}`;
 };
 
-/** The daemon's longest name of a decision, in letters, and the longest sentence a thought is taken with. */
+/** The daemon's longest name of a decision, in letters. */
 export const NAME = 44;
-export const SENTENCE = 240;
-/** The daemon's longest text of a decision. */
-export const TEXT = 600;
+/** The daemon's longest name of an area. */
+export const AREA_NAME = 30;
+/** Lines of a field for that much. */
+export const rowsFor = (words: string): number => Math.max(3, Math.min(9, words.split("\n").reduce((n, line) => n + Math.ceil((line.length + 1) / 38), 0)));
 
 /** What was typed, as a name and, when it is too long for one, all of it as the text. A name that was cut says so. */
 export function said(typed: string, most = NAME): { name: string; text?: string } {
@@ -32,23 +33,35 @@ export function addPoint(area: string, name: string, more: { group?: string; tex
     ...(more.carries ?? []).map((point): LabChange => tie(point, id)),
   ];
 }
-export const addArea = (name: string, beside?: string): LabChange => ({ do: "area_add", id: idOf("a", name), name, about: name, ...(beside ? { beside } : {}) });
+export const addArea = (name: string, about = name, beside?: string): LabChange => ({ do: "area_add", id: idOf("a", name), name, about, ...(beside ? { beside } : {}) });
 export const rename = (id: string, name: string): LabChange => ({ do: "point_change", id, name });
-/** The words a decision is reworded from: the whole sentence, where its name is only the short form of it. */
-export const wordsOf = (p: Pick<LabPoint, "name" | "text">): string => (saysMore(p) ? p.name : p.text || p.name);
-/** Whether the text says more than the name does, so that new words for the name leave it standing. */
-export const saysMore = (p: Pick<LabPoint, "name" | "text">): boolean => !!p.text && p.text !== p.name && said(p.text).name !== p.name;
-/** New words for a decision; null when they are the old ones. A text that only repeated the old name goes with it. One
- *  that says more stays, unless new words for it are given as well: a view shows both, so that no old sentence is left
- *  standing under a new name unseen. A name too long for one stands whole before the text: nothing typed is lost. */
-export function reword(p: Pick<LabPoint, "id" | "name" | "text">, typed: string, text = saysMore(p) ? p.text : ""): LabChange | null {
-  const now = said(typed);
-  if (!now.name) return null;
-  const more = text.trim();
-  const all = !now.text || more.startsWith(now.text) ? more || now.name : `${now.text} ${more}`.trim();
-  if (now.name === p.name && all === p.text) return null;
-  return { do: "point_change", id: p.id, ...(now.name === p.name ? {} : { name: now.name }), ...(all && all !== p.text ? { text: all } : {}) };
+/** Whether the text says more than the name does: the name is not only the short form of it. */
+const saysMore = (p: Pick<LabPoint, "name" | "text">): boolean => !!p.text && p.text !== p.name && said(p.text).name !== p.name;
+/** A decision as the one text it is to a person: all it says, its name in the first line where that is not said in it. */
+export const thoughtOf = (p: Pick<LabPoint, "name" | "text">): string => (saysMore(p) ? `${p.name}\n${p.text}` : p.text || p.name);
+/** That text as the daemon keeps it. The first line is the name; one too long for a name stands whole before the rest. */
+export function kept(typed: string, most = NAME): { name: string; text: string } {
+  const [first = "", ...more] = typed.trim().split("\n");
+  const { name, text } = said(first, most);
+  const rest = more.join(" ").replace(/\s+/g, " ").trim();
+  return { name, text: [text, rest].filter(Boolean).join(" ") || name };
 }
+/** New words for a decision, in place of all it said: what is not in them is gone. Null when they are the old ones. */
+export function reword(p: Pick<LabPoint, "id" | "name" | "text">, typed: string): LabChange | null {
+  const { name, text } = kept(typed);
+  if (!name || (name === p.name && text === (p.text || p.name))) return null;
+  return { do: "point_change", id: p.id, ...(name === p.name ? {} : { name }), ...(text === p.text ? {} : { text }) };
+}
+/** An area as the one text it is to a person: its name, and what it is about where that says more. */
+export const areaWords = (a: Pick<LabArea, "name" | "about">): string => (a.about && a.about !== a.name ? `${a.name}\n${a.about}` : a.name);
+export function rewordArea(a: Pick<LabArea, "id" | "name" | "about">, typed: string): LabChange | null {
+  const { name, text } = kept(typed, AREA_NAME);
+  if (!name || (name === a.name && text === (a.about || a.name))) return null;
+  return { do: "area_change", id: a.id, ...(name === a.name ? {} : { name }), ...(text === a.about ? {} : { about: text }) };
+}
+/** Letters of a thought that stands whole on the map, though its name had to be cut. */
+const WHOLE = 90;
+export const nameOnMap = (p: Pick<LabPoint, "name" | "text">): string => (p.name.endsWith("…") && p.text.length <= WHOLE && !saysMore(p) ? p.text : p.name);
 /** The person looked at it: it still holds, whatever changed under it. */
 export const hold = (id: string): LabChange => ({ do: "hold", id });
 export const renameArea = (id: string, name: string): LabChange => ({ do: "area_change", id, name });
@@ -56,8 +69,10 @@ export const move = (id: string, area: string): LabChange => ({ do: "point_move"
 export const regroup = (id: string, group: string): LabChange => ({ do: "point_change", id, group });
 export const takeOut = (id: string): LabChange => ({ do: "point_out", id, why: "Taken out by hand." });
 export const takeAreaOut = (id: string): LabChange => ({ do: "area_out", id, why: "Taken out by hand." });
+/** What stands for the reason of a tie the person made: they were not asked for one, so none is shown. */
+export const NO_WHY = "Tied by hand.";
 /** `point` rests on `on`. */
-export const tie = (point: string, on: string, why = "Tied by hand."): LabChange => ({ do: "link", point, on, why });
+export const tie = (point: string, on: string, why = NO_WHY): LabChange => ({ do: "link", point, on, why });
 export const untie = (point: string, on: string): LabChange => ({ do: "unlink", point, on });
 /** Two decisions that do not go together. She asks about it next. */
 export const clash = (a: string, b: string, why = "They do not go together."): LabChange => ({ do: "clash", a, b, why });

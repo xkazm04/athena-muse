@@ -25,12 +25,13 @@ const CASE = {
   figures: [], lists: [], passed: [], says: { day: DAY, turn: 0, words: [] },
   promise: { bridge: 1, question: "What comes?", answer: "orders", reads: { order: ["what", "from", "cost", "came", "whole"], shop: ["name", "street"], note: ["text", "day", "who"] }, figures: [], lists: ["orders", "dear"], changes: { order: ["cost", "+", "-"], note: ["text", "day", "who", "+"], value: ["most"] }, leaves: [], open: [] },
 };
-const PAGE = `<style>.art{width:640px;height:230px;padding:0;border-radius:0}</style><script>
+// the drawings leave the list its place in the first view
+const PAGE = `<style>.art{width:640px;height:230px;padding:0;border-radius:0}.tiny{width:150px;height:100px}</style><script>
 const { el } = athena; window.A = athena;
 const line = (o) => el("button", { class: "line", "data-opens": "record:order:" + o.key, "data-record": "order:" + o.key }, el("b", o.what));
 athena.notes({ kind: "note", text: "text", day: "day", who: "who", writers: ["Front desk", "Workshop"], asks: "What comes to mind?" });
 athena.views({
-  home: () => el("main", el("h1", "What comes"), el("div", { class: "art" }, athena.scene("scene")), athena.scene("small"), el("section", { "data-list": "orders" }, athena.shown("orders").slice(0, 1).map(line)), el("p", athena.shown("orders").in_words)),
+  home: () => el("main", el("h1", "What comes"), el("div", { class: "art" }, athena.scene("scene")), el("div", { class: "tiny" }, athena.scene("small")), el("section", { "data-list": "orders" }, athena.shown("orders").slice(0, 1).map(line)), el("p", athena.shown("orders").in_words)),
   orders: () => el("section", el("h1", "Orders"), athena.shown("orders").map(line)),
   notes: () => el("section", el("h1", "Notes"), athena.list("note").map((n) => el("p", { "data-record": "note:" + n.key }, n.text))),
   record: (kind, key) => (kind === "note" ? el("section", el("h1", "A note by hand"), el("p", athena.get(kind, key).text)) : null),
@@ -265,12 +266,14 @@ test("a page without places, notes and scene stands as it always did", async () 
 });
 test("another version may come only while nobody is at the page: no press, no word that is not given, no other place", async () => {
   await show();
+  let held;
   const busy = async () => {
     const before = (await w.heard("quiet")).length;
     await w.tell({ type: "quiet" });
     await sleep(120);
     const all = await w.heard("quiet");
     assert.equal(all.length, before + 1);
+    held = all.at(-1).held;
     return all.at(-1).busy;
   };
   assert.equal(await busy(), false);
@@ -278,6 +281,7 @@ test("another version may come only while nobody is at the page: no press, no wo
   assert.equal(await busy(), true); // just now
   await sleep(3000);
   assert.equal(await busy(), true); // another place
+  assert.equal(held, false); // which holds nothing back that they wished for themselves
   await w.inside(`A.back(), 1`);
   await sleep(700);
   assert.equal(await busy(), false);
@@ -286,6 +290,7 @@ test("another version may come only while nobody is at the page: no press, no wo
   await w.inside(`document.activeElement.blur(), 1`);
   await sleep(3200);
   assert.equal(await busy(), true); // half a line
+  assert.equal(held, true);
   await w.pressOn("#p-text", 60);
   await w.key("Enter");
   await sleep(3200);
@@ -356,4 +361,27 @@ test("somebody who must not know: the page can leave them out, their record says
 test("the shell passes the checks: a list that is shortened beside its own sentence too", async () => {
   d.lay({ case: CASE, html: PAGE, drawings: DRAWN });
   for (const word of ["look", "use"]) assert.deepEqual((await check(w, word, 400, 6)).found.filter((f) => f.ok !== "yes"), [], word);
+});
+
+test("a day she had in mind and that went by is not given as the day of the thing, and its plain record offers it", async () => {
+  const fields = { what: "Lights", from: "corvin", came: "2027-01-08" };
+  const theirs = { sources: { what: { origin: "person", day: "2027-01-04" } }, source: { origin: "model", day: "2027-01-04" }, changed: "2027-01-04" };
+  const change = { ...CASE.promise.changes, order: [...CASE.promise.changes.order, "came", "from"] };
+  const kase = { ...CASE, promise: { ...CASE.promise, changes: change }, records: [...CASE.records, row("order", "lights", fields, { ...theirs, guessed: ["from", "came"] })] };
+  await show({ kase });
+  const given = () => w.inside(`(({ came, assumed, source }) => ({ came, assumed, ideas: source.ideas }))(A.get("order", "lights"))`);
+  assert.deepEqual(await given(), { assumed: ["from"], ideas: { came: { day: "2027-01-08", words: "I had Fri 8 Jan in mind" } } });
+  await w.inside(`A.open("record:order:lights")`);
+  await sleep(700);
+  assert.match(await words(".a-plain dl"), /Came I had Fri 8 Jan in mind Keep that day/);
+  await w.pressOn(".a-days button", 700);
+  assert.deepEqual(await given(), { came: "2027-01-08", assumed: ["from"] }); // theirs from now on, and only that
+  assert.equal(await has(".a-idea"), false);
+  // a form that gives every field empties nothing they were never shown
+  await show({ kase, html: PAGE.replace("home: () =>", `lights: () => el("button", { id: "whole", onclick: () => athena.put("order", "lights", { from: "corvin", came: "" }) }, "Whole form"), home: () =>`) });
+  await w.inside(`A.open("lights:x")`);
+  await sleep(700);
+  await w.pressOn("#whole", 700);
+  const act = (await w.page.eval(`of("act")`)).at(-1);
+  assert.deepEqual(act.put, [{ kind: "order", key: "lights", fields: { from: "corvin" } }]);
 });

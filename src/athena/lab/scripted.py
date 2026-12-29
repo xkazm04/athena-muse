@@ -20,7 +20,8 @@ from athena.lab.prompts import (
 )
 
 MARK = "(Simulated)"
-_AREA = re.compile(r'^AREA (\S+) "(.*?)"', re.M)
+_AREA = re.compile(r'^AREA (?!a_loose )(\S+) "(.*?)"', re.M)
+_LOOSE = re.compile(r"^AREA a_loose .*\n((?:  .*\n?)*)", re.M)
 _POINT = re.compile(r"^  (p_\S+) \[(kept|draft)\] (.+?)(?: \(found on a page\)|: .*)?$", re.M)
 _CLASH = re.compile(r"^(c_\d+): (p_\S+) against (p_\S+): ", re.M)
 _WANTED = re.compile(r"^Write (?:the )?(\d) question", re.M)
@@ -269,6 +270,13 @@ def words(user: str) -> dict[str, Any]:
         return {"said": f"{MARK} That question comes next.", "changes": [], "decide": what}
     if (judged := _about_ideas(user, " ".join(said.split()))) is not None:
         return judged
+    if (
+        areas
+        and (m := _LOOSE.search(user))
+        and at in (loose := [k for k, _, _ in _POINT.findall(m.group(1))])
+    ):
+        to = [{"do": "point_move", "id": k, "area": areas[i % len(areas)]} for i, k in enumerate(loose)]
+        return {"said": f"{MARK} Each could stand here.", "changes": to}
     reply = f"{MARK} I {'would keep' if ASK_FIRST in user else 'kept'} what you said as a point."
     several = [x for raw in said.split(";") if (x := " ".join(raw.split()))]
     if areas and len(several) > 1:

@@ -7,12 +7,14 @@ from __future__ import annotations
 
 import ast
 import json
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import cast
 
+import pytest
 from starlette.testclient import TestClient
 
-from athena import language, turn
+from athena import clock, language, turn
 from athena.app import Daemon
 from athena.buildup import reading
 from athena.contracts import Locale, Question
@@ -96,6 +98,24 @@ def test_a_build_up_writes_its_questions_in_the_persons_language() -> None:
     for locale, has in (("en", False), ("ar", True)):
         text = str(reading.words_messages(q, ["a"], "the beds", cast(Locale, locale))[0]["content"])
         assert (language.HEADING in text) is has
+
+
+def test_a_talk_knows_the_day_it_is_held_on(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Without it a bill due on Friday was "already past": the model took a day of its own for today."""
+    monkeypatch.setattr(clock, "now", lambda: datetime(2026, 12, 14, 12, tzinfo=UTC))
+    q = cast(
+        Question,
+        {
+            "id": "bill",
+            "module": "evidence",
+            "kind": "words",
+            "ask": "Until when?",
+            "why": "The day",
+            "options": [],
+        },
+    )
+    for said in (reading.plan_messages("The flat", connected=[]), reading.words_messages(q, [], "By Friday")):
+        assert "It is Monday 14 December 2026" in str(said[0]["content"])
 
 
 def test_the_report_is_arranged_in_the_persons_language(daemon: Daemon) -> None:

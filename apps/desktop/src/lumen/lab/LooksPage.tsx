@@ -29,7 +29,7 @@ export interface LooksPageProps {
   /** It opened by itself: the keyboard stays where the person has it. */
   calm: boolean;
   over: string | null;
-  onOver: (option: string | null) => void;
+  onOver: (option: string | null, focused?: boolean) => void;
   onPick?: (e: MouseEvent, option: LabOption) => void;
   /** The option on its way as the answer, and whether anything is: then nothing else is taken. */
   picked: string | null;

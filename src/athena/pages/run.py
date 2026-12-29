@@ -220,9 +220,11 @@ def checked(daemon: Daemon, space_id: str, n: int, body: PageCheckedBody) -> Pag
         new = [*body.get("first", []), *body.get("found", []), *body.get("used", [])]
         names = {f["check"] for f in new}
         found = [*(f for f in page["found"] if f["check"] not in names), *new]
-        versions.found(daemon, space_id, n, found)
         now = runs.get(daemon.store, space_id)
         ours = now is not None and n in now.body["ours"]
+        if ours and now is not None:
+            found = wish.kept_word(now.body, wish.pushed(now.body, found))
+        versions.found(daemon, space_id, n, found)
         waited = now is not None and now.state == "running" and now.body["phase"] == "trying"
         if now is not None and waited and now.body["n"] == n:
             _tried(daemon, space_id, now, body, found)
@@ -316,7 +318,7 @@ def _judge(daemon: Daemon, space_id: str, now: runs.Row, found: list[PageFinding
                 versions.drop(daemon, space_id, best)
         else:
             versions.drop(daemon, space_id, n)
-    left = wish.left(body, _faults(versions.version(daemon, space_id, body["best"])["found"]))
+    left = wish.left(body, versions.version(daemon, space_id, body["best"])["found"])
     if left and body["mends"] < int(Params(daemon.settings).number("page_mends")):
         body.update(phase="mending", since=clock.now_iso())
     else:
@@ -335,6 +337,8 @@ def _done(daemon: Daemon, space_id: str, now: runs.Row) -> None:
         used = versions.used(daemon, space_id)
         if used is None or not runs.theirs(body, used["n"]):
             body["ready"] = best
+    if best is not None and "wish" in body:
+        wish.corrected(daemon, space_id, body, versions.version(daemon, space_id, best)["found"])
     now.state, now.ended = "done", clock.now_iso()
 
 
@@ -542,7 +546,7 @@ class _Step:
             html,
             promise,
             by="athena",
-            asked="",
+            asked=now.body["wish"]["words"] if "wish" in now.body else "",
             look=writer.LOOK,
             drawings=drawings,
             lines=lines,

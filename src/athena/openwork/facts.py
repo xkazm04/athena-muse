@@ -256,7 +256,7 @@ def features(repo: Repo) -> list[Sourced]:
     return found[:FEATURES_MAX]
 
 
-def open_items(repo: Repo) -> list[Sourced]:
+def open_items(repo: Repo, most: int = OPEN_MAX) -> list[Sourced]:
     """What the folder's own documents list as open: its docs, its README and the planning documents they
     point at (a backlog, roadmap or to-do is open as a whole)."""
     found: list[Sourced] = []
@@ -278,7 +278,7 @@ def open_items(repo: Repo) -> list[Sourced]:
                 name = cut(_lead(re.sub(r"^\[ \]\s*", "", item)), OPEN_CHARS)
                 if len(name) >= 3 and all(name.casefold() != f["text"].casefold() for f in found):
                     found.append({"text": name, "source": doc.path})
-    return found[:OPEN_MAX]
+    return found[:most]
 
 
 # --- the commands that check it ----------------------------------------------------------------------

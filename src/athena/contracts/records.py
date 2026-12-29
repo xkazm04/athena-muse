@@ -897,6 +897,7 @@ class HostFigure(TypedDict):
 
     label: str
     value: float | None  # null: no reading yet
+    about: NotRequired[str]  # what goes before a value that is not exact ("about ")
     unit: NotRequired[str]
 
 

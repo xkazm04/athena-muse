@@ -5,6 +5,7 @@ import type { PageVersion } from "../../lib/contract";
 import { refusal } from "../locale/said";
 import { t } from "../locale/t";
 import { useKeepFocus } from "../shell/parts";
+import { toKnow } from "./Progress";
 import { dayWords } from "./saying";
 
 export interface VersionsProps {
@@ -41,7 +42,7 @@ export const Versions: FC<VersionsProps> = ({ versions, onUse, onClose, onAnew }
       <ol>
         {versions.map((v) => (
           <li key={v.n} data-used={v.used ? "" : undefined}>
-            <span><b dir="auto">{words(v, v.n === oldest)}</b><small>{dayWords(v.day)}</small></span>
+            <span><b dir="auto">{words(v, v.n === oldest)}</b><small>{dayWords(v.day)}</small>{v.used && v.by !== "back" && toKnow(v.found).length ? <small className="lm-versions__know">{toKnow(v.found).join(" ")}</small> : null}</span>
             {v.used ? <em>{t("pages.versions.used")}</em> : <button type="button" className="lm-btn" disabled={busy} onClick={() => press(() => onUse(v.n))}>{t("pages.versions.use")}</button>}
           </li>
         ))}

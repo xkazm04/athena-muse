@@ -6,6 +6,7 @@ from typing import Any, Literal, NotRequired, TypedDict
 
 from athena.contracts.base import EngineId, ExportLeftOut, NeedLife, Phrase, RecordKind
 from athena.contracts.character import Character
+from athena.contracts.many import SpaceLooked
 from athena.contracts.partner import SightClosed
 from athena.contracts.routines import SkipReason
 from athena.contracts.settings import Look, Manner, MemorySettings, Person
@@ -24,6 +25,8 @@ PendingKind = Literal[
     "unknown",
     "overdue_request",
     "overdue_commitment",
+    "day",  # something on its page has its day
+    "behind",  # something on its page is behind its day and still open
     "routine_failing",
     "routine_blocked",  # only the person can end it: a sign-in, the browser, an engine, a budget
     "routine_missed",  # told, never counted: nothing is asked of the person
@@ -87,6 +90,8 @@ class SpaceSummary(TypedDict):
     onboarding: NotRequired[bool]
     #: How many of an open-ended project's goals are done; omitted when it has none.
     goals: NotRequired[SpaceGoals]
+    #: She looks after it and works nothing in it (ADR 0189); omitted for every other project.
+    looked: NotRequired[SpaceLooked]
     #: How its page wears Lumen (ADR NEXT-a, lumen.md); omitted when none was chosen, and the window wears
     #: the core look with the space's hue.
     character: NotRequired[Character]
@@ -107,7 +112,7 @@ class PendingItem(TypedDict):
     """One thing waiting on the person in a project, in plain words, with what it is about."""
 
     kind: PendingKind
-    ref: str  # the card, receipt, record or routine it is about
+    ref: str  # the card, receipt, record or routine it is about; "" where a page keeps it to itself
     line: str  # plain words, never a message body
     since: NotRequired[str]  # when it began to wait: filed, done, due, run, or woken
     reason: NotRequired[SkipReason]  # why a routine is blocked, so the window can say where to end it
@@ -119,6 +124,7 @@ class PendingCounts(TypedDict):
     drafts: int  # a twin's drafts and notes held for a signature
     unknown: int  # actions that may have happened: nobody heard whether they went
     overdue: int  # requests and promises past due
+    days: int  # its page has something for today, or behind its day: each told as one
     routines: int  # routines failing, or blocked until the person acts
 
 

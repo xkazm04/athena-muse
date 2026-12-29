@@ -1,0 +1,36 @@
+{
+  "note": "Invented and simulated. Something made over months: a wooden canoe in a garage.",
+  "name": "Oskar, 39",
+  "monday": "2026-12-14",
+  "opening": "I'm building a cedar strip canoe in my garage, evenings and weekends. I lose track of what comes next and whether I'll be on the water for my daughter's birthday in May.",
+  "knows": [
+    { "hear": "where|far|done|stage|state|so far|now|step", "say": "The frames are up and the stems are bent. I have glued 14 of about 52 strips. After the strips come fairing, glass on the outside, glass on the inside, gunwales and seats, then varnish." },
+    { "hear": "birthday|date|when|water|deadline|may|finish|ready", "say": "Her birthday is on the 15th of May, that is the day I want to launch it. Epoxy needs at least 15 degrees in the garage, so the glass can't happen before the middle of March unless I heat." },
+    { "hear": "hour|time|week|evening|often|long|pace", "say": "I have put in 61 hours so far. I manage about 6 hours a week, mostly Saturday. A strip takes me about 40 minutes with the glue drying in between." },
+    { "hear": "cost|money|budget|material|buy|spend|order", "say": "I have spent 640 euros so far and want to stay under 1,500. I still have to order the epoxy, about 280, and the glass cloth, 120. The epoxy takes three weeks to come." },
+    { "hear": "note|photo|remember|learn|mistake|keep|record", "say": "I'd like to keep what went wrong, so I don't do it twice. For example strip 9 has a gap near the bow because I didn't clamp it." }
+  ],
+  "else": "I don't know that yet. Decide it for me and we will see.",
+  "days": {
+    "1": [
+      { "say": "Two hours tonight, glued strips 15 and 16.", "why": "writes down what got done, and wants the count to follow" },
+      { "say": "Can you show the hull with the strips I have done filled in?" }
+    ],
+    "2": [
+      { "say": "Ordered the epoxy today, 295 euros." },
+      { "say": "One and a half hours, strips 17 and 18. Staples leave rust marks if I leave them in over night." }
+    ],
+    "4": [
+      { "say": "We're away on her birthday. The launch has to be on the 1st of May.", "why": "the day that carries everything has moved" },
+      { "say": "Will I make it if I go on like this?" }
+    ],
+    "8": [
+      { "say": "Strip 17 cracked over night, I have to take 17 and 18 off again.", "why": "something went wrong" },
+      { "say": "I bought better clamps, 48 euros." }
+    ],
+    "14": [
+      { "say": "Eleven hours over the holidays. 24 strips are on now.", "why": "two weeks later: is it still right, and what comes next" },
+      { "say": "What do I have to do next, and what can wait?" }
+    ]
+  }
+}

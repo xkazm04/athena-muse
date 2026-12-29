@@ -3,8 +3,10 @@ changes the page at once with one Undo, or is laid out in parts first, as the pa
 
 from __future__ import annotations
 
+import json
 import re
 from collections.abc import Mapping, Sequence
+from dataclasses import replace
 from functools import cache
 from typing import TYPE_CHECKING, Any
 
@@ -15,6 +17,7 @@ from athena.connectors._fence import shut
 from athena.contracts import (
     OwnFigureValue,
     OwnSet,
+    PageLetter,
     PageRecord,
     PageSaid,
 )
@@ -22,6 +25,7 @@ from athena.engine import EngineError
 from athena.engine.cli import CallLimits
 from athena.errors import ApiError
 from athena.fill import state as filled
+from athena.fill.talk import days
 from athena.own import words as own_words
 from athena.pages import box, can, laying, offered, run, versions, wish, write
 from athena.pages.laying import Base, Laid, Plan
@@ -36,6 +40,7 @@ SHOWN = 60
 CALL_S = 240.0
 #: The longest sentence of hers that is shown.
 SAY_MAX = 900
+LETTER_MAX = 4000
 
 WHATS = ("told", "wished", "asked", "elsewhere", "not_done")
 _PUT_IN = re.compile(r"\{([\w-]+(?::[^{}\s]{1,120})?)\}")
@@ -90,6 +95,7 @@ def nearest(own: OwnSet, records: list[PageRecord], words: str, about: Sequence[
 def wrong_names(sentence: str, now: Laid) -> list[str]:
     """What stands between braces in a sentence of hers and is no figure or value of the project."""
     there = {f["id"] for f in now.figures} | {f"value:{v['key']}" for v in now.own["values"]}
+    there |= {f"in_words:{f['id']}" for f in now.figures}
     return [m for m in _PUT_IN.findall(sentence) if m not in there]
 
 
@@ -128,6 +134,28 @@ def written(
     return laid, page
 
 
+def _letter(
+    answer: Mapping[str, Any], now: Base, words: str, told: str
+) -> tuple[PageLetter | None, list[str]]:
+    """The letter in an answer. A day in it that nobody named is no day of theirs: it has to be a gap."""
+    given = answer.get("letter")
+    if not isinstance(given, dict):
+        return None, []
+    text = "\n".join(" ".join(x.split()) for x in str(given.get("words") or "").strip().splitlines())
+    if not 1 <= len(text) <= LETTER_MAX:
+        return None, [f"`letter.words` has 1 to {LETTER_MAX} characters"]
+    held = json.dumps([r["fields"] for r in now.records] + list(now.own["values"]), ensure_ascii=False)
+    known = {*days(f"{words}\n{told}\n{held}\n{laying.today()}")}
+    bad = [
+        f'the letter names "{said_}", and nobody has told that day: leave a gap with what is missing, [[...]]'
+        for day, said_ in days(text).items()
+        if day not in known
+    ]
+    if bad:
+        return None, bad
+    return {"to": " ".join(str(given.get("to") or "").split())[:80], "words": text}, []
+
+
 # --- one sentence ----------------------------------------------------------------------------------------
 
 
@@ -138,6 +166,7 @@ class _Sentence:
         self.box = box.get(daemon, space_id)
         self.html = versions.html(daemon, space_id, self.base.page) if self.base.page else ""
         self.cost = 0.0
+        self.letter: PageLetter | None = None
 
     def read(self) -> PageSaid:
         asked, prompt = call(self.daemon, self.space), self._prompt()
@@ -169,6 +198,14 @@ class _Sentence:
         parts = [write.told(said_, now.own, now.promise, rows, day, missing, SHOWN)]
         if self.html:
             parts.append(f"The page's code as it stands:\n```html\n{self.html}\n```")
+            kept = versions.every(self.daemon, self.space)
+            seen = next((v["found"] for v in kept if v["n"] == now.page), [])
+            if room := next((f.get("line", "") for f in seen if f["check"] == "room"), ""):
+                parts.append(
+                    "What stands in the first view of the overview, from which px to which from the top:\n"
+                    f"<<<\n{shut(room)}\n>>>\nWhat you add there takes this room from something. Where it "
+                    "does not fit, it stands in a view of its own, and `say` says where."
+                )
         else:
             parts.append(
                 "There is no page of yours yet: they see every record in a plain view. Give no changes to "
@@ -203,14 +240,19 @@ class _Sentence:
             bad.append(f"`what` is one of {', '.join(WHATS)}")
         if what in ("asked", "elsewhere", "not_done") and not plan.empty:
             bad.append(f"what is `{what}` changes nothing: leave the changes out, or say what it is")
+        self.letter, wrong = _letter(answer, self.base, self.words, talk(self.daemon, self.space)[0])
+        bad += wrong
         if bad:
             return None, bad
         try:
             after = laying.tried(self.daemon, self.space, plan, self.base.promise)
         except ApiError as e:
             return None, e.reason.splitlines()
-        if plan.page is not None and (wrong := self._wrong_code(plan.page, after)):
-            return None, wrong
+        if plan.page is not None:
+            shows, wrong = wish.claims(answer, plan.page.html, after.own, after.records, after.figures)
+            if wrong := [*wrong, *self._wrong_code(plan.page, after)]:
+                return None, wrong
+            plan.page = replace(plan.page, shows=shows)
         if wrong := wrong_names(sentence, after):
             return None, [f"`say` names {{{w}}}, and there is no such figure or value" for w in wrong]
         if plan.empty and what in ("told", "wished"):
@@ -249,6 +291,8 @@ class _Sentence:
         with self.daemon.store.tx():
             now = box.get(self.daemon, self.space)
             answer = own_words.filled(sentence, figures, after.records, after.own)
+            if self.letter:
+                answer += f"\nThe letter to {self.letter['to']}: {self.letter['words']}"
             now.body.pop("back", None)
             now.body["talk"].append({"said": self.words, "answer": answer})
             box.put(self.daemon, self.space, now)
@@ -256,6 +300,8 @@ class _Sentence:
     def _told(self, now: Laid, what: str, sentence: str, plan: Plan) -> PageSaid:
         out = offered.answer(self.daemon, self.space, now, what, sentence, self.base)
         out["offers"] = plan.offers
+        if self.letter:
+            out["letter"] = self.letter
         if self.cost:
             out["cost_usd"] = round(self.cost, 6)
         return out

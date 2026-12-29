@@ -9,7 +9,9 @@ chat stays in core), [ADR 0039](../adr/0039-memory-the-person-can-correct-and-wh
 [ADR 0064](../adr/0064-a-fact-from-a-turn-that-read-outside-words-is-kept-only-once-signed.md) (a fact
 from a turn that read outside words is kept only once signed),
 [ADR 0137](../adr/0137-what-you-told-her-once-she-holds-to.md) (what always holds, what changed, one press back),
-[ADR 0180](../adr/0180-once-a-day-she-tidies-her-own-memory.md) (what she tidies by herself once a day). Lumen's Memory place draws the
+[ADR 0180](../adr/0180-once-a-day-she-tidies-her-own-memory.md) (what she tidies by herself once a day),
+[ADR 0187](../adr/0187-a-fact-is-found-in-other-words-than-it-was-said-in.md) (how a fact is found in other words, what stands under one that
+changed, what she asks once). Lumen's Memory place draws the
 reading, correcting and forgetting (`places/Memory.tsx`).
 
 ## What it does
@@ -53,8 +55,14 @@ Outside, a project spoken of (what the talk is about, or up to three named in th
 
 1. *Kept for this project (the newest 41 of 212 facts; `recall` finds the others)*: all of its facts when they fit, else the newest
    that fit two thirds of the room, the oldest first, so the block reads the same from turn to turn.
-2. *From memory*: what the message's words find besides, at most 24 facts and then 8 exchanges.
+   When she found that nobody would ask for some of them, those give way after the first third, and the heading says so.
+2. *From memory*: what the message's words find besides, at most 24 facts and then 8 exchanges. An exchange that says little more than a
+   fact that has ended since is left out.
 3. What is left goes to older facts of the project.
+
+The same words kept twice stand once. Under a fact that changed stands what it was, "(before, until 2026-12-24: The carrier picks up at
+14:30, every day)", in at most 900 characters of the room, and one line says that it does not hold any more. It is left out when the new line has all its
+words but for numbers and days, and it is never part of the fact.
 
 A fact is whole or not there. An exchange may be cut, and says so. An exchange keeps the person's words up to 1,500 characters and of
 her reply the first 500 and the last 700, with a mark between.
@@ -85,6 +93,9 @@ Once a day at a quiet moment she goes over what was said since the last time, an
   the exchange it names is not there; when a number, day, name or address of it does not stand in those words, or more than a third of its
   other words do not; when the person forgot, corrected or took back the same; when the old fact is younger than what is said
   to end it. Two facts are joined only with the same numbers and names.
+- **What may hold always** (`tidy/wish.py`). Her model says which line is a wish for every time; code asks for a sign of it: that something
+  is never to be, that it is for every time, that she is spoken to, or that it is about how she writes. Else it is kept as a fact like any other. The
+  signs are English, Czech and Arabic; in another language the model's word stands.
 - **Where.** One place in a call: a project, the talk outside projects about one of them, or the talk between the two of them. A fact stays in
   the place of its exchange. Closed projects are left alone. Correcting what an exchange was about moves the fact kept from it too; what was
   between the two of them is not let out by that.
@@ -101,9 +112,34 @@ Once a day at a quiet moment she goes over what was said since the last time, an
 `POST .../tidied/days/{day}/undo` take back. The switch is in Settings under Your data (`memory_tidy`). A fact kept this way carries the day it was
 said, and the newest facts are the last said.
 
-Limits: an exchange is read once. A fact for everybody in core is not ended by what is said between the two of them. A fact that ended with
+Limits: an exchange is read once. A fact that ended with
 nothing in its place can be forgotten only after an Undo, or with its project. How well it works: [proving.md](proving.md#what-she-tidies-by-herself).
 `tests/test_tidy.py`.
+
+### Found in other words (ADR 0187)
+
+A person asks in other words than they told her: "which vet do I ring?" for "Dr. Osei looks after the cat". At the quiet moment of the
+day she gives each fact up to 12 other words somebody might ask for it with (`tidy/words.py`).
+
+- **They only find.** They stand in `memory_words`, in no prompt, on no page and in no export, and are never told as something the person said. A
+  trigger ends them with the fact, and when its words change.
+- **When.** One call for a place in an evening, within the 6 of the day, after what is new and before what is older. Only for a project whose
+  facts no longer all fit before her, once 20 wait, and for facts in core, which reach a project by search alone. Up to 240 facts a call, so
+  earlier ones are caught up over days.
+- **A fact she finds no request for** steps back behind the others and stays findable by its own words.
+- **What found the old fact finds the new one**, when it changed; not when it was wrong.
+- **Over all projects too:** `search_projects` finds by them, in the projects open to her and no other.
+
+`tests/test_memory_find.py`; how much it finds: [proving.md](proving.md#what-is-found-in-a-large-memory).
+
+### Two facts that do not agree (ADR 0187)
+
+A fact in core that every project may read ("the dentist is on Tuesday") is not ended by what is said between the two of them ("Friday"). At the quiet
+moment both are kept, and `memory_differ` notes the two ids. In the first answer of the next talk outside any project (nothing said for as long
+as `partner_focus_minutes`) she asks at the end which holds. Whether she did is read from her answer: when she left it out, it waits for the
+next talk, and once it was asked it never comes again. Within the next three messages the answer ends the other one, and
+"Take it back" brings it back. If neither holds, the new one takes the place of the one she names.
+A past that was private is shown in no project. `tests/test_differ.py`, with a scripted engine; with a real one: [proving.md](proving.md#what-held-before-and-the-one-question).
 
 ### Where each memory came from (ADR 0039)
 
@@ -127,7 +163,7 @@ A memory's listed line is cut at 240 characters (`MemoryRow.line`); its words ar
 
 ### What she recalls
 
-No model call, no dependency, no table of its own (`recall_terms.py`, `Memory.recall`):
+No model call and no dependency (`recall_terms.py`, `memory_find.py`, `Memory.recall`):
 
 - Common words of English, Czech and Arabic are left out, so they use none of a question's twelve
   places; a question of nothing but those searches nothing.
@@ -142,7 +178,9 @@ No model call, no dependency, no table of its own (`recall_terms.py`, `Memory.re
   beside it, so a name beats a common start. An Arabic word searches with and without its article,
   joined particles, attached pronoun and hamza, and a memory written with vowel marks is read
   without them. Latin marks are the full-text index's own.
-- Facts have eight places and exchanges eight of their own; a fact already shown as kept uses none.
+- A word that few of the facts have counts more than one most of them have; a cut form counts 0.8 of the word, a word kept beside the fact 0.6
+  (`memory_find.py`). Of two that count the same the shorter comes first, then the newer. Exchanges keep the full-text index's order. The same words kept twice take one place.
+- Facts have eight places and exchanges eight of their own, answered in turn; the `recall` tool gives facts 40. A fact already shown as kept uses none.
   A core fact reaches a project by match only, and the window says that.
 
 Measured 2026-12-23 on `tests/memory_recall_set.json` (83 invented memories, 63 questions; a third
@@ -395,6 +433,7 @@ day) and is the last thing in her instructions, so what stands before it is the 
 - She keeps a standing wish with `always` in 23 of 24 simulated cases, and ends the old fact in 21 of 24
   ([proving.md](proving.md#what-she-keeps)); measured with one engine only.
 - What was only ever said in an exchange, and never kept as a fact, is still lost as memory grows.
+- A database without FTS5 does not use the words kept beside facts.
 - A pin set after a core fact was copied to a paired computer does not travel.
 
 - Lumen's Use stage shows

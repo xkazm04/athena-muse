@@ -9,7 +9,8 @@ from typing import Any, cast
 
 from athena.contracts import OwnField, OwnFreeDays, OwnSet
 
-BESIDE = ("last", "next", "until", "paused")
+#: The words of a rhythm that name a field beside it, and the type that field has.
+BESIDE = {"last": "day", "next": "day", "until": "day", "begins": "day", "paused": "yes_no"}
 
 
 def fields(own: OwnSet) -> dict[str, list[str]]:

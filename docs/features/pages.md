@@ -10,6 +10,12 @@ The page itself and how it comes about: [A page of her own](page-of-her-own.md).
 - **The frame** (`lumen/pages/frame/Frame.tsx`): no origin, no network, no camera, no clipboard. One private line, read by its shape
   (`line.ts`). A press is good for one act and one wish within 60 seconds, and counts only while the keyboard is at the page
   (`Keyboard.hers`): a press on Athena's own box is none of the page's. The window itself says which careful fields an act touches.
+- **How a figure is said** (`pages/frame/spoken.js`, in the daemon `own/spoken.py`, both held to `tests/pages/spoken.json`): what
+  comes out of a division, was signed without `round` and counts whole things (weeks, evenings, people, a kind of the project) is
+  said with as few digits as leave it within a tenth: time that is left shorter (13.57 weeks are 13), what is needed in it as more,
+  anything else as "about 14". What was entered (a half in a sum too), hours, shares, rates, money and what keeps somebody safe
+  stands as it is, and so does a number that would change sides with another of its unit. The exact one is the figure's title.
+  In the 105 kept sets of the study (simulated) 8 of 1292 figures read differently by it.
 - **The bridge** (`pages/frame/bridge.js`) is all a page knows of Athena. Its head lists what a page may call. It is version 1: a
   change of a name costs every page ever written. What comes over the line is looked at after its event, never within it: until
   then `window.event` holds the line itself. It is strict code, so no stack hands her code its inner functions.
@@ -38,7 +44,8 @@ The page itself and how it comes about: [A page of her own](page-of-her-own.md).
   mouse over a page of another process. A page that was busy says it late and has the keyboard then, if nothing was done out here since.
 - **A page that hangs** (`alive.ts`) is opened again; the second time within ten minutes `onStuck` asks for the version before.
 - **A page that calls without a pause** is closed (`line.ts`: 400 messages a second on the line, or more than 3 past it) and opens
-  again only when the person asks. The line carries texts, and one over 1.5 million letters is not read.
+  again only when the person asks. The line carries texts, and one over 1.5 million letters is not read. Once a minute at most it also says that somebody
+  is in the page (`somebody`, without what was pressed or where), for what Athena does by herself ends when a person is there (ADR 0180).
 - **The window's own requests** (`pages::keep_in`): the app, its protocols and the service, nobody else. A new
   address the main window needs has to be named in `pages::ours`. The browser saves a blob of the window (`pages::saves`, used by
   `saveFile` in Settings) and nothing else.

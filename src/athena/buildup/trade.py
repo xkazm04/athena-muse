@@ -10,6 +10,7 @@ from typing import Any, Literal, NotRequired, TypedDict
 from athena.calls import Call, json_values
 
 MOST = 5  # things one reading may name
+FORGOTTEN = ("appointment", "money")  # what people leave out because it is plain to them
 WORDS_MAX = 240  # of each line it writes
 
 
@@ -35,13 +36,20 @@ def told() -> str:
 
 def missing(call: Call, talk: str, day: str) -> list[Missing]:
     """At most five things, the one that changes most first; never a guess about health, rights or a number of
-    the law. The engine that asks nobody misses nothing. EngineError when the call fails."""
+    the law. What the person forgot to say goes before them all, so that it takes the place of a question and
+    never adds one. The engine that asks nobody misses nothing. EngineError when the call fails."""
     if call.engine.simulated:
         return []
     said = call.ask("reader", told(), f"Today is {day}.\n\n{talk.strip()}", "trade").text
     found = next((v for v in json_values(said, "missing") if isinstance(v, dict) and "missing" in v), {})
     raw = found.get("missing")
-    return [m for x in (raw if isinstance(raw, list) else []) if (m := _one(x)) is not None][:MOST]
+    known = [m for x in (raw if isinstance(raw, list) else []) if (m := _one(x)) is not None]
+    first = found.get("forgot")
+    if isinstance(first, dict) and first.get("about") in FORGOTTEN:
+        forgot = _one({**first, "then": "ask"})
+        if forgot is not None and forgot["then"] == "ask":
+            known.insert(0, forgot)
+    return known[:MOST]
 
 
 def _one(raw: Any) -> Missing | None:

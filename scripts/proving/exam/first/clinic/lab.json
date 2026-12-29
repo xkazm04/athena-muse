@@ -1,0 +1,1704 @@
+{
+ "id": "clinic",
+ "side": "lab",
+ "turns": [
+  {
+   "who": "person",
+   "turn": 0,
+   "text": "I look after the front desks of four small clinics in a valley, and I want us to have our own booking system. The internet goes down here all the time and the day has to go on anyway: people ring, people walk in, and nobody may ever be booked twice.",
+   "way": "own",
+   "told": []
+  },
+  {
+   "who": "partner",
+   "turn": 1,
+   "text": "The internet is down and someone wants a time at another of your clinics. What does the desk do?\nYou said the day has to go on and nobody may ever be booked twice; when the clinics cannot see each other, this decides who may give away which time.\n- Ring the clinic that owns the time: Every free time stays open to the clinic it belongs to and no time can go twice, but a booking elsewhere costs a phone call and waits if nobody picks up.\n- Book from times set aside for it: The person leaves with a sure time at any clinic without a call, but some times are held back each day and the choice elsewhere is small.\n- Take a request and confirm it later: The desk can ask for any time at any clinic and holds nothing back, but the person leaves without a sure time and somebody must get back to them.\nI would take \"Ring the clinic that owns the time\". Your internet goes down all the time, and this way every answer is final at once, no times are held back and nobody has to be called back later.",
+   "kind": "choice"
+  },
+  {
+   "who": "person",
+   "turn": 1,
+   "text": "Ringing won't do, the new phones from last year go over the line too, so I suppose they're dead just when we need them. I'd rather each desk has some times set aside that only it may give out, so people leave with a sure time. And mind Dr. Hallam (Lindale mornings, Stegg afternoons) and Ms. Orsi (Harrow End and Mossby), both desks book for them.",
+   "way": "own",
+   "told": [
+    "F2",
+    "F12"
+   ],
+   "asked": "The internet is down and someone wants a time at another of your clinics. What does the desk do?"
+  },
+  {
+   "who": "partner",
+   "turn": 1,
+   "text": "Each desk now gives out only its own set-aside times in an outage, and Dr. Hallam's and Ms. Orsi's times are split the same way between their two desks. If the phones do die with the line, patients can't ring in either, so that is worth testing.\nOn the map: Each desk has its own set-aside times; No desk relies on ringing another; Dr. Hallam works at Lindale and Stegg; Ms. Orsi is at Harrow End and Mossby; Both their desks book for them."
+  },
+  {
+   "who": "person",
+   "turn": 2,
+   "text": "Ilja says we put it all in the cloud, that's the cheapest and he's done quickly, and every desk keeps a copy. Fine by me. Every desk has to be able to book for every house, always, also when the line is down. That's the whole point of it. Nobody is booked twice, not once. If that happens one single time, the doctors won't touch it again. In a booking there's the name, the birth date, the phone number and what kind of appointment it is. Not a word about what is wrong with them. I promised that to our data protection man.",
+   "way": "rules",
+   "told": []
+  },
+  {
+   "who": "partner",
+   "turn": 2,
+   "text": "All four desks now book for every clinic, so I widened the set-aside times and who books for Dr. Hallam and Ms. Orsi. One thing can't hold yet: a cut-off desk can't see what the others give out, so once its own times are gone, any other could be booked twice.\nThese two do not go together: \"Every desk books for every clinic\" and \"Nobody is ever booked twice\". A cut-off desk cannot see what the others give out, so it cannot book every free time and also be sure that nobody is booked twice.\nOn the map: All bookings are in the cloud; Every desk keeps a copy; A booking holds four things; Not a word about what is wrong; Each desk has its own set-aside times; All four desks book for them."
+  },
+  {
+   "who": "partner",
+   "turn": 3,
+   "text": "Someone walks in without a booking while others have booked times. How do they get seen?\nYou said people ring and people walk in, and how the two share one day decides what the book has to show and what the desk can promise.\n- They get the next free time: There is one simple rule and everybody has a clear time, but on a full day the desk has to send people away or offer another day.\n- Some times are kept for them: People who walk in have a real chance every day, but callers hear that the day is full while kept times are still open.\n- They wait in a line of their own: Nobody is turned away at the door and gaps get used, but people who walk in cannot be told exactly when they will be seen.\nI would take \"Some times are kept for them\". You named people who ring and people who walk in side by side, and kept times give both a fair chance while every person still has one time in the book.",
+   "kind": "choice"
+  },
+  {
+   "who": "person",
+   "turn": 3,
+   "text": "Next free time, and if there's none today they get another day. Each house already keeps two slots a day for emergencies, at eleven and at four, and only the nurse may give those away, so if it can't wait the desk fetches her. I don't want more times held back for walk-ins on top of that.",
+   "way": "own",
+   "told": [
+    "F7"
+   ],
+   "asked": "Someone walks in without a booking while others have booked times. How do they get seen?"
+  },
+  {
+   "who": "partner",
+   "turn": 3,
+   "text": "Walk-ins now follow one simple rule, and urgent cases go through the nurse. I took the emergency slots out of what desks may book, so they are never among a desk's set-aside times either, even when the line is down.\nOn the map: Walk-ins get the next free time; Two emergency slots a day per clinic; Only the nurse gives emergency slots; No times held back for walk-ins; Every desk books for every clinic; Each desk has its own set-aside times."
+  },
+  {
+   "who": "person",
+   "turn": 4,
+   "text": "When the line is down, a desk keeps to its own calendar. I don't want Mossby putting people into Stegg when nobody can see what Stegg is doing.",
+   "way": "C1",
+   "told": []
+  },
+  {
+   "who": "partner",
+   "turn": 4,
+   "text": "All desks still book for every clinic while online, but a cut-off desk now books only for its own, and no other desk books into it. That settles the clash with double booking. Set-aside times are now only at a desk's own clinic, so I took out the check for unseen bookings.\nOn the map: A cut-off desk books only its clinic; Nobody books into a cut-off clinic; Online, every desk books every clinic; Each desk has its own set-aside times; Online, all four desks book for them; Set-aside times move only when online; No confirmation means not booked."
+  },
+  {
+   "who": "partner",
+   "turn": 5,
+   "text": "When the line is down, which free times at its own clinic may a desk give out?\nYou said a cut-off desk keeps to its own calendar and nobody is ever booked twice; whether it may use that whole calendar or only the set-aside times decides how much of the day goes on in an outage.\n- Any free time at its own clinic: The desk goes on almost as on a normal day, but the other desks can book into a clinic only while that clinic's own desk is switched on and connected.\n- Only its set-aside times: The rule is the same for every desk and every doctor, but in a long outage other free times at the clinic may stay empty.\nI would take \"Any free time at its own clinic\". Your line goes down all the time, and since nobody else may book into a cut-off clinic, its desk can use its own calendar without booking anyone twice.",
+   "kind": "clash"
+  },
+  {
+   "who": "person",
+   "turn": 5,
+   "text": "Any free time in its own house, apart from the two the nurse holds. But Mossby has one receptionist, mornings only, and in the afternoon their phone rings in Harrow End. So Harrow End still has to book into Mossby with nobody sitting there and their computer maybe off.",
+   "way": "own",
+   "told": [
+    "F4"
+   ],
+   "asked": "When the line is down, which free times at its own clinic may a desk give out?"
+  },
+  {
+   "who": "partner",
+   "turn": 5,
+   "text": "Set-aside times are gone: a cut-off desk now gives out any free time at its own clinic, and Harrow End books for Mossby in the afternoon. One gap is left: if Mossby's line fails in the morning, Harrow End cannot see what was booked there.\nThese two do not go together: \"Harrow End covers Mossby's afternoons\" and \"Nobody is ever booked twice\". If Mossby's line fails in the morning and the computer is switched off before its bookings are sent, Harrow End could give out a time that Mossby has already given away.\nOn the map: A cut-off desk gives any free time; Mossby's desk is staffed mornings only; Nobody books into a cut-off desk; The clinic's own desk answers first; A cancelled time is free again; No confirmation means not booked; Walk-ins get free times offline too; Online, all four desks book for them; Orsi's hours move only when online; Each Orsi hour is at one clinic."
+  },
+  {
+   "who": "person",
+   "turn": 6,
+   "text": "Whoever rings gets a firm time there and then, line or no line. Dr. Hallam's people too, whichever house they ring. No 'we'll call you back'.",
+   "way": "C2",
+   "told": []
+  },
+  {
+   "who": "partner",
+   "turn": 6,
+   "text": "A firm time for every caller now stands as a rule, but a cut-off Harrow End or Mossby cannot see Dr. Hallam's calendar, so that clashes with each desk keeping to its own clinic. How a call gets through when the phones are dead too is still open.\nThese two do not go together: \"Any desk books Dr. Hallam's callers\" and \"A cut-off desk books only its clinic\". A cut-off Harrow End or Mossby cannot promise a time with Dr. Hallam, who works only at Lindale and Stegg, while it may book only its own clinic.\nOn the map: Every caller gets a firm time."
+  },
+  {
+   "who": "partner",
+   "turn": 7,
+   "text": "Harrow End's line is down and a caller wants Dr. Hallam. How does the desk give a firm time?\nA cut-off Harrow End or Mossby cannot promise a time with Dr. Hallam, who works only at Lindale and Stegg, while it may book only its own clinic.\n- Two desks hold some Hallam times: Harrow End and Mossby can promise their own few times with Dr. Hallam even when cut off. Some of these may stay empty, and once they are used up a cut-off desk has none left.\n- A mobile connection as second line: Each desk stays connected over the mobile network, so it still sees Dr. Hallam's calendar. It costs a monthly fee, and if both lines fail, Harrow End and Mossby cannot book Dr. Hallam.\n- Cut off, only Lindale and Stegg do: Every desk keeps to its own clinic and no time has to be held. Someone who rings a cut-off Harrow End or Mossby gets a firm time there, but not with Dr. Hallam.",
+   "kind": "clash"
+  },
+  {
+   "who": "person",
+   "turn": 7,
+   "text": "Two desks hold some Hallam times",
+   "way": "pick",
+   "told": [],
+   "asked": "Harrow End's line is down and a caller wants Dr. Hallam. How does the desk give a firm time?"
+  },
+  {
+   "who": "partner",
+   "turn": 7,
+   "text": "On the map: Two desks hold some Hallam times; Cut off: own clinic and held times; A cut-off desk gives any time not held; Only held times into a cut-off desk; The clinic's own desk answers first; Online, all four desks book for them."
+  },
+  {
+   "who": "person",
+   "turn": 8,
+   "text": "No cloud after all. The board met last night: nothing about our patients leaves the houses. It has to run on machines that stand in our own rooms.",
+   "way": "reversal",
+   "told": []
+  },
+  {
+   "who": "partner",
+   "turn": 8,
+   "text": "The bookings now stay on machines in your four clinics, and those settle who was first and pass on outage bookings themselves. One thing is open: booking for another clinic sends a name over the internet, so the board's rule needs a closer answer.\nThese two do not go together: \"Patient data never leaves the clinics\" and \"Online, every desk books every clinic\". When a desk books for another clinic, the person's details cross the internet between the two buildings, so they do leave a clinic on the way.\nOn the map: It runs on machines in our own rooms; The first desk to book gets the time; Outage bookings go out by themselves."
+  },
+  {
+   "who": "partner",
+   "turn": 9,
+   "text": "May a patient's details travel over the internet from one of your clinics to another?\nWhen a desk books for another clinic, the person's details cross the internet between the two buildings, so they do leave a clinic on the way.\n- Yes, locked, between our clinics only: Every desk goes on booking for all four clinics with the full booking in front of it. The details do cross the internet, readable only on your own machines, and the board has to agree to that.\n- No, only times and numbers travel: Every desk still books for all four clinics, and no name ever crosses the internet. But people must keep a booking number, and a clinic does not see who is coming if another desk took the booking.",
+   "kind": "clash"
+  },
+  {
+   "who": "person",
+   "turn": 9,
+   "text": "Yes, locked, between our clinics only",
+   "way": "pick",
+   "told": [],
+   "asked": "May a patient's details travel over the internet from one of your clinics to another?"
+  },
+  {
+   "who": "partner",
+   "turn": 9,
+   "text": "On the map: Patient data stays among our clinics; Bookings travel locked between clinics."
+  },
+  {
+   "who": "person",
+   "turn": 10,
+   "text": "When somebody rings, the desk should see at once what they have, diabetes, a bad back, that sort of thing, so they know how long he needs.",
+   "way": "C3",
+   "told": []
+  },
+  {
+   "who": "partner",
+   "turn": 10,
+   "text": "This runs into your promise to the data protection man that a booking never says what is wrong with someone. I put your wish on the canvas beside it and left the promise as it is, so you can settle which one gives way.\nThese two do not go together: \"The desk sees what a caller has\" and \"Not a word about what is wrong\". The desk cannot see what a caller has if a booking never says what is wrong with the person, as the data protection man was promised."
+  },
+  {
+   "who": "partner",
+   "turn": 11,
+   "text": "How does the desk know how long a caller needs?\nThe desk cannot see what a caller has if a booking never says what is wrong with the person, as the data protection man was promised.\n- The kind of appointment tells it: The desk picks a kind with a fixed length, and the promise holds. It does not see that this person usually needs longer.\n- A mark says how long, never why: The desk sees at once who needs longer, and no illness is named. Doctors or the nurse must set the mark, and a booking holds a fifth thing.\n- The desk sees the illness: The desk knows the reason at once. The promise is broken, so you have to speak to the data protection man first, and illnesses are copied to all four clinics.",
+   "kind": "clash"
+  },
+  {
+   "who": "person",
+   "turn": 11,
+   "text": "Right, I promised him, so nothing about the illness. The kind of appointment has to do: ten minutes for a blood test, twenty for the doctor, forty-five for physio.",
+   "way": "own",
+   "told": [
+    "F11"
+   ],
+   "asked": "How does the desk know how long a caller needs?"
+  },
+  {
+   "who": "partner",
+   "turn": 11,
+   "text": "The desk no longer sees what a caller has, so your promise to the data protection man holds. The kind of appointment now sets 10, 20 or 45 minutes, and the list names your three kinds instead of first visit and check-up.\nOn the map: The kind sets 10, 20 or 45 minutes; Appointment kind comes from a list."
+  },
+  {
+   "who": "partner",
+   "turn": 12,
+   "text": "Proposed, to keep or leave out:\n- [Shared staff] Dr. Hallam's times name the clinic: Whichever desk books, a morning time with Dr. Hallam is always at Lindale and an afternoon time always at Stegg. The desk sees the clinic next to the time and tells the person where to go.\n- [Machines and copies] The screen says how old the copy is: When the line is down, every booking screen says so and shows the time the copy was last refreshed. The desk then knows that later bookings from other desks are missing.\n- [Internet outages] Emergency slots need no internet: During an outage the nurse goes on giving away the two emergency slots, but only those of the clinic she is in. The desk there enters the booking once she has decided.\n- [Booking rules] Emergency slots are locked on screen: Every desk sees the slots at eleven and at four marked as emergency slots, but cannot pick them like other times. A desk can fill one only by confirming that the nurse has given it away.\n- [Booking rules] The new time is sure before the old goes: When someone wants to move a booking, the desk secures the new time first and only then gives up the old one. If the new time turns out to be taken, the old booking stays as it was.\n- [Internet outages] Outage bookings go in before new ones: When a clinic's line comes back, the other desks can book there again only after all its bookings and cancellations from the outage have arrived. Until then the clinic still counts as cut off.\n- [Shared staff] Only an empty Orsi hour can move: An hour with Ms. Orsi can pass to the other clinic only if nobody is booked in it. If someone is, the desk first finds that person another time.\n- [Booking rules] Online, any desk can cancel a booking: While the line is up, a person can cancel at any of the four desks, whichever clinic the booking is for. The time is free again for all desks once the cancellation is confirmed.\n- [Internet outages] Cut off, a desk offers its own clinic: If someone asks a cut-off desk for a time at another clinic, the desk says it cannot book there now and offers a free time at its own clinic instead. Only for Dr. Hallam can Harrow End and Mossby still book elsewhere, with the times they hold.\n- [Internet outages] Offline, other clinics' bookings stay: A cut-off desk cannot cancel or move a booking at another clinic. It tells the person that the booking still stands and can be changed once the line is back.\n- [Shared staff] Orsi's hours move only in the morning: An hour with Ms. Orsi is passed between Harrow End and Mossby only in the morning, while someone sits at Mossby's desk. In the afternoon her hours stay where they are.\n- [Booking rules] Name and birth date find a booking: To change or cancel a booking, the person gives their name and birth date. The desk changes nothing until both match the booking.\n- [Shared staff] Held times show which desk has them: Every desk sees a held time with Dr. Hallam marked with the desk that holds it, and no other desk can pick it. When Lindale or Stegg is cut off, its screen adds that the time may already be taken.\n- [Shared staff] Used held times are replaced online: When Harrow End or Mossby has given out a held time, it gets another free time with Dr. Hallam to hold in its place. This happens only while that desk and the desk of the clinic where the time is are both connected.\n- [Internet outages] A cancelled held time stays held: If someone cancels a held time with Dr. Hallam at a cut-off Lindale or Stegg desk, that desk does not give it out again. It goes back to the desk that holds it once the line is up.\n- [Machines and copies] Each booking is saved on two disks: The clinic's machine writes every booking to two disks in its own rooms before the desk sees it as confirmed. If one disk breaks during an outage, the bookings that no other clinic has yet are still there.\n- [Machines and copies] A new machine fills up from the others: When a clinic's machine is replaced, it fetches all bookings from the other clinics' copies and from the old machine's disk, if that can still be read. The desk books on it only once this is finished.\n- [Patient data] A stolen machine shows no patient data: Everything on the machines' disks is encrypted, so nobody can read it without the clinic's key. The key is never kept on or next to the machine.\n- [Patient data] No disk leaves a clinic readable: Machines are repaired in the clinic's own rooms. If one has to go away for repair or is thrown out, its disks are taken out first and stay in the clinic or are destroyed there.\n- [Machines and copies] The desk reaches its machine offline: Each desk is connected to the machine in its own clinic by a cable inside the building. Looking up, booking and cancelling at the own clinic therefore work without the internet.\n- [Machines and copies] A stolen machine gets no more bookings: If a machine is stolen or taken out of use, it is struck off the list at the other clinics. From then on their machines send it nothing and accept nothing from it.\n- [Patient data] Only signed-in staff see bookings: Everyone who works with the bookings signs in with their own name and password, and this also works when the line is down. Without signing in, the screen shows no patient data.\n- [Patient data] Nobody signs in from outside: The machines can be reached only from inside the four clinics. Whoever maintains the system comes to one of the clinics to do it and takes no patient data away.\n- [Patient data] Emergency bookings give no reason: A booking in an emergency slot holds the same four things as any other. Why the nurse gave the slot away is not written in it.\n- [Patient data] An unused screen locks itself: If nobody has used a desk's screen for five minutes, it hides all bookings until someone signs in again. This also works when the line is down.\n- [Patient data] People without a phone can book too: If someone has no phone number, the desk marks the booking \"no phone\" and can still complete it. Name, birth date and kind of appointment must always be filled in.\n- [Booking rules] Bookings end before emergency slots: A desk is offered a time only if the whole appointment ends before the next emergency slot, at eleven or at four. A physio appointment of 45 minutes can therefore start at 10:15 at the latest if it is to be over by eleven.\n- [Booking rules] A longer kind needs enough free time: If a desk changes a booking to a longer kind, such as from blood test to doctor, the booking keeps its time only if the extra minutes are free. If they are not, the desk looks for a new time that is long enough.\n- [Patient data] Time and place come from the calendar: The four things are all a booking says about the person. The day, the time, the clinic and the staff member belong to the place in the calendar where the booking stands, so the desk does not type them in."
+  },
+  {
+   "who": "person",
+   "turn": 12,
+   "text": "I keep 23 of the 29 and leave out 1.",
+   "way": "pick",
+   "told": []
+  }
+ ],
+ "waited": [
+  21.0,
+  17.7,
+  35.2,
+  0.0,
+  14.7,
+  24.8,
+  9.9,
+  57.2,
+  38.9,
+  0.0,
+  40.0,
+  0.0,
+  19.8,
+  0.0,
+  8.8
+ ],
+ "read": 3246,
+ "typed": 464,
+ "picks": 3,
+ "minutes": 30.6,
+ "paper": "# Four clinics booking\n\nI look after the front desks of four small clinics in a valley, and I want us to have our own booking system. The internet goes down here all the time and the day has to go on anyway: people ring, people walk in, and nobody may ever be booked twice.\n\n## Internet outages\nHow the desks go on booking when the line is down\n\n- **No desk relies on ringing another.** Booking in an outage never depends on a call between clinics. The new phones from last year go over the same line, so they are probably dead at that moment too.\n- **A cancelled time is free again.** If someone cancels a time at the desk's own clinic during an outage, the desk may give it out again like any other free time. The emergency slots stay with the nurse.\n  Rests on \"A cut-off desk gives any time not held\": The desk can give the time out again only because it may give out any free time at its clinic.\n- **Orsi's hours move only when online.** An hour with Ms. Orsi can pass from Harrow End to Mossby, or back, only while both desks are connected.\n  Rests on \"Each Orsi hour is at one clinic\": If her hours did not belong to one clinic each, there would be nothing to pass on.\n- **No confirmation means not booked.** If the line drops while a desk is booking and no confirmation has come back, the desk does not promise that time. It offers the person another free time at its own clinic instead.\n  Rests on \"Nobody is ever booked twice\": If double bookings were allowed, the desk could promise the time without a confirmation.\n  Rests on \"A cut-off desk gives any time not held\": If a cut-off desk could not give out free times at its clinic, it would have nothing to offer instead.\n- **Emergency slots need no internet.** During an outage the nurse goes on giving away the two emergency slots, but only those of the clinic she is in. The desk there enters the booking once she has decided.\n  Rests on \"Only the nurse gives emergency slots\": If desks could give away emergency slots themselves, two cut-off desks could give out the same one.\n- **Cut off: own clinic and held times.** When its line is down, a desk books only into the calendar of its own clinic. The one exception is the times with Dr. Hallam that Harrow End and Mossby each hold.\n- **Only held times into a cut-off desk.** While a clinic's desk is staffed and its line is down, other desks may give out only the times with Dr. Hallam that they hold there. Mossby in the afternoon is the exception: nobody gives out times there, so Harrow End can go on booking.\n  Rests on \"Nobody is ever booked twice\": If double bookings were allowed, other desks could go on booking into a clinic they cannot see.\n  Rests on \"Harrow End covers Mossby's afternoons\": The exception for the afternoon is there only because Harrow End books for Mossby then.\n- **The clinic's own desk answers first.** A booking from another desk is confirmed only once the clinic's own desk has it in its copy. If that desk does not answer, the clinic counts as cut off. No answer is needed from Mossby's desk in the afternoon, or for a time with Dr. Hallam that the booking desk holds.\n  Rests on \"Only held times into a cut-off desk\": If others could book into a cut-off clinic, nobody would need to know when it counts as cut off.\n  Rests on \"A cut-off desk gives any time not held\": If a cut-off desk could not give out every free time, it would not need to know of each booking at once.\n- **Walk-ins get free times offline too.** When the line is down, a walk-in gets the next free time at that desk's own clinic, today or on another day.\n  Rests on \"Walk-ins get the next free time\": If walk-ins did not get the next free time, there would be no need to say which time that is in an outage.\n  Rests on \"A cut-off desk gives any time not held\": The next free time is sure in an outage only because the desk may give out any free time at its clinic.\n- **A cut-off desk gives any time not held.** When the line is down, a desk may give out any free time at its own clinic, so the person leaves with a sure time. Left out are the two emergency slots, which the nurse holds, and the times with Dr. Hallam that Harrow End or Mossby holds.\n  Rests on \"Only held times into a cut-off desk\": If other desks went on booking there, a time that looks free at the cut-off desk might already be taken.\n  Rests on \"Cut off: own clinic and held times\": If cut-off desks could also book for other clinics, two of them could give out the same free time.\n  Rests on \"Only the nurse gives emergency slots\": If desks could give away emergency slots, those two would not have to be left out.\n- **Outage bookings go in before new ones.** When a clinic's line comes back, the other desks can book there again only after all its bookings and cancellations from the outage have arrived. Until then the clinic still counts as cut off.\n  Rests on \"Only held times into a cut-off desk\": If other desks could book into a cut-off clinic, they would not have to wait for its bookings to arrive.\n  Rests on \"A cut-off desk gives any time not held\": The other desks must wait only because the cut-off desk may have given out any of its free times.\n- **Cut off, a desk offers its own clinic.** If someone asks a cut-off desk for a time at another clinic, the desk says it cannot book there now and offers a free time at its own clinic instead. Only for Dr. Hallam can Harrow End and Mossby still book elsewhere, with the times they hold.\n  Rests on \"Cut off: own clinic and held times\": If a cut-off desk could book for other clinics, it would not have to offer its own instead.\n  Rests on \"Every caller gets a firm time\": If the desk could promise to call back, it would not need to offer a sure time at once.\n  Rests on \"Two desks hold some Hallam times\": If Harrow End and Mossby held no times with Dr. Hallam, there would be no exception to offering their own clinic.\n- **Offline, other clinics' bookings stay.** A cut-off desk cannot cancel or move a booking at another clinic. It tells the person that the booking still stands and can be changed once the line is back.\n  Rests on \"Cut off: own clinic and held times\": If a cut-off desk could work in the calendars of other clinics, it could change bookings there too.\n- **A cancelled held time stays held.** If someone cancels a held time with Dr. Hallam at a cut-off Lindale or Stegg desk, that desk does not give it out again. It goes back to the desk that holds it once the line is up.\n  Rests on \"Two desks hold some Hallam times\": If any desk could give out a held time, Lindale or Stegg could give it out again at once.\n\n## Shared staff\nWho works at two clinics, and who books for them\n\n- **Dr. Hallam works at Lindale and Stegg.** Dr. Hallam is at Lindale in the mornings and at Stegg in the afternoons.\n- **Ms. Orsi is at Harrow End and Mossby.** Ms. Orsi works at two of the clinics, Harrow End and Mossby.\n- **Online, all four desks book for them.** While the line is up, every desk books for Dr. Hallam and for Ms. Orsi. In an outage a cut-off desk books them at its own clinic, in the hours when they are there, and Harrow End and Mossby can also give out the times with Dr. Hallam that they hold.\n  Rests on \"Online, every desk books every clinic\": All four desks book for these two only because every desk books for every clinic.\n  Rests on \"Cut off: own clinic and held times\": If a cut-off desk could book for other clinics, it could book these two there as well.\n- **Dr. Hallam's times name the clinic.** Whichever desk books, a morning time with Dr. Hallam is always at Lindale and an afternoon time always at Stegg. The desk sees the clinic next to the time and tells the person where to go.\n  Rests on \"Dr. Hallam works at Lindale and Stegg\": The clinic follows from where Dr. Hallam works in the morning and in the afternoon.\n- **Each Orsi hour is at one clinic.** An hour with Ms. Orsi is open at Harrow End or at Mossby, never at both. Two cut-off desks can then never give out the same hour with her.\n  Rests on \"Ms. Orsi is at Harrow End and Mossby\": Her times can only overlap because she works at two clinics.\n  Rests on \"A cut-off desk gives any time not held\": Two cut-off desks could give out the same hour with her only because each may give out any free time.\n- **Mossby's desk is staffed mornings only.** Mossby has one receptionist, and she or he works mornings only. In the afternoon nobody sits at the desk and the computer may be off.\n- **Harrow End covers Mossby's afternoons.** In the afternoon Mossby's phone rings in Harrow End. Harrow End can then book into Mossby even though nobody sits there and the computer may be off.\n  Rests on \"Mossby's desk is staffed mornings only\": If someone sat at Mossby's desk all day, Harrow End would not have to take over in the afternoon.\n- **Any desk books Dr. Hallam's callers.** Someone who wants Dr. Hallam gets a firm time with Dr. Hallam during the call, whichever of the four clinics they ring. This holds with the line up or down.\n  Rests on \"Every caller gets a firm time\": If callers could be called back, a desk would not need a time with Dr. Hallam ready during the call.\n- **Two desks hold some Hallam times.** Harrow End and Mossby each hold some of Dr. Hallam's times at Lindale and Stegg. Only the desk that holds a time may give it out, with the line up or down.\n  Rests on \"Any desk books Dr. Hallam's callers\": If a cut-off desk did not have to book for Dr. Hallam, Harrow End and Mossby would need no times of their own.\n  Rests on \"Nobody is ever booked twice\": If double bookings were allowed, a time would not have to belong to one desk only.\n- **Held times show which desk has them.** Every desk sees a held time with Dr. Hallam marked with the desk that holds it, and no other desk can pick it. When Lindale or Stegg is cut off, its screen adds that the time may already be taken.\n  Rests on \"Two desks hold some Hallam times\": If no desk held times with Dr. Hallam, there would be nothing to mark.\n- **Used held times are replaced online.** When Harrow End or Mossby has given out a held time, it gets another free time with Dr. Hallam to hold in its place. This happens only while that desk and the desk of the clinic where the time is are both connected.\n  Rests on \"Two desks hold some Hallam times\": If the two desks held no times, there would be nothing to replace.\n  Rests on \"Nobody is ever booked twice\": If double bookings were allowed, a time could change hands without both desks being connected.\n- **Only an empty Orsi hour can move.** An hour with Ms. Orsi can pass to the other clinic only if nobody is booked in it. If someone is, the desk first finds that person another time. (proposed, not decided yet)\n  Rests on \"Orsi's hours move only when online\": If her hours could not pass between the two clinics, there would be no need to say which ones may.\n- **Orsi's hours move only in the morning.** An hour with Ms. Orsi is passed between Harrow End and Mossby only in the morning, while someone sits at Mossby's desk. In the afternoon her hours stay where they are. (proposed, not decided yet)\n  Rests on \"Orsi's hours move only when online\": If both desks did not have to be connected, an hour could also move while Mossby's computer is off.\n  Rests on \"Mossby's desk is staffed mornings only\": If Mossby's desk were staffed all day, her hours could move in the afternoon as well.\n\n## Booking rules\nWhat holds for every booking, at every desk\n\n- **Online, every desk books every clinic.** While the line is up, each of the four desks can book for all four clinics. The emergency slots at eleven and at four are left out, because the nurse gives those away.\n- **Nobody is ever booked twice.** No double booking may happen, not one single time. If it happens once, the doctors won't touch the system again.\n- **The first desk to book gets the time.** While the line is up, a desk promises a time only once the booking is confirmed. If two desks pick the same time, the machine of the clinic where the time is, or Harrow End's for Mossby in the afternoon, gives it to the first and tells the other at once to choose another.\n  Rests on \"Nobody is ever booked twice\": If double bookings were allowed, no desk would have to wait for a confirmation.\n  Rests on \"It runs on machines in our own rooms\": The cloud can settle who was first only because all bookings are kept there together.\n  Rests on \"Harrow End covers Mossby's afternoons\": Harrow End's machine decides for Mossby in the afternoon only because Harrow End takes over the booking then.\n- **Walk-ins get the next free time.** Someone who walks in without a booking gets the next free time. If there is none left today, they get a time on another day.\n- **Two emergency slots a day per clinic.** Each clinic keeps two slots a day for emergencies, at eleven and at four.\n- **Only the nurse gives emergency slots.** No desk may give away an emergency slot, only the nurse may. If someone can't wait, the desk fetches her.\n  Rests on \"Two emergency slots a day per clinic\": Without emergency slots there would be nothing for the nurse to give away.\n- **No times held back for walk-ins.** Apart from the two emergency slots a day, no times are kept free for people who walk in.\n  Rests on \"Two emergency slots a day per clinic\": Holding back nothing more works because the emergency slots are already there for people who can't wait.\n- **Emergency slots are locked on screen.** Every desk sees the slots at eleven and at four marked as emergency slots, but cannot pick them like other times. A desk can fill one only by confirming that the nurse has given it away.\n  Rests on \"Only the nurse gives emergency slots\": If any desk could give these slots away, there would be no reason to lock them.\n- **The new time is sure before the old goes.** When someone wants to move a booking, the desk secures the new time first and only then gives up the old one. If the new time turns out to be taken, the old booking stays as it was.\n  Rests on \"Nobody is ever booked twice\": If two people could share a time, a new time could never turn out to be taken and the order would not matter.\n- **Online, any desk can cancel a booking.** While the line is up, a person can cancel at any of the four desks, whichever clinic the booking is for. The time is free again for all desks once the cancellation is confirmed.\n  Rests on \"Online, every desk books every clinic\": A desk can cancel at another clinic only because it handles bookings for all four.\n- **Every caller gets a firm time.** Whoever rings gets a firm time during that same call, whether the line is up or down. No desk ever says it will call back.\n- **Name and birth date find a booking.** To change or cancel a booking, the person gives their name and birth date. The desk changes nothing until both match the booking.\n  Rests on \"A booking holds four things\": The desk can check these two only because every booking holds the name and the birth date.\n- **The kind sets 10, 20 or 45 minutes.** A blood test takes ten minutes, an appointment with the doctor twenty and physio forty-five, the same at all four desks. A desk is offered only free times that are long enough for the kind it picked.\n  Rests on \"A booking holds four things\": The length can follow from the kind only because every booking holds the kind of appointment.\n  Rests on \"Not a word about what is wrong\": If the desk could see what is wrong with a person, it could judge the length from that instead of from the kind.\n- **Bookings end before emergency slots.** A desk is offered a time only if the whole appointment ends before the next emergency slot, at eleven or at four. A physio appointment of 45 minutes can therefore start at 10:15 at the latest if it is to be over by eleven.\n  Rests on \"Two emergency slots a day per clinic\": Without the emergency slots at eleven and at four, no appointment would have to end before them.\n  Rests on \"The kind sets 10, 20 or 45 minutes\": The system knows when an appointment ends only because the kind sets its length.\n- **A longer kind needs enough free time.** If a desk changes a booking to a longer kind, such as from blood test to doctor, the booking keeps its time only if the extra minutes are free. If they are not, the desk looks for a new time that is long enough.\n  Rests on \"The kind sets 10, 20 or 45 minutes\": If every kind took the same time, changing the kind would never need more minutes.\n\n## Machines and copies\nWhere the bookings are kept, and on which machines\n\n- **It runs on machines in our own rooms.** The booking system runs only on machines that stand in the clinics' own rooms. No booking is kept in a cloud.\n  Rests on \"Patient data stays among our clinics\": If patient data could leave the clinics, the bookings could also be kept on machines elsewhere.\n- **Every desk keeps a copy.** Each desk has its own copy of all the bookings, so it still has them in front of it when the line is down. During an outage the copy does not show what the other desks have booked since.\n  Rests on \"It runs on machines in our own rooms\": The copies are taken from the bookings in the cloud.\n- **Outage bookings go out by themselves.** As soon as the line is back, each desk's system sends the bookings and cancellations made during the outage straight to the machines of the other clinics and refreshes its own copy. Nobody has to type anything in again.\n  Rests on \"It runs on machines in our own rooms\": If the bookings were not kept together in the cloud, there would be nowhere to send them.\n- **The screen says how old the copy is.** When the line is down, every booking screen says so and shows the time the copy was last refreshed. The desk then knows that later bookings from other desks are missing.\n  Rests on \"Every desk keeps a copy\": Without a copy that falls behind during an outage, there would be no age to show.\n- **Bookings travel locked between clinics.** Bookings go straight from one clinic's machine to another's and are encrypted on the way. Only the machines in the four clinics can read them.\n  Rests on \"Patient data stays among our clinics\": If patient data could go to others, it would not have to be locked on the way.\n- **The desk reaches its machine offline.** Each desk is connected to the machine in its own clinic by a cable inside the building. Looking up, booking and cancelling at the own clinic therefore work without the internet.\n  Rests on \"It runs on machines in our own rooms\": If the bookings were not kept on machines in the clinics' own rooms, a cable inside the building would not reach them.\n- **Each booking is saved on two disks.** The clinic's machine writes every booking to two disks in its own rooms before the desk sees it as confirmed. If one disk breaks during an outage, the bookings that no other clinic has yet are still there. (proposed, not decided yet)\n  Rests on \"Outage bookings go out by themselves\": If bookings did not wait at one clinic until the line is back, the other clinics would always have them and a second disk would matter far less.\n- **A new machine fills up from the others.** When a clinic's machine is replaced, it fetches all bookings from the other clinics' copies and from the old machine's disk, if that can still be read. The desk books on it only once this is finished. (proposed, not decided yet)\n  Rests on \"Every desk keeps a copy\": Without a full copy at every desk, a new machine would have nowhere to fetch the bookings from.\n- **A stolen machine gets no more bookings.** If a machine is stolen or taken out of use, it is struck off the list at the other clinics. From then on their machines send it nothing and accept nothing from it. (proposed, not decided yet)\n  Rests on \"Bookings travel locked between clinics\": If bookings did not go only between the machines of the four clinics, there would be no list to strike a machine from.\n\n## Patient data\nWhat a booking says about a person, and what it never says\n\n- **A booking holds four things.** A booking holds the name, the birth date, the phone number and the kind of appointment, and nothing else.\n- **Not a word about what is wrong.** A booking never says what is wrong with the person. This was promised to the data protection man.\n- **Appointment kind comes from a list.** The desk picks the kind of appointment from a fixed list: blood test, doctor or physio. There is no field for notes, and no entry on the list names an illness.\n  Rests on \"Not a word about what is wrong\": If a booking could say what is wrong, the desk could type the kind of appointment freely.\n- **Patient data stays among our clinics.** Nothing about the patients goes to anyone outside the four clinics. It may travel from one clinic to another, but only locked.\n- **A stolen machine shows no patient data.** Everything on the machines' disks is encrypted, so nobody can read it without the clinic's key. The key is never kept on or next to the machine.\n  Rests on \"Patient data stays among our clinics\": If patient data were allowed to leave the clinics, a stolen machine would not break a promise.\n- **No disk leaves a clinic readable.** Machines are repaired in the clinic's own rooms. If one has to go away for repair or is thrown out, its disks are taken out first and stay in the clinic or are destroyed there.\n  Rests on \"Patient data stays among our clinics\": The disks have to stay only because no patient data may leave the clinics.\n- **Only signed-in staff see bookings.** Everyone who works with the bookings signs in with their own name and password, and this also works when the line is down. Without signing in, the screen shows no patient data.\n  Rests on \"Patient data stays among our clinics\": If people outside the clinics were allowed to see patient data, nobody would have to sign in first.\n- **Nobody signs in from outside.** The machines can be reached only from inside the four clinics. Whoever maintains the system comes to one of the clinics to do it and takes no patient data away.\n  Rests on \"Patient data stays among our clinics\": If patient data could leave the clinics, the system could also be maintained from elsewhere.\n- **Emergency bookings give no reason.** A booking in an emergency slot holds the same four things as any other. Why the nurse gave the slot away is not written in it.\n  Rests on \"Not a word about what is wrong\": If a booking could say what is wrong, the reason for the emergency could stand in it too.\n- **People without a phone can book too.** If someone has no phone number, the desk marks the booking \"no phone\" and can still complete it. Name, birth date and kind of appointment must always be filled in.\n  Rests on \"A booking holds four things\": If the phone number were not part of a booking, there would be no need to say what happens when it is missing.\n- **Time and place come from the calendar.** The four things are all a booking says about the person. The day, the time, the clinic and the staff member belong to the place in the calendar where the booking stands, so the desk does not type them in.\n  Rests on \"A booking holds four things\": If a booking could hold more than the four things, there would be no need to say where the time and the clinic stand.\n\n## What does not fit together yet\n- \"Harrow End covers Mossby's afternoons\" and \"Nobody is ever booked twice\": If Mossby's line fails in the morning and the computer is switched off before its bookings are sent, Harrow End could give out a time that Mossby has already given away.\n- \"A cut-off desk gives any time not held\" and \"Harrow End covers Mossby's afternoons\": If Mossby's computer is off in the afternoon and its line is down the next morning, its desk cannot see what Harrow End booked and could give out the same time again.\n\n## Still to decide\n- Mossby's line fails and its morning bookings don't arrive. What may Harrow End book there that afternoon?\n- Harrow End booked for Mossby yesterday, and today Mossby's line is down. How is no time given out twice?\n- The machine at one of your clinics breaks in the middle of the morning. How does the day go on there?\n\n## Ideas not taken up yet\n- **Dr. Hallam carries bookings at noon.** Other booking systems wait for the line to come back before any news leaves a cut-off clinic. Here Dr. Hallam goes from Lindale to Stegg every day anyway, so Lindale's outage bookings can go along on a locked memory stick and reach the cloud from Stegg.\n- **Practise an outage once a month.** Other booking systems treat an outage as an accident and find out on the day whether the desks can cope. This one cuts one clinic's booking system off on purpose for an hour each month, so every desk knows the routine and any fault shows while help is at hand.",
+ "shape": {
+  "areas": 5,
+  "kept": 57,
+  "drafts": 5,
+  "links": 67,
+  "clashes_open": 2,
+  "clashes_opened": 6,
+  "dropped": 0
+ },
+ "lab": {
+  "space_id": "spc_6683029b6601",
+  "name": "Four clinics booking",
+  "sentence": "I look after the front desks of four small clinics in a valley, and I want us to have our own booking system. The internet goes down here all the time and the day has to go on anyway: people ring, people walk in, and nobody may ever be booked twice.",
+  "rev": 37,
+  "areas": [
+   {
+    "id": "a_outages",
+    "name": "Internet outages",
+    "about": "How the desks go on booking when the line is down",
+    "state": "kept",
+    "hue": 205
+   },
+   {
+    "id": "a_shared_staff",
+    "name": "Shared staff",
+    "about": "Who works at two clinics, and who books for them",
+    "state": "kept",
+    "hue": 262
+   },
+   {
+    "id": "a_rules",
+    "name": "Booking rules",
+    "about": "What holds for every booking, at every desk",
+    "state": "kept",
+    "hue": 150
+   },
+   {
+    "id": "a_cloud",
+    "name": "Machines and copies",
+    "about": "Where the bookings are kept, and on which machines",
+    "state": "kept",
+    "hue": 330
+   },
+   {
+    "id": "a_patient_data",
+    "name": "Patient data",
+    "about": "What a booking says about a person, and what it never says",
+    "state": "kept",
+    "hue": 28
+   }
+  ],
+  "points": [
+   {
+    "id": "p_no_ringing",
+    "area": "a_outages",
+    "name": "No desk relies on ringing another",
+    "text": "Booking in an outage never depends on a call between clinics. The new phones from last year go over the same line, so they are probably dead at that moment too.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 4
+   },
+   {
+    "id": "p_hallam",
+    "area": "a_shared_staff",
+    "name": "Dr. Hallam works at Lindale and Stegg",
+    "text": "Dr. Hallam is at Lindale in the mornings and at Stegg in the afternoons.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 4
+   },
+   {
+    "id": "p_orsi",
+    "area": "a_shared_staff",
+    "name": "Ms. Orsi is at Harrow End and Mossby",
+    "text": "Ms. Orsi works at two of the clinics, Harrow End and Mossby.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 4
+   },
+   {
+    "id": "p_both_desks",
+    "area": "a_shared_staff",
+    "name": "Online, all four desks book for them",
+    "text": "While the line is up, every desk books for Dr. Hallam and for Ms. Orsi. In an outage a cut-off desk books them at its own clinic, in the hours when they are there, and Harrow End and Mossby can also give out the times with Dr. Hallam that they hold.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 23
+   },
+   {
+    "id": "p_cancel_outage",
+    "area": "a_outages",
+    "name": "A cancelled time is free again",
+    "text": "If someone cancels a time at the desk's own clinic during an outage, the desk may give it out again like any other free time. The emergency slots stay with the nurse.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 18
+   },
+   {
+    "id": "p_swap_online",
+    "area": "a_outages",
+    "name": "Orsi's hours move only when online",
+    "text": "An hour with Ms. Orsi can pass from Harrow End to Mossby, or back, only while both desks are connected.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 18
+   },
+   {
+    "id": "p_hallam_place",
+    "area": "a_shared_staff",
+    "name": "Dr. Hallam's times name the clinic",
+    "text": "Whichever desk books, a morning time with Dr. Hallam is always at Lindale and an afternoon time always at Stegg. The desk sees the clinic next to the time and tells the person where to go.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 5
+   },
+   {
+    "id": "p_every_desk",
+    "area": "a_rules",
+    "name": "Online, every desk books every clinic",
+    "text": "While the line is up, each of the four desks can book for all four clinics. The emergency slots at eleven and at four are left out, because the nurse gives those away.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 14
+   },
+   {
+    "id": "p_never_twice",
+    "area": "a_rules",
+    "name": "Nobody is ever booked twice",
+    "text": "No double booking may happen, not one single time. If it happens once, the doctors won't touch the system again.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 7
+   },
+   {
+    "id": "p_cloud",
+    "area": "a_cloud",
+    "name": "It runs on machines in our own rooms",
+    "text": "The booking system runs only on machines that stand in the clinics' own rooms. No booking is kept in a cloud.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 26
+   },
+   {
+    "id": "p_copy",
+    "area": "a_cloud",
+    "name": "Every desk keeps a copy",
+    "text": "Each desk has its own copy of all the bookings, so it still has them in front of it when the line is down. During an outage the copy does not show what the other desks have booked since.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 7
+   },
+   {
+    "id": "p_four_things",
+    "area": "a_patient_data",
+    "name": "A booking holds four things",
+    "text": "A booking holds the name, the birth date, the phone number and the kind of appointment, and nothing else.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 7
+   },
+   {
+    "id": "p_no_illness",
+    "area": "a_patient_data",
+    "name": "Not a word about what is wrong",
+    "text": "A booking never says what is wrong with the person. This was promised to the data protection man.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 7
+   },
+   {
+    "id": "p_cloud_confirms",
+    "area": "a_rules",
+    "name": "The first desk to book gets the time",
+    "text": "While the line is up, a desk promises a time only once the booking is confirmed. If two desks pick the same time, the machine of the clinic where the time is, or Harrow End's for Mossby in the afternoon, gives it to the first and tells the other at once to choose another.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 26
+   },
+   {
+    "id": "p_send_after",
+    "area": "a_cloud",
+    "name": "Outage bookings go out by themselves",
+    "text": "As soon as the line is back, each desk's system sends the bookings and cancellations made during the outage straight to the machines of the other clinics and refreshes its own copy. Nobody has to type anything in again.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 26
+   },
+   {
+    "id": "p_copy_age",
+    "area": "a_cloud",
+    "name": "The screen says how old the copy is",
+    "text": "When the line is down, every booking screen says so and shows the time the copy was last refreshed. The desk then knows that later bookings from other desks are missing.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 8
+   },
+   {
+    "id": "p_kind_list",
+    "area": "a_patient_data",
+    "name": "Appointment kind comes from a list",
+    "text": "The desk picks the kind of appointment from a fixed list: blood test, doctor or physio. There is no field for notes, and no entry on the list names an illness.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 34
+   },
+   {
+    "id": "p_walk_in",
+    "area": "a_rules",
+    "name": "Walk-ins get the next free time",
+    "text": "Someone who walks in without a booking gets the next free time. If there is none left today, they get a time on another day.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 11
+   },
+   {
+    "id": "p_emergency_slots",
+    "area": "a_rules",
+    "name": "Two emergency slots a day per clinic",
+    "text": "Each clinic keeps two slots a day for emergencies, at eleven and at four.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 11
+   },
+   {
+    "id": "p_nurse_only",
+    "area": "a_rules",
+    "name": "Only the nurse gives emergency slots",
+    "text": "No desk may give away an emergency slot, only the nurse may. If someone can't wait, the desk fetches her.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 11
+   },
+   {
+    "id": "p_no_walk_in_times",
+    "area": "a_rules",
+    "name": "No times held back for walk-ins",
+    "text": "Apart from the two emergency slots a day, no times are kept free for people who walk in.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 11
+   },
+   {
+    "id": "p_line_drops",
+    "area": "a_outages",
+    "name": "No confirmation means not booked",
+    "text": "If the line drops while a desk is booking and no confirmation has come back, the desk does not promise that time. It offers the person another free time at its own clinic instead.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 18
+   },
+   {
+    "id": "p_nurse_outage",
+    "area": "a_outages",
+    "name": "Emergency slots need no internet",
+    "text": "During an outage the nurse goes on giving away the two emergency slots, but only those of the clinic she is in. The desk there enters the booking once she has decided.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 12
+   },
+   {
+    "id": "p_slots_locked",
+    "area": "a_rules",
+    "name": "Emergency slots are locked on screen",
+    "text": "Every desk sees the slots at eleven and at four marked as emergency slots, but cannot pick them like other times. A desk can fill one only by confirming that the nurse has given it away.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 12
+   },
+   {
+    "id": "p_move_booking",
+    "area": "a_rules",
+    "name": "The new time is sure before the old goes",
+    "text": "When someone wants to move a booking, the desk secures the new time first and only then gives up the old one. If the new time turns out to be taken, the old booking stays as it was.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 12
+   },
+   {
+    "id": "p_own_clinic",
+    "area": "a_outages",
+    "name": "Cut off: own clinic and held times",
+    "text": "When its line is down, a desk books only into the calendar of its own clinic. The one exception is the times with Dr. Hallam that Harrow End and Mossby each hold.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 23
+   },
+   {
+    "id": "p_none_into_cut_off",
+    "area": "a_outages",
+    "name": "Only held times into a cut-off desk",
+    "text": "While a clinic's desk is staffed and its line is down, other desks may give out only the times with Dr. Hallam that they hold there. Mossby in the afternoon is the exception: nobody gives out times there, so Harrow End can go on booking.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 23
+   },
+   {
+    "id": "p_silent_minute",
+    "area": "a_outages",
+    "name": "The clinic's own desk answers first",
+    "text": "A booking from another desk is confirmed only once the clinic's own desk has it in its copy. If that desk does not answer, the clinic counts as cut off. No answer is needed from Mossby's desk in the afternoon, or for a time with Dr. Hallam that the booking desk holds.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 23
+   },
+   {
+    "id": "p_walk_in_outage",
+    "area": "a_outages",
+    "name": "Walk-ins get free times offline too",
+    "text": "When the line is down, a walk-in gets the next free time at that desk's own clinic, today or on another day.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 18
+   },
+   {
+    "id": "p_orsi_no_overlap",
+    "area": "a_shared_staff",
+    "name": "Each Orsi hour is at one clinic",
+    "text": "An hour with Ms. Orsi is open at Harrow End or at Mossby, never at both. Two cut-off desks can then never give out the same hour with her.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 18
+   },
+   {
+    "id": "p_any_free",
+    "area": "a_outages",
+    "name": "A cut-off desk gives any time not held",
+    "text": "When the line is down, a desk may give out any free time at its own clinic, so the person leaves with a sure time. Left out are the two emergency slots, which the nurse holds, and the times with Dr. Hallam that Harrow End or Mossby holds.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 23
+   },
+   {
+    "id": "p_mossby_mornings",
+    "area": "a_shared_staff",
+    "name": "Mossby's desk is staffed mornings only",
+    "text": "Mossby has one receptionist, and she or he works mornings only. In the afternoon nobody sits at the desk and the computer may be off.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 18
+   },
+   {
+    "id": "p_mossby_cover",
+    "area": "a_shared_staff",
+    "name": "Harrow End covers Mossby's afternoons",
+    "text": "In the afternoon Mossby's phone rings in Harrow End. Harrow End can then book into Mossby even though nobody sits there and the computer may be off.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 18
+   },
+   {
+    "id": "p_outage_first",
+    "area": "a_outages",
+    "name": "Outage bookings go in before new ones",
+    "text": "When a clinic's line comes back, the other desks can book there again only after all its bookings and cancellations from the outage have arrived. Until then the clinic still counts as cut off.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 19
+   },
+   {
+    "id": "p_orsi_free_hour",
+    "area": "a_shared_staff",
+    "name": "Only an empty Orsi hour can move",
+    "text": "An hour with Ms. Orsi can pass to the other clinic only if nobody is booked in it. If someone is, the desk first finds that person another time.",
+    "state": "draft",
+    "origin": "athena",
+    "at_rev": 19
+   },
+   {
+    "id": "p_cancel_online",
+    "area": "a_rules",
+    "name": "Online, any desk can cancel a booking",
+    "text": "While the line is up, a person can cancel at any of the four desks, whichever clinic the booking is for. The time is free again for all desks once the cancellation is confirmed.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 19
+   },
+   {
+    "id": "p_firm_time",
+    "area": "a_rules",
+    "name": "Every caller gets a firm time",
+    "text": "Whoever rings gets a firm time during that same call, whether the line is up or down. No desk ever says it will call back.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 20
+   },
+   {
+    "id": "p_hallam_callers",
+    "area": "a_shared_staff",
+    "name": "Any desk books Dr. Hallam's callers",
+    "text": "Someone who wants Dr. Hallam gets a firm time with Dr. Hallam during the call, whichever of the four clinics they ring. This holds with the line up or down.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 20
+   },
+   {
+    "id": "p_offer_own",
+    "area": "a_outages",
+    "name": "Cut off, a desk offers its own clinic",
+    "text": "If someone asks a cut-off desk for a time at another clinic, the desk says it cannot book there now and offers a free time at its own clinic instead. Only for Dr. Hallam can Harrow End and Mossby still book elsewhere, with the times they hold.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 24
+   },
+   {
+    "id": "p_others_stay",
+    "area": "a_outages",
+    "name": "Offline, other clinics' bookings stay",
+    "text": "A cut-off desk cannot cancel or move a booking at another clinic. It tells the person that the booking still stands and can be changed once the line is back.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 21
+   },
+   {
+    "id": "p_orsi_morning_move",
+    "area": "a_shared_staff",
+    "name": "Orsi's hours move only in the morning",
+    "text": "An hour with Ms. Orsi is passed between Harrow End and Mossby only in the morning, while someone sits at Mossby's desk. In the afternoon her hours stay where they are.",
+    "state": "draft",
+    "origin": "athena",
+    "at_rev": 21
+   },
+   {
+    "id": "p_find_booking",
+    "area": "a_rules",
+    "name": "Name and birth date find a booking",
+    "text": "To change or cancel a booking, the person gives their name and birth date. The desk changes nothing until both match the booking.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 21
+   },
+   {
+    "id": "p_hallam_held",
+    "area": "a_shared_staff",
+    "name": "Two desks hold some Hallam times",
+    "text": "Harrow End and Mossby each hold some of Dr. Hallam's times at Lindale and Stegg. Only the desk that holds a time may give it out, with the line up or down.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 23
+   },
+   {
+    "id": "p_held_shown",
+    "area": "a_shared_staff",
+    "name": "Held times show which desk has them",
+    "text": "Every desk sees a held time with Dr. Hallam marked with the desk that holds it, and no other desk can pick it. When Lindale or Stegg is cut off, its screen adds that the time may already be taken.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 24
+   },
+   {
+    "id": "p_held_refill",
+    "area": "a_shared_staff",
+    "name": "Used held times are replaced online",
+    "text": "When Harrow End or Mossby has given out a held time, it gets another free time with Dr. Hallam to hold in its place. This happens only while that desk and the desk of the clinic where the time is are both connected.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 24
+   },
+   {
+    "id": "p_held_cancelled",
+    "area": "a_outages",
+    "name": "A cancelled held time stays held",
+    "text": "If someone cancels a held time with Dr. Hallam at a cut-off Lindale or Stegg desk, that desk does not give it out again. It goes back to the desk that holds it once the line is up.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 24
+   },
+   {
+    "id": "p_nothing_leaves",
+    "area": "a_patient_data",
+    "name": "Patient data stays among our clinics",
+    "text": "Nothing about the patients goes to anyone outside the four clinics. It may travel from one clinic to another, but only locked.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 29
+   },
+   {
+    "id": "p_two_disks",
+    "area": "a_cloud",
+    "name": "Each booking is saved on two disks",
+    "text": "The clinic's machine writes every booking to two disks in its own rooms before the desk sees it as confirmed. If one disk breaks during an outage, the bookings that no other clinic has yet are still there.",
+    "state": "draft",
+    "origin": "athena",
+    "at_rev": 27
+   },
+   {
+    "id": "p_refill_machine",
+    "area": "a_cloud",
+    "name": "A new machine fills up from the others",
+    "text": "When a clinic's machine is replaced, it fetches all bookings from the other clinics' copies and from the old machine's disk, if that can still be read. The desk books on it only once this is finished.",
+    "state": "draft",
+    "origin": "athena",
+    "at_rev": 27
+   },
+   {
+    "id": "p_disks_locked",
+    "area": "a_patient_data",
+    "name": "A stolen machine shows no patient data",
+    "text": "Everything on the machines' disks is encrypted, so nobody can read it without the clinic's key. The key is never kept on or next to the machine.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 27
+   },
+   {
+    "id": "p_repair_inside",
+    "area": "a_patient_data",
+    "name": "No disk leaves a clinic readable",
+    "text": "Machines are repaired in the clinic's own rooms. If one has to go away for repair or is thrown out, its disks are taken out first and stay in the clinic or are destroyed there.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 27
+   },
+   {
+    "id": "p_kind_length",
+    "area": "a_rules",
+    "name": "The kind sets 10, 20 or 45 minutes",
+    "text": "A blood test takes ten minutes, an appointment with the doctor twenty and physio forty-five, the same at all four desks. A desk is offered only free times that are long enough for the kind it picked.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 34
+   },
+   {
+    "id": "p_locked_line",
+    "area": "a_cloud",
+    "name": "Bookings travel locked between clinics",
+    "text": "Bookings go straight from one clinic's machine to another's and are encrypted on the way. Only the machines in the four clinics can read them.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 29
+   },
+   {
+    "id": "p_desk_direct",
+    "area": "a_cloud",
+    "name": "The desk reaches its machine offline",
+    "text": "Each desk is connected to the machine in its own clinic by a cable inside the building. Looking up, booking and cancelling at the own clinic therefore work without the internet.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 30
+   },
+   {
+    "id": "p_shut_out",
+    "area": "a_cloud",
+    "name": "A stolen machine gets no more bookings",
+    "text": "If a machine is stolen or taken out of use, it is struck off the list at the other clinics. From then on their machines send it nothing and accept nothing from it.",
+    "state": "draft",
+    "origin": "athena",
+    "at_rev": 30
+   },
+   {
+    "id": "p_staff_sign_in",
+    "area": "a_patient_data",
+    "name": "Only signed-in staff see bookings",
+    "text": "Everyone who works with the bookings signs in with their own name and password, and this also works when the line is down. Without signing in, the screen shows no patient data.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 30
+   },
+   {
+    "id": "p_no_outside_access",
+    "area": "a_patient_data",
+    "name": "Nobody signs in from outside",
+    "text": "The machines can be reached only from inside the four clinics. Whoever maintains the system comes to one of the clinics to do it and takes no patient data away.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 30
+   },
+   {
+    "id": "p_emergency_no_reason",
+    "area": "a_patient_data",
+    "name": "Emergency bookings give no reason",
+    "text": "A booking in an emergency slot holds the same four things as any other. Why the nurse gave the slot away is not written in it.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 33
+   },
+   {
+    "id": "p_no_phone",
+    "area": "a_patient_data",
+    "name": "People without a phone can book too",
+    "text": "If someone has no phone number, the desk marks the booking \"no phone\" and can still complete it. Name, birth date and kind of appointment must always be filled in.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 33
+   },
+   {
+    "id": "p_end_before_slot",
+    "area": "a_rules",
+    "name": "Bookings end before emergency slots",
+    "text": "A desk is offered a time only if the whole appointment ends before the next emergency slot, at eleven or at four. A physio appointment of 45 minutes can therefore start at 10:15 at the latest if it is to be over by eleven.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 35
+   },
+   {
+    "id": "p_kind_change",
+    "area": "a_rules",
+    "name": "A longer kind needs enough free time",
+    "text": "If a desk changes a booking to a longer kind, such as from blood test to doctor, the booking keeps its time only if the extra minutes are free. If they are not, the desk looks for a new time that is long enough.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 35
+   },
+   {
+    "id": "p_calendar_place",
+    "area": "a_patient_data",
+    "name": "Time and place come from the calendar",
+    "text": "The four things are all a booking says about the person. The day, the time, the clinic and the staff member belong to the place in the calendar where the booking stands, so the desk does not type them in.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 35
+   }
+  ],
+  "links": [
+   {
+    "point": "p_hallam_place",
+    "on": "p_hallam",
+    "why": "The clinic follows from where Dr. Hallam works in the morning and in the afternoon."
+   },
+   {
+    "point": "p_copy",
+    "on": "p_cloud",
+    "why": "The copies are taken from the bookings in the cloud."
+   },
+   {
+    "point": "p_both_desks",
+    "on": "p_every_desk",
+    "why": "All four desks book for these two only because every desk books for every clinic."
+   },
+   {
+    "point": "p_cloud_confirms",
+    "on": "p_never_twice",
+    "why": "If double bookings were allowed, no desk would have to wait for a confirmation."
+   },
+   {
+    "point": "p_cloud_confirms",
+    "on": "p_cloud",
+    "why": "The cloud can settle who was first only because all bookings are kept there together."
+   },
+   {
+    "point": "p_send_after",
+    "on": "p_cloud",
+    "why": "If the bookings were not kept together in the cloud, there would be nowhere to send them."
+   },
+   {
+    "point": "p_copy_age",
+    "on": "p_copy",
+    "why": "Without a copy that falls behind during an outage, there would be no age to show."
+   },
+   {
+    "point": "p_kind_list",
+    "on": "p_no_illness",
+    "why": "If a booking could say what is wrong, the desk could type the kind of appointment freely."
+   },
+   {
+    "point": "p_nurse_only",
+    "on": "p_emergency_slots",
+    "why": "Without emergency slots there would be nothing for the nurse to give away."
+   },
+   {
+    "point": "p_no_walk_in_times",
+    "on": "p_emergency_slots",
+    "why": "Holding back nothing more works because the emergency slots are already there for people who can't wait."
+   },
+   {
+    "point": "p_line_drops",
+    "on": "p_never_twice",
+    "why": "If double bookings were allowed, the desk could promise the time without a confirmation."
+   },
+   {
+    "point": "p_nurse_outage",
+    "on": "p_nurse_only",
+    "why": "If desks could give away emergency slots themselves, two cut-off desks could give out the same one."
+   },
+   {
+    "point": "p_slots_locked",
+    "on": "p_nurse_only",
+    "why": "If any desk could give these slots away, there would be no reason to lock them."
+   },
+   {
+    "point": "p_move_booking",
+    "on": "p_never_twice",
+    "why": "If two people could share a time, a new time could never turn out to be taken and the order would not matter."
+   },
+   {
+    "point": "p_none_into_cut_off",
+    "on": "p_never_twice",
+    "why": "If double bookings were allowed, other desks could go on booking into a clinic they cannot see."
+   },
+   {
+    "point": "p_silent_minute",
+    "on": "p_none_into_cut_off",
+    "why": "If others could book into a cut-off clinic, nobody would need to know when it counts as cut off."
+   },
+   {
+    "point": "p_walk_in_outage",
+    "on": "p_walk_in",
+    "why": "If walk-ins did not get the next free time, there would be no need to say which time that is in an outage."
+   },
+   {
+    "point": "p_orsi_no_overlap",
+    "on": "p_orsi",
+    "why": "Her times can only overlap because she works at two clinics."
+   },
+   {
+    "point": "p_any_free",
+    "on": "p_none_into_cut_off",
+    "why": "If other desks went on booking there, a time that looks free at the cut-off desk might already be taken."
+   },
+   {
+    "point": "p_any_free",
+    "on": "p_own_clinic",
+    "why": "If cut-off desks could also book for other clinics, two of them could give out the same free time."
+   },
+   {
+    "point": "p_any_free",
+    "on": "p_nurse_only",
+    "why": "If desks could give away emergency slots, those two would not have to be left out."
+   },
+   {
+    "point": "p_mossby_cover",
+    "on": "p_mossby_mornings",
+    "why": "If someone sat at Mossby's desk all day, Harrow End would not have to take over in the afternoon."
+   },
+   {
+    "point": "p_none_into_cut_off",
+    "on": "p_mossby_cover",
+    "why": "The exception for the afternoon is there only because Harrow End books for Mossby then."
+   },
+   {
+    "point": "p_silent_minute",
+    "on": "p_any_free",
+    "why": "If a cut-off desk could not give out every free time, it would not need to know of each booking at once."
+   },
+   {
+    "point": "p_cancel_outage",
+    "on": "p_any_free",
+    "why": "The desk can give the time out again only because it may give out any free time at its clinic."
+   },
+   {
+    "point": "p_line_drops",
+    "on": "p_any_free",
+    "why": "If a cut-off desk could not give out free times at its clinic, it would have nothing to offer instead."
+   },
+   {
+    "point": "p_walk_in_outage",
+    "on": "p_any_free",
+    "why": "The next free time is sure in an outage only because the desk may give out any free time at its clinic."
+   },
+   {
+    "point": "p_both_desks",
+    "on": "p_own_clinic",
+    "why": "If a cut-off desk could book for other clinics, it could book these two there as well."
+   },
+   {
+    "point": "p_swap_online",
+    "on": "p_orsi_no_overlap",
+    "why": "If her hours did not belong to one clinic each, there would be nothing to pass on."
+   },
+   {
+    "point": "p_orsi_no_overlap",
+    "on": "p_any_free",
+    "why": "Two cut-off desks could give out the same hour with her only because each may give out any free time."
+   },
+   {
+    "point": "p_outage_first",
+    "on": "p_none_into_cut_off",
+    "why": "If other desks could book into a cut-off clinic, they would not have to wait for its bookings to arrive."
+   },
+   {
+    "point": "p_outage_first",
+    "on": "p_any_free",
+    "why": "The other desks must wait only because the cut-off desk may have given out any of its free times."
+   },
+   {
+    "point": "p_orsi_free_hour",
+    "on": "p_swap_online",
+    "why": "If her hours could not pass between the two clinics, there would be no need to say which ones may."
+   },
+   {
+    "point": "p_cancel_online",
+    "on": "p_every_desk",
+    "why": "A desk can cancel at another clinic only because it handles bookings for all four."
+   },
+   {
+    "point": "p_hallam_callers",
+    "on": "p_firm_time",
+    "why": "If callers could be called back, a desk would not need a time with Dr. Hallam ready during the call."
+   },
+   {
+    "point": "p_offer_own",
+    "on": "p_own_clinic",
+    "why": "If a cut-off desk could book for other clinics, it would not have to offer its own instead."
+   },
+   {
+    "point": "p_offer_own",
+    "on": "p_firm_time",
+    "why": "If the desk could promise to call back, it would not need to offer a sure time at once."
+   },
+   {
+    "point": "p_others_stay",
+    "on": "p_own_clinic",
+    "why": "If a cut-off desk could work in the calendars of other clinics, it could change bookings there too."
+   },
+   {
+    "point": "p_orsi_morning_move",
+    "on": "p_swap_online",
+    "why": "If both desks did not have to be connected, an hour could also move while Mossby's computer is off."
+   },
+   {
+    "point": "p_orsi_morning_move",
+    "on": "p_mossby_mornings",
+    "why": "If Mossby's desk were staffed all day, her hours could move in the afternoon as well."
+   },
+   {
+    "point": "p_find_booking",
+    "on": "p_four_things",
+    "why": "The desk can check these two only because every booking holds the name and the birth date."
+   },
+   {
+    "point": "p_hallam_held",
+    "on": "p_hallam_callers",
+    "why": "If a cut-off desk did not have to book for Dr. Hallam, Harrow End and Mossby would need no times of their own."
+   },
+   {
+    "point": "p_hallam_held",
+    "on": "p_never_twice",
+    "why": "If double bookings were allowed, a time would not have to belong to one desk only."
+   },
+   {
+    "point": "p_offer_own",
+    "on": "p_hallam_held",
+    "why": "If Harrow End and Mossby held no times with Dr. Hallam, there would be no exception to offering their own clinic."
+   },
+   {
+    "point": "p_held_shown",
+    "on": "p_hallam_held",
+    "why": "If no desk held times with Dr. Hallam, there would be nothing to mark."
+   },
+   {
+    "point": "p_held_refill",
+    "on": "p_hallam_held",
+    "why": "If the two desks held no times, there would be nothing to replace."
+   },
+   {
+    "point": "p_held_refill",
+    "on": "p_never_twice",
+    "why": "If double bookings were allowed, a time could change hands without both desks being connected."
+   },
+   {
+    "point": "p_held_cancelled",
+    "on": "p_hallam_held",
+    "why": "If any desk could give out a held time, Lindale or Stegg could give it out again at once."
+   },
+   {
+    "point": "p_cloud",
+    "on": "p_nothing_leaves",
+    "why": "If patient data could leave the clinics, the bookings could also be kept on machines elsewhere."
+   },
+   {
+    "point": "p_cloud_confirms",
+    "on": "p_mossby_cover",
+    "why": "Harrow End's machine decides for Mossby in the afternoon only because Harrow End takes over the booking then."
+   },
+   {
+    "point": "p_two_disks",
+    "on": "p_send_after",
+    "why": "If bookings did not wait at one clinic until the line is back, the other clinics would always have them and a second disk would matter far less."
+   },
+   {
+    "point": "p_refill_machine",
+    "on": "p_copy",
+    "why": "Without a full copy at every desk, a new machine would have nowhere to fetch the bookings from."
+   },
+   {
+    "point": "p_disks_locked",
+    "on": "p_nothing_leaves",
+    "why": "If patient data were allowed to leave the clinics, a stolen machine would not break a promise."
+   },
+   {
+    "point": "p_repair_inside",
+    "on": "p_nothing_leaves",
+    "why": "The disks have to stay only because no patient data may leave the clinics."
+   },
+   {
+    "point": "p_kind_length",
+    "on": "p_four_things",
+    "why": "The length can follow from the kind only because every booking holds the kind of appointment."
+   },
+   {
+    "point": "p_locked_line",
+    "on": "p_nothing_leaves",
+    "why": "If patient data could go to others, it would not have to be locked on the way."
+   },
+   {
+    "point": "p_desk_direct",
+    "on": "p_cloud",
+    "why": "If the bookings were not kept on machines in the clinics' own rooms, a cable inside the building would not reach them."
+   },
+   {
+    "point": "p_shut_out",
+    "on": "p_locked_line",
+    "why": "If bookings did not go only between the machines of the four clinics, there would be no list to strike a machine from."
+   },
+   {
+    "point": "p_staff_sign_in",
+    "on": "p_nothing_leaves",
+    "why": "If people outside the clinics were allowed to see patient data, nobody would have to sign in first."
+   },
+   {
+    "point": "p_no_outside_access",
+    "on": "p_nothing_leaves",
+    "why": "If patient data could leave the clinics, the system could also be maintained from elsewhere."
+   },
+   {
+    "point": "p_emergency_no_reason",
+    "on": "p_no_illness",
+    "why": "If a booking could say what is wrong, the reason for the emergency could stand in it too."
+   },
+   {
+    "point": "p_no_phone",
+    "on": "p_four_things",
+    "why": "If the phone number were not part of a booking, there would be no need to say what happens when it is missing."
+   },
+   {
+    "point": "p_kind_length",
+    "on": "p_no_illness",
+    "why": "If the desk could see what is wrong with a person, it could judge the length from that instead of from the kind."
+   },
+   {
+    "point": "p_end_before_slot",
+    "on": "p_emergency_slots",
+    "why": "Without the emergency slots at eleven and at four, no appointment would have to end before them."
+   },
+   {
+    "point": "p_end_before_slot",
+    "on": "p_kind_length",
+    "why": "The system knows when an appointment ends only because the kind sets its length."
+   },
+   {
+    "point": "p_kind_change",
+    "on": "p_kind_length",
+    "why": "If every kind took the same time, changing the kind would never need more minutes."
+   },
+   {
+    "point": "p_calendar_place",
+    "on": "p_four_things",
+    "why": "If a booking could hold more than the four things, there would be no need to say where the time and the clinic stand."
+   }
+  ],
+  "clashes": [
+   {
+    "id": "c_2",
+    "a": "p_mossby_cover",
+    "b": "p_never_twice",
+    "why": "If Mossby's line fails in the morning and the computer is switched off before its bookings are sent, Harrow End could give out a time that Mossby has already given away."
+   },
+   {
+    "id": "c_3",
+    "a": "p_any_free",
+    "b": "p_mossby_cover",
+    "why": "If Mossby's computer is off in the afternoon and its line is down the next morning, its desk cannot see what Harrow End booked and could give out the same time again."
+   }
+  ],
+  "ideas": [
+   {
+    "id": "i_1",
+    "name": "Dr. Hallam carries bookings at noon",
+    "text": "Other booking systems wait for the line to come back before any news leaves a cut-off clinic. Here Dr. Hallam goes from Lindale to Stegg every day anyway, so Lindale's outage bookings can go along on a locked memory stick and reach the cloud from Stegg.",
+    "state": "open",
+    "changes": [
+     {
+      "do": "point_add",
+      "id": "p_hallam_carries",
+      "area": "a_shared_staff",
+      "name": "Lindale's bookings go with Dr. Hallam",
+      "text": "If Lindale's line is down at noon, the desk hands Dr. Hallam a locked memory stick with the bookings and cancellations made since the line dropped. Only the booking system at the four desks can open it."
+     },
+     {
+      "do": "link",
+      "point": "p_hallam_carries",
+      "on": "p_hallam",
+      "why": "The stick only gets to Stegg because Dr. Hallam goes there after the morning at Lindale."
+     },
+     {
+      "do": "point_add",
+      "id": "p_stegg_passes_on",
+      "area": "a_outages",
+      "name": "Stegg sends in Lindale's bookings",
+      "text": "The Stegg desk plugs in the stick, and its system sends Lindale's bookings to the cloud as soon as Stegg has a line. When Lindale's own line is back, bookings that already arrived this way are not entered a second time."
+     },
+     {
+      "do": "link",
+      "point": "p_stegg_passes_on",
+      "on": "p_hallam_carries",
+      "why": "Without the stick, Stegg would have nothing from Lindale to send."
+     },
+     {
+      "do": "link",
+      "point": "p_stegg_passes_on",
+      "on": "p_cloud",
+      "why": "If the bookings were not kept together in the cloud, there would be no place to send them."
+     }
+    ],
+    "touches": []
+   },
+   {
+    "id": "i_2",
+    "name": "Practise an outage once a month",
+    "text": "Other booking systems treat an outage as an accident and find out on the day whether the desks can cope. This one cuts one clinic's booking system off on purpose for an hour each month, so every desk knows the routine and any fault shows while help is at hand.",
+    "state": "open",
+    "changes": [
+     {
+      "do": "point_add",
+      "id": "p_practice_hour",
+      "area": "a_outages",
+      "name": "One practice hour offline each month",
+      "text": "Once a month one clinic's booking system is cut off for one announced morning hour, each clinic in turn, while the phones keep working. The desk books by the outage rules, and those bookings are real."
+     },
+     {
+      "do": "link",
+      "point": "p_practice_hour",
+      "on": "p_own_clinic",
+      "why": "If a cut-off desk had no rules of its own, there would be nothing to practise."
+     },
+     {
+      "do": "point_add",
+      "id": "p_practice_check",
+      "area": "a_cloud",
+      "name": "After practice all copies are compared",
+      "text": "When the practice hour ends and the bookings have been sent, the machines compare their copies. They list every booking that is missing somewhere and every time given out twice, and the next practice waits until the list is empty."
+     },
+     {
+      "do": "link",
+      "point": "p_practice_check",
+      "on": "p_send_after",
+      "why": "The copies can be compared only because the outage bookings are sent to all machines once the line is back."
+     },
+     {
+      "do": "link",
+      "point": "p_practice_check",
+      "on": "p_never_twice",
+      "why": "If a double booking were acceptable, nobody would need to look for one after each practice."
+     }
+    ],
+    "touches": []
+   }
+  ],
+  "out": [
+   {
+    "id": "p_own_times",
+    "name": "Each desk has its own set-aside times",
+    "why": "A cut-off desk may now give out any free time at its own clinic, so no times need to be set aside."
+   },
+   {
+    "id": "p_none_left",
+    "name": "No set-aside time left: desk calls back",
+    "why": "What a desk may do once its set-aside times are used up is a question still waiting for you, so this draft should not answer it first."
+   },
+   {
+    "id": "p_orsi_one_list",
+    "name": "Ms. Orsi has one list for both clinics",
+    "why": "Each hour with Ms. Orsi is now open at one clinic only, so a time can no longer be taken at both and this says nothing new."
+   },
+   {
+    "id": "p_unseen_booking",
+    "name": "A booking the desk can't see counts",
+    "why": "No other desk books into a cut-off clinic any more, so nobody arrives with a time that another desk gave out during the outage."
+   },
+   {
+    "id": "p_set_aside_locked",
+    "name": "Set-aside times are locked for others",
+    "why": "There are no set-aside times any more, so there is nothing to lock for the other desks."
+   },
+   {
+    "id": "p_see_illness",
+    "name": "The desk sees what a caller has",
+    "why": "You promised the data protection man that nothing about the illness is shown, and the kind of appointment now tells the desk how long it takes."
+   },
+   {
+    "id": "p_screen_locks",
+    "name": "An unused screen locks itself",
+    "why": ""
+   }
+  ],
+  "asks": [
+   {
+    "kind": "clash",
+    "ask": "Mossby's line fails and its morning bookings don't arrive. What may Harrow End book there that afternoon?",
+    "why": "You want Harrow End to book into Mossby with nobody sitting there, and nobody booked twice, but a morning booking that never left Mossby's computer is invisible to Harrow End.",
+    "options": [
+     {
+      "id": "wait_for_morning",
+      "label": "Nothing until the bookings arrive",
+      "says": "Every free time at Mossby stays open to both desks on normal days, but after a morning outage callers may only get a time at Harrow End that afternoon.",
+      "changes": [
+       {
+        "do": "point_change",
+        "id": "p_mossby_cover",
+        "name": "Harrow End waits for Mossby's morning",
+        "text": "In the afternoon Mossby's phone rings in Harrow End, which books into Mossby once all of Mossby's morning bookings have arrived, even if the computer there is off. If they have not arrived, the caller gets a firm time at Harrow End instead."
+       },
+       {
+        "do": "point_add",
+        "id": "p_mossby_sign_off",
+        "area": "a_shared_staff",
+        "name": "Mossby signs off before going home",
+        "text": "At the end of the morning Mossby's receptionist signs off on the screen, which says whether all bookings have been sent. Without a completed sign-off, no other desk books into Mossby that afternoon."
+       },
+       {
+        "do": "link",
+        "point": "p_mossby_sign_off",
+        "on": "p_mossby_mornings",
+        "why": "If Mossby's desk were staffed all day, nobody would have to sign off at the end of the morning."
+       },
+       {
+        "do": "point_change",
+        "id": "p_none_into_cut_off",
+        "name": "Only held times into a cut-off desk",
+        "text": "While a clinic's desk is staffed and its line is down, other desks may give out only the times with Dr. Hallam that they hold there. In the afternoon, when nobody sits at Mossby, other desks may book there only if its morning bookings have all arrived."
+       },
+       {
+        "do": "point_change",
+        "id": "p_silent_minute",
+        "text": "A booking from another desk is confirmed only once the clinic's own desk has it in its copy. If that desk does not answer, the clinic counts as cut off. No answer is needed from Mossby's desk in the afternoon once its morning bookings have all arrived, or for a time with Dr. Hallam that the booking desk holds."
+       }
+      ],
+      "touches": [
+       "p_mossby_cover",
+       "p_none_into_cut_off",
+       "p_silent_minute"
+      ]
+     },
+     {
+      "id": "held_at_mossby",
+      "label": "Only times it holds at Mossby",
+      "says": "Harrow End can book into Mossby every afternoon its own line is up, whatever happened that morning, but Mossby's own desk can never give out those times, even when they are free.",
+      "changes": [
+       {
+        "do": "point_change",
+        "id": "p_mossby_cover",
+        "name": "Harrow End holds some Mossby times",
+        "text": "In the afternoon Mossby's phone rings in Harrow End. While its own line is up, Harrow End then books into Mossby, but only times there that it alone may give out. If none is left, the caller gets a firm time at Harrow End."
+       },
+       {
+        "do": "point_change",
+        "id": "p_any_free",
+        "text": "When the line is down, a desk may give out any free time at its own clinic, so the person leaves with a sure time. Left out are the two emergency slots, which the nurse holds, the times with Dr. Hallam that Harrow End or Mossby holds, and the times at Mossby that Harrow End holds."
+       },
+       {
+        "do": "point_change",
+        "id": "p_none_into_cut_off",
+        "name": "Only held times into a cut-off desk",
+        "text": "While a clinic's desk is staffed and its line is down, other desks may give out only the times with Dr. Hallam that they hold there. In the afternoon, when nobody sits at Mossby, Harrow End gives out the times it holds there, and no other desk books into Mossby."
+       },
+       {
+        "do": "point_change",
+        "id": "p_silent_minute",
+        "text": "A booking from another desk is confirmed only once the clinic's own desk has it in its copy. If that desk does not answer, the clinic counts as cut off. No answer is needed for a time that the booking desk holds, be it with Dr. Hallam or, for Harrow End in the afternoon, at Mossby."
+       },
+       {
+        "do": "point_change",
+        "id": "p_every_desk",
+        "name": "Online, desks book for all clinics",
+        "text": "While the line is up, each of the four desks can book for all four clinics, except that in the afternoon only Harrow End books into Mossby. Left out are the emergency slots at eleven and at four, which the nurse gives away, and times that another desk holds."
+       },
+       {
+        "do": "point_change",
+        "id": "p_both_desks",
+        "name": "Online, all four desks book for them",
+        "text": "While the line is up, every desk books for Dr. Hallam and Ms. Orsi, except for times another desk holds; in the afternoon only Harrow End books Ms. Orsi's hours at Mossby. In an outage a cut-off desk books them at its own clinic, in the hours when they are there, and Harrow End and Mossby can also give out the times with Dr. Hallam that they hold."
+       },
+       {
+        "do": "point_change",
+        "id": "p_walk_in_outage",
+        "text": "When the line is down, a walk-in gets the next free time at that desk's own clinic that no other desk holds, today or on another day."
+       }
+      ],
+      "touches": [
+       "p_mossby_cover",
+       "p_any_free",
+       "p_none_into_cut_off",
+       "p_silent_minute",
+       "p_every_desk",
+       "p_both_desks",
+       "p_walk_in_outage"
+      ]
+     }
+    ],
+    "clash": "c_2",
+    "advise": "held_at_mossby",
+    "because": "Harrow End can then book into Mossby even after a bad morning, and Mossby's desk cannot give out the same time if its line is down the next day.",
+    "id": "q_6eee0783e9da",
+    "basis_rev": 23,
+    "touches": [
+     "p_mossby_cover",
+     "p_none_into_cut_off",
+     "p_silent_minute",
+     "p_any_free",
+     "p_every_desk",
+     "p_both_desks",
+     "p_walk_in_outage"
+    ]
+   },
+   {
+    "kind": "clash",
+    "ask": "Harrow End booked for Mossby yesterday, and today Mossby's line is down. How is no time given out twice?",
+    "why": "You said Mossby's computer may be off while Harrow End books there in the afternoon, so on a cut-off morning Mossby's desk could give out a time that is already taken, and nobody may ever be booked twice.",
+    "options": [
+     {
+      "id": "machine_on",
+      "label": "Mossby's machine stays on all day",
+      "says": "Mossby's desk has every afternoon booking and can give out any free time the next morning, but Harrow End cannot book freely into Mossby on an afternoon when Mossby's line or machine is down.",
+      "changes": [
+       {
+        "do": "point_change",
+        "id": "p_mossby_mornings",
+        "name": "Mossby: staff mornings, machine always",
+        "text": "Mossby has one receptionist, who works mornings only, and in the afternoon nobody sits at the desk. The machine there stays on day and night, so it takes in every booking made for Mossby."
+       },
+       {
+        "do": "point_change",
+        "id": "p_mossby_cover",
+        "name": "Harrow End covers Mossby's afternoons",
+        "text": "In the afternoon Mossby's phone rings in Harrow End, and Harrow End books into Mossby. Any time that Mossby's desk could also give out is promised only once Mossby's machine has the booking."
+       },
+       {
+        "do": "point_change",
+        "id": "p_none_into_cut_off",
+        "name": "Only held times into a cut-off desk",
+        "text": "While a clinic's line is down, other desks may give out only the times they hold there, such as those with Dr. Hallam. This is also true for Mossby in the afternoon, when nobody sits at its desk."
+       },
+       {
+        "do": "point_change",
+        "id": "p_silent_minute",
+        "name": "The clinic's own machine answers first",
+        "text": "A booking from another desk is confirmed only once the machine of the clinic where the time is has it in its copy. If that machine does not answer, the clinic counts as cut off. No answer is needed for a time that the booking desk holds."
+       },
+       {
+        "do": "point_change",
+        "id": "p_cloud_confirms",
+        "name": "The first desk to book gets the time",
+        "text": "While the line is up, a desk promises a time only once the booking is confirmed. If two desks pick the same time, the machine of the clinic where the time is gives it to the first and tells the other at once to choose another."
+       },
+       {
+        "do": "unlink",
+        "point": "p_cloud_confirms",
+        "on": "p_mossby_cover"
+       },
+       {
+        "do": "unlink",
+        "point": "p_none_into_cut_off",
+        "on": "p_mossby_cover"
+       }
+      ],
+      "touches": [
+       "p_mossby_mornings",
+       "p_mossby_cover",
+       "p_none_into_cut_off",
+       "p_silent_minute",
+       "p_cloud_confirms"
+      ]
+     },
+     {
+      "id": "own_times",
+      "label": "Mossby keeps some times for itself",
+      "says": "Mossby's computer may be off and Harrow End can still book there, but on such a morning Mossby has only a few times to give out, and callers in the afternoon cannot have those.",
+      "changes": [
+       {
+        "do": "point_add",
+        "id": "p_mossby_own",
+        "area": "a_outages",
+        "name": "Mossby keeps some times for itself",
+        "text": "Some times at Mossby may be given out only by Mossby's own desk, never by Harrow End or another desk. They are there for mornings when the line is down and the bookings from the afternoon before have not arrived."
+       },
+       {
+        "do": "point_change",
+        "id": "p_any_free",
+        "name": "Cut off, a desk gives times it is sure of",
+        "text": "When the line is down, a desk may give out any free time at its own clinic, except the two emergency slots and the times with Dr. Hallam that Harrow End or Mossby holds. If Mossby is missing bookings from an afternoon, it gives out only the times it keeps for itself."
+       },
+       {
+        "do": "point_change",
+        "id": "p_mossby_cover",
+        "name": "Harrow End covers Mossby's afternoons",
+        "text": "In the afternoon Mossby's phone rings in Harrow End. Harrow End can then book into Mossby even though nobody sits there and the computer may be off, but never the times that Mossby keeps for itself."
+       },
+       {
+        "do": "point_change",
+        "id": "p_walk_in_outage",
+        "name": "Walk-ins get free times offline too",
+        "text": "When the line is down, a walk-in gets the next time that the desk may give out at its own clinic, today or on another day. At Mossby, while afternoon bookings are missing, that is the next of the times it keeps for itself."
+       },
+       {
+        "do": "link",
+        "point": "p_mossby_own",
+        "on": "p_mossby_cover",
+        "why": "If Harrow End did not book for Mossby in the afternoon, Mossby would miss no bookings and need no times of its own."
+       }
+      ],
+      "touches": [
+       "p_any_free",
+       "p_mossby_cover",
+       "p_walk_in_outage"
+      ]
+     }
+    ],
+    "clash": "c_3",
+    "advise": "machine_on",
+    "because": "Mossby's desk can then give out any free time in its own house, as you wanted, and cannot run out of a small set of times while people are waiting.",
+    "id": "q_cdd3af095b5f",
+    "basis_rev": 26,
+    "touches": [
+     "p_mossby_mornings",
+     "p_mossby_cover",
+     "p_none_into_cut_off",
+     "p_silent_minute",
+     "p_cloud_confirms",
+     "p_any_free",
+     "p_walk_in_outage"
+    ]
+   },
+   {
+    "kind": "choice",
+    "ask": "The machine at one of your clinics breaks in the middle of the morning. How does the day go on there?",
+    "why": "You said the day has to go on anyway, and since the board's decision it rests on machines in your own rooms, so your promise of a firm time for every caller now hangs on what happens when one of them breaks.",
+    "options": [
+     {
+      "id": "second_machine",
+      "label": "A second machine takes over at once",
+      "says": "The desk goes on giving firm times as if nothing had happened, but you buy and look after two machines in each clinic, eight in all.",
+      "changes": [
+       {
+        "do": "point_add",
+        "id": "p_second_machine",
+        "area": "a_cloud",
+        "name": "Two machines stand in every clinic",
+        "text": "Each of the four clinics has two machines. If one breaks, the other takes over at once and the desk goes on booking, with the line up or down."
+       },
+       {
+        "do": "point_change",
+        "id": "p_two_disks",
+        "name": "Each booking is saved on both machines",
+        "text": "A booking counts as confirmed only once both machines in the clinic have saved it. If one breaks during an outage, the other still has the bookings that no other clinic has yet. While one is broken, the other confirms alone."
+       },
+       {
+        "do": "point_change",
+        "id": "p_refill_machine",
+        "name": "A new machine fills up from its twin",
+        "text": "When one of a clinic's two machines is replaced, the new one fetches all bookings from the one still running. The desk goes on booking meanwhile, and the new machine can take over only once it has everything."
+       },
+       {
+        "do": "link",
+        "point": "p_second_machine",
+        "on": "p_firm_time",
+        "why": "If a caller could be told to try again later, a clinic could manage with one machine."
+       },
+       {
+        "do": "link",
+        "point": "p_two_disks",
+        "on": "p_second_machine",
+        "why": "Without a second machine in the clinic, there would be no other place there to save each booking."
+       }
+      ],
+      "touches": [
+       "p_two_disks",
+       "p_refill_machine"
+      ]
+     },
+     {
+      "id": "one_spare",
+      "label": "One spare for all, paper until it runs",
+      "says": "You buy one extra machine instead of four, but until it is brought over and running, that desk can give nobody a new time.",
+      "changes": [
+       {
+        "do": "point_add",
+        "id": "p_one_spare",
+        "area": "a_cloud",
+        "name": "One spare machine for four clinics",
+        "text": "One spare machine stands ready in one of the clinics. When a machine breaks, the spare is brought over and takes its place."
+       },
+       {
+        "do": "point_add",
+        "id": "p_paper_day",
+        "area": "a_cloud",
+        "name": "A paper list carries the day",
+        "text": "Every morning each clinic prints its bookings for the day. If its machine breaks, the desk receives the booked people from that list and gives out no new times until the spare runs. The list is destroyed in the clinic at the end of the day."
+       },
+       {
+        "do": "point_change",
+        "id": "p_firm_time",
+        "name": "Firm time, unless a machine breaks",
+        "text": "Whoever rings gets a firm time during that same call, whether the line is up or down. Only while a clinic's machine is broken does its desk give no times, and it asks the caller to ring another clinic or try again later."
+       },
+       {
+        "do": "point_change",
+        "id": "p_walk_in",
+        "name": "Next free time once the machine runs",
+        "text": "Someone who walks in without a booking gets the next free time, or a time on another day if there is none left today. While the clinic's machine is broken, they have to wait for a time until the spare runs."
+       },
+       {
+        "do": "point_change",
+        "id": "p_hallam_callers",
+        "name": "Any working desk books for Hallam",
+        "text": "Someone who wants Dr. Hallam gets a firm time with Dr. Hallam during the call, whichever of the four clinics they ring, with the line up or down. The one exception is a desk whose machine is broken."
+       },
+       {
+        "do": "link",
+        "point": "p_paper_day",
+        "on": "p_one_spare",
+        "why": "If a second machine took over at once, no desk would need a paper list to get through the day."
+       }
+      ],
+      "touches": [
+       "p_firm_time",
+       "p_walk_in",
+       "p_hallam_callers"
+      ]
+     }
+    ],
+    "advise": "second_machine",
+    "because": "You want every caller to have a firm time there and then, and with a single spare that promise breaks each time a machine does.",
+    "id": "q_dfe13d2eb5d3",
+    "basis_rev": 29,
+    "touches": [
+     "p_two_disks",
+     "p_refill_machine",
+     "p_firm_time",
+     "p_walk_in",
+     "p_hallam_callers"
+    ]
+   }
+  ],
+  "doing": [
+   {
+    "id": "d_ea3f3c6aee44",
+    "what": "drafts",
+    "since": "2026-12-29T06:50:28Z"
+   }
+  ],
+  "rounds": 24,
+  "tools": {
+   "pictures": {
+    "on": false,
+    "why": "Pictures for a design are off in Settings.",
+    "why_code": {
+     "code": "lab.pictures.off",
+     "values": {}
+    }
+   },
+   "search": {
+    "on": false,
+    "why": "Looking things up for a design is off in Settings.",
+    "why_code": {
+     "code": "lab.search.off",
+     "values": {}
+    }
+   }
+  },
+  "last": {
+   "id": "r_942b094b2340",
+   "n": 24,
+   "at": "2026-12-29T06:50:28Z",
+   "source": "keep",
+   "changed": [
+    {
+     "id": "p_screen_locks",
+     "what": "out"
+    }
+   ]
+  },
+  "trouble": {
+   "what": "drafts",
+   "reason": "the walk is over"
+  }
+ }
+}
