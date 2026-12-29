@@ -33,6 +33,8 @@ three weeks, whatever is entered in between, and says what it leaves out. Under 
   in the other in the same commit, with its case.
 - **A rule is read before there is a record.** A field that is not there, a limit that is no number, a day that is no
   day are found when the rule is written, not on the day of the first entry.
+- **A rhythm with a day it begins on** (`begins`) counts from that day until a turn is noted as done: the first turn on or after the
+  day it was told. Turns before that are not late; where nobody can note one, or the day was only her idea, a turn is over when it is past.
 - What is not known adds nothing and is counted as missing; when nothing of a sum is known the figure is not known.
   It never becomes 0. A day that is moved too far to be one is not known either.
 - `parts` is what each record behind a sum brings, in the order of `records`; it is left out when one of them says
@@ -89,8 +91,11 @@ the project keeps: one record or one field from a file, another program or anoth
 
 `pages/stand.py` asks the reader once, while the person still talks (surface `stand`), with the instructions in
 `pages/stand.md`: the study's `stand3.md`, which now also asks for `region`, `readings`, `passed`, `careful`, `start` and
-`states`. **The longer text has not been tried with a real model yet**: the tests use kept answers.
+`states`. `begins` beside a rhythm and `done` on a kind. The tests use kept answers.
 
+- **Tried with a real model** (29 December 2026, seven invented talks in English, German and Arabic, `claude_code` on the plan): seven
+  sets, none with a fault left. A rhythm whose first day was told names it in 4 of 4, and each day was then filled in right in the three that were
+  filled. `done` stands in 4 sets, and never on another yes ("refunded", "spare key", "left-handed"). 14 calls in all, six of them for filling five of the sets.
 - What can mean only one thing is read as that: one order or condition without its list, an empty word that may be left
   out. She never signs: `signed`, `was` and `retired` are not taken from her.
 - `faults` finds what cannot hold, in words she is told: all of `own/check.py`; an answer that is not there, that no rule
