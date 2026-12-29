@@ -89,7 +89,7 @@ def devices(host: PeerHost) -> Reply:
         "peers": [_peer(host, row) for row in host.registry.rows()],
         "pending": [host.pending_view(record) for record in host.pairings.pending()],
         "beacon": {"on": host.beacon, "url": f"{base}/m/" if host.beacon and base else None},
-        "overlay": {"state": host.overlay().state},
+        "overlay": {"state": host.overlay(told=True).state},
         "listener": {
             "up": bound is not None,
             "address": bound[0] if bound else None,
