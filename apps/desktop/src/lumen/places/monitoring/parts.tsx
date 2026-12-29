@@ -29,6 +29,8 @@ import { headWords, shareWord } from "./words";
 
 export interface FaceProps {
   across: UsageAcross;
+  /** The ways were known when the page came: it stands there from its first picture on. */
+  atOnce: boolean;
   now: number;
   /** Px of the window. */
   w: number;
@@ -142,6 +144,7 @@ export function Door({ to, door, className, label, style, children, ...rest }: {
 export function Monitoring({ Face, seat }: { Face: ComponentType<FaceProps>; seat: ReactNode }) {
   const ways = useAround((s) => s.ways);
   const old = useAround((s) => s.waysOld);
+  const [atOnce] = useState(ways !== null);
   const stack = useViews((s) => s.stack);
   const back = useViews((s) => s.back);
   const now = useNow();
@@ -163,7 +166,7 @@ export function Monitoring({ Face, seat }: { Face: ComponentType<FaceProps>; sea
       <h1 className="lm-monitoring__title">{t("monitoring.title")}</h1>
       <div className="lm-monitoring__face">
         {seat}
-        {ways ? <Face across={ways} now={now} w={w} h={h} grown={grown} bottom={h - dock - FOOT_AT - foot} mirror={mirror} /> : old ? <Refused /> : <Reading />}
+        {ways ? <Face across={ways} atOnce={atOnce} now={now} w={w} h={h} grown={grown} bottom={h - dock - FOOT_AT - foot} mirror={mirror} /> : old ? <Refused /> : <Reading />}
       </div>
       {open && ways ? (
         <div key={stack.length} className="lm-monitoring__deep" style={open.from ? ({ transformOrigin: `${open.from[0]}px ${open.from[1]}px` } as CSSProperties) : undefined}>

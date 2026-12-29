@@ -42,6 +42,13 @@ export async function monitoring(ways: UsageAcross = LIFE) {
 export const page = () => document.querySelector<HTMLElement>('[data-page="monitoring"]')!;
 export const door = (name: string) => page().querySelector<HTMLElement>(`[data-door="${name}"]`)!;
 export const click = (el: Element) => act(async () => void fireEvent.click(el));
+/** To Home, and back to a page that is made anew. */
+export async function again(): Promise<void> {
+  await act(async () => void (window.location.hash = "#home"));
+  await waitFor(() => expect(page()).toBeNull());
+  await act(async () => void (window.location.hash = "#monitoring"));
+  await waitFor(() => expect(page()).not.toBeNull());
+}
 export const WAY = "way:plan:claude_code:acc_default";
 
 /** Everything as at the start of the window, and a daemon that answers. */

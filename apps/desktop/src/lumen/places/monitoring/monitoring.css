@@ -387,6 +387,10 @@
 
 [data-lumen] .lm-monitoring__lanelist > li {
   position: absolute;
+}
+
+/* those that were there with the page come in with it; whoever comes later, comes by itself */
+[data-lumen] .lm-monitoring__lanelist > li:not([data-with-page]) {
   animation: lm-monitoring-comes 0.5s var(--lm-monitoring-ease) calc(var(--lm-i) * 50ms) backwards;
 }
 

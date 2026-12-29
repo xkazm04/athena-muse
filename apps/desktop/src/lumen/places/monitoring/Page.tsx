@@ -69,7 +69,7 @@ function Her() {
 
 const weightOf = (way: UsageWay, now: number) => (needs(way) ? "needs" : idle(way, now) ? "idle" : "calm");
 
-function Lanes({ across, now, w, h, grown, bottom: foot, mirror }: FaceProps) {
+function Lanes({ across, atOnce, now, w, h, grown, bottom: foot, mirror }: FaceProps) {
   const [scale, setScale] = useState<ScaleKey>("week");
   const [saying, setSaying] = useState(0);
   const [need, setNeed] = useState<Record<HalfKey, number>>({ plan: 0, key: 0 });
@@ -120,6 +120,7 @@ function Lanes({ across, now, w, h, grown, bottom: foot, mirror }: FaceProps) {
           key={half}
           half={half}
           ways={ways}
+          atOnce={atOnce}
           scale={scale}
           now={now}
           mirror={mirror}
@@ -153,6 +154,7 @@ function useFonts(): number {
 interface HalfProps {
   half: HalfKey;
   ways: UsageWay[];
+  atOnce: boolean;
   scale: ScaleKey;
   now: number;
   mirror: boolean;
@@ -168,11 +170,13 @@ interface HalfProps {
   onNeed(px: number): void;
 }
 
-function Half({ half, ways, scale, now, mirror, w, h, grown, ly, top, bottom, axis, names, onNeed }: HalfProps) {
+function Half({ half, ways, atOnce, scale, now, mirror, w, h, grown, ly, top, bottom, axis, names, onNeed }: HalfProps) {
   const id = useId().replace(/[^\w-]/g, "");
   const [first, setFirst] = useState(0);
   const ledger = useWatch((s) => s.ledger);
   const list = useRef<HTMLUListElement>(null);
+  const withPage = useRef(atOnce);
+  useEffect(() => void (withPage.current = false), []);
   const from = first < ways.length ? first : 0;
   const highs = highsOf(ways.slice(from).map((way) => weightOf(way, now)), bottom - top, grown);
   const n = highs.length;
@@ -223,7 +227,7 @@ function Half({ half, ways, scale, now, mirror, w, h, grown, ly, top, bottom, ax
           </svg>
           <ul ref={list} className="lm-monitoring__lanelist" aria-label={t(`monitoring.half.${half}`)}>
             {shown.map((way, i) => (
-              <Row key={way.id} way={way} scale={scale} now={now} i={i} last={i > 0 && i === shown.length - 1} tight={tight[i]!} shared={called.indexOf(calledOf(way)) !== called.lastIndexOf(calledOf(way))} style={{ insetInlineStart: start - 12, inlineSize: across + 24, insetBlockStart: tops[i]!, blockSize: highs[i]! }} names={{ from: names.from - start + 12, wide: names.wide }} />
+              <Row key={way.id} way={way} scale={scale} now={now} i={i} last={i > 0 && i === shown.length - 1} tight={tight[i]!} withPage={withPage.current} shared={called.indexOf(calledOf(way)) !== called.lastIndexOf(calledOf(way))} style={{ insetInlineStart: start - 12, inlineSize: across + 24, insetBlockStart: tops[i]!, blockSize: highs[i]! }} names={{ from: names.from - start + 12, wide: names.wide }} />
             ))}
           </ul>
           <Days scale={scale} axis={axis} grown={grown} under={under + 6} />
@@ -290,12 +294,15 @@ interface RowProps {
   tight: boolean;
   /** Another in its half is called the same: it says on which computer it is. */
   shared: boolean;
+  /** It stood there when the page came in, and came in with it. */
+  withPage: boolean;
   style: CSSProperties;
   names: { from: number; wide: number };
 }
 
 /** What a lane is called, its figure and where it is used now; and what it keeps to itself until it is pointed at. */
-function Row({ way, scale, now, i, last, tight, shared, style, names }: RowProps) {
+function Row({ way, scale, now, i, last, tight, shared, withPage, style, names }: RowProps) {
+  const [still] = useState(withPage);
   const limit = limitFor(way, scale);
   const share = way.kind === "plan" && way.state === "ok" && limit && limit !== firstOf(way) ? shareOf(limit) : null;
   // the figure is of the limit that is drawn, which is not always the one that ends first
@@ -304,7 +311,7 @@ function Row({ way, scale, now, i, last, tight, shared, style, names }: RowProps
   const tells = <Devices way={way} shared={shared} tight={tight} />;
   const needed = need ? <span className="lm-monitoring__need">{need}</span> : null;
   return (
-    <li data-room={way.room} data-lit={lit(way) ? "" : undefined} data-idle={idle(way, now) ? "" : undefined} style={{ ...style, "--lm-i": i } as CSSProperties}>
+    <li data-room={way.room} data-lit={lit(way) ? "" : undefined} data-idle={idle(way, now) ? "" : undefined} data-with-page={still ? "" : undefined} style={{ ...style, "--lm-i": i } as CSSProperties}>
       <Door to={{ kind: "way", id: way.id }} door={`way:${way.id}`} className="lm-monitoring__lane" label={t("monitoring.open", { way: nameOf(way), how: [`${figure} ${of}`.trim(), need, ...tell].filter(Boolean).join(comma()) })}>
         <span className="lm-monitoring__lanename" data-tight={tight ? "" : undefined} style={{ insetInlineStart: names.from, inlineSize: names.wide }}>
           <span>

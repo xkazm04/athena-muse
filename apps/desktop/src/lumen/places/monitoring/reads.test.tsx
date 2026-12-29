@@ -1,6 +1,6 @@
 // What Monitoring asks the daemon for, how much of it and when: never the same thing twice, and what only a whole view
 // shows only once one is opened.
-import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../../lib/api";
 import type { UsageReading } from "../../../lib/contract";
@@ -8,7 +8,7 @@ import { tidy } from "../../../testing/tidy";
 import { useAround } from "../../around/store";
 import { across, inHours, plan, week } from "../../around/testing/around";
 import { loadReadings, useWatch } from "./store";
-import { begin, click, door, monitoring, WAY } from "./testing/page";
+import { again, begin, click, door, monitoring, WAY } from "./testing/page";
 
 vi.mock("../../../lib/api");
 vi.mock("../../../lib/windows");
@@ -17,7 +17,6 @@ vi.mock("../../../lib/daemon", async (real) => (await import("../../../testing/q
 beforeEach(begin);
 tidy();
 
-const go = (hash: string) => act(async () => void (window.location.hash = hash));
 const press = (el: Element) => act(async () => void fireEvent.pointerDown(el));
 const days = () => vi.mocked(api.usageHistory).mock.calls.map(([source, , n]) => [source, n]);
 const mine = () => days().flatMap(([source, n]) => (source === "plan:claude_code:acc_default" ? [n] : []));
@@ -44,9 +43,7 @@ describe("the readings of a limit", () => {
 
   it("are not asked for again on the next visit, but as soon as the limit was read once more", async () => {
     await monitoring();
-    await go("#home");
-    await go("#monitoring");
-    await waitFor(() => expect(door(WAY)).not.toBeNull());
+    await again();
     expect(mine()).toEqual([15]);
     await act(async () => useAround.setState({ ways: across([plan({ windows: [week({ read_at: inHours(0) })] })]) }));
     expect(mine()).toEqual([15, 15]);

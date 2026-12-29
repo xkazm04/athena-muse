@@ -5,10 +5,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../../lib/api";
 import { openShell } from "../../../testing/shell";
 import { tidy } from "../../../testing/tidy";
+import { useAround } from "../../around/store";
 import { across, inHours, key, plan, there, week } from "../../around/testing/around";
 import { cafe } from "../../home/testing/homes";
 import { setLocale } from "../../locale/t";
-import { ACCOUNTS, begin, click, door, LEDGER, monitoring, out, page, routine, SETTINGS, studio, WAY } from "./testing/page";
+import { ACCOUNTS, again, begin, click, door, LEDGER, monitoring, out, page, routine, SETTINGS, studio, WAY } from "./testing/page";
 
 vi.mock("../../../lib/api");
 vi.mock("../../../lib/windows");
@@ -208,4 +209,16 @@ it("counts no call that no account paid for", async () => {
   expect(page().textContent).toContain("December 2026: 1 call");
   expect(page().textContent).not.toMatch(/4[01] calls/);
   expect(page().textContent).toContain("Counted on this computer");
+});
+
+it("brings the lanes in with the page, and one that comes later by itself", async () => {
+  const cameWith = (el: Element) => el.closest("li")!.hasAttribute("data-with-page");
+  const withPage = (of: "plan" | "key") => lanes(of).map(cameWith);
+  await monitoring();
+  expect(withPage("plan")).toEqual([false, false, false]); // the ways were waited for: the page stood there before them
+  await again();
+  expect(withPage("plan")).toEqual([true, true, true]);
+  await act(async () => useAround.setState({ ways: across([out, studio, key(), key({ id: "dev_laptop/key:anthropic", on: [there()] })]) }));
+  expect(withPage("plan")).toEqual([true, true]);
+  expect([door("way:key:anthropic"), door("way:dev_laptop/key:anthropic")].map(cameWith)).toEqual([true, false]);
 });
