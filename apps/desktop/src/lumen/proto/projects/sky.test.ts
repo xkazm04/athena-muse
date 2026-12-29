@@ -106,6 +106,48 @@ describe("the whole sky", () => {
   });
 });
 
+describe("the figures", () => {
+  const bare = (life: readonly Group[], w: number, h: number, mirror = false) => skyOf(life, places(KINDS), w, h, mirror, () => null);
+  const letters = (px: number | null) => (px ? document.documentElement.style.setProperty("--fs-md", `${px}px`) : document.documentElement.style.removeProperty("--fs-md"));
+  afterEach(() => letters(null));
+
+  it.each([null, 19])("lie on no other one, not on her and in the window, each with its name (letters %s)", (px) => {
+    letters(px);
+    for (const [w, h] of WINDOWS)
+      for (const mirror of [false, true]) {
+        const parts = bare(LIFE, w, h, mirror);
+        for (const [i, p] of parts.entries()) {
+          expect(parts.slice(i + 1).filter((q) => over(p.cell, q.cell)).map((q) => `${p.name} ${q.name}`)).toEqual([]);
+          expect(p.cell.x).toBeGreaterThanOrEqual(0);
+          expect(p.cell.x + p.cell.w).toBeLessThanOrEqual(w);
+          expect(p.cell.y).toBeGreaterThanOrEqual(topOf(h));
+          expect(p.cell.y + p.cell.h).toBeLessThanOrEqual(lineOf(h));
+          const { rings } = shapeOf(p);
+          for (const [x, y] of rings.flat()) expect(over({ x, y, w: 0, h: 0 }, p.cell, -1)).toBe(true);
+        }
+      }
+  });
+
+  it("are larger with more projects, and stand in no rows", () => {
+    const parts = bare(LIFE, 1440, 900);
+    const wide = (name: string) => parts.find((p) => p.name === name)!.box.w;
+    expect(wide("Home")).toBeGreaterThan(wide("Music") * 1.1);
+    expect(wide("Music")).toBeGreaterThan(wide("Study") * 1.1);
+    expect(new Set(parts.map((p) => Math.round((p.cell.y + p.cell.h / 2) / 12))).size).toBeGreaterThan(6);
+  });
+
+  it("stay where one learnt them: with a few more projects none moves, with many more none leaves its place", () => {
+    const middles = (life: readonly Group[]) => bare(life, 1440, 900).map((p) => [p.cell.x + p.cell.w / 2, p.cell.y + p.cell.h / 2] as const);
+    const was = middles(LIFE);
+    expect(middles(LIFE.map((g) => (g.name === "Home" ? { ...g, items: [...g.items, project("new")] } : g)))).toEqual(was);
+    const [cell] = cellsFor(KINDS.length, 1440, 900);
+    middles(LIFE.map((g) => (g.name === "Making" ? group("Making", 14) : g))).forEach(([x, y], i) => {
+      expect(Math.abs(x - was[i]![0])).toBeLessThan(cell!.w / 2);
+      expect(Math.abs(y - was[i]![1])).toBeLessThan(cell!.h / 2);
+    });
+  });
+});
+
 describe("a constellation from near", () => {
   const near = (n: number, w: number, h: number) => {
     const home = group("Home", n, 4);

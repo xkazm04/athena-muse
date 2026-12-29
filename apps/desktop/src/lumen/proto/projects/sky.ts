@@ -169,12 +169,16 @@ const LOWEST = 0.36;
 
 /** The places of a sky for `n` constellations, the first ones where the eye is: the middle, and near to her. There
  *  is none where she stands. */
-export function cellsFor(n: number, w: number, h: number, mirror = false): Box[] {
+export interface Cell extends Box {
+  /** It belongs to a column that hangs lower. */
+  low: boolean;
+}
+export function cellsFor(n: number, w: number, h: number, mirror = false): Cell[] {
   const [edge, top, ly] = [edgeOf(w) * 0.6, topOf(h), lineOf(h)];
   const her = herBox(w, h);
   for (const [columns, rows] of SKIES) {
     const high = (ly - top) / rows;
-    const all: (Box & { far: number })[] = [];
+    const all: (Cell & { far: number })[] = [];
     for (let r = 0; r < rows; r++) {
       // the lowest row, and with many rows the one over it too, is where she stands
       const last = rows > 1 && top + (r + 1) * high > her.y + high * 0.2;
@@ -186,27 +190,37 @@ export function cellsFor(n: number, w: number, h: number, mirror = false): Box[]
           const x = from + c * wide;
           // which place comes first is told by its row and column alone: it is the same in every window and with every size of letters
           const aside = last ? (s ? 1 - LOWEST : 0) + ((c + 0.5) / each) * LOWEST : (c + 0.5) / each;
-          all.push({ x, y: top + r * high, w: wide, h: high, far: Math.round(1e6 * Math.hypot(aside - 0.5, ((r + 0.5) / rows - 0.42) * 0.9)) });
+          all.push({ x, y: top + r * high, w: wide, h: high, low: (c + (last ? s : 0)) % 2 === 1, far: Math.round(1e6 * Math.hypot(aside - 0.5, ((r + 0.5) / rows - 0.42) * 0.9)) });
         }
       }
     }
     if (all.length < n && columns < 11) continue;
-    return all.sort((a, b) => a.far - b.far || a.x - b.x).map(({ x, y, w: wide, h: high }) => ({ x: mirror ? w - x - wide : x, y, w: wide, h: high }));
+    return all.sort((a, b) => a.far - b.far || a.x - b.x).map(({ x, y, w: wide, h: high, low }) => ({ x: mirror ? w - x - wide : x, y, w: wide, h: high, low }));
   }
   return [];
 }
 
-/** A figure is so much of its place; a kind with few projects is drawn a little smaller, one with many a little larger. */
-const FILLS = { w: 0.7, h: 0.93 };
-const SMALL = 0.8;
-const LARGE = 1.12;
-const MANY = 12;
-/** So much of the free room in its place a figure may lean to one side, and so many degrees it is turned at most: nothing
- *  in a sky stands upright. */
-const LEAN = 0.9;
+/** A figure of the middle size is so much of its place. */
+const FILLS = { w: 0.7, h: 1.12 };
+/** A kind with so many projects or more is drawn so large. In steps: a sky does not stir with every project. */
+const SIZES = [
+  [10, 1.3],
+  [6, 1.06],
+  [3, 0.86],
+  [0, 0.68],
+] as const;
+/** Every other column hangs so much of a row lower, and each figure leans so much of its place to one side and is turned
+ *  by so many degrees at most: nothing in a sky stands in rows or upright. */
+const HANGS = 0.3;
+const LEAN = 0.24;
 const TILT = 11;
+/** So much stays free between two constellations; and those that find no room are drawn so much smaller, and with them those that have fewer projects. */
+const BETWEEN_PX = 20;
+const LESS = 0.96;
+/** Of two that are of one size by their projects, the one with more room is at most so many times as large. */
+const ALIKE = 1.2;
 /** The name of a constellation, and the space over it. */
-const TITLE_PX = 32;
+const TITLE_PX = 36;
 
 /** Projects without a kind stand loose, spread evenly however many they are, and no line joins them. */
 const looseAt = (n: number): Point[] => Array.from({ length: n }, (_, i) => [0.06 + 0.88 * ((0.3 + i * 0.7548776662) % 1), 0.08 + 0.84 * ((0.4 + i * 0.5698402909) % 1)] as const);
@@ -244,27 +258,85 @@ export const titleBox = ({ name, title }: Pick<Part, "name" | "title">): Box => 
   return { x: title.x - half, y: title.y - row * 0.7, w: half * 2, h: row * 1.4 };
 };
 
-/** The whole sky. `says` are the projects whose names have a place on it, the one that chooses its place first with the
- *  smallest number; null for a name that is not said. While they are `asked` for, a name may lie on a figure. */
-export function skyOf(groups: readonly Group[], places: readonly Place[], w: number, h: number, mirror: boolean, says: (item: Item) => number | null, asked = false): Part[] {
+/** Every kind near its place: as large as it has projects, hung and leaned as its place says, and moved only as far as it
+ *  must to lie on no other one and not on her. */
+function layOut(groups: readonly Group[], places: readonly Place[], w: number, h: number, mirror: boolean): Part[] {
   const cells = cellsFor(places.length, w, h, mirror);
-  const title = inLetters(TITLE_PX);
-  const parts = groups.flatMap((group): Part[] => {
+  const [title, gap, her] = [inLetters(TITLE_PX), inLetters(BETWEEN_PX), herBox(w, h)];
+  const wall = { x: edgeOf(w) * 0.6, y: topOf(h) + 6, r: w - edgeOf(w) * 0.6, b: lineOf(h) - 8 };
+  const there = groups.flatMap((group) => {
     const i = places.findIndex((p) => p.name === group.name);
     const cell = cells[i];
     if (!cell) return [];
     const { figure } = places[i]!;
-    const size = SMALL + (LARGE - SMALL) * Math.min(1, group.items.length / MANY);
-    const wide = Math.min(cell.w * FILLS.w, ((cell.h * FILLS.h - title) * FIELD.w) / FIELD.h) * size;
-    const high = (wide * FIELD.h) / FIELD.w;
-    // nothing in a sky stands in rows: each leans into the room that is free in its place
-    const lean = (v: string) => 0.5 + (chance(`${v} ${i}`) - 0.5) * LEAN;
-    const box = { x: cell.x + (cell.w - wide) * lean("x"), y: cell.y + Math.max(0, cell.h - high - title) * lean("y"), w: wide, h: high };
     const tilt = figure ? (chance(`tilt ${i}`) - 0.5) * 2 * TILT : 0;
-    // its name stands under the lowest of its joints, however it is turned
-    const low = figure ? Math.max(...figureOf(figure).joints.map((p) => placeIn(box, tilt)(p)[1])) : box.y + high;
-    return [{ name: group.name, figure, cell, box, tilt, title: { x: box.x + wide / 2, y: Math.min(low + title * 0.62, cell.y + cell.h - title * 0.3) }, stars: starsOf(group.items, figure, box, tilt) }];
+    const size = SIZES.find(([n]) => group.items.length >= n)![1];
+    const wide = Math.min(cell.w * FILLS.w, ((cell.h * FILLS.h - title) * FIELD.w) / FIELD.h) * size;
+    const lean = (v: string) => (chance(`${v} ${i}`) - 0.5) * LEAN;
+    const middle = [cell.x + cell.w * (0.5 + lean("x") * (mirror ? -1 : 1)), cell.y + cell.h * (0.5 + lean("y") + (cell.low ? HANGS : -HANGS) / 2)] as const;
+    // what it takes of the sky round its middle when it is one px wide: the thing as it is turned
+    const one = { x: 0, y: 0, w: 1, h: FIELD.h / FIELD.w };
+    const spots = figure ? [...figureOf(figure).joints, ...figureOf(figure).rings.flat()].map(placeIn(one, tilt)) : [[0, 0], [1, one.h]] as const;
+    const [xs, ys] = [spots.map((p) => p[0]), spots.map((p) => p[1])];
+    const takes = { l: Math.min(...xs), r: Math.max(...xs), t: Math.min(...ys), b: Math.max(...ys) };
+    return [{ group, figure, tilt, size, wide, middle, takes, half: titleBox({ name: group.name, title: { x: 0, y: 0 } }).w / 2 }];
   });
+  let rooms: Box[] = [];
+  const wides = there.map((x) => x.wide);
+  for (let tries = 0; tries < 60; tries++) {
+    rooms = there.map(({ takes, middle, half }, i) => {
+      const is = wides[i]!;
+      const [rw, rh] = [Math.max((takes.r - takes.l) * is, half * 2) + gap, (takes.b - takes.t) * is + title + gap];
+      return { x: middle[0] - rw / 2, y: middle[1] - rh / 2, w: rw, h: rh };
+    });
+    const tight = settle(rooms, wall, her);
+    if (!tight.size) break;
+    for (const i of tight) wides[i]! *= LESS;
+    // and none is larger than one that has more projects
+    there.forEach((x, i) => (wides[i] = Math.min(wides[i]!, ...there.flatMap((y, k) => (y.size > x.size ? [wides[k]!] : y.size === x.size ? [wides[k]! * ALIKE] : [])))));
+  }
+  return there.map(({ group, figure, tilt, takes }, i): Part => {
+    const room = rooms[i]!;
+    const wide = wides[i]!;
+    const x = room.x + room.w / 2 - ((takes.l + takes.r) / 2) * wide;
+    const y = room.y + gap / 2 - takes.t * wide;
+    const box = { x, y, w: wide, h: (wide * FIELD.h) / FIELD.w };
+    return { name: group.name, figure, cell: room, box, tilt, title: { x: room.x + room.w / 2, y: room.y + room.h - gap / 2 - title * 0.38 }, stars: starsOf(group.items, figure, box, tilt) };
+  });
+}
+
+/** Moves boxes that lie on each other apart, each as little as it must, inside the walls and off her. Those that
+ *  still lie on another one in the end have no room. */
+function settle(boxes: Box[], wall: { x: number; y: number; r: number; b: number }, her: Box): Set<number> {
+  const tight = new Set<number>();
+  for (let turn = 0; turn < 160; turn++) {
+    tight.clear();
+    const part = (i: number, b: Box, k?: number) => {
+      const a = boxes[i]!;
+      const [dx, dy] = [Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x), Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y)];
+      if (dx <= 0.5 || dy <= 0.5) return;
+      tight.add(i);
+      if (k !== undefined) tight.add(k);
+      const [along, far] = dx < dy ? (["x", dx] as const) : (["y", dy] as const);
+      const side = a[along] + (along === "x" ? a.w : a.h) / 2 < b[along] + (along === "x" ? b.w : b.h) / 2 ? -1 : 1;
+      a[along] += side * far * (k === undefined ? 1 : 0.5);
+      if (k !== undefined) b[along] -= side * far * 0.5;
+    };
+    for (let i = 0; i < boxes.length; i++) for (let k = i + 1; k < boxes.length; k++) part(i, boxes[k]!, k);
+    for (const [i, a] of boxes.entries()) {
+      part(i, her);
+      a.x = clamp(a.x, wall.x, Math.max(wall.x, wall.r - a.w));
+      a.y = clamp(a.y, wall.y, Math.max(wall.y, wall.b - a.h));
+    }
+    if (!tight.size) break;
+  }
+  return tight;
+}
+
+/** The whole sky. `says` are the projects whose names have a place on it, the one that chooses its place first with the
+ *  smallest number; null for a name that is not said. While they are `asked` for, a name may lie on a figure. */
+export function skyOf(groups: readonly Group[], places: readonly Place[], w: number, h: number, mirror: boolean, says: (item: Item) => number | null, asked = false): Part[] {
+  const parts = layOut(groups, places, w, h, mirror);
   const named = new Map(
     groups.flatMap((g) =>
       g.items.flatMap((item) => {
