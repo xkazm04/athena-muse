@@ -16,7 +16,7 @@ import { useAskHandler, useBackHandler, useStageHead } from "../../shell/api";
 import { inLetters, onLetters } from "../../theme/letters";
 import { focusPanel, openSheet, unfocus, useLayers } from "../../shell/state";
 import { failedThere, farOf, MILES, useAdding, LOOKS_MS } from "./adding";
-import { type Device, devicesOf, mayOf } from "./model";
+import { type Device, devicesOf, mayOf, stays } from "./model";
 import { addressHere, needsWords, roomWords, shareWords, sinceWords, stepWords } from "./words";
 
 /** The shell's layer a whole view stands on: Escape closes it as it closes every other. */
@@ -65,7 +65,8 @@ function useWindow(): { w: number; h: number; grow: number } {
 }
 
 export function usePage(): Page {
-  const view = useDevices((s) => s.view);
+  const [picks] = useState(stays);
+  const view = useDevices(picks);
   const problem = useDevices((s) => s.problem);
   const now = useNow();
   const size = useWindow();

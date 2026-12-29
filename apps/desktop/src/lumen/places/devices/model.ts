@@ -71,6 +71,26 @@ export function devicesOf(view: DevicesView | null, now: number): Device[] {
   return all.sort((a, b) => RANK[a.standing] - RANK[b.standing] || timeOf(b.seen) - timeOf(a.seen) || a.name.localeCompare(b.name));
 }
 
+/** What this page says of a view. Of a computer's reading, new every few seconds, that is its room, and whether it has a
+ *  battery (`formOf`); the figures are in Settings. */
+const saidOf = (view: DevicesView): string =>
+  JSON.stringify(view, (key, value: unknown) => {
+    if (key !== "vitals" || !value) return value;
+    const { room, slots, battery_pct } = value as Vitals;
+    return { room, slots, battery: typeof battery_pct === "number" };
+  });
+
+/** Picks the view out of the store, and stays with the one it has for as long as this page would say the same of both. */
+export function stays(): (state: { view: DevicesView | null }) => DevicesView | null {
+  let [last, said]: [DevicesView | null, string | null] = [null, null];
+  return ({ view }) => {
+    if (view === last) return last;
+    const now = view && saidOf(view);
+    if (now === null || now !== said) [last, said] = [view, now];
+    return last;
+  };
+}
+
 /** What waits for the person's answer or act. */
 export const waitsForYou = (d: Device): boolean => d.standing === "asking" || d.standing === "needs";
 /** Her light is in it. */
