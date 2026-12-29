@@ -13,6 +13,7 @@ import { localKey } from "../../../lib/local";
 import { Seat } from "../../her/Seat";
 import { useHer } from "../../her/store";
 import { t } from "../../locale/t";
+import { Later } from "../../motion/turns";
 import { onLetters } from "../../theme/letters";
 import { useHand } from "./hand";
 import type { Group, Item } from "./model";
@@ -70,7 +71,12 @@ export function ProjectsPlace() {
   };
   return (
     <Portfolio ground={ground} lengths={lengths} back={() => setNear(null)}>
-      {(board) => <Sky board={board} near={near} onNear={setNear} sky={sky} />}
+      {(board) => (
+        // the night, she and the line stand first; where every star and name stands is worked out in the picture after
+        <Later>
+          <Sky board={board} near={near} onNear={setNear} sky={sky} />
+        </Later>
+      )}
     </Portfolio>
   );
 }

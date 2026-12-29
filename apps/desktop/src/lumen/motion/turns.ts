@@ -6,7 +6,8 @@
 //   readBehind(there, read)   a read a page begins with: at once when nothing of it is there to show, else after standing.
 //   <Later order={2}>    a dear piece of a page that comes: not in the page's first picture, but in one of its own just
 //                        after, the lowest order first. On a page that stands already it is there at once. For pieces
-//                        whose room is kept without them (or by `room`), and never for words.
+//                        whose room is kept without them (or by `room`), and never for words one reads; the names
+//                        on the sky of all projects are part of its drawing and come with it.
 //
 // Who changes the page says so (passage.tsx): `pageGoes` when another one is wanted, `pageComes` when it was put there.
 // A page wanted meanwhile begins anew, and what waited goes on waiting for that one: a page that goes calls off what is
