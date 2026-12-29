@@ -1,4 +1,4 @@
-"""How the plans of a made-up life were used in the days before it is served (ADR NEXT-sp): a reading of every
+"""How the plans of a made-up life were used in the days before it is served (ADR 0197): a reading of every
 limit, as far back as readings are kept or as the life goes. All invented.
 
 `home_around.py` says how each plan stands at the moment it is filled and calls `put`, which reads each plan

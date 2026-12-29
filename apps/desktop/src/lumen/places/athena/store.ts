@@ -1,4 +1,4 @@
-// What Athena's page reads, each part by itself (ADR NEXT-sp): her journal, what she did in numbers day by day, what she
+// What Athena's page reads, each part by itself (ADR 0197): her journal, what she did in numbers day by day, what she
 // knows of the person, what she keeps for their projects and how the two of them work together; and one day whole, for as
 // many days as were opened. One that cannot be read is said where it belongs, and the rest stands. It is read again when a
 // turn ends, when a memory or the journal changes, and once a minute while the window is seen.

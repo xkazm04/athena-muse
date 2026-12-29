@@ -1,4 +1,4 @@
-// What Devices shows (ADR NEXT-sp): every device as one thing with a form, a name and how it is,
+// What Devices shows (ADR 0197): every device as one thing with a form, a name and how it is,
 // read from the mirror Settings keeps of `GET /devices`. Arithmetic only; the words are in words.ts.
 
 import type { DeviceKind, DevicesView, Grant, PeerView, PendingView } from "../../../lib/fleet";

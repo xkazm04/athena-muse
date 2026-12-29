@@ -1,4 +1,4 @@
-"""Shared by the tests of her readings and her journal (ADR NEXT-sp): an engine that is no stand-in, answers
+"""Shared by the tests of her readings and her journal (ADR 0197): an engine that is no stand-in, answers
 what a test gives it and can do something while it is asked."""
 
 from __future__ import annotations

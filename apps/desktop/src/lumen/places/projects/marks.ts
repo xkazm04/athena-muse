@@ -1,4 +1,4 @@
-// Which project the hand or a key means, where projects stand as small marks (ADR NEXT-sp). A mark need not be met: the
+// Which project the hand or a key means, where projects stand as small marks (ADR 0197). A mark need not be met: the
 // one nearest to the hand is the one that speaks, and an arrow goes to the nearest one in its direction. Pure.
 
 export interface Mark {

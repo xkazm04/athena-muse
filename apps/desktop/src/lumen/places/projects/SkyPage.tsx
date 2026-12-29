@@ -1,4 +1,4 @@
-// The sky (ADR NEXT-sp): one night over a horizon, and in it every project a star. A kind is a constellation in the
+// The sky (ADR 0197): one night over a horizon, and in it every project a star. A kind is a constellation in the
 // figure of an everyday thing, in its own place from day to day. A star is as bright as its project is alive, has rays
 // when it moved this week, and its road goes round it as far as it is walked; amber with eight rays waits for the
 // person, and says its name. There is one sky and one camera: going nearer, a constellation takes the window; nearer

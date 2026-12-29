@@ -464,7 +464,7 @@ DEVELOP_TABLES = ("develop_state",)
 RUN_TABLES = ("agent_runs",)
 #: A design worked on in Think lab and every round of it (ADR 0101), by `space_id`: erased with the space.
 LAB_TABLES = ("labs", "lab_rounds")
-#: How a project stands in her reading, and the person's word on it (ADR NEXT-sp): erased with the space.
+#: How a project stands in her reading, and the person's word on it (ADR 0197): erased with the space.
 READING_TABLES = ("project_readings",)
 #: The questions the person put to other makers' models, and what they said (ADR 0135): erased with the
 #: space. One asked in a build-up that is not signed yet has no project ("") until it is.
@@ -567,7 +567,7 @@ _ADDED = (
     ("spaces", "replay_bar", "INTEGER"),  # ADR 0055: the agreement it asks of a replay; NULL is the default
     ("ledger", "tag", "TEXT"),  # what a call was for within its surface (a report's layout marker); NULL none
     ("ledger", "effort", "TEXT"),  # how hard a program was asked to think (ADR 0135); NULL its default
-    # ADR NEXT-sp: the Claude account a call ran on; NULL on another engine and on a call from before this
+    # ADR 0197: the Claude account a call ran on; NULL on another engine and on a call from before this
     ("ledger", "account", "TEXT"),
     # ADR 0045: a report version's question and bound kinds (the layout catalogue's key), how each part
     # came to be there, why it was saved, whether a pin saved it, and the layout it reused; NULL on a
@@ -614,7 +614,7 @@ _ADDED = (
     ("pages", "dropped", "INTEGER"),  # 1: a try that did not open or a mend that made it worse; never shown
     ("spaces", "partner_sight", "INTEGER"),  # 0 closed to it, 1 opened by the person; NULL by its engine
     ("spaces", "character", "TEXT"),  # ADR NEXT-a (lumen.md): how its page wears Lumen, JSON; NULL is none
-    # ADR NEXT-sp (memory_told.py): the ids of the memories and exchanges she wrote it out of
+    # ADR 0197 (memory_told.py): the ids of the memories and exchanges she wrote it out of
     ("journal", "given", "TEXT NOT NULL DEFAULT '[]'"),
     ("project_readings", "given", "TEXT NOT NULL DEFAULT '[]'"),
     ("project_readings", "lost", "TEXT"),  # when her half went with one of them; NULL once she read it again

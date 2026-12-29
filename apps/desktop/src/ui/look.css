@@ -1,6 +1,6 @@
 /* The look's two attributes (ADR 0012), written by look.ts. Tokens only; tokens.css is not edited. */
 
-/* The text sizes (ADR NEXT-ts): standard is tokens.css, and each larger step raises every size, headings
+/* The text sizes (ADR 0196): standard is tokens.css, and each larger step raises every size, headings
    too. A size made from one of these (calc, --fs-grow) follows by itself. type.test.ts holds every type
    token to that; look.test.ts holds the steps. */
 :root[data-type-scale="large"] {

@@ -1,4 +1,4 @@
-// Settings (ADR NEXT-sp): one line to say what should change, and the control itself for an answer. Under it what matters
+// Settings (ADR 0197): one line to say what should change, and the control itself for an answer. Under it what matters
 // now, and everything there is by name. `#settings/<item>` opens the part an item is in.
 
 import { type CSSProperties, memo, type MutableRefObject, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";

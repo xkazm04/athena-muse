@@ -1,4 +1,4 @@
-// How she says what stands on her page (ADR NEXT-sp). She speaks in the first person, as on Home; a number stands with what
+// How she says what stands on her page (ADR 0197). She speaks in the first person, as on Home; a number stands with what
 // it counts, and what is not known is said.
 
 import type { AloneItem, Card, MemoryRow, SpaceSummary } from "../../../lib/contract";

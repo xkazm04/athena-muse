@@ -283,7 +283,7 @@ and the stored choice is shown again.
   sealed key always wins), and a delete that leaves the key behind says so
   ([ADR 0059](../adr/0059-engines-fail-closed.md)).
 - **Look.** `ui/look.ts` paints `data-theme` (through the theme's `applyTheme`), `data-type-scale`
-  and `data-motion` on the document; `ui/look.css` holds the two larger text sizes, which raise every step, headings too ([ADR NEXT-ts](../adr/NEXT-ts-three-text-sizes.md)), and the calm rule.
+  and `data-motion` on the document; `ui/look.css` holds the two larger text sizes, which raise every step, headings too ([ADR 0196](../adr/0196-three-text-sizes.md)), and the calm rule.
   Each window reads `/settings` at boot; a write
   publishes `{type: "settings", look}` and both windows repaint.
 - **Page.** `apps/desktop/src/lumen/settings/` ([lumen-settings.md](lumen-settings.md)); its Voice reads the

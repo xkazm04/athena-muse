@@ -1,4 +1,4 @@
-"""How much she did on her own on each day (GET /alone/days, ADR NEXT-sp): the same things a day's own reading
+"""How much she did on her own on each day (GET /alone/days, ADR 0197): the same things a day's own reading
 gives (`alone.done` within `journal.span`), counted and not told. It has no table: what is forgotten or erased
 is not counted either. A fact kept outside any project counts for none, whatever project it is about: its
 reading does not say which."""

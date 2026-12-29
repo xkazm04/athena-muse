@@ -302,7 +302,7 @@ CATALOGUE: tuple[Param, ...] = (
         60,
         "minutes",
     ),
-    # How the projects stand in her reading (ADR NEXT-sp): read by athena/portfolio/.
+    # How the projects stand in her reading (ADR 0197): read by athena/portfolio/.
     Param("portfolio_on", "Read your projects by herself, to say how each one stands", "flag", True),
     Param(
         "portfolio_quiet_min",

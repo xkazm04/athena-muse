@@ -16,7 +16,7 @@ export type Route =
   | { view: "many" }
   /** A project's own page: its name and brief, routines, sites, apps, agents, memory and erase. */
   | { view: "project"; id: string }
-  /** Athena's own page (ADR NEXT-sp): her portrait, or one of the four places it leads to. `id` is a day there
+  /** Athena's own page (ADR 0197): her portrait, or one of the four places it leads to. `id` is a day there
    *  (2026-12-28), an address kept from her book ("p3", "waiting"), or a project; `turn` one exchange of the day. */
   | AthenaRoute
   /** Think lab's door (ADR 0101): begin a design, and the designs there are. A design itself opens at its

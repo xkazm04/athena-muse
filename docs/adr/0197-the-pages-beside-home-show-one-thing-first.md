@@ -1,4 +1,4 @@
-# NEXT-sp - The pages beside Home each show one thing first
+# 0197 - The pages beside Home each show one thing first
 
 Status: accepted
 Date: 2026-12-29

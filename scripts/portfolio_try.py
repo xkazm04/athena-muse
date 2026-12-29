@@ -1,4 +1,4 @@
-"""Has a real model write pages of her journal and say where projects stand (ADR NEXT-sp), out of a made-up
+"""Has a real model write pages of her journal and say where projects stand (ADR 0197), out of a made-up
 life, and prints what came, how it keeps to what was asked, how long it took and what it cost.
 
     uv run python scripts/portfolio_try.py --yes-real --n 3 --data <an empty folder> --out answers.json

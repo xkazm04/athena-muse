@@ -1,4 +1,4 @@
-"""The one model call a reading of a project and a page of her journal are made with (ADR NEXT-sp): no tools,
+"""The one model call a reading of a project and a page of her journal are made with (ADR 0197): no tools,
 on the ledger under its own surface, and held to the person's spending limits like any other."""
 
 from __future__ import annotations

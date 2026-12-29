@@ -1,4 +1,4 @@
-// What Settings is drawn from (ADR NEXT-sp): every single thing that can be changed, in six groups, with how it stands.
+// What Settings is drawn from (ADR 0197): every single thing that can be changed, in six groups, with how it stands.
 // The items (settings/items.ts) and the daemon's catalogue of limits (`usage/params.py`) are one list here, so what is
 // found and what a group holds are the same things. Data only; the controls themselves are made in controls.tsx.
 

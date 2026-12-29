@@ -1,4 +1,4 @@
-// What Settings is built of (ADR NEXT-sp): a control that is changed where it stands, a row of it, and the whole view
+// What Settings is built of (ADR 0197): a control that is changed where it stands, a row of it, and the whole view
 // that lies over the page with its way back.
 
 import { type KeyboardEvent, memo, type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";

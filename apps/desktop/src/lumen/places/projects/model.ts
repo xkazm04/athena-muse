@@ -1,4 +1,4 @@
-// How all the projects stand, for the versions of their page (ADR NEXT-sp). Pure: the store's projects and Home's
+// How all the projects stand, for the versions of their page (ADR 0197). Pure: the store's projects and Home's
 // one read in, groups out. What she judged comes from her reading; what waits, what is new and when a project was used is
 // counted by the daemon. A project without a reading, and one without a road, say so and are never shown as 0.
 

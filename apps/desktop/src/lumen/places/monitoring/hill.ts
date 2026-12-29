@@ -1,4 +1,4 @@
-// The shapes of what was used (ADR NEXT-sp). A subscription is a supply: it begins full, sinks as it is used, and is full
+// The shapes of what was used (ADR 0197). A subscription is a supply: it begins full, sinks as it is used, and is full
 // again when it starts again; its light is what is left. A key is a bill: it begins with nothing and grows. Arithmetic
 // only: px in, paths out.
 

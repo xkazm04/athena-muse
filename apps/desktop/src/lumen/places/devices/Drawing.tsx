@@ -1,4 +1,4 @@
-// The devices as they stand on the line (ADR NEXT-sp): a computer on its stand, a laptop, a tablet on its support, a phone
+// The devices as they stand on the line (ADR 0197): a computer on its stand, a laptop, a tablet on its support, a phone
 // in its cradle. Each is told from the others by its outline alone, so it is known at the size of a thumb. They are made
 // of what she is made of: in a screen where she is, the swallows of her hair fly over her line; one bird waits at the
 // door of a device that asks; nothing flies in one she is not on; and light rises in one that is being set up. Every

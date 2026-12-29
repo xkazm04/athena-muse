@@ -37,7 +37,7 @@ again. A place's blueprint chip says nothing on it was composed for the person.
 - **Build-ups not finished.** The other ways to begin list the build-ups that stopped before their
   signature and have no project, to resume or discard; Home shows the newest one, to go on with
   ([buildup](buildup.md#decisions)).
-- **Projects** (`#projects`, [ADR NEXT-sp](../adr/NEXT-sp-the-pages-beside-home-show-one-thing-first.md)). A night over a
+- **Projects** (`#projects`, [ADR 0197](../adr/0197-the-pages-beside-home-show-one-thing-first.md)). A night over a
   horizon, and in it every project a star:
   - a kind she judged (Home, Work, Garden, ...) is a constellation in the figure of an everyday thing, in its own place from
     day to day (kept on this computer);

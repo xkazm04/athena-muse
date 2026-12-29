@@ -1,4 +1,4 @@
-// What she knows of the person (ADR NEXT-sp): all that core keeps, with what a paired computer holds otherwise.
+// What she knows of the person (ADR 0197): all that core keeps, with what a paired computer holds otherwise.
 
 import { useEffect, useState } from "react";
 import * as api from "../../../lib/api";

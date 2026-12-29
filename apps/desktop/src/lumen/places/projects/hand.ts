@@ -1,4 +1,4 @@
-// The hand and the keyboard over a field of small marks (ADR NEXT-sp): the project nearest to the hand speaks, a press
+// The hand and the keyboard over a field of small marks (ADR 0197): the project nearest to the hand speaks, a press
 // opens it, a longer way carries it to another kind, and the arrows go from one to the next by where they stand.
 
 import { type PointerEvent, type MouseEvent, type FocusEvent, type RefObject, useEffect, useMemo, useRef, useState } from "react";

@@ -1,4 +1,4 @@
-"""Where her readings of the projects and her journal are kept (ADR NEXT-sp).
+"""Where her readings of the projects and her journal are kept (ADR 0197).
 
 A reading has two halves: hers, written over each time she reads the project, and the person's, which stands
 over hers until they give it back. The steps of a project with goals of its own are neither: they are made

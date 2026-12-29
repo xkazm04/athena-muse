@@ -1,4 +1,4 @@
-// Athena's own page (ADR NEXT-sp): she stands there, as large as at Home, and four places of her are what she has to show.
+// Athena's own page (ADR 0197): she stands there, as large as at Home, and four places of her are what she has to show.
 // Her hair, which is always on its way, is her days; the throat, where words are kept back, is what she keeps for the
 // projects; her eyes are what she knows of the person; her mouth is how the two of them speak. Each says one sentence of
 // now. Pressing one brings the view near to that place, and there it is whole; the days have the window for themselves.

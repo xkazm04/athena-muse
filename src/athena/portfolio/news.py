@@ -1,4 +1,4 @@
-"""What the windows are told of her journal and her readings (ADR NEXT-sp): the transaction that changes one
+"""What the windows are told of her journal and her readings (ADR 0197): the transaction that changes one
 names it (`Store.tell`), and it is said once that is on disk."""
 
 from __future__ import annotations

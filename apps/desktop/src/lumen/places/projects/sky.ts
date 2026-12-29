@@ -1,4 +1,4 @@
-// Where everything stands in the sky of the projects (ADR NEXT-sp). Arithmetic only. All of it is counted in the
+// Where everything stands in the sky of the projects (ADR 0197). Arithmetic only. All of it is counted in the
 // window's own px from its left upper corner, whichever way the page is read; only the order of the places is turned
 // round, so that the first one is on the side a reader begins at. There is one sky: a constellation from near, and the
 // one star a talk is about, are the same places seen through another camera.

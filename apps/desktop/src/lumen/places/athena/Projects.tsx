@@ -1,4 +1,4 @@
-// What she keeps for the projects (ADR NEXT-sp): each project by its name, with as many marks as it has facts, so that the
+// What she keeps for the projects (ADR 0197): each project by its name, with as many marks as it has facts, so that the
 // ones she knows most of are seen among dozens; pointed at, the newest thing she keeps for it is said. Words find a project
 // by its name and a fact in any of them. One project has all that is kept for it, and whether core's facts reach it.
 

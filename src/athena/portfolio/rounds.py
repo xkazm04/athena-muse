@@ -1,4 +1,4 @@
-"""What she does with the projects by herself (ADR NEXT-sp): she reads one that was used since she read it and
+"""What she does with the projects by herself (ADR 0197): she reads one that was used since she read it and
 has been quiet for a while, and she writes the page of the day once the evening is there.
 
 It runs beside the routine host (off in the tests) and looks once a minute; one look reads one project and

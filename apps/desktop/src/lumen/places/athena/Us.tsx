@@ -1,4 +1,4 @@
-// The two of us (ADR NEXT-sp): what always holds with the room that is left, how she writes and what she calls the person,
+// The two of us (ADR 0197): what always holds with the room that is left, how she writes and what she calls the person,
 // what she never does without a signature, and the ways of working she kept.
 
 import { useCallback, useEffect, useRef, useState } from "react";

@@ -1,4 +1,4 @@
-// What is said about a project while the page stands (ADR NEXT-sp): the question goes to her in that project
+// What is said about a project while the page stands (ADR 0197): the question goes to her in that project
 // (`shell/turn.ts`), and her voice writes the answer down here as it comes. The shell shows words of a project only
 // where that project is open, so on this page they stand once: in the talk.
 

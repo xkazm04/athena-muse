@@ -1,4 +1,4 @@
-// Devices (ADR NEXT-sp): everything the person has stands on her line. The ones that are here now, and the ones that ask,
+// Devices (ADR 0197): everything the person has stands on her line. The ones that are here now, and the ones that ask,
 // are large; the ones that are away for long stand small and together, under her; pale outlines at the end are what can be
 // added. A thread of light goes from her to each. The one that is pressed comes forward on the same line and the others
 // go. The first view is shape and light: a name stands under what is here, and the rest is said to who points at it or

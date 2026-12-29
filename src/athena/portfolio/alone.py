@@ -1,4 +1,4 @@
-"""What she did without being asked at that moment, read out of what each part of her keeps (ADR NEXT-sp):
+"""What she did without being asked at that moment, read out of what each part of her keeps (ADR 0197):
 it has no table of its own, so what is forgotten or erased there is gone from here too.
 
 What each source says, and by which columns:

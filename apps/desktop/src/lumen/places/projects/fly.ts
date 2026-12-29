@@ -1,4 +1,4 @@
-// What moves shows where it came from (ADR NEXT-sp): the parts of a project that stand on both sides of a change are
+// What moves shows where it came from (ADR 0197): the parts of a project that stand on both sides of a change are
 // marked with the same `data-flies`, and each goes from where it was to where it is.
 
 import { motionStilled } from "../../../ui/look";

@@ -1,5 +1,5 @@
 """What she wrote out of memories, the pages of her journal and her readings of the projects, and how
-forgetting reaches it (ADR NEXT-sp).
+forgetting reaches it (ADR 0197).
 
 **What each keeps**: in `given`, the ids of what she was given words of. A fact by its own; an exchange by its
 question's turn, which is also the `turn_id` of the memory of that exchange and of every fact kept from it.

@@ -1,4 +1,4 @@
-"""What the calls of a made-up life came to (ADR NEXT-sp): one row for every answer she gave in the last
+"""What the calls of a made-up life came to (ADR 0197): one row for every answer she gave in the last
 months and for the work she did by herself. All invented.
 
 `home_fixture.py` calls `put` once everything was said. Every row goes in through `athena.ledger`, as hers

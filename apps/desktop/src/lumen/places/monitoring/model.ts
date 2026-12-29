@@ -1,4 +1,4 @@
-// What Monitoring makes of what the daemon tells (ADR NEXT-sp): the accounts she thinks with, on one side the monthly
+// What Monitoring makes of what the daemon tells (ADR 0197): the accounts she thinks with, on one side the monthly
 // subscriptions and on the other the paid API keys, which of them needs the person first, how each was used and where
 // that leads, and where the work went. A model that runs on a computer of the person's is no account and stands in none
 // of it. Everything here is worked out from an answer and a moment; what is not known is null and never 0.

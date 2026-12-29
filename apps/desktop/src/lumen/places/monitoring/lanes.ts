@@ -1,4 +1,4 @@
-// The places of the lanes (ADR NEXT-sp). Both halves have the same axis of time, so a day is as wide on one side as on
+// The places of the lanes (ADR 0197). Both halves have the same axis of time, so a day is as wide on one side as on
 // the other: now stands in the middle of each, what was used on one side of it and what is to come on the other. What
 // needs the person has room for its words, and what is not used takes little. Arithmetic only.
 

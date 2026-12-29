@@ -1,5 +1,5 @@
 """scripts/portfolio_try.py: it starts only on a yes to real calls, makes few of them, and says what came, how
-long it took and what it cost (ADR NEXT-sp)."""
+long it took and what it cost (ADR 0197)."""
 
 from __future__ import annotations
 

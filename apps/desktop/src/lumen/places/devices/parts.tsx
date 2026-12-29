@@ -1,4 +1,4 @@
-// The parts of Devices (ADR NEXT-sp): the page's state, the answer to a device that asks, a device added with her in
+// The parts of Devices (ADR 0197): the page's state, the answer to a device that asks, a device added with her in
 // place, doing it by hand once that failed, and the facts and acts of one device. The acts are those of Settings (settings/devices/store.ts).
 
 // the code a phone scans looks as it does in Settings: dark on light, whatever the palette

@@ -1,4 +1,4 @@
-// A device being added, with her (ADR NEXT-sp). One press begins her set-up conversation (`lib/setup.ts`) and this
+// A device being added, with her (ADR 0197). One press begins her set-up conversation (`lib/setup.ts`) and this
 // store runs it in place: it keeps what was said since the press, the step she filed last, and why it failed when it
 // did. It decides nothing: every step is signed in the trusted sheet, and the daemon says what came of it. Doing it by
 // hand is offered once `failed` is set, and never before.

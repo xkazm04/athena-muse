@@ -1,4 +1,4 @@
-"""Forgetting reaches what she wrote out of it (`memory_told.py`, ADR NEXT-sp): the pages of her journal, her
+"""Forgetting reaches what she wrote out of it (`memory_told.py`, ADR 0197): the pages of her journal, her
 readings of the projects, and what of them is exported."""
 
 from __future__ import annotations

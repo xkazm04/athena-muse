@@ -1,4 +1,4 @@
-// How Monitoring says things (ADR NEXT-sp). What a way, a limit and a moment are called is the bar's to say
+// How Monitoring says things (ADR 0197). What a way, a limit and a moment are called is the bar's to say
 // (around/words.ts); here is what this page says beyond that: how much is left, and the one thing that matters now.
 
 import type { LedgerMonth, Surface, UsageWay, UsageWindow } from "../../../lib/contract";

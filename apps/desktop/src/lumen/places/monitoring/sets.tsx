@@ -1,4 +1,4 @@
-// What can be set where it matters (ADR NEXT-sp): one sentence, its value in the person's colour, and the two ways it
+// What can be set where it matters (ADR 0197): one sentence, its value in the person's colour, and the two ways it
 // can go. Every one of them is a setting the daemon has, with its own range; a refusal stands beside it.
 
 import { type ReactNode, useEffect, useState } from "react";

@@ -756,7 +756,7 @@ class Records:
             if self.on_forgotten is not None:
                 self.on_forgotten(space_id, origin)
             if gone:
-                memory_told.unread(self._store, db, space_id, clock.now_iso())  # ADR NEXT-sp
+                memory_told.unread(self._store, db, space_id, clock.now_iso())  # ADR 0197
             if gone:
                 copies.owe(self._store.data)
         if gone:
@@ -798,7 +798,7 @@ class Records:
             ).rowcount
             if gone and tell and self.on_removed is not None:
                 self.on_removed(space_id, kind, key)
-            if gone:  # ADR NEXT-sp: her reading of the project was given it
+            if gone:  # ADR 0197: her reading of the project was given it
                 memory_told.unread(self._store, db, space_id, clock.now_iso())
         if not gone:
             return False

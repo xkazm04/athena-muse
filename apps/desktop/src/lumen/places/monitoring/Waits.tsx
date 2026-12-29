@@ -1,5 +1,5 @@
 // Everything she does on her own, in all projects: when each runs next, and whether it is held while a plan is nearly
-// used up or a budget is spent (ADR 0072, NEXT-sp). Its project's page has the rest of it: pausing, running, its runs.
+// used up or a budget is spent (ADR 0072, 0197). Its project's page has the rest of it: pausing, running, its runs.
 
 import { useState } from "react";
 import * as api from "../../../lib/api";

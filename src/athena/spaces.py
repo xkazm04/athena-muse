@@ -747,7 +747,7 @@ class Spaces:
                 *DEVELOP_TABLES,  # ADR 0094: the path it signed and its outcome as it stood then
                 *RUN_TABLES,  # what agents did here (LIFECYCLE.md, 6); their folders go before this
                 *OPEN_TABLES,  # LIFECYCLE.md: its folder, roadmap and how it is worked
-                *READING_TABLES,  # ADR NEXT-sp: how she read it
+                *READING_TABLES,  # ADR 0197: how she read it
                 *MANY_TABLES,  # ADR 0189: the folder it stands for, which is not touched
                 *LAB_TABLES,  # ADR 0101: its design and every round of it
                 *CONSULT_TABLES,  # ADR 0135: what others said to its questions
@@ -759,7 +759,7 @@ class Spaces:
             for table in (*kept, *erased):
                 db.execute(f"DELETE FROM {table} WHERE space_id = ?", (space_id,))
             db.execute("DELETE FROM composer_drafts WHERE space_id = ?", (space_id,))  # ADR 0050
-            # ADR NEXT-sp: a page of her journal that speaks of it holds its words, so the page goes
+            # ADR 0197: a page of her journal that speaks of it holds its words, so the page goes
             pages = db.execute(
                 "DELETE FROM journal WHERE EXISTS (SELECT 1 FROM json_each(projects) WHERE value = ?)",
                 (space_id,),

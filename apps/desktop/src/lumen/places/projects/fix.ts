@@ -1,4 +1,4 @@
-// The person's word on her reading (ADR NEXT-sp): another kind, another road, hers again, or have her read it anew. What
+// The person's word on her reading (ADR 0197): another kind, another road, hers again, or have her read it anew. What
 // the daemon answers stands on the page at once, before the projects are read again.
 
 import { create } from "zustand";

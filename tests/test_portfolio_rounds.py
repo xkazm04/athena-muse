@@ -1,4 +1,4 @@
-"""What she reads by herself (`portfolio/rounds.py`, ADR NEXT-sp): which project, when, and how many a day."""
+"""What she reads by herself (`portfolio/rounds.py`, ADR 0197): which project, when, and how many a day."""
 
 from __future__ import annotations
 

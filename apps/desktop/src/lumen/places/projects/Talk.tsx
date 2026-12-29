@@ -1,4 +1,4 @@
-// The talk about one project, over the page (ADR NEXT-sp). She speaks first, in her own words, out of what the page knows
+// The talk about one project, over the page (ADR 0197). She speaks first, in her own words, out of what the page knows
 // already. Under them lies the line of Home, which is the project's road: every step in words, the place that is now
 // bright, and amber where it waits for the person. Under the line is what was said here last, and in the same place what
 // is asked now and what she answers; what waits stands beside it and can be settled from there. With the first question

@@ -1,4 +1,4 @@
-"""She writes the page of a day (`portfolio/journal.py`, ADR NEXT-sp): out of what, for whom, and when by
+"""She writes the page of a day (`portfolio/journal.py`, ADR 0197): out of what, for whom, and when by
 herself."""
 
 from __future__ import annotations

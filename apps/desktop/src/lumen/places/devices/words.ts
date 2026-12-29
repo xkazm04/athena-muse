@@ -1,4 +1,4 @@
-// What Devices says (ADR NEXT-sp): the one sentence that matters now, the line under a device, and the facts of one.
+// What Devices says (ADR 0197): the one sentence that matters now, the line under a device, and the facts of one.
 
 import type { DevicesView } from "../../../lib/fleet";
 import { parseStamp } from "../../../lib/time";

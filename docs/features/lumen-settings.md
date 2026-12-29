@@ -7,7 +7,7 @@ Decisions needing an ADR number are listed under [Decisions](#decisions).
 
 ## What it does
 
-`#settings` asks what should change ([ADR NEXT-sp](../adr/NEXT-sp-the-pages-beside-home-show-one-thing-first.md)). What is
+`#settings` asks what should change ([ADR 0197](../adr/0197-the-pages-beside-home-show-one-thing-first.md)). What is
 typed is looked for among everything that can be changed, in the person's words, without a model, and the answer is the
 control itself, changed where it stands. Under the question stands what needs the person or was changed lately, and
 everything there is by name: six threads, a bead for what stands together. A bead that glows waits for the person, a lit

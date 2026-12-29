@@ -1,4 +1,4 @@
-// What the places on Athena's page share (ADR NEXT-sp): the size of the window, the ways back, one line that says what was
+// What the places on Athena's page share (ADR 0197): the size of the window, the ways back, one line that says what was
 // just done and takes it back, the words of a page of her journal, one thing she did, and the ways to teach her.
 
 import { type ReactNode, type RefObject, useEffect, useMemo, useRef, useState, type WheelEvent } from "react";

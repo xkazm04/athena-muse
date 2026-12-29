@@ -1,5 +1,5 @@
 """How Athena read the projects of a made-up life, the pages of her journal, and what she kept, let go of and
-read by herself (ADR NEXT-sp). All invented.
+read by herself (ADR 0197). All invented.
 
 `home_fixture.py` calls `put` once the projects stand. Every row goes in through the store that keeps hers,
 and only its time is moved. A project without a line here is one she has not read; a studio with goals of its own shows those."""

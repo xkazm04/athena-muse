@@ -1,4 +1,4 @@
-// What Athena's own page is made of (ADR NEXT-sp): the days, each with the page she wrote and what was done on it, and one
+// What Athena's own page is made of (ADR 0197): the days, each with the page she wrote and what was done on it, and one
 // day gathered by project. Arithmetic over what the daemon answered; it reads nothing itself.
 
 import type { AloneCount, AloneDay, AloneItem, Card, JournalDay, MemoryRow } from "../../../lib/contract";

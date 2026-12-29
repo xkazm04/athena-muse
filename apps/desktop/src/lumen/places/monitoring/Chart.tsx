@@ -1,4 +1,4 @@
-// How an account was used, and where that leads (ADR NEXT-sp). A subscription sinks from all of it to what is left, and
+// How an account was used, and where that leads (ADR 0197). A subscription sinks from all of it to what is left, and
 // is full again; a key's month grows from nothing to what it cost. What was read is drawn, what lies ahead is dotted
 // (est.), and the time without room is hatched in the person's colour. The same as a list for who wants figures.
 

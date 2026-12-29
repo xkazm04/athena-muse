@@ -64,7 +64,7 @@ def forget(daemon: Daemon, space_id: str, buildup_id: str, questions: list[str])
         " SET body = excluded.body, updated = excluded.updated",
         (space_id, json.dumps(body), clock.now_iso()),
     )
-    with daemon.store.tx() as db:  # ADR NEXT-sp: her reading of the project was given them
+    with daemon.store.tx() as db:  # ADR 0197: her reading of the project was given them
         memory_told.unread(daemon.store, db, space_id, clock.now_iso())
 
 

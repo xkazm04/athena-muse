@@ -1,5 +1,5 @@
 // @vitest-environment node
-// The text sizes reach everything (ADR NEXT-ts): every type token grows at each larger step, and no words are
+// The text sizes reach everything (ADR 0196): every type token grows at each larger step, and no words are
 // sized by a number of their own.
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";

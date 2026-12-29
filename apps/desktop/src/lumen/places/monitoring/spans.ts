@@ -1,4 +1,4 @@
-// What is drawn of an account, on its lane and when it is opened whole (ADR NEXT-sp).
+// What is drawn of an account, on its lane and when it is opened whole (ADR 0197).
 
 import { useMemo } from "react";
 import type { UsageWay, UsageWindow } from "../../../lib/contract";

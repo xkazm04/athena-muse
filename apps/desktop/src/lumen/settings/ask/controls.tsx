@@ -1,5 +1,5 @@
 // Every single thing that can be changed, made out of the items (lumen/settings) and of the daemon's catalogue (ADR
-// NEXT-sp). An item's own controls are drawn as they are; what is only on or off, one of a few, or a number is given as
+// 0197). An item's own controls are drawn as they are; what is only on or off, one of a few, or a number is given as
 // that. An item nobody took apart here still is there, as a whole.
 
 import { useCallback, useEffect, useMemo } from "react";

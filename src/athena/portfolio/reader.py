@@ -1,4 +1,4 @@
-"""Athena reads a project: its kind, where it stands and its road (ADR NEXT-sp).
+"""Athena reads a project: its kind, where it stands and its road (ADR 0197).
 
 **What she reads** is what a look from outside the project gives (`partner/sight.py`, `partner/looks.py`): how
 it stands with its brief, decisions, roadmap, facts and cards, in the daemon's words and the person's; and

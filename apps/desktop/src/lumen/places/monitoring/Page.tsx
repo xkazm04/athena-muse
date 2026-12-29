@@ -1,4 +1,4 @@
-// Monitoring (ADR NEXT-sp): every account she thinks with is a lane, and time runs along it. On one side of her stand
+// Monitoring (ADR 0197): every account she thinks with is a lane, and time runs along it. On one side of her stand
 // the monthly subscriptions: their light is what is left, it sinks as they are used and is full again when they start
 // again. On the other stand the paid API keys: theirs is money, and it grows. A day is as wide on both sides, and now
 // stands in the middle of each. The page says little by itself: a name, a figure, the devices at work, and what the

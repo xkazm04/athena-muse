@@ -1,4 +1,4 @@
-// The figures of the sky (ADR NEXT-sp): two dozen everyday things as constellations are drawn, a few lines with stars at
+// The figures of the sky (ADR 0197): two dozen everyday things as constellations are drawn, a few lines with stars at
 // their joints, and the breath of the thing itself, which is seen when one is pointed at. Pure data on a field of 120 by
 // 100. The first joints are the ones that carry the figure: they get their stars first.
 

@@ -1,4 +1,4 @@
-// Looking back on a day (ADR NEXT-sp): her page of it, large, is the explanation. Under it is what was done, one line for
+// Looking back on a day (ADR 0197): her page of it, large, is the explanation. Under it is what was done, one line for
 // each project, and each line opens its things with why, what came of it and how it is taken back; what the two of them
 // said and decided there stands with it. The river of days is a quiet strip beneath, and drawn wide the overview.
 

@@ -1,4 +1,4 @@
-"""She reads a project (`portfolio/reader.py`, ADR NEXT-sp): what she is given, what of her answer is kept,
+"""She reads a project (`portfolio/reader.py`, ADR 0197): what she is given, what of her answer is kept,
 and what happens to the project meanwhile."""
 
 from __future__ import annotations

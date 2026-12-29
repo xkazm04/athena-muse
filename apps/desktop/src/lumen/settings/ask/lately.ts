@@ -1,4 +1,4 @@
-// What was changed lately (ADR NEXT-sp). The daemon does not keep when a setting changed, so this window notices it: it
+// What was changed lately (ADR 0197). The daemon does not keep when a setting changed, so this window notices it: it
 // remembers how everything stood when it was last looked at, and tells what stands otherwise now, whoever changed it.
 // Kept on this computer; how a thing stands is kept as its value, never a key or a word of a person's.
 

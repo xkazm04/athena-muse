@@ -145,7 +145,7 @@ class Daemon:
         from athena.partner import handover  # the same
         from athena.portfolio import news  # the same
 
-        news.attach(daemon)  # ADR NEXT-sp: the windows hear when what she wrote is shown no more, or again
+        news.attach(daemon)  # ADR 0197: the windows hear when what she wrote is shown no more, or again
         streams.attach(daemon)  # ADR 0066: a shared project's writes go to the people it is shared with
         daemon.spend.recover()  # ADR 0062: a call the app closed in the middle of goes on the ledger
         daemon.runs.bind(daemon)  # before the gate, whose checkers ask whether a merge went

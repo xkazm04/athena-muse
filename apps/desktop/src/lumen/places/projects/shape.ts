@@ -1,4 +1,4 @@
-// Whether a word lies on a figure (ADR NEXT-sp): the outline of the thing and the lines between its stars as straight
+// Whether a word lies on a figure (ADR 0197): the outline of the thing and the lines between its stars as straight
 // pieces, and a box against them. Arithmetic only.
 
 import type { Box } from "./sky";

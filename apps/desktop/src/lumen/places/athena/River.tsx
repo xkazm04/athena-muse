@@ -1,4 +1,4 @@
-// Her days (ADR NEXT-sp): one line runs through them, today at its end. What she did rises above it and a day she wrote about
+// Her days (ADR 0197): one line runs through them, today at its end. What she did rises above it and a day she wrote about
 // is a light on it. Under an open day it is a quiet strip that leads to any other one; drawn wide it is the overview of the
 // weeks, each day in her own sentence over the line and what she learned of the person under it. The wheel, a hand or the
 // arrows go along it.

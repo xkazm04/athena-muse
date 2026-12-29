@@ -1,4 +1,4 @@
-"""Athena writes the page of a day (ADR NEXT-sp).
+"""Athena writes the page of a day (ADR 0197).
 
 **A day** goes from one evening to the next: a page tells what happened from the hour the page before it was
 written at (`journal_hour`) until its own. So every thing is told once, the night's work and a late talk by

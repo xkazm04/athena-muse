@@ -1,4 +1,4 @@
-// One subscription or key whole (ADR NEXT-sp): how it stands and what can be done on top, how it was used and
+// One subscription or key whole (ADR 0197): how it stands and what can be done on top, how it was used and
 // where that leads on the line, and under the line where it is used, for what, and what happens when it runs low.
 
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";

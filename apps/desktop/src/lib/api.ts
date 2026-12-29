@@ -1222,7 +1222,7 @@ export const answerFill = (id: string, sure: FillSure, take: boolean) =>
 export const bringFile = (id: string, name: string, bytes: Blob) =>
   request<FileItem>("POST", path(ROUTES.space_files, { id }) + query({ name }), bytes);
 
-// How each project stands in her reading, her journal, and what she did on her own (ADR NEXT-sp).
+// How each project stands in her reading, her journal, and what she did on her own (ADR 0197).
 export const setReading = (spaceId: string, body: ReadingBody) => request<ReadingAnswer>("POST", path(ROUTES.space_reading, { id: spaceId }), body);
 export const dropReading = (spaceId: string) => request<ReadingAnswer>("DELETE", path(ROUTES.space_reading, { id: spaceId }));
 export const readAgain = (spaceId: string) => request<ReadingAnswer>("POST", path(ROUTES.space_reading_again, { id: spaceId }));

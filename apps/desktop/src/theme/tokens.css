@@ -201,7 +201,7 @@
   --fs-xl: 24px;
   --fs-2xl: 32px;
   /* the step the chosen text size adds to the body letters: 0 at standard (ui/look.css raises --fs-md).
-   * A size that is not on the six grows by it, so the scale stays one list (ADR NEXT-ts). */
+   * A size that is not on the six grows by it, so the scale stays one list (ADR 0196). */
   --fs-grow: calc(var(--fs-md) - 15px);
   /* inline code, a touch under the words around it */
   --fs-code: 0.92em;

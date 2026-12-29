@@ -314,8 +314,8 @@ FENCES: dict[str, Fence] = {
     "athena.needs.detail._pages_text": A_LAYER,  # COMPOSITION.md 4: the suppliers a search found
     "athena.needs.overview._rows": AN_OVERVIEW,  # COMPOSITION.md 7: similar listings, read
     "athena.openwork.draft._messages": A_KEPT_NEED,  # LIFECYCLE.md, 6: a need kept as open-ended
-    "athena.portfolio.journal._told": A_PAGE,  # ADR NEXT-sp
-    "athena.portfolio.reader._by_engine": A_READING,  # ADR NEXT-sp
+    "athena.portfolio.journal._told": A_PAGE,  # ADR 0197
+    "athena.portfolio.reader._by_engine": A_READING,  # ADR 0197
     "athena.records.actions._fence": THE_RECORDS,
     "athena.records.actions._list": THE_RECORDS,
     "athena.records.actions._tell": THE_RECORDS,

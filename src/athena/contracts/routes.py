@@ -41,7 +41,7 @@ ROUTES = {
     "partner_focus": "/partner/focus",
     "partner_opening": "/partner/opening",
     "space_partner_sight": "/spaces/{id}/partner-sight",
-    # how each project stands in her reading, her journal, and what she did on her own (ADR NEXT-sp)
+    # how each project stands in her reading, her journal, and what she did on her own (ADR 0197)
     "space_reading": "/spaces/{id}/reading",
     "space_reading_again": "/spaces/{id}/reading/again",
     "categories": "/categories",

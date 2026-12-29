@@ -1,4 +1,4 @@
-# NEXT-ts - Three text sizes, and one scale that reaches every word
+# 0196 - Three text sizes, and one scale that reaches every word
 
 Status: accepted
 Date: 2026-12-28

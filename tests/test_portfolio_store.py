@@ -1,4 +1,4 @@
-"""How a project stands in her reading, the person's word over it, and her journal (ADR NEXT-sp)."""
+"""How a project stands in her reading, the person's word over it, and her journal (ADR 0197)."""
 
 from __future__ import annotations
 

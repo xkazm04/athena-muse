@@ -1,4 +1,4 @@
-// How the page of the projects says things (ADR NEXT-sp): in the first person where it is her judgement.
+// How the page of the projects says things (ADR 0197): in the first person where it is her judgement.
 
 import { dateFormat } from "../../locale/format";
 import { t } from "../../locale/t";

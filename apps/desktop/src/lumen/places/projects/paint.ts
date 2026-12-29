@@ -1,4 +1,4 @@
-// The sky as it is drawn (ADR NEXT-sp): one canvas under the page, and one camera over one sky. The ground of faint
+// The sky as it is drawn (ADR 0197): one canvas under the page, and one camera over one sky. The ground of faint
 // stars in its depths, the figures and every project's star with its road round it are painted here, and nothing of
 // it is an element. A picture is drawn only while something moves: the camera on its way, a light that comes or goes
 // under the hand, a star that is new. At rest nothing is drawn at all. No React, no layout: the page gives it the sky

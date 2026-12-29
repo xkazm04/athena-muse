@@ -1,4 +1,4 @@
-"""Routes of the projects' readings, her journal and what she did on her own (ADR NEXT-sp)."""
+"""Routes of the projects' readings, her journal and what she did on her own (ADR 0197)."""
 
 from __future__ import annotations
 

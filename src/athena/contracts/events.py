@@ -49,7 +49,7 @@ AppEventType = Literal[
     "page_changed",
     "fill_changed",
     "consult_changed",
-    "journal_changed",  # ADR NEXT-sp
+    "journal_changed",  # ADR 0197
 ]
 
 

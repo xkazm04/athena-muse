@@ -1,4 +1,4 @@
-// What code that lays words out needs of the chosen text size (ADR NEXT-ts): a length that holds letters, at
+// What code that lays words out needs of the chosen text size (ADR 0196): a length that holds letters, at
 // that size, and word that the size changed. Both are read off the document, so the scale has one home.
 
 /** `px` as it was drawn for standard letters, at the letters chosen: by the body size (--fs-md, 15 at standard). */
