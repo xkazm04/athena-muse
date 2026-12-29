@@ -82,8 +82,9 @@ function useDevicesModel(tick: boolean): DevicesModel {
 }
 
 export function useDevicesItem(): ItemDef {
-  // Read now and follow the nudges while Settings is on screen; counted, so the page's own hold is one more.
-  useEffect(() => startDevices(), []);
+  // Read now and follow the nudges while Settings is on screen; counted, so the page's own hold is one more. Who is
+  // near is asked when that page opens: only its join form shows them.
+  useEffect(() => startDevices(false), []);
   const model = useDevicesModel(false);
   const focused = useLayers((s) => s.focused) === "devices";
   return devicesItem(model, focused);

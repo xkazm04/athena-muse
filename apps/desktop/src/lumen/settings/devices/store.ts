@@ -319,18 +319,29 @@ export const useDevices = create<DevicesState>((set, get) => {
   };
 });
 
+/** Those who show the join form, or may in a moment. */
+let nearby = 0;
+
 /**
  * Read the list now and follow the bus until the returned stop is called. Counted: the bus is
- * followed once for any number of holders and let go with the last.
+ * followed once for any number of holders and let go with the last. `near`: the private network's other devices
+ * too, for the join form; who only tells how the devices stand leaves that program alone.
  */
-export function startDevices(): () => void {
+export function startDevices(near = true): () => void {
   // Once per opening, not per nudge: it asks the overlay, and the list of addresses rarely moves.
-  if (reader.holders() === 0) void useDevices.getState().findPeers();
-  return reader.hold();
+  if (near && nearby++ === 0) void useDevices.getState().findPeers();
+  const stop = reader.hold();
+  let held = near;
+  return () => {
+    if (held) nearby -= 1;
+    held = false;
+    stop();
+  };
 }
 
 export function resetDevicesForTests(): void {
   reader.reset();
+  nearby = 0;
   deps = LIVE;
   useDevices.setState({ ...EMPTY_DEVICES });
 }
