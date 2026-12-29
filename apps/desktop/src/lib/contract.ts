@@ -5477,7 +5477,7 @@ export interface Consults {
  */
 export interface ConsultAskBody {
   surface: ConsultSurface;
-  /** interview: `<build-up id>:<question id>` */
+  /** interview: `<build-up id>:<question id>`; lab: `<space id>:<ask id>` */
   ref: string;
   /** at most CONSULT_WORDS_MAX */
   question?: string;

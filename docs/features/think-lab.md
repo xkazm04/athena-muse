@@ -149,6 +149,8 @@ so sides and distances are the same in every language, and words are turned back
   would, what would change, go or move says so at its name, and a folded branch it touches opens for that long. A line at the
   top says it with the names ("Opens the area Ready-made program, 3 decisions"), and each name leads there. The camera moves
   by itself only once the answer is given: to what came.
+- **Others may be asked** by the small button after the answers: what the strongest models of other makers would choose stands on
+  the answers and beside the question, and the question stays the person's ([consult.md](consult.md)).
 - **Asked first**, each part has its own Take and Leave where it would stand. What has no place on the map is answered in the list.
 - **What she did by herself** is lit until it was seen for two seconds, and gone to only when none of it is in sight, nobody touched
   the map for four seconds and nobody writes. There is a way back.
@@ -371,6 +373,12 @@ them are each a change of its own, and "without" with a point's name takes that 
   the map to looking again (`--size`, `--theme`, `--lang ar`, `--large`). `node scripts/lab_mind_look.mjs OUT` counts on four
   invented designs, at each depth, while reading and with each answer pointed at: words on each other, too wide, under 13 px or
   under a bar; `--pace` counts the pictures a second.
+- To let somebody try it: `node scripts/lab_table.mjs <clinic|bakery|train|school> <port> [mouse|keys]` puts one of the four
+  invented designs on a table, over a real daemon on a throwaway folder and the scripted engine. Every act is one line of `curl`
+  and answers with a picture of the window; `/end` writes how many acts each job took and ends what the table started. Each design
+  has her question in front, drafts and ideas that wait, and two decisions that clash (three of the clashes were invented for the
+  table, `CLASHES` in `scripts/lab_try.py`). Four started at once stood after 40 to 42 s on a computer at full load, the one build
+  of the window they share included (2026-12-29). A table keeps the window it began with while files change.
 - `tests/test_lab_changes.py`: the door, and taking rounds back over random rounds.
 - `tests/test_lab_session.py`: every rule above on its own; and random steps of every kind (questions,
   answers, questions put away, drafts, keeps, ideas, undos, the daemon made again), where each undo gives the

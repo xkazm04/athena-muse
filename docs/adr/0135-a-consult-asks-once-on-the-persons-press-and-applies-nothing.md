@@ -46,3 +46,6 @@ see what left.
   twice); taking a key when a plan is signed out (another bill, unasked).
 - To be measured, not assumed: on 20 questions a second maker should name in at least 6 something the first one missed and the
   person then takes. `scripts/consult_try.py` puts the questions; it has not been run.
+- Think lab asks the same way (2026-12-29). What is decided there is only what the person kept: Athena's drafts would tell the
+  others what she thinks. On the map what they said stands beside the question and not in it, since every line written into the
+  map moves what stands around it.

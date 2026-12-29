@@ -17,7 +17,7 @@ import { cpSync, existsSync, mkdirSync, rmSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { ROOT, WIN, cleanEnv, endAll, freePort, python, sleep, start } from "./stage.mjs";
+import { ROOT, WIN, cleanEnv, endAll, freePort, python, serve, sleep, start } from "./stage.mjs";
 
 const TRY = join(ROOT, "runs", "lab-try");
 const SCRIPT = join("scripts", "lab_try.py");
@@ -32,15 +32,16 @@ function env(scripted) {
   return scripted ? { ...rest, ATHENA_ENGINE: "scripted" } : rest;
 }
 
-function ask(what, data) {
-  const { status, stdout, stderr } = spawnSync(python(), [SCRIPT, what, data], { cwd: ROOT, env: env(true), encoding: "utf8" });
+export function ask(what, data, ...more) {
+  const { status, stdout, stderr } = spawnSync(python(), [SCRIPT, what, data, ...more], { cwd: ROOT, env: env(true), encoding: "utf8" });
   if (status !== 0) throw new Error(`${what} did not work:\n${stderr}`);
   return JSON.parse(stdout.trim().split("\n").at(-1));
 }
 
 /** The app over `data`: { url, token, origin, designs: {name: id} }. With `scripted` the folder is made when it is
- *  not there; `ports` are for the daemon and the window, any two free ones when not given. End it with `endAll()` of stage.mjs. */
-export async function up({ data, scripted = false, ports }) {
+ *  not there; `ports` are for the daemon and the window, any two free ones when not given; `dist` is a window built
+ *  before, instead of one that follows the files. End it with `endAll()` of stage.mjs. */
+export async function up({ data, scripted = false, ports, dist }) {
   const designs = scripted && !existsSync(data) ? ask("seed", data) : ask("list", data);
   const [port, window] = ports ?? [await freePort(), await freePort()];
   const origin = `http://localhost:${window}`;
@@ -50,12 +51,15 @@ export async function up({ data, scripted = false, ports }) {
     for (const stream of [child.stdout, child.stderr]) stream.on("data", (b) => (said += b));
     return child;
   };
-  const vite = hear(
-    start(process.execPath, [join(ROOT, "apps/desktop/node_modules/vite/bin/vite.js"), "--port", String(window), "--strictPort"], {
-      cwd: join(ROOT, "apps/desktop"),
-      env: { ...env(true), VITE_ATHENA_SHOWCASE: "1" },
-    }),
-  );
+  if (dist) await serve(dist, window);
+  const vite = dist
+    ? null
+    : hear(
+        start(process.execPath, [join(ROOT, "apps/desktop/node_modules/vite/bin/vite.js"), "--port", String(window), "--strictPort"], {
+          cwd: join(ROOT, "apps/desktop"),
+          env: { ...env(true), VITE_ATHENA_SHOWCASE: "1" },
+        }),
+      );
   const daemon = hear(
     start(python(), [SCRIPT, "serve", data, "--port", String(port), "--origin", origin, ...(scripted ? ["--scripted"] : [])], {
       cwd: ROOT,
@@ -65,7 +69,7 @@ export async function up({ data, scripted = false, ports }) {
   const url = `http://127.0.0.1:${port}`;
   const there = (at, headers = {}) => fetch(at, { headers }).then((r) => r.ok, () => false);
   for (let i = 0; !((await there(`${url}/health`, { Authorization: `Bearer ${token}` })) && (await there(origin))); i++) {
-    if (vite.exitCode !== null || daemon.exitCode !== null || i > 600) throw new Error(`it did not start:\n${said.replaceAll(token, "(token)")}`);
+    if ((vite?.exitCode ?? null) !== null || daemon.exitCode !== null || i > 600) throw new Error(`it did not start:\n${said.replaceAll(token, "(token)")}`);
     await sleep(100);
   }
   return { url, token, origin, designs, pid: daemon.pid };

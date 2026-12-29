@@ -9,6 +9,8 @@ import { lumenRoute } from "../../main/route";
 import { reasonOf, useMain } from "../../main/store";
 import { useAppEvents } from "../../ui";
 import type { PictureLoader } from "../needs/Decision";
+import { Beside } from "../consult/Beside";
+import { stopGone } from "../consult/store";
 import { useAskBeside, useAskHandler, useHeardHandler, usePrompts, useStageHead } from "../shell/api";
 import { withRefs } from "../shell/Dock";
 import { PanelGrid } from "../shell/Panel";
@@ -22,10 +24,10 @@ import { LabStage } from "./LabStage";
 import { HerWords, Leading, useHerLead, useLeads } from "./mind/Led";
 import { obey, useWished } from "./mind/obey";
 import { Wished } from "./mind/Wished";
-import { areaOf, nameOf, pointOf } from "./model";
+import { areaOf, asksOf, nameOf, pointOf } from "./model";
 import { picturesOf } from "./pictures";
 import { choose, LabNote, LabPanel, LabPill, Now } from "./Panel";
-import { answerOffer, askOf, beginLab, closeLab, decide, hand, keep, loadLabs, looked, onLabEvent, openLab, panels, putAway, say, stepAhead, stepBack, useLab, useLabs, write } from "./store";
+import { answerOffer, askOf, beginLab, closeLab, decide, hand, keep, loadLabs, looked, onLabEvent, openLab, panels, putAway, say, stepAhead, stepBack, take, useLab, useLabs, write } from "./store";
 import { WayPair } from "./Way";
 import { canRead } from "../voice/readout";
 import { lookedWords } from "./words";
@@ -114,6 +116,11 @@ function Design({ space }: { space: SpaceSummary }) {
   }, []);
 
   const heard = useHeard(lab);
+  // a question that was answered or put away: whoever still thinks about it is stopped
+  const asks = lab?.asks;
+  useEffect(() => {
+    if (asks) stopGone("lab", (ref) => ref.startsWith(asksOf(id, "")), asks.map((a) => asksOf(id, a.id)));
+  }, [id, asks]);
 
   if (!lab)
     return (
@@ -132,6 +139,7 @@ function Design({ space }: { space: SpaceSummary }) {
     );
   const ask = askOf(lab, shown);
   const picked = move?.kind === "answer" && move.ask === shown ? (move.option ?? null) : null;
+  const waits = !!move || (!!saying?.ask && saying.ask === shown);
   // before the first question nothing stands beside the sentence, unless the person has said something
   const has = !!ask || lab.areas.length > 0 || talks || !!lab.offer;
   return (
@@ -150,7 +158,7 @@ function Design({ space }: { space: SpaceSummary }) {
         onLater={() => ask && void putAway(ask)}
         onPart={(part, take) => void answerOffer(take ? [part] : [], take ? [] : [part])}
         picked={picked}
-        waits={!!move || (!!saying?.ask && saying.ask === shown)}
+        waits={waits}
         looked={looked}
         picture={picture}
         start={panels.get(id) ?? null}
@@ -160,6 +168,19 @@ function Design({ space }: { space: SpaceSummary }) {
         begin={has ? null : <Now lab={lab} />}
         brief={(panel) => (wished ? <Wished /> : leads ? <Leading /> : <LabNote panel={panel} drawn={has} />)}
         answer={<HerWords />}
+        voices={(panel, open) => (
+          <Beside
+            line={!panel}
+            onTake={
+              ask && !waits
+                ? (text, from) => {
+                    take(ask.id, text, from);
+                    if (!panel) open();
+                  }
+                : undefined
+            }
+          />
+        )}
         onKeep={(ids, on) => void keep(ids, on)}
         onIdea={(idea, take) => void decide(idea, take)}
         onAbout={about}

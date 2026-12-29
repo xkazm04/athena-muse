@@ -829,6 +829,7 @@ export const codes = {
   "codes.consult.local_only": "Local-only is on in Settings, so no question leaves this computer.",
   "codes.consult.local_project": "This runs on a model on this computer, so its questions stay here.",
   "codes.consult.folder": "This question names what is in a folder on this computer, so it stays here.",
+  "codes.consult.tool": "This question is about what Athena can use on this computer, so it stays here.",
   "codes.consult.gone": "That question is not open any more.",
   "codes.consult.off": "You have not switched this one on.",
   "codes.consult.nobody_on": "Switch on who may be asked first.",

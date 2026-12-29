@@ -120,6 +120,9 @@ export function marksOf(lab: Lab, showing: Showing): Marks {
 }
 
 /** Whether an option's picture is still to come: one that could not be drawn is not waited for. */
+/** A question of a design, as another model may be asked about it (docs/features/consult.md). */
+export const asksOf = (space: string, ask: string): string => `${space}:${ask}`;
+
 export const drawing = (lab: Lab, option: LabOption): boolean => !option.picture && !!option.draw && lab.tools.pictures.on && lab.trouble?.what !== "picture";
 
 /** The options of a question about looks that have a picture, or will: what its page shows once one is there. */
