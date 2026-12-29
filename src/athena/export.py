@@ -125,6 +125,7 @@ TABLES: dict[str, dict[str, str]] = {
     "pages": {},
     "page_changes": {},
     "page_visits": {},
+    "page_runs": {},
     "fills": {},
 }
 

@@ -20,8 +20,9 @@ from athena.engine import Engine, EngineError, TextDelta
 from athena.engine.cli import CallLimits, call_limits, check_stopped
 from athena.spend import Budget, SpendRefused
 
-#: The two parts a page of her own is made by, on each engine they were measured on: one writes, one reads
-#: and mends. Any other engine does both with the project's own model.
+#: The two parts a page of her own is made by, on each engine they were measured on: one puts in the records,
+#: the larger one reads, and writes and mends the page's code (`page_model`, `page_mender`). Any other engine
+#: does both with the project's own model.
 WRITER: dict[EngineId, str] = {"claude_code": "sonnet", "claude_api": "claude-sonnet-5-6"}
 READER: dict[EngineId, str] = {"claude_code": "opus", "claude_api": "claude-opus-5-6"}
 #: Who a step asks; `same` is the project's own model.

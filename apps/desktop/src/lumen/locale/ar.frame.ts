@@ -140,7 +140,7 @@ export const frame = {
   "frame.past.yesterday.says": "{name}: كان ذلك أمس",
 
   // what the checks of a page could not reach, as it stands in frame.checks.left
-  "frame.checks.left": "لم يتسع الوقت لتجرّب Athena كل شيء. لم يُجرَّب: {what}.",
+  "frame.checks.left": "لم تستطع Athena تجريب كل شيء. لم يُجرَّب: {what}.",
   "frame.checks.errors": "الأخطاء",
   "frame.checks.hangs": "هل تستجيب",
   "frame.checks.unpressed": "الكتابة من تلقاء نفسها",
@@ -165,11 +165,12 @@ export const frame = {
   "frame.checks.bare": "أرقام ليست من الأرقام الموقّعة",
   "frame.checks.beside": "الأيام في سطور السجلات",
   "frame.checks.turned": "الجهة التي تبدأ منها الكلمات",
-  "frame.checks.double": "ضغطة واحدة، سجل واحد",
+  "frame.checks.double": "ضغطة تضيف السجل مرتين",
   "frame.checks.dead": "ضغطات لا تفعل شيئًا",
   "frame.checks.focus": "موضع لوحة المفاتيح بعد الضغط",
   "frame.checks.cover": "إغلاق ما يظهر فوق الصفحة",
   "frame.checks.typing": "كلمات كُتبت ولم تُحفظ بعد",
+  "frame.checks.places": "مكان لا توصل إليه أي ضغطة بعد",
   "frame.checks.views": "كل حجم وإضاءة",
   "frame.checks.second": "ضغطة ثانية في المكان نفسه",
   "frame.checks.entries": "إدخالات غريبة أو فارغة",

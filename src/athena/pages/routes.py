@@ -119,7 +119,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
     def undo(request: Request) -> Response:
         space_id, n = open_(request), _number(request)
         body_of(bodies.read, request, NoBody)
-        return answer(store.undo, space_id, n)
+        return answer(run.undo, space_id, n)
 
     def kept(request: Request) -> Response:
         return JSONResponse({"versions": versions.every(daemon, there(request))})
@@ -127,11 +127,16 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
     def use(request: Request) -> Response:
         space_id, n = open_(request), _number(request)
         body_of(bodies.read, request, NoBody)
-        return answer(versions.use, space_id, n)
+        return answer(run.use, space_id, n)
 
     def checked(request: Request) -> Response:
         space_id, n = there(request), _number(request)
         return answer(run.checked, space_id, n, body_of(bodies.read, request, PageCheckedBody))
+
+    def at_work(request: Request) -> Response:
+        """Asked by a window when it opens: what the app closed on goes on now."""
+        body_of(bodies.read, request, NoBody)
+        return JSONResponse(run.at_work(daemon))
 
     def ticket(request: Request) -> Response:
         space_id, body = there(request), body_of(bodies.read, request, PageShowBody)
@@ -210,6 +215,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         at("space_page_checked", checked, "POST"),
         at("space_page_show", ticket, "POST"),
         at("page_shown", shown, "GET"),
+        at("pages_at_work", at_work, "POST"),
         at("space_page_take", taken, "POST"),
         at("space_fill", filling, "GET", "POST"),
         at("space_fill_stop", fill_stop, "POST"),

@@ -144,5 +144,6 @@ def test_nothing_of_a_page_is_kept_by_a_part_that_is_not_built(client: TestClien
         "pages",
         "page_changes",
         "page_visits",
+        "page_runs",
     ):
         assert daemon.store.query(f"SELECT 1 FROM {table}") == [], table

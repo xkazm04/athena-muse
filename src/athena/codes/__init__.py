@@ -47,6 +47,7 @@ from athena.codes import (
     needs,
     openwork,
     own,
+    pages,
     partner,
     people,
     reads,
@@ -89,6 +90,7 @@ AREAS: dict[str, Mapping[str, Entry]] = {
     "people": people.CODES,  # sharing is off, and why
     "own": own.CODES,
     "fill": fill.CODES,  # how filling a page went
+    "pages": pages.CODES,  # how the writing of a page went
     "consult": consult.CODES,
     "tools": tools.CODES,  # who searches the web, and who draws
 }

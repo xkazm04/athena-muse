@@ -290,6 +290,7 @@ ROUTES = {
     "space_page_find": "/spaces/{id}/page/find",
     "space_page_show": "/spaces/{id}/page/show",
     "page_shown": "/pages/show/{ticket}",
+    "pages_at_work": "/pages/runs",
     "space_page_take": "/spaces/{id}/page/take",
     "space_fill": "/spaces/{id}/fill",
     "space_fill_stop": "/spaces/{id}/fill/stop",

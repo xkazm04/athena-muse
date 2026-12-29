@@ -263,6 +263,38 @@ test("a page without places, notes and scene stands as it always did", async () 
   await show({ html: `<script>window.A = athena; athena.views({ home: () => athena.el("main", athena.el("h1", "Bare")) });</script>` });
   assert.deepEqual([await words("h1"), await has(".p-top"), await has(".p-foot"), await has(".a-shell")], ["Bare", false, false, false]);
 });
+test("another version may come only while nobody is at the page: no press, no word that is not given, no other place", async () => {
+  await show();
+  const busy = async () => {
+    const before = (await w.heard("quiet")).length;
+    await w.tell({ type: "quiet" });
+    await sleep(120);
+    const all = await w.heard("quiet");
+    assert.equal(all.length, before + 1);
+    return all.at(-1).busy;
+  };
+  assert.equal(await busy(), false);
+  await w.pressOn(place("orders"), 700);
+  assert.equal(await busy(), true); // just now
+  await sleep(3000);
+  assert.equal(await busy(), true); // another place
+  await w.inside(`A.back(), 1`);
+  await sleep(700);
+  assert.equal(await busy(), false);
+  await w.pressOn("#p-text", 60);
+  for (const k of "ab") await w.key(k);
+  await w.inside(`document.activeElement.blur(), 1`);
+  await sleep(3200);
+  assert.equal(await busy(), true); // half a line
+  await w.pressOn("#p-text", 60);
+  await w.key("Enter");
+  await sleep(3200);
+  assert.equal(await busy(), true); // it is on its way
+  await w.tell({ type: "answer", id: (await w.heard("act")).at(-1).id, what: "kept", rows: [], removed: [] });
+  await w.inside(`document.activeElement.blur(), 1`);
+  await sleep(200);
+  assert.equal(await busy(), false);
+});
 test("a list says its own sentence, and what nobody has told is not none", async () => {
   await show();
   assert.deepEqual(await w.inside(`[A.shown("orders").in_words, A.shown("dear").length, A.shown("dear").in_words, A.shown("dear").why]`), ["2 orders on their way", 0, "Nobody has said what is dear", "The most is not told yet"]);

@@ -62,6 +62,8 @@ def _version(r: Row) -> PageVersion:
     }
     if r["look"]:
         out["look"] = r["look"]
+    if json.loads(r["drawings"] or "{}"):
+        out["drawn"] = True
     return out
 
 
@@ -84,7 +86,8 @@ def add(
         raise ApiError("bad_request", "this page is too large")
     with daemon.store.tx() as db:
         rows = daemon.store.query(
-            "SELECT * FROM pages WHERE space_id = ? ORDER BY used DESC, n DESC LIMIT 1", (space_id,)
+            "SELECT * FROM pages WHERE space_id = ? AND dropped IS NULL ORDER BY used DESC, n DESC LIMIT 1",
+            (space_id,),
         )
         before = rows[0] if rows else None
 
@@ -112,8 +115,10 @@ def _next(daemon: Daemon, space_id: str) -> int:
 
 
 def every(daemon: Daemon, space_id: str) -> list[PageVersion]:
-    """All versions, the newest first."""
-    rows = daemon.store.query("SELECT * FROM pages WHERE space_id = ? ORDER BY n DESC", (space_id,))
+    """All versions, the newest first, without the tries that were thrown away."""
+    rows = daemon.store.query(
+        "SELECT * FROM pages WHERE space_id = ? AND dropped IS NULL ORDER BY n DESC", (space_id,)
+    )
     return [_version(r) for r in rows]
 
 
@@ -137,6 +142,19 @@ def drawings(daemon: Daemon, space_id: str, n: int) -> dict[str, str]:
     """The drawings that go with version `n`: name -> `(p) => {...}`. Every version keeps those of the one
     before it; they change only when the person asks."""
     return cast(dict[str, str], json.loads(_row(daemon, space_id, n)["drawings"] or "{}"))
+
+
+def draw(daemon: Daemon, space_id: str, n: int, new: Mapping[str, str]) -> None:
+    """Drawings that were done after the page: only where it has none yet."""
+    daemon.store.run(
+        "UPDATE pages SET drawings = ? WHERE space_id = ? AND n = ? AND COALESCE(drawings, '{}') = '{}'",
+        (_json(dict(new)), space_id, n),
+    )
+
+
+def drop(daemon: Daemon, space_id: str, n: int) -> None:
+    """Throws a try away that nobody was shown: no list has it, and its number is not given again."""
+    daemon.store.run("UPDATE pages SET dropped = 1 WHERE space_id = ? AND n = ? AND used = 0", (space_id, n))
 
 
 def lines(daemon: Daemon, space_id: str, n: int) -> list[PageLine]:

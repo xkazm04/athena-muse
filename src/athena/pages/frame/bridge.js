@@ -60,7 +60,10 @@
   };
   if (framed) up.postMessage({ athena: 1, type: "door", bridge: 1 }, "*", [line.port2]);
   addEventListener("message", (e) => e.stopImmediatePropagation(), true); // nobody writes to a page past the line
-  addEventListener("error", (e) => send("error", { words: String(e.message ?? "").slice(0, 300) }), true);
+  addEventListener("error", (e) => { // a size told one picture later is a notice of the browser: nothing was thrown
+    const w = String(e.message ?? "");
+    if (!/^ResizeObserver loop /.test(w)) send("error", { words: w.slice(0, 300) });
+  }, true);
   addEventListener("unhandledrejection", (e) => { let w = ""; try { w = String(e.reason?.message ?? e.reason); } catch { w = "an error without words"; } send("error", { words: w.slice(0, 300) }); }, true);
   every(() => send("alive"), 500);
 
@@ -264,8 +267,18 @@
     case "yours": invited = m.yours === true || !framed || trial !== ""; return;
     case "open": open(text(m.to)); return;
     case "back": stepBack(); return;
+    case "quiet": send("quiet", { busy: busy() }); return;
     case "try": trying?.(m);
   } };
+  // Another version may take this page's place only while nobody is at it: no press just now, no words that are not given
+  // yet, here or in a view that was left, no act on its way, nothing open over the page. An empty field that only has the
+  // keyboard is let go after a while.
+  const busy = () => {
+    const rest = nowMs() - lastSign, a = document.activeElement;
+    if (rest < 3000 || held || waiting.length || jot.trim() || hereNow() !== "home" || document.querySelector("dialog[open]")) return true;
+    if (here() && typing() && (rest < 20000 || a.isContentEditable || a.value)) return true;
+    return fieldsOf(document).some(([, e]) => typedIn(e)) || [...left.values()].some((v) => Object.keys(v.typed).length > 0);
+  };
   // While this runs, `window.event.target` is the port itself, for whoever asks. So nothing is called here that her code could
   // have put something in the place of: what was said is taken out and looked at when the event is over. (A microtask is too
   // early: it still runs within the event.)
@@ -518,7 +531,7 @@
   let asked = false;
   function soon() { if (asked) return; asked = true; frame(() => { asked = false; paint(); }); }
   const style = el("style");
-  style.textContent = `.athena-voice{position:fixed;inset-inline-start:50%;translate:-50% 0;bottom:12px;z-index:2147483000;background:var(--pop);color:var(--ink);border-radius:var(--r-s);padding:8px 14px;box-shadow:0 0 0 1px var(--rule-3);max-width:80vw;pointer-events:none}[dir=rtl] .athena-voice{translate:50% 0}.athena-voice:empty{opacity:0}[data-held]{cursor:grabbing;z-index:9;opacity:.85}[data-over]{outline:2px solid var(--accent);outline-offset:2px}.athena-day{position:relative;display:inline-flex;align-items:center;flex-wrap:wrap;gap:2px;max-width:100%}.athena-day-line{width:11em;flex:1}.athena-day-pick{min-width:var(--hand);padding:0;border-radius:var(--r-s)}.athena-day-ask{flex-basis:100%;font-size:var(--t-note);color:var(--warn)}.athena-day-ask:empty{display:none}.athena-day-grid{position:absolute;inset-block-start:100%;inset-inline-start:0;z-index:2147482000;background:var(--pop);color:var(--ink);border:1px solid var(--rule-3);border-radius:var(--r-s);padding:8px;box-shadow:var(--shadow);width:max-content}.athena-day-grid[hidden]{display:none}.athena-day-head{display:flex;justify-content:space-between;align-items:center;gap:8px}.athena-day-days{display:grid;grid-template-columns:repeat(7,38px);text-align:center;font-size:13px;color:var(--ink-2)}.athena-day-grid button{min-width:34px;min-height:34px;padding:0;background:none;box-shadow:none;color:var(--ink);border-radius:var(--r-xs);font-size:15px}.athena-day-grid button:hover{background:var(--raise-2)}.athena-day-grid [aria-current]{font-weight:700;text-decoration:underline}.athena-day-grid [aria-pressed=true]{background:var(--accent);color:var(--on-accent)}.athena-day-grid button:disabled{opacity:.4}`;
+  style.textContent = `.athena-voice{position:fixed;inset-inline-start:50%;translate:-50% 0;bottom:12px;z-index:2147483000;background:var(--pop);color:var(--ink);border-radius:var(--r-s);padding:8px 14px;box-shadow:0 0 0 1px var(--rule-3);max-width:80vw;pointer-events:none}[dir=rtl] .athena-voice{translate:50% 0}.athena-voice:empty{opacity:0}[data-held]{cursor:grabbing;z-index:9;opacity:.85}[data-over]{outline:2px solid var(--accent);outline-offset:2px}.athena-day{position:relative;display:inline-flex;align-items:center;flex-wrap:wrap;gap:2px;max-width:100%}.athena-day-line{width:11em;flex:1}.athena-day-pick{min-width:var(--hand);padding:0;border-radius:var(--r-s)}.athena-day-ask{flex-basis:100%;font-size:var(--t-note);color:var(--warn)}.athena-day-ask:empty{display:none}.athena-day-grid{position:absolute;inset-block-start:100%;inset-inline-start:0;z-index:2147482000;background:var(--pop);color:var(--ink);border:1px solid var(--rule-3);border-radius:var(--r-s);padding:8px;box-shadow:var(--shadow);width:max-content}.athena-day-grid[hidden]{display:none}.athena-day-head{display:flex;justify-content:space-between;align-items:center;gap:8px}.athena-day-days{display:grid;grid-template-columns:repeat(7,minmax(38px,max-content));column-gap:6px;text-align:center;font-size:15px;color:var(--ink-2)}.athena-day-grid button{min-width:34px;min-height:34px;padding:0;background:none;box-shadow:none;color:var(--ink);border-radius:var(--r-xs);font-size:15px}.athena-day-grid button:hover{background:var(--raise-2)}.athena-day-grid [aria-current]{font-weight:700;text-decoration:underline}.athena-day-grid [aria-pressed=true]{background:var(--accent);color:var(--on-accent)}.athena-day-grid button:disabled{opacity:.4}`;
   document.head.append(style);
   addEventListener("DOMContentLoaded", () => {
     document.body.append(voice); paint();
