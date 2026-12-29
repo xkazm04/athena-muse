@@ -282,6 +282,10 @@ describe("the way to another day", () => {
     const was = stands();
     await act(async () => void fireEvent.wheel(document.querySelector(".lm-ath-field")!, { deltaY: -800 }));
     expect(stands()).not.toBe(was);
+    // the arrows begin with what is in the window then
+    await press("ArrowLeft");
+    const day = document.activeElement?.getAttribute("data-day");
+    expect(day! < "2026-12-01").toBe(true);
     await click(button("Back to today"));
     expect(stands()).toBe(was);
     await press("Escape");

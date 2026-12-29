@@ -113,7 +113,8 @@ export function River({ days, today, now, open, whole, onDay }: RiverProps) {
     show(open);
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps -- only another day moves it, not what is gone along
   const step = (by: number) => {
-    const key = dayAfter(at, by);
+    // gone along meanwhile, the arrows begin with what is in the window
+    const key = at >= from && at <= to ? dayAfter(at, by) : to;
     if (key > today || daysBetween(key, today) > last + SPAN - 1) return;
     setAt(key);
     show(key);
@@ -141,11 +142,14 @@ export function River({ days, today, now, open, whole, onDay }: RiverProps) {
     const key = dayAfter(open, by);
     if (key <= today) onDay(key);
   });
+  // the weeks are opened with the keyboard on the day that was open
+  useLayoutEffect(() => void (focus.current = whole), [whole]);
   useLayoutEffect(() => {
-    if (!focus.current) return;
+    const day = focus.current && field.current?.querySelector<HTMLElement>(`.lm-ath-col[data-day="${at}"]`);
+    if (!day) return; // it is drawn once the window is there
     focus.current = false;
-    field.current?.querySelector<HTMLElement>(`.lm-ath-col[data-day="${at}"]`)?.focus({ preventScroll: true });
-  }, [at, ago, field]);
+    day.focus({ preventScroll: true });
+  }, [at, ago, field, whole]);
   // words whose day has left the window go with it, rather than be cut
   useLayoutEffect(() => {
     field.current?.querySelectorAll<HTMLElement>("[data-back]").forEach((p) => p.toggleAttribute("data-out", Number(p.dataset.back) > ago + SPAN - 1));

@@ -70,6 +70,9 @@ export const whatOf = (item: AloneItem): string => said(item.what, item.what_cod
 /** A few words that stand on one row or go to the next together, such as "we talked 3 times". */
 export const whole = (words: string): string => words.replaceAll(" ", "\u00a0");
 
+/** Between two of them: it stays with the first, so that no row begins with it. */
+export const DOT = "\u00a0· ";
+
 /** So much of a day is told in a project's line, in the order of `PARTS`; opened, all of it is there. */
 const TOLD = 2;
 function partWords({ part, n, names }: Parts[number], did: readonly AloneItem[]): string {
@@ -92,7 +95,7 @@ export function lineOf(group: Group): { needs: string; rest: string } {
   const [waits, rest] = [true, false].map((is) => partsOf(group).filter((p) => (p.part === "waiting") === is)) as [Parts, Parts];
   const wrong = rest.find((p) => p.part === "failed" || p.part === "unknown");
   const good = rest.filter((p) => p !== wrong).slice(0, waits.length || wrong ? 1 : TOLD);
-  const say = (some: Parts) => some.map((p) => partWords(p, group.did)).join(" · ");
+  const say = (some: Parts) => some.map((p) => partWords(p, group.did)).join(DOT);
   return { needs: say(waits), rest: say(wrong && !waits.length ? [...good, wrong] : good.length || !wrong ? good : [wrong]) };
 }
 

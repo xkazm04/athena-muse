@@ -9,6 +9,8 @@ import { DaemonError } from "../../../lib/daemon";
 import { isRedirected, parseHash, type Route, routeSpace, toHash } from "../../../main/route";
 import { useMain } from "../../../main/store";
 import { tidy } from "../../../testing/tidy";
+import { useHer } from "../../her/store";
+import { aHome, homeIs } from "../../home/testing/homes";
 import { setLocale } from "../../locale/t";
 import { CALM } from "../../setup/tone";
 import { useSheet } from "../../shell/state";
@@ -65,6 +67,18 @@ describe("the portrait", () => {
     expect(h2()).toBe("Monday, December 28");
     await press("Escape");
     await waitFor(() => expect(place("The days")).toBe(document.activeElement));
+  });
+
+  it("has her from Home with it: no corner takes her on the way", async () => {
+    homeIs("day");
+    vi.mocked(api.home).mockResolvedValue(aHome({}));
+    await open();
+    const { her } = useHer.getState();
+    await act(async () => useMain.getState().navigate({ view: "home" }));
+    expect(her!.seat).toBe("home");
+    await act(async () => useMain.getState().navigate({ view: "athena" }));
+    expect(document.querySelectorAll(".lm-her")).toHaveLength(1);
+    expect(her!.seat).toBe("home");
   });
 
   it("puts the beginning of a sentence into the question box, for the person to end", async () => {

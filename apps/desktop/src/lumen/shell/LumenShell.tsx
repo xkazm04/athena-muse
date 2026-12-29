@@ -257,6 +257,8 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
   const fresh = version !== "now";
   /** The pages that stand on Home's ground, with its bar and its sizes, and have the window for themselves. */
   const ground = fresh || stage === "athena";
+  // her portrait seats her itself from its first moment: a corner drawn beside it would take her, and then be gone with her
+  const portrait = stage === "athena" && step !== "days";
   // what stands around her opened over one home, not over the next
   useEffect(() => void closePop(), [home]);
   // A page that shows her words itself has no floating reply over it: that one rests in the corner there. At home they
@@ -420,7 +422,7 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
         {/* where her words are the page's own the dock's corner keeps no second copy of them (UI night: her
             words twice) */}
         {/* on her own page the window is hers from edge to edge: what hangs from her line stands where the dock is */}
-        {stage === "avatar" || talking ? null : <Dock key={`dock:${locale}`} ref={askRef} project={project} reply={ownWords && reply === "corner" ? "float" : reply} her={setup ? undefined : home || seated ? "home" : "corner"} />}
+        {stage === "avatar" || talking ? null : <Dock key={`dock:${locale}`} ref={askRef} project={project} reply={ownWords && reply === "corner" ? "float" : reply} her={setup ? undefined : home || seated || portrait ? "home" : "corner"} />}
         <Files key={`files:${locale}`} project={project} />
         <Sheet key={`sheet:${locale}`} project={project} />
         <ClosingAsk key={`closing:${locale}`} />

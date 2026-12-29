@@ -31,7 +31,7 @@ import { ProjectKept, Projects } from "./Projects";
 import { LOW } from "./River";
 import { type AthenaState, byPage, followAthena, useAthena, useDays } from "./store";
 import { Us } from "./Us";
-import { dayName, whole } from "./words";
+import { dayName, DOT, whole } from "./words";
 import { You } from "./You";
 
 const PLACES: readonly AthenaIn[] = ["days", "projects", "you", "us"];
@@ -235,7 +235,7 @@ function saysOf(place: AthenaIn, read: Read, now: number, places: readonly Space
     const n = spaces.reduce((a, s) => a + s.counts.facts, 0);
     const newest = kept.data[0];
     if (!newest) return { words: n ? t("athena.projects.of", { n }) : t("athena.projects.none.short"), under: "" };
-    return { words: newest.line, under: [places.find((s) => s.id === newest.space_id)?.name, whole(t("athena.you.of", { n: Math.max(1, n) }))].filter(Boolean).join(" · ") };
+    return { words: newest.line, under: [places.find((s) => s.id === newest.space_id)?.name, whole(t("athena.you.of", { n: Math.max(1, n) }))].filter(Boolean).join(DOT) };
   }
   if (!facts.data) return reading(facts);
   const always = facts.data.standing ?? [];

@@ -15,7 +15,7 @@ import { came, type Day, dayAfter, dayKey, type Group, groupsOf, opensOn, PAGE_H
 import { byPage, dayOfPage, followDay, moreOf, NO_DAY, readDay, useAthena, useDays } from "./store";
 import { River } from "./River";
 import { Talk } from "./Talk";
-import { askedOf, dayTitle, lineOf, tellingOf, verdictOf, whatOf, whenOn } from "./words";
+import { askedOf, DOT, dayTitle, lineOf, tellingOf, verdictOf, whatOf, whenOn } from "./words";
 
 /** So many projects of a day have their line at once; the ones with less in them are one press away. */
 const LINES = 7;
@@ -111,7 +111,7 @@ function OneDay({ day, today, now, turn, onWeeks }: OneProps) {
       const line = ref.current?.querySelector<HTMLElement>(`[data-turn="${was.current}"]`);
       line?.focus({ preventScroll: true });
       line?.scrollIntoView?.({ block: "center" });
-    }
+    } else if (turn && !was.current) ref.current?.focus({ preventScroll: true });
     was.current = turn;
   }, [turn, ref]);
   const { page, did, facts, talk, cards } = read;
@@ -244,7 +244,7 @@ function Line({ group, day, open, onOpen }: { group: Group; day: string; open: b
         {open ? null : (
           <span>
             {needs ? <em>{needs}</em> : null}
-            {needs && rest ? " · " : null}
+            {needs && rest ? DOT : null}
             {rest}
           </span>
         )}
