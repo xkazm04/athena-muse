@@ -43,3 +43,11 @@ expected it to reach every place it belongs; and they had to be able to trust th
 - Her sentence names a figure by its key, and the window puts the number in, so it can never disagree with the page.
 - What was told with a wish stands even when its page does not open.
 - A second sentence in the same project is refused while one is read (`own.say.busy`).
+- Measured once with the real models: 40 sentences of invented people on eight pages, judged by the builder alone from
+  the answers and the pages. 38 did what was meant; four of those answers had a wrong or broken word in them (a unit
+  twice, the old currency, a number left out), for which the rules were changed during the run. One wish was declined,
+  and one changed page did not come up by itself, which is why "Show it" exists. Without a change to the page an answer
+  took 9 s in the middle and 18 s at most; a changed page stood after 16 to 35 s, twice after more than two minutes.
+  Of 14 entries by hand 7 changed something else, in about 6 s and for about 6 cents each.
+- A changed page waits until nobody is at the page. When something there looks half done, the box says that it is ready
+  and offers "Show it".

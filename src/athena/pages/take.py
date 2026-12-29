@@ -297,7 +297,7 @@ def _paper(body: str, drafts: list[str], words: tuple[str, str]) -> str:
     drawn = "".join(sheet.out)
     if "<" not in body:  # words alone
         drawn = f'<div class="sheet"><div style="white-space:pre-wrap">{drawn}</div></div>'
-    note = f'<p class="taken-note">{html.escape(_note(drafts, words))}</p>' if drafts else ""
+    note = f'<p class="taken-note" dir="auto">{html.escape(_note(drafts, words))}</p>' if drafts else ""
     dress = compose._part("paper.css").replace(":host { all: initial; display: block; }", "")
     return (
         '<!doctype html><html><head><meta charset="utf-8">'

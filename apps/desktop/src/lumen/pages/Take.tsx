@@ -4,6 +4,7 @@
 import { useRef, useState, type FC } from "react";
 import type { FileItem } from "../../lib/contract";
 import { when } from "../settings/parts";
+import { comma } from "../locale/format";
 import { refusal } from "../locale/said";
 import { t, type MessageKey } from "../locale/t";
 import { useKeepFocus } from "../shell/parts";
@@ -36,7 +37,7 @@ export const Take: FC<TakeProps> = ({ files, onOpen, onLeave, onClose }) => {
             <li key={f.id}>
               <span className="lm-take__what">
                 <b dir="auto">{f.name}</b>
-                <small>{t(WHAT[f.mime] ?? "say.take.text")}, {when(f.created)}</small>
+                <small>{t(WHAT[f.mime] ?? "say.take.text")}{comma()}{when(f.created)}</small>
               </span>
               <button type="button" className="lm-btn" aria-label={t("say.take.save.of", { name: f.name })} onClick={() => go(onOpen(f), t("say.take.saved", { name: f.name }))}>{t("say.take.save")}</button>
               {sure === f.id ? (

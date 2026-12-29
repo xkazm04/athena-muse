@@ -18,7 +18,7 @@
   overscroll-behavior: contain;
   border: 1px solid var(--lm-line3);
   border-radius: var(--lm-r-sm);
-  background: var(--lm-pop);
+  background: linear-gradient(var(--lm-pop), var(--lm-pop)), var(--lm-bg2); /* large words of a page would shine through */
   box-shadow: var(--lm-shadow-pop);
   color: var(--lm-ink);
   font-size: var(--lm-fs-ui);
@@ -85,7 +85,7 @@
   overflow-y: auto;
   border: 1px solid var(--lm-line3);
   border-radius: var(--lm-r-sm);
-  background: var(--lm-pop);
+  background: linear-gradient(var(--lm-pop), var(--lm-pop)), var(--lm-bg2); /* large words of a page would shine through */
   box-shadow: var(--lm-shadow-pop);
   color: var(--lm-ink);
   font-size: var(--lm-fs-ui);

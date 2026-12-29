@@ -94,7 +94,7 @@ text (`LOOK.md`), its sheet (`look.css`), one page with its words as the example
   promise grows by what the changed code names, never beyond what the project keeps. What was told with the wish stands at
   once, and one Undo takes both. A page that does not open is put away and the words stand in the box again
   (`PageView.back`). A second wish waits until the first is there; a wish while the first draft is still mended goes on
-  with that mending.
+  with that mending. While something on the page looks half done, the box says that the changed page is ready and offers "Show it".
 - What a page gives away (`athena.papers`, `athena.out`, a message kept from its card) becomes a file in the project's own
   `taken` folder (`pages/take.py`): text as `.txt`, a table as `.csv`, days as `.ics`, a paper as an `.html` sheet that prints by
   itself. What is still a draft of hers is marked in the file too. A sheet is built anew from what draws: no code, no address.
