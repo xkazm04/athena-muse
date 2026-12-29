@@ -374,15 +374,17 @@ def days(f: Mapping[str, Any], r: Rec, begin: str, to: str, today: str) -> list[
     of the week and was never once noted is ticked by nobody, and stands on its own days only."""
     out: dict[str, None] = {}
     p = _parts(f, r)
-    unticked = p.b is not None and bool(p.b.on) and not p.last and not p.fixed
+    on = p.b.on if p.b else frozenset()
+    # a day set by hand on one of its own days is where it begins; on another day it is a move, and stands
+    unticked = bool(on) and not p.last and (not p.fixed or _weekday(_n(p.fixed)) in on)
     for d in _falls(f, r, today):
         if unticked and d < today:
             continue
-        on = today if d < today else d
-        if on > to:
+        stands_on = today if d < today else d
+        if stands_on > to:
             break
-        if on >= begin:
-            out[on] = None
+        if stands_on >= begin:
+            out[stands_on] = None
     return list(out)
 
 
