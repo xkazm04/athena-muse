@@ -149,6 +149,23 @@ function rootsOn(tree: Tree, row: readonly { id: string; rise: 1 | -1; far: numb
   return out;
 }
 
+/** Px between two names a hand puts beside each other, and in what steps and how far a free place is looked for. */
+const AIR = 6;
+const TRY = { step: 12, most: 480 };
+/** The way nearest to `by` on which none of `moving` comes to lie on one of `standing`; `by` itself where there is none. */
+export function besideThem(moving: readonly Box[], standing: readonly Box[], by: Spot): Spot {
+  const free = (d: Spot) => moving.every((m) => standing.every((s) => m.x + d.x >= s.x + s.w + AIR || s.x >= m.x + d.x + m.w + AIR || m.y + d.y >= s.y + s.h + AIR || s.y >= m.y + d.y + m.h + AIR));
+  if (free(by)) return by;
+  for (let r = TRY.step; r <= TRY.most; r += TRY.step)
+    for (let i = 0; i < 16; i++) {
+      // up and down first: names are wide and low
+      const a = ((i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI) / 8 + Math.PI / 2;
+      const to = { x: Math.round(by.x + Math.cos(a) * r), y: Math.round(by.y + Math.sin(a) * r) };
+      if (free(to)) return to;
+    }
+  return by;
+}
+
 export function boundsOf(at: Iterable<Box>): Box {
   let [l, t, r, b] = [Infinity, Infinity, -Infinity, -Infinity];
   for (const p of at) [l, t, r, b] = [Math.min(l, p.x), Math.min(t, p.y), Math.max(r, p.x + p.w), Math.max(b, p.y + p.h)];

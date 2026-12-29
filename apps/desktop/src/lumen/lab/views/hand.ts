@@ -56,8 +56,10 @@ export const move = (id: string, area: string): LabChange => ({ do: "point_move"
 export const regroup = (id: string, group: string): LabChange => ({ do: "point_change", id, group });
 export const takeOut = (id: string): LabChange => ({ do: "point_out", id, why: "Taken out by hand." });
 export const takeAreaOut = (id: string): LabChange => ({ do: "area_out", id, why: "Taken out by hand." });
+/** What stands for the reason of a tie the person made: they were not asked for one, so none is shown. */
+export const NO_WHY = "Tied by hand.";
 /** `point` rests on `on`. */
-export const tie = (point: string, on: string, why = "Tied by hand."): LabChange => ({ do: "link", point, on, why });
+export const tie = (point: string, on: string, why = NO_WHY): LabChange => ({ do: "link", point, on, why });
 export const untie = (point: string, on: string): LabChange => ({ do: "unlink", point, on });
 /** Two decisions that do not go together. She asks about it next. */
 export const clash = (a: string, b: string, why = "They do not go together."): LabChange => ({ do: "clash", a, b, why });

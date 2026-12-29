@@ -246,6 +246,64 @@ describe("the map in the lab", () => {
     expect(d.lab.points.find((p) => p.id === one)!.area).toBe(area);
   });
 
+  const notTied = () => design.points.find((p) => p.area === other && !d.lab.links.some((l) => (l.point === one && l.on === p.id) || (l.point === p.id && l.on === one)))!;
+  const isOn = (id: string, on: string) => d.lab.links.some((l) => l.point === id && l.on === on);
+  const note = () => document.querySelector(".lm-mind-note")!;
+
+  it("let go on another decision without a key it is asked there whether it rests on that one", async () => {
+    await all();
+    const to = notTied().id;
+    const was = spot(one);
+    await onto(one, to);
+    // it went back: no name lies on another
+    expect(spot(one)).toEqual(was);
+    expect([isOn(one, to), twig(to).contains(note())]).toEqual([false, true]);
+    expect(note().textContent).toContain(design.points[0]!.name);
+    await click(screen.getByRole("button", { name: "No" }));
+    expect([isOn(one, to), document.querySelector(".lm-mind-note"), document.activeElement]).toEqual([false, null, name(one)]);
+    await onto(one, to);
+    expect(document.activeElement!.textContent).toBe("Yes");
+    await click(document.activeElement!);
+    expect(isOn(one, to)).toBe(true);
+    expect(twig(one).contains(note())).toBe(true);
+  });
+
+  it("what it rests on is chosen by typing its name, or on the map", async () => {
+    await all();
+    const to = notTied();
+    act(() => name(one).focus());
+    await key("Enter");
+    await click(screen.getByRole("button", { name: "Rests on ..." }));
+    const field = document.activeElement as HTMLInputElement;
+    expect(field.getAttribute("role")).toBe("combobox");
+    fireEvent.change(field, { target: { value: to.name } });
+    await key("Enter");
+    await settled();
+    expect(isOn(one, to.id)).toBe(true);
+    expect(document.activeElement).toBe(name(one));
+    const second = notTied();
+    await click(screen.getByRole("button", { name: "Rests on ..." }));
+    await click(name(second.id));
+    await settled();
+    expect(isOn(one, second.id)).toBe(true);
+    // left with Escape, nothing is tied and one is where one was
+    const n = d.lab.links.length;
+    await click(screen.getByRole("button", { name: "Rests on ..." }));
+    await key("Escape");
+    expect([d.lab.links.length, document.activeElement]).toEqual([n, name(one)]);
+  });
+
+  it("the card says why it rests on what it rests on, and names what it does not fit", async () => {
+    const [on, foe] = [design.points.find((p) => p.id !== one)!, design.points.at(-1)!];
+    d = new FakeLab({ ...design, links: [{ point: one, on: on.id, why: "Because of the tide (simulated)." }], clashes: [{ id: "c_1", a: one, b: foe.id, why: "Not both (simulated)." }] });
+    await all();
+    await click(name(one));
+    expect(note().textContent).toContain(`It rests on${on.name}Because of the tide (simulated).`);
+    expect(note().textContent).toContain(`It does not fit${foe.name}`);
+    await click([...note().querySelectorAll("li > button")].find((b) => b.textContent === foe.name)!);
+    expect(twig(foe.id).contains(note())).toBe(true);
+  });
+
   it("the keys go along the branches, unfold, move one and go back to the middle; one name at a time is in the row of Tab", async () => {
     await opened();
     act(() => useGround.setState({ folds: { depth: 1, own: new Map(design.areas.map((a) => [a.id, 0])) } }));

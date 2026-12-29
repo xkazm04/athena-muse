@@ -460,6 +460,30 @@
   text-decoration-thickness: 1px;
   text-underline-offset: 0.25em;
 }
+/* why the one rests on the other */
+[data-lumen] .lm-mind-note li > p {
+  margin: 0;
+  font-size: var(--lm-fs-lead);
+  line-height: 1.4;
+  color: var(--lm-mt-dim);
+}
+[data-lumen] .lm-mind .lm-mind-note li > button[data-more] {
+  min-block-size: 24px;
+  font-size: var(--lm-fs-lead);
+  font-weight: 430;
+  color: var(--lm-mt-cool);
+}
+[data-lumen] .lm-mind-note h4[data-warns] {
+  margin-block-start: 0;
+  color: var(--lm-mt-you);
+}
+[data-lumen] .lm-mind-note h4[data-warns] + ul {
+  margin-block-end: 12px;
+}
+[data-lumen] .lm-mind-note li[aria-selected="true"] > button {
+  text-decoration: underline 1px;
+  text-underline-offset: 0.25em;
+}
 [data-lumen] .lm-mind-acts {
   display: flex;
   flex: none;
@@ -500,7 +524,7 @@
 [data-lumen] .lm-mind-option:has(> .lm-cs-picks[data-lit]) {
   outline-offset: 4px;
 }
-[data-lumen] .lm-mind-note textarea {
+[data-lumen] .lm-mind-note :is(textarea, input) {
   display: block;
   box-sizing: border-box;
   inline-size: 100%;
@@ -517,10 +541,10 @@
 [data-lumen] .lm-mind-note textarea[data-part="name"] {
   font-weight: 540;
 }
-[data-lumen] .lm-mind-note textarea:focus {
+[data-lumen] .lm-mind-note :is(textarea, input):focus {
   border-block-end-color: var(--lm-mt-cool);
 }
-[data-lumen] .lm-mind-note textarea::placeholder {
+[data-lumen] .lm-mind-note :is(textarea, input)::placeholder {
   color: var(--lm-mt-dim);
 }
 

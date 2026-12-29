@@ -6,7 +6,7 @@ import type { Lab, LabAsk } from "../../../lib/contract";
 import type { Box } from "../../canvas/types";
 import { DESIGNS, aLab, aPoint, anyLab, between, chance } from "./testing/designs";
 import { piecesOf } from "../text";
-import { arrange, type Sizes } from "./arrange";
+import { arrange, besideThem, type Sizes } from "./arrange";
 import { CARRY, atDepth, canFold, hidden, openTo, press, shown, there, worn, type Depth, type Folds, sameFolds, withOpen } from "./folds";
 import { MORE, SMALL, evenly, sizesOf } from "./size";
 import { reachOf } from "../views/reach";
@@ -223,6 +223,13 @@ describe("where everything stands", () => {
       row.slice(1).forEach((b, i) => expect(b.x - b.wide / 2).toBeGreaterThan(row[i]!.x + row[i]!.wide / 2));
       for (const x of row) expect(Math.abs(x.x) + x.wide / 2).toBeLessThanOrEqual(at.get(HEART)!.w / 2 + 34);
     }
+  });
+  it("what a hand lets go on a name stands beside it", () => {
+    const [mine, other] = [{ x: 0, y: 0, w: 120, h: 40 }, { x: 300, y: 0, w: 120, h: 40 }];
+    expect(besideThem([mine], [other], { x: 100, y: 0 })).toEqual({ x: 100, y: 0 });
+    const to = besideThem([mine], [other], { x: 290, y: 8 });
+    expect(mine.x + to.x + 120 <= 300 || 420 <= mine.x + to.x || mine.y + to.y + 40 <= 0 || 40 <= mine.y + to.y).toBe(true);
+    expect(Math.hypot(to.x - 290, to.y - 8)).toBeLessThan(80);
   });
   it("a design with nothing in it is its middle", () => {
     const tree = treeOf(aLab({ areas: [] }));

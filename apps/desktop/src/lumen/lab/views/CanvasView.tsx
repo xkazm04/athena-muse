@@ -53,7 +53,11 @@ export function CanvasView(props: ViewProps) {
     const one: LabChange | null = p ? reword(p, words.name, words.text) : null;
     return one ? !!(await onChange([one])) : true;
   };
-  const into = (id: string, area: string) => void onChange([move(id, area)]).then((round) => round && home([id], round.n));
+  const into = async (id: string, area: string): Promise<boolean> => {
+    const round = await onChange([move(id, area)]);
+    if (round) home([id], round.n);
+    return !!round;
+  };
 
   // ---------- hers ----------
   // what she adds has names of its own, also where the design has something under the same one
@@ -116,7 +120,7 @@ export function CanvasView(props: ViewProps) {
           onAdd={add}
           onReword={change}
           onInto={into}
-          onTie={(id, on) => void onChange([tie(id, on)])}
+          onTie={async (id, on) => !!(await onChange([tie(id, on)]))}
           onOut={(id) => void onChange([takeOut(id)])}
           onKeep={(id, keep) => onKeep([id], keep)}
           onAbout={onAbout}
