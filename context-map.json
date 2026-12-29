@@ -2952,6 +2952,7 @@
         "apps/desktop/src/lumen/shell/registry.ts",
         "apps/desktop/src/lumen/shell/sheet.css",
         "apps/desktop/src/lumen/shell/sheet.test.tsx",
+        "apps/desktop/src/lumen/shell/fit.test.tsx",
         "apps/desktop/src/lumen/shell/rail.test.ts",
         "apps/desktop/src/lumen/shell/shell.test.tsx",
         "apps/desktop/src/lumen/shell/signed.tsx",
