@@ -97,12 +97,17 @@ const DESKTOP = /^apps\/desktop\/(?!src-tauri\/)|^pnpm-lock\.yaml$/;
 /** Desktop files whose change can reach any of its tests: `vitest related` follows the imports of the rest. */
 const DESKTOP_ALL = /^apps\/desktop\/(?!src\/)|^pnpm-lock\.yaml$/;
 
-/** What `--changed` runs of each gate, given what `reach.py select` said and the desktop's tests that read files. */
+/** Whether a test that names `path` in its code can see a change of `file`: it is that one, or lies in that folder. */
+const sees = (path, file) => file === path || file.startsWith(`${path}/`);
+
+/** What `--changed` runs of each gate, given what `reach.py select` said and the desktop's tests that read files:
+ *  each with what it names outside the desktop's own side. Those are run for a change there too. */
 export function narrowed({ tests, only, all, changed, gates: failed }, reading) {
   const desktop = changed.filter((f) => DESKTOP.test(f));
   const again = (gate) => failed.includes(gate);
   const python = changed.some((f) => PYTHON.test(f));
-  const related = !desktop.length ? [] : desktop.some((f) => DESKTOP_ALL.test(f)) || again("vitest") ? null : [...new Set([...desktop, ...reading])];
+  const outside = Object.keys(reading).filter((t) => reading[t].some((path) => changed.some((f) => sees(path, f))));
+  const related = !desktop.length ? outside : desktop.some((f) => DESKTOP_ALL.test(f)) || again("vitest") ? null : [...new Set([...desktop, ...Object.keys(reading)])];
   return {
     why: all,
     tests: Object.keys(tests ?? {}),
@@ -113,12 +118,18 @@ export function narrowed({ tests, only, all, changed, gates: failed }, reading) 
   };
 }
 
-/** The desktop's tests that read files or list them, which no import shows. */
-function readingTests() {
+/** What a test's code names of the daemon, the shell, the docs and the other tests, as paths of the repository. */
+export function outsideOf(code) {
+  const named = [...code.matchAll(/["'`](?:\.\.\/)*((?:src\/athena|src-tauri|docs|tests)(?:\/[^"'`$]*)?)["'`]/g)].map((m) => m[1].replace(/\/$/, ""));
+  return [...new Set(named)].map((path) => (path.startsWith("src-tauri") ? `apps/desktop/${path}` : path));
+}
+
+/** The desktop's tests that read files or list them, which no import shows: each with what it reads outside. */
+export function readingTests() {
   const folder = join(ROOT, "apps/desktop/src");
-  return readdirSync(folder, { recursive: true })
-    .map((f) => `apps/desktop/src/${String(f).replaceAll("\\", "/")}`)
-    .filter((f) => /\.test\.tsx?$/.test(f) && /node:fs|import\.meta\.glob|\?raw/.test(readFileSync(join(ROOT, f), "utf8")));
+  const tests = readdirSync(folder, { recursive: true }).map((f) => `apps/desktop/src/${String(f).replaceAll("\\", "/")}`).filter((f) => /\.test\.tsx?$/.test(f));
+  const read = tests.map((f) => [f, readFileSync(join(ROOT, f), "utf8")]).filter(([, code]) => /node:fs|import\.meta\.glob|\?raw/.test(code));
+  return Object.fromEntries(read.map(([f, code]) => [f, outsideOf(code)]));
 }
 
 const reach = (...args) => {
@@ -252,7 +263,9 @@ async function main() {
     const some = picked.filter((f) => narrow.only[f]).length;
     console.log(`running ${picked.length} of ${files.length} Python test files${some ? `, of ${some} only some tests` : ""} (${share ? Math.round((part / share) * 100) : 0}% of their time)${narrow.why ? `, because of ${narrow.why}` : ""}`);
     const left = ["ruff", "format", "mypy", "typecheck", "lint", "vitest"].filter((g) => !all.some((p) => p.name === g));
-    console.log(`left out: ${files.length - picked.length} Python test files${left.length ? `, ${left.join(", ")}` : ""}${narrow.vitest?.length ? ", desktop tests that import nothing changed" : ""}, cargo\n`);
+    console.log(`left out: ${files.length - picked.length} Python test files${narrow.vitest?.length ? ", desktop tests that import nothing changed" : ""}, cargo`);
+    // a gate that was green a moment ago is not run again, however much of its side is still uncommitted
+    console.log(left.length ? `nothing of theirs changed since the run that is recorded: ${left.join(", ")}\n` : "");
   }
   if (process.argv.includes("--rust")) all.push({ name: "cargo", run: ["cargo", ["check", "--manifest-path", "apps/desktop/src-tauri/Cargo.toml"]] });
   const only = flag("--only")?.split(",").filter(Boolean);

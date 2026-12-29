@@ -1,4 +1,4 @@
-"""Who may have work done here (ADR 0180): the grant `work`, the agreement in this computer's own window,
+"""Who may have work done here (ADR 0193): the grant `work`, the agreement in this computer's own window,
 and how this project's own checks run the files an order names."""
 
 from __future__ import annotations

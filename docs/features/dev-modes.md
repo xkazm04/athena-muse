@@ -81,8 +81,8 @@ In each project, a question about where it stands, what waits on you or what to 
 with one to three parts that the report does not already show. In Relay, "show me what sets the date"
 (any question asking her to show or draw) is answered with a graph of the open work that stands in the
 critical path's tile while the reply does. Any other question gets the scripted
-engine's usual reply. `browser` serves the daemon on loopback port 8790 and the window's dev server on
-1420, and prints the window's address with the daemon's token.
+engine's usual reply. `browser` serves the daemon on loopback port 8793 and the window's dev server on
+1423, so an app that is open can stay open, and prints the window's address with the daemon's token.
 
 **A made-up life.** An evening, a month or three years of somebody's life, to look at [Home](home.md) with, where a page has
 to be right with one need and with forty projects.
@@ -145,7 +145,10 @@ full or not: each one moves the record on by what it ran.
 - **A new worktree** goes by the record of the others: a full run leaves it in the repository's shared git folder.
 - **What runs everything.** A changed `conftest.py`, `hermetic.py`, `quick.py`, `pyproject.toml` or `uv.lock`, or a module's bare
   statement. A test that starts a Python of its own on our code runs at any change of it, since that one is not seen into.
-- **The desktop.** `vitest related` follows the imports; the tests that read files run at any desktop change.
+- **The desktop.** `vitest related` follows the imports; the tests that read files run at any desktop change,
+  and at a change of what they name of `src/athena`, `src-tauri`, `docs` or `tests`.
+- **What was green a moment ago is not run again.** It goes by the last run, not by what is committed: after a run in which
+  only a Python test failed, the desktop's gates are left out, and it says that nothing of theirs changed since.
 - **Why not imports for Python.** The shared `client` fixture imports the whole daemon: by imports a typical changed
   file would pick 96% of the test seconds.
 

@@ -6,8 +6,15 @@ that forgets it hides the past, where a query that forgot a column would tell an
 goes where its fact goes: into the trash with it (unseen, since what it leads to is not kept), back with it,
 and away for good.
 
+A fact that ended with nothing in its place has `now_id` "" (`ALONE`): it leads to no fact, and stays until it
+is taken back or its space is erased.
+
 `did` says what the same call did to the fact that stands now, which is what taking it back undoes: `made` (it
-wrote it), `pinned` (it stood already and holds always since), NULL (it stood already).
+wrote it), `pinned` (it stood already and holds always since), `asked` (both stood, and the person said which
+holds: ADR 0187), NULL (it stood already).
+
+After `asked` a past may be private where the fact it leads to is for every project. It never goes along to
+where that one is read (`private`).
 """
 
 from __future__ import annotations
@@ -19,14 +26,22 @@ from typing import Any
 
 #: A memory row's columns, shared by `memory`, `memory_trash` and `memory_was`: a row keeps all of them.
 COLUMNS = (
-    "id, kind, text, space_id, created, by, turn_id, card_id, device, edited, read, personal, about, always"
+    "id, kind, text, space_id, created, by, turn_id, card_id, device, edited, read, personal, about, always,"
+    " tidied"
 )
 #: How many ids one query binds.
 _BATCH = 400
 
-#: Every past that leads to a fact still kept: what may be shown, and taken along.
+#: `now_id` of a fact that ended and nothing took its place.
+ALONE = ""
+#: `did` where the person was asked which of two holds.
+ASKED = "asked"
+
+#: Every past that leads to a fact still kept, and every one that ended alone: what may be shown and taken
+#: along.
 KEPT = (
     "WITH RECURSIVE past(id) AS (SELECT w.id FROM memory_was w JOIN memory m ON m.id = w.now_id"
+    " UNION SELECT id FROM memory_was WHERE now_id = ''"
     " UNION SELECT w.id FROM memory_was w JOIN past p ON w.now_id = p.id) SELECT id FROM past"
 )
 
@@ -60,6 +75,11 @@ def back(db: sqlite3.Connection, table: str, mem_id: str) -> None:
     db.execute(f"DELETE FROM {table} WHERE id = ?", (mem_id,))
 
 
+def private(row: sqlite3.Row) -> bool:
+    """A past between her and the person alone, whose fact reaches further."""
+    return row["did"] == ASKED and bool(row["personal"])
+
+
 def of(db: sqlite3.Connection, ids: Iterable[str]) -> list[sqlite3.Row]:
     """Everything that held before these facts, however far back."""
     out: list[sqlite3.Row] = []
@@ -83,8 +103,13 @@ def drop(db: sqlite3.Connection, ids: Iterable[str]) -> list[sqlite3.Row]:
 
 
 def follow(db: sqlite3.Connection, mem_id: str) -> None:
-    """The fact was moved: what held before it stands behind the same wall as the fact."""
-    for row in of(db, [mem_id]):
+    """The fact was moved: what held before it stands behind the same wall as the fact. What was private stays
+    where it is, with all that led to it."""
+    stays: set[str] = set()
+    for row in of(db, [mem_id]):  # the last first, so what leads to one that stays is known by then
+        if private(row) or row["now_id"] in stays:
+            stays.add(row["id"])
+            continue
         db.execute(
             "UPDATE memory_was SET (space_id, personal, about) ="
             " (SELECT space_id, personal, about FROM memory WHERE id = ?) WHERE id = ?",

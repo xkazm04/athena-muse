@@ -2,8 +2,10 @@
 // decision rests on in its own area, the one most rests on directly is its branch; every other tie is no branch and is
 // shown only for what is open. Pure.
 
-import type { Lab, LabAsk } from "../../../lib/contract";
+import { LAB_LOOSE, type Lab, type LabArea, type LabAsk } from "../../../lib/contract";
 import { homeOf } from "../model";
+import { nameOnMap, said } from "../views/hand";
+import { reachOf } from "../views/reach";
 
 /** one: right under its area; sub: further out. */
 export type TwigKind = "heart" | "area" | "one" | "sub" | "ask" | "idea";
@@ -25,13 +27,19 @@ export interface Twig {
   draft: boolean;
   /** What it hangs on; null for the middle. */
   up: string | null;
-  /** The heavier branch first, her question before all. */
+  /** What more rests on first, her question before all. */
   kids: readonly string[];
   area: string | null;
   hue: number;
   side: Side;
   /** How many decisions hang on it, all the way out. */
   below: number;
+  /** How many decisions rest on it, near and far, wherever they hang. */
+  carries: number;
+  /** How many of them right on it. */
+  near: number;
+  /** One of the few most of the design rests on: it says so on the map. */
+  most?: boolean;
   sign?: Sign;
 }
 export interface Tree {
@@ -43,6 +51,10 @@ export interface Tree {
   /** `from` rests on `to`, and hangs somewhere else. */
   ties: readonly { from: string; to: string; why: string }[];
 }
+
+/** How many of the whole design say what rests on them, never two of one area, and how many it takes for that. */
+export const MOST = 3;
+const MUCH = 3;
 
 /** Whether it stands there however its branch is folded: a question, and what would come. */
 export const stays = (t: Twig): boolean => t.kind === "ask" || t.sign?.how === "comes";
@@ -61,11 +73,16 @@ export function areaOfAsk(ask: Pick<LabAsk, "touches">, tree: Pick<Tree, "twigs"
   return null;
 }
 
+/** Letters of what an area is about that stand under its name: a longer sentence is whole where it is written and on its page. */
+const ABOUT = 90;
+const short = (a: Pick<LabArea, "name" | "about">): string => (a.about === a.name ? "" : said(a.about, ABOUT).name);
+
 /** `was`: the sides the areas stood on. One that stands stays on its side, or a decision more would send others across. */
 export function treeOf(lab: Lab, ask: LabAsk | null = null, was?: ReadonlyMap<string, Side>): Tree {
   const alive = new Map(lab.areas.filter((a) => a.state !== "out").map((a) => [a.id, a]));
   const told = (lab.order?.sentence ?? []).flatMap((p) => p.areas);
-  const areas = [...new Set([...told, ...alive.keys()])].filter((id) => alive.has(id));
+  // what belongs nowhere yet stands after all that does
+  const areas = [...new Set([...told, ...alive.keys()])].filter((id) => alive.has(id)).sort((a, b) => +(a === LAB_LOOSE) - +(b === LAB_LOOSE));
   const points = new Map(lab.points.filter((p) => p.state !== "out" && alive.has(p.area)).map((p) => [p.id, p]));
   const nth = new Map([...points.keys()].map((id, i) => [id, i]));
   // a tie that was written twice is one
@@ -77,6 +94,7 @@ export function treeOf(lab: Lab, ask: LabAsk | null = null, was?: ReadonlyMap<st
     rests.set(point, [...(rests.get(point) ?? []), on]);
   }
   const heavy = (id: string) => weight.get(id) ?? 0;
+  const carries = reachOf({ points: [...points.values()], links }).weight;
 
   const up = new Map<string, string>();
   for (const p of points.values()) {
@@ -96,30 +114,36 @@ export function treeOf(lab: Lab, ask: LabAsk | null = null, was?: ReadonlyMap<st
     kids.set(at, [...(kids.get(at) ?? []), p.id]);
   }
   const below = new Map<string, number>();
-  const carried = new Map<string, number>();
   const count = (id: string): void => {
-    let [n, c] = [0, heavy(id)];
+    let n = 0;
     for (const k of kids.get(id) ?? []) {
       count(k);
       n += 1 + below.get(k)!;
-      c += 1 + carried.get(k)!;
     }
     below.set(id, n);
-    carried.set(id, c);
   };
   areas.forEach(count);
-  for (const row of kids.values()) row.sort((a, b) => carried.get(b)! - carried.get(a)! || nth.get(a)! - nth.get(b)!);
+  // what rests on a decision counts wherever it hangs: the heaviest of an area is never what is folded away
+  const heavier = (a: string, b: string) => carries.get(b)! - carries.get(a)! || heavy(b) - heavy(a) || nth.get(a)! - nth.get(b)!;
+  for (const row of kids.values()) row.sort(heavier);
+  const most = new Set(
+    areas
+      .flatMap((id) => (kids.get(id) ?? []).slice(0, 1))
+      .filter((id) => carries.get(id)! >= MUCH)
+      .sort(heavier)
+      .slice(0, MOST),
+  );
 
   const side = sidesOf(areas, below, was);
   const twigs = new Map<string, Twig>();
-  twigs.set(HEART, { id: HEART, kind: "heart", name: lab.name, text: lab.sentence, draft: false, up: null, kids: areas, area: null, hue: 0, side: 1, below: points.size });
+  twigs.set(HEART, { id: HEART, kind: "heart", name: lab.name, text: lab.sentence, draft: false, up: null, kids: areas, area: null, hue: 0, side: 1, below: points.size, carries: 0, near: 0 });
   for (const id of areas) {
     const a = alive.get(id)!;
-    twigs.set(id, { id, kind: "area", name: a.name, text: a.about, draft: a.state === "draft", up: HEART, kids: kids.get(id) ?? [], area: id, hue: a.hue, side: side.get(id)!, below: below.get(id)! });
+    twigs.set(id, { id, kind: "area", name: a.name, text: short(a), draft: a.state === "draft", up: HEART, kids: kids.get(id) ?? [], area: id, hue: a.hue, side: side.get(id)!, below: below.get(id)!, carries: 0, near: 0 });
   }
   for (const p of points.values()) {
     const on = up.get(p.id);
-    twigs.set(p.id, { id: p.id, kind: on ? "sub" : "one", name: p.name, text: p.text === p.name ? "" : p.text, draft: p.state === "draft", up: on ?? p.area, kids: kids.get(p.id) ?? [], area: p.area, hue: alive.get(p.area)!.hue, side: side.get(p.area)!, below: below.get(p.id)! });
+    twigs.set(p.id, { id: p.id, kind: on ? "sub" : "one", name: nameOnMap(p), text: p.text === nameOnMap(p) ? "" : p.text, draft: p.state === "draft", up: on ?? p.area, kids: kids.get(p.id) ?? [], area: p.area, hue: alive.get(p.area)!.hue, side: side.get(p.area)!, below: below.get(p.id)!, carries: carries.get(p.id)!, near: heavy(p.id), most: most.has(p.id) });
   }
   const roots = [...areas];
   const tree = { twigs, areas, roots, ties: links.filter((l) => up.get(l.point) !== l.on).map((l) => ({ from: l.point, to: l.on, why: l.why })) };
@@ -127,7 +151,7 @@ export function treeOf(lab: Lab, ask: LabAsk | null = null, was?: ReadonlyMap<st
   const hang = (twig: Pick<Twig, "id" | "kind" | "name" | "text">, area: string | null, first: boolean): void => {
     const home = twigs.get(area ?? HEART)!;
     const all = (s: Side) => areas.reduce((n, id) => n + (side.get(id) === s ? below.get(id)! + NAMED : 0), 0);
-    twigs.set(twig.id, { ...twig, draft: false, up: home.id, kids: [], area, hue: home.hue, side: area ? home.side : all(1) <= all(-1) ? 1 : -1, below: 0 });
+    twigs.set(twig.id, { ...twig, draft: false, up: home.id, kids: [], area, hue: home.hue, side: area ? home.side : all(1) <= all(-1) ? 1 : -1, below: 0, carries: 0, near: 0 });
     twigs.set(home.id, { ...home, kids: first ? [twig.id, ...home.kids] : [...home.kids, twig.id] });
     if (!area) roots.push(twig.id);
   };
@@ -139,6 +163,15 @@ export function treeOf(lab: Lab, ask: LabAsk | null = null, was?: ReadonlyMap<st
   if (ask) hang({ id: askTwig(ask), kind: "ask", name: ask.ask, text: ask.why }, areaOfAsk(ask, tree), true);
   return tree;
 }
+
+/** The place for what belongs nowhere yet says how much stands there, and what can be done about it. */
+export function sorted(tree: Tree, name: (n: number) => string, places: string): Tree {
+  const twig = tree.twigs.get(LAB_LOOSE);
+  return twig ? { ...tree, twigs: new Map(tree.twigs).set(LAB_LOOSE, { ...twig, name: name(twig.kids.length), text: places }) } : tree;
+}
+/** Written on empty ground, it stands where it was written, whatever else comes to stand on the map; while she offers it a
+ *  place it stands in the row with the others, where there is room for what she says of it. */
+export const isFree = (tree: Pick<Tree, "twigs">, offs: ReadonlyMap<string, unknown>, id: string): boolean => tree.twigs.get(id)?.up === LAB_LOOSE && !tree.twigs.get(id)!.sign && offs.has(id);
 
 /** Right down one side and up the other, the sentence goes round: the first half of what there is stands at the right. */
 function sidesOf(areas: readonly string[], below: ReadonlyMap<string, number>, was?: ReadonlyMap<string, Side>): Map<string, Side> {

@@ -3,9 +3,9 @@
 Built 28 December 2026. The person signs one plan; several contained agents work on its pieces at once, here and on
 paired computers; Athena judges, joins and replans within what was signed; the person gets chapters to sign one by one.
 Why it is so, and what was turned down: [the design](../concepts/swarms/README.md), ADRs
-[0179](../adr/0179-one-signed-plan-many-agents-chapters-at-the-end.md),
-[0180](../adr/0180-a-paired-computer-works-only-where-it-agreed.md) and
-[0181](../adr/0181-agents-work-in-a-sandbox-that-is-asked-first.md). A project without a folder
+[0192](../adr/0192-one-signed-plan-many-agents-chapters-at-the-end.md),
+[0193](../adr/0193-a-paired-computer-works-only-where-it-agreed.md) and
+[0194](../adr/0194-agents-work-in-a-sandbox-that-is-asked-first.md). A project without a folder
 has its swarm look something up instead: [Research](#research-a-question-for-a-swarm).
 
 Only Codex on a ChatGPT plan builds, and only on Windows, in its sandbox. Where that cannot run no swarm starts and the
@@ -18,7 +18,7 @@ when one agent would do (`Swarm.alone`), and it can be signed all the same.
 
 ## The plan and what becomes of it
 
-What happens is decided in `athena.swarm` ([ADR 0179](../adr/0179-one-signed-plan-many-agents-chapters-at-the-end.md)).
+What happens is decided in `athena.swarm` ([ADR 0192](../adr/0192-one-signed-plan-many-agents-chapters-at-the-end.md)).
 
 **The plan.** From a goal of the roadmap, one call of the project's engine without tools drafts pieces, areas, an
 order, two to six chapters and the way one test file is run. A file of the repository that the goal names is
@@ -87,7 +87,7 @@ them are stand-ins.
 ## The sandbox, and one contained try
 
 Code: `src/athena/runs/box.py` (the sandbox), `src/athena/swarm/here.py` (this computer's hands and her
-instrument), `src/athena/swarm/brief.py` (what an agent is told). Decision: ADR 0181.
+instrument), `src/athena/swarm/brief.py` (what an agent is told). Decision: ADR 0194.
 
 **One try.** An order becomes a working copy in a place of its own (`<data>/box/01` to `60`), on no branch, at
 the commit it builds on. The roadmap's setup runs, then a contained Codex works. Its test files are put back
@@ -127,7 +127,7 @@ Measured on this repository in the sandbox (Windows 11 ARM, 28 December 2026): `
 
 ## Work on a paired computer
 
-Decision: [ADR 0180](../adr/0180-a-paired-computer-works-only-where-it-agreed.md).
+Decision: [ADR 0193](../adr/0193-a-paired-computer-works-only-where-it-agreed.md).
 
 A second computer of the same person can work on pieces of a swarm. It needs three things:
 

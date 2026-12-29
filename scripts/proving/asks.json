@@ -1,0 +1,100 @@
+[
+ {
+  "id": "mother",
+  "language": "en",
+  "brief": "My mother moves from her house into a ground-floor flat. I want nothing forgotten and no fight with my brother.",
+  "facts": {
+   "keys": "We get the keys on the 14th, at ten, from Mr. Lindqvist.",
+   "lift": "The sofa is 2.30 m long and the hallway bends after the door.",
+   "heart": "She takes bisoprolol in the morning and must not carry anything.",
+   "brother": "Aidan can only come on weekends, he drives from Cork.",
+   "van": "The van costs 95 a day and has to be back by six.",
+   "clock": "Dad's clock goes to Aidan, that was promised.",
+   "steps": "There are three steps at the front, and she uses a walker.",
+   "wifi": "The line in the flat is switched on ten days after ordering.",
+   "stove": "The new kitchen has gas, she has only ever cooked on electric.",
+   "neighbour": "Mrs. Abara next door has a spare key and looks in every evening.",
+   "deposit": "We paid 1,450 when we signed, it comes back if the walls are white.",
+   "bins": "Rubbish goes out on Thursday before seven.",
+   "photos": "The albums are in the loft, in the blue suitcase.",
+   "boxes": "I have 22 cartons, the shop takes back the ones we don't use."
+  },
+  "changed": {"van": "The van costs 80 a day and has to be back by four."},
+  "asks": [
+   {"ask": "Will her furniture fit in?", "needs": ["lift"]},
+   {"ask": "Who do I ring if she doesn't answer the phone tonight?", "needs": ["neighbour"]},
+   {"ask": "Write down what the doctor at the new surgery has to know.", "needs": ["heart"]},
+   {"ask": "Which day do we do the heavy things?", "needs": ["brother", "keys"]},
+   {"ask": "What will it all cost us?", "needs": ["deposit", "van"]},
+   {"ask": "Is there anything dangerous for her in the flat?", "needs": ["steps", "stove"]},
+   {"ask": "When do I have to order the internet?", "needs": ["wifi"]},
+   {"ask": "Who inherits what?", "needs": ["clock"]},
+   {"ask": "Where are the pictures of the wedding?", "needs": ["photos"]},
+   {"ask": "How many boxes do we still need?", "needs": ["boxes"]}
+  ]
+ },
+ {
+  "id": "koupelna",
+  "language": "cs",
+  "brief": "Předěláváme koupelnu v paneláku a bydlíme u toho. Chci vědět, co kdy bude a kolik to stojí.",
+  "facts": {
+   "voda": "Stoupačky zavírá pan Hruška, musí to vědět tři dny předem.",
+   "obklad": "Vzali jsme bílé kachličky 20 x 20, zbývají čtyři krabice.",
+   "cena": "Zedník chce 68 tisíc a polovinu dopředu.",
+   "hluk": "Vrtat se smí jen od osmi do šesti, v neděli vůbec.",
+   "babi": "Babička k nám jezdí každou středu a do vany už nevleze.",
+   "pracka": "Pračka má na šířku 60 a dveře do koupelny jen 58.",
+   "alergie": "Ela je alergická na prach, spí teď u tety.",
+   "zaruka": "Na baterii je záruka pět let, účtenka je v šuplíku v předsíni.",
+   "termin": "Hotovo má být 20. března, pak přijede návštěva z Brna.",
+   "svetlo": "Nad zrcadlem nejde zásuvka, elektrikář to ještě neviděl.",
+   "klic": "Klíče od sklepa má Radek, tam leží starý bojler.",
+   "plisen": "V rohu za záchodem byla plíseň, dvakrát se vrátila."
+  },
+  "changed": {"cena": "Zedník chce 74 tisíc a polovinu dopředu."},
+  "asks": [
+   {"ask": "Kolik peněz si mám připravit?", "needs": ["cena"]},
+   {"ask": "Co musím říct sousedům?", "needs": ["hluk", "voda"]},
+   {"ask": "Vana, nebo sprchový kout?", "needs": ["babi"]},
+   {"ask": "Kapající kohoutek, co s tím?", "needs": ["zaruka"]},
+   {"ask": "Kdy to všechno skončí?", "needs": ["termin"]},
+   {"ask": "Na co si dát pozor při bourání, když máme dítě?", "needs": ["alergie"]},
+   {"ask": "Mám přikoupit dlaždice?", "needs": ["obklad"]},
+   {"ask": "Projdou nám spotřebiče dovnitř?", "needs": ["pracka"]},
+   {"ask": "S čím má pomoct elektrikář?", "needs": ["svetlo"]},
+   {"ask": "Jaký nátěr na zdi?", "needs": ["plisen"]}
+  ]
+ },
+ {
+  "id": "makhbaz",
+  "language": "ar",
+  "brief": "أفتح مخبزا صغيرا مع أختي في حينا، ولا أعرف من أين أبدأ.",
+  "facts": {
+   "rent": "الإيجار 3200 في الشهر وندفعه أول كل شهر.",
+   "oven": "الفرن يصل يوم الثلاثاء ويحتاج إلى كهرباء قوية.",
+   "flour": "الطحين من عند أبي سامر، يبيع الكيس بـ 110.",
+   "sister": "هدى تعمل في المدرسة ولا تستطيع قبل الثالثة.",
+   "license": "البلدية تريد شهادة صحية لكل من يلمس العجين.",
+   "nuts": "ابن الجيران عنده حساسية من السمسم.",
+   "loan": "أخذنا 15000 من خالي ونردها خلال سنتين.",
+   "sleep": "لا أستيقظ قبل الخامسة، الطبيب منعني من السهر.",
+   "sign": "اسم المحل خبز الدار، والخطاط كتبه بالأخضر.",
+   "friday": "يوم الجمعة يزدحم الشارع بعد الصلاة ونبيع الضعف.",
+   "price": "الرغيف بنصف دينار عند المنافس في آخر الشارع.",
+   "fridge": "الثلاجة قديمة وصوتها عال، اشتريناها مستعملة."
+  },
+  "changed": {"oven": "الفرن يصل يوم الخميس ويحتاج إلى كهرباء قوية."},
+  "asks": [
+   {"ask": "كم ندفع من المصاريف الثابتة؟", "needs": ["rent"]},
+   {"ask": "متى نخبز أول مرة؟", "needs": ["oven"]},
+   {"ask": "ما الأوراق التي نحتاجها قبل الافتتاح؟", "needs": ["license"]},
+   {"ask": "من يقف في المحل صباحا؟", "needs": ["sister", "sleep"]},
+   {"ask": "بكم نبيع الخبز؟", "needs": ["price"]},
+   {"ask": "لمن علينا ديون؟", "needs": ["loan"]},
+   {"ask": "ماذا أكتب على بطاقة المكونات؟", "needs": ["nuts"]},
+   {"ask": "كم رغيفا نحضر لنهاية الأسبوع؟", "needs": ["friday"]},
+   {"ask": "من أين أشتري المواد؟", "needs": ["flour"]},
+   {"ask": "ماذا نطبع على الأكياس؟", "needs": ["sign"]}
+  ]
+ }
+]

@@ -43,6 +43,7 @@ from athena.standing.awake import Keeper
 from athena.store import Store
 from athena.swarm.away import Away
 from athena.swarm.helping import Help
+from athena.tidy.quiet import Quiet
 from athena.twins.store import Twins
 from athena.usage.part import Usage
 from athena.voice.part import Voice
@@ -95,8 +96,9 @@ class Daemon:
     turns: Turns = field(default_factory=Turns)  # chat turns running now, each to its end (ADR NEXT-f)
     intake: ReadingDesk = field(default_factory=ReadingDesk)  # files being read (ADR 0139)
     lab: Desk = field(default_factory=Desk)  # what she is on in each lab now (ADR 0101)
+    quiet: Quiet = field(default_factory=Quiet)  # when the person was last there (ADR 0180)
     friends: Friends = field(default_factory=Friends)  # whose Athenas are there now (ADR 0118)
-    helping: Help = field(default_factory=Help)  # work done here for a paired computer (ADR 0180)
+    helping: Help = field(default_factory=Help)  # work done here for a paired computer (ADR 0193)
     away: Away = field(default_factory=Away)  # work given to a paired computer, being followed
 
     @classmethod

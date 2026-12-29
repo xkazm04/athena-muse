@@ -26,10 +26,6 @@ from conftest import TOKEN
 from pages_kit import Fake, call, project, surfaces
 
 
-def waits(package: str, why: str) -> pytest.MarkDecorator:
-    return pytest.mark.xfail(strict=True, reason=f"{package}: {why}", raises=AssertionError)
-
-
 def kilns() -> OwnSet:
     """What a potter's project keeps: nothing any shared kind has a place for."""
     return {
@@ -107,7 +103,6 @@ def test_a_project_has_the_page_that_was_written_for_it(daemon: Daemon) -> None:
     assert store.view(daemon, space)["version"]["n"] == second["n"]
 
 
-@waits("W1.3", "no change of hers is put into the code")
 def test_a_mend_goes_in_whole_or_not_at_all() -> None:
     answer = "<<<<<<< FIND\n<p>Late</p>\n=======\n<p>Due since Friday</p>\n>>>>>>> END\n"
     changed = edits.parsed(answer)
@@ -116,7 +111,6 @@ def test_a_mend_goes_in_whole_or_not_at_all() -> None:
     assert (twice.html, len(twice.bad)) == ("<p>Late</p><p>Late</p>", 1)
 
 
-@waits("W1.3", "nothing is found in any code")
 def test_a_page_that_shows_what_it_did_not_promise_is_found() -> None:
     case = kept.case()
     html = '<b data-figure="made_up"></b><script src="https://example.com/a.js"></script>'
@@ -166,7 +160,6 @@ def test_a_file_they_brought_is_read(disk: Daemon) -> None:
     assert item.get("reading") == "read"
 
 
-@waits("W1.9", "nothing is written into the project")
 def test_what_is_taken_away_is_a_file_of_theirs(disk: Daemon) -> None:
     space = project(disk)
     item = take.take(disk, space, {"name": "My exams", "kind": "text", "body": "Pharmacology, 25 January"})
@@ -183,7 +176,6 @@ def test_the_interview_is_told_what_a_page_can_do() -> None:
     assert can.text() in told[0]["content"]
 
 
-@waits("W1.3", "the writer is not told yet")
 def test_the_writer_is_told_what_a_page_can_do(daemon: Daemon) -> None:
     fake, case = Fake(), kept.case()
     step = call(daemon, project(daemon), fake)
@@ -193,7 +185,6 @@ def test_the_writer_is_told_what_a_page_can_do(daemon: Daemon) -> None:
     assert [words for _, words, _ in fake.sent if can.text() in words]
 
 
-@waits("W1.9", "the box is not told yet")
 def test_the_box_is_told_what_a_page_can_do(daemon: Daemon, monkeypatch: pytest.MonkeyPatch) -> None:
     sent: list[str] = []
 

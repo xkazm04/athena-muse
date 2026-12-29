@@ -4,6 +4,7 @@ lists of its own rules: a value told for the whole project and what was taken ou
 from __future__ import annotations
 
 import json
+from typing import Any
 
 import pytest
 from starlette.testclient import TestClient
@@ -18,7 +19,7 @@ from athena.partner import looks
 from athena.records import actions
 from athena.replay import savings
 from athena.standing import since
-from own_kit import DAY, line, made, on, put
+from own_kit import DAY, line, made, on, pottery, put
 
 
 @pytest.fixture(autouse=True)
@@ -154,3 +155,57 @@ def test_a_figure_for_each_record_is_called_by_its_name(daemon: Daemon, space: s
     assert held is not None
     assert "- Deep blue: 4" in words.lines(held)
     assert rulebook.rules(daemon, space)["rules"]
+
+
+def test_what_comes_out_of_a_division_is_said_shorter_and_counted_exactly(daemon: Daemon) -> None:
+    own = pottery()
+    own["values"].append({"key": "fair", "label": "the fair", "type": "day"})
+    weeks: Any = {"divide": [{"days_to": {"value": "fair"}}, 7]}
+    own["figures"] += [
+        {
+            "key": "weeks",
+            "label": "weeks left",
+            "unit": "weeks",
+            "says": "The weeks until the fair.",
+            "states": {"known": "{n} weeks to go"},
+            "rule": weeks,
+        },
+        {
+            "key": "firings",
+            "label": "firings to go",
+            "unit": "firings",
+            "says": "Three pieces go into each.",
+            "states": {"known": "{n} firings to go"},
+            "rule": {"divide": ["pieces", 3]},
+        },
+    ]
+    space = made(daemon, own)
+    put(daemon, space, "value:fair", {"value": "2027-04-16"})  # 95 days
+    put(daemon, space, "kiln:a", {"name": "Bowls", "pieces": 41})
+    held = words.held(daemon, space)
+    assert held is not None
+    by = {f["id"]: f for f in held.figures}
+    assert by["weeks"]["value"] == pytest.approx(95 / 7) and by["firings"]["value"] == pytest.approx(41 / 3)
+    assert by["weeks"]["said"] == {"n": 13, "about": ""}
+    assert by["firings"]["said"] == {"n": 14, "about": "about "}
+    assert "said" not in by["pieces"]
+    told = "\n".join(words.lines(held))
+    assert "- 13 weeks\n" in told and "13 weeks to go" in told
+    assert "- about 14 firings\n" in told and "About 14 firings to go" in told
+    [block] = [b for b in words.blocks(held) if b["id"] == "own-firings"]
+    assert block["figures"] == [{"label": "", "about": "about ", "value": 14, "unit": "firings"}]
+    say = "{firings} firings, so about {firings}, in {weeks} weeks. {in_words:firings}."
+    assert (
+        words.filled(say, held.figures, held.records, held.own)
+        == "About 14 firings, so about 14, in 13 weeks. About 14 firings to go."
+    )
+    owed: Any = {"id": "owed", "key": "owed", "missing": 0, "assumed": 0, "records": [], "value": 25}
+    coin: Any = {**own, "figures": [{"key": "owed", "label": "", "says": "", "rule": {}, "unit": "JOD"}]}
+    for signed, once in (
+        ("بقي لها {n} دينار", "بقي لها 25 دينار"),
+        ("{n} dinars left", "25 dinars left"),
+        ("{n} for her", "25 JOD for her"),
+    ):
+        assert words.filled("{in_words:owed}", [{**owed, "in_words": signed}], (), coin) == once
+    answers = words.Held(held.own, held.records, held.figures, held.lists, "firings", held.named)
+    assert words.answer(answers) == ("firings to go", 14, "firings", 1, "about ")

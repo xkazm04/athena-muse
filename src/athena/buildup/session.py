@@ -520,7 +520,7 @@ def _words(
                 kept.get("grows") or "",
                 question,
                 current,
-                consult_run.fenced(daemon, f"{buildup_id}:{question['id']}", text),
+                consult_run.fenced(daemon, "interview", f"{buildup_id}:{question['id']}", text),
                 _talk(kept, question),
             )
         except EngineError as e:

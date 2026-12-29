@@ -22,7 +22,7 @@ def node(*args: str) -> subprocess.CompletedProcess[str]:
 
 def call(expression: str) -> Any:
     """What `expression` gives, with the script's own functions at hand."""
-    source = f"import {{ deal, narrowed }} from {json.dumps(SCRIPT.as_uri())};"
+    source = f"import {{ deal, narrowed, outsideOf, readingTests }} from {json.dumps(SCRIPT.as_uri())};"
     done = node("--input-type=module", "-e", f"{source} console.log(JSON.stringify({expression}))")
     assert done.returncode == 0, done.stderr
     return json.loads(done.stdout)
@@ -102,7 +102,8 @@ def test_a_gate_that_does_not_exist_is_refused_rather_than_green() -> None:
 def test_a_change_runs_the_gates_of_its_own_side_and_what_failed_the_last_time() -> None:
     def narrowed(*changed: str, failed: tuple[str, ...] = ()) -> Any:
         said = {"tests": {"tests/test_a.py": "it changed"}, "all": "", "changed": changed, "gates": failed}
-        return call(f"narrowed({json.dumps(said)}, ['apps/desktop/src/reads.test.ts'])")
+        reading = {"apps/desktop/src/reads.test.ts": ["src/athena/pages", "apps/desktop/src-tauri/src/a.rs"]}
+        return call(f"narrowed({json.dumps(said)}, {json.dumps(reading)})")
 
     python = narrowed("src/athena/a.py")
     assert (python["gates"], python["vitest"]) == (["docs", "ruff", "format", "mypy"], [])
@@ -113,3 +114,16 @@ def test_a_change_runs_the_gates_of_its_own_side_and_what_failed_the_last_time()
     assert narrowed("docs/a.md")["gates"] == ["docs"]
     again = narrowed("docs/a.md", failed=("mypy", "vitest"))
     assert (again["gates"], again["vitest"]) == (["docs", "mypy"], None)
+    # a test of the desktop that reads the daemon's or the shell's files runs when those change
+    reads = ["apps/desktop/src/reads.test.ts"]
+    assert narrowed("src/athena/pages/frame/bridge.js")["vitest"] == reads
+    assert narrowed("apps/desktop/src-tauri/src/a.rs")["vitest"] == reads
+    assert narrowed("src/athena/pages_of.py", "apps/desktop/src-tauri/src/b.rs")["vitest"] == []
+
+
+def test_what_a_desktop_test_reads_outside_is_known_from_its_code() -> None:
+    code = "read('../../src/athena'); at(\"src-tauri/src/a.rs\"); import '../../lib/api'; `docs/${name}`"
+    assert call(f"outsideOf({json.dumps(code)})") == ["src/athena", "apps/desktop/src-tauri/src/a.rs"]
+    named = {path for paths in call("readingTests()").values() for path in paths}
+    assert {"src/athena", "src/athena/pages/frame/bridge.js"} <= named
+    assert not [path for path in named if not (ROOT / path).exists()]

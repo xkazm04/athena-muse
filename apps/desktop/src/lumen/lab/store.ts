@@ -5,7 +5,7 @@
 
 import { create } from "zustand";
 import * as api from "../../lib/api";
-import type { AppEvent, ChangeWay, Lab, LabAsk, LabChange, LabMoved, LabOption, LabRound, LabSummary } from "../../lib/contract";
+import type { AppEvent, ChangeWay, KeyProvider, Lab, LabAsk, LabChange, LabMoved, LabOption, LabRound, LabSummary } from "../../lib/contract";
 import { DaemonError } from "../../lib/daemon";
 import { joined } from "../../lib/joined";
 import { lumenRoute } from "../../main/route";
@@ -13,6 +13,7 @@ import { reasonOf, useMain } from "../../main/store";
 import { t } from "../locale/t";
 import { canAhead, closeGround, openGround, placeAhead, placeBack, roundAgain, roundBack, roundMade, useGround } from "./ground";
 import { answered, type Offered } from "./offers";
+import { forgetHalves } from "./views/half";
 
 /** What the person just did, until the daemon has answered it. A question without an option is put away. */
 export type Move =
@@ -52,6 +53,8 @@ interface LabState {
   behind: readonly string[];
   /** When the question on show last changed without a click in the panel, in ms. */
   came: number;
+  /** When another question came to stand there, however it came, in ms. */
+  since: number;
   move: Move | null;
   /** Why the last move was not taken. */
   refused: string;
@@ -63,7 +66,7 @@ interface LabState {
   /** The offer they are answering, part by part, until their next step of another kind. */
   offered: Offered | null;
   /** A question's own box: what stands in it, kept while it or the panel is closed. */
-  own: { ask: string; text: string; open: boolean } | null;
+  own: { ask: string; text: string; open: boolean; /** Whose proposal it still is, word for word. */ from?: KeyProvider } | null;
   /** What stands in the boxes of other questions, by question. */
   aside: Readonly<Record<string, string>>;
   /** Words that were not taken, and why. */
@@ -81,7 +84,7 @@ export const panels = new Map<string, boolean>();
 /** The questions whose pictures have stood large once by themselves. */
 export const looked = new Set<string>();
 
-const NONE: LabState = { id: null, lab: null, problem: "", ask: null, swapped: false, behind: [], came: 0, aside: {}, move: null, refused: "", told: null, found: null, saying: null, offered: null, own: null, unsaid: null, resting: false, entered: 0, older: null };
+const NONE: LabState = { id: null, lab: null, problem: "", ask: null, swapped: false, behind: [], came: 0, since: 0, aside: {}, move: null, refused: "", told: null, found: null, saying: null, offered: null, own: null, unsaid: null, resting: false, entered: 0, older: null };
 
 export const useLab = create<LabState>()(() => ({ ...NONE }));
 
@@ -131,6 +134,7 @@ function drawn(s: LabState, lab: Lab, at: number, on: boolean, made?: Told): Par
     behind: [...(stays ? [s.ask!] : []), ...waits.filter((id) => id !== next)],
     swapped: !on && (s.swapped || (s.ask !== null && !stays)),
     came: on || s.ask === null ? s.came : Date.now(),
+    since: s.ask === null || next === s.ask ? s.since : Date.now(),
   };
 }
 
@@ -290,7 +294,39 @@ export const putAway = (ask: LabAsk) => make({ kind: "answer", ask: ask.id }, (i
 export const keep = (ids: string[], on: boolean) => make({ kind: "keep", ids, keep: on }, (id) => api.keepInLab(id, { ids, keep: on }));
 export const decide = (idea: string, take: boolean) => make({ kind: "idea", id: idea, take }, (id) => api.decideIdea(id, idea, { take }));
 /** What the person changed where it stands, at once and without a model. */
-export const hand = async (changes: LabChange[]): Promise<LabRound | null> => ((await make({ kind: "hand" }, (id) => api.handInLab(id, { changes }))) ? (useLab.getState().told?.round ?? null) : null);
+const byHand = async (changes: LabChange[]): Promise<LabRound | null> => ((await make({ kind: "hand" }, (id) => api.handInLab(id, { changes }))) ? (useLab.getState().told?.round ?? null) : null);
+/** Ms something else may take before what the person did by hand is refused with a reason. */
+const HAND_WAITS = 15_000;
+/** Until no step is on its way; whether that came to be, in the same design. */
+const settled = (): Promise<boolean> =>
+  new Promise((ok) => {
+    const turn = opened;
+    const ends = (done: boolean) => {
+      off();
+      clearTimeout(late);
+      ok(done);
+    };
+    const off = useLab.subscribe((s) => (turn !== opened ? ends(false) : s.move ? undefined : ends(true)));
+    const late = setTimeout(() => ends(false), HAND_WAITS);
+  });
+let line: Promise<unknown> | null = null;
+/** One after the other: somebody who writes fast is faster than the daemon, and no thought is lost for that. */
+export function hand(changes: LabChange[]): Promise<LabRound | null> {
+  const before = line;
+  const turn = opened;
+  const done = (async () => {
+    if (before) await before;
+    if (turn !== opened) return null;
+    if (useLab.getState().move && !(await settled())) {
+      if (turn === opened) useLab.setState({ refused: t("lab.refused") });
+      return null;
+    }
+    return byHand(changes);
+  })();
+  const mine = done.catch(() => null).finally(() => void (line === mine && (line = null)));
+  line = mine;
+  return done;
+}
 /** Parts of what she would change, taken and left in one step. */
 export function answerOffer(take: readonly string[], leave: readonly string[]): Promise<boolean> {
   const before = useLab.getState().lab;
@@ -330,8 +366,8 @@ export function stepAhead(): void {
 }
 
 /** The person's own words, read by a model while they wait. Answers whether they were taken; words that were
- *  not stay theirs, with the reason. */
-export async function say(text: string, about: readonly string[] = [], ask?: string): Promise<boolean> {
+ *  not stay theirs, with the reason. `first`: what they would change is offered this time, whatever the way is. */
+export async function say(text: string, about: readonly string[] = [], ask?: string, first = false): Promise<boolean> {
   const { id, lab: before, saying: busy } = useLab.getState();
   if (!id || !before) return false;
   const saying: Saying = { text, about, since: Date.now(), ...(ask ? { ask } : {}) };
@@ -342,7 +378,7 @@ export async function say(text: string, about: readonly string[] = [], ask?: str
   const turn = opened;
   useLab.setState({ saying, unsaid: null, refused: "" });
   try {
-    const { lab, round } = await api.sayInLab(id, { text, ...(about.length ? { about: [...about] } : {}), ...(ask ? { ask_id: ask } : {}) });
+    const { lab, round } = await api.sayInLab(id, { text, ...(about.length ? { about: [...about] } : {}), ...(ask ? { ask_id: ask } : {}), ...(first ? { first } : {}) });
     if (turn !== opened) return true;
     placed(round, before, lab);
     // words may leave the question they were said to open: then it stays, with an empty box
@@ -366,9 +402,16 @@ export async function say(text: string, about: readonly string[] = [], ask?: str
 /** The person writes their own answer to a question, or opens the box for it. */
 export const write = (ask: string, text?: string): void =>
   useLab.setState((s) => {
-    if (s.own?.ask === ask) return { own: { ask, text: text ?? s.own.text, open: true } };
+    if (s.own?.ask === ask) return { own: { ...(text === undefined ? s.own : { ask, text }), open: true } };
     return { own: { ask, text: text ?? s.aside[ask] ?? "", open: true }, aside: s.own?.text ? { ...s.aside, [s.own.ask]: s.own.text } : s.aside };
   });
+/** Another maker's answer goes into the person's own words, to change and send; what they had written stays before it. */
+export function take(ask: string, text: string, from: KeyProvider): void {
+  const { own, aside } = useLab.getState();
+  const had = ((own?.ask === ask ? own.text : aside[ask]) ?? "").trim();
+  write(ask, had && had !== text ? `${had}\n${text}` : text);
+  if (!had || had === text) useLab.setState((s) => ({ own: s.own && { ...s.own, from } }));
+}
 /** They leave it; what they wrote is there when they come back to it. */
 export const leaveOwn = (): void => useLab.setState((s) => ({ own: s.own && { ...s.own, open: false }, unsaid: null }));
 
@@ -401,6 +444,7 @@ export async function beginLab(sentence: string): Promise<void> {
 
 export function resetLab(): void {
   closeLab();
+  forgetHalves();
   unsent.clear();
   panels.clear();
   looked.clear();

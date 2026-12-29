@@ -1,4 +1,4 @@
-"""Work for a paired computer, on the peer listener (docs/concepts/swarms, ADR 0180). All of it needs the
+"""Work for a paired computer, on the peer listener (docs/concepts/swarms, ADR 0193). All of it needs the
 grant ``work``, which a phone and a friend's computer never hold.
 
 ``GET /peer/work``

@@ -71,10 +71,10 @@ function walker(app) {
     },
     count: (sel) => page.eval(`document.querySelectorAll(${JSON.stringify(sel)}).length`),
     words: (sel) => page.eval(`document.querySelector(${JSON.stringify(sel)})?.textContent ?? null`),
-    /** Presses the button in `scope` that has exactly these words of the catalog. */
+    /** Presses the button in `scope` that has exactly these words of the catalog, on the screen or for a screen reader. */
     press: async (key, scope = "", vars) => {
       const words = await w.t(key, vars);
-      const find = `(() => { const e = [...document.querySelectorAll(${JSON.stringify(`${scope} button`)})].find((x) => x.checkVisibility() && x.innerText.trim() === ${JSON.stringify(words)}); const b = e?.getBoundingClientRect(); return b && [b.x + b.width / 2, b.y + b.height / 2]; })()`;
+      const find = `(() => { const e = [...document.querySelectorAll(${JSON.stringify(`${scope} button`)})].find((x) => x.checkVisibility() && [x.innerText, ...[...x.children].map((y) => y.textContent)].some((y) => y.trim() === ${JSON.stringify(words)})); const b = e?.getBoundingClientRect(); return b && [b.x + b.width / 2, b.y + b.height / 2]; })()`;
       if (!(await w.until(() => page.eval(find)))) throw new Error(`no button says ${words}`);
       await page.click(...(await page.eval(find)));
     },
@@ -128,7 +128,17 @@ export const STEPS = [
       w.holds("and not every decision", points.some((p) => !now[p.id]));
       w.holds("her panel is folded", !(await w.count(".lm-lab-dock")));
       w.holds("the middle is in sight", await w.inSight(w.name("heart")));
-      w.holds("and so is her question, whole", await w.inSight('[data-kind="ask"] > .lm-mind-name'));
+      // between the bars of a window 720 px high there is no room for the middle and a question far from it at a size one
+      // can read: there the word under the map that leads to her question is enough
+      const low = (await w.box(".lm-cv")).h < 800;
+      const asks = await w.inSight('[data-kind="ask"] > .lm-mind-name');
+      w.holds(low ? "her question is in sight, or the way to it" : "and so is her question, whole", asks || (low && (await w.page.eval(`!!document.querySelector(".lm-lab-foot__pill button")?.checkVisibility()`))));
+      const under = await w.page.eval(`(() => {
+        const row = document.querySelector(".lm-mind-bar:not(.lm-mind-said)").getBoundingClientRect();
+        const names = [...document.querySelectorAll('[data-twig]:not([data-gone]) > .lm-mind-name')];
+        return names.filter((e) => { const b = e.getBoundingClientRect(); return b.left < row.right && row.left < b.right && b.top < row.bottom && row.top < b.bottom; }).map((e) => e.textContent);
+      })()`);
+      w.holds(`no name lies under the row over the map (${under.join(", ")})`, !under.length);
       return `${Object.keys(now).length} names`;
     },
   ],
@@ -273,8 +283,11 @@ export const STEPS = [
         w.holds(`${text} is there`, await w.until(async () => (await w.lab())[where].some((p) => p.name === text)));
         await w.rest();
         const id = (await w.lab())[where].find((p) => p.name === text)?.id;
+        // the field stays open for the next thought; Enter with nothing in it ends it, on what was written last. A new area
+        // can stand further from the middle, where one writes, than a low window is high
+        w.holds("it is in sight, and one writes on", (where === "areas" || (await w.inSight(w.name(id)))) && (await w.page.eval(`document.activeElement?.tagName === "TEXTAREA" && !document.activeElement.value`)), [text, await w.box(w.name(id)), await w.box(".lm-mind-note")]);
+        await w.key("Enter");
         w.holds("and one is taken to it", (await w.onIt()) === id && (await w.inSight(w.name(id))), [await w.onIt(), id]);
-        await w.key("Escape");
         await w.page.eval(`document.querySelector('[data-twig="heart"] > [role="treeitem"]').focus({ preventScroll: true })`);
       }
     },
@@ -319,6 +332,65 @@ export const STEPS = [
       if (w.shot) await w.shot("finding");
       await w.key("Escape");
       w.holds("the field is gone", !(await w.count(".lm-mind-find")));
+    },
+  ],
+  [
+    "every way to open one",
+    async (w) => {
+      const counts = () => w.page.eval(`[...document.querySelectorAll(".lm-lab-foot__now > .lm-lab-foot__drafts")].map((b) => { const r = b.getBoundingClientRect(); return [b.innerText.split("\\n")[0], r.x + r.width / 2, r.y + r.height / 2]; })`);
+      const { out } = await w.lab();
+      let ways = 0;
+      /** Its name and all that can be done with it are there, wherever one came from. */
+      const whole = async (how) => {
+        ways++;
+        await w.page.until(`document.querySelector(".lm-mind-n[data-open] .lm-mind-acts")`).catch(() => undefined);
+        await w.rest();
+        const id = await w.page.eval(`document.querySelector(".lm-mind-n[data-open]")?.dataset.twig ?? null`);
+        w.holds(`${how}: one is open, its name in sight`, !!id && (await w.inSight(w.name(id))), id);
+        w.holds(`${how}: with every button`, !(await w.outOfReach()).length, await w.outOfReach());
+      };
+      // the counts, also one right after the other, while the map is still on its way to the first
+      for (const depth of [1, 3])
+        for (const wait of [40, 1200]) {
+          await w.key("Escape");
+          await w.key("Escape");
+          await w.press(`lab.mind.depth.${depth}`, ".lm-mind-row");
+          await sleep(wait);
+          const all = (await counts()).slice(0, out.length ? -1 : undefined);
+          for (const [, [from]] of [...all, ...all.slice(0, 1)].entries()) {
+            const [, x, y] = (await counts()).find(([word]) => word === from);
+            await w.page.click(x, y);
+            await sleep(wait);
+            if (wait > 1000) await whole(`${from}, unfolded ${depth}`);
+          }
+          await whole(`one count after the other, ${wait} ms apart, unfolded ${depth}`);
+        }
+      // a name in a card, and back
+      const link = `document.querySelector(".lm-mind-note li > button")`;
+      if (await w.page.eval(`!!${link}`)) {
+        const was = await w.page.eval(`document.querySelector(".lm-mind-n[data-open]").dataset.twig`);
+        await w.page.eval(`${link}.click()`);
+        await whole("a name in a card");
+        await w.press("lab.says.back", ".lm-mind-bar");
+        await whole("back");
+        w.holds("back is where one was", (await w.page.eval(`document.querySelector(".lm-mind-n[data-open]")?.dataset.twig`)) === was);
+      }
+      await w.key("Escape");
+      await w.press("lab.mind.whole");
+      await w.rest();
+      const { points } = await w.lab();
+      for (const p of points.filter((_, i) => i % Math.ceil(points.length / 4) === 0)) {
+        await w.page.key("f", CTRL);
+        await w.page.until(`document.activeElement?.closest(".lm-mind-find")`);
+        await w.page.type(p.name);
+        await w.rest();
+        await w.key("Enter");
+        await w.press("lab.map.stand", ".lm-mind-find");
+        await w.key("Enter");
+        await whole(`found and read: ${p.name}`);
+        await w.key("Escape");
+      }
+      return `${ways} ways`;
     },
   ],
   [
@@ -472,7 +544,7 @@ export const STEPS = [
       await w.press("lab.map.again", ".lm-lab-foot", { n: rests.length });
       await w.page.until(`document.querySelector(".lm-mind-why")`);
       await w.rest();
-      const line = await w.page.eval(`(() => { const all = [...document.querySelectorAll(".lm-lab-foot__now button, .lm-lab-foot__now .lm-lab-foot__words, .lm-lab-foot__mind button")].filter((e) => e.checkVisibility()).map((e) => [e.textContent, e.getBoundingClientRect()]).filter(([, b]) => b.width > 1); return all.flatMap(([x, a], i) => all.slice(i + 1).filter(([, b]) => a.left < b.right - 1 && b.left < a.right - 1).map(([y]) => x + " / " + y)); })()`);
+      const line = await w.page.eval(`(() => { const all = [...document.querySelectorAll(".lm-lab-foot__now button, .lm-lab-foot__now .lm-lab-foot__words, .lm-lab-foot__mind button")].filter((e) => e.checkVisibility()).map((e) => [e.textContent, e.getBoundingClientRect()]).filter(([, b]) => b.width > 1); return all.flatMap(([x, a], i) => all.slice(i + 1).filter(([, b]) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1).map(([y]) => x + " / " + y)); })()`);
       w.holds("nothing in the line under the map lies on anything", !line.length, line);
       const why = await w.words(".lm-mind-why");
       w.holds("the reason names what changed", why.includes("Quite another beginning"), why);

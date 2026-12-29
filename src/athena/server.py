@@ -50,6 +50,8 @@ from athena.intake import routes as routes_intake
 from athena.keys import KeyStore
 from athena.lab import routes as routes_lab
 from athena.links import routes as routes_links
+from athena.many import routes as routes_many
+from athena.many.checklist import Checklist
 from athena.needs import asks as need_asks
 from athena.needs import detail as need_detail
 from athena.needs import lifecycle as needs
@@ -57,6 +59,7 @@ from athena.needs import overview as need_overview
 from athena.needs import routes as routes_needs
 from athena.openwork import routes as routes_openwork
 from athena.pages import routes as routes_pages
+from athena.pages import run as pages
 from athena.partner import routes as routes_partner
 from athena.peer import devices as peer_devices
 from athena.peer import wiring as peer_wiring
@@ -71,6 +74,9 @@ from athena.runs import routes as routes_runs
 from athena.standing import routes as routes_standing
 from athena.swarm import helping as routes_helping
 from athena.swarm import routes as routes_swarms
+from athena.tidy import routes as routes_tidy
+from athena.tidy import run as tidy
+from athena.tidy.quiet import by_a_person
 from athena.twins import poller
 from athena.twins import routes as routes_twins
 from athena.usage import routes as routes_usage
@@ -127,10 +133,12 @@ async def health(_: Request) -> Response:
 
 
 def create_app(daemon: Daemon, token: str, origins: tuple[str, ...] = APP_ORIGINS) -> Starlette:
+    many = Checklist(daemon)  # all the projects at once (ADR 0189)
     routes: list[BaseRoute] = [
         Route("/health", health),
         *routes_state.routes(daemon),
         *routes_turn.routes(daemon),
+        *routes_tidy.routes(daemon),  # what she tidied in her memory by herself
         *routes_twins.routes(daemon),
         *routes_connectors.routes(daemon),
         *routes_browser.routes(daemon),
@@ -146,6 +154,7 @@ def create_app(daemon: Daemon, token: str, origins: tuple[str, ...] = APP_ORIGIN
         *routes_standing.routes(daemon),
         *routes_partner.routes(daemon),  # the conversation outside any project
         *routes_openwork.routes(daemon),
+        *routes_many.routes(many),
         *routes_runs.routes(daemon),
         *routes_helping.routes(daemon),  # which paired computers this one works for
         *routes_swarms.routes(daemon),
@@ -178,6 +187,8 @@ def create_app(daemon: Daemon, token: str, origins: tuple[str, ...] = APP_ORIGIN
             given = request.query_params.get("token", "")
         if not given or not hmac.compare_digest(given, token):
             return ApiError("unauthorized", "missing or wrong token").response()
+        if by_a_person(request.method, request.url.path):  # what she does by herself ends
+            daemon.quiet.stir()
         try:
             return await call_next(request)
         except ApiError as e:
@@ -198,6 +209,7 @@ def create_app(daemon: Daemon, token: str, origins: tuple[str, ...] = APP_ORIGIN
             await asyncio.to_thread(daemon.peers.start)
         await asyncio.to_thread(daemon.voice.start)
         await asyncio.to_thread(daemon.intake.start, daemon)  # files that still waited to be read
+        await asyncio.to_thread(many.round.resume)  # the projects she was still reading (ADR 0189)
         reaper = asyncio.create_task(reap_apps(daemon))
         sweeper = asyncio.create_task(sweep_memory(daemon))
         try:
@@ -215,12 +227,14 @@ def create_app(daemon: Daemon, token: str, origins: tuple[str, ...] = APP_ORIGIN
             watching = asyncio.create_task(daemon.usage.watch(daemon))
             daemon.awake.watch(daemon)  # the screen and the lid, until it is closed below
             night = asyncio.create_task(daemon.runs.watch())  # agent runs overnight
+            tidying = asyncio.create_task(tidy.watch(daemon, engine))  # her memory, once a day
             try:
                 yield
             finally:
-                night.cancel()
-                with contextlib.suppress(asyncio.CancelledError):
-                    await night
+                for task in (tidying, night):
+                    task.cancel()
+                    with contextlib.suppress(asyncio.CancelledError):
+                        await task
                 watching.cancel()
                 with contextlib.suppress(asyncio.CancelledError):
                     await watching
@@ -236,6 +250,8 @@ def create_app(daemon: Daemon, token: str, origins: tuple[str, ...] = APP_ORIGIN
             with contextlib.suppress(Exception):
                 await asyncio.to_thread(daemon.voice.shutdown)
             with contextlib.suppress(Exception):
+                await asyncio.to_thread(many.shutdown)  # she goes on reading with the next start
+            with contextlib.suppress(Exception):
                 await asyncio.to_thread(daemon.intake.shutdown)  # one being read waits for the next start
             with contextlib.suppress(Exception):
                 await asyncio.to_thread(fill.shutdown, daemon)  # what is in stays, and goes on when asked
@@ -246,12 +262,14 @@ def create_app(daemon: Daemon, token: str, origins: tuple[str, ...] = APP_ORIGIN
             with contextlib.suppress(Exception):
                 await asyncio.to_thread(daemon.helping.shutdown)
             with contextlib.suppress(Exception):
+                await asyncio.to_thread(pages.shutdown, daemon)  # the writing of a page goes on next time
+            with contextlib.suppress(Exception):
                 await asyncio.to_thread(daemon.runs.shutdown)  # no agent outlives her
             daemon.awake.close()  # the computer sleeps again as it always did
             if daemon.peers is not None:
                 await asyncio.to_thread(daemon.peers.close)
 
-    return Starlette(
+    app = Starlette(
         lifespan=lifespan,
         routes=routes,
         middleware=[
@@ -265,6 +283,8 @@ def create_app(daemon: Daemon, token: str, origins: tuple[str, ...] = APP_ORIGIN
         ],
         exception_handlers={ApiError: api_error},
     )
+    app.state.many = many  # a test asks it to look now
+    return app
 
 
 def write_handshake(data_dir: Path, port: int, token: str) -> Path:

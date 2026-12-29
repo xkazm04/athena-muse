@@ -226,6 +226,8 @@ CATALOGUE: tuple[Param, ...] = (
         24_000,
         "characters",
     ),
+    # Her memory gone over by herself (ADR 0180, memory.md): read by athena/tidy/.
+    Param("memory_tidy", "Go over what was said once a day, and tidy what she remembers", "flag", True),
     # One model call from its first byte to its last (ADR NEXT-p, settings.md): read by the turn.
     Param("answer_max_s", "End an answer that takes longer than this", "number", 600.0, 60, 3600, "seconds"),
     # A reply in three threads (ADR NEXT-e, needs.md): declared here, read by the threads.
@@ -563,7 +565,7 @@ CATALOGUE: tuple[Param, ...] = (
         "page_model",
         "Who writes a page (same: the project's own model)",
         "choice",
-        "writer",
+        "reader",
         choices=("writer", "reader", "same"),
     ),
     Param(

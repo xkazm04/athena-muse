@@ -173,6 +173,8 @@ import {
   type MemoryText,
   type MemoryUndoBody,
   type MemoryUndone,
+  type TidiedPage,
+  type TidiedUndone,
   type OfferAcceptBody,
   type OfferImportBody,
   type OfferItem,
@@ -278,6 +280,11 @@ import {
   type StandingView,
   type AdoptBody,
   type AdoptAnswer,
+  type Many,
+  type ManyBody,
+  type ManyChange,
+  type ManyPaper,
+  type ManyRoundBody,
   type Roadmap,
   type RoadmapBody,
   type AgentRuns,
@@ -316,12 +323,15 @@ import type {
   FillSureBody,
   PageActBody,
   PageActed,
+  PagesAtWork,
   PageCarried,
   PageCarryBody,
   PageChange,
   PageCheckedBody,
   PageSaid,
   PageSays,
+  PageModeBody,
+  PageProposalBody,
   PageShowBody,
   PageTakeBody,
   PageFound,
@@ -366,6 +376,8 @@ export const probe = () => request<Probe>("POST", ROUTES.engine_probe);
 export const spaces = async () => (await request<SpaceList>("GET", ROUTES.spaces)).spaces;
 /** Everything at one moment, for the page the window opens on. `since`: what is told of what happened goes back to it;
  *  `seen`: when the person was last here. */
+/** Whether the project's page still holds that record ("kind:key"). */
+export const isOnPage = async (space_id: string, ref: string) => (await request<{ there: boolean }>("GET", ROUTES.home_there + query({ space_id, ref }))).there;
 export const home = (since?: string, seen?: string) => request<HomeView>("GET", ROUTES.home + query({ since, seen }));
 export const createSpace = (draft: SpaceDraft) => request<SpaceSummary>("POST", ROUTES.spaces, draft);
 export const space = (id: string) => request<SpaceSummary>("GET", path(ROUTES.space, { id }));
@@ -396,6 +408,14 @@ export const holdMemory = (spaceIdOrCore: string, memId: string, on: boolean) =>
 /** Take back what she kept in one press; `was`: the fact it took the place of, which stands again. */
 export const undoMemory = (spaceIdOrCore: string, memId: string, was?: string) =>
   request<MemoryUndone>("POST", path(ROUTES.memory_undo, { id: spaceRef(spaceIdOrCore), mem_id: memId }), (was ? { was } : {}) satisfies MemoryUndoBody);
+/** Somebody is at this window (`present.ts`). */
+export const present = () => request<OkAnswer>("POST", ROUTES.present, {});
+/** What she tidied in this memory by herself, by day; one line of it taken back, or a whole day (ADR 0180). */
+export const tidied = (spaceIdOrCore: string) => request<TidiedPage>("GET", path(ROUTES.tidied, { id: spaceRef(spaceIdOrCore) }));
+export const undoTidied = (spaceIdOrCore: string, lineId: string) =>
+  request<TidiedUndone>("POST", path(ROUTES.tidied_undo, { id: spaceRef(spaceIdOrCore), line_id: lineId }), {});
+export const undoTidiedDay = (spaceIdOrCore: string, day: string) =>
+  request<TidiedUndone>("POST", path(ROUTES.tidied_day_undo, { id: spaceRef(spaceIdOrCore), day }), {});
 /** Into the trash: restorable for a day (MEMORY_UNDO_S), then swept. */
 /** `withExchange`: the exchange a fact came from goes with it. */
 export const deleteMemory = (spaceIdOrCore: string, memId: string, withExchange = false) =>
@@ -1066,6 +1086,17 @@ export const answerBackstop = (agree: boolean) =>
   request<StandingView>("POST", ROUTES.standing_backstop, { agree } satisfies BackstopBody);
 export const answerAwake = (agree: boolean) =>
   request<StandingView>("POST", ROUTES.standing_awake, { agree } satisfies AwakeBody);
+/** Every project that lies in one folder (ADR 0189): the last look, and what the person did with its list. */
+export const many = () => request<Many>("GET", ROUTES.many);
+export const lookOverMany = (body: ManyBody) => request<Many>("POST", ROUTES.many, body);
+export const stopMany = () => request<Many>("POST", ROUTES.many_stop, {});
+export const changeMany = (body: ManyChange) => request<Many>("POST", ROUTES.many_change, body);
+/** What is signed for the ticked ones; the signature; the reading that follows it; and a new look at them. */
+export const manyPaper = () => request<ManyPaper>("GET", ROUTES.many_paper);
+export const signMany = () => request<Many>("POST", ROUTES.many_sign, {});
+export const steerMany = (body: ManyRoundBody) => request<Many>("POST", ROUTES.many_round, body);
+export const freshMany = () => request<Many>("POST", ROUTES.many_fresh, {});
+export const forgetMany = () => request<Many>("DELETE", ROUTES.many);
 export const adoptFolder = (body: AdoptBody) => request<AdoptAnswer>("POST", ROUTES.adopt, body);
 export const roadmap = (spaceId: string) => request<Roadmap>("GET", path(ROUTES.space_roadmap, { id: spaceId }));
 /** A project kept from a need: she drafts its first roadmap from what was said in it (answers with `drafting`). */
@@ -1141,6 +1172,11 @@ export const stopPage = (id: string) => request<PageView>("POST", path(ROUTES.sp
 /** What was typed under the page; `about`: what the person had pointed at. Answers after seconds: a model reads it. */
 export const sayOnPage = (id: string, words: string, about?: string[]) =>
   request<PageSaid>("POST", path(ROUTES.space_page_say, { id }), about?.length ? { words, about } : { words });
+/** Whether she changes this page at once or shows it first. */
+export const changePageMode = (id: string, way: PageModeBody["change_mode"]) =>
+  request<PageView>("POST", path(ROUTES.space_page_mode, { id }), { change_mode: way } satisfies PageModeBody);
+/** Takes or leaves parts of what she would change; both empty puts all of it away. */
+export const answerPageProposal = (id: string, body: PageProposalBody) => request<PageSaid>("POST", path(ROUTES.space_page_proposal, { id }), body);
 export const actOnPage = (id: string, body: PageActBody) => request<PageActed>("POST", path(ROUTES.space_page_act, { id }), body);
 /** What the entries just made change elsewhere; without `change` when nothing else does. */
 export const carryOnPage = (id: string, changes: number[]) =>
@@ -1159,7 +1195,9 @@ export const pageVersions = async (id: string) =>
   (await request<{ versions: PageVersion[] }>("GET", path(ROUTES.space_page_versions, { id }))).versions;
 export const usePageVersion = (id: string, n: number) =>
   request<PageView>("POST", path(ROUTES.space_page_use, { id, n: String(n) }), {});
-/** What the window found when it showed a version to nobody, and once more when it had used it. */
+/** Every page that is being written or waits to be shown; what the app was closed on goes on with this. */
+export const pagesAtWork = async () => (await request<PagesAtWork>("POST", ROUTES.pages_at_work, {})).runs;
+/** What the window found: whether a version opens, what is to be seen on it, what happens when it is used. */
 export const pageChecked = (id: string, n: number, body: PageCheckedBody) =>
   request<PageView>("POST", path(ROUTES.space_page_checked, { id, n: String(n) }), body);
 /** A ticket the shell brings to open the page once, within 30 seconds. */
@@ -1167,6 +1205,13 @@ export const showPage = async (id: string, body: PageShowBody) =>
   (await request<{ ticket: string }>("POST", path(ROUTES.space_page_show, { id }), body)).ticket;
 export const takeFromPage = async (id: string, body: PageTakeBody) =>
   (await request<{ file: FileItem }>("POST", path(ROUTES.space_page_take, { id }), body)).file;
+/** What was taken away from the page so far, the newest first. */
+export const takenFromPage = async (id: string) =>
+  (await request<{ files: FileItem[] }>("GET", path(ROUTES.space_page_taken, { id }))).files;
+export const takenFile = (id: string, fileId: string) => requestBlob("GET", path(ROUTES.space_page_taken_one, { id, file_id: fileId }));
+/** The person wants this file no more; answers the others. */
+export const leaveTaken = async (id: string, fileId: string) =>
+  (await request<{ files: FileItem[] }>("DELETE", path(ROUTES.space_page_taken_one, { id, file_id: fileId }))).files;
 export const pageFill = (id: string) => request<Fill>("GET", path(ROUTES.space_fill, { id }));
 export const startFill = (id: string) => request<Fill>("POST", path(ROUTES.space_fill, { id }), {});
 export const stopFill = (id: string) => request<Fill>("POST", path(ROUTES.space_fill_stop, { id }), {});

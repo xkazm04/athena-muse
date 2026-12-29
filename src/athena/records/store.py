@@ -227,6 +227,15 @@ class Records:
                 if before != after:
                     self._tell_change(space_id, kind, before, after)
 
+    @contextmanager
+    def unheard(self) -> Iterator[None]:
+        """What is appended inside is told to nobody: a trial its caller takes out of the database again."""
+        token = _BATCH.set((self, _Pending()))
+        try:
+            yield
+        finally:
+            _BATCH.reset(token)
+
     def _appended(self, space_id: str, kind: RecordKind) -> None:
         open_now = _BATCH.get()
         if open_now is not None and open_now[0] is self:
@@ -436,6 +445,17 @@ class Records:
             " WHERE space_id = ? AND kind = 'own' ORDER BY rowid",
             (space_id,),
         )
+
+    def own_rows_of(self, spaces: list[str]) -> dict[str, list[sqlite3.Row]]:
+        """`own_rows` of these projects, in one read."""
+        out: dict[str, list[sqlite3.Row]] = {}
+        for r in self._store.query(
+            "SELECT space_id, key, body, by, created, origin_kind, origin_ref, change FROM records"
+            " WHERE space_id IN (SELECT value FROM json_each(?)) AND kind = 'own' ORDER BY rowid",
+            (json.dumps(spaces),),
+        ):
+            out.setdefault(r["space_id"], []).append(r)
+        return out
 
     def own_items(self, space_id: str, keys: list[str]) -> list[RecordItem]:
         """The newest revision of these rows of the project's own kinds, in that order."""

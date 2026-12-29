@@ -1,6 +1,6 @@
 # 0178 - An overview holds the life of a project, and she sees it lived in
 
-Status: proposed
+Status: accepted
 Date: 2026-12-28
 
 ## Context
@@ -31,7 +31,8 @@ In the closed frame, with signed figures and lists, for made-up people:
 - The recipe book over four made-up months: the first page put two entries first that merely led the alphabet, cut long titles off and opened a recipe as a table of its fields. One round of mending, under eight
   minutes and est. $1.38 at list prices, put all three right.
 - The frame's own check of every button ran out of time on two of three pages (the bike shop, the recipe book). It found faults in the bike shop's page and one in the frame itself.
-- The owner has seen the pages of the study, not yet these in the closed frame.
+- The owner then tried six projects in Athena's own window. Their verdict: a great step that belongs on main, and probably not a page they would work with themselves.
+  The two lines to write in, the page's and Athena's own, stay as they are.
 
 ## Rejected
 
@@ -41,6 +42,6 @@ In the closed frame, with signed figures and lists, for made-up people:
 
 ## Open
 
-- The other looks: one led by figures, and a blueprint.
+- The other looks. They are designed from cases the owner tells of how they would use the app, not from this look.
 - What of this may come after the page can already be used, so that nobody waits for the mending.
 - Whether the smaller writer holds.

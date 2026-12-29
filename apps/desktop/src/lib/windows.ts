@@ -112,3 +112,40 @@ export const startSetupInAthena = (): Promise<boolean> => handOver(SETUP_EVENT, 
 
 /** Her window's side: called when the person pressed "Set up with Athena". Resolves to the unlisten. */
 export const onSetupStart = (fn: () => void): Promise<() => void> => hear(SETUP_EVENT, fn);
+
+/** What the shell calls a folder that was dropped, and what the page puts beside it (`src-tauri/src/folders.rs`). */
+export const DROPPED_EVENT = "athena://dropped";
+const DROP_MARK = "athena-folder";
+
+/** The system's dialog for one folder; null when it was closed, and outside Tauri. */
+export async function pickFolder(title: string): Promise<string | null> {
+  if (!isTauri()) return null;
+  const { invoke } = await import("@tauri-apps/api/core");
+  return invoke<string | null>("pick_folder", { title });
+}
+
+interface Webview {
+  postMessageWithAdditionalObjects?: (message: unknown, objects: ArrayLike<unknown>) => void;
+}
+const webview = (): Webview | undefined => (window as { chrome?: { webview?: Webview } }).chrome?.webview;
+
+/** Whether a folder let go of over the window can be told from its name: only the shell on Windows can. */
+export const takesDrops = (): boolean => isTauri() && !!webview()?.postMessageWithAdditionalObjects;
+
+/** The path of the folder among what was dropped; null when there is none. The page itself is told only its name. */
+export async function droppedFolder(files: FileList): Promise<string | null> {
+  const view = webview();
+  if (!isTauri() || !view?.postMessageWithAdditionalObjects) return null;
+  const { listen } = await import("@tauri-apps/api/event");
+  let heard: (path: string | null) => void = () => {};
+  const answer = new Promise<string | null>((done) => (heard = done));
+  const late = setTimeout(() => heard(null), HEARS_MS);
+  const off = await listen<string | null>(DROPPED_EVENT, (e) => heard(e.payload));
+  try {
+    view.postMessageWithAdditionalObjects(DROP_MARK, files);
+    return await answer;
+  } finally {
+    clearTimeout(late);
+    off();
+  }
+}

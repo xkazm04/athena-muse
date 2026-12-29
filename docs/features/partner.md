@@ -94,6 +94,7 @@ She sees the projects in steps, the cheapest first (`sight.py`, `looks.py`). All
 | 1 | a line each: how it stands, what waits, new finds, quiet days, the next goal | the talk is about all projects | 366 / 1,339 / 1,385 |
 | 2 | one project: brief, decisions, roadmap, facts, cards | the talk is about it | 2,666 / 2,775 / 2,817 |
 | 3 | its memory, conversation, records or report (`look_into`), or a search of all (`search_projects`) | she asks | at most `partner_look_chars` |
+| 4 | all of them in one list: how each stands, what is next, what was done in the last days or in a month long ago (`all_projects`) | she asks | at most twice that |
 
 - At most `partner_projects_shown` projects are named or listed; the rest are counted. The section takes 1.3 to 2.6 ms
   at 40 projects, and the number of reads does not grow with the projects (generated projects, 27 December 2026).
@@ -123,7 +124,8 @@ says nothing first.** `sometimes`: the opening, and one nudge a day. `often`: th
 - **The opening** (`opening.py`): on the first visit to Home of the person's day, at most six lines. What waits for a
   signature, new finds, the project quiet longest, the next goal of the one used last, and where she would start. A day
   begins when the quiet hours end; two openings are at least four hours apart.
-- **A nudge** (`nudges.py`): a card that waited `partner_waiting_hours`, or a project quiet for `partner_silent_days`. Not in
+- **A nudge** (`nudges.py`): something on a project's page that has its day today, or from five in the afternoon tomorrow
+  (the project is named, never what it is, and no day she only drafted; ADR 0188), a card that waited `partner_waiting_hours`, or a project quiet for `partner_silent_days`. Not in
   quiet hours, not before the opening, not within `partner_nudge_gap_minutes` of the last thing she said first, not while
   the two are talking. Each card and each silence once, and nothing the opening already told that day.
 - **How long the day has been** (`balance.py`): after `partner_balance_hours` of being here, or in the quiet hours after an

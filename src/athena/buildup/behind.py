@@ -364,6 +364,7 @@ def sign(daemon: Daemon, kept: Kept) -> None:
     stands in the page becomes valid. In the transaction of the signature."""
     from athena.fill import run as fill
     from athena.own import kinds
+    from athena.pages import run as pages
 
     own = cast("OwnSet | None", kept["plan"].get("own"))
     if own is None:
@@ -374,3 +375,4 @@ def sign(daemon: Daemon, kept: Kept) -> None:
     kinds.put_set(daemon, str(kept["space_id"]), signed, by="person", words=kept["sentence"])
     kept["plan"]["own"] = kinds.of(daemon, str(kept["space_id"]))
     fill.sign(daemon, str(kept["space_id"]))
+    pages.sign(daemon, str(kept["space_id"]), kept["plan"].get("promise"))  # and its page is written

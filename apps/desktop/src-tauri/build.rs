@@ -6,7 +6,7 @@ fn main() {
     println!("cargo:rerun-if-changed=src/hands.js");
     tauri_build::try_build(
         tauri_build::Attributes::new().app_manifest(
-            tauri_build::AppManifest::new().commands(&["daemon_info", "daemon_retry", "open_link", "toggle_athena", "show_athena", "browser_reply", "page_walls", "page_walls_heard", "tray_words", "window_closing"]),
+            tauri_build::AppManifest::new().commands(&["daemon_info", "daemon_retry", "open_link", "toggle_athena", "show_athena", "browser_reply", "page_walls", "page_walls_heard", "tray_words", "window_closing", "pick_folder"]),
         ),
     )
     .expect("failed to run the Tauri build script");

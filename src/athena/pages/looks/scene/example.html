@@ -6,6 +6,7 @@
 .do{display:grid;grid-template-columns:32px minmax(0,1fr);align-items:stretch;border-top:1px solid var(--line)}
 .do>.line,.do>.row{border-top:0}
 .do>.line{grid-template-columns:25% minmax(0,1fr) 16px}
+.do>.line.free{grid-template-columns:minmax(0,1fr) 16px}
 .do>.line b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .tick{display:grid;place-items:center start;padding-left:2px}
 .tick i{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;border:1.4px solid var(--light)}
@@ -68,7 +69,11 @@ const dayMonth = (d) => `${part(d, { day: "numeric" })} ${part(d, { month: "long
 const fullDate = (d) => `${dayMonth(d)} ${part(d, { year: "numeric" })}`;
 const monthYear = (d) => `${part(d, { month: "long" })} ${part(d, { year: "numeric" })}`;
 const plus = (d, i) => new Date(at(d).getTime() + i * 864e5).toISOString().slice(0, 10);
-const by = (d, show = daydate) => !d ? "no day set" : d > athena.today ? `by ${show(d)}` : d === athena.today ? "due today" : `was due ${date(d)}`;
+// the day a thing has, in words; "" when it has none, for only its own view says so and asks. One that only Athena proposed is never due
+const DAY = { question: "decide_by", task: "due", step: "day" };
+const drafted = (r) => (r.assumed ?? []).includes(DAY[r.kind]);
+const dayFor = (r) => r[DAY[r.kind]] || null;
+const by = (r, show = daydate) => { const d = dayFor(r); return !d ? "" : d > athena.today ? `by ${show(d)}` : d < athena.today ? `was due ${date(d)}` : drafted(r) ? "proposed for today" : "due today"; };
 const cap = (s) => s ? s[0].toUpperCase() + s.slice(1) : "";
 const money = (n) => new Intl.NumberFormat(athena.language, { style: "currency", currency: "EUR", maximumFractionDigits: n % 1 ? 2 : 0 }).format(n);
 const number = (n) => new Intl.NumberFormat(athena.language).format(n);
@@ -159,9 +164,9 @@ function sayTask(t) {
 
 // rows, the same everywhere
 const META = {
-  question: (r) => isOpen(r) ? [r.who, by(r.decide_by)] : [answerText(r), `Answered ${date(r.decided)}`],
-  task: (r) => [r.who, r.done ? `Done ${date(r.done)}` : by(r.due)],
-  step: (r) => ["", r.reached ? fullDate(r.reached) : by(r.day)],
+  question: (r) => isOpen(r) ? [r.who, by(r)] : [answerText(r), `Answered ${date(r.decided)}`],
+  task: (r) => [r.who, r.done ? `Done ${date(r.done)}` : by(r)],
+  step: (r) => ["", r.reached ? fullDate(r.reached) : by(r)],
   guest: (r) => ["", r.count ? people(r.count) : "How many is open"],
   place: (r) => [r.about, r.state === "signed" ? "Signed" : r.price ? money(r.price) : "No price yet"],
   sum: (r) => ["", money(r.amount ?? 0)],
@@ -179,12 +184,14 @@ const tick = (t) => isOpen(t)
   : el("span", { class: "tick on" }, check());
 const finish = (t) => athena.act(`Done: ${nameOf(t)}`, () => athena.put("task", t.key, { done: athena.today }));
 const doRow = (t) => el("div", { class: "do", "data-moves": t.key }, tick(t), row(t));
-const doLine = (t) => {
-  const when = t.done ? "Done" : !t.due ? "Any day" : t.due > athena.today ? daydate(t.due) : t.due === athena.today ? "Today" : `Was ${date(t.due)}`;
+// a list in which nothing has a day has no column for it
+const doLines = (list) => { const days = list.some((t) => t.done || dayFor(t)); return list.map((t) => doLine(t, days)); };
+const doLine = (t, days) => {
+  const d = dayFor(t), when = t.done ? "Done" : !d ? "" : d > athena.today ? daydate(d) : d === athena.today ? "Today" : `Was ${date(d)}`;
   const small = sayTask(t);
   return el("div", { class: "do", "data-moves": t.key }, tick(t),
-    el("button", { class: t.done ? "line done" : "line", type: "button", "data-opens": `record:${id(t)}`, "data-record": id(t) },
-      el("time", {}, when), el("span", {}, el("b", {}, nameOf(t)), small && el("small", {}, small)), chevron()));
+    el("button", { class: `line${t.done ? " done" : ""}${days ? "" : " free"}`, type: "button", "data-opens": `record:${id(t)}`, "data-record": id(t) },
+      days && el("time", {}, when), el("span", {}, el("b", {}, nameOf(t)), small && el("small", {}, small)), chevron()));
 };
 
 // June with its Saturdays, and a table seen from above
@@ -207,24 +214,25 @@ const MINI = {
 // the overview
 const card = (r, eyebrow, say, drawing) => el("button", { class: "glass card", type: "button", "data-opens": `record:${id(r)}`, "data-record": id(r) },
   el("span", { class: "eyebrow" }, eyebrow), el("strong", {}, nameOf(r), chevron()), el("span", { class: "say" }, say), drawing);
-const questionCard = (q) => card(q,
-  !q.decide_by ? "No day set" : q.decide_by > athena.today ? `Decide by ${daydate(q.decide_by)}` : q.decide_by === athena.today ? "Decide today" : `Was due ${date(q.decide_by)}`,
-  sayQuestion(q), MINI[HOLDS[q.key]]?.());
+const questionCard = (q) => {
+  const d = dayFor(q);
+  return card(q, d > athena.today ? `Decide ${by(q)}` : d === athena.today && !drafted(q) ? "Decide today" : cap(by(q)) || "Still open", sayQuestion(q), MINI[HOLDS[q.key]]?.());
+};
 const stepCard = (s) => {
   const first = stillBefore(s)[0];
-  return card(s, cap(by(s.day)), first ? `First: ${nameOf(first)}` : "Nothing stands in the way.");
+  return card(s, cap(by(s)) || "A big step", first ? `First: ${nameOf(first)}` : "Nothing stands in the way.");
 };
 const head = (to, name, small) => el("button", { class: "section-link", type: "button", "data-opens": to }, el("span", {}, name), small && el("small", {}, small), chevron());
 
 function way() {
   const today = athena.today, first = began() === today, day = athena.value("wedding_day"), q = athena.get("question", "day");
   const stops = athena.shown("steps").map((s) => ({
-    to: `record:${id(s)}`, rec: id(s), day: s.reached ?? s.day ?? "9999", over: !isOpen(s), name: nameOf(s),
-    when: s.reached ? date(s.reached) : !s.day ? "No day yet" : s.day < today ? `Was due ${date(s.day)}` : stepWords(s) ? date(s.day) : `Planned for ${date(s.day)}`,
+    to: `record:${id(s)}`, rec: id(s), day: s.reached ?? dayFor(s) ?? "9999", over: !isOpen(s), name: nameOf(s),
+    when: s.reached ? date(s.reached) : !dayFor(s) ? "" : s.day < today ? `Was due ${date(s.day)}` : stepWords(s) ? date(s.day) : `Planned for ${date(s.day)}`,
   }));
   if (q) stops.push({
-    to: `record:${id(q)}`, rec: id(q), day: q.decided ?? q.decide_by ?? "9999", over: !isOpen(q), name: isOpen(q) ? "Choose the day" : "Day chosen",
-    when: q.decided ? date(q.decided) : !q.decide_by ? "No day yet" : q.decide_by < today ? `Was due ${date(q.decide_by)}` : date(q.decide_by),
+    to: `record:${id(q)}`, rec: id(q), day: q.decided ?? dayFor(q) ?? "9999", over: !isOpen(q), name: isOpen(q) ? "Choose the day" : "Day chosen",
+    when: q.decided ? date(q.decided) : !dayFor(q) ? "" : q.decide_by < today ? `Was due ${date(q.decide_by)}` : date(q.decide_by),
   });
   stops.sort((a, b) => a.day < b.day ? -1 : a.day > b.day ? 1 : 0);
   const behind = stops.filter((s) => s.over || s.day < today).slice(-3), ahead = stops.filter((s) => !s.over && s.day >= today).slice(0, 3);
@@ -254,11 +262,11 @@ function weddingFact() {
 function nextFact(asks, steps) {
   const next = asks[0] ?? steps[0], day = athena.value("wedding_day"), place = athena.get("step", "place"), waits = place && isOpen(place);
   let line;
-  if (!asks.length) line = next ? [fig("open_questions", true), ".", waits && place.day ? [" The place ", dayOf(place, by(place.day, date)), "."] : ""] : [fig("to_do", true), "."];
+  if (!asks.length) line = next ? [fig("open_questions", true), ".", waits && dayFor(place) ? [" The place ", dayOf(place, by(place, date)), "."] : ""] : [fig("to_do", true), "."];
   else if (val("late_questions") > 0) line = val("late_questions") === val("open_questions")
     ? [fig("open_questions", true), val("open_questions") === 1 ? ", past its day." : ", all past their day."]
     : [fig("open_questions", true), ", ", fig("late_questions"), "."];
-  else line = [fig("open_questions", true), !waits ? "." : !place.day || place.day < athena.today ? ", and no place yet." : place.day === athena.today ? [", the place is ", dayOf(place, "due today"), "."] : [", a place ", dayOf(place, by(place.day, date)), "."]];
+  else line = [fig("open_questions", true), !waits ? "." : !dayFor(place) || place.day < athena.today ? ", and no place yet." : place.day === athena.today ? [", the place is ", dayOf(place, by(place)), "."] : [", a place ", dayOf(place, by(place, date)), "."]];
   const past = !next && day && day < athena.today;
   const big = next ? athena.says(`next:${id(next)}`)?.name ?? nameOf(next) : past ? "All you wrote down" : "Everything is decided";
   return el("button", { class: "fact end", type: "button", "data-opens": next ? `record:${id(next)}` : past ? "notes" : "todo" },
@@ -287,15 +295,15 @@ function home() {
       el("section", {},
         head("todo", "What to do first", val("late_tasks") > 0 ? el("span", { class: "warm" }, fig("late_tasks", true)) : "All to do"),
         el("div", { class: "fill" },
-          el("div", { "data-list": "tasks", style: { display: "contents" } }, first.map(doLine),
+          el("div", { "data-list": "tasks", style: { display: "contents" } }, doLines(first),
             many && el("button", { class: "line more", type: "button", "data-opens": "todo" },
               el("span", {}, el("b", {}, fig("to_do", true)), el("small", {}, "The nearest stand above")), chevron())),
-          lately.map(doLine),
+          doLines(lately),
           !first.length && !lately.length && empty("Nothing to do."))),
       el("section", {},
         head("questions", rest.length ? "The other questions" : answered.length ? "Your answers" : "Questions"),
         el("div", { class: "fill" }, others.length ? others.map((q) => el("button", { class: "news", type: "button", "data-opens": `record:${id(q)}`, "data-record": id(q) },
-          el("b", {}, nameOf(q)), el("span", {}, isOpen(q) ? [el("time", {}, cap(by(q.decide_by, date))), ". ", sayQuestion(q)] : answerText(q)))) : empty("No others.")),
+          el("b", {}, nameOf(q)), el("span", {}, isOpen(q) ? [dayFor(q) && [el("time", {}, cap(by(q, date))), ". "], sayQuestion(q)] : answerText(q)))) : empty("No others.")),
         others.length < 3 && vow && el("button", { class: "vow", type: "button", "data-opens": "talk" },
           el("span", {}, `“${cap(vow)}.”`), el("small", {}, "What you asked for in the first talk")))));
 }
@@ -342,12 +350,14 @@ function answerForm(q) {
     decide(q, a, "Answer noted");
   }, true);
 }
-// the day of a thing: what Athena proposed is kept or moved
+// who it waits for and until when; and the day of a thing: what Athena proposed is kept or moved, what she once had in mind is said
+const whose = (r) => [r.who, r.who ? " · " : "", el("time", {}, by(r) || "no day yet")];
 function dayForm(r, name, label) {
-  const drafted = (r.assumed ?? []).includes(name) && r[name];
+  const mine = drafted(r) && r[name], idea = r.source.ideas?.[name];
   return el("form", { class: "stack glass inset", id: `day-${r.kind}-${r.key}`, "data-record": id(r), onsubmit: (e) => e.preventDefault() },
-    drafted && el("p", {}, el("time", {}, daydate(r[name])), " is only Athena’s proposal."),
-    drafted && press("That day is right", "secondary", () => athena.keep(r.kind, r.key)),
+    idea && el("p", {}, idea.words),
+    mine && el("p", {}, el("time", {}, daydate(r[name])), " is only Athena’s proposal."),
+    mine && press("That day is right", "secondary", () => athena.keep(r.kind, r.key)),
     dayField(label, { id: `move-${r.kind}-${r.key}`, value: r[name] ?? "", onchange: (d) => { if (d && d !== r[name]) athena.put(r.kind, r.key, { [name]: d }); } }));
 }
 const helpsFor = (q) => (HELPS[q.key] ?? []).map((k) => athena.get("task", k)).filter(Boolean);
@@ -359,7 +369,7 @@ const RECORD = {
   question(q) {
     const helps = helpsFor(q), held = heldBy(q), notes = HOLDS[q.key] === "wedding_day" ? athena.shown("notes").slice(0, 5) : [];
     const known = HOLDS[q.key] === "guests_wanted" && val("heads") > 0 ? "heads" : HOLDS[q.key] === "most" && val("together") > 0 ? "together" : null;
-    return page(titled(q, q.name, isOpen(q) ? [q.who, q.who ? " · " : "", el("time", {}, by(q.decide_by))] : `Answered on ${fullDate(q.decided)}`), split(
+    return page(titled(q, q.name, isOpen(q) ? whose(q) : `Answered on ${fullDate(q.decided)}`), split(
       isOpen(q) ? [known && note(fig(known, true), "."), answerForm(q)] : [el("p", { class: "settled" }, answerText(q)), press("Ask it again", "secondary", () => reopen(q))],
       [helps.length > 0 && section("Good to know first", helps.map(doRow)),
         held.length > 0 && section(isOpen(q) ? "Waits for the answer" : "Rests on it", rows(held)),
@@ -369,7 +379,7 @@ const RECORD = {
   task(t) {
     const first = before(t);
     const then = [...athena.list("task").filter((x) => keys(x.after).includes(t.key)), ...athena.shown("steps").filter((x) => keys(x.needs).includes(t.key))];
-    return page(titled(t, t.name, t.who, t.who ? " · " : "", t.done ? "done" : el("time", {}, by(t.due))), split(
+    return page(titled(t, t.name, t.done ? [t.who, t.who ? " · " : "", "done"] : whose(t)), split(
       isOpen(t) ? [
         el("div", { class: "section flex" }, press("Done", "primary", () => finish(t)), WHERE[t.key] && link(...WHERE[t.key])),
         t.key === "ask-families" && note("Write what each family says in the line below. You see it again when you choose the day."),
@@ -380,7 +390,7 @@ const RECORD = {
   step(s) {
     const first = before(s), waits = stillBefore(s).length > 0, won = s.key === "place" && signedPlace();
     const reach = () => athena.act(own(s), () => athena.put("step", s.key, { reached: athena.today }));
-    return page(titled(s, nameOf(s), isOpen(s) ? el("time", {}, cap(by(s.day))) : "A big step, behind you"), split(
+    return page(titled(s, nameOf(s), isOpen(s) ? el("time", {}, cap(by(s)) || "No day yet") : "A big step, behind you"), split(
       isOpen(s) ? [
         note(waits ? "Some of what comes first is still open." : "Nothing stands in the way."),
         el("div", { class: "section flex" }, press(waits ? "It is done all the same" : "It is done", waits ? "secondary" : "primary", reach), s.key === "place" && link("place", "Places you noted")),
@@ -436,12 +446,12 @@ const VIEWS = {
       done.length > 0 && el("section", { class: "section", "data-list": "answered" }, el("h2", {}, "Answered"), rows(done)),
     ];
     return page(title("Questions", fig("open_questions", true), ". ",
-      !open.length ? "" : val("late_questions") > 0 ? [fig("late_questions", true), "."] : open[0].decide_by ? ["The next answer is ", dayOf(open[0], open[0].decide_by === athena.today ? "due today" : `due ${by(open[0].decide_by)}`), "."] : ""),
+      !open.length ? "" : val("late_questions") > 0 ? [fig("late_questions", true), "."] : dayFor(open[0]) > athena.today ? ["The next answer is wanted ", dayOf(open[0], by(open[0])), "."] : dayFor(open[0]) ? ["The next answer is ", dayOf(open[0], by(open[0])), "."] : ""),
       helps.length ? split(left, section("What helps you answer", helps.map(doRow))) : left);
   },
   todo() {
     const open = athena.shown("tasks"), done = athena.shown("finished");
-    return page(title("To do", fig("to_do", true), !open.length ? "." : val("late_tasks") > 0 ? [", ", fig("late_tasks"), "."] : open[0].due ? [val("to_do") === 1 ? ", " : ", the first ", dayOf(open[0], by(open[0].due)), "."] : "."), split(
+    return page(title("To do", fig("to_do", true), !open.length ? "." : val("late_tasks") > 0 ? [", ", fig("late_tasks"), "."] : dayFor(open[0]) ? [val("to_do") === 1 ? ", " : ", the first ", dayOf(open[0], by(open[0])), "."] : "."), split(
       [el("section", { class: "section", "data-list": "tasks" }, el("h2", {}, "Open"), open.length ? open.map(doRow) : empty("Nothing open.")),
         el("section", { class: "section", "data-list": "steps" }, el("h2", {}, "The big steps"), rows(athena.shown("steps"), "None yet."), weddingRow()),
         done.length > 0 && el("section", { class: "section", "data-list": "finished" }, el("h2", {}, "Done"), done.map(doRow))],
@@ -478,15 +488,15 @@ const VIEWS = {
     const step = athena.get("step", "place"), find = athena.get("task", "find-place"), won = signedPlace(), all = athena.shown("places");
     // what the search waits for and what the signature waits for, each once, the nearest day first
     const waits = [find, step].filter((r) => r && isOpen(r)).flatMap(stillBefore).filter((r) => id(r) !== "task:find-place");
-    const dayBy = (r) => r.due ?? r.decide_by ?? "9999";
+    const dayBy = (r) => dayFor(r) ?? "9999";
     const first = [...new Map(waits.map((r) => [id(r), r])).values()].sort((a, b) => dayBy(a) < dayBy(b) ? -1 : dayBy(a) > dayBy(b) ? 1 : 0);
     const off = athena.list("place").filter((p) => p.state === "not this one");
     const signed = won || step?.reached;
     const line = signed ? `Signed${step?.reached ? ` on ${fullDate(step.reached)}` : ""}${won ? `: ${won.name}` : ""}.`
-      : !step?.day ? "Not signed yet."
-      : step.day > athena.today ? ["To be signed ", dayOf(step, by(step.day)), "."]
+      : !step || !dayFor(step) ? "Not signed yet."
+      : step.day > athena.today ? ["To be signed ", dayOf(step, by(step)), "."]
       : step.day === athena.today ? ["To be signed ", dayOf(step, "today"), "."]
-      : ["Not signed yet. It ", dayOf(step, by(step.day)), "."];
+      : ["Not signed yet. It ", dayOf(step, by(step)), "."];
     return page(title("The place", line, !signed && !first.length ? " Nothing stands in the way." : ""), split(
       [el("section", { class: "section", "data-list": "places" }, el("h2", {}, "Places you noted"), rows(all, "None yet.")),
         !signed && first.length > 0 && section("Comes first", rows(first)),

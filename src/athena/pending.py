@@ -19,6 +19,9 @@ the rules are tested without a daemon. Each item is one plain line and a referen
     it, or let it go when the conversation moved on).
 - **overdue_request**, **overdue_commitment**: a request or a promise still open past its due time
   (`report.compute.overdue`, read at `now`).
+- **day**, **behind**: what stands on the project's page and has its day, or is behind it and still open
+  (ADR 0188, `called.py`): one item for each, however many things. What the page keeps from somebody is
+  told without a word of it.
 - **routine_failing**: an open project's routine, on, whose newest completed run failed. It stays
   until a run works: a skip after it does not hide it (ADR NEXT-t).
 - **routine_blocked**: one that only the person can end (`reason`): signed out, her browser closed, no
@@ -37,9 +40,10 @@ from __future__ import annotations
 import json
 from collections.abc import Container, Iterable
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
+from athena import called, clock
 from athena.clock import iso
 from athena.contracts import (
     PENDING_MAX,
@@ -56,7 +60,7 @@ from athena.contracts import (
 from athena.gate import target_of
 from athena.receipts import cut
 from athena.records.kinds import EARLIEST, instant
-from athena.report.compute import days_overdue, due_by, overdue
+from athena.report.compute import day_begins, days_overdue, due_by, overdue
 from athena.routines.store import NEEDS_PAGE, Standing
 from athena.store import readable
 
@@ -71,6 +75,8 @@ ORDER: tuple[PendingKind, ...] = (
     "unknown",
     "overdue_commitment",
     "overdue_request",
+    "day",
+    "behind",
     "routine_failing",
     "routine_blocked",
     "routine_missed",
@@ -101,6 +107,7 @@ class Inputs:
     records: list[RecordItem] = field(default_factory=list)  # its latest requests and promises
     routines: list[Routine] = field(default_factory=list)  # its routines (none for a closed project)
     standings: dict[str, Standing] = field(default_factory=dict)  # by routine: failing or blocked
+    lines: list[called.Line] = field(default_factory=list)  # what its page calls for
 
 
 def _held(mission: dict[str, Any]) -> str:
@@ -119,6 +126,7 @@ def gather(daemon: Daemon, space_id: str, now: datetime | None = None) -> Inputs
     records: list[RecordItem] = []
     routines: list[Routine] = []
     standings: dict[str, Standing] = {}
+    lines: list[called.Line] = []
     if space_id:
         for row in store.query("SELECT id FROM twins WHERE space_id = ?", (space_id,)):
             open_keys |= {key for m in daemon.twins.rows("missions", row["id"]) if (key := _held(m))}
@@ -126,6 +134,7 @@ def gather(daemon: Daemon, space_id: str, now: datetime | None = None) -> Inputs
         for kind in ("request", "commitment"):
             if kind in kinds:
                 records.extend(daemon.records.every(space_id, kind))  # every key (ADR 0061)
+        lines = called.lines(daemon, now or clock.now(), space_id)
         if daemon.spaces.phase(space_id) != "closed":
             routines = daemon.routines.of_space(space_id, now)
             standings = {s.routine_id: s for s in daemon.routines.standing(space_id)}
@@ -138,6 +147,7 @@ def gather(daemon: Daemon, space_id: str, now: datetime | None = None) -> Inputs
         records=records,
         routines=routines,
         standings=standings,
+        lines=lines,
     )
 
 
@@ -211,6 +221,25 @@ def _record(item: RecordItem, now: datetime) -> PendingItem | None:
         line = f"Request past due: {_title(body.get('asked_by'))} asked for “{what}” by {due}; {_late(days)}."
         kind = "overdue_request"
     return {"kind": kind, "ref": item["id"], "line": _line(line), "since": due}
+
+
+_WHEN = {"today": "today", "tomorrow": "tomorrow", "near": "coming near", "behind": "behind its day"}
+
+
+def _called(line: called.Line) -> PendingItem:
+    first, n = line.things[0], len(line.things)
+    when = f"drafted by Athena for {line.when}" if first.hers else _WHEN[line.when]
+    if line.sealed:
+        text = f"On its page, {when}: open it to see what."
+    else:
+        more = f" and {n - 1} more" if n > 1 else ""
+        text = f"On its page, {when}: {_title(first.title)}{more}."
+    return {
+        "kind": "behind" if line.when == "behind" else "day",
+        "ref": "" if line.sealed else first.ref,
+        "line": _line(text),
+        "since": iso(day_begins(date.fromisoformat(first.day))),
+    }
 
 
 def _caught_up(routine: Routine, woke: str) -> bool:
@@ -309,6 +338,7 @@ def build(inputs: Inputs, now: datetime) -> PendingView:
         late = _record(record, now)
         if late is not None:
             items.append(late)
+    items.extend(_called(line) for line in inputs.lines)
     for routine in inputs.routines:
         items.extend(_routines(routine, inputs.standings.get(routine["id"])))
     rank = {kind: n for n, kind in enumerate(ORDER)}
@@ -331,6 +361,7 @@ def counts(items: list[PendingItem]) -> PendingCounts:
         "drafts": n("twin_draft"),
         "unknown": n("unknown"),
         "overdue": n("overdue_request", "overdue_commitment"),
+        "days": n("day", "behind"),
         "routines": n("routine_failing", "routine_blocked"),
     }
 
@@ -395,6 +426,7 @@ class Everywhere:
     unknown: list[Receipt]  # what may have happened, one per action
     records: list[RecordItem]  # requests, promises and events still open: late, or to come by the time asked
     standings: list[Standing]  # the routines of every project that is not closed
+    lines: list[called.Line]  # what the pages of the projects call for
 
 
 def everywhere(daemon: Daemon, now: datetime, until: datetime) -> Everywhere:
@@ -428,6 +460,7 @@ def everywhere(daemon: Daemon, now: datetime, until: datetime) -> Everywhere:
         unknown=unknown,
         records=daemon.records.open_everywhere(("request", "commitment", "event"), *_days_around(now, until)),
         standings=daemon.routines.standing(),
+        lines=called.lines(daemon, now),
     )
 
 
@@ -462,6 +495,8 @@ def counts_all(daemon: Daemon, now: datetime) -> dict[str, PendingCounts]:
             add(standing.space_id, "routine_blocked")
         elif standing.failed is not None:
             add(standing.space_id, "routine_failing")
+    for line in called.lines(daemon, now):
+        add(line.space_id, "behind" if line.when == "behind" else "day")
     return {space_id: _counted(kinds) for space_id, kinds in tally.items() if sum(kinds.values())}
 
 
@@ -475,5 +510,6 @@ def _counted(kinds: dict[PendingKind, int]) -> PendingCounts:
         "drafts": n("twin_draft"),
         "unknown": n("unknown"),
         "overdue": n("overdue_request", "overdue_commitment"),
+        "days": n("day", "behind"),
         "routines": n("routine_failing", "routine_blocked"),
     }

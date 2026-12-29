@@ -1,4 +1,4 @@
-"""Work on a paired computer (docs/concepts/swarms, ADR 0180), two whole Athenas over real sockets on
+"""Work on a paired computer (docs/concepts/swarms, ADR 0193), two whole Athenas over real sockets on
 loopback: `work_kit`."""
 
 from __future__ import annotations

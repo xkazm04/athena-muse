@@ -3,7 +3,7 @@
 // A model writes the links, so a ring can come up (a on b, b on c, c on a): a ring stands on one layer as one,
 // and nothing here runs in circles.
 
-import type { Lab, LabLink } from "../../../lib/contract";
+import { LAB_LOOSE, type Lab, type LabLink } from "../../../lib/contract";
 
 export interface Reach {
   /** What each point rests on directly, and what rests directly on it. */
@@ -112,6 +112,7 @@ export function reachOf(lab: Pick<Lab, "points" | "links">): Reach {
     layer,
     layers: ids.length ? Math.max(...layer.values()) + 1 : 0,
     weight: new Map(ids.map((id) => [id, follow([id], by).length])),
-    alone: new Set(ids.filter((id) => !on.has(id) && !by.has(id))),
+    // what is not sorted yet is tied to nothing because nobody came to it
+    alone: new Set(lab.points.filter((p) => p.area !== LAB_LOOSE && !on.has(p.id) && !by.has(p.id)).map((p) => p.id)),
   };
 }

@@ -69,13 +69,50 @@ describe("the drafts behind the number", () => {
   });
 
   it("open one after the other, and Back leads to the list, then to the view", async () => {
-    await act(async () => void fireEvent.click(page().querySelectorAll<HTMLElement>("[data-rove]")[2]!));
-    expect(page().dataset.kind).toBe("point");
-    await press("Back to the list");
+    const third = page().querySelectorAll<HTMLElement>("[data-rove]")[2]!;
+    const id = third.dataset.rove;
+    await act(async () => void fireEvent.click(third));
+    expect(page()).toBeNull();
+    // the same card as on the map, and the one way back of the map
+    expect(document.querySelector<HTMLElement>(".lm-mind-n[data-open]")!.dataset.twig).toBe(id);
+    await press("Back");
     expect(listed()).toHaveLength(5);
     await press("Back", page());
     expect(page()).toBeNull();
     expect(screen.getByRole("button", { name: "Canvas" }).getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("Escape closes the list also when it was asked for twice", async () => {
+    await press(/drafts wait for you/);
+    await act(async () => void (await new Promise((r) => setTimeout(r, 300))));
+    expect(listed()).toHaveLength(5);
+    // the key goes where the keyboard is: on the old map that was a card under the list, and the list stayed
+    await act(async () => void fireEvent.keyDown(document.activeElement!, { key: "Escape" }));
+    expect(page()).toBeNull();
+  });
+
+  it("another count pressed while a list is open shows its own", async () => {
+    const [a, b] = d.lab.points.slice(6, 8).map((p) => p.id) as [string, string];
+    await act(async () => d.move((lab) => void (lab.clashes = [{ id: "c1", a, b, why: "Not both." }])));
+    await press(/Two points clash/);
+    expect(within(page()).getByRole("heading", { level: 2 }).textContent).toBe("2 that do not go together");
+    await press("Back", page());
+    expect(page()).toBeNull();
+  });
+
+  it("a press that was meant for what lay there before keeps nothing, and what was kept is said with one Undo", async () => {
+    const all = within(page()).getByRole("button", { name: "Keep all 5" });
+    // it stands by the title, not among the buttons at the top, over which the map has its own
+    expect(all.closest(".lm-lab-page__bar")).toBeNull();
+    await act(async () => void fireEvent.click(all, { detail: 1 }));
+    expect(d.asked).not.toContain("keep");
+    await act(async () => void (await new Promise((r) => setTimeout(r, 750))));
+    await act(async () => void fireEvent.click(all, { detail: 1 }));
+    expect(d.asked.filter((r) => r === "keep")).toHaveLength(1);
+    await press("Back", page());
+    expect(document.querySelector(".lm-mind-said")!.textContent).toContain("You kept 5 drafts.");
+    await press("Take it back", document.querySelector<HTMLElement>(".lm-mind-said")!);
+    expect(d.lab.points.filter((p) => p.state === "draft")).toHaveLength(5);
   });
 
   it("say so when none is left", async () => {

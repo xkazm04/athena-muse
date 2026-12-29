@@ -2,8 +2,8 @@
 
 from typing import Any, Literal, NotRequired, TypedDict
 
-from athena.contracts.base import Phrase
-from athena.contracts.own import OwnFigureValue, OwnListed, OwnSet, OwnSource
+from athena.contracts.base import ChangeWay, Phrase
+from athena.contracts.own import OwnFieldType, OwnFigureValue, OwnListed, OwnSet, OwnSource
 
 PAGE_BYTES_MAX = 200_000
 PAGE_BRIDGE = 1
@@ -85,6 +85,7 @@ PageKind = Literal["picture"]
 class PageVersion(TypedDict):
     n: int
     kind: PageKind
+    drawn: NotRequired[Literal[True]]  # its scene is there: it may come after the page is shown
     look: NotRequired[str]  # the folder under pages/looks whose sheet it wears, for pages of that look only
     day: str
     by: PageBy
@@ -153,6 +154,98 @@ class PageRecord(TypedDict):
     was: NotRequired[list[PageWas]]  # what it held before, the oldest first, at most OWN_WAS_MAX
 
 
+#: Where the writing of a page stands: there from the signature on, and kept when it has ended.
+class PageRun(TypedDict):
+    id: str
+    #: `trying` is the window's part: it opens version `n`, unseen, and tells `space_page_checked`.
+    step: Literal["waiting", "writing", "trying", "mending", "done", "stopped", "failed"]
+    n: NotRequired[int]
+    first: NotRequired[Literal[True]]  # nobody knows yet whether it opens (`PageCheckedBody.first`)
+    #: The version that may take the place of what is shown (`space_page_use`), as soon as nobody types there,
+    #: nothing is open and nothing waits.
+    ready: NotRequired[int]
+    minutes: NotRequired[
+        int
+    ]  # until it can be used, then until she is through; none: longer than it took so far
+    waits: NotRequired[Literal[True]]  # no window has tried it for a while: it goes on once one is open
+    line: NotRequired[int]  # the change under which a mended page took the place last, for its Undo
+    absent: NotRequired[list[str]]  # what her answer said is on the page, and is not: done, and told so
+    simulated: NotRequired[Literal[True]]
+
+
+#: A page that is being written, whichever project the person looks at.
+class PageAtWork(TypedDict):
+    space_id: str
+    language: str
+    shown: int  # the version in use, 0 for the plain view
+    run: PageRun
+
+
+class PagesAtWork(TypedDict):
+    """POST /pages/runs"""
+
+    runs: list[PageAtWork]
+
+
+#: One field of what she would change, as it stands and as it would. A side that holds nothing is left out.
+class PagePartField(TypedDict):
+    label: str
+    type: OwnFieldType
+    unit: NotRequired[str]
+    before: NotRequired[Any]  # a link is given by the name of what it points to
+    after: NotRequired[Any]
+    draft: NotRequired[Literal[True]]  # nobody told her: it would stand there as her draft
+
+
+#: One thing she would do, taken or left by itself.
+class PagePart(TypedDict):
+    id: str
+    #: `stand`: what the page keeps and counts; `page`: the page itself, tried before it is shown.
+    does: Literal["new", "change", "out", "stand", "page"]
+    of: NotRequired[str]  # "kind:key"
+    name: str  # what the record is called; "" for the page itself
+    fields: NotRequired[list[PagePartField]]
+    lines: NotRequired[list[str]]  # `stand`: what is new to keep or to count, a line each
+    needs: NotRequired[list[str]]  # taken with it: this one cannot stand without those
+
+
+#: What she would change while the person wants to be asked first. Nothing of it stands on the page. One at a
+#: time: the next takes its place.
+class PageProposal(TypedDict):
+    id: str
+    day: str
+    words: str  # what the person had typed; "" when it follows from an entry
+    say: str  # with its numbers in it, as they are once all of it is taken
+    parts: list[PagePart]
+
+
+#: Words the page could not follow, back for the box: what was wished did not open.
+class PageBack(TypedDict):
+    id: str
+    words: str
+    why: str
+    why_code: NotRequired[Phrase]
+
+
+#: Something with a day that is due or was missed.
+class PageNearRow(TypedDict):
+    of: str  # "kind:key"
+    title: str  # what it is called; of one whose day has passed and that asks, the question
+    day: str
+    how: Literal["today", "tomorrow", "near", "late", "asks"]
+    drafted: NotRequired[Literal[True]]  # she put that day there, and the person has not touched it since
+    who: NotRequired[str]  # the name of what it is linked to first: whose turn it is, which exam
+
+
+#: What is due today and tomorrow, then what is behind and still open, the latest first: the same days that
+#: call on Home. One that she only drafted is told as hers and is never behind.
+class PageNear(TypedDict):
+    day: str  # today
+    rows: list[PageNearRow]
+    more: int  # so many are not named
+    rest: NotRequired[list[str]]  # "kind:key" of those: whether the page shows them is asked of the page
+
+
 class PageView(TypedDict):
     space_id: str
     state: PageState
@@ -165,7 +258,14 @@ class PageView(TypedDict):
     records: NotRequired[list[PageRecord]]
     version: NotRequired[PageVersion]
     new: NotRequired[PageVersion]
+    run: NotRequired[PageRun]
     says: NotRequired[PageSays]
+    near: NotRequired[PageNear]  # beside a page of hers, on a day that has something
+    change_mode: NotRequired[ChangeWay]  # left out: `do`, she changes it at once
+    proposal: NotRequired[PageProposal]
+    #: So long the person has entered nothing when an entry is carried on; left out: it is not.
+    back: NotRequired[PageBack]
+    carry_ms: NotRequired[int]
     began: NotRequired[str]  # day and hour of its first page: what lay before is neither late nor missed
     reason: NotRequired[str]
     reason_code: NotRequired[Phrase]
@@ -219,6 +319,7 @@ class PageCarried(TypedDict):
     figures: list[OwnFigureValue]
     lists: list[OwnListed]
     passed: list[str]
+    proposal: NotRequired[PageProposal]  # the person is asked first: nothing was changed
 
 
 #: One line of what was done to the page or its records. `of`: hers was carried on from these; taking one
@@ -239,9 +340,16 @@ class PageOffer(TypedDict):
     rows: list[PageRow]
 
 
+#: What was asked for to be sent: the person copies it. `[[the day of it]]` is a gap nobody has filled.
+class PageLetter(TypedDict):
+    to: str
+    words: str
+
+
 class PageSaid(TypedDict):
     what: Literal["told", "wished", "asked", "elsewhere", "not_done"]  # the last two changed nothing
-    say: str  # keeps {left} and {cost:jawa}; the window puts the numbers in, in the page's language
+    say: str  # keeps {left}, {cost:jawa} and {value:rate}; the window puts the numbers in
+    values: NotRequired[dict[str, Any]]  # what the values named in `say` hold, by their keys
     rows: list[PageRecord]
     figures: list[OwnFigureValue]
     lists: list[OwnListed]
@@ -249,9 +357,26 @@ class PageSaid(TypedDict):
     removed: list[str]
     stands: list[str]  # the keys of kinds, values, figures and lists that changed
     offers: list[PageOffer]
+    letter: NotRequired[PageLetter]
     change: NotRequired[int]
-    page: NotRequired[int]  # the new version
+    page: NotRequired[int]  # the new version: the window tries it before it takes the place
+    proposal: NotRequired[PageProposal]  # the person is asked first: nothing was changed
     cost_usd: NotRequired[float]
+
+
+class PageModeBody(TypedDict):
+    """POST /spaces/{id}/page/mode"""
+
+    change_mode: ChangeWay
+
+
+#: Parts of the proposal by their ids; both empty puts all of it away.
+class PageProposalBody(TypedDict):
+    """POST /spaces/{id}/page/proposal"""
+
+    id: str
+    take: list[str]
+    leave: list[str]
 
 
 #: `odd`: names of a hundred letters, markup, line breaks, a sum in a name, "about ten" where a number is.
@@ -278,8 +403,11 @@ class PageLived(TypedDict):
     leaves: list[str]
 
 
-#: Comes when it was looked at, and once more when it was used.
+#: Comes when it was opened, when it was looked at, and once more when it was used.
 class PageCheckedBody(TypedDict):
+    #: Whether it can be shown at all: it opens, nothing is thrown, every place comes up, the signed figures
+    #: are right.
+    first: NotRequired[list[PageFinding]]
     found: NotRequired[list[PageFinding]]
     days: NotRequired[list[PageLived]]
     used: NotRequired[list[PageFinding]]

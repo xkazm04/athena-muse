@@ -41,6 +41,9 @@
   .a-plain dl > div { display: grid; grid-template-columns: 30% minmax(0, 1fr); gap: 16px; align-items: baseline; border-top: 1px solid var(--rule); padding: 11px 2px; }
   .a-plain dt { color: var(--ink-2); font-size: var(--t-note); }
   .a-plain dd { white-space: pre-wrap; }
+  .a-plain .a-days { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+  .a-plain .a-days > .athena-day { display: flex; flex-wrap: wrap; gap: 6px; }
+  .a-plain .a-days .athena-day-line { flex: 0 1 270px; inline-size: 270px; }
   .a-plain section { display: grid; margin-bottom: var(--s-4); }
   .a-plain section h2 { font-size: var(--t-lead); margin-bottom: 10px; }
   .a-plain .row { display: grid; grid-template-columns: minmax(0, 1fr) 18px; gap: 12px; align-items: center; width: 100%; min-height: 0; padding: 13px 3px; border-radius: 0; background: none; box-shadow: none; border-top: 1px solid var(--rule); text-align: start; }
@@ -73,4 +76,4 @@
 /* what holds the page's own things only stands against rules for all elements: a page may well name it */
 .a-view, .p-main, .inner, .a-take, .a-sheet, .a-unlit, canvas[data-art] { all: revert-layer; }
 /* the mark of what was carried on stands on a plain record too */
-.a-plain [data-record][data-carried]:not(#a-0):not(#a-0) { animation: athena-carried 5s ease-out both; }
+.a-plain [data-record][data-carried]:not(#a-0):not(#a-0) { animation: athena-carried 8s ease-out both; }

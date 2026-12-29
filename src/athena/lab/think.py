@@ -31,7 +31,9 @@ from typing import TYPE_CHECKING, Any
 
 from athena import admission
 from athena.codes import Said, said
-from athena.contracts import LAB_WORDS_MAX, LabDoingWhat, LabMoved, LabRound
+from athena.consult import run as consult_run
+from athena.consult.packet import lab_ref
+from athena.contracts import LAB_LOOSE, LAB_WORDS_MAX, LabDoingWhat, LabMoved, LabRound
 from athena.engine import EngineError
 from athena.errors import ApiError
 from athena.lab import calls, drawing, lookup, pictured, prompts, reading, session, tools
@@ -102,8 +104,11 @@ def stop(daemon: Daemon, space_id: str) -> None:
     session.tell(daemon, space_id)
 
 
-def say(daemon: Daemon, space_id: str, text: Any, about: list[str], ask_id: str | None) -> LabMoved:
-    """The person's own words, read by one model call as changes, while they wait."""
+def say(
+    daemon: Daemon, space_id: str, text: Any, about: list[str], ask_id: str | None, *, first: bool = False
+) -> LabMoved:
+    """The person's own words, read by one model call as changes, while they wait. `first`: what they would
+    change is offered this time, whatever the way is."""
     admission.admit(daemon, space_id, session.DOING)
     words = text.strip() if isinstance(text, str) else ""
     if not 1 <= len(words) <= LAB_WORDS_MAX:
@@ -124,7 +129,10 @@ def say(daemon: Daemon, space_id: str, text: Any, about: list[str], ask_id: str 
         session.tell(daemon, space_id)
         have, wishes = tools.have(daemon, space_id, now.name, now.kept), _wishes(now.kept)
         wished = [w["what"] for w in wishes]
-        messages = prompts.words(now.kept, now.rounds, words, about, ask, have=have, wished=wished)
+        told = (
+            words if ask_id is None else consult_run.fenced(daemon, "lab", lab_ref(space_id, ask_id), words)
+        )
+        messages = prompts.words(now.kept, now.rounds, told, about, ask, have=have, wished=wished)
         got = calls.read(
             daemon, space_id, call, "words", messages,
             lambda answer: reading.words(answer, design, now.basis.rev),
@@ -143,7 +151,7 @@ def say(daemon: Daemon, space_id: str, text: Any, about: list[str], ask_id: str 
             daemon, space_id, words, got.reply, got.changes, now.basis, answers,
             stay if moves or got.refused else None, took=got.took, refused=got.refused, ideas=got.ideas,
             decide=got.decide, settled=settled, steps=got.steps, look_up=wanted[0] if wanted else "",
-            way="ask" if session.asks_first(now.kept) else "do",
+            way="ask" if first or session.asks_first(now.kept) else "do",
         )  # fmt: skip
     except EngineError as e:
         if not daemon.lab.on(space_id, call):
@@ -360,14 +368,15 @@ def _owed(daemon: Daemon, kept: Kept) -> list[str]:
     if most and sum(p["state"] == "draft" for p in design["points"].values()) >= most:
         return []
     been, owed = set(kept.get("drafted", [])), kept.get("owed", {})
-    return [k for k, a in design["areas"].items() if alive(a) and (k in owed or k not in been)]
+    areas = [k for k, a in design["areas"].items() if alive(a) and k != LAB_LOOSE]
+    return [k for k in areas if k in owed or k not in been]
 
 
 def _idea_due(kept: Kept, rounds: list[LabRound]) -> bool:
     """Whether the next drafts are to bring an idea of hers. A step taken back counts for nothing, and after a
     step she had none for, the next one has to come first."""
     design = kept["design"]
-    if sum(a["state"] == "kept" for a in design["areas"].values()) < IDEA_AREAS_MIN:
+    if sum(a["state"] == "kept" and k != LAB_LOOSE for k, a in design["areas"].items()) < IDEA_AREAS_MIN:
         return False
     if sum(i["state"] == "open" for i in design["ideas"].values()) >= IDEAS_OPEN_MAX:
         return False

@@ -3,7 +3,11 @@
 look, so a script lays another one there; without them it is the kept example. The engine is the scripted one.
 
     uv run python scripts/frame_fixture.py <data_dir> --port 8960 --origin http://localhost:1550
-"""
+
+With `--sign` nothing is laid: once `<data>/page/sign` is there the project is signed, and its page is
+written the way the app does it. On the scripted engine the answers are the files in `page/` (`page.html`,
+`says.json`, `drawings.json`, `mend.txt`), each after some seconds. On another engine that model is asked,
+for real money."""
 
 from __future__ import annotations
 
@@ -11,15 +15,24 @@ import argparse
 import json
 import os
 import secrets
+import threading
+import time
+from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
 from athena import clock, server
 from athena.app import Daemon
+from athena.buildup import behind
+from athena.engine import TextDelta, ToolCall, Usage
 from athena.errors import ApiError
+from athena.fill import run as fill
+from athena.fill import state as filled
+from athena.fill.rows import Filled
 from athena.own import kinds
 from athena.pages import compose, kept, live, store, versions
+from athena.pages import run as making
 from athena.standing import night
 
 
@@ -94,6 +107,92 @@ def lay(daemon: Daemon, space: str, page: Path) -> None:
     versions.use(daemon, space, new["n"])
 
 
+class Slow:
+    """Answers what lies in the folder, each after as long as `seconds` says."""
+
+    simulated = False
+    cost_estimated = True
+    id = "claude_code"
+    model = "scripted"
+
+    def __init__(self, page: Path, seconds: dict[str, float]) -> None:
+        self.page, self.seconds = page, seconds
+
+    def complete(
+        self, messages: list[dict[str, Any]], _tools: list[dict[str, Any]]
+    ) -> Iterator[TextDelta | ToolCall | Usage]:
+        said = "\n".join(str(m["content"]) for m in messages)
+        part = "scene" if "Draw its scene" in said else "mend" if "Your page so far" in said else "page"
+        time.sleep(self.seconds[part])
+
+        def text(name: str, other: str) -> str:
+            return p.read_text(encoding="utf-8") if (p := self.page / name).exists() else other
+
+        if part == "scene":
+            code = json.loads(text("drawings.json", "{}")).get("scene", "(p) => { p.line(0, 0, 1, 1); }")
+            yield TextDelta(f"```js\n{code}\n```")
+        elif part == "mend":
+            yield TextDelta(text("mend.txt", "DONE"))
+        else:
+            yield TextDelta(
+                f"```html\n{text('page.html', kept.html())}\n```\n```json\n{text('says.json', '{}')}\n```"
+            )
+        yield Usage(1000, 200, 0.02)
+
+
+def sign(daemon: Daemon, space: str, page: Path, engine: str) -> None:
+    """Signs what lies there: `buildup.json`, a talk as the build-up keeps it, or the case's own set."""
+    told = (
+        json.loads(laid.read_text(encoding="utf-8")) if (laid := page / "case.json").exists() else kept.case()
+    )
+    talk = page / "buildup.json"
+    if talk.exists():
+        kept_: Any = json.loads(talk.read_text(encoding="utf-8"))
+        kept_["space_id"] = space
+        with daemon.store.tx() as db:
+            now = clock.now_iso()
+            db.execute(
+                "INSERT INTO buildups(id, space_id, state, body, created, updated)"
+                " VALUES (?,?,'ready',?,?,?)",
+                (kept_["id"], space, json.dumps(kept_, ensure_ascii=False), now, now),
+            )
+        said, missing = behind.talk(kept_), behind.missing(kept_)
+    else:
+        kept_ = {
+            "space_id": space,
+            "sentence": told.get("sentence", ""),
+            "plan": {"own": told["own"], "promise": told["promise"]},
+        }
+        said, missing = told.get("sentence") or "Everything is told.", []
+    if engine == "scripted":
+        slow = Slow(page, {"scene": 25, "page": 12, "mend": 10})
+        making.engine_for = lambda _d, _s: slow
+        rows: Any = [{"kind": r["kind"], "key": r["key"], "fields": r["fields"]} for r in told["records"]]
+        fill.rows = lambda *_a: (time.sleep(3), Filled(rows, []))[1]
+    secret = kept_["plan"]["promise"].get("kept_from")
+    if (
+        stood := page / "stood.json"
+    ).exists():  # what the talk had put in before the signature, as the app does
+        by: dict[bool, Any] = {True: [], False: []}
+        places: dict[str, dict[str, str]] = {}
+        for r in json.loads(stood.read_text(encoding="utf-8"))["records"]:
+            said_at = {f: at["at"] for f, at in r.get("sources", {}).items() if "at" in at}
+            places[f"{r['kind']}:{r['key']}"] = said_at
+            by[r["source"]["origin"] == "model"].append({k: r[k] for k in ("kind", "key", "fields")})
+        with daemon.store.tx():
+            kinds.put_set(daemon, space, kept_["plan"]["own"], by="person", words=kept_["sentence"])
+        fill.put(
+            daemon, space, Filled(by[False], by[True], places=places), said, missing=missing, kept_from=secret
+        )
+        with daemon.store.tx():
+            behind.sign(daemon, kept_)
+        return
+    body = filled.fresh(said, missing, secret)
+    with daemon.store.tx():
+        filled.put(daemon.store, space, filled.Row("done", body, None, clock.now_iso()))
+        behind.sign(daemon, kept_)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0] if __doc__ else None)
     parser.add_argument("data_dir", type=Path)
@@ -103,6 +202,8 @@ def main() -> None:
     parser.add_argument(
         "--real", action="store_true", help="put the page into the project for real, on its own day"
     )
+    parser.add_argument("--sign", action="store_true", help="sign the project once page/sign is there")
+    parser.add_argument("--engine", default="scripted")
     args = parser.parse_args()
     page = args.data_dir / "page"
     page.mkdir(parents=True, exist_ok=True)
@@ -110,7 +211,7 @@ def main() -> None:
 
     def case() -> kept.Kept:
         laid = page / "case.json"
-        return json.loads(laid.read_text(encoding="utf-8")) if laid.exists() else example()  # type: ignore[no-any-return]
+        return json.loads(laid.read_text(encoding="utf-8")) if laid.exists() else example()
 
     def html() -> str:
         laid = page / "page.html"
@@ -120,7 +221,9 @@ def main() -> None:
         laid = page / "drawings.json"
         return json.loads(laid.read_text(encoding="utf-8")) if laid.exists() else {}
 
-    if args.real:  # the clock stands on the page's own day, and as many days later as `ahead` says
+    if args.sign:
+        pass  # today, and nothing stands in for anything
+    elif args.real:  # the clock stands on the page's own day, and as many days later as `ahead` says
         begins = datetime.fromisoformat(f"{case()['day']}T09:00:00").astimezone(UTC) - datetime.now(UTC)
         ahead = page / "ahead"
         clock.now = lambda: (
@@ -137,12 +240,20 @@ def main() -> None:
     night.projects = lambda _daemon: 1
     token = secrets.token_urlsafe(24)
     os.environ.update(
-        {"ATHENA_TOKEN": token, "ATHENA_ENGINE": "scripted", server.EXTRA_ORIGINS_ENV: args.origin}
+        {"ATHENA_TOKEN": token, "ATHENA_ENGINE": args.engine, server.EXTRA_ORIGINS_ENV: args.origin}
     )
     daemon = Daemon.open(args.data_dir, peers=False)
     space = daemon.spaces.create({"name": "Page on trial"})["id"]
     if args.real:
         lay(daemon, space, page)
+    if args.sign:
+
+        def waits() -> None:
+            while not (page / "sign").exists():
+                time.sleep(0.1)
+            sign(daemon, space, page, args.engine)
+
+        threading.Thread(target=waits, daemon=True).start()
     print(json.dumps({"space": space, "token": token}), flush=True)
     server.serve(daemon, args.data_dir, args.port)
 

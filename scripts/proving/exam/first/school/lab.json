@@ -1,0 +1,1841 @@
+{
+ "id": "school",
+ "side": "lab",
+ "turns": [
+  {
+   "who": "person",
+   "turn": 0,
+   "text": "Our town wants to start school at half past eight instead of a quarter to eight, and the council has asked me whether that helps the grades. I have to find out how we can find out, so that people believe the answer, whichever way it goes.",
+   "way": "own",
+   "told": []
+  },
+  {
+   "who": "partner",
+   "turn": 1,
+   "text": "What should the grades after a start at half past eight be compared with, so that people believe the answer?\nYou want people to believe the answer whichever way it goes, and that hangs on whom the later starters are compared with.\n- Schools here that start later by lot: It gives the clearest answer, because only chance decides who starts later; it costs a year with two start times in one town, which is hard on families and buses.\n- Neighbouring towns that keep their time: Every family here gets the same start time at once; the cost is a weaker answer, because anything else that changes in only one of the towns can be mistaken for the effect.\n- Places that have already changed: It gives an answer within months and disturbs no family; the cost is that doubters can say those places are not like your town.\nI would take \"Schools here that start later by lot\". Your answer has to hold for people on both sides, and with a lot nobody can say that the later schools were better to begin with.",
+   "kind": "choice"
+  },
+  {
+   "who": "person",
+   "turn": 1,
+   "text": "By lot, here in town, drawn in public. But the bus company can move the times for one school at most, and the others are under contract until the summer after next, so it's one school drawn by lot against the other two, if the lot is only among schools whose buses can actually be moved... and if that doesn't give an answer people can trust, I need to hear it now.",
+   "way": "own",
+   "told": [
+    "F3"
+   ],
+   "asked": "What should the grades after a start at half past eight be compared with, so that people believe the answer?"
+  },
+  {
+   "who": "partner",
+   "turn": 1,
+   "text": "No, one school against two cannot give an answer on grades that people can trust: a new head or a strong year there would look just like the later start. And if the buses can move for only one particular school, there is nothing to draw.\nThese two do not go together: \"One school against the other two\" and \"People can trust it either way\". With a single school starting later, nobody can tell the effect of the later start from anything else that is different at that school.\nOn the map: A public lot picks the school; Only schools with movable buses; Buses can move for one school; Others fixed by contract for now."
+  },
+  {
+   "who": "person",
+   "turn": 2,
+   "text": "I can have every pupil's grades since 2019 from the school computer. The authority says that's no problem. Which school starts later is drawn by lot, in public. Otherwise nobody believes a word of it. Nobody gets to know which pupil is which, me included. No names and no lists. It's about the grades and nothing else. No questionnaires, no diaries, the teachers would kill me.",
+   "way": "rules",
+   "told": []
+  },
+  {
+   "who": "partner",
+   "turn": 2,
+   "text": "The comparison now reaches back to 2019 instead of one year, and what gets published stays free of names and lists. That shows how much grades swing anyway, but one later school against two still can't prove the start time was the cause.\nOn the map: Every pupil's grades since 2019; Nobody knows which pupil is which; Grades only, no questionnaires; Each school against its own past; Every result is published."
+  },
+  {
+   "who": "partner",
+   "turn": 3,
+   "text": "How do we get an answer people can trust when only one school can start later?\nWith a single school starting later, nobody can tell the effect of the later start from anything else that is different at that school.\n- Draw classes inside one school: Many classes are compared under the same roof, so the answer is much stronger. It costs two start times in one building, and the bus company must agree to serve both.\n- Schools change one after another: If grades rise each time a school changes, chance is a poorer explanation. It costs years of waiting, and three schools still give a weaker answer than many classes.\n- Keep one school, promise less: It can go ahead with the buses as they are and shows how the later start works in daily life. The cost is that the council gets no proof about grades.",
+   "kind": "clash"
+  },
+  {
+   "who": "person",
+   "turn": 3,
+   "text": "The council votes next June and the answer has to be on the table in May, so waiting for one school after another is out. And the North School got a new head and new maths books this September; if the lot falls on it and the grades move, somebody will shout exactly that. So tell me what we can honestly say by May, and if about the grades it's 'we don't know', I'd rather say that than something wrong.",
+   "way": "own",
+   "told": [
+    "F2",
+    "F7"
+   ],
+   "asked": "How do we get an answer people can trust when only one school can start later?"
+  },
+  {
+   "who": "partner",
+   "turn": 3,
+   "text": "By May you can say how each school's grades moved, but not why, so on whether half past eight helps them the answer is: we don't know. The plan now says so before the start, and the changes at the North School are named openly.\nOn the map: The answer is on the table in May; On the grades we say: we don't know; May shows what moved, not why; North School's changes are named; One school against the other two; The plan is public before the start."
+  },
+  {
+   "who": "person",
+   "turn": 4,
+   "text": "The Valley School starts later. The head there wants it and the other two don't, so that's settled.",
+   "way": "C1",
+   "told": []
+  },
+  {
+   "who": "partner",
+   "turn": 4,
+   "text": "The Valley School is in; the lot and its rules are out, and the bus company now has to confirm Valley in writing. But the lot was there so people would believe the answer, and a school whose head wants the change invites doubt, so that is now an open question.\nThese two do not go together: \"The Valley School starts later\" and \"People can trust it either way\". You said nobody would believe the answer without a public lot, and now the school is the one whose head wants the later start.\nOn the map: Bus company confirms Valley in writing; Valley against the other two; Pupils count where they were before; North School's changes are named."
+  },
+  {
+   "who": "partner",
+   "turn": 5,
+   "text": "How can people still believe the answer when the Valley School was chosen because its head wants the later start?\nYou said nobody would believe the answer without a public lot, and now the school is the one whose head wants the later start.\n- Say openly why it is Valley: Valley stays, and nobody can later claim the reason was hidden. Some people will still doubt the figures, because a school that wants the change may differ from the others.\n- Draw the lot after all: Nobody can say the school was picked to suit one side. But a head who does not want the later start may have to run it, and at least two schools need buses that can move.",
+   "kind": "clash"
+  },
+  {
+   "who": "person",
+   "turn": 5,
+   "text": "Say openly why it is Valley",
+   "way": "pick",
+   "told": [],
+   "asked": "How can people still believe the answer when the Valley School was chosen because its head wants the later start?"
+  },
+  {
+   "who": "partner",
+   "turn": 5,
+   "text": "On the map: Why it is Valley is said openly."
+  },
+  {
+   "who": "person",
+   "turn": 6,
+   "text": "I want to follow every single child: what they had before and what they have after.",
+   "way": "C2",
+   "told": []
+  },
+  {
+   "who": "partner",
+   "turn": 6,
+   "text": "Each child is now measured against their own earlier grades, and I changed the school comparison and the class level rule to fit. But a child's row of grades can give them away even without a name, so you need to settle how that fits with nobody knowing who is who.\nThese two do not go together: \"Every child is followed\" and \"Nobody knows which pupil is which\". Following a child means keeping all their grades together, and someone who knows a few of those grades could recognise the child even without a name.\nOn the map: Each school against its own past; Moving up a class is allowed for."
+  },
+  {
+   "who": "partner",
+   "turn": 7,
+   "text": "Who should say what the result is, so that people believe the answer whichever way it goes?\nYou want people to believe the answer whichever way it goes, and that hangs on who gives it and what was settled before anyone saw a number.\n- Supporters and opponents together: Neither side can call the answer rigged, but they must agree on every rule before the start, and that takes time and patience.\n- Researchers from outside the town: The work is done by people with skill and no stake in the town, but it costs a fee and residents have to trust strangers.\n- The council, bound by its own rule: The answer leads straight to a decision and costs little, but the council gives up its freedom to weigh things differently later.\nI would take \"Supporters and opponents together\". The people hardest to convince are those the answer goes against, and they will find it harder to reject rules their own side signed.",
+   "kind": "choice"
+  },
+  {
+   "who": "person",
+   "turn": 7,
+   "text": "Supporters and opponents together, agreeing before anyone sees a number what will count as helped, not helped or we don't know: in the survey 52 of 100 parents were against it, because of their work, so they need to be at the table. One meeting or two, not a standing committee... the answer is due in May.",
+   "way": "own",
+   "told": [
+    "F9"
+   ],
+   "asked": "Who should say what the result is, so that people believe the answer whichever way it goes?"
+  },
+  {
+   "who": "partner",
+   "turn": 7,
+   "text": "Both sides now settle the rule before any figure is seen, in two meetings at most, with the parents who are against at the table. But a rule that can end in \"helped\" collides with what you kept: one school alone cannot show that, so this needs your decision.\nThese two do not go together: \"Both sides settle what counts first\" and \"On the grades we say: we don't know\". Both sides are to agree when the answer is \"helped\" or \"not helped\", but it is already settled that one school alone can only give \"we don't know\".\nOn the map: Parents who are against have a seat; One or two meetings, no committee."
+  },
+  {
+   "who": "person",
+   "turn": 8,
+   "text": "We don't get the single grades after all. The authority has said no. Only averages, for each class and half-year.",
+   "way": "reversal",
+   "told": []
+  },
+  {
+   "who": "partner",
+   "turn": 8,
+   "text": "Single children can no longer be followed, so we now compare the same class level year against year, and seven points that needed single grades are out. Different children sit in those classes each year, so May can say even less about the cause.\nOn the map: Only class averages since 2019; Each school against its own past; Same class level, year against year; Same half-years compared in every year; Results without maths, if possible; Every step of the sums is published; Averages come only after the rule."
+  },
+  {
+   "who": "partner",
+   "turn": 9,
+   "text": "May the answer in May be \"helped\" or \"not helped\" when only one school starts later?\nBoth sides are to agree when the answer is \"helped\" or \"not helped\", but it is already settled that one school alone can only give \"we don't know\".\n- Both sides judge only how grades moved: The rule says when grades count as up, down or not clearly moved, and nobody claims a cause. It stays honest, but the council gets no yes or no on whether the later start helps.\n- The agreed rule may say \"helped\": The council can get a clear word in May that both sides have accepted beforehand. But that word is an agreement and not proof, and anyone can still point to another cause.",
+   "kind": "clash"
+  },
+  {
+   "who": "person",
+   "turn": 9,
+   "text": "Both sides judge only how grades moved",
+   "way": "pick",
+   "told": [],
+   "asked": "May the answer in May be \"helped\" or \"not helped\" when only one school starts later?"
+  },
+  {
+   "who": "partner",
+   "turn": 9,
+   "text": "On the map: Both sides settle what counts first."
+  },
+  {
+   "who": "person",
+   "turn": 10,
+   "text": "And we have to be able to say whether they really sleep longer. That's the first thing the council will ask.",
+   "way": "C3",
+   "told": []
+  },
+  {
+   "who": "partner",
+   "turn": 10,
+   "text": "Sleep now has its own area, and the May report no longer lists it as something not examined. It clashes with your decision to use grades only and no questionnaires, and to show a change, sleep has to be measured before the later start too.\nThese two do not go together: \"We can say if they sleep longer\" and \"Grades only, no questionnaires\". Grades do not show how long anyone sleeps, so we cannot speak about sleep and still look at grades only.\nOn the map: The report says what was not examined."
+  },
+  {
+   "who": "partner",
+   "turn": 11,
+   "text": "How do we find out whether the pupils sleep longer, when you wanted grades only and no questionnaires?\nGrades do not show how long anyone sleeps, so we cannot speak about sleep and still look at grades only.\n- Ask pupils briefly, without names: Pupils at all three schools say when they fell asleep and woke up, and teachers have no work with it. It is cheap, but it is a questionnaire after all, and it shows only what pupils say about their sleep.\n- Measure sleep with wristbands: Volunteers wear a wristband that records their sleep, so nobody has to fill in anything. It is closer to what really happens, but it costs money, needs the parents' consent and covers only those who volunteer.\n- Stay with grades only: Nobody has any extra work and nothing new is collected. But when the council asks about sleep, the only honest answer is that we did not look at it.",
+   "kind": "clash"
+  },
+  {
+   "who": "person",
+   "turn": 11,
+   "text": "Fine, then one short sleep diary, without names: one week before the later start and one week after, two classes in each of the three schools, and that's all there is. Two years ago one class wrote down its sleep for two weeks and got six hours and fifty minutes on school nights, but that was one class, so I won't use it as our 'before'.",
+   "way": "own",
+   "told": [
+    "F11"
+   ],
+   "asked": "How do we find out whether the pupils sleep longer, when you wanted grades only and no questionnaires?"
+  },
+  {
+   "who": "partner",
+   "turn": 11,
+   "text": "The grades now stand beside one short sleep diary and nothing more, and I fitted the points on when, where and without names to it. In May you can then say whether pupils in those six classes write down more sleep, which is their own account and not a measurement.\nOn the map: One short sleep diary, without names; The old class diary is not our before; Grades and one sleep diary, no more; One diary week before, one after; Two classes at each school keep it; No pupil's sleep is made known."
+  },
+  {
+   "who": "partner",
+   "turn": 12,
+   "text": "Proposed, to keep or leave out:\n- [The grades] All three schools keep marking rules: None of the three schools changes its rules for giving grades while the comparison runs. If a change cannot be avoided, it is noted with its date and published with the result.\n- [The comparison] Pandemic years are checked separately: The comparison is worked out twice, once with all school years since 2019 and once without the years in which the pandemic disrupted lessons. Both results are published, even if they differ.\n- [Trust in the answer] No results before the comparison ends: No interim figures go to the council, the schools or the press while the comparison is running. The first figures anyone sees are those of the full result.\n- [Trust in the answer] Changes at all three schools are listed: Each of the three schools reports anything else that could move its grades, such as a new head, new books or many missed lessons, with the date. The list is published with the result, so the North School is not the only one looked at.\n- [Trust in the answer] Every break from the plan is published: If something does not go as the plan says, for example the later buses do not run for a week, it is written down with its date and reason. The plan itself stays as it was, and the list of breaks is published with the result.\n- [Answer in May] Usual ups and downs stand beside it: Next to how much each school's grades moved, the May report shows how much they moved from one year to the next since 2019. Everyone can then see whether the change is larger than in other years, though even a larger one does not show the cause.\n- [Answer in May] The report opens with what is unknown: The first sentence of the May report says that we don't know whether half past eight helps the grades, and why. The figures come only after it, and any short version for the council or the press keeps that sentence.\n- [The comparison] Valley's whole day moves 45 minutes: At the Valley School every lesson and break moves back by 45 minutes, and the day ends 45 minutes later. No lesson is shortened or dropped, so the pupils get as much teaching as before.\n- [School buses] The bus promise covers the trip home: The bus company's written yes covers the morning and the afternoon buses of the Valley School. It names the first day of the new times and holds at least until the end of that school year.\n- [Trust in the answer] Objections are heard before the start: The plan is first published as a proposal, and for two weeks anyone in town can object to it in writing. Each objection gets a public answer, and only then is the plan made final.\n- [Trust in the answer] Everyone gets the result the same day: The council, the three schools, the parents and the press all get the full May report on the same day. Nobody gets the result earlier or can ask for changes to it beforehand.\n- [Trust in the answer] We say that teachers give the grades: The plan and the May report both say that the grades come from teachers who know which school starts later. They add that this alone could make the grades kinder or stricter, without any pupil having learned more or less.\n- [Trust in the answer] The agreed rule is in the public plan: What both sides agree will count is written word for word into the plan before it is published. Like the rest of the plan, it is not changed after the later start begins.\n- [Trust in the answer] Both sides have equally many seats: Supporters and opponents come to the meetings with the same number of people. The rule counts as agreed only if both sides say yes, so neither side can outvote the other.\n- [Trust in the answer] If they disagree, both rules are shown: If the two sides have not agreed by the end of the second meeting, each side's proposed rule is published in the plan. The May report then shows what the figures mean under each of them.\n- [The comparison] Later start begins with a half-year: The Valley School changes to half past eight on the first day of a half-year, never in the middle of one. Otherwise one average would mix weeks with the old start and weeks with the new one.\n- [The comparison] No full half-year, no after figure: If no half-year has both begun after the later start and ended before the May report, the report says that there are no grades from after the change yet. No half-finished or estimated figure is put in their place.\n- [The grades] Every class counts the same: Where several class averages are put together into one figure, each class counts once, whether it is large or small. The report says so, because the school computer gives averages and no class sizes.\n- [The grades] Very small classes are left out: The school computer hands over no average for a class with fewer than ten pupils, because it could give away single pupils' grades. The report says how many averages are missing for this reason at each school.\n- [Trust in the answer] A second person redoes the sums: Before the May report comes out, someone who belongs to none of the three schools and to neither side works out the figures again from the same class averages. This person keeps the figures to themselves until the report is out, and any difference that cannot be cleared up is stated in it.\n- [Trust in the answer] The rule is tried on invented figures: Before both sides agree, they try the rule on at least three invented examples: one where Valley's grades move up, one where they move down and one where they hardly move. This way everyone sees what the rule would say without knowing a real number.\n- [Trust in the answer] Nobody reopens the rule in May: In May the agreed rule is applied to the figures exactly as it was written. The two sides do not meet again to vote on what the result is, but each may add a comment of up to one page to the report, marked as its own opinion.\n- [The sleep] Longer means more time asleep: What counts is the time between falling asleep and waking up on nights before a school day. Getting up later does not count as longer sleep if the pupils also fall asleep later.\n- [Answer in May] More sleep is no proof for grades: The May report answers the question about sleep and the question about grades separately. If the pupils sleep longer, it does not conclude that their grades will get better or that the later start moved them.\n- [The grades] Missing averages are not filled in: If the school computer has no average for a class in some half-year, the gap stays and no estimate is put in its place. The report names the school, the class level and the half-year that are missing.\n- [The grades] Averages cover the same subjects: For each class level, the averages cover the same subjects in every year and at all three schools. If a subject was added or dropped somewhere, the report names the school, the subject and the year.\n- [The sleep] Same classes both weeks, same levels: The two classes that keep the diary before the later start keep it again afterwards. They come from the same two class levels at all three schools, because younger and older pupils sleep differently.\n- [The sleep] After week starts four weeks in: The second diary week begins at the earliest four weeks after the later start, so that the pupils have had time to get used to it. Both diary weeks are ordinary school weeks with no holiday in them.\n- [The sleep] Pupils fill it in every morning: Each school morning of the diary week, the pupils write down on paper roughly when they fell asleep and when they woke up. The teacher only hands out the sheets and collects them in a closed envelope.\n- [The sleep] Taking part in the diary is voluntary: Parents are told about the diary beforehand and can say no, and any pupil can leave the sheet blank without giving a reason. The report says how many sheets were handed out and how many came back filled in, for each school and each week.\n- [The sleep] Sleep times are called estimates: The report says that the pupils wrote down their sleep themselves, that nobody measured it, and that they knew what the diary was for. It also says that the figures come from two classes at each school and not from all pupils."
+  },
+  {
+   "who": "person",
+   "turn": 12,
+   "text": "I keep 29 of the 31 and leave out 1.",
+   "way": "pick",
+   "told": []
+  }
+ ],
+ "waited": [
+  22.0,
+  32.8,
+  15.5,
+  0.0,
+  24.9,
+  27.7,
+  0.0,
+  21.5,
+  0.0,
+  23.9,
+  25.4,
+  0.0,
+  26.5,
+  0.0,
+  22.6
+ ],
+ "read": 3317,
+ "typed": 463,
+ "picks": 3,
+ "minutes": 30.1,
+ "paper": "# School at half past eight\n\nOur town wants to start school at half past eight instead of a quarter to eight, and the council has asked me whether that helps the grades. I have to find out how we can find out, so that people believe the answer, whichever way it goes.\n\n## The comparison\nWhich pupils start later, and who they are compared with\n\n- **The Valley School starts later.** The Valley School starts at half past eight, because its head wants it and the heads of the other two schools don't. No lot is drawn.\n- **Valley against the other two.** The Valley School starts at half past eight and the other two keep starting at a quarter to eight. Their grades are set side by side, but a difference is not presented as proof that the later start helps or harms.\n  Rests on \"Buses can move for one school\": Only one school starts later because the buses can move for one at most.\n  Rests on \"The Valley School starts later\": Valley is set against the other two only because it is the school that starts later.\n- **Each school against its own past.** The class averages of all three schools from 2019 until the change count too. What is compared is how much each school's averages moved, not which school has the better ones.\n  Rests on \"Valley against the other two\": The earlier grades are needed because whole schools are compared, and these may have differed before the change.\n  Rests on \"Only class averages since 2019\": Without the grades since 2019, no school could be compared with its own past.\n- **Pandemic years are checked separately.** The comparison is worked out twice, once with all school years since 2019 and once without the years in which the pandemic disrupted lessons. Both results are published, even if they differ.\n  Rests on \"Each school against its own past\": The unusual years matter only because each school is measured against its own earlier grades.\n- **North School's changes are named.** The North School got a new head and new maths books this September. This is said openly with the figures, because either one could move its grades, and the North School is one of the two that Valley is set against.\n  Rests on \"Valley against the other two\": The changes at the North School matter because whole schools are set side by side.\n- **Same half-years compared in every year.** Only half-years that lie wholly after the later start and are finished before the May report count as after the change. They are compared with the same half-years in earlier years, at all three schools.\n  Rests on \"The answer is on the table in May\": The count stops at the end of April only because the answer has to be there in May.\n  Rests on \"Each school against its own past\": Matching months are needed only because each school is measured against its own earlier grades.\n- **Same class level, year against year.** Each class average is set beside the averages of the same class level at the same school in earlier years. These are different children each year, and that is said openly with the figures.\n  Rests on \"Each school against its own past\": The rule says how a school is compared with its own past, so it has no use without that comparison.\n- **Results without maths, if possible.** If the class averages come separately for each subject, the comparison is worked out once with maths and once without, at all three schools, and both results are published. If they do not, the report says that the effect of the North School's new maths books cannot be separated out.\n  Rests on \"North School's changes are named\": Maths is taken out once only because the North School's new maths books could move its grades.\n- **Later start begins with a half-year.** The Valley School changes to half past eight on the first day of a half-year, never in the middle of one. Otherwise one average would mix weeks with the old start and weeks with the new one.\n  Rests on \"Only class averages since 2019\": The starting day matters this much only because the grades come as one average for each half-year.\n- **No full half-year, no after figure.** If no half-year has both begun after the later start and ended before the May report, the report says that there are no grades from after the change yet. No half-finished or estimated figure is put in their place.\n  Rests on \"Same half-years compared in every year\": The case can arise only because nothing but full half-years after the later start and before the May report counts.\n\n## School buses\nWhat the bus company can move, and when\n\n- **Buses can move for one school.** The bus company can move the times for one school at most.\n- **Others fixed by contract for now.** The bus times of the other schools are under contract until the summer after next.\n- **Bus company confirms Valley in writing.** Before the later start is announced, the bus company states in writing that the Valley School's buses can move to a start at half past eight. Without that yes, the later start cannot go ahead there.\n  Rests on \"The Valley School starts later\": The bus company has to confirm the Valley School only because that is the school that starts later.\n- **The bus promise covers the trip home.** The bus company's written yes covers the morning and the afternoon buses of the Valley School. It names the first day of the new times and holds at least until the end of that school year.\n  Rests on \"Bus company confirms Valley in writing\": It says what the written yes must contain, so it falls if no written yes is asked for.\n\n## Trust in the answer\nWhat makes people believe the result, whichever way it goes\n\n- **People can trust it either way.** The answer must be one that people believe whether the later start helps the grades or not. If the plan cannot give that, it is said before the start.\n- **The plan is public before the start.** What is compared and for how long is written down and published before the later start begins, together with the statement that one school cannot give a yes or a no about the grades. After that it is not changed.\n  Rests on \"People can trust it either way\": The plan is fixed early so that nobody can bend the rules once the result is known, which matters only if both sides should believe it.\n- **Every result is published.** The result is made public whether the grades went up, went down or stayed the same, together with the figures for each school as a whole. No names and no lists of pupils are published, and no pupil can be recognised.\n  Rests on \"People can trust it either way\": Publishing every result follows from the aim that people believe the answer whichever way it goes.\n  Rests on \"Nobody knows which pupil is which\": Only figures for whole schools are published because nobody may find out which pupil is which.\n- **No results before the comparison ends.** No interim figures go to the council, the schools or the press while the comparison is running. The first figures anyone sees are those of the full result.\n  Rests on \"People can trust it either way\": Early figures could lead one side to push for stopping at a moment that suits it, which matters only if both sides should believe the answer.\n- **Changes at all three schools are listed.** Each of the three schools reports anything else that could move its grades, such as a new head, new books or many missed lessons, with the date. The list is published with the result, so the North School is not the only one looked at.\n  Rests on \"North School's changes are named\": The list applies to every school what was decided for the North School, and falls if such changes are not named at all.\n- **Every break from the plan is published.** If something does not go as the plan says, for example the later buses do not run for a week, it is written down with its date and reason. The plan itself stays as it was, and the list of breaks is published with the result.\n  Rests on \"The plan is public before the start\": Breaks can only be listed if there is a public plan that is not changed afterwards.\n- **Every step of the sums is published.** Together with the result, it is published how each school's figure was worked out from the class averages, step by step, including which averages were left out and why.\n  Rests on \"Every result is published\": The steps explain the published figures, so without those figures there is nothing to explain.\n- **Why it is Valley is said openly.** The public plan and the May report both say that the Valley School was chosen because its head wanted the later start and the other two did not. They add that this alone could make its grades move differently.\n  Rests on \"The Valley School starts later\": There is something to explain only because Valley was chosen for its head's wish and not by lot.\n- **Objections are heard before the start.** The plan is first published as a proposal, and for two weeks anyone in town can object to it in writing. Each objection gets a public answer, and only then is the plan made final.\n  Rests on \"The plan is public before the start\": Objections have to come early only because the plan is public and is not changed after the start.\n- **Everyone gets the result the same day.** The council, the three schools, the parents and the press all get the full May report on the same day. Nobody gets the result earlier or can ask for changes to it beforehand.\n  Rests on \"Every result is published\": A shared day for the result makes sense only if the result is published whichever way it goes.\n- **We say that teachers give the grades.** The plan and the May report both say that the grades come from teachers who know which school starts later. They add that this alone could make the grades kinder or stricter, without any pupil having learned more or less.\n  Rests on \"Grades and one sleep diary, no more\": This limit weighs so much because only the teachers' grades are looked at and nothing else is there to check them against.\n- **Both sides settle what counts first.** Supporters and opponents of the later start agree together when the Valley School's grades count as moved up, moved down or not clearly moved, set beside the other two schools. They do this before anyone sees a number, and whether the later start is the cause stays \"we don't know\".\n  Rests on \"People can trust it either way\": Both sides agree on the rule only so that people believe the answer whichever way it goes.\n- **Parents who are against have a seat.** In the survey, 52 of 100 parents were against the later start because of their work. So they are at the table when it is agreed what will count.\n  Rests on \"Both sides settle what counts first\": The parents who are against need a seat only because both sides agree on the rule together.\n- **One or two meetings, no committee.** Supporters and opponents need one meeting or two to agree. No standing committee is set up, because the answer is due in May.\n  Rests on \"Both sides settle what counts first\": The meetings are held only so that both sides can agree on what will count.\n  Rests on \"The answer is on the table in May\": The meetings are kept to two at most because the answer is due in May.\n- **The agreed rule is in the public plan.** What both sides agree will count is written word for word into the plan before it is published. Like the rest of the plan, it is not changed after the later start begins.\n  Rests on \"Both sides settle what counts first\": Without a rule agreed by both sides, there is nothing to write into the plan.\n  Rests on \"The plan is public before the start\": The rule is fixed for everyone to see only because the plan is public and stays unchanged.\n- **Averages come only after the rule.** The school computer hands over no class averages, not even those from earlier years, until both sides have agreed on the rule in writing. The date of the agreement and the date of the handover are both published.\n  Rests on \"Both sides settle what counts first\": The handover has to wait only because both sides agree on the rule before anyone sees a number.\n- **Both sides have equally many seats.** Supporters and opponents come to the meetings with the same number of people. The rule counts as agreed only if both sides say yes, so neither side can outvote the other.\n  Rests on \"Parents who are against have a seat\": The number of seats matters only if the parents who are against sit at the table.\n- **If they disagree, both rules are shown.** If the two sides have not agreed by the end of the second meeting, each side's proposed rule is published in the plan. The May report then shows what the figures mean under each of them.\n  Rests on \"One or two meetings, no committee\": A way out is needed only because the talks end after two meetings at most.\n- **A second person redoes the sums.** Before the May report comes out, someone who belongs to none of the three schools and to neither side works out the figures again from the same class averages. This person keeps the figures to themselves until the report is out, and any difference that cannot be cleared up is stated in it.\n  Rests on \"Every step of the sums is published\": The sums can be redone only because every step from the class averages to the result is written down.\n- **The rule is tried on invented figures.** Before both sides agree, they try the rule on at least three invented examples: one where Valley's grades move up, one where they move down and one where they hardly move. This way everyone sees what the rule would say without knowing a real number.\n  Rests on \"Averages come only after the rule\": Invented figures are needed only because the real averages are held back until the rule is agreed.\n- **Nobody reopens the rule in May.** In May the agreed rule is applied to the figures exactly as it was written. The two sides do not meet again to vote on what the result is, but each may add a comment of up to one page to the report, marked as its own opinion.\n  Rests on \"Both sides settle what counts first\": There is a rule to apply unchanged in May only because both sides settle beforehand what counts.\n\n## The grades\nWhich figures are used, and what nobody gets to see\n\n- **Only class averages since 2019.** The authority does not release single grades. The school computer gives only the average for each class and half-year, from 2019 on.\n- **Nobody knows which pupil is which.** Nobody gets to know which grades belong to which pupil, and that includes the person running the comparison. There are no names and no lists.\n- **Grades and one sleep diary, no more.** Apart from the one short sleep diary, only the grades are looked at. There are no other questionnaires and no other diaries, to spare the teachers extra work.\n- **All three schools keep marking rules.** None of the three schools changes its rules for giving grades while the comparison runs. If a change cannot be avoided, it is noted with its date and published with the result.\n  Rests on \"Each school against its own past\": A school's grades can be compared with its own past only if a grade still means the same as before.\n- **Every class counts the same.** Where several class averages are put together into one figure, each class counts once, whether it is large or small. The report says so, because the school computer gives averages and no class sizes.\n  Rests on \"Only class averages since 2019\": Classes have to be counted this way only because averages are all that is handed over.\n- **Missing averages are not filled in.** If the school computer has no average for a class in some half-year, the gap stays and no estimate is put in its place. The report names the school, the class level and the half-year that are missing.\n  Rests on \"Only class averages since 2019\": Gaps of this kind arise only because the figures are ready-made averages for each class and half-year.\n- **Averages cover the same subjects.** For each class level, the averages cover the same subjects in every year and at all three schools. If a subject was added or dropped somewhere, the report names the school, the subject and the year.\n  Rests on \"Same class level, year against year\": The subjects have to match only because a class level is set beside the same level in earlier years.\n- **Very small classes are left out.** The school computer hands over no average for a class with fewer than ten pupils, because it could give away single pupils' grades. The report says how many averages are missing for this reason at each school. (proposed, not decided yet)\n  Rests on \"Nobody knows which pupil is which\": Small classes are left out only because nobody may find out which grades belong to which pupil.\n\n## Answer in May\nWhat the council can honestly be told before it votes in June\n\n- **The answer is on the table in May.** The council votes next June, so the answer has to be there in May. Waiting while one school after another changes its start is out.\n- **On the grades we say: we don't know.** With only one school starting later, nobody can tell whether the later start or something else moved the grades. The council is told plainly that we don't know whether half past eight helps the grades, rather than something wrong.\n  Rests on \"Buses can move for one school\": We cannot know because only one school can start later; if many could, a clearer answer might be possible.\n  Rests on \"People can trust it either way\": Saying that we don't know follows from the aim that people can believe what they are told.\n- **May shows what moved, not why.** By May we can say how much the grades moved at the school that starts later and at the other two, each against its own past. We do not say that the later start caused it, and we do not say that it had no effect.\n  Rests on \"Each school against its own past\": How much the grades moved can only be shown if each school is measured against its own past.\n- **Usual ups and downs stand beside it.** Next to how much each school's grades moved, the May report shows how much they moved from one year to the next since 2019. Everyone can then see whether the change is larger than in other years, though even a larger one does not show the cause.\n  Rests on \"May shows what moved, not why\": The usual ups and downs are there to help read the movement shown in May, and have no use without it.\n  Rests on \"Only class averages since 2019\": Without the grades since 2019, nobody could show how much they usually move.\n- **The report opens with what is unknown.** The first sentence of the May report says that we don't know whether half past eight helps the grades, and why. The figures come only after it, and any short version for the council or the press keeps that sentence.\n  Rests on \"On the grades we say: we don't know\": The opening sentence is the statement that we don't know, so it falls if that is no longer the answer.\n- **The report says what was not examined.** The May report names what was not looked at and what it therefore cannot speak about, such as what the later start means for parents' work.\n  Rests on \"Grades and one sleep diary, no more\": These things go unexamined only because nothing but the grades and one sleep diary is looked at.\n- **More sleep is no proof for grades.** The May report answers the question about sleep and the question about grades separately. If the pupils sleep longer, it does not conclude that their grades will get better or that the later start moved them.\n  Rests on \"We can say if they sleep longer\": The two answers need keeping apart only if the report says something about sleep.\n  Rests on \"On the grades we say: we don't know\": It keeps an answer about sleep from being read as an answer about grades, which we say we don't have.\n\n## The sleep\nWhether the pupils really sleep longer, and how we know\n\n- **We can say if they sleep longer.** The answer in May also says whether the pupils really sleep longer with the later start. It is the first thing the council will ask.\n  Rests on \"The answer is on the table in May\": The answer about sleep has to be ready in May because the council votes in June.\n- **Longer means more time asleep.** What counts is the time between falling asleep and waking up on nights before a school day. Getting up later does not count as longer sleep if the pupils also fall asleep later.\n  Rests on \"We can say if they sleep longer\": It says what sleeping longer means, and is not needed if the report says nothing about sleep.\n- **One diary week before, one after.** The sleep diary is kept for one week before the later start and in the same way for one week after it. If the week from before is missing, the report says that we cannot tell whether the pupils sleep longer.\n  Rests on \"We can say if they sleep longer\": Whether pupils sleep longer than before can only be said if it is known how long they slept before.\n  Rests on \"One short sleep diary, without names\": The two weeks are the weeks in which the diary is kept, so they fall if there is no diary.\n- **Two classes at each school keep it.** Two classes at the Valley School and two at each of the other two schools keep the diary in the same weeks. Pupils may sleep more or less as the seasons change, and the other two schools show how much of the change happens without a later start.\n  Rests on \"We can say if they sleep longer\": The other two schools are included only so that something can be said about longer sleep at Valley.\n  Rests on \"Valley against the other two\": It uses the same set-up of Valley against the other two, and falls if that is given up.\n  Rests on \"One short sleep diary, without names\": The classes are chosen to keep the diary, so without it there is nothing for them to do.\n- **No pupil's sleep is made known.** The rule for grades holds for sleep too: the diaries carry no names, and nobody gets to know how long a particular pupil sleeps. For each school, only one figure for its two classes together is published.\n  Rests on \"Nobody knows which pupil is which\": It carries the rule that nobody knows which pupil is which over from grades to sleep.\n  Rests on \"We can say if they sleep longer\": Without a statement about sleep there are no sleep figures to protect.\n- **One short sleep diary, without names.** Pupils write down their sleep for one week before the later start and one week after it, in two classes at each of the three schools. The diary carries no names, and nothing else is collected about sleep.\n  Rests on \"We can say if they sleep longer\": The diary is kept only so that the answer in May can say whether the pupils sleep longer.\n- **The old class diary is not our before.** Two years ago one class wrote down its sleep for two weeks and got six hours and fifty minutes on school nights. That was only one class, so the figure is not used as the sleep from before the later start.\n  Rests on \"One diary week before, one after\": The old figure can be set aside because the diary week before the later start gives a before of its own.\n- **Same classes both weeks, same levels.** The two classes that keep the diary before the later start keep it again afterwards. They come from the same two class levels at all three schools, because younger and older pupils sleep differently.\n  Rests on \"Two classes at each school keep it\": It says which two classes at each school are meant, and has no use if those classes keep no diary.\n- **After week starts four weeks in.** The second diary week begins at the earliest four weeks after the later start, so that the pupils have had time to get used to it. Both diary weeks are ordinary school weeks with no holiday in them.\n  Rests on \"One diary week before, one after\": It sets when the week after the later start takes place, and falls if there is no such week.\n- **Pupils fill it in every morning.** Each school morning of the diary week, the pupils write down on paper roughly when they fell asleep and when they woke up. The teacher only hands out the sheets and collects them in a closed envelope.\n  Rests on \"One short sleep diary, without names\": It says how the diary is filled in, and is not needed without a diary.\n- **Taking part in the diary is voluntary.** Parents are told about the diary beforehand and can say no, and any pupil can leave the sheet blank without giving a reason. The report says how many sheets were handed out and how many came back filled in, for each school and each week.\n  Rests on \"One short sleep diary, without names\": There is something to take part in only if the diary is kept.\n- **Sleep times are called estimates.** The report says that the pupils wrote down their sleep themselves, that nobody measured it, and that they knew what the diary was for. It also says that the figures come from two classes at each school and not from all pupils.\n  Rests on \"One short sleep diary, without names\": The warning is needed only because the sleep figures come from what pupils write in a diary.\n\n## Still to decide\n- When does the Valley School start later, if a whole half-year must be finished before the May report?\n- Who works out the figures from the class averages, so that supporters and opponents both believe them?\n- What should happen at the Valley School after May if the answer on the grades is \"we don't know\"?\n\n## Ideas not taken up yet\n- **The May report is published empty first.** Others write their report once they know the figures, and then people argue that the words were bent to fit. Here the whole May report is published before the later start, with blanks where the figures go, because it is already settled that it will say we don't know whether half past eight helps the grades.\n- **The rule is first tried on old years.** Others agree on a rule and use it for the first time on the result everyone is waiting for. Here the agreed rule is first used on the years since 2019, when no school started later, so the whole town sees how often it reports a change that a later start cannot have caused.",
+ "shape": {
+  "areas": 6,
+  "kept": 61,
+  "drafts": 1,
+  "links": 67,
+  "clashes_open": 0,
+  "clashes_opened": 5,
+  "dropped": 0
+ },
+ "lab": {
+  "space_id": "spc_ab0cd56cbc30",
+  "name": "School at half past eight",
+  "sentence": "Our town wants to start school at half past eight instead of a quarter to eight, and the council has asked me whether that helps the grades. I have to find out how we can find out, so that people believe the answer, whichever way it goes.",
+  "rev": 35,
+  "areas": [
+   {
+    "id": "a_comparison",
+    "name": "The comparison",
+    "about": "Which pupils start later, and who they are compared with",
+    "state": "kept",
+    "hue": 205
+   },
+   {
+    "id": "a_buses",
+    "name": "School buses",
+    "about": "What the bus company can move, and when",
+    "state": "kept",
+    "hue": 262
+   },
+   {
+    "id": "a_trust",
+    "name": "Trust in the answer",
+    "about": "What makes people believe the result, whichever way it goes",
+    "state": "kept",
+    "hue": 150
+   },
+   {
+    "id": "a_grades",
+    "name": "The grades",
+    "about": "Which figures are used, and what nobody gets to see",
+    "state": "kept",
+    "hue": 330
+   },
+   {
+    "id": "a_may",
+    "name": "Answer in May",
+    "about": "What the council can honestly be told before it votes in June",
+    "state": "kept",
+    "hue": 28
+   },
+   {
+    "id": "a_sleep",
+    "name": "The sleep",
+    "about": "Whether the pupils really sleep longer, and how we know",
+    "state": "kept",
+    "hue": 290
+   }
+  ],
+  "points": [
+   {
+    "id": "p_lot",
+    "area": "a_comparison",
+    "name": "The Valley School starts later",
+    "text": "The Valley School starts at half past eight, because its head wants it and the heads of the other two schools don't. No lot is drawn.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 12
+   },
+   {
+    "id": "p_one_two",
+    "area": "a_comparison",
+    "name": "Valley against the other two",
+    "text": "The Valley School starts at half past eight and the other two keep starting at a quarter to eight. Their grades are set side by side, but a difference is not presented as proof that the later start helps or harms.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 12
+   },
+   {
+    "id": "p_bus_one",
+    "area": "a_buses",
+    "name": "Buses can move for one school",
+    "text": "The bus company can move the times for one school at most.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 4
+   },
+   {
+    "id": "p_contract",
+    "area": "a_buses",
+    "name": "Others fixed by contract for now",
+    "text": "The bus times of the other schools are under contract until the summer after next.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 4
+   },
+   {
+    "id": "p_trust",
+    "area": "a_trust",
+    "name": "People can trust it either way",
+    "text": "The answer must be one that people believe whether the later start helps the grades or not. If the plan cannot give that, it is said before the start.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 4
+   },
+   {
+    "id": "p_bus_written",
+    "area": "a_buses",
+    "name": "Bus company confirms Valley in writing",
+    "text": "Before the later start is announced, the bus company states in writing that the Valley School's buses can move to a start at half past eight. Without that yes, the later start cannot go ahead there.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 12
+   },
+   {
+    "id": "p_before",
+    "area": "a_comparison",
+    "name": "Each school against its own past",
+    "text": "The class averages of all three schools from 2019 until the change count too. What is compared is how much each school's averages moved, not which school has the better ones.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 23
+   },
+   {
+    "id": "p_plan_public",
+    "area": "a_trust",
+    "name": "The plan is public before the start",
+    "text": "What is compared and for how long is written down and published before the later start begins, together with the statement that one school cannot give a yes or a no about the grades. After that it is not changed.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 9
+   },
+   {
+    "id": "p_publish_any",
+    "area": "a_trust",
+    "name": "Every result is published",
+    "text": "The result is made public whether the grades went up, went down or stayed the same, together with the figures for each school as a whole. No names and no lists of pupils are published, and no pupil can be recognised.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 6
+   },
+   {
+    "id": "p_since_2019",
+    "area": "a_grades",
+    "name": "Only class averages since 2019",
+    "text": "The authority does not release single grades. The school computer gives only the average for each class and half-year, from 2019 on.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 23
+   },
+   {
+    "id": "p_no_names",
+    "area": "a_grades",
+    "name": "Nobody knows which pupil is which",
+    "text": "Nobody gets to know which grades belong to which pupil, and that includes the person running the comparison. There are no names and no lists.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 6
+   },
+   {
+    "id": "p_only_grades",
+    "area": "a_grades",
+    "name": "Grades and one sleep diary, no more",
+    "text": "Apart from the one short sleep diary, only the grades are looked at. There are no other questionnaires and no other diaries, to spare the teachers extra work.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 31
+   },
+   {
+    "id": "p_same_marking",
+    "area": "a_grades",
+    "name": "All three schools keep marking rules",
+    "text": "None of the three schools changes its rules for giving grades while the comparison runs. If a change cannot be avoided, it is noted with its date and published with the result.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 7
+   },
+   {
+    "id": "p_closure_years",
+    "area": "a_comparison",
+    "name": "Pandemic years are checked separately",
+    "text": "The comparison is worked out twice, once with all school years since 2019 and once without the years in which the pandemic disrupted lessons. Both results are published, even if they differ.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 7
+   },
+   {
+    "id": "p_no_interim",
+    "area": "a_trust",
+    "name": "No results before the comparison ends",
+    "text": "No interim figures go to the council, the schools or the press while the comparison is running. The first figures anyone sees are those of the full result.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 7
+   },
+   {
+    "id": "p_may",
+    "area": "a_may",
+    "name": "The answer is on the table in May",
+    "text": "The council votes next June, so the answer has to be there in May. Waiting while one school after another changes its start is out.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 9
+   },
+   {
+    "id": "p_dont_know",
+    "area": "a_may",
+    "name": "On the grades we say: we don't know",
+    "text": "With only one school starting later, nobody can tell whether the later start or something else moved the grades. The council is told plainly that we don't know whether half past eight helps the grades, rather than something wrong.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 9
+   },
+   {
+    "id": "p_may_shows",
+    "area": "a_may",
+    "name": "May shows what moved, not why",
+    "text": "By May we can say how much the grades moved at the school that starts later and at the other two, each against its own past. We do not say that the later start caused it, and we do not say that it had no effect.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 9
+   },
+   {
+    "id": "p_north",
+    "area": "a_comparison",
+    "name": "North School's changes are named",
+    "text": "The North School got a new head and new maths books this September. This is said openly with the figures, because either one could move its grades, and the North School is one of the two that Valley is set against.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 12
+   },
+   {
+    "id": "p_same_months",
+    "area": "a_comparison",
+    "name": "Same half-years compared in every year",
+    "text": "Only half-years that lie wholly after the later start and are finished before the May report count as after the change. They are compared with the same half-years in earlier years, at all three schools.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 23
+   },
+   {
+    "id": "p_same_level",
+    "area": "a_comparison",
+    "name": "Same class level, year against year",
+    "text": "Each class average is set beside the averages of the same class level at the same school in earlier years. These are different children each year, and that is said openly with the figures.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 23
+   },
+   {
+    "id": "p_all_changes",
+    "area": "a_trust",
+    "name": "Changes at all three schools are listed",
+    "text": "Each of the three schools reports anything else that could move its grades, such as a new head, new books or many missed lessons, with the date. The list is published with the result, so the North School is not the only one looked at.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 10
+   },
+   {
+    "id": "p_departures",
+    "area": "a_trust",
+    "name": "Every break from the plan is published",
+    "text": "If something does not go as the plan says, for example the later buses do not run for a week, it is written down with its date and reason. The plan itself stays as it was, and the list of breaks is published with the result.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 10
+   },
+   {
+    "id": "p_usual_swings",
+    "area": "a_may",
+    "name": "Usual ups and downs stand beside it",
+    "text": "Next to how much each school's grades moved, the May report shows how much they moved from one year to the next since 2019. Everyone can then see whether the change is larger than in other years, though even a larger one does not show the cause.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 10
+   },
+   {
+    "id": "p_limit_first",
+    "area": "a_may",
+    "name": "The report opens with what is unknown",
+    "text": "The first sentence of the May report says that we don't know whether half past eight helps the grades, and why. The figures come only after it, and any short version for the council or the press keeps that sentence.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 10
+   },
+   {
+    "id": "p_without_maths",
+    "area": "a_comparison",
+    "name": "Results without maths, if possible",
+    "text": "If the class averages come separately for each subject, the comparison is worked out once with maths and once without, at all three schools, and both results are published. If they do not, the report says that the effect of the North School's new maths books cannot be separated out.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 23
+   },
+   {
+    "id": "p_bus_home",
+    "area": "a_buses",
+    "name": "The bus promise covers the trip home",
+    "text": "The bus company's written yes covers the morning and the afternoon buses of the Valley School. It names the first day of the new times and holds at least until the end of that school year.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 13
+   },
+   {
+    "id": "p_working_shown",
+    "area": "a_trust",
+    "name": "Every step of the sums is published",
+    "text": "Together with the result, it is published how each school's figure was worked out from the class averages, step by step, including which averages were left out and why.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 23
+   },
+   {
+    "id": "p_choice_open",
+    "area": "a_trust",
+    "name": "Why it is Valley is said openly",
+    "text": "The public plan and the May report both say that the Valley School was chosen because its head wanted the later start and the other two did not. They add that this alone could make its grades move differently.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 15
+   },
+   {
+    "id": "p_objections",
+    "area": "a_trust",
+    "name": "Objections are heard before the start",
+    "text": "The plan is first published as a proposal, and for two weeks anyone in town can object to it in writing. Each objection gets a public answer, and only then is the plan made final.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 16
+   },
+   {
+    "id": "p_same_day",
+    "area": "a_trust",
+    "name": "Everyone gets the result the same day",
+    "text": "The council, the three schools, the parents and the press all get the full May report on the same day. Nobody gets the result earlier or can ask for changes to it beforehand.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 16
+   },
+   {
+    "id": "p_teachers_grade",
+    "area": "a_trust",
+    "name": "We say that teachers give the grades",
+    "text": "The plan and the May report both say that the grades come from teachers who know which school starts later. They add that this alone could make the grades kinder or stricter, without any pupil having learned more or less.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 16
+   },
+   {
+    "id": "p_sides_agree",
+    "area": "a_trust",
+    "name": "Both sides settle what counts first",
+    "text": "Supporters and opponents of the later start agree together when the Valley School's grades count as moved up, moved down or not clearly moved, set beside the other two schools. They do this before anyone sees a number, and whether the later start is the cause stays \"we don't know\".",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 25
+   },
+   {
+    "id": "p_against_seat",
+    "area": "a_trust",
+    "name": "Parents who are against have a seat",
+    "text": "In the survey, 52 of 100 parents were against the later start because of their work. So they are at the table when it is agreed what will count.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 20
+   },
+   {
+    "id": "p_two_meetings",
+    "area": "a_trust",
+    "name": "One or two meetings, no committee",
+    "text": "Supporters and opponents need one meeting or two to agree. No standing committee is set up, because the answer is due in May.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 20
+   },
+   {
+    "id": "p_rule_in_plan",
+    "area": "a_trust",
+    "name": "The agreed rule is in the public plan",
+    "text": "What both sides agree will count is written word for word into the plan before it is published. Like the rest of the plan, it is not changed after the later start begins.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 21
+   },
+   {
+    "id": "p_grades_after_rule",
+    "area": "a_trust",
+    "name": "Averages come only after the rule",
+    "text": "The school computer hands over no class averages, not even those from earlier years, until both sides have agreed on the rule in writing. The date of the agreement and the date of the handover are both published.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 23
+   },
+   {
+    "id": "p_equal_seats",
+    "area": "a_trust",
+    "name": "Both sides have equally many seats",
+    "text": "Supporters and opponents come to the meetings with the same number of people. The rule counts as agreed only if both sides say yes, so neither side can outvote the other.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 21
+   },
+   {
+    "id": "p_no_agreement",
+    "area": "a_trust",
+    "name": "If they disagree, both rules are shown",
+    "text": "If the two sides have not agreed by the end of the second meeting, each side's proposed rule is published in the plan. The May report then shows what the figures mean under each of them.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 21
+   },
+   {
+    "id": "p_not_examined",
+    "area": "a_may",
+    "name": "The report says what was not examined",
+    "text": "The May report names what was not looked at and what it therefore cannot speak about, such as what the later start means for parents' work.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 29
+   },
+   {
+    "id": "p_start_half_year",
+    "area": "a_comparison",
+    "name": "Later start begins with a half-year",
+    "text": "The Valley School changes to half past eight on the first day of a half-year, never in the middle of one. Otherwise one average would mix weeks with the old start and weeks with the new one.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 24
+   },
+   {
+    "id": "p_no_full_half_year",
+    "area": "a_comparison",
+    "name": "No full half-year, no after figure",
+    "text": "If no half-year has both begun after the later start and ended before the May report, the report says that there are no grades from after the change yet. No half-finished or estimated figure is put in their place.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 24
+   },
+   {
+    "id": "p_class_weight",
+    "area": "a_grades",
+    "name": "Every class counts the same",
+    "text": "Where several class averages are put together into one figure, each class counts once, whether it is large or small. The report says so, because the school computer gives averages and no class sizes.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 24
+   },
+   {
+    "id": "p_small_classes",
+    "area": "a_grades",
+    "name": "Very small classes are left out",
+    "text": "The school computer hands over no average for a class with fewer than ten pupils, because it could give away single pupils' grades. The report says how many averages are missing for this reason at each school.",
+    "state": "draft",
+    "origin": "athena",
+    "at_rev": 24
+   },
+   {
+    "id": "p_second_check",
+    "area": "a_trust",
+    "name": "A second person redoes the sums",
+    "text": "Before the May report comes out, someone who belongs to none of the three schools and to neither side works out the figures again from the same class averages. This person keeps the figures to themselves until the report is out, and any difference that cannot be cleared up is stated in it.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 27
+   },
+   {
+    "id": "p_rule_tryout",
+    "area": "a_trust",
+    "name": "The rule is tried on invented figures",
+    "text": "Before both sides agree, they try the rule on at least three invented examples: one where Valley's grades move up, one where they move down and one where they hardly move. This way everyone sees what the rule would say without knowing a real number.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 27
+   },
+   {
+    "id": "p_rule_not_reopened",
+    "area": "a_trust",
+    "name": "Nobody reopens the rule in May",
+    "text": "In May the agreed rule is applied to the figures exactly as it was written. The two sides do not meet again to vote on what the result is, but each may add a comment of up to one page to the report, marked as its own opinion.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 27
+   },
+   {
+    "id": "p_sleep_longer",
+    "area": "a_sleep",
+    "name": "We can say if they sleep longer",
+    "text": "The answer in May also says whether the pupils really sleep longer with the later start. It is the first thing the council will ask.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 29
+   },
+   {
+    "id": "p_more_asleep",
+    "area": "a_sleep",
+    "name": "Longer means more time asleep",
+    "text": "What counts is the time between falling asleep and waking up on nights before a school day. Getting up later does not count as longer sleep if the pupils also fall asleep later.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 30
+   },
+   {
+    "id": "p_sleep_before",
+    "area": "a_sleep",
+    "name": "One diary week before, one after",
+    "text": "The sleep diary is kept for one week before the later start and in the same way for one week after it. If the week from before is missing, the report says that we cannot tell whether the pupils sleep longer.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 31
+   },
+   {
+    "id": "p_sleep_three",
+    "area": "a_sleep",
+    "name": "Two classes at each school keep it",
+    "text": "Two classes at the Valley School and two at each of the other two schools keep the diary in the same weeks. Pupils may sleep more or less as the seasons change, and the other two schools show how much of the change happens without a later start.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 31
+   },
+   {
+    "id": "p_sleep_no_names",
+    "area": "a_sleep",
+    "name": "No pupil's sleep is made known",
+    "text": "The rule for grades holds for sleep too: the diaries carry no names, and nobody gets to know how long a particular pupil sleeps. For each school, only one figure for its two classes together is published.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 31
+   },
+   {
+    "id": "p_sleep_not_grades",
+    "area": "a_may",
+    "name": "More sleep is no proof for grades",
+    "text": "The May report answers the question about sleep and the question about grades separately. If the pupils sleep longer, it does not conclude that their grades will get better or that the later start moved them.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 30
+   },
+   {
+    "id": "p_gaps_stay",
+    "area": "a_grades",
+    "name": "Missing averages are not filled in",
+    "text": "If the school computer has no average for a class in some half-year, the gap stays and no estimate is put in its place. The report names the school, the class level and the half-year that are missing.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 30
+   },
+   {
+    "id": "p_sleep_diary",
+    "area": "a_sleep",
+    "name": "One short sleep diary, without names",
+    "text": "Pupils write down their sleep for one week before the later start and one week after it, in two classes at each of the three schools. The diary carries no names, and nothing else is collected about sleep.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 31
+   },
+   {
+    "id": "p_old_diary",
+    "area": "a_sleep",
+    "name": "The old class diary is not our before",
+    "text": "Two years ago one class wrote down its sleep for two weeks and got six hours and fifty minutes on school nights. That was only one class, so the figure is not used as the sleep from before the later start.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 31
+   },
+   {
+    "id": "p_same_subjects",
+    "area": "a_grades",
+    "name": "Averages cover the same subjects",
+    "text": "For each class level, the averages cover the same subjects in every year and at all three schools. If a subject was added or dropped somewhere, the report names the school, the subject and the year.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 33
+   },
+   {
+    "id": "p_sleep_same_classes",
+    "area": "a_sleep",
+    "name": "Same classes both weeks, same levels",
+    "text": "The two classes that keep the diary before the later start keep it again afterwards. They come from the same two class levels at all three schools, because younger and older pupils sleep differently.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 33
+   },
+   {
+    "id": "p_sleep_after_wait",
+    "area": "a_sleep",
+    "name": "After week starts four weeks in",
+    "text": "The second diary week begins at the earliest four weeks after the later start, so that the pupils have had time to get used to it. Both diary weeks are ordinary school weeks with no holiday in them.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 33
+   },
+   {
+    "id": "p_sleep_morning",
+    "area": "a_sleep",
+    "name": "Pupils fill it in every morning",
+    "text": "Each school morning of the diary week, the pupils write down on paper roughly when they fell asleep and when they woke up. The teacher only hands out the sheets and collects them in a closed envelope.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 33
+   },
+   {
+    "id": "p_sleep_voluntary",
+    "area": "a_sleep",
+    "name": "Taking part in the diary is voluntary",
+    "text": "Parents are told about the diary beforehand and can say no, and any pupil can leave the sheet blank without giving a reason. The report says how many sheets were handed out and how many came back filled in, for each school and each week.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 33
+   },
+   {
+    "id": "p_sleep_estimates",
+    "area": "a_sleep",
+    "name": "Sleep times are called estimates",
+    "text": "The report says that the pupils wrote down their sleep themselves, that nobody measured it, and that they knew what the diary was for. It also says that the figures come from two classes at each school and not from all pupils.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 33
+   }
+  ],
+  "links": [
+   {
+    "point": "p_one_two",
+    "on": "p_bus_one",
+    "why": "Only one school starts later because the buses can move for one at most."
+   },
+   {
+    "point": "p_before",
+    "on": "p_one_two",
+    "why": "The earlier grades are needed because whole schools are compared, and these may have differed before the change."
+   },
+   {
+    "point": "p_plan_public",
+    "on": "p_trust",
+    "why": "The plan is fixed early so that nobody can bend the rules once the result is known, which matters only if both sides should believe it."
+   },
+   {
+    "point": "p_publish_any",
+    "on": "p_trust",
+    "why": "Publishing every result follows from the aim that people believe the answer whichever way it goes."
+   },
+   {
+    "point": "p_before",
+    "on": "p_since_2019",
+    "why": "Without the grades since 2019, no school could be compared with its own past."
+   },
+   {
+    "point": "p_publish_any",
+    "on": "p_no_names",
+    "why": "Only figures for whole schools are published because nobody may find out which pupil is which."
+   },
+   {
+    "point": "p_same_marking",
+    "on": "p_before",
+    "why": "A school's grades can be compared with its own past only if a grade still means the same as before."
+   },
+   {
+    "point": "p_closure_years",
+    "on": "p_before",
+    "why": "The unusual years matter only because each school is measured against its own earlier grades."
+   },
+   {
+    "point": "p_no_interim",
+    "on": "p_trust",
+    "why": "Early figures could lead one side to push for stopping at a moment that suits it, which matters only if both sides should believe the answer."
+   },
+   {
+    "point": "p_dont_know",
+    "on": "p_bus_one",
+    "why": "We cannot know because only one school can start later; if many could, a clearer answer might be possible."
+   },
+   {
+    "point": "p_dont_know",
+    "on": "p_trust",
+    "why": "Saying that we don't know follows from the aim that people can believe what they are told."
+   },
+   {
+    "point": "p_may_shows",
+    "on": "p_before",
+    "why": "How much the grades moved can only be shown if each school is measured against its own past."
+   },
+   {
+    "point": "p_north",
+    "on": "p_one_two",
+    "why": "The changes at the North School matter because whole schools are set side by side."
+   },
+   {
+    "point": "p_same_months",
+    "on": "p_may",
+    "why": "The count stops at the end of April only because the answer has to be there in May."
+   },
+   {
+    "point": "p_same_months",
+    "on": "p_before",
+    "why": "Matching months are needed only because each school is measured against its own earlier grades."
+   },
+   {
+    "point": "p_same_level",
+    "on": "p_before",
+    "why": "The rule says how a school is compared with its own past, so it has no use without that comparison."
+   },
+   {
+    "point": "p_all_changes",
+    "on": "p_north",
+    "why": "The list applies to every school what was decided for the North School, and falls if such changes are not named at all."
+   },
+   {
+    "point": "p_departures",
+    "on": "p_plan_public",
+    "why": "Breaks can only be listed if there is a public plan that is not changed afterwards."
+   },
+   {
+    "point": "p_usual_swings",
+    "on": "p_may_shows",
+    "why": "The usual ups and downs are there to help read the movement shown in May, and have no use without it."
+   },
+   {
+    "point": "p_usual_swings",
+    "on": "p_since_2019",
+    "why": "Without the grades since 2019, nobody could show how much they usually move."
+   },
+   {
+    "point": "p_limit_first",
+    "on": "p_dont_know",
+    "why": "The opening sentence is the statement that we don't know, so it falls if that is no longer the answer."
+   },
+   {
+    "point": "p_bus_written",
+    "on": "p_lot",
+    "why": "The bus company has to confirm the Valley School only because that is the school that starts later."
+   },
+   {
+    "point": "p_one_two",
+    "on": "p_lot",
+    "why": "Valley is set against the other two only because it is the school that starts later."
+   },
+   {
+    "point": "p_without_maths",
+    "on": "p_north",
+    "why": "Maths is taken out once only because the North School's new maths books could move its grades."
+   },
+   {
+    "point": "p_bus_home",
+    "on": "p_bus_written",
+    "why": "It says what the written yes must contain, so it falls if no written yes is asked for."
+   },
+   {
+    "point": "p_working_shown",
+    "on": "p_publish_any",
+    "why": "The steps explain the published figures, so without those figures there is nothing to explain."
+   },
+   {
+    "point": "p_choice_open",
+    "on": "p_lot",
+    "why": "There is something to explain only because Valley was chosen for its head's wish and not by lot."
+   },
+   {
+    "point": "p_objections",
+    "on": "p_plan_public",
+    "why": "Objections have to come early only because the plan is public and is not changed after the start."
+   },
+   {
+    "point": "p_same_day",
+    "on": "p_publish_any",
+    "why": "A shared day for the result makes sense only if the result is published whichever way it goes."
+   },
+   {
+    "point": "p_teachers_grade",
+    "on": "p_only_grades",
+    "why": "This limit weighs so much because only the teachers' grades are looked at and nothing else is there to check them against."
+   },
+   {
+    "point": "p_sides_agree",
+    "on": "p_trust",
+    "why": "Both sides agree on the rule only so that people believe the answer whichever way it goes."
+   },
+   {
+    "point": "p_against_seat",
+    "on": "p_sides_agree",
+    "why": "The parents who are against need a seat only because both sides agree on the rule together."
+   },
+   {
+    "point": "p_two_meetings",
+    "on": "p_sides_agree",
+    "why": "The meetings are held only so that both sides can agree on what will count."
+   },
+   {
+    "point": "p_two_meetings",
+    "on": "p_may",
+    "why": "The meetings are kept to two at most because the answer is due in May."
+   },
+   {
+    "point": "p_rule_in_plan",
+    "on": "p_sides_agree",
+    "why": "Without a rule agreed by both sides, there is nothing to write into the plan."
+   },
+   {
+    "point": "p_rule_in_plan",
+    "on": "p_plan_public",
+    "why": "The rule is fixed for everyone to see only because the plan is public and stays unchanged."
+   },
+   {
+    "point": "p_grades_after_rule",
+    "on": "p_sides_agree",
+    "why": "The handover has to wait only because both sides agree on the rule before anyone sees a number."
+   },
+   {
+    "point": "p_equal_seats",
+    "on": "p_against_seat",
+    "why": "The number of seats matters only if the parents who are against sit at the table."
+   },
+   {
+    "point": "p_no_agreement",
+    "on": "p_two_meetings",
+    "why": "A way out is needed only because the talks end after two meetings at most."
+   },
+   {
+    "point": "p_not_examined",
+    "on": "p_only_grades",
+    "why": "These things go unexamined only because nothing but the grades and one sleep diary is looked at."
+   },
+   {
+    "point": "p_start_half_year",
+    "on": "p_since_2019",
+    "why": "The starting day matters this much only because the grades come as one average for each half-year."
+   },
+   {
+    "point": "p_no_full_half_year",
+    "on": "p_same_months",
+    "why": "The case can arise only because nothing but full half-years after the later start and before the May report counts."
+   },
+   {
+    "point": "p_class_weight",
+    "on": "p_since_2019",
+    "why": "Classes have to be counted this way only because averages are all that is handed over."
+   },
+   {
+    "point": "p_small_classes",
+    "on": "p_no_names",
+    "why": "Small classes are left out only because nobody may find out which grades belong to which pupil."
+   },
+   {
+    "point": "p_second_check",
+    "on": "p_working_shown",
+    "why": "The sums can be redone only because every step from the class averages to the result is written down."
+   },
+   {
+    "point": "p_rule_tryout",
+    "on": "p_grades_after_rule",
+    "why": "Invented figures are needed only because the real averages are held back until the rule is agreed."
+   },
+   {
+    "point": "p_rule_not_reopened",
+    "on": "p_sides_agree",
+    "why": "There is a rule to apply unchanged in May only because both sides settle beforehand what counts."
+   },
+   {
+    "point": "p_sleep_longer",
+    "on": "p_may",
+    "why": "The answer about sleep has to be ready in May because the council votes in June."
+   },
+   {
+    "point": "p_more_asleep",
+    "on": "p_sleep_longer",
+    "why": "It says what sleeping longer means, and is not needed if the report says nothing about sleep."
+   },
+   {
+    "point": "p_sleep_before",
+    "on": "p_sleep_longer",
+    "why": "Whether pupils sleep longer than before can only be said if it is known how long they slept before."
+   },
+   {
+    "point": "p_sleep_three",
+    "on": "p_sleep_longer",
+    "why": "The other two schools are included only so that something can be said about longer sleep at Valley."
+   },
+   {
+    "point": "p_sleep_three",
+    "on": "p_one_two",
+    "why": "It uses the same set-up of Valley against the other two, and falls if that is given up."
+   },
+   {
+    "point": "p_sleep_no_names",
+    "on": "p_no_names",
+    "why": "It carries the rule that nobody knows which pupil is which over from grades to sleep."
+   },
+   {
+    "point": "p_sleep_no_names",
+    "on": "p_sleep_longer",
+    "why": "Without a statement about sleep there are no sleep figures to protect."
+   },
+   {
+    "point": "p_sleep_not_grades",
+    "on": "p_sleep_longer",
+    "why": "The two answers need keeping apart only if the report says something about sleep."
+   },
+   {
+    "point": "p_sleep_not_grades",
+    "on": "p_dont_know",
+    "why": "It keeps an answer about sleep from being read as an answer about grades, which we say we don't have."
+   },
+   {
+    "point": "p_gaps_stay",
+    "on": "p_since_2019",
+    "why": "Gaps of this kind arise only because the figures are ready-made averages for each class and half-year."
+   },
+   {
+    "point": "p_sleep_diary",
+    "on": "p_sleep_longer",
+    "why": "The diary is kept only so that the answer in May can say whether the pupils sleep longer."
+   },
+   {
+    "point": "p_old_diary",
+    "on": "p_sleep_before",
+    "why": "The old figure can be set aside because the diary week before the later start gives a before of its own."
+   },
+   {
+    "point": "p_sleep_before",
+    "on": "p_sleep_diary",
+    "why": "The two weeks are the weeks in which the diary is kept, so they fall if there is no diary."
+   },
+   {
+    "point": "p_sleep_three",
+    "on": "p_sleep_diary",
+    "why": "The classes are chosen to keep the diary, so without it there is nothing for them to do."
+   },
+   {
+    "point": "p_same_subjects",
+    "on": "p_same_level",
+    "why": "The subjects have to match only because a class level is set beside the same level in earlier years."
+   },
+   {
+    "point": "p_sleep_same_classes",
+    "on": "p_sleep_three",
+    "why": "It says which two classes at each school are meant, and has no use if those classes keep no diary."
+   },
+   {
+    "point": "p_sleep_after_wait",
+    "on": "p_sleep_before",
+    "why": "It sets when the week after the later start takes place, and falls if there is no such week."
+   },
+   {
+    "point": "p_sleep_morning",
+    "on": "p_sleep_diary",
+    "why": "It says how the diary is filled in, and is not needed without a diary."
+   },
+   {
+    "point": "p_sleep_voluntary",
+    "on": "p_sleep_diary",
+    "why": "There is something to take part in only if the diary is kept."
+   },
+   {
+    "point": "p_sleep_estimates",
+    "on": "p_sleep_diary",
+    "why": "The warning is needed only because the sleep figures come from what pupils write in a diary."
+   }
+  ],
+  "clashes": [],
+  "ideas": [
+   {
+    "id": "i_1",
+    "name": "The May report is published empty first",
+    "text": "Others write their report once they know the figures, and then people argue that the words were bent to fit. Here the whole May report is published before the later start, with blanks where the figures go, because it is already settled that it will say we don't know whether half past eight helps the grades.",
+    "state": "open",
+    "changes": [
+     {
+      "do": "point_add",
+      "id": "p_empty_report",
+      "area": "a_trust",
+      "name": "The report is public before the figures",
+      "text": "The full text of the May report is published together with the plan, before the later start begins. Only the figures are missing, and each blank says which figure will go there."
+     },
+     {
+      "do": "link",
+      "point": "p_empty_report",
+      "on": "p_plan_public",
+      "why": "The empty report is published with the plan, so it needs a plan that is public before the start."
+     },
+     {
+      "do": "link",
+      "point": "p_empty_report",
+      "on": "p_dont_know",
+      "why": "The text can be written in advance only because what it says about the grades is already settled."
+     },
+     {
+      "do": "point_add",
+      "id": "p_fill_blanks",
+      "area": "a_may",
+      "name": "In May only the blanks are filled in",
+      "text": "In May the figures are put into the report that is already public, and none of its sentences are changed. Anything that has to be added stands in a separate part at the end, with its date and reason."
+     },
+     {
+      "do": "link",
+      "point": "p_fill_blanks",
+      "on": "p_empty_report",
+      "why": "There are blanks to fill in only if the report was published without its figures before."
+     },
+     {
+      "do": "link",
+      "point": "p_fill_blanks",
+      "on": "p_may",
+      "why": "The blanks are filled in May because the council needs the answer then."
+     }
+    ],
+    "touches": []
+   },
+   {
+    "id": "i_2",
+    "name": "The rule is first tried on old years",
+    "text": "Others agree on a rule and use it for the first time on the result everyone is waiting for. Here the agreed rule is first used on the years since 2019, when no school started later, so the whole town sees how often it reports a change that a later start cannot have caused.",
+    "state": "open",
+    "changes": [
+     {
+      "do": "point_add",
+      "id": "p_rule_tried",
+      "area": "a_comparison",
+      "name": "Rule is tried on years with no change",
+      "text": "Once the rule is agreed and the earlier averages are handed over, it is used on each pair of school years since 2019, as if the Valley School had started later in the second one. The rule is not changed afterwards, whatever comes out."
+     },
+     {
+      "do": "link",
+      "point": "p_rule_tried",
+      "on": "p_sides_agree",
+      "why": "Without a rule agreed by both sides, there is nothing to try on the earlier years."
+     },
+     {
+      "do": "link",
+      "point": "p_rule_tried",
+      "on": "p_since_2019",
+      "why": "The trial needs the class averages from the years before the later start."
+     },
+     {
+      "do": "point_add",
+      "id": "p_false_alarms",
+      "area": "a_trust",
+      "name": "The rule's false alarms are published",
+      "text": "Before any grades from after the later start are handed over, it is published in how many of the earlier years the rule reported a change at the Valley School, although nobody there started later."
+     },
+     {
+      "do": "link",
+      "point": "p_false_alarms",
+      "on": "p_rule_tried",
+      "why": "The false alarms can be counted only if the rule is tried on the earlier years."
+     },
+     {
+      "do": "point_add",
+      "id": "p_alarms_in_may",
+      "area": "a_may",
+      "name": "May repeats how often the rule erred",
+      "text": "Right beside the result, the May report says in how many earlier years the same rule reported a change without a later start. The council can then see how much weight the result can bear."
+     },
+     {
+      "do": "link",
+      "point": "p_alarms_in_may",
+      "on": "p_false_alarms",
+      "why": "The May report can repeat this number only if it was counted and published before."
+     }
+    ],
+    "touches": []
+   }
+  ],
+  "out": [
+   {
+    "id": "p_movable",
+    "name": "Only schools with movable buses",
+    "why": "It only said which schools go into the lot, and there is no lot any more."
+   },
+   {
+    "id": "p_two_in_lot",
+    "name": "No lot with fewer than two schools",
+    "why": "There is no lot any more, so it does not matter how many schools could be in it."
+   },
+   {
+    "id": "p_draw_once",
+    "name": "The lot is drawn only once",
+    "why": "No school is drawn any more; the Valley School is set."
+   },
+   {
+    "id": "p_names_removed",
+    "name": "Names go before grades are handed over",
+    "why": "Only class averages leave the school computer, so there are no names to take out."
+   },
+   {
+    "id": "p_switchers",
+    "name": "Pupils count where they were before",
+    "why": "A class average cannot be split, so a pupil who changes schools cannot be counted for the old one."
+   },
+   {
+    "id": "p_whole_day",
+    "name": "Valley's whole day moves 45 minutes",
+    "why": ""
+   },
+   {
+    "id": "p_each_child",
+    "name": "Every child is followed",
+    "why": "The authority does not release single grades, so no child's grades before and after can be set side by side."
+   },
+   {
+    "id": "p_both_sides",
+    "name": "Only children with both grades count",
+    "why": "With class averages, nobody can see which children have grades from before and after the change."
+   },
+   {
+    "id": "p_equal_weight",
+    "name": "Every child counts the same",
+    "why": "There is no figure for a single child any more, so none can be averaged."
+   },
+   {
+    "id": "p_repeaters",
+    "name": "Children repeating a year stand apart",
+    "why": "Children who repeat or skip a year cannot be taken out of a class average."
+   },
+   {
+    "id": "p_grade_month",
+    "name": "Each grade comes with its month",
+    "why": "Single grades with their month are not released, only averages for each half-year."
+   }
+  ],
+  "asks": [
+   {
+    "kind": "choice",
+    "ask": "When does the Valley School start later, if a whole half-year must be finished before the May report?",
+    "why": "You need the answer in May and only get averages for whole half-years, but a half-year that begins this winter normally ends after May, so a vote in June 2027 would come before any grades from the later start.",
+    "options": [
+     {
+      "id": "start_february",
+      "label": "February 2027, grades come after the vote",
+      "says": "The council keeps its vote in June 2027 and Valley starts soon, but in May there are no grades from the later start, only an honest \"we don't know\".",
+      "changes": [
+       {
+        "do": "point_add",
+        "id": "p_start_february",
+        "area": "a_comparison",
+        "name": "Valley starts later in February 2027",
+        "text": "The Valley School moves to half past eight on the first day of the second half-year, in February 2027. The bus company's written yes, the agreed rule and the final plan must all be there before that day."
+       },
+       {
+        "do": "point_change",
+        "id": "p_same_months",
+        "name": "The first half-year counted ends in summer",
+        "text": "The half-year from February to summer 2027 is the first that counts as after the change. It is compared with the same half-year in earlier years, at all three schools, once its averages are there."
+       },
+       {
+        "do": "point_change",
+        "id": "p_may_shows",
+        "name": "May shows no grades after the start",
+        "text": "The May report says that no class averages from the time after the later start exist yet. How much the grades moved at each school, against its own past, is published after the summer, without saying that the later start caused it or that it had no effect."
+       },
+       {
+        "do": "point_change",
+        "id": "p_usual_swings",
+        "name": "May shows the usual ups and downs",
+        "text": "The May report shows how much each school's grades moved from one year to the next since 2019. The movement after the later start is set beside these figures after the summer."
+       },
+       {
+        "do": "point_change",
+        "id": "p_no_interim",
+        "name": "No early figures from the later start",
+        "text": "In May only figures from before the later start are shown. Figures from the time after it go to nobody in the council, the schools or the press until the full result is published after the summer."
+       },
+       {
+        "do": "point_change",
+        "id": "p_same_day",
+        "name": "Everyone gets each report the same day",
+        "text": "The council, the three schools, the parents and the press get the May report on one day, and the result after the summer on one day too. Nobody gets either of them earlier or can ask for changes beforehand."
+       },
+       {
+        "do": "point_change",
+        "id": "p_no_agreement",
+        "name": "If they disagree, both rules are shown",
+        "text": "If the two sides have not agreed by the end of the second meeting, each side's proposed rule is published in the plan. The result after the summer then shows what the figures mean under each of them."
+       }
+      ],
+      "touches": [
+       "p_same_months",
+       "p_may_shows",
+       "p_usual_swings",
+       "p_no_interim",
+       "p_same_day",
+       "p_no_agreement"
+      ]
+     },
+     {
+      "id": "start_september",
+      "label": "September 2027, council votes a year later",
+      "says": "The May report has one whole half-year of grades and there is time to prepare, but the council has to move its vote from June 2027 to June 2028.",
+      "changes": [
+       {
+        "do": "point_add",
+        "id": "p_start_september",
+        "area": "a_comparison",
+        "name": "Valley starts later in September 2027",
+        "text": "The Valley School moves to half past eight on the first day of the school year in September 2027. The bus company's written yes, the agreed rule and the final plan must all be there before that day."
+       },
+       {
+        "do": "point_change",
+        "id": "p_may",
+        "name": "Answer in May 2028, vote in June 2028",
+        "text": "The council is asked to move its vote from June 2027 to June 2028, and the answer is on the table in May 2028. Waiting while one school after another changes its start is still out."
+       },
+       {
+        "do": "point_change",
+        "id": "p_same_months",
+        "name": "One whole half-year counts as after",
+        "text": "The first half-year of the school year that begins in September 2027 counts as after the change, because it is finished well before May 2028. It is compared with the same half-year in earlier years, at all three schools."
+       },
+       {
+        "do": "point_change",
+        "id": "p_north",
+        "text": "The North School got a new head and new maths books in September 2026, a year before Valley starts later. This is said openly with the figures, because either one could move its grades, and the North School is one of the two that Valley is set against."
+       },
+       {
+        "do": "link",
+        "point": "p_same_months",
+        "on": "p_start_september",
+        "why": "The half-year is finished before May only because the later start begins in September."
+       }
+      ],
+      "touches": [
+       "p_may",
+       "p_same_months",
+       "p_north"
+      ]
+     }
+    ],
+    "advise": "start_september",
+    "because": "Only this way does the May report hold any grades from the later start, and both sides get time to agree before a number is seen.",
+    "id": "q_fe36fe83f693",
+    "basis_rev": 23,
+    "touches": [
+     "p_same_months",
+     "p_may_shows",
+     "p_usual_swings",
+     "p_no_interim",
+     "p_same_day",
+     "p_no_agreement",
+     "p_may",
+     "p_north"
+    ]
+   },
+   {
+    "kind": "choice",
+    "ask": "Who works out the figures from the class averages, so that supporters and opponents both believe them?",
+    "why": "You want people to believe the answer whichever way it goes, and the plan says how the sums are done but not who does them.",
+    "options": [
+     {
+      "id": "one_each",
+      "label": "Two people, one named by each side",
+      "says": "Neither side can say the other did the sums, but each must find someone able to do them, and the two may arrive at different figures.",
+      "changes": [
+       {
+        "do": "area_add",
+        "id": "a_sums",
+        "name": "Who does the sums",
+        "about": "Who works out the figures, and who checks them"
+       },
+       {
+        "do": "point_add",
+        "id": "p_two_reckoners",
+        "area": "a_sums",
+        "name": "Each side names one person for the sums",
+        "text": "Supporters name one person and opponents name one. Both work out all the figures separately from the same class averages and show them to nobody else before the result is published."
+       },
+       {
+        "do": "point_add",
+        "id": "p_two_results",
+        "area": "a_sums",
+        "name": "Differing figures are both published",
+        "text": "If the two arrive at different figures, they first look for the mistake together. If a difference remains, both figures are published with the step at which they part."
+       },
+       {
+        "do": "point_change",
+        "id": "p_grades_after_rule",
+        "text": "The school computer hands over no class averages, not even those from earlier years, until both sides have agreed on the rule in writing. Then the two people named by the sides get the same averages on the same day, and the dates of the agreement and the handover are published."
+       },
+       {
+        "do": "point_change",
+        "id": "p_no_names",
+        "text": "Nobody gets to know which grades belong to which pupil, and that includes the two people who do the sums and the person running the comparison. There are no names and no lists."
+       },
+       {
+        "do": "link",
+        "point": "p_two_reckoners",
+        "on": "p_sides_agree",
+        "why": "Each side can name a person only because supporters and opponents take part together."
+       },
+       {
+        "do": "link",
+        "point": "p_two_results",
+        "on": "p_two_reckoners",
+        "why": "Figures can differ only because two people work them out separately."
+       }
+      ],
+      "touches": [
+       "p_grades_after_rule",
+       "p_no_names"
+      ]
+     },
+     {
+      "id": "outsider",
+      "label": "Someone from outside the town",
+      "says": "The figures come from someone with nothing to gain from either answer, but the town has to find that person in time and probably pay for the work.",
+      "changes": [
+       {
+        "do": "area_add",
+        "id": "a_sums",
+        "name": "Who does the sums",
+        "about": "Who works out the figures, and who checks them"
+       },
+       {
+        "do": "point_add",
+        "id": "p_outsider",
+        "area": "a_sums",
+        "name": "Someone from outside does the sums",
+        "text": "The figures are worked out by someone who does such work for a living, does not live in the town and has no child at any of the three schools. Both sides must accept this person before the plan is final."
+       },
+       {
+        "do": "point_add",
+        "id": "p_outsider_paid",
+        "area": "a_sums",
+        "name": "The town pays, whatever comes out",
+        "text": "The town agrees the fee in writing before the work begins, and it does not depend on the result. The fee and who pays it are stated in the public plan."
+       },
+       {
+        "do": "point_change",
+        "id": "p_grades_after_rule",
+        "text": "The school computer hands over no class averages, not even those from earlier years, until both sides have agreed on the rule in writing. Then they go only to the person from outside who does the sums, and the dates of the agreement and the handover are published."
+       },
+       {
+        "do": "link",
+        "point": "p_outsider",
+        "on": "p_trust",
+        "why": "Someone from outside is needed only so that people believe the answer whichever way it goes."
+       },
+       {
+        "do": "link",
+        "point": "p_outsider_paid",
+        "on": "p_outsider",
+        "why": "There is a fee to settle only because someone from outside does the work."
+       }
+      ],
+      "touches": [
+       "p_grades_after_rule"
+      ]
+     },
+     {
+      "id": "yourself",
+      "label": "You do them, in front of both sides",
+      "says": "It costs no fee and nobody has to be found, but the whole answer hangs on your name, and anyone who dislikes it will turn on you.",
+      "changes": [
+       {
+        "do": "area_add",
+        "id": "a_sums",
+        "name": "Who does the sums",
+        "about": "Who works out the figures, and who checks them"
+       },
+       {
+        "do": "point_add",
+        "id": "p_asked_person",
+        "area": "a_sums",
+        "name": "The person asked does the sums",
+        "text": "The person whom the council asked for the answer works out all the figures. The public plan names this person and says that the council gave the task."
+       },
+       {
+        "do": "point_add",
+        "id": "p_open_sums",
+        "area": "a_sums",
+        "name": "Both sides watch the sums being done",
+        "text": "The sums are done in one sitting, with supporters and opponents in the room. They may question every step, but they cannot change the agreed rule, and they keep the figures to themselves until the result is published."
+       },
+       {
+        "do": "point_change",
+        "id": "p_grades_after_rule",
+        "text": "The school computer hands over no class averages, not even those from earlier years, until both sides have agreed on the rule in writing. Then they are opened in front of both sides at the sitting where the sums are done, and the dates of the agreement and the handover are published."
+       },
+       {
+        "do": "link",
+        "point": "p_open_sums",
+        "on": "p_asked_person",
+        "why": "Both sides need to watch only because one person does all the sums."
+       }
+      ],
+      "touches": [
+       "p_grades_after_rule"
+      ]
+     }
+    ],
+    "advise": "one_each",
+    "because": "With 52 of 100 parents against the later start, a figure that their own person has worked out is harder to dismiss, and it needs no standing committee.",
+    "id": "q_0ac33b62a0c9",
+    "basis_rev": 23,
+    "touches": [
+     "p_grades_after_rule",
+     "p_no_names"
+    ]
+   },
+   {
+    "kind": "choice",
+    "ask": "What should happen at the Valley School after May if the answer on the grades is \"we don't know\"?",
+    "why": "You would rather say \"we don't know\" than something wrong, but nothing yet says what the council should do with that answer in June, and both supporters and opponents will want to know before the start.",
+    "options": [
+     {
+      "id": "ends",
+      "label": "It goes back unless the council says yes",
+      "says": "Opponents know from the first day that the later start has an end, but the pupils and buses may have to change their times twice.",
+      "changes": [
+       {
+        "do": "area_add",
+        "id": "a_after",
+        "name": "After May",
+        "about": "What happens to the later start once the answer is there"
+       },
+       {
+        "do": "point_add",
+        "id": "p_trial_ends",
+        "area": "a_after",
+        "name": "Without a yes, Valley goes back",
+        "text": "The later start is a trial that lasts until the end of the school year in which the council votes. Unless the council votes to keep it, the Valley School starts at a quarter to eight again in the next school year."
+       },
+       {
+        "do": "point_add",
+        "id": "p_end_announced",
+        "area": "a_after",
+        "name": "The end is announced before the start",
+        "text": "The public plan names the last day of the trial and says that \"we don't know\" on the grades does not extend it by itself."
+       },
+       {
+        "do": "point_change",
+        "id": "p_bus_home",
+        "name": "The bus promise covers the way back",
+        "text": "The bus company's written yes covers the morning and the afternoon buses of the Valley School until the end of the trial. It also says that the buses can return to the old times afterwards, or keep the new ones if the council votes for that."
+       },
+       {
+        "do": "link",
+        "point": "p_trial_ends",
+        "on": "p_dont_know",
+        "why": "The trial needs a fixed end because the answer on the grades will not settle whether the later start should stay."
+       },
+       {
+        "do": "link",
+        "point": "p_end_announced",
+        "on": "p_trial_ends",
+        "why": "There is an end to announce only if the later start is a trial."
+       }
+      ],
+      "touches": [
+       "p_bus_home"
+      ]
+     },
+     {
+      "id": "vote",
+      "label": "The council decides on sleep and work",
+      "says": "The town gets a lasting decision in June, but it rests on a short sleep diary and the parents' survey, and the question about grades stays open.",
+      "changes": [
+       {
+        "do": "area_add",
+        "id": "a_after",
+        "name": "After May",
+        "about": "What happens to the later start once the answer is there"
+       },
+       {
+        "do": "point_add",
+        "id": "p_vote_grounds",
+        "area": "a_after",
+        "name": "The vote rests on sleep and work",
+        "text": "The report asks the council to decide for good in June whether the Valley School keeps the later start. It names the pupils' sleep and the parents' work as the grounds, and says that the grades cannot be one."
+       },
+       {
+        "do": "point_change",
+        "id": "p_only_grades",
+        "name": "Only the diary is newly collected",
+        "text": "The grades, one short sleep diary and the parents' survey that already exists are used. There are no other questionnaires and no other diaries, to spare the teachers extra work."
+       },
+       {
+        "do": "point_change",
+        "id": "p_not_examined",
+        "name": "The report says what was not examined",
+        "text": "The May report names what was not looked at and what it therefore cannot speak about. On parents' work it quotes the survey, in which 52 of 100 parents were against the later start, and says that nothing further was examined."
+       },
+       {
+        "do": "link",
+        "point": "p_vote_grounds",
+        "on": "p_sleep_longer",
+        "why": "The council can decide on sleep only if the report says whether the pupils sleep longer."
+       },
+       {
+        "do": "link",
+        "point": "p_vote_grounds",
+        "on": "p_dont_know",
+        "why": "Other grounds are needed because the report cannot say whether the later start helps the grades."
+       }
+      ],
+      "touches": [
+       "p_only_grades",
+       "p_not_examined"
+      ]
+     },
+     {
+      "id": "goes_on",
+      "label": "Valley goes on until a second report",
+      "says": "More half-years show whether a movement in the grades lasts, but the town waits longer, and one school still cannot prove the cause.",
+      "changes": [
+       {
+        "do": "area_add",
+        "id": "a_after",
+        "name": "After May",
+        "about": "What happens to the later start once the answer is there"
+       },
+       {
+        "do": "point_add",
+        "id": "p_second_report",
+        "area": "a_after",
+        "name": "A second report after two full years",
+        "text": "The council still gets its answer in May, and is asked in June to let the Valley School go on. A second report follows once Valley has had two full school years with the later start, and until then the other two schools keep their times."
+       },
+       {
+        "do": "point_change",
+        "id": "p_same_months",
+        "name": "Same half-years compared in every year",
+        "text": "Only half-years that lie wholly after the later start and are finished before a report comes out count in that report as after the change. They are compared with the same half-years in earlier years, at all three schools."
+       },
+       {
+        "do": "point_change",
+        "id": "p_no_interim",
+        "name": "No figures outside the two reports",
+        "text": "Figures are made public only in the May report and in the second report. Before and between them, nothing goes to the council, the schools or the press."
+       },
+       {
+        "do": "point_change",
+        "id": "p_bus_home",
+        "name": "Buses are promised for both reports",
+        "text": "The bus company's written yes covers the morning and the afternoon buses of the Valley School. It names the first day of the new times and holds until Valley has had two full school years with the later start."
+       },
+       {
+        "do": "point_change",
+        "id": "p_second_check",
+        "name": "A second person redoes the sums",
+        "text": "Before each of the two reports comes out, someone who belongs to none of the three schools and to neither side works out the figures again from the same class averages. This person keeps the figures to themselves until the report is out, and any difference that cannot be cleared up is stated in it."
+       },
+       {
+        "do": "point_change",
+        "id": "p_same_day",
+        "name": "Everyone gets the result the same day",
+        "text": "The council, the three schools, the parents and the press all get each of the two reports in full on the same day. Nobody gets a report earlier or can ask for changes to it beforehand."
+       }
+      ],
+      "touches": [
+       "p_same_months",
+       "p_no_interim",
+       "p_bus_home",
+       "p_second_check",
+       "p_same_day"
+      ]
+     }
+    ],
+    "advise": "ends",
+    "because": "With 52 of 100 parents against it, an end fixed beforehand shows that a \"we don't know\" will not quietly turn the later start into a lasting one.",
+    "id": "q_f24e30b221b6",
+    "basis_rev": 31,
+    "touches": [
+     "p_bus_home",
+     "p_only_grades",
+     "p_not_examined",
+     "p_same_months",
+     "p_no_interim",
+     "p_second_check",
+     "p_same_day"
+    ]
+   }
+  ],
+  "doing": [
+   {
+    "id": "d_f8824d21aa94",
+    "what": "drafts",
+    "since": "2026-12-29T06:49:03Z"
+   }
+  ],
+  "rounds": 24,
+  "tools": {
+   "pictures": {
+    "on": false,
+    "why": "Pictures for a design are off in Settings.",
+    "why_code": {
+     "code": "lab.pictures.off",
+     "values": {}
+    }
+   },
+   "search": {
+    "on": false,
+    "why": "Looking things up for a design is off in Settings.",
+    "why_code": {
+     "code": "lab.search.off",
+     "values": {}
+    }
+   }
+  },
+  "last": {
+   "id": "r_2fe6848d0c78",
+   "n": 24,
+   "at": "2026-12-29T06:49:03Z",
+   "source": "keep",
+   "changed": [
+    {
+     "id": "p_whole_day",
+     "what": "out"
+    }
+   ]
+  },
+  "trouble": {
+   "what": "drafts",
+   "reason": "the walk is over"
+  }
+ }
+}

@@ -45,9 +45,11 @@ from athena.codes import (
     fill,
     helping,
     lab,
+    many,
     needs,
     openwork,
     own,
+    pages,
     partner,
     people,
     reads,
@@ -84,6 +86,7 @@ AREAS: dict[str, Mapping[str, Entry]] = {
     "character": character.CODES,
     "detail": detail.CODES,  # the layer under a checklist line, and its pictures
     "openwork": openwork.CODES,
+    "many": many.CODES,
     "runs": runs.CODES,
     "sandbox": sandbox.CODES,  # whether agents can be contained here
     "swarms": swarms.CODES,
@@ -95,6 +98,7 @@ AREAS: dict[str, Mapping[str, Entry]] = {
     "people": people.CODES,  # sharing is off, and why
     "own": own.CODES,
     "fill": fill.CODES,  # how filling a page went
+    "pages": pages.CODES,  # how the writing of a page went
     "consult": consult.CODES,
     "tools": tools.CODES,  # who searches the web, and who draws
 }

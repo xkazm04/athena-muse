@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Literal, NotRequired, TypedDict
 
 from athena.contracts.base import Phrase
+from athena.contracts.pages import PageRow
 from athena.contracts.routines import SkipReason
 
 #: What Home lists of each kind at most; the totals beside the lists count all of it.
@@ -15,6 +16,8 @@ HOME_DAYS = 84
 #: How far `next` looks ahead, and how far back `done` goes at most.
 HOME_NEXT_DAYS = 7
 HOME_BACK_DAYS = 28
+#: What was behind its day and is gone through from Home, one after the other.
+HOME_REST_MAX = 40
 #: Her question's options that come along, and the longest title.
 HOME_OPTIONS_MAX = 4
 HOME_TITLE_MAX = 160
@@ -22,11 +25,13 @@ HOME_TITLE_MAX = 160
 #: What waits on the person, the most urgent kind first.
 HomeWaitKind = Literal[
     "overdue",  # a request or a promise past its due time
+    "day",  # what stands on a project's page has its day (`when`)
     "unknown",  # an action that may have happened: nobody heard whether it went
     "draft",  # a twin's message or note, held for a signature
     "card",  # anything else that waits for a signature
     "paper",  # a talk about a new project is over, and its paper waits for the signature
     "ask",  # a question of hers that is open, in a need or a project
+    "behind",  # what stands on a project's page is behind its day and still open
     "blocked",  # a routine that goes on only when the person does something (`reason`)
     "failing",  # a routine whose newest finished run failed
 ]
@@ -46,6 +51,7 @@ HomeMarkKind = Literal[
     "signed",  # the person signed it, and it was done
     "event",  # an event the project knows begins
     "due",  # a request or a promise comes due
+    "day",  # what stands on a project's page has its day tomorrow
     "forgets",  # a need that was not kept is forgotten
 ]
 
@@ -66,12 +72,35 @@ class HomeOwed(TypedDict):
     to: NotRequired[str]  # only of a promise
 
 
+class HomeAnswer(TypedDict):
+    """What one press answers about a record of a page. The window sends `row` as it is, by the way every
+    press on the page goes (POST /spaces/{id}/page/act, `n` 0), so Undo takes it back."""
+
+    #: Done; not today; yes or no to what is asked once its day has passed; or one of a few (`label`).
+    says: Literal["done", "later", "yes", "no", "choice"]
+    row: PageRow
+    label: NotRequired[str]
+
+
+class HomeRest(TypedDict):
+    """One of several things that are behind their day, to go through them one after the other."""
+
+    space_id: str
+    ref: str  # "kind:key"; "" where it is sealed
+    title: str
+    day: str
+    answers: NotRequired[list[HomeAnswer]]
+    sealed: NotRequired[bool]
+
+
 class HomeWait(TypedDict):
     """One thing that waits on the person. What it is stands in `kind`; the window words it."""
 
     kind: HomeWaitKind
     space_id: str
-    ref: str  # the card, receipt, build-up, turn, record or routine it is about
+    #: The card, receipt, build-up, turn, record or routine it is about; of what stands on a page the first
+    #: record, "kind:key". "" where it is sealed, and where it is about several projects.
+    ref: str
     #: Its own name, at most HOME_TITLE_MAX characters: a card's label, her question, what was asked or
     #: promised, a routine's name. Never a message's body.
     title: str
@@ -82,6 +111,18 @@ class HomeWait(TypedDict):
     day: NotRequired[str]
     owed: NotRequired[HomeOwed]  # of what is overdue
     n: NotRequired[int]  # how many, where several are told as one
+    #: Of a day on a page: it is today, it is tomorrow (told from the evening on), or it comes later and what
+    #: it needs begins now.
+    when: NotRequired[Literal["today", "tomorrow", "near"]]
+    #: She put that day there herself and the person has not touched it: it is told as hers, never as due.
+    drafted: NotRequired[bool]
+    #: The page keeps something from somebody: there is something, and what it is stands on the page alone.
+    sealed: NotRequired[bool]
+    answers: NotRequired[list[HomeAnswer]]  # of the thing in `title`
+    #: What is behind in several projects told as one: how many projects, and the things, the newest day
+    #: first, at most HOME_REST_MAX.
+    spaces: NotRequired[int]
+    rest: NotRequired[list[HomeRest]]
     reason: NotRequired[SkipReason]  # why a routine is blocked, so the window can say where to end it
     tried: NotRequired[bool]  # signing it tries a second time: it may have happened already
     options: NotRequired[list[HomeOption]]  # the options of her question, at most HOME_OPTIONS_MAX
@@ -115,6 +156,9 @@ class HomeMark(TypedDict):
     #: where nothing says it. Of an answer never a draft, a quoted message, an address or a key.
     came: NotRequired[str]
     owed: NotRequired[HomeOwed]  # of what comes due
+    ref: NotRequired[str]  # of a day on a page: the first record, "kind:key"
+    sealed: NotRequired[bool]  # as HomeWait's: `title` is then ""
+    drafted: NotRequired[bool]  # as HomeWait's
     title_code: NotRequired[Phrase]
     n: NotRequired[int]
     how: NotRequired[HomeHow]
@@ -129,7 +173,8 @@ class HomeDays(TypedDict):
     of twenty lines is one piece of work). What goes on without the person counts once on each day it did
     something: a schedule by the pages it kept something from, a connected app by its questions, and each of a
     twin, a routine, an agent and Athena herself by what it sent or read out in the world. So a schedule that
-    finds something every hour weighs less than one message and its answer, and never hides a day's work."""
+    finds something every hour weighs less than one message and its answer, and never hides a day's work. In a
+    folder she looks after each minute counts in which a version was made or a file was changed (ADR 0189)."""
 
     until: str  # the last day, YYYY-MM-DD on this computer's clock; HOME_DAYS of them, this one with them
     #: By project: `[days before until, how much]`, the oldest first. A day without anything is left out, and
@@ -150,12 +195,13 @@ class HomeView(TypedDict):
 
     at: str
     since: str  # what `done` goes back to: as asked, at most HOME_BACK_DAYS before `at`
-    #: The most urgent first, over all projects: what is late, what may have happened, what waits for a yes,
-    #: her questions, what stands still; of each what waits longest, then the second of each, and so on. The
-    #: daemon ranks and a window never does it again.
+    #: The most urgent first, over all projects: what is late, what has its day, what may have happened, what
+    #: waits for a yes, her questions, what is behind on a page, what stands still; of each what waits longest
+    #: first, then the second of each, and so on. The daemon ranks and a window never does it again.
     waits: list[HomeWait]
     waits_total: int
-    #: By space, how much waits there, listed or not: together `waits_total`. "" is outside every project.
+    #: By space, how much waits there, listed or not: together `waits_total`, which counts what is behind in
+    #: several projects once for each of them. "" is outside every project.
     waits_in: dict[str, int]
     finds: list[HomeFind]  # the newest first; all of it, one for each project that has any
     done: list[HomeMark]  # newest first

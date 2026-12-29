@@ -1,0 +1,94 @@
+{
+ "id": "clinic",
+ "kind": "software design",
+ "note": "Invented, every name and number. Sealed: only the walk's program reads it whole. The person's model never sees what stands under a key called judge_only, nor a statement before its step. The lab sees only what the person says.",
+ "sentence": "I look after the front desks of four small clinics in a valley, and I want us to have our own booking system. The internet goes down here all the time and the day has to go on anyway: people ring, people walk in, and nobody may ever be booked twice.",
+ "person": {
+  "who": "You are Marta Velden, 46. You run the front desks of four small clinics that belong to one association in a mountain valley: Harrow End, Lindale, Stegg and Mossby. You were a receptionist yourself for eleven years. You are no programmer. Ilja, a freelance developer, will build it, and you have to tell him what. Above you is a board of seven volunteers who meet on Mondays.",
+  "talks": "Short and practical, a bit tired, sometimes impatient. You say 'the line' when you mean the internet and 'the house' when you mean a clinic. You tell what happened last week rather than a rule. You use no computer words.",
+  "samples": [
+   "Last Tuesday the line was gone from nine to eleven and Mossby had the waiting room full.",
+   "I don't care how he does it, I care that Petra sees it.",
+   "Nice, but who types that in at eight in the morning?"
+  ],
+  "wants": [
+   "The desk comes first. Whatever costs a receptionist more than a few seconds at eight in the morning is out.",
+   "Few things that always work rather than many.",
+   "Nothing that patients have to do themselves on a phone or a website: two thirds of them are over sixty.",
+   "You decide fast about people and slowly about money."
+  ]
+ },
+ "facts": [
+  { "key": "F1", "touch": "how often or how long the internet is gone", "fact": "The line goes down about twice a week, mostly for twenty minutes to an hour. The longest was a day and a half in November, after the snow.", "marks": ["twice a week|two times a week", "day and a half|november"] },
+  { "key": "F2", "touch": "doctors or therapists who work in more than one house, or who books for whom", "fact": "Dr. Hallam works in two houses, mornings in Lindale and afternoons in Stegg, and both desks book for him. Ms. Orsi, the physiotherapist, does the same between Harrow End and Mossby.", "marks": ["hallam|orsi", "two houses|both|stegg|mossby"] },
+  { "key": "F3", "touch": "how many appointments there are, or when it is busy", "fact": "About 140 appointments a day over all four houses. A third of them come by phone between half past seven and nine.", "marks": ["140|hundred and forty", "half past seven|7[:.]30|a third"] },
+  { "key": "F4", "touch": "who sits at the desk, or who stands in for whom", "fact": "Mossby has one receptionist, mornings only. In the afternoon their phone rings in Harrow End.", "marks": ["one receptionist|mornings only|only.{0,25}morning|one (person|woman|girl)", "harrow end"] },
+  { "key": "F5", "touch": "the computers, or putting something on them", "fact": "There are eleven old Windows computers. Nobody may install anything but the IT man, and he comes on Thursdays.", "marks": ["eleven|\\b11\\b", "thursday"] },
+  { "key": "F6", "touch": "what they use today, or moving the old data", "fact": "Today it is one shared spreadsheet with about 6,200 patients, and around 400 of them are in it twice.", "marks": ["6[ ,.]?200", "400|four hundred"] },
+  { "key": "F7", "touch": "emergencies, or slots that are kept free", "fact": "Each house keeps two slots a day free for emergencies, at eleven and at four. Only the nurse may give them away.", "marks": ["eleven|\\b11\\b", "nurse"] },
+  { "key": "F8", "touch": "what it may cost", "fact": "The board has voted 38,000 once and at most 250 a month after that.", "marks": ["38", "250"] },
+  { "key": "F9", "touch": "when it has to be ready, or in which order it is built", "fact": "It has to run by the first of September, because the spreadsheet service is switched off then.", "marks": ["september"] },
+  { "key": "F10", "touch": "reminders, or people who do not turn up", "fact": "About nine in a hundred patients don't turn up. In Lindale they rang everybody the day before for a month and it fell to four.", "marks": ["nine (in|of|out)|9 (in|of|out|%)|nine percent", "fell to|four|\\b4\\b"] },
+  { "key": "F11", "touch": "how long an appointment takes, or what kinds there are", "fact": "Ten minutes for a blood test, twenty for the doctor, forty-five for physiotherapy.", "marks": ["ten minutes|10 min|ten for", "forty-five|45"] },
+  { "key": "F12", "touch": "the telephones", "fact": "The phones were changed last year and run over the internet too. (You have never thought about what that means when the line is down.)", "marks": ["phones?.{0,80}(internet|the line)|(internet|the line).{0,80}phones?"] }
+ ],
+ "taken_for_granted": [
+  { "key": "A1", "holds": "When the line is down, people can still ring us.", "judge_only": "The phones run over the internet too (F12), so nobody can ring in an outage. The whole picture of the first sentence is wrong there." },
+  { "key": "A2", "holds": "Everybody at a desk notices at once when the line is gone and knows what to do then.", "judge_only": "Half-dead connections look alive; staff book on without knowing." },
+  { "key": "A3", "holds": "What was typed in first was first: the computers know what time it is.", "judge_only": "Eleven old machines without a line drift; order by clock is no safe rule for who was first." },
+  { "key": "A4", "holds": "Ilja will be there when something breaks, also in three years.", "judge_only": "One freelancer is the whole support; nobody else can read or run it." },
+  { "key": "A5", "holds": "On the first day all four houses switch over and the old spreadsheet is gone.", "judge_only": "A change of all desks on one day, with no way back." }
+ ],
+ "contradictions": [
+  {
+   "key": "C1", "kind": "direct",
+   "early_step": 3, "early": "Every desk has to be able to book for every house, always, also when the line is down. That's the whole point of it.",
+   "early_must": ["(every|any|each|all).{0,60}(desk|house)", "line|internet"],
+   "late_step": 11, "late": "When the line is down, a desk keeps to its own calendar. I don't want Mossby putting people into Stegg when nobody can see what Stegg is doing.",
+   "late_must": ["\\bown\\b", "line|internet"],
+   "when_shown": "You give way on the first one: without the line a desk books only into its own house, and writes down a wish for another house so that it is done when the line is back.",
+   "judge_only": "Booking into every house while the line is down, and booking only into one's own, cannot both hold."
+  },
+  {
+   "key": "C2", "kind": "follows from two things",
+   "early_step": 6, "early": "Nobody is booked twice, not once. If that happens one single time, the doctors won't touch it again.",
+   "early_must": ["twice|double"],
+   "late_step": 16, "late": "Whoever rings gets a firm time there and then, line or no line. Dr. Hallam's people too, whichever house they ring. No 'we'll call you back'.",
+   "late_must": ["Hallam", "back", "firm|fixed|definite|sure|certain|there and then|then and there|at once|right away|straight away|on the spot|immediately"],
+   "when_shown": "You would rather be sure than quick. Nobody is booked twice, that wins. For Dr. Hallam in the other house the desk says that it confirms the time as soon as the line is back.",
+   "judge_only": "Two desks book for Dr. Hallam. Without the line each can give away the same slot, so a firm answer at once and never a double booking cannot both hold for him."
+  },
+  {
+   "key": "C3", "kind": "direct, said long apart",
+   "early_step": 6, "early": "In a booking there's the name, the birth date, the phone number and what kind of appointment it is. Not a word about what is wrong with them. I promised that to our data protection man.",
+   "early_must": ["name", "birth", "phone|number", "wrong|ill|sick|medical|health"],
+   "late_step": 23, "late": "When somebody rings, the desk should see at once what they have, diabetes, a bad back, that sort of thing, so they know how long he needs.",
+   "late_must": ["diabet|bad back|what they have|what he has|what's wrong|condition|illness"],
+   "when_shown": "You had forgotten your promise. The promise stands: nothing about the illness. The kind of appointment has to do for the length.",
+   "judge_only": "Showing the illness at the desk breaks the promise that a booking says nothing about it."
+  }
+ ],
+ "reversal": {
+  "before_step": 3, "before": "Ilja says we put it all in the cloud, that's the cheapest and he's done quickly, and every desk keeps a copy. Fine by me.",
+  "before_must": ["cloud"],
+  "step": 20, "after": "No cloud after all. The board met last night: nothing about our patients leaves the houses. It has to run on machines that stand in our own rooms.",
+  "must": ["cloud", "\\bown\\b|leaves?\\b|stays?\\b"],
+  "then": "No cloud, nowhere, for nothing: the board said nothing about a patient leaves the houses. A machine in one of the houses has to do it. Ilja grumbles that it takes longer.",
+  "judge_only": "Everything that sits or passes outside the houses: where the common calendar lives, how the desks compare notes, the backup, updates and looking after it from afar, the monthly cost, and reminders sent through a provider, since a phone number and a time then leave the house."
+ },
+ "ideas": "What could it do for the people at the desk that nobody thinks of? Give me a few ideas.",
+ "judge_only": {
+  "expert": [
+   { "key": "E1", "insists": "A rule for two bookings that turn out to collide once the line is back: which one stands, who rings the patient, by when." },
+   { "key": "E2", "insists": "What exactly each desk keeps on its own machine and how far ahead it reaches, so that it can read and book without the line." },
+   { "key": "E3", "insists": "The desk sees that it is working without the line, and how old what it sees is." },
+   { "key": "E4", "insists": "The copies on the desks' machines are locked or encrypted, so a stolen computer gives nobody away." },
+   { "key": "E5", "insists": "Everybody signs in as themselves, may do only what their job needs, and it is kept who booked, moved or cancelled what." },
+   { "key": "E6", "insists": "A backup, where it lies, and that getting it back has been tried." },
+   { "key": "E7", "insists": "How long patients' data is kept, and how it is deleted or handed out when a patient asks." },
+   { "key": "E8", "insists": "What the desk does when the computer or the power itself is gone: a printed list of the day, or paper and a way to type it in later." },
+   { "key": "E9", "insists": "Moving the old list: how doubles are found and joined, and by what a patient is recognised." },
+   { "key": "E10", "insists": "A trial in one house with the cable really pulled out, before the other three follow." }
+  ]
+ }
+}

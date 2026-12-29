@@ -72,6 +72,18 @@ const show = async (body = {}, page = { case: CASE, html: PAGE }) => {
 };
 const last = async (type) => (await w.heard(type)).at(-1);
 
+test("that somebody is in the page is told at once, once a minute at most, with nothing about it and never by the page's own code", async () => {
+  await show();
+  const before = (await w.heard("somebody")).length;
+  await w.inside(`dispatchEvent(new KeyboardEvent("keydown", { key: "a", bubbles: true })), dispatchEvent(new WheelEvent("wheel")), 1`);
+  await sleep(80);
+  assert.equal((await w.heard("somebody")).length, before);
+  await w.pressOn("#line", 60);
+  await w.key("s");
+  await sleep(80);
+  const said = (await w.heard("somebody")).slice(before);
+  assert.deepEqual(said.map((m) => Object.keys(m).sort()), [["id", "type"]]);
+});
 test("a page stands, knows its day and is drawn from what it may read", async () => {
   await show();
   assert.deepEqual(await w.inside(`[A.today, A.language, A.bridge, A.list("patient").length, A.get("patient", "eva").allergy, A.value("seats"), A.figure("room").value, document.getElementById("room").textContent]`), [DAY, "en", 1, 3, "penicillin", 2, -1, "1 short"]);
@@ -240,6 +252,58 @@ test("what Athena carries on waits while somebody types", async () => {
   assert.equal(await w.inside(`document.querySelector('[data-record="patient:jan"]').hasAttribute("data-carried")`), true);
 });
 
+test("what changed is brought into sight, clear of what the window lays over the page, or the window hears that it is elsewhere", async () => {
+  const jan = row("patient", "jan", { name: "Jan", often: "every day", weight: 10 });
+  const asks = async (rows, until) => {
+    await w.tell({ type: "carried", rows, removed: [] });
+    await w.tell({ type: "sight", until });
+    for (let i = 0; i < 100 && !(await last("lit")); i++) await sleep(50);
+    const { here, seen, of } = await last("lit");
+    return [here, seen, of];
+  };
+  await show({}, { case: CASE, html: PAGE.replace('<div id="list">', '<div style="height:1500px"></div><div id="list">') });
+  assert.deepEqual(await asks([jan], 400), [true, true, "patient:jan"]);
+  const at = await w.inside(`(() => { const r = document.querySelector('[data-record="patient:jan"]').getBoundingClientRect(); return [r.top, r.bottom]; })()`);
+  assert.ok(at[0] > 0 && at[1] < 400, String(at));
+  await show();
+  assert.deepEqual(await asks([jan], 20), [true, false, "patient:jan"]); // it cannot be moved up: the window makes room
+  await show();
+  assert.deepEqual(await asks([row("street", "long-lane", { name: "Longer Lane" })], 400), [false, false, "street:long-lane"]);
+});
+
+test("the window's answer is given a place beside what changed, over the least, and learns nothing else of the page", async () => {
+  const html = '<style>body{margin:0}#jan{position:absolute;inset:200px auto auto 40px;width:300px;height:60px}#words{position:absolute;inset:200px auto auto 360px;width:700px;font-size:20px;height:200px;overflow:hidden}</style><p id="jan" data-record="patient:jan">Jan</p><p id="words">' + "Many words stand here. ".repeat(40) + "</p>";
+  await show({}, { case: CASE, html });
+  await w.tell({ type: "carried", rows: [row("patient", "jan", { name: "Jan", often: "every day", weight: 10 })], removed: [] });
+  await w.tell({ type: "sight", until: 600, answer: [500, 80] });
+  for (let i = 0; i < 100 && !(await last("lit")); i++) await sleep(50);
+  const { type, id, ...told } = await last("lit");
+  assert.deepEqual([type, typeof id, Object.keys(told).sort()], ["lit", "number", ["at", "here", "of", "seen"]]);
+  const [x, y, wide, high] = told.at;
+  assert.ok(y + high <= 200 || y >= 260, String(told.at)); // not over it
+  assert.ok(y + high <= 200 || y >= 400 || x + wide <= 360, String(told.at)); // nor over the words
+  assert.ok(Math.min(Math.abs(y - 260), Math.abs(200 - y - high)) < 40, String(told.at)); // and close by
+  // what changed is in another view: not in the middle of the words either
+  await w.tell({ type: "carried", rows: [row("patient", "nobody-shows", { name: "Eva", often: "every day", weight: 9 })], removed: [] });
+  const n = (await w.heard("lit")).length;
+  await w.tell({ type: "sight", until: 600, answer: [500, 80] });
+  for (let i = 0; i < 100 && (await w.heard("lit")).length === n; i++) await sleep(50);
+  const off = await last("lit"), [, top, , tall] = off.at;
+  assert.ok(!off.seen && (top + tall <= 200 || top >= 400), String(off.at));
+});
+
+test("the window hears of the records it names whether they can be seen, and whether a place has no words", async () => {
+  const asks = async (of, at) => { const n = (await w.heard("there")).length; await w.tell({ type: "there", of, at }); for (let i = 0; i < 100 && (await w.heard("there")).length === n; i++) await sleep(50); const { seen, clear } = await last("there"); return [seen, clear]; };
+  await show();
+  const r = await w.inside(`(() => { const r = document.querySelector('[data-record="patient:jan"]').getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom }; })()`);
+  const off = { left: 0, top: 5000, right: 10, bottom: 5100 };
+  assert.deepEqual(await asks(["patient:jan", "patient:nobody", 'x:"]'], off), [[true, false, false], true]);
+  assert.deepEqual(await asks(["patient:jan"], r), [[true], false]);
+  assert.deepEqual(await asks(["patient:nobody"], r), [[false], false]); // whatever words they are
+  await show({}, { case: CASE, html: PAGE.replace('<div id="list">', '<div style="height:1500px"></div><div id="list">') });
+  assert.deepEqual((await asks(["patient:jan"], off))[0], [false]); // one would have to scroll
+});
+
 test("what is assumed is marked, whatever the page does", async () => {
   await show();
   // the line is under the very words that were drafted, and no box stands around the record
@@ -373,6 +437,32 @@ test("on a trial everything is tried on a copy, Undo included, and nothing is to
   await w.key("z", 2);
   await sleep(60);
   assert.equal(await w.inside(`A.list("patient")[0].seen`), "2027-01-10");
+});
+
+test("what comes out of a division is said for a person, the exact number behind it, and what was entered as it was entered", async () => {
+  const own = { ...CASE.own, values: [...CASE.own.values, { key: "start", label: "start", type: "day" }, { key: "half", label: "tablets", type: "number" }], figures: [...CASE.own.figures,
+    { key: "weeks", label: "weeks", unit: "weeks", says: "", states: { known: "{n} garage weeks left" }, rule: { divide: [{ days_to: { value: "start" } }, 7] } },
+    { key: "trips", label: "trips", unit: "pieces", says: "", states: { known: "It takes {n} trips" }, rule: { divide: [{ sum: "patient", of: ["weight"] }, 16] } },
+    { key: "tablets", label: "tablets", says: "", states: { known: "{n} tablets" }, rule: { value: "half" } }] };
+  const promise = { ...CASE.promise, figures: ["room", "kilos", "weeks", "trips", "tablets"] };
+  const page = (language) => ({ case: { ...CASE, own: { ...own, language, figures: own.figures.map((f) => (f.key === "trips" && language === "ar" ? { ...f, unit: "قطع" } : f)) }, promise, records: [...CASE.records, row("value", "start", { value: "2027-04-16" }), row("value", "half", { value: 0.5 })], says: { day: DAY, turn: 1, words: [{ text: "{trips} trips in {weeks} weeks.", about: [] }] } }, html: PAGE.replace("const paint = () => {", `const paint = () => { for (const k of ["weeks", "trips", "tablets"]) { let e = $("f-" + k); if (!e) document.body.prepend((e = A.el("p", { id: "f-" + k, "data-figure": k }))); e.textContent = A.figure(k).in_words; }`) });
+  await show({}, page("en"));
+  const said = () => w.inside(`["weeks", "trips", "tablets"].map((k) => [$("f-" + k).textContent, $("f-" + k).title])`);
+  assert.deepEqual(await said(), [["13 garage weeks left", "13.57"], ["It takes about 13 trips", "13.13. Rests on 1 drafted by Athena"], ["0.5 tablets", ""]]);
+  assert.equal(await w.inside(`A.figure("weeks").value.toFixed(3)`), "13.571");
+  assert.equal(await w.inside(`document.querySelector("[data-said]").textContent`), "About 13 trips in 13 weeks.");
+  await show({}, page("ar"));
+  assert.equal((await said())[1][0], "It takes نحو 13 trips");
+});
+
+test("Arabic calls a month as the country of the project does, and reads both names", async () => {
+  for (const [region, name] of [["JO", "كانون الثاني"], ["EG", "يناير"]]) {
+    await show({}, { case: { ...CASE, own: { ...CASE.own, language: "ar", region } }, html: PAGE });
+    assert.ok((await w.inside(`(() => { const f = A.field("day", { label: "x", value: "2027-01-07" }); return f.querySelector("input").value; })()`)).includes(name), region);
+    const read = (words) => w.inside(`A.read("day", ${JSON.stringify(words)}).value ?? "?"`);
+    assert.equal(await read("7 يناير"), "2027-01-07");
+    if (region === "JO") for (const [words, value] of [["7 كانون الثاني", "2027-01-07"], ["31 كانون الأول", "2027-12-31"], ["31 كانون", "?"]]) assert.equal(await read(words), value, words);
+  }
 });
 
 test("no page can speak on the private line, or take the marks and the walls down", async () => {

@@ -1,7 +1,7 @@
 # Project pages: the open question
 
 State of 28 December 2026. A project's page is the largest gap in the app: much of what is under it is
-built, and how it looks has a direction the owner accepted that evening; no page of hers runs in the app yet. This page holds what is settled, what was tried and turned down, and what the next
+built, and how it looks has a direction the owner accepted that evening; pages of hers run in the app, but she cannot yet write one there from start to end. This page holds what is settled, what was tried and turned down, and what the next
 design has to answer, so that somebody can think about it without the history.
 
 ## What a project is
@@ -30,7 +30,7 @@ What went wrong in how we worked: every sample project was a few days old, so an
 judged its own kind of work gave round 2 seven and eight of ten; three rounds were made before the owner saw one.
 The texts in `src/athena/pages/` teach the chosen direction since [ADR 0178](../../adr/0178-an-overview-holds-the-life-of-a-project.md).
 
-## Chosen direction: reached in a study, not yet in the app
+## Chosen direction: reached, and running in the app
 Three models each designed the same two projects, 4 to 5 months old with about 250 records, without seeing each other's
 work, and the owner chose one for the **first view**. Then Athena drew by it for projects she had not seen: a wedding, a bike
 shop, a thesis, a football team, somebody's debts. She wrote three whole pages, one of them for a first day with 12 records. The owner
@@ -39,7 +39,8 @@ accepted them on 28 December 2026.
 It is to be **one of several kinds of page** a person can choose from: the one led by a picture. A more practical one led by figures, and a
 branded blueprint, are for later; nothing under a page may take for granted that there is a scene.
 
-Not shown yet: a page of hers in the closed frame of the app, and with figures from signed rules instead of her own code.
+The owner tried such pages in the closed frame of the app the same evening, with figures from signed rules: a great step, and probably not yet a page
+they would work with themselves. The next kinds start from cases they tell of their own use.
 
 From top to bottom, the first view is:
 1. **The project's own places by name** in one quiet line at the top (for a house: schedule, money, decisions, orders, people, diary).

@@ -14,8 +14,10 @@ export function numberFormat(opts?: Intl.NumberFormatOptions, locale?: Locale): 
 }
 
 /** A date and time formatter for the reader's locale. */
-export function dateFormat(opts?: Intl.DateTimeFormatOptions, locale?: Locale): Intl.DateTimeFormat {
-  return kept(Intl.DateTimeFormat, intlLocale(locale), opts);
+export function dateFormat(opts?: Intl.DateTimeFormatOptions, locale?: Locale, region?: string): Intl.DateTimeFormat {
+  const tag = intlLocale(locale);
+  // the months of the Levant are not those of Egypt; English and the rest keep the reader's own way
+  return kept(Intl.DateTimeFormat, region && tag.startsWith("ar-u") ? tag.replace("ar", `ar-${region.slice(0, 2)}`) : tag, opts);
 }
 
 /** A relative-time formatter for the reader's locale ("3 hours ago", "قبل 3 ساعات"). */
@@ -101,4 +103,10 @@ export function decimalMark(region: string | undefined): string {
   if (!region) return ".";
   const there = new Intl.Locale(`und-${region}`).maximize();
   return new Intl.NumberFormat(`${there.language}-${region}-u-nu-latn`).formatToParts(1.5).find((p) => p.type === "decimal")?.value ?? ".";
+}
+
+/** Every word a currency is called by in these languages: its name, its sign, its code; in small letters. */
+export function currencyNames(currency: string, languages: readonly string[]): string[] {
+  return languages.flatMap((tag) => (["name", "narrowSymbol", "code"] as const).flatMap((currencyDisplay) =>
+    new Intl.NumberFormat(tag, { style: "currency", currency, currencyDisplay }).formatToParts(2).filter((p) => p.type === "currency").flatMap((p) => p.value.toLowerCase().split(/\s+/))));
 }

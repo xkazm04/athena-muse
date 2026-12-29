@@ -69,7 +69,8 @@ class Dispatched:
     it was refused: nothing ran (a bad argument, a site signed out, a browser call that failed). The
     flag is set where the refusal is decided, never inferred from the lines (ADR 0023): a refusal may
     still stream a line that says so. `read` names the outside source the result carries when the door
-    knows it better than its kind does (a page, by its site), for the turn it taints (ADR 0064)."""
+    knows it better than its kind does (a page, by its site), for the turn it taints (ADR 0064);
+    `taint.NOTHING` when it knows that none of it came from outside."""
 
     result: str
     events: list[dict[str, Any]] = field(default_factory=list)

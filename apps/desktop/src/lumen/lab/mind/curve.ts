@@ -3,7 +3,7 @@
 // again, as a feather does. Pure.
 
 import type { Spot } from "../../canvas/types";
-import { BADGE, LINE, type Root, type WordsSize } from "./arrange";
+import { LINE, badgeOf, type Root, type WordsSize } from "./arrange";
 import { HEART, type Twig } from "./tree";
 
 const n = (v: number) => v.toFixed(1);
@@ -25,6 +25,7 @@ interface Ways {
  *  `thick`: how much heavier lines are drawn from far away. */
 export function branchOf(to: Stood, up: Stood, root: Root | undefined, { more, forks }: { more: boolean; forks: boolean }, thick: number): Ways {
   const side = to.twig.side;
+  const room = badgeOf(up.size, more);
   const area = up.twig.id === HEART;
   const y1 = to.y + to.size.th + LINE;
   const x1 = side > 0 ? to.x - NEAR : to.x + to.size.w + NEAR;
@@ -39,7 +40,7 @@ export function branchOf(to: Stood, up: Stood, root: Root | undefined, { more, f
     [a, b, c] = [{ x, y }, { x: (x + x1) / 2, y }, { x: (x + x1) / 2, y: y1 }];
   } else {
     begin = (side > 0 ? up.x + up.size.tw : up.x + up.size.w - up.size.tw) - side;
-    const x = (side > 0 ? up.x + up.size.w : up.x) + side * (more ? (forks ? BADGE : BADGE + 6) : 4);
+    const x = (side > 0 ? up.x + up.size.w : up.x) + side * (more ? (forks ? room : room + 6) : 4);
     const y = up.y + up.size.th + LINE;
     [a, b, c] = [{ x, y }, { x: (x + x1) / 2, y }, { x: (x + x1) / 2, y: y1 }];
   }
