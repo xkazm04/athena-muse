@@ -309,12 +309,15 @@
     const at = (name) => (name.length > 1 ? all.filter((x) => holds(x.t, name)) : []);
     for (const [id, r] of In.rows()) if (!out.has(`record ${id}`) && at(titleOf(r)).length) out.add(`record ${id}`);
     for (const [id, f] of In.now()) {
-      const [key, ...of] = id.split(":"), each = In.set.figures.find((x) => x.key === key)?.rule.each, r = each && In.rows().get(`${each}:${of.join(":")}`);
+      const [key, ...of] = id.split(":"), r = of.length && [...In.rows().values()].find((o) => o.key === of.join(":"));
       if (out.has(`figure ${id}`) || f.value === undefined || !r) continue;
       // beside its name: within the smallest box around it that says a number at all, and no other of its kind
-      const others = [...In.rows()].filter(([, o]) => o.kind === each && o !== r).map(([, o]) => titleOf(o)).filter(Boolean);
+      const others = [...In.rows()].filter(([, o]) => o.kind === r.kind && o !== r).map(([, o]) => titleOf(o)).filter(Boolean);
       if (at(titleOf(r)).some((x) => { for (let e = x.p; e && e !== document.body; e = e.parentElement) { const text = wordsOf(e); if (others.some((o) => holds(text, o))) return false; if (/\d/.test(text.replace(titleOf(r), ""))) return says(key, f.value, text.replace(titleOf(r), "")); } return false; })) out.add(`figure ${id}`);
     }
+    // one amount that stands there under another figure's name is there: "each of you gets €1,716", said three times by name
+    const unit = (id) => In.set.figures.find((x) => x.key === id.split(":")[0])?.unit, there = [...out].filter((x) => x.startsWith("figure ")).map((x) => x.slice(7));
+    for (const [id, f] of In.now()) if (!id.includes(":") && f.value !== undefined && unit(id) && there.some((o) => In.now().get(o)?.value === f.value && unit(o) === unit(id))) out.add(`figure ${id}`);
     return [...out].slice(0, 600);
   };
   const figures = () => one([...document.querySelectorAll("[data-figure]")].filter(seen).flatMap((e) => { const id = e.dataset.figure, f = In.now().get(id), key = id.split(":")[0], spec = In.set.figures.find((x) => x.key === key), text = sq(e.innerText ?? e.textContent) || e.getAttribute("aria-label") || ""; if (!spec) return [`"${id}" is on the page as a signed figure, and there is none of that name`]; if (!f) return []; if (f.value === undefined) return /^\W*\d+([.,]\d+)?\W*$/.test(text) ? [`"${spec.label ?? key}" is not known, and the page says "${short(text, 40)}"`] : []; return says(key, f.value, text) ? [] : [`"${spec.label ?? key}" is ${typeof f.value === "number" ? Math.round(f.value * 100) / 100 : f.value}, and the page says "${short(text, 40)}"`]; }));

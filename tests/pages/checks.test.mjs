@@ -234,6 +234,13 @@ test("the figures and records a view shows are told, and a mark over other words
   assert.ok(all.includes("figure unsized") && all.includes("record exam:law"), all.join());
   const none = await at('$("unsized").textContent = athena.figure("unsized").value + " exams"', '$("unsized").removeAttribute("data-figure"); $("unsized").textContent = "Some, on a page of their own,"');
   assert.ok(!none.includes("figure unsized") && none.includes("record exam:law"), none.join());
+  // the same amount under another figure's name is there too, and a like number of another unit is not
+  const own = example().case, f = own.own.figures.find((x) => x.key === "unsized"), like = (key, unit) => ({ ...f, key, unit });
+  own.own = { ...own.own, figures: [...own.own.figures.filter((x) => x !== f), like("unsized", "EUR"), like("same", "EUR"), like("hours", "h")] };
+  own.promise = { ...own.promise, figures: [...own.promise.figures, "same", "hours"] };
+  d.lay({ case: own, html: HTML });
+  const twice = JSON.parse((await tried("look")).found.find((x) => x.check === "shown").line).home;
+  assert.ok(twice.includes("figure same") && !twice.includes("figure hours"), twice.join());
 });
 test("a question that is answered and stays under the open ones is found, and a list of everything is not", async () => {
   const page = (rows) => ['athena.on(draw); draw();', `athena.on(draw); draw(); { const s = el("section"), ASK = { a: "How many hours a week?", b: "When is the first one?", c: "Who helps?" }, has = (k) => athena.value(k) !== undefined;

@@ -133,7 +133,7 @@ def claims(
             "where they stand; `[]` when it says of none that it is there"
         ]
     names, labels = laying._names(own, records), {f["key"]: f["label"] for f in own["figures"]}
-    each = {f["key"]: f["rule"].get("each") for f in cast(Any, own["figures"])}
+    called = {ref.partition(":")[2]: name for ref, name in names.items()}
     held, out, bad = {f["id"]: f for f in figures}, list[dict[str, str]](), list[str]()
 
     def put(at: str, of: str, id_: str, name: str) -> None:
@@ -150,12 +150,12 @@ def claims(
         for id_ in map(str, part.get("figures") or []):
             key, _, of = id_.partition(":")
             if id_ in held:
-                who = names.get(f"{each.get(key) or ''}:{of}", of) if of else ""
+                who = called.get(of, of) if of else ""
                 put(at, "figure", id_, ": ".join(x for x in (labels.get(key, key), who) if x))
             elif key in labels and not of:
                 for f in figures:
                     if f["key"] == key and f.get("value") is not None:
-                        who = names.get(f"{each.get(key) or ''}:{f['id'].partition(':')[2]}", "")
+                        who = called.get(f["id"].partition(":")[2], "")
                         put(at, "figure", f["id"], f"{labels[key]}: {who}")
             else:
                 bad.append(f"`shows` names the figure {id_}, and there is no such figure")
@@ -186,7 +186,11 @@ def kept_word(body: Mapping[str, Any], found: list[PageFinding]) -> list[PageFin
     told: PageFinding = {"check": "promised", "ok": "not_tried" if lost is None else "yes"}
     if lost:
         what = " | ".join(f"{c['id']} ({c['name']}) in {c['at']}" for c in lost)
-        told = {"check": "promised", "ok": "no", "line": f"Your answer says it stands there, and no: {what}"}
+        told = {
+            "check": "promised",
+            "ok": "no",
+            "line": f"Your answer says it stands there. Add it, and take nothing away for it: {what}",
+        }
     return [*(f for f in found if f["check"] != "promised"), told]
 
 
