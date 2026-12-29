@@ -1684,6 +1684,29 @@ export interface ManyMadeOf {
 }
 
 /**
+ * One thing the names and documents of a folder show (ADR 0191). A member of a series is written 7,
+ * 2026-11, --11 (a November of no year), 2026-Q3 or 2025.
+ */
+export interface ManyNote {
+  /**
+   * Names that are not there between the others or would be by now; those left while others were worked on;
+   * the last of a series; a day its own document names.
+   */
+  kind: "gap" | "still" | "last" | "day";
+  /** what the series is called, "" when it has no name; with `day` the line it stands in */
+  name: string;
+  /** with `day` that day */
+  of: string[];
+  unit?: "number" | "month" | "quarter" | "year" | "day";
+  /** still, last: the day they were changed */
+  since?: string;
+  /** day: the document */
+  source?: string;
+  /** gap: it is folders that are named so */
+  folders?: true;
+}
+
+/**
  * A project she looks after without working in it: what code sees in its folder, kept right by itself,
  * and where it stands as a model told it once.
  */
@@ -1711,6 +1734,8 @@ export interface SpaceLooked {
   again?: number;
   /** much was done there since she read it */
   moved?: true;
+  /** what its names show, two at most; omitted when they say nothing */
+  notes?: ManyNote[];
   state: ManyStanding;
   /** with `read`: where it stands, one sentence of hers */
   stands?: string;
@@ -1754,7 +1779,7 @@ export interface ManyProject {
   /** Athena should look after it */
   ticked: boolean;
   parts: ManyPart[];
-  /** asleep, and busy in the same months of several years: the month (1-12) it comes again */
+  /** Asleep, and busy in the same months of several years: the month (1-12) in which it comes again. */
   again?: number;
   /** its history of versions cannot be read; the dates are its files' */
   unread?: true;

@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
-import type { Many, ManyPaper, ManyProject, SpaceLooked, SpaceSummary } from "../../lib/contract";
+import type { Many, ManyNote, ManyPaper, ManyProject, SpaceLooked, SpaceSummary } from "../../lib/contract";
 import { DaemonError } from "../../lib/daemon";
 import { useMain } from "../../main/store";
 import { tidy } from "../../testing/tidy";
@@ -15,7 +15,7 @@ import { Prose } from "../../ui/Prose";
 import { Named } from "./named";
 import { lookedPanel } from "./panel";
 import { ageOf, groupOf } from "./Where";
-import { signOf, whatOf, whenOf } from "./words";
+import { noteOf, signOf, whatOf, whenOf } from "./words";
 
 vi.mock("../../lib/api");
 vi.mock("../../lib/windows", async (real) => ({ ...(await real<object>()), isTauri: vi.fn(() => false), takesDrops: vi.fn(() => false), pickFolder: vi.fn(), droppedFolder: vi.fn() }));
@@ -344,6 +344,35 @@ describe("one she looks after", () => {
     expect(api.adoptFolder).toHaveBeenCalledWith({ path: "D:\\Work\\Harbor" });
     view.rerender(<>{lookedPanel(space("Attic", { ...READ, versions: false })).body}</>);
     expect(screen.queryByRole("button", { name: "Let her work in it" })).toBeNull();
+  });
+});
+
+describe("what the names in its folder show", () => {
+  const NOW = new Date("2026-12-29T12:00:00Z");
+  const said = (n: ManyNote) => noteOf(n, NOW).replace(/[\u2066-\u2069]/g, "");
+
+  it("says that no file is named so, by the month and with its year only where that is another one", () => {
+    expect(said({ kind: "gap", name: "Invoices", unit: "month", of: ["2025-12", "2026-11"] })).toBe("Invoices: no file for December 2025 and November");
+    expect(said({ kind: "gap", name: "", unit: "month", of: ["--11"] })).toBe("No file for November");
+    expect(said({ kind: "gap", name: "Week", unit: "number", of: ["7"], folders: true })).toBe("Week: no folder for 7");
+    expect(said({ kind: "gap", name: "Report", unit: "quarter", of: ["2026-Q3", "2025-Q2"] })).toBe("Report: no file for Q3 and Q2 2025");
+    expect(said({ kind: "gap", name: "Page", unit: "number", of: ["2", "4", "6", "8", "10", "12"] })).toBe("Page: no file for 2, 4, 6, 8 and 2 more");
+  });
+
+  it("says what was left, what was the last, and a day with the document it stands in", () => {
+    expect(said({ kind: "still", name: "Chapter", unit: "number", of: ["4", "7"], since: "2026-05-03" })).toBe("Chapter: 4 and 7 not changed since May");
+    expect(said({ kind: "last", name: "Chapter", unit: "number", of: ["11"], since: "2025-06-03" })).toBe("Chapter: the last is 11, changed Jun 2025");
+    expect(said({ kind: "day", name: "15 January: concert", of: ["2027-01-15"], source: "README.md" })).toBe("In README.md: 15 January: concert");
+  });
+
+  it("stands on the project's place, and not where the folder is gone or its names say nothing", () => {
+    const notes: ManyNote[] = [{ kind: "gap", name: "Invoices", unit: "number", of: ["7"] }];
+    const view = render(<>{lookedPanel(space("Papers", { ...READ, notes })).body}</>);
+    expect(view.container.querySelectorAll(".lm-mn-notes li")).toHaveLength(1);
+    view.rerender(<>{lookedPanel(space("Papers", { ...READ, notes, gone: true })).body}</>);
+    expect(view.container.querySelector(".lm-mn-notes")).toBeNull();
+    view.rerender(<>{lookedPanel(space("Papers", READ)).body}</>);
+    expect(view.container.querySelector(".lm-mn-notes")).toBeNull();
   });
 });
 

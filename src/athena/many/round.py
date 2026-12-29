@@ -34,7 +34,7 @@ from athena.erase import erase
 from athena.errors import ApiError
 from athena.events import RESYNC
 from athena.keys import KeyStore
-from athena.many import ask, days, stand
+from athena.many import ask, days, inventory, stand
 from athena.openwork import facts
 
 if TYPE_CHECKING:
@@ -488,10 +488,14 @@ class Round:
 
 
 def _add(daemon: Daemon, space_id: str, folder: Path, body: Body) -> None:
-    """Its row, and its days beside it."""
-    worked = body.pop("days")
-    stand.add(daemon, space_id, folder, body | days.told(worked, clock.now().timestamp(), body["group"]))
+    """Its row, and beside it its days and what code found by its names."""
+    worked, names, now = body.pop("days"), body.pop("names"), clock.now().timestamp()
+    more = days.told(worked, now, body["group"])
+    if notes := inventory.notes(names, now, body["group"]):
+        more["notes"] = notes
+    stand.add(daemon, space_id, folder, body | more)
     days.keep(daemon, space_id, worked)
+    inventory.keep(daemon, space_id, names)
 
 
 def _first(row: Body, root: Path) -> Body:

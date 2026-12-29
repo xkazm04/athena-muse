@@ -30,7 +30,8 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from athena.contracts import MANY_GOING_DAYS
-from athena.many import days
+from athena.many import days, inventory
+from athena.many.series import Item
 from athena.openwork import facts, reader
 
 log = logging.getLogger(__name__)
@@ -50,6 +51,7 @@ WALK_DEPTH = 6
 FOLDERS_MAX = 400
 WORKERS = 8
 COMMITS = 200
+NAMED_COMMITS = 2_000  # versions whose files are asked for
 DAYS_COMMITS = 20_000  # versions whose day is counted
 CHANGED_MAX = 200  # changed files whose day is looked at
 LISTED_MAX = 99
@@ -237,6 +239,9 @@ class Files:
     newest: float = 0.0
     newest_name: str = ""
     oldest: float = 0.0
+    #: Every name with its day, and whether the folder was seen to its end.
+    items: list[Item] = field(default_factory=list)
+    whole: bool = True
 
     @property
     def documents(self) -> int:
@@ -283,15 +288,17 @@ def walk(root: Path, now: float, tell: Callable[[float, str], None] = lambda day
     out = Files()
     until = time.monotonic() + WALK_S
     left = WALK_ENTRIES
-    level = [str(root)]
+    level = [("", str(root))]
     for _depth in range(WALK_DEPTH):
-        below: list[tuple[float, str]] = []
-        for folder in level:
+        below: list[tuple[float, str, str]] = []
+        for at, folder in level:
             for entry in _entries(folder):
                 left -= 1
                 if left < 0 or time.monotonic() > until:
+                    out.whole = False
                     return out
                 if is_link(entry) or reader.secret_name(entry.name):
+                    out.items.append(Item(at + entry.name, 0.0, loose=True))
                     continue
                 try:
                     day = entry.stat(follow_symlinks=False).st_mtime
@@ -299,25 +306,29 @@ def walk(root: Path, now: float, tell: Callable[[float, str], None] = lambda day
                     continue
                 if _is_dir(entry):
                     if not _machine(entry):
-                        below.append((day, entry.path))
+                        below.append((day, f"{at}{entry.name}/", entry.path))
+                        out.items.append(Item(at + entry.name, day, folder=True))
                     continue
                 if entry.name.casefold() in _JUNK or entry.name.startswith((".", "~$")):
                     continue
                 kind = _KINDS.get(entry.name.rpartition(".")[2].casefold()) if "." in entry.name else None
                 if kind is None:
                     out.other += 1
+                    out.items.append(Item(at + entry.name, day, loose=True))
                     continue
                 out.kinds[kind] += 1
                 if day > now + 86400:  # a clock that was wrong
                     continue
                 tell(day, entry.name)
+                out.items.append(Item(at + entry.name, day, picture=kind == "pictures"))
                 if day > out.newest:
                     out.newest, out.newest_name = day, entry.name
                 if not out.oldest or day < out.oldest:
                     out.oldest = day
-        level = [path for _day, path in sorted(below, reverse=True)]
+        level = [(at, path) for _day, at, path in sorted(below, reverse=True)]
         if not level:
             break
+    out.whole = not level
     return out
 
 
@@ -348,6 +359,8 @@ class History:
     makers: tuple[str, ...] = ()
     #: When something was kept there: the person's own versions, and the files changed since.
     stamps: list[float] = field(default_factory=list)
+    #: The files changed since its last version, by name.
+    changed: dict[str, float] = field(default_factory=dict)
 
 
 def _kept_at(root: Path) -> tuple[str, bool]:
@@ -444,7 +457,37 @@ def history(root: Path, now: float, mine: frozenset[str] = frozenset()) -> Histo
             if day <= now + 86400:
                 out.last = max(out.last, day)
                 out.stamps.append(day)
+                out.changed[path] = day
     return out
+
+
+def _tracked(root: Path, past: History) -> tuple[list[Item], bool]:
+    """The names a folder with versions keeps, and when each last changed by them: on the disk every file is
+    as old as the day the folder was brought here."""
+    at = ("--git-dir=.git", "--work-tree=.")
+    names = reader.git(root, *at, "ls-files", "-z", "-co", "--exclude-standard", timeout=GIT_S)
+    told = reader.git(
+        root, *at, "log", "--no-show-signature", "-n", str(NAMED_COMMITS), "--no-renames", "--name-only",
+        "--format=%x1e%at", "-z", timeout=GIT_S,
+    )  # fmt: skip
+    if names is None or told is None:
+        return [], False
+    day: dict[str, float] = {}
+    for version in told.split("\x1e")[1:]:
+        when, *files = version.replace("\n", "\0").split("\0")
+        for name in filter(None, files):
+            day.setdefault(name, float(when) if when.isdigit() else 0.0)
+    out: list[Item] = []
+    every = [n for n in names.split("\0") if n]
+    for name in every[:WALK_ENTRIES]:
+        parts = name.split("/")
+        kind = _KINDS.get(parts[-1].rpartition(".")[2].casefold()) if "." in parts[-1] else None
+        when_ = past.changed.get(name) or day.get(name, 0.0)
+        loose = kind is None or not when_ or any(reader.secret_name(p) for p in parts)
+        if parts[-1].startswith((".", "~$")) or any(p.casefold() in _MACHINE for p in parts[:-1]):
+            continue
+        out.append(Item(name, when_, loose=loose, picture=kind == "pictures"))
+    return out, len(every) <= WALK_ENTRIES
 
 
 def _worked(git: Callable[..., str | None], me: frozenset[str] | set[str], now: float) -> list[float]:
@@ -540,7 +583,12 @@ def describe(
     if row["by"] == "guess":
         row["sign"] = sign
     row["ticked"] = row["group"] == "going"
-    return {"row": row, "past": past, "software": _software(root, docs, files)}
+    software = _software(root, docs, files)
+    items, whole = (files.items, files.whole) if files is not None else ([], False)
+    if past is not None and past.last and not software:
+        items, whole = _tracked(root, past)
+    row["names"] = inventory.of(items, whole, docs, now, software=software)
+    return {"row": row, "past": past, "software": software}
 
 
 def _software(root: Path, docs: reader.Repo, files: Files | None) -> bool:

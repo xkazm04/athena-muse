@@ -1643,6 +1643,8 @@
         "src/athena/many/__init__.py",
         "src/athena/many/checklist.py",
         "src/athena/many/days.py",
+        "src/athena/many/inventory.py",
+        "src/athena/many/series.py",
         "src/athena/many/look.py",
         "src/athena/many/ask.py",
         "src/athena/many/fresh.py",

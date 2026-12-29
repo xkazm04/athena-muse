@@ -10,7 +10,7 @@ import { Refusal } from "../places/parts";
 import type { PanelDef } from "../shell/types";
 import { steer, useMany } from "./data";
 import { ageOf, standsOf } from "./Where";
-import { againOf, GROUPS, whenOf } from "./words";
+import { againOf, GROUPS, noteOf, whenOf } from "./words";
 
 export function lookedPanel(project: SpaceSummary): PanelDef {
   return { id: "looked", title: t("many.panel"), span: 12, state: "ready", focusable: false, body: <Looked project={project} /> };
@@ -44,6 +44,15 @@ function Looked({ project: s }: { project: SpaceSummary }) {
           <small>{t("many.panel.next")}</small>
           <span dir="auto">{of.next}</span>
         </p>
+      ) : null}
+      {of.notes && !of.gone ? (
+        <ul className="lm-mn-notes">
+          {of.notes.map((n) => (
+            <li key={`${n.kind} ${n.name}`} dir="auto">
+              {noteOf(n)}
+            </li>
+          ))}
+        </ul>
       ) : null}
       <p className="lm-pl-meta">{[ageOf(s), t("many.panel.last", { when: whenOf(of.last) }), againOf(of), ...open].filter(Boolean).join(" · ")}</p>
       <p className="lm-pl-meta">
