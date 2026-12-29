@@ -40,6 +40,14 @@ three weeks, whatever is entered in between, and says what it leaves out. Under 
 - **`own/figures.py` is where everybody reads them**: each figure with its value or why it is not known (`why` in her
   words, `why_code` in ours), the sentence that is true now (`in_words`, `{n}` still in it), the records behind it; each
   list with who is on it; what is asked about once (`passed`); how something that comes again stands (`stands`).
+- **A day only she had in mind is never behind its day** (`idea`, in both files). A day she drafted, that lay ahead when
+  she wrote it and in whose row nobody has said or done anything since, passes: `before: "today"` does not hold of it, `passed`
+  does not ask, a turn of her rhythm is over. Sums, counts of all and orders go by the day as before. Beside a condition
+  that looks ahead ("due soon") it stays, so that nothing leaves such a list overnight. The page's code is handed the record
+  without that day, and says "I had 19 Dec in mind" from `source.ideas`.
+- What that changed over the 105 kept projects, on their own day, the next, a week and three weeks later (29 December 2026):
+  figures: 13 of 6,312, each a count of what is late, missed or overdue, each smaller; none became unknown.
+  Lists: 12 of 1,716, each a list of the same kind, shorter; no order moved. `tests/test_own_rules.py` counts it again.
 - **Working days** (`own/workdays.py`) are Monday to Friday without the public holidays of the project's region, from the
   library `holidays` 0.111 (MIT, 5.7 MB unpacked, needs `python-dateutil`, BSD, and `tzdata`; it asks no server). It is
   loaded the first time a page asks, in about 0.2 seconds. While the region is not known no holiday is counted, and the page

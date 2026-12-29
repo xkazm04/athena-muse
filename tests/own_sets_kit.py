@@ -294,6 +294,10 @@ def _records(r: random.Random, today: str, homes: int, visits: int, turns: int) 
             one["asked"] = _near(r, today)
         if was and (held := _was(r, today, fields, turn)):
             one["was"] = held
+        # what is still Athena's alone; its own dice, so that the projects made before stay as they were
+        dice = random.Random(f"{today} {kind} {key} {fields}")
+        if dice.random() < 0.3 and (hers := dice.sample(list(fields), dice.randint(0, len(fields)))):
+            one["source"]["hers"] = hers
         out.append(one)
 
     told = {

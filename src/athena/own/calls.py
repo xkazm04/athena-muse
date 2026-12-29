@@ -225,16 +225,6 @@ def _moved(day: str, by: int) -> str:
     return (date.fromisoformat(day) + timedelta(days=by)).isoformat()
 
 
-def _set_on(r: Rec, f: str) -> str:
-    """The day somebody wrote down what stands in the field now."""
-    day = str((r.get("source") or {}).get("day") or "")[:10]
-    for was in reversed(r.get("was") or []):
-        if was["fields"].get(f) != r.get(f):
-            break
-        day = str(was["day"])[:10]
-    return day
-
-
 class _Page:
     def __init__(
         self,
@@ -287,7 +277,7 @@ class _Page:
                 return False
         said = [f["key"] for f in k.spec["fields"] if f["type"] == "yes_no"]
         said = [f for f in said if r.get(f) in (True, "yes")]
-        if any(_set_on(r, f) == day for f in said) and _set_on(r, day_field) != day:
+        if any(rules.set_on(r, f) == day for f in said) and rules.set_on(r, day_field) != day:
             return False  # a yes said on the very day is its answer, whatever the lists make of it
         if not k.open or k.arranged:
             return True
@@ -360,7 +350,7 @@ class _Page:
             d = r.get(f)
             if f in self.echoes or not isinstance(d, str) or not rules.is_day(d):
                 continue
-            by_hand, late, hers = _set_on(r, f), k.late.get(f, []), self.hers(r, f)
+            by_hand, late, hers = rules.set_on(r, f), k.late.get(f, []), self.hers(r, f)
             answers = bool(k.open or late or passed)
             if by_hand > d or (by_hand == d and not answers and not self._planned(k, r, f)):
                 continue
@@ -386,7 +376,7 @@ class _Page:
         if not self.hers(r, f):
             return False
         same = (x for x in self.records if x["kind"] == r["kind"])
-        return any(rules.is_day(x.get(f)) and _set_on(x, f) < x[f] for x in same)
+        return any(rules.is_day(x.get(f)) and rules.set_on(x, f) < x[f] for x in same)
 
     def _seldom(self, f: Mapping[str, Any], r: Rec) -> bool:
         """Once a week or less: nobody has to hear the evening before of what they do every other day."""
@@ -402,7 +392,7 @@ class _Page:
 
     def _untouched(self, beat: rules.Beat, r: Rec, f: str, turn: str) -> int:
         """How many turns went by since she drafted it, or since there is a page, before the one on `turn`."""
-        since = max(_set_on(r, f), self.began)
+        since = max(rules.set_on(r, f), self.began)
         if beat.once or not since or since >= turn:
             return 0
         n, day = 0, since
@@ -466,27 +456,9 @@ class _Page:
 
 
 def drafted(records: Sequence[PageRecord]) -> dict[str, frozenset[str]]:
-    """Of each record the fields that are still hers alone. A field she guessed is the person's from when they
-    did something in that row while it stood there: who ticks one thing of it has seen the rest."""
-    out: dict[str, frozenset[str]] = {}
-    for r in records:
-        if not r.get("guessed"):
-            continue
-        now, sources = r["fields"], r.get("sources", {})
-        theirs = [g for g in now if sources.get(g, r["source"])["origin"] == "person"]
-        left = frozenset(
-            f
-            for f in r["guessed"]
-            if f in now
-            and not any(
-                was["fields"].get(f) == now[f] and was["fields"].get(g) != now[g]
-                for was in r.get("was", [])
-                for g in theirs
-            )
-        )
-        if left:
-            out[f"{r['kind']}:{r['key']}"] = left
-    return out
+    """Of each record the fields that are still hers alone."""
+    found = {f"{r['kind']}:{r['key']}": rules.drafted(r) for r in records}
+    return {ref: frozenset(fields) for ref, fields in found.items() if fields}
 
 
 def calls(

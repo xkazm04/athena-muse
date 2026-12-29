@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync, readdirSync } from "node:fs";
 import "../../src/athena/pages/frame/rules.js";
-const { beat, days, figures, losses, next, ofRow, passed, shown, stands, unsure, worded } = globalThis.athenaRules;
+const { beat, days, figures, losses, next, ofRow, passed, shown, stands, unsure, worded, idea } = globalThis.athenaRules;
 const MON = "2027-01-11"; // a Monday
 const F = { key: "often", type: "rhythm", last: "seen", next: "fixed", until: "end", paused: "away" };
 const r = (often, more = {}) => ({ kind: "patient", key: "x", often, ...more });
@@ -317,8 +317,35 @@ test("a passed day is asked about once, and never of what comes again", () => {
 });
 test("a row of the wire is read by the day of its last change, not by where it came from first", () => {
   const row = { kind: "exam", key: "law", fields: { left: 60 }, guessed: ["left"], source: { origin: "file", day: "2027-01-04" }, changed: MON, turn: 7, was: [{ day: "2027-01-04", turn: 1, fields: { left: 80 } }] };
-  assert.deepEqual(ofRow(row), { kind: "exam", key: "law", left: 60, assumed: true, source: { from: "file", day: MON, turn: 7 }, was: [{ day: "2027-01-04", turn: 1, fields: { left: 80 } }] });
+  assert.deepEqual(ofRow(row), { kind: "exam", key: "law", left: 60, assumed: true, source: { from: "file", day: MON, turn: 7, hers: ["left"] }, was: [{ day: "2027-01-04", turn: 1, fields: { left: 80 } }] });
   assert.equal(ofRow({ kind: "value", key: "rate", fields: { value: 20 }, source: { origin: "you", day: MON }, changed: MON, turn: 1 }).value, 20);
+});
+test("a day that only she had in mind goes by, and nothing was missed", () => {
+  const row = (key, fields, more = {}) => ofRow({ kind: "task", key, fields: { name: key, due: "2027-01-08", ...fields }, guessed: ["due"], source: { origin: "model", day: "2027-01-04" }, sources: { name: { origin: "person", day: "2027-01-04" } }, changed: "2027-01-04", turn: 1, ...more });
+  const theirs = { guessed: [] };
+  const done = { sources: { name: { origin: "person", day: "2027-01-04" }, done: { origin: "person", day: "2027-01-06" } }, changed: "2027-01-06", was: [{ day: "2027-01-04", turn: 1, fields: { name: "ticked", due: "2027-01-08", done: false } }] };
+  const all = [row("idea", {}), row("said", {}, theirs), row("ticked", { done: true }, done), row("noted", {}, { changed: "2027-01-09" }), row("ahead", { due: "2027-01-12" })];
+  assert.deepEqual(all.filter((r) => idea(r, "due")).map((r) => r.key), ["idea", "ahead"]);
+  const where = (...w) => [{ key: "x", kind: "task", where: w, order: ["due", "name"] }], day = { type: "day" }, words = { type: "words" };
+  const own = (lists) => ({ kinds: [{ key: "task", title: "name", fields: [{ key: "name", ...words }, { key: "due", ...day }, { key: "done", type: "yes_no" }], passed: { day: "due", asks: "Is {title} done?", field: "done" } }], lists, values: [], figures: [{ key: "week", rule: { count: "task", where: [{ field: "due", within_days: -7 }] } }, { key: "late", rule: { count: "task", where: [{ field: "due", before: "today" }] } }, { key: "first", rule: { pick: "least", of: "due", from: "task" } }] });
+  const on = (...w) => shown(own(where(...w)), all, MON, "x").map((r) => r.key);
+  assert.deepEqual(on({ field: "due", before: "today" }), ["noted", "said", "ticked"]);
+  assert.deepEqual(on({ field: "due", before: "day" }), ["noted", "said", "ticked"]);
+  // beside what looks ahead it says "by now", not "missed": nothing leaves such a list overnight
+  assert.deepEqual(on({ any: [{ field: "due", before: "today" }, { field: "due", within_days: 7 }] }), ["idea", "noted", "said", "ticked", "ahead"]);
+  assert.deepEqual(on({ any: [{ field: "due", before: "today" }, { field: "name", is: "ahead" }] }), ["noted", "said", "ticked", "ahead"]);
+  assert.deepEqual(on(), ["idea", "noted", "said", "ticked", "ahead"]); // the order goes by the day all the same
+  const n = figures(own([]), all, MON);
+  assert.deepEqual([n.get("week").value, n.get("late").value, n.get("first").value], [4, 3, "2027-01-08"]);
+  assert.deepEqual(passed(own([]), all, MON), ["task:said"]);
+});
+test("a turn of a rhythm she drafted is over when it is past, and a thing for one day has no day any more", () => {
+  const hers = (more) => ({ ...r(more.often, more), source: { from: "model", day: "2027-01-01", hers: Object.keys(more) } });
+  const at = (r) => [stands(F, r, MON), days(F, r, MON, "2027-01-24", MON)];
+  assert.deepEqual(at(hers({ often: "every 5 days", seen: "2027-01-01" })), [{ state: "today", day: MON }, [MON, "2027-01-16", "2027-01-21"]]);
+  assert.deepEqual(at(hers({ often: "every 4 days", seen: "2027-01-01" })), [{ state: "coming", day: "2027-01-13" }, ["2027-01-13", "2027-01-17", "2027-01-21"]]);
+  assert.deepEqual(at(hers({ often: "tue fri", seen: "2027-01-01" }))[0], { state: "coming", day: "2027-01-12" });
+  assert.deepEqual(at(hers({ often: "once", fixed: "2027-01-08" })), [{ state: "open", idea: "2027-01-08" }, [MON]]);
 });
 test("what leans on a value nobody has told is not known, and never none", () => {
   const own = { kinds: [{ key: "job", title: "what", fields: [{ key: "what", type: "words" }, { key: "hours", type: "number" }, { key: "due", type: "day" }] }], values: [{ key: "most", label: "Most hours", type: "number" }, { key: "end", label: "The end", type: "day" }],
