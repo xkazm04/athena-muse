@@ -35,6 +35,7 @@ const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.str
 /** One read of the daemon, shared by whatever shows it; a second load while one is out waits for it. */
 export function createRead<T>(fetch: () => Promise<T>): UseBoundStore<StoreApi<ReadStore<T>>> {
   let out: Promise<void> | null = null;
+  let puts = 0;
   return create<ReadStore<T>>()((set, get) => ({
     state: "idle",
     value: null,
@@ -42,9 +43,11 @@ export function createRead<T>(fetch: () => Promise<T>): UseBoundStore<StoreApi<R
     load: () => {
       if (out) return out;
       if (get().value === null) set({ state: "loading" });
+      const at = puts;
       out = (async () => {
         try {
           const value = (await fetch()) ?? null;
+          if (at !== puts) return; // what came another way meanwhile is newer than this answer
           const was = get();
           if (was.state !== "ready" || was.problem || !same(was.value, value)) set({ state: "ready", value, problem: "" });
         } catch (e) {
@@ -55,9 +58,14 @@ export function createRead<T>(fetch: () => Promise<T>): UseBoundStore<StoreApi<R
       })();
       return out;
     },
-    put: (value) => set({ state: "ready", value, problem: "" }),
+    put: (value) => {
+      puts += 1;
+      const was = get();
+      if (was.state !== "ready" || was.problem || !same(was.value, value)) set({ state: "ready", value, problem: "" });
+    },
     reset: () => {
       out = null;
+      puts += 1;
       set({ state: "idle", value: null, problem: "" });
     },
   }));

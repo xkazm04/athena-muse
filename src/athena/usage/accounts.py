@@ -32,7 +32,7 @@ from athena.contracts import (
     UsageAccountState,
     UsageSignIn,
 )
-from athena.engine import EngineError
+from athena.engine import EngineError, sign_in
 from athena.engine.claude_code import ClaudeCodeEngine
 from athena.engine.cli import CliCall
 from athena.errors import ApiError
@@ -56,10 +56,17 @@ NOT_INSTALLED = "Claude Code is not on this computer."
 
 
 class Accounts:
-    def __init__(self, store: Store, data_dir: Path | None, programs: Programs | None = None) -> None:
+    def __init__(
+        self,
+        store: Store,
+        data_dir: Path | None,
+        programs: Programs | None = None,
+        changed: Callable[[], None] | None = None,
+    ) -> None:
         self._store, self._data_dir = store, data_dir
         self.programs = programs or Programs()
         self.local_only = LocalOnly(Settings(store))
+        self._changed = changed  # tells the windows at once, where it cannot wait for the next round
         self._writing = threading.Lock()  # one change of the list at a time; reading never waits for it
         self._looked: dict[str, datetime] = {}  # when each was last asked about; a new start asks again
         self._news = False  # something changed that no window was told of yet
@@ -132,10 +139,12 @@ class Accounts:
             return "unknown", None, None
         argv = [program, "auth", "status", "--json"]
         try:
-            said = first_object(ask(self.programs.run, argv, claude_env(folder), self.local_only).stdout)
+            said = ask(self.programs.run, argv, claude_env(folder), self.local_only)
         except EngineError:
             return "unknown", None, None
-        return read_status(said)
+        if not self.local_only.is_set():  # Settings shows the same answer, without asking for it again
+            sign_in.remember("claude_code", program, sign_in.claude_said(said), folder)
+        return read_status(first_object(said.stdout))
 
     def _keep(self, account_id: str, state: UsageAccountState, email: str | None, plan: str | None) -> None:
         with self._store.tx() as db:
@@ -260,14 +269,22 @@ class Accounts:
             started = self.programs.launch(call, self._closed(account_id))
         if not started:
             self._look(account_id)
+            self._tell()
         return {"started": started, "command": by_hand(folder)}
 
     def _closed(self, account_id: str) -> Callable[[], None]:
         def closed() -> None:
             with contextlib.suppress(ApiError):  # removed meanwhile
                 self._look(account_id)
+                self._tell()
 
         return closed
+
+    def _tell(self) -> None:
+        """A sign-in has ended: the windows read again now, and the next round has nothing more to say."""
+        if self._changed is not None:
+            self.take_news()
+            self._changed()
 
     def remove(self, account_id: str) -> None:
         if account_id == DEFAULT_ID:

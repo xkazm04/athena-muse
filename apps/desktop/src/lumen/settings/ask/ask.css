@@ -653,6 +653,10 @@
   display: flex;
   flex-direction: column;
   gap: 14px;
+}
+
+/* with the page it comes in the page's own entrance, once; back from a part nothing else brings it */
+[data-lumen] .lm-set-ask[data-back] > .lm-set-ask__under {
   animation: lm-set-comes 0.4s var(--lm-home-ease) backwards;
 }
 
@@ -1236,7 +1240,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-lumen] :is(.lm-set-ask__under, .lm-set-whole, .lm-set-best, .lm-set-part, .lm-set-near, .lm-set-row[data-told] b, .lm-set-about > div) {
+  [data-lumen] :is(.lm-set-ask[data-back] > .lm-set-ask__under, .lm-set-whole, .lm-set-best, .lm-set-part, .lm-set-near, .lm-set-row[data-told] b, .lm-set-about > div) {
     animation: none;
   }
 

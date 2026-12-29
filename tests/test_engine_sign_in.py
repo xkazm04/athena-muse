@@ -5,17 +5,21 @@ account detail or key the program prints reaches what Athena shows."""
 from __future__ import annotations
 
 import json
+import threading
+import time
 from collections.abc import Callable, Iterator
 from typing import Any
 
 import pytest
 from starlette.testclient import TestClient
 
+from athena.app import Daemon
 from athena.connectors.seal import MemorySeal
 from athena.engine import PLANNED, EngineError, options, plan_sign_in, sign_in
 from athena.engine.cli import CliCall, CliResult
 from athena.engine.sign_in import CLAUDE_SIGNED_OUT, CODEX_KEY, CODEX_SIGNED_OUT, MUSE_UNREAD, read
 from athena.keys import KeyStore
+from settings_kit import heard
 
 EMAIL = "someone@example.test"
 SIGNED_IN = {
@@ -233,6 +237,113 @@ def test_signing_out_shows_in_settings_and_no_account_detail_does(
     assert (
         EMAIL not in view.text and "Someone's Org" not in view.text and "max" not in json.dumps(claude_code)
     )
+
+
+OUT = {"loggedIn": False, "authMethod": "none"}
+
+
+def soon(true: Callable[[], bool]) -> bool:
+    until = time.monotonic() + 5
+    while not true() and time.monotonic() < until:
+        time.sleep(0.005)
+    return true()
+
+
+class Held(Fake):
+    """Claude Code, signed out by now, that answers only once it is let."""
+
+    def __init__(self) -> None:
+        super().__init__(json.dumps(OUT), code=1)
+        self.let = threading.Event()
+
+    def __call__(self, call: CliCall) -> CliResult:
+        self.calls.append(call)
+        assert self.let.wait(5)
+        return CliResult(self.stdout.splitlines(), self.stderr, self.code)
+
+
+@pytest.fixture
+def old(monkeypatch: pytest.MonkeyPatch, client: TestClient) -> Iterator[Held]:
+    """Settings were read while signed in; since then the person signed out elsewhere."""
+    on_path(monkeypatch, "claude")
+    sign_in.RUNNER = claude(SIGNED_IN)
+    client.get("/settings")
+    key = ("claude_code", "/bin/claude", "")
+    at, found = sign_in._kept[key]
+    sign_in._kept[key] = (at - sign_in.BEHIND_S, found)
+    program = Held()
+    sign_in.RUNNER = program
+    yield program
+    program.let.set()
+    assert soon(lambda: not sign_in._asking)
+
+
+def shown(answer: Any) -> str:
+    return next(str(o["sign_in"]) for o in answer.json()["engines"] if o["id"] == "claude_code")
+
+
+def test_settings_shows_what_is_kept_and_tells_the_windows_when_it_is_another(
+    client: TestClient, daemon: Daemon, old: Held
+) -> None:
+    told = heard(daemon)
+    assert shown(client.get("/settings")) == "signed_in"  # the program has not answered yet
+    assert shown(client.get("/settings")) == "signed_in"
+    assert soon(lambda: len(old.calls) == 1) and not told  # asked once, however often Settings is read
+    old.let.set()
+    assert soon(lambda: bool(told))
+    assert [e["type"] for e in told] == ["engine"]
+    assert shown(client.get("/settings")) == "signed_out"
+    assert len(old.calls) == 1
+
+
+def test_a_change_of_settings_neither_waits_for_a_program_nor_starts_one(
+    client: TestClient, old: Held
+) -> None:
+    key = ("claude_code", "/bin/claude", "")
+    at, found = sign_in._kept[key]
+    sign_in._kept[key] = (at - sign_in.FRESH_S, found)  # older than any asker takes unasked
+    for path, body in (
+        ("/settings/local-only", {"local_only": True}),
+        ("/settings/look", {"theme": "dark"}),
+        ("/settings/manner", {"length": "brief"}),
+    ):
+        answer = client.post(path, json=body)
+        assert answer.status_code == 200 and shown(answer) == "signed_in"
+    assert not old.calls
+
+
+def test_the_same_answer_tells_no_window(client: TestClient, daemon: Daemon, old: Held) -> None:
+    told = heard(daemon)
+    old.stdout, old.code = json.dumps(SIGNED_IN), 0
+    old.let.set()
+    client.get("/settings")
+    assert soon(lambda: len(old.calls) == 1 and not sign_in._asking)
+    assert not told
+
+
+def test_a_sign_in_in_the_app_meanwhile_stands_over_the_older_question(
+    client: TestClient, daemon: Daemon, old: Held
+) -> None:
+    told = heard(daemon)
+    client.get("/settings")
+    assert soon(lambda: len(old.calls) == 1)
+    sign_in.remember("claude_code", "/bin/claude", sign_in.SignIn("signed_in", plan="max"))
+    old.let.set()
+    assert soon(lambda: not sign_in._asking)
+    assert shown(client.get("/settings")) == "signed_in" and not told
+
+
+def test_what_the_program_said_is_never_logged(
+    client: TestClient, old: Held, caplog: pytest.LogCaptureFixture
+) -> None:
+    def breaks(*_: object) -> CliResult:
+        raise ValueError(EMAIL)
+
+    sign_in.RUNNER = breaks
+    client.get("/settings")
+    assert soon(lambda: "was not read (ValueError)" in caplog.text and not sign_in._asking)
+    assert EMAIL not in caplog.text
+    assert shown(client.get("/settings")) == "signed_in"  # and it is asked again at the next look
 
 
 def _never(_: CliCall) -> CliResult:

@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import os
 import re
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Protocol
@@ -27,6 +27,7 @@ if TYPE_CHECKING:
 
     from athena.app import Daemon
     from athena.engine.cli import Runner
+    from athena.engine.sign_in import SignIn
 
 DEFAULT_MODEL = "muse-spark-1.3"
 DEFAULT_BASE_URL = "https://api.meta.ai/v1"
@@ -378,10 +379,12 @@ def _readiness(engine_id: EngineId, keys: KeyStore, local_only: bool) -> tuple[E
     return "not_installed", NOT_INSTALLED[engine_id]
 
 
-def plan_sign_in(engine_id: EngineId) -> tuple[PlanSignIn, str | None]:
+def plan_sign_in(
+    engine_id: EngineId, ask: Callable[[EngineId, str], SignIn] | None = None
+) -> tuple[PlanSignIn, str | None]:
     """Whether a plan engine's program is signed in, and why not in plain words (ADR 0095): asked of the
-    program on this computer (`sign_in.py`), never of the network. `unknown`, with the reason, for a
-    planned engine, a program not on PATH, or one that cannot say."""
+    program on this computer (`sign_in.py`: `ask`, else `status`), never of the network. `unknown`, with
+    the reason, for a planned engine, a program not on PATH, or one that cannot say."""
     from athena.engine import sign_in
     from athena.engine.cli import which
 
@@ -393,15 +396,17 @@ def plan_sign_in(engine_id: EngineId) -> tuple[PlanSignIn, str | None]:
             "unknown",
             f"{LABELS[engine_id]} is not installed here, so it cannot say whether it is signed in",
         )
-    found = sign_in.status(engine_id, program)
+    found = (ask or sign_in.status)(engine_id, program)
     return found.state, found.reason
 
 
-def options(keys: KeyStore, *, local_only: bool = False) -> list[EngineOption]:
+def options(
+    keys: KeyStore, *, local_only: bool = False, ask: Callable[[EngineId, str], SignIn] | None = None
+) -> list[EngineOption]:
     """Every engine as Settings offers it, read without calling one: a key on file, a program on PATH,
     a rule that refuses it (local-only, an address off its manifest), its manifest as declared (ADR
-    0034), and for a plan engine whether its program says it is signed in (ADR 0095). Whether the key
-    works, or a local server runs, is the probe's."""
+    0034), and for a plan engine whether its program says it is signed in (ADR 0095; `ask` as in
+    `plan_sign_in`). Whether the key works, or a local server runs, is the probe's."""
     from athena.codes import sentence
     from athena.engine.manifest import CAPABILITIES, manifest
 
@@ -425,7 +430,7 @@ def options(keys: KeyStore, *, local_only: bool = False) -> list[EngineOption]:
             if (code := sentence(reason)) is not None:  # its words in the reader's language
                 option["reason_code"] = code
         if m.auth == "cli_sign_in":  # whether its program is signed in is read by its program
-            state, why = plan_sign_in(engine_id)
+            state, why = plan_sign_in(engine_id, ask)
             option["sign_in"] = state
             if why is not None:
                 option["sign_in_reason"] = why

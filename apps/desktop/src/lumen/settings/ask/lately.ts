@@ -38,6 +38,7 @@ export function noticed(kept: Kept, all: readonly Control[], now: number): Kept 
   const seen = { ...kept.seen };
   let changes = kept.changes.filter((c) => now - c.at < LATELY_MS);
   let news = changes.length !== kept.changes.length;
+  if (!news) changes = kept.changes; // the same ones: who shows them is not drawn again for what was only seen
   for (const c of all) {
     const is = mark(c);
     if (is === null || seen[c.id] === is) continue;
@@ -46,7 +47,7 @@ export function noticed(kept: Kept, all: readonly Control[], now: number): Kept 
     news = true;
     if (before === undefined) continue; // seen for the first time: that is no change
     const known = changes.find((x) => x.id === c.id);
-    changes = changes.filter((x) => x.id !== c.id);
+    if (known) changes = changes.filter((x) => x.id !== c.id);
     const from = known?.from ?? before;
     if (from !== is) changes = [{ id: c.id, from, at: now }, ...changes].slice(0, LATELY_MAX);
   }

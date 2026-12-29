@@ -1,7 +1,7 @@
 // All of Settings by name, under the question: six threads, a bead on each for what stands together. A bead that glows
 // waits for the person, a lit ring is not as she comes. What is behind a name is told when it is pointed at.
 
-import { type FocusEvent, type PointerEvent, useLayoutEffect, useRef, useState } from "react";
+import { type FocusEvent, memo, type PointerEvent, useLayoutEffect, useRef, useState } from "react";
 import { andList } from "../../locale/format";
 import { t } from "../../locale/t";
 import { type Control, type Group, GROUPS, needing, type Shelf, shelvesOf, unusual } from "./model";
@@ -56,7 +56,7 @@ function useFit(controls: readonly Control[], lit: boolean) {
 }
 
 /** Beside an answer only the six names stay, and how much of what fits is in each. */
-export function Everything({ controls, lit, deep }: { controls: readonly Control[]; lit: readonly Control[] | null; deep: Deep }) {
+export const Everything = memo(function Everything({ controls, lit, deep }: { controls: readonly Control[]; lit: readonly Control[] | null; deep: Deep }) {
   const [nav, fit] = useFit(controls, lit !== null);
   const [told, tell] = useState("");
   const [at, setAt] = useState<Group | null>(null);
@@ -115,4 +115,4 @@ export function Everything({ controls, lit, deep }: { controls: readonly Control
       )}
     </nav>
   );
-}
+});
