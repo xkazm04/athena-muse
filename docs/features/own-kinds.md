@@ -50,6 +50,9 @@ three weeks, whatever is entered in between, and says what it leaves out. Under 
 - What that changed over the 105 kept projects, on their own day, the next, a week and three weeks later (29 December 2026):
   figures: 13 of 6,312, each a count of what is late, missed or overdue, each smaller; none became unknown.
   Lists: 12 of 1,716, each a list of the same kind, shorter; no order moved. `tests/test_own_rules.py` counts it again.
+- **A number that comes out of a division is said shorter** (`own/spoken.py`, `OwnFigureValue.said`; [the rule](pages.md)): "13
+  weeks left" for 13.57. Her conversation, a report, another program and a delivery say `said`, with "about" before it where it is not exact. `value`
+  stays exact, and no rule reads `said`.
 - **Working days** (`own/workdays.py`) are Monday to Friday without the public holidays of the project's region, from the
   library `holidays` 0.111 (MIT, 5.7 MB unpacked, needs `python-dateutil`, BSD, and `tzdata`; it asks no server). It is
   loaded the first time a page asks, in about 0.2 seconds. While the region is not known no holiday is counted, and the page

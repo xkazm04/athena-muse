@@ -1,4 +1,4 @@
-// How a figure is said that was signed without `round`: "13 weeks left" for 13.57. The daemon's twin is `pages/spoken.py`; both are held to the
+// How a figure is said that was signed without `round`: "13 weeks left" for 13.57. The daemon's twin is `own/spoken.py`; both are held to the
 // table `tests/pages/spoken.json`. A plain script: it sets `globalThis.athenaSpoken`.
 //
 // Only what comes out of a division and is counted in whole ones (weeks, evenings, people, pieces) is rounded. What somebody entered stands as they entered it, and money and

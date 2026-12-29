@@ -354,7 +354,7 @@ export interface OwnFigureValue {
   why_code?: Phrase;
   /** the sentence of `states` for what it is now, {n} still in it; `says` is the signed one */
   in_words?: string;
-  /** when it is said with fewer digits than it has (`pages/spoken.py`) */
+  /** when it is said with fewer digits than it has (`own/spoken.py`) */
   said?: OwnFigureSaid;
   /** a total as it was told, on `day`; `since` is what came to it in single entries */
   told?: number;
@@ -6806,6 +6806,8 @@ export interface HostFigure {
   label: string;
   /** null: no reading yet */
   value: number | null;
+  /** what goes before a value that is not exact ("about ") */
+  about?: string;
   unit?: string;
 }
 

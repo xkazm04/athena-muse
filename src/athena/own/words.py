@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, Any
 
 from athena import clock
 from athena.contracts import HostBlock, HostFigure, OwnFigureValue, OwnListed, OwnSet, PageRecord
-from athena.own import figures, kinds, sets
+from athena.own import figures, kinds, sets, spoken
 from athena.own.past import day_of
 
 if TYPE_CHECKING:
@@ -104,6 +104,11 @@ def _state(words: str, n: Any) -> str:
     return words.replace("{n}", said(_plus(n)))
 
 
+def _number(f: OwnFigureValue) -> Any:
+    """The number as it is said; the exact one only where nothing shorter holds."""
+    return f["said"]["n"] if "said" in f else f.get("value")
+
+
 def _why(f: OwnFigureValue) -> str:
     from athena.codes import english
 
@@ -121,10 +126,11 @@ def blocks(h: Held) -> list[HostBlock]:
         for f in h.figures:
             if f["key"] != spec["key"]:
                 continue
-            of, value = f.get("of"), f.get("value")
+            of, value = f.get("of"), _number(f)
+            about = {"about": f["said"]["about"]} if f.get("said", {}).get("about") else {}
             label = h.named.get(_target(h, f), of) if of else ""
             if isinstance(value, int | float) and not isinstance(value, bool):
-                numbers.append({"label": label or "", "value": value, **unit})  # type: ignore[typeddict-item]
+                numbers.append({"label": label or "", **about, "value": value, **unit})  # type: ignore[typeddict-item]
             else:
                 rows.append(f"{label}: {said(value) or _why(f)}" if label else said(value) or _why(f))
             if "in_words" in f:
@@ -165,9 +171,14 @@ def filled(
             f"{said(value)} {unit}" if value is not None and re.fullmatch("[A-Z]{3}", unit) else said(value)
         )
 
+    language = own.get("language", "") if own else ""
+    for f in now:  # the word for "about" goes before a bare number, once
+        if "said" in f:
+            near = f["said"]
+            sentence = spoken.put(sentence, f["id"], said(near["n"]), bool(near["about"]), language)
     by = {f["id"]: as_said(f["key"], f.get("value")) or "not known" for f in now}
     by |= {
-        f"in_words:{f['id']}": _state(f["in_words"], as_said(f["key"], _plus(f.get("value"))))
+        f"in_words:{f['id']}": _state(f["in_words"], as_said(f["key"], _plus(_number(f))))
         if f.get("in_words")
         else by[f["id"]]
         for f in now
@@ -186,25 +197,27 @@ def lines(h: Held) -> list[str]:
     for b in blocks(h):
         out += ["", f"{b['title']}:"]
         for f in b["figures"]:
-            number = f"{said(f['value'])} {f.get('unit', '')}".strip()
+            number = f"{f.get('about', '')}{said(f['value'])} {f.get('unit', '')}".strip()
             out.append(f"- {f['label']}: {number}" if f["label"] else f"- {number}")
         out += [f"- {r}" for r in b["rows"]]
     return out
 
 
-def answer(h: Held) -> tuple[str, float, str, int] | None:
-    """(its label, the number, its unit, how many records are behind it) of the figure or list that answers
-    the page's question; without a page the first figure that is known. None when none is a number."""
-    found: list[tuple[str, tuple[str, float, str, int]]] = []
+def answer(h: Held) -> tuple[str, float, str, int, str] | None:
+    """(its label, the number as it is said, its unit, how many records are behind it, what goes before a
+    number that is not exact) of the figure or list that answers the page's question; without a page the first
+    figure that is known. None when none is a number."""
+    found: list[tuple[str, tuple[str, float, str, int, str]]] = []
     for spec in h.own["figures"]:
         f = next((x for x in h.figures if x["id"] == spec["key"]), None)
-        v = f.get("value") if f else None
+        v = _number(f) if f else None
         if f and isinstance(v, int | float) and not isinstance(v, bool):
-            found.append((spec["key"], (spec["label"], v, spec.get("unit", ""), len(f["records"]))))
+            about = f["said"]["about"] if "said" in f else ""
+            found.append((spec["key"], (spec["label"], v, spec.get("unit", ""), len(f["records"]), about)))
     for x, now in zip(h.own["lists"], h.lists, strict=True):
         if x["key"] == h.answer:
             n = len(now.get("days", now["records"]))
-            found.append((x["key"], (x["label"], n, "", len(now["records"]))))
+            found.append((x["key"], (x["label"], n, "", len(now["records"]), "")))
     if not found:
         return None
     return dict(reversed(found)).get(h.answer) or found[0][1]
