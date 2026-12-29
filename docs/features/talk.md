@@ -23,7 +23,7 @@ runs on it, and the first meeting on the same parts.
 | Kind | What hangs there | Understood without a model |
 |---|---|---|
 | `one` | cards, one of them may be her pick; one that cannot be taken says why | the card's words, its number, "the first" |
-| `several` | cards to mark, "That is all" | several names at once, "everything except ...", "that is all" |
+| `several` | cards to mark, "That is all" | several names at once, "everything except ...", "that is all"; far more words than the names it holds are read whole and mark nothing |
 | `scale` | 2 or more stops between two ends | "more towards ...", "in the middle", a number |
 | `compare` | two things, and "no difference" | either one, "no difference" |
 | `day` | a month | "next Friday", "in two weeks", a date |

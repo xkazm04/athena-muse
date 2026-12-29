@@ -136,6 +136,12 @@ function several(s: Sentence, kind: Extract<Kind, { as: "several" }>): Reading |
   return { as: "mark", ids, out, all: !!all || (WHOLE.test(s.t) && !out.length) };
 }
 
+/** So many words may stand beside the names of the cards they mark. With more of them they tell something, and marking a card
+ *  would lose the rest of it. */
+const BESIDE = 7;
+const tellsMore = (s: Sentence, kind: Kind, r: Reading | null): boolean =>
+  r?.as === "mark" && s.words.length > [...r.ids, ...r.out].reduce((n, id) => n + sentence(optionOf(kind, id)?.title ?? "").words.length, BESIDE);
+
 const TOWARDS = / (?:more|closer|nearer|rather|towards|toward|leaning|lean|اقرب|اكثر|اميل) /;
 const MORE = phrases("more, a bit more, a little more, higher, further, اكثر, اكثر قليلا");
 const LESS = phrases("less, a bit less, a little less, lower, not so much, اقل, اقل قليلا");
@@ -247,6 +253,7 @@ export function readAnswer({ text, step, draft, offered, today }: Heard): Readin
             : kind.as === "yes"
               ? yes(s, kind, draft)
               : null;
+  if (step.own && tellsMore(s, kind, found)) return { as: "loose" };
   if (found) return found.as === "value" && found.value.as === "one" && optionOf(kind, found.value.id)?.closed !== undefined ? { ...found, sure: false } : found;
   if (reasoning) return { as: "loose" };
   // "yes" and "go on" take what is marked or moved to; where nothing is, she asks which
