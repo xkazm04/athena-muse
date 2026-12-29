@@ -10,6 +10,7 @@ import { finder } from "../../lib/find";
 import { NAME_MAX, type SpaceSummary } from "../../lib/contract";
 import { byUse, isClosed, reasonOf, usedAt, useMain } from "../../main/store";
 import { t } from "../locale/t";
+import { ManyStart } from "../many/ManyStart";
 import { AdoptStart } from "../openwork/onboard";
 import { usePrompts, useStageHead } from "../shell/api";
 import { PanelGrid } from "../shell/Panel";
@@ -147,6 +148,7 @@ export function ProjectsPlace() {
         },
         // only while there is one (or the list was refused): nothing is shown when there are none
         ...(unfinished.items.length || unfinished.problem ? [unfinishedPanel(unfinished)] : []),
+        { id: "many", title: t("many.start.title"), span: 4, rows: 2, focusable: false, state: "ready", body: <ManyStart /> },
         { id: "adopt", title: t("openwork.adopt.title"), span: 4, rows: 2, focusable: false, state: "ready", body: <AdoptStart full={full} /> },
         // under hundreds nobody would scroll to what stands last
         ...(many ? [core, everywhere, ...foldedOnes, ...shown] : [...shown.slice(0, open.length), ...foldedOnes, ...shown.slice(open.length), core, everywhere]),

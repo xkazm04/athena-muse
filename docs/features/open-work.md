@@ -34,6 +34,35 @@ With an engine in the cloud, what she read is sent to it; the panel says so befo
 It is fenced as data (`taint.FENCES`), the call offers no tools, and its answer is a roadmap the person
 reads and signs.
 
+## All the projects at once
+
+Under way ([ADR 0189](../adr/0189-all-the-persons-projects-come-in-through-one-list-they-check.md), `athena.many`,
+`lumen/many`): the look and the list are built; making projects of what is ticked is not, so the list has no button for
+it yet.
+
+On the projects page **All your projects at once** takes the folder the person's projects lie in (`POST /many {path}`)
+and opens the list (`#projects/all`). She looks one level down, and one further where a folder only holds others, with
+code and no model. The reader above reads the documents, under the same never-read rules; of all other files only name,
+size and day are seen. Nothing is written there, no program a folder's settings name is started, and a folder whose name
+says it holds keys or passwords is not opened.
+
+| Group | When | Ticked |
+| --- | --- | --- |
+| Going on | something happened in the last 45 days | yes |
+| Asleep | nothing did | no |
+| Probably finished | its description, the name of its last version or its newest file says so, and 14 quiet days | no |
+
+Each project has a name in words, one line (from its README, else what its files are), the day something last happened,
+and how much is open (files changed since its last version, and what its own documents list as to do). Parts that belong
+together by their names stand as one, marked as a guess. One press moves a project to another group, renames it, joins it
+to another or leaves it out (`POST /many/change`), and this stays when the same folder is looked at again. **Left out**
+says how many and why: copies, copies for safety, somebody else's, put there once, what programs keep, nothing to read,
+empty, leading elsewhere, never opened, not looked at in time.
+
+The list is shown after at most 50 seconds, with what was not reached named. On forty invented projects
+(`tests/many_kit.py`), one of them with 20,000 files, the look takes about one second and 37 fall into the group their
+story says. The three missed: a garden that sleeps for the winter, and two that ended without a sign.
+
 ## The onboarding
 
 A build-up (`buildup/adopt.py`), one question at a time, each answered already from what she read: what the

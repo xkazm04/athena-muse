@@ -58,7 +58,7 @@ const SETUP_FIRST = "engine";
 const AT_HOME = { middle: <Distance />, before: <Ways />, after: <Company /> };
 
 /** The views Lumen draws as a place rather than a project's phase, the setup or a build-up (ADR 0099). */
-type PlaceRoute = Extract<Route, { view: "home" | "projects" | "project" | "core" | "memory" | "athena" | "lab" | "avatar" }>;
+type PlaceRoute = Extract<Route, { view: "home" | "projects" | "many" | "project" | "core" | "memory" | "athena" | "lab" | "avatar" }>;
 
 /** The place a route opens, or null when it is not a place (ADR 0099): core and a project's memory are one
  *  place. */
@@ -66,6 +66,7 @@ export function placeOf(route: Route): PlaceKey | null {
   switch (route.view) {
     case "home":
     case "projects":
+    case "many":
     case "project":
     case "lab":
     case "avatar":

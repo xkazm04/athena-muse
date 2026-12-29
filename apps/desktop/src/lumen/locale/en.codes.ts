@@ -631,6 +631,18 @@ export const codes = {
   "codes.openwork.draft.folder": "Its roadmap comes from reading its folder, when you adopted it.",
   "codes.openwork.draft.has": "It has a roadmap already. Change it in place.",
   "codes.openwork.draft.failed": "She could not draft a roadmap: {reason}",
+  // many
+  "codes.many.path": "Give the folder's full path.",
+  "codes.many.missing": "There is no folder at that path.",
+  "codes.many.wide": "That folder holds everything on this computer. Choose the one your projects lie in.",
+  "codes.many.data": "Athena keeps her own data there. Choose the folder your projects lie in.",
+  "codes.many.one": "That folder is one project by itself. Choose the folder it lies in, beside the others.",
+  "codes.many.slow": "That folder did not answer in time. If it is on another computer, turn that on first.",
+  "codes.many.broke": "The look broke off. Try again.",
+  "codes.many.busy": "She is still looking. Wait until she is done, or stop her.",
+  "codes.many.gone": "The list has changed meanwhile. Here it is as it stands now.",
+  "codes.many.name": "Give it a name.",
+  "codes.many.never": "She does not open that folder.",
   // runs
   "codes.runs.no_folder": "Athena has no data folder to work in.",
   "codes.runs.local_only": "Local-only is on, and a coding agent sends your code to its provider.",

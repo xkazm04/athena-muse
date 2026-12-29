@@ -50,6 +50,7 @@ from athena.intake import routes as routes_intake
 from athena.keys import KeyStore
 from athena.lab import routes as routes_lab
 from athena.links import routes as routes_links
+from athena.many import routes as routes_many
 from athena.needs import asks as need_asks
 from athena.needs import detail as need_detail
 from athena.needs import lifecycle as needs
@@ -147,6 +148,7 @@ def create_app(daemon: Daemon, token: str, origins: tuple[str, ...] = APP_ORIGIN
         *routes_standing.routes(daemon),
         *routes_partner.routes(daemon),  # the conversation outside any project
         *routes_openwork.routes(daemon),
+        *routes_many.routes(daemon),
         *routes_runs.routes(daemon),
         *routes_people.routes(daemon),  # ADR 0066: a project shared with other people
         *routes_links.routes(daemon),  # connected apps (spark llm-tooling-wiring)

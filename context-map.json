@@ -1616,7 +1616,21 @@
         "tests/test_runs_output.py",
         "tests/test_runs_own_tests.py",
         "tests/test_runs_slept.py",
-        "tests/test_runs_waiting.py"
+        "tests/test_runs_waiting.py",
+        "apps/desktop/src/lumen/many/ManyPlace.tsx",
+        "apps/desktop/src/lumen/many/ManyStart.tsx",
+        "apps/desktop/src/lumen/many/Row.tsx",
+        "apps/desktop/src/lumen/many/data.ts",
+        "apps/desktop/src/lumen/many/icons.tsx",
+        "apps/desktop/src/lumen/many/many.css",
+        "apps/desktop/src/lumen/many/many.test.tsx",
+        "apps/desktop/src/lumen/many/words.ts",
+        "src/athena/many/__init__.py",
+        "src/athena/many/checklist.py",
+        "src/athena/many/look.py",
+        "src/athena/many/routes.py",
+        "tests/many_kit.py",
+        "tests/test_many.py"
       ],
       "entry_points": [
         "src/athena/openwork/__init__.py",
@@ -2213,6 +2227,7 @@
         "src/athena/codes/detail.py",
         "src/athena/codes/develop.py",
         "src/athena/codes/engines.py",
+        "src/athena/codes/many.py",
         "src/athena/codes/needs.py",
         "src/athena/codes/openwork.py",
         "src/athena/codes/refusals.py",
@@ -2225,6 +2240,7 @@
         "src/athena/contracts/__init__.py",
         "src/athena/contracts/base.py",
         "src/athena/contracts/events.py",
+        "src/athena/contracts/many.py",
         "src/athena/contracts/reach.py",
         "src/athena/contracts/routes.py",
         "src/athena/contracts/tidy.py",
@@ -3257,7 +3273,9 @@
         "apps/desktop/src/theme/seal.css",
         "apps/desktop/src/theme/tokens.css",
         "apps/desktop/src/lumen/locale/ar.talk.ts",
-        "apps/desktop/src/lumen/locale/en.talk.ts"
+        "apps/desktop/src/lumen/locale/en.talk.ts",
+        "apps/desktop/src/lumen/locale/ar.many.ts",
+        "apps/desktop/src/lumen/locale/en.many.ts"
       ],
       "entry_points": [
         "apps/desktop/src/lumen/locale/t.ts",

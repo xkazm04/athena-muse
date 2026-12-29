@@ -9263,6 +9263,155 @@ export interface LabRounds {
   rounds: LabRound[];
 }
 
+// === src/athena/contracts/many.py
+// Group `many`: every project that lies in one folder, seen in one look (ADR 0189).
+
+/** Something happened in the last so many days: going on. Longer ago: asleep. */
+export const MANY_GOING_DAYS = 45;
+/** Going on, asleep, or probably finished. */
+export type ManyGroup = "going" | "asleep" | "done";
+/** What the group rests on: the dates of the folder alone, what she took for a sign of its end, or the person. */
+export type ManyBy = "dates" | "guess" | "you";
+/** The sign: its README says so, its last version is named as one that ends something, or its newest file is. */
+export type ManySign = "readme" | "version" | "file";
+/**
+ * Why a second folder stands with a project: the same thing copied, a second place where it is worked on,
+ * the other half of one thing by its name (her guess), or the person put them together.
+ */
+export type ManyWith = "copy" | "working" | "half" | "you";
+/** Why a folder is not in the list. */
+export type ManyLeftKind =
+  /** a copy of a project that is in the list, or a second working place of one */
+  | "copy"
+  /** a copy kept for safety, by its name */
+  | "backup"
+  /** somebody else's work, brought here */
+  | "others"
+  /** files that were put there in one go and never changed since */
+  | "once"
+  /** what programs keep for themselves */
+  | "machine"
+  /** nothing in it that she could read */
+  | "nothing"
+  | "empty"
+  /** a link that leads out of the folder */
+  | "elsewhere"
+  /** its name says it holds keys or passwords: never opened */
+  | "private"
+  /** not looked at in time */
+  | "late"
+  /** the person left it out */
+  | "you";
+export type ManyState = "none" | "looking" | "ready" | "problem";
+
+/** What the files of a folder are, counted. */
+export interface ManyMadeOf {
+  texts: number;
+  tables: number;
+  slides: number;
+  pictures: number;
+  code: number;
+}
+
+/** A folder that stands with a project. */
+export interface ManyPart {
+  folder: string;
+  name: string;
+  why: ManyWith;
+}
+
+export interface ManyProject {
+  id: string;
+  name: string;
+  /** inside the folder that was looked over, with forward slashes */
+  folder: string;
+  /** What it is, in the words of its own README or manifest; omitted when it has none. */
+  line?: string;
+  /** what its files are, when nothing says what it is */
+  made_of?: ManyMadeOf;
+  /** the name of the file changed last, beside `made_of` */
+  newest?: string;
+  /** when something last happened in it, by its own dates */
+  last: string;
+  /** files changed since its last version */
+  unsaved: number;
+  /** what its own documents list as still to do */
+  listed: number;
+  group: ManyGroup;
+  by: ManyBy;
+  /** with `by` guess */
+  sign?: ManySign;
+  /** Athena should look after it */
+  ticked: boolean;
+  parts: ManyPart[];
+  /** its history of versions cannot be read; the dates are its files' */
+  unread?: true;
+  /** it is a project of Athena's already */
+  space_id?: string;
+}
+
+export interface ManyName {
+  folder: string;
+  name: string;
+}
+
+/** What is not in the list, for one reason. */
+export interface ManyLeft {
+  kind: ManyLeftKind;
+  n: number;
+  /** at most MANY_NAMES_MAX of them */
+  names: ManyName[];
+}
+/** How many names one reason carries. */
+export const MANY_NAMES_MAX = 60;
+
+/**
+ * GET /many: the last look, and the list as the person left it. POST /many looks over a folder,
+ * POST /many/stop ends a look with what is there, DELETE /many forgets the list.
+ */
+export interface Many {
+  state: ManyState;
+  /** the folder looked over, as the person named it */
+  folder?: string;
+  /** when it was looked over */
+  at?: string;
+  /** while looking: how many folders are done, of `of` */
+  seen?: number;
+  of?: number;
+  /** while looking: nothing has come for some seconds */
+  slow?: true;
+  /** what happened last comes first */
+  projects: ManyProject[];
+  left: ManyLeft[];
+  /** files that lie beside the folders, not looked at */
+  files?: number;
+  /** with `problem`: why, in plain words */
+  reason?: string;
+  reason_code?: Phrase;
+}
+
+/** POST /many. */
+export interface ManyBody {
+  path: string;
+}
+
+export type ManyAct = "group" | "name" | "tick" | "out" | "take" | "join" | "split";
+
+/** POST /many/change: one thing the person does with the list. It answers the list. */
+export interface ManyChange {
+  act: ManyAct;
+  /** the projects it is about; for `join` the first one keeps its name */
+  ids?: string[];
+  /** group */
+  group?: ManyGroup;
+  /** name */
+  name?: string;
+  /** tick */
+  ticked?: boolean;
+  /** take: a folder that was left out */
+  folder?: string;
+}
+
 // === src/athena/contracts/replay.py
 // Group `engines`: the examples the person judged, and engines set side by side on them.
 
@@ -9573,6 +9722,10 @@ export const ROUTES = {
   standing_backstop: "/standing/backstop",
   standing_awake: "/standing/awake",
   adopt: "/adopt",
+  // ADR 0189: every project that lies in one folder, seen in one look, and the list to check
+  many: "/many",
+  many_stop: "/many/stop",
+  many_change: "/many/change",
   space_roadmap: "/spaces/{id}/roadmap",
   // POST: draft the first roadmap of a project kept from a need (no folder), from what was said in it;
   // answers the Roadmap with `drafting`. Refused with a folder, with a priority already, or closed.

@@ -5,6 +5,8 @@ phases below are decided here (this track had no ADR number left; one should be 
 design is reviewed). What a close stops and states: [ADR 0049](../adr/0049-closing-a-project-states-what-it-keeps-and-stops-what-it-ran.md).
 Daemon only: no window draws the phase yet.
 
+Many projects at once, from the folder they lie in: [open work](open-work.md#all-the-projects-at-once).
+
 ## What it does
 
 The vision: "Treat delivery as a phase, not an ending... offer three ways on: grow, reuse or close",
