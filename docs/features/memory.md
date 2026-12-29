@@ -108,6 +108,9 @@ Once a day at a quiet moment she goes over what was said since the last time, an
   data folder from before this: it opens with every memory as it was, all of its talk waits, and the newest is read first.
 - **Undo** for a line and for a day. What changed since stays as it is, and the page says so. What was taken back is not done again.
 
+What was kept or said on a day, in every project at once, is read by the index `memory_day` (kind, created): with 50,000 exchanges
+0.2 ms instead of 20. It costs 0.03 ms with each memory written and a tenth of the file (`tests/test_scale_reads.py`).
+
 `GET /spaces/{id}/tidied` answers the last 14 days with something in them; `POST .../tidied/{line_id}/undo` and
 `POST .../tidied/days/{day}/undo` take back. The switch is in Settings under Your data (`memory_tidy`). A fact kept this way carries the day it was
 said, and the newest facts are the last said.

@@ -640,6 +640,8 @@ _LATE = (
     "CREATE INDEX IF NOT EXISTS memory_always ON memory (space_id) WHERE always = 1",
     # the newest facts of a space, by the day they were said
     "CREATE INDEX IF NOT EXISTS memory_newest ON memory (space_id, kind, created)",
+    # and of every space together: what was kept, or said, on a day
+    "CREATE INDEX IF NOT EXISTS memory_day ON memory (kind, created)",
     # the exchanges she has not gone over yet
     "CREATE INDEX IF NOT EXISTS memory_unread ON memory (space_id, created)"
     " WHERE kind = 'episode' AND tidied IS NULL",

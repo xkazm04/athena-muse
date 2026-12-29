@@ -199,10 +199,11 @@ class Conversation:
         how many questions of that time came before them."""
         inside = "" if space_id is None else " AND t.space_id = ?"
         spaces = () if space_id is None else (space_id,)
+        # `+`: by the days, not by going back over every turn there ever was in the order they were written
         rows = self._store.query(
             "SELECT t.* FROM turns t LEFT JOIN turns q ON q.id = t.answers"
             f" WHERE t.created >= ? AND COALESCE(q.created, t.created) >= ?"
-            f" AND COALESCE(q.created, t.created) < ?{inside} ORDER BY t.rowid DESC LIMIT ?",
+            f" AND COALESCE(q.created, t.created) < ?{inside} ORDER BY +t.rowid DESC LIMIT ?",
             (since, since, until, *spaces, limit + 1),
         )
         whole = len(rows) <= limit
