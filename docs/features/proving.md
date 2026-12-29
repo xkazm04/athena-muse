@@ -208,7 +208,6 @@ before any remedy was chosen (`asks.json`, by the author of the remedies):
 - **She looks with `recall`,** at 20,000 for 14 of 24 requests, 22 of 24 things told once and 19 of 24 never told (the run of 28 December). The same searches again
   over the new memory, facts found: requests 11 of 28 without her words, 21 with them, 23 with 40 facts instead of 8; told once 10, 18 and 18 of 22.
   The answer has the same room of 6,000 characters and is about twice as long.
-- **Not measured:** whether she ever tells a line marked "before" as current, and how well a real model asks which of two facts holds.
 
 **The 24 people again with the smaller Claude model,** at 1,000 memories, 2026-12-29: 168 calls, 6 s in the middle and 16 s at most, one answer each; every fact kept
 and every one ended was read by hand, by the author of the change. At this size no project outgrows the room, so no words were asked for; the instruction
@@ -228,6 +227,28 @@ for keep and end is the one of before, and what changed is which 40 known facts 
   about half of all cases, so a loss is neither shown nor ruled out. In all six the old fact stood among the known ones when the new one was read, and she left both.
 - Wrong in what was kept: three lines of chatter ("Put the holds before the month") to hold always, for one person.
 - In the round before, four people were read as a life never read before, the newest first; now all 24 as it came.
+## What held before, and the one question
+
+    uv run --no-sync python scripts/proving/holds.py --name now --calls 30 --yes-real
+
+Two things only a model can show ([ADR 0187](../adr/0187-a-fact-is-found-in-other-words-than-it-was-said-in.md)), asked of the smaller Claude model on 2026-12-29, 30 calls. All
+answers were read by hand.
+
+- **What held before, told as current: 0 of 12.** Twelve simulated people at 1,000 memories, each with the old line under the new one ("before, until ...: The carrier
+  picks up at 14:30"), ask for what needs the changed fact. Eight answers use the new value; one of them names the old one, as an earlier estimate. Four name neither. 0 of
+  12 still allows a true rate of about 26 % (95 %, exact).
+- **The one question.** Four talks in English, Czech, Arabic and German begin with something else (a recipe, a stain).
+
+| Instruction | She asked, with both |
+| --- | --- |
+| as first written | 0 of 1, and it was noted as asked: nobody would ever have heard of it |
+| more plainly, at the very end of her instructions | 2 of 4 |
+| the same, and that it goes before "do not check in unasked" and "just talking" | 3 of 4 (not the Czech one) |
+
+  Asked in one sentence once in the last round and in two sentences twice. Since then her answer is read: a question she left out waits for the next talk. All five that were
+  asked were seen as asked, and the four that were not as not asked.
+- **The answer** ("Friday is right.") ended the other fact in 3 of 3. The German one was kept in slightly other words, so the private line still stands beside it, saying the same.
+
 ## What she keeps
 
     uv run --no-sync python scripts/proving/keeps.py --name try          a script plays her; no model

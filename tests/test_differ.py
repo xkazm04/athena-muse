@@ -19,6 +19,7 @@ from tidy_kit import Reader, Rest, ends, facts, night, rest, told
 __all__ = ["rest"]
 
 OLD, NEW = "The dentist is on Tuesday", "The dentist is on Friday"
+ASKS = "Good morning. One question: is the dentist on Tuesday or on Friday?"
 SAID = "The dentist is on Friday, and tell nobody that I am afraid of it"
 
 
@@ -56,8 +57,8 @@ def test_neither_is_ended_by_her(daemon: Daemon, two: tuple[MemoryRow, MemoryRow
 def test_she_asks_once_where_a_talk_begins(
     daemon: Daemon, two: tuple[MemoryRow, MemoryRow], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    def system(words: str, space: str = "") -> str:
-        engine = Script()
+    def system(words: str, space: str = "", reply: str = "Fine.") -> str:
+        engine = Script(reply)
         say(daemon, engine, words, space)
         return engine.system()
 
@@ -66,14 +67,18 @@ def test_she_asks_once_where_a_talk_begins(
     assert "do not agree" not in system("And another")
     later(monkeypatch, days=1)
     assert "do not agree" not in system("Good morning", project(daemon, "Work"))
-    first = system("Good morning")
+    first = system("Good morning", reply="Good morning, and what do we cook today?")
     assert "do not agree" in first and OLD in first and NEW in first
-    later(monkeypatch, days=1, minutes=1)
+    later(monkeypatch, days=1, minutes=1)  # she left it out: it waits for the next talk
+    assert "do not agree" not in (now := system("Hm")) and "You asked" not in now
+    later(monkeypatch, days=1.4)
+    assert "do not agree" in system("Good evening", reply=ASKS)
+    later(monkeypatch, days=1.4, minutes=1)
     assert "You asked which of these holds" in system("Friday")
     for n in range(3):
-        later(monkeypatch, days=1, minutes=2 + n)
+        later(monkeypatch, days=1.4, minutes=2 + n)
         system("Something else")
-    for day in (1.5, 2, 9):
+    for day in (2, 3, 9):
         later(monkeypatch, days=day)
         assert "do not agree" not in (now := system("Hello")) and "You asked" not in now
 
@@ -83,7 +88,7 @@ def test_the_answer_ends_one_and_a_press_brings_it_back(
     daemon: Daemon, two: tuple[MemoryRow, MemoryRow], monkeypatch: pytest.MonkeyPatch, private: bool
 ) -> None:
     later(monkeypatch, days=1)
-    say(daemon, Script(), "Good morning")
+    say(daemon, Script(ASKS), "Good morning")
     old, own = two
     holds, goes = (own, old) if private else (old, own)
     done = answer(daemon, holds["line"], goes["id"])
@@ -102,7 +107,7 @@ def test_what_was_private_reaches_no_project(
     daemon.memory.edit("", own["id"], "The dentist is on Friday and I am afraid")
     space = project(daemon, "Work")
     later(monkeypatch, days=1)
-    say(daemon, Script(), "Good morning")
+    say(daemon, Script(ASKS), "Good morning")
     answer(daemon, OLD, own["id"])
     reader = Reader(given={"dentist": "teeth"})
     night(daemon, reader)
@@ -127,7 +132,7 @@ def test_another_answer_is_an_ordinary_change(
     daemon: Daemon, two: tuple[MemoryRow, MemoryRow], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     later(monkeypatch, days=1)
-    say(daemon, Script(), "Good morning")
+    say(daemon, Script(ASKS), "Good morning")
     answer(daemon, "The dentist is on Monday", two[0]["id"])
     assert "The dentist is on Monday" in facts(daemon, "") and OLD not in facts(daemon, "")
 

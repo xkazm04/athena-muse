@@ -3469,6 +3469,7 @@
         "scripts/proving/draw.js",
         "scripts/proving/free.json",
         "scripts/proving/free.py",
+        "scripts/proving/holds.py",
         "scripts/proving/judge.py",
         "scripts/proving/keeps.py",
         "scripts/proving/launch.py",

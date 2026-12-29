@@ -132,9 +132,10 @@ day she gives each fact up to 12 other words somebody might ask for it with (`ti
 
 A fact in core that every project may read ("the dentist is on Tuesday") is not ended by what is said between the two of them ("Friday"). At the quiet
 moment both are kept, and `memory_differ` notes the two ids. In the first answer of the next talk outside any project (nothing said for as long
-as `partner_focus_minutes`) she asks in her last sentence which holds. Within the next three messages the answer ends the other one, and
-"Take it back" brings it back. She asks about a fact once, whatever comes of it. If neither holds, the new one takes the place of the one she names.
-A past that was private is shown in no project. `tests/test_differ.py`, with a scripted engine: how well a real one asks is not measured.
+as `partner_focus_minutes`) she asks at the end which holds. Whether she did is read from her answer: when she left it out, it waits for the
+next talk, and once it was asked it never comes again. Within the next three messages the answer ends the other one, and
+"Take it back" brings it back. If neither holds, the new one takes the place of the one she names.
+A past that was private is shown in no project. `tests/test_differ.py`, with a scripted engine; with a real one: [proving.md](proving.md#what-held-before-and-the-one-question).
 
 ### Where each memory came from (ADR 0039)
 

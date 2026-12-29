@@ -1238,10 +1238,10 @@ def _stream(
             history = _history(daemon, space_id, None, company is not None)
             if section := told.cards(daemon, space_id, history[0]["created"]):
                 messages[0]["content"] += "\n\n" + section
-        if company is not None and which:
-            messages[0]["content"] += "\n\n" + which
         if design is None:  # last, so what stands before it is the same from turn to turn
             messages[0]["content"] += "\n\n" + told.today()
+        if which:  # a turn that ends with a question of hers, or the one after it: nothing may cover it
+            messages[0]["content"] += "\n\n" + which
 
         agentic = design is None and daemon.mcp_url is not None
 
@@ -1335,7 +1335,7 @@ def _stream(
         )
         about = partner.ended(daemon, company, asked["id"], turn_id) if company is not None else None
         if asks is not None:
-            differ.asked(daemon, asks)
+            differ.asked(daemon, asks, reply)
         if by_app is None and not once:  # an app's words and a need's are never in her memory
             # ADR 0064: the exchange says what the turn read from outside, as a fact it kept would
             exchange = replace(source, read=outside.said())
