@@ -643,6 +643,8 @@ export interface PageNear {
   rows: PageNearRow[];
   /** so many are not named */
   more: number;
+  /** "kind:key" of those: whether the page shows them is asked of the page */
+  rest?: string[];
 }
 
 export interface PageView {

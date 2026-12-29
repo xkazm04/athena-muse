@@ -131,7 +131,7 @@ def test_what_comes_again_is_near_on_its_day_and_many_are_counted(daemon: Daemon
     for n in range(4):
         put(daemon, space, f"task:t{n}", {"name": f"Task {n}", "due": NEXT})
     got = near(own, kinds.records(daemon, space), DAY)
-    assert got is not None and got["more"] == 2
+    assert got is not None and got["more"] == 2 and len(got["rest"]) == 2
     walk = {"of": "visit:walk", "title": "Walk the dog", "day": DAY, "how": "today", "who": "Ruth"}
     assert got["rows"][0] == walk
     own["kinds"][-1]["fields"].append(

@@ -12,6 +12,8 @@ from athena.own import past
 
 #: More than these are counted, not named.
 ROWS_MAX = 3
+#: Of so many of the others the window may ask whether the page shows them itself.
+REST_MAX = 100
 
 
 def near(
@@ -35,7 +37,10 @@ def near(
         if who := _who(kinds, by, by[t.ref]):
             row["who"] = who
         rows.append(row)
-    return {"day": day, "rows": rows, "more": len(all_) - len(rows)}
+    told: PageNear = {"day": day, "rows": rows, "more": len(all_) - len(rows)}
+    if rest := [t.ref for t in all_[ROWS_MAX : ROWS_MAX + REST_MAX]]:
+        told["rest"] = rest
+    return told
 
 
 def _who(kinds: dict[str, OwnKind], by: dict[str, PageRecord], r: PageRecord) -> str:

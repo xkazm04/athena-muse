@@ -242,6 +242,7 @@ class PageNear(TypedDict):
     day: str  # today
     rows: list[PageNearRow]
     more: int  # so many are not named
+    rest: NotRequired[list[str]]  # "kind:key" of those: whether the page shows them is asked of the page
 
 
 class PageView(TypedDict):

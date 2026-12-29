@@ -58,6 +58,8 @@ export const pages = {
   "pages.near.hers.name": "My idea",
   "pages.near.hers.today": "My idea for today",
   "pages.near.hers.tomorrow": "My idea for tomorrow",
+  "pages.near.count": "{word}: {n}",
+  "pages.near.left": { one: "{word}: {n} more", other: "{word}: {n} more" },
   "pages.near.more": { one: "and {n} more", other: "and {n} more" },
   "pages.making.word.work": "At work",
   "pages.making.word.ready": "Ready",
