@@ -65,6 +65,8 @@
   /** What is left of a line of words once every box around it has hidden its part; a line's box is taller than its letters. */
   const left = (x, q) => { const d = Math.min(x.size * 0.22, (q.bottom - q.top) * 0.22); let [l, r, t, b] = [q.left, q.right, q.top + d, q.bottom - d]; for (const { b: c } of around(x.p)) { l = Math.max(l, c.left); r = Math.min(r, c.right); t = Math.max(t, c.top); b = Math.min(b, c.bottom); } return r - l > 1 && b - t > 1 ? { l, r, t, b } : null; };
   /** Something opaque lies over the middle of it: a card that is open. */
+  /** What lies over a page on a ground of its own (a day picker, a card) stands beside its words, and hides some of them. */
+  const afloat = (x, y) => { for (let e = x.p; e && !e.contains(y.p); e = e.parentElement) { const s = getComputedStyle(e); if (/absolute|fixed/.test(s.position) && colour(s.backgroundColor)[3] > 0.85) return true; } return false; };
   const covered = (x, q) => { const cx = (q.l + q.r) / 2, cy = (q.t + q.b) / 2, top = x.p.getRootNode().elementFromPoint(cx, cy); if (!top || top === x.p || top.contains(x.p) || x.p.contains(top) || x.cs.pointerEvents === "none") return false; for (let e = top; e && !e.contains(x.p); e = e.parentElement) { const s = getComputedStyle(e); if (s.backgroundImage !== "none" || colour(s.backgroundColor)[3] > 0.85) return true; } return false; };
 
   /** The words stand out of the box that is drawn around them. */
@@ -101,9 +103,12 @@
     for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length && boxes[j].q.t < boxes[i].q.b; j++) {
       const a = boxes[i], b = boxes[j]; if (a.x.p === b.x.p) continue;
       const w = Math.min(a.q.r, b.q.r) - Math.max(a.q.l, b.q.l), h = Math.min(a.q.b, b.q.b) - Math.max(a.q.t, b.q.t);
-      if (w > 2 && h > 2 && w * h > 0.08 * Math.min(area(a.q), area(b.q)) && !covered(a.x, a.q) && !covered(b.x, b.q)) lying.push(`${short(a.x.t, 30)} / ${short(b.x.t, 30)}`);
+      if (w > 2 && h > 2 && w * h > 0.08 * Math.min(area(a.q), area(b.q)) && !covered(a.x, a.q) && !covered(b.x, b.q)) {
+        const both = { l: Math.max(a.q.l, b.q.l), r: Math.min(a.q.r, b.q.r), t: Math.max(a.q.t, b.q.t), b: Math.min(a.q.b, b.q.b) }; // what covers a long line may hide its end only
+        if (!covered(a.x, both) && !covered(b.x, both)) lying.push(`${short(a.x.t, 30)} / ${short(b.x.t, 30)}`);
+      }
       // two labels on one line with nothing between them are read as one word
-      else if (h > 0.6 * Math.min(a.q.b - a.q.t, b.q.b - b.q.t) && w > -0.2 * Math.min(a.x.size, b.x.size) && w <= 14 && [a, b].every((y) => /\p{L}{3}/u.test(y.x.t)) && block(a.x.p) !== block(b.x.p) && !covered(a.x, a.q) && !covered(b.x, b.q)) lying.push(`${short(a.x.t, 30)} runs into ${short(b.x.t, 30)}`);
+      else if (h > 0.6 * Math.min(a.q.b - a.q.t, b.q.b - b.q.t) && w > -0.2 * Math.min(a.x.size, b.x.size) && w <= 14 && [a, b].every((y) => /\p{L}{3}/u.test(y.x.t)) && block(a.x.p) !== block(b.x.p) && !afloat(a.x, b.x) && !afloat(b.x, a.x) && !covered(a.x, a.q) && !covered(b.x, b.q)) lying.push(`${short(a.x.t, 30)} runs into ${short(b.x.t, 30)}`);
     }
     return { small, marks, cut, broken, lying, pale, bad, raw };
   };

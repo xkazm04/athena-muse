@@ -29,7 +29,7 @@ const AGAIN_MS = 5000;
 
 /** The checks nothing was tried of, in the person's words. */
 export function untried(found: readonly PageFinding[]): string[] {
-  return found.flatMap((f) => (f.ok === "not_tried" && (f.check in LOOKS || f.check in USES || f.check === "views") ? [t(`frame.checks.${f.check}` as MessageKey)] : []));
+  return found.flatMap((f) => (f.ok === "not_tried" && (f.check in LOOKS || f.check in USES || f.check === "views" || f.check === "places") ? [t(`frame.checks.${f.check}` as MessageKey)] : []));
 }
 
 const pause = (ms: number, signal: AbortSignal) => new Promise<void>((done) => {

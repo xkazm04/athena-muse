@@ -58,7 +58,7 @@ describe("the checks of a page", () => {
     expect([told.mock.calls.length, vi.mocked(p.onFailed).mock.calls.length]).toEqual([0, 0]);
   });
   it("have a word for the person for each of them", () => {
-    const names = [...Object.keys(looks.LOOKS), ...Object.keys(uses.USES), "views"];
+    const names = [...Object.keys(looks.LOOKS), ...Object.keys(uses.USES), "views", "places"];
     for (const n of names) expect(en, n).toHaveProperty([`frame.checks.${n}`]);
     expect(untried(names.map((check) => ({ check, ok: "not_tried" as const })))).toHaveLength(names.length);
   });

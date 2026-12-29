@@ -83,3 +83,21 @@ text (`LOOK.md`), its sheet (`look.css`), one page with its words as the example
   "2 questions" and the versions behind "Versions" (`Versions.tsx`), with a way back to each. Going back ends the run.
 - To watch it: `node scripts/frame.mjs writing` walks through all of it on the scripted engine while somebody types, and says how long
   each step took; `--page <folder>` takes other answers.
+
+## How long it takes
+
+Three pages of two kept talks of invented people, 29 December 2026, from the signature on, in the app
+(`node scripts/frame.mjs writing --engine claude_code`), all calls on `claude-opus-5-6`, 1.4 to 1.8 dollars a page. In seconds after the signature.
+
+| page | words read again | scene | page written | first try | shown | gone through | each mend | end |
+|---|---|---|---|---|---|---|---|---|
+| community garden | 17 | 81 | 277 | 5 | 299 | 240 (its limit) | 38, 39 | 1140 |
+| book of recipes | 10 | 90 | 277 | 1 | 289 | 153, 128 | 15 | 586 |
+| community garden again | 18 | 79 | 337 | 2 | 356 | 170, 217 | 15 | 760 |
+
+- Writing takes nine tenths of the wait; the scene is drawn beside it and was there each time before the page.
+- Both mends of the first garden went to faults that were none: a page on trial was drawn 1.5 times a second, and the checks saw drafts
+  without a mark. Put right before the other two (`frame.css`, `.lm-ontrial`). The one mend of the recipes went to a word of the signed set
+  that was taken for a typed name; put right since (`promise.py`, `_said`).
+- The last garden had one true finding (words typed into a question to Athena were lost when it was sent). After its
+  mend nothing was found, but seven checks were not tried to their end, since the page answered late once; the line says so.

@@ -49,6 +49,6 @@ export const pages = {
   "pages.versions.anew.lead": "Athena can write the whole page anew. This one stays until the new one is ready.",
   "pages.settle.title": "What only you can say",
   "pages.making.minutes": { one: "About {n} minute to go", other: "About {n} minutes to go" },
-  "pages.know.untried.more": "Athena had no time to try everything, for example {what}.",
+  "pages.know.untried.more": "Athena could not try everything, for example {what}.",
   "pages.settle": { one: "{n} question", other: "{n} questions" },
 } satisfies Record<string, Entry>;

@@ -147,6 +147,15 @@ document.getElementById("f").onsubmit = (e) => { e.preventDefault(); const v = (
 </script>` });
   assert.equal((await tried("use")).found.find((f) => f.check === "double").ok, "yes");
 });
+test("a card that floats over a page hides words and lies on none, and one that lets them through is found", async () => {
+  const over = (ground) => ["#news{", `#over{position:absolute;left:240px;top:0;width:300px;height:200px;padding:8px;${ground}}#news{`];
+  const put = ['<p id="news"', '<div id="over"><p style="margin:14px 0">Mon Tue Wed</p><p>Thu Fri Sat</p><p>Sun and more</p></div><p id="news"'];
+  const long = ["Which exam comes first?</h1>", "Which exam comes first, and which one can still wait for a while longer than that?</h1>"];
+  lay(over("background:#111"), put, long);
+  assert.equal((await tried("look")).found.find((f) => f.check === "lying").ok, "yes");
+  lay(over(""), put, long);
+  assert.equal((await fault("look", "lying")).ok, "no");
+});
 test("a name out of the records that the code asks for is found too", async () => {
   lay(["const list =", 'const first = () => athena.list("exam").find((e) => e.name === "Law for pharmacists"); const list =']);
   assert.match((await fault("look", "typed_in")).line ?? "", /Law for pharmacists/);

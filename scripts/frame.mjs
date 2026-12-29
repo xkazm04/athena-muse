@@ -959,6 +959,11 @@ async function writing() {
   await sleep(2000);
   await shot("end-day");
   if (scripted) {
+    await d.ask("/settings/look", { locale: "ar" });
+    await w.until(`document.documentElement.dir === "rtl" || document.querySelector('[dir="rtl"]')`, 10_000);
+    await shot("arabic");
+    await d.ask("/settings/look", { locale: "en" });
+    await w.until(`[...document.querySelectorAll(".lm-making button")].some((b) => b.innerText === "Undo")`, 10_000);
     await w.run(`[...document.querySelectorAll(".lm-making button")].find((b) => b.innerText === "Undo")?.click(), 1`);
     await sleep(1500);
     await till((v) => v.version.by === "back", `the page before (${await w.run(`document.querySelector(".lm-own__said")?.textContent`)})`, 20_000);

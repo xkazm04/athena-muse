@@ -50,6 +50,6 @@ export const pages = {
   "pages.versions.anew.lead": "تستطيع Athena كتابة الصفحة كلها من جديد. تبقى هذه إلى أن تجهز الجديدة.",
   "pages.settle.title": "ما لا يعرفه غيرك",
   "pages.making.minutes": { zero: "بقي أقل من دقيقة", one: "بقيت دقيقة تقريبًا", two: "بقيت دقيقتان تقريبًا", few: "بقيت {n} دقائق تقريبًا", many: "بقيت {n} دقيقة تقريبًا", other: "بقيت {n} دقيقة تقريبًا" },
-  "pages.know.untried.more": "لم يكفِ الوقت Athena لتجريب كل شيء، مثل: {what}.",
+  "pages.know.untried.more": "لم تستطع Athena تجريب كل شيء، مثل: {what}.",
   "pages.settle": { zero: "لا أسئلة", one: "سؤال واحد", two: "سؤالان", few: "{n} أسئلة", many: "{n} سؤالًا", other: "{n} سؤال" },
 } satisfies Partial<Record<keyof typeof en, ArEntry>>;

@@ -163,7 +163,7 @@ async function everyView(found: Findings<LookName>, room: Room, over: () => bool
 const DESK = roomOf(1440, 900), SMALL = roomOf(1280, 720), WIDE = roomOf(1920, 1080), LARGE = roomOf(1280, 720, 16 / 14);
 
 export async function look(eye: Eye, seconds = LOOK_S): Promise<{ found: PageFinding[]; seconds: number }> {
-  const found = new Findings<LookName>(LOOKS), missed: string[] = [];
+  const found = new Findings<LookName>(LOOKS), missed: string[] = [], unled: string[] = [];
   const from = performance.now(), over = () => performance.now() - from > seconds * 1000 || !!eye.signal?.aborted || found.fault(eye.until);
   const see = (room: Room, first = false) => room.ask<Seen>("look", { first });
   const other: Partial<PageShowBody> = { look: eye.show.look === "dark" ? "light" : "dark", dress: {} };
@@ -199,7 +199,8 @@ export async function look(eye: Eye, seconds = LOOK_S): Promise<{ found: PageFin
     () => one("everything drafted", { trial: "drafts" }),
     () => one("", { trial: "today" }, async (room) => {
       const { late, never } = await everyView(found, room, over);
-      missed.push(...late, ...never);
+      missed.push(...late);
+      unled.push(...never);
     }),
     () => one("no records", { trial: "empty" }, async (room) => {
       // a name out of the records that stands there without them was typed into the page
@@ -218,5 +219,6 @@ export async function look(eye: Eye, seconds = LOOK_S): Promise<{ found: PageFin
   }));
   const all = found.all();
   if (missed.length) all.push({ check: "views", ok: "not_tried", line: `Not looked at: ${missed.join(" | ")}` });
+  if (unled.length) all.push({ check: "places", ok: "not_tried", line: `No press leads there today: ${unled.join(" | ")}` });
   return { found: all, seconds: Math.round((performance.now() - from) / 100) / 10 };
 }

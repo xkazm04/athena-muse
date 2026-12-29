@@ -140,7 +140,7 @@ export const frame = {
   "frame.past.yesterday.says": "{name}: it was yesterday",
 
   // what the checks of a page could not reach, as it stands in frame.checks.left
-  "frame.checks.left": "Athena had no time to try everything. Not tried: {what}.",
+  "frame.checks.left": "Athena could not try everything. Not tried: {what}.",
   "frame.checks.errors": "errors",
   "frame.checks.hangs": "whether it answers",
   "frame.checks.unpressed": "writing by itself",
@@ -170,6 +170,7 @@ export const frame = {
   "frame.checks.focus": "the place of the keyboard after a press",
   "frame.checks.cover": "closing what comes up over the page",
   "frame.checks.typing": "words typed and not kept yet",
+  "frame.checks.places": "a place that no press leads to yet",
   "frame.checks.views": "every size and light",
   "frame.checks.second": "a second press in the same place",
   "frame.checks.entries": "odd and empty entries",
