@@ -107,3 +107,27 @@ row, both times. Layers of one feature are always a row. So Athena now says it f
 
 **What follows for exercise 5.** The largest goal is work for one agent. What is left to try for a swarm is several goals that do not
 touch: four pages, each with its own folder, on a ground that was laid first.
+
+## 5. Four goals that do not touch
+
+Four pages for a game that grows: the design as one book, loose ends, the balance of its numbers, and what changed since. The ground was laid first,
+by hand: what they all read, one route, one frame, one agent's tool, and an empty folder with a document of its own for each. 25 hidden tests. One run of each kind.
+
+| Who | All pages in | Handed over | Tokens | Hidden | Beside it |
+|---|---|---|---|---|---|
+| One agent, one page after the other | | 32 min | 7.8 M | 25 of 25 | nobody read it; all rules of the repository kept; plain headings |
+| **Swarm of four** | **18 min** | 49 min | 12.5 M | 25 of 25 | read, three pages mended; **two rules of the repository broken** |
+
+Each side first failed one hidden test. Both tests asked for more than the documents say, so the tests were wrong and were corrected.
+
+- **Here four agents did work side by side.** Every part went in at the first try, and three mends ran beside each other.
+- **The time was lost at the end.** 22 of the 49 minutes went into the checks of four chapters, one after another, each with the whole test suite.
+- **It cost 60 % more tokens**, and the second reader is in that. The single agent had none.
+- **The pages are better to look at.** Seen in the browser with the same small game: proper headings, and the balance opens on a collection that has something to say.
+- **Nobody minded the whole.** Each agent ran the tests of its own part. The context map and the rule on titles were left red. The test
+  suite had been red before the swarm (a file of the ground was 7 lines too long), so Athena put the whole command down as
+  *red before*, and what the swarm broke in it was mended by nobody. It stood on the chapters' cards.
+- **The computer:** 46 % of the processor while four agents worked, over 90 % for a quarter of that time; never less than 30 GB of memory free.
+
+**When a swarm, then:** several goals that do not touch, a ground that is there already, checks that are green before it starts, and somebody who waits for it.
+Otherwise one agent, and a reader.
