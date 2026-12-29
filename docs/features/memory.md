@@ -111,8 +111,9 @@ Once a day at a quiet moment she goes over what was said since the last time, an
 What was kept or said on a day, in every project at once, is read by the index `memory_day` (kind, created): with 50,000 exchanges
 0.2 ms instead of 20. It costs 0.03 ms with each memory written and a tenth of the file (`tests/test_scale_reads.py`).
 
-`GET /spaces/{id}/tidied` answers the last 14 days with something in them; `POST .../tidied/{line_id}/undo` and
-`POST .../tidied/days/{day}/undo` take back. The switch is in Settings under Your data (`memory_tidy`). A fact kept this way carries the day it was
+`GET /tidied/{day}` answers any day, over core and every project in one reading, each line with where it stands (`space_id`);
+`GET /tidied` says that she does it, the last day with something of it left, and how far she is. `POST /spaces/{id}/tidied/{line_id}/undo`
+and `POST .../tidied/days/{day}/undo` take back. The switch is in Settings under Your data (`memory_tidy`). A fact kept this way carries the day it was
 said, and the newest facts are the last said.
 
 Limits: an exchange is read once. A fact that ended with

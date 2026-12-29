@@ -5,7 +5,7 @@
 
 import { create } from "zustand";
 import * as api from "../../../lib/api";
-import { CORE, type AloneDay, type AloneItem, type Card, type JournalDay, type MemoryPage, type MemoryRow, type ReusePlaybook, type SpaceRule, type TidiedPage, type Turn } from "../../../lib/contract";
+import { CORE, type AloneDay, type AloneItem, type Card, type JournalDay, type MemoryPage, type MemoryRow, type ReusePlaybook, type SpaceRule, type TidiedLine, type Tidying, type Turn } from "../../../lib/contract";
 import { DaemonError, subscribe } from "../../../lib/daemon";
 import { joined as once } from "../../../lib/joined";
 import { kept } from "../../../lib/kept";
@@ -33,9 +33,11 @@ export interface AthenaState {
   kept: Part<MemoryRow[]>;
   ways: Part<ReusePlaybook[]>;
   rules: Part<SpaceRule[]>;
+  /** That she tidies her memory by herself. */
+  tidying: Part<Tidying>;
   hours: Part<PageHours>;
 }
-const NONE = (): AthenaState => ({ pages: none(), sums: none(), facts: none(), kept: none(), ways: none(), rules: none(), hours: none() });
+const NONE = (): AthenaState => ({ pages: none(), sums: none(), facts: none(), kept: none(), ways: none(), rules: none(), tidying: none(), hours: none() });
 export const useAthena = create<AthenaState>()(NONE);
 
 /** One day whole. */
@@ -48,16 +50,14 @@ export interface DayRead {
   cards: Part<Card[]>;
   /** What she keeps of what was said, which can be forgotten. */
   said: Part<MemoryRow[]>;
+  /** What she tidied by herself on it, in every place. */
+  tidied: Part<TidiedLine[]>;
 }
-export const NO_DAY: DayRead = { page: none(), did: none(), facts: none(), talk: none(), cards: none(), said: none() };
+export const NO_DAY: DayRead = { page: none(), did: none(), facts: none(), talk: none(), cards: none(), said: none(), tidied: none() };
 export const useDays = create<Record<string, DayRead>>()(() => ({}));
-
-/** What she tidied by herself, for each place that was asked about: core's under `CORE`. */
-export const useTidied = create<Record<string, Part<TidiedPage>>>()(() => ({}));
 
 /** For the tests: nothing was read yet. */
 export const resetAthena = (): void => {
-  useTidied.setState({}, true);
   useAthena.setState(NONE());
   useDays.setState({}, true);
 };
@@ -100,16 +100,7 @@ const readOf = <K extends keyof DayRead>(day: string, part: K, fetch: () => Prom
     useDays.setState((s) => ({ [day]: { ...(s[day] ?? NO_DAY), [part]: next } })),
   );
 
-/** So many places are asked at a time, so that a day is not kept waiting by dozens of projects. */
-const TIDIED_AT_ONCE = 4;
-export async function readTidied(spaces: readonly string[]): Promise<void> {
-  for (let i = 0; i < spaces.length; i += TIDIED_AT_ONCE)
-    await Promise.all(
-      spaces.slice(i, i + TIDIED_AT_ONCE).map((space) =>
-        answer(`tidied:${space}`, () => useTidied.getState()[space] ?? none<TidiedPage>(), () => api.tidied(space), (part) => useTidied.setState({ [space]: part })),
-      ),
-    );
-}
+export const readTidying = () => read("tidying", api.tidied);
 
 /** Read again as far back as they were: a page may be gone since, for as long as something it was written from is let go. */
 export const readPages = () =>
@@ -228,6 +219,7 @@ async function dayWithin(day: string, { from, to }: { from: number; to: number }
     readOf(day, "talk", () => talkOf(since, until)),
     readOf(day, "cards", () => api.cards("resolved", { since, until })),
     readOf(day, "said", async () => (await api.memory(CORE, "episode", MEMORY_PAGE, within)).rows),
+    readOf(day, "tidied", async () => (await api.tidiedDay(day)).lines),
   ]);
 }
 /** Everything that was said on a day: a long one comes in parts, the last first. */
@@ -302,7 +294,6 @@ const soon: { timer?: ReturnType<typeof setTimeout>; all: boolean } = { all: fal
 /** Reads it all, and again whenever something in it changed, until it is let go. */
 export function followAthena(): () => void {
   loadAthena();
-  void readTidied(Object.keys(useTidied.getState()));
   const again = (anything: boolean) => {
     soon.all ||= anything;
     clearTimeout(soon.timer);
@@ -315,11 +306,8 @@ export function followAthena(): () => void {
   // a page was written or taken away, or is hidden or shown again with what it was written from
   const heard = subscribe((e) => {
     if (e.type === "journal_changed") again(false);
-    // she tidies place by place, and only what is shown here is read again
-    else if (e.type === "memory_changed" && (e.space_id ?? CORE) in useTidied.getState()) void readTidied([e.space_id ?? CORE]);
   });
   const stop = useMain.subscribe((s, was) => {
-    if (s.resynced !== was.resynced) void readTidied(Object.keys(useTidied.getState()));
     if (s.turnDone !== was.turnDone || s.resynced !== was.resynced) again(true);
     else if (s.memoryRev !== was.memoryRev) again(false);
   });

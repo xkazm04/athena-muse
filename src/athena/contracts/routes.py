@@ -73,8 +73,9 @@ ROUTES = {
     "memory_undo": "/spaces/{id}/memory/{mem_id}/undo",
     "memory_forgotten": "/spaces/{id}/forgotten",
     "memory_restore": "/spaces/{id}/forgotten/{mem_id}/restore",
-    # what she tidied in it by herself
-    "tidied": "/spaces/{id}/tidied",
+    # what she tidied by herself, in every place
+    "tidied": "/tidied",
+    "tidied_day": "/tidied/{day}",
     "tidied_undo": "/spaces/{id}/tidied/{line_id}/undo",
     "tidied_day_undo": "/spaces/{id}/tidied/days/{day}/undo",
     "settings_memory": "/settings/memory",

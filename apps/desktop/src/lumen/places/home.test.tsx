@@ -51,7 +51,7 @@ beforeEach(() => {
   vi.mocked(api.conversationPage).mockResolvedValue({ turns: [] });
   vi.mocked(api.memory).mockResolvedValue({ rows: [], showing: 0, total: 0 });
   vi.mocked(api.forgotten).mockResolvedValue([]);
-  vi.mocked(api.tidied).mockResolvedValue({ on: true, days: [] });
+  vi.mocked(api.tidied).mockResolvedValue({ on: true });
   vi.mocked(api.memoryConflicts).mockResolvedValue({ conflicts: [], total: 0 });
   vi.mocked(api.ledger).mockResolvedValue({ rows: [], totals: { calls: 0, cost_usd: 0, cost_estimated: true } });
   vi.mocked(api.retention).mockResolvedValue({ space_id: "spc_a", kept: [], stopped: [], elsewhere: "", erase: "Erasing Taxes removes its memory and its conversation." });
