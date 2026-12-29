@@ -15,7 +15,7 @@ import json
 import typing
 from typing import Any, Literal, NamedTuple
 
-from athena import language
+from athena import language, told
 from athena.buildup import plan as plans
 from athena.buildup import rules
 from athena.buildup.mend import mend
@@ -258,6 +258,7 @@ def _frame(
         ]
         if "example" in earlier:
             lines.append(GOLDEN_LINE + earlier["example"]["id"])
+    lines += ["", told.today()]  # else "by Friday" is reckoned from whatever day the model takes for today
     return "\n".join(lines)
 
 
@@ -423,6 +424,7 @@ def words_messages(
         ]
     if (words := language.json_lines(locale)) is not None:  # ADR 0089: her line in the person's language
         lines.append(words)
+    lines += ["", told.today()]
     return [{"role": "system", "content": "\n".join(lines)}, {"role": "user", "content": text}]
 
 
