@@ -94,7 +94,9 @@ export const Say: FC<SayProps> = ({ space, view, onView, about = [], onChanged, 
       if (told.proposal) wait(told.proposal);
       gone = !!(told.change || told.page);
       if (gone) onChanged(told);
-      setNow({ what: "said", words: herWords(last.current.own, told), line: told.change, page: told.page, offers: told.offers });
+      // what waits for a yes stands with its parts, and says itself that nothing changed yet
+      const laid = !!told.proposal && !gone;
+      setNow(laid && !told.offers.length ? null : { what: "said", words: laid ? "" : herWords(last.current.own, told), line: told.change, page: told.page, offers: told.offers });
       // the same words go to her conversation; what the page cannot do stands in the box again
       return told.what === "elsewhere" ? false : told.what === "not_done" ? "back" : true;
     } catch (e) {
@@ -201,8 +203,8 @@ function Waits({ proposal, busy, onAnswer }: { proposal: PageProposal; busy: boo
   const { parts, say } = proposal, every = parts.map((p) => p.id), own = (p: PagePart) => p.name || t(SIGN[p.does].word);
   return (
     <div className="lm-offer" role="group" aria-label={t("say.waits")}>
-      <p className="lm-say__waits">
-        <b>{t("say.waits")}</b> <span dir="auto">{say.replace(/\{[^{}\s]+\}/g, "…")}</span>
+      <p className="lm-say__waits" role="status">
+        <b>{t("say.waits")}</b> <span dir="auto">{say}</span>
       </p>
       <ul className="lm-offer__parts" role="list" data-many={parts.length > 4 ? "" : undefined}>
         {parts.map((p) => {
@@ -211,7 +213,7 @@ function Waits({ proposal, busy, onAnswer }: { proposal: PageProposal; busy: boo
             <li key={p.id} className="lm-offer__part" data-does={p.does}>
               <span className="lm-offer__sign" title={t(SIGN[p.does].word)}>
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d={SIGN[p.does].d} /></svg>
-                <span className="lm-lab-sr">{t(SIGN[p.does].word) + comma()}</span>
+                {p.name ? <span className="lm-lab-sr">{t(SIGN[p.does].word) + comma()}</span> : null}
               </span>
               <span className="lm-offer__words">
                 <b className="lm-offer__name" dir="auto">{own(p)}</b>

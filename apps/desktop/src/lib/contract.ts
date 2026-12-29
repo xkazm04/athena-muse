@@ -609,6 +609,7 @@ export interface PageProposal {
   day: string;
   /** what the person had typed; "" when it follows from an entry */
   words: string;
+  /** with its numbers in it, as they are once all of it is taken */
   say: string;
   parts: PagePart[];
 }

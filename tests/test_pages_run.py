@@ -13,29 +13,15 @@ from starlette.testclient import TestClient
 
 from athena import clock
 from athena.app import Daemon
-from athena.contracts import PageFinding, PageRow, PageView
+from athena.contracts import PageRow, PageView
 from athena.engine import EngineError, TextDelta, ToolCall, Usage
 from athena.own import kinds
 from athena.pages import run, runs, store, versions
 from fill_kit import TALK, made
 from own_kit import DAY, on
-from pages_kit import Fake, surfaces
+from pages_kit import FIRST, PROMISE, Fake, no, opens, surfaces, tried, yes
 
-FIRST = """<style>p{color:red}</style><script>
-athena.views({ home() { return athena.el("p", { figure: "left" }, 'One') } })
-</script>"""
 SCENE = "(p) => { p.line(0, 0, 1, 1); }"
-PROMISE: Any = {
-    "bridge": 1,
-    "question": "What is left over?",
-    "answer": "left",
-    "reads": {"person": ["name", "paid"], "step": ["what", "state"]},
-    "figures": ["left"],
-    "lists": [],
-    "changes": {"person": ["+", "paid"], "value": ["places"]},
-    "leaves": [],
-    "open": [],
-}
 
 
 def page(html: str = FIRST) -> str:
@@ -84,26 +70,10 @@ def engine(monkeypatch: pytest.MonkeyPatch) -> Script:
     return out
 
 
-def yes(*names: str) -> list[PageFinding]:
-    return [{"check": n, "ok": "yes"} for n in names]
-
-
-def no(name: str, line: str = "wrong") -> PageFinding:
-    return {"check": name, "ok": "no", "line": line}
-
-
 def signed(daemon: Daemon) -> str:
     space = made(daemon)
     run.sign(daemon, space, PROMISE)
     return space
-
-
-def opens(daemon: Daemon, space: str, n: int) -> PageView:
-    return run.checked(daemon, space, n, {"first": yes("opens", "throws", "views"), "seconds": 1.0})
-
-
-def tried(daemon: Daemon, space: str, n: int, *wrong: PageFinding) -> PageView:
-    return run.checked(daemon, space, n, {"used": [*yes("used"), *wrong], "seconds": 1.0})
 
 
 def person(key: str) -> PageRow:

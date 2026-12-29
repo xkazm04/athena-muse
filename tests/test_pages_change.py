@@ -20,8 +20,7 @@ from athena.pages import box, carry, change, run, store, versions
 from athena.usage.params import Params
 from fill_kit import TALK, made
 from own_kit import DAY, held, on, put
-from pages_kit import Fake, project, surfaces
-from test_pages_run import FIRST, PROMISE, no, opens, tried, yes
+from pages_kit import FIRST, PROMISE, Fake, no, opens, project, surfaces, tried, yes
 
 
 class Says(Fake):
@@ -236,7 +235,7 @@ def asks(daemon: Daemon) -> str:
 EMPTY = '{"left": [], "talk": []}'
 THREE = {
     "what": "told",
-    "say": "I would note three things.",
+    "say": "The hall would cost {value:rent}.",
     "values": {"rent": 500},
     "records": [
         {"kind": "person", "key": "clara", "name": "Clara"},
@@ -253,6 +252,7 @@ def test_asked_first_nothing_changes_until_a_part_is_taken(
     out = say(daemon, space, says, THREE, "Clara fetches the chairs")
     assert held(daemon, space) == before and "change" not in out
     waits = out["proposal"]
+    assert "500" in waits["say"] and "{" not in waits["say"]  # as it is once all is taken
     assert client.get(f"/spaces/{space}/page").json()["proposal"] == waits
     by = {p["name"]: p for p in waits["parts"]}
     assert {n: p["does"] for n, p in by.items()} == {

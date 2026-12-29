@@ -227,7 +227,8 @@ class _Sentence:
 
     def _done(self, what: str, sentence: str, plan: Plan, after: Laid) -> PageSaid:
         if not plan.empty and self.box.mode == "ask":
-            shown = offered.lay_out(self.daemon, self.space, self.base, plan, after, self.words, sentence)
+            told = own_words.filled(sentence, after.figures, after.records)  # as it is once all is taken
+            shown = offered.lay_out(self.daemon, self.space, self.base, plan, after, self.words, told)
             out = self._told(laying.unmoved(self.base), what, sentence, plan)
             if shown is not None:
                 out["proposal"] = shown

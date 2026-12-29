@@ -214,7 +214,7 @@ class PageProposal(TypedDict):
     id: str
     day: str
     words: str  # what the person had typed; "" when it follows from an entry
-    say: str
+    say: str  # with its numbers in it, as they are once all of it is taken
     parts: list[PagePart]
 
 
