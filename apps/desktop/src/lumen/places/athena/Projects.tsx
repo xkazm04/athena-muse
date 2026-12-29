@@ -11,7 +11,7 @@ import { t } from "../../locale/t";
 import { ago } from "./words";
 import { Switch } from "../parts";
 import { Always, Facts, Find, Kept, More, useRows, useTyped } from "./facts";
-import { act, goTo, openPlace, usePlaces, Waiting } from "./kit";
+import { act, changedHere, goTo, openPlace, usePlaces, useStill, Waiting } from "./kit";
 import { byPage, useAthena } from "./store";
 
 /** A project has at most so many marks; past that they say only that there are many. */
@@ -85,6 +85,7 @@ function Newest({ project }: { project: SpaceSummary | null }) {
   const kept = useAthena((s) => s.kept.data);
   const id = project?.id ?? "";
   const known = kept?.find((f) => f.space_id === id) ?? told[id];
+  const since = useStill(() => (known ? ago(known.created) : ""));
   const asks = !!project && known === undefined && project.counts.facts > 0;
   useEffect(() => {
     if (!asks) return;
@@ -102,7 +103,7 @@ function Newest({ project }: { project: SpaceSummary | null }) {
     <p className="lm-ath-newest" aria-live="polite">
       {known ? (
         <>
-          <span dir="auto">{known.line}</span> <small>{ago(known.created)}</small>
+          <span dir="auto">{known.line}</span> <small>{since}</small>
         </>
       ) : (
         <span>{t(project && !project.counts.facts ? "athena.projects.empty" : "athena.projects.lead")}</span>
@@ -123,9 +124,10 @@ export function ProjectKept({ project }: { project: SpaceSummary }) {
   }, []);
   const on = project.core_recall !== false;
   const said = last.data?.rows[0];
+  const when = useStill(() => (said ? ago(said.created) : ""));
   const recall = async () => {
     setBusy(true);
-    await act(() => api.setCoreRecall(project.id, !on).then(loadSpaces), "");
+    await act(() => api.setCoreRecall(project.id, !on).then(loadSpaces).then(changedHere), "");
     if (live.current) setBusy(false);
   };
   return (
@@ -148,7 +150,7 @@ export function ProjectKept({ project }: { project: SpaceSummary }) {
         </button>
         {said ? (
           <button type="button" className="lm-ath-do" data-hers="" onClick={() => goTo({ in: "days", id: byPage()(Date.parse(said.created)), turn: said.turn_id })}>
-            {t("athena.project.last", { when: ago(said.created) })}
+            {t("athena.project.last", { when })}
           </button>
         ) : null}
       </div>

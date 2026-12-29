@@ -9,7 +9,8 @@ import { CORE, type TidiedLine } from "../../../lib/contract";
 import { DaemonError } from "../../../lib/daemon";
 import { useMain } from "../../../main/store";
 import { tidy } from "../../../testing/tidy";
-import { begin, button, click, FLAT, h2, life, open, read, tells } from "./testing/life";
+import { dayAfter } from "./model";
+import { begin, button, click, FLAT, flat, h2, life, open, read, tells } from "./testing/life";
 
 vi.mock("../../../lib/api");
 vi.mock("../../../lib/windows");
@@ -17,12 +18,13 @@ vi.mock("../../../lib/daemon", async (real) => (await import("../../../testing/q
 vi.mock("../../shell/turn", async (real) => ({ ...(await real<object>()), runTurn: vi.fn() }));
 
 const said = { id: "ep_9", line: "What do I cook? Ben is vegan since March.", created: "2026-12-20T10:00:00Z" };
-const LINES: TidiedLine[] = [
+type Kept = Omit<TidiedLine, "space_id">;
+const LINES: Kept[] = [
   { id: "tidy_1", what: "kept", line: "Ben is vegan since March", said },
   { id: "tidy_2", what: "changed", was: "The dentist is on Tuesday", line: "The dentist is on Friday", said },
   { id: "tidy_3", what: "joined", was: "Ana does the taxes", line: "Ana, the accountant, does the taxes" },
 ];
-const ENDED: TidiedLine = { id: "tidy_4", what: "ended", line: "The gate code is with Petr", said };
+const ENDED: Kept = { id: "tidy_4", what: "ended", line: "The gate code is with Petr", said };
 
 beforeEach(() => {
   begin();
@@ -41,14 +43,23 @@ describe("on its day", () => {
     await waitFor(line);
     expect(words()).toBe("I tidied my memory1 kept · 1 changed · 1 ended · 1 joined");
     expect([...document.querySelectorAll(".lm-ath-group__line")].pop()).toBe(line());
-    // a project with nothing in it is not asked
-    expect(vi.mocked(api.tidied).mock.calls.map(([ref]) => ref)).toEqual([CORE, FLAT]);
+    expect(vi.mocked(api.tidiedDay).mock.calls).toEqual([["2026-12-28"]]);
     await click(line());
     const rows = within(list()).getAllByRole("listitem").map((l) => l.textContent);
     expect(rows[0]).toMatch(/^Ben is vegan since Marchkept · you said on .*: What do I cook\? Ben is vegan since March\./);
     expect(rows[1]).toMatch(/^The dentist is on FridayBefore: The dentist is on Tuesdaychanged/);
     expect(rows[2]).toMatch(/^Ana, the accountant, does the taxesTogether with: Ana does the taxesjoined/);
     expect(rows[3]).toMatch(/^The gate code is with Petrholds no more · Flat in Vinohrady · you said on/);
+  });
+
+  it("is told of any day by one reading, however long ago it was and however many projects there are", async () => {
+    life.spaces = [...life.spaces, ...Array.from({ length: 40 }, (_, i) => ({ ...flat, id: `spc_${i}`, name: `Flat ${i}` }))];
+    life.tidied[CORE]!.days = Array.from({ length: 30 }, (_, i) => ({ day: dayAfter("2026-12-28", -i), lines: LINES }));
+    await open(`#athena/days/${dayAfter("2026-12-28", -25)}`);
+    await waitFor(line);
+    expect(words()).toBe("I tidied my memory1 kept · 1 changed · 1 joined");
+    expect(vi.mocked(api.tidiedDay).mock.calls).toEqual([[dayAfter("2026-12-28", -25)]]);
+    expect(api.tidied).not.toHaveBeenCalled();
   });
 
   it("is not there on another day, and a day with nothing else is not called empty", async () => {
@@ -99,22 +110,22 @@ describe("on its day", () => {
     expect(words()).toBe("I tidied my memoryall of it taken back");
   });
 
-  it("comes while the day is open, by the word of the daemon, and only that place is read", async () => {
+  it("comes while the day is open, by the word of the daemon", async () => {
     life.tidied = {};
     await open("#athena/days");
     expect(screen.queryByRole("button", { name: /^I tidied/ })).toBeNull();
     life.tidied = { [CORE]: { on: true, days: [{ day: "2026-12-28", lines: LINES }] } };
-    vi.mocked(api.tidied).mockClear();
+    vi.mocked(api.tidiedDay).mockClear();
     await tells({ type: "memory_changed", space_id: "" });
     await waitFor(line);
-    expect(vi.mocked(api.tidied).mock.calls).toEqual([[CORE]]);
+    expect(api.tidiedDay).toHaveBeenCalledTimes(1);
   });
 
-  it("says when a place could not be read, and reads that one again", async () => {
-    vi.mocked(api.tidied).mockRejectedValueOnce(new DaemonError(500, "bad_request", "The memory did not answer."));
+  it("says when it could not be read, and reads it again", async () => {
+    vi.mocked(api.tidiedDay).mockRejectedValueOnce(new DaemonError(500, "bad_request", "The memory did not answer."));
     await open("#athena/days");
     await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("The memory did not answer."));
-    expect(words()).toBe("I tidied my memory1 ended");
+    expect(screen.queryByRole("button", { name: /^I tidied/ })).toBeNull();
     await click(button("Try again"));
     await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
     expect(words()).toContain("1 kept");

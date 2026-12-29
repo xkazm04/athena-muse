@@ -134,14 +134,31 @@ def test_what_is_forgotten_or_erased_is_not_counted_and_what_is_personal_names_n
     assert counted() == []
 
 
-def test_the_reads_do_not_grow_with_the_days(daemon: Daemon) -> None:
+def test_only_as_far_back_is_read_as_the_days_asked_for(
+    monkeypatch: pytest.MonkeyPatch, daemon: Daemon
+) -> None:
     space_id = _space(daemon)
+    monkeypatch.setattr(clock, "now", lambda: T0)
 
     def reads(limit: int) -> int:
         with selects(daemon.store.db) as seen:
             assert len(alone_days.counted(daemon, limit=limit)["days"]) == limit
         return len(seen)
 
+    since: list[str] = []
+    between = alone.between
+    monkeypatch.setattr(alone, "between", lambda d, a, b: (since.append(a), between(d, a, b))[1])
     for n in range(6):
         _did(daemon, space_id, -n * DAY)
-    assert reads(6) == reads(1) <= 12
+    once = reads(1)
+    assert once == reads(5) <= 12
+    assert since == [clock.iso(T0 - timedelta(days=32))] * 2
+    # years of it, thinly: every day is still found, by a few readings and not by one for each
+    far = [300, 900, 4000]
+    for n in far:
+        _did(daemon, space_id, -n * DAY)
+    since.clear()
+    assert reads(9) <= 4 * once
+    assert alone_days.counted(daemon)["more"] is False
+    assert len(alone_days.counted(daemon)["days"]) == 6 + len(far)
+    assert since[:4] == [*(clock.iso(T0 - timedelta(days=n)) for n in (32, 128, 512)), ""]

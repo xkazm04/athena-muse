@@ -584,7 +584,7 @@ class SetupState:
             if self.opened_at is None:
                 return None
         host = self.host
-        state = host.overlay().state
+        state = host.overlay(told=True).state
         if state == "absent":
             return "installing"
         if state == "logged_out":

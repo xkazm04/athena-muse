@@ -2,7 +2,7 @@
 // each project, and each line opens its things with why, what came of it and how it is taken back; what the two of them
 // said and decided there stands with it. The river of days is a quiet strip beneath, and drawn wide the overview.
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, type RefObject, useState } from "react";
 import type { MemoryRow, Turn } from "../../../lib/contract";
 import { useMain } from "../../../main/store";
 import { motionStilled } from "../../../ui/look";
@@ -14,9 +14,10 @@ import { Facts } from "./facts";
 import { DidRow, goTo, openPlace, PageDeeds, PageWords, turnTo, useEscape, usePlaceName, usePlaces, useVisit, Waiting } from "./kit";
 import { came, type Day, dayAfter, dayKey, type Group, groupsOf, opensOn, PAGE_HOURS, spanOf } from "./model";
 import { byPage, dayOfPage, followDay, moreOf, NO_DAY, readDay, useAthena, useDays } from "./store";
+import { Passes } from "./Passes";
 import { River } from "./River";
 import { Talk } from "./Talk";
-import { TidiedOn, useTidiedOn } from "./Tidy";
+import { TidiedOn } from "./Tidy";
 import { askedOf, DOT, dayTitle, lineOf, tellingOf, verdictOf, whatOf, whenOn } from "./words";
 
 /** So many projects of a day have their line at once; the ones with less in them are one press away. */
@@ -25,16 +26,20 @@ const LINES = 7;
 const TELLING = 3;
 /** Before the project of a line that came later in the evening, which may be in the day too. */
 const LATE = "late:";
+/** What is another one with the day: the river stays. */
+const DAY = [".lm-ath-day", ".lm-ath-top", ".lm-ath-over"];
+const FIRST = [...DAY, ".lm-ath-field"];
 const IS_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 interface DaysProps {
+  root: RefObject<HTMLElement>;
   days: ReadonlyMap<string, Day>;
   now: number;
   /** What the address names: a day, or a page of her book ("p3"), or what waits there. */
   asked: string | undefined;
   turn: string | undefined;
 }
-export function Days({ days, now, asked, turn }: DaysProps) {
+export function Days({ root, days, now, asked, turn }: DaysProps) {
   const today = dayKey(now);
   const ready = useAthena((s) => (s.pages.data || s.pages.problem) && (s.sums.data || s.sums.problem));
   const active = useMain((s) => s.active);
@@ -61,9 +66,29 @@ export function Days({ days, now, asked, turn }: DaysProps) {
   if (ready && first.current?.today !== today) first.current = { today, day: opensOn(days, today) };
   const day = given ?? (ready ? first.current!.day : null);
   useEscape(whole ? () => setWhole(false) : () => goTo(turn && day ? { in: "days", id: day } : {}));
-  if (!day) return <div className="lm-ath-day"><Waiting part={{ data: null, problem: "" }} /></div>;
+  // the same for as long as it is open: the river is drawn from it
+  const at = useRef({ day, turn });
+  at.current = { day, turn };
+  const onDay = useCallback((key: string) => {
+    setWhole(false);
+    if (key !== at.current.day || at.current.turn) turnTo({ in: "days", id: key });
+  }, []);
+  // the river comes with the first day there is
+  const stood = useRef(false);
+  useEffect(() => void (stood.current = !!day), [day]);
+  const passes = <Passes root={root} now={whole ? "weeks" : (day ?? "")} of={stood.current ? DAY : FIRST} />;
+  if (!day)
+    return (
+      <>
+        {passes}
+        <div className="lm-ath-day">
+          <Waiting part={{ data: null, problem: "" }} />
+        </div>
+      </>
+    );
   return (
     <>
+      {passes}
       {whole ? (
         <nav className="lm-ath-top" aria-label={t("athena.days")}>
           <button type="button" className="lm-ath-do" onClick={() => setWhole(false)}>
@@ -73,7 +98,7 @@ export function Days({ days, now, asked, turn }: DaysProps) {
       ) : (
         <OneDay key={day} day={day} today={today} now={now} turn={turn} onWeeks={() => setWhole(true)} />
       )}
-      <River days={days} today={today} now={now} open={day} whole={whole} onDay={(key) => (setWhole(false), key !== day || turn ? turnTo({ in: "days", id: key }) : undefined)} />
+      <River days={days} today={today} now={now} open={day} whole={whole} onDay={onDay} />
     </>
   );
 }
@@ -121,7 +146,6 @@ function OneDay({ day, today, now, turn, onWeeks }: OneProps) {
   const reading = parts.some((p) => p.data === null && !p.problem);
   const problem = parts.find((p) => p.problem)?.problem ?? "";
   const written = page.data?.page ?? null;
-  const tidied = useTidiedOn(day);
   const telling = written || !page.data || !did.data ? [] : tellingOf(did.data.items, TELLING);
   return (
     <section ref={ref} tabIndex={-1} className="lm-ath-day" aria-label={dayTitle(day, now)}>
@@ -172,7 +196,7 @@ function OneDay({ day, today, now, turn, onWeeks }: OneProps) {
               </div>
             ) : null}
             {reading ? null : <TidiedOn day={day} />}
-            {reading || problem ? <Waiting part={{ data: null, problem }} again={() => void readDay(day)} /> : !groups.length && !written && !tidied ? <p className="lm-ath-quiet">{t("athena.days.bare")}</p> : null}
+            {reading || problem ? <Waiting part={{ data: null, problem }} again={() => void readDay(day)} /> : !groups.length && !written && read.tidied.data?.length === 0 ? <p className="lm-ath-quiet">{t("athena.days.bare")}</p> : null}
             {late.groups.length ? (
               <section className="lm-ath-part" data-later="">
                 <h3>{t("athena.days.later")}</h3>

@@ -174,8 +174,9 @@ import {
   type MemoryText,
   type MemoryUndoBody,
   type MemoryUndone,
-  type TidiedPage,
+  type TidiedDay,
   type TidiedUndone,
+  type Tidying,
   type OfferAcceptBody,
   type OfferImportBody,
   type OfferItem,
@@ -419,8 +420,10 @@ export const undoMemory = (spaceIdOrCore: string, memId: string, was?: string) =
   request<MemoryUndone>("POST", path(ROUTES.memory_undo, { id: spaceRef(spaceIdOrCore), mem_id: memId }), (was ? { was } : {}) satisfies MemoryUndoBody);
 /** Somebody is at this window (`present.ts`). */
 export const present = () => request<OkAnswer>("POST", ROUTES.present, {});
-/** What she tidied in this memory by herself, by day; one line of it taken back, or a whole day (ADR 0180). */
-export const tidied = (spaceIdOrCore: string) => request<TidiedPage>("GET", path(ROUTES.tidied, { id: spaceRef(spaceIdOrCore) }));
+/** That she tidies her memory by herself, and what she tidied on a day, in every place; one line of it taken back where it
+ *  stands, or a place's whole day (ADR 0180). */
+export const tidied = () => request<Tidying>("GET", ROUTES.tidied);
+export const tidiedDay = (day: string) => request<TidiedDay>("GET", path(ROUTES.tidied_day, { day }));
 export const undoTidied = (spaceIdOrCore: string, lineId: string) =>
   request<TidiedUndone>("POST", path(ROUTES.tidied_undo, { id: spaceRef(spaceIdOrCore), line_id: lineId }), {});
 export const undoTidiedDay = (spaceIdOrCore: string, day: string) =>

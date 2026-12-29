@@ -576,16 +576,18 @@
 [data-lumen] .lm-ath-wires {
   position: absolute;
   inset: 0;
+  pointer-events: none;
+}
+
+[data-lumen] .lm-ath-wires svg {
+  display: block;
   inline-size: 100%;
   block-size: 100%;
   fill: none;
-  pointer-events: none;
 }
 
 [data-lumen] .lm-ath-wires g {
   --lm-bk-of: var(--lm-mt-cool);
-
-  animation: lm-home-comes 0.5s var(--lm-home-ease) 0.5s backwards;
 }
 
 [data-lumen] .lm-ath-wires g[data-yours] {
@@ -621,14 +623,22 @@
   opacity: 0.8;
 }
 
+/* as large as the page: the four stand in it by the page's edges, also while it is brought in, when its `translate` makes
+ * it what they are placed by */
+[data-lumen] .lm-ath-places {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
 /* one of the four: its name, a sentence of now, and what lies behind it */
 [data-lumen] .lm-ath-theme {
   position: absolute;
+  pointer-events: auto;
   display: grid;
   gap: 5px;
   padding-block-end: 12px;
   text-align: start;
-  animation: lm-home-comes 0.5s var(--lm-home-ease) 0.3s backwards;
 }
 
 [data-lumen] .lm-ath-theme::before {
@@ -710,7 +720,6 @@
   flex-direction: column;
   gap: 16px;
   outline: none;
-  animation: lm-home-comes 0.6s var(--lm-home-ease) 0.22s backwards;
 }
 
 [data-lumen] .lm-ath-whole > header {
@@ -954,7 +963,6 @@
   flex-direction: column;
   gap: 10px;
   outline: none;
-  animation: lm-home-comes 0.45s var(--lm-home-ease) backwards;
 }
 
 [data-lumen] .lm-ath-day > header {
@@ -1509,7 +1517,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-lumen] :is(.lm-ath-wires g, .lm-ath-theme, .lm-ath-whole, .lm-ath-day, .lm-ath-group__all) {
+  [data-lumen] .lm-ath-group__all {
     animation: none;
   }
 

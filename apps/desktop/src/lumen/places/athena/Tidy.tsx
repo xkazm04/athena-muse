@@ -12,7 +12,7 @@ import { motionStilled } from "../../../ui/look";
 import { isolated, t, type MessageKey } from "../../locale/t";
 import { act, goTo, usePlaceName, usePlaces, Waiting } from "./kit";
 import { noonOf } from "./model";
-import { readTidied, useTidied } from "./store";
+import { NO_DAY, readDay, readTidying, useAthena, useDays } from "./store";
 import { dated, DOT, whole } from "./words";
 
 const WHATS = ["kept", "changed", "ended", "joined"] as const satisfies readonly TidiedWhat[];
@@ -21,32 +21,17 @@ const WHAT: Record<TidiedWhat, MessageKey> = { kept: "athena.tidy.kept", changed
 /** The day that is gone to for its tidying: its line is open there. */
 const useLed = create<{ day: string | null }>()(() => ({ day: null }));
 
-/** What was tidied in core and in every project where there is anything to tidy, read once and then as it changes. */
-function useTidying() {
-  const places = usePlaces();
-  const known = useTidied();
-  const ids = useMemo(() => [CORE, ...places.filter((p) => p.counts.facts || p.counts.episodes).map((p) => p.id)], [places]);
-  useEffect(() => {
-    const asked = useTidied.getState();
-    void readTidied(ids.filter((id) => !asked[id]));
-  }, [ids]);
-  const parts = ids.flatMap((id) => (known[id] ? [{ space: id, ...known[id]! }] : []));
-  const wrong = parts.filter((p) => p.problem);
-  return { parts, problem: wrong[0]?.problem ?? "", again: () => void readTidied(wrong.map((p) => p.space)) };
-}
-
-interface Of {
-  space: string;
-  line: TidiedLine;
-}
-
-/** Whether something was tidied on a day. */
-export const useTidiedOn = (day: string): boolean => useTidied((all) => Object.values(all).some((p) => p.data?.days.some((d) => d.day === day)));
-
 /** The day's line. Nothing stands there while nothing was tidied. */
 export function TidiedOn({ day }: { day: string }) {
-  const { parts, problem, again } = useTidying();
-  const all: Of[] = parts.flatMap(({ space, data }) => (data?.days.find((d) => d.day === day)?.lines ?? []).map((line) => ({ space, line })));
+  const { data, problem } = useDays((s) => s[day] ?? NO_DAY).tidied;
+  const again = () => void readDay(day);
+  const places = usePlaces();
+  // core's first, then project by project as they stand everywhere
+  const all = useMemo(() => {
+    const at = new Map([CORE, ...places.map((p) => p.id)].map((id, i) => [id, i]));
+    const of = (x: TidiedLine) => at.get(x.space_id) ?? at.size;
+    return [...(data ?? [])].sort((a, b) => of(a) - of(b));
+  }, [data, places]);
   const [open, setOpen] = useState(() => useLed.getState().day === day);
   const [busy, setBusy] = useState(false);
   const ref = useRef<HTMLLIElement>(null);
@@ -66,21 +51,20 @@ export function TidiedOn({ day }: { day: string }) {
     requestAnimationFrame(() => ref.current?.querySelector("button")?.focus({ preventScroll: true }));
   }, [there]);
   if (!there) return problem ? <Waiting part={{ data: null, problem }} again={again} /> : null;
-  const stands = all.filter((x) => !x.line.undone);
+  const stands = all.filter((x) => !x.undone);
   const counts = WHATS.flatMap((what) => {
-    const n = stands.filter((x) => x.line.what === what).length;
+    const n = stands.filter((x) => x.what === what).length;
     return n ? [whole(t(`athena.tidy.${what}.n`, { n }))] : [];
   });
   const undoDay = async () => {
     setBusy(true);
-    const spaces = [...new Set(stands.map((x) => x.space))];
+    const spaces = [...new Set(stands.map((x) => x.space_id))];
     const run = async () => {
       let stayed = 0;
       for (const space of spaces) stayed += (await api.undoTidiedDay(space, day)).stayed;
       return stayed;
     };
     await act(run, (stayed) => (stayed ? t("athena.tidy.stayed", { n: stayed }) : t("athena.said.undone")));
-    await readTidied(spaces);
     setBusy(false);
     ref.current?.querySelector("button")?.focus({ preventScroll: true });
   };
@@ -96,7 +80,7 @@ export function TidiedOn({ day }: { day: string }) {
             <div className="lm-ath-group__all">
               <ul className="lm-ath-tidied" aria-label={t("athena.tidy")}>
                 {all.map((x) => (
-                  <Line key={x.line.id} {...x} />
+                  <Line key={x.id} line={x} />
                 ))}
               </ul>
               {stands.length > 1 ? (
@@ -115,14 +99,14 @@ export function TidiedOn({ day }: { day: string }) {
   );
 }
 
-function Line({ space, line }: Of) {
+function Line({ line }: { line: TidiedLine }) {
+  const space = line.space_id;
   const project = usePlaceName(space);
   const [busy, setBusy] = useState(false);
   const ref = useRef<HTMLLIElement>(null);
   const undo = async () => {
     setBusy(true);
     await act(() => api.undoTidied(space, line.id), t("athena.said.undone"));
-    await readTidied([space]);
     setBusy(false);
     ref.current?.focus({ preventScroll: true });
   };
@@ -162,17 +146,17 @@ function Line({ space, line }: Of) {
 
 /** That she does it at all, once and quietly. */
 export function TidyHabit() {
-  const { parts, problem, again } = useTidying();
+  const { data, problem } = useAthena((s) => s.tidying);
   const simulated = useMain((s) => s.engine?.simulated);
-  const on = parts.find((p) => p.space === CORE)?.data?.on;
-  if (on === undefined) return problem ? <Waiting part={{ data: null, problem }} again={again} /> : null;
-  const older = parts.reduce((all, { data }) => ({ read: all.read + (data?.older?.read ?? 0), of: all.of + (data?.older?.of ?? 0) }), { read: 0, of: 0 });
-  const last = parts.flatMap(({ data }) => data?.days.map((d) => d.day) ?? []).sort().pop();
+  const rev = useMain((s) => s.memoryRev);
+  useEffect(() => void readTidying(), [rev]);
+  if (!data) return problem ? <Waiting part={{ data, problem }} again={() => void readTidying()} /> : null;
+  const { on, last, older } = data;
   return (
     <section className="lm-ath-part lm-ath-habit">
       <p className="lm-ath-quiet">
         {t(!on ? "athena.tidy.off" : simulated ? "athena.tidy.simulated" : "athena.tidy.on")}
-        {on && !simulated && older.of ? ` ${t("athena.tidy.older", { n: older.read, total: older.of })}` : null}
+        {on && !simulated && older ? ` ${t("athena.tidy.older", { n: older.read, total: older.of })}` : null}
       </p>
       <div className="lm-ath-deeds">
         {last ? (

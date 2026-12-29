@@ -16,7 +16,7 @@ import { useAskHandler, useBackHandler, useStageHead } from "../../shell/api";
 import { inLetters, onLetters } from "../../theme/letters";
 import { focusPanel, openSheet, unfocus, useLayers } from "../../shell/state";
 import { failedThere, farOf, MILES, useAdding, LOOKS_MS } from "./adding";
-import { type Device, devicesOf, mayOf } from "./model";
+import { type Device, devicesOf, mayOf, stays } from "./model";
 import { addressHere, needsWords, roomWords, shareWords, sinceWords, stepWords } from "./words";
 
 /** The shell's layer a whole view stands on: Escape closes it as it closes every other. */
@@ -65,7 +65,8 @@ function useWindow(): { w: number; h: number; grow: number } {
 }
 
 export function usePage(): Page {
-  const view = useDevices((s) => s.view);
+  const [picks] = useState(stays);
+  const view = useDevices(picks);
   const problem = useDevices((s) => s.problem);
   const now = useNow();
   const size = useWindow();
@@ -73,7 +74,8 @@ export function usePage(): Page {
   const [at, setAt] = useState<At | null>(null);
   const from = useRef<HTMLElement | null>(null);
   const on = useLayers((s) => s.focused === LAYER);
-  useEffect(() => startDevices(), []);
+  // who else is near is asked where one of them can be picked (`ByHand`)
+  useEffect(() => startDevices(false), []);
   useStageHead(useMemo(() => ({ kicker: [t("brand.name"), t("devices.title")], title: t("devices.title") }), []));
 
   const show = useCallback((next: At, how?: "again" | "hand") => {
@@ -649,6 +651,9 @@ function ByHand({ page, kind }: { page: Page; kind: DeviceKind }) {
   const [side, setSide] = useState<"this" | "other" | null>(kind === "phone" ? "this" : null);
   const { again } = useAdding.getState();
   const live = useRef(false);
+  // one step before the form that lists them, so that they stand in it when it opens
+  const picks = kind === "pc" && road;
+  useEffect(() => (picks ? startDevices() : undefined), [picks]);
   // a phone's code is made when it is asked for, and only if none lives
   useEffect(() => {
     if (side !== "this" || !road || live.current) return;

@@ -41,7 +41,7 @@ function breakAt(p: HTMLElement, sentences: readonly number[]): number {
   return at;
 }
 
-export function Words({ view, scene, root }: Part & { scene: Pick<Scene, "stage" | "line"> | null; root: RefObject<HTMLElement> }) {
+export function Words({ view, meeting, scene, root }: Part & { scene: Pick<Scene, "stage" | "line"> | null; root: RefObject<HTMLElement> }) {
   const say = useRef<HTMLParagraphElement>(null);
   const you = useRef<HTMLParagraphElement>(null);
 
@@ -54,8 +54,10 @@ export function Words({ view, scene, root }: Part & { scene: Pick<Scene, "stage"
         return joined(joined(hers, heard ? written(you.current) : null), scene.line.spelled());
       },
       (box) => scene.stage.words(box),
+      // in the meeting a name is written on the line itself, which is drawn
+      meeting !== null,
     );
-  }, [scene, view]);
+  }, [scene, view, meeting]);
 
   return (
     <>

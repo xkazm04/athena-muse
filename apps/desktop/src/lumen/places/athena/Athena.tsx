@@ -11,7 +11,6 @@ import { useMain } from "../../../main/store";
 import type { Stand } from "../../her/scene";
 import { Seat } from "../../her/Seat";
 import { useHer } from "../../her/store";
-import { useNow } from "../../home/now";
 import { frameOf } from "../../home/poses";
 import { Say } from "../../home/Say";
 import { t } from "../../locale/t";
@@ -26,8 +25,9 @@ import type { Prompt } from "../../shell/types";
 import { runTurn } from "../../shell/turn";
 import { setHere } from "../../shell/words";
 import { Days } from "./Days";
-import { goTo, SaidLine, Teach, useEscape, useReturn, useSize, usePlaces, useVisit, Waiting } from "./kit";
+import { goTo, SaidLine, Teach, useEscape, useHour, useReturn, useSize, usePlaces, useVisit, Waiting } from "./kit";
 import { type Day, dayKey, daysOf, openingOf } from "./model";
+import { Passes } from "./Passes";
 import { ProjectKept, Projects } from "./Projects";
 import { LOW } from "./River";
 import { type AthenaState, byPage, followAthena, useAthena, useDays } from "./store";
@@ -113,16 +113,15 @@ function liesFor(open: AthenaIn | null, w: number, h: number): Lies {
   };
 }
 
-type Read = AthenaState & { days: ReadonlyMap<string, Day> };
+type Read = Pick<AthenaState, "pages" | "sums" | "facts" | "kept"> & { days: ReadonlyMap<string, Day> };
 
 export function AthenaPlace() {
   const route = useShownRoute();
   const at: AthenaRoute = route.view === "athena" ? route : { view: "athena" };
-  const now = useNow();
-  const read = useAthena();
+  const now = useHour();
+  const [pages, sums, facts, hours] = [useAthena((s) => s.pages), useAthena((s) => s.sums), useAthena((s) => s.facts), useAthena((s) => s.hours)];
   useEffect(followAthena, []);
   useEffect(() => void loadNeeds(), []);
-  const { pages, sums, facts, hours } = read;
   const today = dayKey(now);
   const days = useMemo(
     () => daysOf({ pages: pages.data?.rows ?? [], sums: sums.data?.rows ?? [], facts: facts.data?.rows ?? [] }, today, byPage(hours.data)),
@@ -130,7 +129,11 @@ export function AthenaPlace() {
   );
   const { w, h, letters } = useSize();
   const { bar, dock } = frameOf(h);
-  const frame = { "--lm-bk-top": `${bar}px`, "--lm-bk-foot": `${dock}px`, "--lm-bk-low": `${LOW * letters}px`, "--lm-bk-edge": `${Math.max(28, w * 0.05)}px` } as CSSProperties;
+  const there = useHer((s) => s.seen === "home");
+  const near = at.in === "days" ? null : (at.in ?? null);
+  const lies = useMemo(() => liesFor(near, w, h), [near, w, h]);
+  const root = useRef<HTMLDivElement>(null);
+  const frame = { "--lm-home-ly": `${lies.ly}px`, "--lm-bk-top": `${bar}px`, "--lm-bk-foot": `${dock}px`, "--lm-bk-low": `${LOW * letters}px`, "--lm-bk-edge": `${Math.max(28, w * 0.05)}px` } as CSSProperties;
   // the project that is open here, or the one an exchange that is read was in
   const where = useDays((s) => (at.in === "projects" ? at.id : at.id && at.turn ? s[at.id]?.talk.data?.find((x) => x.id === at.turn)?.space_id : undefined));
   const places = usePlaces();
@@ -154,14 +157,17 @@ export function AthenaPlace() {
   return (
     <>
       <h1 className="lm-announce">{at.in ? `${t("brand.name")}: ${t(NAME[at.in])}` : t("brand.name")}</h1>
-      {at.in === "days" ? (
-        <div className="lm-ath" data-in="days" style={frame}>
-          <Days days={days} now={now} asked={at.id} turn={at.turn} />
-          <SaidLine />
-        </div>
-      ) : (
-        <Portrait read={{ ...read, days }} now={now} open={at.in ?? null} id={at.id} />
-      )}
+      <div ref={root} className="lm-ath" data-in={at.in ?? "portrait"} data-there={(at.in !== "days" && there) || undefined} style={frame}>
+        <Passes root={root} now={at.in === "days" ? "days" : `${at.in ?? ""}:${at.id ?? ""}`} />
+        {at.in === "days" ? (
+          <>
+            <Days root={root} days={days} now={now} asked={at.id} turn={at.turn} />
+            <SaidLine />
+          </>
+        ) : (
+          <Portrait days={days} now={now} open={near} id={at.id} lies={lies} w={w} h={h} />
+        )}
+      </div>
     </>
   );
 }
@@ -169,10 +175,17 @@ export function AthenaPlace() {
 /** The place that was open last: the keyboard is back on it. */
 let left: AthenaIn | null = null;
 
-function Portrait({ read, now, open, id }: { read: Read; now: number; open: AthenaIn | null; id?: string }) {
+interface PortraitProps {
+  days: Read["days"];
+  now: number;
+  open: AthenaIn | null;
+  id?: string;
+  lies: Lies;
+  w: number;
+  h: number;
+}
+function Portrait({ days, now, open, id, lies, w, h }: PortraitProps) {
   useSeated();
-  const { w, h } = useSize();
-  const there = useHer((s) => s.seen === "home");
   const [near, setNear] = useState<AthenaIn | null>(null);
   const from = useRef("");
   useReturn(open !== null, from);
@@ -181,26 +194,24 @@ function Portrait({ read, now, open, id }: { read: Read; now: number; open: Athe
     if (!open && left === "days") document.querySelector<HTMLElement>('.lm-ath-theme[data-theme="days"]')?.focus({ preventScroll: true });
     left = null;
   }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once, on the way in
-  const lies = useMemo(() => liesFor(open, w, h), [open, w, h]);
-  const { bar, dock } = frameOf(h);
+  const { bar } = frameOf(h);
   const back = open ? () => goTo(open === "projects" && id ? { in: "projects" } : {}) : null;
   useEscape(back);
   if (open) from.current = `.lm-ath-theme[data-theme="${open}"]`;
-  const { facts, pages, sums } = read;
+  const [pages, sums, facts, kept] = [useAthena((s) => s.pages), useAthena((s) => s.sums), useAthena((s) => s.facts), useAthena((s) => s.kept)];
   const agreed = facts.data?.standing?.length ?? 0;
   const known = (facts.data?.total ?? 0) - agreed;
   const isNew = !!pages.data && !!sums.data && !!facts.data && !pages.data.rows.length && !sums.data.rows.length && !facts.data.total;
-  const style = { "--lm-home-ly": `${lies.ly}px`, "--lm-bk-top": `${bar}px`, "--lm-bk-foot": `${dock}px` } as CSSProperties;
 
   return (
-    <div className="lm-ath" data-in={open ?? "portrait"} data-there={there || undefined} style={style}>
+    <>
       <Seat id="home" stand={lies.stand} />
       <i className="lm-ath-ground" aria-hidden="true" />
       {open ? (
         <Whole key={`${open}:${id ?? ""}`} place={open} id={id} w={w} h={h} onBack={back!} />
       ) : (
         <>
-          <Themes lies={lies} w={w} h={h} bar={bar} read={read} now={now} near={near} onNear={setNear} onOpen={(to) => {
+          <Themes lies={lies} w={w} h={h} bar={bar} read={{ pages, sums, facts, kept, days }} now={now} onNear={setNear} onOpen={(to) => {
               left = to;
               setNear(null);
               goTo({ in: to });
@@ -209,9 +220,10 @@ function Portrait({ read, now, open, id }: { read: Read; now: number; open: Athe
           <div className="lm-ath-below">
             <Teach lead={t("athena.teach.lead")} />
           </div>
+          <Wires lies={lies} w={w} h={h} bar={bar} near={near} />
         </>
       )}
-    </div>
+    </>
   );
 }
 
@@ -250,29 +262,30 @@ function saysOf(place: AthenaIn, read: Read, now: number, places: readonly Space
   return newest ? { words: newest.line, under: t("athena.us.of", { n: always.length }) } : { words: t("athena.us.none"), under: "" };
 }
 
-interface ThemesProps {
-  lies: Lies;
-  w: number;
-  h: number;
-  bar: number;
-  read: Read;
-  now: number;
-  near: AthenaIn | null;
-  onNear: (theme: AthenaIn | null) => void;
-  onOpen: (theme: AthenaIn) => void;
-}
-function Themes({ lies: { oval, unit, ly }, w, h, bar, read, now, near, onNear, onOpen }: ThemesProps) {
-  const places = usePlaces();
-  const her = useHer((s) => s.her);
+/** Where the four stand, and the dot of each on her. */
+function placed({ oval, unit, ly }: Lies, w: number, bar: number) {
   const edge = Math.max(28, w * 0.05);
   const wide = Math.min(w * 0.235, 430);
   // the upper two stand on her brow, the lower two on her chin
   const high = ly - bar;
   const foot: Record<AthenaIn, number> = { days: bar + high * 0.41, you: bar + high * 0.41, projects: bar + high * 0.83, us: bar + high * 0.83 };
   const dot = (k: AthenaIn) => [oval.x + AT[k].x * unit, oval.y - AT[k].y * unit] as const;
+  return { edge, wide, foot, dot };
+}
+
+interface WiresProps {
+  lies: Lies;
+  w: number;
+  h: number;
+  bar: number;
+  near: AthenaIn | null;
+}
+/** From each of the four to its place on her. They stand last in the page, so they come last: they point at her. */
+function Wires({ lies, w, h, bar, near }: WiresProps) {
+  const { edge, wide, foot, dot } = placed(lies, w, bar);
   return (
-    <>
-      <svg className="lm-ath-wires" viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
+    <div className="lm-ath-wires" aria-hidden="true">
+      <svg viewBox={`0 0 ${w} ${h}`}>
         {PLACES.map((k) => {
           const [x, y] = dot(k);
           const left = AT[k].side === "left";
@@ -287,7 +300,27 @@ function Themes({ lies: { oval, unit, ly }, w, h, bar, read, now, near, onNear, 
           );
         })}
       </svg>
-      <nav aria-label={t("athena.places")}>
+    </div>
+  );
+}
+
+interface ThemesProps {
+  lies: Lies;
+  w: number;
+  h: number;
+  bar: number;
+  read: Read;
+  now: number;
+  onNear: (theme: AthenaIn | null) => void;
+  onOpen: (theme: AthenaIn) => void;
+}
+function Themes({ lies, w, h, bar, read, now, onNear, onOpen }: ThemesProps) {
+  const places = usePlaces();
+  const her = useHer((s) => s.her);
+  const { edge, wide, foot, dot } = placed(lies, w, bar);
+  return (
+    <>
+      <nav className="lm-ath-places" aria-label={t("athena.places")}>
         {PLACES.map((k) => {
           const { words, under, needs } = saysOf(k, read, now, places);
           const on = (is: boolean) => {

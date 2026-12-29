@@ -16,7 +16,7 @@ from starlette.testclient import TestClient
 
 from athena import export
 from athena.app import Daemon
-from athena.contracts import TIDY_CALLS_A_DAY
+from athena.contracts import TIDY_CALLS_A_DAY, TidiedDay, Tidying
 from athena.contracts.routes import ROUTES
 from athena.engine import EngineError
 from athena.engine.cli import current_limits
@@ -29,6 +29,8 @@ from crash_kit import Crash, die, reopen
 from memory_kit import holders, word
 from old_data_kit import old_database
 from partner_kit import T0, Script, pin, project, say
+from shape_kit import conforms
+from store_kit import selects
 from tidy_kit import Reader, Rest, ends, facts, id_of, keeps, night, rest, told
 
 __all__ = ["rest"]
@@ -43,7 +45,10 @@ def _rested(rest: Rest) -> None:
 
 
 def lines(daemon: Daemon, space: str) -> list[dict[str, Any]]:
-    return [dict(line) for day in write.page(daemon, space)["days"] for line in day["lines"]]
+    """What the page says of this place, the last day first."""
+    days = daemon.store.query("SELECT DISTINCT day FROM tidy_lines ORDER BY day DESC")
+    all_ = (line for (day,) in days for line in write.day_of(daemon, day)["lines"])
+    return [{k: v for k, v in line.items() if k != "space_id"} for line in all_ if line["space_id"] == space]
 
 
 def test_something_said_in_passing_is_known_months_later(
@@ -273,14 +278,60 @@ def test_a_day_is_taken_back_whole_except_what_the_person_changed_since(
     night(daemon, Reader(finds))
     cake = next(r for r in daemon.memory.page(space, "fact", 9)["rows"] if "cake" in r["line"])
     daemon.memory.edit(space, cake["id"], "Mira brings two cakes")
-    page = client.get(f"/spaces/{space}/tidied").json()
-    (day,) = page["days"]
+    day = client.get(f"/tidied/{client.get('/tidied').json()['last']}").json()
     changed = next(line for line in day["lines"] if "cake" in line["line"])
     one = client.post(f"/spaces/{space}/tidied/{changed['id']}/undo", json={})
     assert one.status_code == 409 and facts(daemon, space).count("Mira brings two cakes") == 1
     done = client.post(f"/spaces/{space}/tidied/days/{day['day']}/undo", json={}).json()
     assert done == {"undone": 2, "stayed": 1}
     assert sorted(facts(daemon, space)) == ["Mira brings two cakes", "The dentist is on Tuesday at nine"]
+
+
+def test_any_day_is_told_in_every_place_however_long_ago_and_however_many_there_are(
+    client: TestClient, daemon: Daemon, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    hands = pin(monkeypatch, T0)
+    places = ["", project(daemon, "Kitchen"), project(daemon, "Garden")]
+    said_ = [(f"Shelf {n} is full", place) for n, place in enumerate(places)]
+    for words, place in said_:
+        told(daemon, place, words)
+    daemon.quiet._last -= REST_S
+    night(daemon, Reader(keeps(*((words, words) for words, _ in said_))))
+    first = client.get("/tidied").json()["last"]
+    for n in range(20):  # more days than the page once held
+        hands.later(days=1)
+        told(daemon, places[1], f"Day {n} was dry")
+        daemon.quiet._last -= REST_S
+        night(daemon, Reader(keeps((f"Day {n}", f"Day {n} was dry"))))
+    day = client.get(f"/tidied/{first}").json()
+    conforms(day, TidiedDay)
+    assert [line["space_id"] for line in day["lines"]] == sorted(places)
+    assert {line["line"] for line in day["lines"]} == {words for words, _ in said_}
+    now = client.get("/tidied").json()
+    conforms(now, Tidying)
+    assert now["last"] > first and "older" not in now
+    # what is left of the last day is told: a day of which nothing is, is not the last one
+    for line in client.get(f"/tidied/{now['last']}").json()["lines"]:
+        found = "SELECT id FROM memory WHERE kind = 'fact' AND text = ?"
+        (kept,) = daemon.store.query(found, (line["line"],))
+        daemon.memory.forget(kept["id"])
+    assert first < client.get("/tidied").json()["last"] < now["last"]
+    assert client.get("/tidied/2020-01-01").json() == {"day": "2020-01-01", "lines": []}
+    assert client.get("/tidied/yesterday").status_code == 400
+
+    def reads(path: str) -> int:
+        with selects(daemon.store.db) as seen:
+            assert client.get(path).status_code == 200
+        return len(seen)
+
+    daemon.settings.set(part.FROM, "2099-01-01T00:00:00Z")  # all of it is from before she began
+    told(daemon, places[2], "The gate is green")
+    before = [reads("/tidied"), reads(f"/tidied/{first}")]
+    assert client.get("/tidied").json()["older"] == {"read": 1, "of": 2}  # where nothing waits is not counted
+    for n in range(40):
+        told(daemon, project(daemon, f"Shed {n}"), "It is locked")
+    assert [reads("/tidied"), reads(f"/tidied/{first}")] == before
+    assert client.get("/tidied").json()["older"] == {"read": 1, "of": 42}
 
 
 # --- walls ------------------------------------------------------------------------------------------------
@@ -388,7 +439,7 @@ def test_reading_a_page_is_not_the_person_acting_and_the_switch_stops_it(
     assert client.post("/usage/settings", json={"key": "memory_tidy", "value": False}).status_code == 200
     daemon.quiet._last -= REST_S
     assert not run.may_begin(daemon)
-    assert client.get("/spaces/core/tidied").json()["on"] is False
+    assert client.get("/tidied").json()["on"] is False
 
 
 def test_a_day_with_nothing_said_yet_is_not_used_up(daemon: Daemon) -> None:
@@ -437,14 +488,14 @@ def test_a_day_has_a_few_calls_and_the_rest_waits_newest_first(
     assert went.calls == TIDY_CALLS_A_DAY == len(reader.asked)
     assert reader.words[0][-1] == f"Shelf {many - 1} is full"  # the newest part first, in order within it
     assert reader.words[0][0] == f"Shelf {many - part.EXCHANGES} is full"
-    older = client.get(f"/spaces/{space}/tidied").json()["older"]
+    older = client.get("/tidied").json()["older"]
     assert older == {"read": many - part.EXCHANGES, "of": many}
     hands.later(days=1)
     told(daemon, space, "Shelf new is full")
     again = Reader()
     night(daemon, again)
     assert again.words[0] == ["Shelf new is full"] and again.words[1][0] == "Shelf 0 is full"
-    assert "older" not in client.get(f"/spaces/{space}/tidied").json()
+    assert "older" not in client.get("/tidied").json()
 
 
 def test_a_place_whose_engine_may_not_be_asked_waits_and_holds_up_no_other(daemon: Daemon) -> None:
@@ -660,7 +711,7 @@ def test_an_old_folder_opens_and_she_begins_with_the_newest(tmp_path: Path, rest
         }
         assert run.go(daemon, lambda _space: reader).calls == 0
         with TestClient(create_app(daemon, token="t"), headers={"Authorization": "Bearer t"}) as window:
-            (day,) = window.get(f"/spaces/{garden}/tidied").json()["days"]
+            day = window.get(f"/tidied/{window.get('/tidied').json()['last']}").json()
             line = next(x for x in day["lines"] if x["line"] == "I sowed bed 2")
             assert "On day 2 " in line["said"]["line"]
             assert window.post(f"/spaces/{garden}/tidied/{line['id']}/undo").status_code == 200

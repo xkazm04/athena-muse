@@ -767,6 +767,7 @@
   background: linear-gradient(90deg, transparent, var(--lm-mt-cool) 10% 90%, transparent);
   opacity: 0.8;
   transition: opacity 0.5s;
+  animation: lm-dl-comes 0.5s backwards;
 }
 
 [data-lumen] .lm-devices[data-there] .lm-dl-line {
@@ -958,6 +959,7 @@
   color: var(--lm-mt-dim);
   transition: opacity 0.2s;
   pointer-events: none;
+  animation: lm-dl-comes 0.6s var(--lm-home-ease) 0.3s backwards;
 }
 
 [data-lumen] .lm-dl-row:has([data-in="near"] button:is(:hover, :focus-visible)) ~ [data-of="near"],

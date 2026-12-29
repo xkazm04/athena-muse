@@ -5,8 +5,10 @@
 
 import { create } from "zustand";
 import * as api from "../../../lib/api";
-import { CORE, type AloneDay, type AloneItem, type Card, type JournalDay, type MemoryPage, type MemoryRow, type ReusePlaybook, type SpaceRule, type TidiedPage, type Turn } from "../../../lib/contract";
+import { CORE, type AloneDay, type AloneItem, type Card, type JournalDay, type MemoryPage, type MemoryRow, type ReusePlaybook, type SpaceRule, type TidiedLine, type Tidying, type Turn } from "../../../lib/contract";
 import { DaemonError, subscribe } from "../../../lib/daemon";
+import { joined as once } from "../../../lib/joined";
+import { kept } from "../../../lib/kept";
 import { reasonOf, useMain } from "../../../main/store";
 import { exchangesOf } from "../../../spread/model";
 import { t } from "../../locale/t";
@@ -31,9 +33,11 @@ export interface AthenaState {
   kept: Part<MemoryRow[]>;
   ways: Part<ReusePlaybook[]>;
   rules: Part<SpaceRule[]>;
+  /** That she tidies her memory by herself. */
+  tidying: Part<Tidying>;
   hours: Part<PageHours>;
 }
-const NONE = (): AthenaState => ({ pages: none(), sums: none(), facts: none(), kept: none(), ways: none(), rules: none(), hours: none() });
+const NONE = (): AthenaState => ({ pages: none(), sums: none(), facts: none(), kept: none(), ways: none(), rules: none(), tidying: none(), hours: none() });
 export const useAthena = create<AthenaState>()(NONE);
 
 /** One day whole. */
@@ -46,16 +50,14 @@ export interface DayRead {
   cards: Part<Card[]>;
   /** What she keeps of what was said, which can be forgotten. */
   said: Part<MemoryRow[]>;
+  /** What she tidied by herself on it, in every place. */
+  tidied: Part<TidiedLine[]>;
 }
-export const NO_DAY: DayRead = { page: none(), did: none(), facts: none(), talk: none(), cards: none(), said: none() };
+export const NO_DAY: DayRead = { page: none(), did: none(), facts: none(), talk: none(), cards: none(), said: none(), tidied: none() };
 export const useDays = create<Record<string, DayRead>>()(() => ({}));
-
-/** What she tidied by herself, for each place that was asked about: core's under `CORE`. */
-export const useTidied = create<Record<string, Part<TidiedPage>>>()(() => ({}));
 
 /** For the tests: nothing was read yet. */
 export const resetAthena = (): void => {
-  useTidied.setState({}, true);
   useAthena.setState(NONE());
   useDays.setState({}, true);
 };
@@ -63,18 +65,35 @@ export const resetAthena = (): void => {
 /** Several things that changed at once are read once. */
 const SOON_MS = 250;
 const AGAIN_MS = 60_000;
+/** So many days are looked at again only because time goes by: what is further back changes by what is told. */
+const LATELY = 14;
+
+const idOf = (row: object): string => ("id" in row ? String(row.id) : "day" in row ? String(row.day) : JSON.stringify(row));
+const same = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b);
+/** An answer with everything that is as it was still the same object, and the whole of it when all is: what an equal answer
+ *  is drawn from is not drawn again. */
+export function keep<T>(had: T | null, now: T): T {
+  if (Array.isArray(now)) return kept((had ?? []) as object[], now, idOf) as T;
+  if (!had || !now || typeof now !== "object") return now;
+  const was = had as Record<string, unknown>;
+  const next = Object.fromEntries(Object.entries(now).map(([k, v]) => [k, Array.isArray(v) ? kept((was[k] ?? []) as object[], v, idOf) : same(was[k], v) ? was[k] : v]));
+  return [...new Set([...Object.keys(was), ...Object.keys(next)])].every((k) => was[k] === next[k]) ? had : (next as T);
+}
 
 const asked: Record<string, number> = {};
-/** Reads one part; an older answer never lands over a newer one, and a failure keeps what stood there. */
+/** Reads one part; an older answer never lands over a newer one, a failure keeps what stood there, and
+ *  one that says the same changes nothing. */
 async function answer<T>(name: string, had: () => Part<T>, fetch: () => Promise<T>, put: (part: Part<T>) => void): Promise<void> {
   const mine = (asked[name] = (asked[name] ?? 0) + 1);
   let next: Part<T>;
   try {
-    next = { data: await fetch(), problem: "" };
+    const data = await fetch();
+    next = { data: keep(had().data, data), problem: "" };
   } catch (e) {
     next = { ...had(), problem: reasonOf(e, t("athena.problem")) };
   }
-  if (asked[name] === mine) put(next);
+  const was = had();
+  if (asked[name] === mine && (next.data !== was.data || next.problem !== was.problem)) put(next);
 }
 const read = <K extends keyof AthenaState>(part: K, fetch: () => Promise<NonNullable<AthenaState[K]["data"]>>) =>
   answer(part, () => useAthena.getState()[part] as Part<NonNullable<AthenaState[K]["data"]>>, fetch, (next) => useAthena.setState({ [part]: next } as Partial<AthenaState>));
@@ -83,32 +102,29 @@ const readOf = <K extends keyof DayRead>(day: string, part: K, fetch: () => Prom
     useDays.setState((s) => ({ [day]: { ...(s[day] ?? NO_DAY), [part]: next } })),
   );
 
-/** So many places are asked at a time, so that a day is not kept waiting by dozens of projects. */
-const TIDIED_AT_ONCE = 4;
-export async function readTidied(spaces: readonly string[]): Promise<void> {
-  for (let i = 0; i < spaces.length; i += TIDIED_AT_ONCE)
-    await Promise.all(
-      spaces.slice(i, i + TIDIED_AT_ONCE).map((space) =>
-        answer(`tidied:${space}`, () => useTidied.getState()[space] ?? none<TidiedPage>(), () => api.tidied(space), (part) => useTidied.setState({ [space]: part })),
-      ),
-    );
-}
+export const readTidying = () => read("tidying", api.tidied);
 
 /** Read again as far back as they were: a page may be gone since, for as long as something it was written from is let go. */
 export const readPages = () =>
   read("pages", async () => {
     const had = useAthena.getState().pages.data?.rows ?? [];
     const oldest = had[had.length - 1]?.day;
-    let { days, more } = await api.journal();
+    const first = await api.journal();
+    let { days, more } = first;
+    // set first: what is read of a day is read by them
+    const { data } = useAthena.getState().hours;
+    const now = keep(data, first.hours);
+    if (now !== data) useAthena.setState({ hours: { data: now, problem: "" } });
     while (more && oldest && days.length && days[days.length - 1]!.day > oldest) {
       const next = await api.journal(days[days.length - 1]!.day);
       [days, more] = [[...days, ...next.days], next.more];
     }
     return { rows: days, more };
   });
-const readSums = () =>
+/** `last`: so many days with something on them; without it, as many as one reading gives. */
+const readSums = (last?: number) =>
   read("sums", async () => {
-    const { days, more } = await api.aloneDays();
+    const { days, more } = await api.aloneDays(undefined, last);
     const had = useAthena.getState().sums.data;
     const rows = joined(days, had?.rows ?? [], !more);
     return { rows, more: rows.length > days.length ? had!.more : more };
@@ -158,17 +174,6 @@ export const readBackTo = (day: string): Promise<unknown> =>
 export function byPage(hours: PageHours | null = useAthena.getState().hours.data): (at: number) => string {
   return (at) => pageDayOf(at, hours ?? PAGE_HOURS);
 }
-const readHours = () =>
-  read("hours", async () => {
-    const all = await api.usageSettings();
-    const of = (key: string, or: number) => {
-      const row = all.find((s) => s.key === key);
-      const value = row?.value ?? row?.default;
-      return typeof value === "number" ? value : or;
-    };
-    const ends = of("partner_quiet_to", PAGE_HOURS.starts);
-    return { hour: of("journal_hour", PAGE_HOURS.hour), starts: ends < 12 ? ends : 0 };
-  });
 
 /** So many of the newest facts are looked through for one that was kept for a project. */
 const NEWEST = 60;
@@ -186,15 +191,19 @@ const readFacts = () =>
 /** How the two of them work together. */
 export const readUs = () => Promise.all([read("ways", api.reusePlaybooks), read("rules", async () => (await api.spaceRules(CORE)).rules)]);
 
-export const loadAthena = () => void Promise.all([readPages(), readSums(), readFacts(), readHours(), ...[...open].map(readDay)]);
+export const loadAthena = () => void Promise.all([readPages(), readSums(), readFacts(), ...[...open].map(readDay)]);
 
 // ---------- one day ----------
 
 /** The days that are on the page now: they are read again with the rest. */
 const open = new Set<string>();
 
-export async function readDay(day: string): Promise<void> {
-  const { from, to } = spanOf(day, useAthena.getState().hours.data ?? PAGE_HOURS);
+/** Reads a day; asked for by the day and by the page in the same breath, it is read once. */
+export function readDay(day: string): Promise<void> {
+  const span = spanOf(day, useAthena.getState().hours.data ?? PAGE_HOURS);
+  return once(`athena day ${day} ${span.from}`, () => dayWithin(day, span));
+}
+async function dayWithin(day: string, { from, to }: { from: number; to: number }): Promise<void> {
   const [since, until] = [new Date(from).toISOString(), new Date(to).toISOString()];
   const within = { since, until, everywhere: true };
   await Promise.all([
@@ -207,6 +216,7 @@ export async function readDay(day: string): Promise<void> {
     readOf(day, "talk", () => talkOf(since, until)),
     readOf(day, "cards", () => api.cards("resolved", { since, until })),
     readOf(day, "said", async () => (await api.memory(CORE, "episode", MEMORY_PAGE, within)).rows),
+    readOf(day, "tidied", async () => (await api.tidiedDay(day)).lines),
   ]);
 }
 /** Everything that was said on a day: a long one comes in parts, the last first. */
@@ -270,41 +280,41 @@ function put(day: string, change: (rows: JournalDay[]) => JournalDay[], page: Jo
 
 /** What a change of her memory can change here: a page is hidden while a fact it was written from is let go, and it is
  *  back with it. */
-export const readChanged = () => Promise.all([readFacts(), readSums(), readPages(), ...[...open].map(readDay)]).then(() => undefined);
+export function readChanged(): Promise<void> {
+  // what an event asked for is in this answer too
+  if (!soon.all) clearTimeout(soon.timer);
+  return Promise.all([readFacts(), readSums(), readPages(), ...[...open].map(readDay)]).then(() => undefined);
+}
+/** What is about to be read again; `all`: anything may have changed, not only what her memory can change. */
+const soon: { timer?: ReturnType<typeof setTimeout>; all: boolean } = { all: false };
 
 /** Reads it all, and again whenever something in it changed, until it is let go. */
 export function followAthena(): () => void {
   loadAthena();
-  void readTidied(Object.keys(useTidied.getState()));
-  let soon: ReturnType<typeof setTimeout> | undefined;
-  /** How much of it changed: what her memory can change, her pages with it, or anything. */
-  let all = false;
   const again = (anything: boolean) => {
-    all ||= anything;
-    clearTimeout(soon);
-    soon = setTimeout(() => {
-      if (all) loadAthena();
+    soon.all ||= anything;
+    clearTimeout(soon.timer);
+    soon.timer = setTimeout(() => {
+      if (soon.all) loadAthena();
       else void readChanged();
-      all = false;
+      soon.all = false;
     }, SOON_MS);
   };
   // a page was written or taken away, or is hidden or shown again with what it was written from
   const heard = subscribe((e) => {
     if (e.type === "journal_changed") again(false);
-    // she tidies place by place, and only what is shown here is read again
-    else if (e.type === "memory_changed" && (e.space_id ?? CORE) in useTidied.getState()) void readTidied([e.space_id ?? CORE]);
   });
   const stop = useMain.subscribe((s, was) => {
-    if (s.resynced !== was.resynced) void readTidied(Object.keys(useTidied.getState()));
     if (s.turnDone !== was.turnDone || s.resynced !== was.resynced) again(true);
     else if (s.memoryRev !== was.memoryRev) again(false);
   });
   const today = () => dayKey(Date.now());
-  const minute = setInterval(() => !document.hidden && void Promise.all([readPages(), readSums(), ...[...open].filter((d) => d >= today()).map(readDay)]), AGAIN_MS);
+  const minute = setInterval(() => !document.hidden && void Promise.all([readPages(), readSums(LATELY), ...[...open].filter((d) => d >= today()).map(readDay)]), AGAIN_MS);
   return () => {
     stop();
     heard();
-    clearTimeout(soon);
+    clearTimeout(soon.timer);
+    soon.all = false;
     clearInterval(minute);
   };
 }

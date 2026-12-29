@@ -15,6 +15,7 @@ from athena import clock
 from athena.app import Daemon
 from athena.clock import mint, now_iso
 from athena.contracts import RecordKind
+from athena.memory import Look
 from athena.needs import lifecycle
 from athena.portfolio import store as readings
 from athena.standing import since
@@ -345,3 +346,18 @@ def test_every_projects_routines_are_one_answer(client: TestClient, daemon: Daem
     with said(daemon) as seen:
         daemon.routines.everywhere()
     assert len(seen) <= 2 + 5 * len(every)  # by the routines there are, not by the projects
+
+
+# --- the days on Athena's page ----------------------------------------------------------------------
+
+
+def test_what_was_kept_and_said_on_a_day_is_read_by_the_day(daemon: Daemon) -> None:
+    since, until = "2026-12-01T00:00:00Z", "2026-12-02T00:00:00Z"
+    with said(daemon) as seen:
+        for kind in ("fact", "episode"):
+            daemon.memory.page("", kind, 200, Look(since=since, until=until, everywhere=True))
+        daemon.conversation.between(since, until, 200)
+    memory = [plan(daemon, s) for s in seen if "FROM memory" in s]
+    assert memory and all("memory_day" in p for p in memory), memory
+    turns = plan(daemon, next(s for s in seen if "FROM turns" in s))
+    assert "turns_created" in turns, turns

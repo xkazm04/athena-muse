@@ -3205,10 +3205,19 @@ export interface JournalDay {
   projects: string[];
 }
 
+/** When a page is written, and so what it tells of: from the hour of the page before it to its own. */
+export interface JournalHours {
+  /** the setting `journal_hour` */
+  hour: number;
+  /** the hour the person's day begins at: until then it is the day before */
+  starts: number;
+}
+
 /** GET /journal?before=<day>&limit=: the newest first. A day without a page is not listed. */
 export interface JournalPages {
   days: JournalDay[];
   more: boolean;
+  hours: JournalHours;
 }
 
 /** DELETE /journal/{day} */
@@ -10173,8 +10182,9 @@ export const ROUTES = {
   memory_undo: "/spaces/{id}/memory/{mem_id}/undo",
   memory_forgotten: "/spaces/{id}/forgotten",
   memory_restore: "/spaces/{id}/forgotten/{mem_id}/restore",
-  // what she tidied in it by herself
-  tidied: "/spaces/{id}/tidied",
+  // what she tidied by herself, in every place
+  tidied: "/tidied",
+  tidied_day: "/tidied/{day}",
   tidied_undo: "/spaces/{id}/tidied/{line_id}/undo",
   tidied_day_undo: "/spaces/{id}/tidied/days/{day}/undo",
   settings_memory: "/settings/memory",
@@ -10431,8 +10441,6 @@ export const ROUTES = {
 
 /** How often she asks a model for it in one day, at most. Settings says the number beside the switch. */
 export const TIDY_CALLS_A_DAY = 6;
-/** The days with something in them that the page shows, the last first. */
-export const TIDY_DAYS_SHOWN = 14;
 /**
  * `kept`: a fact out of what was said; `changed`: a fact another one took the place of; `ended`: one that
  * holds no more, with nothing in its place; `joined`: two that said the same.
@@ -10448,6 +10456,8 @@ export interface TidiedSaid {
 
 export interface TidiedLine {
   id: string;
+  /** where it stands, "" for core: there it is taken back */
+  space_id: string;
   what: TidiedWhat;
   /** the fact that stands; for `ended`, the one that does not any more */
   line: string;
@@ -10460,6 +10470,10 @@ export interface TidiedLine {
   undone?: true;
 }
 
+/**
+ * GET /tidied/{day}: any day, core's lines first and then project by project, in the order they were
+ * written. None when nothing was tidied on it, or nothing of it is left.
+ */
 export interface TidiedDay {
   /** the person's day, YYYY-MM-DD */
   day: string;
@@ -10472,12 +10486,13 @@ export interface TidiedOlder {
   of: number;
 }
 
-/** GET /spaces/{id}/tidied: exactly this space's, core's under `core`. */
-export interface TidiedPage {
+/** GET /tidied: that she does it at all, over core and every project. */
+export interface Tidying {
   /** the setting `memory_tidy` */
   on: boolean;
-  days: TidiedDay[];
-  /** while some of them are left */
+  /** the last day with a line that can be read */
+  last?: string;
+  /** of the places where some are left */
   older?: TidiedOlder;
 }
 
