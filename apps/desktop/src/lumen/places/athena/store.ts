@@ -5,7 +5,7 @@
 
 import { create } from "zustand";
 import * as api from "../../../lib/api";
-import { CORE, type AloneDay, type AloneItem, type Card, type JournalDay, type MemoryPage, type MemoryRow, type ReusePlaybook, type SpaceRule, type Turn } from "../../../lib/contract";
+import { CORE, type AloneDay, type AloneItem, type Card, type JournalDay, type MemoryPage, type MemoryRow, type ReusePlaybook, type SpaceRule, type TidiedPage, type Turn } from "../../../lib/contract";
 import { DaemonError, subscribe } from "../../../lib/daemon";
 import { reasonOf, useMain } from "../../../main/store";
 import { exchangesOf } from "../../../spread/model";
@@ -50,8 +50,12 @@ export interface DayRead {
 export const NO_DAY: DayRead = { page: none(), did: none(), facts: none(), talk: none(), cards: none(), said: none() };
 export const useDays = create<Record<string, DayRead>>()(() => ({}));
 
+/** What she tidied by herself, for each place that was asked about: core's under `CORE`. */
+export const useTidied = create<Record<string, Part<TidiedPage>>>()(() => ({}));
+
 /** For the tests: nothing was read yet. */
 export const resetAthena = (): void => {
+  useTidied.setState({}, true);
   useAthena.setState(NONE());
   useDays.setState({}, true);
 };
@@ -78,6 +82,17 @@ const readOf = <K extends keyof DayRead>(day: string, part: K, fetch: () => Prom
   answer(`${day}:${part}`, () => (useDays.getState()[day] ?? NO_DAY)[part] as Part<NonNullable<DayRead[K]["data"]>>, fetch, (next) =>
     useDays.setState((s) => ({ [day]: { ...(s[day] ?? NO_DAY), [part]: next } })),
   );
+
+/** So many places are asked at a time, so that a day is not kept waiting by dozens of projects. */
+const TIDIED_AT_ONCE = 4;
+export async function readTidied(spaces: readonly string[]): Promise<void> {
+  for (let i = 0; i < spaces.length; i += TIDIED_AT_ONCE)
+    await Promise.all(
+      spaces.slice(i, i + TIDIED_AT_ONCE).map((space) =>
+        answer(`tidied:${space}`, () => useTidied.getState()[space] ?? none<TidiedPage>(), () => api.tidied(space), (part) => useTidied.setState({ [space]: part })),
+      ),
+    );
+}
 
 /** Read again as far back as they were: a page may be gone since, for as long as something it was written from is let go. */
 export const readPages = () =>
@@ -260,6 +275,7 @@ export const readChanged = () => Promise.all([readFacts(), readSums(), readPages
 /** Reads it all, and again whenever something in it changed, until it is let go. */
 export function followAthena(): () => void {
   loadAthena();
+  void readTidied(Object.keys(useTidied.getState()));
   let soon: ReturnType<typeof setTimeout> | undefined;
   /** How much of it changed: what her memory can change, her pages with it, or anything. */
   let all = false;
@@ -273,8 +289,13 @@ export function followAthena(): () => void {
     }, SOON_MS);
   };
   // a page was written or taken away, or is hidden or shown again with what it was written from
-  const heard = subscribe((e) => e.type === "journal_changed" && again(false));
+  const heard = subscribe((e) => {
+    if (e.type === "journal_changed") again(false);
+    // she tidies place by place, and only what is shown here is read again
+    else if (e.type === "memory_changed" && (e.space_id ?? CORE) in useTidied.getState()) void readTidied([e.space_id ?? CORE]);
+  });
   const stop = useMain.subscribe((s, was) => {
+    if (s.resynced !== was.resynced) void readTidied(Object.keys(useTidied.getState()));
     if (s.turnDone !== was.turnDone || s.resynced !== was.resynced) again(true);
     else if (s.memoryRev !== was.memoryRev) again(false);
   });

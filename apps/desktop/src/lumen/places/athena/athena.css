@@ -1052,6 +1052,55 @@
   animation: lm-home-comes 0.35s var(--lm-home-ease) backwards;
 }
 
+/* what she did with her memory stands after the projects, quieter than they do */
+[data-lumen] .lm-ath-group[data-tidy] > .lm-ath-group__line {
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-ath-group[data-tidy] > .lm-ath-group__line > b {
+  font-weight: inherit;
+  color: inherit;
+}
+
+[data-lumen] .lm-ath-group[data-tidy] > .lm-ath-group__line:hover {
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-ath-tidied li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 22px;
+  padding-block: 7px;
+  font-size: var(--lm-fs-ath-row);
+  line-height: 1.36;
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-ath-tidied li > div {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+[data-lumen] .lm-ath-tidied li > :last-child {
+  flex: none;
+}
+
+[data-lumen] .lm-ath-tidied li[data-undone],
+[data-lumen] .lm-ath-tidied small {
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-ath-tidied small {
+  font-size: var(--lm-fs-body);
+}
+
+/* what is said once and for all, at the foot of what she knows */
+[data-lumen] .lm-ath-habit {
+  max-inline-size: 44em;
+  margin-block-start: 22px;
+}
+
 /* what was said, and what she answered */
 [data-lumen] .lm-ath-talk {
   display: grid;

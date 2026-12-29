@@ -684,28 +684,6 @@
   flex: none;
 }
 
-/* what she tidied by herself, by day */
-[data-lumen] .lm-pl-tidied {
-  display: grid;
-  gap: 6px;
-  align-content: start;
-}
-
-[data-lumen] .lm-pl-tidied-day {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding-inline-end: 7px;
-}
-
-[data-lumen] .lm-pl-tidied-day h3 {
-  margin: 0;
-  font-size: var(--lm-fs-meta);
-  font-weight: 600;
-  color: var(--lm-ink2);
-}
-
 [data-lumen] .lm-pl-copy + b {
   font-weight: 500;
   font-size: var(--lm-fs-body);

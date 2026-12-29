@@ -167,7 +167,7 @@ export function River({ days, today, now, open, whole, onDay }: RiverProps) {
         <i className="lm-ath-river" aria-hidden="true" />
         <div ref={field} className="lm-ath-days" role="group" aria-label={t("athena.days")}>
           <World days={days} today={today} now={now} bed={bed} chunk={Math.round(ago / CHUNK) * CHUNK} at={at} open={whole ? "" : open} mirror={mirror} onDay={onDay} />
-          {said ? <Said day={days.get(said) ?? emptyDay(said)} now={now} back={daysBetween(said, today)} ago={ago} bed={bed} w={w} /> : null}
+          {said ? <Said day={days.get(said) ?? emptyDay(said)} now={now} back={daysBetween(said, today)} ago={ago} bed={bed} w={w} marks={!whole} /> : null}
         </div>
       </div>
       {whole ? <Head from={from} to={to} now={now} edge={bed.edge} onToday={ago > 0 ? () => (setAt(today), go(0)) : null} /> : null}
@@ -378,9 +378,10 @@ const Marks = ({ all }: { all: readonly Mark[] }) =>
     </span>
   ));
 
-/** Under the day that is pointed at: its name, where she did something, and its marks in words. It leans to the side that
+/** Under the day that is pointed at: its name, where she did something, and its marks in words (`marks`), but for the
+ *  weeks, which name them all below. It leans to the side that
  *  has room, so that it never leaves the window. */
-function Said({ day, now, back, ago, bed, w }: { day: Day; now: number; back: number; ago: number; bed: Bed; w: number }) {
+function Said({ day, now, back, ago, bed, w, marks }: { day: Day; now: number; back: number; ago: number; bed: Bed; w: number; marks: boolean }) {
   const spaces = usePlaces();
   const room = w - 2 * bed.edge;
   const along = Math.max(0, Math.min(room, bed.end - bed.edge + (back - ago) * bed.px));
@@ -389,7 +390,7 @@ function Said({ day, now, back, ago, bed, w }: { day: Day; now: number; back: nu
     <p className="lm-ath-over-day" aria-hidden="true" style={{ insetInlineEnd: bed.edge + along + ago * bed.px, maxInlineSize: room, "--lm-bk-lean": `${(along / room) * 100}%` } as CSSProperties}>
       <b>{dayName(day.key, now)}</b>
       {projects ? <span>{projects}</span> : null}
-      <Marks all={marksOf(day)} />
+      {marks ? <Marks all={marksOf(day)} /> : null}
     </p>
   );
 }

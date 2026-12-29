@@ -9,11 +9,12 @@ import { t } from "../../locale/t";
 import { Refusal } from "../parts";
 import { Kept } from "./facts";
 import { Teach } from "./kit";
+import { TidyHabit } from "./Tidy";
 
 export function You() {
   return (
     <>
-      <Kept space={CORE} label={t("athena.you")} none={t("athena.you.none")}>
+      <Kept space={CORE} label={t("athena.you")} none={t("athena.you.none")} after={() => <TidyHabit />}>
         <Elsewhere />
       </Kept>
       <Teach />

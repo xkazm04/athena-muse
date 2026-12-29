@@ -4,7 +4,7 @@
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { expect, vi } from "vitest";
 import * as api from "../../../../lib/api";
-import { type AloneDay, type AloneItem, type AppEvent, type Card, CORE, type JournalDay, type MemoryRow, type SpaceSummary, type Turn } from "../../../../lib/contract";
+import { type AloneDay, type AloneItem, type AppEvent, type Card, CORE, type JournalDay, type MemoryRow, type SpaceSummary, type TidiedPage, type Turn } from "../../../../lib/contract";
 import { DaemonError, subscribe } from "../../../../lib/daemon";
 import { resetMain } from "../../../../main/store";
 import { aProject } from "../../../../testing/made";
@@ -39,6 +39,8 @@ interface Life {
   /** Every word of a memory, where it is more than its line; and the exchange it came from. */
   whole: Record<string, string>;
   exchange: Record<string, MemoryRow>;
+  /** What she tidied by herself, place by place. */
+  tidied: Record<string, TidiedPage>;
 }
 export let life: Life;
 
@@ -87,6 +89,7 @@ export function begin(): void {
     cards: [{ id: "crd_1", space_id: FLAT, action: "record_put", label: "Keep the bank's offer", args: {}, state: "approved", created: at(28, 11), resolved: at(28, 12), outcome: "Done." } as Card],
     whole: {},
     exchange: {},
+    tidied: {},
   };
   localStorage.clear();
   document.documentElement.setAttribute("data-motion", "calm");
@@ -126,6 +129,7 @@ export function begin(): void {
     const room = { used: standing.filter((m) => m.space_id === ref).reduce((n, m) => n + m.line.length, 0), of: 2000 };
     return { rows: rest.slice(0, limit), showing: Math.min(limit, rest.length), total: looked.length, ...(kind === "fact" && !everywhere ? { standing, room } : {}) };
   });
+  vi.mocked(api.tidied).mockImplementation(async (ref) => life.tidied[ref] ?? { on: true, days: [] });
   vi.mocked(api.forgotten).mockImplementation(async (ref) => life.gone.filter((m) => m.space_id === ref).map((m) => ({ ...m, deleted: at(28, 8), restore_until: at(29, 8) })));
   vi.mocked(api.memoryDetail).mockImplementation(async (ref, id) => {
     const row = life.kept.find((m) => m.id === id && m.space_id === ref);

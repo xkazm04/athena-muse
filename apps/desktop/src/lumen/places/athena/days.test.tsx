@@ -269,6 +269,8 @@ describe("the way to another day", () => {
     await press("ArrowLeft");
     await press("ArrowLeft");
     expect(document.activeElement).toBe(onRiver(/^Saturday, December 26\. Flat in Vinohrady\. wrote a page\. learned of you$/));
+    // the marks are named once
+    expect(document.querySelectorAll(".lm-ath-field .lm-ath-over-day .lm-ath-mark")).toHaveLength(0);
     expect(document.querySelectorAll('.lm-ath-col[tabindex="0"]')).toHaveLength(1);
     await click(document.activeElement!);
     expect(h2()).toBe("Saturday, December 26");

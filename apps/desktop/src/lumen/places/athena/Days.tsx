@@ -16,6 +16,7 @@ import { came, type Day, dayAfter, dayKey, type Group, groupsOf, opensOn, PAGE_H
 import { byPage, dayOfPage, followDay, moreOf, NO_DAY, readDay, useAthena, useDays } from "./store";
 import { River } from "./River";
 import { Talk } from "./Talk";
+import { TidiedOn, useTidiedOn } from "./Tidy";
 import { askedOf, DOT, dayTitle, lineOf, tellingOf, verdictOf, whatOf, whenOn } from "./words";
 
 /** So many projects of a day have their line at once; the ones with less in them are one press away. */
@@ -120,6 +121,7 @@ function OneDay({ day, today, now, turn, onWeeks }: OneProps) {
   const reading = parts.some((p) => p.data === null && !p.problem);
   const problem = parts.find((p) => p.problem)?.problem ?? "";
   const written = page.data?.page ?? null;
+  const tidied = useTidiedOn(day);
   const telling = written || !page.data || !did.data ? [] : tellingOf(did.data.items, TELLING);
   return (
     <section ref={ref} tabIndex={-1} className="lm-ath-day" aria-label={dayTitle(day, now)}>
@@ -169,7 +171,8 @@ function OneDay({ day, today, now, turn, onWeeks }: OneProps) {
                 </button>
               </div>
             ) : null}
-            {reading || problem ? <Waiting part={{ data: null, problem }} again={() => void readDay(day)} /> : !groups.length && !written ? <p className="lm-ath-quiet">{t("athena.days.bare")}</p> : null}
+            {reading ? null : <TidiedOn day={day} />}
+            {reading || problem ? <Waiting part={{ data: null, problem }} again={() => void readDay(day)} /> : !groups.length && !written && !tidied ? <p className="lm-ath-quiet">{t("athena.days.bare")}</p> : null}
             {late.groups.length ? (
               <section className="lm-ath-part" data-later="">
                 <h3>{t("athena.days.later")}</h3>
