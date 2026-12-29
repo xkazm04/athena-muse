@@ -49,6 +49,13 @@ const page = () => screen.getByRole("region", { name: "Theming" });
 const foot = () => within(screen.getByRole("navigation", { name: "What you can choose" }));
 const sent = () => vi.mocked(api.setLook).mock.calls.map(([b]) => b);
 
+/** Another question is asked, and its cards hang there: what hung there goes, and the next comes out of the line. */
+async function ask(step: string) {
+  act(() => useMain.setState({ route: parseHash(`#avatar/${step}`) }));
+  await pass(350);
+  await pass(20);
+}
+
 /** The page as the shell shows it: the step comes from the address, and she from the frame. */
 function Page({ gone = false }: { gone?: boolean }) {
   const route = useMain((s) => s.route);
@@ -251,6 +258,32 @@ describe("her page", () => {
     expect([checked(), page().dataset.light]).toEqual([["day"], "day"]);
   });
 
+  it("says the same at the foot as on the card, from the click on, and takes both back together when it is refused", async () => {
+    await open("#avatar/light");
+    const card = () => screen.getAllByRole("radio").find((c) => c.getAttribute("aria-checked") === "true")!.dataset.card;
+    const said = () => [card(), foot().getByRole("link", { name: /^Her light/ }).querySelector("b")!.textContent];
+    let ready = () => {};
+    vi.spyOn(scene().stage, "have").mockImplementation(() => new Promise<void>((done) => (ready = done)));
+    fireEvent.click(screen.getByRole("radio", { name: /^Day/ }));
+    expect([said(), page().dataset.light]).toEqual([["day", "Day"], "night"]);
+    // it breaks before the daemon has said whether it keeps it
+    let refuse: (why: Error) => void = () => {};
+    vi.mocked(api.setLook).mockImplementationOnce(() => new Promise((_, no) => (refuse = no)));
+    ready();
+    await pass(1500);
+    expect([said(), page().dataset.light]).toEqual([["day", "Day"], "day"]);
+    refuse(new DaemonError(400, "bad_request", "Not now."));
+    await pass(100);
+    expect([said(), page().dataset.light]).toEqual([["night", "Night"], "night"]);
+    let no: (why: Error) => void = () => {};
+    vi.mocked(api.setLook).mockImplementationOnce(() => new Promise((_, refused) => (no = refused)));
+    fireEvent.click(screen.getByRole("radio", { name: /^By your clock/ }));
+    expect(said()).toEqual(["clock", "By your clock"]);
+    no(new DaemonError(400, "bad_request", "Not now."));
+    await pass(100);
+    expect(said()).toEqual(["night", "Night"]);
+  });
+
   it("does not let the clock take back a light that was touched after it", async () => {
     vi.setSystemTime(new Date(2026, 11, 27, 23));
     await open("#avatar/light");
@@ -274,7 +307,7 @@ describe("her page", () => {
     fireEvent.pointerEnter(card(/^Day/));
     await pass(60);
     fireEvent.pointerLeave(card(/^Day/));
-    await pass(500);
+    await pass(300);
     expect(have).not.toHaveBeenCalled();
     fireEvent.pointerEnter(card(/^Day/));
     await pass(200);
@@ -282,10 +315,38 @@ describe("her page", () => {
     fireEvent.pointerLeave(card(/^Day/));
     // the clock's light is the one of this hour
     act(() => card(/^By your clock/).focus());
-    await pass(200);
+    await pass(120); // and all of this before the cards have hung there long enough for her to be made ready anyway
     expect(have).toHaveBeenCalledTimes(2);
     expect(have).toHaveBeenLastCalledWith("flock", "day");
     expect(sent()).toEqual([]);
+  });
+
+  it("makes her ready for the other light once the question of it stands there, and gives that back when it is left", async () => {
+    await open("#avatar");
+    const have = vi.spyOn(scene().stage, "have");
+    const keep = vi.spyOn(scene().stage, "keep");
+    await ask("light");
+    await pass(600);
+    // the cards are still on their way
+    expect(have).not.toHaveBeenCalled();
+    await pass(150);
+    expect(have.mock.calls).toEqual([["flock", "day"]]);
+    expect(keep).not.toHaveBeenCalled();
+    await ask("colour");
+    expect(keep).toHaveBeenCalledOnce();
+  });
+
+  it("gives her other body back also when it comes after the question was left", async () => {
+    await open("#avatar");
+    let ready = () => {};
+    vi.spyOn(scene().stage, "have").mockImplementation(() => new Promise<void>((done) => (ready = done)));
+    await ask("light");
+    await pass(750);
+    await ask("colour");
+    const keep = vi.spyOn(scene().stage, "keep");
+    ready();
+    await pass(10);
+    expect(keep).toHaveBeenCalledOnce();
   });
 
   it("breaks the chosen light at the line, over the whole window, and keeps it by hand", async () => {
