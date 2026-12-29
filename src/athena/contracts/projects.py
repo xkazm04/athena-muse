@@ -460,6 +460,13 @@ class AgentRun(TypedDict):
     #: The runs that waited then and whose work it started without: it did not go together with the rest,
     #: or the checks had not passed on it since something under it was declined.
     left_out: NotRequired[list[str]]
+    swarm: NotRequired[str]  # the swarm whose chapter it is; no single agent made it
+    #: What the reviewer still holds against pieces of the chapter, each after the piece's name; its card
+    #: says it before the signature. Omitted when there is nothing.
+    objections: NotRequired[list[str]]
+    title: NotRequired[
+        str
+    ]  # the chapter's own name, since a swarm's chapters share one goal; with `swarm` alone
     #: The declined runs whose work it was taken off, since it had been built on them; the checks have not
     #: seen the result, so its signature runs them.
     taken_off: NotRequired[list[str]]

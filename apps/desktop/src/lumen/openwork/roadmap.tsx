@@ -9,6 +9,7 @@ import { t } from "../locale/t";
 import { openSheet } from "../shell/state";
 import { ACTS, AFTER, goalsOf, moved, OWN_ACTS, queuedFrom, undropped, withKept, withStatus, type GoalAct } from "./model";
 import type { RoadmapHandle } from "./data";
+import type { GoalSwarm } from "./swarm";
 
 export interface RoadmapProps {
   plan: Roadmap;
@@ -24,9 +25,11 @@ export interface RoadmapProps {
   waiting?: ReadonlyMap<string, string | undefined> | null;
   /** Goals with earlier work to go on from, each with the run that holds it. */
   kept?: ReadonlyMap<string, string>;
+  /** What several agents could do, or do, with a goal. */
+  swarm?: (goal: Goal) => GoalSwarm | null;
 }
 
-export function RoadmapBody({ plan, handle, closed, canRun, onRun, own, waiting, kept }: RoadmapProps) {
+export function RoadmapBody({ plan, handle, closed, canRun, onRun, own, waiting, kept, swarm }: RoadmapProps) {
   const [drag, setDrag] = useState<{ id: string; to: number } | null>(null);
   const [said, setSaid] = useState("");
   const list = useRef<HTMLOListElement>(null);
@@ -97,6 +100,7 @@ export function RoadmapBody({ plan, handle, closed, canRun, onRun, own, waiting,
             own={own}
             waiting={waiting}
             kept={kept}
+            swarm={swarm}
             dragged={drag?.id === p.id}
             onKey={(e) => onKey(e, p.id, i)}
             onDown={(e) => onDown(e, p.id, i)}
@@ -127,6 +131,7 @@ function PriorityItem({
   own,
   waiting,
   kept,
+  swarm,
   dragged,
   onKey,
   onDown,
@@ -172,7 +177,7 @@ function PriorityItem({
       {goals.length ? (
         <ul className="ow-goals">
           {goals.map((g) => (
-            <GoalRow key={g.id} goal={g} plan={plan} handle={handle} closed={closed} canRun={canRun} onRun={onRun} own={own} waiting={waiting} kept={kept} />
+            <GoalRow key={g.id} goal={g} plan={plan} handle={handle} closed={closed} canRun={canRun} onRun={onRun} own={own} waiting={waiting} kept={kept} swarm={swarm} />
           ))}
         </ul>
       ) : (
@@ -190,7 +195,7 @@ function PriorityItem({
   );
 }
 
-function GoalRow({ goal, plan, handle, closed, canRun, onRun, own, waiting, kept }: RoadmapProps & { goal: Goal }) {
+function GoalRow({ goal, plan, handle, closed, canRun, onRun, own, waiting, kept, swarm }: RoadmapProps & { goal: Goal }) {
   const [open, setOpen] = useState(false);
   const held = !!waiting?.has(goal.id);
   const card = waiting?.get(goal.id);
@@ -205,6 +210,7 @@ function GoalRow({ goal, plan, handle, closed, canRun, onRun, own, waiting, kept
   const unread = waiting === null && goal.status === "review";
   const usual = ACTS[goal.status].filter((a) => a !== "run" || canRun);
   const acts: readonly GoalAct[] = closed || unread ? [] : held ? (card ? ["merge"] : []) : own ? OWN_ACTS[goal.status] : kept?.has(goal.id) ? withKept(usual) : usual;
+  const several = open ? swarm?.(goal) : null;
 
   return (
     <li className="ow-goal" data-status={goal.status} data-open={open ? "" : undefined}>
@@ -223,11 +229,22 @@ function GoalRow({ goal, plan, handle, closed, canRun, onRun, own, waiting, kept
           </p>
           {held ? <p className="ow-meta">{t("openwork.roadmap.waiting")}</p> : null}
           {goal.status === "queued" && goal.continues ? <p className="ow-meta">{t("openwork.roadmap.continues")}</p> : null}
-          {acts.length ? (
+          {several?.note ? <p className="ow-meta">{several.note}</p> : null}
+          {several?.refused ? (
+            <p className="ow-warn" role="alert" dir="auto">
+              {several.refused}
+            </p>
+          ) : null}
+          {acts.length || several?.acts.length ? (
             <div className="ow-acts">
               {acts.map((a) => (
                 <button key={a} type="button" className="ow-mini" onClick={() => act(a)}>
                   {actWord(a, !!own)}
+                </button>
+              ))}
+              {several?.acts.map((a) => (
+                <button key={a.id} type="button" className="ow-mini" disabled={a.off} onClick={a.go}>
+                  {a.label}
                 </button>
               ))}
             </div>

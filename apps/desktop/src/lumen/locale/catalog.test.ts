@@ -25,6 +25,7 @@ import { making } from "./en.making";
 import { meeting } from "./en.meeting";
 import { partner } from "./en.partner";
 import { openwork } from "./en.openwork";
+import { swarm } from "./en.swarm";
 import { setup } from "./en.setup";
 import { shell } from "./en.shell";
 import { standing } from "./en.standing";
@@ -48,7 +49,7 @@ import { interview } from "./en.interview";
 import { fill } from "./en.fill";
 import { translate, type MessageKey } from "./t";
 
-const FILES: Record<string, Record<string, unknown>> = { shell, setup, journey, use, develop, voice, settings, settingsDevices, settingsPeople, twins, places, golden, locale, figures, standing, once, runs, openwork, threads, character, gaps, decision, detail, overview, service, lab, meeting, home, around, partner, codes, avatar, athenas, making,
+const FILES: Record<string, Record<string, unknown>> = { shell, setup, journey, use, develop, voice, settings, settingsDevices, settingsPeople, twins, places, golden, locale, figures, standing, once, runs, openwork, swarm, threads, character, gaps, decision, detail, overview, service, lab, meeting, home, around, partner, codes, avatar, athenas, making,
   // a page of her own (wave 1)
   frame, bring, pages, say, interview, fill, consult, talk, many };
 

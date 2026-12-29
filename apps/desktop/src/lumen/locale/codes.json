@@ -2671,6 +2671,187 @@
     "en": "Something went wrong on the way. What is in stays.",
     "slots": []
   },
+  "helping.asker_stopped": {
+    "en": "The computer that asked for it stopped it.",
+    "slots": []
+  },
+  "helping.bad_order": {
+    "en": "That order could not be read, so nothing was started.",
+    "slots": []
+  },
+  "helping.broke": {
+    "en": "Something went wrong in Athena on the computer that worked on it.",
+    "slots": []
+  },
+  "helping.busy": {
+    "en": "All the agents this computer lends are working.",
+    "slots": []
+  },
+  "helping.carries_more": {
+    "en": "That order carries something no order may, such as a command. Nothing was started.",
+    "slots": []
+  },
+  "helping.closed": {
+    "en": "Athena was closed on the computer that worked on it.",
+    "slots": []
+  },
+  "helping.cut_short": {
+    "en": "The code did not arrive whole, so nothing was started.",
+    "slots": []
+  },
+  "helping.damaged": {
+    "en": "The code that came is damaged, so none of it was taken.",
+    "slots": []
+  },
+  "helping.gone_there": {
+    "en": "{device} no longer has this piece.",
+    "slots": [
+      "device"
+    ]
+  },
+  "helping.more_came": {
+    "en": "More came than was asked for, so none of it was taken.",
+    "slots": []
+  },
+  "helping.no_device": {
+    "en": "That computer is not paired with this one.",
+    "slots": []
+  },
+  "helping.no_job": {
+    "en": "That piece is not known here.",
+    "slots": []
+  },
+  "helping.no_key": {
+    "en": "{device} is not paired with this computer.",
+    "slots": [
+      "device"
+    ]
+  },
+  "helping.no_test_way": {
+    "en": "None of this project's checks can run a single test file, so nobody could tell whether a piece is done.",
+    "slots": []
+  },
+  "helping.no_test_way_for": {
+    "en": "None of this project's checks can run these test files: {files}",
+    "slots": [
+      "files"
+    ]
+  },
+  "helping.not_adopted": {
+    "en": "This project was not made from a folder, so there is no code to work on.",
+    "slots": []
+  },
+  "helping.not_agreed": {
+    "en": "That computer has not agreed to work on this repository for this one.",
+    "slots": []
+  },
+  "helping.not_agreed_there": {
+    "en": "{device} has not agreed to work on this repository.",
+    "slots": [
+      "device"
+    ]
+  },
+  "helping.not_allowed_there": {
+    "en": "{device} does not let this computer work there. Pair the two computers again and allow it on {device}.",
+    "slots": [
+      "device"
+    ]
+  },
+  "helping.not_fetched": {
+    "en": "Nobody fetched the result within a day, so it was let go.",
+    "slots": []
+  },
+  "helping.not_fetched_here": {
+    "en": "The result could not be brought here from {device}.",
+    "slots": [
+      "device"
+    ]
+  },
+  "helping.not_known_there": {
+    "en": "{device} no longer knows this computer.",
+    "slots": [
+      "device"
+    ]
+  },
+  "helping.not_packed": {
+    "en": "The code could not be made ready to travel.",
+    "slots": []
+  },
+  "helping.not_reached": {
+    "en": "{device} cannot be reached now.",
+    "slots": [
+      "device"
+    ]
+  },
+  "helping.not_there": {
+    "en": "The code is built on a version this computer does not have.",
+    "slots": []
+  },
+  "helping.off": {
+    "en": "This computer is not set up to work with other devices.",
+    "slots": []
+  },
+  "helping.old_pairing": {
+    "en": "{device} is paired without being allowed to work on your projects. Pair the two computers again and allow it there.",
+    "slots": [
+      "device"
+    ]
+  },
+  "helping.other_order": {
+    "en": "Another order was given under the same name, so this one was not started.",
+    "slots": []
+  },
+  "helping.other_parent": {
+    "en": "What came was not built on the version it was given, so none of it was taken.",
+    "slots": []
+  },
+  "helping.phone": {
+    "en": "Only a computer can give work to another one.",
+    "slots": []
+  },
+  "helping.piece": {
+    "en": "A piece for {device}",
+    "slots": [
+      "device"
+    ]
+  },
+  "helping.refused_there": {
+    "en": "{device} did not take it: {why}",
+    "slots": [
+      "device",
+      "why"
+    ]
+  },
+  "helping.silent": {
+    "en": {
+      "one": "{device} was not heard from for {n} minute.",
+      "other": "{device} was not heard from for {n} minutes."
+    },
+    "slots": [
+      "device",
+      "n"
+    ]
+  },
+  "helping.stopped": {
+    "en": "It was stopped here.",
+    "slots": []
+  },
+  "helping.too_large": {
+    "en": "The code is larger than the {mb} MB a paired computer may send.",
+    "slots": [
+      "mb"
+    ]
+  },
+  "helping.unclear_there": {
+    "en": "{device} answered something Athena could not read.",
+    "slots": [
+      "device"
+    ]
+  },
+  "helping.withdrawn": {
+    "en": "The computer that worked on it no longer agrees to.",
+    "slots": []
+  },
   "lab.about_gone": {
     "en": "What you pointed at is not in the design any more.",
     "slots": []
@@ -3665,6 +3846,46 @@
       "what"
     ]
   },
+  "pages.answered": {
+    "en": "the site answered {status}",
+    "slots": [
+      "status"
+    ]
+  },
+  "pages.enough": {
+    "en": "{most} pages were read already",
+    "slots": [
+      "most"
+    ]
+  },
+  "pages.large": {
+    "en": "it is larger than {most} bytes",
+    "slots": [
+      "most"
+    ]
+  },
+  "pages.no_address": {
+    "en": "there is no address",
+    "slots": []
+  },
+  "pages.no_page": {
+    "en": "it is not a page ({kind})",
+    "slots": [
+      "kind"
+    ]
+  },
+  "pages.not_public": {
+    "en": "its host is not a public address",
+    "slots": []
+  },
+  "pages.redirects": {
+    "en": "it redirected too many times",
+    "slots": []
+  },
+  "pages.robots": {
+    "en": "its robots.txt does not let this app read it",
+    "slots": []
+  },
   "pages.run.broken": {
     "en": "The page Athena wrote did not open as it should, so it is not shown.",
     "slots": []
@@ -3690,6 +3911,20 @@
   "pages.run.wish_kept": {
     "en": "The changed page did not open as it should, so it stays as it was. What you told is in it.",
     "slots": []
+  },
+  "pages.scheme": {
+    "en": "only http and https addresses are read",
+    "slots": []
+  },
+  "pages.signs_in": {
+    "en": "an address that signs in is not read",
+    "slots": []
+  },
+  "pages.unreached": {
+    "en": "it could not be reached ({why})",
+    "slots": [
+      "why"
+    ]
   },
   "partner.focus.closed": {
     "en": "That project is closed to this conversation.",
@@ -4969,6 +5204,10 @@
     "en": "Athena stopped while it ran.",
     "slots": []
   },
+  "runs.swarm_works": {
+    "en": "A swarm works on this computer now. Wait for it, or stop it.",
+    "slots": []
+  },
   "runs.tests_gone": {
     "en": "It deleted tests, and no test ran in the end, so nothing tested what it built.",
     "slots": []
@@ -4988,12 +5227,104 @@
       "files"
     ]
   },
+  "runs.way_chapter": {
+    "en": "Several agents built this together, so none can build it again alone. Leave it out.",
+    "slots": []
+  },
   "runs.way_checking": {
     "en": "It is being tried with your version now. Stop that first, or wait for it.",
     "slots": []
   },
   "runs.way_clear": {
     "en": "Nothing of yours is in its way any more. Sign again.",
+    "slots": []
+  },
+  "sandbox.file_name": {
+    "en": "A test file's name cannot be used in a command: {path}",
+    "slots": [
+      "path"
+    ]
+  },
+  "sandbox.full": {
+    "en": "Every place for contained work is in use. Sign or decline some of the work that waits.",
+    "slots": []
+  },
+  "sandbox.no_commit": {
+    "en": "The version it was to start from is not in the project's folder.",
+    "slots": []
+  },
+  "sandbox.no_program": {
+    "en": "The sandbox is a part of Codex, and Codex is not on this computer.",
+    "slots": []
+  },
+  "sandbox.no_questions": {
+    "en": "A question is looked up in an empty folder, never in a project's.",
+    "slots": []
+  },
+  "sandbox.no_room": {
+    "en": "This computer is busy: there is no room for another agent now.",
+    "slots": []
+  },
+  "sandbox.no_test_ran": {
+    "en": "No test ran: {command}",
+    "slots": [
+      "command"
+    ]
+  },
+  "sandbox.no_tests_written": {
+    "en": "It wrote no test file.",
+    "slots": []
+  },
+  "sandbox.not_started": {
+    "en": "Codex's sandbox did not start on this computer, so nothing works in it.",
+    "slots": []
+  },
+  "sandbox.offline_setup": {
+    "en": "Setup did not pass without the network: {command}. A new package has to be in your version first.",
+    "slots": [
+      "command"
+    ]
+  },
+  "sandbox.only_windows": {
+    "en": "The sandbox was tried on Windows alone, so no agent works contained here yet.",
+    "slots": []
+  },
+  "sandbox.open_computer": {
+    "en": "The sandbox let a program reach the others here, so nothing works in it.",
+    "slots": []
+  },
+  "sandbox.open_copy": {
+    "en": "The sandbox did not let a program work in its own copy.",
+    "slots": []
+  },
+  "sandbox.open_git": {
+    "en": "The sandbox let a program change your repository, so nothing works in it.",
+    "slots": []
+  },
+  "sandbox.open_internet": {
+    "en": "The sandbox let a program reach the internet, so nothing works in it.",
+    "slots": []
+  },
+  "sandbox.open_private": {
+    "en": "The sandbox let a program read your files, so nothing works in it.",
+    "slots": []
+  },
+  "sandbox.open_temp": {
+    "en": "The sandbox let a program write outside its working copy, so nothing works in it.",
+    "slots": []
+  },
+  "sandbox.passes_already": {
+    "en": "Its tests pass before anything is built, so they test nothing: {command}",
+    "slots": [
+      "command"
+    ]
+  },
+  "sandbox.too_long": {
+    "en": "There is more to close on this computer than one command can say.",
+    "slots": []
+  },
+  "sandbox.workers": {
+    "en": "As many agents work here as you allow at once.",
     "slots": []
   },
   "search.cannot": {
@@ -5246,6 +5577,518 @@
     },
     "slots": [
       "n"
+    ]
+  },
+  "swarms.answer.again": {
+    "en": "Try it again",
+    "slots": []
+  },
+  "swarms.answer.drop": {
+    "en": "Leave it out, with what needs it",
+    "slots": []
+  },
+  "swarms.answer.over": {
+    "en": "Stop here and hand over what is in",
+    "slots": []
+  },
+  "swarms.ask": {
+    "en": "\"{piece}\" does not work out. {why}",
+    "slots": [
+      "piece",
+      "why"
+    ]
+  },
+  "swarms.bench_broke": {
+    "en": "The checks could not be run on this computer. They are tried again.",
+    "slots": []
+  },
+  "swarms.busy": {
+    "en": "Another swarm works on this computer. One at a time.",
+    "slots": []
+  },
+  "swarms.changed": {
+    "en": "The plan changed since you read it. Look at it again before you sign.",
+    "slots": []
+  },
+  "swarms.claim.long": {
+    "en": "Not kept, because it is longer than {high} characters: \"{claim}\"",
+    "slots": [
+      "claim",
+      "high"
+    ]
+  },
+  "swarms.claim.more": {
+    "en": {
+      "one": "One more is not kept.",
+      "other": "{n} more are not kept."
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "swarms.claim.no_page": {
+    "en": "Not kept, because {url} could not be read ({why}): \"{claim}\"",
+    "slots": [
+      "claim",
+      "url",
+      "why"
+    ]
+  },
+  "swarms.claim.none": {
+    "en": "It found nothing it could show.",
+    "slots": []
+  },
+  "swarms.claim.not_carried": {
+    "en": "Not kept, because the quoted words do not say it: \"{claim}\"",
+    "slots": [
+      "claim"
+    ]
+  },
+  "swarms.claim.not_kept": {
+    "en": "Not kept: \"{claim}\" {why}",
+    "slots": [
+      "claim",
+      "why"
+    ]
+  },
+  "swarms.claim.not_public": {
+    "en": "Not kept, because {url} is not a public address: \"{claim}\"",
+    "slots": [
+      "claim",
+      "url"
+    ]
+  },
+  "swarms.claim.not_there": {
+    "en": "Not kept, because the words it quotes are not on {url}: \"{claim}\"",
+    "slots": [
+      "claim",
+      "url"
+    ]
+  },
+  "swarms.claim.quote": {
+    "en": "Not kept, because the words it quotes are not {low} to {high} characters long: \"{claim}\"",
+    "slots": [
+      "claim",
+      "high",
+      "low"
+    ]
+  },
+  "swarms.closed": {
+    "en": "This project is closed.",
+    "slots": []
+  },
+  "swarms.device_silent": {
+    "en": "It does not answer now.",
+    "slots": []
+  },
+  "swarms.draft_broke": {
+    "en": "Something went wrong while she drafted the plan.",
+    "slots": []
+  },
+  "swarms.draft_failed": {
+    "en": "She could not draft the plan: {why}",
+    "slots": [
+      "why"
+    ]
+  },
+  "swarms.git": {
+    "en": "The project's folder did not take the work: {why}",
+    "slots": [
+      "why"
+    ]
+  },
+  "swarms.limit.minutes_max": {
+    "en": "The minutes go from {low} to {high}.",
+    "slots": [
+      "high",
+      "low"
+    ]
+  },
+  "swarms.limit.tokens_max": {
+    "en": "The tokens go from {low} to {high}.",
+    "slots": [
+      "high",
+      "low"
+    ]
+  },
+  "swarms.limit.tries_max": {
+    "en": "The tries go from {low} to {high} for this plan.",
+    "slots": [
+      "high",
+      "low"
+    ]
+  },
+  "swarms.limit.workers": {
+    "en": "Between {low} and {high} agents can work at once.",
+    "slots": [
+      "high",
+      "low"
+    ]
+  },
+  "swarms.mend.done": {
+    "en": "These commands pass: {commands}",
+    "slots": [
+      "commands"
+    ]
+  },
+  "swarms.mend.title": {
+    "en": "Make the checks pass: {chapter}",
+    "slots": [
+      "chapter"
+    ]
+  },
+  "swarms.no_question": {
+    "en": "That question is settled already.",
+    "slots": []
+  },
+  "swarms.no_reader": {
+    "en": "Nobody can read what the agents made: {why}",
+    "slots": [
+      "why"
+    ]
+  },
+  "swarms.no_research": {
+    "en": "With a folder, a swarm works on a goal of the roadmap, never a question.",
+    "slots": []
+  },
+  "swarms.no_room": {
+    "en": "No computer has room for an agent now.",
+    "slots": []
+  },
+  "swarms.no_test_with": {
+    "en": "Say how one test file is run. Write {slot} where the names of the files go.",
+    "slots": [
+      "slot"
+    ]
+  },
+  "swarms.not_open": {
+    "en": "This plan is signed, over, or changed since you saw it. Look again.",
+    "slots": []
+  },
+  "swarms.not_signed": {
+    "en": "Nothing was made yet that could be handed over. Drop the plan instead.",
+    "slots": []
+  },
+  "swarms.over.answer": {
+    "en": "You ended it here.",
+    "slots": []
+  },
+  "swarms.over.broken": {
+    "en": "What was built does not pass the project's checks, so nothing is handed over.",
+    "slots": []
+  },
+  "swarms.over.minutes_max": {
+    "en": "The {n} minutes you allowed are used.",
+    "slots": [
+      "n"
+    ]
+  },
+  "swarms.over.no_answer": {
+    "en": "Nothing was found that stands on a public page, so there is nothing to keep.",
+    "slots": []
+  },
+  "swarms.over.none": {
+    "en": "No piece was finished, so there is nothing to hand over.",
+    "slots": []
+  },
+  "swarms.over.part": {
+    "en": "Not handed over, because the checks do not pass with it: {names}.",
+    "slots": [
+      "names"
+    ]
+  },
+  "swarms.over.tokens_max": {
+    "en": "The {n} million tokens you allowed are used.",
+    "slots": [
+      "n"
+    ]
+  },
+  "swarms.over.tries_max": {
+    "en": "The {n} tries you allowed are used.",
+    "slots": [
+      "n"
+    ]
+  },
+  "swarms.over.unanswered": {
+    "en": "Without an answer: {names}.",
+    "slots": [
+      "names"
+    ]
+  },
+  "swarms.piece.left_out": {
+    "en": "You left it out.",
+    "slots": []
+  },
+  "swarms.piece.narrower": {
+    "en": "Narrower questions took its place.",
+    "slots": []
+  },
+  "swarms.piece.not_reached": {
+    "en": "It was not finished before the end.",
+    "slots": []
+  },
+  "swarms.piece.with_it": {
+    "en": "It needed a piece that was dropped.",
+    "slots": []
+  },
+  "swarms.plan.after": {
+    "en": "\"{piece}\" waits for a piece that is not in the plan.",
+    "slots": [
+      "piece"
+    ]
+  },
+  "swarms.plan.after_later": {
+    "en": "\"{piece}\" waits for \"{other}\", which is in a later chapter.",
+    "slots": [
+      "other",
+      "piece"
+    ]
+  },
+  "swarms.plan.area": {
+    "en": "\"{piece}\" names a place that is not inside the project: {path}",
+    "slots": [
+      "path",
+      "piece"
+    ]
+  },
+  "swarms.plan.area_none": {
+    "en": "\"{piece}\" has to name what it may change: 1 to {high} files or folders.",
+    "slots": [
+      "high",
+      "piece"
+    ]
+  },
+  "swarms.plan.attempts": {
+    "en": "For \"{piece}\", 1 to {high} agents can try at once.",
+    "slots": [
+      "high",
+      "piece"
+    ]
+  },
+  "swarms.plan.chapter": {
+    "en": "\"{piece}\" is in no chapter of the plan.",
+    "slots": [
+      "piece"
+    ]
+  },
+  "swarms.plan.chapter_empty": {
+    "en": "Nothing is built in the chapter \"{chapter}\".",
+    "slots": [
+      "chapter"
+    ]
+  },
+  "swarms.plan.chapter_title": {
+    "en": "Each chapter needs a title.",
+    "slots": []
+  },
+  "swarms.plan.chapter_unasked": {
+    "en": "Nothing is asked in the chapter \"{chapter}\".",
+    "slots": [
+      "chapter"
+    ]
+  },
+  "swarms.plan.chapters": {
+    "en": "A plan has {low} to {high} chapters.",
+    "slots": [
+      "high",
+      "low"
+    ]
+  },
+  "swarms.plan.files": {
+    "en": "The way to run a test file needs {slot} where the names of the files go.",
+    "slots": [
+      "slot"
+    ]
+  },
+  "swarms.plan.kind": {
+    "en": "A piece either writes tests or builds.",
+    "slots": []
+  },
+  "swarms.plan.no_tests": {
+    "en": "Nobody writes tests for \"{piece}\" before it is built.",
+    "slots": [
+      "piece"
+    ]
+  },
+  "swarms.plan.pieces": {
+    "en": "A plan has at least one piece and at most {high}.",
+    "slots": [
+      "high"
+    ]
+  },
+  "swarms.plan.question_long": {
+    "en": "\"{piece}\" is too long. A question has at most {high} characters, and when it is answered {done}.",
+    "slots": [
+      "done",
+      "high",
+      "piece"
+    ]
+  },
+  "swarms.plan.question_only": {
+    "en": "\"{piece}\" has to be a question that names no files and waits for nothing.",
+    "slots": [
+      "piece"
+    ]
+  },
+  "swarms.plan.round": {
+    "en": "Some pieces wait for each other, so none of them could start.",
+    "slots": []
+  },
+  "swarms.plan.whose_tests": {
+    "en": "The tests \"{piece}\" have to be for exactly one piece that is built.",
+    "slots": [
+      "piece"
+    ]
+  },
+  "swarms.plan.words": {
+    "en": "Each piece needs a title, and words for when it is done.",
+    "slots": []
+  },
+  "swarms.plan_full": {
+    "en": "{pct}% of the plan the agents work on is used. No new one starts past {line}% (Settings).",
+    "slots": [
+      "line",
+      "pct"
+    ]
+  },
+  "swarms.question_words": {
+    "en": "Write your question in at most {high} characters.",
+    "slots": [
+      "high"
+    ]
+  },
+  "swarms.run_works": {
+    "en": "An agent works on this computer now. Wait for it, or stop it.",
+    "slots": []
+  },
+  "swarms.simulated": {
+    "en": "Athena is simulated now, so nobody could read what agents make. Choose an engine in Settings first.",
+    "slots": []
+  },
+  "swarms.stopped": {
+    "en": "You stopped it.",
+    "slots": []
+  },
+  "swarms.there": {
+    "en": "This project has a swarm already. Finish it, stop it or drop its plan first.",
+    "slots": []
+  },
+  "swarms.try.conflict": {
+    "en": "It does not go together with what came in meanwhile.",
+    "slots": []
+  },
+  "swarms.try.late": {
+    "en": "It came after the piece was settled.",
+    "slots": []
+  },
+  "swarms.try.link": {
+    "en": "It made a link to somewhere else: {path}",
+    "slots": [
+      "path"
+    ]
+  },
+  "swarms.try.name": {
+    "en": "A test file's name cannot be used in a command: {path}",
+    "slots": [
+      "path"
+    ]
+  },
+  "swarms.try.no_commit": {
+    "en": "Its work does not fit what it started from.",
+    "slots": []
+  },
+  "swarms.try.no_start": {
+    "en": "The agent could not be started.",
+    "slots": []
+  },
+  "swarms.try.no_test": {
+    "en": "No test ran: {command}",
+    "slots": [
+      "command"
+    ]
+  },
+  "swarms.try.not_loaded": {
+    "en": "Its tests stop before the first one runs: {command}",
+    "slots": [
+      "command"
+    ]
+  },
+  "swarms.try.nothing": {
+    "en": "It changed nothing.",
+    "slots": []
+  },
+  "swarms.try.other_tests": {
+    "en": "None of the ways to run tests in the plan runs the files it wrote.",
+    "slots": []
+  },
+  "swarms.try.outside": {
+    "en": "It changed files that are not its own: {files}",
+    "slots": [
+      "files"
+    ]
+  },
+  "swarms.try.passes_already": {
+    "en": "Its tests pass before anything is built, so they test nothing: {command}",
+    "slots": [
+      "command"
+    ]
+  },
+  "swarms.try.restart": {
+    "en": "Athena closed while it worked.",
+    "slots": []
+  },
+  "swarms.try.sent_back": {
+    "en": "The reviewer sent it back.",
+    "slots": []
+  },
+  "swarms.try.setup": {
+    "en": "The copy with its work could not be set up: {command}",
+    "slots": [
+      "command"
+    ]
+  },
+  "swarms.try.silent": {
+    "en": "Nothing was heard of it any more.",
+    "slots": []
+  },
+  "swarms.try.tests_fail": {
+    "en": "Its tests do not pass: {command}",
+    "slots": [
+      "command"
+    ]
+  },
+  "swarms.try.together": {
+    "en": "With what came in meanwhile it does not hold. {why}",
+    "slots": [
+      "why"
+    ]
+  },
+  "swarms.try.too_large": {
+    "en": "The change is too large to be read in one go. It has to be smaller.",
+    "slots": []
+  },
+  "swarms.try.unsure": {
+    "en": "The reviewer could not tell whether it is right.",
+    "slots": []
+  },
+  "swarms.try.wrote_none": {
+    "en": "It wrote no test file.",
+    "slots": []
+  },
+  "swarms.why.mend": {
+    "en": "The chapter's checks did not pass: {command}",
+    "slots": [
+      "command"
+    ]
+  },
+  "swarms.why.unsaid": {
+    "en": "She gave no reason.",
+    "slots": []
+  },
+  "swarms.why.widen": {
+    "en": "It needed {files} too, which no other piece holds.",
+    "slots": [
+      "files"
     ]
   },
   "twins.beat.file": {

@@ -9,6 +9,18 @@ if TYPE_CHECKING:
     from athena.codes import Entry
 
 CODES: dict[str, Entry] = {
+    # why a public page was not read
+    "pages.scheme": "only http and https addresses are read",
+    "pages.signs_in": "an address that signs in is not read",
+    "pages.not_public": "its host is not a public address",
+    "pages.robots": "its robots.txt does not let this app read it",
+    "pages.answered": "the site answered {status}",
+    "pages.large": "it is larger than {most} bytes",
+    "pages.unreached": "it could not be reached ({why})",
+    "pages.redirects": "it redirected too many times",
+    "pages.no_address": "there is no address",
+    "pages.enough": "{most} pages were read already",
+    "pages.no_page": "it is not a page ({kind})",
     "search.reading_off": "Reading public pages is off in Settings, so nothing is looked up.",
     "search.cannot": "{engine} cannot search the web. Choose in Settings who searches.",
     "search.not_installed": (

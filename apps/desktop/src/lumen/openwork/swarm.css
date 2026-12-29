@@ -1,0 +1,184 @@
+/* A swarm in the work view (openwork/swarm.tsx). It stands on the work view's own parts (openwork.css);
+   here is only what a plan, its limits and a try need besides. */
+
+[data-lumen] .ow-swarm {
+  gap: 14px;
+}
+
+[data-lumen] .ow-beside {
+  gap: 18px;
+}
+
+[data-lumen] .ow-standing {
+  font-size: var(--lm-fs-ui);
+  color: var(--lm-ink);
+}
+
+[data-lumen] .ow-chapter {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-inline-size: 0;
+}
+
+[data-lumen] .ow-chapter > h4 {
+  margin: 0;
+  font-size: var(--lm-fs-ui);
+  color: var(--lm-ink);
+  overflow-wrap: anywhere;
+}
+
+[data-lumen] .ow-chapter > :is(ul, ol) {
+  inline-size: 100%;
+  padding-inline-start: 12px;
+  border-inline-start: 2px solid var(--lm-line2);
+}
+
+[data-lumen] .ow-tries {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-lumen] .ow-tries > li {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 10px;
+  border: 1px solid var(--lm-line);
+  border-radius: var(--lm-r-sm);
+}
+
+/* a reviewer's words, never hers: set in from the edge under who said them */
+[data-lumen] .ow-remarks {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+}
+
+[data-lumen] .ow-remarks > blockquote {
+  margin: 0;
+  padding: 6px 10px;
+  border-inline-start: 3px solid var(--lm-line3);
+  background: var(--lm-wash);
+  font-size: var(--lm-fs-meta);
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .ow-remarks > blockquote > p {
+  margin: 0;
+}
+
+[data-lumen] .ow-option {
+  block-size: auto;
+  padding-block: 5px;
+  text-align: start;
+  white-space: normal;
+}
+
+[data-lumen] .ow-limits {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+}
+
+[data-lumen] .ow-limit > label {
+  font-size: var(--lm-fs-label);
+  font-weight: 600;
+  color: var(--lm-ink3);
+}
+
+/* the names above are one line or two: the fields of a row stand on one line all the same */
+[data-lumen] .ow-limit > input {
+  margin-block-start: auto;
+}
+
+[data-lumen] .ow-computer {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-block: 3px;
+}
+
+[data-lumen] .ow-computer > label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 28px;
+  font-size: var(--lm-fs-body);
+}
+
+[data-lumen] .ow-computer > small {
+  margin-inline-start: 28px;
+}
+
+[data-lumen] .ow-spent {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .ow-spent > small {
+  font-size: inherit;
+}
+
+[data-lumen] .ow-meter--held {
+  display: flex;
+}
+
+[data-lumen] .ow-meter--held > i {
+  border-radius: 0;
+}
+
+[data-lumen] .ow-meter--held > i[data-held] {
+  opacity: 0.45;
+}
+
+[data-lumen] .ow-oneper {
+  display: block;
+}
+
+[data-lumen] .ow-beside .ow-acts {
+  align-items: center;
+}
+
+/* the column words every paragraph alike; what went wrong keeps its colour there */
+[data-lumen] .lm-pm :is(.ow-beside, .ow-helping) .ow-warn {
+  color: var(--lm-bad);
+}
+
+[data-lumen] :is(.ow-beside .ow-list, .ow-asked) .lm-link {
+  align-self: flex-start;
+  margin-inline-start: -4px;
+  text-align: start;
+}
+
+/* the words a finding rests on are read, not a stamp */
+[data-lumen] .ow-findings small {
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .ow-lines {
+  margin: 0;
+  max-block-size: 12em;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] .ow-meter--held > i {
+    transition: none;
+  }
+}

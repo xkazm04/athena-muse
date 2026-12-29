@@ -113,6 +113,10 @@ TABLES: dict[str, dict[str, str]] = {
     "reuse_playbooks": {},
     # What coding agents did in a project (LIFECYCLE.md, 6): the goal, the branch, the report.
     "agent_runs": {"place": "folders and commits on this computer"},
+    # A swarm's plan, tries and decisions (docs/concepts/swarms), and the work done for a paired computer.
+    "swarms": {"place": "folders and commits on this computer"},
+    "swarm_jobs": {"place": "folders and commits on this computer"},
+    "swarm_helping": {},  # which paired computers may have this one work on the project
     # A design in Think lab and every round of it (ADR 0101): the person's sentence, answers and points.
     "labs": {},
     "lab_rounds": {},

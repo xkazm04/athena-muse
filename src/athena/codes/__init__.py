@@ -44,6 +44,7 @@ from athena.codes import (
     engines,
     files,
     fill,
+    helping,
     lab,
     makings,
     many,
@@ -59,7 +60,9 @@ from athena.codes import (
     retention,
     routines,
     runs,
+    sandbox,
     standing,
+    swarms,
     tools,
     twins,
 )
@@ -87,6 +90,9 @@ AREAS: dict[str, Mapping[str, Entry]] = {
     "openwork": openwork.CODES,
     "many": many.CODES,
     "runs": runs.CODES,
+    "sandbox": sandbox.CODES,  # whether agents can be contained here
+    "swarms": swarms.CODES,
+    "helping": helping.CODES,  # work this computer does for a paired one, and the other way round
     "standing": standing.CODES,
     "lab": lab.CODES,
     "data": data.CODES,  # a data folder this Athena does not open

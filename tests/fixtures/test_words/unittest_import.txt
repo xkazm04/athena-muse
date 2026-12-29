@@ -1,0 +1,18 @@
+E
+======================================================================
+ERROR: test_import (unittest.loader._FailedTest.test_import)
+----------------------------------------------------------------------
+ImportError: Failed to import test module: test_import
+Traceback (most recent call last):
+  File "C:\python\cpython-3.12-windows-aarch64-none\Lib\unittest\loader.py", line 137, in loadTestsFromName
+    module = __import__(module_name)
+             ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\work\un\test_import.py", line 3, in <module>
+    from not_there import thing
+ModuleNotFoundError: No module named 'not_there'
+
+
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+FAILED (errors=1)

@@ -86,6 +86,8 @@ def close(daemon: Daemon, space_id: str) -> Stopped:
     more (ADR 0060)."""
     agents = daemon.agents.close_space(space_id)
     daemon.runs.close_space(space_id)  # a run there ends at once
+    daemon.helping.close_space(space_id)  # and what runs there for a paired computer
+    daemon.swarms.close_space(space_id)  # and so do several
     routines = 0
     for routine in daemon.routines.of_space(space_id):
         if routine["state"] == "on":

@@ -18,6 +18,7 @@ export const runs = {
   "runs.card.unchecked": "This project has no checks, so nothing tested the change.",
   "runs.card.untested": "The checks ran no test, so nothing tested the change.",
   "runs.card.testsGone": "It deleted test files: {names}",
+  "runs.card.objection": "The tests pass, but the reviewer still has something against it. {words}",
   "runs.card.unread": "I have not read the change myself. Look at it before you sign.",
   "runs.card.clean": "Nothing of yours is written over, and you can go back to the version you have now.",
   "runs.card.action": "Hold to put it in",

@@ -28,11 +28,8 @@ back, so it may have run (ADR NEXT-O).
 from __future__ import annotations
 
 import asyncio
-import json
 import re
 import socket
-from contextlib import suppress
-from http.client import HTTPConnection
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast, get_args
 from urllib.parse import quote, urlsplit
@@ -54,7 +51,8 @@ from athena.contracts import (
     OfferedList,
 )
 from athena.errors import ApiError
-from athena.peer.client import CALL_TIMEOUT_S, MAX_ANSWER_BYTES, call
+from athena.peer.client import CALL_TIMEOUT_S, call, fetch_file
+from athena.peer.client import TOO_LARGE as TOO_BIG
 from athena.peer.listener import BinaryReply, PeerRequest, PeerRoute, Reply, peer_error, peer_of
 
 if TYPE_CHECKING:
@@ -64,9 +62,6 @@ if TYPE_CHECKING:
 PREFIX = "/peer/apps/"
 #: How long A waits for B's answer to one call: the app's own limit, and room for the trip.
 CALL_WAIT_S = float(APP_CALL_TIMEOUT_S) + 10.0
-#: How long one read of a file's bytes may stall before the pull is given up.
-FILE_WAIT_S = 30.0
-CHUNK = 1 << 20
 #: The most offered apps (and tools of each) A reads from one answer: a cap on a broken peer.
 OFFERED_MAX = 64
 TOOLS_MAX = 200
@@ -365,53 +360,17 @@ def fetch_remote(
         cap, too = max(0, max_bytes), OVER_ALLOWANCE
     url, token = _keyed(daemon, peer_id)
     name = _name(daemon, peer_id)
-    parts = urlsplit(url)
-    if parts.scheme != "http" or not parts.hostname:
-        raise ApiError("bad_request", f"{name} is kept at an address Athena cannot call", 502)
     target = f"{PREFIX}{quote(remote_app_id, safe='')}/file?path={quote(path, safe='')}"
-    connection = HTTPConnection(parts.hostname, parts.port or 80, timeout=FILE_WAIT_S)
-    written = 0
-    try:
-        try:
-            connection.request(
-                "GET", target, headers={"Authorization": f"Bearer {token}", "Connection": "close"}
-            )
-            reply = connection.getresponse()
-        except (OSError, ValueError):
-            raise ApiError("bad_request", f"{name} did not answer", 502) from None
-        if reply.status != 200:
-            try:
-                decoded = json.loads(reply.read(MAX_ANSWER_BYTES) or b"{}")
-            except (OSError, ValueError):
-                decoded = {}
-            raise _refused(name, reply.status, decoded if isinstance(decoded, dict) else {})
-        try:
-            length = int(reply.getheader("Content-Length") or "-1")
-        except ValueError:
-            length = -1
-        if length > cap:
-            raise ApiError("bad_request", too, 413)
-        try:
-            with dest.open("wb") as out:
-                while True:
-                    block = reply.read(CHUNK)
-                    if not block:
-                        break
-                    written += len(block)
-                    if written > cap:
-                        raise ApiError("bad_request", too, 413)
-                    out.write(block)
-        except OSError:
-            raise ApiError("bad_request", f"the file from {name} could not be brought in", 502) from None
-        if length >= 0 and written != length:
-            raise ApiError("bad_request", f"the file from {name} arrived cut short", 502)
-    except BaseException:
-        with suppress(OSError):
-            dest.unlink(missing_ok=True)
-        raise
-    finally:
-        connection.close()
-    return written
+    got = fetch_file(url, target, dest, token=token, cap=cap)
+    if not got.reached:
+        raise ApiError("bad_request", f"{name} did not answer", 502)
+    if got.status != 200:
+        raise _refused(name, got.status, got.body)
+    if got.failure == TOO_BIG:
+        raise ApiError("bad_request", too, 413)
+    if got.failure:
+        raise ApiError("bad_request", f"the file from {name} arrived cut short", 502)
+    return dest.stat().st_size
 
 
 # --- the loopback route: what a paired device offers, for the window ------------------------------

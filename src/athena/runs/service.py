@@ -14,6 +14,7 @@ import logging
 import os
 import re
 import sqlite3
+import sys
 import threading
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field, replace
@@ -46,7 +47,7 @@ from athena.gate import SetAside
 from athena.openwork import store as openwork
 from athena.openwork import versions
 from athena.openwork.facts import is_test, own_tests
-from athena.runs import guard, line, output
+from athena.runs import box, guard, line, output
 from athena.runs import night as nights
 from athena.runs.agents import Agent, Job, Result, Session, default_agents, run_env
 from athena.runs.brief import branch_name, brief
@@ -112,6 +113,20 @@ class LimitReached(ApiError):
     def __init__(self, reason: Said, opens: datetime | None = None) -> None:
         super().__init__("engine_unavailable", reason)
         self.opens = opens
+
+
+@dataclass(frozen=True)
+class PlanUse:
+    """How much of an agent's plan is used, and the person's line. `used`: None when it is not known, which
+    holds nothing back; `opens`: when a plan past the line has room again, where that is known."""
+
+    used: float | None
+    line: float
+    opens: datetime | None = None
+
+    @property
+    def past(self) -> bool:
+        return self.used is not None and self.used >= self.line
 
 
 @dataclass(frozen=True)
@@ -245,6 +260,11 @@ class Runs:
 
     # --- what the routes ask --------------------------------------------------------------------------
 
+    def settle(self, top: Path) -> None:
+        """Before Athena's git works in a repository for a swarm: what a run at work there wrote into its
+        settings is put back first."""
+        self._guards.settle(self._git(), top)
+
     def view(self, space_id: str) -> AgentRuns:
         daemon = self._need()
         if not daemon.spaces.exists(space_id):
@@ -287,6 +307,8 @@ class Runs:
                 raise ApiError("bad_request", said("runs.no_folder"))
             if self._live:
                 raise ApiError("space_busy", said("runs.busy"))
+            if daemon.swarms.going():
+                raise ApiError("space_busy", said("runs.swarm_works"))
             folder = openwork.folder_of(daemon, space_id)
             if folder is None:
                 raise ApiError("bad_request", said("runs.not_adopted"))
@@ -310,6 +332,12 @@ class Runs:
 
             run_id = clock.mint("agrun_")
             work = daemon.data_dir.resolve() / "spaces" / space_id / "work"
+            boxed = sandboxed and sys.platform == "win32"
+            if boxed:  # where every other place is closed to it before it is used (`athena.runs.box`)
+                slot = box.claim(daemon.data_dir, top)
+                if slot is None:
+                    raise ApiError("space_busy", said("sandbox.full"))
+                work = slot
             branch = branch_name(goal["title"], run_id)
             wanted = goal.get("continues")
             earlier = self._table().get(wanted) if wanted else None
@@ -403,6 +431,7 @@ class Runs:
                 scratch=work / f"{run_id}.scratch",
                 account=daemon.usage.accounts.folder() if chosen.agent.id == "claude_code" else None,
                 own_tests=own,
+                place=_place(daemon.data_dir, work, top) if boxed else None,
             )
             live = _Live(space_id)
             live.thread = threading.Thread(
@@ -464,6 +493,7 @@ class Runs:
                 self._table().save(gone)
             self._table().insert(run)
             self._goal(run, "failed")
+        self._free(run)
         openwork.announce(self._need(), run.space_id)
         return run.wire()
 
@@ -499,13 +529,66 @@ class Runs:
             for name in road["agents"]
         )
 
+    # --- for a swarm (docs/concepts/swarms) -----------------------------------------------------------
+
+    def git(self) -> Git:
+        return self._git()
+
+    def start_of(self, git: Git, top: Path, space_id: str) -> tuple[str, line.Start]:
+        """The branch checked out, and where work starts now: that branch with every finished run that waits
+        for the signature, as `begin` starts one. Asked inside `at_folder`."""
+        at, branch = git.head(top)
+        if branch is None:
+            raise ApiError("bad_request", said("runs.detached"))
+        before = self._line(space_id, top, branch)
+        unproven = self._unproven(git, before, _checked(openwork.roadmap(self._need(), space_id)), at)
+        return branch, line.start(git, top, at, before, unproven)
+
+    def plan_use(self, agent: CodingAgent, space_id: str, *, again: bool = True) -> PlanUse:
+        """What is used of a contained agent's plan, read now (`again` False: a reading some minutes old will
+        do). Raises with why that agent cannot work here."""
+        daemon, refused = self._need(), list[Said | str]()
+        chosen = next(self._able([agent], space_id, True, refused, {}), None)
+        if chosen is None:
+            raise ApiError("engine_unavailable", refused[0] if refused else said("runs.no_agent"))
+        used = self._readings.used(daemon, agent, chosen.program[0], chosen.model, night=not again)
+        stop = daemon.usage.params.number("limit_stop_pct")
+        return PlanUse(used, stop, self._readings.opens(agent, chosen.model, stop))
+
+    def hand_over(
+        self, runs: list[Run], writing: Callable[[], contextlib.AbstractContextManager[None]]
+    ) -> None:
+        """Chapters of a swarm, the first one first, as finished runs that wait for the signature, each on
+        the one before it. `writing` is the transaction that ends the swarm: the rows are written in it, so
+        they are there once or not at all. What was declined meanwhile is taken out from under them."""
+        daemon, git = self._need(), self._git()
+        with self._starting:
+            top = Path(runs[0].place["repo"])
+            for run in runs:  # before the rows: a row whose branch is not there would be of no use
+                git.move_branch(top, run.body["branch"], run.place["head"])
+                _count(git, run, top, run.place["base"], run.place["head"])
+            try:
+                with writing():
+                    for run in runs:
+                        self._table().insert(run)
+                    self._goal(runs[-1], "review")
+            except BaseException:
+                for run in runs:
+                    git.drop_branch(top, run.body["branch"], run.place["head"])
+                raise
+            for run in runs:
+                self._file_card(run)
+            for gone in reversed(self._missing(git, runs[0])):
+                self._take_out(gone)
+        openwork.announce(daemon, runs[0].space_id)
+
     # --- the night host -------------------------------------------------------------------------------
 
     def tick(self, now: datetime | None = None) -> AgentRun | None:
         """Starts one run when `now` is in the night window and the night's limits allow. A project whose
         roadmap holds something for the night is told what was started, or why nothing was."""
         daemon = self._daemon
-        if daemon is None or self._closing or self._live:
+        if daemon is None or self._closing or self._live or daemon.swarms.going():
             return None
         night = nights.night_of((now or clock.now()).astimezone(), *self._hours())
         if night is None:
@@ -724,6 +807,8 @@ class Runs:
                 raise ApiError("bad_request", said("runs.merge_no_run"))
             if run.body.get("merging"):
                 raise ApiError("bad_request", said("runs.way_checking"))
+            if how == "again" and "swarm" in run.body:  # no one agent built it, and none builds it alone
+                raise ApiError("bad_request", said("runs.way_chapter"))
             git, top = self.folder(run.space_id)
             try:
                 if how == "pick_up":
@@ -1043,6 +1128,9 @@ class Runs:
                 cwd=work,
                 scratch=_beside(run, MERGED_SCRATCH),
                 own_tests=_own_tests(road),
+                place=_place(cast("Path", daemon.data_dir), work.parent, Path(run.place["repo"]))
+                if sandboxed and sys.platform == "win32"
+                else None,
             )
             job.scratch.mkdir(parents=True, exist_ok=True)
             held = self._guard(run)
@@ -1108,7 +1196,8 @@ class Runs:
                 for number, command in enumerate(commands):
                     if clock.awake_s() >= deadline:
                         raise late()
-                    ran = self._command(live, chosen, job, command, number, deadline)
+                    inside_job = replace(job, network=part == "setup")
+                    ran = self._command(live, chosen, inside_job, command, number, deadline)
                     if live.stop.is_set():
                         raise refuse("runs.merged_stopped")
                     if part == "checks" or not ran.ok:
@@ -1234,13 +1323,19 @@ class Runs:
 
     def _resolved(self, run: Run, status: GoalStatus) -> None:
         """Moves the goal of a run whose card was decided, in the transaction that ends the run, unless it
-        has moved on since: another run holds it, or it is no longer the one in review."""
+        has moved on since: another run holds it, or it is no longer the one in review. The goal of a swarm's
+        chapters is done with the last of them, when one of them went in."""
         daemon = self._need()
-        goal = run.body["goal"]
+        goal, others = run.body["goal"], self._table().of_space(run.space_id)
         held = any(
             other.id != run.id and other.body["goal"] == goal and other.status in ("running", "review")
-            for other in self._table().of_space(run.space_id)
+            for other in others
         )
+        chapters = [
+            one for one in others if "swarm" in run.body and one.body.get("swarm") == run.body["swarm"]
+        ]
+        if any(one.status == "done" for one in chapters):  # the last one is decided, and something went in
+            status = "done"
         road = openwork.roadmap(daemon, run.space_id)
         if not held and any(g["id"] == goal and g["status"] == "review" for g in road["goals"]):
             self._goal(run, status)
@@ -1316,8 +1411,8 @@ class Runs:
         if live.stop.is_set():
             return Result(), None
         name = chosen.agent.name
-        command = chosen.agent.command(chosen.program, job)
         try:
+            command = chosen.agent.command(chosen.program, job)
             session = Session(chosen.agent, command, job.scratch / "agent-errors.txt")
         except OSError:
             return Result(), said("runs.no_start", agent=name)
@@ -1458,7 +1553,9 @@ class Runs:
                 break
             if clock.awake_s() >= deadline:
                 return said("runs.too_long", n=int(minutes))
-            ran = self._command(live, chosen, job, command, number, deadline)
+            ran = self._command(
+                live, chosen, replace(job, network=part == "setup"), command, number, deadline
+            )
             run.body[part].append(_came_to(command, ran, part))
             if ran.why == "timeout":
                 return said("runs.too_long", n=int(minutes))
@@ -1486,12 +1583,12 @@ class Runs:
         self, live: _Live, chosen: _Chosen, job: Job, command: str, number: int, deadline: float
     ) -> _Ran:
         argv: list[str] | str = command
-        if job.sandboxed:
-            argv = chosen.agent.check_argv(chosen.program, command, job, number)
+        env = run_env()
         try:
-            program = Program(
-                argv, cwd=job.cwd, env=run_env(), shell=not job.sandboxed, keep=output.RAW_BYTES
-            )
+            if job.sandboxed:
+                argv = chosen.agent.check_argv(chosen.program, command, job, number)
+                env = chosen.agent.check_env(command, job)
+            program = Program(argv, cwd=job.cwd, env=env, shell=not job.sandboxed, keep=output.RAW_BYTES)
         except OSError:
             return _Ran(ok=False, started=False)
         live.program = program
@@ -1560,8 +1657,10 @@ class Runs:
             copy = git.add_look(repo, root, at)
             held.join(copy.gitdir)
             job = replace(job, cwd=_there(copy.root, inside), scratch=scratch)
+            setting_up = replace(job, network=True)
             for number, command in enumerate(job.setup):
-                if live.stop.is_set() or not self._command(live, chosen, job, command, number, deadline).ok:
+                ran = self._command(live, chosen, setting_up, command, number, deadline)
+                if live.stop.is_set() or not ran.ok:
                     return
             if job.setup:
                 self._back(run, held)
@@ -1737,7 +1836,7 @@ class Runs:
             "summary": body.get("summary", ""),
             **{
                 key: body[key]
-                for key in ("restored", "tests_gone", "yours", "yours_gone", "committed")
+                for key in ("restored", "tests_gone", "yours", "yours_gone", "committed", "objections")
                 if body.get(key)
             },
             **{key: found for key in ("builds_on", "taken_off") if (found := self._named_runs(run, key))},
@@ -1782,7 +1881,11 @@ class Runs:
         data = self._need().data_dir
         if data is None:
             return
-        for keep in data.resolve().glob(f"spaces/*/work/*{KEPT_SUFFIX}"):
+        root = data.resolve()
+        for keep in [
+            *root.glob(f"spaces/*/work/*{KEPT_SUFFIX}"),
+            *root.glob(f"{box.FOLDER}/*/*{KEPT_SUFFIX}"),
+        ]:
             try:
                 run = self._table().get(keep.name.removesuffix(KEPT_SUFFIX))
                 if run is None:
@@ -1867,6 +1970,10 @@ class Runs:
             if sign_in := agent.sign_in_refusal(program, run, LocalOnly(daemon.settings)):
                 refused.append(sign_in)
                 continue
+            data = daemon.data_dir if sandboxed else None  # asked last: it starts a program of its own
+            if data is not None and (why := agent.unable(program, data)) is not None:
+                refused.append(why)
+                continue
             yield _Chosen(agent, program, model)
 
     def stops(self, road: Roadmap, folder: Path) -> Said | None:
@@ -1938,8 +2045,7 @@ class Runs:
                 openwork.announce(daemon, run.space_id)
                 self._drop_merged(run, died=True)
                 self._drop_copy(run)
-                if daemon.data_dir is not None:
-                    delete_tree(daemon.data_dir / "spaces" / run.space_id / "work" / f"{run.id}.scratch")
+                delete_tree(scratch)
             except Exception as e:
                 log.warning("a run left open was not settled (%s)", type(e).__name__)
         for mend in (self._mend_cards, self._mend_goals):
@@ -1947,6 +2053,9 @@ class Runs:
                 mend()
             except Exception as e:
                 log.warning("what an older version left was not mended (%s)", type(e).__name__)
+        if daemon.data_dir is not None:  # what no run stands in: a swarm's try or a probe the app closed on
+            held_by = [*table.with_status("review"), *table.with_status("running")]
+            box.sweep(self._git(), daemon.data_dir, [Path(run.place["work"]) for run in held_by])
         # the newest first: one declined itself is settled before what it stands on
         for run_id in [run.id for run in reversed(table.with_status("review"))]:
             try:
@@ -1994,12 +2103,15 @@ class Runs:
         lost, and a goal queued before still names the work it goes on from. A goal in review that never had
         a run is none of hers."""
         daemon = self._need()
+        swarmed = daemon.swarms.goals()
         for space_id, road in openwork.tied(daemon):
             runs = self._table().of_space(space_id)
             held = {(run.body["goal"], run.status) for run in runs}
             for goal in road["goals"]:
                 gid, was = goal["id"], goal["status"]
                 if was not in ("running", "review") or (gid, was) in held or (gid, "running") in held:
+                    continue
+                if (space_id, gid) in swarmed:
                     continue
                 own = [run for run in runs if run.body["goal"] == gid]  # the newest first
                 run = next((one for one in own if one.status == "review"), own[0] if own else None)
@@ -2013,7 +2125,9 @@ class Runs:
         """Removes a run's working copies, and its branch when nothing was committed on it."""
         top = Path(run.place["repo"])
         self._drop_merged(run)
-        if self._remove_tree(top, Path(run.place["work"])) and top.is_dir():
+        removed = self._remove_tree(top, Path(run.place["work"]))
+        self._free(run)
+        if removed and top.is_dir():
             empty = [run.place["base"]]
             if "start" in run.place and not run.place.get("kept"):  # nothing of its own on it
                 empty.append(run.place["start"])
@@ -2028,10 +2142,16 @@ class Runs:
             if os.path.lexists(root) or (died and root != scratch):
                 self._remove_tree(top, root)
 
+    def _free(self, run: Run) -> None:
+        """Gives back the place a contained run stood in, when it had one and no copy is left there."""
+        if (data := self._need().data_dir) is not None:
+            box.free(Path(run.place["work"]).parent, data)
+
     def _remove_tree(self, top: Path, root: Path) -> bool:
         """Removes one working copy and git's note of it; False when `root` is not one of hers."""
         data = self._need().data_dir
-        if data is None or not root.is_relative_to(data.resolve() / "spaces"):
+        mine = [] if data is None else [data.resolve() / "spaces", data.resolve() / box.FOLDER]
+        if not any(root.is_relative_to(folder) for folder in mine):
             return False  # only ever deletes under her own folder, wherever a row points
         if not delete_tree(root):
             log.warning("a run's working copy could not be removed")
@@ -2064,6 +2184,11 @@ class Runs:
     def _git(self, timeout: float = GIT_TIMEOUT_S) -> Git:
         data = self._need().data_dir
         return Git((data or Path.home()).resolve() / "no-hooks", timeout)
+
+
+def _place(data: Path, slot: Path, top: Path) -> box.Place:
+    """Where contained work on `top` stands."""
+    return box.Place(data.resolve(), slot, top, guard.common_of(top))
 
 
 def _may_go(git: Git, top: Path, paths: list[str]) -> bool:

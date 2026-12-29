@@ -31,6 +31,13 @@ ROUTES = {
     "space_runs": "/spaces/{id}/runs",
     "run_stop": "/runs/{id}/stop",
     "run_way": "/runs/{id}/way",
+    # docs/concepts/swarms: several contained agents on one signed plan
+    "space_swarms": "/spaces/{id}/swarms",
+    "swarm": "/swarms/{id}",
+    "swarm_sign": "/swarms/{id}/sign",
+    "swarm_stop": "/swarms/{id}/stop",
+    "swarm_answer": "/swarms/{id}/answer",
+    "space_helping": "/spaces/{id}/helping",
     # ADR 0173: the versions of a project's folder; {version} is one's id, `own` or a waiting run's id
     "space_versions": "/spaces/{id}/versions",
     "space_version": "/spaces/{id}/versions/{version}",
