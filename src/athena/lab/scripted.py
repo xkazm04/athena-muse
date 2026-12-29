@@ -21,7 +21,7 @@ from athena.lab.prompts import (
 
 MARK = "(Simulated)"
 _AREA = re.compile(r'^AREA (\S+) "(.*?)"', re.M)
-_POINT = re.compile(r"^  (p_\S+) \[(kept|draft)\] (.+?)(?: \(found on a page\)|: .*)?$", re.M)
+_POINT = re.compile(r"^  (p_\S+) \[(kept|draft)(?:, told)?\] (.+?)(?: \(found on a page\)|: .*)?$", re.M)
 _CLASH = re.compile(r"^(c_\d+): (p_\S+) against (p_\S+): ", re.M)
 _WANTED = re.compile(r"^Write (?:the )?(\d) question", re.M)
 _ABOUT = re.compile(r"is about the clash (c_\d+)")

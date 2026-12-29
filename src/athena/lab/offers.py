@@ -19,7 +19,9 @@ from typing import Any, Literal
 from athena.clock import mint
 from athena.contracts import LabOrigin, LabSourceOf
 from athena.lab import changes as lab
+from athena.lab import sums
 from athena.lab.changes import Applied, Design
+from athena.lab.lists import in_numbers
 
 Offer = dict[str, Any]
 Part = dict[str, Any]
@@ -102,6 +104,8 @@ def _refs(change: Any) -> set[str]:
     """What a change names that has to be there before it."""
     own = () if change["do"] in ("point_add", "area_add") else ("id",)
     out = {change[k] for k in (*own, "area", "beside", "point", "on", "a", "b") if k in change}
+    named = f"{change.get('text', '')} {change['sum']}" if "sum" in change else str(change.get("text", ""))
+    out |= {p for p, _ in (sums.refs(named) if "sum" in change else sums.braced(named))} - {change.get("id")}
     if change["do"] == "order":
         out |= {k for part in change["sentence"] for k in part["areas"]} | set(change["under"])
     return out
@@ -285,10 +289,13 @@ def without(parts: list[Part], ids: Collection[str]) -> list[Part]:
     return [p for p in parts if not _all_needs([p["id"]], by_id) & set(ids)]
 
 
-def shown(offer: Offer) -> dict[str, Any]:
+def shown(design: Design, offer: Offer) -> dict[str, Any]:
     """As the wire carries it."""
     out = {k: offer[k] for k in ("id", "at", "why", "said", "reply", "basis_rev") if offer.get(k)}
-    return {**out, "parts": [{k: v for k, v in p.items() if k not in _OURS} for p in offer["parts"]]}
+    # read together, since a sum in one part may add up what another brings
+    listed = iter(in_numbers(design, [c for p in offer["parts"] for c in p["changes"]]))
+    parts = [{**p, "changes": [next(listed) for _ in p["changes"]]} for p in offer["parts"]]
+    return {**out, "parts": [{k: v for k, v in p.items() if k not in _OURS} for p in parts]}
 
 
 # --- in words, for her calls and for what is remembered --------------------------------------------------
@@ -307,7 +314,7 @@ def would(design: Design, part: Part) -> str:
         return names.get(key, key)
 
     said: list[str] = []
-    for c in part["changes"]:
+    for c in in_numbers(design, part["changes"]):
         match c["do"]:
             case "point_add":
                 said.append(f"new in {name(c['area'])}: {c['name']}: {c['text']}")

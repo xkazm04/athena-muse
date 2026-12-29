@@ -15,8 +15,9 @@ from __future__ import annotations
 
 import copy
 import re
-from collections.abc import Collection, Iterable
+from collections.abc import Callable, Collection, Iterable
 from dataclasses import dataclass, field
+from datetime import date
 from typing import Any, NotRequired, get_args, get_origin, get_type_hints
 
 from athena.contracts import (
@@ -35,6 +36,7 @@ from athena.contracts import (
     LabState,
     LabWhat,
 )
+from athena.lab import sums
 
 #: `{"areas": {id: …}, "points": …, "links": …, "clashes": …, "ideas": …, "order": …, "look": …}`
 Design = dict[str, Any]
@@ -53,6 +55,8 @@ GROUP_MAX = 32
 LOOK_MAX = 400
 PART_WORDS_MAX = 60
 WAYS_MAX = 4
+FIGURES_MAX = 12  # of one point
+UNIT_MAX = 40
 
 _KINDS: dict[str, type] = {
     get_args(get_type_hints(kind)["do"])[0]: kind  # {"area_add": LabAreaAdd, …}
@@ -90,6 +94,7 @@ _ORIGIN: dict[LabSourceOf, LabOrigin] = {
     "draft": "athena",
     "page": "page",
 }
+_NAMED = re.compile(r"\bp_[a-z0-9_]+")
 _ID = re.compile(r"[^a-z0-9]+")
 
 
@@ -333,6 +338,7 @@ class _Work:
         name = self.fresh_name("points", _text(c["name"], LAB_POINT_NAME_MAX, "the name"))
         text = _text(c["text"], LAB_TEXT_MAX, "the text")
         more = {"group": _maybe(c, "group", GROUP_MAX), "like": _maybe(c, "like", LAB_TEXT_MAX)}
+        figures = _figures(c.get("figures"))
         sources = _sources(c.get("sources"))
         if self.source == "page" and not sources:
             raise Unfit("it names no page it was read from")
@@ -349,7 +355,16 @@ class _Work:
         }
         if sources:
             row["sources"] = sources
+        if c.get("fact") is True:
+            row["fact"] = True
+        if figures:
+            row["figures"] = figures
         self.put("points", key, row)
+        try:
+            self.reckon(key, text, c.get("sum"))
+        except Unfit:
+            del self.design["points"][key]
+            raise
         self.mark(key, "new")
         self.keep_area(area)
 
@@ -373,7 +388,12 @@ class _Work:
             "group": _maybe(c, "group", GROUP_MAX),
             "like": _maybe(c, "like", LAB_TEXT_MAX),
         }
-        said = {k: v for k, v in new.items() if v is not None}
+        said: dict[str, Any] = {k: v for k, v in new.items() if v is not None}
+        if isinstance(c.get("fact"), bool) and c["fact"] != row.get("fact", False):
+            said["fact"] = c["fact"]
+        if given_ := _figures(c.get("figures")):
+            had = {f["key"]: f for f in row.get("figures", [])}
+            said["figures"] = list({**had, **{f["key"]: f for f in given_}}.values())[:FIGURES_MAX]
         # name and text are one thought: a text that only repeated the old name goes with it, and a name
         # that was the cut form of the old text follows the new one
         cut = row["name"].endswith("…") and headline(row["text"]) == row["name"]
@@ -381,14 +401,58 @@ class _Work:
             said["text"] = said["name"]
         elif "text" in said and "name" not in said and cut:
             said["name"] = headline(str(said["text"]))
-        if all(row.get(k) == v for k, v in said.items()):
+        if all(row.get(k) == v for k, v in said.items()) and not c.get("sum"):
             raise Unfit("it changes nothing")
         if "name" in said:
             self.fresh_name("points", str(said["name"]), but=key)
         state = row["state"] if follows else self.state
         self.put("points", key, {**row, **said, "state": state, "at_rev": self.rev})
+        try:
+            self.reckon(key, said.get("text"), c.get("sum"))
+        except Unfit:
+            self.design["points"][key] = row
+            raise
         self.mark(key, "changed")
         self.keep_area(row["area"])
+
+    def reckon(self, key: str, text: str | None, sum_: Any) -> None:
+        """The point's sum, and the braces of its text, with every point they name as the design has it."""
+
+        def there(raw: str) -> str:
+            return key if self.shaped(raw, "points") == key else self.find("points", raw, "point")
+
+        row = self.design["points"][key]
+        if sum_ is not None:
+            row["sum"] = self.sum_of(sum_, there)
+        if text is not None and sums.braced(text):
+            row["text"] = sums.renamed(text, there)
+            if any(k in sums.STANDS for _, k in sums.braced(row["text"])):
+                raise Unfit("how far a sum is from its limit is shown beside it, and never stands in a text")
+            if why := sums.untrue(row["text"], self.design, sums.worked(self.design)):
+                raise Unfit(why[0])
+
+    def sum_of(self, raw: Any, there: Callable[[str], str]) -> dict[str, str]:
+        if not isinstance(raw, dict):
+            raise Unfit("its sum has no rule")
+        out: dict[str, str] = {}
+        for part in ("rule", "most", "least"):
+            if part != "rule" and raw.get(part) in (None, ""):
+                continue
+            rule = sums.renamed_rule(str(raw.get(part) or ""), there)
+            try:
+                sums.check(rule)
+            except sums.Unread as e:
+                raise Unfit(str(e)) from None
+            for point, figure in sums.refs(rule):
+                row = self.design["points"][point]
+                if figure and all(f["key"] != figure for f in row.get("figures", [])):
+                    raise Unfit(f"{point} has no figure {figure}")
+                if not figure and "sum" not in row:
+                    raise Unfit(f"{point} has no sum: name one of its figures")
+            out[part] = rule
+        if unit := _maybe(raw, "unit", UNIT_MAX):
+            out["unit"] = unit
+        return out
 
     def point_move(self, c: dict[str, Any]) -> None:
         key, area = self.find("points", c["id"], "point"), self.find("areas", c["area"], "area")
@@ -507,12 +571,31 @@ class _Work:
         kinds = {"area": "areas", "beside": "areas"} | dict.fromkeys(("point", "on", "a", "b"), "points")
         if not do.endswith("_add"):
             kinds["id"] = "areas" if do.startswith("area") else "points"
+        if do in ("point_add", "point_change"):
+            self.exact_sums(c)
         for key, name in kinds.items():
             if c.get(key):
                 c[key] = self.find(name, c[key], "area" if name == "areas" else "point")
         if do == "order":
             c = given(c, {k: v for k, v in self.ids.items() if v in self.design["areas"]})
         return c
+
+    def exact_sums(self, c: dict[str, Any]) -> None:
+        """The points that a sum and the braces of a text name, as the design has them; its own stays."""
+        own = str(c["id"])
+
+        def there(raw: str) -> str:
+            return (
+                raw
+                if self.shaped(raw, "points") == self.shaped(own, "points")
+                else self.find("points", raw, "point")
+            )
+
+        if isinstance(c.get("sum"), dict):
+            rules = {k: v for k, v in c["sum"].items() if k in ("rule", "most", "least") and v}
+            c["sum"] = {**c["sum"], **{k: sums.renamed_rule(str(v), there) for k, v in rules.items()}}
+        if isinstance(c.get("text"), str):
+            c["text"] = sums.renamed(c["text"], there)
 
     def place(self) -> None:
         """Every area has a place once the cards are ordered. One that nobody placed stands after its
@@ -548,7 +631,11 @@ class _Work:
         """Why one point rests on another was written of both as they were: new words on either side put it in
         doubt, and she looks at it again."""
         was, now = self.before.get("points", {}), self.design["points"]
-        reworded = {k for k, row in was.items() if row and any(row[f] != now[k][f] for f in ("name", "text"))}
+        came, comes = (sums.worked({"points": p}) for p in ({**now, **_there(was)}, now))
+        reworded = {k for k in comes if k in came and came[k] != comes[k]}
+        reworded |= {
+            k for k, row in was.items() if row and any(row[f] != now[k][f] for f in ("name", "text"))
+        }
         for key, link in list(self.design["links"].items()):
             touched = alive(link) and reworded & {link["point"], link["on"]}
             if touched and key not in self.reasoned and not link.get("stale"):
@@ -585,7 +672,41 @@ def given(value: Any, ids: dict[str, str]) -> Any:
         return {k: given(v, ids) for k, v in value.items()}
     if isinstance(value, list):
         return [given(v, ids) for v in value]
-    return ids.get(value, value) if isinstance(value, str) else value
+    if not isinstance(value, str):
+        return value
+    if value in ids or "p_" not in value:
+        return ids.get(value, value)
+    return _NAMED.sub(lambda m: ids.get(m[0], m[0]), value)  # a sum's rule, or a text with braces
+
+
+def _there(before: dict[str, Any]) -> dict[str, Any]:
+    """The rows as they were; one that was not there yet is out."""
+    return {k: row or {"state": "out"} for k, row in before.items()}
+
+
+def _figures(raw: Any) -> list[dict[str, Any]]:
+    out: dict[str, dict[str, Any]] = {}
+    for f in raw if isinstance(raw, list) else []:
+        key = f.get("key") if isinstance(f, dict) else None
+        if not isinstance(key, str) or not sums.KEY.fullmatch(key) or key in sums.STANDS:
+            raise Unfit("a figure needs a key of small letters, such as rent")
+        one: dict[str, Any] = {"key": key}
+        n, day = f.get("n"), f.get("day")
+        if type(n) in (int, float) and abs(n) < 1e15:
+            one["n"] = n
+        elif day is not None:
+            try:
+                one["day"] = date.fromisoformat(str(day)).isoformat()
+            except ValueError:
+                raise Unfit(f"the day of {key} is written 2027-03-31") from None
+        elif n is not None:
+            raise Unfit(f"the number of {key} is not a number")
+        if unit := _maybe(f, "unit", UNIT_MAX):
+            one["unit"] = unit
+        out[key] = one
+    if len(out) > FIGURES_MAX:
+        raise Unfit(f"one point holds at most {FIGURES_MAX} figures")
+    return list(out.values())
 
 
 def _sources(raw: Any) -> list[dict[str, str]]:

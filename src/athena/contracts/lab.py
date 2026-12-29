@@ -81,6 +81,34 @@ class LabAreaOut(TypedDict):
     why: str
 
 
+class LabFigure(TypedDict):
+    """One figure of what the person told: a number, a day, or neither while nobody knows it."""
+
+    key: str
+    n: NotRequired[float]
+    unit: NotRequired[str]  # "EUR a month"
+    day: NotRequired[str]  # YYYY-MM-DD
+
+
+class LabSum(TypedDict):
+    """A sum over the figures of a design (`lab/sums.py`). What it comes to is never kept."""
+
+    rule: str  # "p_lease.rent * 12 + p_fit.price"
+    unit: NotRequired[str]
+    most: NotRequired[str]  # a rule too: what it may come to at most
+    least: NotRequired[str]
+
+
+class LabWorked(TypedDict):
+    """What a sum comes to now. Neither `n` nor `day`: it cannot be known yet."""
+
+    n: NotRequired[float]
+    day: NotRequired[str]
+    gap: NotRequired[float]  # how far it is from its limit, either way
+    breaks: NotRequired[bool]  # with `gap`: whether it is on the wrong side of it
+    missing: NotRequired[list[str]]  # what nobody knows of it; with `n`, that is left out of the sum
+
+
 class LabPointAdd(TypedDict):
     do: Literal["point_add"]
     id: str
@@ -90,6 +118,9 @@ class LabPointAdd(TypedDict):
     group: NotRequired[str]  # a named group within a large area
     like: NotRequired[str]  # how the known example does it, when this is done differently or taken over
     sources: NotRequired[list[LabSource]]
+    fact: NotRequired[bool]  # something the person told, which nobody decided
+    figures: NotRequired[list[LabFigure]]
+    sum: NotRequired[LabSum]
 
 
 class LabPointChange(TypedDict):
@@ -100,6 +131,9 @@ class LabPointChange(TypedDict):
     group: NotRequired[str]
     like: NotRequired[str]
     follows: NotRequired[str]  # hers, on a kept point: what the person changed that makes its words untrue
+    fact: NotRequired[bool]
+    figures: NotRequired[list[LabFigure]]  # those with a new value; the others stay
+    sum: NotRequired[LabSum]
 
 
 class LabPointMove(TypedDict):
@@ -211,6 +245,10 @@ class LabPoint(TypedDict):
     group: NotRequired[str]
     like: NotRequired[str]
     sources: NotRequired[list[LabSource]]
+    fact: NotRequired[bool]
+    figures: NotRequired[list[LabFigure]]
+    sum: NotRequired[LabSum]
+    worked: NotRequired[LabWorked]  # with `sum`
 
 
 class LabLink(TypedDict):
@@ -319,6 +357,14 @@ class LabStep(TypedDict):
     near: LabNear
 
 
+class LabReworked(TypedDict):
+    """A sum that comes out otherwise after a round."""
+
+    id: str
+    was: LabWorked
+    now: LabWorked
+
+
 class LabRound(TypedDict):
     """One step of the design. Rounds are only ever added; taking one back is a round too."""
 
@@ -334,6 +380,7 @@ class LabRound(TypedDict):
     taken: NotRequired[bool]  # with `idea`
     reply: NotRequired[str]  # Athena's
     steps: NotRequired[list[LabStep]]  # with `reply`, at most LAB_STEPS_MAX; omitted when it shows nothing
+    worked: NotRequired[list[LabReworked]]  # the sums it made come out otherwise
     looked_up: NotRequired[str]  # of a `page` round: what was searched for
     dropped: NotRequired[int]  # changes that did not fit and were left out; omitted when none
     took: NotRequired[int]  # of an `offer` round: how many parts they took, and how many they left

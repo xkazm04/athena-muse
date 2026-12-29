@@ -254,6 +254,13 @@ Five kinds of model call, on the project's own engine and ledgered as `design` w
   come; no number decides it. The first call may also name the project, once, while the person has not. The
   same call says which of the questions behind the first a later step of the person's has settled, and they
   leave: one written ahead could not know the newest answer. The first and one about a clash never leave so.
+- **Facts, figures and sums** (`lab/sums.py`, [ADR 0190](../adr/0190-the-lab-talks-and-the-map-is-where-it-stands.md)).
+  A point with `fact` is something the person told and nobody decided. `figures` are its numbers and days, each under
+  a key; one with neither is not known yet. `sum` is a rule over figures (`p_lease.rent * 12 + p_fit.price`), with a
+  limit when there is one (`most`, `least`). What it comes to is never kept: every read works it out (`worked`), with
+  how far it is from the limit and what is not known in it, and a round tells which sums come out otherwise. In
+  texts `{p_x}` and `{p_x.rent}` are filled in by code. In her reply also `{p_x.over}`, `.short` and `.left`: the one
+  that is not so sends the answer back once. A rule is read by a parser of `+ - * /` and is never run as code.
 - **What a step leaves behind.** A tie's reason was written of both its points as they were. When one of them gets
   new words, the daemon marks the reason (`changes.doubted`), and the drafts call is told each that is marked: she
   writes it again, ends the tie, or says that it holds, and one she says nothing of is asked for once more. The same

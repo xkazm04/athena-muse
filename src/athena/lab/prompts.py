@@ -24,8 +24,9 @@ from athena.contracts import (
     LAB_POINT_NAME_MAX,
     LabRound,
     LabToolName,
+    LabWorked,
 )
-from athena.lab import offers
+from athena.lab import offers, sums
 from athena.lab.changes import ABOUT_MAX, Design, alive
 from athena.lab.store import Kept
 
@@ -77,8 +78,17 @@ stands next to; only once the cards stand under a sentence"}}
 {{"do":"point_add","id":"p_short_name","area":"a_x","name":"what was decided, at most \
 {LAB_POINT_NAME_MAX - 6} characters","text":"one or two sentences","like":"only when the person named a \
 known example: how that one does it"}}
+   A point may also hold what was told and what follows from it by arithmetic:
+   "fact":true when it is something the person told about how things are, which nobody decides
+   "figures":[{{"key":"rent","n":2350,"unit":"EUR a month"}},{{"key":"until","day":"2027-03-31"}},\
+{{"key":"wages","unit":"EUR a month"}}]: every number and day it rests on, each under a short key; one \
+without "n" and "day" is not known yet
+   "sum":{{"rule":"p_lease.rent * 12 + p_fit.price","unit":"EUR","most":"p_bank.loan"}}: only + - * / and \
+brackets over figures (p_x.key), over what other sums come to (p_x) and over numbers; a day less a day is a \
+number of days. "most" or "least", when there is one: the limit, a rule too. You never work a sum out: write \
+{{p_x}} in a text where what it comes to belongs, and it is filled in, today and when a figure changes
 {{"do":"point_change","id":"p_x","name":"the new name, whenever the old one is no longer true","text":"the \
-new text, whole"}}
+new text, whole"}}, with "figures" that changed or are new, "sum" or "fact" when those do
 {{"do":"point_move","id":"p_x","area":"a_y"}}   {{"do":"point_out","id":"p_x","why":"..."}}
 {{"do":"link","point":"p_x","on":"p_y","why":"why x would fall if y went; on a tie that is there, its new \
 reason"}}   \
@@ -364,14 +374,45 @@ def _found(point: dict[str, Any]) -> bool:
     return bool(point["origin"] == "page" and point["state"] == "draft")
 
 
-def _area(design: Design, key: str, near: bool, whole: bool, by_name: Collection[str] = ()) -> str:
+def _numbers(point: dict[str, Any], worked: dict[str, LabWorked]) -> list[str]:
+    """What a point holds beside its words, and what its sum comes to now."""
+    out: list[str] = []
+    if figures := point.get("figures"):
+        told = [
+            f"{f['key']} = {f.get('n', f.get('day', 'not known yet'))} {f.get('unit', '')}" for f in figures
+        ]
+        out.append(f"    figures: {'; '.join(t.strip() for t in told)}")
+    if point["id"] in worked:
+        rule, now = point["sum"], worked[point["id"]]
+        comes = now.get("n", now.get("day", "nothing that is known yet"))
+        line = f"    sum: {rule['rule']} comes to {comes} {rule.get('unit', '')}".rstrip()
+        for how in ("most", "least"):
+            line += f", at {how} {rule[how]}" if how in rule else ""
+        if "gap" in now:
+            line += f", {'which it misses by' if now.get('breaks') else 'with'} {now['gap']}"
+            line += "" if now.get("breaks") else " left"
+        if missing := now.get("missing"):
+            line += f"; not known in it: {', '.join(missing)}"
+        out.append(line)
+    return out
+
+
+def _area(
+    design: Design,
+    key: str,
+    near: bool,
+    whole: bool,
+    by_name: Collection[str] = (),
+    worked: dict[str, LabWorked] | None = None,
+) -> str:
     """One area, each point on a line; `near` also tells why each of its links holds. `by_name`: the points
     told by their name alone."""
     row = design["areas"][key]
     draft = " [draft]" if row["state"] == "draft" else ""
     lines = [f'AREA {key} "{row["name"]}"{draft}: {row["about"]}']
     for p in _points(design, key):
-        name = f"  {p['id']} [{p['state']}] {p['name']}"
+        fact = ", told" if p.get("fact") else ""
+        name = f"  {p['id']} [{p['state']}{fact}] {p['name']}"
         if p["id"] in by_name:
             lines.append(f"{name} (found on a page)")
             continue
@@ -381,7 +422,7 @@ def _area(design: Design, key: str, near: bool, whole: bool, by_name: Collection
         links = [x for x in design["links"].values() if x["point"] == p["id"] and alive(x)]
         rests = [x for x in links if alive(design["points"].get(x["on"]))]
         said = f" (rests on {', '.join(x['on'] for x in rests)})" if rests and not near else ""
-        lines.append(f"{name}: {p['text']}{said}")
+        lines += [f"{name}: {p['text']}{said}", *_numbers(p, worked or {})]
         if near and p.get("like"):
             lines.append(f"    the known example: {p['like']}")
         lines += [f"    rests on {x['on']}: {x['why']}" for x in rests if near]
@@ -399,7 +440,8 @@ def design_text(
     areas = [k for k, a in design["areas"].items() if alive(a)]
     if not areas:
         return "The design is empty.", 0
-    told = {k: _area(design, k, k in near, True, by_name) for k in areas}
+    worked = sums.worked(design)
+    told = {k: _area(design, k, k in near, True, by_name, worked) for k in areas}
     newest = {k: max((p["at_rev"] for p in _points(design, k)), default=0) for k in areas}
     short: list[str] = []
     for key in sorted(areas, key=lambda k: (k in near, newest[k])):  # the farthest first

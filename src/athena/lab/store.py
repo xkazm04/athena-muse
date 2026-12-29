@@ -68,7 +68,7 @@ def _worded(told: LabRound, before: dict[str, Any]) -> LabRound:
     """The round with what each point it changed or took out said until then."""
     changed: list[LabChanged] = []
     for c in told["changed"]:
-        row = before.get(c["id"]) if c["what"] in ("changed", "out") else None
+        row = before.get(c["id"]) if c["what"] in ("changed", "out") and "was" not in c else None
         changed.append({**c, "was": {"name": row["name"], "text": row["text"]}} if row else c)
     return {**told, "changed": changed}
 

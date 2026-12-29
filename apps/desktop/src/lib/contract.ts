@@ -8827,6 +8827,38 @@ export interface LabAreaOut {
   why: string;
 }
 
+/** One figure of what the person told: a number, a day, or neither while nobody knows it. */
+export interface LabFigure {
+  key: string;
+  n?: number;
+  /** "EUR a month" */
+  unit?: string;
+  /** YYYY-MM-DD */
+  day?: string;
+}
+
+/** A sum over the figures of a design (`lab/sums.py`). What it comes to is never kept. */
+export interface LabSum {
+  /** "p_lease.rent * 12 + p_fit.price" */
+  rule: string;
+  unit?: string;
+  /** a rule too: what it may come to at most */
+  most?: string;
+  least?: string;
+}
+
+/** What a sum comes to now. Neither `n` nor `day`: it cannot be known yet. */
+export interface LabWorked {
+  n?: number;
+  day?: string;
+  /** how far it is from its limit, either way */
+  gap?: number;
+  /** with `gap`: whether it is on the wrong side of it */
+  breaks?: boolean;
+  /** what nobody knows of it; with `n`, that is left out of the sum */
+  missing?: string[];
+}
+
 export interface LabPointAdd {
   do: "point_add";
   id: string;
@@ -8840,6 +8872,10 @@ export interface LabPointAdd {
   /** how the known example does it, when this is done differently or taken over */
   like?: string;
   sources?: LabSource[];
+  /** something the person told, which nobody decided */
+  fact?: boolean;
+  figures?: LabFigure[];
+  sum?: LabSum;
 }
 
 export interface LabPointChange {
@@ -8851,6 +8887,10 @@ export interface LabPointChange {
   like?: string;
   /** hers, on a kept point: what the person changed that makes its words untrue */
   follows?: string;
+  fact?: boolean;
+  /** those with a new value; the others stay */
+  figures?: LabFigure[];
+  sum?: LabSum;
 }
 
 export interface LabPointMove {
@@ -8949,6 +8989,11 @@ export interface LabPoint {
   group?: string;
   like?: string;
   sources?: LabSource[];
+  fact?: boolean;
+  figures?: LabFigure[];
+  sum?: LabSum;
+  /** with `sum` */
+  worked?: LabWorked;
 }
 
 export interface LabLink {
@@ -9076,6 +9121,13 @@ export interface LabStep {
   near: LabNear;
 }
 
+/** A sum that comes out otherwise after a round. */
+export interface LabReworked {
+  id: string;
+  was: LabWorked;
+  now: LabWorked;
+}
+
 /** One step of the design. Rounds are only ever added; taking one back is a round too. */
 export interface LabRound {
   id: string;
@@ -9098,6 +9150,8 @@ export interface LabRound {
   reply?: string;
   /** with `reply`, at most LAB_STEPS_MAX; omitted when it shows nothing */
   steps?: LabStep[];
+  /** the sums it made come out otherwise */
+  worked?: LabReworked[];
   /** of a `page` round: what was searched for */
   looked_up?: string;
   /** changes that did not fit and were left out; omitted when none */

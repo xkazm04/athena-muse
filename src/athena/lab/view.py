@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from typing import Any, cast
 
-from athena.contracts import Lab, LabAsk, LabDoing, LabOut, LabRound, LabTools, LabTrouble
+from athena.contracts import Lab, LabAsk, LabDoing, LabOut, LabRound, LabTools, LabTrouble, LabWorked
+from athena.lab import sums
 from athena.lab.changes import Design, alive
 
 #: What a row keeps for the daemon alone.
@@ -13,6 +14,12 @@ _OURS = ("why", "draw")
 
 def _bare(row: dict[str, Any], *ours: str) -> Any:
     return {k: v for k, v in row.items() if k not in ours}
+
+
+def _point(row: dict[str, Any], design: Design, worked: dict[str, LabWorked], sep: str) -> Any:
+    """A point with its numbers worked out as the design stands."""
+    out = {**_bare(row, *_OURS), "text": sums.filled(row["text"], design, worked, sep)}
+    return {**out, "worked": worked[row["id"]]} if row["id"] in worked else out
 
 
 def wire(
@@ -31,6 +38,7 @@ def wire(
 ) -> Lab:
     areas, points = design["areas"], design["points"]
     here = {k for k, p in points.items() if alive(p)}
+    worked, sep = sums.worked(design), sums.style(design, sentence)
     out: list[LabOut] = [
         {"id": k, "name": row["name"], "why": row.get("why", "")}
         for rows in (areas, points)
@@ -43,7 +51,7 @@ def wire(
         "sentence": sentence,
         "rev": rev,
         "areas": [_bare(a, *_OURS, "at_rev") for a in areas.values() if alive(a)],
-        "points": [_bare(points[k], *_OURS) for k in points if k in here],
+        "points": [_point(points[k], design, worked, sep) for k in points if k in here],
         "links": [
             _bare(x, "state", "stale")
             for x in design["links"].values()

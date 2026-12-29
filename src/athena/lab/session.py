@@ -38,6 +38,7 @@ from athena.contracts import (
     LabHeld,
     LabMoved,
     LabOffer,
+    LabReworked,
     LabRound,
     LabSourceOf,
     LabStep,
@@ -47,9 +48,9 @@ from athena.contracts import (
 )
 from athena.errors import ApiError
 from athena.lab import changes as lab
-from athena.lab import offers, pictured, tools
+from athena.lab import offers, pictured, sums, tools
 from athena.lab.changes import Applied, Design, alive
-from athena.lab.lists import followed, homed, joined, taken
+from athena.lab.lists import followed, homed, in_numbers, joined, taken
 from athena.lab.plain import shortened
 from athena.lab.reading import NAME_MAX, OPTIONS_MIN
 from athena.lab.store import PERSONS, Body, Kept, Labs
@@ -150,7 +151,7 @@ def view(daemon: Daemon, space_id: str) -> Lab:
     if asks_first(kept):
         shown["way"] = "ask"
     if offer := kept.get("offer"):
-        shown["offer"] = cast("LabOffer", offers.shown(offer))
+        shown["offer"] = cast("LabOffer", offers.shown(design, offer))
     return shown
 
 
@@ -161,7 +162,11 @@ def _pictured(row: dict[str, Any], picture: PictureRef | None) -> dict[str, Any]
 def _ask_shown(kept: Kept, ask: Ask) -> LabAsk:
     design = kept["design"]
     options = [
-        {**_pictured(o, pictured.of_option(kept, o)), "touches": lab.touches(design, o["changes"])}
+        {
+            **_pictured(o, pictured.of_option(kept, o)),
+            "changes": in_numbers(design, o["changes"], kept["sentence"]),
+            "touches": lab.touches(design, o["changes"]),
+        }
         for o in ask["options"]
     ]
     touched = list(dict.fromkeys(p for o in options for p in o["touches"]))
@@ -170,7 +175,11 @@ def _ask_shown(kept: Kept, ask: Ask) -> LabAsk:
 
 def _idea_shown(design: Design, idea: dict[str, Any]) -> dict[str, Any]:
     shown = {k: v for k, v in idea.items() if k != "basis_rev"}  # the daemon's alone
-    return {**shown, "touches": lab.touches(design, idea["changes"])}
+    return {
+        **shown,
+        "changes": in_numbers(design, idea["changes"]),
+        "touches": lab.touches(design, idea["changes"]),
+    }
 
 
 def listed(daemon: Daemon) -> list[LabSummary]:
@@ -313,8 +322,10 @@ def _round(
     queue = [a for a in waiting if a["id"] not in over]
     kept["asks"], left = _requeued(kept["design"], made.design, queue, kept["skipped"], kept["rev"])
     left += [a for a in waiting if a["id"] in over]
-    kept["design"] = made.design
-    told = _told(labs, space_id, source, made.changed, **more)
+    was, kept["design"] = kept["design"], made.design
+    told = _told(labs, space_id, source, _told_before(was, made, kept["sentence"]), **more)
+    if anew := _reworked(was, made.design):
+        told["worked"] = anew
     waited = kept.get("offer")
     if offer is not None or made.before:
         now_ = offer or waited
@@ -348,6 +359,24 @@ def _round(
         kept.setdefault("moved", {}).update(dict.fromkeys(moved, kept["rev"]))
     labs.add_round(space_id, kept["rev"], body)
     return told
+
+
+def _told_before(was: Design, made: Applied, sentence: str) -> list[LabChanged]:
+    """What changed, and with it what a text with numbers worked out in it said until then."""
+    out: list[LabChanged] = []
+    now, sep = sums.worked(was), sums.style(was, sentence)
+    for c in made.changed:
+        row = was["points"].get(c["id"]) if c["what"] in ("changed", "out") else None
+        if row and sums.braced(row["text"]):
+            c = {**c, "was": {"name": row["name"], "text": sums.filled(row["text"], was, now, sep)}}
+        out.append(c)
+    return out
+
+
+def _reworked(was: Design, now: Design) -> list[LabReworked]:
+    """The sums that were there and come out otherwise."""
+    before, after = sums.worked(was), sums.worked(now)
+    return [{"id": k, "was": before[k], "now": v} for k, v in after.items() if k in before and before[k] != v]
 
 
 def _asked_again(kept: Kept, offer: offers.Offer) -> None:
