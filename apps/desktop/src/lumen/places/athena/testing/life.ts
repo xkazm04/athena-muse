@@ -44,6 +44,13 @@ interface Life {
 }
 export let life: Life;
 
+/** Gives answers as the daemon does: what comes is never the object that came before. */
+function answers(call: unknown): void {
+  const mock = vi.mocked(call as (...a: unknown[]) => Promise<unknown>);
+  const say = mock.getMockImplementation()!;
+  mock.mockImplementation(async (...a) => structuredClone(await say(...a)));
+}
+
 const inside = (iso: string, since?: string, until?: string) => (!since || iso >= since) && (!until || iso < until);
 const newest = <T extends { created: string }>(rows: T[]) => [...rows].sort((a, b) => b.created.localeCompare(a.created));
 const dayOf = (iso: string) => pageDayOf(Date.parse(iso), PAGE_HOURS);
@@ -147,6 +154,7 @@ export function begin(): void {
     life.kept.push(back);
     return back as never;
   });
+  for (const read of [api.spaces, api.journal, api.alone, api.aloneDays, api.conversationBetween, api.cards, api.memory, api.tidied, api.forgotten, api.memoryDetail]) answers(read);
   for (const change of [api.editMemory, api.holdMemory, api.undoMemory, api.moveMemory, api.makeCore, api.addMemory, api.dropJournal, api.setCoreRecall]) vi.mocked(change as () => Promise<unknown>).mockResolvedValue({});
 }
 

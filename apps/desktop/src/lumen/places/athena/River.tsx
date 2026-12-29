@@ -87,7 +87,7 @@ interface RiverProps {
 export function River({ days, today, now, open, whole, onDay }: RiverProps) {
   const { w, h, letters } = useSize();
   const mirror = useLocale() === "ar";
-  const { pages, sums, facts } = useAthena();
+  const [pages, sums, facts] = [useAthena((s) => s.pages), useAthena((s) => s.sums), useAthena((s) => s.facts)];
   const bed = useMemo(() => bedFor(w, h, letters, whole), [w, h, letters, whole]);
   const back = Math.max(0, daysBetween(open, today));
   const oldest = useMemo(() => [...days.keys()].reduce((a, b) => (a < b ? a : b), today), [days, today]);
@@ -96,7 +96,7 @@ export function River({ days, today, now, open, whole, onDay }: RiverProps) {
   const { ago, field, go, drag, wheel } = useAlong(bed.px, last, mirror, Math.max(0, back - SPAN + SPAN / 4));
   const from = dayAfter(today, 1 - SPAN - ago);
   const to = dayAfter(today, -ago);
-  useEffect(() => void readBackTo(from), [from, pages.data, sums.data, facts.data]);
+  useEffect(() => void readBackTo(from), [from, pages, sums, facts]);
 
   /** The day the arrows stand on. */
   const [at, setAt] = useState(open);

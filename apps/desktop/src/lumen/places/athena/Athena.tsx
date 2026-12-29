@@ -11,7 +11,6 @@ import { useMain } from "../../../main/store";
 import type { Stand } from "../../her/scene";
 import { Seat } from "../../her/Seat";
 import { useHer } from "../../her/store";
-import { useNow } from "../../home/now";
 import { frameOf } from "../../home/poses";
 import { Say } from "../../home/Say";
 import { t } from "../../locale/t";
@@ -26,7 +25,7 @@ import type { Prompt } from "../../shell/types";
 import { runTurn } from "../../shell/turn";
 import { setHere } from "../../shell/words";
 import { Days } from "./Days";
-import { goTo, SaidLine, Teach, useEscape, useReturn, useSize, usePlaces, useVisit, Waiting } from "./kit";
+import { goTo, SaidLine, Teach, useEscape, useHour, useReturn, useSize, usePlaces, useVisit, Waiting } from "./kit";
 import { type Day, dayKey, daysOf, openingOf } from "./model";
 import { ProjectKept, Projects } from "./Projects";
 import { LOW } from "./River";
@@ -113,16 +112,15 @@ function liesFor(open: AthenaIn | null, w: number, h: number): Lies {
   };
 }
 
-type Read = AthenaState & { days: ReadonlyMap<string, Day> };
+type Read = Pick<AthenaState, "pages" | "sums" | "facts" | "kept"> & { days: ReadonlyMap<string, Day> };
 
 export function AthenaPlace() {
   const route = useShownRoute();
   const at: AthenaRoute = route.view === "athena" ? route : { view: "athena" };
-  const now = useNow();
-  const read = useAthena();
+  const now = useHour();
+  const [pages, sums, facts, hours] = [useAthena((s) => s.pages), useAthena((s) => s.sums), useAthena((s) => s.facts), useAthena((s) => s.hours)];
   useEffect(followAthena, []);
   useEffect(() => void loadNeeds(), []);
-  const { pages, sums, facts, hours } = read;
   const today = dayKey(now);
   const days = useMemo(
     () => daysOf({ pages: pages.data?.rows ?? [], sums: sums.data?.rows ?? [], facts: facts.data?.rows ?? [] }, today, byPage(hours.data)),
@@ -160,7 +158,7 @@ export function AthenaPlace() {
           <SaidLine />
         </div>
       ) : (
-        <Portrait read={{ ...read, days }} now={now} open={at.in ?? null} id={at.id} />
+        <Portrait days={days} now={now} open={at.in ?? null} id={at.id} />
       )}
     </>
   );
@@ -169,7 +167,7 @@ export function AthenaPlace() {
 /** The place that was open last: the keyboard is back on it. */
 let left: AthenaIn | null = null;
 
-function Portrait({ read, now, open, id }: { read: Read; now: number; open: AthenaIn | null; id?: string }) {
+function Portrait({ days, now, open, id }: { days: Read["days"]; now: number; open: AthenaIn | null; id?: string }) {
   useSeated();
   const { w, h } = useSize();
   const there = useHer((s) => s.seen === "home");
@@ -186,7 +184,7 @@ function Portrait({ read, now, open, id }: { read: Read; now: number; open: Athe
   const back = open ? () => goTo(open === "projects" && id ? { in: "projects" } : {}) : null;
   useEscape(back);
   if (open) from.current = `.lm-ath-theme[data-theme="${open}"]`;
-  const { facts, pages, sums } = read;
+  const [pages, sums, facts, kept] = [useAthena((s) => s.pages), useAthena((s) => s.sums), useAthena((s) => s.facts), useAthena((s) => s.kept)];
   const agreed = facts.data?.standing?.length ?? 0;
   const known = (facts.data?.total ?? 0) - agreed;
   const isNew = !!pages.data && !!sums.data && !!facts.data && !pages.data.rows.length && !sums.data.rows.length && !facts.data.total;
@@ -200,7 +198,7 @@ function Portrait({ read, now, open, id }: { read: Read; now: number; open: Athe
         <Whole key={`${open}:${id ?? ""}`} place={open} id={id} w={w} h={h} onBack={back!} />
       ) : (
         <>
-          <Themes lies={lies} w={w} h={h} bar={bar} read={read} now={now} near={near} onNear={setNear} onOpen={(to) => {
+          <Themes lies={lies} w={w} h={h} bar={bar} read={{ pages, sums, facts, kept, days }} now={now} near={near} onNear={setNear} onOpen={(to) => {
               left = to;
               setNear(null);
               goTo({ in: to });

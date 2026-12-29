@@ -2,7 +2,7 @@
 // each project, and each line opens its things with why, what came of it and how it is taken back; what the two of them
 // said and decided there stands with it. The river of days is a quiet strip beneath, and drawn wide the overview.
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { MemoryRow, Turn } from "../../../lib/contract";
 import { useMain } from "../../../main/store";
 import { motionStilled } from "../../../ui/look";
@@ -61,6 +61,13 @@ export function Days({ days, now, asked, turn }: DaysProps) {
   if (ready && first.current?.today !== today) first.current = { today, day: opensOn(days, today) };
   const day = given ?? (ready ? first.current!.day : null);
   useEscape(whole ? () => setWhole(false) : () => goTo(turn && day ? { in: "days", id: day } : {}));
+  // the same for as long as it is open: the river is drawn from it
+  const at = useRef({ day, turn });
+  at.current = { day, turn };
+  const onDay = useCallback((key: string) => {
+    setWhole(false);
+    if (key !== at.current.day || at.current.turn) turnTo({ in: "days", id: key });
+  }, []);
   if (!day) return <div className="lm-ath-day"><Waiting part={{ data: null, problem: "" }} /></div>;
   return (
     <>
@@ -73,7 +80,7 @@ export function Days({ days, now, asked, turn }: DaysProps) {
       ) : (
         <OneDay key={day} day={day} today={today} now={now} turn={turn} onWeeks={() => setWhole(true)} />
       )}
-      <River days={days} today={today} now={now} open={day} whole={whole} onDay={(key) => (setWhole(false), key !== day || turn ? turnTo({ in: "days", id: key }) : undefined)} />
+      <River days={days} today={today} now={now} open={day} whole={whole} onDay={onDay} />
     </>
   );
 }

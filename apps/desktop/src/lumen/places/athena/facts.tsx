@@ -2,7 +2,7 @@
 // opened, every word of it, who else finds it, and all that can be done with it. A list of them is found by words and read
 // page by page, however many there are; a new one is told in the person's own words where nothing like it is found.
 
-import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { type FormEvent, memo, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import * as api from "../../../lib/api";
 import { type AlwaysRoom, CORE, type ForgottenRow, MEMORY_TEXT_MAX, type MemoryDetail, type MemoryKind, type MemoryPage, type MemoryRow, type SpaceSummary } from "../../../lib/contract";
 import { isClosed, reasonOf, useMain } from "../../../main/store";
@@ -10,8 +10,8 @@ import { comma } from "../../locale/format";
 import { t } from "../../locale/t";
 import { Refusal } from "../parts";
 import { ProjectPick } from "../ProjectPick";
-import { act, goTo, usePlaces, useSaid, Waiting } from "./kit";
-import { byPage, type Part } from "./store";
+import { act, goTo, usePlaces, useSaid, useStill, Waiting } from "./kit";
+import { byPage, keep, type Part } from "./store";
 import { ago, dated, originOf, stamped, whoFinds } from "./words";
 
 /** So many rows stand at once, and so many come with each press for more. */
@@ -28,17 +28,18 @@ const READ_MOST = 200;
 interface FactProps {
   fact: MemoryRow;
   open: boolean;
-  onOpen: (open: boolean) => void;
+  /** Which one is open now; null: none. */
+  onOpen: (id: string | null) => void;
   /** Said before where it comes from: the project it is kept for, where that is not known already. */
   of?: string;
 }
 /** One thing she knows: its words, where they come from and what held before. Pressed, it is put right where it stands. */
-export function Fact({ fact, open, onOpen, of = "" }: FactProps) {
+const Fact = memo(function Fact({ fact, open, onOpen, of = "" }: FactProps) {
   const spaces = useMain((s) => s.spaces);
-  const mark = whoFinds(fact, spaces)?.mark;
+  const from = useStill(() => [of, originOf(fact), whoFinds(fact, spaces)?.mark].filter(Boolean).join(" · "));
   return (
     <li className="lm-ath-fact" data-always={fact.always || undefined} data-open={open || undefined} data-fact={fact.id}>
-      <button type="button" className="lm-ath-fact__line" aria-expanded={open} onClick={() => onOpen(!open)}>
+      <button type="button" className="lm-ath-fact__line" aria-expanded={open} onClick={() => onOpen(open ? null : fact.id)}>
         <span dir="auto">{fact.line}</span>
       </button>
       {fact.was ? (
@@ -46,10 +47,10 @@ export function Fact({ fact, open, onOpen, of = "" }: FactProps) {
           {t("athena.was")} <del dir="auto">{fact.was.line}</del>
         </p>
       ) : null}
-      {open ? <PutRight fact={fact} onDone={() => onOpen(false)} /> : <p className="lm-ath-fact__from">{[of, originOf(fact), mark].filter(Boolean).join(" · ")}</p>}
+      {open ? <PutRight fact={fact} onDone={() => onOpen(null)} /> : <p className="lm-ath-fact__from">{from}</p>}
     </li>
   );
-}
+});
 
 /** A fact that always held may be a plain one after a change: there was no room for it. */
 const heldOr = (held: boolean | undefined, words: string) => (after: unknown) => (held && !!after && typeof after === "object" && "kind" in after && !("always" in after) ? t("athena.said.lost") : words);
@@ -106,8 +107,9 @@ export function PutRight({ fact, onDone }: { fact: MemoryRow; onDone: () => void
     });
   const plain = fact.kind === "fact";
   const who = whoFinds(fact, spaces);
+  const origin = useStill(() => originOf(fact));
   const about = [
-    [originOf(fact) || t("athena.by.unknown"), stamped(fact.created)].join(comma()),
+    [origin || t("athena.by.unknown"), stamped(fact.created)].join(comma()),
     fact.was ? t("athena.was.until", { day: dated(fact.was.until) }) : "",
     fact.read ? t("athena.read", { what: fact.read }) : "",
     who?.whole ?? "",
@@ -200,7 +202,7 @@ export function Facts({ facts, label, of }: { facts: readonly MemoryRow[]; label
   return (
     <ul className="lm-ath-facts" aria-label={label}>
       {facts.map((f) => (
-        <Fact key={f.id} fact={f} of={of?.(f)} open={open === f.id} onOpen={(on) => setOpen(on ? f.id : null)} />
+        <Fact key={f.id} fact={f} of={of?.(f)} open={open === f.id} onOpen={setOpen} />
       ))}
     </ul>
   );
@@ -232,10 +234,11 @@ export function Gone({ space }: { space: string }) {
   const [rows, setRows] = useState<ForgottenRow[]>([]);
   const [problem, setProblem] = useState("");
   const rev = useRev(space);
+  useStill(() => rows.map((r) => ago(r.restore_until)).join());
   useEffect(() => {
     let live = true;
     api.forgotten(space).then(
-      (all) => live && (setRows(all), setProblem("")),
+      (all) => live && (setRows((had) => keep(had, all)), setProblem("")),
       (e: unknown) => live && setProblem(reasonOf(e, t("athena.problem"))),
     );
     return () => void (live = false);
@@ -263,9 +266,9 @@ export function Gone({ space }: { space: string }) {
 
 // ---------- many of them ----------
 
-/** Moves on whenever what is kept there changed, here or by herself. */
+/** Moves on whenever what is kept there changed, here or by herself; what core holds always stands in every project too. */
 function useRev(space: string): string {
-  const rev = useMain((s) => (space ? (s.memoryRevs[space] ?? 0) : s.memoryRev));
+  const rev = useMain((s) => (space ? `${s.memoryRevs[space] ?? 0}:${s.memoryRevs[CORE] ?? 0}` : s.memoryRev));
   const turn = useMain((s) => s.turnDone.n);
   const changed = useSaid((s) => s.changed);
   return `${rev}:${turn}:${changed}`;
@@ -292,7 +295,13 @@ export function useRows(space: string, kind: MemoryKind, words: string, { on = t
       return page;
     };
     all().then(
-      (data) => live && setRead({ key, part: { data, problem: "" } }),
+      (now) =>
+        live &&
+        setRead((had) => {
+          const was = had.key === key ? had.part : null;
+          const data = keep(was?.data ?? null, now);
+          return was && data === was.data && !was.problem ? had : { key, part: { data, problem: "" } };
+        }),
       (e: unknown) => live && setRead((had) => ({ key, part: { data: had.key === key ? had.part.data : null, problem: reasonOf(e, t("athena.problem")) } })),
     );
     return () => void (live = false);
@@ -410,6 +419,7 @@ export function Kept({ space, label, none, always, children, after }: KeptProps)
 export function SaidRows({ rows }: { rows: readonly MemoryRow[] }) {
   const [open, setOpen] = useState<string | null>(null);
   const spaces = usePlaces();
+  useStill(() => rows.map((r) => ago(r.created)).join());
   return (
     <ul className="lm-ath-lines">
       {rows.map((r) => (

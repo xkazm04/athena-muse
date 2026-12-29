@@ -55,6 +55,22 @@ export function useSize(): { w: number; h: number; letters: number } {
   return size;
 }
 
+/** What is said of this moment, looked at again every half minute: drawn anew only when it says something else. */
+export function useStill<T extends string | number>(say: () => T): T {
+  const told = say();
+  const last = useRef({ say, told });
+  last.current = { say, told };
+  const [, draw] = useState(0);
+  useEffect(() => {
+    const tick = setInterval(() => !document.hidden && last.current.say() !== last.current.told && draw((n) => n + 1), 30_000);
+    return () => clearInterval(tick);
+  }, []);
+  return told;
+}
+const hourNow = () => new Date().setMinutes(0, 0, 0);
+/** The hour it is: a day, its name and the evening it ends with turn with the hour, and nothing here does in between. */
+export const useHour = (): number => useStill(hourNow);
+
 /** Escape goes back one step, once nothing over the page wanted it. */
 export function useEscape(back: (() => void) | null): void {
   const ref = useRef(back);
@@ -129,15 +145,18 @@ interface Said {
 }
 /** `changed`: how often something was changed here, for the lists that are read by themselves. */
 export const useSaid = create<{ said: Said | null; changed: number }>()(() => ({ said: null, changed: 0 }));
+/** For what no word of the daemon tells the lists. */
+export const changedHere = (): void => useSaid.setState((s) => ({ changed: s.changed + 1 }));
 const say = (said: Said | null) => useSaid.setState({ said });
 
-/** Does it, says what came of it, and reads again what it changed. `words` may depend on what the daemon answered. */
+/** Does it, says what came of it, and reads again what it changed: once, also when the daemon's word of it was here first. `words` may depend on what the daemon answered. */
 export async function act<T>(run: () => Promise<T>, words: string | ((after: T) => string), back?: Said["back"]): Promise<boolean> {
+  const [heard, had] = [useMain.getState().memoryRev, useSaid.getState().changed];
   try {
     const after = await run();
     const line = typeof words === "string" ? words : words(after);
     say(line ? { words: line, back } : null);
-    useSaid.setState((s) => ({ changed: s.changed + 1 }));
+    if (useMain.getState().memoryRev === heard && useSaid.getState().changed === had) changedHere();
     await readChanged();
     return true;
   } catch (e) {

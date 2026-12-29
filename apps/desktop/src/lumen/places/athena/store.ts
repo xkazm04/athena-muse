@@ -7,6 +7,8 @@ import { create } from "zustand";
 import * as api from "../../../lib/api";
 import { CORE, type AloneDay, type AloneItem, type Card, type JournalDay, type MemoryPage, type MemoryRow, type ReusePlaybook, type SpaceRule, type TidiedPage, type Turn } from "../../../lib/contract";
 import { DaemonError, subscribe } from "../../../lib/daemon";
+import { joined as once } from "../../../lib/joined";
+import { kept } from "../../../lib/kept";
 import { reasonOf, useMain } from "../../../main/store";
 import { exchangesOf } from "../../../spread/model";
 import { t } from "../../locale/t";
@@ -64,17 +66,32 @@ export const resetAthena = (): void => {
 const SOON_MS = 250;
 const AGAIN_MS = 60_000;
 
+const idOf = (row: object): string => ("id" in row ? String(row.id) : "day" in row ? String(row.day) : JSON.stringify(row));
+const same = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b);
+/** An answer with everything that is as it was still the same object, and the whole of it when all is: what an equal answer
+ *  is drawn from is not drawn again. */
+export function keep<T>(had: T | null, now: T): T {
+  if (Array.isArray(now)) return kept((had ?? []) as object[], now, idOf) as T;
+  if (!had || !now || typeof now !== "object") return now;
+  const was = had as Record<string, unknown>;
+  const next = Object.fromEntries(Object.entries(now).map(([k, v]) => [k, Array.isArray(v) ? kept((was[k] ?? []) as object[], v, idOf) : same(was[k], v) ? was[k] : v]));
+  return [...new Set([...Object.keys(was), ...Object.keys(next)])].every((k) => was[k] === next[k]) ? had : (next as T);
+}
+
 const asked: Record<string, number> = {};
-/** Reads one part; an older answer never lands over a newer one, and a failure keeps what stood there. */
+/** Reads one part; an older answer never lands over a newer one, a failure keeps what stood there, and
+ *  one that says the same changes nothing. */
 async function answer<T>(name: string, had: () => Part<T>, fetch: () => Promise<T>, put: (part: Part<T>) => void): Promise<void> {
   const mine = (asked[name] = (asked[name] ?? 0) + 1);
   let next: Part<T>;
   try {
-    next = { data: await fetch(), problem: "" };
+    const data = await fetch();
+    next = { data: keep(had().data, data), problem: "" };
   } catch (e) {
     next = { ...had(), problem: reasonOf(e, t("athena.problem")) };
   }
-  if (asked[name] === mine) put(next);
+  const was = had();
+  if (asked[name] === mine && (next.data !== was.data || next.problem !== was.problem)) put(next);
 }
 const read = <K extends keyof AthenaState>(part: K, fetch: () => Promise<NonNullable<AthenaState[K]["data"]>>) =>
   answer(part, () => useAthena.getState()[part] as Part<NonNullable<AthenaState[K]["data"]>>, fetch, (next) => useAthena.setState({ [part]: next } as Partial<AthenaState>));
@@ -193,8 +210,12 @@ export const loadAthena = () => void Promise.all([readPages(), readSums(), readF
 /** The days that are on the page now: they are read again with the rest. */
 const open = new Set<string>();
 
-export async function readDay(day: string): Promise<void> {
-  const { from, to } = spanOf(day, useAthena.getState().hours.data ?? PAGE_HOURS);
+/** Reads a day; asked for by the day and by the page in the same breath, it is read once. */
+export function readDay(day: string): Promise<void> {
+  const span = spanOf(day, useAthena.getState().hours.data ?? PAGE_HOURS);
+  return once(`athena day ${day} ${span.from}`, () => dayWithin(day, span));
+}
+async function dayWithin(day: string, { from, to }: { from: number; to: number }): Promise<void> {
   const [since, until] = [new Date(from).toISOString(), new Date(to).toISOString()];
   const within = { since, until, everywhere: true };
   await Promise.all([
@@ -270,22 +291,25 @@ function put(day: string, change: (rows: JournalDay[]) => JournalDay[], page: Jo
 
 /** What a change of her memory can change here: a page is hidden while a fact it was written from is let go, and it is
  *  back with it. */
-export const readChanged = () => Promise.all([readFacts(), readSums(), readPages(), ...[...open].map(readDay)]).then(() => undefined);
+export function readChanged(): Promise<void> {
+  // what an event asked for is in this answer too
+  if (!soon.all) clearTimeout(soon.timer);
+  return Promise.all([readFacts(), readSums(), readPages(), ...[...open].map(readDay)]).then(() => undefined);
+}
+/** What is about to be read again; `all`: anything may have changed, not only what her memory can change. */
+const soon: { timer?: ReturnType<typeof setTimeout>; all: boolean } = { all: false };
 
 /** Reads it all, and again whenever something in it changed, until it is let go. */
 export function followAthena(): () => void {
   loadAthena();
   void readTidied(Object.keys(useTidied.getState()));
-  let soon: ReturnType<typeof setTimeout> | undefined;
-  /** How much of it changed: what her memory can change, her pages with it, or anything. */
-  let all = false;
   const again = (anything: boolean) => {
-    all ||= anything;
-    clearTimeout(soon);
-    soon = setTimeout(() => {
-      if (all) loadAthena();
+    soon.all ||= anything;
+    clearTimeout(soon.timer);
+    soon.timer = setTimeout(() => {
+      if (soon.all) loadAthena();
       else void readChanged();
-      all = false;
+      soon.all = false;
     }, SOON_MS);
   };
   // a page was written or taken away, or is hidden or shown again with what it was written from
@@ -304,7 +328,8 @@ export function followAthena(): () => void {
   return () => {
     stop();
     heard();
-    clearTimeout(soon);
+    clearTimeout(soon.timer);
+    soon.all = false;
     clearInterval(minute);
   };
 }
