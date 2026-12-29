@@ -38,7 +38,7 @@ export interface LabPanelProps {
   onClose: () => void;
   /** The option pointed at, here or on the page of the pictures; null while none is. */
   over: string | null;
-  onOver: (option: string | null) => void;
+  onOver: (option: string | null, focused?: boolean) => void;
   /** The decisions a part of what she would change means, while it is pointed at. */
   onOffer: OfferProps["onOffer"];
   /** Opens the page where the pictures of a question about looks stand large. */
@@ -493,8 +493,9 @@ function Option({ lab, ask, option, picked, waits, over, onOver, onLooks, pictur
       aria-disabled={waits ? true : undefined}
       onClick={(e) => choose(e, ask, option)}
       onPointerEnter={point}
+      onPointerMove={point}
       onPointerLeave={leave}
-      onFocus={point}
+      onFocus={() => onOver(option.id, true)}
       onBlur={leave}
     >
       {drawn ? (

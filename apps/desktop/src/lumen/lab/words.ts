@@ -19,6 +19,9 @@ export function namesOf(names: readonly string[], most = NAMED): string {
 }
 const named = (lab: Lab, ids: readonly string[]) => ids.flatMap((id) => nameOf(lab, id) ?? []);
 
+/** "Take out", with how many rest on it, right on it and in the end. */
+export const takeOutWords = (near: number, all: number): string => t(!near ? "lab.map.out" : all > near ? "lab.map.out.far" : "lab.map.out.near", { n: near, all });
+
 /** What she is on, in a sentence. */
 export function doingWords(lab: Lab, d: LabDoing): string {
   const about = d.about;

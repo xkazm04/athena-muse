@@ -134,7 +134,7 @@ such end. The row lives as long as the window shows the design.
 | Let go on another decision | it goes back, and there it is asked whether it rests on that one; with Alt it is tied at once |
 | "Rests on ..." on a card | what it rests on is pressed on the map, or its name is typed; arrows choose, Enter ties |
 | "Add to it", or Insert | a new thought on that branch; from the middle a new area |
-| "Find", or Ctrl+F | what fits stays lit; Enter unfolds the way to the next one and goes there, Escape gives the view back |
+| "Find", or Ctrl+F | what fits stays lit; Enter unfolds the way to the next one and goes there, "Stay here" ends the search on it, Escape gives the view back; whoever is taken elsewhere has ended it, so nothing they came for is dim |
 | Arrows, Enter, Space, F2, Escape | along the branches as they lie on the screen, read, unfold, other words, close; Shift with an arrow moves |
 
 **A thought is one text.** The daemon keeps a name of at most 44 letters and a text; a longer thought is kept whole as the text, with
@@ -161,8 +161,15 @@ so sides and distances are the same in every language, and words are turned back
   yet the panel is open, since there is no branch to ask on.
 - **An answer that is pointed at** is marked, and stays the one that is meant until another is. What would come hangs where it
   would, what would change, go or move says so at its name, and a folded branch it touches opens for that long. A line at the
-  top says it with the names ("Opens the area Ready-made program, 3 decisions"), and each name leads there. The camera moves
-  by itself only once the answer is given: to what came.
+  top says it with the names ("Opens the area Ready-made program, 3 decisions"), and each name leads there,
+  also the two of a pair that would no longer fit and what is to be looked at again. The line stays while the pointer is on its way
+  to it (2.5 s) or on it, and after one went to a name in it, until another answer is meant.
+- **After an answer** the map goes to what it brought and stops there, lit; the line says what came, changed, went, clashes and is to
+  be looked at again. "Her next question" in it goes on, and nothing else does. An answer of that question which came to lie under a
+  resting hand is not pointed at until the hand moves.
+- **What happened** is said over the map in whole words, one thing at a time, with its own Undo. The line under the map only counts
+  what waits, short and never cut; a screen reader is told the whole sentence.
+- **"Take out"** says beforehand how many rest on it, right on it and in the end.
 - **Others may be asked** by the small button after the answers: what the strongest models of other makers would choose stands on
   the answers and beside the question, and the question stays the person's ([consult.md](consult.md)).
 - **Asked first**, each part has its own Take and Leave where it would stand. What has no place on the map is answered in the list.

@@ -14,6 +14,8 @@ import type { Offs, Sides } from "../ground";
 import { asksOf, nameOf as nameIn } from "../model";
 import { measureIn } from "../text";
 import type { Again, Was } from "../views/again";
+import { useLab } from "../store";
+import { takeOutWords } from "../words";
 import { useAttention } from "../views/attention";
 import { thoughtOf } from "../views/hand";
 import { besides } from "../views/before";
@@ -29,7 +31,7 @@ import { useWished } from "./obey";
 import { useLead, type Lead, type Near, type Whose } from "./lead";
 import { useNews } from "./news";
 import { NOTE, Note, Options, Pen, Picker, RestsOn, type Act, type Stopped, type Tied } from "./Note";
-import { wouldSay, type Words } from "./says";
+import { didSay, wouldSay, type Words } from "./says";
 import { Lit } from "./Lit";
 import { findIn } from "./find";
 import { sizesOf } from "./size";
@@ -87,6 +89,8 @@ export interface MindMapProps {
   onInto: (id: string, area: string) => Promise<boolean>;
   onTie: (id: string, on: string) => Promise<boolean>;
   onOut: (id: string) => void;
+  /** What an answer pointed at would do stays shown: one is on the way to what it names, or went there. */
+  onHold: (held: boolean | "there") => void;
   onKeep: (id: string, keep: boolean) => void;
   onAbout: (id: string) => void;
   /** Her question on show, the answer on its way, and whether anything is. */
@@ -95,7 +99,7 @@ export interface MindMapProps {
   /** The answer whose doing is shown. */
   meant: string | null;
   busy: boolean;
-  onOver: (option: string | null) => void;
+  onOver: (option: string | null, focused?: boolean) => void;
   onPick: (e: MouseEvent, option: LabOption) => void;
   /** The person says it in their own words, or puts the question away for now. */
   onOwn: () => void;
@@ -142,7 +146,7 @@ function Mounted({ onMount }: { onMount: () => void }) {
 }
 
 export function MindMap(props: MindMapProps) {
-  const { lab, insets, flip, letters, face, turn, calm, offs, sides, steps, onFolds, onSides, onMove, onAdd, onReword, onInto, onTie, onOut, onKeep, onAbout, onRead, api } = props;
+  const { lab, insets, flip, letters, face, turn, calm, offs, sides, steps, onFolds, onSides, onMove, onAdd, onReword, onInto, onTie, onOut, onHold, onKeep, onAbout, onRead, api } = props;
   const { ask, picked, meant, busy, onOver, onPick, onOwn, onLater, would, parts, onPart, again, was, clash, onHolds, onIdea, onList, drafts, under: covered, docked } = props;
   const root = useRef<HTMLDivElement>(null);
   const canvas = useRef<CanvasApi | null>(null);
@@ -336,6 +340,8 @@ export function MindMap(props: MindMapProps) {
     }
     untouched.current = false;
     setAsking(false);
+    // a search is over once one goes elsewhere: it dims nothing one is taken to
+    if (to) setFinding(null);
     if (to) typed.current = wasIn(to);
     map.next(to ? { keep: to.id, to: to.id, fly: goes(to.id) } : from ? { keep: from.id } : {});
     setOpen(to);
@@ -542,7 +548,7 @@ export function MindMap(props: MindMapProps) {
     const next: Act = { word: t("lab.says.walk.next"), act: pass };
     if (which === "drafts") return [{ word: t("lab.says.walk.keep"), first: true, act: () => onKeep(s.id, true) }, { word: t("lab.says.walk.leave"), act: () => onKeep(s.id, false) }, change(id, t("lab.map.rewrite")), next];
     if (which === "again") return [{ word: t("lab.says.walk.holds"), first: true, act: () => onHolds([s.id]) }, change(id, t("lab.says.walk.change")), next];
-    if (which === "loose") return [{ word: t("lab.mind.tie"), first: true, act: () => tie(id) }, change(id, t("lab.map.rewrite")), { word: t("lab.mind.addOn"), act: () => turnTo({ id, as: "new" }) }, { word: t("lab.map.out"), act: () => onOut(id) }, next];
+    if (which === "loose") return [{ word: t("lab.mind.tie"), first: true, act: () => tie(id) }, change(id, t("lab.map.rewrite")), { word: t("lab.mind.addOn"), act: () => turnTo({ id, as: "new" }) }, { word: outWord(id), act: () => onOut(id) }, next];
     const other = s.points.find((p) => p !== id)!;
     const askHer = () => {
       endOf("");
@@ -656,13 +662,17 @@ export function MindMap(props: MindMapProps) {
   }, [docked, askId, insets]);
 
   // ---------- what she did ----------
-  const goesTo = useRef<readonly string[] | null>(null);
+  const goesTo = useRef<{ ids: readonly string[]; all: boolean } | null>(null);
   const sees = useCallback((id: string) => {
     const [c, box] = [canvas.current, now.current.laid.at.get(id)];
     return !!c && !!box && inside(c.camera(), c.view(), { ...box, w: box.tw, h: box.th }, 0);
   }, []);
+  /** The answer whose doing is said until the person goes on: its step. */
+  const [brought, setBrought] = useState<number | null>(null);
   /** What stood there before the design changed last. */
   const stood = useRef<ReadonlySet<string>>(new Set());
+  /** The names of all that ever stood there: what an answer took out is named too. */
+  const names = useRef(new Map<string, string>());
   const news = useNews({
     lab,
     under: covered,
@@ -672,21 +682,34 @@ export function MindMap(props: MindMapProps) {
       const { tree } = now.current;
       const all = ids.filter((id) => tree.twigs.has(id));
       // of an answer what is new comes first, also before what only says something else now
-      const fresh = taken ? all.filter((id) => !stood.current.has(id)) : [];
-      const here = fresh.length ? fresh : all;
+      const fresh = all.filter((id) => !stood.current.has(id));
+      const here = taken && fresh.length ? [...fresh, ...all.filter((id) => !fresh.includes(id))] : all;
+      if (taken) {
+        setSpoken(new Set(all));
+        setBrought(lab.last?.n ?? null);
+      }
       const to = openTo(tree, props.folds, here);
       if (to.opened.length) onFolds(to.folds);
-      goesTo.current = go ? here : null;
+      goesTo.current = go ? { ids: here, all: taken } : null;
       if (go && !to.opened.length) goThere();
     },
   });
   useEffect(() => {
     stood.current = new Set([...lab.areas, ...lab.points].map((r) => r.id));
+    for (const r of [...lab.areas, ...lab.points]) names.current.set(r.id, r.name);
   }, [lab]);
-  /** To what she did, unless some of it is in sight. */
+  /** To what she did, unless some of it is in sight; of what the person's answer brought all has to be. */
   const goThere = () => {
-    const [ids, c] = [goesTo.current, canvas.current];
+    const [to_, c] = [goesTo.current, canvas.current];
     goesTo.current = null;
+    if (to_?.all && c) {
+      const here = to_.ids.filter((id) => now.current.laid.at.has(id));
+      if (!here.length || here.every(sees)) return;
+      leaves();
+      map.take();
+      return c.fly(sight(now.current.laid, here, "near"));
+    }
+    const ids = to_?.ids;
     const boxes = (ids ?? []).flatMap((id) => now.current.laid.at.get(id) ?? []);
     if (!c || !boxes.length || ids!.some(sees)) return;
     leaves();
@@ -712,9 +735,17 @@ export function MindMap(props: MindMapProps) {
   };
   /** The person wants to see what would come, or what came: there is a way back. */
   const goSee = (ids: readonly string[]) => {
-    const here = ids.filter((id) => laid.at.has(id));
+    const here = ids.filter((id) => tree.twigs.has(id));
     if (!here.length) return;
     leaves();
+    onHold("there");
+    setSpoken(new Set(here));
+    const to = openTo(tree, folds, here);
+    if (to.opened.length) {
+      // the way to it is unfolded, and folds back in with "Back"
+      map.next({ to: here[0]!, fly: (at) => sight(at, here, "area") });
+      return setLed((led) => new Set([...led, ...to.opened]));
+    }
     map.take();
     canvas.current!.fly(sight(laid, here, "area"));
   };
@@ -834,18 +865,23 @@ export function MindMap(props: MindMapProps) {
 
   // ---------- what is said of all of it ----------
   const lost = parts.length - hers.parts;
-  const unfoldedFor = forIt.opened.map((id) => tree.twigs.get(id)!.name);
-  const more = would ? [unfoldedFor.length ? t("lab.mind.opened", { names: andList(unfoldedFor.map(isolated)) }) : "", lost > 0 ? t(hers.parts ? "lab.says.lost" : "lab.says.list", { n: lost }) : ""].filter(Boolean).join(" ") : "";
+  const refused = useLab((s) => s.refused);
+  const more = would && lost > 0 ? t(hers.parts ? "lab.says.lost" : "lab.says.list", { n: lost }) : "";
+  /** What the last answer brought. A refusal of what came after it is said before it. */
+  const did = brought !== null && brought === lab.last?.n && !refused ? didSay(lab.last.changed, (id) => own.twigs.get(id)?.name ?? names.current.get(id)) : null;
+  const goOn: Act[] = did && ask && !docked ? [{ word: t("lab.says.next"), act: () => (setBrought(null), setSpoken(new Set()), leaves(), goTo(askTwig(ask))) }] : [];
   const does_: Words = would ? [...wouldSay(would, (id) => (own.twigs.get(id) ?? tree.twigs.get(id))?.name), ...(more ? [more] : [])] : [];
-  const bottom: Words = stop_ ? [] : does_.length ? does_ : ended ? [ended] : [];
+  const bottom: Words = stop_ ? [] : does_.length ? does_ : ended ? [ended] : (did ?? []);
   const bottomActs: Act[] = stop_
     ? [...(read && stop_.points.includes(read) ? [] : [{ word: t("lab.says.walk.to"), act: () => goTo(stop_.points[0]!) }]), { word: t("lab.says.walk.all"), act: () => onList(which!) }, { word: t("lab.says.walk.stop"), act: () => endOf("") }]
     : from
-      ? [{ word: t("lab.says.back"), act: back }]
-      : [];
+      ? [{ word: t("lab.says.back"), act: () => (onHold(false), back()) }, ...goOn]
+      : goOn;
   const madeWords = news.made.flatMap((id) => nameIn(lab, id) ?? []);
 
   // ---------- what can be done with what is read ----------
+  /** What rests on it would lose its ground: said before it is pressed. */
+  const outWord = (id: string) => takeOutWords(tree.twigs.get(id)!.near, tree.twigs.get(id)!.carries);
   const areas = tree.areas.map((id) => tree.twigs.get(id)!);
   const actsOf = (id: string): Act[] => {
     const twig = tree.twigs.get(id)!;
@@ -864,7 +900,7 @@ export function MindMap(props: MindMapProps) {
       { word: t("lab.mind.addOn"), act: () => turnTo({ id, as: "new" }) },
       { word: t("lab.mind.tie"), act: () => tie(id) },
       ...(others.length ? [{ word: t("lab.map.move"), of: others.map((a) => ({ word: a.name, act: () => movesTo(id, a.id, true) })) }] : []),
-      ...(twig.draft ? [] : [{ word: t("lab.map.out"), act: () => onOut(id) }]),
+      ...(twig.draft ? [] : [{ word: outWord(id), act: () => onOut(id) }]),
     ];
   };
   /** Whatever the person does with it, the way to it is theirs from then on. */
@@ -1191,7 +1227,7 @@ export function MindMap(props: MindMapProps) {
               steps={steps}
             />
             {finding && <Finder insets={insets} typed={finding.typed} count={hits.length} nth={finding.at ? hits.indexOf(finding.at) + 1 : 0} onType={(typed) => setFinding({ ...finding, typed, at: null })} onStep={step} onLeave={() => found(false)} onStay={() => found(true)} />}
-            {!finding && <Said insets={insets} words={bottom} acts={bottomActs} onGo={(id) => goSee([id])} />}
+            <Said insets={insets} words={bottom} acts={bottomActs} idle={!!finding} onGo={(id) => goSee([id])} onHold={onHold} />
           </>
         )}
       </Canvas>

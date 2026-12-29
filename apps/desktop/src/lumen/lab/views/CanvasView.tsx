@@ -8,6 +8,7 @@ import { canAhead, fold, home, keepSides, move as moved, tidyUp, useGround } fro
 import { DOCK } from "../LabStage";
 import { MindMap } from "../mind/MindMap";
 import { HEART } from "../mind/tree";
+import { useAttention } from "./attention";
 import { addArea, addPoint, kept, move, reword, takeOut, tie } from "./hand";
 import type { ViewProps } from "./types";
 import { apart, wouldOf } from "./would";
@@ -20,15 +21,18 @@ const GAP = 20;
  *  moves nothing. */
 const RESTS = 140;
 const LEAVES = 220;
+/** Ms it stays after the pointer left the answer for the line that names what it would do: the way there takes a while. */
+const WAY = 2500;
 
 const NO_PARTS: readonly LabOfferPart[] = [];
 /** What is pointed at for longer than a hand takes to pass over it. */
-function useRested<T>(now: T | null): T | null {
+function useRested<T>(now: T | null, held: boolean, leaves: number): T | null {
   const [rested, setRested] = useState(now);
   useEffect(() => {
-    const id = setTimeout(() => setRested(now), now ? RESTS : LEAVES);
+    if (!now && held) return;
+    const id = setTimeout(() => setRested(now), now ? RESTS : leaves);
     return () => clearTimeout(id);
-  }, [now]);
+  }, [now, held, leaves]);
   return rested;
 }
 
@@ -66,7 +70,19 @@ export function CanvasView(props: ViewProps) {
     return all.map((p, i) => ({ ...p, changes: own[i]! }));
   }, [lab]);
   const offered = useMemo(() => (parts.length ? wouldOf(lab, reach, parts.flatMap((p) => p.changes)) : null), [lab, reach, parts]);
-  const rested = useRested(props.would);
+  /** One is at the line that names what an answer would do, or went to one of its names: until another answer is meant. */
+  const [holds, setHolds] = useState<boolean | "there">(false);
+  const pointed = !!props.would;
+  useEffect(() => {
+    if (pointed) setHolds(false);
+  }, [pointed]);
+  // a hand on the map ends it: "Back" is gone then too
+  const from = useAttention((s) => s.from);
+  useEffect(() => {
+    if (!from) setHolds((had) => (had === "there" ? false : had));
+  }, [from]);
+  const hold = useCallback((to: boolean | "there") => setHolds((had) => (to !== false && had === "there" ? had : to === false && had === "there" && useAttention.getState().from ? had : to)), []);
+  const rested = useRested(props.would, holds !== false, docked ? WAY : LEAVES);
   // what was reckoned for a design says nothing of the next one
   const shownFor = useRef(lab.rev);
   if (rested === props.would) shownFor.current = lab.rev;
@@ -120,6 +136,7 @@ export function CanvasView(props: ViewProps) {
           onReword={change}
           onInto={into}
           onTie={async (id, on) => !!(await onChange([tie(id, on)]))}
+          onHold={hold}
           onOut={(id) => void onChange([takeOut(id)])}
           onKeep={(id, keep) => onKeep([id], keep)}
           onAbout={onAbout}

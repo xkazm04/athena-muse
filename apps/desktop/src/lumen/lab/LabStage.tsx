@@ -68,7 +68,7 @@ export interface LabStageProps {
   stays?: boolean;
   /** The option pointed at, in the panel or among its pictures. */
   over?: string | null;
-  onOver?: (option: string | null) => void;
+  onOver?: (option: string | null, focused?: boolean) => void;
   /** Answers with a picture. `picked` is the option on its way, and nothing else is taken while `waits`. */
   onPick?: (e: MouseEvent, option: LabOption) => void;
   picked?: string | null;

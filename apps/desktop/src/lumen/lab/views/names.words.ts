@@ -45,8 +45,6 @@ export const LIST = {
   holds: "It still holds",
   allHold: (n: number) => many(n, "It still holds", `All ${n} still hold`),
   reword: "Reword",
-  /** What rests on it would lose its ground: said before it is pressed. */
-  out: (rests: number) => (rests ? `Take out (${rests} ${many(rests, "rests", "rest")} on it)` : "Take out"),
   keep: "Keep",
   leave: "Leave out",
   keepAll: (n: number) => many(n, "Keep it", `Keep all ${n}`),

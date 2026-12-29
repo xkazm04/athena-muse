@@ -1,18 +1,19 @@
 // What lies over the map in its own size: how much of it is unfolded, how near one is, the row of steps, and the small map
 // that says where one is. Words with a line under the one that is worn; no boxes.
 
-import { useEffect, useLayoutEffect, useRef, type KeyboardEvent, type PointerEvent, type RefObject } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import type { CanvasApi } from "../../canvas/Canvas";
 import { boundsOf, type Placed } from "./arrange";
 import { boxToScreen, seen } from "../../canvas/camera";
 import type { Box, Insets } from "../../canvas/types";
+import { comma } from "../../locale/format";
 import { t } from "../../locale/t";
 import { useAttention } from "../views/attention";
 import { inWindow, isLow } from "./clear";
 import type { Depth } from "./folds";
 import type { Act } from "./Note";
-import type { Words } from "./says";
+import type { Way, Words } from "./says";
 import type { Tree } from "./tree";
 
 /** What was done to where things stand; null when there is nothing to take back, or nothing that can stand again. */
@@ -84,17 +85,46 @@ export function Bars({ canvas, insets, depth, onDepth, onWhole, onFind, steps }:
   );
 }
 
-/** What she says about the whole of it, and the ways on. */
-export function Said({ insets, words, acts, onGo }: { insets: Insets; words: Words; acts: readonly Act[]; onGo: (id: string) => void }) {
+interface SaidProps {
+  insets: Insets;
+  words: Words;
+  acts: readonly Act[];
+  onGo: (id: string) => void;
+  /** Something else has the row. */
+  idle: boolean;
+  /** The pointer or the keyboard is on it: what it says stays. */
+  onHold: (held: boolean) => void;
+}
+/** What an answer would do or did, with the ways there and the ways on; else what happened last (Foot.tsx puts it here). */
+export function Said({ insets, words, acts, idle, onGo, onHold }: SaidProps) {
+  const says = words.map((w) => (typeof w === "string" ? w : "id" in w ? w.id : w.more.length)).join("|");
+  /** The sentence whose names are all asked for. */
+  const [all, setAll] = useState("");
+  const place = useCallback((news: HTMLElement | null) => useAttention.setState({ news }), []);
+  const way = (w: Way) => (
+    <button key={w.id} type="button" onClick={() => onGo(w.id)}>
+      <bdi>{w.name}</bdi>
+    </button>
+  );
   return (
-    <div className="lm-mind-words lm-mind-bar lm-mind-said" data-panel="" data-idle={words.length || acts.length ? undefined : ""} style={{ insetBlockStart: EDGE, left: insets.left + EDGE, right: insets.right + EDGE }}>
+    <div className="lm-mind-words lm-mind-bar lm-mind-said" data-panel="" data-idle={idle ? "" : undefined} style={{ insetBlockStart: EDGE, left: insets.left + EDGE, right: insets.right + EDGE }} onPointerEnter={() => onHold(true)} onPointerLeave={() => onHold(false)} onFocus={() => onHold(true)} onBlur={(e) => e.currentTarget.contains(e.relatedTarget) || onHold(false)}>
+      <div ref={place} className="lm-mind-news" hidden={words.length > 0} />
       <span role="status">
         {words.map((w, i) =>
           typeof w === "string" ? (
             w
+          ) : "id" in w ? (
+            <Fragment key={`${i}${w.id}`}>{way(w)}</Fragment>
+          ) : all === says ? (
+            w.more.map((x) => (
+              <Fragment key={x.id}>
+                {comma()}
+                {way(x)}
+              </Fragment>
+            ))
           ) : (
-            <button key={i} type="button" onClick={() => onGo(w.id)}>
-              <bdi>{w.name}</bdi>
+            <button key={i} type="button" onClick={() => setAll(says)}>
+              {t("lab.says.more", { n: w.more.length })}
             </button>
           ),
         )}
@@ -141,6 +171,11 @@ export function Finder({ insets, typed, count, nth, onType, onStep, onLeave, onS
       <button type="button" disabled={!count} onClick={() => onStep(1)}>
         {t("lab.map.next")}
       </button>
+      {nth > 0 && (
+        <button type="button" onClick={onStay}>
+          {t("lab.map.stand")}
+        </button>
+      )}
       <button type="button" onClick={onLeave}>
         {t("lab.map.close")}
       </button>

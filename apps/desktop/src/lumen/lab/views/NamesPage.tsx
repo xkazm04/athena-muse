@@ -9,6 +9,7 @@ import type { Room } from "../fit";
 import { ideaOf, nameOf, pointOf } from "../model";
 import { LIST_STEPS, Page } from "../Page";
 import { useRoving } from "../roving";
+import { takeOutWords } from "../words";
 import type { Again, Was } from "./again";
 import { besides, type Side } from "./before";
 import { reword, takeOut } from "./hand";
@@ -68,7 +69,7 @@ export function NamesPage({ lab, reach, again, was, of, room, turn, waits, focus
         <>
           <Act of={row} tab={tab(row.id)} words={LIST.holds} main waits={waits} onAct={() => onHolds([row.id])} />
           <Act of={row} tab={tab(row.id)} words={LIST.reword} waits={waits} onAct={() => setRewords(row.id)} />
-          <Act of={row} tab={tab(row.id)} words={LIST.out(reach.by.get(row.id)?.length ?? 0)} waits={waits} onAct={() => void onChange?.([takeOut(row.id)])} />
+          <Act of={row} tab={tab(row.id)} words={takeOutWords(new Set(reach.by.get(row.id)).size, reach.weight.get(row.id) ?? 0)} waits={waits} onAct={() => void onChange?.([takeOut(row.id)])} />
         </>
       );
     if (row.kind === "idea")

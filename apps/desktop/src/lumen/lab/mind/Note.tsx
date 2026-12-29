@@ -317,7 +317,7 @@ interface OptionsProps {
   /** The one that is meant: what it would do is shown until another is, or the question is left. */
   meant: string | null;
   waits: boolean;
-  onOver: (option: string | null) => void;
+  onOver: (option: string | null, focused?: boolean) => void;
   onPick: (e: MouseEvent, option: LabOption) => void;
   onOwn: () => void;
   onLater: () => void;
@@ -331,7 +331,7 @@ export function Options({ ask, about, ground, picked, meant, waits, onOver, onPi
     <div className="lm-mind-note" data-panel="" data-asks="" role="group" aria-label={ask.ask}>
       <Rolls>
         {ask.options.map((o) => (
-          <button key={o.id} type="button" className="lm-mind-option" aria-pressed={picked === o.id || undefined} aria-disabled={waits || undefined} onClick={(e) => !waits && onPick(e, o)} data-meant={meant === o.id || undefined} onPointerEnter={() => onOver(o.id)} onFocus={() => onOver(o.id)}>
+          <button key={o.id} type="button" className="lm-mind-option" aria-pressed={picked === o.id || undefined} aria-disabled={waits || undefined} onClick={(e) => !waits && onPick(e, o)} data-meant={meant === o.id || undefined} onPointerEnter={() => onOver(o.id)} onPointerMove={() => onOver(o.id)} onFocus={() => onOver(o.id, true)}>
             <PickedBy option={o.id} />
             <b dir="auto">{o.label}</b>
             <span dir="auto">{o.says}</span>

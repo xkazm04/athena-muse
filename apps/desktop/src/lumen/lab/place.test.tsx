@@ -136,6 +136,16 @@ describe("one question", () => {
     expect(document.activeElement).toBe(within(panel()).getByRole("heading", { name: "(Simulated) two?" }));
   });
 
+  it("the next question's answer that came under a resting hand is not pointed at until the hand moves or a key is on it", async () => {
+    await open();
+    await press(/Yes to one/, panel());
+    const under = option(/No to two/);
+    fireEvent.pointerEnter(under);
+    expect(under.dataset.over).toBeUndefined();
+    fireEvent.focus(under);
+    expect(under.dataset.over).toBe("");
+  });
+
   it("is not answered by the second half of a double click", async () => {
     await open();
     await act(async () => void fireEvent.click(option(/Yes to one/), { detail: 1 }));
