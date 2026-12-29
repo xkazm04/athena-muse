@@ -56,7 +56,9 @@ Row = dict[str, Any]
 class Lab:
     """A daemon on a throwaway folder, and which walk each of its labs belongs to."""
 
-    def __init__(self, folder: Path, calls: sides.Calls, engine: str, model: str, port: int) -> None:
+    def __init__(
+        self, folder: Path, calls: sides.Calls, engine: str, model: str, port: int, ready: int
+    ) -> None:
         from athena.app import Daemon
         from athena.lab import calls as lab_calls
         from athena.server import create_app
@@ -79,6 +81,7 @@ class Lab:
         # the rival has no web and no pictures, so neither has she
         self.daemon.usage.params.set("lab_lookups_max", 0)
         self.daemon.usage.params.set("lab_pictures", False)
+        self.daemon.usage.params.set("lab_asks_ready", ready)
         app = create_app(self.daemon, token=TOKEN)
         config = uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning")
         self.server = uvicorn.Server(config)
@@ -114,7 +117,8 @@ class Exam:
         self.real = args.engine != "scripted"
 
     def side(self, name: str, side: str) -> Row | None:
-        found: Row | None = record.read(self.folder / name / f"{side}.json")
+        kept = side == "chat" and self.args.chat_of
+        found: Row | None = record.read((KEPT / kept if kept else self.folder) / name / f"{side}.json")
         return found
 
     def _person(self, name: str, side: str) -> Person:
@@ -139,7 +143,7 @@ class Exam:
         else:
             assert lab is not None
             with _client(lab) as client:
-                walk = sides.LabWalk(client, problem, person, self.folder / name, a.pace)
+                walk = sides.LabWalk(client, problem, person, self.folder / name, a.pace, not a.ready)
                 lab.walks.append(walk)
                 got = walk.walk()
         record.write(self.folder / name / f"{side}.json", got)
@@ -178,10 +182,16 @@ class Exam:
         if len(both) == 2:
             # the pair is read of the shorter form of hers, which a person would rather have
             papers = {"lab": sides.paper(both["lab"]["lab"], ties=False), "chat": str(both["chat"]["paper"])}
-            out["pairs"]["as it is"] = self._pair(problem, papers, readers[0], "pair")
+            for n, engine in enumerate(readers):
+                how = "as it is" if not n else f"as it is [{engine}]"
+                if (got_ := self._pair(problem, papers, engine, "pair")) or not n:
+                    out["pairs"][how] = got_
             if self.args.written:
                 papers = {"written": self.written(name), "chat": papers["chat"]}
-                out["pairs"]["written out"] = self._pair(problem, papers, readers[0], "pair-written")
+                for engine in readers:
+                    out["pairs"][f"written out [{engine}]"] = self._pair(
+                        problem, papers, engine, "pair-written"
+                    )
         return out
 
     def _pair(self, problem: Row, papers: dict[str, str], engine: str, what: str) -> Row | None:
@@ -327,6 +337,8 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--calls", type=int, default=240, help="no more model calls than this in the run")
     parser.add_argument("--stop-at", type=float, default=80.0, help="percent of any limit of the plan")
     parser.add_argument("--pace", type=float, default=1.0, help="1: the person reads as long as people do")
+    parser.add_argument("--ready", type=int, default=0, help="0: the lab talks; else questions kept ready")
+    parser.add_argument("--chat-of", metavar="ROUND", help="take the chat's walks of a kept round")
     parser.add_argument("--port", type=int, default=9200)
     parser.add_argument("--yes-real", action="store_true")
     args = parser.parse_args(argv)
@@ -359,7 +371,11 @@ def run(folder: Path, args: argparse.Namespace, real: bool) -> int:
         if why := full(before, args.stop_at):
             raise SystemExit(why)
     todo = [(n, s) for n in args.only for s in SIDES if exam.side(n, s) is None]
-    lab = Lab(folder, calls, args.engine, args.model, args.port) if any(s == "lab" for _, s in todo) else None
+    lab = (
+        Lab(folder, calls, args.engine, args.model, args.port, args.ready)
+        if any(s == "lab" for _, s in todo)
+        else None
+    )
     failed: list[str] = []
 
     def one(what: tuple[str, str]) -> None:

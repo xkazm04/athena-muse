@@ -92,6 +92,20 @@ def test_a_pick_that_would_lose_a_fact_is_asked_again_and_one_that_holds_it_is_n
     assert got["option"]["id"] == "b" and len(model.heard) == 2
 
 
+def test_an_option_and_words_beside_it_are_one_answer_and_no_question_is_answered_as_in_a_chat() -> None:
+    p = person.load("bakery")
+    options = [{"id": k, "label": k, "says": "."} for k in ("a", "b")]
+    model = answers(
+        ['{"touches": ["F9"], "option": 2, "words": "Emil is 63, it took seven months and nobody came."}',
+         '{"touches": [], "words": "Yes."}']
+    )  # fmt: skip
+    who = person.Person(p, model)
+    got = who.turn("Who bakes?", {"ask": "Which?", "options": options})
+    assert (got["option"]["id"], got["told"]) == ("b", ["F9"])
+    assert who.turn("And now?", None) == {"option": None, "words": "Yes.", "told": []}
+    assert 'You took: "b"' in model.heard[1][1]["content"]
+
+
 def test_both_sides_hear_the_same_and_the_paper_is_what_stands_on_the_map(tmp_path: Path) -> None:
     round_ = walked(tmp_path / "round", ["bakery"])
     lab, chat = (round_.side("bakery", s) for s in exam.SIDES)
@@ -121,7 +135,8 @@ def walked(folder: Path, only: list[str]) -> exam.Exam:
         port = s.getsockname()[1]
     args = argparse.Namespace(
         engine="scripted", model="", person="", readers=["scripted"], written=False, walks_only=True,
-        only=only, calls=0, stop_at=0.0, pace=0.0, port=port,
+        only=only, calls=0, stop_at=0.0, pace=0.0, port=port, ready=0,
+        chat_of=None,
     )  # fmt: skip
     assert exam.run(folder, args, False) == 0
     return exam.Exam(folder, sides.Calls(folder, 0, replay=True), args)

@@ -502,12 +502,15 @@ The same line again goes on where a run stopped. A run stops at `--calls` and at
   five sentences said word for word (some rules, three contradictions, and one turn that overthrows a decision).
 - **The rival** is told to be a good thinking partner, and is asked for one document at the end. The lab writes none, so
   its design is written out as text by code. Look-ups and pictures are off, because the rival has neither.
+- **The lab talks** in the exam (`--ready 0`, the default): the person reads her last words and the question beside them,
+  if there is one, and answers in one go, with a pick, words or both. `--ready 2` walks it as in the first round.
+  `--chat-of first` takes the chat's walks of a kept round instead of walking them again.
 - **Code counts** the facts told (by marks in the person's own words; what the planted sentences give away is left out),
-  words, waits, and questions: every question mark of the chat's, one a turn of the lab's.
+  words, waits, and questions: every question mark of what is said, and one for a question on the canvas.
 - **Minutes are an estimate:** 230 words a minute read, 40 typed, 2 seconds a pick, and the waits as measured.
 - **A reader counts the rest** and must quote the place; a quote that does not stand there counts as no.
 - **The pairs** are read by a reader who gets only the two papers, in both orders. Two orders that name different ones are
-  a tie. The lab's paper goes in without the lines that say what rests on what.
+  a tie, and a tie is no answer: with a second reader each pair is read again. The lab's paper goes in without the lines that say what rests on what.
 
 The first round, 2026-12-29, **simulated**: one walk a side and problem, Opus 5.6 on both sides, read by a ChatGPT
 model. No reader has been checked against a person.

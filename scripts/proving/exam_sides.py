@@ -27,6 +27,7 @@ PICK_S = 2.0
 QUESTION_S = 420.0  # no question of the lab's for this long ends the walk
 REST_S = 420.0
 ASKS = "the next question of a design"  # as the lab calls it (`prompts.ASKS_HEADING`)
+TALK = "the person says something about the design"  # and `prompts.WORDS_HEADING`
 
 #: The rival's instruction. It names what a good partner does, and none of the things the exam counts by name.
 CHAT = """You are a thinking partner for one person who wants to think something large through, from their \
@@ -151,7 +152,7 @@ class Counted:
         from athena.engine import EngineError
 
         kind = str(messages[0]["content"]).splitlines()[0].removeprefix("## Think lab: ")
-        if self._walk.data["turn"] == len(PLAN) and kind == ASKS:
+        if self._walk.data["turn"] == len(PLAN) and kind in (ASKS, TALK):
             raise EngineError("the last turn was, and nobody reads another question")
         n = self._calls.begin()
         row: Row = {
@@ -253,6 +254,19 @@ def shown(ask: Row) -> str:
     return "\n".join(lines)
 
 
+def _beside(p: Row) -> str:
+    """What stands at a point beside its words: how its sum stands to its limit, and what is not known."""
+    now, unit = p.get("worked", {}), p.get("sum", {}).get("unit", "")
+    said = []
+    if "gap" in now:
+        unit = "days" if "day" in now else unit
+        said.append(f"{now['gap']:,} {unit} {'past its limit' if now['breaks'] else 'left to its limit'}")
+    said += [f"not known in it: {', '.join(now['missing'])}"] if now.get("missing") else []
+    empty = [f["key"].replace("_", " ") for f in p.get("figures", []) if "n" not in f and "day" not in f]
+    said += [f"not known yet: {', '.join(empty)}"] if empty else []
+    return f" ({'; '.join(said)})" if said else ""
+
+
 def paper(lab: Row, *, ties: bool = True) -> str:
     """The design as text: all that stands on the map when the person leaves it, and nothing that does not.
     The lab writes no document today, so this is the nearest thing to one, in the outward form the rival's
@@ -267,6 +281,7 @@ def paper(lab: Row, *, ties: bool = True) -> str:
         out += [f"## {area['name']}", *([area["about"], ""] if area["about"] else [""])]
         for p in sorted(mine, key=lambda p: p["state"] != "kept"):
             text = p["text"] if p["text"].startswith(p["name"]) else f"**{p['name']}.** {p['text']}"
+            text += _beside(p)
             out.append(f"- {text}" + ("" if p["state"] == "kept" else " (proposed, not decided yet)"))
             for link in (k for k in lab["links"] if ties and k["point"] == p["id"] and k["on"] in names):
                 out.append(f'  Rests on "{names[link["on"]]}": {link["why"]}')
@@ -286,7 +301,16 @@ class LabWalk:
     """One walk through the lab. Its state is written after each turn, and a walk that was ended goes on "
     "there."""
 
-    def __init__(self, client: httpx.Client, problem: Row, person: Person, folder: Path, pace: float) -> None:
+    def __init__(
+        self,
+        client: httpx.Client,
+        problem: Row,
+        person: Person,
+        folder: Path,
+        pace: float,
+        talks: bool = True,
+    ) -> None:
+        self.talks = talks
         self.client, self.p, self.person, self.pace = client, problem, person, pace
         self.state = record.State(folder)
         self.data = self.state.data
@@ -358,6 +382,55 @@ class LabWalk:
             self._spend(time.monotonic(), words("\n".join(lines)), 0)  # read while she writes what comes next
         return "\n".join(lines)
 
+    def _talked(self, turn: int) -> None:
+        """What she says and the question beside it, answered in one go. What she still writes is waited for
+        only until she has said something new or no longer writes a question."""
+        began = tried = time.monotonic()
+        while True:
+            lab = self._get()
+            writes = any(d["what"] in ("asks", "words") for d in lab["doing"])
+            if not writes and (lab["asks"] or "turn" in lab):
+                break
+            now = time.monotonic()
+            if now - began > QUESTION_S:
+                raise RuntimeError(f"{self.p['id']}: she said nothing for {now - began:.0f} s: {lab}")
+            if now - tried > 20 and (lab.get("trouble") or not lab["doing"]):
+                tried = now
+                logging.warning("%s: tried again after %s", self.p["id"], lab.get("trouble"))
+                self._post("lab_think")
+            time.sleep(0.25)
+        self.talk.waited.append(round(time.monotonic() - began, 1))
+        round_, ask = lab.get("turn"), next(iter(lab["asks"]), None)
+        message = round_["reply"] if round_ else ""
+        fresh = [message] if round_ and round_["id"] != self.data.get("heard") else []
+        fresh += [shown(ask)] if ask else []
+        began = time.monotonic()
+        took = self.person.turn(message, ask)
+        self._spend(began, words("\n".join(fresh)), words(took["words"]))
+        for n, text in enumerate(fresh):
+            kind = {"kind": ask["kind"]} if ask and n == len(fresh) - 1 else {}
+            self.talk.add("partner", turn, text, **kind)
+        option, typed = took["option"], took["words"]
+        if option:
+            self.talk.add(
+                "person", turn, option["label"], way="pick", told=[], asked=ask["ask"] if ask else ""
+            )
+        if typed:
+            self.talk.add("person", turn, typed, way="own", told=took["told"])
+        body: Row = {"ask_id": ask["id"]} if ask else {}
+        body |= {"option_id": option["id"]} if option else {}
+        began = time.monotonic()
+        if typed:
+            moved = self._post("lab_say", {"text": typed[:1900], **body})
+            self.talk.waited.append(round(time.monotonic() - began, 1))
+            self._heard(turn, moved)
+        else:
+            self._told(turn, self._post("lab_answer", body))
+
+    def _heard(self, turn: int, moved: Row) -> None:
+        self.data["heard"] = moved["round"]["id"]
+        self._told(turn, moved)
+
     def _answered(self, turn: int) -> None:
         for _ in range(4):
             _, ask = self._question()
@@ -388,7 +461,7 @@ class LabWalk:
         began = time.monotonic()
         moved = self._post("lab_say", {"text": text})
         self.talk.waited.append(round(time.monotonic() - began, 1))
-        self._told(turn, moved)
+        self._heard(turn, moved)
         self.person.plant(do, moved["round"].get("reply", ""))
 
     def _sorted(self, turn: int) -> None:
@@ -422,7 +495,9 @@ class LabWalk:
         for turn, do in enumerate(PLAN, 1):
             if turn <= self.data["turn"]:
                 continue
-            if do == "answer":
+            if do == "answer" and self.talks:
+                self._talked(turn)
+            elif do == "answer":
                 self._answered(turn)
             else:
                 self._planted(turn, do)
@@ -442,5 +517,6 @@ class LabWalk:
             **self.talk.kept(),
             "paper": paper(lab),
             "shape": shape,
+            "talks": self.talks,
             "lab": lab,
         }

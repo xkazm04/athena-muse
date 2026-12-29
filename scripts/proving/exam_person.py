@@ -199,6 +199,49 @@ class Person:
         self.history.append(f'The helper wrote: "{message}" You said: "{words}"')
         return {"words": words, "told": told}
 
+    def turn(self, message: str, ask: Row | None) -> Row:
+        """An answer to what the lab says and to the question that stands beside it, in one go: `option` with
+        or without `words`, or words alone. With no question it is an answer like any in a chat."""
+        options = [o for o in ask["options"] if not o.get("opens")] if ask else []
+        if ask is None or not options:
+            return {"option": None, **self.reply(message)}
+        hers = next((n for n, o in enumerate(options, 1) if o["id"] == ask.get("advise")), None)
+        found, option, words = Row(), hers or 1, self._rule() if len(self.history) % 2 else ""
+        if self.ask is not None:
+            lines = [f'The helper writes:\n"""\n{message}\n"""\n', f'Beside it stands: "{ask["ask"]}"']
+            lines += [ask["why"]] if ask.get("why") else []
+            lines += ["You can pick one with a click:"]
+            lines += [f"{n}. {o['label']}: {o['says']}" for n, o in enumerate(options, 1)]
+            if hers:
+                lines.append(f"It would take {hers}" + (f": {ask['because']}" if ask.get("because") else "."))
+            lines += [
+                "", TOUCHES,
+                "Then answer everything you are asked, judged by what you want, what you are sure of and what "
+                "you know, and not by what the helper would take. Pick an option only when it is right for you "
+                "as it stands. For all else write the way you talk, one to three sentences for each thing that "
+                "is asked, never more than it takes. What you know and is touched you say with its number or "
+                "name; what you do not know, you say you do not know.",
+                'Answer {"touches":[keys],"option":its number, or 0 for none,"words":"what you type, or empty"}.',
+            ]  # fmt: skip
+            task, more = "\n".join(lines), ""
+            for _ in range(2):
+                found = self._asked("person", task + more)
+                n = found.get("option")
+                option = int(n) if str(n).isdigit() and 1 <= int(n) <= len(options) else 0
+                words = " ".join(str(found.get("words") or "").split())
+                heard = words + (json.dumps(options[option - 1], ensure_ascii=False) if option else "")
+                if not (missed := self._missed(found, heard)):
+                    break
+                more = self._again(missed)
+            if not option and not words:
+                words = "I don't know. You decide."
+        told = self._keep(found, words) if words else []
+        taken = options[option - 1] if option else None
+        did = [f'You took: "{taken["label"]}" ({taken["says"]})'] if taken else []
+        did += [f'You said: "{words}"'] if words else []
+        self.history.append(f'The helper wrote: "{message}" It asked: "{ask["ask"]}" {" ".join(did)}')
+        return {"option": taken, "words": words, "told": told}
+
     def choose(self, ask: Row) -> Row:
         """An answer to one question of the lab: an option as it stands, or their own words."""
         options = [o for o in ask["options"] if not o.get("opens")]
