@@ -21,6 +21,7 @@ import type { AthenaForm, Light } from "../meeting/types";
 import type { RowAt } from "../meeting/seats/hung";
 import { createView } from "../meeting/view";
 import { choosePref, letGo, useTrying, type Accent } from "../prefs";
+import { afterStanding } from "../motion/turns";
 import { useWrites } from "../settings/reads";
 import type { StageProps } from "../shell/types";
 import "../meeting/page/meeting.css";
@@ -36,6 +37,8 @@ import "./page.css";
 
 /** What hangs there goes back into the line before the next comes out of it. */
 const ROLLS_UP_MS = 340;
+/** The cards have come out of the line by then. */
+const CARDS_MS = 700;
 /** The question and what hangs under it wait for her, but no longer than this. */
 const PATIENCE_MS = 900;
 
@@ -151,6 +154,18 @@ export function AvatarPlace({ step: address }: StageProps) {
     };
   }, [her, alive, form]);
   useEffect(() => her?.follow(light), [her, light]);
+  // the question of her light stands there: she is made ready for the other one, so that whichever is chosen breaks at once
+  const chooses = shown === "light" && hang === "down";
+  useEffect(() => {
+    if (!her || !chooses) return;
+    let off = () => {};
+    const soon = setTimeout(() => (off = afterStanding(() => her.bothLights(true))), CARDS_MS);
+    return () => {
+      clearTimeout(soon);
+      off();
+      her.bothLights(false);
+    };
+  }, [her, chooses]);
   useEffect(() => {
     wants.current = null;
     setComing(null);

@@ -32,6 +32,9 @@ export interface Her {
   /** A hand is on the card of this light (null: on none). In most forms she is another body by day than by night, and
    *  that one is made ready when the hand stays, so that the light can break the moment it is chosen. */
   nearLight(light: Light | null): void;
+  /** She is made ready for the light she does not stand in too, and `false` gives that body back: it is a second one on
+   *  the graphics card (Eclipse 35 MB, Stone 113), so it is there only while a light can be chosen. */
+  bothLights(on: boolean): void;
   /** She comes on. `late`: somebody else was called meanwhile. `none`: she cannot be had now. */
   wear(form: AthenaForm): Promise<Came>;
   /** The whole window changes its light, from this place of the line on. `change` puts the page into it. Answers when
@@ -82,6 +85,8 @@ export function createHer(hosts: Hosts, view: ViewStore, { alive, light, calm, p
     out: { scene: { stage: { to }, line: line ?? NOBODY.line, resize() {} }, page: { size } },
   });
   let closed = false;
+  /** The question of her light stands there. */
+  let both = false;
   let wish: AthenaForm | null = null;
   let lit = light;
   let goal = light;
@@ -126,6 +131,15 @@ export function createHer(hosts: Hosts, view: ViewStore, { alive, light, calm, p
         // nobody is made ready while somebody else is on her way
         if (who && wish === who) void stage.have(who, light).catch(() => undefined);
       }, RESTS_MS);
+    },
+    bothLights(on) {
+      both = on;
+      if (!stage) return;
+      if (!on) return stage.keep();
+      const who = stage.form;
+      if (!who || wish !== who) return;
+      // the question may be left before that body is there
+      void stage.have(who, lit === "day" ? "night" : "day").then(() => both || stage.keep(), () => undefined);
     },
     async wear(form) {
       wish = form;

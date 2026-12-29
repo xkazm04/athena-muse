@@ -141,7 +141,10 @@ its turn, and what a hand is on goes first:
 
 - A hand that only passes over a colour shows nothing: it has to rest there for 90 ms. One that rests on a form for a
   quarter of a second has her made ready before she is called. In most forms she is another body by day than by night:
-  a hand, or the keyboard, that rests on a light's card for 110 ms has that body made ready too.
+  0.7 s after the cards of her light hang there that body is made ready too, and sooner when a hand or the keyboard rests
+  on a card for 110 ms. It is given back when the question is left. In the app's kind of window, with a profile that has
+  built her before, Eclipse took 1.03 to 1.06 s from the click until the light broke, and 8 ms since; meanwhile the graphics
+  card holds 35 MB more for Eclipse and 113 MB for Stone (29 December 2026, three starts each, taken in turns).
 - A light's card is marked in the picture after the click, and the foot of the page names it too, also while that body is
   still on its way. Both go back when the choice is refused, and the last card that was touched counts, also when the
   clock's answer comes after it.
