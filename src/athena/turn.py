@@ -92,6 +92,7 @@ from athena.spaces import normalise_origin
 from athena.spend import Budget, Hold, SpendRefused
 from athena.standing import tools as standing_tools
 from athena.standing import trust as standing_trust
+from athena.tidy import differ
 from athena.usage import tools as usage_tools
 from athena.usage.params import Params
 
@@ -1201,6 +1202,8 @@ def _stream(
         aloud = spoken.section(daemon.settings) if chat else None
         split = spoken.Split() if aloud is not None else None
         company = partner.begun(daemon) if chat and not once and space_id == "" else None  # ADR 0119
+        # ADR 0187: two facts that do not agree, asked about once, where a talk begins
+        which, asks = differ.section(daemon, hidden) if company is not None else ("", None)
         messages, held = _framed(daemon, space_id, text, hidden, by_app, aloud, company)
         if design is None and held:  # before her reply (ADR 0048)
             recalled: dict[str, Any] = {"type": "recalled", "items": held}
@@ -1235,6 +1238,8 @@ def _stream(
             history = _history(daemon, space_id, None, company is not None)
             if section := told.cards(daemon, space_id, history[0]["created"]):
                 messages[0]["content"] += "\n\n" + section
+        if company is not None and which:
+            messages[0]["content"] += "\n\n" + which
         if design is None:  # last, so what stands before it is the same from turn to turn
             messages[0]["content"] += "\n\n" + told.today()
 
@@ -1329,6 +1334,8 @@ def _stream(
             answers=asked["id"],
         )
         about = partner.ended(daemon, company, asked["id"], turn_id) if company is not None else None
+        if asks is not None:
+            differ.asked(daemon, asks)
         if by_app is None and not once:  # an app's words and a need's are never in her memory
             # ADR 0064: the exchange says what the turn read from outside, as a fact it kept would
             exchange = replace(source, read=outside.said())
@@ -1432,6 +1439,9 @@ def _run_auto(
             return _ask_to_keep(
                 daemon, space_id, fact, source, read, kept, replaces=old, because=because, always=always
             )
+        if (holds := differ.settle(daemon, old["id"], fact, source)) is not None:  # they said which holds
+            where = replace(kept, personal="personal" in holds)
+            return _remembered(daemon, space_id, where, Kept(holds, old), because)
         done = daemon.memory.supersede(there, old["id"], fact, source=source, because=because, always=always)
         if done.was is None:
             return Dispatched(f"That is kept already, in these words, as [{old['id']}].")

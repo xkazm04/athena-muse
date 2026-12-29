@@ -140,6 +140,7 @@ KEPT_OUT: dict[str, str] = {
     "memory_gone": "the ids of memories deleted for good (no words)",
     "memory_marks": "deletion markers paired computers trade (ADR 0052): ids and digests, no words",
     "memory_words": "words Athena finds a fact by beside its own (ADR 0187): hers, not yours, and given anew",
+    "memory_differ": "which two facts Athena has to ask you about (ADR 0187), as ids: the facts are here",
     "page_reads": "what her browser read on practice pages, a cache of an older version",
     "app_remotes": "a paired computer's copy of an app: pairing belongs to this computer",
     "links": "the apps connected to Athena on this computer: connect them again on the new computer",

@@ -93,7 +93,7 @@ def due(daemon: Daemon, skip: Collection[Place] = ()) -> Batch | None:
             was = memory_past.last(db, [i for ids in same.values() for i in ids])
         shown = []
         for text, ids in same.items():
-            old = next((was[i]["text"] for i in ids if i in was), None)
+            old = next((was[i]["text"] for i in ids if i in was and not memory_past.private(was[i])), None)
             shown.append(text if old is None else f"{text} (before: {old})")
         project = r["about"] or r["space_id"]
         brief = daemon.spaces.get(project)["brief"] if project and daemon.spaces.exists(project) else ""

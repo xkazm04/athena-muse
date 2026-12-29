@@ -31,6 +31,8 @@ FACT = 400
 #: Of the newest so many facts, so many that may say the same are shown two by two.
 _NEWEST = 100
 _PAIRS = 4
+#: Of what is kept for every project, so many are shown beside the talk between the two of them.
+_FOR_ALL = 10
 #: How many of the facts found for one exchange are looked at.
 _FOUND = 12
 #: What held once is shown when the exchanges have this share of its words.
@@ -85,6 +87,9 @@ class Fact:
     text: str
     always: bool = False
     by_person: bool = False
+    #: Kept for every project, and shown where the two of them talk: it is never ended by what is said there,
+    #: she asks (ADR 0187).
+    for_all: bool = False
 
 
 @dataclass
@@ -157,6 +162,8 @@ def take(daemon: Daemon, since: str, skip: Collection[Place] = ()) -> Part | Non
             part.said.append(Said(row["id"], row["created"], row["turn_id"], words))
     part.said.sort(key=lambda s: s.at)
     part.known, part.past = _known(daemon, part), _past(daemon, part)
+    if place.personal:
+        part.known = sorted([*part.known, *_for_all(daemon, part)], key=lambda f: f.at)
     return part
 
 
@@ -214,6 +221,18 @@ def _known(daemon: Daemon, part: Part) -> list[Fact]:
         for r in rows.values()
     ]
     return sorted(facts, key=lambda f: f.at)
+
+
+def _for_all(daemon: Daemon, part: Part) -> list[Fact]:
+    """The facts kept for every project that these exchanges' words find: what is said between the two of them
+    may contradict one."""
+    out: dict[str, Fact] = {}
+    for s in part.said:
+        for r in daemon.memory.recall("", s.words, 0, facts=_FOUND, outsider=True):
+            if len(out) < _FOR_ALL:
+                text = daemon.memory.words([r])[0]
+                out.setdefault(r["id"], Fact(r["id"], r.get("edited", r["created"]), text, for_all=True))
+    return list(out.values())
 
 
 def _twice(daemon: Daemon, place: Place) -> list[tuple[sqlite3.Row, sqlite3.Row]]:

@@ -60,6 +60,8 @@ CREATE INDEX IF NOT EXISTS memory_was_now ON memory_was (now_id);
 CREATE INDEX IF NOT EXISTS memory_was_space ON memory_was (space_id);
 CREATE TABLE IF NOT EXISTS memory_words (
   n INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, words TEXT NOT NULL, hers INTEGER);
+CREATE TABLE IF NOT EXISTS memory_differ (
+  core_id TEXT PRIMARY KEY, own_id TEXT NOT NULL, at TEXT NOT NULL, asked TEXT);
 CREATE TABLE IF NOT EXISTS tidy_lines (
   id TEXT PRIMARY KEY, space_id TEXT NOT NULL, about TEXT, day TEXT NOT NULL, at TEXT NOT NULL,
   what TEXT NOT NULL, fact_id TEXT, was_id TEXT, from_id TEXT, undone TEXT);

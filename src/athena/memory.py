@@ -428,6 +428,17 @@ class Memory:
                 db, mem_id, memory_past.ALONE, at=at, by=source.by, turn_id=source.turn_id, did=None
             )
 
+    def give_way(self, mem_id: str, to: str, *, source: Source) -> None:
+        """Of two facts of core that both stood the person said that `to` holds: the other one ends and leads
+        to it. The words that found it do not go along: one of the two may be private."""
+        with self._store.tx() as db:
+            row = self._own(db, "", mem_id)
+            self._mark(db, row, "deleted")
+            at = _stamp(self._now())
+            memory_past.end(
+                db, mem_id, to, at=at, by=source.by, turn_id=source.turn_id, did=memory_past.ASKED
+            )
+
     def begin_again(self, space_id: str, mem_id: str) -> MemoryUndone:
         """A fact that ended alone stands again as it stood; nothing happens when it stands already.
         ApiError when it is not here any more."""
@@ -788,7 +799,7 @@ class Memory:
             past = memory_past.last(db, [r["id"] for r in rows if r["kind"] == "fact"])
         texts = self._texts([r for r in rows if r["id"] in past])
         for mem_id, was in sorted(past.items(), key=lambda p: p[1]["ended"], reverse=True):
-            if not ground.leaves_open(was["text"], texts[mem_id]):
+            if memory_past.private(was) or not ground.leaves_open(was["text"], texts[mem_id]):
                 continue
             said_then = BEFORE.format(until=was["ended"][:10], line=line(was["text"]))
             if len(said_then) <= room:
