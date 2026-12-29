@@ -14,7 +14,7 @@ import { useHer } from "../../her/store";
 import { frameOf, poseFor } from "../../home/poses";
 import { comma, dateFormat } from "../../locale/format";
 import { t, useLocale } from "../../locale/t";
-import { useFromCorner, useSeated } from "../../proto/Switch";
+import { useFromCorner } from "../../proto/Switch";
 import { HillShape, Patterns } from "./Chart";
 import { useMoment } from "./clock";
 import { heightOf } from "./hill";
@@ -61,7 +61,6 @@ function Away() {
 }
 
 function Her() {
-  useSeated();
   const { w, h } = useWindow();
   const at = usePlace();
   const stand = useMemo(() => (at ? standAt(at.x, at.ly, w, h, at.wide) : poseFor("far", w, h)), [at, w, h]);

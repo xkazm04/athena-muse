@@ -9,7 +9,8 @@ import { tidy } from "../../../testing/tidy";
 import { useAround } from "../../around/store";
 import { across, inHours, plan, week } from "../../around/testing/around";
 import { aHome, cafe, NOW } from "../../home/testing/homes";
-import { loadReadings, useWatch } from "./store";
+import { pageComes } from "../../motion/turns";
+import { followWatch, loadReadings, useWatch } from "./store";
 import { again, begin, click, door, LEDGER, monitoring, page, WAY } from "./testing/page";
 
 vi.mock("../../../lib/api");
@@ -24,6 +25,19 @@ const press = (el: Element) => act(async () => void fireEvent.pointerDown(el));
 const told = () => act(async () => useMain.setState((s) => ({ waysRev: s.waysRev + 1 })));
 const days = () => vi.mocked(api.usageHistory).mock.calls.map(([source, , n]) => [source, n]);
 const mine = () => days().flatMap(([source, n]) => (source === "plan:claude_code:acc_default" ? [n] : []));
+
+it("reads the calls and the settings anew once the page stands, when they are there already", async () => {
+  await monitoring();
+  const asks = () => vi.mocked(api.ledger).mock.calls.length + vi.mocked(api.usageSettings).mock.calls.length;
+  const before = asks();
+  await act(async () => useMain.getState().navigate({ view: "home" }));
+  pageComes(9);
+  const stop = followWatch();
+  expect(asks()).toBe(before);
+  await act(async () => pageComes(0));
+  expect(asks()).toBeGreaterThan(before);
+  stop();
+});
 
 describe("the readings of a limit", () => {
   it("are asked for as far back as the scale shows, and further while another is being pressed", async () => {
