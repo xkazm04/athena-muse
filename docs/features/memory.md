@@ -125,6 +125,7 @@ day she gives each fact up to 12 other words somebody might ask for it with (`ti
   earlier ones are caught up over days.
 - **A fact she finds no request for** steps back behind the others and stays findable by its own words.
 - **What found the old fact finds the new one**, when it changed; not when it was wrong.
+- **Over all projects too:** `search_projects` finds by them, in the projects open to her and no other.
 
 `tests/test_memory_find.py`; how much it finds: [proving.md](proving.md#what-is-found-in-a-large-memory).
 
@@ -429,7 +430,7 @@ day) and is the last thing in her instructions, so what stands before it is the 
 - She keeps a standing wish with `always` in 23 of 24 simulated cases, and ends the old fact in 21 of 24
   ([proving.md](proving.md#what-she-keeps)); measured with one engine only.
 - What was only ever said in an exchange, and never kept as a fact, is still lost as memory grows.
-- The search over all projects (`partner/looks.py`) and a database without FTS5 do not use the words kept beside facts.
+- A database without FTS5 does not use the words kept beside facts.
 - A pin set after a core fact was copied to a paired computer does not travel.
 
 - Lumen's Use stage shows

@@ -62,10 +62,16 @@ def _hits(terms: list[recall_terms.Term]) -> tuple[str, list[str]]:
 
 
 def facts(
-    store: Store, terms: list[recall_terms.Term], within: str, bound: tuple[str, ...], limit: int
+    store: Store,
+    terms: list[recall_terms.Term],
+    within: str,
+    bound: tuple[str, ...],
+    limit: int,
+    *,
+    each: bool = False,
 ) -> list[sqlite3.Row]:
     """The facts inside `within` (the SQL of a view, over `m`) that have one of these words at least, `limit`
-    different ones at most."""
+    different ones at most. `each`: the same words in two projects are two, not one."""
     hits, words = _hits(terms)
     found = store.query(
         f"WITH hit(at, term, weight) AS MATERIALIZED ({hits})"
@@ -85,9 +91,9 @@ def facts(
     for r in found:
         weight = r["weight"] * (IDLE if r["words"] == "" else 1)
         score[r["at"]] += weight * math.log(1 + of / having[r["term"]])
-    out: dict[str, sqlite3.Row] = {}
+    out: dict[tuple[str, str], sqlite3.Row] = {}
     for row in _rows(store, sorted(score, key=lambda at: (-round(score[at], 6), -at))):
-        out.setdefault(row["text"], row)
+        out.setdefault((row["text"], row["space_id"] if each else ""), row)
         if len(out) == limit:
             break
     return list(out.values())

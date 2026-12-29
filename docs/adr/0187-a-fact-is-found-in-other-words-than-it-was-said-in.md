@@ -47,4 +47,4 @@ Figures in [proving.md](../features/proving.md#what-is-found-in-a-large-memory).
 - Each evening may use one call more for a project that outgrew the room: 18 s in the middle, 52 s at most.
 - A fact kept today has no words until the evening. Until then it stands among the newest.
 - The words are a model's guess. A wrong one brings a fact that is not needed; a fact wrongly called idle is found by its own words only.
-- `partner/looks.py`, the search over all projects, and a database without FTS5 do not use the words yet.
+- The search over all projects uses them too, inside the same walls. A database without FTS5 does not.
