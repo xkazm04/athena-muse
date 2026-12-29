@@ -83,6 +83,12 @@ function lastOf(days: Row["days"], used: number, now: number): number {
   return !Number.isFinite(ago) || daysApart(used, now) === ago ? used : dayBefore(now, ago);
 }
 
+/** Untouched for long; what she looks after says it itself, as "Where was I?" does (ADR 0189). */
+function sleeps(r: Row, now: number): boolean {
+  const looked = r.where?.space.looked;
+  return looked ? looked.group !== "going" : now - r.used >= ASLEEP;
+}
+
 /** When a day so many days ago began. */
 function dayBefore(now: number, ago: number): number {
   const day = new Date(now);
@@ -99,7 +105,7 @@ export function Far(props: HomeProps) {
   const names = Math.min(w * 0.35, 540);
   const field = useMemo<Field>(() => ({ left: edge, right: w - edge - names - 40, top: pose.ly + 40, bottom: h - dock - 44 }), [w, h, edge, names, pose.ly, dock]);
 
-  const awake = all.filter((r) => r.waits || r.finds || r.is || now - r.used < ASLEEP);
+  const awake = all.filter((r) => r.waits || r.finds || r.is || !sleeps(r, now));
   // where there is no room for all of them, one that waits on the person goes before one that does not
   const chosen = new Set([...awake].sort((a, b) => Number(b.waits > 0) - Number(a.waits > 0)).slice(0, mostIn(field)));
   // the one used last is in front, so it comes last
@@ -176,7 +182,7 @@ export function Far(props: HomeProps) {
       <ul className="lm-far__names" aria-label={t("places.projects")}>
         {others.length ? (
           <li className="lm-far__name" data-others="" style={{ insetInlineEnd: edge, inlineSize: names, insetBlockStart: pose.ly + 30 }}>
-            <button type="button" onClick={() => navigate({ view: "projects" })} title={andList(others.slice(0, 12).map((r) => r.name))}>
+            <button type="button" onClick={() => navigate({ view: known.some((where) => where.space.looked) ? "many" : "projects" })} title={andList(others.slice(0, 12).map((r) => r.name))}>
               <Beads n={others.reduce((n, r) => n + r.waits, 0)} />
               {t(others.some((r) => awake.includes(r)) ? "home.far.more" : "home.far.asleep", { n: others.length })}
             </button>
@@ -233,7 +239,7 @@ function useLand(rows: readonly Row[], span: number, now: number, field: Field, 
 }
 
 /** How a project is, in a few words: how much is new there, and what it does now, did last or does next. */
-function Is({ of: { is, news, finds, used }, now }: { of: Row; now: number }) {
+function Is({ of: { is, news, finds, used, where }, now }: { of: Row; now: number }) {
   const { deed, title } = is ? tellOf(is, now) : { deed: "", title: "" };
   // a find says itself that it was found; and the colon goes with the words after it
   const words = is?.kind === "found" && is.came ? "" : deed.replace(/:$/, "");
@@ -241,7 +247,8 @@ function Is({ of: { is, news, finds, used }, now }: { of: Row; now: number }) {
   const days = is ? daysApart(is.day ?? is.at, now) : 0;
   const when = !is || is.kind === "forgets" ? "" : days ? (is.when === "comes" || news < 2 ? dayWord(is.day ?? is.at, now) : "") : is.when === "comes" ? whenOf(is, now) : "";
   const last = !used ? "" : daysApart(used, now) > 0 ? t("home.far.used", { when: dayWord(used, now) }) : t("home.far.today");
-  const quiet = is || news ? "" : finds ? t("home.found", { n: finds }) : last;
+  const next = where?.space.looked?.next; // what she looks after has a step of its own to tell (ADR 0189)
+  const quiet = is || news ? "" : finds ? t("home.found", { n: finds }) : next ? t("many.where.next", { next }) : last;
   return (
     <span className="lm-far__is" data-wrong={(is && isWrong(is)) || undefined} data-fresh={news > 0 || undefined} title={is ? [when, wholeOf(is, now)].filter(Boolean).join(" ") : undefined}>
       <span>

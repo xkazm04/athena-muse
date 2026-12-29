@@ -127,3 +127,17 @@
     animation: none;
   }
 }
+
+/* the name of a project, which opens it */
+.prose-named {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  text-align: start;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}

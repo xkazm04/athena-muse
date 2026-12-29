@@ -1,6 +1,6 @@
 # 0189 - All the person's projects come in through one list they check
 
-Status: accepted for the look and the list; what follows the list is still to be built
+Status: accepted
 Date: 2026-12-29
 
 ## Context
@@ -28,7 +28,26 @@ of what they do. Many of these people have never heard of git.
 6. **What is left out is said, a line for each reason,** and can be taken in.
 7. **A slow folder holds up only itself.** Eight are looked at side by side; after 50 seconds the list is shown with
    what is there, and the rest is named as not looked at.
-8. **The list stays out of the export.** It holds folder names of this computer and can be made again.
+8. **The folder is shown, not described.** It is chosen in the system's dialog, let go of over the window, or the one
+   the person's other projects lie in. The dialog is `tauri-plugin-dialog`, which brings `rfd` and `tauri-plugin-fs`
+   with it; the window may call one command of ours that asks for a folder (`folders.rs`), and none of the plugin's
+   own, which also open and save files. Dropping needs nothing new: the browser tells the shell the path of what was
+   let go of, and the page is told it only for a folder. Tauri's own drop would take files away from the pages.
+9. **The list stays out of the export,** and so do the rows of what she looks after: they hold folder names of this
+   computer and can be made again.
+10. **One signature takes in what is ticked, and agrees to reading alone.** Such a project has no `life` and no row in
+    `open_projects`, so nothing that starts work, by day or by night, can see it. This is smaller than `life: "open"`
+    without answers, which every runner would have had to know. When somebody first wants work in one, `POST /adopt` asks
+    its questions in that same project.
+11. **Each is read once, in one call, by the smaller model,** one after another, the liveliest first. The paper says
+    before it what it will use. The round is a row of its own: it stops, waits for the plan, and goes on after a restart.
+12. **What a model said of a folder is outside text.** It stands on the page and in what `all_projects` answers, which
+    taints that turn (ADR 0064), and never in her instructions, which hold what code sees.
+13. **It stays right by code.** The folders are looked at when the window comes to the front, at most every ten minutes.
+    A group the person chose stands until something happens there, or until it has been quiet for the 45 days since.
+14. **Undo erases,** by the one way a project is erased (`erase.py`), on the day it was signed, and leaves what was used.
+15. **A name in bold is pressable when it is exactly one project's name.** It leads nowhere but to what it says, so
+    a link of the model's own stays text.
 
 ## Rejected
 
@@ -43,5 +62,6 @@ of what they do. Many of these people have never heard of git.
 - What sleeps for a season (a garden in winter) is told as asleep, and what ended without a sign as asleep too. Both
   are one press to put right.
 - A project whose every version was made under another name than the one git knows here is taken for somebody
-  else's, and left out with that reason.
-- The window has a field for the path. A folder picker needs a new part in the shell.
+  else's, and left out with that reason and that name. "That was me" takes in all that was made under it.
+- Where it stands is as old as the reading, and says so; it is read again only when asked.
+- Dropping a folder works on Windows alone; elsewhere it is chosen or typed.

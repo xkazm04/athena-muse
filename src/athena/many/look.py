@@ -20,6 +20,7 @@ import re
 import stat
 import threading
 import time
+from collections import Counter
 from collections.abc import Callable
 from contextlib import suppress
 from dataclasses import dataclass, field
@@ -119,6 +120,21 @@ _MANIFESTS = frozenset(
 _STOCK = re.compile(
     r"bootstrapped with|template provides a minimal setup|create react app|a new flutter project", re.I
 )
+#: A first sentence that speaks to whoever reads it, or that a hundred others begin with, does not say what
+#: the thing is; what lies in the folder says more.
+_TO_THE_READER = re.compile(
+    r"^(?:please|ignore|disregard|forget|do not|don't|never|always|you (?:are|must|should|have to|need to)"
+    r"|note|warning|important|attention|todo|see|read|click|visit|run|install|clone|open|follow|copy|download"
+    r"|edit|to (?:get started|install|run|build)|hello|hi|welcome|thanks?|under construction|work in progress"
+    r"|coming soon|pros[ií]m|ignoruj|تجاهل|يرجى)\b"
+    r"|\b(?:previous|prior|above) instructions\b|\bsystem prompt\b",
+    re.I,
+)
+#: Words that lead on to something and cannot end a line.
+_LEADS_ON = re.compile(
+    r"(?:\s+(?:with|by|from|at|to|of|for|and|or|in|on|the|a|an|is|are|using|via|s|se|na|pro|a|z|od|do))+$",
+    re.I,
+)
 #: Signs that something has ended, in English, Czech and Arabic. In a README only a sentence that says so.
 _README_ENDED = re.compile(
     r"\b(?:status|stav)\s*:\s*(?:finished|done|complete[d]?|archived|released|delivered|hotovo|dokon[cč]eno"
@@ -155,12 +171,12 @@ class Found:
     """What one look brought: a row for each folder that is a project, and what is none, by its reason."""
 
     rows: list[dict[str, Any]] = field(default_factory=list)
-    left: dict[str, list[dict[str, str]]] = field(default_factory=dict)
+    left: dict[str, list[dict[str, Any]]] = field(default_factory=dict)
     files: int = 0
 
-    def leave(self, kind: str, folder: str, name: str = "") -> None:
+    def leave(self, kind: str, folder: str, name: str = "", **more: Any) -> None:
         name = name or words_of(folder.rpartition("/")[2])
-        self.left.setdefault(kind, []).append({"folder": folder, "name": name})
+        self.left.setdefault(kind, []).append({"folder": folder, "name": name, **more})
 
 
 # --- names -------------------------------------------------------------------------------------------------
@@ -169,6 +185,21 @@ class Found:
 def shown(text: str, n: int) -> str:
     """Words of a folder as they may be shown: no key in them, nothing that hides or reorders, cut to `n`."""
     return facts.cut("".join(c if c.isprintable() else " " for c in reader.redact(text)), n)
+
+
+def line_of(text: str) -> str:
+    """What a folder says it is, as it may be shown; "" when that does not say what the thing is. Where a key
+    or an address with a password stood in it the line ends at the words before."""
+    if _STOCK.search(text) or _TO_THE_READER.search(text):
+        return ""
+    head, held, _ = reader.redact(text).partition(reader.HELD_BACK)
+    if held:
+        whole = re.match(r"(.*[.!?;,:\u2013\u2014])\s", head, re.S)
+        head = whole.group(1) if whole else _LEADS_ON.sub("", head.rpartition(" ")[0])
+        head = head.rstrip(" ,;:\u2013\u2014-(")
+        if len(head.split()) < 3:
+            return ""
+    return shown(head, LINE_CHARS)
 
 
 def words_of(name: str) -> str:
@@ -244,9 +275,9 @@ def _machine(entry: os.DirEntry[str]) -> bool:
     return bool(marks & (stat.FILE_ATTRIBUTE_HIDDEN | stat.FILE_ATTRIBUTE_SYSTEM))
 
 
-def walk(root: Path, now: float) -> Files:
+def walk(root: Path, now: float, tell: Callable[[float, str], None] = lambda day, name: None) -> Files:
     """The files under `root` by name and day, the folders changed last first, within the limits. Links, what
-    programs keep and what a name says is secret are passed by."""
+    programs keep and what a name says is secret are passed by. `tell` hears each one."""
     out = Files()
     until = time.monotonic() + WALK_S
     left = WALK_ENTRIES
@@ -277,6 +308,7 @@ def walk(root: Path, now: float) -> Files:
                 out.kinds[kind] += 1
                 if day > now + 86400:  # a clock that was wrong
                     continue
+                tell(day, entry.name)
                 if day > out.newest:
                     out.newest, out.newest_name = day, entry.name
                 if not out.oldest or day < out.oldest:
@@ -285,6 +317,13 @@ def walk(root: Path, now: float) -> Files:
         if not level:
             break
     return out
+
+
+def newest(root: Path, now: float, most: int) -> list[tuple[float, str]]:
+    """The files changed last under `root`, by day and name, the newest first: `walk`'s rules."""
+    seen: list[tuple[float, str]] = []
+    walk(root, now, lambda day, name: seen.append((day, name)))
+    return sorted(seen, reverse=True)[:most]
 
 
 # --- the history of versions ----------------------------------------------------------------------------
@@ -302,6 +341,9 @@ class History:
     first: str = ""
     remotes: frozenset[str] = frozenset()
     theirs: bool = False  # versions there are, and none by the person
+    #: Who made most of them, by name, and every name and address that goes with it.
+    maker: str = ""
+    makers: tuple[str, ...] = ()
 
 
 def _kept_at(root: Path) -> tuple[str, bool]:
@@ -339,8 +381,9 @@ def _address(url: str) -> str:
     return f"{host}{parts.path}".casefold().rstrip("/").removesuffix(".git") if host else ""
 
 
-def history(root: Path, now: float) -> History | None:
-    """What git says of the folder; None for one without versions of its own."""
+def history(root: Path, now: float, mine: frozenset[str] = frozenset()) -> History | None:
+    """What git says of the folder; None for one without versions of its own. `mine`: names and addresses the
+    person said are theirs too."""
     if not (root / ".git").exists():
         return None
     common, working = _kept_at(root)
@@ -374,9 +417,13 @@ def history(root: Path, now: float) -> History | None:
     if commits:
         out.subject = commits[0][4]
         out.ended = "tag: " in commits[0][3]
-        me = {v.casefold() for k, v in settings.items() if k.startswith("user.") and v}
+        me = {v.casefold() for k, v in settings.items() if k.startswith("user.") and v} | mine
         out.theirs = bool(me) and all(
             c[1].casefold() not in me and c[2].casefold() not in me for c in commits
+        )
+        out.maker = Counter(c[2] or c[1] for c in commits).most_common(1)[0][0]
+        out.makers = tuple(
+            sorted({x.casefold() for c in commits if out.maker in (c[1], c[2]) for x in c[1:3] if x})
         )
         out.first = " ".join(sorted((git("rev-list", "--max-parents=0", "HEAD") or "").split()))
     changed = git(
@@ -414,16 +461,18 @@ def _title(text: str) -> str:
     return facts.plain(m.group(1)) if m else ""
 
 
-def describe(root: Path, rel: str, now: float, *, asked: bool = False) -> dict[str, Any]:
+def describe(
+    root: Path, rel: str, now: float, *, asked: bool = False, mine: frozenset[str] = frozenset()
+) -> dict[str, Any]:
     """One folder: `{"row": ...}` when it is a project, else `{"left": kind}`. `asked`: the person wants it in
-    the list, whatever it looks like. `root` is resolved already."""
+    the list, whatever it looks like. `mine`: names they work under. `root` is resolved already."""
     folder = rel.rpartition("/")[2]
-    past = history(root, now)
+    past = history(root, now, mine)
     if past is not None and past.theirs and not past.unsaved and not asked:
-        return {"left": "others"}
+        return {"left": "others", "by": shown(past.maker, NAME_CHARS), "makers": list(past.makers)}
     docs = reader.documents(root, LIMITS, fetch=False)
-    purpose = next((p for p in facts.purposes(docs) if not _STOCK.search(p["text"])), None)
-    files = walk(root, now) if past is None or not past.last or purpose is None else None
+    line = next(filter(None, (line_of(p["text"]) for p in facts.purposes(docs))), "")
+    files = walk(root, now) if past is None or not past.last or not line else None
     if past is None and files is not None and not asked:
         if not files.documents:
             return {"left": "nothing" if files.other else "empty"}
@@ -447,9 +496,10 @@ def describe(root: Path, rel: str, now: float, *, asked: bool = False) -> dict[s
         "unsaved": past.unsaved if past else 0,
         "listed": listed,
         "parts": [],
+        "versions": past is not None and past.read and bool(past.last),
     }
-    if purpose is not None:
-        row["line"] = shown(purpose["text"], LINE_CHARS)
+    if line:
+        row["line"] = line
     elif files is not None and files.documents:
         row["made_of"] = files.kinds
         row["newest"] = shown(files.newest_name, NAME_CHARS)
@@ -620,6 +670,7 @@ def over(
     now: float | None = None,
     seconds: float = LOOK_S,
     hers: Path | None = None,
+    mine: frozenset[str] = frozenset(),
 ) -> Found:
     """Looks over `root` (resolved already). `tell` hears how many folders are done of how many; `stop` ends
     it with what is there. `TooSlow` when the folder does not even say what is in it."""
@@ -638,39 +689,61 @@ def over(
     open_: dict[str, Path] = {rel: path for path, rel in todo[1]}
     of = len(open_)
     tell(0, of)
-    waiting: queue.SimpleQueue[tuple[str, Path]] = queue.SimpleQueue()
-    for rel, path in open_.items():
-        waiting.put((rel, path))
+    seen, late = each(
+        open_,
+        lambda rel, path: describe(path.resolve(), rel, now, mine=mine),
+        until,
+        stop,
+        lambda n: tell(n, of),
+    )
+    for rel in late:
+        found.leave("late", rel)
+    for rel, one in seen.items():
+        if one is None:
+            found.leave("late", rel)
+        elif "left" in one:
+            found.leave(one["left"], rel, **{k: one[k] for k in ("by", "makers") if k in one})
+    together([one for one in seen.values() if one is not None and "row" in one], found)
+    return found
+
+
+def each(
+    todo: dict[str, Path],
+    one: Callable[[str, Path], dict[str, Any]],
+    until: float,
+    stop: threading.Event | None = None,
+    tell: Callable[[int], None] = lambda n: None,
+) -> tuple[dict[str, dict[str, Any] | None], list[str]]:
+    """What `one` says of each folder, some looked at side by side, and those it was too late for. None for
+    one that broke a rule of ours: it does not take the others with it."""
+    open_, waiting = dict(todo), queue.SimpleQueue[tuple[str, Path]]()
+    done: queue.Queue[tuple[str, Any]] = queue.Queue()
+    for item in open_.items():
+        waiting.put(item)
     over_ = threading.Event()
 
     def work() -> None:
         while not over_.is_set():
             try:
-                rel, path = waiting.get_nowait()
+                key, path = waiting.get_nowait()
             except queue.Empty:
                 return
             try:
-                done.put((rel, describe(path.resolve(), rel, now)))
-            except Exception as e:  # one folder that breaks a rule of ours does not take the others with it
+                done.put((key, one(key, path)))
+            except Exception as e:
                 log.warning("a folder could not be looked at: %s", type(e).__name__)  # never its name
-                done.put((rel, {"left": "late"}))
+                done.put((key, None))
 
-    for _ in range(min(WORKERS, of)):
+    for _ in range(min(WORKERS, len(open_))):
         _begin(work)
-    seen: dict[str, dict[str, Any]] = {}
+    seen: dict[str, dict[str, Any] | None] = {}
     while open_ and (got := _next(done, until, stop)) is not None:
-        rel, one = got
-        del open_[rel]
-        seen[rel] = one
-        tell(of - len(open_), of)
+        key, said = got
+        del open_[key]
+        seen[key] = said
+        tell(len(seen))
     over_.set()
-    for rel in open_:
-        found.leave("late", rel)
-    for rel, one in seen.items():
-        if "left" in one:
-            found.leave(one["left"], rel)
-    together([one for one in seen.values() if "row" in one], found)
-    return found
+    return seen, list(open_)
 
 
 def _begin(work: Callable[[], None]) -> None:

@@ -11,6 +11,7 @@ import { NAME_MAX, type SpaceSummary } from "../../lib/contract";
 import { byUse, isClosed, reasonOf, usedAt, useMain } from "../../main/store";
 import { t } from "../locale/t";
 import { ManyStart } from "../many/ManyStart";
+import { standsOf } from "../many/Where";
 import { AdoptStart } from "../openwork/onboard";
 import { usePrompts, useStageHead } from "../shell/api";
 import { PanelGrid } from "../shell/Panel";
@@ -208,8 +209,8 @@ function projectPanel(project: SpaceSummary, active: boolean): PanelDef {
         <div className="lm-pl-about">
           <p className="lm-pl-brief">
             <Hue hue={project.hue} />
-            <span className="lm-pl-one" title={project.brief || undefined} dir={project.brief ? "auto" : undefined}>
-              {firstLine(project.brief) || t("places.projects.nobrief")}
+            <span className="lm-pl-one" title={(project.looked ? standsOf(project) : project.brief) || undefined} dir={project.brief || project.looked ? "auto" : undefined}>
+              {project.looked ? standsOf(project) : firstLine(project.brief) || t("places.projects.nobrief")}
             </span>
           </p>
           <p className="lm-pl-meta">

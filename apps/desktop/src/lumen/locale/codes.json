@@ -2515,6 +2515,10 @@
     "en": "Athena could not turn this into changes, so nothing changed. Say it another way.",
     "slots": []
   },
+  "many.away": {
+    "en": "The folder is not there any more. It was moved, renamed or its disk is not connected.",
+    "slots": []
+  },
   "many.broke": {
     "en": "The look broke off. Try again.",
     "slots": []
@@ -2527,8 +2531,18 @@
     "en": "Athena keeps her own data there. Choose the folder your projects lie in.",
     "slots": []
   },
+  "many.engine": {
+    "en": "{reason}",
+    "slots": [
+      "reason"
+    ]
+  },
   "many.gone": {
     "en": "The list has changed meanwhile. Here it is as it stands now.",
+    "slots": []
+  },
+  "many.held": {
+    "en": "The plan she thinks with is nearly used up. She goes on when there is room again.",
     "slots": []
   },
   "many.missing": {
@@ -2543,16 +2557,38 @@
     "en": "She does not open that folder.",
     "slots": []
   },
+  "many.none": {
+    "en": "Tick at least one project first.",
+    "slots": []
+  },
   "many.one": {
     "en": "That folder is one project by itself. Choose the folder it lies in, beside the others.",
     "slots": []
+  },
+  "many.other": {
+    "en": "Your engine is another one now, and these words would go to {provider}. Go on only if you agree to that.",
+    "slots": [
+      "provider"
+    ]
   },
   "many.path": {
     "en": "Give the folder's full path.",
     "slots": []
   },
+  "many.reading": {
+    "en": "She is reading it now.",
+    "slots": []
+  },
+  "many.signed": {
+    "en": "She looks after it already.",
+    "slots": []
+  },
   "many.slow": {
     "en": "That folder did not answer in time. If it is on another computer, turn that on first.",
+    "slots": []
+  },
+  "many.unread": {
+    "en": "She could not make sense of what lies there.",
     "slots": []
   },
   "many.wide": {

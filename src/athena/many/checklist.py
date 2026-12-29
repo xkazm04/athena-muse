@@ -9,6 +9,7 @@ import logging
 import threading
 import time
 import typing
+from collections import Counter
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 
@@ -17,6 +18,8 @@ from athena.codes import Said, said
 from athena.contracts import MANY_NAMES_MAX, NAME_MAX, Many, ManyGroup, ManyLeftKind
 from athena.errors import ApiError
 from athena.many import look
+from athena.many.fresh import Fresh
+from athena.many.round import Round
 from athena.openwork import facts
 
 if TYPE_CHECKING:
@@ -28,6 +31,8 @@ GROUPS: tuple[ManyGroup, ...] = typing.get_args(ManyGroup)
 KINDS: tuple[ManyLeftKind, ...] = typing.get_args(ManyLeftKind)
 #: Left out, and not to be taken in from the list: a link leads elsewhere, and a secret's folder stays shut.
 SHUT = ("elsewhere", "private")
+#: Left out for what was not in it, or because it was not reached.
+MAY_BECOME = ("empty", "nothing", "once", "late")
 #: Nothing came for so long: the window says that she is still looking.
 SLOW_S = 6.0
 #: How long the first answer waits to hear whether the folder can be looked over at all.
@@ -92,6 +97,14 @@ class Checklist:
         self._daemon = daemon
         self._lock = threading.RLock()
         self._now: _Running | None = None
+        #: The list that was forgotten last, so that one press brings it back; never written down.
+        self._away: Row | None = None
+        self.round = Round(daemon, self)
+        self.fresh = Fresh(daemon, self)
+
+    def shutdown(self) -> None:
+        self.round.shutdown()
+        self.fresh.shutdown()
 
     # --- the look -------------------------------------------------------------------------------------------
 
@@ -117,7 +130,9 @@ class Checklist:
         try:
             root = where(path, hers)
             run.told.set()
-            found = look.over(root, run.tell, run.stop, hers=hers)
+            with self._lock:
+                mine = _mine(self._kept(), root)
+            found = look.over(root, run.tell, run.stop, hers=hers, mine=mine)
             with self._lock:
                 if self._now is run:
                     self._keep(_carried(self._kept(), _body(run.folder, root, found)))
@@ -163,6 +178,7 @@ class Checklist:
             if self._now is not None:
                 self._now.stop.set()
                 self._now = None
+            self._away = self._kept() or self._away
             self._daemon.store.run("DELETE FROM many", ())
             return self.view()
 
@@ -187,27 +203,106 @@ class Checklist:
                     out |= {"state": "looking", "seen": run.seen, "of": run.of}
                     if time.monotonic() - run.heard > SLOW_S:
                         out["slow"] = True
+            elif body is None:
+                if self._away is not None:
+                    out["away"] = True
+                if near := self._near():
+                    out["near"] = near
+            if (after := self.round.view()) is not None:
+                out["round"] = after
             return cast("Many", out)
+
+    def _near(self) -> str:
+        """The folder most of the person's own projects lie in: where to begin. The disk is not asked."""
+        home = Path.home()
+        tops = Counter(
+            str(Path(r["folder"]).parent)
+            for r in self._daemon.store.query("SELECT folder FROM open_projects WHERE folder != ''")
+        )
+        return next((t for t, _ in tops.most_common() if not home.is_relative_to(t)), "")
 
     def _taken(self, root: Path) -> dict[str, str]:
         """The folders that are projects of hers already, by their name inside `root`."""
         out = {}
-        for r in self._daemon.store.query("SELECT space_id, folder FROM open_projects WHERE folder != ''"):
+        for r in self._daemon.store.query(
+            "SELECT space_id, folder FROM many_projects"
+            " UNION SELECT space_id, folder FROM open_projects WHERE folder != ''"
+        ):
             at = Path(r["folder"])
             if at.is_relative_to(root):
                 out[at.relative_to(root).as_posix()] = str(r["space_id"])
         return out
 
-    # --- what the person does ------------------------------------------------------------------------------
+    # --- what is signed ------------------------------------------------------------------------------------
 
-    def change(self, asked: Row) -> Many:
+    def root(self) -> Path:
+        body = self._kept()
+        if body is None:
+            raise ApiError("bad_request", said("many.gone"), 409)
+        return Path(body["root"])
+
+    def is_root(self, root: Path) -> bool:
+        body = self._kept()
+        return body is not None and body["root"] == str(root)
+
+    def ticked(self) -> tuple[list[Row], str]:
+        """The rows the person ticked that are not hers yet, the liveliest first, and the folder they lie
+        in."""
         with self._lock:
             body = self._kept()
             if body is None:
                 raise ApiError("bad_request", said("many.gone"), 409)
-            act = asked.get("act")
-            if act == "take":
+            taken = self._taken(Path(body["root"]))
+            rows = [r for r in body["rows"] if _wanted(r, taken)]
+            return sorted(rows, key=lambda r: str(total(r)["last"]), reverse=True), body["folder"]
+
+    def signed(self, rows: list[Row]) -> None:
+        """Marks them: one that leaves her again is not ticked by itself."""
+        with self._lock:
+            body, folders = self._kept(), {r["folder"] for r in rows}
+            if body is not None:
+                for row in body["rows"]:
+                    if row["folder"] in folders:
+                        row["signed"] = True
+                self._keep(body)
+
+    def unsign(self) -> None:
+        """All was taken back: the list stands as it was before the signature."""
+        with self._lock:
+            if (body := self._kept()) is not None:
+                for row in body["rows"]:
+                    row.pop("signed", None)
+                self._keep(body)
+
+    def known(self) -> set[str]:
+        """Every folder the list says something of, by its name inside the one they lie in."""
+        body = self._kept()
+        if body is None:
+            return set()
+        parts = {p["folder"] for r in body["rows"] for p in r["parts"]}
+        # one with nothing in it yet may still become a project, and is then told of
+        left = {e["folder"] for kind, es in body["left"].items() if kind not in MAY_BECOME for e in es}
+        return {r["folder"] for r in body["rows"]} | parts | left
+
+    def mine(self) -> frozenset[str]:
+        body = self._kept()
+        return _mine(body, Path(body["root"])) if body is not None else frozenset()
+
+    # --- what the person does ------------------------------------------------------------------------------
+
+    def change(self, asked: Row) -> Many:
+        with self._lock:
+            body, act = self._kept(), asked.get("act")
+            if act == "back" and body is None and self._now is None:
+                body, self._away = self._away, None
+            if body is None:
+                raise ApiError("bad_request", said("many.gone"), 409)
+            if act == "back":
+                pass
+            elif act == "take":
                 _take(body, asked.get("folder"))
+            elif act == "mine":
+                _by_me(body, asked.get("folder"))
             else:
                 ids = asked.get("ids")
                 by_id = {id_of(r["folder"]): r for r in body["rows"]}
@@ -226,6 +321,7 @@ def _done(body: Row, act: Any, rows: list[Row], asked: Row) -> None:
     elif act == "tick" and isinstance(asked.get("ticked"), bool):
         for row in rows:
             row |= {"ticked": asked["ticked"], "marked": True}
+            row.pop("signed", None)
     elif act == "name":
         name = facts.cut(asked["name"], NAME_MAX) if isinstance(asked.get("name"), str) else ""
         if not name:
@@ -241,7 +337,7 @@ def _done(body: Row, act: Any, rows: list[Row], asked: Row) -> None:
         head, *others = rows
         head.setdefault("was", {k: head[k] for k in ("group", "by", "sign", "ticked") if k in head})
         if head["by"] != "you":  # the one where something happened last says how it goes
-            lively = max(rows, key=lambda r: _total(r)["last"])
+            lively = max(rows, key=lambda r: total(r)["last"])
             head |= {"group": lively["group"], "by": lively["by"]}
             head.pop("sign", None)
             if "sign" in lively:
@@ -288,6 +384,27 @@ def _take(body: Row, folder: Any) -> None:
     raise ApiError("bad_request", said("many.gone"), 409)
 
 
+def _by_me(body: Row, folder: Any) -> None:
+    """The person works under that name too: every folder made under it comes into the list."""
+    others: list[Row] = body["left"].get("others", [])
+    entry = next((e for e in others if e["folder"] == folder and e.get("makers")), None)
+    if entry is None:
+        raise ApiError("bad_request", said("many.gone"), 409)
+    body["mine"] = sorted({*body.get("mine", ()), *entry["makers"]})
+    root = Path(body["root"])
+    for one in [e for e in others if not {*e.get("makers", ())}.isdisjoint(body["mine"])]:
+        at = (root / one["folder"]).resolve()
+        if at.is_relative_to(root) and at.is_dir():
+            others.remove(one)
+            got = look.describe(at, one["folder"], time.time(), asked=True, mine=frozenset(body["mine"]))
+            body["rows"].append(got["row"])
+
+
+def _mine(kept: Row | None, root: Path) -> frozenset[str]:
+    """The names the person said are theirs, for another look over the same folder."""
+    return frozenset(kept.get("mine", ()) if kept is not None and kept["root"] == str(root) else ())
+
+
 def _part_of(body: Row, folder: str) -> Row | None:
     """The row of a copy, taken from the project it stands with."""
     for row in body["rows"]:
@@ -313,6 +430,8 @@ def _carried(old: Row | None, new: Row) -> Row:
     """The new list with what the person had decided on the last one of the same folder."""
     if old is None or old["root"] != new["root"]:
         return new
+    if "mine" in old:
+        new["mine"] = old["mine"]
     was = {r["folder"]: r for r in old["rows"]}
     away = {e["folder"] for e in old["left"].get("you", [])}
     for row in list(new["rows"]):
@@ -335,9 +454,14 @@ def _carried(old: Row | None, new: Row) -> Row:
 # --- as the window reads it ------------------------------------------------------------------------------
 
 
-def _total(row: Row) -> Row:
+def _wanted(row: Row, taken: dict[str, str]) -> bool:
+    """Ticked, and neither hers nor taken away from her again."""
+    return bool(row["ticked"]) and row["folder"] not in taken and not row.get("signed")
+
+
+def total(row: Row) -> Row:
     """What is true of a project with all its parts; a copy counts for nothing."""
-    rows = [row, *(_total(p["row"]) for p in row["parts"] if p["why"] in ("half", "you"))]
+    rows = [row, *(total(p["row"]) for p in row["parts"] if p["why"] in ("half", "you"))]
     return {
         "last": max(r["last"] for r in rows),
         "unsaved": sum(r["unsaved"] for r in rows),
@@ -347,8 +471,9 @@ def _total(row: Row) -> Row:
 
 def _shown(row: Row, taken: dict[str, str]) -> Row:
     keys = ("name", "folder", "line", "made_of", "newest", "group", "by", "sign", "ticked", "unread")
-    out = {"id": id_of(row["folder"]), **{k: row[k] for k in keys if k in row}, **_total(row)}
+    out = {"id": id_of(row["folder"]), **{k: row[k] for k in keys if k in row}, **total(row)}
     out["parts"] = [{k: p[k] for k in ("folder", "name", "why")} for p in row["parts"]]
+    out["ticked"] = _wanted(row, taken)
     if row["folder"] in taken:
         out["space_id"] = taken[row["folder"]]
     return out
@@ -358,6 +483,6 @@ def _left(body: Row) -> list[Row]:
     out = []
     for kind in KINDS:
         if names := body["left"].get(kind):
-            told = [{"folder": e["folder"], "name": e["name"]} for e in names[:MANY_NAMES_MAX]]
+            told = [{k: e[k] for k in ("folder", "name", "by") if e.get(k)} for e in names[:MANY_NAMES_MAX]]
             out.append({"kind": kind, "n": len(names), "names": told})
     return out

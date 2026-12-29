@@ -3,6 +3,7 @@
 
 mod browser;
 mod daemon;
+mod folders;
 mod links;
 mod pages;
 mod tray;
@@ -109,6 +110,7 @@ pub fn run() {
 
     let app = pages::door(builder)
         .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_dialog::init())
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
                 .with_handler(move |app, pressed, event| {
@@ -131,7 +133,8 @@ pub fn run() {
             pages::page_walls,
             pages::page_walls_heard,
             tray::tray_words,
-            tray::window_closing
+            tray::window_closing,
+            folders::pick_folder
         ])
         .on_window_event(|window, event| {
             if let WindowEvent::Destroyed = event {
@@ -165,6 +168,7 @@ pub fn run() {
             pages::watch(app.handle().clone());
             if let Some(main) = app.get_webview_window("main") {
                 pages::keep_in(&main, shared.clone());
+                folders::listen(&main);
             }
             // Another app may own the chord; Athena still works from the button.
             if let Err(e) = app.global_shortcut().register(shortcut) {
@@ -281,7 +285,7 @@ mod tests {
 
     #[test]
     fn the_shells_own_controls_are_for_the_main_window_and_a_page_gets_one_command() {
-        for command in ["tray_words", "window_closing", "daemon_retry", "page_walls", "page_walls_heard"] {
+        for command in ["tray_words", "window_closing", "daemon_retry", "page_walls", "page_walls_heard", "pick_folder"] {
             assert_eq!(granted_to(command), ["main"], "{command}");
         }
         for command in handled() {

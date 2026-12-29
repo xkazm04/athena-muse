@@ -19,5 +19,14 @@ CODES: dict[str, Entry] = {
     "many.busy": "She is still looking. Wait until she is done, or stop her.",
     "many.gone": "The list has changed meanwhile. Here it is as it stands now.",
     "many.name": "Give it a name.",
+    "many.none": "Tick at least one project first.",
+    "many.signed": "She looks after it already.",
+    "many.reading": "She is reading it now.",
+    "many.unread": "She could not make sense of what lies there.",
+    "many.away": "The folder is not there any more. It was moved, renamed or its disk is not connected.",
+    "many.engine": "{reason}",
+    "many.other": "Your engine is another one now, and these words would go to {provider}. Go on only if you "
+    "agree to that.",
+    "many.held": "The plan she thinks with is nearly used up. She goes on when there is room again.",
     "many.never": "She does not open that folder.",
 }

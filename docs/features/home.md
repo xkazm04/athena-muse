@@ -71,7 +71,8 @@ stands outside. The twelve hours that were are drawn, the twelve that come are d
   too, and here where the row tells nothing else. A closed project has one only while
   something waits there. So all the beads together are the number she says.
 - A project nobody has touched for 28 days, in which nothing waits and nothing comes, is asleep. It lies flat at the
-  horizon, and "19 asleep" leads to all of them.
+  horizon, and "19 asleep" leads to all of them. One of [the folders she looks after](open-work.md#all-the-projects-at-once)
+  goes by its own group there, and says its next step where nothing else is told.
 - At most twelve chains stand at once, fewer in a low window. Those that wait for the person go first, and the page says how
   many more there are.
 - The hand on a chain says of each day how much was done. A click opens the project.

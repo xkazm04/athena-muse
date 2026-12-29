@@ -283,6 +283,8 @@ import {
   type Many,
   type ManyBody,
   type ManyChange,
+  type ManyPaper,
+  type ManyRoundBody,
   type Roadmap,
   type RoadmapBody,
   type AgentRuns,
@@ -1080,6 +1082,11 @@ export const many = () => request<Many>("GET", ROUTES.many);
 export const lookOverMany = (body: ManyBody) => request<Many>("POST", ROUTES.many, body);
 export const stopMany = () => request<Many>("POST", ROUTES.many_stop, {});
 export const changeMany = (body: ManyChange) => request<Many>("POST", ROUTES.many_change, body);
+/** What is signed for the ticked ones; the signature; the reading that follows it; and a new look at them. */
+export const manyPaper = () => request<ManyPaper>("GET", ROUTES.many_paper);
+export const signMany = () => request<Many>("POST", ROUTES.many_sign, {});
+export const steerMany = (body: ManyRoundBody) => request<Many>("POST", ROUTES.many_round, body);
+export const freshMany = () => request<Many>("POST", ROUTES.many_fresh, {});
 export const forgetMany = () => request<Many>("DELETE", ROUTES.many);
 export const adoptFolder = (body: AdoptBody) => request<AdoptAnswer>("POST", ROUTES.adopt, body);
 export const roadmap = (spaceId: string) => request<Roadmap>("GET", path(ROUTES.space_roadmap, { id: spaceId }));

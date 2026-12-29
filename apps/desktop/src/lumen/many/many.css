@@ -19,7 +19,89 @@
   grid-column: 1 / -1;
 }
 
-/* the folder, and the wait */
+/* where they lie: one question, and one large place to answer it */
+[data-lumen] .lm-mn-first {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  grid-column: 1 / -1;
+  inline-size: 100%;
+  max-inline-size: 720px;
+  margin-inline: auto;
+  padding-block-start: clamp(8px, 4vh, 48px);
+  text-align: center;
+}
+
+[data-lumen] .lm-mn-first > .lm-pl-line {
+  max-inline-size: none;
+  font-size: var(--lm-fs-lead);
+}
+
+[data-lumen] .lm-mn-place {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 6px;
+  inline-size: 100%;
+  min-block-size: clamp(190px, 34vh, 340px);
+  margin-block: 8px 2px;
+  border: 1.5px dashed var(--lm-line3);
+  border-radius: var(--lm-r-md);
+  color: var(--lm-ink2);
+  transition:
+    background var(--lm-t-leave) var(--lm-ease),
+    border-color var(--lm-t-leave) var(--lm-ease);
+}
+
+[data-lumen] .lm-mn-place:is(:hover, [data-over]) {
+  border-color: var(--lm-ink3);
+  background: var(--lm-hover);
+}
+
+[data-lumen] .lm-mn-place[data-over] {
+  border-style: solid;
+}
+
+[data-lumen] .lm-mn-place > svg {
+  inline-size: 40px;
+  block-size: 40px;
+  margin-block-end: 4px;
+  stroke-width: 1.1;
+}
+
+[data-lumen] .lm-mn-place > b {
+  font-weight: 500;
+  font-size: var(--lm-fs-lead);
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-mn-place > span {
+  font-size: var(--lm-fs-ui);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-mn-near {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 10px;
+  margin: 0;
+  font-size: var(--lm-fs-ui);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-mn-first > .lm-mn-form {
+  text-align: start;
+}
+
+[data-lumen] .lm-mn-away {
+  margin: 0;
+  font-size: var(--lm-fs-ui);
+  color: var(--lm-ink2);
+}
+
+/* the wait */
 [data-lumen] .lm-mn-ask {
   display: flex;
   flex-direction: column;
@@ -130,6 +212,16 @@
   margin: 0;
   padding: 4px 0 0;
   list-style: none;
+}
+
+/* what is asleep or over stands a step back from what is going on, in size alone */
+[data-lumen] .lm-mn-group:not([data-group="going"]) :is(h2, .lm-mn-title > b) {
+  font-size: var(--lm-fs-ui);
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-mn-group[data-group="going"] .lm-mn-title > b {
+  font-size: var(--lm-fs-lead);
 }
 
 /* a project */
@@ -340,6 +432,115 @@
   color: var(--lm-ink3);
 }
 
+/* the paper */
+[data-lumen] .lm-mn-paper {
+  display: grid;
+  gap: 18px;
+  grid-column: 1 / -1;
+  inline-size: 100%;
+  max-inline-size: 720px;
+  margin-inline: auto;
+  padding-block-start: 8px;
+}
+
+[data-lumen] .lm-mn-paper > ul {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--lm-fs-lead);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-mn-paper > section {
+  padding-block-start: 14px;
+  border-block-start: 1px solid var(--lm-line);
+  font-size: var(--lm-fs-body);
+  line-height: 1.55;
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-mn-paper h2 {
+  margin: 0 0 4px;
+  font-weight: 500;
+  font-size: var(--lm-fs-body);
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-mn-paper p {
+  margin: 0;
+}
+
+[data-lumen] .lm-mn-hold > .lm-hold {
+  inline-size: auto;
+  padding-inline: 22px;
+}
+
+[data-lumen] .lm-mn-page .lm-link {
+  min-block-size: 24px;
+}
+
+[data-lumen] .lm-mn-hold {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+/* where each stands */
+[data-lumen] .lm-mn-stand {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+[data-lumen] .lm-mn-next {
+  display: block;
+  overflow: hidden;
+  text-align: match-parent;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--lm-fs-ui);
+  line-height: 1.5;
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-mn-title > i[data-waits] {
+  padding-inline: 0;
+  border: 0;
+  color: var(--lm-warn);
+}
+
+[data-lumen] .lm-mn-looked {
+  display: grid;
+  gap: 12px;
+  max-inline-size: 760px;
+}
+
+[data-lumen] .lm-mn-looked > p {
+  margin: 0;
+}
+
+[data-lumen] .lm-mn-stands {
+  font-size: var(--lm-fs-title);
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-mn-step {
+  display: grid;
+  gap: 2px;
+  font-size: var(--lm-fs-lead);
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-mn-step > small {
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink3);
+}
+
 /* what is not in the list */
 [data-lumen] .lm-mn-left {
   margin-block-start: 28px;
@@ -389,6 +590,16 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-mn-left li small {
+  margin-inline-start: 6px;
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-mn-left li > .lm-link {
+  flex: none;
 }
 
 [data-lumen] .lm-mn-ends {

@@ -105,6 +105,7 @@ WRITES: dict[ActionName, bool] = {
     "site_trust": True,
     "source_read": True,
     "look_into": False,
+    "all_projects": False,
     "search_projects": False,
     "begin": False,
     "hand_over": True,

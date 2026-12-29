@@ -12,11 +12,10 @@ from starlette.routing import BaseRoute, Route
 
 from athena.contracts import ROUTES
 from athena.errors import ApiError
-from athena.many.checklist import Checklist
 from athena.offloop import body_of
 
 if TYPE_CHECKING:
-    from athena.app import Daemon
+    from athena.many.checklist import Checklist
 
 
 async def _body(request: Request) -> dict[str, Any]:
@@ -29,8 +28,7 @@ async def _body(request: Request) -> dict[str, Any]:
     return data
 
 
-def routes(daemon: Daemon) -> list[BaseRoute]:
-    held = Checklist(daemon)
+def routes(held: Checklist) -> list[BaseRoute]:
 
     def many(request: Request) -> Response:
         if request.method == "POST":
@@ -45,8 +43,24 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
     def change(request: Request) -> Response:
         return JSONResponse(held.change(body_of(_body, request)))
 
+    def paper(request: Request) -> Response:
+        return JSONResponse(held.round.paper())
+
+    def sign(request: Request) -> Response:
+        return JSONResponse(held.round.sign())
+
+    def act(request: Request) -> Response:
+        return JSONResponse(held.round.act(body_of(_body, request)))
+
+    def fresh(request: Request) -> Response:
+        return JSONResponse(held.fresh.begin())
+
     return [
         Route(ROUTES["many"], many, methods=["GET", "POST", "DELETE"]),
         Route(ROUTES["many_stop"], stop, methods=["POST"]),
         Route(ROUTES["many_change"], change, methods=["POST"]),
+        Route(ROUTES["many_paper"], paper, methods=["GET"]),
+        Route(ROUTES["many_sign"], sign, methods=["POST"]),
+        Route(ROUTES["many_round"], act, methods=["POST"]),
+        Route(ROUTES["many_fresh"], fresh, methods=["POST"]),
     ]

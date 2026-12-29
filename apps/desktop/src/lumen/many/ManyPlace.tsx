@@ -1,51 +1,49 @@
 // All the person's projects at once (ADR 0189): the folder they lie in, her look over it, and the one list to
-// check, in the three groups she proposes. What is ticked is what she would look after.
+// check, in the three groups she proposes. What is ticked is what she looks after once it is signed.
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { MANY_GOING_DAYS, type Many, type ManyLeft, type ManyProject } from "../../lib/contract";
 import { t } from "../locale/t";
 import { Refusal } from "../places/parts";
 import { usePrompts, useStageHead } from "../shell/api";
 import { change, forget, lookOver, stopLooking, useManyRead } from "./data";
-import { FolderForm } from "./ManyStart";
+import { First } from "./First";
+import { Page } from "./Page";
 import { Row } from "./Row";
+import { Sign } from "./Sign";
+import { Where } from "./Where";
 import { GROUPS, lastOf, mayTake } from "./words";
 
 export function ManyPlace() {
   const { many, problem, refusal } = useManyRead();
   const [other, setOther] = useState(false); // another folder is being named
+  // where the person is: what she looks after, once there is any; the list; or the paper under it
+  const [at, setAt] = useState<"where" | "list" | "paper">("where");
   const listed = many?.state === "ready" && !other;
+  const where = at === "where" && !other && many?.state !== "looking" ? many?.round : undefined;
+  const ticked = many?.projects.filter((p) => p.ticked && !p.space_id).length ?? 0;
   const head = useMemo(
     () => ({
       kicker: [t("brand.name"), t("places.projects")],
-      title: listed ? t("many.title", { n: many.projects.length, folder: lastOf(many.folder ?? "") }) : t(many?.state === "looking" ? "many.looking.title" : "many.none.title"),
+      title: where ? t("many.where.title") : listed && at === "paper" ? t("many.go", { n: ticked }) : listed ? t("many.title", { n: many.projects.length, folder: lastOf(many.folder ?? "") }) : t(many?.state === "looking" ? "many.looking.title" : "many.first.ask"),
     }),
-    [listed, many],
+    [listed, many, where, at, ticked],
   );
   useStageHead(head);
   usePrompts(null);
 
   if (!many) return <Page>{problem ? <Refusal text={problem} /> : <p className="lm-pl-meta">{t("many.reading")}</p>}</Page>;
   if (many.state === "looking") return <Looking many={many} />;
+  if (where) return <Where round={where} onList={() => setAt("list")} />;
   if (!listed)
     return (
       <Page>
-        <div className="lm-mn-ask">
-          <p className="lm-pl-line">{t("many.start.line")}</p>
-          <FolderForm first then={() => setOther(false)} />
-          {many.state === "problem" ? <Refusal text={many.reason ?? ""} /> : null}
-        </div>
+        <First near={many.near} away={many.away} reason={many.state === "problem" ? many.reason : ""} then={() => setOther(false)} />
       </Page>
     );
-  return <List many={many} refusal={refusal} onOther={() => setOther(true)} />;
+  if (at === "paper") return <Sign onBack={() => setAt("list")} onSigned={() => setAt("where")} />;
+  return <List many={many} refusal={refusal} onOther={() => setOther(true)} onGo={() => setAt("paper")} onWhere={many.round ? () => setAt("where") : undefined} />;
 }
-
-/** One page that scrolls, in place of the grid of panels. */
-const Page = ({ children }: { children: ReactNode }) => (
-  <div className="lm-canvas">
-    <div className="lm-mn-page">{children}</div>
-  </div>
-);
 
 function Looking({ many }: { many: Many }) {
   const [seen, of] = [many.seen ?? 0, many.of ?? 0];
@@ -64,7 +62,7 @@ function Looking({ many }: { many: Many }) {
 }
 
 /** The list. `onGo` goes on to the signature with what is ticked. */
-export function List({ many, refusal, onOther, onGo }: { many: Many; refusal: string; onOther: () => void; onGo?: () => void }) {
+export function List({ many, refusal, onOther, onGo, onWhere }: { many: Many; refusal: string; onOther: () => void; onGo?: () => void; onWhere?: () => void }) {
   const [asked, setAsked] = useState<string | null>(null);
   const joining = many.projects.find((p) => p.id === asked) ?? null;
   const ticked = many.projects.filter((p) => p.ticked && !p.space_id).length;
@@ -96,6 +94,11 @@ export function List({ many, refusal, onOther, onGo }: { many: Many; refusal: st
         ) : onGo && ticked ? (
           <button type="button" className="lm-btn" data-primary="" onClick={onGo}>
             {t("many.go", { n: ticked })}
+          </button>
+        ) : null}
+        {onWhere && !joining ? (
+          <button type="button" className="lm-link" onClick={onWhere}>
+            {t("many.where.back")}
           </button>
         ) : null}
         <Refusal text={refusal} />
@@ -161,9 +164,15 @@ function Names({ left }: { left: ManyLeft }) {
     <ul>
       {left.names.map((x) => (
         <li key={x.folder}>
-          <span dir="auto" title={x.folder}>
-            {x.name}
+          <span title={x.folder}>
+            <bdi>{x.name}</bdi>
+            {x.by ? <small>{t("many.by", { name: x.by })}</small> : null}
           </span>
+          {x.by ? (
+            <button type="button" className="lm-link" aria-label={t("many.mine.of", { name: x.by })} onClick={() => void change({ act: "mine", folder: x.folder })}>
+              {t("many.mine")}
+            </button>
+          ) : null}
           {mayTake(left) ? (
             <button type="button" className="lm-link" aria-label={t("many.take.of", { name: x.name })} onClick={() => void change({ act: "take", folder: x.folder })}>
               {t("many.take")}

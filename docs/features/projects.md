@@ -368,6 +368,8 @@ by name or brief, ignoring case, accents and the written variants of Arabic lett
 are out of Home's and the bar's places, folded into one counted group on Projects, and still found. The
 limit counts open projects only and is the usage setting `projects_max` (500 by default, 10 to 2,000),
 changed in Settings under Your data or by asking; a delivered project counts, since it can grow again.
+A project that came in from [the one list of folders](open-work.md#all-the-projects-at-once) says where it stands in place of
+its brief, goes by when something last happened in its folder until it is used here, and begins no work by itself.
 A refused "Work here" says why beside the button. A core fact is not accepted into a closed project.
 Code: `Spaces.stamp_used` and `full`, `places/Projects.tsx`, `shell/Bar.tsx`, `settings/data.tsx`. Tests:
 `tests/test_projects_used.py`, `places/home.test.tsx`, `shell/shell.test.tsx`, `settings/data.test.tsx`.

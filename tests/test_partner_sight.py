@@ -172,6 +172,7 @@ def reads(daemon: Daemon, space: str) -> dict[str, str]:
             ).result
     with live() as source:
         for words in SECRETS.values():
+            out[f"all {words}"] = ask(daemon, source, "all_projects", days=30).result
             out[f"search {words}"] = ask(daemon, source, "search_projects", words=words).result
     return out
 

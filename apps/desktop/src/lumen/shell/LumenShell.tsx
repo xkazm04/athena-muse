@@ -46,6 +46,7 @@ import { Company } from "../around/Company";
 import { Ways } from "../around/Ways";
 import { Distance } from "../home/Distance";
 import { useHomeKind } from "../home/kind";
+import { useFresh } from "../many/fresh";
 import "./frame.css";
 import "./stage.css";
 import "./dock.css";
@@ -140,6 +141,7 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
   const locale = useLocale();
   // A palette or language chosen here is kept by the daemon, so both windows and the next run agree.
   useEffect(() => setPrefsPersist(persistToSettings), []);
+  useFresh();
 
   const setup = route.view === "setup";
   // She is made for the first page that has a seat for her, and never twice (ADR 0116).

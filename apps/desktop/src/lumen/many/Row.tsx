@@ -73,7 +73,7 @@ export function Row({ project: p, joining, onJoin }: { project: ManyProject; joi
         {whenOf(p.last)}
         {undone ? <small>{t("many.open.n", { n: undone })}</small> : null}
       </span>
-      {joining || naming ? null : <Acts p={p} onName={() => setNaming(true)} onJoin={() => (onJoin(p), focusOn(p.id))} />}
+      {joining || naming || p.space_id ? null : <Acts p={p} onName={() => setNaming(true)} onJoin={() => (onJoin(p), focusOn(p.id))} />}
       {open ? <More p={p} apart={parts.length > 0} /> : null}
     </li>
   );

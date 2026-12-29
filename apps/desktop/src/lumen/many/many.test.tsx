@@ -1,18 +1,24 @@
 // The one list of all the person's projects (ADR 0189): the folder, the look, and what one press does.
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
-import type { Many, ManyProject } from "../../lib/contract";
+import type { Many, ManyPaper, ManyProject, SpaceLooked, SpaceSummary } from "../../lib/contract";
 import { DaemonError } from "../../lib/daemon";
 import { useMain } from "../../main/store";
 import { tidy } from "../../testing/tidy";
 import { t } from "../locale/t";
+import * as shell from "../../lib/windows";
 import { resetMany } from "./data";
 import { List, ManyPlace } from "./ManyPlace";
 import { ManyStart } from "./ManyStart";
+import { Prose } from "../../ui/Prose";
+import { Named } from "./named";
+import { lookedPanel } from "./panel";
+import { ageOf, groupOf } from "./Where";
 import { signOf, whatOf, whenOf } from "./words";
 
 vi.mock("../../lib/api");
+vi.mock("../../lib/windows", async (real) => ({ ...(await real<object>()), isTauri: vi.fn(() => false), takesDrops: vi.fn(() => false), pickFolder: vi.fn(), droppedFolder: vi.fn() }));
 vi.mock("../../lib/daemon", async (real) => (await import("../../testing/quiet")).quietDaemon(await real()));
 
 const project = (id: string, over: Partial<ManyProject> = {}): ManyProject => ({
@@ -79,6 +85,29 @@ describe("the folder", () => {
     expect(screen.getByLabelText<HTMLInputElement>("Folder your projects lie in").value).toBe("D:\\Nowhere");
   });
 
+  it("is chosen in the system's own dialog, let go of over the window, or the one their other projects lie in", async () => {
+    vi.mocked(shell.isTauri).mockReturnValue(true);
+    vi.mocked(shell.takesDrops).mockReturnValue(true);
+    await shown({ state: "none", projects: [], left: [], near: "D:\\Work\\Mine" });
+    vi.mocked(api.lookOverMany).mockRejectedValue(new DaemonError(400, "bad_request", "No."));
+    vi.mocked(shell.pickFolder).mockResolvedValueOnce(null).mockResolvedValueOnce("D:\\Chosen");
+    const place = screen.getByRole("button", { name: /^Choose the folder/ });
+    await press(place);
+    expect(api.lookOverMany).not.toHaveBeenCalled(); // closed without one
+    await press(place);
+    expect(api.lookOverMany).toHaveBeenLastCalledWith({ path: "D:\\Chosen" });
+    await press(screen.getByRole("button", { name: "Look in Mine" }));
+    expect(api.lookOverMany).toHaveBeenLastCalledWith({ path: "D:\\Work\\Mine" });
+    const drop = () => act(async () => void fireEvent.drop(place, { dataTransfer: { types: ["Files"], files: [] } }));
+    vi.mocked(shell.droppedFolder).mockResolvedValueOnce("D:\\Dropped").mockResolvedValueOnce(null);
+    await drop();
+    expect(api.lookOverMany).toHaveBeenLastCalledWith({ path: "D:\\Dropped" });
+    await drop();
+    expect(screen.getByText(/^That was no folder/)).toBeTruthy();
+    vi.mocked(shell.isTauri).mockReturnValue(false);
+    vi.mocked(shell.takesDrops).mockReturnValue(false);
+  });
+
   it("on the projects page leads to the list there is", async () => {
     answer(LIST);
     const navigate = vi.fn();
@@ -110,6 +139,18 @@ it("is read again while she looks, until the list is there", async () => {
   expect(api.many).toHaveBeenCalledTimes(2);
 });
 
+it("brings a forgotten list back with one press", async () => {
+  await shown({ state: "none", projects: [], left: [], away: true });
+  await press(screen.getByRole("button", { name: "Undo" }));
+  expect(api.changeMany).toHaveBeenCalledWith({ act: "back" });
+});
+
+it("takes in all that was made under another name of theirs", async () => {
+  await shown({ ...LIST, left: [{ kind: "others", n: 1, names: [{ folder: "old", name: "Old", by: "Night Owl" }] }] });
+  await press(screen.getByRole("button", { name: /^Night Owl was me/, hidden: true }));
+  expect(api.changeMany).toHaveBeenCalledWith({ act: "mine", folder: "old" });
+});
+
 describe("the list", () => {
   it("lays the projects out in three groups, and marks what is guessed", async () => {
     await shown();
@@ -121,10 +162,11 @@ describe("the list", () => {
     expect(screen.getByText("5 open")).toBeTruthy();
   });
 
-  it("offers nothing to go on with until something is there to go on to", async () => {
+  it("goes on with what is ticked", async () => {
     await shown();
-    expect(screen.queryByRole("button", { name: /^Look after/ })).toBeNull();
+    expect(screen.getByRole("button", { name: "Look after these 2" })).toBeTruthy();
     const onGo = vi.fn();
+    cleanup();
     render(<List many={LIST} refusal="" onOther={() => undefined} onGo={onGo} />);
     await press(screen.getByRole("button", { name: "Look after these 2" }));
     expect(onGo).toHaveBeenCalled();
@@ -212,5 +254,101 @@ describe("the words", () => {
     expect(whenOf(new Date(2026, 9, 15, 12).toISOString(), now)).toBe("Oct 15");
     expect(whenOf(new Date(2025, 9, 15, 12).toISOString(), now)).toBe("Oct 2025");
     expect(whenOf("no day", now)).toBe("");
+  });
+});
+
+const PAPER: ManyPaper = { n: 2, folder: "D:\\Work", engine: "Claude Code", model: "a-model", provider: "Anthropic", calls: 2, tokens: 8000, limits: [{ label: "5 hours", used_pct: 41.2 }] };
+const space = (name: string, looked?: Partial<SpaceLooked>): SpaceSummary =>
+  ({ id: `space_${name}`, name, hue: 1, phase: "active", used: "2026-12-20T10:00:00Z", updated: "2026-12-20T10:00:00Z", counts: { facts: 0, episodes: 0 }, ...(looked ? { looked: { folder: `D:\\Work\\${name}`, group: "going", by: "dates", last: "2026-12-28T10:00:00Z", unsaved: 0, listed: 0, versions: true, state: "read", ...looked } } : {}) }) as unknown as SpaceSummary;
+const READ = { stands: "Two chapters stand.", next: "Write the third.", read: "2026-12-27T10:00:00Z" };
+
+describe("the signature", () => {
+  it("says what she reads, where the words go and what it uses, before it is held", async () => {
+    vi.mocked(api.manyPaper).mockResolvedValue(PAPER);
+    await shown();
+    await press(screen.getByRole("button", { name: "Look after these 2" }));
+    expect(screen.getByText(/go to .*Anthropic/)).toBeTruthy();
+    expect(screen.getByText(/2.* short questions .*8,000/)).toBeTruthy();
+    expect(screen.getByText(/41.*% used/)).toBeTruthy();
+    expect(api.signMany).not.toHaveBeenCalled();
+    await press(screen.getByRole("button", { name: "Back to the list" }));
+    expect(group("Going on")).toBeTruthy();
+  });
+
+  it("says that no word leaves the computer only when none does", async () => {
+    vi.mocked(api.manyPaper).mockResolvedValue({ ...PAPER, provider: undefined });
+    await shown();
+    await press(screen.getByRole("button", { name: "Look after these 2" }));
+    expect(screen.getByText(/No word leaves it/)).toBeTruthy();
+    expect(screen.queryByText(/leave this computer/)).toBeNull();
+  });
+});
+
+describe("where was I", () => {
+  const asked = async (round: Many["round"], spaces: SpaceSummary[]) => {
+    useMain.setState({ spaces });
+    vi.mocked(api.steerMany).mockResolvedValue({ ...LIST, round });
+    await shown({ ...LIST, round });
+  };
+
+  it("shows every project where it belongs, with its sentence and its next step", async () => {
+    await asked({ state: "done", n: 3, done: 3 }, [space("Harbor", READ), space("Garden", { ...READ, group: "asleep" }), space("Attic", { state: "cannot", reason: { code: "many.unread", values: {} } })]);
+    expect(within(group("Going on")).getByText("Write the third.")).toBeTruthy();
+    expect(within(group("Asleep")).getByText("Two chapters stand.")).toBeTruthy();
+    expect(within(group("Going on")).getByText(t("codes.many.unread"))).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Stop here" })).toBeNull();
+  });
+
+  it("is stopped, goes on and is taken back with one press each", async () => {
+    await asked({ state: "running", n: 2, done: 1, now: "Harbor", undo: 2 }, [space("Harbor", { state: "reading" }), space("Garden", READ)]);
+    await press(screen.getByRole("button", { name: "Stop here" }));
+    expect(api.steerMany).toHaveBeenLastCalledWith({ act: "stop" });
+    await press(screen.getByRole("button", { name: /^Take all/ }));
+    expect(api.steerMany).toHaveBeenLastCalledWith({ act: "undo" });
+  });
+
+  it("says why she stopped, and offers a new folder quietly", async () => {
+    await asked({ state: "stopped", n: 2, done: 1, reason: { code: "many.engine", values: { reason: "Signed out." } }, offer: [{ folder: "delta", name: "Delta" }] }, [space("Harbor", READ)]);
+    expect(screen.getByText(/Signed out\./)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Go on" })).toBeTruthy();
+    await press(screen.getByRole("button", { name: "No" }));
+    expect(api.steerMany).toHaveBeenLastCalledWith({ act: "decline", folder: "delta" });
+  });
+
+  it("puts a project without a folder by when it was used", () => {
+    const now = Date.parse("2026-12-29T10:00:00Z");
+    expect(groupOf(space("Old"), now)).toBe("going");
+    expect(groupOf(space("Old"), now + 60 * 86_400_000)).toBe("asleep");
+  });
+
+  it("says when something happened after she read it", () => {
+    expect(ageOf(space("Harbor", READ))).toMatch(/something happened there since/);
+    expect(ageOf(space("Harbor", { ...READ, last: "2026-12-01T10:00:00Z" }))).not.toMatch(/since/);
+  });
+});
+
+describe("one she looks after", () => {
+  it("offers work only where the folder keeps versions, by the questions that exist", async () => {
+    vi.mocked(api.adoptFolder).mockResolvedValue({ buildup_id: "b1" } as never);
+    const view = render(<>{lookedPanel(space("Harbor", READ)).body}</>);
+    await press(screen.getByRole("button", { name: "Let her work in it" }));
+    expect(api.adoptFolder).toHaveBeenCalledWith({ path: "D:\\Work\\Harbor" });
+    view.rerender(<>{lookedPanel(space("Attic", { ...READ, versions: false })).body}</>);
+    expect(screen.queryByRole("button", { name: "Let her work in it" })).toBeNull();
+  });
+});
+
+describe("a name in her words", () => {
+  it("opens the project so named, and no other bold words do anything", async () => {
+    const navigate = vi.fn();
+    useMain.setState({ spaces: [space("Harbor", READ), space("Twin"), { ...space("Twin"), id: "space_two" }], navigate });
+    render(
+      <Named>
+        <Prose text={"**Harbor** is closest, then **Twin**, **soon**."} />
+      </Named>,
+    );
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+    await press(screen.getByRole("button", { name: "Harbor" }));
+    expect(navigate).toHaveBeenCalledWith(expect.objectContaining({ id: "space_Harbor" }));
   });
 });
