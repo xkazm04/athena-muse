@@ -362,16 +362,16 @@ program on a running app.
 
 **Use orders them, and only open ones count (ADR NEXT-ag).** A project says when it was last used
 (`used`: its last turn, or its last change if later; one grouped read for the whole list), so talking
-in it moves it, and Home, Projects and the bar go by that, in both windows as a turn ends. Projects puts
-what waits on the person first, then use; with more projects than Home lists it has a box that finds one
+in it moves it, and Home and the bar go by that, in both windows as a turn ends. Projects shows
+it as the brightness of a star; with more projects than Home lists it has a box that finds one
 by name or brief, ignoring case, accents and the written variants of Arabic letters. Closed projects
-are out of Home's and the bar's places, folded into one counted group on Projects, and still found. The
+are out of Home's and the bar's places, faint on Projects, and still found. The
 limit counts open projects only and is the usage setting `projects_max` (500 by default, 10 to 2,000),
 changed in Settings under Your data or by asking; a delivered project counts, since it can grow again.
 A project that came in from [the one list of folders](open-work.md#all-the-projects-at-once) says where it stands in place of
 its brief, goes by when something last happened in its folder until it is used here, and begins no work by itself.
 A refused "Work here" says why beside the button. A core fact is not accepted into a closed project.
-Code: `Spaces.stamp_used` and `full`, `places/Projects.tsx`, `shell/Bar.tsx`, `settings/data.tsx`. Tests:
-`tests/test_projects_used.py`, `places/home.test.tsx`, `shell/shell.test.tsx`, `settings/data.test.tsx`.
+Code: `Spaces.stamp_used` and `full`, `places/projects/`, `interview/Others.tsx`, `shell/Bar.tsx`, `settings/data.tsx`. Tests:
+`tests/test_projects_used.py`, `places/projects/*.test.ts*`, `interview/others.test.tsx`, `shell/shell.test.tsx`, `settings/data.test.tsx`.
 Not tried: a running app with a person's own hundreds; with 500 made ones, [scale.md](scale.md). Open: the memory place still offers a closed
 project as a destination, which the daemon then refuses.

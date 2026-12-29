@@ -12,7 +12,7 @@ from a turn that read outside words is kept only once signed),
 [ADR 0180](../adr/0180-once-a-day-she-tidies-her-own-memory.md) (what she tidies by herself once a day),
 [ADR 0187](../adr/0187-a-fact-is-found-in-other-words-than-it-was-said-in.md) (how a fact is found in other words, what stands under one that
 changed, what she asks once). Lumen's Memory place draws the
-reading, correcting and forgetting (`places/Memory.tsx`).
+reading, correcting and forgetting (`places/athena/`).
 
 ## What it does
 
