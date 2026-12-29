@@ -306,6 +306,8 @@ export const lab = {
   "lab.says.would.clash": "لن يعود هذان متوافقين: {names}.",
   "lab.says.would.again": "أعد النظر في {names}.",
   "lab.says.next": "سؤالها التالي",
+  "lab.says.place": "الموضع {nth} من {n}",
+  "lab.says.place.next": "الموضع التالي",
   "lab.says.list": { zero: "لا شيء في القائمة.", one: "تغيير واحد ينتظرك في القائمة.", two: "تغييران ينتظرانك في القائمة.", few: "{n} تغييرات تنتظرك في القائمة.", many: "{n} تغييرًا ينتظرك في القائمة.", other: "{n} تغيير ينتظرك في القائمة." },
   "lab.says.would.order": "يرتّب المجالات تحت جملة واحدة.",
   "lab.says.would.look": "يغيّر شكله.",

@@ -513,6 +513,65 @@ describe("her side of the map", () => {
     expect(row().textContent).not.toContain("New: Point of one.");
   });
 
+  it("what an answer brought in several places is gone through one after the other, never from further away than its names can be read", { timeout: 30_000 }, async () => {
+    const ask = askFor("one", design.areas[0]!.id);
+    const last = design.areas.at(-1)!.id;
+    // in the first and the last area, and more in each than fits beside the others
+    const adds = [design.areas[0]!.id, last].flatMap((area) => Array.from({ length: 9 }, (_, i) => ({ do: "point_add" as const, id: `p_${area}_${i}`, area, name: `Point ${i} of ${area}`, text: "Simulated." })));
+    ask.options[0]!.changes = adds;
+    d = new FakeLab({ ...design, asks: [ask, askFor("two", design.areas[1]!.id)] });
+    await opened();
+    // from the smallest view there is, where all of it would be in sight
+    await press("Everything");
+    await settled();
+    await press("Whole map");
+    await quiet(1500);
+    act(() => name(askTwig(ask)).focus());
+    await key("Enter");
+    await click(twig(askTwig(ask)).querySelector(".lm-mind-option")!);
+    await quiet(2600);
+    const nth = () => /Place (\d) of (\d)/.exec(row().textContent!)?.slice(1).map(Number);
+    const [, n] = nth()!;
+    expect(n).toBeGreaterThan(1);
+    const seen = new Set<string>();
+    const look = () => {
+      const [x, y, z] = [/translate\((-?[\d.]+)px, (-?[\d.]+)px\)/.exec(document.querySelector<HTMLElement>(".lm-cv__world")!.style.transform)!.slice(1).map(Number), plane()[2]!].flat() as [number, number, number];
+      expect(z).toBeGreaterThanOrEqual(0.73);
+      for (const { id } of adds) {
+        const [a, b] = spot(id);
+        const [left, top] = [x + a * z, y + b * z];
+        if (left >= 0 && left < 1000 && top >= 0 && top < 800) seen.add(id);
+      }
+    };
+    look();
+    expect(within(row()).queryByRole("button", { name: "Her next question" })).toBeNull();
+    for (let i = 2; i <= n!; i++) {
+      // the mouse and one key do the same
+      if (i % 2) await click(within(row()).getByRole("button", { name: "Next place" }));
+      else {
+        act(() => name(HEART).focus());
+        await key("n", { code: "KeyN" });
+      }
+      await quiet(1500);
+      expect(nth()).toEqual([i, n]);
+      look();
+    }
+    expect([...seen].sort()).toEqual(adds.map((a) => a.id).sort());
+    // all of it was seen: the same key goes on to what she asks next
+    act(() => name(HEART).focus());
+    await key("n", { code: "KeyN" });
+    expect(twig(askTwig(d.lab.asks[0]!)).hasAttribute("data-open")).toBe(true);
+    expect(nth()).toBeUndefined();
+  });
+
+  it("a button whose doing has a key on the map names it in its hint", async () => {
+    await opened();
+    act(() => useLead.getState().lead!.read(one));
+    await settled();
+    const hint = (name: string) => within(twig(one)).getByRole("button", { name }).title.replace(/[\u2066-\u2069]/g, "");
+    expect([hint("Change its words"), hint("Add to it")]).toEqual(["Change its words (F2)", "Add to it (Insert)"]);
+  });
+
   it("what happened stands over the map in whole words, and the line under it only counts what waits", async () => {
     await opened();
     const id = design.points[0]!.id;

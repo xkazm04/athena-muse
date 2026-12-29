@@ -4,11 +4,10 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Mapping
-from typing import Any, cast
+from typing import Any
 
 from athena.contracts import OwnFigureValue, OwnListed, OwnSet, PageRecord, Phrase
-from athena.own import rules
+from athena.own import rules, spoken
 
 log = logging.getLogger(__name__)
 
@@ -42,7 +41,11 @@ def figures(own: OwnSet, records: list[PageRecord], day: str) -> list[OwnFigureV
     known says why and has no value."""
     states = {f["key"]: f.get("states") for f in own["figures"]}
     out: list[OwnFigureValue] = []
-    for f in rules.figures(own, _rows(records), day).values():
+    now = rules.figures(own, _rows(records), day)
+    told = {r["key"]: r["fields"].get("value") for r in records if r["kind"] == "value"}
+    single = {f["key"]: f.get("value") for f in now.values() if f["of"] is None}
+    language = own.get("language", "")
+    for f in now.values():
         if "error" in f:  # refused before it is kept (`own/check.py`): nobody should ever see one
             log.warning("a figure of a project's own cannot be worked out")
         one: OwnFigureValue = {
@@ -64,6 +67,10 @@ def figures(own: OwnSet, records: list[PageRecord], day: str) -> list[OwnFigureV
             else:
                 one["why"] = why
         words = _worded(states[f["key"]], f.get("value"))
+        near = spoken.said(own, f["key"], told, {**single, f["key"]: f.get("value")})
+        if near:  # the exact one stays in `value`; whoever says it takes this one
+            one["said"] = {"n": near.n, "about": spoken.word(language) if near.about else ""}
+            words = words and spoken.put(words, "n", "{n}", near.about, language)
         if words:
             one["in_words"] = words
         out.append(one)
@@ -92,17 +99,6 @@ def lists(own: OwnSet, records: list[PageRecord], day: str) -> list[OwnListed]:
 def passed(own: OwnSet, records: list[PageRecord], day: str) -> list[str]:
     """ "kind:key" of the records whose day is behind them and that nobody was asked about yet."""
     return rules.passed(own, _rows(records), day)
-
-
-def stands(own: OwnSet, record: PageRecord, field: str, day: str) -> dict[str, Any]:
-    """How something that comes again stands on that day: `how` ("open", "away", "done", "over", "late",
-    "today", "moved" or "coming"), and `day`, `since`, `missed`, `instead`, `on` where they say something."""
-    fields = next((k["fields"] for k in own["kinds"] if k["key"] == record["kind"]), [])
-    found = next((f for f in fields if f["key"] == field and f["type"] == "rhythm"), None)
-    if found is None:
-        return {"how": "open"}
-    held = rules.stands(cast(Mapping[str, Any], found), rules.of_row(record), day)
-    return {"how": held.pop("state"), **held}
 
 
 def _rows(records: list[PageRecord]) -> list[dict[str, Any]]:

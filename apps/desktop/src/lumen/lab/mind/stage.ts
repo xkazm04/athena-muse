@@ -8,14 +8,12 @@ import { boxToScreen } from "../../canvas/camera";
 import type { Camera, Spot } from "../../canvas/types";
 import type { Laid, Placed, Sizes } from "./arrange";
 import { branchOf, tieOf, type Stood } from "./curve";
+import { FAR, MID, sizesFrom, type Size } from "./far";
 import { hidden, shown, type Folds } from "./folds";
 import { HEART, wayIn, type Tree } from "./tree";
 
 /** Ms in which the others make room. */
 export const MAKES_ROOM = 460;
-/** Nearer than these one sees the areas' names and branches only, or all but what lies furthest out. */
-export const FAR = 0.4;
-export const MID = 0.56;
 
 export interface Intent {
   /** It stays where it is on the screen. */
@@ -44,7 +42,6 @@ interface Drawn {
   grows: boolean;
 }
 
-export const lifted = (z: number) => ({ area: Math.max(1, Math.min(5.6, 0.56 / z)), heart: Math.max(1, Math.min(1.7, 0.45 / z)) });
 const thickAt = (z: number) => Math.max(1, Math.min(3, Math.round((6 * 0.62) / z) / 6));
 
 export function useDrawn(now: Drawn) {
@@ -101,14 +98,31 @@ export function useDrawn(now: Drawn) {
     },
     [stood],
   );
+  const lift = useRef<{ z: number; laid: Laid | null; by: Map<string, Size> }>({ z: 0, laid: null, by: new Map() });
   const looked = useCallback(() => {
     const [el, z] = [last.current.root.current, last.current.canvas.current?.camera().z ?? 1];
     if (!el) return;
     el.dataset.far = z < FAR ? "far" : z < MID ? "mid" : "";
-    const { area, heart } = lifted(z);
     const t = thickAt(z);
-    el.style.setProperty("--lm-mind-lift", area.toFixed(3));
-    el.style.setProperty("--lm-mind-heart", heart.toFixed(3));
+    const { laid, tree } = last.current;
+    // only another zoom or another arrangement draws the names from afar at another size
+    if (lift.current.z !== z || lift.current.laid !== laid) {
+      const had = lift.current.by;
+      const by = sizesFrom(z, laid, tree);
+      lift.current = { z, laid, by };
+      const names = new Map([...el.querySelectorAll<HTMLElement>('[data-twig]:is([data-kind="area"], [data-kind="heart"])')].map((e) => [e.dataset.twig!, e]));
+      for (const [id, n] of by) {
+        if (had.get(id)?.by === n.by && !had.get(id)!.turned === !n.turned) continue;
+        const name = names.get(id);
+        if (!name) {
+          by.delete(id);
+          continue;
+        }
+        name.style.setProperty("--lm-mind-lift", (n.by || 1).toFixed(3));
+        name.toggleAttribute("data-lost", !n.by);
+        name.toggleAttribute("data-turned", !!n.turned);
+      }
+    }
     el.style.setProperty("--lm-mind-thick", t.toFixed(3));
     if (t !== thick.current) {
       thick.current = t;
@@ -180,7 +194,11 @@ export function useDrawn(now: Drawn) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- when things stand otherwise, and not when something else is drawn
   }, [laid, waits]);
   // names and lines are new elements, or lie the other way round
-  useLayoutEffect(() => write(), [tree, folds, sizes, open, flip, write]);
+  useLayoutEffect(() => {
+    lift.current = { z: 0, laid: null, by: new Map() };
+    write();
+    looked();
+  }, [tree, folds, sizes, open, flip, write, looked]);
   useLayoutEffect(() => halt, [halt]);
 
   return useMemo(

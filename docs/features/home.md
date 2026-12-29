@@ -304,6 +304,12 @@ The days on the pages, measured on 29 December 2026 on one Windows computer with
 them with a page of a kept set (725 records). `GET /home` in the daemon took 7.3 to 7.5 ms before and 8.1 to 8.9 with
 them (medians of 59, three runs), and 26 to 36 ms when every page has to be worked out anew, as once a day.
 
+Over years of use, measured the same day with other work going on (a third of the processor and more was taken): the folder of
+`scripts/perf/probe.mjs --scale 500` with the same 20 pages, 526 projects. `GET /home` over the loopback took 190 ms
+before the days on the pages, 190 with them, and 200 since one rule says what is due (medians of 40 reads, the calmest of three
+rounds). In the daemon alone it was 169 to 171, 176 to 177 and 172 to 181 ms, and 211 to 213 with every page worked out anew.
+Without a page of hers the three do not differ beyond the noise. So her pages cost at most about 10 ms; the rest was there before.
+
 Measured on 27 December 2026 on one Windows computer (ARM64), on disk, in the three made-up folders below.
 
 | | First evening | A month | Three years |

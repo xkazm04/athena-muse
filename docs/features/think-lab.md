@@ -111,7 +111,9 @@ drawn as a dashed line while it is read. The map reaches from side to side of th
 **What is unfolded** (`mind/folds.ts`). "What carries it" shows of each area the two most rests on, "Main decisions" all that
 hang right on it, "Everything" the rest. "5 more" at a branch says how many are folded away, and unfolds it; the others make
 room in 460 ms while the pressed one stays where it is. It opens at 80 % or nearer. "Whole map" is the view from afar: the
-areas' names keep their size on the screen, the decisions leave. The small map shows where one is, and is gone when all is in sight,
+areas' names and the title keep their size on the screen as far as they find room, the decisions leave. Nothing lies on anything there
+(`mind/far.ts`): a name grows the other way or less, never under 12 px, and where even that has no room the area with the fewest
+decisions gives way. The small map shows where one is, and is gone when all is in sight,
 and while words lie under it.
 
 **What much rests on** (`carries` in `mind/tree.ts`, from `views/reach.ts`). What rests on a decision is counted near and far
@@ -165,7 +167,9 @@ so sides and distances are the same in every language, and words are turned back
   also the two of a pair that would no longer fit and what is to be looked at again. The line stays while the pointer is on its way
   to it (2.5 s) or on it, and after one went to a name in it, until another answer is meant.
 - **After an answer** the map goes to what it brought and stops there, lit; the line says what came, changed, went, clashes and is to
-  be looked at again. "Her next question" in it goes on, and nothing else does. An answer of that question which came to lie under a
+  be looked at again. It is never shown from further away than 73 %, where the smallest names have letters of 12 px. What does not
+  fit there is gone through place by place (`mind/places.ts`), first where most of what is new landed: "Place 1 of 3", "Next place" or
+  the key N, and a name in the line leads to its place too. Once the last was seen "Her next question", also N, goes on, and nothing else does. An answer of that question which came to lie under a
   resting hand is not pointed at until the hand moves.
 - **What happened** is said over the map in whole words, one thing at a time, with its own Undo. The line under the map only counts
   what waits, short and never cut; a screen reader is told the whole sentence.
@@ -174,7 +178,8 @@ so sides and distances are the same in every language, and words are turned back
   lies open shows its own list. "Keep all 17" stands by the title, away from the map's own buttons; what came under a resting pointer
   takes no press for 700 ms, there and in each row. What it did is said as "You kept 17 drafts." with one Undo.
 - **"Whole map"** is as large as all of it finds room between the words of the bars (`wholeOf` in `mind/clear.ts`), not between their
-  rows. A card that grew higher than the window is seen from a little further away, so its buttons stay in sight.
+  rows. Elsewhere the line over the map, however high, counts as the map's edge: what is gone to stands under it, and one is brought
+  aside, further away or a little nearer until as few names as can be run under it, the title and the areas last. A card that grew higher than the window is seen from a little further away, so its buttons stay in sight.
 - **Others may be asked** by the small button after the answers: what the strongest models of other makers would choose stands on
   the answers and beside the question, and the question stays the person's ([consult.md](consult.md)).
 - **Asked first**, each part has its own Take and Leave where it would stand. What has no place on the map is answered in the list.
@@ -402,6 +407,10 @@ them are each a change of its own, and "without" with a point's name takes that 
 - **The map tells the truth** (2026-12-29, simulated designs and engine, a real window over a real daemon): the 38 draft cards of the
   clinic at 1440x900 and the train at 1280x720 were gone through with the keyboard, none cut and none of the focus out of sight; "Whole
   map" at "What carries it" stands at 60 % and 52 % there. Tying, adding, rewording and taking back were done by keys in all four.
+- **An answer is seen near enough** (same day, same setup, 1440x900 and 1280x720): the first answer of the four designs came at 73 to 100 %,
+  in one to three places; before it was 23 to 88 %. "Whole map" at each depth, in both sizes and once in Arabic, had no name on another and
+  none under a bar (`lab_mind_look.mjs`), the smallest at 18 %. In the full window some decisions, and in the school at 1280x720 the
+  title, still run half under the line after an answer.
 - To let somebody try it: `node scripts/lab_table.mjs <clinic|bakery|train|school> <port> [mouse|keys]` puts one of the four
   invented designs on a table, over a real daemon on a throwaway folder and the scripted engine. Every act is one line of `curl`
   and answers with a picture of the window; `/end` writes how many acts each job took and ends what the table started. Each design
