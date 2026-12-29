@@ -77,6 +77,10 @@
   const sign = (sort) => { spare[sort] = spare.wish = ++presses; slipped = false; lastSign = nowMs(); send("press", { n: presses }); };
   const take = () => { const sort = leaving && spare.key ? "key" : spare.hand ? "hand" : "key", n = spare[sort]; spare[sort] = 0; return n; };
   const real = (e) => e.isTrusted || (trial !== "" && e.athenaTry === true);
+  // Somebody is here: a key, a press or a scroll in here is heard by nobody outside. Told once a minute at most, without which
+  // and where; what Athena does by herself at a quiet moment ends with it.
+  let toldHere = -1e9;
+  if (!trial) for (const type of ["keydown", "pointerdown", "wheel"]) addEventListener(type, (e) => { if (e.isTrusted && nowMs() - toldHere >= 60000) { toldHere = nowMs(); send("somebody"); } }, { capture: true, passive: true });
   // The keyboard is the page's once the person pressed on it or came to it with Tab, until they go to something of the window's. A letter that lands here without
   // that was meant for Athena's own box: it goes back there, and nothing on the page hears it.
   let invited = !framed || trial !== "";

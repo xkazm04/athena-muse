@@ -8,6 +8,7 @@ import { flushSync } from "react-dom";
 import * as api from "../../../lib/api";
 import { DaemonError } from "../../../lib/daemon";
 import type { OwnSet, PageActBody, PageActed, PageChange, PageRecord, PageShowBody, PageTakeBody, PageVersion, PageWord } from "../../../lib/contract";
+import { somebodyHere } from "../../../lib/present";
 import { semicolon } from "../../locale/format";
 import { t, useLocale } from "../../locale/t";
 import { refusal } from "../../locale/said";
@@ -214,6 +215,8 @@ export const Frame: FC<FrameProps> = (props) => {
       if (m.type === "stray") return keyboard.current?.stray(m.key);
       if (trial) return; // nothing that is done on a trial goes anywhere
       switch (m.type) {
+        case "somebody":
+          return somebodyHere();
         case "press":
           return presses.heard(m.n);
         case "act":

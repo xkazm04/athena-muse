@@ -28,7 +28,8 @@ export type Leaving =
 
 /** What a page may say. `id`: what an answer names. */
 export type Heard =
-  | { type: "alive" | "ready"; id: number }
+  /** `somebody`: a key, a press or a scroll of the person in there, once a minute at most and nothing about it. */
+  | { type: "alive" | "ready" | "somebody"; id: number }
   | { type: "error"; id: number; words: string }
   | { type: "unpressed"; id: number; of: string }
   | { type: "press"; id: number; n: number }
@@ -124,6 +125,7 @@ export function read(m: unknown): Heard | null {
   switch (m.type) {
     case "alive":
     case "ready":
+    case "somebody":
       return { type: m.type, id };
     case "error":
       return { type: "error", id, words: words(m.words, 300) };

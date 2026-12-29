@@ -72,6 +72,18 @@ const show = async (body = {}, page = { case: CASE, html: PAGE }) => {
 };
 const last = async (type) => (await w.heard(type)).at(-1);
 
+test("that somebody is in the page is told at once, once a minute at most, with nothing about it and never by the page's own code", async () => {
+  await show();
+  const before = (await w.heard("somebody")).length;
+  await w.inside(`dispatchEvent(new KeyboardEvent("keydown", { key: "a", bubbles: true })), dispatchEvent(new WheelEvent("wheel")), 1`);
+  await sleep(80);
+  assert.equal((await w.heard("somebody")).length, before);
+  await w.pressOn("#line", 60);
+  await w.key("s");
+  await sleep(80);
+  const said = (await w.heard("somebody")).slice(before);
+  assert.deepEqual(said.map((m) => Object.keys(m).sort()), [["id", "type"]]);
+});
 test("a page stands, knows its day and is drawn from what it may read", async () => {
   await show();
   assert.deepEqual(await w.inside(`[A.today, A.language, A.bridge, A.list("patient").length, A.get("patient", "eva").allergy, A.value("seats"), A.figure("room").value, document.getElementById("room").textContent]`), [DAY, "en", 1, 3, "penicillin", 2, -1, "1 short"]);

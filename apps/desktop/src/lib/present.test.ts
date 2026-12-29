@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { watchPresent } from "./present";
+import { somebodyHere, watchPresent } from "./present";
 
 const present = vi.hoisted(() => vi.fn());
 vi.mock("./api", () => ({ present }));
@@ -26,6 +26,12 @@ it("tells of the first touch at once and then once a minute at most", () => {
   expect(present).toHaveBeenCalledTimes(1); // nobody touched it: time alone tells nothing
   window.dispatchEvent(new Event("pointerdown"));
   expect(present).toHaveBeenCalledTimes(2);
+});
+
+it("counts a sign out of a page's frame with those of the window", () => {
+  somebodyHere();
+  key();
+  expect(present).toHaveBeenCalledTimes(1);
 });
 
 it("tells again with the next touch when the service was away, and nothing once it is ended", async () => {

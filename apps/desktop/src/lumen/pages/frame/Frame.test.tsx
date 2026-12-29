@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../../lib/api";
 import { DaemonError } from "../../../lib/daemon";
 import type { OwnSet, PageActed, PageVersion } from "../../../lib/contract";
+import { watchPresent } from "../../../lib/present";
 import { Frame, type FrameProps } from "./Frame";
 import type { Told } from "./line";
 
@@ -75,6 +76,15 @@ describe("the frame", () => {
     expect((await screen.findByRole("alert")).textContent).toContain("that version is gone");
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     await waitFor(() => expect(api.showPage).toHaveBeenCalledTimes(2));
+  });
+  it("passes on that somebody is in the page", async () => {
+    const present = vi.spyOn(api, "present").mockResolvedValue({ ok: true } as never);
+    const end = watchPresent();
+    const { say, view } = await open();
+    await say({ type: "somebody", words: "and what they typed" });
+    expect(present).toHaveBeenCalledExactlyOnceWith();
+    view.unmount();
+    end();
   });
   it("keeps one act for one press, with the version it was pressed on, and tells the page", async () => {
     const { props, press, say, answers } = await open();

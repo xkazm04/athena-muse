@@ -38,7 +38,8 @@ The page itself and how it comes about: [A page of her own](page-of-her-own.md).
   mouse over a page of another process. A page that was busy says it late and has the keyboard then, if nothing was done out here since.
 - **A page that hangs** (`alive.ts`) is opened again; the second time within ten minutes `onStuck` asks for the version before.
 - **A page that calls without a pause** is closed (`line.ts`: 400 messages a second on the line, or more than 3 past it) and opens
-  again only when the person asks. The line carries texts, and one over 1.5 million letters is not read.
+  again only when the person asks. The line carries texts, and one over 1.5 million letters is not read. Once a minute at most it also says that somebody
+  is in the page (`somebody`, without what was pressed or where), for what Athena does by herself ends when a person is there (ADR 0180).
 - **The window's own requests** (`pages::keep_in`): the app, its protocols and the service, nobody else. A new
   address the main window needs has to be named in `pages::ours`. The browser saves a blob of the window (`pages::saves`, used by
   `saveFile` in Settings) and nothing else.
