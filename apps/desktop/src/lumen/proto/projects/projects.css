@@ -1144,17 +1144,19 @@
 
 /* ================= the sky ================= */
 
-[data-lumen] .lm-pp-projects-two {
-  /* the light of the milky way: hers, over the deep colour of the window's own light */
+/* the light of the milky way: hers, over the deep colour of the window's own light */
+[data-lumen] .lm-pp[data-version="two"] {
   --lm-pp-night: color-mix(in oklab, var(--lm-mt-cool) 42%, var(--lm-a3));
+}
 
+[data-lumen] .lm-pp-projects-two {
   position: absolute;
   inset: 0;
   overflow: hidden;
 }
 
 /* there that light is warm, and a night is not */
-[data-lumen]:is([data-palette="pearl"], [data-palette="dune"]) .lm-pp-projects-two {
+[data-lumen]:is([data-palette="pearl"], [data-palette="dune"]) .lm-pp[data-version="two"] {
   --lm-pp-night: color-mix(in oklab, var(--lm-mt-cool) 72%, var(--lm-mt-bg));
 }
 
@@ -1184,9 +1186,16 @@
 [data-lumen] .lm-pp-projects-two__ground {
   position: absolute;
   inset: 0;
-  block-size: var(--lm-pp-sky-line);
   overflow: hidden;
   pointer-events: none;
+  clip-path: inset(0 0 calc(100% - var(--lm-pp-sky-line)) 0);
+  transition: opacity 0.6s;
+}
+
+/* behind the talk it is all round, and quieter: there are words to read */
+[data-lumen] [data-talks] > .lm-pp-projects-two__ground {
+  clip-path: none;
+  opacity: 0.6;
 }
 
 [data-lumen] .lm-pp-projects-two__ground > * {
@@ -2355,7 +2364,7 @@
     animation: none;
   }
 
-  [data-lumen] :is(.lm-pp-projects__all, .lm-pp-projects__deed, .lm-pp-projects__begin, .lm-pp-projects-one__strands :is(g, path), .lm-pp-projects-one__way, .lm-pp-projects-one__head, .lm-pp-projects-one__head > i, .lm-pp-projects-one__kind b, .lm-pp-projects-two__group, .lm-pp-projects-two__ground svg, .lm-pp-projects-two__lines :is(g, path), .lm-pp-projects-two__star, .lm-pp-projects-two__name, .lm-pp-projects-two__project) {
+  [data-lumen] :is(.lm-pp-projects__all, .lm-pp-projects__deed, .lm-pp-projects__begin, .lm-pp-projects-one__strands :is(g, path), .lm-pp-projects-one__way, .lm-pp-projects-one__head, .lm-pp-projects-one__head > i, .lm-pp-projects-one__kind b, .lm-pp-projects-two__group, .lm-pp-projects-two__ground, .lm-pp-projects-two__ground svg, .lm-pp-projects-two__lines :is(g, path), .lm-pp-projects-two__star, .lm-pp-projects-two__name, .lm-pp-projects-two__project) {
     transition: none;
   }
 }

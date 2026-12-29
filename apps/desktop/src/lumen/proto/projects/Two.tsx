@@ -4,7 +4,7 @@
 // say theirs when they are pointed at, reached with the arrows or looked for. Going nearer, a constellation takes the
 // window and says all of it; nearer still is one project, and the talk about it. She stands small under it.
 
-import { type CSSProperties, memo, type PointerEvent, useEffect, useMemo, useReducer, useRef, useState, type WheelEvent } from "react";
+import { type CSSProperties, forwardRef, memo, type PointerEvent, type RefObject, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type WheelEvent } from "react";
 import { localKey } from "../../../lib/local";
 import { Seat } from "../../her/Seat";
 import { useHer } from "../../her/store";
@@ -33,8 +33,8 @@ const REACH_PX = 24;
 const EDGE_PX = 50;
 /** While something is looked for, so many names stand on the sky at most. */
 const NAMES_MOST = 24;
-/** So many of those that wait say their name by themselves, the first ones of Home; the light of the others says that
- *  they wait, and their constellation names them when it is pointed at. */
+/** So many of those that wait say their name by themselves, the first ones of Home whose name lies on nothing; the light of
+ *  the others says that they wait, and they are named when they or their constellation are pointed at. */
 const SAID_MOST = 6;
 /** How much larger each depth of the ground is seen from near, and how far it goes with the hand, in px. */
 const NEARER = [1.04, 1.1, 1.2, 1.4];
@@ -65,31 +65,26 @@ function usePlaces(groups: readonly Group[]): Place[] {
 export default function Two() {
   useSeated();
   const [near, setNear] = useState<string | null>(null);
+  const night = useRef<HTMLDivElement>(null);
+  const ground = (board: Board) => (
+    <>
+      <Her board={board} />
+      <Night ref={night} w={board.w} h={board.h} near={near !== null} />
+    </>
+  );
   return (
-    <Portfolio version="two" follows ground={(board) => <Her board={board} />} back={() => setNear(null)}>
-      {(board) => <Sky board={board} near={near} onNear={setNear} />}
+    <Portfolio version="two" follows ground={ground} back={() => setNear(null)}>
+      {(board) => <Sky board={board} near={near} onNear={setNear} night={night} />}
     </Portfolio>
   );
 }
 
-function Her({ board: { all, w, h, opened, line } }: { board: Board }) {
+function Her({ board: { w, h, opened, line } }: { board: Board }) {
   const stand = useMemo(() => standFor(opened !== null, w, h, opened !== null && line ? line : undefined), [opened, w, h, line]);
-  return (
-    <>
-      <Seat id="home" stand={stand} />
-      {/* the night is there before the first project is */}
-      {all.length ? null : (
-        <div className="lm-pp-projects-two" aria-hidden="true" style={{ "--lm-pp-sky-line": `${lineOf(h)}px` } as CSSProperties}>
-          <div className="lm-pp-projects-two__ground">
-            <Ground w={w} h={h} near={false} />
-          </div>
-        </div>
-      )}
-    </>
-  );
+  return <Seat id="home" stand={stand} />;
 }
 
-function Sky({ board, near, onNear }: { board: Board; near: string | null; onNear: (name: string | null) => void }) {
+function Sky({ board, near, onNear, night }: { board: Board; near: string | null; onNear: (name: string | null) => void; night: RefObject<HTMLDivElement> }) {
   const { groups, w, h, mirror, lit } = board;
   const [letters, grew] = useReducer((n: number) => n + 1, 0);
   useEffect(() => onLetters(grew), []);
@@ -105,10 +100,14 @@ function Sky({ board, near, onNear }: { board: Board; near: string | null; onNea
   }, [waits, groups]);
   const parts = useMemo(() => {
     let named = 0;
-    return skyOf(groups, places, w, h, mirror, (i) => (lit ? (lit.has(i.id) && named++ < NAMES_MOST ? 0 : null) : (order.get(i.id) ?? null)));
+    return skyOf(groups, places, w, h, mirror, (i) => (lit ? (lit.has(i.id) && named++ < NAMES_MOST ? 0 : null) : (order.get(i.id) ?? null)), !!lit);
     // `letters`: the words' sizes hold them
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [groups, places, w, h, mirror, lit, order, letters]);
+  const later = useMemo(() => {
+    const all = parts.flatMap((p) => p.stars.flatMap((s) => (s.words ? [s.id] : [])));
+    return new Set(all.sort((a, b) => (order.get(a) ?? 0) - (order.get(b) ?? 0)).slice(SAID_MOST));
+  }, [parts, order]);
   const open = groups.find((g) => g.name === near);
   const far = open && parts.find((p) => p.name === open.name);
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -127,13 +126,20 @@ function Sky({ board, near, onNear }: { board: Board; near: string | null; onNea
   const dark = (group: Group) => !!lit && !group.items.some((i) => lit.has(i.id));
   const her = useHer((s) => s.her);
   // the ground leans with the hand, the nearer the further: it is the only thing that moves by itself here
-  const ground = useRef<HTMLDivElement>(null);
+  const lean = (name: string, value: string) => night.current?.style.setProperty(name, value);
   const look = (e: PointerEvent) => {
     field.onPointerMove(e);
-    ground.current?.style.setProperty("--lm-pp-lean-x", (0.5 - e.clientX / w).toFixed(3));
-    ground.current?.style.setProperty("--lm-pp-lean-y", (0.5 - e.clientY / h).toFixed(3));
+    lean("--lm-pp-lean-x", (0.5 - e.clientX / w).toFixed(3));
+    lean("--lm-pp-lean-y", (0.5 - e.clientY / h).toFixed(3));
     her?.look(over !== null || at !== null ? [e.clientX, e.clientY] : "you");
   };
+  // it comes nearer where the constellation is, and goes back from there
+  const [mx, my] = [middle?.x, middle?.y];
+  useLayoutEffect(() => {
+    if (mx === undefined) return;
+    lean("--lm-pp-to-x", `${mx}px`);
+    lean("--lm-pp-to-y", `${my}px`);
+  }, [mx, my]); // eslint-disable-line react-hooks/exhaustive-deps -- `night` is one element
   return (
     <div
       {...field}
@@ -150,9 +156,6 @@ function Sky({ board, near, onNear }: { board: Board; near: string | null; onNea
       }}
       style={{ "--lm-pp-sky-line": `${lineOf(h)}px` } as CSSProperties}
     >
-      <div ref={ground} className="lm-pp-projects-two__ground" aria-hidden="true" style={middle && ({ "--lm-pp-to-x": `${middle.x}px`, "--lm-pp-to-y": `${middle.y}px` } as CSSProperties)}>
-        <Ground w={w} h={h} near={!!close} />
-      </div>
       <svg className="lm-pp-projects-two__lines" aria-hidden="true">
         {parts.map((part) => (
           <Lines key={part.name} part={part} box={part === far && close ? close.box : middle ? away(part.box, middle) : part.box} near={part === far} gone={!!close && part !== far} dark={!close && dark(groups.find((g) => g.name === part.name)!)} seen={over === part.name || part === far} />
@@ -163,7 +166,7 @@ function Sky({ board, near, onNear }: { board: Board; near: string | null; onNea
         if (!part) return null;
         const is = part === far && close ? close : part;
         const gone = !!close && part !== far;
-        return <Constellation key={group.name} group={group} part={is} board={board} at={at} gone={gone} back={!close && (over !== null ? over !== group.name : dark(group))} hushed={(id) => !lit && over !== group.name && (order.get(id) ?? 0) >= SAID_MOST} from={gone ? middle : undefined} onNear={() => onNear(near === group.name ? null : group.name)} />;
+        return <Constellation key={group.name} group={group} part={is} board={board} at={at} gone={gone} back={!close && (over !== null ? over !== group.name : dark(group))} hushed={(id) => !lit && over !== group.name && later.has(id)} from={gone ? middle : undefined} onNear={() => onNear(near === group.name ? null : group.name)} />;
       })}
       {close ? <Leaders part={close} group={open!} at={at} /> : null}
       {close ? <Ways board={board} places={places} near={near!} onNear={onNear} /> : null}
@@ -177,19 +180,22 @@ const away = (box: Box, to: { x: number; y: number }): Box => {
   return { x: to.x + (box.x - to.x) * by, y: to.y + (box.y - to.y) * by, w: box.w * by, h: box.h * by };
 };
 
-const Ground = memo(function Ground({ w, h, near }: { w: number; h: number; near: boolean }) {
-  const depths = useMemo(() => groundOf(w, h), [w, h]);
-  return (
-    <>
-      <span className="lm-pp-projects-two__milk" />
-      {depths.map(({ px, light, path }, i) => (
-        <svg key={px} style={{ "--lm-pp-star": `${px}px`, "--lm-pp-shines": light, "--lm-pp-nearer": near ? NEARER[i] : 1, "--lm-pp-leans": `${LEANS[i]}px` } as CSSProperties}>
-          <path d={path} />
-        </svg>
-      ))}
-    </>
-  );
-});
+/** The night is there before the first project is, and behind the talk about one. */
+const Night = memo(
+  forwardRef<HTMLDivElement, { w: number; h: number; near: boolean }>(function Night({ w, h, near }, ref) {
+    const depths = useMemo(() => groundOf(w, h), [w, h]);
+    return (
+      <div ref={ref} className="lm-pp-projects-two__ground" aria-hidden="true" style={{ "--lm-pp-sky-line": `${lineOf(h)}px` } as CSSProperties}>
+        <span className="lm-pp-projects-two__milk" />
+        {depths.map(({ px, light, path }, i) => (
+          <svg key={px} style={{ "--lm-pp-star": `${px}px`, "--lm-pp-shines": light, "--lm-pp-nearer": near ? NEARER[i] : 1, "--lm-pp-leans": `${LEANS[i]}px` } as CSSProperties}>
+            <path d={path} />
+          </svg>
+        ))}
+      </div>
+    );
+  }),
+);
 
 /** The lines of a constellation, the small stars at the joints nobody has a project in, and the breath of the thing. */
 function Lines({ part, box, near, gone, dark, seen }: { part: Part; box: Box; near: boolean; gone: boolean; dark: boolean; seen: boolean }) {

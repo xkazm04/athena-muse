@@ -321,13 +321,28 @@ describe("a sky", () => {
     expect(talk()!.getAttribute("aria-label")).toBe("Allotment");
   });
 
-  it("says six of the names that wait, the first of Home; the others when their constellation is pointed at", async () => {
+  it("says six of the names that wait, the first of Home that lie on nothing; the others when their constellation is pointed at", async () => {
     const waiting = Array.from({ length: 9 }, (_, i) => one(`spc_w${i}`, `Wait ${i}`, { reading: reading({ category: `Kind ${i}` }), pending: pending(1) }));
     vi.mocked(api.home).mockResolvedValue(aHome({ waits: waiting.map((s) => wait({ kind: "card", space_id: s.id, ref: `crd_${s.id}`, title: "x" })).reverse() }));
     await page("two", waiting);
-    await waitFor(() => expect([...document.querySelectorAll<HTMLElement>("[data-hushed]")].map((x) => x.dataset.project).sort()).toEqual(["spc_w0", "spc_w1", "spc_w2"]));
-    await act(async () => void fireEvent.pointerMove(screen.getByRole("button", { name: "Kind 0, 1 project. Go nearer" })));
-    expect(project("spc_w0").dataset.hushed).toBeUndefined();
+    const ids = (sel: string) => [...document.querySelectorAll<HTMLElement>(sel)].map((x) => x.dataset.project!).sort();
+    // Home's first is the last one here
+    await waitFor(() => expect(ids("[data-named]:not([data-hushed])")).toHaveLength(6));
+    const [said, later] = [ids("[data-named]:not([data-hushed])"), ids("[data-hushed]")];
+    expect(later.length).toBeGreaterThan(0);
+    for (const id of later) expect(id < said[0]!).toBe(true);
+    await act(async () => void fireEvent.pointerMove(screen.getByRole("button", { name: `Kind ${later[0]!.slice(-1)}, 1 project. Go nearer` })));
+    expect(project(later[0]!).dataset.hushed).toBeUndefined();
+  });
+
+  it("has one night: before the first project, over all of them and behind the talk about one", async () => {
+    await page("two", []);
+    const night = document.querySelector(".lm-pp-projects-two__ground");
+    expect(night).not.toBeNull();
+    await act(async () => useMain.setState({ spaces: FEW }));
+    await click(project("spc_flat"));
+    expect(talk()).not.toBeNull();
+    expect(document.querySelector("[data-talks] > .lm-pp-projects-two__ground")).toBe(night);
   });
 
   it("keeps the place of a kind when others come and go", async () => {

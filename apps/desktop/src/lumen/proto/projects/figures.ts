@@ -2,6 +2,8 @@
 // their joints, and the breath of the thing itself, which is seen when one is pointed at. Pure data on a field of 120 by
 // 100. The first joints are the ones that carry the figure: they get their stars first.
 
+import { ringsOf, type Spot } from "./shape";
+
 export const FIELD = { w: 120, h: 100 } as const;
 
 interface Figure {
@@ -175,6 +177,8 @@ export interface Drawn {
   /** Its lines on FIELD, and the thing itself. */
   path: string;
   breath: string;
+  /** The outline of the thing, on a field of 1 by 1. */
+  rings: readonly (readonly Spot[])[];
 }
 
 function drawn({ joints, lines, breath }: Figure): Drawn {
@@ -186,6 +190,7 @@ function drawn({ joints, lines, breath }: Figure): Drawn {
     edges: ways.flatMap((w) => w.slice(1).map((to, i) => [w[i]!, to] as const)).sort((a, b) => far(b) - far(a)),
     path: ways.map((w) => `M${w.map((i) => at[i]!.join(" ")).join("L")}`).join(""),
     breath,
+    rings: ringsOf(breath).map((ring) => ring.map(([x, y]): Spot => [x / FIELD.w, y / FIELD.h])),
   };
 }
 const DRAWN = Object.fromEntries(FIGURE_NAMES.map((n) => [n, drawn(FIGURES[n])])) as Record<FigureName, Drawn>;
