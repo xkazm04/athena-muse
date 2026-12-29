@@ -22,22 +22,30 @@ interface Shown {
   /** What waits for another look, and what does not fit something else. */
   again: Again;
   clash: ReadonlyMap<string, readonly string[]>;
+  /** What its figures say of it, in their own words. */
+  sums?: ReadonlyMap<string, Sign>;
 }
+/** What is said in the same words of every one. */
+export type Said = Exclude<How, "past" | "unknown">;
 
-export function withHers(tree: Tree, { would, parts, again, clash }: Shown, say: (how: How, area?: string) => string): Hers {
+export function withHers(tree: Tree, { would, parts, again, clash, sums = new Map() }: Shown, say: (how: Said, area?: string) => string): Hers {
   const twigs = new Map(tree.twigs);
   const roots = [...tree.roots];
-  const sign = (id: string, how: How, area?: string): boolean => {
+  const sign = (id: string, how: Said, area?: string): boolean => {
     const t = twigs.get(id);
     if (t) twigs.set(id, { ...t, sign: { how, word: say(how, area) } });
     return !!t;
   };
+  // one word for each, the most pressing last: what is not known, another look, a limit passed, what does not fit
+  const figures = (how: How) => sums.forEach((s, id) => s.how === how && twigs.has(id) && twigs.set(id, { ...twigs.get(id)!, sign: s }));
+  figures("unknown");
   for (const id of again.keys()) sign(id, "again");
+  figures("past");
   for (const id of clash.keys()) sign(id, "clash");
   if (!would) return { tree: { ...tree, twigs }, touched: [], parts: 0 };
 
   const touched = new Set<string>();
-  const does = (id: string, how: How, area?: string) => void (sign(id, how, area) && touched.add(id));
+  const does = (id: string, how: Said, area?: string) => void (sign(id, how, area) && touched.add(id));
   for (const id of would.again) sign(id, "again");
   for (const l of [...would.links, ...would.unlinks]) does(l.point, "tied");
   for (const c of would.clashes) for (const id of [c.a, c.b]) does(id, "clash");

@@ -32,6 +32,8 @@ import { useWished } from "./obey";
 import { useLead, type Lead, type Near, type Whose } from "./lead";
 import { useNews } from "./news";
 import { NOTE, Note, Options, Pen, Picker, RestsOn, type Act, type Stopped, type Then, type Tied } from "./Note";
+import { signsOf } from "../facts";
+import { toQuestion } from "../HerTurn";
 import { didSay, shakenBy, wouldSay, type Words } from "./says";
 import { Lit } from "./Lit";
 import { FAR, drawnAt, sizesFrom } from "./far";
@@ -212,7 +214,9 @@ export function MindMap(props: MindMapProps) {
   const beside = useMemo(() => (ask && docked ? { ...ask, ask: t("lab.mind.asks.here") } : ask), [ask, docked, turn]);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- its words are said anew in another language
   const own = useMemo(() => sorted(treeOf(lab, beside, sides), (n) => t("lab.sort.count", { n }), t("lab.sort.places")), [lab, beside, sides, turn]);
-  const hers = useMemo(() => withHers(own, { would, parts, again, clash }, (how, area) => (how === "moves" ? t("lab.mind.is.moves", { area: isolated(area ?? "") }) : t(`lab.mind.is.${how}`))), [own, would, parts, again, clash]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- its words are said anew in another language
+  const sums = useMemo(() => signsOf(lab), [lab, turn]);
+  const hers = useMemo(() => withHers(own, { would, parts, again, clash, sums }, (how, area) => (how === "moves" ? t("lab.mind.is.moves", { area: isolated(area ?? "") }) : t(`lab.mind.is.${how}`))), [own, would, parts, again, clash, sums]);
   const { tree } = hers;
   // what an answer is about is seen, wherever it was folded away; that is not kept, unless the answer is given
   /** What she unfolded while she led: seen, and kept only once the person does something there. */
@@ -1268,7 +1272,7 @@ export function MindMap(props: MindMapProps) {
   const refused = useLab((s) => s.refused);
   const more = would && lost > 0 ? t(hers.parts ? "lab.says.lost" : "lab.says.list", { n: lost }) : "";
   /** What the last answer brought. A refusal of what came after it is said before it. */
-  const did = brought !== null && brought === lab.last?.n && !refused ? didSay(shakenBy(lab.last.changed, again), (id) => own.twigs.get(id)?.name ?? names.current.get(id)) : null;
+  const did = brought !== null && brought === lab.last?.n && !refused ? didSay(shakenBy(lab.last.changed, again), (id) => own.twigs.get(id)?.name ?? names.current.get(id), lab.last.ended) : null;
   const more_ = (did || offers) && places && places.seen.size < places.of.length;
   // first all it brought, then what she asks next: one key goes through both
   const goOn: Act[] = more_
@@ -1348,7 +1352,7 @@ export function MindMap(props: MindMapProps) {
     if (open?.id !== id) return undefined;
     const twig = tree.twigs.get(id)!;
     if (twig.kind === "ask" && ask) return <Options key={key} ask={ask} about={asksOf(lab.space_id, ask.id)} ground={ground} picked={picked} meant={meant} waits={busy} onOver={onOver} onPick={onPick} onOwn={onOwn} onLater={onLater} />;
-    if (open.as === "read") return <Note key={key} stop={stop_?.points.includes(id) ? stopped(stop_) : (wouldSayOf(id) ?? againOf(id))} name={twig.name} text={twig.text} carries={twig.kind === "one" || twig.kind === "sub" ? { all: twig.carries, near: twig.near } : undefined} on={tied(id, "point")} by={tied(id, "on")} against={against(id)} acts={actsOf(id).map((a) => ownAct(id, a))} onGo={visit} />;
+    if (open.as === "read") return <Note key={key} stop={stop_?.points.includes(id) ? stopped(stop_) : (wouldSayOf(id) ?? againOf(id))} name={twig.name} text={twig.text} point={lab.points.find((p) => p.id === id)} lab={lab} carries={twig.kind === "one" || twig.kind === "sub" ? { all: twig.carries, near: twig.near } : undefined} on={tied(id, "point")} by={tied(id, "on")} against={against(id)} acts={actsOf(id).map((a) => ownAct(id, a))} onGo={visit} />;
     if (open.as === "tie") return <Picker key={key} what="tie" name={twig.name} find={fitsFor(id)} onPick={(on) => restsOn(id, on)} onLeave={() => leave()} />;
     if (open.as === "into") return <Picker key={key} what="into" name={twig.name} find={areasFor(id)} onPick={(area) => (turnTo({ id, as: "read" }, true), (wants.current = id), movesTo(id, area, true))} onLeave={() => leave()} />;
     if (open.as === "drop") return <RestsOn key={key} name={tree.twigs.get(open.of)?.name ?? ""} onYes={areTied(open.of, id) ? undefined : () => restsOn(open.of, id)} onNo={() => leave()} />;
@@ -1413,7 +1417,7 @@ export function MindMap(props: MindMapProps) {
       if (kind !== "area") theirs(id);
       if (open?.as === "tie" && isDecision(id)) return id === open.id ? undefined : restsOn(open.id, id);
       // her panel has it, with all its answers
-      if (kind === "ask" && docked) return document.querySelector<HTMLElement>(".lm-lab-panel .lm-dc-q__ask")?.focus({ preventScroll: true });
+      if (kind === "ask" && docked) return toQuestion();
       if (open?.as === "into" && kind === "area") {
         const of = open.id;
         turnTo({ id: of, as: "read" }, true);

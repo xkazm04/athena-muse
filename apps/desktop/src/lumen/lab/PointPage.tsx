@@ -4,6 +4,7 @@
 import { Fragment, useMemo, useState, type KeyboardEvent, type ReactNode } from "react";
 import type { Lab, LabChange, LabLink, LabOrigin, LabRound } from "../../lib/contract";
 import { t, type MessageKey } from "../locale/t";
+import { Facts } from "./Account";
 import type { Room } from "./fit";
 import { areaOf, homeOf, ideaOf, nameOf, pointOf, tiesOf, viewOf, type Marks } from "./model";
 import { AREA_STEPS, Page, readingIn } from "./Page";
@@ -163,6 +164,7 @@ export function PointPage({ lab, id, marks, room, turn, onInto, onOut, outWords,
               {point.text}
             </p>
           )}
+          <Facts lab={lab} point={point} />
           {clashes.map((c) => {
             const other = c.a === id ? c.b : c.a;
             return (
@@ -175,7 +177,7 @@ export function PointPage({ lab, id, marks, room, turn, onInto, onOut, outWords,
           {point.like ? <p className="lm-lab-one__like">{t("lab.like", { like: point.like })}</p> : null}
           <p className="lm-lab-one__from">
             {draft ? <span className="lm-lab-tag">{t("lab.draft")}</span> : null}
-            {t(FROM[point.origin])}
+            {t(point.fact ? (point.origin === "person" ? "lab.fact.person" : "lab.fact.is") : FROM[point.origin])}
           </p>
           {point.sources?.length ? (
             <div className="lm-lab-one__sources">

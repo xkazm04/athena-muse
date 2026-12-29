@@ -1,7 +1,7 @@
 // What Think lab says about a lab in the reader's language: what she is on, what a round changed, what
 // belongs to a point, and a mark in words for whoever does not see it. Names are the design's own.
 
-import type { Lab, LabChange, LabChanged, LabDoing, LabHeld, LabRound, LabTool, LabToolName, LabTrouble, LabWhat } from "../../lib/contract";
+import type { Lab, LabChange, LabDoing, LabHeld, LabRound, LabTool, LabToolName, LabTrouble, LabWhat } from "../../lib/contract";
 import { andList } from "../locale/format";
 import { said } from "../locale/said";
 import { isolated, t, type MessageKey } from "../locale/t";
@@ -22,12 +22,12 @@ const named = (lab: Lab, ids: readonly string[]) => ids.flatMap((id) => nameOf(l
 /** "Take out", with how many rest on it, right on it and in the end. */
 export const takeOutWords = (near: number, all: number): string => t(!near ? "lab.map.out" : all > near ? "lab.map.out.far" : "lab.map.out.near", { n: near, all });
 
-/** What she is on, in a sentence. */
-export function doingWords(lab: Lab, d: LabDoing): string {
+/** What she is on, in a sentence. `talks`: what she writes is no question but her next turn. */
+export function doingWords(lab: Lab, d: LabDoing, talks = false): string {
   const about = d.about;
   switch (d.what) {
     case "asks":
-      return t(lab.areas.length || lab.asks.length ? "lab.doing.asks" : "lab.doing.first");
+      return t(talks ? "lab.doing.answer" : lab.areas.length || lab.asks.length ? "lab.doing.asks" : "lab.doing.first");
     case "drafts":
       return about ? t("lab.doing.drafts.about", { about }) : t("lab.doing.drafts");
     case "words":
@@ -92,9 +92,11 @@ const ORDER: readonly LabWhat[] = ["clash", "new", "changed", "shaken", "kept", 
 /** What a step back did, in its own words: nothing in it is new. */
 const BACK: Partial<Record<LabWhat, MessageKey>> = { new: "lab.back.new", changed: "lab.back.changed", out: "lab.back.out" };
 
+const pairIs = (e: { a: string; b: string }, c: { a: string; b: string }): boolean => (e.a === c.a && e.b === c.b) || (e.a === c.b && e.b === c.a);
+
 /** What a round changed, with names: one line, heard once after it. `before`, the lab it was made on, still
  *  names what the round took away for good and says what a shaken point rested on. "" when that is not known. */
-export function roundWords(lab: Lab, { changed, source }: { changed: readonly LabChanged[]; source: LabRound["source"] }, before?: Lab): string {
+export function roundWords(lab: Lab, { changed, source, ended = [] }: Pick<LabRound, "changed" | "source" | "ended">, before?: Lab): string {
   const name = (id: string) => nameOf(lab, id) ?? (before && nameOf(before, id)) ?? [];
   const lines = ORDER.flatMap((what) => {
     const ids = changed.filter((c) => c.what === what).map((c) => c.id);
@@ -111,13 +113,26 @@ export function roundWords(lab: Lab, { changed, source }: { changed: readonly La
   if (before && (!before.order !== !lab.order || (!lines.length && JSON.stringify(before.order) !== JSON.stringify(lab.order)))) lines.push(t(lab.order ? "lab.round.order" : "lab.round.order.back"));
   if (before && before.look !== lab.look) lines.push(t(lab.look ? "lab.round.look" : "lab.round.look.back"));
   // a clash that is gone is news: it was the one thing in the design that could not stay
-  const settled = (before?.clashes ?? []).filter((c) => !lab.clashes.some((d) => d.id === c.id));
+  const settled = (before?.clashes ?? []).filter((c) => !lab.clashes.some((d) => d.id === c.id) && !ended.some((e) => pairIs(e, c)));
   const over = settled.flatMap((c): [string, string][] => {
     const [a, b] = [name(c.a), name(c.b)];
     return typeof a === "string" && typeof b === "string" ? [[a, b]] : [];
   });
+  for (const e of ended) {
+    const pair = [name(e.a), name(e.b)].flat();
+    // what settled it is hers to say, and stands under the names it is about
+    if (pair.length === 2) lines.push([HAND.settled([[pair[0]!, pair[1]!]]), source === "undo" ? "" : e.why].filter(Boolean).join(" "));
+  }
   if (over.length) lines.push(HAND.settled(over));
   return lines.length ? lines.join(" ") : before ? t("lab.round.none") : "";
+}
+
+/** What the person's words brought to the map after her answer; "" when there is nothing to say of it. */
+export function putWords(lab: Lab, round: LabRound, before?: Lab): string {
+  const dropped = round.dropped ? t("lab.dropped", { n: round.dropped }) : "";
+  // asked first, she offers it: it is on the map once they say yes
+  const what = round.changed.length || round.ended?.length ? t("lab.put", { what: roundWords(lab, round, before) }) : lab.offer ? t("lab.offer.ready", { n: lab.offer.parts.length }) : "";
+  return [what, dropped].filter(Boolean).join(" ");
 }
 
 /** What she looked up because the person asked, before what she says of it. */

@@ -37,6 +37,12 @@ const LINES: readonly { given: Given; of: string; least: number }[] = [
 export type Opened = "told" | "ask";
 const stepsWith = (opened: string | undefined): readonly (readonly Given[])[] => (opened === "told" ? [[]] : opened === "ask" ? [ONE_LINE] : STEPS);
 
+/** Nothing gives way: what has no room scrolls. */
+export function staysWhole(body: HTMLElement): void {
+  delete body.dataset.less;
+  for (const el of body.querySelectorAll<HTMLElement>("[data-more-of]")) el.hidden = true;
+}
+
 const cut = (el: Element) => el.scrollHeight > el.clientHeight + 1;
 
 /** Sets the body of the panel to the first step at which all of it stands in its place, the last one when none
