@@ -566,3 +566,33 @@ same day, **simulated**: bakery and train again, the lab only, against the chat'
 - An earlier walk the same day, before she went over the design in a call of its own, had 2 / 4 lines left over, the same
   19 facts, and at the train one reader would rather have had the lab's paper. One walk each: such differences can be chance.
 - These two problems were read while the lab was mended. The four sealed ones were not walked.
+
+**The check after her answer went ahead of the map,** same day, **simulated**: the two again, one new walk of the lab with
+one page at the end (`--kept split`), and the same walk with that page written once more after its instruction was mended
+(`--kept page`). The chat's papers are again those of the first round. Marks as the first reader / the second gave them.
+
+| Bakery and train together | Lab that talks, before | Now | The page written again | Chat |
+| --- | --- | --- | --- | --- |
+| Facts told, of 22 | 19 | 18 | the same walk | 17 |
+| - that stand in the paper | not compared | 12 | 16 | 17 |
+| Minutes on the way, est. | 116 | 93 | | 94 |
+| - of them waiting, seconds | 1,244 | 413 | | 421 |
+| Words of the papers | 13,180 | 1,875 | 1,902 | 2,382 |
+| Contradictions noticed, of 6 | 5 / 5 | 4 / 5 | 5 / 5 | 5 / 5 |
+| Lines left over after the turn | 0 / 0 | 0 / 0 | 0 / 0 | 1 / 0 |
+| Pairs of lines that cannot both hold | 2 / 3 | 0 / 0 | 0 / 0 | 0 / 0 |
+| Assumptions named, of 10 | 4 / 4 | 3 / 2 | 2 / 2 | 5 / 4 |
+| The expert's points, of 20, partly = 0.5 | 9.5 / 10 | 7.5 / 8.5 | 7.5 / 9 | 7 / 7 |
+| A day, a sum with its limit, what would prove it wrong, of 6 | 5 / 4 | 6 / 6 | 6 / 6 | 5 / 6 |
+| Pairs: easier to act on, of 4 readings | 0, chat 4 | 0, chat 3, 1 tie | 0, chat 2, 2 ties | |
+| Pairs: would rather have, of 4 readings | 0, chat 4 | 1, chat 2, 1 tie | 0, chat 2, 2 ties | |
+
+- **Level with the chat, and no win.** It takes as long, more is told, nothing contradicts itself, and one can act on the
+  page. No reading of the page as it is now would rather have it.
+- **Behind on what is taken for granted.** The chat says more often what the person never looked at. That is the talk, not the page.
+- The page was mended on these very two talks and judged by the same readers. It holds more of what was told; that readers
+  like it better is not shown (the train went up, the bakery down).
+- The chat was read again: its marks differ from the table above by the chance of one reading.
+- The bakery stopped on turn 8 on a mistake of the lab (an idea taken in words whose point no longer fitted) and went on
+  from there once that was mended.
+- The four sealed problems are still sealed: the plan opens them after a win.

@@ -57,3 +57,6 @@ be general while the facts are missing. And a map of many true lines did not say
   chat 17), nothing left over, the expert's points ahead of the chat. But 116 minutes against 94, papers more than five
   times as long, and no reader would rather have the lab's. One page at the end, fewer drafts, an answer that does not
   wait for its changes, and clashes that close when they are settled are missing. It ships when a walk with them wins.
+- The second check, with all of that: level with the chat and no win. 93 minutes against 94, 18 facts told against 17, no
+  line against another, a page of about 950 words. Of four readings none would rather have the page as it is now, two
+  the chat's, two were ties. She names fewer things that are taken for granted (2 of 10, the chat 4 to 5).

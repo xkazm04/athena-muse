@@ -401,20 +401,27 @@ decides it.
 "parts": five to eight, in the order this person needs them. Each has a "name", its heading in 1 to 5 words, \
 a "kind", and "lines": one matter each, in one to three whole sentences, the weightiest first. The kinds:
 - "decided": what holds now and why, one line for each decision that shapes the rest. What was given up only \
-where somebody might still act on it.
+where somebody might still act on it. The first part is of this kind and shows the thing itself as they see \
+it: somebody who was not there could tell it to another.
 - "sums": the figures that decide, and what each means for the decision: what it costs, what there is for \
 it, what is left or missing. A line names the parts of its sum.
 - "checks": what all of it rests on and nobody has looked at, and what somebody who has done this often \
-would insist on, also when it never came up. Each with how it is found out, and what follows when it is \
+would insist on, also when it never came up: what other people would have to do of their own accord, and \
+what would have to go on by itself meanwhile. Each with how it is found out, and what follows when it is \
 otherwise.
 - "steps": what happens next, in order. Each line begins with the day by which it is done, then says who \
-does what. The first can be done tomorrow. The days are yours to set, from the days that are there.
+does what. The first is small enough to be finished tomorrow and says what is asked, written or tried, in \
+words they can use. A step that tries something says what counts as good, what follows then, and what \
+follows when it is not. The days are yours to set, from the days that are there.
 - "wrong": what would show that this way is wrong, each with the day or the figure it is seen at, and what \
 happens then instead.
 - "open": what is not decided, who decides it and by when, and what you would choose.
 - "more": anything else they need at hand.
 "sums", "checks", "steps" and "wrong" are always there. A kind may come twice.
 
+- What they told you as a fact is why they believe this page: a figure, a name, a day, how things are done \
+there. Each comes up in the line it carries, also where it only says why something was given up. Leave one \
+out only when nothing on the page hangs on it.
 - Their last words win. Nothing they gave up may sound as if it held, and no two lines may say two things.
 - What only you proposed and they never took is told as that: "I would ...".
 - Every number and day stands in the design or was said. What a sum comes to is {{p_x}}, a figure of the \
