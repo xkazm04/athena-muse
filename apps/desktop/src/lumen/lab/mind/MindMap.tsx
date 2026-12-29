@@ -145,7 +145,7 @@ export interface MindMapProps {
 }
 
 /** tie: what it rests on is chosen. drop: `of` was let go on it, and whether that rests on it is asked. */
-type Open = { id: string; as: "read" | "words" | "new" | "tie" } | { id: string; as: "drop"; of: string };
+type Open = { id: string; as: "read" | "words" | "new" | "tie" | "into" } | { id: string; as: "drop"; of: string };
 /** A pen over the map: at this place of the window, null where the words under the map are; and where on the map what is
  *  written there is to stand. */
 interface Jot {
@@ -271,6 +271,8 @@ export function MindMap(props: MindMapProps) {
     const left = id ? new Set([...led].filter((k) => !wayIn(tree, id).includes(k) && !(shut && wayIn(tree, k).includes(id)))) : new Set<string>();
     if (left.size !== led.size) setLed(left);
     if (!sameFolds(to, kept)) onFolds(to);
+    // whether the map is laid out anew for it
+    return left.size !== led.size || !sameFolds(to, kept);
   }, [onFolds]);
   const [trail, setTrail] = useState<readonly Stand<Open>[]>([]);
   const trailed = useRef(trail);
@@ -557,14 +559,14 @@ export function MindMap(props: MindMapProps) {
       turnTo({ id: came.id, as: "new" }, true);
       typed.current = had || typed.current;
       setNib((n) => n + 1);
-      return keepFolds(openTo(tree, mine(came.id), [came.id]).folds, came.id);
+      return void keepFolds(openTo(tree, mine(came.id), [came.id]).folds, came.id);
     }
     if (came.pen) {
       setSpoken(new Set(wrote.current.filter((id) => tree.twigs.has(id))));
       const seen = openTo(tree, mine(came.id), [came.id]).folds;
       if (jots.current) {
         if (came.at) onStand(new Map([[came.id, came.at]]));
-        return keepFolds(seen, came.id);
+        return void keepFolds(seen, came.id);
       }
       const pen = now.current.open?.id;
       // no further than both are seen: what one writes in, and what came of it
@@ -574,20 +576,31 @@ export function MindMap(props: MindMapProps) {
         const to = box ? bring(seen, view, wholeIn(seen, view, box), PAD) : seen;
         return to === c ? null : to;
       } });
-      return keepFolds(seen, came.id);
+      return void keepFolds(seen, came.id);
     }
     if (came.read) return goTo(came.id);
     // moved by hand, it is followed to where it stands now, and lit there
-    map.next({ to: came.id, fly: goes(came.id) });
-    wants.current = came.id;
+    leaves();
     setSpoken(new Set([came.id]));
-    keepFolds(openTo(tree, mine(came.id), [came.id]).folds, came.id);
-  }, [came, tree, goTo, goes, keepFolds, map, mine, turnTo, onStand]);
+    if (keepFolds(openTo(tree, mine(came.id), [came.id]).folds, came.id) || !now.current.laid.at.has(came.id)) {
+      map.next({ to: came.id, fly: goes(came.id) });
+      wants.current = came.id;
+      return;
+    }
+    // it stands there already: nothing is laid out that a flight could wait for
+    map.take();
+    const to = goes(came.id)!(now.current.laid, canvas.current!.camera());
+    if (to) canvas.current!.fly(to);
+    setCursor(came.id);
+    wants.current = came.id;
+  }, [came, tree, goTo, goes, keepFolds, leaves, map, mine, turnTo, onStand]);
   /** The pen is put down: the keyboard is on what was written last, where that is in sight. */
-  const ends = () => {
+  const ends = (goes_on = false) => {
     const [last, from, to] = [wrote.current[wrote.current.length - 1], open?.id, jot?.focus];
     turnTo(null);
     if (last && tree.twigs.has(last) && (!jot || sees(last))) return go(last);
+    // what belongs nowhere yet may stand out of sight: one who has written it all is taken there, and Back is where they were
+    if (last && tree.twigs.has(last) && goes_on) return setCame({ id: last, read: false });
     if (from) nameOf(from)?.focus({ preventScroll: true });
     else if (to instanceof HTMLElement && to.isConnected) to.focus({ preventScroll: true });
   };
@@ -599,7 +612,7 @@ export function MindMap(props: MindMapProps) {
     const up = twig && twig.kind !== "heart" ? twig.up : null;
     const turns = (id: string) => (turnTo({ id, as: "new" }), true);
     if (!words) {
-      if (then === "beside") return ends(), true;
+      if (then === "beside") return ends(true), true;
       const last = then === "out" ? up : wrote.current[wrote.current.length - 1];
       return !!last && tree.twigs.has(last) && turns(last);
     }
@@ -687,7 +700,18 @@ export function MindMap(props: MindMapProps) {
   const tie = (id: string) => {
     if (turnTo({ id, as: "tie" })) wants.current = id;
   };
+  /** The area it belongs in is to be chosen. */
+  const choosesArea = (id: string) => {
+    if (turnTo({ id, as: "into" })) wants.current = id;
+  };
   const movesTo = (id: string, area: string, read: boolean) => void onInto(id, area).then((done) => done && setCame({ id, read }));
+  const areasFor = (id: string) => (typed: string) => {
+    const words = typed.trim().toLocaleLowerCase();
+    const all = tree.areas.map((a) => tree.twigs.get(a)!).filter((a) => a.id !== tree.twigs.get(id)!.area && a.sign?.how !== "comes" && a.id !== LAB_LOOSE);
+    // one beginning with it comes before one that only has it somewhere
+    const at = (a: { name: string }) => a.name.toLocaleLowerCase().indexOf(words);
+    return { fits: all.filter((a) => at(a) >= 0).sort((a, b) => (words ? +(at(a) > 0) - +(at(b) > 0) : 0)).map((a) => ({ id: a.id, name: a.name })), tied: [] };
+  };
   const fitsFor = (id: string) => (typed: string) => {
     const all = findIn(tree, typed).filter((x) => x !== id && isDecision(x)).map((x) => ({ id: x, name: tree.twigs.get(x)!.name }));
     return { fits: all.filter((x) => !areTied(id, x.id)).slice(0, OFFERED), tied: all.filter((x) => areTied(id, x.id)) };
@@ -715,6 +739,12 @@ export function MindMap(props: MindMapProps) {
     if (!finding || !hits.length) return;
     const n = finding.at ? hits.indexOf(finding.at) : by > 0 ? -1 : 0;
     const id = hits[(n + by + hits.length) % hits.length]!;
+    // the only one that fits, and one stands at it: it is read
+    if (id === finding.at) {
+      setFinding(null);
+      push(finding.from);
+      return goTo(id);
+    }
     setFinding({ ...finding, at: id });
     // the way to it is unfolded, and one goes there
     const to = openTo(tree, mine(id), [id]);
@@ -731,6 +761,8 @@ export function MindMap(props: MindMapProps) {
     if (finding.from && (finding.at || finding.from.open)) return goBack(finding.from);
     if (finding.focus instanceof HTMLElement && finding.focus.isConnected) finding.focus.focus({ preventScroll: true });
   };
+  const leavesFind = useRef(() => undefined as void);
+  leavesFind.current = () => found(false);
   const finds = useRef(find);
   finds.current = find;
   useEffect(() => {
@@ -754,8 +786,8 @@ export function MindMap(props: MindMapProps) {
       goTo(id);
       return true;
     };
-    useWalking.setState({ card });
-    return () => useWalking.setState({ card: null });
+    useWalking.setState({ card, see: (id) => shown_.current([id]) });
+    return () => useWalking.setState({ card: null, see: null });
   }, [stand, push, goTo]);
 
   // ---------- what waits, one after the other ----------
@@ -821,7 +853,7 @@ export function MindMap(props: MindMapProps) {
     if (which === "drafts") return [{ word: t("lab.says.walk.keep"), first: true, act: () => onKeep(s.id, true) }, { word: t("lab.says.walk.leave"), act: () => onKeep(s.id, false) }, change(id, t("lab.map.rewrite")), next];
     if (which === "again") return [{ word: t("lab.says.walk.holds"), first: true, act: () => onHolds([s.id]) }, change(id, t("lab.says.walk.change")), next];
     if (which === "ideas") return [{ word: t("lab.idea.take"), first: true, act: () => onIdea(id, true) }, { word: t("lab.idea.refuse"), act: () => onIdea(id, false) }, { word: t("lab.map.about"), act: () => onAbout(id) }, next];
-    if (which === "loose") return [{ word: t("lab.mind.tie"), first: true, act: () => tie(id) }, change(id, t("lab.map.rewrite")), { word: t("lab.mind.addOn"), key: "Insert", act: () => turnTo({ id, as: "new" }) }, { word: outWord(id), act: () => onOut(id) }, next];
+    if (which === "loose") return [{ word: t("lab.mind.tie"), key: "R", first: true, act: () => tie(id) }, change(id, t("lab.map.rewrite")), { word: t("lab.mind.addOn"), key: "Insert", act: () => turnTo({ id, as: "new" }) }, { word: outWord(id), act: () => onOut(id) }, next];
     const other = s.points.find((p) => p !== id)!;
     const askHer = () => {
       endOf("");
@@ -932,10 +964,11 @@ export function MindMap(props: MindMapProps) {
     // the way back as everywhere else; the window itself would leave the project
     const key = (e: globalThis.KeyboardEvent) => {
       if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.key !== (flip ? "ArrowRight" : "ArrowLeft")) return;
-      if (document.activeElement?.closest("input, textarea, [contenteditable]")) return;
+      const field = document.activeElement?.closest("input, textarea, [contenteditable]");
+      if (field && !field.closest(".lm-mind-find")) return;
       e.preventDefault();
       e.stopPropagation();
-      if (!e.repeat) backs.current();
+      if (!e.repeat) (field ? leavesFind : backs).current();
     };
     window.addEventListener("keydown", key, true);
     return () => window.removeEventListener("keydown", key, true);
@@ -1281,8 +1314,8 @@ export function MindMap(props: MindMapProps) {
       { word: t("lab.map.about"), act: () => onAbout(id) },
       { word: t("lab.map.rewrite"), key: "F2", act: () => goTo(id, "words") },
       { word: t("lab.mind.addOn"), key: "Insert", act: () => turnTo({ id, as: "new" }) },
-      { word: t("lab.mind.tie"), act: () => tie(id) },
-      ...(others.length ? [{ word: t("lab.map.move"), of: others.map((a) => ({ word: a.name, act: () => movesTo(id, a.id, true) })) }] : []),
+      { word: t("lab.mind.tie"), key: "R", act: () => tie(id) },
+      ...(others.length ? [{ word: t("lab.map.move"), key: "M", act: () => choosesArea(id) }] : []),
       ...(twig.draft ? [] : [{ word: outWord(id), act: () => onOut(id) }]),
     ];
   };
@@ -1309,7 +1342,8 @@ export function MindMap(props: MindMapProps) {
     const twig = tree.twigs.get(id)!;
     if (twig.kind === "ask" && ask) return <Options key={key} ask={ask} about={asksOf(lab.space_id, ask.id)} ground={ground} picked={picked} meant={meant} waits={busy} onOver={onOver} onPick={onPick} onOwn={onOwn} onLater={onLater} />;
     if (open.as === "read") return <Note key={key} stop={stop_?.points.includes(id) ? stopped(stop_) : (wouldSayOf(id) ?? againOf(id))} name={twig.name} text={twig.text} carries={twig.kind === "one" || twig.kind === "sub" ? { all: twig.carries, near: twig.near } : undefined} on={tied(id, "point")} by={tied(id, "on")} against={against(id)} acts={actsOf(id).map((a) => ownAct(id, a))} onGo={visit} />;
-    if (open.as === "tie") return <Picker key={key} name={twig.name} find={fitsFor(id)} onPick={(on) => restsOn(id, on)} onLeave={() => leave()} />;
+    if (open.as === "tie") return <Picker key={key} what="tie" name={twig.name} find={fitsFor(id)} onPick={(on) => restsOn(id, on)} onLeave={() => leave()} />;
+    if (open.as === "into") return <Picker key={key} what="into" name={twig.name} find={areasFor(id)} onPick={(area) => (turnTo({ id, as: "read" }, true), (wants.current = id), movesTo(id, area, true))} onLeave={() => leave()} />;
     if (open.as === "drop") return <RestsOn key={key} name={tree.twigs.get(open.of)?.name ?? ""} onYes={areTied(open.of, id) ? undefined : () => restsOn(open.of, id)} onNo={() => leave()} />;
     return (
       <Pen
@@ -1333,7 +1367,7 @@ export function MindMap(props: MindMapProps) {
   };
   const leave = () => {
     const id = open?.as === "drop" ? open.of : open?.id;
-    const to: Open | null = (open?.as === "words" && tree.twigs.get(open.id)!.kind !== "area") || open?.as === "tie" ? { id: open!.id, as: "read" } : null;
+    const to: Open | null = (open?.as === "words" && tree.twigs.get(open.id)!.kind !== "area") || open?.as === "tie" || open?.as === "into" ? { id: open!.id, as: "read" } : null;
     turnTo(to);
     if (id) stays_on(id);
   };
@@ -1373,6 +1407,11 @@ export function MindMap(props: MindMapProps) {
       if (open?.as === "tie" && isDecision(id)) return id === open.id ? undefined : restsOn(open.id, id);
       // her panel has it, with all its answers
       if (kind === "ask" && docked) return document.querySelector<HTMLElement>(".lm-lab-panel .lm-dc-q__ask")?.focus({ preventScroll: true });
+      if (open?.as === "into" && kind === "area") {
+        const of = open.id;
+        turnTo({ id: of, as: "read" }, true);
+        return tree.twigs.get(of)!.area === id ? undefined : movesTo(of, id, true);
+      }
       if (kind === "heart") sees_all();
       else if (kind === "area") unfold(id);
       else {
@@ -1554,6 +1593,10 @@ export function MindMap(props: MindMapProps) {
     } else if (e.key === "Insert" && twig.kind !== "ask" && twig.kind !== "idea" && twig.sign?.how !== "comes") {
       used();
       turnTo({ id: stop, as: "new" });
+    } else if ((e.code === "KeyR" || e.code === "KeyM") && !e.shiftKey && isDecision(stop)) {
+      used();
+      if (e.code === "KeyR") tie(stop);
+      else choosesArea(stop);
     } else if (e.key === "1") {
       used();
       sees_all();
@@ -1563,7 +1606,7 @@ export function MindMap(props: MindMapProps) {
   // ---------- drawn ----------
   const lit = useMemo(() => {
     // while another is chosen or asked about, all of them can be read
-    if (!read || open?.as === "tie") return null;
+    if (!read || open?.as === "tie" || open?.as === "into") return null;
     const on = new Set([read, ...tree.ties.flatMap((x) => (x.from === read ? [x.to] : x.to === read ? [x.from] : []))]);
     for (const id of [...on]) for (const up of wayIn(tree, id)) on.add(up);
     for (const k of [...tree.twigs.get(read)!.kids, ...(stop_?.points ?? [])]) for (const up of wayIn(tree, k)) on.add(up);

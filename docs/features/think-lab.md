@@ -134,10 +134,11 @@ such end. The row lives as long as the window shows the design.
 | Press an area's name, or "5 more" | its branch unfolds, or folds |
 | Drag a name | the branch goes there with all that hangs on it; let go on another area's name it belongs there |
 | Let go on another decision | it goes back, and there it is asked whether it rests on that one; with Alt it is tied at once |
-| "Rests on ..." on a card | what it rests on is pressed on the map, or its name is typed; arrows choose, Enter ties |
+| "Rests on ..." on a card, or R | what it rests on is pressed on the map, or its name is typed; arrows choose, Enter ties |
+| "Move to another area" on a card, or M | the area is pressed on the map, or in the list, or its name is typed |
 | "Add to it", or Insert | a new thought on that branch; from the middle a new area. Enter keeps it and opens the next one beside it, Tab one under it, Shift+Tab one level out; Enter with nothing written ends it |
 | "Write a thought", or W; double click on empty ground | a thought that belongs nowhere yet |
-| "Find", or Ctrl+F | what fits stays lit; Enter unfolds the way to the next one and goes there, "Stay here" ends the search on it, Escape gives the view back; whoever is taken elsewhere has ended it, so nothing they came for is dim |
+| "Find", or Ctrl+F | what fits stays lit; Enter unfolds the way to the next one and goes there, and reads it where it is the only one; "Stay here" ends the search on it, Escape gives the view back; whoever is taken elsewhere has ended it, so nothing they came for is dim |
 | "Back", or Alt+Left (where one reads from right to left Alt+Right), or Escape with nothing open | to where one was before one was taken elsewhere: the same place at the same size with the same card |
 | Arrows, Enter, Space, F2, Escape | along the branches as they lie on the screen, read, unfold, other words, close; Shift with an arrow moves |
 
@@ -159,8 +160,10 @@ it counts neither as an area nor as tied to nothing. It stands last, says how ma
 "Ask Athena for places": her answer is an offer in parts, also where she does things at once. Written on empty ground, a thought
 stands where it was written (`isFree` in `mind/tree.ts`): its place is reckoned from the middle, and nothing else moves it.
 
-**Writing on and on** (`write` in `mind/MindMap.tsx`). The field is empty again at once and nobody waits for the daemon: where the next
-one goes is worked out from the answer to the one before. The map moves as far as the field and the new name are both seen.
+**Writing on and on** (`write` in `mind/MindMap.tsx`). Whoever has written it all is taken to the last of it where it stands out
+of sight, and under the map "5 not sorted" leads there again. The field is empty again at once and nobody waits for the daemon:
+where the next one goes is worked out from the answer to the one before. The map moves as far as the field and the new name are
+both seen.
 
 **The keyboard stays with the thought**: after Keep, Escape, an answer on a card, Undo, a closed list or a move to another area it is on
 that name, or on what it hung on where it is gone.

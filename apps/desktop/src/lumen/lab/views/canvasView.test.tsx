@@ -491,6 +491,65 @@ describe("what is tied to nothing", () => {
     expect(vi.mocked(api.handInLab).mock.calls.at(-1)![1].changes).toEqual([{ do: "hold", id: link.point }]);
   });
 
+  it("five thoughts are written, one tied, one changed and one moved in 21 acts of the keyboard", { timeout: 40_000 }, async () => {
+    await opened();
+    act(() => name(HEART).focus());
+    let acts = 0;
+    const k = async (of: string, code = "") => (acts++, await key(of, { code }));
+    const types = async (words: string) => {
+      acts++;
+      await act(async () => void fireEvent.change(document.activeElement!, { target: { value: words } }));
+    };
+    const made = () => d.lab.points.filter((p) => /^Thought/.test(p.name));
+    await k("w", "KeyW");
+    for (const n of [1, 2, 3, 4, 5]) {
+      await types(`Thought ${n}`);
+      await k("Enter");
+    }
+    await k("Enter");
+    expect(made().map((p) => p.name)).toEqual([1, 2, 3, 4, 5].map((n) => `Thought ${n}`));
+    const last = made().at(-1)!.id;
+    // one who has written it all is taken there, and can go back
+    await waitFor(() => expect(document.activeElement).toBe(name(last)));
+    expect(document.querySelector("[data-back]")!.getAttribute("aria-disabled")).toBeNull();
+    expect(screen.getByRole("button", { name: /Not sorted yet, 5/, hidden: false })).toBeTruthy();
+    await k("F2");
+    await types("Thought 5, changed");
+    await k("Enter");
+    await k("r", "KeyR");
+    await types(design.points[0]!.name);
+    await k("Enter");
+    await waitFor(() => expect(d.lab.links).toContainEqual(expect.objectContaining({ point: last, on: one })));
+    await settled();
+    await k("m", "KeyM");
+    await types(design.areas[1]!.name.slice(0, 5));
+    await k("Enter");
+    await waitFor(() => expect(d.lab.points.find((p) => p.id === last)).toMatchObject({ name: "Thought 5, changed", area: design.areas[1]!.id }));
+    expect(acts).toBe(21);
+  });
+
+  it("the only one that fits is read with one more Enter, and the way back leads out of the search", async () => {
+    await opened();
+    act(() => name(HEART).focus());
+    await key("f", { ctrlKey: true });
+    const field = () => document.querySelector<HTMLInputElement>(".lm-mind-find input");
+    const finds = () => act(async () => void fireEvent.change(field()!, { target: { value: design.points[0]!.name } }));
+    await finds();
+    await key("Enter");
+    await key("Enter");
+    await settled();
+    expect([field(), twig(one).hasAttribute("data-open")]).toEqual([null, true]);
+    await key("ArrowLeft", { altKey: true });
+    await settled();
+    expect(twig(one).hasAttribute("data-open")).toBe(false);
+    await key("f", { ctrlKey: true });
+    await finds();
+    await key("Enter");
+    await key("ArrowLeft", { altKey: true });
+    await settled();
+    expect([field(), twig(one).hasAttribute("data-open")]).toEqual([null, false]);
+  });
+
   it("the ideas are counted with what waits and gone through, and a name that carries nothing says so when it is pointed at", async () => {
     const idea = { id: "i_boat", name: "A second boat", text: "For storms.", state: "open" as const, changes: [], touches: [one] };
     d = new FakeLab({ ...design, ideas: [idea] });

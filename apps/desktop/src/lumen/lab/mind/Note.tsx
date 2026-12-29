@@ -225,16 +225,25 @@ export function Pen({ old, label, apart, typed, refused, nib = 0, onKeep, onLeav
 
 interface PickerProps {
   name: string;
+  /** What it rests on, or the area it belongs in. */
+  what: "tie" | "into";
   /** What fits the words typed, and of that what is tied to it already. */
   find: (typed: string) => { fits: readonly Tied[]; tied: readonly Tied[] };
   onPick: (id: string) => void;
   onLeave: () => void;
 }
-/** What it rests on is chosen: on the map, or here by typing its name. */
-export function Picker({ name, find, onPick, onLeave }: PickerProps) {
+const PICKS = {
+  tie: { of: "lab.mind.tie.of", how: "lab.mind.tie.how", field: "lab.mind.tie.field" },
+  into: { of: "lab.mind.into.of", how: "lab.mind.into.how", field: "lab.mind.into.field" },
+} as const satisfies Record<string, Record<string, MessageKey>>;
+/** What it rests on, or its area, is chosen: on the map, or here by typing its name. */
+export function Picker({ name, what, find, onPick, onLeave }: PickerProps) {
   const [typed, setTyped] = useState("");
   const [at, setAt] = useState(0);
   const list = useId();
+  const says = PICKS[what];
+  // the list came under a hand that lay still
+  const meant = useSettled(name);
   const { fits, tied } = find(typed);
   const now = Math.min(at, fits.length - 1);
   const keys = (e: KeyboardEvent) => {
@@ -249,9 +258,9 @@ export function Picker({ name, find, onPick, onLeave }: PickerProps) {
     e.preventDefault();
   };
   return (
-    <div className="lm-mind-note" data-panel="" role="group" aria-label={t("lab.mind.tie.of", { name: isolated(name) })} onKeyDown={keys}>
+    <div className="lm-mind-note" data-panel="" role="group" aria-label={t(says.of, { name: isolated(name) })} onKeyDown={keys}>
       <Rolls>
-        <p>{t("lab.mind.tie.how")}</p>
+        <p>{t(says.how)}</p>
         <input
           type="text"
           dir="auto"
@@ -260,18 +269,18 @@ export function Picker({ name, find, onPick, onLeave }: PickerProps) {
           aria-expanded={fits.length > 0}
           aria-controls={list}
           aria-activedescendant={fits[now] ? `${list}-${now}` : undefined}
-          aria-label={t("lab.mind.tie.field")}
-          placeholder={t("lab.mind.tie.field")}
+          aria-label={t(says.field)}
+          placeholder={t(says.field)}
           value={typed}
           onChange={(e) => {
             setTyped(e.target.value);
             setAt(0);
           }}
         />
-        <ul id={list} role="listbox" aria-label={t("lab.mind.tie.of", { name: isolated(name) })}>
+        <ul id={list} role="listbox" aria-label={t(says.of, { name: isolated(name) })}>
           {fits.map((o, i) => (
             <li key={o.id} id={`${list}-${i}`} role="option" aria-selected={i === now}>
-              <button type="button" tabIndex={-1} dir="auto" onClick={() => onPick(o.id)}>
+              <button type="button" tabIndex={-1} dir="auto" onClick={(e) => meant(e) && onPick(o.id)}>
                 {o.name}
               </button>
             </li>

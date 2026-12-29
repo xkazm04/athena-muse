@@ -4,9 +4,10 @@
 
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import type { Lab } from "../../lib/contract";
+import { LAB_LOOSE, type Lab } from "../../lib/contract";
 import { t } from "../locale/t";
 import { CutText } from "../shell/parts";
+import { useWalking } from "./mind/walk";
 import type { Marks } from "./model";
 import { useAttention } from "./views/attention";
 import { doingWords, tiesWords } from "./words";
@@ -72,6 +73,7 @@ const PARTS = 18;
 
 export function Foot({ lab, marks, offered, pointed, empty, quiet, onDrafts, held, onHold, again = 0, loose = 0, onList, onOut, said, pill, view, plain }: FootProps) {
   const drafts = marks.drafts.size;
+  const sorts = lab.points.filter((p) => p.area === LAB_LOOSE).length;
   const ideas = lab.ideas.filter((i) => i.state === "open").length;
   const above = useAttention((s) => s.news);
   const news = said !== undefined ? said : lab.doing.length && !empty ? <Said text={doingWords(lab, lab.doing[0]!)} /> : null;
@@ -105,7 +107,7 @@ export function Foot({ lab, marks, offered, pointed, empty, quiet, onDrafts, hel
     const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(look);
     for (const e of [foot, ...foot.children]) ro?.observe(e);
     return () => ro?.disconnect();
-  }, [plain, drafts, again, loose, ideas, lab.clashes.length, lab.out.length, pill, onList]);
+  }, [plain, drafts, again, loose, sorts, ideas, lab.clashes.length, lab.out.length, pill, onList]);
   return (
     <div ref={el} data-two={two || undefined} className={`lm-lab-foot${plain ? " lm-mind-words" : ""}`} data-plain={plain || undefined}>
       <div className="lm-lab-foot__now">
@@ -130,6 +132,11 @@ export function Foot({ lab, marks, offered, pointed, empty, quiet, onDrafts, hel
         {onList && loose ? (
           <button type="button" className="lm-lab-foot__drafts" onClick={() => onList("loose")}>
             <Waits plain={plain} full={t("lab.loose", { n: loose })} />
+          </button>
+        ) : null}
+        {onList && sorts ? (
+          <button type="button" className="lm-lab-foot__drafts" onClick={() => useWalking.getState().see?.(LAB_LOOSE)}>
+            <Waits plain={plain} full={t("lab.sort.count", { n: sorts })} short={t("lab.wait.sort", { n: sorts })} />
           </button>
         ) : null}
         {onList && ideas ? (
