@@ -34,6 +34,76 @@ With an engine in the cloud, what she read is sent to it; the panel says so befo
 It is fenced as data (`taint.FENCES`), the call offers no tools, and its answer is a roadmap the person
 reads and signs.
 
+## All the projects at once
+
+[ADR 0189](../adr/0189-all-the-persons-projects-come-in-through-one-list-they-check.md), `athena.many`, `lumen/many`.
+
+**All your projects at once** on the projects page asks where they lie: the folder is chosen in the system's dialog, let
+go of over the window (Windows), typed, or, with one press, the one their other projects lie in (`POST /many {path}`).
+Then the list opens (`#projects/all`). She looks one level down, and one further where a folder only holds others, with
+code and no model. The reader above reads the documents, under the same never-read rules; of all other files only name,
+size and day are seen. Nothing is written there, no program a folder's settings name is started, and a folder whose name
+says it holds keys or passwords is not opened.
+
+| Group | When | Ticked |
+| --- | --- | --- |
+| Going on | something happened in the last 45 days | yes |
+| Asleep | nothing did | no |
+| Probably finished | its description, the name of its last version or its newest file says so, and 14 quiet days | no |
+
+Each project has a name in words, one line (from its README, else what its files are), the day something last happened,
+and how much is open (files changed since its last version, and what its own documents list as to do). Parts that belong
+together by their names stand as one, marked as a guess. One press moves a project to another group, renames it, joins it
+to another or leaves it out (`POST /many/change`), and this stays when the same folder is looked at again. **Left out**
+says how many and why: copies, copies for safety, somebody else's, put there once, what programs keep, nothing to read,
+empty, leading elsewhere, never opened, not looked at in time. What was made under another name says which, and **That
+was me** takes in all that was made under it. A forgotten list comes back with **Undo** until the app is closed.
+
+The list is shown after at most 50 seconds, with what was not reached named. On forty invented projects
+(`tests/many_kit.py`), one of them with 20,000 files, the look takes about one second and 37 fall into the group their
+story says. The three missed: a garden that sleeps for the winter, and two that ended without a sign.
+
+**One signature** (`GET /many/paper`, `POST /many/sign`, held to sign) takes in what is ticked. The paper says what she
+may read and what never, which engine reads it and to whom the words go when they leave the computer, how many questions
+that is, about how many tokens (est.) and how much of each limit of the plan is used now, that she writes nothing there
+and begins no work. How she may work in a project is not agreed by it: **Let her work in it**, on the project, asks the
+questions below in that same project, and is there only where the folder keeps versions.
+
+**Then she reads them** (`many/round.py`), the liveliest first, one call each on the smaller model of the engine from
+Settings: parts of the documents, the notes of the last 15 versions or the names of the last files, fenced and with keys
+blacked out (`many/ask.py`). It gives one sentence on where it stands and one next step, in words without git. *Stop here* and
+*Go on* go on where it was, and so does a start after she was closed. At the plan's limits she waits and looks again every
+minute. An engine that refuses twice in a row stops the round with its reason. One she could not read says why, and can be
+read again.
+
+**Where was I?** (`#projects/all`) shows every project, going on, asleep or finished, with that sentence, the next step, when
+something last happened and when she read it. When the window comes to the front, and at most every ten minutes, code looks at
+the folders again (`many/fresh.py`, `POST /many/fresh`): one that woke is going on, one that was quiet for 45 days is asleep, and
+no model is asked. What the person said of a group stands until the folder says otherwise. A new folder beside the others
+is offered once.
+
+**The days somebody worked there** (`many/days.py`, table `many_days`) come with it: from the person's own versions of the
+last five years, or from the dates of the files where there are none, days and counts only. They are read during the look and
+when a folder changed, and kept, so *Everything* on [Home](home.md) draws its hills without opening a folder. The table goes
+with the project and stays out of the export. An asleep project that was busy (two days or more) in the same month of two
+years, with three months of rest before it, and that did not miss the last time, says "comes again in March"; it stays
+asleep. Where something was done on three days or more since she read it, its row offers *Read it again*. For a month long
+ago the talk has `since` and `until` on `all_projects`. A folder without versions knows only the last change of each file.
+
+**What the names show** (`many/series.py`, `many/inventory.py`, table `many_inventory`, [ADR
+0191](../adr/0191-names-in-a-folder-say-what-is-not-there-and-never-what-is-missing.md)): on the project's own place, in two lines
+at most and only when there is something to say. "Invoices: no file for June and November", "Chapter: 4 and 7 not changed since
+May", "Chapter: the last is 11", or a day of the next 30 its own README names. It is code: it reads names and days, opens nothing
+new, and in doubt says nothing. The talk gets all of it. On the twelve folders of `tests/series_kit.py`, made to fool it, it says
+the 22 things a person would and nothing else (at first 21 of them, and 2 wrong ones); on twelve more it had not been tuned on
+12 of 15 with 2 wrong, and 15 of 16 with 1 wrong after the mends.
+
+**Taken back:** until the end of the day one press takes all of it back, but for what was used since. One project alone is
+erased like any other. Nothing in a folder is touched by any of it.
+
+In [the talk](partner.md) she answers over all of them with `all_projects`; a project's name in bold in her words opens it.
+Tests: `tests/test_many.py`, `tests/test_many_round.py`, `tests/test_many_days.py`, `tests/test_many_inventory.py`, `lumen/many/many.test.tsx`.
+
 ## The onboarding
 
 A build-up (`buildup/adopt.py`), one question at a time, each answered already from what she read: what the
@@ -614,7 +684,7 @@ check** is [ADR 0105](../adr/0105-a-new-projects-own-tests-are-its-check.md).
 ## Not tried, not built
 
 - A real engine's onboarding (its one call and repair are tested on a fake).
-- A native folder picker.
+- A native folder picker for one folder; the list of all projects has one.
 - A folder without a history of versions is still refused when it is adopted; she makes one only for an idea.
 - Look draws a page without its program. Going back does not set the roadmap's goals back.
 - Changing the folder of an adopted project, or adopting a folder into a project that exists.

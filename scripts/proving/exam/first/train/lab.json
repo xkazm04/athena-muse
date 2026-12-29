@@ -1,0 +1,2050 @@
+{
+ "id": "train",
+ "side": "lab",
+ "turns": [
+  {
+   "who": "person",
+   "turn": 0,
+   "text": "I want to make a game about a night train. Every passenger boards with a secret, and what you write in the logbook at night changes what happens the next night. It should be quiet, something you play in bed.",
+   "way": "own",
+   "told": []
+  },
+  {
+   "who": "partner",
+   "turn": 1,
+   "text": "When you write in the logbook at night, how does it change what happens the next night?\nYou said that what you write in the logbook changes the next night, and what the player does, and what a secret is worth, both hang on how that works.\n- People on the train read it and react: Every entry has consequences between people, so you weigh whom to expose or protect; it costs many written reactions for each passenger.\n- What you write becomes true: The logbook gets a quiet magic and you shape people's lives with a sentence; it costs the detective side, since no truth stays fixed.\n- Only what you write down is remembered: The game becomes a gentle choice of what to save and what to let go; it costs you some stories, because no one can keep them all.\nI would take \"Only what you write down is remembered\". Choosing three things to keep is a small, calm act that suits playing in bed, and it makes both writing and not writing change the next night.",
+   "kind": "choice"
+  },
+  {
+   "who": "person",
+   "turn": 1,
+   "text": "Maybe what you write down is what stays. In my grandfather's logbook there's the weather, the delay and one sentence about each passenger, never more than one, and I see the next night growing out of that sentence, your own words, not three things picked. What you don't write isn't lost because of you, she just keeps it to herself.",
+   "way": "own",
+   "told": [
+    "F9"
+   ],
+   "asked": "When you write in the logbook at night, how does it change what happens the next night?"
+  },
+  {
+   "who": "partner",
+   "turn": 1,
+   "text": "The logbook now keeps one sentence per passenger in the player's own words, and leaving something out is never a fault. It follows that the game has to understand any sentence a player writes, because the next night grows out of it.\nOn the map: What you write down is what stays; One sentence about each passenger; You write it in your own words; The next night grows from your words; What you leave out, she keeps."
+  },
+  {
+   "who": "person",
+   "turn": 2,
+   "text": "You are the night attendant, the one with the keys and the tea. You go through the train and look after people. You can't lose. Nobody ever leaves the train because of you, and nothing is ever your fault. You write in your own words, whatever you like, real sentences. No list to choose from. I can draw twelve passengers, not one more.",
+   "way": "rules",
+   "told": []
+  },
+  {
+   "who": "partner",
+   "turn": 2,
+   "text": "You now have a role on the train and a round to make, and a new area holds that nothing can go wrong through you. With twelve passengers at most, a night's entry never grows past twelve sentences.\nOn the map: You are the night attendant; You go round and look after people; You can't lose; Nobody leaves because of you; Nothing is ever your fault; Twelve passengers, not one more; You write it in your own words."
+  },
+  {
+   "who": "partner",
+   "turn": 3,
+   "text": "Every passenger boards with a secret. How do you come to know it?\nYou said every passenger boards with a secret, and how you reach it decides what you do on the train all night.\n- You piece it together from small signs: You get the pleasure of working something out, but a tired player has to pay attention and can be wrong.\n- They tell you once they trust you: It is the calmest and warmest way, but it rests on well-written talk, and there is little to solve.\n- You know every secret from the start: Every choice has weight from the first minute, but the pleasure of finding out is gone.\nI would take \"They tell you once they trust you\". Listening to someone who slowly opens up suits a quiet game in bed better than searching for clues or carrying hard choices.",
+   "kind": "choice"
+  },
+  {
+   "who": "person",
+   "turn": 3,
+   "text": "She tells you, maybe, once she trusts you. I have one already: a woman with a birdcage and no bird, on her way to a funeral nobody invited her to. I see her at night in the sleeping car, you bring the tea, you don't ask, and after a while she says it herself.",
+   "way": "own",
+   "told": [
+    "F12"
+   ],
+   "asked": "Every passenger boards with a secret. How do you come to know it?"
+  },
+  {
+   "who": "partner",
+   "turn": 3,
+   "text": "Secrets now come out through trust: you bring tea, ask nothing, and the passenger speaks when ready. The woman with the birdcage is the first of your twelve, so eleven places are still free.\nOn the map: She tells you once she trusts you; A woman with a birdcage and no bird; You bring the tea and don't ask."
+  },
+  {
+   "who": "person",
+   "turn": 4,
+   "text": "If you write something unkind about somebody, they get off at the next stop and never come back. That has to hurt.",
+   "way": "C1",
+   "told": []
+  },
+  {
+   "who": "partner",
+   "turn": 4,
+   "text": "Unkind words now cost you a passenger for good, so I narrowed the promises that nobody leaves and nothing is your fault to everything else you do. The game still can't be lost, but the train can grow emptier, and it has to recognise what is unkind.\nOn the map: Unkind words make a passenger leave; Nothing else drives a passenger off; Only unkind words are your fault; You can't lose; Writing that she left is only a dream."
+  },
+  {
+   "who": "partner",
+   "turn": 5,
+   "text": "Does the night train arrive somewhere, or does it go on night after night?\nYou said that one night changes the next, and how many nights there are decides how far a change can reach and when the game is over.\n- One long journey that arrives: It gives a whole story with a real ending, but once it has arrived there is little reason to board again.\n- It goes on, passengers come and go: You can return to it for months, but there is no big ending and it needs new passengers again and again.\n- A short journey you ride again: You see how other choices lead elsewhere, but you meet the same people again and some evenings will feel familiar.\nI would take \"One long journey that arrives\". What changes from night to night means most when the same people live with it until a morning when you see the result.",
+   "kind": "choice"
+  },
+  {
+   "who": "person",
+   "turn": 5,
+   "text": "It arrives. Seven nights, from the sea up into the mountains, and on the last morning I see them get down with their bags, the same people you've been bringing tea to all along.",
+   "way": "own",
+   "told": [
+    "F6"
+   ],
+   "asked": "Does the night train arrive somewhere, or does it go on night after night?"
+  },
+  {
+   "who": "partner",
+   "turn": 5,
+   "text": "The ride now has a fixed end, and the people who get down are the ones you looked after, except anyone your words drove off. A sentence now shows the next night only for the first six nights; what your seventh one does is still open.\nOn the map: Seven nights, then it arrives; From the sea up into the mountains; They get down with their bags; The same passengers all the way; Your sentences show the next night."
+  },
+  {
+   "who": "person",
+   "turn": 6,
+   "text": "And there's no AI in it, none, and nothing that goes over the internet. I draw for a living, I won't have that.",
+   "way": "C2",
+   "told": []
+  },
+  {
+   "who": "partner",
+   "turn": 6,
+   "text": "I opened an area for how it is made, and both rules stand there. They bring up a question: without AI, the game can recognise words in a sentence but not understand it, so you need to settle how your sentences shape the next night.\nThese two do not go together: \"There is no AI in it, none\" and \"The next night grows from your words\". Without AI the game cannot understand a freely written sentence, yet the next night is meant to grow out of what that sentence says.\nOn the map: Nothing goes over the internet."
+  },
+  {
+   "who": "partner",
+   "turn": 7,
+   "text": "How does the game get from your sentence to the next night without AI?\nWithout AI the game cannot understand a freely written sentence, yet the next night is meant to grow out of what that sentence says.\n- It knows words you prepared: The game looks for words you gave it beforehand, and each leads to something you wrote for it. The next night fits often, but it misses irony and hints, and the list is a lot of writing for you.\n- Your own words come back: The game does not interpret your sentence: passengers say, dream or find your words just as you wrote them. Every sentence shows and there is less to prepare, but the night echoes your words and does not act on their meaning.\n- You underline the word that counts: You write freely, then underline one word in each sentence, and the next night grows from that word. The game follows what matters to you, but it is one more step each night, and you still prepare a list of words.",
+   "kind": "clash"
+  },
+  {
+   "who": "person",
+   "turn": 7,
+   "text": "You underline the word that counts",
+   "way": "pick",
+   "told": [],
+   "asked": "How does the game get from your sentence to the next night without AI?"
+  },
+  {
+   "who": "partner",
+   "turn": 7,
+   "text": "On the map: You underline one word per sentence; The underlined word sets the night; An unknown word still counts; In doubt, the passenger stays."
+  },
+  {
+   "who": "person",
+   "turn": 8,
+   "text": "You're not the attendant after all. You're a passenger yourself, with a secret of your own, and the logbook isn't yours. You found it, and you write in it in secret.",
+   "way": "reversal",
+   "told": []
+  },
+  {
+   "who": "partner",
+   "turn": 8,
+   "text": "The round, the keys and the empty train now fit a passenger, and your own secret and the found logbook are in. The tea was the attendant's and trust grows with it, so you still have to settle who brings it now.\nThese two do not go together: \"You are a passenger yourself\" and \"You bring the tea and don't ask\". Bringing the tea was the night attendant's work, and you are a passenger now.\nOn the map: You have a secret of your own; You found the logbook, it isn't yours; You write in it in secret; You go through the train at night; First the train, then the logbook; You have no keys, so you knock; After the tea, you stay or move on; Her compartment stays empty; No clock hurries you; The train runs on with you alone."
+  },
+  {
+   "who": "partner",
+   "turn": 9,
+   "text": "Now that you are a passenger, who brings the tea?\nBringing the tea was the night attendant's work, and you are a passenger now.\n- You still bring it, unasked: The tea becomes a kindness and trust grows with it as before. The game has to show where a passenger gets tea for the others.\n- The night attendant brings it: You sit together over the tea, and trust grows from your company. It costs you one more figure on the train to write and perhaps to draw.",
+   "kind": "clash"
+  },
+  {
+   "who": "person",
+   "turn": 9,
+   "text": "The attendant brings it, an old man, and in the morning he reads the book and does what it says. I see us sitting over the glasses, but one person with all the faces takes me three weeks in ink, so maybe he's mostly hands, a tray, his back in the corridor.",
+   "way": "own",
+   "told": [
+    "F2"
+   ],
+   "asked": "Now that you are a passenger, who brings the tea?"
+  },
+  {
+   "who": "partner",
+   "turn": 9,
+   "text": "Trust now grows from sitting together over his tea, and even a train you have emptied still has him on it. Kept to hands and a back, he saves you three weeks, but twelve passengers with all their faces would still be about 36 weeks of ink.\nThese two do not go together: \"The attendant does what the book says\" and \"You write in it in secret\". The attendant reads the logbook every morning, so your writing in it cannot stay hidden from everybody on the train.\nOn the map: An old attendant brings the tea; He is mostly hands, a tray, a back; You sit over the tea and don't ask; After the tea, you stay or move on; Trust grows over tea and never falls; The same passengers all the way; The train runs on without the others."
+  },
+  {
+   "who": "person",
+   "turn": 10,
+   "text": "Every night four new people board, all seven nights, so there's always somebody new in the corridor.",
+   "way": "C3",
+   "told": []
+  },
+  {
+   "who": "partner",
+   "turn": 10,
+   "text": "Nobody is replaced now: each night's four join those already aboard, and even a train you emptied fills again. But seven times four is twenty-eight people, and you said you can draw twelve, so that needs your decision.\nThese two do not go together: \"Four new people board every night\" and \"Twelve passengers, not one more\". Four new people on each of seven nights makes twenty-eight, and you can draw only twelve.\nOn the map: Nobody is replaced on the way; The train stops once between nights; An emptied train fills again; She tells you over the third tea."
+  },
+  {
+   "who": "partner",
+   "turn": 11,
+   "text": "Four new people a night makes twenty-eight passengers. How does that fit with the twelve you can draw?\nFour new people on each of seven nights makes twenty-eight, and you can draw only twelve.\n- Twelve have faces, the rest are half seen: New people board all seven nights and you still draw only twelve faces. The other sixteen are only a hat, a coat or a back, so they are harder to grow fond of.\n- Four a night, on the first three nights: Twelve passengers, all fully drawn, and time to earn the trust of each. From the fourth night on, nobody new appears in the corridor.\n- Draw all twenty-eight: Everybody who boards has a face of their own. At three weeks each in ink, the sixteen more would take you about forty-eight weeks on top of the twelve.",
+   "kind": "clash"
+  },
+  {
+   "who": "person",
+   "turn": 11,
+   "text": "Twelve, then, that's what my hand can do. One or two new ones a night, and the others stay on, so there's still maybe someone new in the corridor, and by the mountains I know all their faces.",
+   "way": "own",
+   "told": [],
+   "asked": "Four new people a night makes twenty-eight passengers. How does that fit with the twelve you can draw?"
+  },
+  {
+   "who": "partner",
+   "turn": 11,
+   "text": "One or two people now board each night, twelve in all, and I corrected the stops, the first boarding and the emptied train to match. The first night becomes very quiet: the woman with the birdcage and at most one other passenger.\nOn the map: One or two new people every night; By the mountains you know every face; The birdcage woman boards first; An emptied train fills again; The train stops once between nights; The first ones board by the sea."
+  },
+  {
+   "who": "partner",
+   "turn": 12,
+   "text": "Proposed, to keep or leave out:\n- [The logbook] The game fills in weather and delay: When you open the logbook, the night's weather and the train's delay are already written in. You write only the sentences about the passengers.\n- [The logbook] A closed entry cannot be changed: You can rewrite a sentence until you close the logbook for the night. On any later night you can read the entry again, but not change it.\n- [Passengers] Nobody blames you for an empty line: You may close the logbook without a sentence about a passenger. She is not hurt or angry the next night, and the game does not remind you of the gap.\n- [Passengers] What she keeps can come up again: Something you left out of the logbook can come up again on a later night, when the passenger mentions or shows it herself. You can then write it down or leave it out again.\n- [Passengers] A wrong guess leaves her secret as it is: If you write a guess about a secret before she has told you, the guess shapes the next night like any other sentence. Her real secret stays the same, and she still tells you once she trusts you.\n- [You on the train] You may leave a told secret unwritten: When a passenger has told you her secret, you decide that night whether your sentence about her mentions it. If you leave it out, it stays between the two of you and she goes on trusting you.\n- [No losing] Her secret leaves with her: If a passenger gets off before she has told you her secret, you never learn it. The game does not reveal it later, and no other passenger tells you.\n- [The next night] You see her get off: The night after an unkind sentence begins at the next stop, where the old attendant carries the passenger's luggage to the door and she steps off. She does not say why, and you cannot stop her.\n- [The next night] Older words hold until a newer one: What an underlined word has brought about for a passenger stays true on every later night. If a newer word brings about something that does not fit with it, the newer one counts.\n- [The next night] The seventh entry shapes the goodbye: No night follows the seventh entry, so each sentence in it shows on the last morning, in something the passenger says, does or carries as she gets down.\n- [The journey] The window shows how far you are: Each night the view from the train is a step further from the sea and higher up: open water on the first night, high mountains on the seventh. You can tell from it how much of the journey is left.\n- [The next night] A sentence changes only its passenger: What you write about a passenger shows the next night with that passenger alone. If your sentence also names somebody else on the train, nothing changes for that other person.\n- [How it is made] People write every line beforehand: Everything the passengers can say is written by a person before the game comes out. While you play, the game picks from these lines and never makes up new ones.\n- [How it is made] You play without an account: You open the game and play, with no sign-in, no name and no email address. All seven nights are on your device from the start, and nothing is loaded later.\n- [How it is made] Your logbook has no second copy: The logbook exists only on the device you play on, so you cannot continue the journey on another one. If you delete the game, the logbook is gone too.\n- [The logbook] Every sentence needs its underline: You can close the logbook only when each sentence you wrote has exactly one underlined word. Until then you can move the line to another word as often as you like.\n- [The next night] All forms of a word count as one: The list holds every form of a word together, so sing, sings and sang all bring about the same thing. Capital letters make no difference.\n- [No losing] Words for leaving bring a dream: The game knows you wrote that a passenger left or died when you underline a word for it, such as gone or died. In the list, all these words lead to a dream she tells you about the next night.\n- [The next night] An unkind last entry costs the goodbye: If you write something unkind on the seventh night, the next stop is the arrival itself. She gets down there with the others, but walks past you without a word or a look.\n- [No losing] The game does not warn you: If a sentence contains an insult from the list, the game says nothing when you close the logbook. You find out only when the passenger gets off.\n- [The logbook] The owner's entries come before yours: The first pages of the logbook are already filled by its owner, each entry with the weather, the delay and one sentence about each passenger. You can read them at any time but not change them, and your first entry goes on the next empty page.\n- [You on the train] You write behind your own door: You have a compartment to yourself, and it is the only place where you can open the logbook to write. Nobody comes in or knocks while it is open.\n- [You on the train] You may tell your secret or keep it: Once a passenger has told you her secret, you can tell her yours while you sit with her, or say nothing. Nobody ever asks you for it, and keeping it costs you nothing.\n- [The next night] No passenger knows it was your words: When something you wrote shows the next night, the passenger puts it down to the attendant, to chance or to her own mood. No passenger ever connects it with you.\n- [No losing] Nobody can catch you with the logbook: Keeping the logbook secret is part of the story, not a test. There is no hiding to get right, and no mistake of yours can give you away.\n- [The logbook] You put the logbook back every night: When you close the logbook, you put it back where you found it, so the attendant has it in the morning. The next night it is there for you again.\n- [The logbook] No line for you or the attendant: The logbook has a line for every other passenger, but none for you and none for the old attendant. Nothing you write can be about either of you alone.\n- [The attendant] He does his work while you are away: The attendant does what the book says between two nights, and you never watch him do it. When you next go through the train, you find only what has come of it.\n- [Passengers] She still has tea after her secret: Once a passenger has told you her secret, you can go on sitting with her on later nights. She may come back to it herself, but she has no second secret to tell.\n- [No losing] An insult outweighs the underline: If a sentence contains an insult from the list, the passenger gets off at the next stop, whatever word you underlined. The underlined word then brings about nothing, not even a dream.\n- [The journey] You stay aboard at every stop: At the stop between two nights you see from inside the train who gets off and who boards. You cannot step off yourself before the train arrives.\n- [The journey] You get down last: On the last morning you stay on the train until every other passenger has got down. Then you get down yourself, and the game ends there.\n- [Passengers] The last two nights bring one each: Two new people board on each of the first five nights, and one on the sixth and one on the seventh, which makes twelve. So only two passengers board too late to tell you their secret.\n- [Passengers] Leaving the tea early still counts: The night counts towards her trust as soon as you sit down with her, however soon you leave. Sitting down with her again the same night adds nothing more.\n- [No losing] A shut door opens later that night: If a passenger does not want to be disturbed when you knock, she lets you in when you come back after visiting another part of the train. A shut door never costs you that night's tea with her.\n- [The journey] You play the nights, not the days: After the stop, the game goes straight on to the next night's round, and the day between is not shown. The only morning you see is the last one, when the train arrives."
+  },
+  {
+   "who": "person",
+   "turn": 12,
+   "text": "I keep 34 of the 36 and leave out 1.",
+   "way": "pick",
+   "told": []
+  }
+ ],
+ "waited": [
+  18.2,
+  13.5,
+  12.4,
+  0.0,
+  10.5,
+  18.3,
+  0.0,
+  15.2,
+  26.2,
+  0.0,
+  40.0,
+  0.0,
+  44.4,
+  33.0,
+  0.0,
+  18.3
+ ],
+ "read": 3347,
+ "typed": 434,
+ "picks": 2,
+ "minutes": 29.6,
+ "paper": "# Night Train Logbook\n\nI want to make a game about a night train. Every passenger boards with a secret, and what you write in the logbook at night changes what happens the next night. It should be quiet, something you play in bed.\n\n## The logbook\nWhat you write at night and what an entry holds\n\n- **What you write down is what stays.** What you write in the logbook at night is what stays from that night.\n- **One sentence about each passenger.** An entry holds the weather, the delay and one sentence about each passenger, never more than one, as in your grandfather's logbook.\n- **You write it in your own words.** The player writes about a passenger freely, whatever they like, as a real sentence. There is never a list to choose from.\n- **The game fills in weather and delay.** When you open the logbook, the night's weather and the train's delay are already written in. You write only the sentences about the passengers.\n  Rests on \"One sentence about each passenger\": Without the weather and the delay in the entry, there would be nothing for the game to fill in.\n- **A closed entry cannot be changed.** You can rewrite a sentence until you close the logbook for the night. On any later night you can read the entry again, but not change it.\n  Rests on \"What you write down is what stays\": If what you write down did not stay, there would be no reason to fix the entry.\n- **You underline one word per sentence.** After writing a sentence, you underline the one word in it that matters most to you. The next night grows out of that word.\n  Rests on \"You write it in your own words\": You can only underline a word of your own because you wrote the sentence yourself.\n- **Every sentence needs its underline.** You can close the logbook only when each sentence you wrote has exactly one underlined word. Until then you can move the line to another word as often as you like.\n  Rests on \"You underline one word per sentence\": If you did not underline one word per sentence, there would be nothing to check before closing.\n- **You found the logbook, it isn't yours.** The logbook you write in belongs to somebody else. You found it.\n- **You write in it in secret.** You write in the logbook secretly. Nobody else on the train is meant to know that you do.\n  Rests on \"You found the logbook, it isn't yours\": If the logbook were your own, you would have no reason to hide that you write in it.\n- **The owner's entries come before yours.** The first pages of the logbook are already filled by its owner, each entry with the weather, the delay and one sentence about each passenger. You can read them at any time but not change them, and your first entry goes on the next empty page.\n  Rests on \"You found the logbook, it isn't yours\": If the logbook were your own, there would be no entries by somebody else in it.\n  Rests on \"One sentence about each passenger\": The old pages show how an entry is written only because yours take the same form.\n- **You put the logbook back every night.** When you close the logbook, you put it back where you found it, so the attendant has it in the morning. The next night it is there for you again.\n  Rests on \"The attendant does what the book says\": If the attendant did not read the logbook in the morning, you could simply keep it with you.\n  Rests on \"You found the logbook, it isn't yours\": If the logbook were your own, there would be no place to put it back to.\n- **No line for you or the attendant.** The logbook has a line for every other passenger, but none for you and none for the old attendant. Nothing you write can be about either of you alone.\n  Rests on \"One sentence about each passenger\": If an entry did not hold one sentence about each passenger, there would be no need to say who gets no line.\n\n## The next night\nHow what you wrote shapes the night that follows\n\n- **The next night grows from your words.** What happens the next night grows out of the sentence you wrote about each passenger.\n  Rests on \"You write it in your own words\": The next night grows out of the player's own sentence, so without it there is nothing for it to grow from.\n- **Your sentences show the next night.** Each sentence you write on the first six nights leads to at least one thing you can notice the next night, such as something a passenger says, does or carries.\n  Rests on \"The next night grows from your words\": If the next night did not grow from your sentences, there would be nothing of them to notice.\n  Rests on \"Seven nights, then it arrives\": The limit of six nights holds only because the seventh is the last and no night follows it.\n- **An unknown word still counts.** If the underlined word is not in the game's list, the word itself turns up the next night, such as in something a passenger says. The game never asks you to choose another.\n  Rests on \"You write it in your own words\": Only a sentence written freely can be one the game does not understand.\n- **Unkind words make a passenger leave.** If you write something unkind about a passenger, they get off at the next stop and never come back. That has to hurt.\n  Rests on \"You write it in your own words\": You can only write something unkind because you may write whatever you like.\n- **You see her get off.** The night after an unkind sentence begins at the next stop, where the old attendant carries the passenger's luggage to the door and she steps off. She does not say why, and you cannot stop her.\n  Rests on \"Unkind words make a passenger leave\": If unkind words did not make a passenger leave, there would be no such stop to watch.\n  Rests on \"The attendant does what the book says\": The attendant carries her luggage to the door only because he does what the book says.\n- **Her compartment stays empty.** When a passenger has left because of your words, nobody else is given her compartment. You pass it every night after that as you go through the train.\n  Rests on \"Unkind words make a passenger leave\": The compartment is only empty because unkind words made her leave for good.\n- **Older words hold until a newer one.** What an underlined word has brought about for a passenger stays true on every later night. If a newer word brings about something that does not fit with it, the newer one counts.\n  Rests on \"What you write down is what stays\": If what you write did not stay, older sentences would have no hold on later nights.\n  Rests on \"The next night grows from your words\": If the nights did not grow from your sentences, it would not matter which of two sentences counts.\n  Rests on \"The underlined word sets the night\": Without the list, the game could not tell that two words bring about things that do not fit together.\n- **The seventh entry shapes the goodbye.** No night follows the seventh entry, so each sentence in it shows on the last morning, in something the passenger says, does or carries as she gets down.\n  Rests on \"They get down with their bags\": Without the last morning, the seventh entry would have nowhere to show.\n  Rests on \"Seven nights, then it arrives\": The seventh entry is a special case only because the journey ends after seven nights.\n- **A sentence changes only its passenger.** What you write about a passenger shows the next night with that passenger alone. If your sentence also names somebody else on the train, nothing changes for that other person.\n  Rests on \"The next night grows from your words\": If the next night did not grow from the sentence about each passenger, there would be no need to say whom a sentence touches.\n- **The underlined word sets the night.** The game looks up the underlined word in a list prepared by hand, where each word has something it brings about the next night.\n  Rests on \"You underline one word per sentence\": Without an underlined word there would be nothing to look up.\n- **All forms of a word count as one.** The list holds every form of a word together, so sing, sings and sang all bring about the same thing. Capital letters make no difference.\n  Rests on \"The underlined word sets the night\": If the game did not look up the word in a list, it would not matter which forms the list holds.\n- **An unkind last entry costs the goodbye.** If you write something unkind on the seventh night, the next stop is the arrival itself. She gets down there with the others, but walks past you without a word or a look.\n  Rests on \"Unkind words make a passenger leave\": If unkind words did not make a passenger leave, the last night would need no rule of its own for them.\n  Rests on \"Seven nights, then it arrives\": Only because the train arrives after the seventh night is there no earlier stop left to get off at.\n- **No passenger knows it was your words.** When something you wrote shows the next night, the passenger puts it down to the attendant, to chance or to her own mood. No passenger ever connects it with you.\n  Rests on \"You write in it in secret\": If the others were allowed to know that you write, they could also know where the changes come from.\n  Rests on \"The next night grows from your words\": If the next night did not grow from your sentences, there would be nothing to wonder about.\n- **The attendant does what the book says.** In the morning the old attendant reads the logbook and does what it says. This is how what you wrote reaches the next night.\n  Rests on \"An old attendant brings the tea\": Without the attendant, nobody would read the logbook in the morning and act on it.\n  Rests on \"The next night grows from your words\": If the next night did not grow from your sentences, there would be nothing in the book for him to do.\n\n## Passengers\nWho boards and what they keep to themselves\n\n- **What you leave out, she keeps.** What you don't write is not lost because of you. The passenger just keeps it to herself.\n  Rests on \"What you write down is what stays\": Leaving something out only means something because what is written down is what stays.\n- **Nobody blames you for an empty line.** You may close the logbook without a sentence about a passenger. She is not hurt or angry the next night, and the game does not remind you of the gap.\n  Rests on \"What you leave out, she keeps\": An empty line is only free of blame because what you leave out is not lost, she keeps it.\n  Rests on \"Only unkind words are your fault\": If things could be your fault, an empty line could be held against you.\n- **Twelve passengers, not one more.** The game has at most twelve passengers in all, because you draw them yourself and twelve is what you can draw.\n- **What she keeps can come up again.** Something you left out of the logbook can come up again on a later night, when the passenger mentions or shows it herself. You can then write it down or leave it out again.\n  Rests on \"What you leave out, she keeps\": It can only come up again because the passenger still has it after you left it out.\n- **She tells you once she trusts you.** You come to know a passenger's secret when she tells you herself. She does so after a while, once she trusts you.\n- **A woman with a birdcage and no bird.** One passenger is a woman with a birdcage and no bird, whom you meet at night in the sleeping car. Her secret is that she is on her way to a funeral nobody invited her to.\n- **Trust grows over tea and never falls.** Each night you sit with a passenger over the tea, she trusts you one step more. A night when you don't leaves her trust where it was, and nothing ever lowers it.\n  Rests on \"She tells you once she trusts you\": Trust only needs a rule for how it grows because it decides when she tells her secret.\n  Rests on \"You sit over the tea and don't ask\": If you did not bring the tea, trust would have nothing to grow from.\n  Rests on \"Only unkind words are your fault\": If things could be your fault, a skipped night could cost you her trust.\n- **A wrong guess leaves her secret as it is.** If you write a guess about a secret before she has told you, the guess shapes the next night like any other sentence. Her real secret stays the same, and she still tells you once she trusts you.\n  Rests on \"You write it in your own words\": You can only write a guess because you may write whatever you like.\n  Rests on \"She tells you once she trusts you\": The real secret has to stay the same because she is the one who tells it in the end.\n- **She tells you over the third tea.** A passenger tells you her secret on the third night you sit with her over the tea, and the three nights do not have to follow one another. Whoever boards on the sixth or seventh night gets down with her secret untold.\n  Rests on \"Trust grows over tea and never falls\": Three teas can only be counted because each night over the tea adds one step of trust.\n  Rests on \"Seven nights, then it arrives\": Three is chosen to fit into seven nights, so another length would need another number.\n- **One or two new people every night.** On each of the seven nights one or two new people board the train, twelve in all over the whole journey. There may always be somebody new in the corridor.\n  Rests on \"Seven nights, then it arrives\": One or two a night adds up to twelve over seven nights, so another length would need another number.\n  Rests on \"Twelve passengers, not one more\": Only one or two can board each night because there are twelve passengers for the whole journey.\n- **The birdcage woman boards first.** The woman with the birdcage boards on the first night, alone or with one other passenger. That leaves you seven nights to sit with her three times and hear about the funeral.\n  Rests on \"A woman with a birdcage and no bird\": Without the woman with the birdcage there would be nobody to place on the first night.\n  Rests on \"She tells you over the third tea\": She boards early because her secret takes three nights over the tea.\n- **She still has tea after her secret.** Once a passenger has told you her secret, you can go on sitting with her on later nights. She may come back to it herself, but she has no second secret to tell.\n  Rests on \"She tells you over the third tea\": There are only nights after the secret because she tells it on the third one and rides on.\n- **By the mountains you know every face.** Every passenger has a face of their own, and those who have boarded stay on. By the time the train is up in the mountains, you know all their faces.\n  Rests on \"Twelve passengers, not one more\": Everyone can have a face of their own only because there are no more than twelve to draw.\n  Rests on \"Nobody is replaced on the way\": You get to know the faces because the people who board stay on the train.\n- **The last two nights bring one each.** Two new people board on each of the first five nights, and one on the sixth and one on the seventh, which makes twelve. So only two passengers board too late to tell you their secret.\n  Rests on \"One or two new people every night\": This only says which nights bring one and which bring two, so it needs the rule that one or two board each night.\n  Rests on \"She tells you over the third tea\": The nights with one new person come last because anyone who boards then cannot reach a third tea.\n- **Leaving the tea early still counts.** The night counts towards her trust as soon as you sit down with her, however soon you leave. Sitting down with her again the same night adds nothing more.\n  Rests on \"Trust grows over tea and never falls\": If trust did not grow one step for each night over the tea, there would be nothing for a short visit to count towards.\n  Rests on \"After the tea, you stay or move on\": A visit can only be short because you may leave the tea at any moment.\n\n## You on the train\nWho you are on the train and what you do there\n\n- **You are a passenger yourself.** You play one of the passengers on the night train, not the night attendant.\n- **You go through the train at night.** Each night you go through the train and meet the other passengers. Looking after them is not your job.\n- **First the train, then the logbook.** Each night has two parts: you go through the train, then you write in the logbook where nobody sees you. Closing the logbook ends the night.\n  Rests on \"You go through the train at night\": Without the round there would be nothing to do before writing, and the night would have only one part.\n- **You have no keys, so you knock.** You can enter another passenger's compartment only if they let you in. If they do not want to be disturbed, the door stays shut and you can come back later.\n  Rests on \"You are a passenger yourself\": Only the night attendant has the keys, so without that role there is no rule needed for using them.\n- **You sit over the tea and don't ask.** You and a passenger sit together over the glasses the attendant has brought, and you never ask about her secret. After a while she says it herself.\n  Rests on \"She tells you once she trusts you\": If passengers did not tell their secrets themselves, you would never learn them without asking.\n  Rests on \"An old attendant brings the tea\": Without the attendant bringing the tea, there would be no glasses to sit over.\n- **After the tea, you stay or move on.** Once the attendant has set down the tea, you can sit with the passenger or go on through the train. If you stay, she speaks first or you are both silent, and you can leave at any moment.\n  Rests on \"You sit over the tea and don't ask\": Staying in silence is only a choice of its own because you sit over the tea and do not ask.\n- **You may leave a told secret unwritten.** When a passenger has told you her secret, you decide that night whether your sentence about her mentions it. If you leave it out, it stays between the two of you and she goes on trusting you.\n  Rests on \"She tells you once she trusts you\": Without her telling you the secret, there would be nothing to write down or leave out.\n  Rests on \"What you leave out, she keeps\": Leaving the secret out is only safe because what you don't write is not lost.\n- **You have a secret of your own.** Like every other passenger, you board the train with a secret.\n  Rests on \"You are a passenger yourself\": You carry a secret because you are a passenger, and every passenger boards with one.\n- **You write behind your own door.** You have a compartment to yourself, and it is the only place where you can open the logbook to write. Nobody comes in or knocks while it is open.\n  Rests on \"You write in it in secret\": If you did not write in secret, you could open the logbook anywhere on the train.\n  Rests on \"You are a passenger yourself\": You have a compartment of your own because you travel as a passenger.\n- **You may tell your secret or keep it.** Once a passenger has told you her secret, you can tell her yours while you sit with her, or say nothing. Nobody ever asks you for it, and keeping it costs you nothing.\n  Rests on \"You have a secret of your own\": Without a secret of your own there would be nothing to tell or keep.\n  Rests on \"She tells you once she trusts you\": The moment for your secret comes only because she has told you hers.\n\n## No losing\nWhat you can never lose, and the one thing you can\n\n- **You can't lose.** The game cannot be lost. You can lose a passenger for good through an unkind sentence, but the game goes on.\n- **Nothing else drives a passenger off.** An unkind sentence is the only thing of yours that makes a passenger leave the train. Nothing else you do, write or leave out does.\n  Rests on \"Unkind words make a passenger leave\": This names the one exception, so without unkind words making someone leave there would be nothing to except.\n- **Only unkind words are your fault.** When a passenger gets off because of an unkind sentence, that is your doing. Nothing else that happens on the train is ever presented as your fault.\n  Rests on \"Unkind words make a passenger leave\": If unkind words did not make a passenger leave, nothing on the train would be your fault.\n- **No clock hurries you.** Time on the train moves on only when you do something. You can stop halfway through the train or in the middle of a sentence and go on later from the same place, with nothing missed.\n  Rests on \"You can't lose\": If the game could be lost, running out of time could be one of the ways to lose it.\n- **Writing that she left is only a dream.** If you write that a passenger got off or died, without being unkind about her, she is still on the train the next night. Your sentence turns up as something she dreamed.\n  Rests on \"Nothing else drives a passenger off\": If passengers could leave because of what you wrote, such a sentence could simply come true.\n  Rests on \"You write it in your own words\": Such a sentence can only be written because you write freely and do not choose from a list.\n- **In doubt, the passenger stays.** A sentence counts as unkind only when it contains an insult from a list prepared by hand, underlined or not. If there is none in it, she stays on the train.\n  Rests on \"Unkind words make a passenger leave\": If unkind words did not make a passenger leave, nobody would need to know where unkind begins.\n- **Her secret leaves with her.** If a passenger gets off before she has told you her secret, you never learn it. The game does not reveal it later, and no other passenger tells you.\n  Rests on \"Unkind words make a passenger leave\": If unkind words did not make a passenger leave for good, no secret could be lost this way.\n  Rests on \"She tells you once she trusts you\": Her secret can only go with her because she is the one who tells it.\n- **An emptied train fills again.** If you have driven off every other passenger, the one or two new people of the next night still board at that same stop. The train runs on, and you have somebody to meet and write about.\n  Rests on \"You can't lose\": If the game could be lost, an empty train would be the moment it ends.\n  Rests on \"One or two new people every night\": If no new people boarded, a train you had emptied would stay empty.\n- **The game does not warn you.** If a sentence contains an insult from the list, the game says nothing when you close the logbook. You find out only when the passenger gets off.\n  Rests on \"Unkind words make a passenger leave\": If unkind words did not make a passenger leave, there would be nothing to warn you about.\n- **Nobody can catch you with the logbook.** Keeping the logbook secret is part of the story, not a test. There is no hiding to get right, and no mistake of yours can give you away.\n  Rests on \"You write in it in secret\": If you did not write in secret, there would be nothing to be caught at.\n  Rests on \"You can't lose\": If the game could be lost, being caught could be one of the ways to lose it.\n- **An insult outweighs the underline.** If a sentence contains an insult from the list, the passenger gets off at the next stop, whatever word you underlined. The underlined word then brings about nothing, not even a dream.\n  Rests on \"In doubt, the passenger stays\": An insult can only outweigh the underlined word because it counts whether it is underlined or not.\n  Rests on \"The underlined word sets the night\": If the underlined word did not set the next night, there would be nothing for the insult to outweigh.\n- **A shut door opens later that night.** If a passenger does not want to be disturbed when you knock, she lets you in when you come back after visiting another part of the train. A shut door never costs you that night's tea with her.\n  Rests on \"You have no keys, so you knock\": If you did not have to knock, no door could stay shut to you.\n  Rests on \"She tells you over the third tea\": A door shut all night would only matter because her secret takes three nights over the tea.\n- **Words for leaving bring a dream.** The game knows you wrote that a passenger left or died when you underline a word for it, such as gone or died. In the list, all these words lead to a dream she tells you about the next night. (proposed, not decided yet)\n  Rests on \"Writing that she left is only a dream\": If such a sentence did not become a dream, these words would need no special place in the list.\n  Rests on \"The underlined word sets the night\": Without the list, the game could not recognise a word for leaving.\n\n## The journey\nWhere the train goes, how long it takes and how it ends\n\n- **Seven nights, then it arrives.** The game is one journey of seven nights. After the seventh night the train arrives, and the journey is over.\n- **From the sea up into the mountains.** The train sets off by the sea and climbs into the mountains over the seven nights. It arrives up there.\n- **They get down with their bags.** On the last morning you see the passengers get down from the train with their bags. Anyone who left earlier because of an unkind sentence is not among them.\n  Rests on \"Seven nights, then it arrives\": If the train never arrived, there would be no last morning on which they get down.\n  Rests on \"Nobody is replaced on the way\": Seeing them get down means something because you have known these people since the start.\n- **Nobody is replaced on the way.** The new people of each night join those already on the train and do not take their place. Whoever has boarded rides on to the last morning, unless your unkind words make them leave.\n- **The train stops once between nights.** After you close the logbook on each of the first six nights, the train makes one stop before the next round begins. A passenger you wrote about unkindly gets off there, and the one or two new people of the next night board.\n  Rests on \"Unkind words make a passenger leave\": The stop is needed because a passenger hurt by your words gets off at the next one.\n  Rests on \"One or two new people every night\": The stop is also needed because the new people of the next night have to get on somewhere.\n- **The window shows how far you are.** Each night the view from the train is a step further from the sea and higher up: open water on the first night, high mountains on the seventh. You can tell from it how much of the journey is left.\n  Rests on \"From the sea up into the mountains\": The view can show the way only because the train climbs from the sea into the mountains.\n- **The first ones board by the sea.** The one or two people of the first night board with you by the sea, before the train sets off. Your first round through the train begins once it is moving.\n  Rests on \"One or two new people every night\": If new people did not board for each night, the first night would have no passengers of its own.\n  Rests on \"From the sea up into the mountains\": They board by the sea because that is where the train sets off.\n- **You stay aboard at every stop.** At the stop between two nights you see from inside the train who gets off and who boards. You cannot step off yourself before the train arrives.\n  Rests on \"The train stops once between nights\": Without a stop between the nights, there would be no moment at which you could step off.\n- **You get down last.** On the last morning you stay on the train until every other passenger has got down. Then you get down yourself, and the game ends there.\n  Rests on \"They get down with their bags\": You go last because you first see all the others get down with their bags.\n  Rests on \"You are a passenger yourself\": You get down at the end only because you are a passenger and do not work on the train.\n- **You play the nights, not the days.** After the stop, the game goes straight on to the next night's round, and the day between is not shown. The only morning you see is the last one, when the train arrives.\n  Rests on \"Seven nights, then it arrives\": The days can be left out because the journey is counted in seven nights.\n  Rests on \"The train stops once between nights\": The stop is the only thing shown between two nights, so without it the nights would need something else to join them.\n\n## How it is made\nWhat goes into the game and what stays out of it\n\n- **There is no AI in it, none.** No AI is used anywhere in the game: not for the pictures, not for the words, and not to read what the player writes.\n- **Nothing goes over the internet.** The game runs without a connection and sends nothing out. What you write in the logbook stays on your own device.\n- **People write every line beforehand.** Everything the passengers can say is written by a person before the game comes out. While you play, the game picks from these lines and never makes up new ones.\n  Rests on \"There is no AI in it, none\": If AI were allowed for the words, the lines would not all have to be written by people beforehand.\n- **You play without an account.** You open the game and play, with no sign-in, no name and no email address. All seven nights are on your device from the start, and nothing is loaded later.\n  Rests on \"Nothing goes over the internet\": If the game used the internet, it could ask for an account or load nights later.\n- **Your logbook has no second copy.** The logbook exists only on the device you play on, so you cannot continue the journey on another one. If you delete the game, the logbook is gone too.\n  Rests on \"Nothing goes over the internet\": If the game could send the logbook out, a copy could be kept somewhere else.\n\n## The attendant\nWho he is, what he does and how you see him\n\n- **An old attendant brings the tea.** The night attendant is an old man. He brings the tea to the passengers, and to you when you sit with them.\n  Rests on \"You are a passenger yourself\": If you were the night attendant yourself, nobody else would be needed to bring the tea.\n- **He is mostly hands, a tray, a back.** You see the attendant mostly as hands, a tray and his back in the corridor. One person with all the faces takes three weeks to draw in ink, and he does not need them.\n  Rests on \"An old attendant brings the tea\": Without the attendant on the train, there would be nobody to show this way.\n\n## What does not fit together yet\n- \"The attendant does what the book says\" and \"You write in it in secret\": The attendant reads the logbook every morning, so your writing in it cannot stay hidden from everybody on the train.\n\n## Still to decide\n- Does the old attendant know that it is you who writes in the logbook?\n- You found the logbook and it isn't yours. Whose is it?\n- You play it in bed: when you close the logbook, can the next night on the train begin right away?\n\n## Ideas not taken up yet\n- **She writes one sentence about you.** In other games the player writes or decides about the characters, and they never do the same in return. Here a passenger who has told you her secret takes the logbook once and writes one sentence about you, and your next night grows out of it.\n- **The logbook's owner is on board.** In other games a book you find is yours from then on, and nobody ever asks for it back. Here its owner is one of the passengers you write about, and on the last morning you put it back in their hands with all your sentences in it.",
+ "shape": {
+  "areas": 8,
+  "kept": 80,
+  "drafts": 1,
+  "links": 102,
+  "clashes_open": 1,
+  "clashes_opened": 4,
+  "dropped": 0
+ },
+ "lab": {
+  "space_id": "spc_85794b20c4c4",
+  "name": "Night Train Logbook",
+  "sentence": "I want to make a game about a night train. Every passenger boards with a secret, and what you write in the logbook at night changes what happens the next night. It should be quiet, something you play in bed.",
+  "rev": 38,
+  "areas": [
+   {
+    "id": "a_logbook",
+    "name": "The logbook",
+    "about": "What you write at night and what an entry holds",
+    "state": "kept",
+    "hue": 205
+   },
+   {
+    "id": "a_next_night",
+    "name": "The next night",
+    "about": "How what you wrote shapes the night that follows",
+    "state": "kept",
+    "hue": 262
+   },
+   {
+    "id": "a_passengers",
+    "name": "Passengers",
+    "about": "Who boards and what they keep to themselves",
+    "state": "kept",
+    "hue": 150
+   },
+   {
+    "id": "a_attendant",
+    "name": "You on the train",
+    "about": "Who you are on the train and what you do there",
+    "state": "kept",
+    "hue": 330
+   },
+   {
+    "id": "a_no_blame",
+    "name": "No losing",
+    "about": "What you can never lose, and the one thing you can",
+    "state": "kept",
+    "hue": 28
+   },
+   {
+    "id": "a_journey",
+    "name": "The journey",
+    "about": "Where the train goes, how long it takes and how it ends",
+    "state": "kept",
+    "hue": 290
+   },
+   {
+    "id": "a_how_made",
+    "name": "How it is made",
+    "about": "What goes into the game and what stays out of it",
+    "state": "kept",
+    "hue": 235
+   },
+   {
+    "id": "a_old_attendant",
+    "name": "The attendant",
+    "about": "Who he is, what he does and how you see him",
+    "state": "kept",
+    "hue": 120
+   }
+  ],
+  "points": [
+   {
+    "id": "p_what_stays",
+    "area": "a_logbook",
+    "name": "What you write down is what stays",
+    "text": "What you write in the logbook at night is what stays from that night.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 4
+   },
+   {
+    "id": "p_one_sentence",
+    "area": "a_logbook",
+    "name": "One sentence about each passenger",
+    "text": "An entry holds the weather, the delay and one sentence about each passenger, never more than one, as in your grandfather's logbook.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 4
+   },
+   {
+    "id": "p_own_words",
+    "area": "a_logbook",
+    "name": "You write it in your own words",
+    "text": "The player writes about a passenger freely, whatever they like, as a real sentence. There is never a list to choose from.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 7
+   },
+   {
+    "id": "p_next_night",
+    "area": "a_next_night",
+    "name": "The next night grows from your words",
+    "text": "What happens the next night grows out of the sentence you wrote about each passenger.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 4
+   },
+   {
+    "id": "p_keeps_it",
+    "area": "a_passengers",
+    "name": "What you leave out, she keeps",
+    "text": "What you don't write is not lost because of you. The passenger just keeps it to herself.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 4
+   },
+   {
+    "id": "p_weather_filled",
+    "area": "a_logbook",
+    "name": "The game fills in weather and delay",
+    "text": "When you open the logbook, the night's weather and the train's delay are already written in. You write only the sentences about the passengers.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 5
+   },
+   {
+    "id": "p_entry_closed",
+    "area": "a_logbook",
+    "name": "A closed entry cannot be changed",
+    "text": "You can rewrite a sentence until you close the logbook for the night. On any later night you can read the entry again, but not change it.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 29
+   },
+   {
+    "id": "p_sentence_shows",
+    "area": "a_next_night",
+    "name": "Your sentences show the next night",
+    "text": "Each sentence you write on the first six nights leads to at least one thing you can notice the next night, such as something a passenger says, does or carries.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 15
+   },
+   {
+    "id": "p_unclear_counts",
+    "area": "a_next_night",
+    "name": "An unknown word still counts",
+    "text": "If the underlined word is not in the game's list, the word itself turns up the next night, such as in something a passenger says. The game never asks you to choose another.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 22
+   },
+   {
+    "id": "p_empty_line",
+    "area": "a_passengers",
+    "name": "Nobody blames you for an empty line",
+    "text": "You may close the logbook without a sentence about a passenger. She is not hurt or angry the next night, and the game does not remind you of the gap.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 5
+   },
+   {
+    "id": "p_attendant",
+    "area": "a_attendant",
+    "name": "You are a passenger yourself",
+    "text": "You play one of the passengers on the night train, not the night attendant.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 25
+   },
+   {
+    "id": "p_round",
+    "area": "a_attendant",
+    "name": "You go through the train at night",
+    "text": "Each night you go through the train and meet the other passengers. Looking after them is not your job.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 25
+   },
+   {
+    "id": "p_cannot_lose",
+    "area": "a_no_blame",
+    "name": "You can't lose",
+    "text": "The game cannot be lost. You can lose a passenger for good through an unkind sentence, but the game goes on.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 13
+   },
+   {
+    "id": "p_nobody_leaves",
+    "area": "a_no_blame",
+    "name": "Nothing else drives a passenger off",
+    "text": "An unkind sentence is the only thing of yours that makes a passenger leave the train. Nothing else you do, write or leave out does.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 13
+   },
+   {
+    "id": "p_never_fault",
+    "area": "a_no_blame",
+    "name": "Only unkind words are your fault",
+    "text": "When a passenger gets off because of an unkind sentence, that is your doing. Nothing else that happens on the train is ever presented as your fault.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 13
+   },
+   {
+    "id": "p_twelve",
+    "area": "a_passengers",
+    "name": "Twelve passengers, not one more",
+    "text": "The game has at most twelve passengers in all, because you draw them yourself and twelve is what you can draw.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 7
+   },
+   {
+    "id": "p_round_then_book",
+    "area": "a_attendant",
+    "name": "First the train, then the logbook",
+    "text": "Each night has two parts: you go through the train, then you write in the logbook where nobody sees you. Closing the logbook ends the night.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 25
+   },
+   {
+    "id": "p_knock_first",
+    "area": "a_attendant",
+    "name": "You have no keys, so you knock",
+    "text": "You can enter another passenger's compartment only if they let you in. If they do not want to be disturbed, the door stays shut and you can come back later.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 25
+   },
+   {
+    "id": "p_comes_up_again",
+    "area": "a_passengers",
+    "name": "What she keeps can come up again",
+    "text": "Something you left out of the logbook can come up again on a later night, when the passenger mentions or shows it herself. You can then write it down or leave it out again.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 8
+   },
+   {
+    "id": "p_no_clock",
+    "area": "a_no_blame",
+    "name": "No clock hurries you",
+    "text": "Time on the train moves on only when you do something. You can stop halfway through the train or in the middle of a sentence and go on later from the same place, with nothing missed.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 25
+   },
+   {
+    "id": "p_written_away",
+    "area": "a_no_blame",
+    "name": "Writing that she left is only a dream",
+    "text": "If you write that a passenger got off or died, without being unkind about her, she is still on the train the next night. Your sentence turns up as something she dreamed.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 13
+   },
+   {
+    "id": "p_tells_on_trust",
+    "area": "a_passengers",
+    "name": "She tells you once she trusts you",
+    "text": "You come to know a passenger's secret when she tells you herself. She does so after a while, once she trusts you.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 10
+   },
+   {
+    "id": "p_birdcage",
+    "area": "a_passengers",
+    "name": "A woman with a birdcage and no bird",
+    "text": "One passenger is a woman with a birdcage and no bird, whom you meet at night in the sleeping car. Her secret is that she is on her way to a funeral nobody invited her to.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 10
+   },
+   {
+    "id": "p_tea_no_asking",
+    "area": "a_attendant",
+    "name": "You sit over the tea and don't ask",
+    "text": "You and a passenger sit together over the glasses the attendant has brought, and you never ask about her secret. After a while she says it herself.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 28
+   },
+   {
+    "id": "p_trust_grows",
+    "area": "a_passengers",
+    "name": "Trust grows over tea and never falls",
+    "text": "Each night you sit with a passenger over the tea, she trusts you one step more. A night when you don't leaves her trust where it was, and nothing ever lowers it.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 28
+   },
+   {
+    "id": "p_guess_secret",
+    "area": "a_passengers",
+    "name": "A wrong guess leaves her secret as it is",
+    "text": "If you write a guess about a secret before she has told you, the guess shapes the next night like any other sentence. Her real secret stays the same, and she still tells you once she trusts you.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 11
+   },
+   {
+    "id": "p_stay_or_go",
+    "area": "a_attendant",
+    "name": "After the tea, you stay or move on",
+    "text": "Once the attendant has set down the tea, you can sit with the passenger or go on through the train. If you stay, she speaks first or you are both silent, and you can leave at any moment.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 28
+   },
+   {
+    "id": "p_told_secret_choice",
+    "area": "a_attendant",
+    "name": "You may leave a told secret unwritten",
+    "text": "When a passenger has told you her secret, you decide that night whether your sentence about her mentions it. If you leave it out, it stays between the two of you and she goes on trusting you.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 11
+   },
+   {
+    "id": "p_unkind_leaves",
+    "area": "a_next_night",
+    "name": "Unkind words make a passenger leave",
+    "text": "If you write something unkind about a passenger, they get off at the next stop and never come back. That has to hurt.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 13
+   },
+   {
+    "id": "p_doubt_stays",
+    "area": "a_no_blame",
+    "name": "In doubt, the passenger stays",
+    "text": "A sentence counts as unkind only when it contains an insult from a list prepared by hand, underlined or not. If there is none in it, she stays on the train.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 22
+   },
+   {
+    "id": "p_secret_leaves",
+    "area": "a_no_blame",
+    "name": "Her secret leaves with her",
+    "text": "If a passenger gets off before she has told you her secret, you never learn it. The game does not reveal it later, and no other passenger tells you.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 14
+   },
+   {
+    "id": "p_empty_train",
+    "area": "a_no_blame",
+    "name": "An emptied train fills again",
+    "text": "If you have driven off every other passenger, the one or two new people of the next night still board at that same stop. The train runs on, and you have somebody to meet and write about.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 34
+   },
+   {
+    "id": "p_see_her_go",
+    "area": "a_next_night",
+    "name": "You see her get off",
+    "text": "The night after an unkind sentence begins at the next stop, where the old attendant carries the passenger's luggage to the door and she steps off. She does not say why, and you cannot stop her.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 29
+   },
+   {
+    "id": "p_empty_compartment",
+    "area": "a_next_night",
+    "name": "Her compartment stays empty",
+    "text": "When a passenger has left because of your words, nobody else is given her compartment. You pass it every night after that as you go through the train.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 25
+   },
+   {
+    "id": "p_seven_nights",
+    "area": "a_journey",
+    "name": "Seven nights, then it arrives",
+    "text": "The game is one journey of seven nights. After the seventh night the train arrives, and the journey is over.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 15
+   },
+   {
+    "id": "p_sea_mountains",
+    "area": "a_journey",
+    "name": "From the sea up into the mountains",
+    "text": "The train sets off by the sea and climbs into the mountains over the seven nights. It arrives up there.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 15
+   },
+   {
+    "id": "p_last_morning",
+    "area": "a_journey",
+    "name": "They get down with their bags",
+    "text": "On the last morning you see the passengers get down from the train with their bags. Anyone who left earlier because of an unkind sentence is not among them.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 15
+   },
+   {
+    "id": "p_same_people",
+    "area": "a_journey",
+    "name": "Nobody is replaced on the way",
+    "text": "The new people of each night join those already on the train and do not take their place. Whoever has boarded rides on to the last morning, unless your unkind words make them leave.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 32
+   },
+   {
+    "id": "p_newer_counts",
+    "area": "a_next_night",
+    "name": "Older words hold until a newer one",
+    "text": "What an underlined word has brought about for a passenger stays true on every later night. If a newer word brings about something that does not fit with it, the newer one counts.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 23
+   },
+   {
+    "id": "p_last_entry",
+    "area": "a_next_night",
+    "name": "The seventh entry shapes the goodbye",
+    "text": "No night follows the seventh entry, so each sentence in it shows on the last morning, in something the passenger says, does or carries as she gets down.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 16
+   },
+   {
+    "id": "p_one_stop",
+    "area": "a_journey",
+    "name": "The train stops once between nights",
+    "text": "After you close the logbook on each of the first six nights, the train makes one stop before the next round begins. A passenger you wrote about unkindly gets off there, and the one or two new people of the next night board.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 34
+   },
+   {
+    "id": "p_window_shows",
+    "area": "a_journey",
+    "name": "The window shows how far you are",
+    "text": "Each night the view from the train is a step further from the sea and higher up: open water on the first night, high mountains on the seventh. You can tell from it how much of the journey is left.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 16
+   },
+   {
+    "id": "p_no_ai",
+    "area": "a_how_made",
+    "name": "There is no AI in it, none",
+    "text": "No AI is used anywhere in the game: not for the pictures, not for the words, and not to read what the player writes.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 19
+   },
+   {
+    "id": "p_no_internet",
+    "area": "a_how_made",
+    "name": "Nothing goes over the internet",
+    "text": "The game runs without a connection and sends nothing out. What you write in the logbook stays on your own device.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 19
+   },
+   {
+    "id": "p_only_her_night",
+    "area": "a_next_night",
+    "name": "A sentence changes only its passenger",
+    "text": "What you write about a passenger shows the next night with that passenger alone. If your sentence also names somebody else on the train, nothing changes for that other person.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 20
+   },
+   {
+    "id": "p_lines_by_people",
+    "area": "a_how_made",
+    "name": "People write every line beforehand",
+    "text": "Everything the passengers can say is written by a person before the game comes out. While you play, the game picks from these lines and never makes up new ones.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 20
+   },
+   {
+    "id": "p_no_account",
+    "area": "a_how_made",
+    "name": "You play without an account",
+    "text": "You open the game and play, with no sign-in, no name and no email address. All seven nights are on your device from the start, and nothing is loaded later.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 20
+   },
+   {
+    "id": "p_only_copy",
+    "area": "a_how_made",
+    "name": "Your logbook has no second copy",
+    "text": "The logbook exists only on the device you play on, so you cannot continue the journey on another one. If you delete the game, the logbook is gone too.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 20
+   },
+   {
+    "id": "p_underline",
+    "area": "a_logbook",
+    "name": "You underline one word per sentence",
+    "text": "After writing a sentence, you underline the one word in it that matters most to you. The next night grows out of that word.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 22
+   },
+   {
+    "id": "p_underlined_list",
+    "area": "a_next_night",
+    "name": "The underlined word sets the night",
+    "text": "The game looks up the underlined word in a list prepared by hand, where each word has something it brings about the next night.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 22
+   },
+   {
+    "id": "p_needs_underline",
+    "area": "a_logbook",
+    "name": "Every sentence needs its underline",
+    "text": "You can close the logbook only when each sentence you wrote has exactly one underlined word. Until then you can move the line to another word as often as you like.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 23
+   },
+   {
+    "id": "p_word_forms",
+    "area": "a_next_night",
+    "name": "All forms of a word count as one",
+    "text": "The list holds every form of a word together, so sing, sings and sang all bring about the same thing. Capital letters make no difference.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 23
+   },
+   {
+    "id": "p_leaving_words",
+    "area": "a_no_blame",
+    "name": "Words for leaving bring a dream",
+    "text": "The game knows you wrote that a passenger left or died when you underline a word for it, such as gone or died. In the list, all these words lead to a dream she tells you about the next night.",
+    "state": "draft",
+    "origin": "athena",
+    "at_rev": 23
+   },
+   {
+    "id": "p_unkind_last",
+    "area": "a_next_night",
+    "name": "An unkind last entry costs the goodbye",
+    "text": "If you write something unkind on the seventh night, the next stop is the arrival itself. She gets down there with the others, but walks past you without a word or a look.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 23
+   },
+   {
+    "id": "p_no_warning",
+    "area": "a_no_blame",
+    "name": "The game does not warn you",
+    "text": "If a sentence contains an insult from the list, the game says nothing when you close the logbook. You find out only when the passenger gets off.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 23
+   },
+   {
+    "id": "p_own_secret",
+    "area": "a_attendant",
+    "name": "You have a secret of your own",
+    "text": "Like every other passenger, you board the train with a secret.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 25
+   },
+   {
+    "id": "p_found_book",
+    "area": "a_logbook",
+    "name": "You found the logbook, it isn't yours",
+    "text": "The logbook you write in belongs to somebody else. You found it.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 25
+   },
+   {
+    "id": "p_write_in_secret",
+    "area": "a_logbook",
+    "name": "You write in it in secret",
+    "text": "You write in the logbook secretly. Nobody else on the train is meant to know that you do.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 25
+   },
+   {
+    "id": "p_owner_entries",
+    "area": "a_logbook",
+    "name": "The owner's entries come before yours",
+    "text": "The first pages of the logbook are already filled by its owner, each entry with the weather, the delay and one sentence about each passenger. You can read them at any time but not change them, and your first entry goes on the next empty page.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 26
+   },
+   {
+    "id": "p_own_door",
+    "area": "a_attendant",
+    "name": "You write behind your own door",
+    "text": "You have a compartment to yourself, and it is the only place where you can open the logbook to write. Nobody comes in or knocks while it is open.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 26
+   },
+   {
+    "id": "p_tell_or_keep",
+    "area": "a_attendant",
+    "name": "You may tell your secret or keep it",
+    "text": "Once a passenger has told you her secret, you can tell her yours while you sit with her, or say nothing. Nobody ever asks you for it, and keeping it costs you nothing.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 26
+   },
+   {
+    "id": "p_nobody_suspects",
+    "area": "a_next_night",
+    "name": "No passenger knows it was your words",
+    "text": "When something you wrote shows the next night, the passenger puts it down to the attendant, to chance or to her own mood. No passenger ever connects it with you.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 29
+   },
+   {
+    "id": "p_never_caught",
+    "area": "a_no_blame",
+    "name": "Nobody can catch you with the logbook",
+    "text": "Keeping the logbook secret is part of the story, not a test. There is no hiding to get right, and no mistake of yours can give you away.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 26
+   },
+   {
+    "id": "p_old_man",
+    "area": "a_old_attendant",
+    "name": "An old attendant brings the tea",
+    "text": "The night attendant is an old man. He brings the tea to the passengers, and to you when you sit with them.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 28
+   },
+   {
+    "id": "p_mostly_hands",
+    "area": "a_old_attendant",
+    "name": "He is mostly hands, a tray, a back",
+    "text": "You see the attendant mostly as hands, a tray and his back in the corridor. One person with all the faces takes three weeks to draw in ink, and he does not need them.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 28
+   },
+   {
+    "id": "p_reads_book",
+    "area": "a_next_night",
+    "name": "The attendant does what the book says",
+    "text": "In the morning the old attendant reads the logbook and does what it says. This is how what you wrote reaches the next night.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 28
+   },
+   {
+    "id": "p_book_goes_back",
+    "area": "a_logbook",
+    "name": "You put the logbook back every night",
+    "text": "When you close the logbook, you put it back where you found it, so the attendant has it in the morning. The next night it is there for you again.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 29
+   },
+   {
+    "id": "p_no_line_for_two",
+    "area": "a_logbook",
+    "name": "No line for you or the attendant",
+    "text": "The logbook has a line for every other passenger, but none for you and none for the old attendant. Nothing you write can be about either of you alone.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 29
+   },
+   {
+    "id": "p_third_tea",
+    "area": "a_passengers",
+    "name": "She tells you over the third tea",
+    "text": "A passenger tells you her secret on the third night you sit with her over the tea, and the three nights do not have to follow one another. Whoever boards on the sixth or seventh night gets down with her secret untold.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 32
+   },
+   {
+    "id": "p_four_board",
+    "area": "a_passengers",
+    "name": "One or two new people every night",
+    "text": "On each of the seven nights one or two new people board the train, twelve in all over the whole journey. There may always be somebody new in the corridor.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 34
+   },
+   {
+    "id": "p_birdcage_first",
+    "area": "a_passengers",
+    "name": "The birdcage woman boards first",
+    "text": "The woman with the birdcage boards on the first night, alone or with one other passenger. That leaves you seven nights to sit with her three times and hear about the funeral.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 34
+   },
+   {
+    "id": "p_tea_after_secret",
+    "area": "a_passengers",
+    "name": "She still has tea after her secret",
+    "text": "Once a passenger has told you her secret, you can go on sitting with her on later nights. She may come back to it herself, but she has no second secret to tell.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 33
+   },
+   {
+    "id": "p_insult_first",
+    "area": "a_no_blame",
+    "name": "An insult outweighs the underline",
+    "text": "If a sentence contains an insult from the list, the passenger gets off at the next stop, whatever word you underlined. The underlined word then brings about nothing, not even a dream.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 33
+   },
+   {
+    "id": "p_first_four_sea",
+    "area": "a_journey",
+    "name": "The first ones board by the sea",
+    "text": "The one or two people of the first night board with you by the sea, before the train sets off. Your first round through the train begins once it is moving.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 34
+   },
+   {
+    "id": "p_stay_aboard",
+    "area": "a_journey",
+    "name": "You stay aboard at every stop",
+    "text": "At the stop between two nights you see from inside the train who gets off and who boards. You cannot step off yourself before the train arrives.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 33
+   },
+   {
+    "id": "p_you_last",
+    "area": "a_journey",
+    "name": "You get down last",
+    "text": "On the last morning you stay on the train until every other passenger has got down. Then you get down yourself, and the game ends there.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 33
+   },
+   {
+    "id": "p_know_faces",
+    "area": "a_passengers",
+    "name": "By the mountains you know every face",
+    "text": "Every passenger has a face of their own, and those who have boarded stay on. By the time the train is up in the mountains, you know all their faces.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 34
+   },
+   {
+    "id": "p_one_each_late",
+    "area": "a_passengers",
+    "name": "The last two nights bring one each",
+    "text": "Two new people board on each of the first five nights, and one on the sixth and one on the seventh, which makes twelve. So only two passengers board too late to tell you their secret.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 35
+   },
+   {
+    "id": "p_short_tea_counts",
+    "area": "a_passengers",
+    "name": "Leaving the tea early still counts",
+    "text": "The night counts towards her trust as soon as you sit down with her, however soon you leave. Sitting down with her again the same night adds nothing more.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 35
+   },
+   {
+    "id": "p_door_opens_later",
+    "area": "a_no_blame",
+    "name": "A shut door opens later that night",
+    "text": "If a passenger does not want to be disturbed when you knock, she lets you in when you come back after visiting another part of the train. A shut door never costs you that night's tea with her.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 35
+   },
+   {
+    "id": "p_days_skipped",
+    "area": "a_journey",
+    "name": "You play the nights, not the days",
+    "text": "After the stop, the game goes straight on to the next night's round, and the day between is not shown. The only morning you see is the last one, when the train arrives.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 35
+   }
+  ],
+  "links": [
+   {
+    "point": "p_next_night",
+    "on": "p_own_words",
+    "why": "The next night grows out of the player's own sentence, so without it there is nothing for it to grow from."
+   },
+   {
+    "point": "p_keeps_it",
+    "on": "p_what_stays",
+    "why": "Leaving something out only means something because what is written down is what stays."
+   },
+   {
+    "point": "p_weather_filled",
+    "on": "p_one_sentence",
+    "why": "Without the weather and the delay in the entry, there would be nothing for the game to fill in."
+   },
+   {
+    "point": "p_entry_closed",
+    "on": "p_what_stays",
+    "why": "If what you write down did not stay, there would be no reason to fix the entry."
+   },
+   {
+    "point": "p_sentence_shows",
+    "on": "p_next_night",
+    "why": "If the next night did not grow from your sentences, there would be nothing of them to notice."
+   },
+   {
+    "point": "p_unclear_counts",
+    "on": "p_own_words",
+    "why": "Only a sentence written freely can be one the game does not understand."
+   },
+   {
+    "point": "p_empty_line",
+    "on": "p_keeps_it",
+    "why": "An empty line is only free of blame because what you leave out is not lost, she keeps it."
+   },
+   {
+    "point": "p_empty_line",
+    "on": "p_never_fault",
+    "why": "If things could be your fault, an empty line could be held against you."
+   },
+   {
+    "point": "p_round_then_book",
+    "on": "p_round",
+    "why": "Without the round there would be nothing to do before writing, and the night would have only one part."
+   },
+   {
+    "point": "p_knock_first",
+    "on": "p_attendant",
+    "why": "Only the night attendant has the keys, so without that role there is no rule needed for using them."
+   },
+   {
+    "point": "p_comes_up_again",
+    "on": "p_keeps_it",
+    "why": "It can only come up again because the passenger still has it after you left it out."
+   },
+   {
+    "point": "p_no_clock",
+    "on": "p_cannot_lose",
+    "why": "If the game could be lost, running out of time could be one of the ways to lose it."
+   },
+   {
+    "point": "p_written_away",
+    "on": "p_nobody_leaves",
+    "why": "If passengers could leave because of what you wrote, such a sentence could simply come true."
+   },
+   {
+    "point": "p_written_away",
+    "on": "p_own_words",
+    "why": "Such a sentence can only be written because you write freely and do not choose from a list."
+   },
+   {
+    "point": "p_tea_no_asking",
+    "on": "p_tells_on_trust",
+    "why": "If passengers did not tell their secrets themselves, you would never learn them without asking."
+   },
+   {
+    "point": "p_trust_grows",
+    "on": "p_tells_on_trust",
+    "why": "Trust only needs a rule for how it grows because it decides when she tells her secret."
+   },
+   {
+    "point": "p_trust_grows",
+    "on": "p_tea_no_asking",
+    "why": "If you did not bring the tea, trust would have nothing to grow from."
+   },
+   {
+    "point": "p_trust_grows",
+    "on": "p_never_fault",
+    "why": "If things could be your fault, a skipped night could cost you her trust."
+   },
+   {
+    "point": "p_guess_secret",
+    "on": "p_own_words",
+    "why": "You can only write a guess because you may write whatever you like."
+   },
+   {
+    "point": "p_guess_secret",
+    "on": "p_tells_on_trust",
+    "why": "The real secret has to stay the same because she is the one who tells it in the end."
+   },
+   {
+    "point": "p_stay_or_go",
+    "on": "p_tea_no_asking",
+    "why": "Staying in silence is only a choice of its own because you sit over the tea and do not ask."
+   },
+   {
+    "point": "p_told_secret_choice",
+    "on": "p_tells_on_trust",
+    "why": "Without her telling you the secret, there would be nothing to write down or leave out."
+   },
+   {
+    "point": "p_told_secret_choice",
+    "on": "p_keeps_it",
+    "why": "Leaving the secret out is only safe because what you don't write is not lost."
+   },
+   {
+    "point": "p_unkind_leaves",
+    "on": "p_own_words",
+    "why": "You can only write something unkind because you may write whatever you like."
+   },
+   {
+    "point": "p_nobody_leaves",
+    "on": "p_unkind_leaves",
+    "why": "This names the one exception, so without unkind words making someone leave there would be nothing to except."
+   },
+   {
+    "point": "p_never_fault",
+    "on": "p_unkind_leaves",
+    "why": "If unkind words did not make a passenger leave, nothing on the train would be your fault."
+   },
+   {
+    "point": "p_doubt_stays",
+    "on": "p_unkind_leaves",
+    "why": "If unkind words did not make a passenger leave, nobody would need to know where unkind begins."
+   },
+   {
+    "point": "p_secret_leaves",
+    "on": "p_unkind_leaves",
+    "why": "If unkind words did not make a passenger leave for good, no secret could be lost this way."
+   },
+   {
+    "point": "p_secret_leaves",
+    "on": "p_tells_on_trust",
+    "why": "Her secret can only go with her because she is the one who tells it."
+   },
+   {
+    "point": "p_empty_train",
+    "on": "p_cannot_lose",
+    "why": "If the game could be lost, an empty train would be the moment it ends."
+   },
+   {
+    "point": "p_see_her_go",
+    "on": "p_unkind_leaves",
+    "why": "If unkind words did not make a passenger leave, there would be no such stop to watch."
+   },
+   {
+    "point": "p_empty_compartment",
+    "on": "p_unkind_leaves",
+    "why": "The compartment is only empty because unkind words made her leave for good."
+   },
+   {
+    "point": "p_last_morning",
+    "on": "p_seven_nights",
+    "why": "If the train never arrived, there would be no last morning on which they get down."
+   },
+   {
+    "point": "p_last_morning",
+    "on": "p_same_people",
+    "why": "Seeing them get down means something because you have known these people since the start."
+   },
+   {
+    "point": "p_sentence_shows",
+    "on": "p_seven_nights",
+    "why": "The limit of six nights holds only because the seventh is the last and no night follows it."
+   },
+   {
+    "point": "p_newer_counts",
+    "on": "p_what_stays",
+    "why": "If what you write did not stay, older sentences would have no hold on later nights."
+   },
+   {
+    "point": "p_newer_counts",
+    "on": "p_next_night",
+    "why": "If the nights did not grow from your sentences, it would not matter which of two sentences counts."
+   },
+   {
+    "point": "p_last_entry",
+    "on": "p_last_morning",
+    "why": "Without the last morning, the seventh entry would have nowhere to show."
+   },
+   {
+    "point": "p_last_entry",
+    "on": "p_seven_nights",
+    "why": "The seventh entry is a special case only because the journey ends after seven nights."
+   },
+   {
+    "point": "p_one_stop",
+    "on": "p_unkind_leaves",
+    "why": "The stop is needed because a passenger hurt by your words gets off at the next one."
+   },
+   {
+    "point": "p_window_shows",
+    "on": "p_sea_mountains",
+    "why": "The view can show the way only because the train climbs from the sea into the mountains."
+   },
+   {
+    "point": "p_only_her_night",
+    "on": "p_next_night",
+    "why": "If the next night did not grow from the sentence about each passenger, there would be no need to say whom a sentence touches."
+   },
+   {
+    "point": "p_lines_by_people",
+    "on": "p_no_ai",
+    "why": "If AI were allowed for the words, the lines would not all have to be written by people beforehand."
+   },
+   {
+    "point": "p_no_account",
+    "on": "p_no_internet",
+    "why": "If the game used the internet, it could ask for an account or load nights later."
+   },
+   {
+    "point": "p_only_copy",
+    "on": "p_no_internet",
+    "why": "If the game could send the logbook out, a copy could be kept somewhere else."
+   },
+   {
+    "point": "p_underline",
+    "on": "p_own_words",
+    "why": "You can only underline a word of your own because you wrote the sentence yourself."
+   },
+   {
+    "point": "p_underlined_list",
+    "on": "p_underline",
+    "why": "Without an underlined word there would be nothing to look up."
+   },
+   {
+    "point": "p_newer_counts",
+    "on": "p_underlined_list",
+    "why": "Without the list, the game could not tell that two words bring about things that do not fit together."
+   },
+   {
+    "point": "p_needs_underline",
+    "on": "p_underline",
+    "why": "If you did not underline one word per sentence, there would be nothing to check before closing."
+   },
+   {
+    "point": "p_word_forms",
+    "on": "p_underlined_list",
+    "why": "If the game did not look up the word in a list, it would not matter which forms the list holds."
+   },
+   {
+    "point": "p_leaving_words",
+    "on": "p_written_away",
+    "why": "If such a sentence did not become a dream, these words would need no special place in the list."
+   },
+   {
+    "point": "p_leaving_words",
+    "on": "p_underlined_list",
+    "why": "Without the list, the game could not recognise a word for leaving."
+   },
+   {
+    "point": "p_unkind_last",
+    "on": "p_unkind_leaves",
+    "why": "If unkind words did not make a passenger leave, the last night would need no rule of its own for them."
+   },
+   {
+    "point": "p_unkind_last",
+    "on": "p_seven_nights",
+    "why": "Only because the train arrives after the seventh night is there no earlier stop left to get off at."
+   },
+   {
+    "point": "p_no_warning",
+    "on": "p_unkind_leaves",
+    "why": "If unkind words did not make a passenger leave, there would be nothing to warn you about."
+   },
+   {
+    "point": "p_own_secret",
+    "on": "p_attendant",
+    "why": "You carry a secret because you are a passenger, and every passenger boards with one."
+   },
+   {
+    "point": "p_write_in_secret",
+    "on": "p_found_book",
+    "why": "If the logbook were your own, you would have no reason to hide that you write in it."
+   },
+   {
+    "point": "p_owner_entries",
+    "on": "p_found_book",
+    "why": "If the logbook were your own, there would be no entries by somebody else in it."
+   },
+   {
+    "point": "p_owner_entries",
+    "on": "p_one_sentence",
+    "why": "The old pages show how an entry is written only because yours take the same form."
+   },
+   {
+    "point": "p_own_door",
+    "on": "p_write_in_secret",
+    "why": "If you did not write in secret, you could open the logbook anywhere on the train."
+   },
+   {
+    "point": "p_own_door",
+    "on": "p_attendant",
+    "why": "You have a compartment of your own because you travel as a passenger."
+   },
+   {
+    "point": "p_tell_or_keep",
+    "on": "p_own_secret",
+    "why": "Without a secret of your own there would be nothing to tell or keep."
+   },
+   {
+    "point": "p_tell_or_keep",
+    "on": "p_tells_on_trust",
+    "why": "The moment for your secret comes only because she has told you hers."
+   },
+   {
+    "point": "p_nobody_suspects",
+    "on": "p_write_in_secret",
+    "why": "If the others were allowed to know that you write, they could also know where the changes come from."
+   },
+   {
+    "point": "p_nobody_suspects",
+    "on": "p_next_night",
+    "why": "If the next night did not grow from your sentences, there would be nothing to wonder about."
+   },
+   {
+    "point": "p_never_caught",
+    "on": "p_write_in_secret",
+    "why": "If you did not write in secret, there would be nothing to be caught at."
+   },
+   {
+    "point": "p_never_caught",
+    "on": "p_cannot_lose",
+    "why": "If the game could be lost, being caught could be one of the ways to lose it."
+   },
+   {
+    "point": "p_old_man",
+    "on": "p_attendant",
+    "why": "If you were the night attendant yourself, nobody else would be needed to bring the tea."
+   },
+   {
+    "point": "p_mostly_hands",
+    "on": "p_old_man",
+    "why": "Without the attendant on the train, there would be nobody to show this way."
+   },
+   {
+    "point": "p_reads_book",
+    "on": "p_old_man",
+    "why": "Without the attendant, nobody would read the logbook in the morning and act on it."
+   },
+   {
+    "point": "p_reads_book",
+    "on": "p_next_night",
+    "why": "If the next night did not grow from your sentences, there would be nothing in the book for him to do."
+   },
+   {
+    "point": "p_tea_no_asking",
+    "on": "p_old_man",
+    "why": "Without the attendant bringing the tea, there would be no glasses to sit over."
+   },
+   {
+    "point": "p_see_her_go",
+    "on": "p_reads_book",
+    "why": "The attendant carries her luggage to the door only because he does what the book says."
+   },
+   {
+    "point": "p_book_goes_back",
+    "on": "p_reads_book",
+    "why": "If the attendant did not read the logbook in the morning, you could simply keep it with you."
+   },
+   {
+    "point": "p_book_goes_back",
+    "on": "p_found_book",
+    "why": "If the logbook were your own, there would be no place to put it back to."
+   },
+   {
+    "point": "p_no_line_for_two",
+    "on": "p_one_sentence",
+    "why": "If an entry did not hold one sentence about each passenger, there would be no need to say who gets no line."
+   },
+   {
+    "point": "p_third_tea",
+    "on": "p_trust_grows",
+    "why": "Three teas can only be counted because each night over the tea adds one step of trust."
+   },
+   {
+    "point": "p_third_tea",
+    "on": "p_seven_nights",
+    "why": "Three is chosen to fit into seven nights, so another length would need another number."
+   },
+   {
+    "point": "p_four_board",
+    "on": "p_seven_nights",
+    "why": "One or two a night adds up to twelve over seven nights, so another length would need another number."
+   },
+   {
+    "point": "p_one_stop",
+    "on": "p_four_board",
+    "why": "The stop is also needed because the new people of the next night have to get on somewhere."
+   },
+   {
+    "point": "p_empty_train",
+    "on": "p_four_board",
+    "why": "If no new people boarded, a train you had emptied would stay empty."
+   },
+   {
+    "point": "p_birdcage_first",
+    "on": "p_birdcage",
+    "why": "Without the woman with the birdcage there would be nobody to place on the first night."
+   },
+   {
+    "point": "p_birdcage_first",
+    "on": "p_third_tea",
+    "why": "She boards early because her secret takes three nights over the tea."
+   },
+   {
+    "point": "p_tea_after_secret",
+    "on": "p_third_tea",
+    "why": "There are only nights after the secret because she tells it on the third one and rides on."
+   },
+   {
+    "point": "p_insult_first",
+    "on": "p_doubt_stays",
+    "why": "An insult can only outweigh the underlined word because it counts whether it is underlined or not."
+   },
+   {
+    "point": "p_insult_first",
+    "on": "p_underlined_list",
+    "why": "If the underlined word did not set the next night, there would be nothing for the insult to outweigh."
+   },
+   {
+    "point": "p_first_four_sea",
+    "on": "p_four_board",
+    "why": "If new people did not board for each night, the first night would have no passengers of its own."
+   },
+   {
+    "point": "p_first_four_sea",
+    "on": "p_sea_mountains",
+    "why": "They board by the sea because that is where the train sets off."
+   },
+   {
+    "point": "p_stay_aboard",
+    "on": "p_one_stop",
+    "why": "Without a stop between the nights, there would be no moment at which you could step off."
+   },
+   {
+    "point": "p_you_last",
+    "on": "p_last_morning",
+    "why": "You go last because you first see all the others get down with their bags."
+   },
+   {
+    "point": "p_you_last",
+    "on": "p_attendant",
+    "why": "You get down at the end only because you are a passenger and do not work on the train."
+   },
+   {
+    "point": "p_four_board",
+    "on": "p_twelve",
+    "why": "Only one or two can board each night because there are twelve passengers for the whole journey."
+   },
+   {
+    "point": "p_know_faces",
+    "on": "p_twelve",
+    "why": "Everyone can have a face of their own only because there are no more than twelve to draw."
+   },
+   {
+    "point": "p_know_faces",
+    "on": "p_same_people",
+    "why": "You get to know the faces because the people who board stay on the train."
+   },
+   {
+    "point": "p_one_each_late",
+    "on": "p_four_board",
+    "why": "This only says which nights bring one and which bring two, so it needs the rule that one or two board each night."
+   },
+   {
+    "point": "p_one_each_late",
+    "on": "p_third_tea",
+    "why": "The nights with one new person come last because anyone who boards then cannot reach a third tea."
+   },
+   {
+    "point": "p_short_tea_counts",
+    "on": "p_trust_grows",
+    "why": "If trust did not grow one step for each night over the tea, there would be nothing for a short visit to count towards."
+   },
+   {
+    "point": "p_short_tea_counts",
+    "on": "p_stay_or_go",
+    "why": "A visit can only be short because you may leave the tea at any moment."
+   },
+   {
+    "point": "p_door_opens_later",
+    "on": "p_knock_first",
+    "why": "If you did not have to knock, no door could stay shut to you."
+   },
+   {
+    "point": "p_door_opens_later",
+    "on": "p_third_tea",
+    "why": "A door shut all night would only matter because her secret takes three nights over the tea."
+   },
+   {
+    "point": "p_days_skipped",
+    "on": "p_seven_nights",
+    "why": "The days can be left out because the journey is counted in seven nights."
+   },
+   {
+    "point": "p_days_skipped",
+    "on": "p_one_stop",
+    "why": "The stop is the only thing shown between two nights, so without it the nights would need something else to join them."
+   }
+  ],
+  "clashes": [
+   {
+    "id": "c_3",
+    "a": "p_reads_book",
+    "b": "p_write_in_secret",
+    "why": "The attendant reads the logbook every morning, so your writing in it cannot stay hidden from everybody on the train."
+   }
+  ],
+  "ideas": [
+   {
+    "id": "i_1",
+    "name": "She writes one sentence about you",
+    "text": "In other games the player writes or decides about the characters, and they never do the same in return. Here a passenger who has told you her secret takes the logbook once and writes one sentence about you, and your next night grows out of it.",
+    "state": "open",
+    "changes": [
+     {
+      "do": "point_add",
+      "id": "p_she_writes",
+      "area": "a_logbook",
+      "name": "She writes one sentence about you",
+      "text": "On the night a passenger tells you her secret, she adds one sentence about you to the logbook. It names something you really did on the train, such as sitting with her in silence, and it never blames you."
+     },
+     {
+      "do": "link",
+      "point": "p_she_writes",
+      "on": "p_tells_on_trust",
+      "why": "She only writes about you because she trusts you enough to tell you her secret."
+     },
+     {
+      "do": "link",
+      "point": "p_she_writes",
+      "on": "p_one_sentence",
+      "why": "She gets one sentence about you because you get one sentence about her."
+     },
+     {
+      "do": "point_add",
+      "id": "p_her_words_shape",
+      "area": "a_next_night",
+      "name": "Her sentence changes your next night",
+      "text": "The next night, the other passengers treat you as her sentence describes you. If she wrote that you are good at being silent, someone asks you to sit with them without talking."
+     },
+     {
+      "do": "link",
+      "point": "p_her_words_shape",
+      "on": "p_she_writes",
+      "why": "Without her sentence about you, there would be nothing for the others to go by."
+     },
+     {
+      "do": "link",
+      "point": "p_her_words_shape",
+      "on": "p_next_night",
+      "why": "Her sentence can only change your night if nights grow out of what the logbook says."
+     }
+    ],
+    "touches": []
+   },
+   {
+    "id": "i_2",
+    "name": "The logbook's owner is on board",
+    "text": "In other games a book you find is yours from then on, and nobody ever asks for it back. Here its owner is one of the passengers you write about, and on the last morning you put it back in their hands with all your sentences in it.",
+    "state": "open",
+    "changes": [
+     {
+      "do": "point_add",
+      "id": "p_owner_aboard",
+      "area": "a_passengers",
+      "name": "The logbook's owner is a passenger",
+      "text": "One of the twelve passengers lost the logbook you found. That is their secret, and they tell you once they trust you, without knowing that you have it."
+     },
+     {
+      "do": "link",
+      "point": "p_owner_aboard",
+      "on": "p_found_book",
+      "why": "If the logbook were your own, no other passenger could have lost it."
+     },
+     {
+      "do": "link",
+      "point": "p_owner_aboard",
+      "on": "p_tells_on_trust",
+      "why": "You learn whose logbook it is only because passengers tell you their secrets themselves."
+     },
+     {
+      "do": "point_add",
+      "id": "p_give_back",
+      "area": "a_journey",
+      "name": "You give the logbook back at the end",
+      "text": "On the last morning you hand the logbook to its owner, who opens it and reads aloud one sentence you wrote about them. If your unkind words drove the owner off the train, you get down with the logbook still in your bag."
+     },
+     {
+      "do": "link",
+      "point": "p_give_back",
+      "on": "p_owner_aboard",
+      "why": "If the owner were not on the train, there would be nobody to give the logbook back to."
+     },
+     {
+      "do": "link",
+      "point": "p_give_back",
+      "on": "p_last_morning",
+      "why": "The logbook changes hands as the passengers get down, so without that morning there is no moment for it."
+     },
+     {
+      "do": "point_change",
+      "id": "p_write_in_secret",
+      "name": "You write in secret until the end",
+      "text": "You write in the logbook secretly, and nobody else on the train knows that you do. Only on the last morning does its owner find out, when you give it back."
+     }
+    ],
+    "touches": [
+     "p_write_in_secret"
+    ]
+   }
+  ],
+  "out": [
+   {
+    "id": "p_all_board_first",
+    "name": "Everyone boards on the first evening",
+    "why": "New people now board every night, so not everyone is there from the first evening."
+   },
+   {
+    "id": "p_done_by_day",
+    "name": "He does his work while you are away",
+    "why": ""
+   }
+  ],
+  "asks": [
+   {
+    "id": "q_1b247da9e80f",
+    "kind": "clash",
+    "ask": "Does the old attendant know that it is you who writes in the logbook?",
+    "why": "The attendant reads the logbook every morning, so your writing in it cannot stay hidden from everybody on the train.",
+    "options": [
+     {
+      "id": "never_knows",
+      "label": "He never learns who writes",
+      "says": "Your secret stays whole, and he follows the book without asking whose words they are. The two of you can never share a quiet understanding about it.",
+      "changes": [
+       {
+        "do": "point_change",
+        "id": "p_write_in_secret",
+        "name": "You write in it in secret",
+        "text": "You write in the logbook secretly. The attendant reads the entries every morning, but neither he nor anybody else on the train learns that they are yours."
+       }
+      ],
+      "touches": [
+       "p_write_in_secret"
+      ]
+     },
+     {
+      "id": "knows_silent",
+      "label": "He knows and says nothing",
+      "says": "The two of you share something nobody speaks of. It costs you the full secret, since one person on the train knows.",
+      "changes": [
+       {
+        "do": "point_change",
+        "id": "p_write_in_secret",
+        "name": "Only the attendant knows you write",
+        "text": "You write in the logbook secretly, and no passenger is meant to know. The old attendant knows that the words are yours, but he never says so."
+       },
+       {
+        "do": "point_change",
+        "id": "p_never_caught",
+        "name": "No passenger can catch you writing",
+        "text": "Keeping the logbook secret from the passengers is part of the story, not a test. There is no hiding to get right, and the attendant, who knows, never gives you away."
+       }
+      ],
+      "touches": [
+       "p_write_in_secret",
+       "p_never_caught"
+      ]
+     }
+    ],
+    "basis_rev": 28,
+    "clash": "c_3",
+    "touches": [
+     "p_write_in_secret",
+     "p_never_caught"
+    ]
+   },
+   {
+    "kind": "choice",
+    "ask": "You found the logbook and it isn't yours. Whose is it?",
+    "why": "You said the logbook isn't yours and that the old man does what it says; whose it is decides what you read on its first pages and what story lies behind the whole journey.",
+    "options": [
+     {
+      "id": "attendants_own",
+      "label": "It is the old attendant's own",
+      "says": "The book ties you closely to the old man, whose own pages you continue, but it leaves no missing stranger to wonder about.",
+      "changes": [
+       {
+        "do": "point_change",
+        "id": "p_found_book",
+        "name": "You found the attendant's logbook",
+        "text": "The logbook you write in belongs to the old attendant. You found it on the train, and it isn't yours."
+       },
+       {
+        "do": "point_change",
+        "id": "p_owner_entries",
+        "name": "His entries come before yours",
+        "text": "The first pages hold the attendant's entries from earlier journeys, each with the weather, the delay and one sentence about each passenger. You can read them at any time but not change them, and your first entry goes on the next empty page."
+       },
+       {
+        "do": "point_change",
+        "id": "p_weather_filled",
+        "name": "He fills in the weather and the delay",
+        "text": "When you open the logbook, the attendant has already written in the night's weather and the train's delay by hand. The lines for the passengers are empty, and you write those."
+       },
+       {
+        "do": "point_add",
+        "id": "p_book_stays_his",
+        "area": "a_journey",
+        "name": "The logbook stays on the train",
+        "text": "On the last morning you leave the logbook behind for the attendant. His pages and yours stay together in one book."
+       },
+       {
+        "do": "link",
+        "point": "p_book_stays_his",
+        "on": "p_found_book",
+        "why": "If the logbook were your own, you would have no reason to leave it behind."
+       }
+      ],
+      "touches": [
+       "p_found_book",
+       "p_owner_entries",
+       "p_weather_filled"
+      ]
+     },
+     {
+      "id": "a_passengers",
+      "label": "One of the passengers has lost it",
+      "says": "You sit over tea with the person whose book you are keeping, which gives the journey a quiet unease, but it uses up one of your twelve passengers and her secret.",
+      "changes": [
+       {
+        "do": "point_change",
+        "id": "p_found_book",
+        "name": "You found a passenger's logbook",
+        "text": "The logbook you write in belongs to one of the other passengers, who lost it on the train. You found it, and at first you do not know whose it is."
+       },
+       {
+        "do": "point_change",
+        "id": "p_owner_entries",
+        "name": "Her entries come before yours",
+        "text": "The first pages hold the owner's entries from earlier journeys on this train, each with the weather, the delay and one sentence about each passenger. They do not say who wrote them. You can read them at any time but not change them."
+       },
+       {
+        "do": "point_add",
+        "id": "p_lost_book_secret",
+        "area": "a_passengers",
+        "name": "One passenger misses her logbook",
+        "text": "One of the twelve is the owner of the logbook, and that is her secret. Once she trusts you, she tells you over the tea that she has lost it, without knowing that you have it."
+       },
+       {
+        "do": "link",
+        "point": "p_lost_book_secret",
+        "on": "p_found_book",
+        "why": "If the logbook did not belong to a passenger, nobody on board would be missing it."
+       },
+       {
+        "do": "link",
+        "point": "p_lost_book_secret",
+        "on": "p_tells_on_trust",
+        "why": "You learn whose book it is only because passengers tell their secrets once they trust you."
+       }
+      ],
+      "touches": [
+       "p_found_book",
+       "p_owner_entries"
+      ]
+     },
+     {
+      "id": "one_before_him",
+      "label": "The attendant's before him, now dead",
+      "says": "It gives the old man a reason to do what the book says and puts a loss behind the journey, but the owner is somebody you only ever meet on paper.",
+      "changes": [
+       {
+        "do": "point_change",
+        "id": "p_found_book",
+        "name": "You found a dead man's logbook",
+        "text": "The logbook you write in belonged to the night attendant who worked on this train before the old man. He is dead, and you found his book on board."
+       },
+       {
+        "do": "point_change",
+        "id": "p_owner_entries",
+        "name": "The dead man's entries come first",
+        "text": "The first pages hold his entries from journeys long ago, each with the weather, the delay and one sentence about each passenger. They break off in the middle of a journey. You can read them at any time but not change them, and yours begin on the next empty page."
+       },
+       {
+        "do": "point_add",
+        "id": "p_followed_for_years",
+        "area": "a_old_attendant",
+        "name": "He learned his work from this book",
+        "text": "When the old attendant was young, he worked under the man who kept the logbook and did each morning what it said. That is why he still keeps to it now."
+       },
+       {
+        "do": "link",
+        "point": "p_followed_for_years",
+        "on": "p_found_book",
+        "why": "If the book had not belonged to the attendant before him, he would not have learned his work from it."
+       }
+      ],
+      "touches": [
+       "p_found_book",
+       "p_owner_entries"
+      ]
+     }
+    ],
+    "advise": "one_before_him",
+    "because": "The old man does what the book says every morning, and only here does he have a reason of his own to do it.",
+    "id": "q_62954c23df23",
+    "basis_rev": 28,
+    "touches": [
+     "p_found_book",
+     "p_owner_entries",
+     "p_weather_filled"
+    ]
+   },
+   {
+    "kind": "choice",
+    "ask": "You play it in bed: when you close the logbook, can the next night on the train begin right away?",
+    "why": "You said it should be quiet, something you play in bed, and no section holds that yet; how long an evening lasts decides how much fits into each night on the train.",
+    "options": [
+     {
+      "id": "one_evening",
+      "label": "No, one night each evening",
+      "says": "The journey goes with you through a week of your own life and you sleep on what you wrote, but someone who wants to know what happens next has to wait.",
+      "changes": [
+       {
+        "do": "area_add",
+        "id": "a_in_bed",
+        "name": "Played in bed",
+        "about": "How the game fits into an evening and lets you go to sleep"
+       },
+       {
+        "do": "point_add",
+        "id": "p_one_per_evening",
+        "area": "a_in_bed",
+        "name": "One night on the train each evening",
+        "text": "When you close the logbook, the game is over for today. The next night on the train can be played from the following evening on."
+       },
+       {
+        "do": "point_add",
+        "id": "p_twenty_minutes",
+        "area": "a_in_bed",
+        "name": "A night takes about twenty minutes",
+        "text": "Going through the train, sitting over the tea and writing in the logbook take about twenty minutes together. That is the whole game for one evening."
+       },
+       {
+        "do": "point_change",
+        "id": "p_seven_nights",
+        "name": "Seven nights, then it arrives",
+        "text": "The game is one journey of seven nights, played on seven evenings or more. After the seventh night the train arrives, and the journey is over."
+       },
+       {
+        "do": "point_change",
+        "id": "p_no_clock",
+        "name": "No clock hurries you",
+        "text": "Within a night, time moves on only when you do something, and you can stop in the middle of a sentence and go on later from the same place. Only the next night makes you wait until the following evening, and if you skip evenings, the train waits for you with nothing missed."
+       },
+       {
+        "do": "link",
+        "point": "p_one_per_evening",
+        "on": "p_seven_nights",
+        "why": "One night each evening only makes a week because the journey has seven nights."
+       },
+       {
+        "do": "link",
+        "point": "p_twenty_minutes",
+        "on": "p_one_per_evening",
+        "why": "A night has to fill an evening only because there is no second one to play after it."
+       }
+      ],
+      "touches": [
+       "p_seven_nights",
+       "p_no_clock"
+      ]
+     },
+     {
+      "id": "good_night",
+      "label": "It says good night, but you may go on",
+      "says": "The game itself puts you to bed and still trusts you to decide, but many will open it again at once and the pause loses some of its weight.",
+      "changes": [
+       {
+        "do": "area_add",
+        "id": "a_in_bed",
+        "name": "Played in bed",
+        "about": "How the game fits into an evening and lets you go to sleep"
+       },
+       {
+        "do": "point_add",
+        "id": "p_lamp_goes_out",
+        "area": "a_in_bed",
+        "name": "The lamp goes out and the game closes",
+        "text": "When you close the logbook, the lamp in your compartment goes out, the sound of the train fades and the game closes by itself. If you open it again, even a minute later, the next night begins."
+       },
+       {
+        "do": "point_add",
+        "id": "p_quarter_hour",
+        "area": "a_in_bed",
+        "name": "A night takes about fifteen minutes",
+        "text": "Going through the train, sitting over the tea and writing in the logbook take about fifteen minutes together. One night is enough for an evening, and two still fit."
+       },
+       {
+        "do": "link",
+        "point": "p_lamp_goes_out",
+        "on": "p_round_then_book",
+        "why": "The lamp can go out at that moment only because closing the logbook ends the night."
+       }
+      ],
+      "touches": []
+     },
+     {
+      "id": "play_on",
+      "label": "Yes, as many nights as you like",
+      "says": "Nobody is held back and the whole journey fits into one long evening, but each night has to be short and nothing in the game tells you to put it down and sleep.",
+      "changes": [
+       {
+        "do": "area_add",
+        "id": "a_in_bed",
+        "name": "Played in bed",
+        "about": "How the game fits into an evening and lets you go to sleep"
+       },
+       {
+        "do": "point_add",
+        "id": "p_next_at_once",
+        "area": "a_in_bed",
+        "name": "The next night follows at once",
+        "text": "When you close the logbook, the train makes its stop and the next night begins straight away. You put the game down whenever you are tired."
+       },
+       {
+        "do": "point_add",
+        "id": "p_ten_minutes",
+        "area": "a_in_bed",
+        "name": "A night takes about ten minutes",
+        "text": "Going through the train, sitting over the tea and writing in the logbook take about ten minutes together. All seven nights take a little over an hour."
+       },
+       {
+        "do": "point_change",
+        "id": "p_seven_nights",
+        "name": "Seven nights, then it arrives",
+        "text": "The game is one journey of seven nights, which you can play in one evening or spread over many. After the seventh night the train arrives, and the journey is over."
+       },
+       {
+        "do": "link",
+        "point": "p_next_at_once",
+        "on": "p_one_stop",
+        "why": "One night can run straight into the next only because a single stop lies between them."
+       }
+      ],
+      "touches": [
+       "p_seven_nights"
+      ]
+     }
+    ],
+    "advise": "one_evening",
+    "because": "The next night grows out of your sentence, and a day in between gives you time to wonder what your words will do, above all after an unkind one.",
+    "id": "q_229af8f33471",
+    "basis_rev": 34,
+    "touches": [
+     "p_seven_nights",
+     "p_no_clock"
+    ]
+   }
+  ],
+  "doing": [
+   {
+    "id": "d_a674e4aaa501",
+    "what": "drafts",
+    "since": "2026-12-29T06:48:45Z"
+   }
+  ],
+  "rounds": 24,
+  "tools": {
+   "pictures": {
+    "on": false,
+    "why": "Pictures for a design are off in Settings.",
+    "why_code": {
+     "code": "lab.pictures.off",
+     "values": {}
+    }
+   },
+   "search": {
+    "on": false,
+    "why": "Looking things up for a design is off in Settings.",
+    "why_code": {
+     "code": "lab.search.off",
+     "values": {}
+    }
+   }
+  },
+  "last": {
+   "id": "r_7355655a4515",
+   "n": 24,
+   "at": "2026-12-29T06:48:45Z",
+   "source": "keep",
+   "changed": [
+    {
+     "id": "p_done_by_day",
+     "what": "out"
+    }
+   ]
+  },
+  "trouble": {
+   "what": "drafts",
+   "reason": "the walk is over"
+  }
+ }
+}

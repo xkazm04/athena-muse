@@ -11,7 +11,7 @@ import pytest
 
 from athena.app import Daemon
 from athena.contracts import OwnFigureValue, OwnSet
-from athena.own import figures, kinds, workdays
+from athena.own import figures, kinds, rules, workdays
 from athena.pages import kept
 from own_kit import DAY, line, made, on, pottery, put
 
@@ -156,18 +156,19 @@ def test_what_comes_again_is_right_today_tomorrow_and_in_three_weeks(
 
     def how(day: str) -> dict[str, Any]:
         [record] = kinds.records(daemon, space)
-        return figures.stands(own, record, "often", day)
+        often = next(f for f in own["kinds"][0]["fields"] if f["key"] == "often")
+        return rules.stands(often, rules.of_row(record), day)
 
-    assert how(DAY) == {"how": "today", "day": DAY}
-    assert how("2027-01-12") == {"how": "late", "since": DAY, "missed": 1}
-    assert how("2027-02-01") == {"how": "late", "since": DAY, "missed": 3}
+    assert how(DAY) == {"state": "today", "day": DAY}
+    assert how("2027-01-12") == {"state": "late", "since": DAY, "missed": 1}
+    assert how("2027-02-01") == {"state": "late", "since": DAY, "missed": 3}
     assert listed(daemon, space)["free"]["in_words"] == "Every Monday is covered"
     put(daemon, space, "glaze:blue", {"last": DAY})
-    assert how(DAY) == {"how": "coming", "day": "2027-01-18", "on": DAY}
+    assert how(DAY) == {"state": "coming", "day": "2027-01-18", "on": DAY}
     put(daemon, space, "glaze:blue", {"next": "2027-01-19"})
-    assert how(DAY) == {"how": "moved", "day": "2027-01-19", "instead": "2027-01-18", "on": DAY}
+    assert how(DAY) == {"state": "moved", "day": "2027-01-19", "instead": "2027-01-18", "on": DAY}
     put(daemon, space, "glaze:blue", {"away": True})
-    assert how(DAY) == {"how": "away"}
+    assert how(DAY) == {"state": "away"}
 
 
 def test_a_day_that_passed_is_asked_about_until_it_was_answered(

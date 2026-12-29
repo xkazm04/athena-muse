@@ -527,6 +527,7 @@ export const settings = {
   "settings.costs.surface.reading_file": "قراءة ملف",
   "settings.costs.surface.reading": "قراءة مشروع",
   "settings.costs.surface.journal": "يومياتها",
+  "settings.costs.surface.tidy": "ترتيب ذاكرتها",
   "settings.costs.about.lead": "يُسجَّل كل اتصال إلى المحرك في دفتر الحسابات، مع رموزه وتكلفته والمدة التي استغرقها.",
   "settings.costs.about.est": "التكاليف بالأسعار المعلنة. وحين لا يبلغ المحرك عن أي رموز، تكون التكلفة تقديرية ويُشار إليها بكلمة «تقديرًا».",
   "settings.costs.about.plan": "الاتصال ضمن اشتراكك لا يُحتسب لكل اتصال. وحين يذكر المحرك ما كان سيكلّفه بالأسعار المعلنة، يظهر ذلك منفصلًا بوصفه قيمة استخدام الاشتراك. أما الاتصال على هذا الحاسوب فلا يكلّف شيئًا.",

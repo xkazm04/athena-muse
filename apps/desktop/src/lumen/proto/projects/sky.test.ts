@@ -11,7 +11,7 @@ import { crosses, under } from "./shape";
 const WINDOWS = [[1280, 720], [1440, 900], [1920, 1080]] as const;
 const over = (a: Box, b: Box, by = 1) => a.x < b.x + b.w - by && b.x < a.x + a.w - by && a.y < b.y + b.h - by && b.y < a.y + a.h - by;
 const project = (id: string, more: Partial<SpaceSummary> = {}) => itemOf(aProject({ id, name: `Project ${id}`, used: at(9), updated: at(9), created: at(9, 100), ...more }), NOW);
-const waiting = (id: string) => project(id, { pending: { total: 1, cards: 1, drafts: 0, unknown: 0, overdue: 0, routines: 0 } });
+const waiting = (id: string) => project(id, { pending: { total: 1, cards: 1, drafts: 0, unknown: 0, overdue: 0, days: 0, routines: 0 } });
 const group = (name: string, n: number, waits = 0): Group => ({ name, waits, items: Array.from({ length: n }, (_, i) => (i < waits ? waiting(`${name}${i}`) : project(`${name}${i}`))) });
 const KINDS = ["Home", "Work", "Travel", "Garden", "Money", "Music", "Books", "Study", "Family", "Health", "Town", "Making"];
 const LIFE = KINDS.map((name, i) => group(name, i ? 1 + (i % 6) : 14, i % 3));

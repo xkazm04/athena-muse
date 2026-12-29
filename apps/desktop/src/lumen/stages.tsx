@@ -25,7 +25,7 @@ interface Later {
 
 const LATER: readonly Later[] = [
   {
-    stages: { home: "none", projects: "none", project: "none", athena: "none", lab: "none", devices: "none", monitoring: "none" },
+    stages: { home: "none", projects: "none", many: "none", project: "none", athena: "none", lab: "none", devices: "none", monitoring: "none" },
     open: ["athena", "monitoring", "devices"],
     bring: () => import("./places/register").then((m) => m.registerPlaces()),
   },

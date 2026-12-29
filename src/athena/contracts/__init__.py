@@ -18,6 +18,7 @@ from athena.contracts.events import *
 from athena.contracts.fill import *
 from athena.contracts.home import *
 from athena.contracts.lab import *
+from athena.contracts.many import *
 from athena.contracts.own import *
 from athena.contracts.pages import *
 from athena.contracts.partner import *
@@ -31,5 +32,6 @@ from athena.contracts.routines import *
 from athena.contracts.settings import *
 from athena.contracts.sketch import *
 from athena.contracts.stream import *
+from athena.contracts.tidy import *
 from athena.contracts.trust import *
 from athena.contracts.twins import *

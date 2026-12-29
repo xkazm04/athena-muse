@@ -8,13 +8,15 @@ import { flushSync } from "react-dom";
 import * as api from "../../../lib/api";
 import { DaemonError } from "../../../lib/daemon";
 import type { OwnSet, PageActBody, PageActed, PageChange, PageRecord, PageShowBody, PageTakeBody, PageVersion, PageWord } from "../../../lib/contract";
+import { somebodyHere } from "../../../lib/present";
 import { semicolon } from "../../locale/format";
 import { t, useLocale } from "../../locale/t";
 import { refusal } from "../../locale/said";
+import type { Place as Spot, Size } from "../beside";
 import { hangs, pulse, type Pulse } from "./alive";
 import { addressOf, dressOf, scaleNow, showBody } from "./door";
 import { keepKeyboard, type Keyboard } from "./guard";
-import { lineTo, Presses, type Asked, type Heard, type Leaving, type Line, type What } from "./line";
+import { lineTo, Presses, type Asked, type Heard, type Leaving, type Line, type Place, type Rect, type What } from "./line";
 import { Careful, Leaves, PastOf, Propose } from "./Over";
 import { goesTo, secretsOn, secretWords } from "./secret";
 import { tryWalls, useWalls } from "./walls";
@@ -27,6 +29,13 @@ export interface Proposal {
   checks: string[];
   /** Written once the words were copied or kept: kind, key, fields. */
   done?: [string, string, Record<string, unknown>];
+}
+
+export interface Lit { here: boolean; seen: boolean; of: string; at?: Spot }
+/** A place on the page as one of the window. */
+function inWindow(at: Rect | undefined, frame: HTMLElement | null): { at?: Spot } {
+  const box = frame?.getBoundingClientRect(), by = scaleNow();
+  return at && box ? { at: { x: box.left + at[0] * by, y: box.top + at[1] * by, w: at[2] * by, h: at[3] * by } } : {};
 }
 
 export interface FrameProps {
@@ -56,12 +65,24 @@ export interface FrameProps {
   onOut: (file: PageTakeBody) => Promise<void>;
   /** Takes one line of a record's past back; without it the frame asks the service itself. */
   onBack?: (change: number) => Promise<PageActed>;
+  /** Filled while the page is open: whether nobody is at it and nothing on it waits, so that another may take its place. One they
+   *  `wished` for may come from any view of it. */
+  quiet?: { current: ((wished?: boolean) => Promise<boolean>) | null };
+  /** Filled while the page is open: brings what was laid in last into sight above `until`, in the window's px. */
+  sight?: { current: ((until: number, answer?: Size) => void) | null };
+  /** `at`: where the answer has room beside it, in the window's px. */
+  onLit?: (at: Lit) => void;
+  /** Filled while the page is open: of each of these records whether it can be seen on it without scrolling, and whether no
+   *  words of it stand in that place of the window. Null when the page does not say. */
+  there?: { current: ((of: string[], at: Place) => Promise<{ seen: boolean[]; clear: boolean } | null>) | null };
   /** It has not answered twice: the version before is shown. */
   onStuck: () => void;
 }
 
 /** How long a page may take to open: the service puts it together and the shell brings it. */
 const DOOR_MS = 15_000;
+/** So long the page may take to say whether somebody is at it; one that says nothing is left alone. */
+const QUIET_MS = 1000;
 /** How long a line about what happened stands. */
 const NOTE_MS = 9000;
 
@@ -136,6 +157,47 @@ export const Frame: FC<FrameProps> = (props) => {
     return next;
   }, [put]);
 
+  const said = useRef<((busy: boolean, held: boolean) => void) | null>(null), stands = useRef({ state, cards });
+  stands.current = { state, cards };
+  const { quiet } = props;
+  useEffect(() => {
+    if (!quiet) return;
+    quiet.current = (wished = false) => {
+      const { state: now, cards: over } = stands.current;
+      if (over.length || now === "opening") return Promise.resolve(false);
+      if (now !== "open") return Promise.resolve(true);
+      return new Promise((done) => {
+        const late = setTimeout(() => done(false), QUIET_MS);
+        said.current = (busy, held) => (clearTimeout(late), done(!(wished ? held : busy) && !stands.current.cards.length));
+        line.current?.send({ type: "quiet" });
+      });
+    };
+    return () => void (quiet.current = null);
+  }, [quiet]);
+
+  const { sight } = props;
+  useEffect(() => {
+    if (!sight) return;
+    sight.current = (until, answer) => {
+      const top = at.current?.getBoundingClientRect().top ?? 0, by = scaleNow();
+      line.current?.send({ type: "sight", until: Math.max(80, (until - top) / by), ...(answer ? { answer: [answer.w / by, answer.h / by] as const } : {}) });
+    };
+    return () => void (sight.current = null);
+  }, [sight]);
+
+  const { there } = props, found = useRef<((said: { seen: boolean[]; clear: boolean }) => void) | null>(null);
+  useEffect(() => {
+    if (!there) return;
+    there.current = (of, at_) =>
+      new Promise((done) => {
+        const late = setTimeout(() => done(null), QUIET_MS), box = at.current?.getBoundingClientRect(), scale = scaleNow();
+        const x = (n: number) => (n - (box?.left ?? 0)) / scale, y = (n: number) => (n - (box?.top ?? 0)) / scale;
+        found.current = (said) => (clearTimeout(late), done(said.seen.length === of.length ? said : null));
+        line.current?.send({ type: "there", of, at: { left: x(at_.left), top: y(at_.top), right: x(at_.right), bottom: y(at_.bottom) } });
+      });
+    return () => void (there.current = null);
+  }, [there]);
+
   // ---- one look at the page: a ticket, a frame, a line -------------------------------------------------------------
   const { n } = version;
   useEffect(() => {
@@ -178,6 +240,8 @@ export const Frame: FC<FrameProps> = (props) => {
       if (m.type === "stray") return keyboard.current?.stray(m.key);
       if (trial) return; // nothing that is done on a trial goes anywhere
       switch (m.type) {
+        case "somebody":
+          return somebodyHere();
         case "press":
           return presses.heard(m.n);
         case "act":
@@ -210,6 +274,12 @@ export const Frame: FC<FrameProps> = (props) => {
           });
         case "out":
           return void wish(m, () => put({ is: "out", id: m.id, leaving: m.leaving }));
+        case "quiet":
+          return said.current?.(m.busy, m.held);
+        case "lit":
+          return latest.current.onLit?.({ here: m.here, seen: m.seen, of: m.of, ...inWindow(m.at, at.current) });
+        case "there":
+          return found.current?.({ seen: m.seen, clear: m.clear });
         case "view":
           return latest.current.onView?.(m.at, m.places === true);
         case "past":
@@ -258,8 +328,10 @@ export const Frame: FC<FrameProps> = (props) => {
 
   // ---- what changes out here while it is open ------------------------------------------------------------------------
   const waiting = useRef<{ rows: PageRecord[]; removed: string[] }[]>([]);
+  /** What was laid in before this page was opened came with it, and may have changed since. */
+  const older = useRef(fresh);
   useEffect(() => {
-    if (!fresh) return;
+    if (!fresh || fresh === older.current) return;
     if (state === "open") line.current?.send({ type: "carried", rows: fresh.rows, removed: fresh.removed });
     else waiting.current.push(fresh);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once for each change

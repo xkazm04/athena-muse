@@ -28,6 +28,7 @@ export const places = {
 
   // home
   "places.home.title.waiting": { one: "{n} thing waits on your signature", other: "{n} things wait on your signature" },
+  "places.home.title.all": { one: "{n} thing waits on you", other: "{n} things wait on you" },
   "places.home.title.calm": "Nothing waits on you",
   "places.home.panels": "Home",
   "places.home.projects": "Your projects",
@@ -342,6 +343,23 @@ export const places = {
   "places.agents.shown": "Shown once. Paste it into the agent's settings. Revoke ends it.",
   "places.agents.config": "MCP config",
 
+  // what she tidied by herself
+  "places.mem.tidied": "What I tidied",
+  "places.mem.tidied.none": "Nothing yet. Once a day, when you have been away for a few minutes, I go over what you said. What I keep, end or join is listed here, and you can undo it.",
+  "places.mem.tidied.off": "This is switched off. You can switch it on in Settings, under Your data.",
+  "places.mem.tidied.problem": "What Athena tidied could not be read.",
+  "places.mem.tidied.older": "I am still going over older conversations, a part each day: {n} of {total} so far.",
+  "places.mem.tidied.kept": "Kept:",
+  "places.mem.tidied.always": "Kept, to always hold to:",
+  "places.mem.tidied.was": "Was:",
+  "places.mem.tidied.now": "; now:",
+  "places.mem.tidied.ended": "Holds no more:",
+  "places.mem.tidied.joined": "Joined:",
+  "places.mem.tidied.with": "with",
+  "places.mem.tidied.said": "You said on {day}:",
+  "places.mem.tidied.undo": "Undo",
+  "places.mem.tidied.undoDay": "Undo this day",
+  "places.mem.tidied.stayed": { one: "{n} line changed since, so it stays as it is.", other: "{n} lines changed since, so they stay as they are." },
   "places.kept": "Remembered:",
   "places.kept.always": "She will always hold to:",
   "places.kept.was": "Was:",

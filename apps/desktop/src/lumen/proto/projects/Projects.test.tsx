@@ -24,7 +24,7 @@ vi.mock("../../../lib/windows");
 vi.mock("../../../lib/daemon", async (real) => (await import("../../../testing/quiet")).quietDaemon(await real()));
 
 const reading = (over: Partial<ProjectReading> = {}): ProjectReading => ({ category: "Home", stand: "Two flats are left to see.", steps: [{ text: "The bank", state: "done" }, { text: "The deposit", state: "now" }, { text: "The move", state: "ahead" }], at: at(9), by: "scripted", stale: false, ...over }) as ProjectReading;
-const pending = (total: number): SpaceSummary["pending"] => ({ total, cards: total, drafts: 0, unknown: 0, overdue: 0, routines: 0 });
+const pending = (total: number): SpaceSummary["pending"] => ({ total, cards: total, drafts: 0, unknown: 0, overdue: 0, days: 0, routines: 0 });
 const one = (id: string, name: string, over: Partial<SpaceSummary> = {}) => aProject({ id, name, used: at(10), updated: at(10), ...over });
 const flat = one("spc_flat", "Flat in the old town (simulated)", { reading: reading(), pending: pending(1) });
 const garden = one("spc_garden", "Allotment", { reading: reading({ category: "Garden", stand: "The beds sleep." }), used: at(9) });
@@ -180,7 +180,7 @@ describe("the talk", () => {
   });
 
   it("reads what waits there only for the one that is open, when Home does not name all of it", async () => {
-    vi.mocked(api.pending).mockResolvedValue({ space_id: "spc_garden", items: [{ kind: "card", ref: "crd_9", line: "Keep the day the water is turned off" }], counts: { total: 1, cards: 1, drafts: 0, unknown: 0, overdue: 0, routines: 0 }, at: at(9) });
+    vi.mocked(api.pending).mockResolvedValue({ space_id: "spc_garden", items: [{ kind: "card", ref: "crd_9", line: "Keep the day the water is turned off" }], counts: { total: 1, cards: 1, drafts: 0, unknown: 0, overdue: 0, days: 0, routines: 0 }, at: at(9) });
     await page("one", [flat, { ...garden, pending: pending(1) }]);
     await click(project("spc_garden"));
     expect(await inTalk().findByText("Keep the day the water is turned off")).toBeTruthy();

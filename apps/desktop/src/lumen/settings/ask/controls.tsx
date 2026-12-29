@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useMemo } from "react";
 import * as api from "../../../lib/api";
-import type { Connection, Look, UsageSetting } from "../../../lib/contract";
+import { TIDY_CALLS_A_DAY, type Connection, type Look, type UsageSetting } from "../../../lib/contract";
 import { openExternal, toggleAthena } from "../../../lib/windows";
 import { isClosed, useMain } from "../../../main/store";
 import { applyLook, DEFAULT_LOOK, EFFECTS_CHOICES, MOTION_CHOICES, THEME_CHOICES, TYPE_SCALES } from "../../../ui/look";
@@ -224,7 +224,7 @@ export function useSettings(): Settings {
     () =>
       (list ?? [])
         .map(catalogued)
-        .map((c) => (c.id === "projects_max" ? { ...c, hint: t("settings.h.projects_max", { n: open }) } : c))
+        .map((c) => (c.id === "projects_max" ? { ...c, hint: t("settings.h.projects_max", { n: open }) } : c.id === "memory_tidy" ? { ...c, hint: t("settings.h.memory_tidy", { n: TIDY_CALLS_A_DAY }) } : c))
         .sort((a, b) => orderOf(a.id) - orderOf(b.id)),
     [list, open],
   );

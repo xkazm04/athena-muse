@@ -43,3 +43,18 @@ it("says how many projects are open, closed ones apart, takes a new limit within
   expect(api.setUsageSetting).toHaveBeenCalledWith("projects_max", 20);
   await waitFor(() => expect(useMain.getState().settings?.projects_max).toBe(20));
 });
+
+it("says how often she tidies her memory at most, and is switched off here", async () => {
+  const tidies = (value: boolean) => [{ key: "memory_tidy", label: "", kind: "flag" as const, value }];
+  vi.mocked(api.usageSettings).mockResolvedValue(tidies(true));
+  vi.mocked(api.setUsageSetting).mockResolvedValue(tidies(false));
+  await openShell("#settings/data", { settings: view(100), spaces: [] });
+  const row = () => document.querySelector<HTMLElement>('[data-id="memory_tidy"]')!;
+  await waitFor(() => expect(row()).toBeTruthy(), { timeout: 15_000 });
+  expect(row().textContent).toMatch(/at most 6 times a day/);
+  const on = () => within(row()).getByRole("switch");
+  expect(on().getAttribute("aria-checked")).toBe("true");
+  await act(async () => void fireEvent.click(on()));
+  expect(api.setUsageSetting).toHaveBeenCalledWith("memory_tidy", false);
+  await waitFor(() => expect(on().getAttribute("aria-checked")).toBe("false"));
+});

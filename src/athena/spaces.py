@@ -34,11 +34,13 @@ from athena.contracts import (
     SpaceCounts,
     SpaceErased,
     SpaceGoals,
+    SpaceLooked,
     SpacePhase,
     SpaceSummary,
 )
 from athena.errors import ApiError
 from athena.keys import KeyStore
+from athena.many import stand
 from athena.memory import forget_about, keep_gone, unheld
 from athena.peer.replicate import conflicts_dir, drop_conflicts
 from athena.settings import ACTIVE_SPACE_KEY, Settings
@@ -53,6 +55,7 @@ from athena.store import (
     ERASED_SPACE,
     LAB_TABLES,
     LINK_TABLES,
+    MANY_TABLES,
     OPEN_TABLES,
     PAGE_TABLES,
     PEOPLE_TABLES,
@@ -62,6 +65,7 @@ from athena.store import (
     REPLAY_TABLES,
     RUN_TABLES,
     SPEND_TABLES,
+    TIDY_TABLES,
     TWIN_TABLES,
     Store,
 )
@@ -77,6 +81,7 @@ class Marks(NamedTuple):
     holds: set[str]  # a file, a site, an app or a twin is in it
     folders: set[str]  # it was pointed at a folder
     goals: dict[str, SpaceGoals]  # an open-ended project's
+    looked: dict[str, SpaceLooked]  # one she looks after and works nothing in (ADR 0189)
 
 
 #: Every project's memory counts, newest open draft and marks, and which are closed to the talk outside
@@ -329,22 +334,26 @@ class Spaces:
         where, params = f" WHERE {scope[0]}", scope[1]
         held = " UNION ".join(f"SELECT space_id FROM {t}{where}" for t in ("files", "sites", "apps", "twins"))
         rows = self._store.query(
-            f"SELECT space_id, 'built' AS mark, 0 AS done, 0 AS n FROM workspaces{where}"
-            f" UNION ALL SELECT space_id, 'lab', 0, 0 FROM labs{where}"
-            f" UNION ALL SELECT space_id, 'holds', 0, 0 FROM ({held})"
-            " UNION ALL SELECT space_id, 'folder', 0, 0 FROM"
+            "SELECT space_id, 'built' AS mark, 0 AS done, 0 AS n, NULL AS folder, NULL AS body"
+            f" FROM workspaces{where}"
+            f" UNION ALL SELECT space_id, 'lab', 0, 0, NULL, NULL FROM labs{where}"
+            f" UNION ALL SELECT space_id, 'holds', 0, 0, NULL, NULL FROM ({held})"
+            " UNION ALL SELECT space_id, 'folder', 0, 0, NULL, NULL FROM"
             f" (SELECT space_id, folder FROM open_projects{where}) WHERE folder != ''"
-            " UNION ALL SELECT space_id, 'goals', SUM(status = 'done'), COUNT(*) FROM"
+            f" UNION ALL SELECT space_id, 'looked', 0, 0, folder, body FROM many_projects{where}"
+            " UNION ALL SELECT space_id, 'goals', SUM(status = 'done'), COUNT(*), NULL, NULL FROM"
             " (SELECT space_id, json_extract(value, '$.status') AS status"
             f" FROM open_projects, json_each(body, '$.goals'){where})"
             " WHERE status != 'dropped' GROUP BY space_id",
-            params * 8,
+            params * 9,
         )
-        marks = Marks(set(), set(), set(), set(), {})
+        marks = Marks(set(), set(), set(), set(), {}, {})
         of = {"built": marks.built, "lab": marks.labs, "holds": marks.holds, "folder": marks.folders}
         for r in rows:
             if r["mark"] == "goals":
                 marks.goals[r["space_id"]] = {"done": r["done"], "of": r["n"]}
+            elif r["mark"] == "looked":
+                marks.looked[r["space_id"]] = stand.shown(r["folder"], r["body"])
             else:
                 of[r["mark"]].add(r["space_id"])
         return marks
@@ -417,11 +426,15 @@ class Spaces:
                 summary["goals"] = marks.goals[r["id"]]
         elif r["id"] in marks.folders:  # nothing works in its folder before the signature
             summary["onboarding"] = True
+        elif r["id"] in marks.looked:  # what it is about lies in its folder: it is not empty
+            pass
         elif r["life"] is None and r["kept_turn"] is None and r["id"] not in marks.labs:
             holds = counts.get("records") or summary["apps"] or r["id"] in marks.holds
             words = counts["facts"] or counts["episodes"]  # what a build-up promised is more than words
             if not holds and (r["id"] in marks.built or not words):
                 summary["empty"] = True
+        if r["id"] in marks.looked:
+            summary["looked"] = marks.looked[r["id"]]
         character = _stored_character(r["character"])
         if character is not None:  # ADR NEXT-a (lumen.md): omitted when none was chosen
             summary["character"] = character
@@ -502,7 +515,10 @@ class Spaces:
             )
         }
         for summary in summaries:
-            summary["used"] = max(summary["updated"], last.get(summary["id"], ""))
+            begun = summary["updated"]
+            if "looked" in summary and begun == summary["created"]:
+                begun = summary["looked"]["last"]  # it came in with dozens of others: its own days say more
+            summary["used"] = max(begun, last.get(summary["id"], ""))
 
     def create(self, body: dict[str, Any]) -> SpaceSummary:
         """`{name, brief?, apps?, hue?}`; caps refused, never cut."""
@@ -732,9 +748,11 @@ class Spaces:
                 *RUN_TABLES,  # what agents did here (LIFECYCLE.md, 6); their folders go before this
                 *OPEN_TABLES,  # LIFECYCLE.md: its folder, roadmap and how it is worked
                 *READING_TABLES,  # ADR NEXT-sp: how she read it
+                *MANY_TABLES,  # ADR 0189: the folder it stands for, which is not touched
                 *LAB_TABLES,  # ADR 0101: its design and every round of it
                 *CONSULT_TABLES,  # ADR 0135: what others said to its questions
                 *READ_TABLES,  # ADR 0139: what she may read in it
+                *TIDY_TABLES,  # ADR 0180: what she tidied by herself in it
                 *PAGE_TABLES,  # its own page: kinds, versions, changes and what was put in
                 "people_projects",  # ADR 0066: the link to its share, once the share's rows are gone
             )

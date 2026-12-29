@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../../lib/api";
 import { DaemonError } from "../../../lib/daemon";
 import type { OwnSet, PageActed, PageVersion } from "../../../lib/contract";
+import { watchPresent } from "../../../lib/present";
 import { Frame, type FrameProps } from "./Frame";
 import type { Told } from "./line";
 
@@ -76,6 +77,15 @@ describe("the frame", () => {
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     await waitFor(() => expect(api.showPage).toHaveBeenCalledTimes(2));
   });
+  it("passes on that somebody is in the page", async () => {
+    const present = vi.spyOn(api, "present").mockResolvedValue({ ok: true } as never);
+    const end = watchPresent();
+    const { say, view } = await open();
+    await say({ type: "somebody", words: "and what they typed" });
+    expect(present).toHaveBeenCalledExactlyOnceWith();
+    view.unmount();
+    end();
+  });
   it("keeps one act for one press, with the version it was pressed on, and tells the page", async () => {
     const { props, press, say, answers } = await open();
     const id = await press({ ...put, says: "Read 8 pages" });
@@ -138,6 +148,38 @@ describe("the frame", () => {
     view.rerender(<Frame {...props} fresh={{ rows: [], removed: ["exam:law"] }} day="2027-01-12" show={{ look: "light" }} />);
     await waitFor(() => expect(told.map((t) => t.type)).toEqual(expect.arrayContaining(["carried", "day", "look"])));
     expect(api.showPage).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("what changed out here", () => {
+  it("is not laid in again over what was done since, when the page is opened anew", async () => {
+    const { told } = await open({ fresh: { rows: [], removed: ["exam:law"] } });
+    await act(() => new Promise((done) => setTimeout(done, 60)));
+    expect(told.map((t) => t.type)).not.toContain("carried");
+  });
+  it("is brought into sight above the answer, and the window hears where it stands", async () => {
+    const sight: FrameProps["sight"] = { current: null }, onLit = vi.fn();
+    const { told, say } = await open({ sight, onLit });
+    act(() => sight.current!(400));
+    await waitFor(() => expect(told).toContainEqual({ type: "sight", until: 400 }));
+    act(() => sight.current!(400, { w: 500, h: 80 }));
+    await waitFor(() => expect(told).toContainEqual({ type: "sight", until: 400, answer: [500, 80] }));
+    await say({ type: "lit", here: true, seen: false, of: "exam:law" });
+    await say({ type: "lit", here: "yes", seen: 1, of: "<b>", at: [1, 2, "wide", 4] });
+    expect(onLit.mock.calls).toEqual([[{ here: true, seen: false, of: "exam:law" }], [{ here: false, seen: false, of: "" }]]);
+    await say({ type: "lit", here: true, seen: true, of: "exam:law", at: [10, 20, 300, 40], words: "Law" });
+    expect(onLit.mock.calls[2]).toEqual([{ here: true, seen: true, of: "exam:law", at: { x: 10, y: 20, w: 300, h: 40 } }]);
+  });
+  it("asks the page which records can be seen, and takes yes or no for each and nothing else", async () => {
+    const there: FrameProps["there"] = { current: null }, at = { left: 10, top: 20, right: 30, bottom: 40 };
+    const { told, say } = await open({ there });
+    const first = there.current!(["exam:law", "exam:art"], at);
+    await waitFor(() => expect(told).toContainEqual({ type: "there", of: ["exam:law", "exam:art"], at }));
+    await say({ type: "there", seen: [true, "Law, 40 pages"], clear: "yes", words: "x" });
+    expect(await first).toEqual({ seen: [true, false], clear: false });
+    const second = there.current!(["exam:law"], at);
+    await say({ type: "there", seen: [], clear: true });
+    expect(await second).toBeNull();
   });
 });
 

@@ -24,12 +24,14 @@ athena.open("day:2027-01-15"), athena.back()            // what a press on data-
 
 athena.el("button", { class: "x", "data-opens": "day:2027-01-15", style: { "--c": "var(--sky)" }, onclick: f }, "words", [more], maybe && one)
 athena.list("visit", r => ...)     // records: { kind, key, ...its fields, source: { from, day }, changed, assumed?: ["day"] }: assumed names the fields that are drafts of yours
+                                   // a day you drafted yourself that has gone by is not in the record: source.ideas.day.words ("I had 19 Dec in mind") is all you say of it, never "late" or "was due"
 athena.get("visit", key)           // one, or null
 athena.put("visit", key, { who })  // the person's act: adds or changes, at once. null as the key makes a new one and answers its key; "" or null empties a field.
                                    // athena.put([[kind, key, fields], ...]) for several with one undo
 athena.keep("visit", key)          // "yes, that is right": what you drafted there is theirs from now on, unchanged
 athena.remove("visit", key)
 athena.figure("open_nights")       // { value, in_words, says, missing, assumed, why }: worked out by the rule they signed. in_words is its sentence now, or is not there;
+                                   // say a number out of a division by in_words and never by value: 13.57 weeks are said as 13.
                                    // assumed: how many of the records behind it are drafts of yours; say it ("nine, all still to be confirmed").
                                    // value is undefined while something is not known: then say so. A figure for each of several: athena.figure("room", key)
 athena.shown("this_week")          // the records on a signed list, in its order (of a list of days: the days); its .drafts says how many of them are drafts,
@@ -49,8 +51,10 @@ athena.after([["order", "kiln-3", { state: "fired" }], ...])   // { figure, show
                                    // written, so it needs no press: "take this band: 886 over"
 athena.since()                     // { day, changes: [{ kind, key, what, day }] }: what is new since they were last here, the newest first, without what they do now. day is "" on the first visit
 athena.says("card:task:first-list")   // { name, line, rests_on }: your words about a card, a "month:2026-09" or a "fact:where", or null when something they rest on has changed or there are none: then the
-                                   // record's own words stand there, and a month without a word has its name alone
-athena.kept_from                   // [{ who, what, until, kind, key }]: who must not know of something today. Leave them out of whatever asks, tells or thanks; never write their name into the code
+                                   // record's own words stand there ("Ibuprofen, because of her stomach"), never a heading
+                                   // that names nothing ("Something to watch"), and a month without a word has its name alone
+athena.kept_from                   // [{ who, what, until, kind, key }]: who must not know of something today. Leave them out of whatever asks, tells or thanks; never write their name into the code.
+                                   // Secret is `what`, and only towards `who`: never hide the things of `who` for it (their pay, their turns). The page is read by the one who keeps it: what they ask to see stands there
 athena.ask("words", "about what")  // puts a question to Athena, in her own box
 athena.propose({ what, to, words, checks: ["..."], done: [kind, key, fields] })   // a message to somebody: the person reads it, copies it and sends it; done is written then
 athena.out({ name, as, body })     // gives something away without a view of its own, in the forms of a paper; prefer athena.papers

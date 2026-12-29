@@ -12,6 +12,8 @@ export type Route =
   | { view: "home" }
   /** Every project (the bar's "N more"). */
   | { view: "projects" }
+  /** Every project that lies in one folder of the person's, in one list to check (ADR 0189, `#projects/all`). */
+  | { view: "many" }
   /** A project's own page: its name and brief, routines, sites, apps, agents, memory and erase. */
   | { view: "project"; id: string }
   /** Athena's own page (ADR NEXT-sp): her portrait, or one of the four places it leads to. `id` is a day there
@@ -100,6 +102,7 @@ export function parseHash(hash: string): Route {
   if (parts[0] === "build") return { view: "buildup", id: parts[1] ?? null };
   if (parts[0] === "twin") return twinRoute(parts.slice(1));
   if (parts[0] !== "projects" || parts.length === 1) return { view: "projects" };
+  if (parts[1] === "all") return { view: "many" };
   const ref = parts[1] ?? "";
   // what she keeps stands on her own page
   if (ref === CORE_ITEM) return { view: "athena", in: "you" };
@@ -153,6 +156,8 @@ export function toHash(route: Route): string {
       return `#twin/${encodeURIComponent(route.id)}/mission/${encodeURIComponent(route.mission)}`;
     case "twin_draft":
       return `#twin/${encodeURIComponent(route.id)}/draft/${encodeURIComponent(route.draft)}`;
+    case "many":
+      return "#projects/all";
     case "project":
       return `#projects/${ref(route.id)}`;
     case "lumen":

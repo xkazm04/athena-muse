@@ -7,6 +7,8 @@
   delete window.__athenaIn;
   const one = (l) => [...new Set(l)], sq = (w) => String(w ?? "").replace(/\s+/g, " ").trim(), short = (w, n = 50) => (sq(w).length > n ? `${sq(w).slice(0, n)}...` : sq(w));
   const wait = (ms) => new Promise((d) => setTimeout(d, ms)), drawn = () => new Promise((d) => { const t = setTimeout(d, 120); requestAnimationFrame(() => requestAnimationFrame(() => { clearTimeout(t); d(); })); });
+  /** What still moves stands where it goes: words that fade in are not pale, however few pictures this computer draws. */
+  const settled = () => { for (const a of document.getAnimations()) try { a.finish(); } catch { /* it never ends: what it shows is what stands there */ } };
   const seen = (e) => e.checkVisibility({ opacityProperty: true, visibilityProperty: true });
   const idOf = (r) => `${r.kind}:${r.key}`, titleOf = (r) => { const k = In.set.kinds.find((x) => x.key === r.kind); return k ? sq(r.fields[k.title]) : ""; };
   const RAW = /\b20\d\d-\d\d-\d\d\b/;
@@ -63,12 +65,26 @@
   /** What is left of a line of words once every box around it has hidden its part; a line's box is taller than its letters. */
   const left = (x, q) => { const d = Math.min(x.size * 0.22, (q.bottom - q.top) * 0.22); let [l, r, t, b] = [q.left, q.right, q.top + d, q.bottom - d]; for (const { b: c } of around(x.p)) { l = Math.max(l, c.left); r = Math.min(r, c.right); t = Math.max(t, c.top); b = Math.min(b, c.bottom); } return r - l > 1 && b - t > 1 ? { l, r, t, b } : null; };
   /** Something opaque lies over the middle of it: a card that is open. */
+  /** What lies over a page on a ground of its own (a day picker, a card) stands beside its words, and hides some of them. */
+  const afloat = (x, y) => { for (let e = x.p; e && !e.contains(y.p); e = e.parentElement) { const s = getComputedStyle(e); if (/absolute|fixed/.test(s.position) && colour(s.backgroundColor)[3] > 0.85) return true; } return false; };
   const covered = (x, q) => { const cx = (q.l + q.r) / 2, cy = (q.t + q.b) / 2, top = x.p.getRootNode().elementFromPoint(cx, cy); if (!top || top === x.p || top.contains(x.p) || x.p.contains(top) || x.cs.pointerEvents === "none") return false; for (let e = top; e && !e.contains(x.p); e = e.parentElement) { const s = getComputedStyle(e); if (s.backgroundImage !== "none" || colour(s.backgroundColor)[3] > 0.85) return true; } return false; };
 
   /** The words stand out of the box that is drawn around them. */
   const painted = (e) => { const s = getComputedStyle(e); return s.backgroundImage !== "none" || colour(s.backgroundColor)[3] > 0.05 || ["Left", "Right"].every((w) => parseFloat(s[`border${w}Width`]) > 0 && s[`border${w}Style`] !== "none" && colour(s[`border${w}Color`])[3] > 0.05); };
   const spills = (x) => { for (let e = x.p, i = 0; e && e !== document.body && i < 5; e = e.parentElement, i++) { const s = getComputedStyle(e); if (rolls(s.overflowX) || rolls(s.overflowY) || s.overflowX !== "visible") return false; if (!/^(inline|contents)$/.test(s.display) && painted(e)) { const b = e.getBoundingClientRect(); return Math.max(x.r.right - b.right, b.left - x.r.left) > 3 || Math.max(x.r.bottom - b.bottom, b.top - x.r.top) > x.size * 0.5; } if (/^(absolute|fixed)$/.test(s.position)) return false; } return false; };
   const block = (e) => { while (e.parentElement && /^(inline|contents)$/.test(getComputedStyle(e).display)) e = e.parentElement; return e; };
+  /** Words that stand on the strokes of a drawing: how much of the box behind the letters is painted. The empty part of a
+   *  drawing, and the light around a lamp, are no strokes. On the pages kept so far it was 0.15 and more, or under 0.01. */
+  const overArt = (boxes) => [...document.querySelectorAll("canvas[data-art]")].filter(seen).flatMap((c) => {
+    const at = c.getBoundingClientRect(), kx = c.width / at.width, ky = c.height / at.height, brush = c.getContext("2d");
+    return boxes.flatMap(({ x, q }) => {
+      const l = Math.max(q.l, at.left), t = Math.max(q.t, at.top), w = Math.min(q.r, at.right) - l, h = Math.min(q.b, at.bottom) - t;
+      if (w < 4 || h < 4) return [];
+      const { data } = brush.getImageData((l - at.left) * kx, (t - at.top) * ky, Math.max(1, w * kx), Math.max(1, h * ky));
+      let n = 0; for (let i = 3; i < data.length; i += 4) if (data[i] > 90) n++;
+      return n / (data.length / 4) > 0.05 ? [x] : [];
+    });
+  });
   const words = (all) => {
     boxes_ = new Map();
     const small = [], marks = [], cut = [], broken = [], lying = [], pale = [], bad = [], raw = [];
@@ -99,10 +115,14 @@
     for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length && boxes[j].q.t < boxes[i].q.b; j++) {
       const a = boxes[i], b = boxes[j]; if (a.x.p === b.x.p) continue;
       const w = Math.min(a.q.r, b.q.r) - Math.max(a.q.l, b.q.l), h = Math.min(a.q.b, b.q.b) - Math.max(a.q.t, b.q.t);
-      if (w > 2 && h > 2 && w * h > 0.08 * Math.min(area(a.q), area(b.q)) && !covered(a.x, a.q) && !covered(b.x, b.q)) lying.push(`${short(a.x.t, 30)} / ${short(b.x.t, 30)}`);
+      if (w > 2 && h > 2 && w * h > 0.08 * Math.min(area(a.q), area(b.q)) && !covered(a.x, a.q) && !covered(b.x, b.q)) {
+        const both = { l: Math.max(a.q.l, b.q.l), r: Math.min(a.q.r, b.q.r), t: Math.max(a.q.t, b.q.t), b: Math.min(a.q.b, b.q.b) }; // what covers a long line may hide its end only
+        if (!covered(a.x, both) && !covered(b.x, both)) lying.push(`${short(a.x.t, 30)} / ${short(b.x.t, 30)}`);
+      }
       // two labels on one line with nothing between them are read as one word
-      else if (h > 0.6 * Math.min(a.q.b - a.q.t, b.q.b - b.q.t) && w > -0.2 * Math.min(a.x.size, b.x.size) && w <= 14 && [a, b].every((y) => /\p{L}{3}/u.test(y.x.t)) && block(a.x.p) !== block(b.x.p) && !covered(a.x, a.q) && !covered(b.x, b.q)) lying.push(`${short(a.x.t, 30)} runs into ${short(b.x.t, 30)}`);
+      else if (h > 0.6 * Math.min(a.q.b - a.q.t, b.q.b - b.q.t) && w > -0.2 * Math.min(a.x.size, b.x.size) && w <= 14 && [a, b].every((y) => /\p{L}{3}/u.test(y.x.t)) && block(a.x.p) !== block(b.x.p) && !afloat(a.x, b.x) && !afloat(b.x, a.x) && !covered(a.x, a.q) && !covered(b.x, b.q)) lying.push(`${short(a.x.t, 30)} runs into ${short(b.x.t, 30)}`);
     }
+    for (const x of overArt(boxes)) lying.push(`${short(x.t, 30)} stands over the drawing`);
     return { small, marks, cut, broken, lying, pale, bad, raw };
   };
 
@@ -219,8 +239,8 @@
   const moved = (a, b) => ({ changed: [...b.keys()].filter((id) => a.has(id) && a.get(id) !== b.get(id)), made: [...b.keys()].filter((id) => !a.has(id)), gone: [...a.keys()].filter((id) => !b.has(id)) });
   /** The choices of a record that were changed, in words. */
   const chosen = (before, of) => { const r = In.rows().get(of), kind = In.set.kinds.find((k) => k.key === r?.kind), old = new Map(JSON.parse(before.get(of) ?? "[]")); return (kind?.fields ?? []).filter((f) => f.type === "choice" && r.fields[f.key] && r.fields[f.key] !== old.get(f.key)).map((f) => `${f.label ?? f.key}: ${r.fields[f.key]}`); };
-  /** New records of one kind that are the same in every word. */
-  const twins = (made, now) => made.filter((id, i) => made.slice(0, i).some((o) => o.split(":")[0] === id.split(":")[0] && now.get(o) === now.get(id))).map((id) => short(titleOf(In.rows().get(id)) || id, 40));
+  /** New records of one kind that are the same in every word; two values are two things, whatever they hold. */
+  const twins = (made, now) => made.filter((id, i) => !id.startsWith("value:") && made.slice(0, i).some((o) => o.split(":")[0] === id.split(":")[0] && now.get(o) === now.get(id))).map((id) => short(titleOf(In.rows().get(id)) || id, 40));
   /** The fields that are written together, and what stands beside them: their form, or the nearest box that holds a button too. */
   const group = (e) => { let a = e.form ?? e.parentElement; for (let i = 0; !e.form && i < 4 && a && a !== document.body && !a.querySelector("button,select"); i++) a = a.parentElement; return a ?? document.body; };
   const put = (e, w) => {
@@ -255,7 +275,7 @@
       const less = want.filter((id) => !there(id)), more = ids.filter((id) => !want.includes(id)), said = texts().filter((x) => box.contains(x.p) && !x.p.closest("[data-record]")).flatMap((x) => x.t.match(/\d+/g) ?? []).map(Number);
       if (more.length) out.push(`"${says}" shows ${more.slice(0, 3).map(name).join(", ")}, which its rule does not give`);
       // a list may show its first ones and say how many more there are
-      const whole_ = In.inWords(spec.states, want.length); // the list's own sentence, in its box or right beside it
+      const whole_ = In.listWords(key, want.length); // the list's own sentence, in its box or right beside it
       if (less.length && !(whole_ && sq((box.parentElement ?? box).innerText ?? "").includes(sq(whole_))) && !(said.includes(less.length) || (want.length > 12 && said.includes(want.length)))) out.push(`"${says}" leaves out ${less.slice(0, 3).map(name).join(", ")}${less.length > 3 ? ` and ${less.length - 3} more` : ""}, and says nothing of it`);
       const have = ids.filter((id) => want.includes(id)), right = want.filter((id) => have.includes(id));
       if (!more.length && have.length > 2 && have.join() !== right.join()) { const tops = have.map((id) => box.querySelector(`[data-record="${CSS.escape(id)}"]`)?.getBoundingClientRect().top ?? 0); if (tops.every((t, i) => !i || t >= tops[i - 1] - 1)) out.push(`"${says}" stands in another order than its rule: ${have.slice(0, 3).map(name).join(", ")} instead of ${right.slice(0, 3).map(name).join(", ")}`); }
@@ -279,7 +299,28 @@
     const times = [1, 100, 0.001, 60, 1 / 60, 1 / 24, 1 / 7]; // per cent, thousands, minutes and hours, days and weeks
     return got.some((g) => times.some((k) => Math.abs(Math.abs(num(g)) - Math.abs(v * k)) <= 0.5 * 10 ** -digits(g) + 1e-9)) || got.length > 1;
   };
-  const figures = () => one([...document.querySelectorAll("[data-figure]")].filter(seen).flatMap((e) => { const id = e.dataset.figure, f = In.now().get(id), key = id.split(":")[0], spec = In.set.figures.find((x) => x.key === key), text = sq(e.innerText ?? e.textContent) || e.getAttribute("aria-label") || ""; if (!spec) return [`"${id}" is on the page as a signed figure, and there is none of that name`]; if (!f) return []; if (f.value === undefined) return /^\W*\d+([.,]\d+)?\W*$/.test(text) ? [`"${spec.label ?? key}" is not known, and the page says "${short(text, 40)}"`] : []; return stands(text, f.value) || In.inWords(spec.states, f.value) === text ? [] : [`"${spec.label ?? key}" is ${typeof f.value === "number" ? Math.round(f.value * 100) / 100 : f.value}, and the page says "${short(text, 40)}"`]; }));
+  /** The words say this figure, in one of the ways the frame reads. */
+  const says = (key, v, text) => stands(text, v) || stands(text, In.rounded(key, v)) || In.inWords(key, v) === text;
+  /** Which figures and records stand in this view, by their mark, or by their name with their number beside it. */
+  const shown = () => {
+    const wordsOf = (e) => sq(e.innerText ?? e.textContent) || e.getAttribute("aria-label") || "", out = new Set(), all = texts().filter((x) => !x.paper);
+    for (const e of [...document.querySelectorAll("[data-figure]")].filter(seen)) { const id = e.dataset.figure, f = In.now().get(id), text = wordsOf(e); if (f && text && (f.value === undefined || says(id.split(":")[0], f.value, text))) out.add(`figure ${id}`); }
+    for (const e of [...document.querySelectorAll("[data-record]")].filter(seen)) out.add(`record ${e.dataset.record}`);
+    const at = (name) => (name.length > 1 ? all.filter((x) => holds(x.t, name)) : []);
+    for (const [id, r] of In.rows()) if (!out.has(`record ${id}`) && at(titleOf(r)).length) out.add(`record ${id}`);
+    for (const [id, f] of In.now()) {
+      const [key, ...of] = id.split(":"), r = of.length && [...In.rows().values()].find((o) => o.key === of.join(":"));
+      if (out.has(`figure ${id}`) || f.value === undefined || !r) continue;
+      // beside its name: within the smallest box around it that says a number at all, and no other of its kind
+      const others = [...In.rows()].filter(([, o]) => o.kind === r.kind && o !== r).map(([, o]) => titleOf(o)).filter(Boolean);
+      if (at(titleOf(r)).some((x) => { for (let e = x.p; e && e !== document.body; e = e.parentElement) { const text = wordsOf(e); if (others.some((o) => holds(text, o))) return false; if (/\d/.test(text.replace(titleOf(r), ""))) return says(key, f.value, text.replace(titleOf(r), "")); } return false; })) out.add(`figure ${id}`);
+    }
+    // one amount that stands there under another figure's name is there: "each of you gets €1,716", said three times by name
+    const unit = (id) => In.set.figures.find((x) => x.key === id.split(":")[0])?.unit, there = [...out].filter((x) => x.startsWith("figure ")).map((x) => x.slice(7));
+    for (const [id, f] of In.now()) if (!id.includes(":") && f.value !== undefined && unit(id) && there.some((o) => In.now().get(o)?.value === f.value && unit(o) === unit(id))) out.add(`figure ${id}`);
+    return [...out].slice(0, 600);
+  };
+  const figures = () => one([...document.querySelectorAll("[data-figure]")].filter(seen).flatMap((e) => { const id = e.dataset.figure, f = In.now().get(id), key = id.split(":")[0], spec = In.set.figures.find((x) => x.key === key), text = sq(e.innerText ?? e.textContent) || e.getAttribute("aria-label") || ""; if (!spec) return [`"${id}" is on the page as a signed figure, and there is none of that name`]; if (!f) return []; if (f.value === undefined) return /^\W*\d+([.,]\d+)?\W*$/.test(text) ? [`"${spec.label ?? key}" is not known, and the page says "${short(text, 40)}"`] : []; return says(key, f.value, text) ? [] : [`"${spec.label ?? key}" is ${typeof f.value === "number" ? Math.round(f.value * 100) / 100 : f.value}, and the page says "${short(text, 40)}"`]; }));
 
   // ---- what is drafted and does not show it ------------------------------------------------------------------------------------------
   const LOOKS = ["backgroundColor", "backgroundImage", "color", "boxShadow", "opacity", "fontStyle", "fontWeight", "fill", "stroke", "strokeDasharray", "filter"];
@@ -327,7 +368,7 @@
       return { ...b, ...Object.fromEntries(KEYS.map((k) => [k, b[k].filter((t) => a[k].includes(t))])), wide: Math.min(a.wide, b.wide) };
     },
     async once({ first }) {
-      await drawn();
+      await drawn(); settled();
       const all = texts(), w = words(all), root = document.documentElement, onPaper = In.views().at.startsWith("take:"); // on a paper the marks of the screen do not count
       return { ...Object.fromEntries(Object.entries(w).map(([k, l]) => [k, one(l).slice(0, 12)])), nameless: one(controls().filter((e) => !named(e)).map((e) => short(e.outerHTML, 70))).slice(0, 8), wide: Math.max(0, root.scrollWidth - innerWidth), ...(onPaper ? { lists: [], figures: [], unmarked: [] } : { lists: lists().slice(0, 6), figures: [...figures(), ...typedFigure(all)].slice(0, 6), unmarked: one(unmarked(all)).slice(0, 8) }), ...(first ? { keptFrom: keptFrom().slice(0, 6), typedIn: typedIn().asked.slice(0, 6), names: typedIn().names.slice(0, 40) } : { keptFrom: [], typedIn: [], names: [] }), keys: one(keyless()).slice(0, 8), veiled: one(veiled()).slice(0, 8), bare: one(bare(all)).slice(0, 6), beside: one([...beside(all), ...besideValue(all)]).slice(0, 6), turned: one(turned(all)).slice(0, 6), minus: lines().filter((t) => /(^|\s)[-−]\d+ (day|hour|week|month|min)|\bin [-−]\d/.test(t)).slice(0, 4), many: all.length, markup: document.title === "1" || document.querySelector("img[src=x]") ? ["a name with < and > in it became a part of the page"] : [] };
     },
@@ -336,6 +377,49 @@
     async go({ path }) { while (In.views().at !== "home") In.up(); for (const id of path) In.open(id); await drawn(); return { at: In.views().at }; },
     /** Which of these names stand there, outside of what can be pressed. */
     async says({ names }) { await drawn(); const t = texts().filter((x) => !x.p.closest(CONTROLS)).map((x) => x.t); return { stand: names.filter((w) => t.some((x) => holds(x, w))) }; },
+    /** What stands in the first view, from where to where, and what is only seen after scrolling. A list that scrolls within
+     *  the page is none of it: only what moves most of the page counts. */
+    async fits() {
+      await drawn(); settled();
+      const root = document.scrollingElement, wide = (p) => p.clientWidth >= innerWidth * 0.6 && p.scrollHeight - p.clientHeight > 4 && /auto|scroll/.test(getComputedStyle(p).overflowY);
+      const floor = (e) => { let at = innerHeight; for (let p = e.parentElement; p; p = p.parentElement) if (p !== root && wide(p)) at = Math.min(at, p.getBoundingClientRect().top + p.clientHeight); return at; };
+      const boxes = [...document.querySelectorAll("h1,h2,h3,[data-record],[data-figure],[data-list]")].filter(seen).filter((e) => !e.parentElement.closest("[data-record]"));
+      const nameOf_ = (e) => { const h = /^H[1-3]$/.test(e.tagName) ? e : e.closest("section,article,aside,nav")?.querySelector("h1,h2,h3"); return short(h?.innerText ?? titleOf(In.rows().get(e.dataset.record) ?? { fields: {} }) ?? "", 40) || short(e.innerText, 40); };
+      const at = boxes.map((e) => { const r = e.getBoundingClientRect(); return { e, name: nameOf_(e), top: Math.round(r.top + scrollY), foot: Math.round(r.bottom + scrollY), under: r.top + Math.min(r.height, 24) > floor(e) + 2 }; }).filter((x) => x.name);
+      const parts = new Map(); for (const { name, top, foot } of at) { const p = parts.get(name); parts.set(name, p ? [Math.min(p[0], top), Math.max(p[1], foot)] : [top, foot]); }
+      const moves = [root, ...document.querySelectorAll("body *")].filter((p) => p === root ? root.scrollHeight - innerHeight > 4 && getComputedStyle(root).overflowY !== "hidden" : wide(p)).reduce((n, p) => Math.max(n, p.scrollHeight - (p === root ? innerHeight : p.clientHeight)), 0);
+      // a list with two of its kind in view and more of them further down goes on there, and everybody sees that it does
+      const listOf = (e) => e.closest("[data-list],ul,ol,tbody") ?? e.parentElement, kind = (e) => e.dataset.record?.split(":")[0];
+      const goes = at.filter((x) => x.under && kind(x.e) && at.filter((y) => !y.under && kind(y.e) === kind(x.e) && listOf(y.e) === listOf(x.e)).length > 1), names = (l) => one(l.map((x) => x.name)).slice(0, 40);
+      const below = names(at.filter((x) => x.under && !goes.includes(x)));
+      return { below: moves ? (below.length || goes.length || moves < 64 ? below : [`the last ${moves} px`]).slice(0, 8) : [], goes: moves ? names(goes) : [], stands: names(at.filter((x) => !x.under)), room: `(the page has ${innerHeight} px of height there${moves ? ` and scrolls by ${moves} px` : ""}): ${[...parts].slice(0, 12).map(([name, [top, foot]]) => `${name} ${top}-${foot}`).join(", ")}` };
+    },
+    /** Every value nobody has told is told once: a question that stays under the heading of the open ones, with its answer in it,
+     *  is named. Where what is told already stands under that heading too, it is a list of everything, and that is all right. */
+    async answered() {
+      const heads = () => [...document.querySelectorAll("h1,h2,h3,h4,[data-opens]:not([data-record])")].filter((h) => seen(h) && !/[?؟]/.test(h.innerText)); // a heading that opens its view is a button
+      const asked = (hs = heads()) => new Map([...document.querySelectorAll("b,strong,h3,h4,h5,span,p,label,legend,button,a,li,td,th,dt")].filter(seen).flatMap((e) => {
+        const says = sq([...e.childNodes].filter((n) => n.nodeType === 3).map((n) => n.data).join(" ")); if (!/[?؟]$/.test(says)) return [];
+        const head = hs.findLast((h) => !h.contains(e) && !e.contains(h) && h.compareDocumentPosition(e) & 4); if (!head) return [];
+        const row = e.closest("button,a,[data-opens],[data-record],li,tr,label") ?? e.parentElement, under = sq(head.innerText);
+        return [[`${under.replace(/\d+/g, "#")}|${says}`, { says, under, now: sq(row.innerText) }]];
+      }));
+      await drawn(); const before = asked(), moves = new Set(), stays = new Set();
+      if (!before.size) return { left: [] };
+      const some = (f) => ({ day: shifted(In.today(), 9), month: shifted(In.today(), 40).slice(0, 7), number: 5, money: 500, yes_no: true, choice: f.choices?.[0], rhythm: "every week", words: "Told just now" })[f.type];
+      for (const f of In.set.values) {
+        if (In.rows().get(`value:${f.key}`)?.fields.value !== undefined || some(f) === undefined) continue;
+        try { In.spare.hand = 1; window.athena.set(f.key, some(f)); } catch { In.spare.hand = 0; continue; } // the page does not say that it changes it
+        await drawn(); await wait(30);
+        const after = asked();
+        for (const [k, r] of before) { const now = after.get(k); if (!now) moves.add(k); else if (now.now !== r.now) { moves.add(k); stays.add(k); } }
+        In.back(); await drawn();
+      }
+      const all = (under) => { const l = [...before].filter(([, r]) => r.under === under); return l.length > 1 && l.every(([k]) => moves.has(k)); }; // one alone is a fact in its place
+      return { left: one([...stays].map((k) => before.get(k)).filter((r) => all(r.under)).map((r) => `"${short(r.says, 60)}" under "${short(r.under, 40)}"`)).slice(0, 6) };
+    },
+    /** What this view shows of the figures and records; the answer to a wish is held against it (`wish.py`). */
+    async shown() { await drawn(); settled(); return { shown: shown() }; },
     async turn({ dir }) { document.documentElement.dir = dir; await drawn(); return {}; },
     async list() { await drawn(); return { controls: sig().map(({ e, ...c }) => { const [x, y] = middle(e), t = document.elementFromPoint(x, y); return { ...c, free: !!t && (e === t || e.contains(t) || (t.contains(e) && !!t.closest("label"))) }; }).filter((c) => c.free) }; },
     /** Presses, twice when `again` (ms), and says what was written, whether Undo brings all of it back, and what stands then. */
@@ -446,6 +530,14 @@
   };
   /** After these it says whether the page is again what it was: then the next try needs no fresh copy of it. */
   const USES = new Set(["press", "type", "keeps", "gives", "writes", "drag"]);
-  let line = Promise.resolve();
-  In.hear(({ what, no, ...more }) => { line = line.then(async () => { let said; try { const before = USES.has(what) ? [whole(), face()] : null; said = await acts[what](more); if (before) { await drawn(); said.clean = none(moved(before[0], whole())) && face() === before[1]; } } catch (e) { said = { failed: String(e?.message ?? e).slice(0, 200) }; } In.send("tried", { no, ...said }); }); });
+  let line = Promise.resolve(), roomy = "";
+  /** The window has given the page another size, and it may not have come here yet: what is measured before is the old room.
+   *  A room that never comes out as asked for (letters made larger by the system) is waited for once. */
+  const inRoom = async (room) => {
+    if (!room || roomy === String(room)) return;
+    const there = () => Math.abs(innerWidth - room[0]) <= 1 && Math.abs(innerHeight - room[1]) <= 1;
+    for (const until = performance.now() + 1500; !there() && performance.now() < until;) await wait(16);
+    roomy = String(room);
+  };
+  In.hear(({ what, no, in_room, ...more }) => { line = line.then(async () => { let said; try { await inRoom(in_room); const before = USES.has(what) ? [whole(), face()] : null; said = await acts[what](more); if (before) { await drawn(); said.clean = none(moved(before[0], whole())) && face() === before[1]; } } catch (e) { said = { failed: String(e?.message ?? e).slice(0, 200) }; } In.send("tried", { no, ...said }); }); });
 })();

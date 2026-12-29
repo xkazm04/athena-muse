@@ -30,6 +30,7 @@ from athena import admission
 from athena.clock import mint, now_iso
 from athena.codes import said
 from athena.contracts import (
+    LAB_LOOSE,
     LAB_SENTENCE_MAX,
     ChangeWay,
     Lab,
@@ -180,7 +181,7 @@ def listed(daemon: Daemon) -> list[LabSummary]:
             "space_id": row.space_id,
             "name": row.name,
             "sentence": row.kept["sentence"],
-            "areas": sum(alive(a) for a in row.kept["design"]["areas"].values()),
+            "areas": sum(alive(a) and k != LAB_LOOSE for k, a in row.kept["design"]["areas"].items()),
             "points": sum(alive(p) for p in row.kept["design"]["points"].values()),
             "updated": row.updated,
         }

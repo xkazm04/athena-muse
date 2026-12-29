@@ -51,9 +51,9 @@ export function withHers(tree: Tree, { would, parts, again, clash }: Shown, say:
   }
   for (const id of would.outs) does(id, "goes");
 
-  const hang = (twig: Omit<Twig, "draft" | "kids" | "below" | "sign">): void => {
+  const hang = (twig: Omit<Twig, "draft" | "kids" | "below" | "carries" | "near" | "sign">): void => {
     const up = twigs.get(twig.up!)!;
-    twigs.set(twig.id, { ...twig, draft: false, kids: [], below: 0, sign: { how: "comes", word: say("comes") } });
+    twigs.set(twig.id, { ...twig, draft: false, kids: [], below: 0, carries: 0, near: 0, sign: { how: "comes", word: say("comes") } });
     twigs.set(up.id, { ...up, kids: [...up.kids, twig.id] });
     touched.add(twig.id);
   };

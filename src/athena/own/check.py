@@ -18,7 +18,7 @@ from athena.contracts import (
     OwnSet,
 )
 from athena.errors import ApiError
-from athena.own import rules
+from athena.own import rules, uses
 from athena.pages import bodies
 
 #: A key stands in "kind:key", in "kind.field" and in the page's code.
@@ -26,9 +26,6 @@ KEY = re.compile(r"[a-z][a-z0-9_]{0,39}")
 REGION = re.compile(r"[A-Z]{2}(-[A-Z0-9]{1,3})?")
 #: A day nothing hangs on, to read the rules on.
 A_DAY = "2027-01-11"
-
-#: What stands beside a rhythm, and the type its field has.
-BESIDE = {"last": "day", "next": "day", "until": "day", "paused": "yes_no"}
 
 
 def faults(own: OwnSet) -> list[str]:
@@ -112,7 +109,7 @@ def _kinds(own: OwnSet) -> Iterator[str]:
             for old in f.get("was", []):
                 if old in fields:
                     yield f'{where} was "{old}", and there is a field of that name'
-            for word, kind in BESIDE.items():
+            for word, kind in uses.BESIDE.items():
                 beside = f.get(word)
                 if beside is None:
                     continue
@@ -120,6 +117,8 @@ def _kinds(own: OwnSet) -> Iterator[str]:
                     yield f"{where} is no rhythm and has no {word}"
                 elif _type(fields, beside) != kind:
                     yield f'{where}: {word} is a field of the same kind, a {kind}, and "{beside}" is none'
+        if "done" in k and _type(fields, k["done"]) not in ("yes_no", "day"):
+            yield f'{name}, done: "{k["done"]}" is no yes or no and none of its days'
         if "passed" in k:
             asked = k["passed"]
             if any(f["type"] == "rhythm" for f in k["fields"]):

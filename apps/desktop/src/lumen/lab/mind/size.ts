@@ -71,7 +71,12 @@ export const wordOf = (t: Pick<Twig, "sign" | "kind" | "draft">, says: Says): st
 export interface Says {
   draft: string;
   idea: string;
+  /** What stands at a branch that is folded, and under one of the few most rests on. */
+  more?: (n: number) => string;
+  carries?: (n: number) => string;
 }
+/** "5 more": its letters, what its button keeps round them, and how far it stands from the name and from the branch. */
+export const MORE = { weight: 460, pad: 4, from: 7, to: 4 };
 
 /** `says`: the words for what waits. `letters`: how much larger the person has them. `spaced`: the window spaces letters. */
 export function sizesOf(tree: Tree, measure: Measure, says: Says, letters = 1, spaced = true): Sizes {
@@ -95,6 +100,16 @@ export function sizesOf(tree: Tree, measure: Measure, says: Says, letters = 1, s
       const w = about.lines > 1 ? Math.round(ABOUT.most * letters) : Math.ceil(about.widest * ABOUT.size * letters + 1);
       out.set(t.id, { w: Math.max(tw, w), h: Math.round(th + UNDER + about.lines * ABOUT.size * letters * ABOUT.line), tw, th });
     } else out.set(t.id, { w: tw, h: th, tw, th });
+    if (t.most && says.carries) {
+      const had = out.get(t.id)!;
+      const w = Math.ceil(measure(says.carries(t.carries), ABOUT.weight) * ABOUT.size * letters + 1);
+      out.set(t.id, { ...had, w: Math.max(had.w, w), h: Math.round(had.h + UNDER + ABOUT.size * letters * ABOUT.line) });
+    }
+    if (t.below && t.kind !== "heart" && says.more) {
+      // one and two have words of their own in some languages
+      const widest = Math.max(...[1, 2, t.below].filter((n) => n <= t.below).map((n) => measure(says.more!(n), MORE.weight)));
+      out.set(t.id, { ...out.get(t.id)!, more: Math.ceil(widest * SMALL * letters) + MORE.from + 2 * MORE.pad + MORE.to });
+    }
     if (t.sign?.part) {
       const had = out.get(t.id)!;
       out.set(t.id, { ...had, w: Math.max(had.w, TAKES.w * letters), h: had.h + TAKES.h * letters });

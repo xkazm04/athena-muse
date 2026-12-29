@@ -1,13 +1,20 @@
 // A point's own page, an idea's, or that of what was taken out: what it says, whole, and in sentences what it rests on and what rests on
 // it, where it comes from, and what it clashes with. Every name on it leads to that point's page.
 
-import { useMemo, type KeyboardEvent, type ReactNode } from "react";
-import type { Lab, LabLink, LabOrigin } from "../../lib/contract";
+import { Fragment, useMemo, useState, type KeyboardEvent, type ReactNode } from "react";
+import type { Lab, LabChange, LabLink, LabOrigin, LabRound } from "../../lib/contract";
 import { t, type MessageKey } from "../locale/t";
 import type { Room } from "./fit";
 import { areaOf, homeOf, ideaOf, nameOf, pointOf, tiesOf, viewOf, type Marks } from "./model";
 import { AREA_STEPS, Page, readingIn } from "./Page";
-import { wouldWords } from "./words";
+import { NOT_READ, type Again, type Was } from "./views/again";
+import { besides } from "./views/before";
+import { dropHalf, placeOf } from "./views/half";
+import { reword, takeOut } from "./views/hand";
+import { Reword } from "./views/Reword";
+import { reachOf } from "./views/reach";
+import { HEAD, whyOf } from "./mind/walk";
+import { takeOutWords, wouldWords } from "./words";
 
 const FROM: Record<LabOrigin, MessageKey> = { person: "lab.from.person", athena: "lab.from.athena", page: "lab.from.page" };
 
@@ -28,9 +35,20 @@ export interface PointPageProps extends Common {
   marks: Marks;
   onInto: (id: string) => void;
   onKeep?: (ids: string[], keep: boolean) => void;
+  /** What waits for another look, and what it said before. */
+  again?: Again;
+  was?: Was;
+  /** A change is on its way: nothing else is taken until it is back. */
+  waits?: boolean;
+  onHolds?: (ids: readonly string[]) => void;
+  onChange?: (changes: LabChange[]) => Promise<LabRound | null>;
 }
 
-export function PointPage({ lab, id, marks, room, turn, onInto, onOut, outWords, onKeep, onAbout, floor = 12 }: PointPageProps) {
+export function PointPage({ lab, id, marks, room, turn, onInto, onOut, outWords, onKeep, onAbout, again = NOT_READ, was, waits = false, onHolds, onChange, floor = 12 }: PointPageProps) {
+  const [rewords, setRewords] = useState(false);
+  const about = again.get(id);
+  const where = placeOf(lab.space_id, id, "words");
+  const reach = useMemo(() => reachOf(lab), [lab]);
   const { two, steps } = useMemo(() => readingIn(room?.width ?? 0, floor), [room?.width, floor]);
   const point = pointOf(lab, id)!;
   const area = areaOf(lab, point.area)!;
@@ -43,6 +61,7 @@ export function PointPage({ lab, id, marks, room, turn, onInto, onOut, outWords,
     return [all[i - 1], all[i + 1]];
   }, [lab, id]);
   const turnTo = (e: KeyboardEvent<HTMLElement>) => {
+    if ((e.target as Element).closest("input, textarea")) return;
     if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
     // on to the next as the page reads: under Arabic that is to the left
     const forward = document.documentElement.dir === "rtl" ? "ArrowLeft" : "ArrowRight";
@@ -59,12 +78,17 @@ export function PointPage({ lab, id, marks, room, turn, onInto, onOut, outWords,
       kind="point"
       steps={steps}
       room={room}
-      says={`${lab.rev}:${turn}`}
+      says={`${lab.rev}:${turn}:${rewords}:${about?.join() ?? ""}`}
       out={outWords ?? t("lab.out.area", { area: area.name })}
       onOut={onOut}
       onKeyDown={turnTo}
       acts={
         <>
+          {about && onHolds ? (
+            <button type="button" className="lm-btn" disabled={waits} onClick={() => onHolds([id])}>
+              {t("lab.says.walk.holds")}
+            </button>
+          ) : null}
           {draft && onKeep ? (
             <>
               <button type="button" className="lm-btn" onClick={() => onKeep([id], true)}>
@@ -80,17 +104,65 @@ export function PointPage({ lab, id, marks, room, turn, onInto, onOut, outWords,
               {t("lab.about")}
             </button>
           ) : null}
+          {onChange ? (
+            <>
+              <button type="button" className="lm-btn" disabled={waits || rewords} onClick={() => setRewords(true)}>
+                {t("lab.map.rewrite")}
+              </button>
+              {draft ? null : (
+                <button type="button" className="lm-btn" disabled={waits} onClick={() => void onChange([takeOut(id)])}>
+                  {takeOutWords(new Set(reach.by.get(id)).size, reach.weight.get(id) ?? 0)}
+                </button>
+              )}
+            </>
+          ) : null}
         </>
       }
     >
       <div className="lm-lab-one" data-two={two ? "" : undefined}>
         <article className="lm-lab-one__main">
+          {about ? (
+            <div className="lm-lab-one__clash">
+              <b>{t(HEAD.again)}</b>
+              {whyOf("again", { about, why: "" }, lab).map((w) => (
+                <p key={w} dir="auto">
+                  {w}
+                </p>
+              ))}
+              {besides(lab, was, about).map((side) => (
+                <p key={`${side.of}/${side.is}`} dir="auto">
+                  <small>{t(`lab.list.${side.is}`)}</small>{" "}
+                  {side.words.map((p, i) => (
+                    <Fragment key={i}>
+                      {i ? " " : null}
+                      {p.own ? <b>{p.words}</b> : p.words}
+                    </Fragment>
+                  ))}
+                </p>
+              ))}
+            </div>
+          ) : null}
           <h2 className="lm-lab-page__name" data-asked={marks.asked.has(id) ? "" : undefined} dir="auto">
             <span className="lm-lab-point__words">{point.name}</span>
           </h2>
-          <p className="lm-lab-one__says" dir="auto">
-            {point.text}
-          </p>
+          {rewords ? (
+            <Reword
+              of={point}
+              where={where}
+              waits={waits}
+              onDone={(words) => {
+                setRewords(false);
+                const change = reword(point, words);
+                if (!change) return dropHalf(where);
+                void onChange?.([change]).then((done) => done && dropHalf(where));
+              }}
+              onLeave={() => setRewords(false)}
+            />
+          ) : (
+            <p className="lm-lab-one__says" dir="auto">
+              {point.text}
+            </p>
+          )}
           {clashes.map((c) => {
             const other = c.a === id ? c.b : c.a;
             return (
@@ -123,7 +195,7 @@ export function PointPage({ lab, id, marks, room, turn, onInto, onOut, outWords,
         <aside className="lm-lab-one__ties">
           <Ties title={t("lab.on")} links={on} other={(l) => l.on} lab={lab} onInto={onInto} />
           <Ties title={t("lab.by")} links={by} other={(l) => l.point} lab={lab} onInto={onInto} />
-          {on.length || by.length ? null : <p className="lm-lab-none">{t("lab.free")}</p>}
+          {by.length ? null : <p className="lm-lab-none">{t(on.length ? "lab.mind.carries.none" : "lab.free")}</p>}
         </aside>
         <nav className="lm-lab-one__turn">
           {before ? <Named name={t("lab.prev", { name: before.name })} onClick={() => onInto(before.id)} /> : <span />}

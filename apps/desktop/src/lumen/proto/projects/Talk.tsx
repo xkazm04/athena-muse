@@ -16,6 +16,7 @@ import { kindOf, nameOf, sinceOf, tellOf, whenOf } from "../../home/words";
 import { t } from "../../locale/t";
 import { openProject } from "../../places/parts";
 import { openSheet, useSheet } from "../../shell/state";
+import { openAt } from "../../use/opens";
 import { stopTurn } from "../../shell/turn";
 import { askIn, type Said, useSaid } from "./ask";
 import { giveBack, putRoad, putUnder, readAnew, useFixing } from "./fix";
@@ -358,7 +359,7 @@ interface Line {
 
 const DEEDS: Partial<Record<Wait["kind"], "home.do.sign" | "home.do.look">> = { draft: "home.do.sign", card: "home.do.sign", unknown: "home.do.look" };
 /** The daemon's word for a thing in one project, as Home has it. */
-const AS_HOME: Record<Exclude<PendingKind, "routine_missed">, Wait["kind"]> = { card: "card", twin_draft: "draft", unknown: "unknown", overdue_request: "overdue", overdue_commitment: "overdue", routine_failing: "failing", routine_blocked: "blocked" };
+const AS_HOME: Record<Exclude<PendingKind, "routine_missed">, Wait["kind"]> = { card: "card", twin_draft: "draft", unknown: "unknown", day: "day", behind: "behind", overdue_request: "overdue", overdue_commitment: "overdue", routine_failing: "failing", routine_blocked: "blocked" };
 
 /** What stands still there until the person does something. Home's one read names the first of them; the others are
  *  asked for when a project with more is opened, for that one alone. */
@@ -399,7 +400,7 @@ function useWaits(item: Item, view: HomeView | null, now: number): Line[] {
     const rest = (knows || read.id !== id ? [] : read.all).flatMap((x): Line[] => {
       if (x.kind === "routine_missed" || known.has(x.ref)) return [];
       const kind = AS_HOME[x.kind];
-      return [{ key: `${x.kind} ${x.ref}`, kind: t(`home.kind.${kind}`), name: x.line, since: x.since ? t("home.since", { when: whenWord(Date.parse(x.since), now) }) : "", deed: deed(kind), go: () => (DEEDS[kind] ? openSheet(x.ref) : openProject(space)), options: [] }];
+      return [{ key: `${x.kind} ${x.ref}`, kind: kind === "day" || kind === "behind" ? t(kind === "day" ? "home.kind.day.near" : "home.kind.day.behind") : t(`home.kind.${kind}`), name: x.line, since: x.since ? t("home.since", { when: whenWord(Date.parse(x.since), now) }) : "", deed: deed(kind), go: () => (DEEDS[kind] ? openSheet(x.ref) : kind === "day" || kind === "behind" ? openAt(id, x.ref) : openProject(space)), options: [] }];
     });
     return [...named, ...rest];
   }, [things, read, knows, id, space, now]);

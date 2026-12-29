@@ -499,6 +499,8 @@ export const use = {
   "use.pending.unknown": "غير مؤكد",
   "use.pending.overdue_request": "طلب متأخر",
   "use.pending.overdue_commitment": "وعد متأخر",
+  "use.pending.day": "في صفحته",
+  "use.pending.behind": "مضى يومه",
   "use.pending.routine_failing": "مهمة دورية تتعثر",
   "use.pending.routine_blocked": "مهمة دورية تنتظرك",
   "use.pending.routine_missed": "مهمة دورية فاتها موعد تشغيلها",

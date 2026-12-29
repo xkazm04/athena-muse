@@ -41,6 +41,7 @@ import { around } from "./en.around";
 // a page of her own (wave 1)
 import { frame } from "./en.frame";
 import { bring } from "./en.bring";
+import { many } from "./en.many";
 import { pages } from "./en.pages";
 import { say } from "./en.say";
 import { interview } from "./en.interview";
@@ -53,7 +54,7 @@ import { protoProjects } from "./en.proto.projects";
 
 export const en = { ...shell, ...setup, ...journey, ...use, ...develop, ...voice, ...settings, ...settingsAsk, ...settingsDevices, ...settingsPeople, ...twins, ...places, ...athena, ...golden, ...locale, ...figures, ...standing, ...once, ...runs, ...openwork, ...threads, ...character, ...gaps, ...decision, ...detail, ...overview, ...service, ...lab, ...meeting, ...home, ...around, ...partner, ...codes, ...avatar,
   // a page of her own (wave 1)
-  ...frame, ...bring, ...pages, ...say, ...interview, ...fill, ...consult, ...talk, ...monitoring, ...devices,
+  ...frame, ...bring, ...pages, ...say, ...interview, ...fill, ...consult, ...talk, ...monitoring, ...devices, ...many,
   // the prototypes of the pages
   ...proto, ...protoProjects } as const;
 

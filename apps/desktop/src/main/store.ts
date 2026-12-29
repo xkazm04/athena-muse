@@ -412,6 +412,10 @@ export const useMain = create<MainState>()((set, get) => ({
         if (open && e.space_id === open) void gathered(`report ${open}`, () => s.loadReport(open));
         break;
       }
+      case "page_changed":
+        // with another version or another set of rules, other days on it are the person's to act on
+        if (e.space_id) void s.followSpace(e.space_id);
+        break;
       case "engine":
         set({ waysRev: s.waysRev + 1 });
         if (e.status) set({ engine: e.status });

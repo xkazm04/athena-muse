@@ -63,6 +63,7 @@ Surface = Literal[
     "reading_file",
     "reading",  # a project read for its kind, its stand and its road
     "journal",  # the page of a day
+    "tidy",  # her memory gone over by herself, once a day
 ]
 ActionName = Literal[
     "recall",
@@ -115,6 +116,7 @@ ActionName = Literal[
     "site_trust",
     "source_read",
     "look_into",
+    "all_projects",
     "search_projects",
     "hand_over",
     "begin",
@@ -214,6 +216,7 @@ CATALOG: dict[ActionName, ActionClass] = {
     # nothing; `begin` only shows a button. A task goes over to a project once the person signs it, and
     # runs there under that project's own rules.
     "look_into": "auto",
+    "all_projects": "auto",
     "search_projects": "auto",
     "begin": "auto",
     "hand_over": "gated",

@@ -49,6 +49,7 @@ const SURFACE: Record<Surface, MessageKey> = {
   reading_file: "settings.costs.surface.reading_file",
   reading: "settings.costs.surface.reading",
   journal: "settings.costs.surface.journal",
+  tidy: "settings.costs.surface.tidy",
 };
 
 /** A month with no calls. */

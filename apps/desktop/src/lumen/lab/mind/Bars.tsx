@@ -1,18 +1,20 @@
 // What lies over the map in its own size: how much of it is unfolded, how near one is, the row of steps, and the small map
 // that says where one is. Words with a line under the one that is worn; no boxes.
 
-import { useEffect, useLayoutEffect, useRef, type KeyboardEvent, type PointerEvent, type RefObject } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import type { CanvasApi } from "../../canvas/Canvas";
 import { boundsOf, type Placed } from "./arrange";
 import { boxToScreen, seen } from "../../canvas/camera";
 import type { Box, Insets } from "../../canvas/types";
-import { t } from "../../locale/t";
+import { comma } from "../../locale/format";
+import { isolated, t } from "../../locale/t";
 import { useAttention } from "../views/attention";
-import { inWindow, isLow } from "./clear";
+import { inWindow } from "./clear";
 import type { Depth } from "./folds";
-import type { Act } from "./Note";
-import type { Words } from "./says";
+import type { Turn } from "../views/before";
+import { Pieces, Rolls, hinted, type Act } from "./Note";
+import type { Way, Words } from "./says";
 import type { Tree } from "./tree";
 
 /** What was done to where things stand; null when there is nothing to take back, or nothing that can stand again. */
@@ -30,7 +32,7 @@ const DEPTHS = [
   [3, "lab.mind.depth.3"],
 ] as const;
 
-export function Bars({ canvas, insets, depth, onDepth, onWhole, onFind, steps }: { canvas: RefObject<CanvasApi>; insets: Insets; depth: Depth; onDepth: (d: Depth) => void; onWhole: () => void; onFind: () => void; steps: Steps }) {
+export function Bars({ canvas, insets, depth, onDepth, onWhole, onBack, onFind, onWrite, steps, flip }: { flip: boolean; canvas: RefObject<CanvasApi>; insets: Insets; depth: Depth; onDepth: (d: Depth) => void; onWhole: () => void; onBack: (() => void) | null; onFind: () => void; onWrite: () => void; steps: Steps }) {
   const near = useRef<HTMLOutputElement>(null);
   // written at each step by itself: React hears of the camera only now and then
   useLayoutEffect(() => {
@@ -45,6 +47,10 @@ export function Bars({ canvas, insets, depth, onDepth, onWhole, onFind, steps }:
   return (
     <>
       <div className="lm-mind-words lm-mind-bar" data-panel="" role="toolbar" aria-label={t("lab.map.zoom")} style={{ insetBlockStart: EDGE, ...free }}>
+        {/* always there, so that nothing beside it moves when there is a way back */}
+        <button type="button" data-back="" title={`${t("lab.back.hint")} (${isolated(flip ? "Alt+→" : "Alt+←")})`} aria-keyshortcuts={flip ? "Alt+ArrowRight" : "Alt+ArrowLeft"} aria-disabled={!onBack || undefined} onClick={() => onBack?.()}>
+          {t("lab.says.back")}
+        </button>
         <button type="button" aria-label={t("lab.map.farther")} onClick={() => canvas.current?.zoom(-1)}>
           −
         </button>
@@ -68,6 +74,9 @@ export function Bars({ canvas, insets, depth, onDepth, onWhole, onFind, steps }:
               </button>
             ))}
             <i aria-hidden="true" />
+            <button type="button" {...hinted(t("lab.write.open"), "W")} onClick={onWrite}>
+              {t("lab.write.open")}
+            </button>
             <button type="button" onClick={steps.tidy}>
               {t("lab.map.tidy")}
             </button>
@@ -84,26 +93,91 @@ export function Bars({ canvas, insets, depth, onDepth, onWhole, onFind, steps }:
   );
 }
 
-/** What she says about the whole of it, and the ways on. */
-export function Said({ insets, words, acts, onGo }: { insets: Insets; words: Words; acts: readonly Act[]; onGo: (id: string) => void }) {
+interface SaidProps {
+  insets: Insets;
+  words: Words;
+  /** Which of the places of an answer one sees. */
+  nth?: string;
+  acts: readonly Act[];
+  /** What it would say, beside what it says. */
+  turns?: readonly Turn[];
+  onGo: (id: string) => void;
+  /** The words are about what the person just did: what that was stands before them, with its Undo. */
+  after: boolean;
+  /** Something else has the row. */
+  idle: boolean;
+  /** The pointer or the keyboard is on it: what it says stays. */
+  onHold: (held: boolean) => void;
+}
+/** What an answer would do or did, with the ways there and the ways on; else what happened last (Foot.tsx puts it here). */
+export function Said({ insets, words, nth, acts, turns = [], after, idle, onGo, onHold }: SaidProps) {
+  const says = words.map((w) => (typeof w === "string" ? w : "id" in w ? w.id : w.more.length)).join("|");
+  /** The sentence whose names are all asked for. */
+  const [all, setAll] = useState("");
+  const place = useCallback((news: HTMLElement | null) => useAttention.setState({ news }), []);
+  const way = (w: Way) => (
+    <button key={w.id} type="button" onClick={() => onGo(w.id)}>
+      <bdi>{w.name}</bdi>
+    </button>
+  );
   return (
-    <div className="lm-mind-words lm-mind-bar lm-mind-said" data-panel="" data-idle={words.length || acts.length ? undefined : ""} style={{ insetBlockStart: EDGE, left: insets.left + EDGE, right: insets.right + EDGE }}>
+    <div className="lm-mind-words lm-mind-bar lm-mind-said" data-panel="" data-idle={idle ? "" : undefined} style={{ insetBlockStart: EDGE, left: insets.left + EDGE, right: insets.right + EDGE, "--lm-mind-taken": `${insets.left + insets.right + 2 * EDGE}px` } as CSSProperties} onPointerEnter={() => onHold(true)} onPointerLeave={() => onHold(false)} onFocus={() => onHold(true)} onBlur={(e) => e.currentTarget.contains(e.relatedTarget) || onHold(false)}>
+      <div ref={place} className="lm-mind-news" hidden={words.length > 0 && !after} />
       <span role="status">
         {words.map((w, i) =>
           typeof w === "string" ? (
             w
+          ) : "id" in w ? (
+            <Fragment key={`${i}${w.id}`}>{way(w)}</Fragment>
+          ) : all === says ? (
+            w.more.map((x) => (
+              <Fragment key={x.id}>
+                {comma()}
+                {way(x)}
+              </Fragment>
+            ))
           ) : (
-            <button key={i} type="button" onClick={() => onGo(w.id)}>
-              <bdi>{w.name}</bdi>
+            <button key={i} type="button" onClick={() => setAll(says)}>
+              {t("lab.says.more", { n: w.more.length })}
             </button>
           ),
         )}
       </span>
+      {nth && (
+        <span className="lm-mind-nth" role="status">
+          {nth}
+        </span>
+      )}
       {acts.map((a) => (
-        <button key={a.word} type="button" onClick={a.act}>
+        <button key={a.key ?? a.word} type="button" {...hinted(a.word, a.key)} onClick={a.act}>
           {a.word}
         </button>
       ))}
+      {turns.length > 0 && (
+        <div className="lm-mind-turns">
+          <Rolls>
+            {turns.map((x) => (
+              <dl key={x.id} data-how={x.how}>
+                {x.name && <dt className="lm-mind-turns__of"><bdi>{x.name}</bdi></dt>}
+                {x.how === "changes" && (
+                  <div>
+                    <dt>{t("lab.says.walk.now")}</dt>
+                    <dd dir="auto">
+                      <Pieces of={x.was} />
+                    </dd>
+                  </div>
+                )}
+                <div>
+                  <dt>{t(`lab.turn.${x.how}`)}</dt>
+                  <dd dir="auto">
+                    <Pieces of={x.now} />
+                  </dd>
+                </div>
+              </dl>
+            ))}
+          </Rolls>
+        </div>
+      )}
     </div>
   );
 }
@@ -141,6 +215,11 @@ export function Finder({ insets, typed, count, nth, onType, onStep, onLeave, onS
       <button type="button" disabled={!count} onClick={() => onStep(1)}>
         {t("lab.map.next")}
       </button>
+      {nth > 0 && (
+        <button type="button" onClick={onStay}>
+          {t("lab.map.stand")}
+        </button>
+      )}
       <button type="button" onClick={onLeave}>
         {t("lab.map.close")}
       </button>
@@ -167,7 +246,7 @@ function onWords(small: HTMLElement, root: HTMLElement, canvas: CanvasApi, at: R
   }
   return false;
 }
-/** Where one is; gone while all of it is in sight, and on a low window while words stand under it: "Whole map" is in the bar.
+/** Where one is; gone while all of it is in sight, and while words stand under it: "Whole map" is in the bar.
  *  `standing`: where everything stands at this moment. */
 export function Small({ root, canvas, insets, tree, standing, watch, flip }: { root: RefObject<HTMLElement>; canvas: RefObject<CanvasApi>; insets: Insets; tree: Tree; standing: () => ReadonlyMap<string, Placed>; watch: (heard: () => void) => () => void; flip: boolean }) {
   const el = useRef<HTMLCanvasElement>(null);
@@ -182,7 +261,7 @@ export function Small({ root, canvas, insets, tree, standing, watch, flip }: { r
       if (!c || !on || !at.size) return;
       const [box, view, camera] = [boundsOf(at.values()), c.view(), c.camera()];
       // while it is held it stays under the hand
-      const all = inWindow(camera, view, box, insets) || (!held.current && !!root.current && isLow(view) && onWords(on, root.current, c, at));
+      const all = inWindow(camera, view, box, insets) || (!held.current && !!root.current && onWords(on, root.current, c, at));
       on.toggleAttribute("data-idle", all);
       if (all || !pen) return;
       const ratio = window.devicePixelRatio || 1;

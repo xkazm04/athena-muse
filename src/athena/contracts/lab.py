@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Literal, NotRequired, TypedDict
 
-from athena.contracts.base import Phrase
+from athena.contracts.base import ChangeWay, Phrase
 from athena.contracts.records import PictureRef
 
 # --- Think lab (ADR 0101, docs/features/think-lab.md) -------------------------------------------------
@@ -16,6 +16,9 @@ LAB_SENTENCE_MAX = 600  # what the person begins with
 LAB_AREA_NAME_MAX = 30
 LAB_POINT_NAME_MAX = 44
 LAB_TEXT_MAX = 600  # a point's text, an idea's, a why
+# the area of the person's thoughts that belong nowhere yet: only their own hand puts anything in it
+LAB_LOOSE = "a_loose"
+LAB_OWN_TEXT_MAX = 2000  # what the person writes by hand as a point's text, or as what an area is about
 LAB_WORDS_MAX = 2000  # what the person says at once
 LAB_STEPS_MAX = 3  # where one reply of hers leads: one for each sentence
 LAB_CHANGES_MAX = 40  # changes one answer of a model may hold
@@ -37,10 +40,6 @@ LabAskKind = Literal["choice", "clash", "order", "look", "tool"]
 #: themselves where it stands, without a model; `again`: what was just taken back stands again; `offer`: the
 #: person took or left parts of what she would change.
 LabSourceOf = Literal["answer", "words", "hand", "draft", "idea", "keep", "undo", "again", "page", "offer"]
-#: How she changes what the two of them make: `do` at once, with one step back; `ask` shows it first, in
-#: parts.
-#: No word of the lab alone: a project's pages will have the same two.
-ChangeWay = Literal["do", "ask"]
 #: One decision to read, a branch with what hangs on it, or all of it from afar.
 LabNear = Literal["near", "area", "whole"]
 #: `shaken`: kept, and it rested on something that was taken out.
@@ -64,7 +63,7 @@ class LabAreaAdd(TypedDict):
     do: Literal["area_add"]
     id: str
     name: str  # at most LAB_AREA_NAME_MAX
-    about: str  # what it answers, a few words
+    about: str  # what it answers, a few words; by hand all the person wrote
     beside: NotRequired[str]  # an area it stands with once the cards are ordered
     draw: NotRequired[str]  # what a picture of it would show: one plain scene, no writing in it
 
@@ -437,6 +436,7 @@ class LabSayBody(TypedDict):
     text: str
     about: NotRequired[list[str]]  # the points or areas pointed at
     ask_id: NotRequired[str]  # an answer in the person's own words to that question
+    first: NotRequired[bool]  # what they change is offered this time, also where she does things at once
 
 
 class LabHandBody(TypedDict):

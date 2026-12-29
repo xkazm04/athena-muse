@@ -1,4 +1,4 @@
-// What she would change, as the panel shows it (ADR NEXT-W): one line for each part, with what stood there before
+// What she would change, as the panel shows it (ADR 0186): one line for each part, with what stood there before
 // where words change, what goes with it, and what became of the parts that were just answered. Pure.
 
 import type { Lab, LabChange, LabOffer, LabOfferPart } from "../../lib/contract";

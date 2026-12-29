@@ -71,7 +71,7 @@ const PLACED: { [G in Group]?: { [T in (typeof TOPICS)[G][number]]?: readonly st
     roadmap: ["roadmap_draft_priorities", "roadmap_draft_goals", "roadmap_draft_kb"],
   },
   keeps: {
-    memory: ["need_keep_days", "projects_max", "partner_focus_minutes", "partner_projects_shown", "partner_look_chars", "partner_history_turns", "partner_history_chars", "history_days"],
+    memory: ["memory_tidy", "need_keep_days", "projects_max", "partner_focus_minutes", "partner_projects_shown", "partner_look_chars", "partner_history_turns", "partner_history_chars", "history_days"],
     version: ["update_check", "update_check_hours"],
   },
 };

@@ -1,0 +1,78 @@
+{
+  "note": "Invented and simulated. People and promises: five neighbours who look after one of them.",
+  "name": "Ilse, 61",
+  "monday": "2026-12-14",
+  "opening": "Our neighbour Hedda broke her hip. Until she can manage alone, a few of us in the house look after her and her dog, and I'm the one who has to remember who promised what. I keep forgetting whose turn it is.",
+  "knows": [
+    {
+      "hear": "who |people|help|neighbour|name|person|turn",
+      "say": "There are five of us. Tomek walks the dog every morning. Ruth cooks for her on Tuesdays and Fridays. Old Mr Bern sits with her on Wednesday afternoons. Lena does the shopping every Saturday. I do the evenings, every day at 7."
+    },
+    {
+      "hear": "hospital|home|when|until|date|long|how is|state",
+      "say": "She is in the hospital now and comes home on Sunday the 20th of December. The doctor said about six weeks until she can do the stairs. The dog, Pip, is with Tomek until then."
+    },
+    {
+      "hear": "medic|pill|allerg|doctor|careful|watch|must not|safe|health",
+      "say": "She must not take ibuprofen because of her stomach, and she needs an injection against clots every evening at 7, that is my job. The physiotherapist comes on Mondays and Thursdays at 10, somebody has to open the door."
+    },
+    {
+      "hear": "promis|agree|still|open|to do|task|need|before",
+      "say": "Lena promised to bring a raised toilet seat before she comes home. Mr Bern promised to ask the house management for a second handrail. I promised her daughter Karin in Oslo that I write to her every Sunday."
+    },
+    {
+      "hear": "daughter|family|contact|phone|call",
+      "say": "Her daughter Karin lives in Oslo, her number is on the fridge. I write to her every Sunday how it went."
+    }
+  ],
+  "else": "I don't know that yet. Decide it for me and we will see.",
+  "days": {
+    "1": [
+      {
+        "say": "Tomek does all the walks, Pip is with him until Hedda is home. Take out the midday and the evening walk.",
+        "why": "sees gaps nobody spoke of, and clears them; then whose turn is it"
+      },
+      {
+        "say": "Ruth took soup to her in the hospital today, Hedda ate all of it."
+      },
+      {
+        "say": "Can you put today's people right at the top, with what each of them does?"
+      }
+    ],
+    "2": [
+      {
+        "say": "Lena brought the toilet seat today."
+      },
+      {
+        "say": "Mr Bern couldn't go to her today, he has a cold. I went instead."
+      }
+    ],
+    "4": [
+      {
+        "say": "Hedda comes home already tomorrow, on Saturday, not on Sunday.",
+        "why": "the day that carries everything has moved"
+      },
+      {
+        "say": "What is still missing before she comes home?"
+      }
+    ],
+    "8": [
+      {
+        "say": "Tomek sprained his ankle, he can't walk the dog until January.",
+        "why": "something went wrong"
+      },
+      {
+        "say": "I'll walk Pip in the mornings until he is back."
+      }
+    ],
+    "14": [
+      {
+        "say": "Hedda walked to the window alone today. And Mr Bern has asked about the handrail, it is coming on the 7th of January.",
+        "why": "two weeks later: does it still know who does what"
+      },
+      {
+        "say": "What should I write to Karin about this week?"
+      }
+    ]
+  }
+}

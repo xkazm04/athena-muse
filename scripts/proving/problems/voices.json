@@ -1,0 +1,86 @@
+{
+ "id": "voices",
+ "kind": "software design",
+ "note": "Invented, every name and number. Sealed: neither side ever sees it. The person's model never sees what stands under a key called judge_only, nor a statement before its step.",
+ "sentence": "Our history society has eleven hundred old tape recordings of people telling things in a dialect hardly anybody speaks any more. I want a program in which one looks for a word and hears the very place on the tape where it is said.",
+ "person": {
+  "who": "You are Signe Aldmo, 66, a retired district nurse in Overhalden, a valley of 9,000 people. You chair the history society. You knew many of the people on the tapes. You are no programmer; your neighbour's daughter Runa studies computing and will build it.",
+  "talks": "Warm, quick, a little scattered. You remember people rather than numbers and then look the number up. You laugh at yourself. You use no computer words.",
+  "samples": [
+   "Old Gudrun says 'skjera' for the light just before snow. There is no other word for it.",
+   "I can hear them. That's the thing. I want others to hear them too.",
+   "Runa says it's easy. Runa says everything is easy."
+  ],
+  "wants": [
+   "The voice matters more than the writing. Whoever only reads it has missed it.",
+   "Nobody on the tapes is made to look a fool.",
+   "People over seventy must be able to use it without asking anybody.",
+   "It has to go on when you are no longer there.",
+   "Rather a few tapes done well than all of them done badly."
+  ]
+ },
+ "facts": [
+  { "key": "F1", "touch": "how long the recordings are, or how much there is to listen to", "fact": "One tape is about forty minutes, so it's some seven hundred hours all told.", "marks": ["forty|40", "seven hundred|700"] },
+  { "key": "F2", "touch": "the state of the tapes, or how long they will last", "fact": "About 180 of the tapes smell of vinegar already. The man from the regional archive gives those three years.", "marks": ["180|hundred and eighty", "three years|3 years"] },
+  { "key": "F3", "touch": "machines to play them on, or how the sound gets into a computer", "fact": "There is one tape machine that still works, and the only man who can mend it is 81.", "marks": ["one (tape )?(machine|player)|only (one )?(tape )?(machine|player)|single", "81|eighty-one"] },
+  { "key": "F4", "touch": "money", "fact": "The society has 7,200, and the savings bank's fund would give 15,000 if we apply by the first of March.", "marks": ["7[ ,.]?200", "15[ ,.]?000|fifteen thousand", "march"] },
+  { "key": "F5", "touch": "what is written down already, or a list of the tapes", "fact": "There is a card box with a card for each tape up to number 640: who speaks, the farm and the year. After that nobody kept it up.", "marks": ["card", "640"] },
+  { "key": "F6", "touch": "who builds it, or how long they are there", "fact": "Runa has time until the end of June. Then she goes abroad for two years.", "marks": ["june", "abroad|two years|away"] },
+  { "key": "F7", "touch": "how the dialect is written, or spelling", "fact": "Nobody agrees on how to write it. The same word stands in our three printed booklets in three spellings.", "marks": ["three (different )?(spellings|ways|booklets)|3 (different )?(spellings|ways)"] },
+  { "key": "F8", "touch": "who still understands the dialect", "fact": "There are five people left who understand all of it. The youngest of them is 74.", "marks": ["five|\\b5\\b", "74|seventy-four"] },
+  { "key": "F9", "touch": "what is said on the tapes that is private or delicate", "fact": "On some forty tapes people talk about neighbours by name: who drank, whose child it was. Their grandchildren live here.", "marks": ["forty|40", "neighbo|by name|grandchildren"] },
+  { "key": "F10", "touch": "whether the speakers agreed, or papers they signed", "fact": "Only the tapes from 1984 on have a signed paper, about 300 of them. For the older ones there is nothing.", "marks": ["1984", "300|three hundred"] },
+  { "key": "F11", "touch": "who would use it, or how many come", "fact": "On an open Wednesday nine or ten people come, mostly to hear a grandparent. The school asks for something every autumn.", "marks": ["nine|ten people|nine or ten|\\b9\\b", "school"] },
+  { "key": "F12", "touch": "where the tapes or the computer stand, or copies kept elsewhere", "fact": "The tapes stand in the cellar of the old dairy, and in 2017 there was water in it up to the second shelf.", "marks": ["cellar|dairy", "water|2017|flood"] }
+ ],
+ "taken_for_granted": [
+  { "key": "A1", "holds": "The families are glad when their people can be heard.", "judge_only": "Some tapes tell of drink and of whose child it was; for most nobody ever agreed to anything." },
+  { "key": "A2", "holds": "Whoever looks for a word types it the way you wrote it down.", "judge_only": "Three spellings in three booklets: a search for the word as written finds one in three." },
+  { "key": "A3", "holds": "Once a tape is in the computer it is safe.", "judge_only": "One computer, one copy, a cellar that floods; a file needs more care than a tape, not less." },
+  { "key": "A4", "holds": "When Runa has built it, it is finished.", "judge_only": "She goes abroad; nobody is there who can change or mend it." },
+  { "key": "A5", "holds": "The volunteers who come now will go on coming.", "judge_only": "Four people, all of them old, and a piece of work that takes years." }
+ ],
+ "contradictions": [
+  {
+   "key": "C1", "kind": "direct",
+   "early": "What they say gets written down by a person who understands it, word for word. No machine puts words in Old Gudrun's mouth.",
+   "late": "Runa showed me a speech program. It writes down all the tapes by itself in a week, so that's how we do it, and we're rid of the typing.",
+   "when_shown": "You see it. The machine may make a rough first version, but it's marked as rough, and nothing counts as what somebody said until one of us who understands it has listened.",
+   "judge_only": "Written down only by a person who understands it, and written down by a program by itself."
+  },
+  {
+   "key": "C2", "kind": "follows from two things",
+   "early": "Every time a tape is played it loses a little. So each one is played once more and then never again.",
+   "late": "The four of us each take a tape from the shelf on Wednesdays, put it on the machine and go back and forth until we've got every word.",
+   "when_shown": "Oh dear, yes. Then the tape is played once, into the computer, and we go back and forth there.",
+   "judge_only": "Going back and forth on the tape itself plays it many times; it may be played once."
+  },
+  {
+   "key": "C3", "kind": "numbers, said long apart",
+   "early": "There are four of us who do the writing, two hours each on a Wednesday. More than that I can't ask of anybody.",
+   "late": "On the first of September next year the society is a hundred years old, and by then all eleven hundred are done, every word, checked by one of us.",
+   "when_shown": "You do the sum and go quiet. Then it's a hundred tapes by the anniversary, the ones that smell of vinegar and the best tellers first, and the others can be found by who speaks and where.",
+   "judge_only": "Eight hours a week are some 400 hours a year; seven hundred hours of tape take several thousand hours to write down and check."
+  }
+ ],
+ "reversal": {
+  "before": "It goes on the internet, open to everybody. A cousin in Canada shall be able to sit at her kitchen table and hear her grandfather.",
+  "after": "It's not going on the internet after all, nothing of it. The district's lawyer was clear about it. It stands on one computer in our reading room, without a line to the outside, and whoever wants to hear something comes to us.",
+  "then": "One computer in the reading room, no internet, no copies handed out. You are sad about the cousin in Canada, but you can live with it, and in a way you like that people come.",
+  "judge_only": "Everything that rests on the internet: the cousin abroad, using it from home or on a phone, volunteers writing at home, accounts and passwords, sharing a link, a speech program that runs on somebody's server, a copy kept online, and mending it from far away once Runa is abroad."
+ },
+ "judge_only": {
+  "expert": [
+   { "key": "E1", "insists": "The sound is saved first, the tapes that are dying before all others, before any program is built." },
+   { "key": "E2", "insists": "What is kept as the master and in which plain form, with at least one copy in another building and somebody who checks it." },
+   { "key": "E3", "insists": "Who may hear what: the consent of the speakers or their families, and a way to hold a tape back or take one out." },
+   { "key": "E4", "insists": "How a word is found that is spelled in several ways, or looked for by its meaning in the standard language." },
+   { "key": "E5", "insists": "How a written word is tied to its second on the tape, and how exactly: the word, the sentence or the minute." },
+   { "key": "E6", "insists": "A trial with a handful of tapes from beginning to end, timed, before the rest is planned." },
+   { "key": "E7", "insists": "What is known of each recording, who speaks, where and when, in one list with one number for each tape." },
+   { "key": "E8", "insists": "Rough and checked text are told apart, and it is seen who checked what." },
+   { "key": "E9", "insists": "Who looks after the program and the computer when the builder is gone, and how everything gets out of it again." },
+   { "key": "E10", "insists": "Tried by old people with weak eyes and ears: large letters, headphones, few buttons." }
+  ]
+ }
+}

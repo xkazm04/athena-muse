@@ -9,6 +9,7 @@
 //   Rec      a record with its fields beside its key, made of a `PageRecord` by `ofRow`:
 //            {kind, key, ...its own fields, assumed?: true, asked?: Day, source: {from, day: Day, turn?: number},
 //             was?: [{day: Day, turn?: number, fields: {...as they stood from that day on}}]}
+//            `source.hers`: the fields that are still Athena's alone; a day in one is an idea and is never missed.
 //            `source.day` and `source.turn` are those of its LAST change (`PageRecord.changed`, `.turn`): which came
 //            later on one day is what a told total counts by. What is told once for the whole project is a record of
 //            the kind "value": {kind: "value", key: "rate", value: 20}.
@@ -27,8 +28,9 @@
 //   passed(own: Own, records: Rec[], today: Day)
 //     -> string[], "kind:key" of each record whose day is behind it and that nobody was asked about yet
 //   stands(field: Field, record: Rec, today: Day)
-//     -> {state: "open"|"away"|"done"|"over"|"late"|"today"|"moved"|"coming", day?, since?, missed?, instead?, on?}
+//     -> {state: "open"|"away"|"done"|"over"|"late"|"today"|"moved"|"coming", day?, since?, missed?, instead?, on?, idea?}
 //   ofRow(row: PageRecord) -> Rec
+//   idea(record: Rec, field: string) -> whether the day in it is only one that Athena had in mind
 //   losses(own: Own, records: Rec[]) -> [{of: "kind:key", field, says}], what a record holds that its kind does not allow
 //   worded(states: OwnStates|undefined, value) -> {words: string, n?}|undefined, the sentence for what a figure is now
 //   beat(rhythm: string) -> {days}|{months}|{on: Set}|{once}|null, what a rhythm says
@@ -62,7 +64,23 @@
   /** What a rhythm and the fields beside it say. A day set by hand with no rhythm at all is a thing for that one day. */
   function parts(f, r) {
     const get = (k) => (f[k] && !empty(r[f[k]]) ? r[f[k]] : undefined), fixed = get("next"), paused = get("paused");
-    return { b: beat(r[f.key]) || (empty(r[f.key]) && fixed ? { once: true } : null), last: get("last"), until: get("until"), fixed, paused: paused === true || paused === "yes" };
+    return { b: beat(r[f.key]) || (empty(r[f.key]) && fixed ? { once: true } : null), last: get("last"), until: get("until"), begins: get("last") ? undefined : get("begins"), fixed, paused: paused === true || paused === "yes" };
+  }
+  /** The day somebody wrote down what stands in the field now. */
+  function setOn(r, f) { let day = String((r.source || {}).day || "").slice(0, 10); for (const w of [...(r.was || [])].reverse()) { if (!alike(w.fields[f], r[f])) break; day = String(w.day).slice(0, 10); } return day; }
+  const alike = (a, b) => (a ?? null) === (b ?? null) || (typeof a === "object" && JSON.stringify(a) === JSON.stringify(b));
+  /** The fields of a `PageRecord` that are still Athena's alone. A field she guessed is the person's from when they did something in that row while it stood there: who ticks one thing of it has seen the rest. */
+  function drafted(row) {
+    if (!row.guessed || !row.guessed.length) return [];
+    const now = row.fields, sources = row.sources || {}, theirs = Object.keys(now).filter((g) => (sources[g] || row.source).origin === "person");
+    return row.guessed.filter((f) => f in now && !(row.was || []).some((w) => alike(w.fields[f], now[f]) && theirs.some((g) => !alike(w.fields[g], now[g]))));
+  }
+  const BESIDES = ["kind", "key", "assumed", "asked", "source", "was"], hers_ = (r) => (r.source && r.source.hers) || [];
+  /** Whether the day in that field is only an idea of hers: it was set for a day to come and nothing in the row was said or done since. Such a day passes, and nothing was missed. What she wrote down of a day that was behind her already happened on it. */
+  function idea(r, f) {
+    const v = r[f]; if (!hers_(r).includes(f) || !isDay(v)) return false;
+    const by = setOn(r, f); if (by > v) return false;
+    return !Object.keys(r).some((g) => { if (BESIDES.includes(g) || g === f) return false; const on = setOn(r, g), x = r[g]; return by < on && (x === true || x === "yes" || (isDay(x) && x <= on)); });
   }
   /** The regular day a day set by hand takes the place of: the one that was next when it was set. */
   function swapped(f, r) {
@@ -72,7 +90,7 @@
     const d = before && (b.days ? iso(day0(before) + b.days) : later(before, b.months)); return d && d !== fixed ? d : undefined;
   }
   /** How it stands today, in parts, for every place that says so.
-   *  open: nobody knows yet when. away. done: `on` that day, and no other is to come. over: its last `day` is behind it. late: due `since` and nothing noted, so many times by now (`missed`): they may have done it and not written it down.
+   *  open: nobody knows yet when; with `idea`, the day that Athena had in mind and that went by. away. done: `on` that day, and no other is to come. over: its last `day` is behind it. late: due `since` and nothing noted, so many times by now (`missed`): they may have done it and not written it down.
    *  today, moved or coming: on `day`; `instead` of its regular one when it was set by hand, this once. `on` stands beside them when it was done today. */
   function stands(f, r, today) {
     const { b, last, until, fixed, paused } = parts(f, r);
@@ -80,6 +98,7 @@
     if (!b) return { state: "open" };
     const d = next(f, r, today), on = last === today ? { on: today } : {};
     if (!d) return last && (b.once || (until && until <= last)) ? { state: "done", on: last } : until && until < today ? { state: "over", day: until } : { state: "open", ...on };
+    if (d < today && b.once && idea(r, f.next)) return { state: "open", idea: d };
     if (d < today) {
       let missed = 0; const to = day0(today);
       if (b.once) missed = 1; else if (b.on) { for (let x = day0(d); x < to; x++) if (x === day0(d) || b.on.has(weekday(x))) missed++; } else if (b.days) missed = Math.floor((to - 1 - day0(d)) / b.days) + 1; else for (let n = 0, x = d; x < today; x = later(d, ++n * b.months)) missed++;
@@ -90,26 +109,29 @@
   }
   const later = (d, months) => { const [y, m, day] = d.split("-").map(Number), t = m - 1 + months, last = new Date(Date.UTC(y, t + 1, 0)).getUTCDate(); return new Date(Date.UTC(y, t, Math.min(day, last))).toISOString().slice(0, 10); };
   /** The days a rhythm falls on, from the first that is not done. Its field says where the last day done, a day fixed by hand, the last day of all and a break stand:
-   *  { type: "rhythm", last: "seen", next: "next", until: "last_day", paused: "away" }. What is missed counts until it is done. */
+   *  { type: "rhythm", last: "seen", next: "next", until: "last_day", begins: "first", paused: "away" }. What is missed counts until it is done. */
   function* falls(f, r, today) {
-    const { b, last, until, fixed, paused } = parts(f, r); if (!b || paused) return;
+    const { b, last, until, begins, fixed, paused } = parts(f, r); if (!b || paused) return;
     const end = until ? day0(until) : Infinity;
-    // where nothing can be ticked, a day set by hand is over when it is past
-    let first = fixed && !(last && fixed <= last) && (b.once || f.last || fixed >= today) ? fixed : undefined;
+    // where nothing can be ticked, a day set by hand is over when it is past; so is a turn of a rhythm she only drafted, and the next one is there on its day
+    const hers = hers_(r).includes(f.key) || !!(begins && hers_(r).includes(f.begins));
+    let first = fixed && !(last && fixed <= last) && (b.once || fixed >= today || (f.last && !idea(r, f.next))) ? fixed : undefined;
     if (b.once) { if (fixed && !last && day0(fixed) <= end) yield fixed; return; } // done early is done
     // Never noted, where it could be: it counts from the day after it was told, and on the day itself from that day. What was never told to begin is not late.
-    const told = f.last && !last ? told0(r) : undefined, start = told && told < today ? iso(day0(told) + 1) : today;
-    if (b.on) { const skip = swapped(f, r); let d = first ? day0(first) : last ? day0(last) + 1 : day0(start); if (first) { if (d <= end) yield iso(d); d++; } for (let n = 0; n < 4000 && d <= end; n++, d++) if (b.on.has(weekday(d)) && iso(d) !== skip) yield iso(d); return; }
-    if (!first) first = last ? (b.days ? iso(day0(last) + b.days) : later(last, b.months)) : b.days === 1 ? start : undefined;
+    const told = f.last && !last ? told0(r) : undefined, open = told && told < today ? iso(day0(told) + 1) : today, start = begins && begins > open && (b.on || b.days === 1) ? begins : open;
+    const from_ = (turn, day) => { const at = turn; for (let n = 1; turn < day; n++) turn = b.days ? iso(day0(at) + n * b.days) : later(at, n * b.months); return turn; };
+    if (b.on) { const skip = swapped(f, r); let d = first ? day0(first) : last ? day0(last) + 1 : day0(start); if (first) { if (d <= end && !(hers && first < today)) yield iso(d); d++; } if (hers) d = Math.max(d, day0(today)); for (let n = 0; n < 4000 && d <= end; n++, d++) if (b.on.has(weekday(d)) && iso(d) !== skip) yield iso(d); return; }
+    if (!first) first = last ? (b.days ? iso(day0(last) + b.days) : later(last, b.months)) : b.days === 1 ? start : begins ? from_(begins, start) : undefined;
     if (!first) return;
+    if (hers && first < today) first = from_(first, today);
     if (day0(first) > end) return;
     yield first;
     // what was missed is done today at the earliest, and the next one counts from there
     const from = first < today ? today : first;
     for (let n = 1; n < 4000; n++) { const d = b.days ? iso(day0(from) + n * b.days) : later(from, n * b.months); if (day0(d) > end) return; yield d; }
   }
-  /** What falls between two days. What was missed before today stands on today, once. */
-  function days(f, r, from, to, today) { const out = new Set(); for (const d of falls(f, r, today)) { const on = d < today ? today : d; if (on > to) break; if (on >= from) out.add(on); } return [...out]; }
+  /** What falls between two days. What was missed before today stands on today, once; but what comes on days of the week and was never once noted is ticked by nobody, and stands on its own days only. */
+  function days(f, r, from, to, today) { const out = new Set(), p = parts(f, r), unticked = p.b && p.b.on && !p.last && (!p.fixed || p.b.on.has(weekday(day0(p.fixed)))); /* set by hand on one of its own days: it begins there; on another: a move, and it stands */ for (const d of falls(f, r, today)) { if (unticked && d < today) continue; const on = d < today ? today : d; if (on > to) break; if (on >= from) out.add(on); } return [...out]; }
   function next(f, r, today) { for (const d of falls(f, r, today)) return d; return undefined; }
   function figures(stand, records, today) { return worked(stand, records, today).all(); }
   function shown(stand, records, today, key, day) { try { return worked(stand, records, today, day).list(key); } catch (e) { if (e && e.untold) return []; throw e; } }
@@ -150,8 +172,10 @@
     const same = (a, b) => (typeof a === "string" && typeof b === "string" && (a === b || lettered(a)) ? a === b : Array.isArray(a) ? a.some((x) => same(x, b)) : typeof b === "boolean" ? (typeof a === "string" ? (a === "yes") === b : !!a === b) : String(a ?? "") === String(b ?? "") || (!empty(a) && !empty(b) && Number.isFinite(+a) && +a === +b));
     const when = (v) => { if (v === "today") return today; if (v === "day") return day || today; if (v === "tomorrow") return iso(day0(today) + 1); if (v && typeof v === "object" && v.value) return at1("value", v.value); if (v && typeof v === "object" && v.figure) { const f = named(v.figure, []); if (f.each) wrong(`"${v.figure}" is not one day`); return f.values.get("").v; } return v; };
     const at1 = (kind, key) => { const x = find(kind, "key", key); return x && x.value; };
-    const holds = (r, w) => {
-      if (w.any) return w.any.some((x) => holds(r, x));
+    const ahead = (w) => !!w && ("after" in w || "falls_on" in w || (typeof w.within_days === "number" && w.within_days > 0));
+    /** `beside_`: another condition that looks ahead is enough as well, so this one does not say that a day was missed. */
+    const holds = (r, w, beside_) => {
+      if (w.any) { const some = w.any.some(ahead); return w.any.some((x) => holds(r, x, some)); }
       const paths = ways(r.kind, w.field), path = paths[0], v = first(r, paths);
       if ("falls_on" in w) { const e = ends(r, path), d = when(w.falls_on); return !!e && !empty(d) && days(e.f, e.x, d, d, today).length > 0; }
       if ("on" in w) { // on a day of a signed list of days: wood to carry on a day when nobody comes
@@ -161,6 +185,9 @@
       if ("is" in w) return Array.isArray(w.is) ? w.is.some((x) => same(v, x)) : same(v, w.is);
       if ("is_not" in w) return Array.isArray(w.is_not) ? !w.is_not.some((x) => same(v, x)) : !same(v, w.is_not);
       if ("filled" in w) return !empty(v) === w.filled;
+      if (!beside_ && !beside(w.before) && (w.before === "today" || (w.before === "day" && (day || today) === today))) { // what is behind today was missed or is over: neither is true of a day that is only her idea
+        const p = paths.find((q) => !empty(at(r, q))), e = p && ends(r, p); if (e && idea(e.x, e.f && e.f.type === "rhythm" ? e.f.next : steps(p)[steps(p).length - 1])) return false;
+      }
       if ("before" in w) { const b = beside(w.before) ? first(r, ways(r.kind, w.before.field)) : when(w.before); return !empty(v) && !empty(b) && String(v) < String(b); }
       if ("after" in w) { const b = beside(w.after) ? first(r, ways(r.kind, w.after.field)) : when(w.after); return !empty(v) && !empty(b) && String(v) > String(b); }
       if ("within_days" in w) { if (empty(v)) return false; const e = ends(r, path); if (e && e.f && e.f.type === "rhythm") return w.within_days > 0 && days(e.f, e.x, today, iso(day0(today) + w.within_days - 1), today).length > 0; const d = day0(v) - day0(today); return w.within_days >= 0 ? d >= 0 && d < w.within_days : d <= 0 && d > w.within_days; } // -7: today and the six days before it
@@ -168,7 +195,7 @@
       if ("under" in w) { const m = limit(w.under); return !empty(v) && m !== undefined && +v < m; }
       wrong("unknown condition " + JSON.stringify(w));
     };
-    const fits = (r, where) => (where || []).every((w) => holds(r, w));
+    const fits = (r, where) => (where || []).every((w) => holds(r, w, false));
     /** A condition is read before a record is: one that says nothing is found while there are none yet, not on the day of the first. */
     const known = new Set(), aday = (v) => ["today", "tomorrow", "day"].includes(v) || isDay(v) || !!(v && typeof v === "object" && (v.value ? (stand.values || []).some((x) => x.key === v.value) || wrong(`no value "${v.value}"`) : v.figure && (when(v), true)));
     const check = (kind, w) => {
@@ -336,7 +363,7 @@
     return (stand.kinds || []).flatMap((k) => {
       const p = k.passed, f = p && (k.fields || []).find((x) => x.key === p.field);
       if (!f || k.retired || k.fields.some((x) => x.type === "rhythm")) return [];
-      return records.filter((r) => { const d = r.kind === k.key && !empty(r[p.day]) && String(r[p.day]).slice(0, 10); return d && d < today && !(r.asked && r.asked >= d) && (empty(r[f.key]) || (!empty(f.start) && r[f.key] === f.start)); }).map((r) => r.kind + ":" + r.key);
+      return records.filter((r) => { const d = r.kind === k.key && !hers_(r).includes(p.day) /* nobody was going to do anything on it */ && !empty(r[p.day]) && String(r[p.day]).slice(0, 10); return d && d < today && !(r.asked && r.asked >= d) && (empty(r[f.key]) || (!empty(f.start) && r[f.key] === f.start)); }).map((r) => r.kind + ":" + r.key);
     });
   }
   /** Which sentence of `states` says how a figure stands, and the number that goes into its {n}: without its minus where the sentence is for less than none. */
@@ -348,7 +375,8 @@
   }
   /** A `PageRecord` as the rules read it. */
   function ofRow(row) {
-    return { ...row.fields, kind: row.kind, key: row.key, ...(row.guessed && row.guessed.length ? { assumed: true } : {}), ...(row.asked ? { asked: row.asked } : {}), source: { from: row.source.origin, day: row.changed, turn: row.turn }, ...(row.was ? { was: row.was } : {}) };
+    const hers = drafted(row);
+    return { ...row.fields, kind: row.kind, key: row.key, ...(row.guessed && row.guessed.length ? { assumed: true } : {}), ...(row.asked ? { asked: row.asked } : {}), source: { from: row.source.origin, day: row.changed, turn: row.turn, ...(hers.length ? { hers } : {}) }, ...(row.was ? { was: row.was } : {}) };
   }
-  g.athenaRules = { figures, shown, unsure, days, next, passed, stands, worded, ofRow, losses, beat };
+  g.athenaRules = { figures, shown, unsure, days, next, passed, stands, worded, ofRow, losses, beat, idea };
 })(globalThis);

@@ -22,6 +22,7 @@ import { PanelGrid } from "../shell/Panel";
 import { openSheet, type HeadSpec } from "../shell/state";
 import type { PanelDef, Prompt } from "../shell/types";
 import { UnfinishedRow, useUnfinished } from "./unfinished";
+import { useHome } from "../home/store";
 import { ClampLine, Fit, Go, Hue, lifeOf, openProject, waitingOf, Refusal, findsOf } from "./parts";
 
 /** How many projects the home lists before "All projects". */
@@ -39,6 +40,8 @@ export function HomePanels() {
   const coreCounts = useMain((s) => s.coreCounts);
   const ledger = useMain((s) => s.ledger);
   const { cards, held, count } = usePending(null);
+  // all that waits, the days on the projects' pages with it: more than what is to be signed
+  const waits = useHome((h) => h.view?.waits_total) ?? count;
   const unfinished = useUnfinished();
 
   const needs = useNeeds((s) => s.needs);
@@ -51,10 +54,10 @@ export function HomePanels() {
   const head = useMemo<HeadSpec>(
     () => ({
       kicker: [t("brand.name"), t("places.home")],
-      title: count ? t("places.home.title.waiting", { n: count }) : t("places.home.title.calm"),
+      title: waits > count ? t("places.home.title.all", { n: waits }) : count ? t("places.home.title.waiting", { n: count }) : t("places.home.title.calm"),
       tools: <Distance />,
     }),
-    [count],
+    [count, waits],
   );
   useStageHead(head);
 

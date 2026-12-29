@@ -5,8 +5,8 @@ import { describe, expect, it } from "vitest";
 import type { Lab, LabChange, LabChanged, LabRound } from "../../../lib/contract";
 import labs from "../testing/labs.json";
 import { againOf, readRounds, type Again } from "./again";
-import { pieces, reads } from "./before";
-import { reword, said, wordsOf } from "./hand";
+import { pieces, reads, turnsOf } from "./before";
+import { nameOnMap, reword, said, thoughtOf } from "./hand";
 import { rowsOf, type ListOf } from "./names";
 import { reachOf } from "./reach";
 import { apart, wouldOf } from "./would";
@@ -46,6 +46,24 @@ describe("reach", () => {
 });
 
 describe("what a choice would do", () => {
+  it("says what each one says now beside what it would say, and why one goes", () => {
+    const bare = lab("abc", "");
+    const d = { ...bare, points: bare.points.map((x) => (x.id === "b" ? { ...x, text: "They stay a year." } : x)) };
+    const would = wouldOf(d, reachOf(d), [
+      { do: "point_change", id: "a", name: "The keeper" },
+      { do: "point_change", id: "b", text: "They stay a year. Nobody goes earlier." },
+      { do: "point_out", id: "c", why: "The boat does it." },
+      { do: "point_add", id: "n", area: "a", name: "A boat", text: "It comes on Fridays." },
+    ]);
+    const words = (of: { words: string }[]) => of.map((w) => w.words).join(" ");
+    expect(turnsOf(d, would).map((x) => [x.id, x.name, x.how, words(x.was), words(x.now)])).toEqual([
+      ["a", "", "changes", "a.", "The keeper."],
+      ["b", "b", "changes", "They stay a year.", "Nobody goes earlier."],
+      ["c", "c", "goes", "", "The boat does it."],
+      ["n", "A boat", "comes", "", "It comes on Fridays."],
+    ]);
+  });
+
   it("names what it brings, what it takes and what needs another look", () => {
     const d = lab("abcd", "ba cb db");
     const w = wouldOf(d, reachOf(d), [
@@ -78,19 +96,27 @@ describe("a thought", () => {
     expect(said("a".repeat(120)).name).toHaveLength(44);
   });
 
-  it("takes its sentence along when it is reworded, and keeps a text that says more", () => {
+  it("is one text: what is not in the new words is gone, headline and sentence", () => {
     const long = "The night baker trains one person before anybody leaves for good";
     const short = { id: "p", name: "One person is trained", text: "One person is trained" };
     const cut = { id: "p", ...said(long) } as { id: string; name: string; text: string };
     const more = { id: "p", name: "No lease yet", text: "We sign once the permit is there." };
-    expect([wordsOf(short), wordsOf(cut), wordsOf(more)]).toEqual(["One person is trained", long, "No lease yet"]);
+    expect([thoughtOf(short), thoughtOf(cut), thoughtOf(more)]).toEqual(["One person is trained", long, "No lease yet\nWe sign once the permit is there."]);
     expect(reword(short, "Two people are trained")).toEqual({ do: "point_change", id: "p", name: "Two people are trained", text: "Two people are trained" });
     const two = long.replace("one person", "two people");
-    expect(reword(cut, two)).toEqual({ do: "point_change", id: "p", name: "The night baker trains two people before…", text: two });
-    expect(reword(more, "No lease before May")).toEqual({ do: "point_change", id: "p", name: "No lease before May" });
-    expect(reword(more, "No lease before May", "The permit comes in April.")).toEqual({ do: "point_change", id: "p", name: "No lease before May", text: "The permit comes in April." });
-    expect(reword(more, long)).toEqual({ do: "point_change", id: "p", name: "The night baker trains one person before…", text: `${long} ${more.text}` });
-    expect([reword(more, " No lease yet "), reword(cut, long), reword(short, "  ")]).toEqual([null, null, null]);
+    for (const p of [short, cut, more]) expect(reword(p, two)).toEqual({ do: "point_change", id: "p", name: "The night baker trains two people before…", text: two });
+    expect(reword(more, "No lease before May")).toEqual({ do: "point_change", id: "p", name: "No lease before May", text: "No lease before May" });
+    expect(reword(more, "No lease before May\nThe permit comes in April.")).toEqual({ do: "point_change", id: "p", name: "No lease before May", text: "The permit comes in April." });
+    expect(reword(more, `${long}\nThe permit comes in April.`)).toEqual({ do: "point_change", id: "p", name: "The night baker trains one person before…", text: `${long} The permit comes in April.` });
+    expect([reword(more, ` ${thoughtOf(more)} `), reword(cut, long), reword(short, "  ")]).toEqual([null, null, null]);
+  });
+
+  it("stands whole on the map where only its name had to be cut", () => {
+    const words = "Reception prints tomorrow's list at five, in case the line is down";
+    expect(nameOnMap(said(words) as { name: string; text: string })).toBe(words);
+    const long = `${words}, and puts it on the desk of every clinic before anybody goes home`;
+    expect(nameOnMap(said(long) as { name: string; text: string })).toBe(said(long).name);
+    expect(nameOnMap({ name: "No lease yet", text: "We sign later." })).toBe("No lease yet");
   });
 });
 

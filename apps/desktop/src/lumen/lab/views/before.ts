@@ -4,6 +4,7 @@
 import type { Lab, LabWords } from "../../../lib/contract";
 import { pointOf } from "../model";
 import type { Was } from "./again";
+import type { Would } from "./would";
 
 /** Sentences, each with its own end. "Dr. Weiss" is no end, and a line break is one. */
 export function sentences(text: string): string[] {
@@ -83,4 +84,32 @@ export function besides(lab: Lab, was: Was | undefined, about: readonly string[]
     const both = pieces(r.was, r.now);
     return [...(r.was ? [{ of, is: r.now ? ("before" as const) : ("said" as const), words: both.was }] : []), ...(r.now ? [{ of, is: r.was ? ("now" as const) : ("fresh" as const), words: both.now }] : [])];
   });
+}
+
+/** What would become of one decision, before it is done: what it says now beside what it would say. */
+export interface Turn {
+  id: string;
+  /** Its name, unless that is among the words that would change. */
+  name: string;
+  how: "changes" | "comes" | "goes";
+  was: Piece[];
+  now: Piece[];
+}
+const whole = (words: string): Piece[] => (words ? [{ words, own: false }] : []);
+/** The words an answer would change, bring and take out, and why it takes them out. */
+export function turnsOf(lab: Lab, would: Would): Turn[] {
+  const changes = [...would.changes].flatMap(([id, name]): Turn[] => {
+    const had = pointOf(lab, id);
+    const r = had && reads(had, { name, text: would.texts.get(id) ?? had.text });
+    if (!r) return [];
+    // where one side only has more to say, the other says what it says
+    const both = pieces(r.was || had!.text, r.now || (would.texts.get(id) ?? had!.text));
+    return [{ id, name: had!.name === name ? name : "", how: "changes", was: both.was, now: both.now }];
+  });
+  const adds = would.adds.filter((a) => a.text).map((a): Turn => ({ id: a.id, name: a.name, how: "comes", was: [], now: whole(a.text) }));
+  const outs = [...would.outs].flatMap((id): Turn[] => {
+    const why = would.whys.get(id);
+    return why ? [{ id, name: pointOf(lab, id)?.name ?? "", how: "goes", was: [], now: whole(why) }] : [];
+  });
+  return [...changes, ...outs, ...adds];
 }

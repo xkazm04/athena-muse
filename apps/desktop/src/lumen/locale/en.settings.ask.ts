@@ -110,6 +110,10 @@ export const settingsAsk = {
   "settings.h.twins": "Who writes in your name, and where.",
   "settings.f.twins": "twin twins channel channels telegram whatsapp send write name",
   "settings.f.account.whatsapp": "whatsapp chat messages phone",
+  "settings.h.memory_tidy": {
+    one: "When you have been away for a few minutes, she reads what you said since the last time, keeps what would be lost, ends what changed and joins what is there twice. She asks your engine at most {n} time a day for it, on its smaller model where it has one, and within your limits. All of it is listed on Athena's page, and you can undo it.",
+    other: "When you have been away for a few minutes, she reads what you said since the last time, keeps what would be lost, ends what changed and joins what is there twice. She asks your engine at most {n} times a day for it, on its smaller model where it has one, and within your limits. All of it is listed on Athena's page, and you can undo it.",
+  },
   "settings.h.projects_max": { one: "{n} is open now.", other: "{n} are open now." },
 
   "settings.ask.in": { one: "{n} here", other: "{n} here" },
@@ -194,6 +198,7 @@ export const settingsAsk = {
   "settings.f.questions_first": "questions asking ask too many stop",
   "settings.f.asks_max": "questions too many asking fewer less",
   "settings.f.answer_max_s": "slow long wait waiting answer timeout hangs stuck forever long",
+  "settings.f.memory_tidy": "tidy tidying clean up night daily join duplicate twice",
   "settings.f.need_keep_days": "forget need needs old disappear gone",
   "settings.f.hold_at_pct": "save plan usage quota wait pause routines",
   "settings.f.limit_stop_pct": "save plan usage quota limit stop agents",
@@ -342,6 +347,7 @@ export const settingsAsk = {
   "settings.s.setup_wait_min": "Setting up a device has failed when nothing came of it after",
   "settings.s.update_check": "Look for a newer version of Athena",
   "settings.s.update_check_hours": "Time between two looks for a newer version",
+  "settings.s.memory_tidy": "Tidy her memory once a day",
   "settings.s.need_keep_days": "A need you left is kept for",
   "settings.s.projects_max": "Projects open at once, at most",
   "settings.s.partner_focus_minutes": "A talk is about the same thing for",

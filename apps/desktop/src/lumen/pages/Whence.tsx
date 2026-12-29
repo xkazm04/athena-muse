@@ -80,7 +80,7 @@ export const Whence: FC<WhenceProps> = ({ record, own, said, files, names, onSho
               {group.fields.map((f) => (
                 <div key={f.key}>
                   <dt dir="auto">{f.label}</dt>
-                  <dd dir="auto">{valueWords(f, record.fields[f.key], names)}</dd>
+                  <dd dir="auto">{valueWords(f, record.fields[f.key], names, own.region)}</dd>
                 </div>
               ))}
             </dl>

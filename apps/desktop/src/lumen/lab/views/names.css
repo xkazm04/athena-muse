@@ -77,7 +77,7 @@
   margin-block-start: 0.3em;
 }
 
-[data-lumen] .lm-names__reword > :is(input, textarea) {
+[data-lumen] .lm-names__reword > textarea {
   flex: 1 1 100%;
   min-inline-size: 0;
   padding: 0.35em 0.6em;
@@ -93,4 +93,12 @@
   [data-lumen] .lm-names * {
     transition: none;
   }
+}
+
+/* all at once stands by the title, at the other end from the map's own buttons */
+[data-lumen] .lm-lab-page[data-kind="list"] .lm-lab-page__head {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 0.6em 1.4em;
 }

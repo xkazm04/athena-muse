@@ -11,7 +11,7 @@ import pytest
 from athena.app import Daemon
 from athena.contracts import OwnSet, PageLine, PagePromise, PageRecord
 from athena.own import figures, kinds
-from athena.pages import find, live, stand, visits
+from athena.pages import find, laying, live, plain, stand, visits
 from own_kit import DAY, line, made, on, pottery, put
 
 
@@ -42,6 +42,26 @@ def test_a_visit_ends_when_they_stay_away(daemon: Daemon, monkeypatch: pytest.Mo
     [big] = [r for r in kinds.records(daemon, space) if r["key"] == "big"]
     assert big["turn"] > since["turn"]
     assert [w["fields"]["pieces"] for w in big["was"] if w["turn"] <= since["turn"]] == [12, 14]
+
+
+def test_what_they_told_and_pressed_is_no_news_to_them(
+    daemon: Daemon, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Told on Monday, shown on Tuesday under "Since you were here": the page told them their own words."""
+    on(monkeypatch, DAY, 8)
+    space = made(daemon)
+    put(daemon, space, "kiln:big", {"name": "Big firing", "pieces": 12})
+    visits.begin(daemon, space)
+    on(monkeypatch, "2027-01-13", 8)
+    visits.begin(daemon, space)
+    plan = laying.Plan(told=[{"kind": "kiln", "key": "big", "fields": {"pieces": 20}}])
+    laid = laying.lay(daemon, space, plan, plain.promise(pottery()), "Twenty pieces are in it")
+    since = visits.since(daemon, space, pottery())
+    assert since is not None and laid.line > since["turn"] and since["mine"] == [laid.line]
+    on(monkeypatch, "2027-01-14", 8)
+    visits.begin(daemon, space)
+    since = visits.since(daemon, space, pottery())
+    assert since is not None and since["turn"] == laid.line and since["mine"] == []
 
 
 def _rows(daemon: Daemon) -> tuple[str, list[PageRecord]]:

@@ -12,7 +12,7 @@ from typing import Any
 import pytest
 from starlette.testclient import TestClient
 
-from athena import taint, turn
+from athena import memory_find, taint, turn
 from athena.app import Daemon
 from athena.contracts import Focus
 from athena.engine import ToolCall
@@ -172,6 +172,7 @@ def reads(daemon: Daemon, space: str) -> dict[str, str]:
             ).result
     with live() as source:
         for words in SECRETS.values():
+            out[f"all {words}"] = ask(daemon, source, "all_projects", days=30).result
             out[f"search {words}"] = ask(daemon, source, "search_projects", words=words).result
     return out
 
@@ -399,6 +400,28 @@ def test_a_search_goes_through_every_open_project_and_groups_what_it_finds(daemo
         assert "أحمر" in ask(daemon, source, "search_projects", words="الطين").result
         daemon.store.fts = False  # an SQLite without the index
         assert "cobalt" in ask(daemon, source, "search_projects", words="glaze").result
+
+
+def test_a_search_finds_by_the_words_kept_beside_a_fact_inside_the_same_walls(daemon: Daemon) -> None:
+    relay, kiln, shut = project(daemon, "Relay"), project(daemon, "Kiln"), project(daemon, "Shut")
+    osei = "Dr. Osei looks after the cat"
+    for space in (relay, kiln, shut, ""):
+        row = daemon.memory.write_fact(space, osei)
+        with daemon.store.tx() as db:
+            memory_find.beside(db, row["id"], "vet animal", hers=True)
+    outside = daemon.memory.write_fact(
+        kiln, "Fees rise in May", source=Source(read="the page on vets.example")
+    )
+    with daemon.store.tx() as db:
+        memory_find.beside(db, outside["id"], "price", hers=True)
+    sight.switch(daemon, shut, False)
+    with live() as source:
+        found = ask(daemon, source, "search_projects", words="which vet do I ring")
+        assert found.read is None and found.result.count(osei) == 2  # one in each project open to her
+        assert "Relay:" in found.result and "Kiln:" in found.result and "Shut" not in found.result
+        assert "animal" not in found.result
+    with live() as source:
+        assert ask(daemon, source, "search_projects", words="price").read == "Kiln's memory"
 
 
 def test_a_name_that_fits_more_than_one_project_names_them(daemon: Daemon) -> None:

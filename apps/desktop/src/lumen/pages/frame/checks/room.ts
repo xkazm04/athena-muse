@@ -51,7 +51,11 @@ export async function openRoom(eye: Eye, body: Partial<PageShowBody>, size: Size
   frame.setAttribute("aria-hidden", "true");
   frame.tabIndex = -1;
   frame.inert = true;
-  const fit = ([w, h]: Size) => Object.assign(frame.style, { inlineSize: `${w}px`, blockSize: `${h}px` });
+  let now = size;
+  const fit = (s: Size) => {
+    now = s;
+    Object.assign(frame.style, { inlineSize: `${s[0]}px`, blockSize: `${s[1]}px` });
+  };
   Object.assign(frame.style, { position: "absolute", insetBlockStart: "0", insetInlineStart: "0", border: "0", pointerEvents: "none" });
   fit(size);
   const heard: Heard[] = [], waiting = new Map<number, (said: Said) => void>();
@@ -92,7 +96,8 @@ export async function openRoom(eye: Eye, body: Partial<PageShowBody>, size: Size
       return new Promise<T | null>((done) => {
         const n = ++no, late = setTimeout(() => (waiting.delete(n), done(null)), ms * forWords);
         waiting.set(n, (said) => (clearTimeout(late), done(said.hangs ? null : (said as T))));
-        line.send({ type: "try", what, no: n, ...more });
+        // the page lives in a process of its own and learns its new size later than it is asked: it waits for this one
+        line.send({ type: "try", what, no: n, in_room: now, ...more });
       });
     },
   };

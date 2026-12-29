@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import copy
 import json
+import logging
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -20,10 +21,20 @@ from athena.engine import Engine, EngineError, TextDelta
 from athena.engine.cli import CallLimits, call_limits, check_stopped
 from athena.spend import Budget, SpendRefused
 
-#: The two parts a page of her own is made by, on each engine they were measured on: one writes, one reads
-#: and mends. Any other engine does both with the project's own model.
+log = logging.getLogger(__name__)
+
+#: The two parts a page of her own is made by, on each engine they were measured on: one puts in the records,
+#: the larger one reads, and writes and mends the page's code (`page_model`, `page_mender`). Any other engine
+#: does both with the project's own model.
 WRITER: dict[EngineId, str] = {"claude_code": "sonnet", "claude_api": "claude-sonnet-5-6"}
 READER: dict[EngineId, str] = {"claude_code": "opus", "claude_api": "claude-opus-5-6"}
+#: An engine's own smaller model, for `reply_outline_model` / `reply_build_model` "small" and for tidying her
+#: memory. An engine not named here has none, and the call runs on the engine's own model.
+SMALL: dict[EngineId, str] = {
+    "claude_code": "haiku",
+    "claude_api": "claude-haiku-5-5",
+    "scripted": "scripted",
+}
 #: Who a step asks; `same` is the project's own model.
 Part = Literal["writer", "reader", "same"]
 
@@ -99,6 +110,19 @@ def on_part(engine: Engine, part: Part) -> Engine:
         return engine
     other = copy.copy(engine)
     other.model = model
+    return other
+
+
+def smaller(engine: Engine) -> Engine:
+    """The engine on its own smaller model: a copy, or itself where it has none (which is logged)."""
+    small = SMALL.get(engine.id)
+    if small is None:
+        log.info("%s has no smaller model; the call runs on %s", engine.id, engine.model)
+        return engine
+    if small == engine.model:
+        return engine
+    other = copy.copy(engine)
+    other.model = small
     return other
 
 

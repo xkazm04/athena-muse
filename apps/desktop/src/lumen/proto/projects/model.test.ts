@@ -7,7 +7,7 @@ import { byNeed, cleanSteps, firstAsks, groupsOf, itemOf, lastTalk, lifeOf, name
 
 const road = (...states: ReadingStep["state"][]): ReadingStep[] => states.map((state, i) => ({ text: `Step ${i + 1}`, state }));
 const reading = (over: Partial<ProjectReading> = {}): ProjectReading => ({ category: "Home", stand: "It goes on.", steps: road("done", "now", "ahead"), at: at(9), by: "scripted", stale: false, ...over }) as ProjectReading;
-const waits = (total: number): SpaceSummary["pending"] => ({ total, cards: total, drafts: 0, unknown: 0, overdue: 0, routines: 0 });
+const waits = (total: number): SpaceSummary["pending"] => ({ total, cards: total, drafts: 0, unknown: 0, overdue: 0, days: 0, routines: 0 });
 const made = (id: string, over: Partial<SpaceSummary> = {}) => aProject({ id, name: id, used: at(10), updated: at(10), ...over });
 
 describe("a project on the page", () => {

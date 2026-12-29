@@ -477,6 +477,7 @@ export const settings = {
   "settings.costs.surface.reading_file": "reading a file",
   "settings.costs.surface.reading": "reading a project",
   "settings.costs.surface.journal": "her journal",
+  "settings.costs.surface.tidy": "tidying her memory",
   "settings.costs.about.lead": "Every call to an engine is kept in the ledger, with its tokens, its cost and how long it took.",
   "settings.costs.about.est": "Costs are at list prices. Where the engine reported no tokens, the cost is an estimate and marked est.",
   "settings.costs.about.plan": "A call on your plan is not billed per call. Where the engine says what it would cost at list prices, that is shown apart, as what the plan use is worth. A call on this computer costs nothing.",

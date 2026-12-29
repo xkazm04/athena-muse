@@ -9,6 +9,8 @@ import { lumenRoute } from "../../main/route";
 import { reasonOf, useMain } from "../../main/store";
 import { useAppEvents } from "../../ui";
 import type { PictureLoader } from "../needs/Decision";
+import { Beside } from "../consult/Beside";
+import { stopGone } from "../consult/store";
 import { useAskBeside, useAskHandler, useHeardHandler, usePrompts, useStageHead } from "../shell/api";
 import { withRefs } from "../shell/Dock";
 import { PanelGrid } from "../shell/Panel";
@@ -21,13 +23,15 @@ import { Fit } from "../places/parts";
 import { LabStage } from "./LabStage";
 import { HerWords, Leading, useHerLead, useLeads } from "./mind/Led";
 import { obey, useWished } from "./mind/obey";
+import { useSettled } from "./mind/settled";
 import { Wished } from "./mind/Wished";
-import { areaOf, nameOf, pointOf } from "./model";
+import { areaOf, asksOf, nameOf, pointOf } from "./model";
 import { picturesOf } from "./pictures";
 import { choose, LabNote, LabPanel, LabPill, Now } from "./Panel";
-import { answerOffer, askOf, beginLab, closeLab, decide, hand, keep, loadLabs, looked, onLabEvent, openLab, panels, putAway, say, stepAhead, stepBack, useLab, useLabs, write } from "./store";
+import { answerOffer, askOf, beginLab, closeLab, decide, hand, keep, loadLabs, looked, onLabEvent, openLab, panels, putAway, say, stepAhead, stepBack, take, useLab, useLabs, write } from "./store";
 import { WayPair } from "./Way";
 import { canRead } from "../voice/readout";
+import { dropHalf, halfOf, keepHalf } from "./views/half";
 import { lookedWords } from "./words";
 import "./lab.css";
 
@@ -64,6 +68,12 @@ function Design({ space }: { space: SpaceSummary }) {
   const offered = useLab((s) => s.offered);
   const [over, setOver] = useState<string | null>(null);
   const [part, setPart] = useState<string[] | null>(null);
+  // an answer of the next question that came to lie under a resting hand is not pointed at: the map keeps showing what the last one brought
+  const meant = useSettled(told?.round.id ?? "");
+  const gave = !!told;
+  const point = useCallback((option: string | null, focused = false) => {
+    if (option === null || focused || !gave || meant({ detail: 1 })) setOver(option);
+  }, [meant, gave]);
 
   useEffect(() => {
     void openLab(id);
@@ -93,6 +103,7 @@ function Design({ space }: { space: SpaceSummary }) {
     if (label) addRef({ label, el: null, id: of });
     writeAsk();
   }, []);
+  const sorts = useCallback((ids: readonly string[]) => void say(t("lab.sort.ask"), ids, undefined, true), []);
   const back = useCallback((of: string) => {
     const now = useLab.getState().lab;
     writeAsk(t("lab.taken.words", { name: (now && nameOf(now, of)) ?? "" }));
@@ -114,6 +125,11 @@ function Design({ space }: { space: SpaceSummary }) {
   }, []);
 
   const heard = useHeard(lab);
+  // a question that was answered or put away: whoever still thinks about it is stopped
+  const asks = lab?.asks;
+  useEffect(() => {
+    if (asks) stopGone("lab", (ref) => ref.startsWith(asksOf(id, "")), asks.map((a) => asksOf(id, a.id)));
+  }, [id, asks]);
 
   if (!lab)
     return (
@@ -132,6 +148,7 @@ function Design({ space }: { space: SpaceSummary }) {
     );
   const ask = askOf(lab, shown);
   const picked = move?.kind === "answer" && move.ask === shown ? (move.option ?? null) : null;
+  const waits = !!move || (!!saying?.ask && saying.ask === shown);
   // before the first question nothing stands beside the sentence, unless the person has said something
   const has = !!ask || lab.areas.length > 0 || talks || !!lab.offer;
   return (
@@ -144,25 +161,39 @@ function Design({ space }: { space: SpaceSummary }) {
         offer={part ?? ask?.options.find((o) => o.id === over)?.touches ?? null}
         stays={!!(lab.offer || offered)}
         over={over}
-        onOver={setOver}
+        onOver={point}
         onPick={(e, option) => ask && choose(e, ask, option)}
         onOwn={() => ask && write(ask.id)}
         onLater={() => ask && void putAway(ask)}
         onPart={(part, take) => void answerOffer(take ? [part] : [], take ? [] : [part])}
         picked={picked}
-        waits={!!move || (!!saying?.ask && saying.ask === shown)}
+        waits={waits}
         looked={looked}
         picture={picture}
         start={panels.get(id) ?? null}
         onPanel={onPanel}
-        panel={has ? (fold, looks) => <LabPanel onClose={fold} over={over} onOver={setOver} onOffer={setPart} onLooks={looks} picture={picture} /> : undefined}
+        panel={has ? (fold, looks) => <LabPanel onClose={fold} over={over} onOver={point} onOffer={setPart} onLooks={looks} picture={picture} /> : undefined}
         pill={(open) => <LabPill onOpen={open} />}
         begin={has ? null : <Now lab={lab} />}
         brief={(panel) => (wished ? <Wished /> : leads ? <Leading /> : <LabNote panel={panel} drawn={has} />)}
         answer={<HerWords />}
+        voices={(panel, open) => (
+          <Beside
+            line={!panel}
+            onTake={
+              ask && !waits
+                ? (text, from) => {
+                    take(ask.id, text, from);
+                    if (!panel) open();
+                  }
+                : undefined
+            }
+          />
+        )}
         onKeep={(ids, on) => void keep(ids, on)}
         onIdea={(idea, take) => void decide(idea, take)}
         onAbout={about}
+        onPlaces={sorts}
         onChange={hand}
         onUndo={stepBack}
         onRedo={stepAhead}
@@ -268,9 +299,11 @@ function DesignRow({ lab }: { lab: LabSummary }) {
   );
 }
 
+/** What was written there and not begun yet waits under this. */
+const DOOR = "door";
 /** One sentence to begin with; refused, it stays where it was written. */
 function Begin() {
-  const [sentence, setSentence] = useState("");
+  const [sentence, setSentence] = useState(halfOf(DOOR) ?? "");
   const [busy, setBusy] = useState(false);
   const [refused, setRefused] = useState("");
   const box = useRef<HTMLTextAreaElement>(null);
@@ -278,10 +311,13 @@ function Begin() {
   const begin = async () => {
     const words = sentence.trim();
     if (!words || busy) return;
+    // said beside the field, where nothing of it is cut
+    if (words.length > LAB_SENTENCE_MAX) return setRefused(t("lab.write.long", { n: words.length - LAB_SENTENCE_MAX, most: LAB_SENTENCE_MAX }));
     setBusy(true);
     setRefused("");
     try {
       await beginLab(words);
+      dropHalf(DOOR);
     } catch (e) {
       setRefused(reasonOf(e, t("lab.door.problem")));
       setBusy(false);
@@ -305,11 +341,13 @@ function Begin() {
         dir={sentence ? "auto" : undefined}
         rows={3}
         value={sentence}
-        maxLength={LAB_SENTENCE_MAX}
         aria-label={t("lab.door.begin")}
         placeholder={t("lab.door.hint")}
         readOnly={busy}
-        onChange={(e) => setSentence(e.target.value)}
+        onChange={(e) => {
+          setSentence(e.target.value);
+          keepHalf(DOOR, e.target.value);
+        }}
         onKeyDown={onKey}
       />
       {refused ? (

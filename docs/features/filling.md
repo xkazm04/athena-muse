@@ -6,7 +6,8 @@ daemon's side is built and served; the page that shows it is [a page of her own]
 
 ## What goes in
 
-- **From the talk** (`fill/rows.py`, told by `fill/fill.md`, one call of the writer, sent back once with what does not fit). Each
+- **From the talk** (`fill/rows.py`, told by `fill/fill.md`, one call of the writer, sent back once with what does not fit, and with every day they named that
+  stands nowhere, `talk.days`). Each
   line of the talk has a place (`fill/talk.py`: `t3`, its second sentence `t3.2`) and each field names the one it was said in.
   A field that names no line of the *person's* is a draft (`guessed`), whatever the model calls it: what Athena asked,
   proposed or settled herself is never theirs. A draft that is usual in a trade carries where, in the words it was given.
@@ -58,7 +59,7 @@ says "paid" in a fifth language is then asked about once more than needed, and n
 
 `lumen/pages/Filling.tsx` says how many lines are in and how many hold a draft, then puts one question at a time: whether something others rely on is so (with
 the person's own sentence), which of two days is right (with the file), or a value a signed answer waits for. `lumen/pages/Whence.tsx` is what a press on a line
-opens: each field with the sentence, the file and place, or that it is a draft. Nothing shows them until the page does (W1.3). To look at them by night, by day and in
+opens: each field with the sentence, the file and place, or that it is a draft. The project shows both ([A page of her own](page-of-her-own.md)). To look at them by night, by day and in
 Arabic: `pnpm -C apps/desktop exec vite`, then `/bench/fill.html`.
 
 ## How well it does

@@ -142,3 +142,61 @@ def test_the_page_says_the_same_of_what_is_empty(tmp_path: Path) -> None:
 def test_a_page_is_given_the_fields_and_values_the_new_forms_look_at() -> None:
     assert uses.fields(REPAIRS) == {"repair": ["promised", "again", "ready", "hours"]}  # type: ignore[arg-type]
     assert uses.values(REPAIRS) == ["most"]  # type: ignore[arg-type]
+
+
+def test_a_draft_ends_where_the_person_did_something_in_its_row() -> None:
+    day, model = "2027-01-04", {"origin": "model", "day": "2027-01-04"}
+    row = {
+        "kind": "task",
+        "key": "a",
+        "fields": {"name": "Ask", "due": "2027-01-08", "done": False},
+        "guessed": ["name", "due"],
+        "source": model,
+        "changed": day,
+        "turn": 1,
+    }
+    rec = rules.of_row(row)
+    assert rec["source"]["hers"] == ["name", "due"] and rules.idea(rec, "due")
+    assert not rules.idea(
+        rules.of_row({**row, "changed": "2027-01-09"}), "due"
+    )  # it was over when she wrote it
+    before = [{"day": day, "turn": 1, "fields": {"name": "Ask", "due": "2027-01-08"}}]
+    ticked = {**row, "changed": "2027-01-06", "was": before}
+    said = {"done": {"origin": "person", "day": "2027-01-06"}}
+    assert "hers" not in rules.of_row({**ticked, "sources": said})["source"]
+    # she mended a word of it herself: still nobody's day
+    mended = rules.of_row({**ticked, "fields": {**row["fields"], "name": "Ask them"}})
+    assert rules.idea(mended, "due")
+    # she wrote down that it is done
+    assert not rules.idea(rules.of_row({**ticked, "fields": {**row["fields"], "done": True}}), "due")
+
+
+@pytest.mark.parametrize("later", [0, 1, 7, 21])
+def test_only_what_is_behind_its_day_changes_by_her_drafts_and_nothing_gets_unknown(later: int) -> None:
+    """Over the kept projects: no sum, no count of all, no order moves because a day of hers went by."""
+    moved: set[str] = set()
+    for path in CASES:
+        kept = json.loads(path.read_text(encoding="utf-8"))
+        own = {**kept["stand"], "kinds": [k for k in kept["stand"]["kinds"] if "key" in k]}
+        day = rules.iso((rules.day0(kept["today"]) or 0) + later)
+        drafts = [
+            {**r, "source": {**r["source"], "hers": [f for f in r if f not in rules.BESIDES]}}
+            if r.get("assumed")
+            else r
+            for r in kept["records"]
+        ]
+        by = {x["key"]: json.dumps(x) for x in (*own.get("figures", []), *own.get("lists", []))}
+        figures_ = [rules.figures(own, some, day) for some in (kept["records"], drafts)]
+        lists_ = [rules.lists(own, some, day) for some in (kept["records"], drafts)]
+        for key, was in figures_[0].items():
+            now = figures_[1][key]
+            if was.get("value") != now.get("value"):
+                assert now["value"] < was["value"], f"{path.stem} {key}"
+                moved.add(by[was["key"]])
+        for key, was_ in lists_[0].items():
+            refs = [[r if isinstance(r, str) else r["key"] for r in some] for some in (was_, lists_[1][key])]
+            assert [r for r in refs[0] if r in refs[1]] == refs[1], f"{path.stem} {key}"
+            if refs[0] != refs[1]:
+                moved.add(by[key])
+    assert all('"before": "today"' in rule for rule in moved)
+    assert bool(moved) is bool(later)

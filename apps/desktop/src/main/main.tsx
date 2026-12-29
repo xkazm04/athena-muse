@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { startDevModes } from "../lib/dev/devModes";
+import { watchPresent } from "../lib/present";
 import { bringCatalog } from "../lumen/locale/catalogs";
 import { DEFAULT_LOCALE } from "../lumen/locale/t";
 import { readLocalPrefs } from "../lumen/prefs";
@@ -16,6 +17,7 @@ applyTheme();
 watchAway();
 watchTier();
 watchRing();
+watchPresent();
 startDevModes();
 const root = createRoot(document.getElementById("root")!);
 const draw = () =>

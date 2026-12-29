@@ -10,6 +10,7 @@ from typing import Any
 from athena import language, meeting_words, spoken
 from athena.contracts import LABEL_MAX, EngineId, Probe, TalkDetail
 from athena.engine import EngineError, TextDelta, ToolCall, Usage, showcase
+from athena.many import ask as many_ask
 from athena.needs import scripted as need_scripted
 from athena.needs import scripted_threads
 
@@ -580,6 +581,7 @@ class ScriptedEngine:
                 or _lab_json(system, person)
                 or _showcase_json(system, person)
                 or _fetch_json(system, person)
+                or many_ask.scripted(system, person)
                 or _meeting(system, person)
             )
         )

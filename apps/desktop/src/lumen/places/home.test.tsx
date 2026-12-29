@@ -29,7 +29,7 @@ const space = (over: Partial<SpaceSummary> = {}) => aProject({ name: "Taxes", br
 const A = space();
 const B = space({ id: "spc_b", name: "Garden", brief: "", hue: 120, updated: "2026-12-20T10:00:00Z", counts: { episodes: 0, facts: 1 } });
 
-const pending = (total: number): PendingCounts => ({ total, cards: total, drafts: 0, unknown: 0, overdue: 0, routines: 0 });
+const pending = (total: number): PendingCounts => ({ total, cards: total, drafts: 0, unknown: 0, overdue: 0, days: 0, routines: 0 });
 
 const card = (id: string, space_id: string, label: string): Card => ({ id, space_id, action: "propose_brief", label, args: {}, state: "waiting", created: "2026-12-21T10:00:00Z" });
 
@@ -51,6 +51,7 @@ beforeEach(() => {
   vi.mocked(api.conversationPage).mockResolvedValue({ turns: [] });
   vi.mocked(api.memory).mockResolvedValue({ rows: [], showing: 0, total: 0 });
   vi.mocked(api.forgotten).mockResolvedValue([]);
+  vi.mocked(api.tidied).mockResolvedValue({ on: true, days: [] });
   vi.mocked(api.memoryConflicts).mockResolvedValue({ conflicts: [], total: 0 });
   vi.mocked(api.ledger).mockResolvedValue({ rows: [], totals: { calls: 0, cost_usd: 0, cost_estimated: true } });
   vi.mocked(api.retention).mockResolvedValue({ space_id: "spc_a", kept: [], stopped: [], elsewhere: "", erase: "Erasing Taxes removes its memory and its conversation." });
@@ -186,7 +187,7 @@ describe("every project", () => {
     await open("#projects", { spaces: [A, { ...B, pending: pending(1) }] });
     expect(h1()).toBe("2 projects");
     const grid = screen.getByRole("region", { name: "Every project" });
-    expect([...grid.querySelectorAll(".lm-panel")].map((p) => p.getAttribute("aria-label"))).toEqual(["Start a project", "Work on a folder", "Garden", "Taxes", "What she knows of you", "What Athena does on her own, in every project"]);
+    expect([...grid.querySelectorAll(".lm-panel")].map((p) => p.getAttribute("aria-label"))).toEqual(["Start a project", "All your projects at once", "Work on a folder", "Garden", "Taxes", "What she knows of you", "What Athena does on her own, in every project"]);
     const taxes = panel("Taxes");
     expect(within(taxes).getByText("File the year's return")).toBeTruthy();
     expect(taxes.textContent).toContain("3 facts, 2 exchanges");

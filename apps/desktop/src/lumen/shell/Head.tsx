@@ -110,6 +110,7 @@ export const keptToWait = (project: SpaceSummary): boolean => project.kept_turn 
  *  nobody signed is not in use yet. */
 export function howItStands(project: SpaceSummary): string {
   if (project.onboarding) return t("phase.use.unsigned");
+  if (project.looked) return t(`many.group.${project.looked.group}`);
   if (!onWorkView(project)) return project.empty ? t("phase.use.empty") : t("phase.use.sub");
   const { done, of: n } = project.goals ?? { done: 0, of: 0 };
   return n ? t("phase.use.goals", { done, n }) : t("phase.use.noGoals");

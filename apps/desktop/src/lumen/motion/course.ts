@@ -25,6 +25,8 @@ export function pathOf(route: Route): string[] {
       return ["avatar"];
     case "athena":
       return ["athena"];
+    case "many":
+      return ["projects", "all"];
     case "project":
       return ["projects", route.id, "page"];
     case "lumen":

@@ -3,6 +3,7 @@
 
 import { HomePlace } from "../home/Home";
 import { LabPlace } from "../lab/LabPlace";
+import { ManyPlace } from "../many/ManyPlace";
 import { withProto } from "../proto/Switch";
 import { registerStage } from "../shell/registry";
 import { AthenaPlace } from "./athena/Athena";
@@ -15,6 +16,7 @@ import "./places.css";
 export function registerPlaces(): void {
   registerStage({ key: "home", Component: HomePlace, blueprint: "none" });
   registerStage({ key: "projects", Component: withProto("projects", ProjectsPlace), blueprint: "none" });
+  registerStage({ key: "many", Component: ManyPlace, blueprint: "none" });
   registerStage({ key: "project", Component: ProjectPlace, blueprint: "none" });
   registerStage({ key: "athena", Component: AthenaPlace, blueprint: "none", open: true });
   registerStage({ key: "monitoring", Component: MonitoringPlace, blueprint: "none", open: true });

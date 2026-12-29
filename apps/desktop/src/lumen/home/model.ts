@@ -7,6 +7,7 @@ import { useMain } from "../../main/store";
 import { openSheet } from "../shell/state";
 import { t } from "../locale/t";
 import { defaultPhase } from "../shell/Head";
+import { openAt } from "../use/opens";
 import { useHomeKind } from "./kind";
 import type { Looked } from "./store";
 
@@ -47,8 +48,18 @@ const timeOf = (iso: string | undefined): number | null => {
 const dayOf = (day: string | undefined): number | null => timeOf(day && `${day}T12:00:00`);
 
 export function thingsOf(view: HomeView, places: Places): Wait[] {
-  return view.waits.map((w) => ({ ...w, key: `${w.kind}:${w.space_id}:${w.ref}`, where: places.get(w.space_id) ?? null, from: timeOf(w.since), day: dayOf(w.day) }));
+  return view.waits.map((w) => ({ ...w, key: [w.kind, w.space_id, w.ref, w.when].filter((x) => x !== undefined).join(":"), where: places.get(w.space_id) ?? null, from: timeOf(w.since), day: dayOf(w.day) }));
 }
+
+/** What is told as one because there is much of it, each by itself: gone through one after the other. */
+export function restOf(thing: Thing, places: Places): Wait[] {
+  return (thing.rest ?? []).map((r, i) => ({ ...r, kind: "behind", since: undefined, key: `rest:${r.space_id}:${r.ref || i}`, where: places.get(r.space_id) ?? null, from: null, day: dayOf(r.day) }));
+}
+/** Much that is behind its day, over projects or in one of them: it has no name of its own. */
+export const isMany = (thing: Thing): boolean => thing.kind === "behind" && !thing.title && !thing.sealed && !!thing.rest;
+
+/** It belongs to several projects at once: no single one is named beside it. */
+export const isOfMany = (thing: Thing): boolean => isMany(thing) && !thing.space_id;
 
 /** A find is news. It waits on nobody, so it stands after all that does, and no number of what waits counts it. */
 export function findsOf(view: HomeView, places: Places): Thing[] {
@@ -75,7 +86,7 @@ export const inTalk = (m: Pick<HomeMark, "kind" | "space_id">): boolean => m.spa
 /** When they were last where it is: in its place, or, of what she answered in their talk, in that. */
 const lookedAt = (m: HomeMark, looked: Looked): number => Math.max(looked[m.space_id] ?? 0, inTalk(m) ? (looked.talk ?? 0) : 0);
 
-const YOURS: ReadonlySet<HomeMark["kind"]> = new Set(["signed", "event", "due", "forgets"]);
+const YOURS: ReadonlySet<HomeMark["kind"]> = new Set(["signed", "event", "due", "day", "forgets"]);
 
 export function momentsOf(view: HomeView, places: Places, seen: number | null, looked: Looked = {}): Moment[] {
   const of = (marks: readonly HomeMark[], when: When) =>
@@ -95,6 +106,7 @@ const WEIGHT: Record<HomeMark["kind"], number> = {
   answering: 1,
   event: 1,
   due: 1,
+  day: 1,
   worked: 2,
   answered: 3,
   sent: 3,
@@ -113,7 +125,7 @@ export const isWrong = (m: Moment): boolean => m.kind === "failed" || (m.kind ==
  *  they were away; only then what they know already and what always comes. */
 export function rankOf(m: Moment, now: number): number {
   const first = isWrong(m) || (m.kind === "worked" && m.how === "review");
-  const told = m.when === "is" || m.kind === "event" || m.kind === "due" || (m.fresh && !m.yours);
+  const told = m.when === "is" || m.kind === "event" || m.kind === "due" || m.kind === "day" || (m.fresh && !m.yours);
   return (told ? 0 : 1000) + (first ? 0 : WEIGHT[m.kind]) * 100 + Math.min(24, Math.abs(m.at - now) / 3_600_000);
 }
 
@@ -156,5 +168,12 @@ export function openThing(thing: Thing): void {
   if ((thing.kind === "blocked" || thing.kind === "failing") && thing.where && !thing.where.once) {
     return useMain.getState().navigate({ view: "project", id: thing.where.id });
   }
+  if ((thing.kind === "day" || thing.kind === "behind") && thing.where) return openAt(thing.where.id, thing.ref);
   openPlace(thing.where);
+}
+
+/** Where it happened, or comes: of a day on a page that page, at what it is about. */
+export function openMoment(m: Moment): void {
+  if (m.kind === "day" && m.where) return openAt(m.where.id, m.ref ?? "");
+  openPlace(m.where, inTalk(m));
 }

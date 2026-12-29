@@ -14,36 +14,53 @@ from athena.contracts import OwnField, OwnFigure, OwnFreeDays, OwnKind, OwnList,
 from athena.errors import ApiError
 from athena.own import rules
 from athena.own.past import Kept, Ref, day_of
-from athena.store import Store
+from athena.store import Store, readable
 
 TABLES = {"kinds": "own_kinds", "values": "own_values", "figures": "own_figures", "lists": "own_lists"}
 
 
 def of(store: Store, space_id: str, language: str) -> OwnSet:
     """The set as it stands; an empty one of revision 0 before there is any."""
+    for head, parts in _rows(store, [space_id]):
+        return _made(head, parts)
+    return {"rev": 0, "language": language, "kinds": [], "values": [], "figures": [], "lists": []}
+
+
+def several(store: Store, spaces: list[str]) -> dict[str, OwnSet]:
+    """The sets of these projects, in reads whose number does not grow with them. One that cannot be read is
+    left out and logged."""
+    found = readable("a project's own set", _rows(store, spaces), lambda r: (r[0]["space_id"], _made(*r)))
+    return dict(found)
+
+
+def _rows(store: Store, spaces: list[str]) -> list[tuple[Any, dict[str, list[Any]]]]:
+    some, among = json.dumps(spaces), "space_id IN (SELECT value FROM json_each(?))"
+    parts: dict[str, dict[str, list[Any]]] = {}
     with store.still():
-        head = store.query("SELECT * FROM own_sets WHERE space_id = ?", (space_id,))
-        parts = {
-            what: store.query(f"SELECT * FROM {table} WHERE space_id = ? ORDER BY rowid", (space_id,))
-            for what, table in TABLES.items()
-        }
-    if not head:
-        return {"rev": 0, "language": language, "kinds": [], "values": [], "figures": [], "lists": []}
+        heads = store.query(f"SELECT * FROM own_sets WHERE {among}", (some,))
+        for what, table in TABLES.items():
+            for r in store.query(f"SELECT * FROM {table} WHERE {among} ORDER BY rowid", (some,)):
+                parts.setdefault(r["space_id"], {}).setdefault(what, []).append(r)
+    return [(h, parts.get(h["space_id"], {})) for h in heads]
+
+
+def _made(head: Any, rows: dict[str, list[Any]]) -> OwnSet:
+    parts = {what: rows.get(what, []) for what in TABLES}
     specs = {what: [json.loads(r["spec"]) for r in rows] for what, rows in parts.items()}
     for figure, row in zip(specs["figures"], parts["figures"], strict=True):
         if row["signed"]:
             figure["signed"] = row["signed"]
     out: OwnSet = {
-        "rev": int(head[0]["rev"]),
-        "language": str(head[0]["language"]),
+        "rev": int(head["rev"]),
+        "language": str(head["language"]),
         "kinds": cast(list[OwnKind], specs["kinds"]),
         "values": cast(list[OwnValue], specs["values"]),
         "figures": cast(list[OwnFigure], specs["figures"]),
         "lists": cast(list[OwnList | OwnFreeDays], specs["lists"]),
     }
-    if head[0]["region"]:
-        out["region"] = str(head[0]["region"])
-    readings: list[OwnReading] = json.loads(head[0]["readings"])
+    if head["region"]:
+        out["region"] = str(head["region"])
+    readings: list[OwnReading] = json.loads(head["readings"])
     if readings:
         out["readings"] = readings
     return out

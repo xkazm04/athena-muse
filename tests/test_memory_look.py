@@ -73,3 +73,21 @@ def test_every_project_at_once_and_one_day_of_it(client: TestClient, daemon: Dae
     assert ask(client, a, **day)["total"] == 1 and ask(client, b, **day)["total"] == 0
     for bad in ("since=yesterday", "everywhere=2"):
         assert client.get(f"/spaces/core/memory?{bad}").status_code == 400
+
+
+def test_pages_follow_the_day_of_a_fact_also_when_an_older_one_was_kept_later(
+    client: TestClient, daemon: Daemon
+) -> None:
+    # she tidies: a fact out of an old talk is written today and stands at its day (ADR 0180)
+    for words, day in (("third", 3), ("fourth", 4), ("first", 1), ("second", 2)):
+        row = daemon.memory.write_fact("", words)
+        daemon.store.run(
+            "UPDATE memory SET created = ? WHERE id = ?", (f"2026-05-0{day}T10:00:00Z", row["id"])
+        )
+    seen: list[str] = []
+    more: dict[str, str] = {}
+    for _ in range(4):
+        page = ask(client, kind="fact", limit=1, **more)
+        seen += lines(page)
+        more = {"before": page["rows"][-1]["id"]}
+    assert seen == ["fourth", "third", "second", "first"] and not ask(client, kind="fact", **more)["rows"]

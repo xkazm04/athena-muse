@@ -130,6 +130,8 @@ TABLES: dict[str, dict[str, str]] = {
     "pages": {},
     "page_changes": {},
     "page_visits": {},
+    "page_runs": {},
+    "page_boxes": {},
     "fills": {},
 }
 
@@ -145,6 +147,8 @@ KEPT_OUT: dict[str, str] = {
     "memory_trash": "deleted memories waiting to be swept: what was deleted is not taken along",
     "memory_gone": "the ids of memories deleted for good (no words)",
     "memory_marks": "deletion markers paired computers trade (ADR 0052): ids and digests, no words",
+    "memory_words": "words Athena finds a fact by beside its own (ADR 0187): hers, not yours, and given anew",
+    "memory_differ": "which two facts Athena has to ask you about (ADR 0187), as ids: the facts are here",
     "page_reads": "what her browser read on practice pages, a cache of an older version",
     "app_remotes": "a paired computer's copy of an app: pairing belongs to this computer",
     "links": "the apps connected to Athena on this computer: connect them again on the new computer",
@@ -154,7 +158,14 @@ KEPT_OUT: dict[str, str] = {
         "what a twin's draft read before the person judged it, not yet redacted: only the judged, "
         "redacted examples are taken along"
     ),
+    "many": "which folders lie on this computer and how each stood (ADR 0189): look again on the new one",
+    "many_projects": "which folder here each project she looks after stands for (ADR 0189): as `many`",
+    "many_days": "on which days somebody worked in those folders: read from them again",
+    "many_inventory": "what code finds in those folders by their names: read from them again",
+    "many_round": "how far she was with reading those folders",
     "standing_found": "digests of what schedules and routines found, read or still owe: no words",
+    "tidy_lines": "what Athena tidied by herself and on which day, as ids: the memories themselves are here",
+    "tidy_never": "digests of facts you forgot, so that they are not kept again: no words",
     "asleep": "when this computer's daemon could not run its checks: about this computer, not your work",
     "operations": "what Athena was in the middle of doing (ADR 0056): the receipts carry what came of it",
     "spend_holds": "the model calls running when the bundle was made (ADR 0062): the ledger carries each one",

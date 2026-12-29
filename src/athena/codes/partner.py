@@ -14,6 +14,7 @@ CODES: dict[str, Entry] = {
         "{name}: {n} thing waits for your signature.",
         "{name}: {n} things wait for your signature.",
     ),
+    "partner.opening.day": "{name}: something on its page has its day today.",
     "partner.opening.finds": (
         "{name}: {n} new find since you looked.",
         "{name}: {n} new finds since you looked.",
@@ -33,6 +34,8 @@ CODES: dict[str, Entry] = {
         "{name} has waited {n} hour for your signature.",
         "{name} has waited {n} hours for your signature.",
     ),
+    "partner.nudge.day": "{name}: something on its page has its day today.",
+    "partner.nudge.tomorrow": "{name}: something on its page has its day tomorrow.",
     # a task handed over to a project
     "partner.hand.card": "Hand this to {name}: {task}",
     "partner.hand.started": "Handed to {name}. It is being worked on there.",

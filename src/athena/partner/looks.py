@@ -1,30 +1,37 @@
-"""`look_into` and `search_projects`: what she reads of a project from outside it, when she asks for it.
+"""`look_into`, `all_projects` and `search_projects`: what she reads of projects from outside them, when she
+asks for it.
 
 A look at how a project stands (`state`) is the daemon's own words and the person's. Its memory is too, but
 for a row whose turn had read something from outside. Its conversation, its records and its report may hold a
-page's, an app's or another person's words, so they taint the turn that reads them (ADR 0064): each names
-itself as what was read, and a fact kept after it waits for the person's card. Every answer is at most
-`partner_look_chars`. Nothing here writes: no look marks a project as seen or used."""
+page's, an app's or another person's words, and what she says of the projects she looks after comes from their
+folders, so these taint the turn that reads them (ADR 0064): each names itself as what was read, and a fact
+kept after it waits for the person's card. Every answer is at most `partner_look_chars`, the one over all
+projects twice that. Nothing here writes: no look marks a project as seen or used."""
 
 from __future__ import annotations
 
 from collections.abc import Collection
+from itertools import zip_longest
 from typing import TYPE_CHECKING, Any
 
-from athena import admission, mcp_views, recall_terms, taint
+from athena import admission, clock, mcp_views, memory_find, recall_terms, taint
 from athena.browser.actions import Dispatched
-from athena.contracts import SpaceSummary, tool_event
+from athena.connectors._fence import wrap_untrusted
+from athena.contracts import NAME_MAX, SpaceSummary, tool_event
+from athena.many import tell
 from athena.memory import CUT, LINE_MAX, line
 from athena.own import sets
 from athena.partner import sight
+from athena.receipts import cut
 from athena.records import actions as records
+from athena.report import compute
 from athena.usage.params import Params
 
 if TYPE_CHECKING:
     from athena.app import Daemon
     from athena.memory import Source
 
-NAMES: frozenset[str] = frozenset({"look_into", "search_projects"})
+NAMES: frozenset[str] = frozenset({"look_into", "all_projects", "search_projects"})
 AT = ("state", "memory", "talk", "records", "report")
 
 TOOLS: list[dict[str, Any]] = [
@@ -46,6 +53,29 @@ TOOLS: list[dict[str, Any]] = [
                     "words": {"type": "string", "description": "With `memory`: what to look for"},
                 },
                 "required": ["project", "at"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "all_projects",
+            "description": "Read how all of the person's projects stand, in one list: which are going on, "
+            "asleep or finished, what is next, what waits. For any question over them all: which is closest "
+            "to being finished, where they were, what to do next. With `days` (so many last days), or "
+            "`since` and `until` (a month, a week), also what was done in them then. The names of files "
+            "in the folders are there too: which chapter or month was the last, and which has no file. "
+            "Say of these only that no file is named so, never that the thing itself is missing. It "
+            "holds words of their folders: after it a fact you keep waits for the person's signature. "
+            "In your answer write each project's name in bold, exactly as here: the person can then "
+            "press it.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "days": {"type": "integer", "description": "What was done in so many last days"},
+                    "since": {"type": "string", "description": "What was done from this day on, 2026-10-01"},
+                    "until": {"type": "string", "description": "With `since`: to this day, 2026-10-31"},
+                },
             },
         },
     },
@@ -75,6 +105,8 @@ def act(daemon: Daemon, name: str, args: dict[str, Any], source: Source) -> Disp
     words = " ".join(words.split()) if isinstance(words, str) else ""
     if name == "search_projects":
         return _search(daemon, words)
+    if name == "all_projects":
+        return _all(daemon, args)
     found = sight.named(daemon, args.get("project"))
     if isinstance(found, str):
         return Dispatched(found, refused=True)
@@ -178,6 +210,70 @@ def _report(daemon: Daemon, project: SpaceSummary) -> Dispatched:
 # --- every project at once ------------------------------------------------------------------------------
 
 
+def _all(daemon: Daemon, args: dict[str, Any]) -> Dispatched:
+    """Every open project on a line, the liveliest first; of those she looks after, where it stands and what
+    is next while there is room. For a span of days: on how many of them something was done in each, those
+    where most was first, and what was done in the folders."""
+    from athena import home  # which reads the twins, whose turns read this
+
+    label = [tool_event("all_projects", "Looked over your projects")]
+    span = tell.span_of(args, compute.local_day(clock.now()))
+    if isinstance(span, str):
+        return Dispatched(span, refused=True)
+    projects = sight.visible(daemon)
+    if not projects:
+        return Dispatched("There is no project yet.", label)
+    open_ = {p["id"] for p in projects if "partner_sight" not in p}
+    ours = {k: v for k, v in tell.rows(daemon).items() if k in open_}
+    worked: dict[str, list[str]] = {}
+    done: dict[str, list[str]] = {}
+    if span:
+        worked = {k: v for k, v in home.worked(daemon, *span).items() if k in open_}
+        done = tell.lately({k: ours[k][0] for k in ours if k in worked and not ours[k][1].get("gone")}, *span)
+        projects.sort(key=lambda p: -len(worked.get(p["id"], [])))
+    found = tell.found(daemon, {k for k, (_, b) in ours.items() if b["group"] == "going"})
+    room = 2 * sight.look_chars(daemon)
+    theirs = iter(sight.lines(daemon, [p for p in projects if p["id"] not in ours]))
+    own: list[str] = []
+    looked: list[str] = []
+    left = 0
+    for p in projects:
+        on = worked.get(p["id"], [])
+        when = f"; something was done on {len(on)} of these days, {on[0]} to {on[-1]}" if on else ""
+        if p["id"] not in ours:
+            entry, to = f"- {next(theirs)}{when}", own
+        else:
+            body = ours[p["id"]][1]
+            rest = tell.line(body, full=body["group"] == "going")
+            lines = [f"- {cut(p['name'], NAME_MAX)}: {rest}{when}"]
+            entry, to = (
+                "\n".join(
+                    [
+                        *lines,
+                        *(f"  {x}" for x in found.get(p["id"], [])),
+                        *(f"  done {x}" for x in done.get(p["id"], [])),
+                    ]
+                ),
+                looked,
+            )
+        if len(entry) + 1 > room:
+            left += 1
+            continue
+        room -= len(entry) + 1
+        to.append(entry)
+    parts = [f"From {span[0]} to {span[1]}:"] if span else []
+    parts += ["\n".join(own)] if own else []
+    if looked:
+        parts.append(wrap_untrusted("\n".join(looked), "folders"))
+    if span and not worked:
+        parts.append("On none of these days was anything done in any project.")
+    if span and any(not body["versions"] for _, body in ours.values()):
+        parts.append("Where a folder keeps no versions, only the last change of each file is known.")
+    if left:
+        parts.append(f"And {left} more, for which there was no room here.")
+    return Dispatched("\n\n".join(parts), label, read=taint.FOLDERS if looked else None)
+
+
 def _search(daemon: Daemon, words: str) -> Dispatched:
     """The memories of every project open to her that the words find, best first, grouped by project."""
     terms = recall_terms.terms(words)
@@ -210,24 +306,27 @@ def _search(daemon: Daemon, words: str) -> Dispatched:
 def _found(
     daemon: Daemon, spaces: list[str], words: str, terms: list[recall_terms.Term], limit: int
 ) -> list[dict[str, Any]]:
-    """At most `limit` rows of these projects' own memory, best first: one search over them all, as
-    `Memory.recall` makes it for one (the index, then the rows with Arabic vowel marks, which it cannot
-    read). Without the index, each of the last used projects is asked in turn."""
+    """At most `limit` rows of these projects' own memory, best first: facts by their words and those kept
+    beside them (`memory_find`) and exchanges by theirs, in turn, then the rows with Arabic vowel marks, which
+    the index cannot read. Without the index, each of the last used projects is asked in turn."""
+    if not spaces:
+        return []
     if not daemon.store.fts:
         shown = int(Params(daemon.settings).number("partner_projects_shown"))
         each = [daemon.memory.recall(s, words, core=False) for s in spaces[:shown]]
         return [{**r, "read": r.get("read")} for rows in each for r in rows][:limit]
     inside = f"m.space_id IN ({','.join('?' * len(spaces))})"
-    columns = "m.id, m.kind, m.text, m.space_id, m.created, m.read"
-    rows = daemon.store.query(
-        f"SELECT {columns} FROM memory_fts JOIN memory m ON m.rowid = memory_fts.rowid"
-        f" WHERE memory_fts MATCH ? AND {inside} ORDER BY memory_fts.rank LIMIT ?",
+    kept = memory_find.facts(daemon.store, terms, inside, tuple(spaces), limit, each=True)
+    spoken = daemon.store.query(
+        "SELECT m.* FROM memory_fts JOIN memory m ON m.rowid = memory_fts.rowid"
+        f" WHERE memory_fts MATCH ? AND m.kind = 'episode' AND {inside} ORDER BY memory_fts.rank LIMIT ?",
         (recall_terms.match(terms), *spaces, limit),
     )
+    rows = [r for two in zip_longest(kept, spoken) for r in two if r is not None][:limit]
     if len(rows) < limit:
         have = {r["id"] for r in rows}
         marked = daemon.store.query(
-            f"SELECT {columns} FROM memory m WHERE m.text GLOB ? AND {inside}",
+            f"SELECT m.* FROM memory m WHERE m.text GLOB ? AND {inside}",
             (f"*[{recall_terms.MARKS}]*", *spaces),
         )
         scored = [(recall_terms.score(r["text"], terms), r) for r in marked if r["id"] not in have]

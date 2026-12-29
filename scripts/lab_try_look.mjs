@@ -23,21 +23,24 @@ export function hands(page) {
   const mouse = (type, x, y, more = {}) => page.send("Input.dispatchMouseEvent", { type, x, y, button: "none", ...more });
   return Object.assign(page, {
     move: (x, y) => mouse("mouseMoved", x, y),
-    async click(x, y, times = 1) {
-      await mouse("mouseMoved", x, y);
+    /** `held`: keys that are down meanwhile (1 Alt, 2 Ctrl, 8 Shift). */
+    async click(x, y, times = 1, held = 0) {
+      await mouse("mouseMoved", x, y, { modifiers: held });
       for (let n = 1; n <= times; n++) {
-        await mouse("mousePressed", x, y, { button: "left", buttons: 1, clickCount: n });
-        await mouse("mouseReleased", x, y, { button: "left", clickCount: n });
+        await mouse("mousePressed", x, y, { button: "left", buttons: 1, clickCount: n, modifiers: held });
+        await mouse("mouseReleased", x, y, { button: "left", clickCount: n, modifiers: held });
       }
     },
-    async drag([x, y], [tx, ty], steps = 12) {
-      await mouse("mouseMoved", x, y);
-      await mouse("mousePressed", x, y, { button: "left", buttons: 1, clickCount: 1 });
+    /** `over` is awaited before the button is let go. */
+    async drag([x, y], [tx, ty], steps = 12, held = 0, over = async () => {}) {
+      await mouse("mouseMoved", x, y, { modifiers: held });
+      await mouse("mousePressed", x, y, { button: "left", buttons: 1, clickCount: 1, modifiers: held });
       for (let i = 1; i <= steps; i++) {
-        await mouse("mouseMoved", x + ((tx - x) * i) / steps, y + ((ty - y) * i) / steps, { button: "left", buttons: 1 });
+        await mouse("mouseMoved", x + ((tx - x) * i) / steps, y + ((ty - y) * i) / steps, { button: "left", buttons: 1, modifiers: held });
         await sleep(16);
       }
-      await mouse("mouseReleased", tx, ty, { button: "left", clickCount: 1 });
+      await over();
+      await mouse("mouseReleased", tx, ty, { button: "left", clickCount: 1, modifiers: held });
     },
     wheel: (x, y, deltaY, deltaX = 0, modifiers = 0) => page.send("Input.dispatchMouseEvent", { type: "mouseWheel", x, y, deltaX, deltaY, modifiers }),
     async key(key, modifiers = 0) {
@@ -61,11 +64,11 @@ export function hands(page) {
 
 /** { d, page, go, end }: the app up on a copy of `data` (or the invented designs), and a page of it. `go(design,
  *  view)` opens one. `said` holds what the console complained about. */
-export async function open({ data, size = [1440, 900], theme = "dark", ports, lang = "en", large = false } = {}) {
+export async function open({ data, size = [1440, 900], theme = "dark", ports, lang = "en", large = false, dist } = {}) {
   const base = throwaway("athena-lab-look-");
   const folder = join(base, "data");
   if (data) cpSync(resolve(data), folder, { recursive: true });
-  const d = await up({ data: folder, scripted: true, ports });
+  const d = await up({ data: folder, scripted: true, ports, dist });
   await fetch(`${d.url}/settings/look`, { method: "POST", headers: { authorization: `Bearer ${d.token}`, "content-type": "application/json" }, body: JSON.stringify({ theme, palette: theme === "light" ? "pearl" : theme === "dusk" ? "dune" : "lumen", ...(large ? { type_scale: "large" } : {}) }) });
   if (lang !== "en") await fetch(`${d.url}/settings/locale`, { method: "POST", headers: { authorization: `Bearer ${d.token}`, "content-type": "application/json" }, body: JSON.stringify({ locale: lang }) });
   const browser = await startBrowser(join(base, "browser"));

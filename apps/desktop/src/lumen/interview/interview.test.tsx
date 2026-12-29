@@ -268,6 +268,17 @@ describe("a question as a step of the talk", () => {
     expect(of.map((p) => p.id)).toEqual(["a", "b", "c", "f"]);
     expect(of.filter((p) => p.fresh).map((p) => p.id)).toEqual(["f"]);
   });
+  it("says on the paper which field means done, and from which day a rhythm counts", () => {
+    const day = (key: string, label: string) => ({ key, label, type: "day" }), signature = { rev: 1, counts: ["Open is what is unpaid."], gates: [], assumptions: [] };
+    const own = { kinds: [
+      { key: "bill", name: "bill", done: "paid", fields: [{ key: "paid", label: "paid", type: "yes_no" }] },
+      { key: "task", name: "task", done: "on", fields: [day("on", "done on")] },
+      { key: "walk", name: "walk", done: "on", fields: [day("on", "last time"), day("first", "first walk"), { key: "often", label: "how often", type: "rhythm", last: "on", begins: "first" }] },
+    ] };
+    const lines = (plan: object) => partsOf(b({ signature, plan: { ...PLAN, ...plan } } as never)).find((p) => p.key === "interview.paper.counts")?.lines;
+    expect(lines({ own })).toEqual(["Open is what is unpaid.", "“bill” is done once “paid” is a yes.", "“task” is done once a day stands under “done on”.", "“walk” comes round from the day under “first walk” on, until the first time is noted as done."]);
+    expect(lines({})).toEqual(["Open is what is unpaid."]);
+  });
   it("names on the paper what always waits, and what is not sure yet", () => {
     const signature = { rev: 1, counts: ["Open is what is owed less what came in."], worked: ["2 lessons at 32 make 64."], gates: ["Sending a reminder"], assumptions: [], usual: ["Usual in lessons: a month's notice."], uncounted: ["Who is ill"], kept_from: [{ who: "Grandma", what: "the book" }] };
     const heard = [{ what: "Pupils", value: "19", words: "I have 19 pupils", question: "" }];

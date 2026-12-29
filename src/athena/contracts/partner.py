@@ -19,7 +19,7 @@ SightClosed = Literal["off", "local"]
 #: What `begin` would open: a page that answers once and is forgotten, or a project's build-up.
 BeginWhat = Literal["page", "project"]
 #: Why she spoke first during the day: a project gone quiet, or a card that has waited.
-NudgeWhy = Literal["silent", "waiting"]
+NudgeWhy = Literal["silent", "waiting", "day"]
 
 
 class Focus(TypedDict):

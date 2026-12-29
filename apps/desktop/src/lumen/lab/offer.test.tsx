@@ -1,4 +1,4 @@
-// The two ways she changes a design in the window, over a simulated daemon (ADR NEXT-W): the pair of buttons at
+// The two ways she changes a design in the window, over a simulated daemon (ADR 0186): the pair of buttons at
 // the question box, and what she would change as parts one takes or leaves one by one.
 import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

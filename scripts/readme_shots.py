@@ -1,6 +1,6 @@
 """The README's screenshots: the BUILT desktop against a throwaway daemon on a scratch data folder,
-seeded with the repo's own fixtures, driven by Playwright, every shot 1280x800 (her window at its own
-400x620) in the app's default dark look. The main window is Lumen (ADR 0099): each shot is one of its
+seeded with the repo's own fixtures, driven by Playwright, every shot 1280x800 in the
+app's default dark look. The main window is Lumen (ADR 0099): each shot is one of its
 places or stages, by its address. Nothing reaches a network and nothing spends: the daemon runs the
 scripted engine, Gmail and Notion are the twin tests' fakes inside its process, and the other paired
 computers are peer hosts on the loopback. Everything shown is invented and labelled simulated.
@@ -45,8 +45,6 @@ VITE_PORT = 5196
 TOKEN = "shots"
 ENGINE = "scripted"
 VIEW = {"width": 1280, "height": 800}
-BUILD_UP = "Please file my 2026 expense scans for the VAT return. There are about 1,200."
-HER = {"width": 400, "height": 620}
 
 
 def app_url(port: int) -> str:
@@ -347,20 +345,6 @@ def end_tree(proc: subprocess.Popen[Any] | None) -> None:
 
 # --- driving the page -------------------------------------------------------------------------------
 
-#: Scrolls only the nearest scrolling ancestor so the element's top ("start") or bottom ("end") shows,
-#: leaving the window itself where it is (scrollIntoView would move the window's coat too).
-SCROLL_INTO_VIEW = """(el, edge) => {
-  let box = el.parentElement;
-  const scrolls = (b) =>
-    b.scrollHeight > b.clientHeight + 1 && /(auto|scroll)/.test(getComputedStyle(b).overflowY);
-  while (box && !scrolls(box)) {
-    box = box.parentElement;
-  }
-  if (!box) return;
-  const a = el.getBoundingClientRect(), b = box.getBoundingClientRect();
-  box.scrollTop += edge === "end" ? a.bottom - b.bottom + 16 : a.top - b.top - 16;
-}"""
-
 BAD_WORDS = ("undefined", "NaN", "[object Object]")
 
 
@@ -370,7 +354,6 @@ def drive(base: str, page_port: int, seeded: dict[str, Any], only: list[str]) ->
     result: dict[str, Any] = {"shots": [], "problems": [], "skipped": []}
     SHOTS.mkdir(parents=True, exist_ok=True)
     q = f"?daemon={base}&token={TOKEN}"
-    space = seeded["space"]
 
     def want(name: str) -> bool:
         return not only or any(name.startswith(o) for o in only)
@@ -448,67 +431,8 @@ def drive(base: str, page_port: int, seeded: dict[str, Any], only: list[str]) ->
             shot(pg, name, settle_ms)
             ctx.close()
 
-        def open_panel(panel: str) -> Any:
-            """Opens one panel to its first layer (L1), as a click on its head does."""
-
-            def go(pg: Any) -> None:
-                if pg.locator(f'[data-lm-panel="{panel}"][data-focus]').count():
-                    return
-                pg.locator(f'[data-lm-panel="{panel}"] button[aria-label^="Open "]').first.click()
-                pg.wait_for_selector(f'[data-lm-panel="{panel}"][data-focus]', timeout=10000)
-                settled(pg)
-
-            return go
-
-        def twin_draft(pg: Any) -> None:
-            pg.locator('[data-lm-panel="queue"] .lm-tw-item__main').first.click()
-            pg.wait_for_function("() => location.hash.includes('/draft/')", timeout=20000)
-            pg.wait_for_selector("[data-lm-panel]", timeout=20000)
-            settled(pg)
-
-        def her_window(name: str) -> None:
-            ctx = context(viewport=HER)
-            pg = page(ctx)
-            pg.goto(f"{app_url(page_port)}/athena.html{q}")
-            pg.wait_for_selector("[data-spread]", timeout=30000)
-            # the page holding the card that waits (the bookmark would scroll the window to its Sign)
-            pg.wait_for_function(
-                "() => [...document.querySelectorAll('select option')]"
-                ".some(o => /Offer Velvet/.test(o.textContent))",
-                timeout=20000,
-            )
-            pick = pg.locator("select").last
-            options = pick.evaluate("s => [...s.options].map(o => [o.value, o.textContent])")
-            pick.select_option(value=next(v for v, t in options if "Offer Velvet" in t))
-            pg.wait_for_timeout(1000)
-            pg.locator('button:has-text("Decline")').last.evaluate(SCROLL_INTO_VIEW, "end")
-            shot(pg, name, 1500)
-            ctx.close()
-
-        def build_up(pg: Any) -> None:
-            # golden path 3's request (src/athena/buildup/golden.json), which the scripted engine replays
-            pg.fill("form.jr-startf textarea, form.jr-startf input", BUILD_UP)
-            pg.locator("form.jr-startf button[type=submit]").click()
-            pg.wait_for_selector("section.jr-ask", timeout=30000)
-
-        def device(pg: Any) -> None:
-            pg.get_by_role("button", name="Show Studio-PC's details").click()
-            pg.wait_for_selector("li.lm-st-item[data-open]", timeout=10000)
-
-        attempt("05-apps", lambda n: lumen(f"projects/{space}", "project", n, open_panel("apps")))
-        attempt("08-build-up", lambda n: lumen("start", "build", n, build_up, settle_ms=2500))
         attempt("10-twins", lambda n: lumen("twins", "twins", n))
-        attempt("12-twin-draft", lambda n: lumen("twins", "twins", n, twin_draft))
         attempt("13-devices", lambda n: lumen("settings/devices", "settings", n))
-        attempt("14-device", lambda n: lumen("settings/devices", "settings", n, device))
-        attempt("15-book", lambda n: lumen("athena/days", "athena", n))
-        attempt("16-book-costs", lambda n: lumen("settings/costs", "settings", n))
-        attempt("17-her-window", her_window)
-        attempt("19-business-report", lambda n: lumen(f"p/{space}/use", "use", n, settle_ms=2000))
-        attempt(
-            "20-business-routines",
-            lambda n: lumen(f"projects/{space}", "project", n, open_panel("routines")),
-        )
         browser.close()
     return result
 
@@ -549,7 +473,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--no-build", action="store_true", help="reuse apps/desktop/dist")
     parser.add_argument("--page-port", type=int, default=VITE_PORT, help="the port the page is served on")
     parser.add_argument(
-        "--only", nargs="*", default=[], help="take only the shots whose names start so (e.g. 05 17)"
+        "--only", nargs="*", default=[], help="take only the shots whose names start so (e.g. 10 13)"
     )
     args = parser.parse_args(argv)
     if args.serve:

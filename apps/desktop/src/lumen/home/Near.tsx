@@ -6,16 +6,17 @@
 import "./home.css";
 import "./near.css";
 import { type CSSProperties, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { HomeOption } from "../../lib/contract";
+import type { HomeAnswer, HomeOption } from "../../lib/contract";
 import { useHer } from "../her/store";
 import { t } from "../locale/t";
 import { useKeyHandler } from "../shell/api";
 import { runTurn } from "../shell/turn";
 import { useSheet } from "../shell/state";
+import { answerThing, answerWord, undoActed, useActed } from "./act";
 import { distanceKey } from "./Distance";
 import { emblemSheet } from "./emblems";
 import { useHomeKind } from "./kind";
-import { openPlace, openThing, placeName, type Thing } from "./model";
+import { isMany, isOfMany, openMoment, openPlace, openThing, placeName, restOf, type Thing } from "./model";
 import { reliefFor } from "./poses";
 import { loadHome } from "./store";
 import type { HomeProps } from "./types";
@@ -27,9 +28,11 @@ const SIGNS: ReadonlySet<Thing["kind"]> = new Set(["draft", "card"]);
 /** More signs than these need smaller letters to be read whole, and answers more room. */
 const LONG_THING = 84;
 const LONG_ANSWERS = { one: 44, all: 110 };
+/** A page's things of one day are one line, whichever of them is told. */
+const lineOf = (x: Thing) => (x.kind === "day" || x.kind === "behind" ? [x.kind, x.space_id, x.when].join(":") : x.key);
 const areLong = (options: readonly HomeOption[]) => options.some((o) => o.label.length > LONG_ANSWERS.one) || options.reduce((n, o) => n + o.label.length, 0) > LONG_ANSWERS.all;
 
-export function Near({ view, things, finds, moments, now, w, h, pose, mirror }: HomeProps) {
+export function Near({ view, places, things, finds, moments, now, w, h, pose, mirror }: HomeProps) {
   const her = useHer((s) => s.her);
   const there = useHer((s) => s.seen === "home");
   const sheet = useSheet((s) => s.open);
@@ -44,8 +47,20 @@ export function Near({ view, things, finds, moments, now, w, h, pose, mirror }: 
     const open = [...things, ...finds].filter((x) => !taken.includes(x.key));
     return [...open.filter((x) => !later.includes(x.key)), ...later.flatMap((k) => open.find((x) => x.key === k) ?? [])];
   }, [things, finds, later, taken]);
-  const at = Math.max(0, order.findIndex((x) => x.key === chosen));
-  const thing = order[at];
+  // the first of several was done: the next of the same line stands there, not the most urgent of all
+  const line = useRef("");
+  const found = order.findIndex((x) => x.key === chosen);
+  const at = Math.max(0, found < 0 && chosen ? order.findIndex((x) => lineOf(x) === line.current) : found);
+  const stands = order[at];
+  useEffect(() => {
+    line.current = stands ? lineOf(stands) : "";
+  }, [stands]);
+  // much that is behind its day is one thing on the line, and is gone through here one after the other
+  const [through, setThrough] = useState(false);
+  const [passed, setPassed] = useState<readonly string[]>([]);
+  const left = useMemo(() => (stands && isMany(stands) ? restOf(stands, places).filter((x) => !passed.includes(x.key)) : []), [stands, places, passed]);
+  const one = through ? left[0] : undefined;
+  const thing = one ?? stands;
   const total = Math.max(view.waits_total - things.length, 0) + order.length;
 
   // what is gone was settled: its light runs to her, and a ring around her closes by so much, until it is back. The
@@ -95,6 +110,16 @@ export function Near({ view, things, finds, moments, now, w, h, pose, mirror }: 
     setLater((all) => [...all.filter((k) => k !== thing.key), thing.key]);
     setChosen(next.key === thing.key ? null : next.key);
   };
+  /** The next of many; after the last of them, what else there is. */
+  const pass = () => {
+    if (!one || !stands) return;
+    if (left.length > 1) return setPassed((all) => [...all, one.key]);
+    setThrough(false);
+    setPassed([]);
+    const next = order.find((x) => x.key !== stands.key);
+    setLater((all) => [...all.filter((k) => k !== stands.key), stands.key]);
+    setChosen(next?.key ?? null);
+  };
   useKeyHandler((e) => {
     if (distanceKey(e)) return true;
     if (sheet || (e.key !== "ArrowRight" && e.key !== "ArrowLeft")) return false;
@@ -123,7 +148,7 @@ export function Near({ view, things, finds, moments, now, w, h, pose, mirror }: 
         <ol className="lm-beads" aria-label={t("home.waits")}>
           {order.slice(0, BEADS).map((x, i) => (
             <li key={x.key}>
-              <button type="button" aria-current={x === thing || undefined} aria-label={t("home.bead", { n: i + 1, all: total, name: nameOf(x) })} title={nameOf(x)} onClick={() => setChosen(x.key)}>
+              <button type="button" aria-current={x === stands || undefined} aria-label={t("home.bead", { n: i + 1, all: total, name: nameOf(x) })} title={nameOf(x)} onClick={() => setChosen(x.key)}>
                 <i data-hers={x.kind === "found" || undefined} />
               </button>
             </li>
@@ -134,16 +159,18 @@ export function Near({ view, things, finds, moments, now, w, h, pose, mirror }: 
       {thing ? (
         <article key={thing.key} className="lm-near__thing" data-kind={thing.kind}>
           <header ref={words} className="lm-near__say">
-            <p className="lm-near__lead">{leadOf(thing)}</p>
+            <p className="lm-near__lead">{one ? t("home.behind.left", { n: Math.max((stands?.n ?? 0) - passed.length, 1) }) : leadOf(thing)}</p>
             <h2 dir="auto" data-long={nameOf(thing).length > LONG_THING || undefined}>
               {nameOf(thing)}
             </h2>
           </header>
           <div className="lm-near__do">
             <p className="lm-near__where">
-              <button type="button" onClick={() => openPlace(thing.where)}>
-                <bdi>{placeName(thing.where)}</bdi>
-              </button>
+              {isOfMany(thing) ? null : (
+                <button type="button" onClick={() => openPlace(thing.where)}>
+                  <bdi>{placeName(thing.where)}</bdi>
+                </button>
+              )}
               <span>{sinceOf(thing, now)}</span>
             </p>
             {told[thing.key] ? (
@@ -151,7 +178,13 @@ export function Near({ view, things, finds, moments, now, w, h, pose, mirror }: 
                 {t("home.told", { text: told[thing.key]! })}
               </p>
             ) : (
-              <Deeds thing={thing} onAnswer={(option) => answer(thing, option)} onLater={order.length > 1 ? putOff : undefined} />
+              <Deeds
+                thing={thing}
+                onAnswer={(option) => answer(thing, option)}
+                onThrough={thing === stands && isMany(thing) ? () => setThrough(true) : undefined}
+                onNext={one ? pass : undefined}
+                onLater={!one && order.length > 1 ? putOff : undefined}
+              />
             )}
           </div>
         </article>
@@ -165,13 +198,14 @@ export function Near({ view, things, finds, moments, now, w, h, pose, mirror }: 
               <p className="lm-near__where">
                 <span>{t("home.next", { when: whenOf(next, now) })}</span>
               </p>
-              <button type="button" className="lm-near__next" dir="auto" onClick={() => openPlace(next.where)}>
+              <button type="button" className="lm-near__next" dir="auto" onClick={() => openMoment(next)}>
                 {[deedOf(next, now), titleOf(next)].filter(Boolean).join(" ")}
               </button>
             </div>
           ) : null}
         </article>
       )}
+      <Kept />
     </section>
   );
 }
@@ -208,9 +242,32 @@ function useAnswers() {
   return { told, taken, answer };
 }
 
+/** What was answered with one press, and its Undo, for as long as it is of use. */
+function Kept() {
+  const { acted, busy } = useActed();
+  return (
+    <p className="lm-near__kept" role="status">
+      {acted ? <span dir="auto">{acted.words}</span> : null}
+      {acted?.undo ? (
+        <button type="button" disabled={busy} onClick={() => void undoActed(acted.undo!)}>
+          {t("frame.own.undo")}
+        </button>
+      ) : null}
+    </p>
+  );
+}
+
 /** What can be done about it: in one word where one word is enough, and her question by its own answers. */
-function Deeds({ thing, onAnswer, onLater }: { thing: Thing; onAnswer(option: HomeOption): void; onLater?: () => void }) {
-  const { options } = thing;
+function Deeds({ thing, onAnswer, onThrough, onNext, onLater }: { thing: Thing; onAnswer(option: HomeOption): void; onThrough?: () => void; onNext?: () => void; onLater?: () => void }) {
+  const { options, answers = [] } = thing;
+  const busy = useActed((s) => s.busy);
+  // "not today" is what puts it off, and it is kept
+  const off = answers.some((a) => a.says === "later");
+  const by = (a: HomeAnswer) => (
+    <button key={answerWord(a)} type="button" className="lm-deed" data-yours={a.says === "later" ? undefined : ""} dir="auto" disabled={busy} onClick={() => void answerThing(thing, a)}>
+      {answerWord(a)}
+    </button>
+  );
   const first = SIGNS.has(thing.kind) ? "home.do.sign" : thing.kind === "unknown" ? "home.do.look" : thing.kind === "found" ? "home.do.show" : "home.do.open";
   return (
     <div className="lm-near__deeds" data-long={(options && areLong(options)) || undefined}>
@@ -220,17 +277,28 @@ function Deeds({ thing, onAnswer, onLater }: { thing: Thing; onAnswer(option: Ho
             {o.label}
           </button>
         ))
+      ) : onThrough ? (
+        <button type="button" className="lm-deed" data-yours="" onClick={onThrough}>
+          {t("home.do.through")}
+        </button>
+      ) : answers.length ? (
+        answers.map(by)
       ) : (
         <button type="button" className="lm-deed" data-yours="" onClick={() => openThing(thing)}>
           {t(first)}
         </button>
       )}
-      {options?.length ? (
+      {options?.length || (answers.length && !onThrough) ? (
         <button type="button" className="lm-deed" onClick={() => openThing(thing)}>
           {t("home.do.open")}
         </button>
       ) : null}
-      {onLater ? (
+      {onNext ? (
+        <button type="button" className="lm-deed" onClick={onNext}>
+          {t("home.do.next")}
+        </button>
+      ) : null}
+      {onLater && !off ? (
         <button type="button" className="lm-deed" onClick={onLater}>
           {t("home.do.later")}
         </button>
