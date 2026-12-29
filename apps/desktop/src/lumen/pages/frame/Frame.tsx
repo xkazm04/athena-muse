@@ -12,10 +12,11 @@ import { somebodyHere } from "../../../lib/present";
 import { semicolon } from "../../locale/format";
 import { t, useLocale } from "../../locale/t";
 import { refusal } from "../../locale/said";
+import type { Place as Spot, Size } from "../beside";
 import { hangs, pulse, type Pulse } from "./alive";
 import { addressOf, dressOf, scaleNow, showBody } from "./door";
 import { keepKeyboard, type Keyboard } from "./guard";
-import { lineTo, Presses, type Asked, type Heard, type Leaving, type Line, type Place, type What } from "./line";
+import { lineTo, Presses, type Asked, type Heard, type Leaving, type Line, type Place, type Rect, type What } from "./line";
 import { Careful, Leaves, PastOf, Propose } from "./Over";
 import { goesTo, secretsOn, secretWords } from "./secret";
 import { tryWalls, useWalls } from "./walls";
@@ -28,6 +29,13 @@ export interface Proposal {
   checks: string[];
   /** Written once the words were copied or kept: kind, key, fields. */
   done?: [string, string, Record<string, unknown>];
+}
+
+export interface Lit { here: boolean; seen: boolean; of: string; at?: Spot }
+/** A place on the page as one of the window. */
+function inWindow(at: Rect | undefined, frame: HTMLElement | null): { at?: Spot } {
+  const box = frame?.getBoundingClientRect(), by = scaleNow();
+  return at && box ? { at: { x: box.left + at[0] * by, y: box.top + at[1] * by, w: at[2] * by, h: at[3] * by } } : {};
 }
 
 export interface FrameProps {
@@ -61,8 +69,9 @@ export interface FrameProps {
    *  `wished` for may come from any view of it. */
   quiet?: { current: ((wished?: boolean) => Promise<boolean>) | null };
   /** Filled while the page is open: brings what was laid in last into sight above `until`, in the window's px. */
-  sight?: { current: ((until: number) => void) | null };
-  onLit?: (at: { here: boolean; seen: boolean; of: string }) => void;
+  sight?: { current: ((until: number, answer?: Size) => void) | null };
+  /** `at`: where the answer has room beside it, in the window's px. */
+  onLit?: (at: Lit) => void;
   /** Filled while the page is open: of each of these records whether it can be seen on it without scrolling, and whether no
    *  words of it stand in that place of the window. Null when the page does not say. */
   there?: { current: ((of: string[], at: Place) => Promise<{ seen: boolean[]; clear: boolean } | null>) | null };
@@ -169,9 +178,9 @@ export const Frame: FC<FrameProps> = (props) => {
   const { sight } = props;
   useEffect(() => {
     if (!sight) return;
-    sight.current = (until) => {
-      const top = at.current?.getBoundingClientRect().top ?? 0;
-      line.current?.send({ type: "sight", until: Math.max(80, (until - top) / scaleNow()) });
+    sight.current = (until, answer) => {
+      const top = at.current?.getBoundingClientRect().top ?? 0, by = scaleNow();
+      line.current?.send({ type: "sight", until: Math.max(80, (until - top) / by), ...(answer ? { answer: [answer.w / by, answer.h / by] as const } : {}) });
     };
     return () => void (sight.current = null);
   }, [sight]);
@@ -268,7 +277,7 @@ export const Frame: FC<FrameProps> = (props) => {
         case "quiet":
           return said.current?.(m.busy, m.held);
         case "lit":
-          return latest.current.onLit?.({ here: m.here, seen: m.seen, of: m.of });
+          return latest.current.onLit?.({ here: m.here, seen: m.seen, of: m.of, ...inWindow(m.at, at.current) });
         case "there":
           return found.current?.({ seen: m.seen, clear: m.clear });
         case "view":

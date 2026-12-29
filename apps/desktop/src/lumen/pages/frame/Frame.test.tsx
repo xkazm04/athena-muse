@@ -162,9 +162,13 @@ describe("what changed out here", () => {
     const { told, say } = await open({ sight, onLit });
     act(() => sight.current!(400));
     await waitFor(() => expect(told).toContainEqual({ type: "sight", until: 400 }));
+    act(() => sight.current!(400, { w: 500, h: 80 }));
+    await waitFor(() => expect(told).toContainEqual({ type: "sight", until: 400, answer: [500, 80] }));
     await say({ type: "lit", here: true, seen: false, of: "exam:law" });
-    await say({ type: "lit", here: "yes", seen: 1, of: "<b>" });
+    await say({ type: "lit", here: "yes", seen: 1, of: "<b>", at: [1, 2, "wide", 4] });
     expect(onLit.mock.calls).toEqual([[{ here: true, seen: false, of: "exam:law" }], [{ here: false, seen: false, of: "" }]]);
+    await say({ type: "lit", here: true, seen: true, of: "exam:law", at: [10, 20, 300, 40], words: "Law" });
+    expect(onLit.mock.calls[2]).toEqual([{ here: true, seen: true, of: "exam:law", at: { x: 10, y: 20, w: 300, h: 40 } }]);
   });
   it("asks the page which records can be seen, and takes yes or no for each and nothing else", async () => {
     const there: FrameProps["there"] = { current: null }, at = { left: 10, top: 20, right: 30, bottom: 40 };

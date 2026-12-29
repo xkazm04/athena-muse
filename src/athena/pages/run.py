@@ -220,9 +220,11 @@ def checked(daemon: Daemon, space_id: str, n: int, body: PageCheckedBody) -> Pag
         new = [*body.get("first", []), *body.get("found", []), *body.get("used", [])]
         names = {f["check"] for f in new}
         found = [*(f for f in page["found"] if f["check"] not in names), *new]
-        versions.found(daemon, space_id, n, found)
         now = runs.get(daemon.store, space_id)
         ours = now is not None and n in now.body["ours"]
+        if ours and now is not None:
+            found = wish.pushed(now.body, found)
+        versions.found(daemon, space_id, n, found)
         waited = now is not None and now.state == "running" and now.body["phase"] == "trying"
         if now is not None and waited and now.body["n"] == n:
             _tried(daemon, space_id, now, body, found)

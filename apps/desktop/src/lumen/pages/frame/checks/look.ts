@@ -101,13 +101,16 @@ export function heard(found: Findings<LookName>, where: string, room: Room): voi
   found.add("unpressed", where, room.heard.flatMap((m) => (m.type === "unpressed" ? [m.of] : m.type === "act" ? ["a record"] : [])));
 }
 
-interface Fits { below: string[]; room: string }
+interface Fits { below: string[]; goes: string[]; stands: string[]; room: string }
+/** What `fits` learned at each size: no fault by itself. A wish is measured against it (`wish.py`). */
+interface Rooms { room: string[]; goes: string[]; stands: string[] }
 /** The overview at one size: what of it nobody sees without scrolling, and what stands where, for whoever puts something there later. */
-async function fits(found: Findings<LookName>, room: Room, where: string, rooms: string[]): Promise<void> {
+async function fits(found: Findings<LookName>, room: Room, where: string, rooms: Rooms): Promise<void> {
   const seen = await room.ask<Fits & { failed?: string }>("fits");
   if (!seen || seen.failed) return found.partly("below", LATE);
   found.add("below", where, seen.below);
-  rooms.push(`${where} ${seen.room}`);
+  rooms.room.push(`${where} ${seen.room}`);
+  for (const k of ["goes", "stands"] as const) rooms[k].push(...seen[k].map((name) => `${name} [${where}]`));
 }
 
 /** Whether a page can be shown at all: it comes up, throws nothing, writes nothing by itself, every place on it opens, and
@@ -174,7 +177,7 @@ async function everyView(found: Findings<LookName>, room: Room, over: () => bool
 const DESK = roomOf(1440, 900), SMALL = roomOf(1280, 720), WIDE = roomOf(1920, 1080), LARGE = roomOf(1280, 720, 16 / 14);
 
 export async function look(eye: Eye, seconds = LOOK_S): Promise<{ found: PageFinding[]; seconds: number }> {
-  const found = new Findings<LookName>(LOOKS), missed: string[] = [], unled: string[] = [], rooms: string[] = [];
+  const found = new Findings<LookName>(LOOKS), missed: string[] = [], unled: string[] = [], rooms: Rooms = { room: [], goes: [], stands: [] };
   const from = performance.now(), over = () => performance.now() - from > seconds * 1000 || !!eye.signal?.aborted || found.fault(eye.until);
   const see = (room: Room, first = false) => room.ask<Seen>("look", { first });
   const other: Partial<PageShowBody> = { look: eye.show.look === "dark" ? "light" : "dark", dress: {} };
@@ -252,7 +255,7 @@ export async function look(eye: Eye, seconds = LOOK_S): Promise<{ found: PageFin
     for (let next = work.shift(); next; next = work.shift()) await next();
   }));
   const all = found.all();
-  if (rooms.length) all.push({ check: "room", ok: "yes", line: rooms.join(" | ") });
+  if (rooms.room.length) all.push(...(["room", "goes", "stands"] as const).map((check) => ({ check, ok: "yes" as const, line: rooms[check].join(" | ") })));
   if (missed.length) all.push({ check: "views", ok: "not_tried", line: `Not looked at: ${missed.join(" | ")}` });
   if (unled.length) all.push({ check: "places", ok: "not_tried", line: `No press leads there today: ${unled.join(" | ")}` });
   return { found: all, seconds: Math.round((performance.now() - from) / 100) / 10 };

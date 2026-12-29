@@ -10,10 +10,11 @@ import { refusal } from "../locale/said";
 import { t } from "../locale/t";
 import { useLumen } from "../shell/api";
 import { useKeepFocus } from "../shell/parts";
+import { useBeside, type Size } from "./beside";
 import { openFiles, showFile } from "./bringing";
 import { Filling } from "./Filling";
 import { Find } from "./Find";
-import { Frame, type FrameProps } from "./frame/Frame";
+import { Frame, type FrameProps, type Lit } from "./frame/Frame";
 import { usePageHere } from "./here";
 import { Near, tellsNear } from "./Near";
 import { rests, useAnswersFor } from "./quiet";
@@ -44,7 +45,6 @@ const gone = new WeakSet<object>();
 /** So long the last thing done stands with its Undo. */
 const DONE_MS = 12_000;
 /** So long after a change it is looked where that stands on the page: at once, and once more for a page that opens anew. */
-const SIGHT_MS = [350, 2500];
 /** So often the window looks whether it is another day. */
 const DAY_MS = 60_000;
 
@@ -97,7 +97,8 @@ export const Page: FC<PageProps> = ({ space, name, view, onView, onAsk, beat = 0
   const [nearFirst, setNearFirst] = useState(() => tellsNear(space, view.near));
   const [over, setOver] = useState<"versions" | "settle" | null>(null), [every, setEvery] = useState<PageVersion[]>([]);
   /** Where what changed last stands: the answer over the box makes room for it, or leads there. */
-  const [lit, setLit] = useState<{ here: boolean; seen: boolean; of: string } | null>(null), sight = useRef<((until: number) => void) | null>(null), under = useRef<HTMLDivElement>(null), there = useRef<NonNullable<FrameProps["there"]>["current"]>(null);
+  const [lit, setLit] = useState<Lit | null>(null), sight = useRef<((until: number, answer?: Size) => void) | null>(null), under = useRef<HTMLDivElement>(null), there = useRef<NonNullable<FrameProps["there"]>["current"]>(null);
+  useBeside(under, sight, fresh, lit);
   const last = useRef<number>(0), touched = useRef(0), acting = useRef(0), wished = useRef(0), inside = useRef<((wished?: boolean) => Promise<boolean>) | null>(null), box = useRef<HTMLDivElement>(null), day = useLaterDay();
   const { version } = view, fill = useFill(space), open = settles(fill);
   usePageHere();
@@ -229,13 +230,7 @@ export const Page: FC<PageProps> = ({ space, name, view, onView, onAsk, beat = 0
     setFresh({ rows: what.rows, removed: what.removed });
     void dues();
   };
-  // once it is laid in and the answer stands: what changed is brought into sight, clear of the answer
-  useEffect(() => {
-    setLit(null);
-    if (!fresh?.rows.length) return;
-    const tries = SIGHT_MS.map((ms) => setTimeout(() => sight.current?.(under.current?.getBoundingClientRect().top ?? innerHeight), ms));
-    return () => tries.forEach(clearTimeout);
-  }, [fresh]);
+  useEffect(() => setLit(null), [fresh]);
   const before = async () => {
     try {
       const older = (await api.pageVersions(space)).find((v) => v.n < n);

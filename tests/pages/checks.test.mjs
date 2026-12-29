@@ -210,6 +210,13 @@ test("what stands below the first view is named with its size, and a list that s
   assert.match(long.room.line, /1440 x 900 \(the page has 768 px of height there and scrolls by \d+ px\): Which exam comes first\? \d+-\d+.* \| 1280 x 720 \(the page has 588 px/);
   const own = await find('<p id="news"', '<div style="height:90px;width:300px;overflow:auto"><h2>Far down</h2><p style="margin-top:900px" data-record="exam:law">Law</p></div><p id="news"');
   assert.equal(own.below.ok, "yes", own.below.line);
+  // of many of one kind everybody sees that they go on; what begins further down is not seen at all
+  const many = (top) => ['<p id="news"', `<div style="margin-top:${top}px" data-list="exams">${Array.from({ length: 40 }, (_, i) => `<p data-record="exam:x${i}">Exam ${i}</p>`).join("")}</div><p id="news"`];
+  const goes = await find(...many(0));
+  assert.equal(goes.below.ok, "yes", goes.below.line);
+  assert.match(goes.goes.line, /Exam 39 \[1280 x 720\]/);
+  assert.match(goes.stands.line, /Exam 0 \[1280 x 720\]/);
+  assert.match((await find(...many(900))).below.line, /Exam 0/);
 });
 test("a question that is answered and stays under the open ones is found, and a list of everything is not", async () => {
   const page = (rows) => ['athena.on(draw); draw();', `athena.on(draw); draw(); { const s = el("section"), ASK = { a: "How many hours a week?", b: "When is the first one?", c: "Who helps?" }, has = (k) => athena.value(k) !== undefined;
@@ -222,6 +229,14 @@ test("a question that is answered and stays under the open ones is found, and a 
   assert.equal((await find(`Object.keys(ASK).filter((k) => !has(k))`)).ok, "yes");
   const a = { kind: "value", key: "a", fields: { value: 6 }, source: { origin: "person", day: CASE.day }, changed: CASE.day, turn: 1 };
   assert.equal((await find(`Object.keys(ASK)`, [a])).ok, "yes");
+});
+test("a list that is shortened and says so in its own signed sentence is right", async () => {
+  const { case: case_ } = example(), own = { ...case_.own, lists: case_.own.lists.map((l) => (l.key === "exams" ? { ...l, states: { known: "More than these are ahead", zero: "None" } } : l)) };
+  for (const [head, ok] of [['athena.shown("exams").in_words', "yes"], ['"Exams"', "no"]]) {
+    d.lay({ case: { ...case_, own }, html: HTML.replace('const list = () => athena.shown("exams");', 'const list = () => athena.shown("exams").slice(0, 2);').replace("athena.on(draw); draw();", `athena.on(draw); draw(); $("list").before(el("h2", ${head}));`) });
+    const f = await fault("look", "lists");
+    assert.equal(f.ok, ok, f.line);
+  }
 });
 test("a choice that only dragging reaches is found, and one that a press reaches too is not", async () => {
   const drag = (buttons) => ['$("more").onclick = () => {', `{ const e = list()[0], to = el("p", "It can be moved"), one = el("p", { "data-record": "exam:" + e.key, draggable: "true", tabindex: "0", ondragstart: (x) => x.dataTransfer.setData("text/plain", e.key) }, "Drag " + e.name, ${buttons});

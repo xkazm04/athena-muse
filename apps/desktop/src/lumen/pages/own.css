@@ -285,6 +285,12 @@
   inset-block: clamp(60px, 8vh, 82px) auto;
 }
 
+/* beside what changed (beside.ts): as wide as the page has room for it there */
+[data-lumen] .lm-own__over[data-beside] {
+  inset-block-end: auto;
+  justify-items: start;
+}
+
 [data-lumen] .lm-own__over > * {
   pointer-events: auto;
 }

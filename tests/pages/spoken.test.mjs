@@ -1,4 +1,4 @@
-// How a figure is said, held to the table that the daemon's twin is held to as well (`tests/test_pages_spoken.py`).
+// How a figure is said, held to the table that the daemon's twin is held to as well (`tests/test_own_spoken.py`).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";

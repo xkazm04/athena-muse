@@ -6,7 +6,8 @@ daemon's side is built and served; the page that shows it is [a page of her own]
 
 ## What goes in
 
-- **From the talk** (`fill/rows.py`, told by `fill/fill.md`, one call of the writer, sent back once with what does not fit). Each
+- **From the talk** (`fill/rows.py`, told by `fill/fill.md`, one call of the writer, sent back once with what does not fit, and with every day they named that
+  stands nowhere, `talk.days`). Each
   line of the talk has a place (`fill/talk.py`: `t3`, its second sentence `t3.2`) and each field names the one it was said in.
   A field that names no line of the *person's* is a draft (`guessed`), whatever the model calls it: what Athena asked,
   proposed or settled herself is never theirs. A draft that is usual in a trade carries where, in the words it was given.

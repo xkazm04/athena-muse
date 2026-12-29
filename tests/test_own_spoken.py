@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 
-from athena.pages import spoken
+from athena.own import spoken
 
 TABLE = json.loads((Path(__file__).parent / "pages" / "spoken.json").read_text(encoding="utf-8"))
 
