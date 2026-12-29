@@ -16,8 +16,8 @@ lists and figures, in what is asked once it has passed, and in the day it was wr
   never late, never asked about and never the beginning of a run-up. Once the person moved it or did anything
   in its row, it is theirs (`drafted`).
 - **A habit she drafted** is quiet once three of its turns went by and the person did nothing in its row.
-- **What comes again** calls where it can be noted as done. A timetable calls nobody, but for the person's own
-  turns among several people's."""
+- **What comes again** calls where it can be noted as done, and where it is counted from a day the set names
+  (`begins`). A timetable calls nobody, but for the person's own turns among several people's."""
 
 from __future__ import annotations
 
@@ -434,10 +434,13 @@ class _Page:
     def _rhythms(self, k: _Kind, r: Rec) -> Iterator[Call]:
         ref, today, tomorrow = f"{r['kind']}:{r['key']}", self.day, _moved(self.day, 1)
         for f in k.rhythms:
-            beat = rules._parts(f, r).b
+            beat, begins = (p := rules._parts(f, r)).b, p.begins
             if beat is None:
                 continue
-            if not f.get("last") and not beat.once and self.whose(k, r, f["key"]) is not True:
+            counted = (
+                begins and not beat.on and beat.days != 1
+            )  # "every four weeks from the 22nd": no timetable
+            if not (f.get("last") or beat.once or counted or self.whose(k, r, f["key"]) is True):
                 continue
             # a thing for one day has no rhythm: its day is the one beside it
             drafted_in = f["key"] if f["key"] in r else f.get("next", "")

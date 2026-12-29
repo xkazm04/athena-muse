@@ -304,3 +304,15 @@ def test_the_set_says_which_yes_means_done() -> None:
     often = field("often", "rhythm", last="on")
     walk = own(kind("walk", often, field("on", "day"), done="on"))
     assert told(walk, rec("walk:dog", often="mon", on="2027-01-04")) == {"walk:dog": "today"}
+
+
+def test_what_is_counted_from_a_day_calls_though_nobody_can_note_it() -> None:
+    often = field("often", "rhythm", begins="first")
+    bins = own(kind("bin", often, field("first", "day")))
+    paper = rec("bin:paper", often="every 4 weeks", first="2027-01-12")
+    assert told(bins, paper) == {"bin:paper": "tomorrow"}
+    assert told(bins, paper, day=NEXT) == {"bin:paper": "today"}
+    assert told(bins, paper, day="2027-01-13") == {}  # it was collected, or not: nobody is told off
+    assert told(bins, paper, day="2027-02-09") == {"bin:paper": "today"}
+    assert told(bins, rec("bin:rest", often="tue", first="2027-01-12"), day=NEXT) == {}  # a timetable
+    assert told(bins, rec("bin:glass", often="every 6 weeks"), day=NEXT) == {}  # no day, no guess
