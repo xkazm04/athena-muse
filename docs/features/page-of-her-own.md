@@ -96,6 +96,11 @@ text (`LOOK.md`), its sheet (`look.css`), one page with its words as the example
   once, and one Undo takes both. A page that does not open is put away and the words stand in the box again
   (`PageView.back`). A second wish waits until the first is there; a wish while the first draft is still mended goes on
   with that mending. While something on the page looks half done, the box says that the changed page is ready and offers "Show it".
+- **What a wish adds does not push out what was there.** The trial measures the overview at 1440 x 900 and 1280 x 720 (`fits` in
+  `frame/checks.js`): what stands where, and what nobody sees without scrolling. She is given this room with the next sentence, and
+  what a wish pushed below the first view goes back to her like any fault. A page nobody measured yet is not held against a wish.
+- **An answered question leaves the open ones.** The trial tells every value that nobody has told, one at a time, and names a
+  question that stays under the heading of the open ones with its answer beside it (`answered`).
 - What a page gives away (`athena.papers`, `athena.out`, a message kept from its card) becomes a file in the project's own
   `taken` folder (`pages/take.py`): text as `.txt`, a table as `.csv`, days as `.ics`, a paper as an `.html` sheet that prints by
   itself. What is still a draft of hers is marked in the file too. A sheet is built anew from what draws: no code, no address.

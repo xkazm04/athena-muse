@@ -150,6 +150,8 @@ export const frame = {
   "frame.checks.pale": "words too pale",
   "frame.checks.nameless": "controls without a name",
   "frame.checks.wide": "the width of the page",
+  "frame.checks.below": "the overview fits without scrolling",
+  "frame.checks.answered": "answered questions leave the open ones",
   "frame.checks.raw": "days written as a machine writes them",
   "frame.checks.bad": "words a program left",
   "frame.checks.lists": "the lists you signed",

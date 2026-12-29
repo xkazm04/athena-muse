@@ -21,6 +21,7 @@ from athena.pages import promise as promised
 if TYPE_CHECKING:
     from athena.app import Daemon
 
+UNKNOWN = 1000  # more than any page has
 _REMOVES = re.compile(r"\bathena\.remove\(\s*([\"'`])(\w+)\1")
 _SETS = re.compile(r"\bathena\.set\(\s*([\"'`])([\w-]+)\1")
 _PUTS = re.compile(r"\bathena\.put\(\s*([\"'`])(\w+)\1\s*,\s*null\b")
@@ -142,11 +143,20 @@ def begin(daemon: Daemon, space_id: str, new: Changed, words: str, line: int) ->
     body["wish"] = {
         "words": words,
         "line": line,
-        "faults": {} if going else counts(versions.version(daemon, space_id, new.n)["found"]),
+        "faults": {} if going else _had(versions.version(daemon, space_id, new.n)["found"]),
         "was": [old.state, old.body, old.started, old.ended] if old else None,
     }
     runs.put(daemon.store, space_id, runs.Row("running", body, clock.now_iso()))
     return made["n"]
+
+
+def _had(found: Sequence[PageFinding]) -> dict[str, int]:
+    """What the page before had wrong. Whether its overview fits was not looked at once: nobody knows then,
+    and the wish is not blamed for it."""
+    had = counts(found)
+    if not any(f["check"] == "below" and f["ok"] != "not_tried" for f in found):
+        had["below"] = UNKNOWN
+    return had
 
 
 def left(body: Mapping[str, Any], faults: dict[str, int]) -> dict[str, int]:
