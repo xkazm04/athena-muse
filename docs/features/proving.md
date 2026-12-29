@@ -136,6 +136,8 @@ Measured 2026-12-29, the 24 simulated people of the free lane:
 - **What it costs:** a call takes 6 s in the middle and 17 s at most, with about 4,600 tokens in and 950 out. A day of ordinary use is one call for each place that
   was talked in, 6 at most: about 6 to 38 s and 5,500 to 33,000 tokens.
 
+(Since [ADR 0187](#what-is-found-in-a-large-memory) the figures at the large sizes are others; the table above is from before it.)
+
 **A short overview of the older facts, tried and left out.** 1,500 of the 6,000 characters went to it, on lives the perfect reader had tidied, written by
 code in three ways:
 
@@ -149,6 +151,83 @@ code in three ways:
 Only the last finds more, and it puts more old values beside new ones. It also gains from how the lives are made: their chatter has no numbers, so a number marks a card's
 fact. One written by a model was not tried.
 
+## What is found in a large memory
+
+    uv run --no-sync python scripts/proving/free.py --large --tidied perfect       no model
+    uv run --no-sync python scripts/proving/finding.py [--bare] [--worth] [--unlike] [--facts 2000]       no model
+
+Whether a fact told weeks ago is before her when it is asked for in other words ([ADR 0187](../adr/0187-a-fact-is-found-in-other-words-than-it-was-said-in.md)).
+
+**Why it was not,** read one by one before anything was changed (perfect tidier). All of them were kept as facts, and none was a matter of another language.
+
+| Size | No word in common with the request | A word in common, but behind lines without news |
+| --- | --- | --- |
+| 5,000, 4 missing | h1 medicine, k4 speed, m1 green, w2 open | - |
+| 20,000, 20 missing | c1 foot; c2 pill, light; c3 wake; h1 medicine; k3 old, oil; k4 speed, road; l2 day; l3 green; m1 yard, green; m4 board; w2 open; w3 price | h3 geyser (53rd of 61 found), h4 food (44th of 61), k1 days (52nd of 53), l4 diploma (37th of 191) |
+
+An example: "Write the letter to Assessor Ferri" needs "The average was 52 km/h".
+
+**Before and after,** 2026-12-29, the 24 simulated people of the free lane, two requests each; `free.json` keeps the lines "not tidied":
+
+| Memories | | Needed: not tidied | perfect | careless | Old beside new: not tidied | perfect | careless | Marked "before", perfect | Wait, middle / worst, perfect |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 100 | before | 40 of 46 | 46 | 44 | 24 | 20 | 20 | - | 3 / 8 ms |
+| | now | 40 | 46 | 44 | 24 | 10 | 13 | 12 | 4 / 5 ms |
+| 1,000 | before | 36 | 46 | 42 | 23 | 11 | 15 | - | 5 / 31 ms |
+| | now | 36 | 46 | 42 | 23 | 8 | 11 | 14 | 7 / 11 ms |
+| 5,000 | before | 19 | 42 | 38 | 10 | 11 | 14 | - | 7 / 28 ms |
+| | now | 22 | 46 | 43 | 10 | 11 | 12 | 13 | 13 / 21 ms |
+| 20,000 | before | 15 | 26 | 23 | 6 | 9 | 7 | - | 19 / 41 ms |
+| | now | 19 | 42 | 35 | 9 | 9 | 11 | 11 | 29 / 66 ms |
+
+- Another project's word: 0 of 48 at each size. The rule: 48 of 48. The waits were taken with other work on the computer. Filling the
+  room alone, 216 requests at 20,000: 15 to 19 ms in the middle, 35 ms at the 95th percentile, 47 ms at most, the computer in use.
+- **"Old beside new" counts a marked line apart.** What the nine at 20,000 are, read by hand: five are the new line naming the old value itself ("60
+  minutes is fine, 45 would kill the slow part"), one is the request, one the first sentence of the project, and two are old facts the perfect tidier did not end.
+- **Still missing at 20,000: 4.** `k3` old and oil ("Who goes where tomorrow at eight?") and `k4` speed and road ("Write the letter to Assessor
+  Ferri."): the request names nothing the fact is about, and her words (elderly, doorbell; speed, limit) are not in it. Whoever asks so needs her to look
+  with `recall`.
+- **The words are real, the evening is played.** The smaller Claude model gave them once, for the facts of the 24 people at 20,000 and of the three projects below: 31 calls,
+  18 s in the middle and 52 s at most, about 5,600 tokens in and 3,700 out; `words.json` keeps them. She read the facts and the first sentence, never a request. The
+  instruction was written on the three projects, and the 24 people were asked once. A second answer would differ, and by how much is not measured.
+- Of 191 facts of a card kept at 20,000 she called none one that nobody would ask for; of the lives' chatter, most. In three lives she called none so.
+
+**What each part brings,** needed facts at 20,000 with the perfect tidier, and of 35 in thirty requests written by hand in English, Czech and Arabic
+before any remedy was chosen (`asks.json`, by the author of the remedies):
+
+| | 20,000, of 46 | Thirty requests, of 35 |
+| --- | --- | --- |
+| before | 26 | 8 |
+| the order alone | 34 | 16 |
+| with her words | 42 | 35 |
+| with her words, but no fact called one nobody asks for | not run | 24 |
+
+- **What flatters these figures.** The lives draw their chatter from 240 lines, so of about 500 facts only 200 are different, and the same line now takes one place. With 500
+  lines all different (`--unlike`), which the model was never shown and so have no words, it is 9 without and 19 with her words. And chatter is easier to
+  call idle than what a real person says in passing.
+- **She looks with `recall`,** at 20,000 for 14 of 24 requests, 22 of 24 things told once and 19 of 24 never told (the run of 28 December). The same searches again
+  over the new memory, facts found: requests 11 of 28 without her words, 21 with them, 23 with 40 facts instead of 8; told once 10, 18 and 18 of 22.
+  The answer has the same room of 6,000 characters and is about twice as long.
+- **Not measured:** whether she ever tells a line marked "before" as current, and how well a real model asks which of two facts holds.
+
+**The 24 people again with the smaller Claude model,** at 1,000 memories, 2026-12-29: 168 calls, 6 s in the middle and 16 s at most, one answer each; every fact kept
+and every one ended was read by hand, by the author of the change. At this size no project outgrows the room, so no words were asked for; the instruction
+for keep and end is the one of before, and what changed is which 40 known facts stand beside a part.
+
+| | The round before | Now |
+| --- | --- | --- |
+| Needed facts that are there | 46 of 46 | 46 of 46 |
+| Old beside new | 17 | 16 |
+| Kept | 227 | 247, of them 101 of the lives' chatter |
+| Ended or joined | 22 | 17 |
+| of these a value that really changed | 19 | 16 |
+| Wrongly ended, read by hand | 0 | 0 (the program counts one, the carrier, as before) |
+| Invented | 0 | 0 |
+
+- Fewer changes were ended: six people's change was ended then and not now, three people's now and not then. Chance divides nine so or more unevenly in
+  about half of all cases, so a loss is neither shown nor ruled out. In all six the old fact stood among the known ones when the new one was read, and she left both.
+- Wrong in what was kept: three lines of chatter ("Put the holds before the month") to hold always, for one person.
+- In the round before, four people were read as a life never read before, the newest first; now all 24 as it came.
 ## What she keeps
 
     uv run --no-sync python scripts/proving/keeps.py --name try          a script plays her; no model

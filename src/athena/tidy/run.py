@@ -21,7 +21,7 @@ from athena.engine import Engine, EngineError, would_run
 from athena.engine.cli import CallLimits, call_limits
 from athena.keys import KeyStore
 from athena.partner import day as days
-from athena.tidy import ask, part, write
+from athena.tidy import ask, part, words, write
 from athena.usage.params import Params
 
 if TYPE_CHECKING:
@@ -46,6 +46,8 @@ class Went:
     calls: int = 0
     lines: int = 0
     dropped: list[str] = field(default_factory=list)
+    #: How many facts have words now that they may be asked for with (ADR 0187).
+    worded: int = 0
     why: str = ""  # why it ended
     #: Something is left that her engine cannot be asked for now.
     waits: bool = False
@@ -97,6 +99,7 @@ def go(daemon: Daemon, engine_for: EngineFor, *, calls: int = TIDY_CALLS_A_DAY) 
     is back. EngineError when her engine cannot be asked: the part stays as it was."""
     went, now = Went(), today(daemon)
     skip: set[part.Place] = set()  # where her engine cannot be asked now
+    named: set[part.Place] = set()  # whose facts were given words today, or whose engine cannot be asked
     since = part.begun(daemon, clock.now_iso())
     with daemon.quiet.working() as stop:
         while True:
@@ -111,6 +114,25 @@ def go(daemon: Daemon, engine_for: EngineFor, *, calls: int = TIDY_CALLS_A_DAY) 
                 went.why = "switched off"
                 return went
             taken = part.take(daemon, since, skip)
+            # what was said since she began comes first, then words for what is kept, then what is older
+            wordless = None if taken is not None and taken.fresh else words.due(daemon, skip | named)
+            if wordless is not None:
+                named.add(wordless.place)
+                engine = _engine(daemon, engine_for, wordless.place.space_id)
+                if engine is None:
+                    skip.add(wordless.place)
+                    continue
+                daemon.settings.set(STATE, json.dumps({**state, "calls": state["calls"] + 1}))
+                went.calls += 1
+                asked = words.messages(wordless.about, wordless.shown)
+                with call_limits(CallLimits(CALL_S, stop)):
+                    called = call_measured(daemon, engine, wordless.place.space_id, asked, "tidy")
+                if (given := words.read(called.text, wordless.shown)) is None:
+                    log.warning("tidying: her words could not be read")
+                    continue
+                words.put(daemon, wordless, given)
+                went.worded += len(given)
+                continue
             if taken is None:
                 went.why = "nothing is left"
                 break

@@ -27,9 +27,10 @@ import sqlite3
 from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from itertools import zip_longest
 from typing import Any, cast
 
-from athena import clock, copies, memory_past, memory_scrub, memory_unread, recall_terms
+from athena import clock, copies, memory_find, memory_past, memory_scrub, memory_unread, recall_terms
 from athena.clock import mint, now_iso
 from athena.codes import said
 from athena.contracts import (
@@ -50,6 +51,7 @@ from athena.contracts import (
 from athena.errors import ApiError
 from athena.settings import Settings
 from athena.store import Store
+from athena.tidy import ground
 
 LINE_MAX = 240
 #: What replicates between devices (ADR 0017): write-once kinds in the core space, ids shaped like our own.
@@ -159,8 +161,8 @@ def line(text: str) -> str:
 #: and in what `recall` answers.
 CUT_ASK = " … [cut: ask recall for it]"
 CUT = " … [cut]"
-#: No fact is counted shorter than this when it is reckoned how many could fit.
-_SHORTEST = 8
+#: So many of a space's newest facts are looked through for those that fit.
+_NEWEST_OF = 2_000
 
 
 def _cut(text: str, room: int, mark: str) -> str:
@@ -219,6 +221,13 @@ def _whole(text: str) -> str:
 ALWAYS_HEAD = (
     "### What always holds\nThe person said how they want things done, or what must never be forgotten here. "
     "Keep to each of these in everything you do, say or make, until they say otherwise."
+)
+
+#: Under a fact: what it took the place of. What that means is said once above them (`BEFORE_SAID`).
+BEFORE = "\n  (before, until {until}: {line})"
+BEFORE_SAID = (
+    "`before` is what a line took the place of. It tells what the line is about and does not hold any more: "
+    "never give a time, day, amount or name from it as current."
 )
 
 #: From this share of the shorter text's words on, two facts sound alike.
@@ -376,7 +385,7 @@ class Memory:
             new_id = again["id"] if again is not None else mint("mem_")
             pins = again is not None and stays and not again["always"]
             did = "made" if again is None else "pinned" if pins else None
-            was = _row(old)
+            was, found_by = _row(old), f"{old['text']} {memory_find.of(db, old_id)}".strip()
             self._mark(db, old, "corrected")
             if because == "changed":
                 at = said_at or _stamp(self._now())
@@ -401,6 +410,9 @@ class Memory:
                     db.execute("UPDATE memory SET always = 1 WHERE id = ?", (new_id,))
                     self._in_room(db, new_id)
                 row = self.get(new_id)
+            if because == "changed":  # what found the old one finds what holds now; a wrong one finds nothing
+                words = f"{found_by} {memory_find.of(db, new_id)}".strip()
+                memory_find.beside(db, new_id, words, hers=False)
             return Kept(row, was, full=stays and "always" not in row)
 
     def end(self, space_id: str, mem_id: str, *, source: Source, said_at: str | None = None) -> None:
@@ -414,6 +426,17 @@ class Memory:
             at = said_at or _stamp(self._now())
             memory_past.end(
                 db, mem_id, memory_past.ALONE, at=at, by=source.by, turn_id=source.turn_id, did=None
+            )
+
+    def give_way(self, mem_id: str, to: str, *, source: Source) -> None:
+        """Of two facts of core that both stood the person said that `to` holds: the other one ends and leads
+        to it. The words that found it do not go along: one of the two may be private."""
+        with self._store.tx() as db:
+            row = self._own(db, "", mem_id)
+            self._mark(db, row, "deleted")
+            at = _stamp(self._now())
+            memory_past.end(
+                db, mem_id, to, at=at, by=source.by, turn_id=source.turn_id, did=memory_past.ASKED
             )
 
     def begin_again(self, space_id: str, mem_id: str) -> MemoryUndone:
@@ -560,14 +583,17 @@ class Memory:
         query: str,
         limit: int = 8,
         *,
+        facts: int | None = None,
         exclude: Collection[str] = (),
         skip: Collection[str] = (),
         core: bool = True,
         outsider: bool = False,
     ) -> list[MemoryRow]:
         """The memories inside `scope(space_id)` that the words of `query` find (`recall_terms`), best
-        first: facts and exchanges have `limit` places each, so neither crowds the other out. An
-        episode whose stored text is in `exclude`, and a memory whose id is in `skip` (a handful each:
+        first: facts and exchanges have `limit` places each (`facts`: the facts' own, if they have more), so
+        neither crowds the other out, and they are answered in turn. A fact is found by the words kept beside
+        it too, and the same words kept twice take one place (`memory_find`). An episode whose stored text is
+        in `exclude`, and a memory whose id is in `skip` (a handful each:
         each is one bound value), is left out before the limit, so the next match takes its place.
         `core=False` keeps everything of core's out of a project's recall whatever the project lets in (a
         connected app asked); `outsider`, in core, everything but the facts kept for every project."""
@@ -578,43 +604,40 @@ class Memory:
         out = ",".join("?" * len(exclude))
         sent = f"AND NOT (m.kind = 'episode' AND m.text IN ({out})) " if exclude else ""
         sent += f"AND m.id NOT IN ({','.join('?' * len(skip))}) " if skip else ""
-        within = f"{inside} {sent}AND m.kind = ? "
         bound = (*params, *exclude, *skip)
-        found: list[tuple[float, int, sqlite3.Row]] = []
-        ranks: list[sqlite3.Row] = []
-        if self._store.fts:  # ranking every match is what recall costs, so both kinds share one
-            ranks = self._store.query(
-                "WITH hit AS MATERIALIZED (SELECT rowid AS at, rank AS score FROM memory_fts"
-                " WHERE memory_fts MATCH ?), best AS (SELECT m.rowid AS at, hit.score AS score,"
-                " ROW_NUMBER() OVER (PARTITION BY m.kind ORDER BY hit.score, m.rowid DESC) AS nth"
-                f" FROM hit CROSS JOIN memory m ON m.rowid = hit.at WHERE {inside} {sent})"
-                " SELECT m.*, best.at AS at, best.score AS score FROM best JOIN memory m ON m.rowid = best.at"
-                " WHERE best.nth <= ? ORDER BY best.score, best.at DESC",
-                (recall_terms.match(terms), *bound, limit),
-            )
+        found: list[list[sqlite3.Row]] = []
         # only an Arabic word can be hidden behind a vowel mark; any other the index has found
         marked = any(recall_terms.is_arabic(t.word) for t in terms) or not self._store.fts
-        for kind in ("fact", "episode"):
-            if self._store.fts:
-                rows = [r for r in ranks if r["kind"] == kind]
-            else:
+        for kind, most in (("fact", limit if facts is None else facts), ("episode", limit)):
+            within = f"{inside} {sent}AND m.kind = '{kind}' "
+            if not self._store.fts:
                 patterns = recall_terms.likes(terms)
                 like = " OR ".join("lower(m.text) LIKE ?" for _ in patterns)
                 rows = self._store.query(
-                    f"SELECT m.*, m.rowid AS at, 0 AS score FROM memory m WHERE ({like}) AND {within}"
+                    f"SELECT m.*, m.rowid AS at FROM memory m WHERE ({like}) AND {within}"
                     "ORDER BY m.rowid DESC LIMIT ?",
-                    (*patterns, *bound, kind, limit),
+                    (*patterns, *bound, most),
                 )
-            ranked = [(float(r["score"]), -r["at"], r) for r in rows]
-            if marked and len(ranked) < limit:
-                have = {r["id"] for r in rows}
-                ranked += self._marked(within, (*bound, kind), terms, have)[: limit - len(ranked)]
-            found += ranked
-        return [_row(r) for *_, r in sorted(found, key=lambda f: f[:2])]
+            elif kind == "fact":
+                rows = memory_find.facts(self._store, terms, f"{inside} {sent}", bound, most)
+            else:
+                rows = self._store.query(
+                    "WITH hit AS MATERIALIZED (SELECT rowid AS at, rank AS score FROM memory_fts"
+                    " WHERE memory_fts MATCH ?), best AS (SELECT hit.at, hit.score"
+                    f" FROM hit CROSS JOIN memory m ON m.rowid = hit.at WHERE {within}"
+                    " ORDER BY hit.score, hit.at DESC LIMIT ?)"
+                    " SELECT m.*, best.at AS at FROM best JOIN memory m ON m.rowid = best.at"
+                    " ORDER BY best.score, best.at DESC",
+                    (recall_terms.match(terms), *bound, most),
+                )
+            if marked and len(rows) < most:
+                rows += self._marked(within, bound, terms, {r["id"] for r in rows})[: most - len(rows)]
+            found.append(rows)
+        return [_row(r) for two in zip_longest(*found) for r in two if r is not None]
 
     def _marked(
         self, within: str, bound: tuple[str, ...], terms: list[recall_terms.Term], have: set[str]
-    ) -> list[tuple[float, int, sqlite3.Row]]:
+    ) -> list[sqlite3.Row]:
         """The rows written with Arabic vowel marks that hold a word asked for: the index splits a word
         at each mark, so these are read and compared without them. Behind every match of the index."""
         rows = self._store.query(
@@ -622,7 +645,7 @@ class Memory:
             (f"*[{recall_terms.MARKS}]*", *bound),
         )
         scored = [(recall_terms.score(r["text"], terms), r) for r in rows if r["id"] not in have]
-        return sorted(((float(-n) / 1000, -r["at"], r) for n, r in scored if n), key=lambda f: f[:2])
+        return [r for n, r in sorted(scored, key=lambda f: (-f[0], -f[1]["at"])) if n]
 
     def kept(self, space_id: str, limit: int = 12, *, skip: Collection[str] = ()) -> list[MemoryRow]:
         """Exactly this space's facts (core's when ""), newest first: the frame's kept lines. A fact
@@ -636,26 +659,47 @@ class Memory:
         return [_row(r) for r in rows]
 
     def newest(
-        self, space_id: str, room: int, *, skip: Collection[str] = ()
+        self, space_id: str, room: int, *, skip: Collection[str] = (), asked_for: bool = False
     ) -> tuple[list[MemoryRow], int, int]:
         """The newest facts of exactly this space that fit into `room` characters, each whole, the oldest of
         them first; how many characters they take, and how many facts there are. One too long for what is left
-        is passed over. Those that hold always are not among them (`standing`)."""
+        is passed over, and the same words stand once. Those that hold always are not among them (`standing`).
+        `asked_for`: without those she found that nobody would ever ask for (ADR 0187)."""
         skipped = f" AND id NOT IN ({','.join('?' * len(skip))})" if skip else ""
         where = f"space_id = ? AND kind = 'fact' AND always IS NULL{skipped}"
-        total = self._store.query(f"SELECT COUNT(*) AS n FROM memory WHERE {where}", (space_id, *skip))[0][
-            "n"
-        ]
-        rows = self._store.query(
-            f"SELECT * FROM memory WHERE {where} ORDER BY created DESC, rowid DESC LIMIT ?",
-            (space_id, *skip, max(1, room // _SHORTEST)),
-        )
+        (total,) = self._store.query(
+            f"SELECT COUNT(DISTINCT text) FROM memory WHERE {where}", (space_id, *skip)
+        )[0]
+        if room <= 0:
+            return [], 0, total
+        if asked_for:
+            where += " AND id NOT IN (SELECT id FROM memory_words WHERE words = '')"
+        have = {_whole(r["text"]) for r in self._read(skip)}
         picked, used = [], 0
-        for r in rows:
-            if used + (n := len(_whole(r["text"]))) <= room:
+        for r in self._store.query(
+            f"SELECT * FROM memory WHERE {where} ORDER BY created DESC, rowid DESC LIMIT ?",
+            (space_id, *skip, _NEWEST_OF),
+        ):
+            text = _whole(r["text"])
+            if text not in have and used + len(text) <= room:
+                have.add(text)
                 picked.append(_row(r))
-                used += n
+                used += len(text)
         return picked[::-1], used, total
+
+    def passes_over(self, space_id: str) -> bool:
+        """Whether this space has facts she found that nobody would ever ask for (ADR 0187)."""
+        return bool(
+            self._store.query(
+                "SELECT 1 FROM memory_words w JOIN memory m ON m.id = w.id WHERE w.words = ''"
+                " AND m.space_id = ? LIMIT 1",
+                (space_id,),
+            )
+        )
+
+    def _read(self, ids: Collection[str]) -> list[sqlite3.Row]:
+        marks = ",".join("?" * len(ids))
+        return self._store.query(f"SELECT text FROM memory WHERE id IN ({marks})", tuple(ids)) if ids else []
 
     def page(self, space_id: str, kind: MemoryKind | None, limit: int) -> MemoryPage:
         """Exactly this space's memory (core's when ""), newest first. With its facts: those that hold always
@@ -730,15 +774,55 @@ class Memory:
         words = fit([held.get(r["id"], r["line"]) for r in rows], budget, mark)
         return [_entry(r["id"], _day(r), w) for r, w in zip(rows, words, strict=True)]
 
+    def words(self, rows: Sequence[MemoryRow]) -> list[str]:
+        """All the words of each of these memories."""
+        held = self._texts(rows)
+        return [held.get(r["id"], r["line"]) for r in rows]
+
     def sizes(self, rows: Sequence[MemoryRow]) -> list[int]:
         """How many characters the words of each of these memories are."""
-        held = self._texts(rows)
-        return [len(held.get(r["id"], r["line"])) for r in rows]
+        return [len(w) for w in self.words(rows)]
 
-    def whole(self, rows: Sequence[MemoryRow]) -> list[str]:
-        """Each row as such an entry with every word of it, however long."""
-        held = self._texts(rows)
-        return [_entry(r["id"], _day(r), held.get(r["id"], r["line"])) for r in rows]
+    def whole(self, rows: Sequence[MemoryRow], before: Mapping[str, str] | None = None) -> list[str]:
+        """Each row as such an entry with every word of it, however long; under it what it took the place of,
+        for those that have a line in `before`."""
+        held, past = self._texts(rows), before or {}
+        return [_entry(r["id"], _day(r), held.get(r["id"], r["line"])) + past.get(r["id"], "") for r in rows]
+
+    def before(self, rows: Sequence[MemoryRow], room: int) -> dict[str, str]:
+        """What these facts took the place of, by id, each on a line that says until when it held, in at most
+        `room` characters, the last changed first (ADR 0187). People say only what is new ("from today they
+        come at 13:15"), and what it is about stands in the old line alone. One whose words the new fact all
+        has, but for its numbers and days, says nothing more and is left out."""
+        out: dict[str, str] = {}
+        with self._store.tx() as db:
+            past = memory_past.last(db, [r["id"] for r in rows if r["kind"] == "fact"])
+        texts = self._texts([r for r in rows if r["id"] in past])
+        for mem_id, was in sorted(past.items(), key=lambda p: p[1]["ended"], reverse=True):
+            if memory_past.private(was) or not ground.leaves_open(was["text"], texts[mem_id]):
+                continue
+            said_then = BEFORE.format(until=was["ended"][:10], line=line(was["text"]))
+            if len(said_then) <= room:
+                out[mem_id] = said_then
+                room -= len(said_then)
+        return out
+
+    def overtaken(self, rows: Sequence[MemoryRow]) -> set[str]:
+        """Which of these exchanges say little more than a fact that has ended since: shown, they would bring
+        the old value back beside the new one. `recall` finds them all the same."""
+        out: set[str] = set()
+        texts = self._texts(rows)
+        for row in rows:
+            words = memory_unread.persons_words(texts.get(row["id"], ""))
+            past = self._store.query(
+                "SELECT text FROM memory_was WHERE space_id = ? AND (turn_id = ? OR instr(?, text))",
+                (row["space_id"], row.get("turn_id"), words),
+            )
+            for was in past:
+                said_it = memory_unread.held_in(memory_unread.words_of(was["text"]), words)
+                if said_it >= memory_unread.SAYS and len(words) <= 2 * len(was["text"]):
+                    out.add(row["id"])
+        return out
 
     def ended(
         self,
