@@ -19,7 +19,7 @@ import { takeOutWords } from "../words";
 import { useAttention } from "../views/attention";
 import { dropHalf, halfOf, keepHalf, placeOf } from "../views/half";
 import { areaWords, thoughtOf } from "../views/hand";
-import { besides } from "../views/before";
+import { besides, turnsOf } from "../views/before";
 import type { ListOf } from "../views/names";
 import type { Would } from "../views/would";
 import { arrange, badgeOf, besideThem, boundsOf, type Laid, type Placed } from "./arrange";
@@ -207,8 +207,11 @@ export function MindMap(props: MindMapProps) {
   const free = useMemo(() => ({ ...insets, top: insets.top + TAKEN.top, bottom: insets.bottom + TAKEN.bottom }), [insets]);
 
   // ---------- what there is, and where ----------
+  /** Her question stands once: while it is in her panel, the map says only where it belongs. */
   // eslint-disable-next-line react-hooks/exhaustive-deps -- its words are said anew in another language
-  const own = useMemo(() => sorted(treeOf(lab, ask, sides), (n) => t("lab.sort.count", { n }), t("lab.sort.places")), [lab, ask, sides, turn]);
+  const beside = useMemo(() => (ask && docked ? { ...ask, ask: t("lab.mind.asks.here") } : ask), [ask, docked, turn]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- its words are said anew in another language
+  const own = useMemo(() => sorted(treeOf(lab, beside, sides), (n) => t("lab.sort.count", { n }), t("lab.sort.places")), [lab, beside, sides, turn]);
   const hers = useMemo(() => withHers(own, { would, parts, again, clash }, (how, area) => (how === "moves" ? t("lab.mind.is.moves", { area: isolated(area ?? "") }) : t(`lab.mind.is.${how}`))), [own, would, parts, again, clash]);
   const { tree } = hers;
   // what an answer is about is seen, wherever it was folded away; that is not kept, unless the answer is given
@@ -541,6 +544,9 @@ export function MindMap(props: MindMapProps) {
     leaves();
     goTo(id);
   };
+  const visit_ = useRef(visit);
+  visit_.current = visit;
+  const shown_ = useRef<(ids: readonly string[]) => void>(() => undefined);
   const [came, setCame] = useState<{ id: string; read: boolean; pen?: "stays" | "goes"; at?: Spot | null } | null>(null);
   useEffect(() => {
     if (!came || !tree.twigs.has(came.id)) return;
@@ -854,13 +860,10 @@ export function MindMap(props: MindMapProps) {
   const askId = ask?.id;
   useEffect(() => {
     if (!askId || !ready) return;
-    const where = () => {
-      leaves();
-      goTo(askTwig({ id: askId }));
-    };
+    const where = () => (docked ? shown_.current([askTwig({ id: askId })]) : visit_.current(askTwig({ id: askId })));
     useAttention.setState({ where });
     return () => useAttention.setState({ where: null });
-  }, [askId, ready, goTo, leaves]);
+  }, [askId, ready, docked]);
   useEffect(() => () => useAttention.setState({ from: null }), []);
   /** The question for the others that may be asked about it: they stand beside it, on the side away from what it hangs on. */
   const ground = useMemo<Ground>(
@@ -1052,7 +1055,7 @@ export function MindMap(props: MindMapProps) {
     setPlaces({ ...places, at: to, seen: new Set([...places.seen, to]) });
     goesTo.current = null;
     if (!ids.length) return;
-    setSpoken(new Set(places.of.flat()));
+    if (!offers) setSpoken(new Set(places.of.flat()));
     setCursor(ids[0]!);
     leaves(ANSWER + (lab.last?.n ?? 0));
     map.take();
@@ -1091,6 +1094,8 @@ export function MindMap(props: MindMapProps) {
     canvas.current!.fly(sight(laid, here, "area"));
   };
 
+  shown_.current = goSee;
+
   // she offers something: one is taken to where it would stand, unless all of it is in sight
   const offers = parts.length > 0;
   const hadOffer = useRef(offers);
@@ -1101,11 +1106,15 @@ export function MindMap(props: MindMapProps) {
     untouched.current = false;
     leaves();
     map.take();
-    canvas.current!.fly(sight(laid, ids, "near"));
+    // over several areas they are gone through as the places of an answer are
+    const of = placesIn(laid, ids);
+    setPlaces(of.length > 1 ? { of, at: 0, seen: new Set([0]) } : null);
+    canvas.current!.fly(of.length > 1 ? placeAt(laid, of[0]!) : sight(laid, ids, "near"));
   };
   useEffect(() => {
     if (offers === hadOffer.current) return;
     hadOffer.current = offers;
+    setPlaces(null);
     if (!offers || !ready) return;
     // once the branches have made room for it
     const id = setTimeout(() => shows.current(), MAKES_ROOM + 40);
@@ -1206,12 +1215,12 @@ export function MindMap(props: MindMapProps) {
   const more = would && lost > 0 ? t(hers.parts ? "lab.says.lost" : "lab.says.list", { n: lost }) : "";
   /** What the last answer brought. A refusal of what came after it is said before it. */
   const did = brought !== null && brought === lab.last?.n && !refused ? didSay(shakenBy(lab.last.changed, again), (id) => own.twigs.get(id)?.name ?? names.current.get(id)) : null;
-  const more_ = did && places && places.seen.size < places.of.length;
+  const more_ = (did || offers) && places && places.seen.size < places.of.length;
   // first all it brought, then what she asks next: one key goes through both
   const goOn: Act[] = more_
     ? [{ word: t("lab.says.place.next"), key: "N", act: nextPlace }]
     : did && ask && !docked
-      ? [{ word: t("lab.says.next"), key: "N", act: () => (setBrought(null), setSpoken(new Set()), leaves(), goTo(askTwig(ask))) }]
+      ? [{ word: t("lab.says.next"), key: "N", act: () => (setBrought(null), setSpoken(new Set()), visit(askTwig(ask))) }]
       : [];
   const goesOn = useRef<(() => void) | undefined>(undefined);
   goesOn.current = stop_ ? undefined : goOn[0]?.act;
@@ -1231,6 +1240,7 @@ export function MindMap(props: MindMapProps) {
     return () => window.removeEventListener("keydown", key);
   }, []);
   const does_: Words = would ? [...wouldSay(would, (id) => (own.twigs.get(id) ?? tree.twigs.get(id))?.name), ...(more ? [more] : [])] : [];
+  const turns = useMemo(() => (would && !offers ? turnsOf(lab, would) : []), [would, offers, lab]);
   const bottom: Words = stop_ ? [] : does_.length ? does_ : ended ? [ended] : (did ?? []);
   const bottomActs: Act[] = stop_
     ? [...(read && stop_.points.includes(read) ? [] : [{ word: t("lab.says.walk.to"), act: () => visit(stop_.points[0]!) }]), { word: t("lab.says.walk.all"), act: () => onList(which!) }, { word: t("lab.says.walk.stop"), act: () => endOf("") }]
@@ -1269,11 +1279,16 @@ export function MindMap(props: MindMapProps) {
     return [...all].flatMap(([k, why]) => (tree.twigs.has(k) ? [{ ...tree.twigs.get(k)!, why }] : [])).sort((a, b) => b.carries - a.carries);
   };
   const against = (id: string): Tied[] => (clash.get(id) ?? []).flatMap((k) => (tree.twigs.has(k) ? [{ id: k, name: tree.twigs.get(k)!.name }] : []));
+  /** On a card of what she would change: its own words, and the new ones. */
+  const wouldSayOf = (id: string): Stopped | undefined => {
+    const to = would && offers && would.changes.has(id) ? turnsOf(lab, would).find((x) => x.id === id) : undefined;
+    return to && { head: t("lab.offer.changes"), why: [], besides: [{ of: id, is: "still", words: to.was }, { of: id, is: "then", words: to.now }] };
+  };
   const noteOf = (id: string) => {
     if (open?.id !== id) return undefined;
     const twig = tree.twigs.get(id)!;
     if (twig.kind === "ask" && ask) return <Options key={key} ask={ask} about={asksOf(lab.space_id, ask.id)} ground={ground} picked={picked} meant={meant} waits={busy} onOver={onOver} onPick={onPick} onOwn={onOwn} onLater={onLater} />;
-    if (open.as === "read") return <Note key={key} stop={stop_?.points.includes(id) ? stopped(stop_) : undefined} name={twig.name} text={twig.text} carries={twig.kind === "one" || twig.kind === "sub" ? { all: twig.carries, near: twig.near } : undefined} on={tied(id, "point")} by={tied(id, "on")} against={against(id)} acts={actsOf(id).map((a) => ownAct(id, a))} onGo={visit} />;
+    if (open.as === "read") return <Note key={key} stop={stop_?.points.includes(id) ? stopped(stop_) : wouldSayOf(id)} name={twig.name} text={twig.text} carries={twig.kind === "one" || twig.kind === "sub" ? { all: twig.carries, near: twig.near } : undefined} on={tied(id, "point")} by={tied(id, "on")} against={against(id)} acts={actsOf(id).map((a) => ownAct(id, a))} onGo={visit} />;
     if (open.as === "tie") return <Picker key={key} name={twig.name} find={fitsFor(id)} onPick={(on) => restsOn(id, on)} onLeave={() => leave()} />;
     if (open.as === "drop") return <RestsOn key={key} name={tree.twigs.get(open.of)?.name ?? ""} onYes={areTied(open.of, id) ? undefined : () => restsOn(open.of, id)} onNo={() => leave()} />;
     return (
@@ -1336,6 +1351,8 @@ export function MindMap(props: MindMapProps) {
       if (sign?.how === "comes") return;
       if (kind !== "area") theirs(id);
       if (open?.as === "tie" && isDecision(id)) return id === open.id ? undefined : restsOn(open.id, id);
+      // her panel has it, with all its answers
+      if (kind === "ask" && docked) return document.querySelector<HTMLElement>(".lm-lab-panel .lm-dc-q__ask")?.focus({ preventScroll: true });
       if (kind === "heart") sees_all();
       else if (kind === "area") unfold(id);
       else {
@@ -1638,7 +1655,7 @@ export function MindMap(props: MindMapProps) {
               </div>
             )}
             {finding && <Finder insets={insets} typed={finding.typed} count={hits.length} nth={finding.at ? hits.indexOf(finding.at) + 1 : 0} onType={(typed) => setFinding({ ...finding, typed, at: null })} onStep={step} onLeave={() => found(false)} onStay={() => found(true)} />}
-            <Said insets={insets} words={bottom} nth={did && places && !stop_ && !does_.length && !ended ? t("lab.says.place", { nth: places.at + 1, n: places.of.length }) : undefined} acts={bottomActs} after={!does_.length && !!ended} idle={!!finding} onGo={(id) => goSee([id])} onHold={onHold} />
+            <Said insets={insets} words={bottom} nth={places && !stop_ && !ended && (offers || (did && !does_.length)) ? t("lab.says.place", { nth: places.at + 1, n: places.of.length }) : undefined} acts={bottomActs} turns={stop_ ? [] : turns} after={!does_.length && !!ended} idle={!!finding} onGo={(id) => goSee([id])} onHold={onHold} />
           </>
         )}
       </Canvas>

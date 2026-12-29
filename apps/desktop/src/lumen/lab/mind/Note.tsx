@@ -7,7 +7,7 @@ import { ConsultButton } from "../../consult/ConsultButton";
 import type { Ground } from "../../consult/store";
 import { PickedBy } from "../../consult/Voices";
 import { isolated, t, type MessageKey } from "../../locale/t";
-import type { Side } from "../views/before";
+import type { Piece, Side } from "../views/before";
 import { useSettled } from "./settled";
 import { NO_WHY } from "../views/hand";
 import { Words, tooLong } from "../views/Words";
@@ -16,7 +16,7 @@ import { Words, tooLong } from "../views/Words";
 export const NOTE = 350;
 
 /** The words of a note: where they have no room they scroll, and what one can do stands still under them. */
-function Rolls({ children }: { children: ReactNode }) {
+export function Rolls({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const [rolls, setRolls] = useState(false);
   useLayoutEffect(() => {
@@ -34,6 +34,15 @@ function Rolls({ children }: { children: ReactNode }) {
     </div>
   );
 }
+
+/** Words, with those only this side has marked. */
+export const Pieces = ({ of }: { of: readonly Piece[] }) =>
+  of.map((w, i) => (
+    <Fragment key={i}>
+      {i ? " " : null}
+      {w.own ? <b>{w.words}</b> : w.words}
+    </Fragment>
+  ));
 
 export interface Tied {
   id: string;
@@ -57,12 +66,12 @@ export const hinted = (word: string, key: string | undefined) => (key ? { title:
 /** Why one is here, while one goes through what waits. */
 export interface Stopped {
   head: string;
-  /** How many wait after this one. */
-  left: number;
+  /** How many wait after this one; undefined when one is not going through them. */
+  left?: number;
   why: readonly string[];
-  besides: readonly Side[];
+  besides: readonly { of: string; is: Side["is"] | "still" | "then"; words: readonly Piece[] }[];
 }
-const SIDE: Record<Side["is"], MessageKey> = { before: "lab.says.walk.before", now: "lab.says.walk.now", said: "lab.says.walk.said", fresh: "lab.says.walk.fresh" };
+const SIDE: Record<Stopped["besides"][number]["is"], MessageKey> = { still: "lab.says.walk.now", then: "lab.turn.offered", before: "lab.says.walk.before", now: "lab.says.walk.now", said: "lab.says.walk.said", fresh: "lab.says.walk.fresh" };
 interface NoteProps {
   stop?: Stopped;
   name: string;
@@ -127,12 +136,7 @@ export function Note({ name, text, carries, on, by, against = [], acts, onGo, st
                   <Fragment key={`${s.of}/${s.is}`}>
                     <dt>{t(SIDE[s.is])}</dt>
                     <dd dir="auto">
-                      {s.words.map((w, i) => (
-                        <Fragment key={i}>
-                          {i ? " " : null}
-                          {w.own ? <b>{w.words}</b> : w.words}
-                        </Fragment>
-                      ))}
+                      <Pieces of={s.words} />
                     </dd>
                   </Fragment>
                 ))}
@@ -152,7 +156,7 @@ export function Note({ name, text, carries, on, by, against = [], acts, onGo, st
             {a.word}
           </button>
         ))}
-        {stop && !list && <small>{stop.left ? t("lab.says.walk.more", { n: stop.left }) : t("lab.says.walk.last")}</small>}
+        {stop?.left !== undefined && !list && <small>{stop.left ? t("lab.says.walk.more", { n: stop.left }) : t("lab.says.walk.last")}</small>}
         {list && (
           <button type="button" aria-expanded="true" onClick={() => setList(null)}>
             {t("lab.map.close")}

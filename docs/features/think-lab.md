@@ -194,6 +194,10 @@ so sides and distances are the same in every language, and words are turned back
 - **What happened** is said over the map in whole words, one thing at a time, with its own Undo. The line under the map only counts
   what waits, short and never cut; a screen reader is told the whole sentence.
 - **"Take out"** says beforehand how many rest on it, right on it and in the end.
+- **Before one answers: the new words.** While an answer is meant, what each decision says now stands beside what it would say, with
+  what would be new and why something goes (`turnsOf` in `views/before.ts`), under the line over the map. It stays while the pointer is on
+  it, and 2.5 s after it left the answer. With her panel open the question stands there alone; the map says where it belongs. What she
+  offers in several areas is gone through place by place, as an answer is.
 - **What came unasked is read first.** Another question takes no press of a hand that has lain still since it came (`wasRead`, 1.2 s),
   and an answer that came under the pointer leaves a gap there (`useAside`). A card that is left asks for no room while the map is on its
   way to the next one, so a count pressed right after another ends at what it counts; `scripts/lab_walk.mjs` goes every way to open one.

@@ -581,6 +581,47 @@ describe("her side of the map", () => {
     expect(row().textContent).not.toContain("New: Point of one.");
   });
 
+  it("old and new words stand beside each other while an answer is meant, and stay when the mouse goes to them; her question stands once", async () => {
+    const ask = askFor("one", area);
+    ask.options[0]!.changes = [{ do: "point_change", id: one, text: "Quite other words about it." }];
+    d = new FakeLab({ ...design, asks: [ask] });
+    await opened();
+    const mine = () => screen.queryAllByText("(Simulated) one?", { ignore: "[role=status]" });
+    await press("A question for you");
+    await settled();
+    expect(mine()).toHaveLength(1);
+    expect(name(askTwig(ask)).textContent).toContain("Her question belongs here");
+    // pressed there, the keyboard goes to where it is asked
+    await click(name(askTwig(ask)));
+    expect([document.querySelector(".lm-mind-note"), document.activeElement]).toEqual([null, document.querySelector(".lm-lab-panel .lm-dc-q__ask")]);
+    const answer = document.querySelector(".lm-lab-opt")!;
+    fireEvent.pointerEnter(answer);
+    await quiet(300);
+    const turns = () => document.querySelector(".lm-mind-turns")?.textContent;
+    expect(turns()).toContain(design.points[0]!.text.split(/[.!?]/)[0]);
+    expect(turns()).toContain("Quite other words about it.");
+    expect(twig(one).dataset.sign).toBe("changes");
+    fireEvent.pointerLeave(answer);
+    fireEvent.pointerEnter(row());
+    await quiet(2700);
+    expect(turns()).toContain("Quite other words about it.");
+    fireEvent.pointerLeave(row());
+    await quiet(2700);
+    expect(turns()).toBeUndefined();
+  });
+
+  it("what she offers in several areas is gone through as the places of an answer are", { timeout: 20_000 }, async () => {
+    const ends = [design.areas[0]!.id, design.areas.at(-1)!.id];
+    const parts = ends.map((a, i) => ({ id: `t${i}`, name: `Part ${i}`, says: "Why.", touches: [a], changes: Array.from({ length: 9 }, (_, k) => ({ do: "point_add" as const, id: `n_${i}_${k}`, area: a, name: `New ${i} ${k}`, text: "So." })) }));
+    await opened();
+    await act(async () => d.move((l) => void (l.offer = { id: "o", why: "own", parts, reply: "" } as unknown as Lab["offer"])));
+    await quiet(1800);
+    expect(row().textContent).toMatch(/Place 1 of \d/);
+    await click(within(row()).getByRole("button", { name: "Next place" }));
+    expect(row().textContent).toMatch(/Place 2 of \d/);
+    expect(plane()[2]).toBeGreaterThanOrEqual(0.73);
+  });
+
   it("what an answer brought in several places is gone through one after the other, never from further away than its names can be read", { timeout: 30_000 }, async () => {
     const ask = askFor("one", design.areas[0]!.id);
     const last = design.areas.at(-1)!.id;

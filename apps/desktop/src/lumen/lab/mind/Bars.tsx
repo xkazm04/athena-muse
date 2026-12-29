@@ -12,7 +12,8 @@ import { isolated, t } from "../../locale/t";
 import { useAttention } from "../views/attention";
 import { inWindow } from "./clear";
 import type { Depth } from "./folds";
-import { hinted, type Act } from "./Note";
+import type { Turn } from "../views/before";
+import { Pieces, Rolls, hinted, type Act } from "./Note";
 import type { Way, Words } from "./says";
 import type { Tree } from "./tree";
 
@@ -98,6 +99,8 @@ interface SaidProps {
   /** Which of the places of an answer one sees. */
   nth?: string;
   acts: readonly Act[];
+  /** What it would say, beside what it says. */
+  turns?: readonly Turn[];
   onGo: (id: string) => void;
   /** The words are about what the person just did: what that was stands before them, with its Undo. */
   after: boolean;
@@ -107,7 +110,7 @@ interface SaidProps {
   onHold: (held: boolean) => void;
 }
 /** What an answer would do or did, with the ways there and the ways on; else what happened last (Foot.tsx puts it here). */
-export function Said({ insets, words, nth, acts, after, idle, onGo, onHold }: SaidProps) {
+export function Said({ insets, words, nth, acts, turns = [], after, idle, onGo, onHold }: SaidProps) {
   const says = words.map((w) => (typeof w === "string" ? w : "id" in w ? w.id : w.more.length)).join("|");
   /** The sentence whose names are all asked for. */
   const [all, setAll] = useState("");
@@ -150,6 +153,31 @@ export function Said({ insets, words, nth, acts, after, idle, onGo, onHold }: Sa
           {a.word}
         </button>
       ))}
+      {turns.length > 0 && (
+        <div className="lm-mind-turns">
+          <Rolls>
+            {turns.map((x) => (
+              <dl key={x.id} data-how={x.how}>
+                {x.name && <dt className="lm-mind-turns__of"><bdi>{x.name}</bdi></dt>}
+                {x.how === "changes" && (
+                  <div>
+                    <dt>{t("lab.says.walk.now")}</dt>
+                    <dd dir="auto">
+                      <Pieces of={x.was} />
+                    </dd>
+                  </div>
+                )}
+                <div>
+                  <dt>{t(`lab.turn.${x.how}`)}</dt>
+                  <dd dir="auto">
+                    <Pieces of={x.now} />
+                  </dd>
+                </div>
+              </dl>
+            ))}
+          </Rolls>
+        </div>
+      )}
     </div>
   );
 }
