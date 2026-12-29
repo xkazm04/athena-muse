@@ -205,6 +205,17 @@ def test_a_file_nobody_holds_widens_the_area_and_that_is_told(made: World) -> No
     assert decided(world) == ["widen"]
 
 
+def test_work_that_passes_its_tests_is_not_lost_with_the_last_try(made: World) -> None:
+    """In a real swarm the largest part was sent back when no try was left, and all of it was gone."""
+    world = made(*RED, GIVE)
+    with world.daemon.swarms._change(world.id) as now:
+        now.body["limits"]["tries_max"] = now.used()["tries"]
+    after(world, "b1 1 ends: sloppy", LOOK)
+    kept = world.swarm()
+    assert of(world, "b1")["status"] == "joined"
+    assert row.objections(kept, [of(world, "b1")["chapter"]]) == ["b1: Tidy it up."]
+
+
 def test_many_files_beyond_the_area_are_no_part_it_lacked(
     made: World, monkeypatch: pytest.MonkeyPatch
 ) -> None:

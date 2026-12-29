@@ -1022,6 +1022,7 @@ class Conductor:
                 reading.named_at(sight.git, sight.top, kept.place["base"], kept.goal_words()),
                 row.tests_for(kept, piece),
                 own=row.writes_own(kept, piece),
+                last=kept.used()["tries"] >= kept.body["limits"]["tries_max"],
             )
             if isinstance(found, Said):
                 seen.why = found

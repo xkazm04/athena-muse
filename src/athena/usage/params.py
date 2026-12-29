@@ -135,7 +135,7 @@ CATALOGUE: tuple[Param, ...] = (
     Param("run_sent_back", "Another reader sends an agent's work back at most", "number", 1.0, 0, 3, "times"),
     # Swarms (docs/concepts/swarms). The defaults are guesses until a real swarm was measured.
     Param("swarm_workers", "Agents of a swarm at once on this computer", "number", 3.0, 1, 8, "agents"),
-    Param("swarm_tests_apart", "Another agent writes a swarm's tests before the work", "flag", True),
+    Param("swarm_tests_apart", "Another agent writes a swarm's tests before the work", "flag", False),
     Param("swarm_tries", "Try one piece of a swarm this often, at most", "number", 3.0, 1, 8, "tries"),
     Param("swarm_attempts_max", "Agents that may try one piece at once", "number", 3.0, 1, 4, "agents"),
     Param("swarm_tokens_max", "One swarm may use at most", "number", 20.0, 1, 500, "million tokens"),

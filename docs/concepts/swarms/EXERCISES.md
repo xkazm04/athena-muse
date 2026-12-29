@@ -64,3 +64,46 @@ cores alone 20 and 48, 645, 1,814 ms; both 17 and 47, 763, 4,586 ms.
   now and then held one start for seconds. It was built, measured and taken out again.
 - **More than three to five at once bring nothing here** while they all check: the work done no longer grows, and at eight
   it falls. Memory was never the limit: 31 GB stayed free.
+
+## 2. Size of a piece: the same goal, one agent and swarms
+
+Night to 29 December. The goal: a game's own design rules, checked over all its records (a pure checker, storage, routes, agent
+tools, pages; about 1,500 lines in 25 files). 40 hidden tests; 6 probes written after reading the first result.
+
+| Who | Time | Tokens | Hidden | Probes | Beside it |
+|---|---|---|---|---|---|
+| **One agent** | **41 min** | **11.4 M** | 40 of 40 | 5 of 6 | a check of circles that never ended |
+| One agent, read by another, sent back once | + 30 min | + 9.5 M | 40 of 40 | **6 of 6** | the fault mended in a way of its own |
+| Swarm, tests written by others | 182 min | 43.0 M | 40 of 40 | 5 of 6 | the same endless check; 534 files of Node's cache; one test of Poof's own red |
+| Swarm, each part with its own tests | 130 min | 28.4 M | 40 of 40 | 6 of 6 | **no pages:** built once for 13.3 M, sent back when no try was left, and dropped |
+
+- **The parts were a row.** Core, storage, routes, tools and pages each need the one before. The planner called them parts, and they
+  were agents one after the other, each reading the project anew.
+- **Tests by others cost more than the work.** 14 of the first 18 million tokens. Everything waits for them, and the reader sent each back.
+- **A reader is worth its price; one round of it.** 56,000 tokens found the endless check in four of four readings, which 40 hidden tests
+  had missed. Asked again it finds something again, rarer each time: it never says that it is done.
+- **The swarm had the reader too, and kept the fault.** It said so on the card as an open objection.
+
+What was built from it: the reader for ordinary runs ([ADR 0190](../../adr/0190-work-is-read-before-it-is-signed.md)); tests by who builds (`swarm_tests_apart`); work
+goes in at once and is mended beside what follows, and is not lost with the last try; a program's cache is no part of any work. Who builds writes the tests is
+the default now.
+
+## 3. A goal too large for one
+
+The game net: what a change affects, what may be out of date, what an agent needs to know for a task. 63 files, some 1,500 lines, 23 hidden tests.
+
+| Who | Time | Tokens | Hidden | Beside it |
+|---|---|---|---|---|
+| **One agent** | **44 min** | 24.5 M | 23 of 23 | 13 remarks of a reader, most of them right |
+| The same, read and sent back once | + 20 min | + 5.0 M | 23 of 23 | all of Poof's tests pass |
+| Swarm, each part with its own tests | stopped after 32 min | 5.3 M | | one part of six was in, and a mend of it |
+
+**It was not too large.** One agent held it. The swarm's plan was a row of five with two at its end, so it was stopped when it had shown
+that. What it did show: a mend beside the next part works. The remarks were done while the second part was being built, and nothing waited.
+
+**Two more plans were drawn for the largest goal there was** (*what carries over to part two*), and not run: six parts, five of them in a
+row, both times. Layers of one feature are always a row. So Athena now says it from the plan's shape
+(`plan.one_would_do`), before anybody signs.
+
+**What follows for exercise 5.** The largest goal is work for one agent. What is left to try for a swarm is several goals that do not
+touch: four pages, each with its own folder, on a ground that was laid first.

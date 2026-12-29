@@ -60,7 +60,7 @@ tests as they were written, do they pass on the joined tree, and what does a rea
 change. Tests of a piece must load and fail first. Of several good attempts a reader picks one, shown in an order
 by chance.
 
-**Who writes the tests.** With `swarm_tests_apart` (on) another agent writes a piece's tests before it is built. Off, each
+**Who writes the tests.** With `swarm_tests_apart` (off, since tests by others took more tokens than the work and found no more, [measured](../concepts/swarms/EXERCISES.md)) another agent writes a piece's tests before it is built. Else each
 piece is a build whose agent writes its tests with it: it must bring a test file, its tests run on the joined tree and with
 all that comes after, and the reader is told whose they are. Such a piece is never sent back by the reader: it goes in, what
 follows starts at once, and a piece of its own mends what was found (`row.mend_work`, once). A mend that does not come is

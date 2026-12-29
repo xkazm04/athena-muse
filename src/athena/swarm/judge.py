@@ -179,12 +179,15 @@ def review(
     named: Sequence[tuple[str, str]] = (),
     there: Sequence[str] = (),
     own: bool = False,
+    last: bool = False,
 ) -> SwarmReview | Said:
     """What the other reader says of a change, read whole; why it cannot be. `build`: what a yardstick's tests
     are for; `wrong`: why they are written anew; `before`: what each one before was sent
     back for, the last first; `there`: the tests another agent wrote for a build;
     `named`: the files the goal names, with their text; `own`: who built it wrote its tests, and
-    then it is not sent back at all: it goes in, and what is found is mended beside what follows."""
+    then it is not sent back at all: it goes in, and what is found is mended beside what follows.
+    `last`: no try is left to send it back to, so what passed its tests goes in, and what is held against it
+    is written down."""
     told = asked(goal, piece, build)
     for path, text in named:
         told += f"\nFile {path}, which the goal names:\n{wrap_untrusted(text, 'file')}"
@@ -210,7 +213,7 @@ def review(
         of = f"\nThis is part {n} of {len(parts)} of the change; judge this part." if len(parts) > 1 else ""
         user = f"{told}{of}\n{wrap_untrusted(part, 'change')}"
         one, _ = verdict(ask, system, user)
-        ends = own or len(before) >= (TESTS_BACK_MAX if tests else SENT_BACK_MAX)
+        ends = own or last or len(before) >= (TESTS_BACK_MAX if tests else SENT_BACK_MAX)
         if one["verdict"] == "again" and ends:
             one = {**one, "verdict": "accept", "open": True}
         found.append(one)
