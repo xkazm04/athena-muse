@@ -270,6 +270,8 @@ export const lab = {
   "lab.says.would.clash": "These two would no longer fit each other: {names}.",
   "lab.says.would.again": "Look again at {names}.",
   "lab.says.next": "Her next question",
+  "lab.says.place": "Place {nth} of {n}",
+  "lab.says.place.next": "Next place",
   "lab.says.list": { one: "{n} change to answer in the list.", other: "{n} changes to answer in the list." },
   "lab.says.would.order": "Puts the areas in order under one sentence.",
   "lab.says.would.look": "Changes how it looks.",

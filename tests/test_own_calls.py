@@ -260,3 +260,59 @@ def test_a_habit_is_not_told_the_evening_before_and_the_rare_thing_stands_first(
     # what she only had in mind stands behind all of it
     drafts = {"exam:a": ["on"]}
     assert [c.of for c in calls(set_, some, DAY, ("me",), "", drafts)][-1] == "exam:a"
+
+
+def test_a_habit_she_drafted_is_quiet_after_three_turns_nobody_touched() -> None:
+    walks = own(kind("walk", field("often", "rhythm", last="done"), field("done", "day")))
+    one = rec("walk:a", written="2027-01-04", often="mon")  # a Monday
+
+    def said(record: dict[str, Any], *fields: str, began: str = "") -> list[str]:
+        """The Mondays of six weeks on which it calls, in January and February."""
+        drafts = {"walk:a": fields}
+        days = ("2027-01-11", "2027-01-18", "2027-01-25", "2027-02-01", "2027-02-08", "2027-02-15")
+        found = {d: calls(walks, [record], d, ("me",), began, drafts) for d in days}
+        return [d[5:] for d, cs in found.items() if any(c.how == "today" for c in cs)]
+
+    assert said(one, "often") == ["01-11", "01-18", "01-25"]
+    assert len(said(one)) == 6  # theirs goes on
+    assert said({**one, "often": "every day"}, "often") == []
+    # it counts from the day there was a page to see it on
+    assert said(one, "often", began="2027-01-20")[-1] == "02-08"
+    fortnight = {**one, "often": "every 2 weeks", "done": "2027-01-04"}
+    assert said(fortnight, "often") == ["01-18", "02-01", "02-15"]
+
+
+def test_the_set_says_which_yes_means_done() -> None:
+    fields = (field("due", "day"), field("spare", "yes_no"), field("paid", "yes_no"), field("on", "day"))
+    one = rec("task:a", due=DAY, spare=True, source={"from": "person", "day": "2027-01-02"})
+    silent = own(kind("task", *fields))
+    paid = own(kind("task", *fields, done="paid"))
+    noted = own(kind("task", *fields, done="on"))
+    was = [{"day": "2027-01-02", "turn": 1, "fields": {"due": DAY}}]
+    today = {**one, "source": {"from": "person", "day": DAY}, "was": was}
+    assert told(silent, today) == {}  # any yes of today may be its answer
+    assert told(paid, today) == {"task:a": "today"}  # that it is a spare one says nothing of the bill
+    assert told(paid, {**one, "paid": True}) == told(noted, {**one, "on": DAY}) == {}
+    # what is not done stays open behind its day, without a list that says so
+    assert told(silent, one, day="2027-01-20") == {}
+    assert told(paid, one, day="2027-01-20") == {"task:a": "late"}
+    assert told(noted, {**one, "on": "2027-01-15"}, day="2027-01-20") == {}
+    assert _answers(silent, one) == []
+    assert _answers(paid, one) == [("done", "paid", True)]
+    assert _answers(noted, one) == [("done", "on", DAY)]
+    # what comes again is not over with one day: its rhythm says when it was done
+    often = field("often", "rhythm", last="on")
+    walk = own(kind("walk", often, field("on", "day"), done="on"))
+    assert told(walk, rec("walk:dog", often="mon", on="2027-01-04")) == {"walk:dog": "today"}
+
+
+def test_what_is_counted_from_a_day_calls_though_nobody_can_note_it() -> None:
+    often = field("often", "rhythm", begins="first")
+    bins = own(kind("bin", often, field("first", "day")))
+    paper = rec("bin:paper", often="every 4 weeks", first="2027-01-12")
+    assert told(bins, paper) == {"bin:paper": "tomorrow"}
+    assert told(bins, paper, day=NEXT) == {"bin:paper": "today"}
+    assert told(bins, paper, day="2027-01-13") == {}  # it was collected, or not: nobody is told off
+    assert told(bins, paper, day="2027-02-09") == {"bin:paper": "today"}
+    assert told(bins, rec("bin:rest", often="tue", first="2027-01-12"), day=NEXT) == {}  # a timetable
+    assert told(bins, rec("bin:glass", often="every 6 weeks"), day=NEXT) == {}  # no day, no guess

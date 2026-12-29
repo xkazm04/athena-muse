@@ -47,9 +47,18 @@ export type Heard =
   | { type: "quiet"; id: number; busy: boolean; held: boolean }
   /** What was laid in last: whether it is in this view, whether it can be seen there, and one record of it. */
   | { type: "lit"; id: number; here: boolean; seen: boolean; of: string }
+  /** The answer to `there`: of each record the window named whether it can be seen, and whether no words stand in that place. */
+  | { type: "there"; id: number; seen: boolean[]; clear: boolean }
   | { type: "tried"; id: number; said: Record<string, unknown> };
 
 export type What = "waiting" | "kept" | "copied" | "sent" | "not_sent";
+
+export interface Place {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
 
 /** What goes in. */
 export type Told =
@@ -64,6 +73,8 @@ export type Told =
   | { type: "quiet" }
   /** Bring what was laid in last into the first `until` px, where nothing of the window lies over it. */
   | { type: "sight"; until: number }
+  /** Which of these records can be seen without scrolling, and whether the place `at`, in the page's px, has no words of it. */
+  | { type: "there"; of: string[]; at: Place }
   | { type: "yours"; yours: boolean }
   | ({ type: "try"; what: string } & Record<string, unknown>);
 
@@ -166,6 +177,8 @@ export function read(m: unknown): Heard | null {
       return { type: "quiet", id, busy: m.busy !== false, held: m.held !== false };
     case "lit":
       return { type: "lit", id, here: m.here === true, seen: m.seen === true, of: REF.test(String(m.of)) ? String(m.of) : "" };
+    case "there":
+      return { type: "there", id, seen: list(m.seen, 200).map((s) => s === true), clear: m.clear === true };
     case "tried":
       return { type: "tried", id, said: m };
     default:

@@ -34,16 +34,29 @@ export interface FoldedProps {
   id: string;
   word: string;
   step?: string;
-  /** Another one has the place just now: this one unfolds after it. */
+  /** Another one has the place just now, or it is not known yet whether it has to: this one unfolds after it. */
   waits?: boolean;
   onFold?: () => void;
+  /** Filled while it stands: the place it takes when it is unfolded. */
+  place?: { current: (() => DOMRect) | null };
   children: ReactNode;
 }
 
-export const Folded: FC<FoldedProps> = ({ id, word, step, waits, onFold, children }) => {
-  const [open, setOpen] = useState(() => !waits && !wasUnfolded(id)), box = useRef<HTMLDivElement>(null), says = useId();
+export const Folded: FC<FoldedProps> = ({ id, word, step, waits, onFold, place, children }) => {
+  const [open, setOpen] = useState(() => !waits && !wasUnfolded(id)), box = useRef<HTMLDivElement>(null), under = useRef<HTMLDivElement>(null), says = useId();
   const folded = useRef(onFold);
   folded.current = onFold;
+  useEffect(() => {
+    if (!place) return;
+    place.current = () => {
+      const it = under.current!, was = it.hidden;
+      it.hidden = false; // measured and put back before anything is painted
+      const at = it.getBoundingClientRect();
+      it.hidden = was;
+      return at;
+    };
+    return () => void (place.current = null);
+  }, [place]);
   useEffect(() => {
     if (waits || wasUnfolded(id)) return;
     setOpen(true);
@@ -68,7 +81,7 @@ export const Folded: FC<FoldedProps> = ({ id, word, step, waits, onFold, childre
   return (
     <div ref={box} className="lm-making-over" data-step={step}>
       <button type="button" aria-expanded={open} aria-controls={says} onClick={() => setOpen(!open)}>{word}</button>
-      <div id={says} hidden={!open}>{children}</div>
+      <div ref={under} id={says} hidden={!open}>{children}</div>
     </div>
   );
 };

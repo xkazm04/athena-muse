@@ -13,6 +13,8 @@
   const dataOf = un(Object.getOwnPropertyDescriptor(MessageEvent.prototype, "data").get), portsOf = un(Object.getOwnPropertyDescriptor(MessageEvent.prototype, "ports").get);
   const PromiseOf = Promise, resolveLater = un(Promise.prototype.then), rules = window.athenaRules;
   delete window.athenaRules;
+  const sayer = window.athenaSpoken;
+  delete window.athenaSpoken;
   const pen = window.athenaPen;
   delete window.athenaPen;
   const seat = document.getElementById("athena-boot"), boot = parse(seat.textContent);
@@ -154,7 +156,7 @@
       const touched = new Set([...Object.keys(op.fields ?? {}), ...(op.empty ?? []), ...(op.do === "keep" && !op.only ? old?.guessed ?? [] : [])]), guessed = (old?.guessed ?? []).filter((f) => !touched.has(f)); // a press takes only its own fields out of what is guessed
       const was = op.do === "keep" ? old?.was : old ? [...(old.was ?? []), { day: old.changed, turn: old.turn, fields: old.fields }].slice(-40) : op.was ? [{ day: today, turn, fields: op.was }] : undefined;
       const row = { kind: op.kind, key: op.key, fields, source: old?.source ?? { origin: "person", day: today }, changed: op.do === "keep" ? old.changed : today, turn: op.do === "keep" ? old.turn : turn };
-      if (old?.sources) row.sources = old.sources; if (old?.asked) row.asked = old.asked; if (guessed.length) row.guessed = guessed; if (was?.length) row.was = was;
+      if (old?.sources || (old && op.do !== "keep")) row.sources = { ...old.sources, ...(op.do === "keep" ? {} : Object.fromEntries(Object.keys(op.fields ?? {}).map((f) => [f, { origin: "person", day: today }]))) }; if (old?.asked) row.asked = old.asked; if (guessed.length) row.guessed = guessed; if (was?.length) row.was = was;
       out.set(id, row);
     }
     return out;
@@ -168,11 +170,14 @@
   const sight = {}, seen = (kind) => (sight[kind] ??= new Set([...(promise?.reads?.[kind] ?? KINDS[kind].fields.map((f) => f.key)), ...(promise?.changes?.[kind] ?? []), KINDS[kind].title]));
   const WHO = { person: "fromYou", model: "fromDraft", file: "fromFile" };
   const said = (s) => ({ ...s, from: mark(WHO[s.origin.split(":")[0]] ?? "fromElse") });
+  /** The days in a record that only she had in mind and that went by: field -> the day. The page is not given them as its days, or it says "was due" over a day nobody gave. */
+  const ideasOf = (r) => { if (!r?.guessed?.length || !KINDS[r.kind]) return {}; const x = rules.ofRow(r); return Object.fromEntries(KINDS[r.kind].fields.filter((f) => f.type === "day" && r.fields[f.key] < today && rules.idea(x, f.key)).map((f) => [f.key, r.fields[f.key]])); };
   const shownAs = (r) => {
-    const may = r.kind === "value" ? null : seen(r.kind), out = {};
-    for (const [k, v] of Object.entries(r.fields)) if (!may || may.has(k)) out[k] = copy(v);
+    const may = r.kind === "value" ? null : seen(r.kind), out = {}, ideas = ideasOf(r);
+    for (const [k, v] of Object.entries(r.fields)) if ((!may || may.has(k)) && !(k in ideas)) out[k] = copy(v);
     out.kind = r.kind; out.key = r.key; out.source = said(r.source); out.changed = r.changed;
-    const guessed = (r.guessed ?? []).filter((f) => !may || may.has(f)); if (guessed.length) out.assumed = guessed;
+    const guessed = (r.guessed ?? []).filter((f) => (!may || may.has(f)) && !(f in ideas)); if (guessed.length) out.assumed = guessed;
+    const had = Object.entries(ideas).filter(([f]) => may.has(f)); if (had.length) out.source.ideas = Object.fromEntries(had.map(([f, d]) => [f, { day: d, words: mark("idea", { day: dated(d) }) }]));
     if (r.sources) out.sources = Object.fromEntries(Object.entries(r.sources).map(([k, s]) => [k, said(s)]));
     if (r.was) out.was = copy(r.was);
     return out;
@@ -238,13 +243,20 @@
     if (!there) may(kind, "+");
     // a day set by hand for a thing that was done once opens it again
     const f = KINDS[kind].fields.find((x) => x.type === "rhythm"), old = rows.get(idOf(kind, k))?.fields ?? {}, more = { ...fields };
+    // a form that gives every field gives an empty day where hers went by: nobody emptied it
+    for (const d of Object.keys(ideasOf(rows.get(idOf(kind, k))))) if (d in more && (more[d] === null || more[d] === "")) delete more[d];
     if (f && there && f.next && more[f.next] && more[f.next] !== old[f.next] && f.last && !(f.last in more) && (!old[f.key] || old[f.key] === "once") && old[f.last]) more[f.last] = null;
     write1(kind, k, more, there ? undefined : was, !there);
     return given ? k : shownAs(rows.get(idOf(kind, k)));
   };
   const write1 = (kind, key, fields, was, fresh = false) => change({ do: "put", kind, key, ...clean(kind, fields, fresh || !!act?.ops.some((o) => o.fresh && o.kind === kind && o.key === key)), ...(was && typeof was === "object" ? { was: copy(was) } : {}), ...(fresh ? { fresh } : {}) });
   const oneValue = (key) => { known(VALUES, key, "value"); if (promise && !(promise.changes.value ?? []).includes(key)) throw new Error(`athena: this page does not say that it changes the value "${key}"`); };
-  const keepOne = (kind, key) => { if (kind !== "value") known(KINDS, kind, "kind"); const r = rows.get(idOf(kind, key)); if (!r?.guessed?.length) return; change({ do: "keep", kind, key: String(key), fields: Object.fromEntries(r.guessed.map((f) => [f, r.fields[f]]).filter(([, v]) => v !== undefined)) }); };
+  /** "Yes, that is right" is said of what stood there: a day of hers that went by was not shown, and stays hers. `only`: that field alone. */
+  const keepOne = (kind, key, only) => {
+    if (kind !== "value") known(KINDS, kind, "kind");
+    const r = rows.get(idOf(kind, key)), ideas = ideasOf(r), all = (r?.guessed ?? []).filter((f) => (only ? f === only : !(f in ideas)) && r.fields[f] !== undefined); if (!all.length) return;
+    change({ do: "keep", kind, key: String(key), fields: Object.fromEntries(all.map((f) => [f, r.fields[f]])), ...(only || Object.keys(ideas).length ? { only: true } : {}) });
+  };
   const removeOne = (kind, key) => { known(KINDS, kind, "kind"); may(kind, "-"); const id = idOf(kind, key); if (rows.has(id)) change({ do: "remove", kind, key: String(key) }); };
 
   // ---- what comes back --------------------------------------------------------------------------------------------
@@ -264,6 +276,17 @@
       if (over > 0) for (let p = e.parentElement; p; p = p.parentElement) { const was = p.scrollTop; p.scrollTop += over; if (p.scrollTop !== was) break; }
     }
     send("lit", { here: all.length > 0, seen: all.some(seen), of: mine.find((id) => rows.has(id)) ?? "" });
+  };
+  /** Which of the records the window names can be seen now without scrolling, and whether any words of the page stand in that
+   *  place. Yes or no for what the window named: it learns nothing else of the page. */
+  const thereNow = (of, at) => {
+    const seen = (e) => { if (!e.checkVisibility()) return false; const r = e.getBoundingClientRect(), y = r.top + Math.min(r.height, 80) / 2, x = r.left + Math.min(r.width, 80) / 2; return r.height > 0 && y > 0 && y < innerHeight && x > 0 && x < innerWidth && e.contains(document.elementFromPoint(x, y)); };
+    const words = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), range = document.createRange(); let clear = true;
+    for (let n = words.nextNode(); n && clear; n = words.nextNode()) {
+      if (!n.data.trim() || !n.parentElement?.checkVisibility({ visibilityProperty: true })) continue;
+      range.selectNodeContents(n); clear = ![...range.getClientRects()].some((r) => r.left < at.right && r.right > at.left && r.top < at.bottom && r.bottom > at.top);
+    }
+    send("there", { seen: of.map((id) => [...document.querySelectorAll(`[data-record="${CSS.escape(id)}"],[data-opens="${CSS.escape(`record:${id}`)}"]`)].some(seen)), clear });
   };
   addEventListener("focusout", () => later(() => { if (!typing()) carry(); }, 60));
   const answers = new Map();
@@ -285,6 +308,7 @@
     case "back": stepBack(); return;
     case "quiet": send("quiet", { busy: busy(), held: busy(false) }); return;
     case "sight": if (lit.size) frame(() => inSight(+m.until || innerHeight)); return;
+    case "there": { const of = (m.of ?? []).map(String), at = m.at ?? {}; frame(() => thereNow(of, at)); return; }
     case "try": trying?.(m);
   } };
   // Another version may take this page's place only while nobody is at it: no press just now, no words that are not given
@@ -312,13 +336,14 @@
 
   // ---- words -------------------------------------------------------------------------------------------------------
   // The window sends them in the page's language (`frame.page.*` of its catalog); these are the same, for a page alone.
-  const MARKS = { drafted: "Drafted by Athena", rests: "Rests on {n} drafted by Athena", fromYou: "you", fromDraft: "drafted by Athena", fromFile: "a file you brought", fromElse: "another app", open: "no day yet", away: "paused", done: "done {day}", over: "ended {day}", late: "due {day}, not noted yet", lateLong: "due since {day}, nothing noted", instead: "{day} instead of {other}, this once", doneNext: "done today, next {day}", doneToday: "done today", none: "there is none", which: "Which day is meant?", number: "Which number is meant?", time: "What time is meant?", pick: "Pick a day", prev: "The month before", next: "The next month", dayField: "A day, for example {day}", back: "Back", print: "Print", copy: "Copy", save: "Save", nothing: "Nothing leaves by itself.", now: "It says now: {day}", overview: "Overview", places: "Places", asks: "Write down whatever comes to mind…", write: "Write it down", writer: "Written by", noted: "A note", yes: "yes", no: "no", isNew: "new", isGone: "{what} was taken out", nowIs: "{what}: {value}", empty: "empty", kept: "Must not know of this: {what}", keptUntil: "Must not know of this until {day}: {what}" };
+  const MARKS = { drafted: "Drafted by Athena", rests: "Rests on {n} drafted by Athena", fromYou: "you", fromDraft: "drafted by Athena", fromFile: "a file you brought", fromElse: "another app", open: "no day yet", idea: "I had {day} in mind", takeDay: "Keep that day", away: "paused", done: "done {day}", over: "ended {day}", late: "due {day}, not noted yet", lateLong: "due since {day}, nothing noted", instead: "{day} instead of {other}, this once", doneNext: "done today, next {day}", doneToday: "done today", none: "there is none", which: "Which day is meant?", number: "Which number is meant?", time: "What time is meant?", pick: "Pick a day", prev: "The month before", next: "The next month", dayField: "A day, for example {day}", back: "Back", print: "Print", copy: "Copy", save: "Save", nothing: "Nothing leaves by itself.", now: "It says now: {day}", overview: "Overview", places: "Places", asks: "Write down whatever comes to mind…", write: "Write it down", writer: "Written by", noted: "A note", yes: "yes", no: "no", isNew: "new", isGone: "{what} was taken out", nowIs: "{what}: {value}", empty: "empty", kept: "Must not know of this: {what}", keptUntil: "Must not know of this until {day}: {what}" };
   function mark(key, vars = {}) { return String(boot.marks?.[key] ?? MARKS[key] ?? key).replace(/\{(\w+)\}/g, (_, v) => String(vars[v] ?? "")); }
   const tag = language === "ar" ? "ar-u-ca-gregory-nu-latn" : language === "en" ? "en-GB" : language;
   const stamp = (d) => Date.parse(`${d}T00:00:00Z`), iso = (n) => new Date(n).toISOString().slice(0, 10), plus = (d, n) => iso(stamp(d) + n * 864e5);
   const dated = (d) => new Intl.DateTimeFormat(tag, { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(stamp(d)).replace(language === "en" ? "," : "\0", "");
   const near = (d) => { const n = Math.round((stamp(d) - stamp(today)) / 864e5); return Math.abs(n) < 2 ? new Intl.RelativeTimeFormat(tag, { numeric: "auto" }).format(n, "day") : dated(d); };
   const standing = (s) => {
+    if (s.idea) return mark("idea", { day: dated(s.idea) });
     if (s.state === "late") return mark(s.missed > 1 ? "lateLong" : "late", { day: dated(s.since) });
     if (s.state === "done") return mark("done", { day: near(s.on ?? today) });
     if (s.state === "over") return mark("over", { day: near(s.day ?? today) });
@@ -328,7 +353,16 @@
   };
   const number = (v) => (typeof v === "number" ? new Intl.NumberFormat(tag, { maximumFractionDigits: 2 }).format(v) : /^\d{4}-\d\d-\d\d$/.test(String(v)) ? near(v) : String(v));
   /** The sentence for what a figure is now: "one short", never "room for -1 more". */
-  const inWords = (states, value) => { if (!states) return undefined; const s = value === undefined ? states.unknown : value === 0 ? states.zero ?? states.known : typeof value === "number" && value < 0 ? states.under ?? states.known : states.known; return s?.replaceAll("{n}", number(typeof value === "number" && value < 0 && states.under ? -value : value ?? "")); };
+  const inWords = (states, value, shown = { text: number }) => { if (!states) return undefined; const s = value === undefined ? states.unknown : value === 0 ? states.zero ?? states.known : typeof value === "number" && value < 0 ? states.under ?? states.known : states.known; return s && sayer.put(s, "n", shown.text(typeof value === "number" && value < 0 && states.under ? -value : value ?? ""), !!shown.about, set.language); };
+  /** A figure as it is said: what comes out of a division as "13" or "about 14", with the exact number behind it (`spoken.js`). */
+  const LOOSE = new Set(set.figures.filter((f) => sayer.loose(set, f.key)).map((f) => f.key));
+  const saidOf = (key, v, over) => {
+    if (typeof v !== "number" || !LOOSE.has(key)) return { text: number };
+    const held = Object.fromEntries(set.values.map((x) => [x.key, over.rows.get(idOf("value", x.key))?.fields.value])), others = Object.fromEntries(set.figures.map((f) => [f.key, over.now.get(f.key)?.value]));
+    const as = sayer.said(set, key, held, { ...others, [key]: v }); if (!as) return { text: number };
+    const { n: said, digits, about } = as;
+    return { about, n: said, exact: said === v ? "" : number(v), text: (n) => new Intl.NumberFormat(tag, { maximumFractionDigits: Math.max(digits, 2) }).format(n === v ? said : -said) };
+  };
 
   // ---- elements ------------------------------------------------------------------------------------------------------
   // The browser's own append writes nothing as the word "null", and a list as "[object ...]". Here they are left out and opened.
@@ -506,7 +540,9 @@
   // ---- what Athena says, and what is assumed -----------------------------------------------------------------------------
   let spoken = boot.words ?? [];
   /** Her sentence with its numbers in; one whose number is not known today is not said. */
-  const filled = (text) => { let whole = true; const out = text.replace(/\{([^{}]+)\}/g, (_, id) => { const v = now.get(id)?.value; if (v === undefined) whole = false; return v === undefined ? "" : number(v); }); return whole ? out : ""; };
+  const filled = (text) => { let whole = true; const out = text.replace(/\{([^{}]+)\}/g, (_, id) => { const v = now.get(id)?.value; if (v === undefined) whole = false; return v === undefined || LOOSE.has(id.split(":")[0]) ? `{${id}}` : number(v); }); return whole ? [...new Set([...out.matchAll(/\{([^{}]+)\}/g)].map((m) => m[1]))].reduce((s, id) => { const v = now.get(id).value, as = saidOf(id.split(":")[0], v, { rows, now }); return sayer.put(s, id, as.text(v), !!as.about, set.language); }, out) : ""; };
+  /** The exact number stands behind one that is said with fewer digits. */
+  const exactOf = (id) => { const v = now.get(id)?.value; return saidOf(id.split(":")[0], v, { rows, now }).exact ?? ""; };
   const marked = (e, on, words) => {
     if (on !== e.hasAttribute("data-assumed")) e.toggleAttribute("data-assumed", on);
     if (on && !e.title) { e.title = words; e.dataset.told = ""; } else if (!on && "told" in e.dataset) { e.removeAttribute("title"); delete e.dataset.told; }
@@ -518,7 +554,9 @@
       e.dataset.now = key; e.replaceChildren(...l.map((w) => el("p", { "data-said": "" }, w))); e.hidden = !l.length;
     }
     for (const e of document.querySelectorAll("[data-record]")) { const id = e.dataset.record, on = lit.has(id); if (on !== e.hasAttribute("data-carried")) e.toggleAttribute("data-carried", on); marked(e, !!rows.get(id)?.guessed?.length, mark("drafted")); }
-    for (const e of document.querySelectorAll("[data-figure]")) { const n = now.get(e.dataset.figure)?.assumed ?? 0; marked(e, n > 0, mark("rests", { n })); }
+    for (const e of document.querySelectorAll("[data-figure]")) { const n = now.get(e.dataset.figure)?.assumed ?? 0; const words = [exactOf(e.dataset.figure), n ? mark("rests", { n }) : ""].filter(Boolean).join(". ");
+      if ("told" in e.dataset && e.title !== words) { e.removeAttribute("title"); delete e.dataset.told; }
+      marked(e, n > 0, words); if (!n && words && !e.title) { e.title = words; e.dataset.told = ""; } }
     underline(); keepPlace();
   };
   // A draft has a dotted line under the very words that were drafted. They are lit, not wrapped: the page's own elements stay as she
@@ -690,9 +728,12 @@
     const part = (name, all) => all.length > 0 && el("section", { class: "section" }, el("h2", name), all.map(row));
     const links = spec.fields.filter((f) => f.kind && KINDS[f.kind] && sees.has(f.key)), to = (f, x) => given([x.fields[f.key]]).map((k) => rows.get(idOf(f.kind, k)) ?? [...rows.values()].find((y) => y.kind === f.kind && y.fields[KINDS[f.kind].title] === k)).filter(Boolean);
     const back_ = Object.values(KINDS).flatMap((k) => k.fields.filter((f) => f.kind === kind && seen(k.key).has(f.key)).map((f) => part(`${k.name} · ${f.label ?? f.key}`, [...rows.values()].filter((x) => x.kind === k.key && x !== r && to(f, x).includes(r)))));
+    const ideas = ideasOf(r), changes = (f) => !promise || (promise.changes[kind] ?? []).includes(f.key);
+    /** A day of hers that went by: they take it over, or give another one. */
+    const idea = (f) => [el("span", { class: "a-idea" }, mark("idea", { day: dated(ideas[f.key]) })), el("span", { class: "a-days" }, el("button", { type: "button", onclick: () => api.act(`${f.label ?? f.key}: ${longDay(ideas[f.key])}`, () => keepOne(kind, key, f.key)) }, mark("takeDay")), changes(f) && dayField({ id: `idea-${kind}-${key}-${f.key}`, label: f.label ?? f.key, onchange: (d) => { if (d) api.put(kind, key, { [f.key]: d }); } }))];
     const held = spec.fields.filter((f) => sees.has(f.key) && f.key !== spec.title && !(links.includes(f) && to(f, r).length) && plainly(f, r.fields[f.key]) !== "");
     return el("article", { class: "a-plain" }, el("header", { class: "title" }, el("div", el("h1", { "data-record": idOf(kind, key) }, titleOf(r)), el("p", spec.name))), keptFrom().filter((k) => k.kind === kind && k.key === key).map((k) => el("p", { class: "a-secret", role: "note" }, mark(k.until ? "keptUntil" : "kept", { what: k.what, day: k.until ? longDay(k.until) : "" }))),
-      el("div", { class: "a-parts" }, held.length > 0 && el("dl", { "data-record": idOf(kind, key) }, held.map((f) => el("div", el("dt", f.label ?? f.key), el("dd", { dir: "auto" }, f.type === "rhythm" ? `${text(r.fields[f.key])} · ${standing(rules.stands(f, rules.ofRow(r), today))}` : plainly(f, r.fields[f.key]))))), el("div", links.map((f) => part(f.label ?? f.key, to(f, r))), back_)));
+      el("div", { class: "a-parts" }, held.length > 0 && el("dl", { "data-record": idOf(kind, key) }, held.map((f) => el("div", el("dt", f.label ?? f.key), el("dd", { dir: "auto" }, f.type === "rhythm" ? `${text(r.fields[f.key])} · ${standing(rules.stands(f, rules.ofRow(r), today))}` : f.key in ideas ? idea(f) : plainly(f, r.fields[f.key]))))), el("div", links.map((f) => part(f.label ?? f.key, to(f, r))), back_)));
   };
   const recordView = (id) => { const [kind, key] = split(text(id)); if (!KINDS[kind] || !rows.has(idOf(kind, key))) return null; const own_ = has(views, "record") ? views.record(kind, key) : null; return own_ instanceof Node ? own_ : plainView(kind, key); };
 
@@ -895,7 +936,7 @@
   const reader = (over) => ({
     value(key) { known(VALUES, key, "value"); return copy(over().rows.get(idOf("value", key))?.fields.value); },
     figure(key, of) {
-      const spec = known(FIGURES, key, "figure"), at = over().now, alone = at.get(key), f = of === undefined || of === null ? alone : at.get(`${key}:${of}`) ?? (alone?.value === undefined ? alone : undefined), words = inWords(spec.states, f?.value);
+      const spec = known(FIGURES, key, "figure"), at = over().now, alone = at.get(key), f = of === undefined || of === null ? alone : at.get(`${key}:${of}`) ?? (alone?.value === undefined ? alone : undefined), words = inWords(spec.states, f?.value, saidOf(key, f?.value, over()));
       return { value: copy(f?.value), says: spec.says, ...(words ? { in_words: words } : {}), ...(f?.told === undefined ? {} : { told: f.told, day: f.day, since: f.since }), missing: f?.missing ?? 0, assumed: f?.assumed ?? 0, why: f ? f.why ?? "" : mark("none"), records: [...(f?.records ?? [])] };
     },
     shown(key, day) { known(LISTS, key, "list"); const { rows, recs } = over(), all = rules.shown(set, recs, today, key, day).map((r) => (typeof r === "string" ? r : shownAs(rows.get(idOf(r.kind, r.key))))), why = rules.unsure(set, recs, today, key, day), words = inWords(LISTS[key].states, why ? undefined : all.length); return Object.defineProperties(all, { drafts: { value: all.filter((r) => r.assumed).length }, ...(words ? { in_words: { value: words } } : {}), ...(why ? { why: { value: why } } : {}) }); },
@@ -1012,5 +1053,5 @@
     },
   };
   Object.defineProperty(window, "athena", { value: Object.freeze(api), writable: false, configurable: false });
-  if (trial) Object.defineProperty(window, "__athenaIn", { value: Object.freeze({ stand: (e) => { stand = e; }, drafted: (e) => drafted_.has(e), rested: () => { last = null; slipped = false; }, send, set, promise, rows: () => rows, recs: () => recs, now: () => now, rules, today: () => today, spare, back: () => back(0), open, up: stepBack, views: () => ({ views: Object.keys(views ?? {}), papers: Object.keys(papers), at: hereNow() }), standing, inWords, number, hear: (f) => { trying = f; } }), configurable: true });
+  if (trial) Object.defineProperty(window, "__athenaIn", { value: Object.freeze({ stand: (e) => { stand = e; }, drafted: (e) => drafted_.has(e), rested: () => { last = null; slipped = false; }, send, set, promise, rows: () => rows, recs: () => recs, now: () => now, rules, today: () => today, spare, back: () => back(0), open, up: stepBack, views: () => ({ views: Object.keys(views ?? {}), papers: Object.keys(papers), at: hereNow() }), standing, inWords: (key, value) => inWords(FIGURES[key]?.states, value, saidOf(key, value, { rows, now })), rounded: (key, value) => saidOf(key, value, { rows, now }).n ?? value, number, hear: (f) => { trying = f; } }), configurable: true });
 })();

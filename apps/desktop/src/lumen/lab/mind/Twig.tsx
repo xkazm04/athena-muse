@@ -2,6 +2,7 @@
 // stands is written by stage.ts, never here.
 
 import { memo, type CSSProperties, type ReactNode } from "react";
+import { hinted } from "./Note";
 import { t } from "../../locale/t";
 import type { WordsSize } from "./arrange";
 import { ABOUT, ASKS, DRAFT, MORE, SMALL, TYPE, spacingOf, wordOf, type Type } from "./size";
@@ -121,7 +122,7 @@ export const Twig = memo(function Twig({ twig, size, letters, flip, there, hidde
         </button>
       )}
       {may && !open && !sign?.part && sign?.how !== "comes" && (kind === "heart" || kind === "area" || kind === "one" || kind === "sub") && (
-        <button type="button" className="lm-mind-more" data-less="" tabIndex={-1} aria-hidden="true" style={{ ...at, top: size.th + (hidden && !forks ? 22 : 8) }} onClick={() => hand.add(id)}>
+        <button type="button" className="lm-mind-more" data-less="" tabIndex={-1} aria-hidden="true" style={{ ...at, top: size.th + (hidden && !forks ? 22 : 8) }} title={hinted(t("lab.mind.add"), "Insert").title} onClick={() => hand.add(id)}>
           {t("lab.mind.add")}
         </button>
       )}

@@ -49,7 +49,10 @@ export interface Act {
   of?: readonly Act[];
   /** It waits for the person's word. */
   first?: boolean;
+  /** The key that does the same on the map: one meets it in the button's hint. */
+  key?: string;
 }
+export const hinted = (word: string, key: string | undefined) => (key ? { title: `${word} (${isolated(key)})`, "aria-keyshortcuts": key } : {});
 /** Why one is here, while one goes through what waits. */
 export interface Stopped {
   head: string;
@@ -144,7 +147,7 @@ export function Note({ name, text, carries, on, by, against = [], acts, onGo, st
       </Rolls>
       <div className="lm-mind-acts" role="group" aria-label={t("lab.map.acts", { name: isolated(name) })}>
         {(list?.of ?? acts).map((a, i) => (
-          <button key={`${i}${a.word}`} type="button" data-first={a.first || undefined} aria-expanded={a.of ? a === list : undefined} onClick={(e) => (e.detail > 1 || !meant(e) ? undefined : a.of ? setList(a) : a.act?.())}>
+          <button key={`${i}${a.word}`} type="button" data-first={a.first || undefined} aria-expanded={a.of ? a === list : undefined} {...hinted(a.word, a.key)} onClick={(e) => (e.detail > 1 || !meant(e) ? undefined : a.of ? setList(a) : a.act?.())}>
             {a.word}
           </button>
         ))}

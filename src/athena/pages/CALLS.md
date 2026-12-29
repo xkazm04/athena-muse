@@ -24,12 +24,14 @@ athena.open("day:2027-01-15"), athena.back()            // what a press on data-
 
 athena.el("button", { class: "x", "data-opens": "day:2027-01-15", style: { "--c": "var(--sky)" }, onclick: f }, "words", [more], maybe && one)
 athena.list("visit", r => ...)     // records: { kind, key, ...its fields, source: { from, day }, changed, assumed?: ["day"] }: assumed names the fields that are drafts of yours
+                                   // a day you drafted yourself that has gone by is not in the record: source.ideas.day.words ("I had 19 Dec in mind") is all you say of it, never "late" or "was due"
 athena.get("visit", key)           // one, or null
 athena.put("visit", key, { who })  // the person's act: adds or changes, at once. null as the key makes a new one and answers its key; "" or null empties a field.
                                    // athena.put([[kind, key, fields], ...]) for several with one undo
 athena.keep("visit", key)          // "yes, that is right": what you drafted there is theirs from now on, unchanged
 athena.remove("visit", key)
 athena.figure("open_nights")       // { value, in_words, says, missing, assumed, why }: worked out by the rule they signed. in_words is its sentence now, or is not there;
+                                   // say a number out of a division by in_words and never by value: 13.57 weeks are said as 13.
                                    // assumed: how many of the records behind it are drafts of yours; say it ("nine, all still to be confirmed").
                                    // value is undefined while something is not known: then say so. A figure for each of several: athena.figure("room", key)
 athena.shown("this_week")          // the records on a signed list, in its order (of a list of days: the days); its .drafts says how many of them are drafts,

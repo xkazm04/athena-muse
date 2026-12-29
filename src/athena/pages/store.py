@@ -6,7 +6,7 @@ import json
 from collections.abc import Sequence
 from typing import TYPE_CHECKING, NamedTuple
 
-from athena import clock
+from athena import called, clock
 from athena.codes import Said, said
 from athena.contracts import (
     OwnFigureValue,
@@ -67,7 +67,8 @@ def view(daemon: Daemon, space_id: str) -> PageView:
     }
     if used:
         out["version"] = used
-        if soon := near.near(own, records, past.day_of(clock.now_iso()), began or ""):
+        today = past.day_of(clock.now_iso())
+        if soon := near.near(own, records, today, began or "", called.them(daemon)):
             out["near"] = soon
     else:
         out["records"] = records

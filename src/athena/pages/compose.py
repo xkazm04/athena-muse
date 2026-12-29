@@ -13,6 +13,7 @@ from importlib import resources
 from typing import Any
 
 from athena.contracts import OwnSet, PagePromise, PageRecord
+from athena.own import uses
 
 #: Sent with every page, whatever is in it. The connection list closes what a content policy does not see: a
 #: name looked up, an early connection, a video call, the frame itself going elsewhere.
@@ -196,7 +197,7 @@ def given(own: OwnSet, promise: PagePromise, records: list[PageRecord]) -> list[
         keep = {spec["title"], *needs[spec["key"]]}
         for field in spec["fields"]:
             if field["key"] in keep and field["type"] == "rhythm":  # it is read with the fields beside it
-                keep |= {str(field[k]) for k in ("last", "next", "until", "paused") if k in field}
+                keep |= {str(field[k]) for k in uses.BESIDE if k in field}  # type: ignore[literal-required]
         if "passed" in spec:
             keep |= {spec["passed"]["day"], spec["passed"]["field"]}
         whole[spec["key"]] = keep
@@ -254,7 +255,17 @@ def page(
         "paper": _part("paper.css"),
     }
     # strict, all of it: otherwise a stack or `caller` hands her code the functions in here
-    ours = "\n".join(('"use strict";', first, _part("rules.js"), _part("pen.js"), _part("bridge.js"), beside))
+    ours = "\n".join(
+        (
+            '"use strict";',
+            first,
+            _part("rules.js"),
+            _part("spoken.js"),
+            _part("pen.js"),
+            _part("bridge.js"),
+            beside,
+        )
+    )
     drawn = drawing_scripts(drawings or {})
     turned = "rtl" if language in ("ar", "fa", "he", "ur") else "ltr"
     light = "light" if look == "light" else "dark"

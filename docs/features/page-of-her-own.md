@@ -96,6 +96,11 @@ text (`LOOK.md`), its sheet (`look.css`), one page with its words as the example
   once, and one Undo takes both. A page that does not open is put away and the words stand in the box again
   (`PageView.back`). A second wish waits until the first is there; a wish while the first draft is still mended goes on
   with that mending. While something on the page looks half done, the box says that the changed page is ready and offers "Show it".
+- **What a wish adds does not push out what was there.** The trial measures the overview at 1440 x 900 and 1280 x 720 (`fits` in
+  `frame/checks.js`): what stands where, and what nobody sees without scrolling. She is given this room with the next sentence, and
+  what a wish pushed below the first view goes back to her like any fault. A page nobody measured yet is not held against a wish.
+- **An answered question leaves the open ones.** The trial tells every value that nobody has told, one at a time, and names a
+  question that stays under the heading of the open ones with its answer beside it (`answered`).
 - What a page gives away (`athena.papers`, `athena.out`, a message kept from its card) becomes a file in the project's own
   `taken` folder (`pages/take.py`): text as `.txt`, a table as `.csv`, days as `.ics`, a paper as an `.html` sheet that prints by
   itself. What is still a draft of hers is marked in the file too. A sheet is built anew from what draws: no code, no address.
@@ -120,9 +125,17 @@ text (`LOOK.md`), its sheet (`look.css`), one page with its words as the example
   page it is a slim line. Over a page of hers it takes no room: one word in the place of "Versions" ("At work", "Ready", "News"; the way to the versions stands in it), which unfolds
   for 14 seconds by itself, once for each thing it says, and by a press.
 - What is due stands in the same corner of every page, worked out by code (`pages/near.py`, `PageView.near`, `Near.tsx`): what is
-  due today and tomorrow, then what was missed and is still open, at most three and the number of the rest. It reads what the person
-  signed: the kinds that ask once their day has passed, what comes again, and lists in the order of a day. A day she only drafted is
-  never called due. What comes every day or every week is never called missed, for its next time takes the place of the last. Once a day it unfolds by itself, before any news of the page, and a row opens its record. An end that was told
+  due today and tomorrow, then what was missed and is still open, at most three and the number of the rest. Which days those are is
+  not decided there: it reads `called.things`, as [Home](home.md#the-days-on-a-projects-page) does, so the two never disagree. The corner has
+  tomorrow all day and what is behind however long ago; Home has tomorrow in the evening and lets go after 28 days. A day she only drafted is told as "My idea for today" and is
+  never due or missed; what another one does is not in it. Over the 105 kept sets on four days (29 December 2026) the corner names
+  369 things, before it read the one rule 115. 36 of those are gone: 20 are turns of somebody else, 5 a timetable nobody ticks, 11 a
+  habit of every few days on the evening before; and 4 days of hers are no longer called missed. A row opens its record.
+- **The corner does not say what the page says.** Before it unfolds by itself (once a day, before any news of the page) the window names the due
+  records and the place the card would take, and the frame answers yes or no: can each be seen without scrolling, and has that place no words
+  (`there`, `bridge.js`). Seen all of them: it stays folded. Words in that place: it stays folded and says how many the page does not show ("Due: 1 more"). A page that does
+  not say within a second, or does not come within 15, hides nothing: the card unfolds. In the window over the six kept scene pages, today, tomorrow and in a week
+  (29 December 2026, 1440x900 and 1280x720): on 7 of 18 days something was due, on 3 of these the page showed all of it, on 4 the word had a number, and on none a card lay over the page. An end that was told
   on an earlier visit is no news again.
 - What the window says over the box stands in one column (`.lm-own__over`): what was done last, then her answer. After a change the page
   brings what was lit into sight above that column (`sight` and `lit` over the line, `bridge.js`); where it cannot be moved up the column
