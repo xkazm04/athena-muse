@@ -6,7 +6,7 @@
 
 import { create } from "zustand";
 import * as api from "../../../lib/api";
-import type { GlobalSpend, LedgerBy, LedgerPage, LedgerPart, Routine, UsageAccount, UsageReading, UsageSetting, UsageView } from "../../../lib/contract";
+import type { GlobalSpend, LedgerBy, LedgerCalled, LedgerPage, LedgerPart, Routine, UsageAccount, UsageReading, UsageSetting, UsageView } from "../../../lib/contract";
 import { DaemonError } from "../../../lib/daemon";
 import { createMirror, type Mirror } from "../../../lib/mirror";
 import { useMain } from "../../../main/store";
@@ -37,12 +37,15 @@ interface Watch extends Parts {
   failed: PartKey[];
   /** By `source|window`; null while it is asked for. */
   readings: Record<string, UsageReading[] | null>;
+  /** When calls were, by how many hours back that was asked; what is not here is not known. */
+  called: Record<number, LedgerCalled[]>;
+  calledFailed: boolean;
   /** Every month in its projects and in its kinds of work; null while they are asked for. */
   parted: Record<LedgerBy, LedgerPart[]> | null;
   partedFailed: boolean;
 }
 
-const NONE: Watch = { usage: null, settings: null, accounts: null, spend: null, ledger: null, routines: null, failed: [], readings: {}, parted: null, partedFailed: false };
+const NONE: Watch = { usage: null, settings: null, accounts: null, spend: null, ledger: null, routines: null, failed: [], readings: {}, called: {}, calledFailed: false, parted: null, partedFailed: false };
 export const useWatch = create<Watch>()(() => ({ ...NONE }));
 
 const READS: { [K in PartKey]: () => Promise<NonNullable<Parts[K]>> } = {
@@ -65,7 +68,10 @@ async function readThese(keys: readonly PartKey[]): Promise<Partial<Watch>> {
 const mirrorOf = (keys: readonly PartKey[]): Mirror =>
   createMirror<Partial<Watch>>({
     read: () => readThese(keys),
-    apply: ({ failed = [], ...got }) => useWatch.setState((s) => ({ ...got, failed: [...s.failed.filter((k) => !keys.includes(k)), ...failed] })),
+    apply: ({ failed = [], ...got }) => {
+      useWatch.setState((s) => ({ ...got, failed: [...s.failed.filter((k) => !keys.includes(k)), ...failed] }));
+      if (got.ledger && shownBack) void loadCalled(shownBack);
+    },
     onFail: () => undefined, // each part says for itself that it failed
     now: () => Date.now(),
     rereadMinMs: 5000,
@@ -144,6 +150,33 @@ export async function loadReadings(source: string, window: string, days: number,
 }
 export const readingsOf = (all: Watch["readings"], source: string | null, window: string | undefined): UsageReading[] | null | undefined => (source && window ? all[keyOf(source, window)] : []);
 
+/** So many hours back the page shows calls now. */
+let shownBack = 0;
+/** How many calls there were in all when each time back was asked for. */
+const calledWith = new Map<number, number>();
+
+/** When every call of the last so many hours was: the rows are only the newest, and may end long before that. Asked for
+ *  again only once there were more calls. */
+export async function loadCalled(hours: number): Promise<void> {
+  const calls = useWatch.getState().ledger?.totals.calls;
+  if (calls === undefined || calledWith.get(hours) === calls) return;
+  calledWith.set(hours, calls);
+  try {
+    const { called = [] } = await api.ledger(1, undefined, undefined, undefined, hours);
+    if (calledWith.get(hours) === calls) useWatch.setState((s) => ({ called: { ...s.called, [hours]: called }, calledFailed: false }));
+  } catch {
+    if (calledWith.get(hours) !== calls) return;
+    calledWith.delete(hours);
+    useWatch.setState({ calledFailed: true });
+  }
+}
+
+/** The calls of the last so many hours are shown from now on, with those that come. */
+export function showCalled(hours: number): void {
+  shownBack = hours;
+  void loadCalled(hours);
+}
+
 /** Asks what every month came to in each project and for each kind of work. */
 export async function loadParted(): Promise<void> {
   const ask = async (by: LedgerBy) => (await api.ledger(1, undefined, MONTHS, by)).by ?? [];
@@ -166,5 +199,7 @@ export function resetWatch(): void {
   first.reset();
   whole.reset();
   askedFor.clear();
+  calledWith.clear();
+  shownBack = 0;
   useWatch.setState({ ...NONE });
 }

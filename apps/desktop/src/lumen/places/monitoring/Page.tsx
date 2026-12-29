@@ -17,11 +17,11 @@ import { t, useLocale } from "../../locale/t";
 import { useFromCorner, useSeated } from "../../proto/Switch";
 import { HillShape, Patterns } from "./Chart";
 import { heightOf } from "./hill";
-import { type Axis, axisOf, BESIDE, highsOf, LEAST, limitFor, marksOf, namedOf, SCALES, type ScaleKey, standAt, TALL, TWO_LINES } from "./lanes";
+import { type Axis, axisOf, BESIDE, highsOf, hoursBack, LEAST, limitFor, marksOf, namedOf, SCALES, type ScaleKey, standAt, TALL, TWO_LINES } from "./lanes";
 import { accountsOf, billOf, type HalfKey, halfOf, idle, lit, monthKey, needs } from "./model";
 import { Door, Foot, type FaceProps, HeadLine, Monitoring, useGoing, useHeight, useWindow, WayMark } from "./parts";
 import { readLane, useSpans } from "./spans";
-import { useWatch } from "./store";
+import { loadCalled, showCalled, useWatch } from "./store";
 import { useViews } from "./view";
 import { billWord, calledOf, figureOf, needWord, shareWord, tellOf, worthWord } from "./words";
 
@@ -73,6 +73,7 @@ function Lanes({ across, atOnce, now, w, h, grown, bottom: foot, mirror }: FaceP
   const [scale, setScale] = useState<ScaleKey>("week");
   const [saying, setSaying] = useState(0);
   const [need, setNeed] = useState<Record<HalfKey, number>>({ plan: 0, key: 0 });
+  useEffect(() => showCalled(hoursBack(scale)), [scale]);
   const halves = useMemo(() => HALVES.map((half) => ({ half, ways: halfOf(across.ways, half, now) })), [across, now]);
   const { bar } = frameOf(h);
   const edge = Math.max(28, w * 0.05);
@@ -95,6 +96,11 @@ function Lanes({ across, atOnce, now, w, h, grown, bottom: foot, mirror }: FaceP
   const long = wide - names - OFF;
   const starts = { plan: edge, key: w - edge - long };
   const going = useGoing();
+  // what a scale shows of the past is asked for while it is being pressed
+  const soon = (next: ScaleKey) => {
+    void loadCalled(hoursBack(next));
+    across.ways.forEach((way) => readLane(way, next));
+  };
 
   return (
     <div className="lm-monitoring__lanes" style={{ "--lm-ly": `${ly}px` } as CSSProperties}>
@@ -106,9 +112,8 @@ function Lanes({ across, atOnce, now, w, h, grown, bottom: foot, mirror }: FaceP
         {going ? <p className="lm-monitoring__goes">{going}</p> : null}
         {none ? null : (
           <div className="lm-monitoring__scale" role="group" aria-label={t("monitoring.scale")}>
-            {/* what a scale shows of the past is asked for while it is being pressed */}
             {SCALES.map((s) => (
-              <button key={s} type="button" className="lm-monitoring__pick" aria-pressed={s === scale} onPointerDown={() => across.ways.forEach((way) => readLane(way, s))} onClick={() => setScale(s)}>
+              <button key={s} type="button" className="lm-monitoring__pick" aria-pressed={s === scale} onPointerDown={() => soon(s)} onClick={() => setScale(s)}>
                 {t(`monitoring.scale.${s}`)}
               </button>
             ))}
@@ -173,7 +178,6 @@ interface HalfProps {
 function Half({ half, ways, atOnce, scale, now, mirror, w, h, grown, ly, top, bottom, axis, names, onNeed }: HalfProps) {
   const id = useId().replace(/[^\w-]/g, "");
   const [first, setFirst] = useState(0);
-  const ledger = useWatch((s) => s.ledger);
   const list = useRef<HTMLUListElement>(null);
   const withPage = useRef(atOnce);
   useEffect(() => void (withPage.current = false), []);
@@ -202,11 +206,6 @@ function Half({ half, ways, atOnce, scale, now, mirror, w, h, grown, ly, top, bo
   useEffect(() => shown.forEach((way) => readLane(way, scale)), [shown, scale]);
 
   const px = (x: number) => (mirror ? w - x : x);
-  // what this computer did stands under the line of its half, each call where it was
-  const calls = useMemo(() => {
-    const engines = new Set(ways.map((way) => way.engine));
-    return (ledger?.rows ?? []).filter((r) => engines.has(r.engine)).map((r) => Date.parse(r.ts)).filter((at) => at > axis.from && at <= now);
-  }, [ledger, ways, axis.from, now]);
   const start = Math.min(axis.left, names.from);
   const across = Math.max(axis.right, names.from + names.wide) - start;
   return (
@@ -219,7 +218,7 @@ function Half({ half, ways, atOnce, scale, now, mirror, w, h, grown, ly, top, bo
             {marksOf(scale, axis).map((at) => (
               <line key={at} className="lm-monitoring__daymark" x1={px(axis.x(at))} x2={px(axis.x(at))} y1={top} y2={under} />
             ))}
-            <path className="lm-monitoring__called-at" d={calls.map((at) => `M${px(axis.x(at)).toFixed(1)} ${ly + 2}v8`).join("")} />
+            <Called ways={ways} scale={scale} axis={axis} px={px} now={now} y={ly + 2} />
             <line className="lm-monitoring__nowline" x1={px(axis.now)} x2={px(axis.now)} y1={top} y2={under} />
             {shown.map((way, i) => (
               <Lane key={way.id} way={way} scale={scale} base={tops[i]! + highs[i]! * 0.88} room={highs[i]! * 0.76} axis={axis} px={px} now={now} id={id} />
@@ -247,6 +246,17 @@ function Half({ half, ways, atOnce, scale, now, mirror, w, h, grown, ly, top, bo
       )}
     </section>
   );
+}
+
+/** What this computer did, under the line of its half: each call where it was, as far back as the axis reaches. */
+function Called({ ways, scale, axis, px, now, y }: { ways: UsageWay[]; scale: ScaleKey; axis: Axis; px(x: number): number; now: number; y: number }) {
+  const called = useWatch((s) => s.called[hoursBack(scale)]);
+  const d = useMemo(() => {
+    const engines = new Set(ways.map((way) => way.engine));
+    const at = (called ?? []).flatMap((c) => (engines.has(c.engine) ? c.at.map((s) => s * 1000) : []));
+    return at.filter((x) => x > axis.from && x <= now).map((x) => `M${px(axis.x(x)).toFixed(1)} ${y}v8`).join("");
+  }, [called, ways, axis, px, now, y]);
+  return <path className="lm-monitoring__called-at" d={d} />;
 }
 
 /** What a half is called, and its one sum. Where there is no room for all of that, the sum leaves out what the month will

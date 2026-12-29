@@ -1957,6 +1957,10 @@ export const REVIEW_EPISODES = 20;
 export const REVIEW_CARDS = 20;
 /** calendar months `GET /ledger?months=` totals (ADR 0083) */
 export const LEDGER_MONTHS_MAX = 24;
+/** hours, 62 days: how far back `GET /ledger?called=` tells when calls were */
+export const LEDGER_CALLED_HOURS_MAX = 1488;
+/** into so many parts it cuts that time; calls in one part are told once */
+export const LEDGER_CALLED_STEPS = 400;
 /** what `GET /ledger?by=` tells the calls of a month apart by */
 export type LedgerBy = "space" | "surface";
 /** the largest limit a project may set, in US dollars */
@@ -2547,6 +2551,21 @@ export interface LedgerPage {
    * month first and within one the part with the most calls first. The parts of a month add up to it.
    */
   by?: LedgerPart[];
+  /**
+   * With `?called=N`, and no `space`: when each engine was called in the last N hours, however many calls
+   * that were. An engine that was not called then is not among them.
+   */
+  called?: LedgerCalled[];
+}
+
+/**
+ * When one engine was called, for a picture of it: no call is left out, and those in the same
+ * `LEDGER_CALLED_STEPS`th of the time asked for are told once.
+ */
+export interface LedgerCalled {
+  engine: EngineId;
+  /** where each such part begins, seconds since 1970 (UTC), the oldest first */
+  at: number[];
 }
 
 /**

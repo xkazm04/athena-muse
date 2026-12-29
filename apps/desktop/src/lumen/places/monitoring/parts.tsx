@@ -289,7 +289,8 @@ export function ReadAgain({ ways, now }: { ways: readonly UsageWay[]; now: numbe
 export function Foot({ across, now }: { across: UsageAcross; now: number }) {
   const settings = useWatch((s) => s.settings);
   const lost = useWatch((s) => s.failed);
-  const failed = [...FIRST.filter((k) => lost.includes(k)), ...(useHome((s) => s.load === "problem") ? ["going"] : [])];
+  const calledFailed = useWatch((s) => s.calledFailed);
+  const failed = [...FIRST.filter((k) => lost.includes(k) || (k === "ledger" && calledFailed)), ...(useHome((s) => s.load === "problem") ? ["going"] : [])];
   // of this computer the line above says it already
   const apart = withoutAccount(across.ways).filter((o) => o.peer_id !== undefined || headOf(across, now).kind !== "apart");
   const unused = unusedOf(across.ways, numberOf(settings, "notify_unused_pct") ?? UNUSED_PCT, now)[0];

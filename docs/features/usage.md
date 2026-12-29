@@ -21,6 +21,7 @@ Built 2026-12-22; over all of the person's computers since 2026-12-27. Decisions
   | `GET /usage/across` | every way on this computer and on the paired ones; reads rows and what the others said |
   | `POST /usage/refresh` | reads everything watched now |
   | `GET /usage/history?source=&window=&days=` | the kept readings of one limit |
+  | `GET /ledger?called=<hours>` | when each engine was called in that time, over every project; calls in the same 400th of it are told once, and none is left out |
   | `GET`, `POST /usage/settings` | every setting with its range and default; change one with `{key, value}`, null for the default |
   | `GET`, `POST /usage/accounts`, `DELETE /usage/accounts/{id}` | the Claude accounts |
   | `POST /usage/accounts/{id}/use`, `/sign_in` | make it the account of the next call; open Claude Code's own sign-in |

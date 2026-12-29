@@ -113,6 +113,9 @@ export function highsOf(weights: readonly Weight[], room: number, grown: number)
 /** So many days back a lane needs the readings of its limit: one that is over at the near end of the axis began before it. */
 export const daysBack = (scale: ScaleKey, limit: UsageWindow): number => Math.ceil((AHEAD[scale] + (limit.length_s ?? 0) * 1000) / DAY);
 
+/** So many hours back the calls are shown, and one more: what is known stays known while now moves on. */
+export const hoursBack = (scale: ScaleKey): number => Math.ceil(AHEAD[scale] / HOUR) + 1;
+
 /** The limit a lane tells of: over a day the shortest, over a week or a month the longest; where one has run out or
  *  will, that one. */
 export function limitFor(way: UsageWay, scale: ScaleKey): UsageWindow | undefined {

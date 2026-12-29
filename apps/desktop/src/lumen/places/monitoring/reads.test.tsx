@@ -1,6 +1,6 @@
 // What Monitoring asks the daemon for, how much of it and when: never the same thing twice, and what only a whole view
 // shows only once one is opened.
-import { act, fireEvent, screen } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../../lib/api";
 import type { HomeView, UsageReading } from "../../../lib/contract";
@@ -8,9 +8,9 @@ import { useMain } from "../../../main/store";
 import { tidy } from "../../../testing/tidy";
 import { useAround } from "../../around/store";
 import { across, inHours, plan, week } from "../../around/testing/around";
-import { aHome, cafe } from "../../home/testing/homes";
+import { aHome, cafe, NOW } from "../../home/testing/homes";
 import { loadReadings, useWatch } from "./store";
-import { again, begin, click, door, monitoring, page, WAY } from "./testing/page";
+import { again, begin, click, door, LEDGER, monitoring, page, WAY } from "./testing/page";
 
 vi.mock("../../../lib/api");
 vi.mock("../../../lib/windows");
@@ -20,6 +20,8 @@ beforeEach(begin);
 tidy();
 
 const press = (el: Element) => act(async () => void fireEvent.pointerDown(el));
+/** The daemon tells that something of it has changed. */
+const told = () => act(async () => useMain.setState((s) => ({ waysRev: s.waysRev + 1 })));
 const days = () => vi.mocked(api.usageHistory).mock.calls.map(([source, , n]) => [source, n]);
 const mine = () => days().flatMap(([source, n]) => (source === "plan:claude_code:acc_default" ? [n] : []));
 
@@ -74,11 +76,10 @@ describe("the readings of a limit", () => {
 describe("the parts of the page", () => {
   const whole = [api.usage, api.usageAccounts, api.globalSpend, api.everyRoutine] as const;
   const counts = (of: readonly unknown[]) => of.map((f) => vi.mocked(f as () => void).mock.calls.length);
-  const told = () => act(async () => useMain.setState((s) => ({ waysRev: s.waysRev + 1 })));
 
   it("are asked for when they are shown: those of a whole view while its door is being pressed, and once", async () => {
     await monitoring();
-    expect(counts([api.usageSettings, api.ledger, api.home])).toEqual([1, 1, 1]);
+    expect(counts([api.usageSettings, api.ledger, api.home])).toEqual([1, 2, 1]);
     expect(counts(whole)).toEqual([0, 0, 0, 0]);
     await press(door(WAY));
     expect(counts(whole)).toEqual([1, 1, 1, 1]);
@@ -90,7 +91,7 @@ describe("the parts of the page", () => {
   it("are read again when the daemon tells of it, as far as they are shown", async () => {
     await monitoring();
     await told();
-    expect(counts([api.usageAcross, api.usageSettings, api.ledger])).toEqual([2, 2, 2]);
+    expect(counts([api.usageAcross, api.usageSettings, api.ledger])).toEqual([2, 2, 3]); // the calls and when they were, and the calls again
     expect(counts([...whole, api.home])).toEqual([0, 0, 0, 0, 1]);
     await click(door(WAY)); // with the keyboard nothing is pressed before
     expect(counts(whole)).toEqual([1, 1, 1, 1]);
@@ -111,5 +112,53 @@ describe("the parts of the page", () => {
     vi.mocked(api.home).mockResolvedValue(aHome({ going: [{ space_id: cafe.id, title: "" }] as HomeView["going"] }));
     await monitoring();
     expect(page().querySelector(".lm-monitoring__goes")!.textContent).toContain(cafe.name);
+  });
+});
+
+describe("the calls under the line", () => {
+  const HOUR = 3_600_000;
+  const marks = (of: "plan" | "key") => (page().querySelector(`[data-half="${of}"] .lm-monitoring__called-at`)!.getAttribute("d")!.match(/M/g) ?? []).length;
+  const back = () => vi.mocked(api.ledger).mock.calls.flatMap(([, , , , hours]) => (hours ? [hours] : []));
+  /** The rows end two hours ago, as they do where many calls were; there was one an hour. */
+  const busy = (calls: number) =>
+    vi.mocked(api.ledger).mockImplementation(async (_n, _space, _months, _by, hours) => ({
+      ...LEDGER,
+      totals: { ...LEDGER.totals, calls },
+      ...(hours ? { called: [{ engine: "claude_code", at: Array.from({ length: hours }, (_, i) => (NOW - (hours - i - 0.5) * HOUR) / 1000) }] } : {}),
+    }));
+
+  it("reach as far back as the scale, however many there were", async () => {
+    busy(9000);
+    await monitoring();
+    expect(back()).toEqual([177]);
+    await waitFor(() => expect(marks("plan")).toBe(175)); // a week and a little more, in hours
+    expect(marks("key")).toBe(0);
+    await click(screen.getByRole("button", { name: "A month" }));
+    await waitFor(() => expect(marks("plan")).toBe(32 * 24));
+    expect(back()).toEqual([177, 769]);
+  });
+
+  it("are asked for again when there were more, and not by coming back", async () => {
+    busy(9000);
+    await monitoring();
+    await again();
+    await told();
+    expect(back()).toEqual([177]);
+    expect(marks("plan")).toBe(175);
+    busy(9001);
+    await told();
+    await waitFor(() => expect(back()).toEqual([177, 177]));
+  });
+
+  it("are said to be missing when they could not be read, and asked for again", async () => {
+    busy(9000);
+    const answers = vi.mocked(api.ledger).getMockImplementation()!;
+    vi.mocked(api.ledger).mockImplementation(async (...ask) => (ask[4] ? Promise.reject(new Error("no")) : answers(...ask)));
+    await monitoring();
+    await waitFor(() => expect(page().querySelector(".lm-monitoring__failed")!.textContent).toBe("I could not read the calls."));
+    vi.mocked(api.ledger).mockImplementation(answers);
+    await told();
+    await waitFor(() => expect(marks("plan")).toBe(175));
+    expect(page().querySelector(".lm-monitoring__failed")).toBeNull();
   });
 });
