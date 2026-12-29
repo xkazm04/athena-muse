@@ -173,6 +173,8 @@ import {
   type MemoryText,
   type MemoryUndoBody,
   type MemoryUndone,
+  type TidiedPage,
+  type TidiedUndone,
   type OfferAcceptBody,
   type OfferImportBody,
   type OfferItem,
@@ -390,6 +392,12 @@ export const holdMemory = (spaceIdOrCore: string, memId: string, on: boolean) =>
 /** Take back what she kept in one press; `was`: the fact it took the place of, which stands again. */
 export const undoMemory = (spaceIdOrCore: string, memId: string, was?: string) =>
   request<MemoryUndone>("POST", path(ROUTES.memory_undo, { id: spaceRef(spaceIdOrCore), mem_id: memId }), (was ? { was } : {}) satisfies MemoryUndoBody);
+/** What she tidied in this memory by herself, by day; one line of it taken back, or a whole day (ADR 0180). */
+export const tidied = (spaceIdOrCore: string) => request<TidiedPage>("GET", path(ROUTES.tidied, { id: spaceRef(spaceIdOrCore) }));
+export const undoTidied = (spaceIdOrCore: string, lineId: string) =>
+  request<TidiedUndone>("POST", path(ROUTES.tidied_undo, { id: spaceRef(spaceIdOrCore), line_id: lineId }), {});
+export const undoTidiedDay = (spaceIdOrCore: string, day: string) =>
+  request<TidiedUndone>("POST", path(ROUTES.tidied_day_undo, { id: spaceRef(spaceIdOrCore), day }), {});
 /** Into the trash: restorable for a day (MEMORY_UNDO_S), then swept. */
 /** `withExchange`: the exchange a fact came from goes with it. */
 export const deleteMemory = (spaceIdOrCore: string, memId: string, withExchange = false) =>

@@ -29,7 +29,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any, cast
 
-from athena import clock, copies, memory_past, memory_scrub, recall_terms
+from athena import clock, copies, memory_past, memory_scrub, memory_unread, recall_terms
 from athena.clock import mint, now_iso
 from athena.codes import said
 from athena.contracts import (
@@ -54,6 +54,9 @@ from athena.store import Store
 LINE_MAX = 240
 #: What replicates between devices (ADR 0017): write-once kinds in the core space, ids shaped like our own.
 REPLICATED_KINDS = ("episode", "fact")
+#: Which of core's rows another computer may have: nothing personal, and no fact for one project alone, since
+#: the wire cannot say whom it is for and there every project would read it.
+_TRAVELS = "personal IS NULL AND (kind != 'fact' OR about IS NULL)"
 _MEM_ID = re.compile(r"^mem_[0-9a-f]{12}$")
 _STAMP = re.compile(r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$")
 RECEIVE_TEXT_MAX = 1_048_576
@@ -260,8 +263,10 @@ class Memory:
         about: str | None = None,
         always: bool = False,
         mem_id: str | None = None,
+        created: str | None = None,
     ) -> MemoryRow:
-        """Writes the row. One that is to hold always and has no room is written plain."""
+        """Writes the row, `created` now unless it was said before. One that is to hold always and has no room
+        is written plain."""
         if space_id and self._store.query("SELECT 1 FROM spaces WHERE id = ? AND life = 'once'", (space_id,)):
             raise ApiError("bad_request", said("needs.nothing_kept"))
         mem_id = mem_id or mint("mem_")
@@ -274,7 +279,7 @@ class Memory:
                     kind,
                     text,
                     space_id,
-                    now_iso(),
+                    created or now_iso(),
                     source.by,
                     source.turn_id,
                     source.card_id,
@@ -303,12 +308,24 @@ class Memory:
         source: Source | None = None,
         personal: bool = False,
         always: bool = False,
+        about: str | None = None,
+        created: str | None = None,
     ) -> MemoryRow:
         """One fact; by Athena unless `source` says otherwise. `personal`, in core only: between her and the
         person (ADR 0119). `always`: it holds in every turn it reaches; the row says so only when there was
-        room (ADR 0137)."""
-        personal = personal and space_id == ""
-        return self._insert("fact", space_id, text, source or Source(), personal=personal, always=always)
+        room (ADR 0137). `about`, in core only: the one project it reaches, as the exchange it was said in
+        does, and `created`: when it was said, for one kept later (ADR 0180)."""
+        core = space_id == ""
+        return self._insert(
+            "fact",
+            space_id,
+            text,
+            source or Source(),
+            personal=personal and core,
+            always=always,
+            about=about if core and not personal else None,
+            created=created,
+        )
 
     def add(self, space_id: str, text: Any, *, replaces: Any = None) -> MemoryRow:
         """A fact in the person's own words (ADR 0039): `by` person, 1 to MEMORY_TEXT_MAX characters.
@@ -333,12 +350,14 @@ class Memory:
         source: Source,
         because: MemoryBecause = "changed",
         always: bool | None = None,
+        said_at: str | None = None,
     ) -> Kept:
         """A new fact takes the place of an old one of the same space, in one transaction. `changed`: the old
         one held until now, and is kept as what held then (ADR 0137); `was_wrong`: it goes to the trash,
         restorable. A paired device's copy of it is withdrawn as corrected either way (ADR 0052). The new one
         reaches as far as the old one did, and holds always when that did, unless `always` says otherwise.
-        Words that are kept already are not kept twice: the old one only ends. ApiError when `old_id` is no
+        Words that are kept already are not kept twice: the old one only ends. `said_at`: when the person said
+        so, if that was not now (ADR 0180). ApiError when `old_id` is no
         fact kept in `space_id`."""
         with self._store.tx() as db:
             old = self._own(db, space_id, old_id)
@@ -360,7 +379,7 @@ class Memory:
             was = _row(old)
             self._mark(db, old, "corrected")
             if because == "changed":
-                at = _stamp(self._now())
+                at = said_at or _stamp(self._now())
                 memory_past.end(db, old_id, new_id, at=at, by=source.by, turn_id=source.turn_id, did=did)
             else:
                 self._trash(db, old_id, mark=False)
@@ -375,6 +394,7 @@ class Memory:
                     about=old["about"],
                     always=stays,
                     mem_id=new_id,
+                    created=said_at,
                 )
             else:
                 if pins:
@@ -382,6 +402,36 @@ class Memory:
                     self._in_room(db, new_id)
                 row = self.get(new_id)
             return Kept(row, was, full=stays and "always" not in row)
+
+    def end(self, space_id: str, mem_id: str, *, source: Source, said_at: str | None = None) -> None:
+        """A fact of this space holds no more, and nothing takes its place (ADR 0180): it is never before her
+        again, and `recall` finds it as what held once. ApiError when it is no fact kept here."""
+        with self._store.tx() as db:
+            row = self._own(db, space_id, mem_id)
+            if row["kind"] != "fact":
+                raise ApiError("bad_request", "only a fact ends; an exchange is forgotten")
+            self._mark(db, row, "deleted")
+            at = said_at or _stamp(self._now())
+            memory_past.end(
+                db, mem_id, memory_past.ALONE, at=at, by=source.by, turn_id=source.turn_id, did=None
+            )
+
+    def begin_again(self, space_id: str, mem_id: str) -> MemoryUndone:
+        """A fact that ended alone stands again as it stood; nothing happens when it stands already.
+        ApiError when it is not here any more."""
+        with self._store.tx() as db:
+            row = db.execute(
+                "SELECT * FROM memory_was WHERE id = ? AND space_id = ? AND now_id = ?",
+                (mem_id, space_id, memory_past.ALONE),
+            ).fetchone()
+            if row is None:
+                if db.execute("SELECT 1 FROM memory WHERE id = ?", (mem_id,)).fetchone() is None:
+                    raise ApiError("bad_request", said("memory.undo.changed"), status=409)
+                return {"id": mem_id, "undone": False}
+            memory_past.back(db, "memory_was", mem_id)
+            self._stands_again(db, row)
+            self._in_room(db, mem_id)
+            return {"id": mem_id, "undone": True, "row": self.get(mem_id)}
 
     def take_back(self, space_id: str, mem_id: str, was: Any = None) -> MemoryUndone:
         """The person takes back what one call of hers did (ADR 0137): the fact it kept goes to the trash,
@@ -579,7 +629,8 @@ class Memory:
         whose id is in `skip` is left out before the limit, so the next one takes its place."""
         skipped = f" AND id NOT IN ({','.join('?' * len(skip))})" if skip else ""
         rows = self._store.query(
-            f"SELECT * FROM memory WHERE space_id = ? AND kind = 'fact'{skipped} ORDER BY rowid DESC LIMIT ?",
+            f"SELECT * FROM memory WHERE space_id = ? AND kind = 'fact'{skipped}"
+            " ORDER BY created DESC, rowid DESC LIMIT ?",
             (space_id, *skip, limit),
         )
         return [_row(r) for r in rows]
@@ -596,7 +647,7 @@ class Memory:
             "n"
         ]
         rows = self._store.query(
-            f"SELECT * FROM memory WHERE {where} ORDER BY rowid DESC LIMIT ?",
+            f"SELECT * FROM memory WHERE {where} ORDER BY created DESC, rowid DESC LIMIT ?",
             (space_id, *skip, max(1, room // _SHORTEST)),
         )
         picked, used = [], 0
@@ -615,7 +666,8 @@ class Memory:
             params.append(kind)
         with self._store.tx() as db:  # one snapshot for the rows and the total
             rows = self._store.query(
-                f"SELECT * FROM memory WHERE {where} ORDER BY rowid DESC LIMIT ?", (*params, limit)
+                f"SELECT * FROM memory WHERE {where} ORDER BY created DESC, rowid DESC LIMIT ?",
+                (*params, limit),
             )
             total = self._store.query(f"SELECT COUNT(*) AS n FROM memory WHERE {where}", tuple(params))[0][
                 "n"
@@ -713,11 +765,14 @@ class Memory:
                 if not n or len(out) == limit:
                     break
                 now = memory_past.now(db, r)
-                if now is None or now["id"] in skip or not scope.sees_row(now):
+                alone = r["now_id"] == memory_past.ALONE
+                if not alone and (now is None or now["id"] in skip or not scope.sees_row(now)):
                     continue
                 since, until = (r["edited"] or r["created"])[:10], r["ended"][:10]
                 words = _whole(r["text"]).replace("\n", "\n  ")
-                said_now = f"now: [{now['id']}] {line(now['text'])}"
+                said_now = "nothing since"
+                if now is not None:
+                    said_now = f"now: [{now['id']}] {line(now['text'])}"
                 entry = f"- (held {since} to {until}; {said_now}) {words}"
                 if len(entry) > budget:
                     continue
@@ -798,6 +853,9 @@ class Memory:
             row = db.execute("SELECT * FROM memory WHERE id = ?", (mem_id,)).fetchone()
             if row is not None:
                 self._mark(db, row, "deleted")
+        gone = db.execute("SELECT * FROM memory WHERE id = ? AND kind = 'fact'", (mem_id,)).fetchone()
+        if gone is not None:
+            memory_unread.never(db, gone, now_iso())
         now = self._now()
         until = now + timedelta(seconds=MEMORY_UNDO_S)
         db.execute(
@@ -820,6 +878,8 @@ class Memory:
             if row["text"] == clean:
                 return _row(row)
             self._mark(db, row, "corrected")
+            if row["kind"] == "fact":
+                memory_unread.never(db, row, now_iso())
             db.execute("UPDATE memory SET text = ?, edited = ? WHERE id = ?", (clean, now_iso(), mem_id))
             self._in_room(db, mem_id)
         return self.get(mem_id)
@@ -869,6 +929,7 @@ class Memory:
             "UPDATE memory_marks SET restored = ? WHERE id = ? AND sha256 = ?",
             (_stamp(self._now()), row["id"], memory_sha(row["text"])),
         )
+        memory_unread.wanted(db, row)
 
     def move(self, space_id: str, mem_id: str, to: Any) -> MemoryRow:
         """A core fact back into a project, the way `make_core` takes one out. Only from core, only a
@@ -899,7 +960,9 @@ class Memory:
         """The person said what the core exchange of `turn_id` was about (ADR 0119): a project, which
         recalls it from then on, or None, and it stays between her and the person. In the trash too, so a
         restored one comes back right. A fact kept in that turn keeps its own reach: `personal` and "for every
-        project" were said of the fact, not of the talk. Answers the spaces whose memory reads another way."""
+        project" were said of the fact, not of the talk. One she kept later by herself has its reach from the
+        exchange and goes with it (ADR 0180), but what was between the two of them is never let out by that.
+        Answers the spaces whose memory reads another way."""
         with self._store.tx() as db:
             held = "space_id = '' AND turn_id = ? AND kind = 'episode' AND personal IS NULL"
             before = {
@@ -909,9 +972,30 @@ class Memory:
             }
             for table in ("memory", "memory_trash"):
                 db.execute(f"UPDATE {table} SET about = ? WHERE {held}", (about, turn_id))
+            before |= self._facts_follow(db, turn_id, about)
         if not before:
             return set()
         return {"", *(p for p in (*before, about) if p is not None and self.scope(p).core_facts)}
+
+    def _facts_follow(self, db: sqlite3.Connection, turn_id: str, about: str | None) -> set[str | None]:
+        """The facts she kept by herself for one project out of the exchange of `turn_id`: they reach the one
+        it is about now, or nobody. Answers the projects that had them."""
+        held = "space_id = '' AND turn_id = ? AND kind = 'fact' AND about IS NOT NULL AND about IS NOT ?"
+        had: set[str | None] = set()
+        for table in ("memory", "memory_trash", "memory_was"):
+            for row in db.execute(f"SELECT id, about FROM {table} WHERE {held}", (turn_id, about)).fetchall():
+                had.add(row["about"])
+                db.execute(
+                    f"UPDATE {table} SET about = ?, personal = ? WHERE id = ?",
+                    (about, 1 if about is None else None, row["id"]),
+                )
+                for past in memory_past.of(db, [row["id"]]):
+                    db.execute(
+                        "UPDATE memory_was SET about = ?, personal = ? WHERE id = ?",
+                        (about, 1 if about is None else None, past["id"]),
+                    )
+                db.execute("UPDATE tidy_lines SET about = ? WHERE ? IN (fact_id, was_id)", (about, row["id"]))
+        return had
 
     def sweep(self) -> Swept:
         """Ends what the person's rules say has ended: deleted memories past their undo window (their
@@ -971,7 +1055,7 @@ class Memory:
         """Core episodes and facts from `since` (inclusive; past `after` when given) by (created, id).
         A row the person edited is no longer the write-once row a paired device holds: never listed."""
         marks = ",".join("?" * len(REPLICATED_KINDS))
-        where = f"space_id = '' AND edited IS NULL AND personal IS NULL AND kind IN ({marks})"
+        where = f"space_id = '' AND edited IS NULL AND {_TRAVELS} AND kind IN ({marks})"
         params = list(REPLICATED_KINDS)
         if since is not None and after is not None:
             where += " AND (created > ? OR (created = ? AND id > ?))"
@@ -990,7 +1074,7 @@ class Memory:
         that holds always says so, which an older Athena does not read."""
         rows = self._store.query(
             "SELECT id, kind, text, created, always FROM memory "
-            "WHERE id = ? AND space_id = '' AND edited IS NULL AND personal IS NULL",
+            f"WHERE id = ? AND space_id = '' AND edited IS NULL AND {_TRAVELS}",
             (mem_id,),
         )
         if not rows or rows[0]["kind"] not in REPLICATED_KINDS:
@@ -1120,6 +1204,8 @@ def _withdrawn(db: sqlite3.Connection, row: sqlite3.Row, why: str, at: str) -> N
     """The marker `Memory._mark` writes, in the open transaction."""
     if row["space_id"] != "" or row["kind"] not in REPLICATED_KINDS or row["personal"]:
         return
+    if row["kind"] == "fact" and row["about"] is not None:  # it never left (`_TRAVELS`)
+        return
     if row["edited"] is not None:
         live = db.execute(
             "SELECT 1 FROM memory_marks WHERE id = ? AND restored IS NULL", (row["id"],)
@@ -1190,6 +1276,10 @@ def forget_about(db: sqlite3.Connection, space_id: str, at: str) -> SpaceCounts:
         _withdrawn(db, row, "deleted", at)
     for table in ("memory", "memory_trash"):
         db.execute(f"DELETE FROM {table} WHERE {held}", (space_id, space_id))
+    # what ended with nothing in its place too
+    db.execute("DELETE FROM memory_was WHERE space_id = '' AND about = ?", (space_id,))
+    for table in ("tidy_lines", "tidy_never"):
+        db.execute(f"DELETE FROM {table} WHERE space_id = '' AND about = ?", (space_id,))
     from_core = "space_id = ? AND turn_id IN (SELECT id FROM turns WHERE space_id = '')"
     there = [
         r

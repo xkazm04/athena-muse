@@ -4,7 +4,8 @@ simulated, on a data folder of their own.
 - Relay (simulated), in Use: golden path 1 built up and signed; its release forecast is the prototype's
   simulation of the release, each simulated schedule a reading; the CI, beta, tracker and runbook
   signals as fourteen days of readings; the streams' gates as promises; the sync work as open issues;
-  Mara's mail and what she asked; two promises waiting for a signature.
+  Mara's mail and what she asked; two promises waiting for a signature; two days of what she tidied in
+  her memory by herself.
 - Eldervale (simulated), in its build-up: golden path 2 read and waiting at its first question, the pick
   intake drawing Noor's three frames, which the project holds as files.
 - Papertrail (simulated), delivered: golden path 3 signed three weeks back, its three signed cards run
@@ -58,6 +59,9 @@ from athena.engine import showcase
 from athena.keys import KeyStore
 from athena.report import compose
 from athena.settings import ACTIVE_SPACE_KEY, ENGINE_KEY
+from athena.tidy import ask as tidy_ask
+from athena.tidy import part as tidy_part
+from athena.tidy import write as tidy_write
 from athena.turn import execute
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -185,7 +189,7 @@ def _file(daemon: Daemon, space: str, source: Path, name: str, caption: str) -> 
 
 def _dated(daemon: Daemon, table: str, row: str, when: datetime, *columns: str) -> None:
     """Moves the times of one row this seed made to the showcase's past (the daemon stamps now)."""
-    assert table in ("spaces", "cards", "receipts", "records")  # constants, never words from outside
+    assert table in ("spaces", "cards", "receipts", "records", "memory")  # constants, never words from outside
     sets = ", ".join(f"{c} = ?" for c in columns)
     daemon.store.run(f"UPDATE {table} SET {sets} WHERE id = ?", (*([_iso(when)] * len(columns)), row))
 
@@ -577,6 +581,53 @@ def relay(daemon: Daemon, keys: KeyStore, space: str, t0: datetime) -> None:
         },
     )
     _arranged(daemon, keys, space)
+    _tidied(daemon, space, t0)
+
+
+#: What was said about Relay, days before today, and how her reply began.
+TALK = (
+    (6, "Who signs the release off? I keep forgetting that Priya wants two days for it.", "Priya does."),
+    (5, "The freeze is on Friday at noon.", "Noted, Friday at noon."),
+    (1, "The freeze moved, it is on Wednesday at noon now.", "Wednesday at noon, then."),
+    (1, "From now on give me the risks first, then the rest.", "Risks first."),
+    (1, "We stopped the weekly call with the beta group.", "Good to know."),
+)
+
+
+def _tidied(daemon: Daemon, space: str, t0: datetime) -> None:
+    """Two days of what she tidies by herself (ADR 0180), written through her own checks."""
+    if daemon.store.query("SELECT 1 FROM tidy_lines LIMIT 1"):
+        return
+    told = []
+    for ago, words, reply in TALK:
+        row = daemon.memory.append_episode(space, f"Person: {words}\nAthena: {reply}")
+        told.append((row["id"], ago))
+    standing = ("The beta group has a call every week", "The call with the beta group is every week")
+    facts = [(daemon.memory.write_fact(space, text)["id"], 9) for text in standing]
+    for mem_id, ago in (*told, *facts):
+        _dated(daemon, "memory", mem_id, t0 - timedelta(days=ago), "created")
+
+    def night(ago: int, answer: Callable[[tidy_part.Part], tidy_ask.Answer], ids: list[str]) -> None:
+        part = tidy_part.take(daemon, "")
+        assert part is not None
+        part.said = [s for s in part.said if s.id in ids]
+        part.ids = ids
+        tidy_write.apply(daemon, part, answer(part), _day(t0 - timedelta(days=ago)))
+
+    def first(part: tidy_part.Part) -> tidy_ask.Answer:
+        signs, freeze = told[0][0], told[1][0]
+        kept = [(signs, "Priya wants two days for the release", False)]
+        kept.append((freeze, "The freeze is on Friday at noon", False))
+        return tidy_ask.Answer(keep=kept, join=[(facts[0][0], facts[1][0])])
+
+    def second(part: tidy_part.Part) -> tidy_ask.Answer:
+        freeze = next(f.id for f in part.known if "freeze" in f.text)
+        moved, wish, call = (row[0] for row in told[2:])
+        ends = [(freeze, moved, "The freeze is on Wednesday at noon"), (facts[0][0], call, None)]
+        return tidy_ask.Answer(keep=[(wish, "Give me the risks first, then the rest", True)], end=ends)
+
+    night(4, first, [row[0] for row in told[:2]])
+    night(0, second, [row[0] for row in told[2:]])
 
 
 # ---------- Eldervale ----------

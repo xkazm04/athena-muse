@@ -316,6 +316,13 @@ class Spend:
     def __init__(self, store: Store) -> None:
         self._store = store
         self._ledger = Ledger(store)
+        self._lock = threading.Lock()
+        self._calls = 0
+
+    def calling(self) -> bool:
+        """Whether any model is being asked now, for whatever part of her."""
+        with self._lock:
+            return self._calls > 0
 
     # --- the caps -----------------------------------------------------------------------------------
 
@@ -543,6 +550,8 @@ class Spend:
             id=hold_id,
             _reach=self._reached if hold_id is not None else None,
         )
+        with self._lock:
+            self._calls += 1
         try:
             yield hold
             hold.ok = hold.error is None
@@ -556,6 +565,8 @@ class Spend:
             hold.error = hold.error or f"The call stopped ({type(e).__name__})"
             raise
         finally:
+            with self._lock:
+                self._calls -= 1
             self._settle(hold)
 
     def _reached(self, hold: Hold) -> None:
