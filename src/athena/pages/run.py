@@ -542,7 +542,7 @@ class _Step:
             html,
             promise,
             by="athena",
-            asked="",
+            asked=now.body["wish"]["words"] if "wish" in now.body else "",
             look=writer.LOOK,
             drawings=drawings,
             lines=lines,

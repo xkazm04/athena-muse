@@ -952,7 +952,7 @@ async function writing() {
     await sleep(6000);
     ok("a mended page waits while something is half typed", field ? (await view()).version.n === 1 : true, { line: await line() });
     await shot("better");
-    await w.run(`[...document.querySelectorAll(".lm-making button")][0].click(), 1`);
+    await w.run(`document.querySelector(".lm-making button").click(), 1`);
     await till((v) => v.version.n === 2, "the mended page", 20_000);
     await w.until(`document.querySelector('.lm-page[data-state="open"]')`, 60_000);
     await sleep(1500);

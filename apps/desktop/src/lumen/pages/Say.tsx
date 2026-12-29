@@ -24,13 +24,15 @@ export interface SayProps {
   onView: (view: PageView) => void;
   /** What they pointed at before they typed: "kind:key", or the key of a figure or a list. */
   about?: string[];
-  /** The page changed with her answer, or with what she carried on. */
-  onChanged: (what: PageSaid | PageCarried) => void;
+  /** The page changed with her answer, or with what she carried on. `beside`: what she says of it, to stand by itself. */
+  onChanged: (what: PageSaid | PageCarried, beside?: string) => void;
   /** One press on what she advised, by the person's own hand. Rejects with why it was not kept. */
   onTake: (offer: PageOffer, sure: boolean) => Promise<unknown>;
   onUndo: (line: number) => void;
   /** The line of what the person entered last: what stands here has had its time, and the entry is carried on. */
   entered?: number;
+  /** What changed stands elsewhere on the page than what is shown: goes there. */
+  away?: () => void;
   /** The line that was taken back last. */
   undone?: number;
 }
@@ -47,7 +49,7 @@ type Now =
 /** Words that came back into the box already, so that one who emptied it is not given them again. */
 const came = new Set<string>();
 
-export const Say: FC<SayProps> = ({ space, view, onView, about = [], onChanged, onTake, onUndo, entered, undone }) => {
+export const Say: FC<SayProps> = ({ space, view, onView, about = [], onChanged, onTake, onUndo, away, entered, undone }) => {
   const [now, setNow] = useState<Now | null>(null);
   const [busy, setBusy] = useState(false);
   const reads = useRef(false), last = useRef(view);
@@ -71,8 +73,11 @@ export const Say: FC<SayProps> = ({ space, view, onView, about = [], onChanged, 
   const carrying = useCarrying(space, view.carry_ms, (what) => {
     if (what.proposal) wait(what.proposal);
     if (!what.change) return;
+    const words = what.say ?? t("frame.own.done");
+    // while she reads the next words this is no answer to them: it stands beside
+    if (reads.current) return onChanged(what, words);
     onChanged(what);
-    setNow({ what: "said", words: what.say ?? t("frame.own.done"), line: what.change, offers: [] });
+    setNow({ what: "said", words, line: what.change, offers: [] });
   });
   useEffect(() => {
     if (!entered) return;
@@ -177,6 +182,7 @@ export const Say: FC<SayProps> = ({ space, view, onView, about = [], onChanged, 
             {now.what === "reads" ? t("say.reads") : [now.words, ready ? t("say.ready") : tries ? t("say.tries") : ""].filter(Boolean).join(" ")}
           </p>
           {ready ? <button type="button" className="lm-btn" onClick={() => void show(ready)}>{t("say.show")}</button> : null}
+          {away && line ? <button type="button" className="lm-link" onClick={away}>{t("say.away")}</button> : null}
           {line ? (
             <button type="button" className="lm-link" onClick={() => (setNow(null), onUndo(line))}>{t("frame.own.undo")}</button>
           ) : null}

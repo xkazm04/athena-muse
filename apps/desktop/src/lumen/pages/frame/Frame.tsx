@@ -8,6 +8,7 @@ import { flushSync } from "react-dom";
 import * as api from "../../../lib/api";
 import { DaemonError } from "../../../lib/daemon";
 import type { OwnSet, PageActBody, PageActed, PageChange, PageRecord, PageShowBody, PageTakeBody, PageVersion, PageWord } from "../../../lib/contract";
+import { somebodyHere } from "../../../lib/present";
 import { semicolon } from "../../locale/format";
 import { t, useLocale } from "../../locale/t";
 import { refusal } from "../../locale/said";
@@ -56,8 +57,12 @@ export interface FrameProps {
   onOut: (file: PageTakeBody) => Promise<void>;
   /** Takes one line of a record's past back; without it the frame asks the service itself. */
   onBack?: (change: number) => Promise<PageActed>;
-  /** Filled while the page is open: whether nobody is at it and nothing on it waits, so that another may take its place. */
-  quiet?: { current: (() => Promise<boolean>) | null };
+  /** Filled while the page is open: whether nobody is at it and nothing on it waits, so that another may take its place. One they
+   *  `wished` for may come from any view of it. */
+  quiet?: { current: ((wished?: boolean) => Promise<boolean>) | null };
+  /** Filled while the page is open: brings what was laid in last into sight above `until`, in the window's px. */
+  sight?: { current: ((until: number) => void) | null };
+  onLit?: (at: { here: boolean; seen: boolean; of: string }) => void;
   /** It has not answered twice: the version before is shown. */
   onStuck: () => void;
 }
@@ -140,23 +145,33 @@ export const Frame: FC<FrameProps> = (props) => {
     return next;
   }, [put]);
 
-  const said = useRef<((busy: boolean) => void) | null>(null), stands = useRef({ state, cards });
+  const said = useRef<((busy: boolean, held: boolean) => void) | null>(null), stands = useRef({ state, cards });
   stands.current = { state, cards };
   const { quiet } = props;
   useEffect(() => {
     if (!quiet) return;
-    quiet.current = () => {
+    quiet.current = (wished = false) => {
       const { state: now, cards: over } = stands.current;
       if (over.length || now === "opening") return Promise.resolve(false);
       if (now !== "open") return Promise.resolve(true);
       return new Promise((done) => {
         const late = setTimeout(() => done(false), QUIET_MS);
-        said.current = (busy) => (clearTimeout(late), done(!busy && !stands.current.cards.length));
+        said.current = (busy, held) => (clearTimeout(late), done(!(wished ? held : busy) && !stands.current.cards.length));
         line.current?.send({ type: "quiet" });
       });
     };
     return () => void (quiet.current = null);
   }, [quiet]);
+
+  const { sight } = props;
+  useEffect(() => {
+    if (!sight) return;
+    sight.current = (until) => {
+      const top = at.current?.getBoundingClientRect().top ?? 0;
+      line.current?.send({ type: "sight", until: Math.max(80, (until - top) / scaleNow()) });
+    };
+    return () => void (sight.current = null);
+  }, [sight]);
 
   // ---- one look at the page: a ticket, a frame, a line -------------------------------------------------------------
   const { n } = version;
@@ -200,6 +215,8 @@ export const Frame: FC<FrameProps> = (props) => {
       if (m.type === "stray") return keyboard.current?.stray(m.key);
       if (trial) return; // nothing that is done on a trial goes anywhere
       switch (m.type) {
+        case "somebody":
+          return somebodyHere();
         case "press":
           return presses.heard(m.n);
         case "act":
@@ -233,7 +250,9 @@ export const Frame: FC<FrameProps> = (props) => {
         case "out":
           return void wish(m, () => put({ is: "out", id: m.id, leaving: m.leaving }));
         case "quiet":
-          return said.current?.(m.busy);
+          return said.current?.(m.busy, m.held);
+        case "lit":
+          return latest.current.onLit?.({ here: m.here, seen: m.seen, of: m.of });
         case "view":
           return latest.current.onView?.(m.at, m.places === true);
         case "past":
@@ -282,8 +301,10 @@ export const Frame: FC<FrameProps> = (props) => {
 
   // ---- what changes out here while it is open ------------------------------------------------------------------------
   const waiting = useRef<{ rows: PageRecord[]; removed: string[] }[]>([]);
+  /** What was laid in before this page was opened came with it, and may have changed since. */
+  const older = useRef(fresh);
   useEffect(() => {
-    if (!fresh) return;
+    if (!fresh || fresh === older.current) return;
     if (state === "open") line.current?.send({ type: "carried", rows: fresh.rows, removed: fresh.removed });
     else waiting.current.push(fresh);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once for each change

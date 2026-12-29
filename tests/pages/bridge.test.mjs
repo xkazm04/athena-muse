@@ -72,6 +72,18 @@ const show = async (body = {}, page = { case: CASE, html: PAGE }) => {
 };
 const last = async (type) => (await w.heard(type)).at(-1);
 
+test("that somebody is in the page is told at once, once a minute at most, with nothing about it and never by the page's own code", async () => {
+  await show();
+  const before = (await w.heard("somebody")).length;
+  await w.inside(`dispatchEvent(new KeyboardEvent("keydown", { key: "a", bubbles: true })), dispatchEvent(new WheelEvent("wheel")), 1`);
+  await sleep(80);
+  assert.equal((await w.heard("somebody")).length, before);
+  await w.pressOn("#line", 60);
+  await w.key("s");
+  await sleep(80);
+  const said = (await w.heard("somebody")).slice(before);
+  assert.deepEqual(said.map((m) => Object.keys(m).sort()), [["id", "type"]]);
+});
 test("a page stands, knows its day and is drawn from what it may read", async () => {
   await show();
   assert.deepEqual(await w.inside(`[A.today, A.language, A.bridge, A.list("patient").length, A.get("patient", "eva").allergy, A.value("seats"), A.figure("room").value, document.getElementById("room").textContent]`), [DAY, "en", 1, 3, "penicillin", 2, -1, "1 short"]);
@@ -238,6 +250,25 @@ test("what Athena carries on waits while somebody types", async () => {
   await w.press(700, 700, 200);
   assert.equal(await w.inside(`A.get("patient", "jan").weight`), 10);
   assert.equal(await w.inside(`document.querySelector('[data-record="patient:jan"]').hasAttribute("data-carried")`), true);
+});
+
+test("what changed is brought into sight, clear of what the window lays over the page, or the window hears that it is elsewhere", async () => {
+  const jan = row("patient", "jan", { name: "Jan", often: "every day", weight: 10 });
+  const asks = async (rows, until) => {
+    await w.tell({ type: "carried", rows, removed: [] });
+    await w.tell({ type: "sight", until });
+    for (let i = 0; i < 100 && !(await last("lit")); i++) await sleep(50);
+    const { here, seen, of } = await last("lit");
+    return [here, seen, of];
+  };
+  await show({}, { case: CASE, html: PAGE.replace('<div id="list">', '<div style="height:1500px"></div><div id="list">') });
+  assert.deepEqual(await asks([jan], 400), [true, true, "patient:jan"]);
+  const at = await w.inside(`(() => { const r = document.querySelector('[data-record="patient:jan"]').getBoundingClientRect(); return [r.top, r.bottom]; })()`);
+  assert.ok(at[0] > 0 && at[1] < 400, String(at));
+  await show();
+  assert.deepEqual(await asks([jan], 20), [true, false, "patient:jan"]); // it cannot be moved up: the window makes room
+  await show();
+  assert.deepEqual(await asks([row("street", "long-lane", { name: "Longer Lane" })], 400), [false, false, "street:long-lane"]);
 });
 
 test("what is assumed is marked, whatever the page does", async () => {

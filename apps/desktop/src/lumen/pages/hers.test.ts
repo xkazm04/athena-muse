@@ -1,0 +1,19 @@
+import { expect, it } from "vitest";
+import type { OwnSet, PageSaid } from "../../lib/contract";
+import { herWords } from "./hers";
+
+const own = { kinds: [], values: [], lists: [], figures: [{ key: "spare", label: "", says: "", rule: {} }, { key: "left", label: "", says: "", rule: {}, unit: "EUR" }] } as unknown as OwnSet;
+const figure = (key: string, more: object) => ({ id: key, key, missing: 0, assumed: 0, records: [], ...more });
+const words = (say: string, ...figures: object[]) => herWords(own, { say, figures } as unknown as PageSaid);
+
+it("says a figure below nought in the sentence that was signed for it, without its minus", () => {
+  const short = figure("spare", { value: -20, in_words: "About {n} hours short" });
+  expect(words("Noted. {in_words:spare}.", short)).toBe("Noted. About 20 hours short.");
+  expect(words("It is {spare}.", short)).toBe("It is -20.");
+  expect(words("{in_words:left}.", figure("left", { value: -1200, in_words: "{n} over it" }))).toBe("€1,200 over it.");
+});
+
+it("says the number where a figure has no sentence, and what is not known", () => {
+  expect(words("{in_words:spare}.", figure("spare", { value: 3 }))).toBe("3.");
+  expect(words("{in_words:spare}.", figure("spare", { in_words: "Nobody has said how much" }))).toBe("Nobody has said how much.");
+});

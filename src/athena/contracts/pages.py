@@ -226,6 +226,22 @@ class PageBack(TypedDict):
     why_code: NotRequired[Phrase]
 
 
+#: Something with a day that is due or was missed.
+class PageNearRow(TypedDict):
+    of: str  # "kind:key"
+    title: str
+    day: str
+    who: NotRequired[str]  # the name of what it is linked to first: whose turn it is, which exam
+
+
+#: What is due today and tomorrow, then what was missed and is still open, the latest first. Worked out from
+#: the records on every page of hers; a day that she only drafted is not in it.
+class PageNear(TypedDict):
+    day: str  # today
+    rows: list[PageNearRow]
+    more: int  # so many are not named
+
+
 class PageView(TypedDict):
     space_id: str
     state: PageState
@@ -240,6 +256,7 @@ class PageView(TypedDict):
     new: NotRequired[PageVersion]
     run: NotRequired[PageRun]
     says: NotRequired[PageSays]
+    near: NotRequired[PageNear]  # beside a page of hers, on a day that has something
     change_mode: NotRequired[ChangeWay]  # left out: `do`, she changes it at once
     proposal: NotRequired[PageProposal]
     #: So long the person has entered nothing when an entry is carried on; left out: it is not.

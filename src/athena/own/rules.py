@@ -264,6 +264,14 @@ def beat(v: Any) -> Beat | None:
     return _beat(("" if v is None else text(v)).strip().lower())
 
 
+def weekly(v: Any, day: str) -> bool | None:
+    """Whether what comes every day or on days of the week falls on that day; None: it comes otherwise."""
+    b = beat(v)
+    if b is None or not (b.on or b.days == 1):
+        return None
+    return b.days == 1 or _weekday(_n(day)) in b.on
+
+
 class Parts(NamedTuple):
     b: Beat | None
     last: Any
@@ -362,14 +370,21 @@ def _falls(f: Mapping[str, Any], r: Rec, today: str) -> Iterator[str]:
 
 
 def days(f: Mapping[str, Any], r: Rec, begin: str, to: str, today: str) -> list[str]:
-    """What falls between two days. What was missed before today stands on today, once."""
+    """What falls between two days. What was missed before today stands on today, once; but what comes on days
+    of the week and was never once noted is ticked by nobody, and stands on its own days only."""
     out: dict[str, None] = {}
+    p = _parts(f, r)
+    on = p.b.on if p.b else frozenset()
+    # a day set by hand on one of its own days is where it begins; on another day it is a move, and stands
+    unticked = bool(on) and not p.last and (not p.fixed or _weekday(_n(p.fixed)) in on)
     for d in _falls(f, r, today):
-        on = today if d < today else d
-        if on > to:
+        if unticked and d < today:
+            continue
+        stands_on = today if d < today else d
+        if stands_on > to:
             break
-        if on >= begin:
-            out[on] = None
+        if stands_on >= begin:
+            out[stands_on] = None
     return list(out)
 
 

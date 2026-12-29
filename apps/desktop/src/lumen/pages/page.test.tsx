@@ -10,13 +10,15 @@ import type { OwnSet, PageActed, PageRecord, PageVersion, PageView } from "../..
 import { setLocale } from "../locale/t";
 import type { FrameProps } from "./frame/Frame";
 import { Page } from "./Page";
+import type { SayProps } from "./Say";
 
 const shown: { now: FrameProps | null; opened: number } = { now: null, opened: 0 };
 vi.mock("./frame/Frame", async () => {
   const { useEffect } = await import("react");
   return { Frame: (props: FrameProps) => (useEffect(() => void shown.opened++, []), (shown.now = props), <div data-testid="hers" />) };
 });
-vi.mock("./Say", () => ({ Say: () => null }));
+const say: { now: SayProps | null } = { now: null };
+vi.mock("./Say", () => ({ Say: (p: SayProps) => ((say.now = p), <section data-testid="answer" />) }));
 vi.mock("../shell/api", () => ({ useLumen: () => ({ palette: "pearl" }) }));
 
 const kept = JSON.parse(readFileSync(resolve("../../src/athena/pages/example/exam.json"), "utf8")) as { own: OwnSet; promise: PageVersion["promise"]; records: PageRecord[] };
@@ -49,6 +51,21 @@ describe("a page in its project", () => {
     await act(async () => shown.now!.onUndo());
     expect(api.undoOnPage).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("status").textContent).toContain("nothing to take back");
+  });
+  it("makes room for what changed, or leads there, and lays nothing over the answer", async () => {
+    render(draw());
+    act(() => shown.now!.onView!("home", true));
+    const sight = (shown.now!.sight!.current = vi.fn());
+    await act(async () => void say.now!.onChanged({ ...acted, rows: kept.records.slice(0, 1), stands: [], offers: [] } as never));
+    await waitFor(() => expect(sight).toHaveBeenCalled());
+    const over = document.querySelector(".lm-own__over")!;
+    expect([...over.children]).toEqual([document.querySelector(".lm-own__said"), screen.getByTestId("answer")]);
+    act(() => shown.now!.onLit!({ here: true, seen: false, of: "exam:law" }));
+    expect([over.hasAttribute("data-up"), say.now!.away]).toEqual([true, undefined]);
+    act(() => shown.now!.onLit!({ here: false, seen: false, of: "exam:law" }));
+    expect(over.hasAttribute("data-up")).toBe(false);
+    act(() => say.now!.away!());
+    expect(shown.now!.go).toEqual({ to: "record:exam:law" });
   });
   it("opens the page again when an Undo took rules or the page back, and says why one was refused", async () => {
     render(draw());

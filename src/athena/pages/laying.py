@@ -23,7 +23,7 @@ from athena.contracts import (
 from athena.errors import ApiError
 from athena.fill import shape
 from athena.own import kinds, past, rules, words
-from athena.pages import plain, runs, store, versions, wish, write
+from athena.pages import plain, runs, store, versions, visits, wish, write
 from athena.pages.stand import spared
 
 if TYPE_CHECKING:
@@ -353,6 +353,7 @@ def lay(
         if not wrote and plan.stand is None:
             daemon.store.run("DELETE FROM page_changes WHERE space_id = ? AND n = ?", (space_id, line))
             line = 0
+        visits.seen(daemon, space_id, line)
         own, records = kinds.of(daemon, space_id), kinds.records(daemon, space_id)
     now = store.counted(own, records)
     return Laid(

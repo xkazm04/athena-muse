@@ -12,10 +12,11 @@ import pytest
 from starlette.testclient import TestClient
 
 from athena.app import Daemon
-from athena.contracts import PageSaid
+from athena.contracts import OwnFigureValue, PageSaid
 from athena.engine import EngineError, TextDelta, ToolCall, Usage
 from athena.errors import ApiError
 from athena.own import kinds
+from athena.own import words as own_words
 from athena.pages import box, carry, change, run, store, versions
 from athena.usage.params import Params
 from fill_kit import TALK, made
@@ -581,3 +582,17 @@ def test_with_ask_first_the_page_is_a_part_that_brings_what_it_stands_on(
     done = client.post(f"/spaces/{space}/page/proposal", json=body).json()
     assert (done["what"], done["page"], done["stands"]) == ("wished", 2, ["meal"])
     assert [p["does"] for p in done["proposal"]["parts"]] == ["new"]
+
+
+def test_a_figure_can_be_said_in_the_sentence_that_was_signed_for_it() -> None:
+    """ "-20, where below zero means short" stood in five answers of one person's two weeks."""
+    figure: OwnFigureValue = {"id": "left", "key": "left", "missing": 0, "assumed": 0, "records": []}
+    short: OwnFigureValue = {**figure, "value": -20, "in_words": "About {n} hours short"}
+    assert own_words.filled("Noted. {in_words:left}.", [short]) == "Noted. About 20 hours short."
+    assert own_words.filled("{in_words:left}.", [{**figure, "value": 3}]) == "3."
+
+
+def test_the_sentence_of_a_figure_that_is_not_there_is_a_wrong_name(daemon: Daemon, says: Says) -> None:
+    space = workshop(daemon)
+    out = say(daemon, space, says, [{**PAID, "say": "{in_words:gone}."}, {**PAID, "say": "{in_words:left}."}])
+    assert (out["say"], len(says.sent)) == ("{in_words:left}.", 2)

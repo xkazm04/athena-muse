@@ -39,6 +39,13 @@ test("what was missed stands on today, once, however many times it was missed", 
   assert.deepEqual(upTo(x, "2027-01-12"), ["2027-01-11", "2027-01-12"]);
   assert.equal(next(F, x, MON), "2027-01-06"); // since when it waits
 });
+test("what comes on days of the week and was never once noted stands on its own days only", () => {
+  const told = { ...r("thu sat"), source: { day: "2027-01-01" } };
+  assert.deepEqual(upTo(told, "2027-01-17"), ["2027-01-14", "2027-01-16"]); // a Monday: neither Thursday's nor Saturday's
+  assert.deepEqual(upTo({ ...told, seen: "2027-01-07" }, "2027-01-15"), ["2027-01-11", "2027-01-14"]); // it is ticked: Saturday's was missed
+  assert.deepEqual(upTo({ ...told, fixed: "2027-01-07" }, "2027-01-15"), ["2027-01-14"]); // where it began, a Thursday
+  assert.deepEqual(upTo({ ...told, fixed: "2027-01-08" }, "2027-01-15"), ["2027-01-11", "2027-01-14"]); // moved to a Friday, and not noted
+});
 test("the one after a missed one counts from the day it can be done", () => {
   const x = r("every 14 days", { seen: "2026-12-20" }); // due on the third, not done
   assert.deepEqual(upTo(x, "2027-02-10"), ["2027-01-11", "2027-01-25", "2027-02-08"]);

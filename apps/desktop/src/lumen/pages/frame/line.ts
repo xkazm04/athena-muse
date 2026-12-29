@@ -28,7 +28,8 @@ export type Leaving =
 
 /** What a page may say. `id`: what an answer names. */
 export type Heard =
-  | { type: "alive" | "ready"; id: number }
+  /** `somebody`: a key, a press or a scroll of the person in there, once a minute at most and nothing about it. */
+  | { type: "alive" | "ready" | "somebody"; id: number }
   | { type: "error"; id: number; words: string }
   | { type: "unpressed"; id: number; of: string }
   | { type: "press"; id: number; n: number }
@@ -42,8 +43,10 @@ export type Heard =
   | { type: "past"; id: number; press: number; of: string; title: string; x: number; y: number; last?: { field: string; day: string } }
   /** Where the page stands: "home", "view:key" or "take:paper". */
   | { type: "view"; id: number; at: string; places?: true }
-  /** The answer to `quiet`: somebody is at the page, or something on it is not kept yet. */
-  | { type: "quiet"; id: number; busy: boolean }
+  /** The answer to `quiet`: somebody is at the page, or something on it is not kept yet. `held`: it would be so on its first view too. */
+  | { type: "quiet"; id: number; busy: boolean; held: boolean }
+  /** What was laid in last: whether it is in this view, whether it can be seen there, and one record of it. */
+  | { type: "lit"; id: number; here: boolean; seen: boolean; of: string }
   | { type: "tried"; id: number; said: Record<string, unknown> };
 
 export type What = "waiting" | "kept" | "copied" | "sent" | "not_sent";
@@ -59,6 +62,8 @@ export type Told =
   | { type: "open"; to: string }
   | { type: "back" }
   | { type: "quiet" }
+  /** Bring what was laid in last into the first `until` px, where nothing of the window lies over it. */
+  | { type: "sight"; until: number }
   | { type: "yours"; yours: boolean }
   | ({ type: "try"; what: string } & Record<string, unknown>);
 
@@ -120,6 +125,7 @@ export function read(m: unknown): Heard | null {
   switch (m.type) {
     case "alive":
     case "ready":
+    case "somebody":
       return { type: m.type, id };
     case "error":
       return { type: "error", id, words: words(m.words, 300) };
@@ -157,7 +163,9 @@ export function read(m: unknown): Heard | null {
       return { type: "past", id, press, of: String(m.of), title: words(m.title, 200), x, y, ...l };
     }
     case "quiet":
-      return { type: "quiet", id, busy: m.busy !== false };
+      return { type: "quiet", id, busy: m.busy !== false, held: m.held !== false };
+    case "lit":
+      return { type: "lit", id, here: m.here === true, seen: m.seen === true, of: REF.test(String(m.of)) ? String(m.of) : "" };
     case "tried":
       return { type: "tried", id, said: m };
     default:

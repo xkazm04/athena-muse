@@ -86,7 +86,9 @@ text (`LOOK.md`), its sheet (`look.css`), one page with its words as the example
 - What the person enters by hand is carried on (`pages/carry.py`, `CARRY.md`, surface `page_carry`): 2.5 seconds after the last
   entry (`page_carry_quiet_ms`) one short call says what else it changes, as a line of its own that names the entries it came
   from. Undo takes hers first, then the entry; taking the entry back takes hers too. What they took back from her she leaves
-  alone until they had it in hand again. A sentence waits for this call; an entry waits for a sentence. With `ask first` it is laid out in
+  alone until they had it in hand again. A sentence waits for this call; an entry waits for a sentence. What was carried on
+  while she reads the next sentence stands beside it, never as the answer to it. Their own words and presses of a visit are no
+  news to them in it (`visits.py`, `mine`). With `ask first` it is laid out in
   parts. The switch is `page_carry`.
 - A wish about the page itself (`pages/wish.py`) is a list of changes to its code (`edits`), kept as a version of its own. The
   window tries it like any other and shows it as soon as it opens; only what is worse than on the page before is mended. The
@@ -109,14 +111,48 @@ text (`LOOK.md`), its sheet (`look.css`), one page with its words as the example
   every signed figure and list is right. Everything else (`look`, then `use`) is gone through behind the page that is shown.
 - **When it takes the place.** Only while nobody is at it (`quiet.ts`): nothing half typed and nothing open in the window, and the page
   answers the question `quiet` with no (a press in the last 3 seconds, words not given, an act on its way, another place than the
-  first, an open dialog). Until then the line offers "Open it now". A press that was on its way to the version before counts
+  first, an open dialog). One they wished for themselves comes up from any place of it (`held` in the same answer): it waited behind
+  the place they stood in while the answer said it was ready. Until then the line offers "Open it now". A press that was on its way to the version before counts
   where both promise the same (`store.act`).
-- `Progress.tsx` is the slim line above the project: what happens, about how many minutes are left, Stop; that the page changed, with
-  Undo; at the end what is not right or was not tried, in three sentences at most; or what went wrong, with "Try again".
+- `Progress.tsx` says what happens and about how many minutes are left, with one Stop that names what it stops: while the filling
+  runs it ends that too, and "Go on" goes on with both. At the end one calm sentence says what a person can do with the page, or
+  repeats their wish; what was found and not tried stands with the version under "Versions", and is never called checked. Without a
+  page it is a slim line. Over a page of hers it takes no room: one word in the place of "Versions" ("At work", "Ready", "News"; the way to the versions stands in it), which unfolds
+  for 14 seconds by itself, once for each thing it says, and by a press.
+- What is due stands in the same corner of every page, worked out by code (`pages/near.py`, `PageView.near`, `Near.tsx`): what is
+  due today and tomorrow, then what was missed and is still open, at most three and the number of the rest. It reads what the person
+  signed: the kinds that ask once their day has passed, what comes again, and lists in the order of a day. A day she only drafted is
+  never called due. What comes every day or every week is never called missed, for its next time takes the place of the last. Once a day it unfolds by itself, before any news of the page, and a row opens its record. An end that was told
+  on an earlier visit is no news again.
+- What the window says over the box stands in one column (`.lm-own__over`): what was done last, then her answer. After a change the page
+  brings what was lit into sight above that column (`sight` and `lit` over the line, `bridge.js`); where it cannot be moved up the column
+  goes to the top, and where it stands in another view the answer offers "Go there".
 - `Page.tsx` shows the plain view and what `Filling.tsx` asks until there is a page. After that the questions stand behind
   "2 questions" and the versions behind "Versions" (`Versions.tsx`), with a way back to each. Going back ends the run.
+- To live with it: `node scripts/whole_way.mjs <person> [--real]` walks an invented person from the first sentence to day 14 in the
+  built window, with the records' clock set on, and keeps a picture and the words of every step. `--days 8 --look` opens one day only.
 - To watch it: `node scripts/frame.mjs writing` walks through all of it on the scripted engine while somebody types, and says how long
   each step took; `--page <folder>` takes other answers.
+
+## Two weeks with it
+
+Three invented people, simulated, walked from the first sentence to day 14 with the real model on 29 December 2026 (143 calls over five
+walks and one that was begun anew; the records' clock was set on). Each opened the page on days 1, 2, 4, 8 and 14 and told it what had happened.
+Whether they would have opened it again was judged by the one who built it, from the pictures and the words: it is a reading, no measurement with people.
+
+| person | would open again, before the mends | after | what kept them away |
+|---|---|---|---|
+| a father's flat, bills, three shares | 4 of 5 | 5 of 5 (days 8 and 14 looked at again, no model asked) | a bill of 3,480 due the next day was not on the first look |
+| whose turn it is for a neighbour and her dog | 4 of 5 | 5 of 5 (walked again from day 0) | turns nobody had spoken of, "no yes noted yet" under every name, last week's turns under today |
+| a canoe, to be launched in May | 5 of 5 | 5 of 5 (walked again from day 0) | nothing; answers with a minus to be explained |
+
+- Nobody had to say a thing twice for the page to have it, but for the turns that waited for a second yes. An answer came after 6 to 41 seconds, half of them within 15;
+  the page was there 281 to 448 seconds after the signature, and she was done with it after 514 to 586.
+- What was put right for every page, by code: what is due stands in the corner; a weekly turn nobody ticks stands on its own days; a figure below nought is said in
+  its signed sentence; news is told once. What was put right in the instructions helps new pages only.
+- What still stands: a day she made up herself reads "was due" on the page she wrote; people who help or pay are asked about in the talk, their fixed
+  days and the money not always; at 1280 x 720 what a wish adds at the top pushes the rest out of sight.
+- `scripts/whole_way/kept/` holds her answers of these walks, so that the days can be walked again without a model.
 
 ## How long it takes
 

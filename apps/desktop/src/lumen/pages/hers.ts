@@ -14,14 +14,17 @@ export function herWords(own: OwnSet, said: Pick<PageSaid, "say" | "figures" | "
       const v = said.values?.[spec.key];
       return v === undefined || v === null ? t("say.unknown") : valueWords(spec.type === "money" ? spec : { ...spec, unit: undefined }, v);
     }
-    const worked = said.figures.find((f) => f.id === id);
+    const named = id.replace(/^in_words:/, ""), worked = said.figures.find((f) => f.id === named);
     if (!worked) return all;
     const unit = own.figures.find((f) => f.key === worked.key)?.unit;
     const day = typeof worked.value === "string" && /^\d{4}-\d\d(-\d\d)?$/.exec(worked.value);
     const as: OwnField = { key: id, label: "", type: /^[A-Z]{3}$/.test(unit ?? "") ? "money" : day ? (day[1] ? "day" : "month") : "words", ...(unit ? { unit } : {}) };
     // she writes any unit but a currency herself
     if (as.type !== "money") delete as.unit;
-    return worked.value === undefined ? t("say.unknown") : valueWords(as, worked.value);
+    // the figure's own sentence, the one the person signed: for less than none it says so without a minus
+    const whole = named !== id && worked.in_words, value = whole && typeof worked.value === "number" ? Math.abs(worked.value) : worked.value;
+    const number = value === undefined ? t("say.unknown") : valueWords(as, value);
+    return whole ? whole.replace("{n}", () => number) : number;
   });
 }
 

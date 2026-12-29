@@ -172,3 +172,13 @@ describe("what can be said to every kind", () => {
   it("keeps their own words where nothing else is asked for", () =>
     expect(hear({ as: "words" }, "A page that tells me what to fire this week")).toEqual({ as: "value", value: { as: "words", text: "A page that tells me what to fire this week" }, sure: true }));
 });
+
+describe("somebody who tells more than the cards ask", () => {
+  const TOLD = "She comes home on Sunday and needs an injection at seven, that is my job, and the kiln must not be on then. The hours are the same as before.";
+  it("is read whole where their own words count: no card is marked and nothing is lost", () => {
+    expect(readAnswer({ text: TOLD, step: { ...stepOf(several), own: true }, draft: NO_DRAFT, offered: null, today: TODAY })).toEqual({ as: "loose" });
+    for (const text of ["the kiln, my hours and the glaze please", "the kiln, but not my hours"]) {
+      expect(readAnswer({ text, step: { ...stepOf(several), own: true }, draft: NO_DRAFT, offered: null, today: TODAY })).toMatchObject({ as: "mark" });
+    }
+  });
+});

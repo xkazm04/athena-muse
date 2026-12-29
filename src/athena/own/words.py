@@ -94,10 +94,14 @@ def counts(h: Held) -> list[tuple[str, int]]:
     ]
 
 
+def _plus(n: Any) -> Any:
+    """A number without its minus: the sentence for less than none says so itself."""
+    return abs(n) if isinstance(n, int | float) and not isinstance(n, bool) else n
+
+
 def _state(words: str, n: Any) -> str:
     """The sentence that is true now, its number in it."""
-    number = said(abs(n)) if isinstance(n, int | float) and not isinstance(n, bool) else said(n)
-    return words.replace("{n}", number)
+    return words.replace("{n}", said(_plus(n)))
 
 
 def _why(f: OwnFigureValue) -> str:
@@ -150,7 +154,8 @@ def filled(
     sentence: str, now: list[OwnFigureValue], records: Sequence[PageRecord] = (), own: OwnSet | None = None
 ) -> str:
     """A sentence of hers with the numbers in it, where no window puts them in ("{left} left to do",
-    "{value:rate} an hour"). With `own` a sum of money has its currency behind it."""
+    "{value:rate} an hour"). With `own` a sum of money has its currency behind it. "{in_words:left}" is the
+    figure's own sentence, the one the person signed for how it stands."""
     money = {x["key"]: x.get("unit", "") for x in own["figures"]} if own else {}
     money |= {f"value:{v['key']}": v.get("unit", "") for v in own["values"]} if own else {}
 
@@ -161,6 +166,12 @@ def filled(
         )
 
     by = {f["id"]: as_said(f["key"], f.get("value")) or "not known" for f in now}
+    by |= {
+        f"in_words:{f['id']}": _state(f["in_words"], as_said(f["key"], _plus(f.get("value"))))
+        if f.get("in_words")
+        else by[f["id"]]
+        for f in now
+    }
     by |= {
         (key := f"value:{r['key']}"): as_said(key, r["fields"].get("value"))
         for r in records
