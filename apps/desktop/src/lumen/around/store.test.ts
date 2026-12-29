@@ -63,6 +63,19 @@ describe("the ways she can think", () => {
     expect(reads("usageAcross")).toBe(before);
   });
 
+  it("are not read for a page that shows them again within the minute, unless they moved meanwhile", async () => {
+    followWays()();
+    await later(MINUTE / 2);
+    followWays()();
+    await later(0);
+    expect(reads("usageAcross")).toBe(1);
+    event("usage");
+    const stop = followWays();
+    await later(0);
+    expect(reads("usageAcross")).toBe(2);
+    stop();
+  });
+
   it("draw nothing again when the answer says the same", async () => {
     const stop = [followWays(), followFriends()];
     await later(0);

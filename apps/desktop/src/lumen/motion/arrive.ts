@@ -3,8 +3,8 @@
 // stage registers nothing. A panel that comes later, once its data is read, comes in by itself.
 
 import { offsets, type Course } from "./course";
-import { enter, land } from "./move";
-import { tempoOf, TIME } from "./tokens";
+import { canMove, enter, land } from "./move";
+import { LAST_STARTS, tempoOf, TIME } from "./tokens";
 
 /** More parts than this are one part: nobody could follow them. */
 const MOST = 16;
@@ -57,8 +57,9 @@ export interface Coming {
 
 /** Brings the page on `stage` in. One that brings its own parts in says so (`StageOwner.entrance`, on the stage as
  *  `data-entrance`): two movements over each other are twice as long, and each hides the other. A head still comes with
- *  the page. */
-export function arrive(stage: HTMLElement, course: Course, { over, stepsStay = false }: Coming = {}): void {
+ *  the page. Answers for how long its parts are on their way, in seconds from when `over` is settled; 0 where nothing
+ *  moves. One that brings its own in is given as long. */
+export function arrive(stage: HTMLElement, course: Course, { over, stepsStay = false }: Coming = {}): number {
   waiting.clear();
   land(stage);
   const body = stage.querySelector(".lm-stage__body");
@@ -75,6 +76,7 @@ export function arrive(stage: HTMLElement, course: Course, { over, stepsStay = f
   };
   begin();
   void over?.then(begin);
+  return canMove() ? (delay + LAST_STARTS + TIME.enter) * tempo : 0;
 }
 
 const waiting = new Set<HTMLElement>();

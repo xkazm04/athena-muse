@@ -5,6 +5,7 @@ import { parseHash, toHash, type Route } from "../../main/route";
 import { tidy } from "../../testing/tidy";
 import { ShownRouteProvider, usePassage, useShownRoute } from "./passage";
 import { moves, pictures, plays, playsOf, written } from "./testing/plays";
+import { afterStanding } from "./turns";
 
 vi.mock("motion/mini", () => import("./testing/plays"));
 
@@ -132,6 +133,23 @@ describe("from one page to the next", () => {
     await pictures[0]!.take();
     await written();
     expect(plays.map((p) => p.el.className)).toEqual(["lm-title"]);
+  });
+
+  it("says when the page that came stands, and what waited is done then", async () => {
+    vi.useFakeTimers();
+    try {
+      const go = await open("#home");
+      await vi.advanceTimersByTimeAsync(2000);
+      const read = vi.fn();
+      await go("#projects");
+      afterStanding(read);
+      await pictures[0]!.take();
+      expect(read).not.toHaveBeenCalled();
+      await act(async () => void (await vi.advanceTimersByTimeAsync(2000)));
+      expect(read).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("goes to the last address asked for, and forgets the one between", async () => {

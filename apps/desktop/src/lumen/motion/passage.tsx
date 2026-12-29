@@ -15,6 +15,7 @@ import { useMain } from "../../main/store";
 import { arrive, type Coming } from "./arrive";
 import { courseOf, offsets, samePage } from "./course";
 import { canMove } from "./move";
+import { pageComes, pageGoes } from "./turns";
 import "./motion.css";
 
 /** A stage that can take a picture of itself (Chromium 147, the window's own engine is newer). */
@@ -62,6 +63,7 @@ export function usePassage<R extends Route>(asked: R, stage: RefObject<HTMLEleme
     const el: Scope | null = stage.current;
     if (!waits || !el?.startViewTransition) return;
     let open = true;
+    const stays = pageGoes();
     const { to } = offsets(courseOf(shown, asked) ?? "across", getComputedStyle(el).direction === "rtl");
     el.style.setProperty("--lm-away-x", `${to[0]}px`);
     el.style.setProperty("--lm-away-y", `${to[1]}px`);
@@ -101,6 +103,7 @@ export function usePassage<R extends Route>(asked: R, stage: RefObject<HTMLEleme
       clearTimeout(late);
       // another address came before the picture was taken: this one is not shown
       open = false;
+      stays();
       delete el.dataset.leaving;
     };
     // `shown` is what stands there while this waits; only a new wish starts another picture
@@ -113,7 +116,7 @@ export function usePassage<R extends Route>(asked: R, stage: RefObject<HTMLEleme
     const before = last.current;
     last.current = shown;
     const course = before ? courseOf(before, shown) : "across";
-    if (course && stage.current) arrive(stage.current, course, how.current);
+    if (course && stage.current) pageComes(arrive(stage.current, course, how.current), how.current.over);
   }, [shown, stage]);
 
   return waits ? shown : asked;

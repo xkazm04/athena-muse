@@ -71,6 +71,10 @@ store, or your page changes under the picture taken of it; and give what moves i
 `--lm-ease-leave`), or `enter`, `settle` and `leave` of `motion/move.ts`. A question that gives way to the next one uses
 `<CardLeaves>`.
 
+What your page reads is best held (`lib/held.ts`): a page that comes back is drawn from what is there, and reads again
+only what may have changed, once it stands. Whatever else nobody waits for goes through `afterStanding`
+(`motion/turns.ts`), called in an effect that returns its answer.
+
 Inside a stage:
 
 ```tsx
