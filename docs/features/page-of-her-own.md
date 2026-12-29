@@ -134,6 +134,26 @@ text (`LOOK.md`), its sheet (`look.css`), one page with its words as the example
 - To watch it: `node scripts/frame.mjs writing` walks through all of it on the scripted engine while somebody types, and says how long
   each step took; `--page <folder>` takes other answers.
 
+## Two weeks with it
+
+Three invented people, simulated, walked from the first sentence to day 14 with the real model on 29 December 2026 (143 calls over five
+walks and one that was begun anew; the records' clock was set on). Each opened the page on days 1, 2, 4, 8 and 14 and told it what had happened.
+Whether they would have opened it again was judged by the one who built it, from the pictures and the words: it is a reading, no measurement with people.
+
+| person | would open again, before the mends | after | what kept them away |
+|---|---|---|---|
+| a father's flat, bills, three shares | 4 of 5 | 5 of 5 (days 8 and 14 looked at again, no model asked) | a bill of 3,480 due the next day was not on the first look |
+| whose turn it is for a neighbour and her dog | 4 of 5 | 5 of 5 (walked again from day 0) | turns nobody had spoken of, "no yes noted yet" under every name, last week's turns under today |
+| a canoe, to be launched in May | 5 of 5 | 5 of 5 (walked again from day 0) | nothing; answers with a minus to be explained |
+
+- Nobody had to say a thing twice for the page to have it, but for the turns that waited for a second yes. An answer came after 6 to 41 seconds, half of them within 15;
+  the page was there 281 to 448 seconds after the signature, and she was done with it after 514 to 586.
+- What was put right for every page, by code: what is due stands in the corner; a weekly turn nobody ticks stands on its own days; a figure below nought is said in
+  its signed sentence; news is told once. What was put right in the instructions helps new pages only.
+- What still stands: a day she made up herself reads "was due" on the page she wrote; people who help or pay are asked about in the talk, their fixed
+  days and the money not always; at 1280 x 720 what a wish adds at the top pushes the rest out of sight.
+- `scripts/whole_way/kept/` holds her answers of these walks, so that the days can be walked again without a model.
+
 ## How long it takes
 
 Three pages of two kept talks of invented people, 29 December 2026, from the signature on, in the app
