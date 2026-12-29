@@ -175,6 +175,12 @@ describe("a wish about the page itself", () => {
     expect(onChanged).toHaveBeenCalledTimes(1);
     expect(screen.getByText("The week stands on top. The page itself changes in a moment.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+    // while something looks half done it does not come up by itself, and one press brings it
+    const use = vi.spyOn(api, "usePageVersion").mockResolvedValue(view);
+    rerender(draw({ view: { ...view, run: { id: "r", step: "trying", ready: 2 } } }));
+    expect(screen.getByText("The week stands on top. The changed page is ready.")).toBeTruthy();
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Show it" })));
+    expect(use).toHaveBeenCalledWith("sp_1", 2);
     rerender(draw({ view: { ...view, version: { n: 2 } as PageView["version"], run: { id: "r", step: "trying", line: 11 } } }));
     expect(screen.getByText("The week stands on top.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));

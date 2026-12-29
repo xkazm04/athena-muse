@@ -113,6 +113,15 @@ export const Say: FC<SayProps> = ({ space, view, onView, about = [], onChanged, 
   // the page itself is tried first, and shown as soon as it opens; its Undo takes what was told with it too
   const page = now?.what === "said" ? now.page : undefined, there = !!page && (view.version?.n ?? 0) >= page;
   const tries = !!page && !there && view.run?.step !== "failed" && view.run?.step !== "stopped";
+  // it waits while something on the page looks half done; the one who asked for it may bring it up at once
+  const ready = tries && (view.run?.ready ?? 0) >= page ? view.run?.ready : undefined;
+  const show = async (n: number) => {
+    try {
+      onView(await api.usePageVersion(space, n));
+    } catch (e) {
+      setNow({ what: "why", words: refusal(e, t("say.refused")) });
+    }
+  };
   const line = now?.what !== "said" ? undefined : there ? (view.run?.line ?? now.line) : now.line;
   const { back } = view;
   useEffect(() => {
@@ -165,8 +174,9 @@ export const Say: FC<SayProps> = ({ space, view, onView, about = [], onChanged, 
       {now ? (
         <div className="lm-say__now">
           <p role="status" dir="auto" data-what={now.what}>
-            {now.what === "reads" ? t("say.reads") : [now.words, tries ? t("say.tries") : ""].filter(Boolean).join(" ")}
+            {now.what === "reads" ? t("say.reads") : [now.words, ready ? t("say.ready") : tries ? t("say.tries") : ""].filter(Boolean).join(" ")}
           </p>
+          {ready ? <button type="button" className="lm-btn" onClick={() => void show(ready)}>{t("say.show")}</button> : null}
           {line ? (
             <button type="button" className="lm-link" onClick={() => (setNow(null), onUndo(line))}>{t("frame.own.undo")}</button>
           ) : null}

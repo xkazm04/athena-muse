@@ -13,6 +13,8 @@ export const say = {
   "say.reads": "Athena تقرأ ما كتبته.",
   "say.refused": "لم يصل هذا إلى Athena. كلماتك ما زالت في الحقل.",
   "say.tries": "ستتغير الصفحة نفسها بعد لحظات.",
+  "say.ready": "الصفحة المعدّلة جاهزة.",
+  "say.show": "اعرضها",
   "say.taken": "أصبح في الصفحة الآن.",
   "say.unknown": "غير معروف بعد",
   "say.nothing": "لا شيء",
