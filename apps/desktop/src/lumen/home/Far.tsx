@@ -63,7 +63,7 @@ export function rowsOf({ view, places, finds, moments, news, now }: Pick<HomePro
       name: placeName(where, talk),
       talk,
       days,
-      began: Date.parse(space?.created ?? view.first ?? view.at),
+      began: beganOf(space, view),
       used: lastOf(days, space ? Date.parse(space.used ?? space.updated ?? space.created) : Math.max(0, ...was.map((m) => m.at)), now),
       waits,
       news: fresh,
@@ -74,6 +74,13 @@ export function rowsOf({ view, places, finds, moments, news, now }: Pick<HomePro
   const all = [...places.values()].map((where) => row(where.id, where)).filter((r) => r.waits || !isClosed(r.where!.space));
   const none = row("", null);
   return (none.waits || none.used || none.is ? [...all, none] : all).sort((a, b) => b.used - a.used);
+}
+
+/** When it began: a folder she looks after was worked in before it came to her. */
+function beganOf(space: Where["space"] | undefined, view: HomeProps["view"]): number {
+  const here = Date.parse(space?.created ?? view.first ?? view.at);
+  const there = space?.looked?.began;
+  return there ? Math.min(here, Date.parse(`${there}T12:00`)) : here;
 }
 
 /** When something was done there last. Its hills say it where they go back so far, so that what is said of it is what is
@@ -111,7 +118,7 @@ export function Far(props: HomeProps) {
   // the one used last is in front, so it comes last
   const ridges = awake.filter((r) => chosen.has(r)).reverse();
   const others = all.filter((r) => !chosen.has(r));
-  const span = spanOf(daysApart(Date.parse(view.first ?? view.at), now), TOLD);
+  const span = spanOf(daysApart(Math.min(Date.parse(view.first ?? view.at), ...all.map((r) => r.began)), now), TOLD);
   const { chains, crests } = useLand(ridges, span, now, field, w, h, mirror);
   const last = chains[chains.length - 1];
 

@@ -173,7 +173,8 @@ class HomeDays(TypedDict):
     of twenty lines is one piece of work). What goes on without the person counts once on each day it did
     something: a schedule by the pages it kept something from, a connected app by its questions, and each of a
     twin, a routine, an agent and Athena herself by what it sent or read out in the world. So a schedule that
-    finds something every hour weighs less than one message and its answer, and never hides a day's work."""
+    finds something every hour weighs less than one message and its answer, and never hides a day's work. In a
+    folder she looks after each minute counts in which a version was made or a file was changed (ADR 0189)."""
 
     until: str  # the last day, YYYY-MM-DD on this computer's clock; HOME_DAYS of them, this one with them
     #: By project: `[days before until, how much]`, the oldest first. A day without anything is left out, and

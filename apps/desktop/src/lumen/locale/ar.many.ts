@@ -79,6 +79,8 @@ export const many = {
   "many.offer.no": "لا",
   "many.age": "قُرئ {when}",
   "many.age.since": "قُرئ {when}، وحدث فيه شيء منذ ذلك",
+  "many.season": "يعود في {month}",
+  "many.moved": "حدث فيه الكثير منذ أن قرأته.",
   "many.panel": "أين وصل",
   "many.panel.next": "التالي",
   "many.panel.last": "آخر تغيير {when}",

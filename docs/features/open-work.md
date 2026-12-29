@@ -82,11 +82,19 @@ the folders again (`many/fresh.py`, `POST /many/fresh`): one that woke is going 
 no model is asked. What the person said of a group stands until the folder says otherwise. A new folder beside the others
 is offered once.
 
+**The days somebody worked there** (`many/days.py`, table `many_days`) come with it: from the person's own versions of the
+last five years, or from the dates of the files where there are none, days and counts only. They are read during the look and
+when a folder changed, and kept, so *Everything* on [Home](home.md) draws its hills without opening a folder. The table goes
+with the project and stays out of the export. An asleep project that was busy (two days or more) in the same month of two
+years, with three months of rest before it, and that did not miss the last time, says "comes again in March"; it stays
+asleep. Where something was done on three days or more since she read it, its row offers *Read it again*. For a month long
+ago the talk has `since` and `until` on `all_projects`. A folder without versions knows only the last change of each file.
+
 **Taken back:** until the end of the day one press takes all of it back, but for what was used since. One project alone is
 erased like any other. Nothing in a folder is touched by any of it.
 
 In [the talk](partner.md) she answers over all of them with `all_projects`; a project's name in bold in her words opens it.
-Tests: `tests/test_many.py`, `tests/test_many_round.py`, `lumen/many/many.test.tsx`.
+Tests: `tests/test_many.py`, `tests/test_many_round.py`, `tests/test_many_days.py`, `lumen/many/many.test.tsx`.
 
 ## The onboarding
 

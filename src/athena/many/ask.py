@@ -6,17 +6,17 @@ from __future__ import annotations
 
 import re
 import time
-from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 from athena.calls import first_object
 from athena.connectors._fence import wrap_untrusted
-from athena.many import look
+from athena.many import days, look
 from athena.openwork import facts, reader
 
 #: What is read of one project's documents for its one call.
 LIMITS = reader.Limits(file_bytes=8 * 1024, total_bytes=20 * 1024, commits=0)
+SPAN = 5_000  # versions gone through for a span of days
 RECENT = 15  # versions, or files, by their day
 SENTENCE_MAX = 200
 
@@ -54,23 +54,24 @@ _ADDRESS = re.compile(r"\b(?:https?://|www\.)\S+", re.I)
 
 
 def _day(at: float) -> str:
-    return datetime.fromtimestamp(at, UTC).date().isoformat()
+    return days.day_of(at).isoformat()
 
 
-def lately(root: Path, now: float) -> list[tuple[str, str]]:
-    """What was done there last, the newest first: (day, words). The notes of its versions, and where it has
-    none the names of the files changed last."""
+def lately(root: Path, now: float, first: str = "", last: str = "9999") -> list[tuple[str, str]]:
+    """What was done there last, or from the day `first` to `last`, the newest first: (day, words). The notes
+    of its versions, and where it has none the names of the files changed last."""
     if (root / ".git").exists():
         at = ("--git-dir=.git", "--work-tree=.")
         told = reader.git(
-            root, *at, "log", "--no-show-signature", "--branches", "HEAD", "-n", str(RECENT),
-            "--format=%ct%x1f%s", timeout=look.GIT_S,
+            root, *at, "log", "--no-show-signature", "--branches", "HEAD",
+            "-n", str(SPAN if first else RECENT), "--format=%at%x1f%s", timeout=look.GIT_S,
         )  # fmt: skip
         rows = [line.partition("\x1f") for line in (told or "").splitlines()]
         out = [(_day(float(t)), look.shown(words, 100)) for t, _, words in rows if t.isdigit()]
         if out:
-            return out
-    return [(_day(at), look.shown(name, 100)) for at, name in look.newest(root, now, RECENT)]
+            return [x for x in out if first <= x[0] <= last]
+    files = look.newest(root, now, look.WALK_ENTRIES if first else RECENT)
+    return [(day, look.shown(name, 100)) for at, name in files if first <= (day := _day(at)) <= last]
 
 
 def material(root: Path, row: dict[str, Any], now: float | None = None) -> str:

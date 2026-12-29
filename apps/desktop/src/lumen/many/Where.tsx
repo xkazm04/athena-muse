@@ -10,7 +10,7 @@ import { ago, stamp } from "../places/load";
 import { lifeOf, openProject, Refusal, waitingOf } from "../places/parts";
 import { steer, useMany } from "./data";
 import { Page } from "./Page";
-import { GROUPS, whenOf } from "./words";
+import { againOf, GROUPS, whenOf } from "./words";
 
 const DAY = 86_400_000;
 
@@ -103,8 +103,14 @@ function Stand({ project: s, full }: { project: SpaceSummary; full: boolean }) {
           </small>
         ) : null}
       </button>
+      {s.looked?.moved && s.looked.state === "read" ? (
+        <button type="button" className="lm-link lm-mn-again" title={t("many.moved")} aria-label={t("many.act.of", { act: t("many.panel.again"), name: s.name })} onClick={() => void steer({ act: "again", space_id: s.id })}>
+          {t("many.panel.again")}
+        </button>
+      ) : null}
       <span className="lm-mn-when">
         {whenOf(lastOf(s))}
+        {s.looked && againOf(s.looked) ? <small>{againOf(s.looked)}</small> : null}
         {full && s.looked?.read ? <small>{t("many.age", { when: ago(s.looked.read) })}</small> : null}
       </span>
     </li>

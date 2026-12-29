@@ -94,7 +94,7 @@ She sees the projects in steps, the cheapest first (`sight.py`, `looks.py`). All
 | 1 | a line each: how it stands, what waits, new finds, quiet days, the next goal | the talk is about all projects | 366 / 1,339 / 1,385 |
 | 2 | one project: brief, decisions, roadmap, facts, cards | the talk is about it | 2,666 / 2,775 / 2,817 |
 | 3 | its memory, conversation, records or report (`look_into`), or a search of all (`search_projects`) | she asks | at most `partner_look_chars` |
-| 4 | all of them in one list: how each stands, what is next, what was done in the last days (`all_projects`) | she asks | at most twice that |
+| 4 | all of them in one list: how each stands, what is next, what was done in the last days or in a month long ago (`all_projects`) | she asks | at most twice that |
 
 - At most `partner_projects_shown` projects are named or listed; the rest are counted. The section takes 1.3 to 2.6 ms
   at 40 projects, and the number of reads does not grow with the projects (generated projects, 27 December 2026).

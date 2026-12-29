@@ -152,6 +152,7 @@ KEPT_OUT: dict[str, str] = {
     ),
     "many": "which folders lie on this computer and how each stood (ADR 0189): look again on the new one",
     "many_projects": "which folder here each project she looks after stands for (ADR 0189): as `many`",
+    "many_days": "on which days somebody worked in those folders: read from them again",
     "many_round": "how far she was with reading those folders",
     "standing_found": "digests of what schedules and routines found, read or still owe: no words",
     "tidy_lines": "what Athena tidied by herself and on which day, as ids: the memories themselves are here",

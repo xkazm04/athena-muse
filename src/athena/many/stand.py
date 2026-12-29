@@ -21,7 +21,19 @@ if TYPE_CHECKING:
 Body = dict[str, Any]
 
 #: What code sees of a folder, as `look.describe` says it.
-SEEN = ("last", "unsaved", "listed", "line", "made_of", "newest", "versions", "gone")
+SEEN = (
+    "last",
+    "unsaved",
+    "listed",
+    "line",
+    "made_of",
+    "newest",
+    "versions",
+    "gone",
+    "began",
+    "again",
+    "moved",
+)
 #: What the window is told of one.
 TOLD = (*SEEN, "group", "by", "state", "stands", "next", "read", "simulated", "reason")
 

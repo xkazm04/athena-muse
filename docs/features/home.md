@@ -289,6 +289,7 @@ It is a read and nothing else. It marks nothing as seen, starts nothing and writ
 What the person does with her counts each time: every message and every answer, every run on a goal, every signature,
 every step in a Think lab. What is kept counts once for each minute something was kept in, so a list of twenty lines is
 one piece of work.
+In a folder she looks after ([open work](open-work.md)) each minute counts in which a version was made or a file changed.
 
 What goes on without the person counts once on each day it did something: each page a schedule kept something from, each
 connected app, and each of a twin, a routine, an agent and Athena herself for what it sent or read out in the world.

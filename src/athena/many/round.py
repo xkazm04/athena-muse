@@ -34,7 +34,7 @@ from athena.erase import erase
 from athena.errors import ApiError
 from athena.events import RESYNC
 from athena.keys import KeyStore
-from athena.many import ask, stand
+from athena.many import ask, days, stand
 from athena.openwork import facts
 
 if TYPE_CHECKING:
@@ -242,7 +242,7 @@ class Round:
         with daemon.store.tx():
             for row in rows:
                 space_id = daemon.spaces.create({"name": facts.cut(row["name"], NAME_MAX)})["id"]
-                stand.add(daemon, space_id, root / row["folder"], _first(row, root))
+                _add(daemon, space_id, root / row["folder"], _first(row, root))
                 made.append(space_id)
             old = self._body() or {}
             day, roots = _today(), {r["root"]: r for r in old.get("roots", [])}
@@ -395,7 +395,7 @@ class Round:
         self._keep(space_id, done)
 
     def _keep(self, space_id: str, what: Body) -> None:
-        old = ("stands", "next", "read", "simulated", "reason")
+        old = ("stands", "next", "read", "simulated", "reason", "moved")
         stand.change(self._daemon, space_id, what, () if what["state"] == "cannot" else old)
         self._told(space_id)
 
@@ -479,12 +479,19 @@ class Round:
                 root = Path(one["root"])
                 with self._daemon.store.tx():
                     space_id = self._daemon.spaces.create({"name": facts.cut(one["name"], NAME_MAX)})["id"]
-                    stand.add(self._daemon, space_id, root / one["folder"], _first(one["row"], root))
+                    _add(self._daemon, space_id, root / one["folder"], _first(one["row"], root))
                     today = body.get("day") == _today()
                     self._set(day=_today(), made=[*(body["made"] if today else []), space_id])
         if act == "accept":
             self._told(space_id)
             self.go()
+
+
+def _add(daemon: Daemon, space_id: str, folder: Path, body: Body) -> None:
+    """Its row, and its days beside it."""
+    worked = body.pop("days")
+    stand.add(daemon, space_id, folder, body | days.told(worked, clock.now().timestamp(), body["group"]))
+    days.keep(daemon, space_id, worked)
 
 
 def _first(row: Body, root: Path) -> Body:

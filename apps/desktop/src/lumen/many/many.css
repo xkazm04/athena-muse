@@ -491,7 +491,16 @@
 
 /* where each stands */
 [data-lumen] .lm-mn-stand {
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+
+[data-lumen] .lm-mn-again {
+  align-self: start;
+  min-block-size: 24px;
+}
+
+[data-lumen] .lm-mn-stand > .lm-mn-when {
+  grid-column: 3;
 }
 
 [data-lumen] .lm-mn-next {
