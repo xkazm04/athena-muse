@@ -805,6 +805,45 @@
   margin-inline: 0 0.7em;
 }
 
+/* what a point knows: an account, line under line (Account.tsx) */
+[data-lumen] .lm-lab-facts {
+  max-inline-size: 40em;
+  margin: 0;
+  border-block-start: 1px solid var(--lm-line2);
+}
+[data-lumen] .lm-lab-facts > div {
+  display: grid;
+  grid-template-columns: minmax(6em, 1fr) minmax(0, 2.4fr);
+  gap: 0 1.2em;
+  padding-block: 0.45em;
+  border-block-end: 1px solid var(--lm-line2);
+}
+[data-lumen] .lm-lab-facts dt {
+  color: var(--lm-ink2);
+  overflow-wrap: anywhere;
+}
+[data-lumen] .lm-lab-facts dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.9em;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+[data-lumen] .lm-lab-facts dd[data-none] {
+  color: var(--lm-ink2);
+}
+[data-lumen] .lm-lab-facts b {
+  font-weight: 600;
+}
+[data-lumen] .lm-lab-facts b[data-past] {
+  color: var(--lm-bad);
+}
+[data-lumen] .lm-lab-facts small {
+  font: inherit;
+  color: var(--lm-ink2);
+  text-wrap: pretty;
+}
+
 [data-lumen] .lm-lab-one__clash {
   max-inline-size: 40em;
   padding-inline-start: 0.9em;

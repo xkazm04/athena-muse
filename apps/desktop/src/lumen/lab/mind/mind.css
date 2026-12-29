@@ -448,6 +448,21 @@
   font-size: var(--lm-fs-lead);
   color: var(--lm-mt-dim);
 }
+/* the account of a point, on its card */
+[data-lumen] .lm-mind-note .lm-lab-facts {
+  margin-block-start: 10px;
+  border-color: var(--lm-mt-edge);
+}
+[data-lumen] .lm-mind-note .lm-lab-facts > div {
+  border-color: var(--lm-mt-edge);
+}
+[data-lumen] .lm-mind-note .lm-lab-facts :is(dt, small, dd[data-none]) {
+  color: var(--lm-mt-dim);
+}
+[data-lumen] .lm-mind-note .lm-lab-facts b[data-past] {
+  color: var(--lm-mt-you);
+}
+
 [data-lumen] .lm-mind-note h4 {
   margin: 13px 0 0;
   font: 430 var(--lm-fs-lead) / 1.4 var(--lm-sans);

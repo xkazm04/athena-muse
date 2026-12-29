@@ -9,8 +9,9 @@ import { reachOf } from "../views/reach";
 
 /** one: right under its area; sub: further out. */
 export type TwigKind = "heart" | "area" | "one" | "sub" | "ask" | "idea";
-/** What would become of a branch, or what it waits for: said by a word after its name. */
-export type How = "comes" | "changes" | "goes" | "moves" | "tied" | "again" | "clash";
+/** What would become of a branch, or what it waits for: said by a word after its name. `past`: its sum is past its limit;
+ *  `unknown`: it has a figure nobody knows yet. */
+export type How = "comes" | "changes" | "goes" | "moves" | "tied" | "again" | "clash" | "past" | "unknown";
 export interface Sign {
   how: How;
   word: string;

@@ -292,6 +292,12 @@ While she talks (ADR 0190) her panel stays open beside the map until the person 
   would show that it is wrong set apart. "Copy" gives plain Markdown. "Read the page" opens the one that was kept and asks
   nothing of her. When the design has moved on it says so, and the old page stays until "Write it again" has brought the new one.
 
+- **What a point knows** (`lab/facts.ts`, `lab/Account.tsx`) stands as an account on its page and on its card: figures with their
+  units, a sum with what it comes to, its limit and how it stands to it (over, short, left, to spare; days too), what it is worked
+  out from by name, and what is still missing. That it is a fact is said where a decision says whose it is. On the map only two
+  things of it are said after a name: a limit that is passed ("2,520 EUR over") and a figure that is not known yet. One word each: a
+  clash comes before a limit, a limit before another look, and that before a figure.
+
 ## The two ways in the window
 
 Two buttons in the question box (`lab/Way.tsx`): "Change it directly" and "Ask me first", there also while she thinks.
