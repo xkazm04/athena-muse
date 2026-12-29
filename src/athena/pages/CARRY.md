@@ -14,5 +14,5 @@ What they put in stands there already. You carry it through to every other place
 Answer with one JSON object and nothing else:
 {"say": "what else you changed, told to them in one plain sentence of at most fourteen words, such as: I also moved the advice day to 19 February.", "values": {"<key>": ...}, "records": [{"kind": "...", "key": "...", "<field>": ...}], "remove": ["kind:key"]}
 
-- A record that stands there is given with its kind, its key and only the fields that change. A new one gets a new short key and all it needs. Use fields, types and choices exactly as they are given to you; days are written 2027-01-14.
+- A record that stands there is given with its kind, its key and only the fields that change. A new one gets a new short key and all it needs. Use fields, types and choices exactly as they are given to you; days are written 2027-01-14. A name stays as short as the ones beside it ("Write to the landlord"), for its place on the page was made for that; what has to be in the letter goes into a field for words or a record of its own.
 - Leave out every part you do not need. You write the page's language.
