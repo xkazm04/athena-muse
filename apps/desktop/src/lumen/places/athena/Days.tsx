@@ -5,6 +5,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { MemoryRow, Turn } from "../../../lib/contract";
 import { useMain } from "../../../main/store";
+import { motionStilled } from "../../../ui/look";
 import { type Exchange, exchangesOf } from "../../../spread/model";
 import { titleOf } from "../../locale/said";
 import { isolated, t } from "../../locale/t";
@@ -235,9 +236,16 @@ function Line({ group, day, open, onOpen }: { group: Group; day: string; open: b
   const shown = idle || !things.length ? group.did : things;
   const looks = group.did.length - things.length;
   const card = useMain((s) => (needs ? s.waiting.find((c) => c.space_id === group.space) : undefined));
+  // what a press opened is seen, also when its line was the last one in the window
+  const ref = useRef<HTMLLIElement>(null);
+  const pressed = useRef(false);
+  useEffect(() => {
+    if (pressed.current && open) ref.current?.scrollIntoView?.({ block: "nearest", behavior: motionStilled() ? "auto" : "smooth" });
+    pressed.current = false;
+  }, [open]);
   return (
-    <li className="lm-ath-group" data-space={group.space || "us"} data-open={open || undefined}>
-      <button type="button" className="lm-ath-group__line" aria-expanded={open} onClick={() => onOpen(!open)}>
+    <li ref={ref} className="lm-ath-group" data-space={group.space || "us"} data-open={open || undefined}>
+      <button type="button" className="lm-ath-group__line" aria-expanded={open} onClick={() => ((pressed.current = true), onOpen(!open))}>
         <b>
           <bdi>{group.space ? (name) : t("athena.days.us")}</bdi>
         </b>
