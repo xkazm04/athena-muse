@@ -109,7 +109,7 @@ export async function unread(page, ms = READ_MS) {
   }
 }
 
-async function up(base, life) {
+export async function up(base, life) {
   const window = await freePort();
   const vite = start(process.execPath, [join(ROOT, "apps/desktop/node_modules/vite/bin/vite.js"), "--port", String(window), "--strictPort"], {
     cwd: join(ROOT, "apps/desktop"),
@@ -126,7 +126,7 @@ async function up(base, life) {
 }
 
 /** The app an earlier `--keep` left up, if it still answers. */
-async function kept() {
+export async function kept() {
   if (!existsSync(KEPT)) return null;
   const d = JSON.parse(readFileSync(KEPT, "utf8"));
   const there = await Promise.all([d.origin, `${d.url}/health`].map((at) => fetch(at).then((r) => r.ok, () => false)));
@@ -134,7 +134,7 @@ async function kept() {
 }
 
 /** The theme, the palette, how much is drawn and the language are the daemon's settings: each look sets all, so none inherits the last one's. */
-async function dress(d, { theme, locale, palette, tier, letters }) {
+export async function dress(d, { theme, locale, palette, tier, letters }) {
   await drawn(d, tier);
   for (const [path, body] of [["/settings/look", { theme, palette, type_scale: letters, light_by: "hand" }], ["/settings/locale", { locale }]]) {
     const answer = await fetch(d.url + path, { method: "POST", headers: { authorization: `Bearer ${d.token}`, "content-type": "application/json" }, body: JSON.stringify(body) });
@@ -254,7 +254,7 @@ function alive(pid) {
 
 /** Removes the folder this run made, and no other. What was just ended lets go of its files a moment later, and Windows
  *  refuses until then in more words than rmSync tries again for. */
-async function clear(base) {
+export async function clear(base) {
   for (let i = 0; ; i++) {
     await sleep(500);
     try {
