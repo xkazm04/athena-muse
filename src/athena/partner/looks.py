@@ -8,9 +8,10 @@ itself as what was read, and a fact kept after it waits for the person's card. E
 
 from __future__ import annotations
 
+from itertools import zip_longest
 from typing import TYPE_CHECKING, Any
 
-from athena import admission, mcp_views, recall_terms, taint
+from athena import admission, mcp_views, memory_find, recall_terms, taint
 from athena.browser.actions import Dispatched
 from athena.contracts import SpaceSummary, tool_event
 from athena.memory import CUT, LINE_MAX, line
@@ -209,24 +210,27 @@ def _search(daemon: Daemon, words: str) -> Dispatched:
 def _found(
     daemon: Daemon, spaces: list[str], words: str, terms: list[recall_terms.Term], limit: int
 ) -> list[dict[str, Any]]:
-    """At most `limit` rows of these projects' own memory, best first: one search over them all, as
-    `Memory.recall` makes it for one (the index, then the rows with Arabic vowel marks, which it cannot
-    read). Without the index, each of the last used projects is asked in turn."""
+    """At most `limit` rows of these projects' own memory, best first: facts by their words and those kept
+    beside them (`memory_find`) and exchanges by theirs, in turn, then the rows with Arabic vowel marks, which
+    the index cannot read. Without the index, each of the last used projects is asked in turn."""
+    if not spaces:
+        return []
     if not daemon.store.fts:
         shown = int(Params(daemon.settings).number("partner_projects_shown"))
         each = [daemon.memory.recall(s, words, core=False) for s in spaces[:shown]]
         return [{**r, "read": r.get("read")} for rows in each for r in rows][:limit]
     inside = f"m.space_id IN ({','.join('?' * len(spaces))})"
-    columns = "m.id, m.kind, m.text, m.space_id, m.created, m.read"
-    rows = daemon.store.query(
-        f"SELECT {columns} FROM memory_fts JOIN memory m ON m.rowid = memory_fts.rowid"
-        f" WHERE memory_fts MATCH ? AND {inside} ORDER BY memory_fts.rank LIMIT ?",
+    kept = memory_find.facts(daemon.store, terms, inside, tuple(spaces), limit, each=True)
+    spoken = daemon.store.query(
+        "SELECT m.* FROM memory_fts JOIN memory m ON m.rowid = memory_fts.rowid"
+        f" WHERE memory_fts MATCH ? AND m.kind = 'episode' AND {inside} ORDER BY memory_fts.rank LIMIT ?",
         (recall_terms.match(terms), *spaces, limit),
     )
+    rows = [r for two in zip_longest(kept, spoken) for r in two if r is not None][:limit]
     if len(rows) < limit:
         have = {r["id"] for r in rows}
         marked = daemon.store.query(
-            f"SELECT {columns} FROM memory m WHERE m.text GLOB ? AND {inside}",
+            f"SELECT m.* FROM memory m WHERE m.text GLOB ? AND {inside}",
             (f"*[{recall_terms.MARKS}]*", *spaces),
         )
         scored = [(recall_terms.score(r["text"], terms), r) for r in marked if r["id"] not in have]

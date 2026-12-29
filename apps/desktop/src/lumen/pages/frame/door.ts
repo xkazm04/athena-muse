@@ -47,7 +47,7 @@ export function dressOf(at: HTMLElement): Record<string, string> {
 
 /** What the frame says inside a page (bridge.js, `MARKS`). `{n}` and `{day}` stay in: the page puts them in. */
 export const MARKS = [
-  "drafted", "rests", "fromYou", "fromDraft", "fromFile", "fromElse", "open", "away", "done", "over", "late", "lateLong", "instead",
+  "drafted", "rests", "fromYou", "fromDraft", "fromFile", "fromElse", "open", "idea", "takeDay", "away", "done", "over", "late", "lateLong", "instead",
   "doneNext", "doneToday", "none", "which", "number", "time", "pick", "prev", "next", "dayField",
   "back", "print", "copy", "save", "nothing", "now",
   "overview", "places", "asks", "write", "writer", "noted", "yes", "no",

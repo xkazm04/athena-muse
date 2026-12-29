@@ -172,18 +172,18 @@ An example: "Write the letter to Assessor Ferri" needs "The average was 52 km/h"
 | Memories | | Needed: not tidied | perfect | careless | Old beside new: not tidied | perfect | careless | Marked "before", perfect | Wait, middle / worst, perfect |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 100 | before | 40 of 46 | 46 | 44 | 24 | 20 | 20 | - | 3 / 8 ms |
-| | now | 40 | 46 | 44 | 24 | 10 | 13 | 12 | 4 / 5 ms |
+| | now | 40 | 46 | 44 | 24 | 10 | 13 | 12 | 4 / 12 ms |
 | 1,000 | before | 36 | 46 | 42 | 23 | 11 | 15 | - | 5 / 31 ms |
-| | now | 36 | 46 | 42 | 23 | 8 | 11 | 14 | 7 / 11 ms |
+| | now | 36 | 46 | 42 | 23 | 8 | 11 | 14 | 6 / 10 ms |
 | 5,000 | before | 19 | 42 | 38 | 10 | 11 | 14 | - | 7 / 28 ms |
-| | now | 22 | 46 | 43 | 10 | 11 | 12 | 13 | 13 / 21 ms |
+| | now | 22 | 46 | 43 | 10 | 10 | 11 | 13 | 11 / 15 ms |
 | 20,000 | before | 15 | 26 | 23 | 6 | 9 | 7 | - | 19 / 41 ms |
-| | now | 19 | 42 | 35 | 9 | 9 | 11 | 11 | 29 / 66 ms |
+| | now | 19 | 42 | 35 | 9 | 8 | 9 | 13 | 26 / 61 ms |
 
 - Another project's word: 0 of 48 at each size. The rule: 48 of 48. The waits were taken with other work on the computer. Filling the
   room alone, 216 requests at 20,000: 15 to 19 ms in the middle, 35 ms at the 95th percentile, 47 ms at most, the computer in use.
-- **"Old beside new" counts a marked line apart.** What the nine at 20,000 are, read by hand: five are the new line naming the old value itself ("60
-  minutes is fine, 45 would kill the slow part"), one is the request, one the first sentence of the project, and two are old facts the perfect tidier did not end.
+- **"Old beside new" counts a marked line apart.** What the eight at 20,000 are, read by hand: five are the new line naming the old value itself ("60
+  minutes is fine, 45 would kill the slow part"), one is the request, one the first sentence of the project, and one is an old fact the perfect tidier did not end (k2 day).
 - **Still missing at 20,000: 4.** `k3` old and oil ("Who goes where tomorrow at eight?") and `k4` speed and road ("Write the letter to Assessor
   Ferri."): the request names nothing the fact is about, and her words (elderly, doorbell; speed, limit) are not in it. Whoever asks so needs her to look
   with `recall`.
@@ -208,26 +208,93 @@ before any remedy was chosen (`asks.json`, by the author of the remedies):
 - **She looks with `recall`,** at 20,000 for 14 of 24 requests, 22 of 24 things told once and 19 of 24 never told (the run of 28 December). The same searches again
   over the new memory, facts found: requests 11 of 28 without her words, 21 with them, 23 with 40 facts instead of 8; told once 10, 18 and 18 of 22.
   The answer has the same room of 6,000 characters and is about twice as long.
-- **Not measured:** whether she ever tells a line marked "before" as current, and how well a real model asks which of two facts holds.
 
-**The 24 people again with the smaller Claude model,** at 1,000 memories, 2026-12-29: 168 calls, 6 s in the middle and 16 s at most, one answer each; every fact kept
-and every one ended was read by hand, by the author of the change. At this size no project outgrows the room, so no words were asked for; the instruction
-for keep and end is the one of before, and what changed is which 40 known facts stand beside a part.
+**The 24 people again with the smaller Claude model,** at 1,000 memories, 2026-12-29, twice with the code of ADR 0187: 168 calls a round, 6 s in the middle and 16 s
+at most, one answer each. Every fact kept and every one ended was read by hand, by the author of the change. At this size no project outgrows the room, so no words
+were asked for; the instruction for keep and end is the one of before, and what changed is which 40 known facts stand beside a part.
 
-| | The round before | Now |
-| --- | --- | --- |
-| Needed facts that are there | 46 of 46 | 46 of 46 |
-| Old beside new | 17 | 16 |
-| Kept | 227 | 247, of them 101 of the lives' chatter |
-| Ended or joined | 22 | 17 |
-| of these a value that really changed | 19 | 16 |
-| Wrongly ended, read by hand | 0 | 0 (the program counts one, the carrier, as before) |
-| Invented | 0 | 0 |
+| | Before ADR 0187 | Second round | Third round |
+| --- | --- | --- | --- |
+| Needed facts that are there | 46 of 46 | 46 | 46 |
+| Old beside new | 17 | 16 | 13 |
+| Kept | 227 | 247 | 240 |
+| Values that really changed, ended | 19 | 16 | 18 |
+| Wrongly ended, read by hand (the program counts one each time, the carrier) | 0 | 0 | 0 |
+| Invented | 0 | 0 | 0 |
+| Wrongly kept to hold always | 1 | 3 | 0 |
 
-- Fewer changes were ended: six people's change was ended then and not now, three people's now and not then. Chance divides nine so or more unevenly in
-  about half of all cases, so a loss is neither shown nor ruled out. In all six the old fact stood among the known ones when the new one was read, and she left both.
-- Wrong in what was kept: three lines of chatter ("Put the holds before the month") to hold always, for one person.
-- In the round before, four people were read as a life never read before, the newest first; now all 24 as it came.
+**Were fewer ends chance?** For 11 of 12, yes; for one, no. 22 changes were ended in one round at least. Ten were ended in all three (c1 nurse, c4 many, h1 swap, h4 pill, k3 pumps, l1 test, m1 frogs, w1 byrne,
+w2 carrier, w4 talk). The other twelve, person by person:
+
+| | Before | Second | Third |
+| --- | --- | --- | --- |
+| c2 often | ended | - | - |
+| c4 stop | ended | - | ended |
+| h2 timo | - | ended | ended |
+| k1 days | ended | - | ended |
+| k1 away | ended | ended | - |
+| k4 names | - | ended | ended |
+| l2 len | ended | - | ended |
+| l4 test | ended | - | ended |
+| m2 want | ended | ended | - |
+| m3 songs | ended | ended | - |
+| w3 meat | - | ended | ended |
+| w4 want | ended | - | ended |
+
+- Only one change was ended before and in neither round since (c2), and three the other way round (h2, k4, w3). For 11 of these 12 the old fact stood among the known ones in every
+  round, and the same part was answered otherwise the next time: a round misses about a quarter of what one can end.
+- **m3 songs was the new order's fault.** "we talked. only 4 songs" did not bring "5 songs" before her: several lines of chatter have "songs" too, counted the same, and the
+  newer came first. Of two that count the same the shorter now comes first. Counted without a model, over the 29 changes of the cards, how often the old fact stands before
+  her when she reads the change:
+
+  | Memories | Before ADR 0187 | With it | Mended |
+  | --- | --- | --- | --- |
+  | 1,000 | 29 of 29 | 28 | 29 |
+  | 5,000 | 28 | 25 | 26 |
+  | 20,000 | 21 | 24 | 27 |
+
+  At 5,000 two fewer than before are left: k2 ("We want 30 April" shares no word with "We take 7 May") and k1; they had come in among the newest. The three rounds above are from before
+  the mend, and it was not read again with a model.
+- Never ended in three rounds: c3 work, h3 night, k2 day, k4 man, l3 sunday, m2 players, m4 have. Three of them speak of a time only ("for a month", "this week", "next time"), where the
+  old fact should stand.
+- In the round before, four people were read as a life never read before, the newest first; since then all 24 as it came.
+
+## What held before, and the one question
+
+    uv run --no-sync python scripts/proving/holds.py --name now --calls 30 --yes-real
+
+Two things only a model can show ([ADR 0187](../adr/0187-a-fact-is-found-in-other-words-than-it-was-said-in.md)), asked of the smaller Claude model on 2026-12-29, 30 calls. All
+answers were read by hand.
+
+- **What held before, told as current: 0 of 12.** Twelve simulated people at 1,000 memories, each with the old line under the new one ("before, until ...: The carrier
+  picks up at 14:30"), ask for what needs the changed fact. Eight answers use the new value; one of them names the old one, as an earlier estimate. Four name neither. 0 of
+  12 still allows a true rate of about 26 % (95 %, exact).
+- **The one question.** Four talks in English, Czech, Arabic and German begin with something else (a recipe, a stain).
+
+| Instruction | She asked, with both |
+| --- | --- |
+| as first written | 0 of 1, and it was noted as asked: nobody would ever have heard of it |
+| more plainly, at the very end of her instructions | 2 of 4 |
+| the same, and that it goes before "do not check in unasked" and "just talking" | 3 of 4 (not the Czech one) |
+
+  Asked in one sentence once in the last round and in two sentences twice. Since then her answer is read: a question she left out waits for the next talk. All five that were
+  asked were seen as asked, and the four that were not as not asked.
+- **The answer** ("Friday is right.") ended the other fact in 3 of 3. The German one was kept in slightly other words, so the private line still stands beside it, saying the same.
+
+**What holds always.** Read over every run so far, what her evening kept to hold always was no wish in 9 of 9 different lines ("Put the holds before the month", "The bathroom
+should be done every Saturday"); the lives' real wishes hold always from the start, so there was none left to find. The check (`tidy/wish.py`) stops all 9. `wishes.json` holds what
+it was measured on, 2026-12-29, no model:
+
+| Lines | Let through |
+| --- | --- |
+| right: the 24 wishes on the cards and 46 lines `remember` kept from them | 70 of 70 |
+| wrong: 9 from an evening | 0 |
+| wrong: 4 from `remember`, which the check does not guard | 2 |
+| 24 wishes in English, Czech and Arabic, written before the check by its author | 22 (lost: "Keep the jokes out of it.", "Každý návrh napiš nanejvýš na půl stránky.") |
+| 20 lines that are none, written the same way | 0 |
+
+What is lost is kept all the same, as a plain fact.
+
 ## What she keeps
 
     uv run --no-sync python scripts/proving/keeps.py --name try          a script plays her; no model

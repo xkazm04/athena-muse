@@ -170,6 +170,17 @@ describe("what changed out here", () => {
     await say({ type: "lit", here: true, seen: true, of: "exam:law", at: [10, 20, 300, 40], words: "Law" });
     expect(onLit.mock.calls[2]).toEqual([{ here: true, seen: true, of: "exam:law", at: { x: 10, y: 20, w: 300, h: 40 } }]);
   });
+  it("asks the page which records can be seen, and takes yes or no for each and nothing else", async () => {
+    const there: FrameProps["there"] = { current: null }, at = { left: 10, top: 20, right: 30, bottom: 40 };
+    const { told, say } = await open({ there });
+    const first = there.current!(["exam:law", "exam:art"], at);
+    await waitFor(() => expect(told).toContainEqual({ type: "there", of: ["exam:law", "exam:art"], at }));
+    await say({ type: "there", seen: [true, "Law, 40 pages"], clear: "yes", words: "x" });
+    expect(await first).toEqual({ seen: [true, false], clear: false });
+    const second = there.current!(["exam:law"], at);
+    await say({ type: "there", seen: [], clear: true });
+    expect(await second).toBeNull();
+  });
 });
 
 describe("before something that keeps somebody safe changes", () => {

@@ -1,7 +1,7 @@
 // The design as a map, in the real window over a simulated daemon: what opens, unfolding and reading, the hand and the keys,
 // and that every one of them is a step that can be taken back.
 
-import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../../lib/api";
 import type { AppEvent, Lab, SpaceSummary } from "../../../lib/contract";
@@ -14,6 +14,7 @@ import { resetVoice } from "../../shell/words";
 import { flush, useGround } from "../ground";
 import { onAPage } from "../mind/testing/page";
 import { useLead } from "../mind/lead";
+import { useWalking } from "../mind/walk";
 import { HEART, askTwig } from "../mind/tree";
 import { atDepth } from "../mind/folds";
 import { resetLab } from "../store";
@@ -157,8 +158,9 @@ describe("the map in the lab", () => {
     await all();
     await click(name(one));
     await click(screen.getByText("Change its words"));
-    const field = document.querySelector<HTMLTextAreaElement>('.lm-mind-note textarea[data-part="name"]')!;
-    expect(field.value).toBe(design.points[0]!.name);
+    // the caret is in it, and it has all the thought says
+    const field = document.activeElement as HTMLTextAreaElement;
+    expect([field.tagName, field.value]).toEqual(["TEXTAREA", `${design.points[0]!.name}\n${design.points[0]!.text}`]);
     fireEvent.change(field, { target: { value: "Something else (simulated)" } });
     // nothing typed is thrown away unasked
     fireEvent.keyDown(field, { key: "Escape" });
@@ -167,9 +169,47 @@ describe("the map in the lab", () => {
     fireEvent.keyDown(field, { key: "Enter" });
     await settled();
     expect(name(one).textContent).toContain("Something else (simulated)");
+    const now = d.lab.points.find((p) => p.id === one)!;
+    expect([now.name, now.text]).toEqual(["Something else (simulated)", "Something else (simulated)"]);
+    expect(document.activeElement).toBe(name(one));
     await press("Take the last step back");
     await settled();
     expect(name(one).textContent).toContain(design.points[0]!.name);
+  });
+
+  it("the keyboard stays with the thought: after its button, after Undo took away what it stood on, after a move and a closed list", async () => {
+    await all();
+    act(() => name(one).focus());
+    await key("Enter");
+    const button = (word: string) => screen.getByRole("button", { name: word });
+    act(() => button("Change its words").focus());
+    await click(button("Change its words"));
+    expect(document.activeElement!.tagName).toBe("TEXTAREA");
+    await key("Escape");
+    expect(document.activeElement).toBe(name(one));
+    await key("Insert");
+    fireEvent.change(document.activeElement!, { target: { value: "One more (simulated)" } });
+    await key("Enter");
+    await settled();
+    const made = d.lab.points.find((p) => p.name === "One more (simulated)")!.id;
+    expect(document.activeElement).toBe(name(made));
+    await key("z", { ctrlKey: true });
+    expect(twig(made)).toBeNull();
+    expect(document.activeElement!.closest("[data-twig]")).toBeTruthy();
+    act(() => name(one).focus());
+    if (!twig(one).hasAttribute("data-open")) await key("Enter");
+    await click(button("Move to another area"));
+    act(() => button(design.areas.find((a) => a.id === other)!.name).focus());
+    await click(button(design.areas.find((a) => a.id === other)!.name));
+    await settled();
+    expect(d.lab.points.find((p) => p.id === one)!.area).toBe(other);
+    expect([twig(one).hasAttribute("data-open"), document.activeElement]).toEqual([true, name(one)]);
+    act(() => useWalking.getState().list!("drafts"));
+    await settled();
+    expect(document.querySelector(".lm-names")).toBeTruthy();
+    await key("Escape");
+    expect(document.querySelector(".lm-names")).toBeNull();
+    expect(document.activeElement).toBe(name(one));
   });
 
   it("adds a thought to a branch, which stands there and is read", async () => {
@@ -225,6 +265,8 @@ describe("the map in the lab", () => {
     await all();
     await onto(one, other);
     expect(d.lab.points.find((p) => p.id === one)!.area).toBe(other);
+    // it is followed: lit where it stands now, with the keyboard on it
+    expect([twig(one).hasAttribute("data-spoken"), document.activeElement]).toEqual([true, name(one)]);
     await key("z", { ctrlKey: true });
     expect(d.lab.points.find((p) => p.id === one)!.area).toBe(area);
   });
@@ -244,6 +286,64 @@ describe("the map in the lab", () => {
     await onto(one, to, { altKey: true });
     expect(d.lab.links.some((l) => l.point === one && l.on === to)).toBe(true);
     expect(d.lab.points.find((p) => p.id === one)!.area).toBe(area);
+  });
+
+  const notTied = () => design.points.find((p) => p.area === other && !d.lab.links.some((l) => (l.point === one && l.on === p.id) || (l.point === p.id && l.on === one)))!;
+  const isOn = (id: string, on: string) => d.lab.links.some((l) => l.point === id && l.on === on);
+  const note = () => document.querySelector(".lm-mind-note")!;
+
+  it("let go on another decision without a key it is asked there whether it rests on that one", async () => {
+    await all();
+    const to = notTied().id;
+    const was = spot(one);
+    await onto(one, to);
+    // it went back: no name lies on another
+    expect(spot(one)).toEqual(was);
+    expect([isOn(one, to), twig(to).contains(note())]).toEqual([false, true]);
+    expect(note().textContent).toContain(design.points[0]!.name);
+    await click(screen.getByRole("button", { name: "No" }));
+    expect([isOn(one, to), document.querySelector(".lm-mind-note"), document.activeElement]).toEqual([false, null, name(one)]);
+    await onto(one, to);
+    expect(document.activeElement!.textContent).toBe("Yes");
+    await click(document.activeElement!);
+    expect(isOn(one, to)).toBe(true);
+    expect(twig(one).contains(note())).toBe(true);
+  });
+
+  it("what it rests on is chosen by typing its name, or on the map", async () => {
+    await all();
+    const to = notTied();
+    act(() => name(one).focus());
+    await key("Enter");
+    await click(screen.getByRole("button", { name: "Rests on ..." }));
+    const field = document.activeElement as HTMLInputElement;
+    expect(field.getAttribute("role")).toBe("combobox");
+    fireEvent.change(field, { target: { value: to.name } });
+    await key("Enter");
+    await settled();
+    expect(isOn(one, to.id)).toBe(true);
+    expect(document.activeElement).toBe(name(one));
+    const second = notTied();
+    await click(screen.getByRole("button", { name: "Rests on ..." }));
+    await click(name(second.id));
+    await settled();
+    expect(isOn(one, second.id)).toBe(true);
+    // left with Escape, nothing is tied and one is where one was
+    const n = d.lab.links.length;
+    await click(screen.getByRole("button", { name: "Rests on ..." }));
+    await key("Escape");
+    expect([d.lab.links.length, document.activeElement]).toEqual([n, name(one)]);
+  });
+
+  it("the card says why it rests on what it rests on, and names what it does not fit", async () => {
+    const [on, foe] = [design.points.find((p) => p.id !== one)!, design.points.at(-1)!];
+    d = new FakeLab({ ...design, links: [{ point: one, on: on.id, why: "Because of the tide (simulated)." }], clashes: [{ id: "c_1", a: one, b: foe.id, why: "Not both (simulated)." }] });
+    await all();
+    await click(name(one));
+    expect(note().textContent).toContain(`It rests on${on.name}Because of the tide (simulated).`);
+    expect(note().textContent).toContain(`It does not fit${foe.name}`);
+    await click([...note().querySelectorAll("li > button")].find((b) => b.textContent === foe.name)!);
+    expect(twig(foe.id).contains(note())).toBe(true);
   });
 
   it("the keys go along the branches, unfold, move one and go back to the middle; one name at a time is in the row of Tab", async () => {
@@ -269,6 +369,35 @@ describe("the map in the lab", () => {
     expect(useGround.getState().offs.has(first)).toBe(true);
     await key("Home");
     expect(document.activeElement).toBe(name(HEART));
+  });
+});
+
+describe("what is tied to nothing", () => {
+  const foot = () => [...document.querySelectorAll(".lm-lab-foot button")].map((b) => b.textContent);
+  const loose = (id: string) => ({ ...design.points[0]!, id, name: `Alone ${id} (simulated)`, text: "" });
+  it("is said in the line under the map, and gone through there one after the other", async () => {
+    d = new FakeLab({ ...design, points: [...design.points, loose("p_l1"), loose("p_l2")] });
+    await opened();
+    const n = d.lab.points.filter((p) => !d.lab.links.some((l) => l.point === p.id || l.on === p.id)).length;
+    await press(`${n} tied to nothing`);
+    await settled();
+    const seen = new Set<string>();
+    for (let i = 0; i < n; i++) {
+      const at = document.querySelector<HTMLElement>("[data-twig][data-open]")!;
+      seen.add(at.dataset.twig!);
+      expect(at.querySelector(".lm-mind-note")!.textContent).toContain("It rests on nothing, and nothing rests on it.");
+      await press("Next");
+      await settled();
+    }
+    expect(seen.size).toBe(n);
+    expect([...seen]).toEqual(expect.arrayContaining(["p_l1", "p_l2"]));
+  });
+  it("is not said where everything is tied", async () => {
+    const ids = design.points.map((p) => p.id);
+    d = new FakeLab({ ...design, links: ids.slice(1).map((point) => ({ point, on: ids[0]!, why: "" })) });
+    await opened();
+    expect(foot().some((w) => w?.includes("tied to nothing"))).toBe(false);
+    expect(foot().length).toBeGreaterThan(0);
   });
 });
 
@@ -363,6 +492,72 @@ describe("her side of the map", () => {
     const answered = vi.spyOn(d, "answer" as never);
     await click(options[0]!);
     expect(answered).toHaveBeenCalled();
+  });
+
+  const row = () => document.querySelector<HTMLElement>(".lm-mind-said")!;
+  it("an answer that was given is told where it is, and her next question waits for the person's word", async () => {
+    d = new FakeLab({ ...design, asks: [askFor("one", design.areas[0]!.id), askFor("two", design.areas[1]!.id)] });
+    await opened();
+    const [first, next] = d.lab.asks.map((a) => askTwig(a));
+    act(() => name(first!).focus());
+    await key("Enter");
+    await click(twig(first!).querySelector(".lm-mind-option")!);
+    await settled();
+    expect(row().textContent).toContain("New: Point of one.");
+    expect([there("p_one"), twig("p_one").hasAttribute("data-spoken"), document.querySelector(".lm-mind-note")]).toEqual([true, true, null]);
+    // the name in it is a way there
+    await click(within(row()).getByRole("button", { name: "Point of one" }));
+    expect(row().textContent).toContain("New: Point of one.");
+    await click(within(row()).getByRole("button", { name: "Her next question" }));
+    expect(twig(next!).hasAttribute("data-open")).toBe(true);
+    expect(row().textContent).not.toContain("New: Point of one.");
+  });
+
+  it("what happened stands over the map in whole words, and the line under it only counts what waits", async () => {
+    await opened();
+    const id = design.points[0]!.id;
+    act(() => useLead.getState().lead!.read(id));
+    await settled();
+    await click(within(twig(id)).getByRole("button", { name: /^Take out/ }));
+    await settled();
+    const foot = document.querySelector<HTMLElement>(".lm-lab-foot")!;
+    expect(row().textContent).toContain(`You took out “${design.points[0]!.name}”.`);
+    expect(foot.textContent).not.toContain("You took out");
+    expect(foot.querySelector(".lm-lab-foot__cut")).toBeNull();
+    await click(within(row()).getAllByRole("button")[0]!);
+    expect(d.lab.points.some((p) => p.id === id)).toBe(true);
+    expect(row().textContent).toContain("Taken back");
+  });
+
+  it("Take out says beforehand how many rest on it, right on it and in the end", async () => {
+    const [a, b, c] = design.points.map((p) => p.id) as [string, string, string];
+    d = new FakeLab({ ...design, links: [{ point: b, on: a, why: "" }, { point: c, on: b, why: "" }] });
+    await opened();
+    const button = async (id: string) => {
+      act(() => useLead.getState().lead!.read(id));
+      await settled();
+      return within(twig(id)).getByRole("button", { name: /^Take out/ }).textContent;
+    };
+    expect([await button(a), await button(b), await button(c)]).toEqual(["Take out (1 rests on it, 2 in the end)", "Take out (1 rests on it)", "Take out"]);
+  });
+
+  it("a search ends once one is taken elsewhere, and what was found can be stood on", async () => {
+    await opened();
+    const point = design.points.at(-1)!;
+    const look = async () => {
+      act(() => name(HEART).focus());
+      await key("f", { ctrlKey: true });
+      fireEvent.change(document.querySelector(".lm-mind-find input")!, { target: { value: point.name } });
+      await key("Enter");
+    };
+    await look();
+    await click(screen.getByRole("button", { name: "Stay here" }));
+    expect([document.querySelector(".lm-mind-find"), document.activeElement]).toEqual([null, name(point.id)]);
+    await look();
+    act(() => useLead.getState().lead!.read(design.points[0]!.id));
+    await settled();
+    expect(document.querySelector(".lm-mind-find")).toBeNull();
+    expect(twig(design.points[0]!.id).hasAttribute("data-dim")).toBe(false);
   });
 
   it("finds one that is folded away, and Escape gives the view back", async () => {

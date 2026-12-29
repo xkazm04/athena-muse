@@ -14,7 +14,7 @@ import { useBeside, type Size } from "./beside";
 import { openFiles, showFile } from "./bringing";
 import { Filling } from "./Filling";
 import { Find } from "./Find";
-import { Frame, type Lit } from "./frame/Frame";
+import { Frame, type FrameProps, type Lit } from "./frame/Frame";
 import { usePageHere } from "./here";
 import { Near, tellsNear } from "./Near";
 import { rests, useAnswersFor } from "./quiet";
@@ -97,7 +97,7 @@ export const Page: FC<PageProps> = ({ space, name, view, onView, onAsk, beat = 0
   const [nearFirst, setNearFirst] = useState(() => tellsNear(space, view.near));
   const [over, setOver] = useState<"versions" | "settle" | null>(null), [every, setEvery] = useState<PageVersion[]>([]);
   /** Where what changed last stands: the answer over the box makes room for it, or leads there. */
-  const [lit, setLit] = useState<Lit | null>(null), sight = useRef<((until: number, answer?: Size) => void) | null>(null), under = useRef<HTMLDivElement>(null);
+  const [lit, setLit] = useState<Lit | null>(null), sight = useRef<((until: number, answer?: Size) => void) | null>(null), under = useRef<HTMLDivElement>(null), there = useRef<NonNullable<FrameProps["there"]>["current"]>(null);
   useBeside(under, sight, fresh, lit);
   const last = useRef<number>(0), touched = useRef(0), acting = useRef(0), wished = useRef(0), inside = useRef<((wished?: boolean) => Promise<boolean>) | null>(null), box = useRef<HTMLDivElement>(null), day = useLaterDay();
   const { version } = view, fill = useFill(space), open = settles(fill);
@@ -283,7 +283,7 @@ export const Page: FC<PageProps> = ({ space, name, view, onView, onAsk, beat = 0
         </button>
       </div>
       <div className="lm-own__more">
-        {version && view.near ? <Near space={space} near={view.near} onFold={() => setNearFirst(false)} onOpen={(of) => stands && setGo({ to: `record:${of}` })} /> : null}
+        {version && view.near ? <Near space={space} near={view.near} stands={!!stands || stuck} there={there} onFold={() => setNearFirst(false)} onOpen={(of) => stands && setGo({ to: `record:${of}` })} /> : null}
         {version ? progress : null}
         {version && open ? <button type="button" onClick={() => setOver("settle")}>{t("pages.settle", { n: open })}</button> : null}
         {version ? <button type="button" data-versions="" onClick={() => void versions()}>{t("pages.versions.name")}</button> : null}
@@ -304,7 +304,7 @@ export const Page: FC<PageProps> = ({ space, name, view, onView, onAsk, beat = 0
       ) : (
         <Frame
           key={`${n}:${round}`} space={space} version={version} own={view.own} show={{ look: palette === "pearl" ? "light" : "dark" }}
-          fresh={fresh} day={day} go={led ?? go} quiet={inside} sight={sight} onLit={setLit} says={view.says?.words}
+          fresh={fresh} day={day} go={led ?? go} quiet={inside} sight={sight} there={there} onLit={setLit} says={view.says?.words}
           onAct={act} onUndo={() => void undo()} onAsk={(words, of) => (setAbout(of), onAsk(words))} onStuck={() => setStuck(true)} onView={(_, places) => setStands((was) => (was?.places === places ? was : { places }))}
           onPropose={async (p) => (await taking.keep({ name: p.what, kind: "text", body: t("say.take.message", { to: p.to, words: p.words }) }), "kept")} onOut={taking.keep}
         />

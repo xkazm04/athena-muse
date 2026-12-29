@@ -425,6 +425,11 @@
   margin: 0;
   text-wrap: pretty;
 }
+[data-lumen] .lm-mind-rolls > .lm-mind-carries {
+  margin-block-start: 10px;
+  font-size: var(--lm-fs-lead);
+  color: var(--lm-mt-dim);
+}
 [data-lumen] .lm-mind-note h4 {
   margin: 13px 0 0;
   font: 430 var(--lm-fs-lead) / 1.4 var(--lm-sans);
@@ -453,6 +458,34 @@
 [data-lumen] .lm-mind-note :is(li > button, .lm-mind-acts > button):is(:hover, :focus-visible) {
   text-decoration: underline;
   text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+}
+[data-lumen] .lm-mind-rolls > small {
+  font-size: var(--lm-fs-lead);
+  color: var(--lm-mt-dim);
+}
+/* why the one rests on the other */
+[data-lumen] .lm-mind-note li > p {
+  margin: 0;
+  font-size: var(--lm-fs-lead);
+  line-height: 1.4;
+  color: var(--lm-mt-dim);
+}
+[data-lumen] .lm-mind .lm-mind-note li > button[data-more] {
+  min-block-size: 24px;
+  font-size: var(--lm-fs-lead);
+  font-weight: 430;
+  color: var(--lm-mt-cool);
+}
+[data-lumen] .lm-mind-note h4[data-warns] {
+  margin-block-start: 0;
+  color: var(--lm-mt-you);
+}
+[data-lumen] .lm-mind-note h4[data-warns] + ul {
+  margin-block-end: 12px;
+}
+[data-lumen] .lm-mind-note li[aria-selected="true"] > button {
+  text-decoration: underline 1px;
   text-underline-offset: 0.25em;
 }
 [data-lumen] .lm-mind-acts {
@@ -495,7 +528,7 @@
 [data-lumen] .lm-mind-option:has(> .lm-cs-picks[data-lit]) {
   outline-offset: 4px;
 }
-[data-lumen] .lm-mind-note textarea {
+[data-lumen] .lm-mind-note :is(textarea, input) {
   display: block;
   box-sizing: border-box;
   inline-size: 100%;
@@ -509,13 +542,10 @@
   color: var(--lm-mt-ink);
   resize: none;
 }
-[data-lumen] .lm-mind-note textarea[data-part="name"] {
-  font-weight: 540;
-}
-[data-lumen] .lm-mind-note textarea:focus {
+[data-lumen] .lm-mind-note :is(textarea, input):focus {
   border-block-end-color: var(--lm-mt-cool);
 }
-[data-lumen] .lm-mind-note textarea::placeholder {
+[data-lumen] .lm-mind-note :is(textarea, input)::placeholder {
   color: var(--lm-mt-dim);
 }
 
@@ -525,6 +555,10 @@
 [data-lumen] .lm-mind[data-far="mid"] .lm-mind-n:is([data-kind="sub"], [data-kind="idea"]) > .lm-mind-name {
   opacity: 0;
   pointer-events: none;
+}
+/* the keyboard does not go through what nobody can see */
+[data-lumen] .lm-mind[data-far="far"] .lm-mind-note {
+  visibility: hidden;
 }
 
 /* what she speaks of has its name written over the map there (Lit.tsx) */
@@ -653,10 +687,15 @@
 }
 [data-lumen] .lm-lab-foot[data-plain] .lm-lab-foot__now {
   flex: 0 1 auto;
+  flex-wrap: wrap;
   gap: 0 4px;
   min-inline-size: 0;
 }
-/* where all of it has one line, what was done last gives way first */
+[data-lumen] .lm-lab-foot[data-plain] .lm-lab-foot__drafts {
+  flex: none;
+  color: inherit;
+}
+/* where all of it has one line */
 @media (width >= 1180px) {
   [data-lumen] .lm-lab-foot[data-plain] {
     flex-wrap: nowrap;
@@ -689,7 +728,8 @@
 }
 /* what she says about the whole of it stands beside the zoom, in the row nothing is brought under */
 [data-lumen] .lm-mind-said {
-  max-inline-size: min(40em, calc(100% - 420px));
+  /* as wide as the row leaves beside the zoom: few lines lie over less of the map */
+  max-inline-size: min(62em, calc(100% - 330px));
   margin-inline: 0 auto;
   min-block-size: 34px;
   gap: 0 14px;
@@ -708,6 +748,21 @@
   content: none;
 }
 [data-lumen] .lm-mind-said > span {
+  line-height: 1.25;
+}
+[data-lumen] .lm-mind-said:has(> .lm-mind-news:is(:empty, [hidden])):has(> span:empty):not(:has(> button)) {
+  display: none;
+}
+/* what happened last, in whole words */
+[data-lumen] .lm-mind-news :is(.lm-lab-note, .lm-lab-foot__doing) {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0 14px;
+}
+[data-lumen] .lm-mind-news .lm-lab-foot__words.lm-lab-foot__words {
+  max-inline-size: none;
+  overflow: visible;
+  white-space: normal;
   line-height: 1.25;
 }
 

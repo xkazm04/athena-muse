@@ -7,10 +7,9 @@ from collections.abc import Iterable, Mapping
 from typing import Any
 
 from athena.contracts import OwnSet
-from athena.own import rules
+from athena.own import rules, uses
 from athena.own.kinds import KEY_MAX
 
-_BESIDE = ("last", "next", "until", "paused")
 Fields = Mapping[str, Mapping[str, Any]]
 
 
@@ -44,7 +43,7 @@ def _line(f: Mapping[str, Any]) -> str:
     more += f", {f['unit']}" if f.get("unit") else ""
     more += f": {', '.join(f['choices'])}" if f.get("choices") else ""
     if f["type"] == "rhythm":
-        beside = ", ".join(f"{b} = {f[b]}" for b in _BESIDE if f.get(b))
+        beside = ", ".join(f"{b} = {f[b]}" for b in uses.BESIDE if f.get(b))
         more += f", counted from {beside or 'nothing yet'}"
     more += f', holds "{f["start"]}" until somebody says otherwise' if f.get("start") else ""
     return f"{f['key']} = {f['label']} ({f['type']}{more})"

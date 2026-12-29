@@ -77,12 +77,14 @@ KINDS: list[dict[str, Any]] = [
                 "last": "done",
                 "next": "set",
                 "until": "end",
+                "begins": "first",
                 "paused": "away",
             },
-            {"key": "free", "type": "rhythm", "next": "set"},
+            {"key": "free", "type": "rhythm", "next": "set", "begins": "first"},
             {"key": "done", "type": "day"},
             {"key": "set", "type": "day"},
             {"key": "end", "type": "day"},
+            {"key": "first", "type": "day"},
             {"key": "away", "type": "yes_no"},
             {"key": "at", "type": "time"},
             {"key": "costs", "type": "money"},
@@ -294,6 +296,10 @@ def _records(r: random.Random, today: str, homes: int, visits: int, turns: int) 
             one["asked"] = _near(r, today)
         if was and (held := _was(r, today, fields, turn)):
             one["was"] = held
+        # what is still Athena's alone; its own dice, so that the projects made before stay as they were
+        dice = random.Random(f"{today} {kind} {key} {fields}")
+        if dice.random() < 0.3 and (hers := dice.sample(list(fields), dice.randint(0, len(fields)))):
+            one["source"]["hers"] = hers
         out.append(one)
 
     told = {
@@ -318,6 +324,7 @@ def _records(r: random.Random, today: str, homes: int, visits: int, turns: int) 
             "often": r.choice(RHYTHMS),
             "free": r.choice(RHYTHMS),
             "done": _near(r, today, 60, 0),
+            "first": _near(r, today, 40, 25),
             "end": _near(r, today, 20, 60),
             "at": r.choice(["7:30", "09:00", "18:15"]),
             "costs": r.choice([3, 0.1, 0.2, 19.99, 0]),

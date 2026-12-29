@@ -200,6 +200,17 @@ def test_a_standing_wish_holds_always(daemon: Daemon) -> None:
     assert row["always"] is True
 
 
+def test_only_a_wish_holds_always(daemon: Daemon) -> None:
+    """Her model took each of these for one, on an evening of a simulated person."""
+    space = project(daemon, "Garden")
+    said = ("Put the holds before the month", "Karin would rather get one message a week than ten")
+    for text in (*said, "Never put the names on the list"):
+        told(daemon, space, text)
+        night(daemon, Reader(keeps((text, text), always=True)))
+    kept = {r["line"]: r.get("always", False) for r in daemon.memory.page(space, "fact", 5)["rows"]}
+    assert kept == {said[0]: False, said[1]: False, "Never put the names on the list": True}
+
+
 def test_what_the_person_forgot_is_not_kept_again_and_no_word_of_it_stays(
     disk: Daemon, tmp_path: Path
 ) -> None:

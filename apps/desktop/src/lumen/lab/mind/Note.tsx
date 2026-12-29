@@ -1,7 +1,7 @@
 // What hangs under a name while it is read, as Home's card does: what it says, what else it rests on and what else rests on
 // it, each a way there, and what the person can do with it. Or the field they write in.
 
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
+import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import type { LabAsk, LabOption } from "../../../lib/contract";
 import { ConsultButton } from "../../consult/ConsultButton";
 import type { Ground } from "../../consult/store";
@@ -9,6 +9,7 @@ import { PickedBy } from "../../consult/Voices";
 import { isolated, t, type MessageKey } from "../../locale/t";
 import type { Side } from "../views/before";
 import { useSettled } from "./settled";
+import { NAME, NO_WHY, TEXT, rowsFor } from "../views/hand";
 
 /** Px a note is wide at 100 %. */
 export const NOTE = 350;
@@ -36,7 +37,11 @@ function Rolls({ children }: { children: ReactNode }) {
 export interface Tied {
   id: string;
   name: string;
+  /** Why the one rests on the other. */
+  why?: string;
 }
+/** So many are listed before the rest is asked for. */
+const LISTED = 4;
 export interface Act {
   word: string;
   act?: () => void;
@@ -58,28 +63,46 @@ interface NoteProps {
   stop?: Stopped;
   name: string;
   text: string;
+  /** How many decisions rest on it in the end, and how many of them right on it. */
+  carries?: { all: number; near: number };
   on: readonly Tied[];
   by: readonly Tied[];
+  /** What it does not fit. */
+  against?: readonly Tied[];
   acts: readonly Act[];
   onGo: (id: string) => void;
 }
-const tiedList = (word: string, of: readonly Tied[], go: (id: string) => void) =>
-  of.length > 0 && (
+/** Each a way there, with its reason under it. */
+function TiedList({ word, of, go, warns }: { word: string; of: readonly Tied[]; go: (id: string) => void; warns?: boolean }) {
+  const [all, setAll] = useState(false);
+  if (!of.length) return null;
+  // one more than that is listed as well: a word for it is no shorter
+  const shown = all || of.length <= LISTED + 1 ? of : of.slice(0, LISTED);
+  return (
     <>
-      <h4>{word}</h4>
+      <h4 data-warns={warns || undefined}>{word}</h4>
       <ul>
-        {of.map((o) => (
+        {shown.map((o) => (
           <li key={o.id}>
             <button type="button" dir="auto" onClick={() => go(o.id)}>
               {o.name}
             </button>
+            {o.why && o.why !== NO_WHY && <p dir="auto">{o.why}</p>}
           </li>
         ))}
+        {shown.length < of.length && (
+          <li>
+            <button type="button" data-more="" onClick={() => setAll(true)}>
+              {t("lab.mind.more", { n: of.length - shown.length })}
+            </button>
+          </li>
+        )}
       </ul>
     </>
   );
+}
 
-export function Note({ name, text, on, by, acts, onGo, stop }: NoteProps) {
+export function Note({ name, text, carries, on, by, against = [], acts, onGo, stop }: NoteProps) {
   const [list, setList] = useState<Act | null>(null);
   // what slid under a hand that lay still takes no press of it
   const meant = useSettled(name);
@@ -113,9 +136,11 @@ export function Note({ name, text, on, by, acts, onGo, stop }: NoteProps) {
             )}
           </div>
         )}
+        <TiedList word={t("lab.mind.against")} of={against} go={onGo} warns />
         {text && <p dir="auto">{text}</p>}
-        {tiedList(t("lab.mind.on"), on, onGo)}
-        {tiedList(t("lab.mind.by"), by, onGo)}
+        {carries && <p className="lm-mind-carries">{t(!carries.all ? "lab.mind.carries.none" : carries.all > carries.near ? "lab.mind.carries.far" : "lab.mind.carries.all", { n: carries.all, near: carries.near })}</p>}
+        <TiedList word={t("lab.mind.on")} of={on} go={onGo} />
+        <TiedList word={t("lab.mind.by")} of={by} go={onGo} />
       </Rolls>
       <div className="lm-mind-acts" role="group" aria-label={t("lab.map.acts", { name: isolated(name) })}>
         {(list?.of ?? acts).map((a, i) => (
@@ -134,25 +159,21 @@ export function Note({ name, text, on, by, acts, onGo, stop }: NoteProps) {
   );
 }
 
-export interface Typed {
-  name: string;
-  text: string;
-}
 interface PenProps {
-  /** The words it begins with; null for a new thought. */
-  was: Typed | null;
+  /** It has words already, which are changed here: all of them, as one text. */
+  old: boolean;
   /** What it is about, for one who hears it. */
   label: string;
   /** Something else was asked for while words nobody kept yet stand here. */
   asking: boolean;
-  typed: { current: Typed };
+  typed: { current: string };
   onKeep: () => void;
   onLeave: () => void;
   onDrop: () => void;
   onStay: () => void;
 }
 /** Enter keeps, Escape leaves; words nobody kept yet are never thrown away unasked. */
-export function Pen({ was, label, asking, typed, onKeep, onLeave, onDrop, onStay }: PenProps) {
+export function Pen({ old, label, asking, typed, onKeep, onLeave, onDrop, onStay }: PenProps) {
   const first = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
     const el = first.current;
@@ -171,14 +192,12 @@ export function Pen({ was, label, asking, typed, onKeep, onLeave, onDrop, onStay
       onKeep();
     }
   };
-  const field = (part: keyof Typed, words: string, rows: number) => (
-    <textarea ref={part === "name" ? first : undefined} dir="auto" rows={rows} data-part={part} aria-label={words} placeholder={words} defaultValue={typed.current[part]} onChange={(e) => (typed.current[part] = e.target.value)} />
-  );
+  const words = t(old ? "lab.map.words" : "lab.map.write");
   return (
     <div className="lm-mind-note" data-panel="" role="group" aria-label={label} onKeyDown={keys}>
       <Rolls>
-        {field("name", was ? t("lab.map.name") : t("lab.map.write"), was ? 2 : 3)}
-        {was && field("text", t("lab.map.text"), 4)}
+        <textarea ref={first} dir="auto" data-caret="" rows={rowsFor(typed.current)} maxLength={NAME + 1 + TEXT} aria-label={words} placeholder={words} defaultValue={typed.current} onChange={(e) => (typed.current = e.target.value)} />
+        <small>{t("lab.map.first")}</small>
       </Rolls>
       <div className="lm-mind-acts" role={asking ? "alert" : undefined}>
         {asking && <span>{t("lab.map.lose")}</span>}
@@ -200,6 +219,94 @@ export function Pen({ was, label, asking, typed, onKeep, onLeave, onDrop, onStay
   );
 }
 
+interface PickerProps {
+  name: string;
+  /** What fits the words typed, and of that what is tied to it already. */
+  find: (typed: string) => { fits: readonly Tied[]; tied: readonly Tied[] };
+  onPick: (id: string) => void;
+  onLeave: () => void;
+}
+/** What it rests on is chosen: on the map, or here by typing its name. */
+export function Picker({ name, find, onPick, onLeave }: PickerProps) {
+  const [typed, setTyped] = useState("");
+  const [at, setAt] = useState(0);
+  const list = useId();
+  const { fits, tied } = find(typed);
+  const now = Math.min(at, fits.length - 1);
+  const keys = (e: KeyboardEvent) => {
+    e.stopPropagation();
+    if (e.nativeEvent.isComposing) return;
+    const by = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+    if (e.key === "Escape") onLeave();
+    else if (by && fits.length) setAt((now + by + fits.length) % fits.length);
+    else if (e.key === "Enter" && (e.target as Element).tagName === "INPUT") {
+      if (fits[now]) onPick(fits[now].id);
+    } else return;
+    e.preventDefault();
+  };
+  return (
+    <div className="lm-mind-note" data-panel="" role="group" aria-label={t("lab.mind.tie.of", { name: isolated(name) })} onKeyDown={keys}>
+      <Rolls>
+        <p>{t("lab.mind.tie.how")}</p>
+        <input
+          type="text"
+          dir="auto"
+          data-caret=""
+          role="combobox"
+          aria-expanded={fits.length > 0}
+          aria-controls={list}
+          aria-activedescendant={fits[now] ? `${list}-${now}` : undefined}
+          aria-label={t("lab.mind.tie.field")}
+          placeholder={t("lab.mind.tie.field")}
+          value={typed}
+          onChange={(e) => {
+            setTyped(e.target.value);
+            setAt(0);
+          }}
+        />
+        <ul id={list} role="listbox" aria-label={t("lab.mind.tie.of", { name: isolated(name) })}>
+          {fits.map((o, i) => (
+            <li key={o.id} id={`${list}-${i}`} role="option" aria-selected={i === now}>
+              <button type="button" tabIndex={-1} dir="auto" onClick={() => onPick(o.id)}>
+                {o.name}
+              </button>
+            </li>
+          ))}
+        </ul>
+        {typed.trim() && !fits.length && <p role="status">{tied.length ? t("lab.mind.tie.already", { name: isolated(tied[0]!.name) }) : t("lab.map.hits.none")}</p>}
+      </Rolls>
+      <div className="lm-mind-acts">
+        <button type="button" onClick={onLeave}>
+          {t("lab.map.close")}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** One was let go on another: whether it rests on it is asked there. Without `onYes` the two are tied already. */
+export function RestsOn({ name, onYes, onNo }: { name: string; onYes?: () => void; onNo: () => void }) {
+  const words = t(onYes ? "lab.mind.tie.drop" : "lab.mind.tie.already", { name: isolated(name) });
+  const caret = { "data-caret": "" };
+  return (
+    <div className="lm-mind-note" data-panel="" data-stop="" role="alertdialog" aria-label={words}>
+      <Rolls>
+        <p>{words}</p>
+      </Rolls>
+      <div className="lm-mind-acts">
+        {onYes && (
+          <button type="button" data-first="" {...caret} onClick={onYes}>
+            {t("lab.mind.tie.yes")}
+          </button>
+        )}
+        <button type="button" {...(onYes ? {} : caret)} onClick={onNo}>
+          {t(onYes ? "lab.mind.tie.no" : "lab.map.close")}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 interface OptionsProps {
   ask: LabAsk;
   /** What others may be asked about it by. */
@@ -210,7 +317,7 @@ interface OptionsProps {
   /** The one that is meant: what it would do is shown until another is, or the question is left. */
   meant: string | null;
   waits: boolean;
-  onOver: (option: string | null) => void;
+  onOver: (option: string | null, focused?: boolean) => void;
   onPick: (e: MouseEvent, option: LabOption) => void;
   onOwn: () => void;
   onLater: () => void;
@@ -224,7 +331,7 @@ export function Options({ ask, about, ground, picked, meant, waits, onOver, onPi
     <div className="lm-mind-note" data-panel="" data-asks="" role="group" aria-label={ask.ask}>
       <Rolls>
         {ask.options.map((o) => (
-          <button key={o.id} type="button" className="lm-mind-option" aria-pressed={picked === o.id || undefined} aria-disabled={waits || undefined} onClick={(e) => !waits && onPick(e, o)} data-meant={meant === o.id || undefined} onPointerEnter={() => onOver(o.id)} onFocus={() => onOver(o.id)}>
+          <button key={o.id} type="button" className="lm-mind-option" aria-pressed={picked === o.id || undefined} aria-disabled={waits || undefined} onClick={(e) => !waits && onPick(e, o)} data-meant={meant === o.id || undefined} onPointerEnter={() => onOver(o.id)} onPointerMove={() => onOver(o.id)} onFocus={() => onOver(o.id, true)}>
             <PickedBy option={o.id} />
             <b dir="auto">{o.label}</b>
             <span dir="auto">{o.says}</span>

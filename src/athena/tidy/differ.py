@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING
 from athena import clock
 from athena.clock import now_iso
 from athena.errors import ApiError
+from athena.memory_unread import held_in, words_of
 from athena.usage.params import Params
 
 if TYPE_CHECKING:
@@ -26,11 +27,13 @@ if TYPE_CHECKING:
 ANSWERS_WITHIN = 3
 
 ASK = """\
-## Something to ask, once
-Two things you keep do not agree, and only the person can say which holds:
+## The question this answer ends with
+Two things you keep do not agree, and only the person can say which holds, not the newer day:
 {two}
-Answer what they say now first and whole. Then ask, as your last sentence and in one sentence that names both,
-which of the two holds. Not when they are upset or in a hurry: then leave it out."""
+First answer what they say. Then, in a paragraph of its own at the very end and in their language, write one
+sentence, a question that names both and asks which of the two holds. Nothing about it before or after.
+This question goes before what is said above of just talking, of not checking in and of being brief: it comes
+once, with this answer, whatever their message is about. Leave it out only when they are in distress."""
 ASKED = """\
 ## What you asked
 You asked which of these holds:
@@ -82,9 +85,20 @@ def _begins(daemon: Daemon) -> bool:
     return last is None or last["created"] < clock.iso(clock.now() - lasts)
 
 
-def asked(daemon: Daemon, core_id: str) -> None:
-    """Her answer that was to ask it is kept."""
-    daemon.store.run("UPDATE memory_differ SET asked = ? WHERE core_id = ?", (now_iso(), core_id))
+def asked(daemon: Daemon, core_id: str, reply: str) -> None:
+    """Her answer that was to ask it is kept. Where she left the question out it waits for the next talk; one
+    that names either of the two counts as asked, so that it never comes twice."""
+    for row in daemon.store.query("SELECT * FROM memory_differ WHERE core_id = ?", (core_id,)):
+        both = _both(daemon, row)
+        if both is not None and _asks(reply, *daemon.memory.words(both)):
+            daemon.store.run("UPDATE memory_differ SET asked = ? WHERE core_id = ?", (now_iso(), core_id))
+
+
+def _asks(reply: str, one: str, other: str) -> bool:
+    """Whether these words ask something, and name what only one of the two facts says."""
+    ends = max(reply.rfind(mark) for mark in "?\u061f\uff1f")
+    apart = [w for a, b in ((one, other), (other, one)) for w in words_of(a) if held_in([w], b) < 1]
+    return ends >= 0 and (not apart or any(held_in([w], reply[: ends + 1]) > 0 for w in apart))
 
 
 def settle(daemon: Daemon, goes_id: str, holds: str, source: Source) -> MemoryRow | None:

@@ -12,6 +12,8 @@ export const frame = {
   "frame.page.fromFile": "ملف أحضرته",
   "frame.page.fromElse": "تطبيق آخر",
   "frame.page.open": "لا يوم بعد",
+  "frame.page.idea": "كان في بالي {day}",
+  "frame.page.takeDay": "الإبقاء على ذلك اليوم",
   "frame.page.away": "متوقف مؤقتًا",
   "frame.page.done": "تم {day}",
   "frame.page.over": "انتهى {day}",

@@ -229,17 +229,20 @@ class PageBack(TypedDict):
 #: Something with a day that is due or was missed.
 class PageNearRow(TypedDict):
     of: str  # "kind:key"
-    title: str
+    title: str  # what it is called; of one whose day has passed and that asks, the question
     day: str
+    how: Literal["today", "tomorrow", "near", "late", "asks"]
+    drafted: NotRequired[Literal[True]]  # she put that day there, and the person has not touched it since
     who: NotRequired[str]  # the name of what it is linked to first: whose turn it is, which exam
 
 
-#: What is due today and tomorrow, then what was missed and is still open, the latest first. Worked out from
-#: the records on every page of hers; a day that she only drafted is not in it.
+#: What is due today and tomorrow, then what is behind and still open, the latest first: the same days that
+#: call on Home. One that she only drafted is told as hers and is never behind.
 class PageNear(TypedDict):
     day: str  # today
     rows: list[PageNearRow]
     more: int  # so many are not named
+    rest: NotRequired[list[str]]  # "kind:key" of those: whether the page shows them is asked of the page
 
 
 class PageView(TypedDict):
