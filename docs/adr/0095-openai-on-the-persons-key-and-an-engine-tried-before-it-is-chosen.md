@@ -52,6 +52,9 @@ here.
      or `CODEX_*` variable but its home and certificate), in an empty folder, for at most 15 s. An
      answer is kept 15 s, so Settings, read often, does not run it each time; `GET /settings` reads it
      off the event loop.
+     *Amended 2026-12-29:* Settings waits for the program only the first time. After that it shows what is
+     kept; an answer older than 5 s is asked for again behind it, and the windows are told when it is
+     another. A sign-in or sign-out made in Athena is kept as it ends.
 3. **Each engine's models are asked of who serves them, or are Athena's own list, and say which.**
    `GET /engines/{id}/models` answers `source: "provider"` when the provider or program was asked now,
    else `source: "declared"` with `reason` (added to `EngineModels`, Python and TypeScript). A list
@@ -107,6 +110,6 @@ here.
   engine, and a key that does not work is found before it is stored. A real call costs a fraction of a
   cent on a key and counts on a plan's allowance; the preview costs nothing.
 - Settings shows "signed in" only when the program says so. A person who signs in in a terminal sees it
-  within 15 s; the setup can ask again at once by trying the engine (decision 4).
+  when they come back to Settings (until 2026-12-29: within 15 s); the setup can ask again at once by trying the engine (decision 4).
 - Claude Opus 5.6 and Sonnet 5.6 join the price table at Anthropic's rates (cached 2026-12-10), so a
   person who picks them is metered.
