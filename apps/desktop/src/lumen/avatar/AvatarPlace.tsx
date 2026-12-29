@@ -83,8 +83,9 @@ export function AvatarPlace({ step: address }: StageProps) {
   const line = useRef<{ at: AvatarStep; of: AthenaForm; says: string } | null>(null);
   /** The light that is on its way: the last one that was touched counts, not the one the page still stands in. */
   const wants = useRef<LightPick | null>(null);
-  /** The same for the cards: the one that was touched says so at once, however long the light takes. */
+  /** The same for what is read: the card that was touched and the foot say so at once, however long the light takes. */
   const [coming, setComing] = useState<LightPick | null>(null);
+  const picked = coming ?? (byClock ? "clock" : light);
   const want = (pick: LightPick | null) => {
     wants.current = pick;
     setComing(pick);
@@ -202,7 +203,7 @@ export function AvatarPlace({ step: address }: StageProps) {
 
   const value: Record<AvatarStep, ReactNode> = {
     form: t(FORMS[form].name),
-    light: t(byClock ? "meet.light.clock" : `meet.light.${light}`),
+    light: t(`meet.light.${picked}`),
     colour: <ColourName kept={accent} form={form} />,
   };
   const refused = writes.refused[step];
@@ -229,7 +230,7 @@ export function AvatarPlace({ step: address }: StageProps) {
       <div ref={string} className="lm-mt-string" aria-hidden="true" />
       <Words view={view} meeting={null} scene={her?.scene ?? null} root={root} />
       {shown === "form" ? <FormDeck her={her} light={light} hang={hang} form={form} calls={calls === form ? null : calls} calm={calm} onChoose={chooseForm} /> : null}
-      {shown === "light" ? <LightDeck her={her} hang={hang} picked={coming ?? (byClock ? "clock" : light)} onChoose={chooseLight} /> : null}
+      {shown === "light" ? <LightDeck her={her} hang={hang} picked={picked} onChoose={chooseLight} /> : null}
       {shown === "colour" ? <ColourDeck her={her} hang={hang} accent={accent} form={form} palette={kept.palette} onChoose={chooseColour} /> : null}
       {refused ? (
         <p className="lm-av-refused" role="alert">

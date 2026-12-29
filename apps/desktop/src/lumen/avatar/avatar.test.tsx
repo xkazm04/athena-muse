@@ -251,6 +251,32 @@ describe("her page", () => {
     expect([checked(), page().dataset.light]).toEqual([["day"], "day"]);
   });
 
+  it("says the same at the foot as on the card, from the click on, and takes both back together when it is refused", async () => {
+    await open("#avatar/light");
+    const card = () => screen.getAllByRole("radio").find((c) => c.getAttribute("aria-checked") === "true")!.dataset.card;
+    const said = () => [card(), foot().getByRole("link", { name: /^Her light/ }).querySelector("b")!.textContent];
+    let ready = () => {};
+    vi.spyOn(scene().stage, "have").mockImplementation(() => new Promise<void>((done) => (ready = done)));
+    fireEvent.click(screen.getByRole("radio", { name: /^Day/ }));
+    expect([said(), page().dataset.light]).toEqual([["day", "Day"], "night"]);
+    // it breaks before the daemon has said whether it keeps it
+    let refuse: (why: Error) => void = () => {};
+    vi.mocked(api.setLook).mockImplementationOnce(() => new Promise((_, no) => (refuse = no)));
+    ready();
+    await pass(1500);
+    expect([said(), page().dataset.light]).toEqual([["day", "Day"], "day"]);
+    refuse(new DaemonError(400, "bad_request", "Not now."));
+    await pass(100);
+    expect([said(), page().dataset.light]).toEqual([["night", "Night"], "night"]);
+    let no: (why: Error) => void = () => {};
+    vi.mocked(api.setLook).mockImplementationOnce(() => new Promise((_, refused) => (no = refused)));
+    fireEvent.click(screen.getByRole("radio", { name: /^By your clock/ }));
+    expect(said()).toEqual(["clock", "By your clock"]);
+    no(new DaemonError(400, "bad_request", "Not now."));
+    await pass(100);
+    expect(said()).toEqual(["night", "Night"]);
+  });
+
   it("does not let the clock take back a light that was touched after it", async () => {
     vi.setSystemTime(new Date(2026, 11, 27, 23));
     await open("#avatar/light");
