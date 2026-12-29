@@ -1517,6 +1517,11 @@ export function MindMap(props: MindMapProps) {
     const had = offOf(n.id);
     onMove(new Map([[n.id, { x: had.x + n.by.x, y: had.y + n.by.y }]]));
   };
+  /** A card opened by a key may bring the map closer: where one stood is kept, as when it is pressed. */
+  const opens = (does: () => unknown) => {
+    if (!open) leaves();
+    does();
+  };
   const onKeyDown = (e: KeyboardEvent<HTMLElement>) => {
     map.take();
     untouched.current = false;
@@ -1589,14 +1594,13 @@ export function MindMap(props: MindMapProps) {
       unfold(stop);
     } else if (e.key === "F2" && (twig.kind === "one" || twig.kind === "sub" || (twig.kind === "area" && twig.sign?.how !== "comes"))) {
       used();
-      turnTo({ id: stop, as: "words" });
+      opens(() => turnTo({ id: stop, as: "words" }));
     } else if (e.key === "Insert" && twig.kind !== "ask" && twig.kind !== "idea" && twig.sign?.how !== "comes") {
       used();
-      turnTo({ id: stop, as: "new" });
+      opens(() => turnTo({ id: stop, as: "new" }));
     } else if ((e.code === "KeyR" || e.code === "KeyM") && !e.shiftKey && isDecision(stop)) {
       used();
-      if (e.code === "KeyR") tie(stop);
-      else choosesArea(stop);
+      opens(() => (e.code === "KeyR" ? tie(stop) : choosesArea(stop)));
     } else if (e.key === "1") {
       used();
       sees_all();

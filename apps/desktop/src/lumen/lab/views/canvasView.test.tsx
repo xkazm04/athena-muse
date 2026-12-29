@@ -528,6 +528,15 @@ describe("what is tied to nothing", () => {
     expect(acts).toBe(21);
   });
 
+  it.each([["F2", ""], ["Insert", ""], ["r", "KeyR"], ["m", "KeyM"]])("what %s opens leaves behind where one stood", async (of, code) => {
+    await opened();
+    act(() => name(one).focus());
+    await key(of, { code });
+    await settled();
+    expect(twig(one).hasAttribute("data-open")).toBe(true);
+    expect(document.querySelector("[data-back]")!.getAttribute("aria-disabled")).toBeNull();
+  });
+
   it("the only one that fits is read with one more Enter, and the way back leads out of the search", async () => {
     await opened();
     act(() => name(HEART).focus());

@@ -27,7 +27,8 @@ const follow = (e: PointerEvent) => {
   if (e.type === "pointermove" && !e.movementX && !e.movementY) return;
   Object.assign(hand, { x: e.clientX, y: e.clientY, ...(e.type === "pointermove" ? { at: Date.now() } : {}) });
 };
-for (const type of ["pointermove", "pointerdown"] as const) window.addEventListener(type, follow, true);
+// a check that only reads the sheets has no window
+if (typeof window !== "undefined") for (const type of ["pointermove", "pointerdown"] as const) window.addEventListener(type, follow, true);
 
 /** Ms a question that came by itself is read before a hand that has not moved since can answer it. */
 export const READ_FIRST_MS = 1200;
