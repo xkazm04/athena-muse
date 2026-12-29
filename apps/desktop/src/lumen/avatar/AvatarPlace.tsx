@@ -83,6 +83,12 @@ export function AvatarPlace({ step: address }: StageProps) {
   const line = useRef<{ at: AvatarStep; of: AthenaForm; says: string } | null>(null);
   /** The light that is on its way: the last one that was touched counts, not the one the page still stands in. */
   const wants = useRef<LightPick | null>(null);
+  /** The same for the cards: the one that was touched says so at once, however long the light takes. */
+  const [coming, setComing] = useState<LightPick | null>(null);
+  const want = (pick: LightPick | null) => {
+    wants.current = pick;
+    setComing(pick);
+  };
   const writes = useWrites();
   const calm = motionStilled();
   const lay = useView(view, (v) => v.lay);
@@ -144,7 +150,10 @@ export function AvatarPlace({ step: address }: StageProps) {
     };
   }, [her, alive, form]);
   useEffect(() => her?.follow(light), [her, light]);
-  useEffect(() => void (wants.current = null), [light, byClock]);
+  useEffect(() => {
+    wants.current = null;
+    setComing(null);
+  }, [light, byClock]);
 
   const chooseForm = (next: AthenaForm) => {
     if (next === form) return;
@@ -155,18 +164,25 @@ export function AvatarPlace({ step: address }: StageProps) {
 
   const chooseLight = (pick: LightPick, x: number) => {
     if (pick === (wants.current ?? (byClock ? "clock" : light))) return;
-    wants.current = pick;
+    want(pick);
     const breaks = async (to: Light, put: () => void, says: MessageKey) => {
-      if (!her) return put();
-      if (await her.light(to, put, x)) her.say(t(says));
+      // from here on the card says what is kept, also when that is a refusal
+      const change = () => {
+        put();
+        want(null);
+      };
+      if (!her) return change();
+      if (await her.light(to, change, x)) her.say(t(says));
     };
     if (pick === "clock") {
       // the settings say when the clock takes over, and then the light of this hour breaks
       void writes.run("light", async () => {
         const settings = await api.setLook({ light_by: "clock" }).catch((e) => {
-          wants.current = null;
+          if (wants.current === "clock") want(null);
           throw e;
         });
+        // another light was touched meanwhile: it is the one they want
+        if (wants.current !== "clock") return;
         const put = () => {
           useMain.getState().putSettings(settings);
           letGo("palette");
@@ -213,7 +229,7 @@ export function AvatarPlace({ step: address }: StageProps) {
       <div ref={string} className="lm-mt-string" aria-hidden="true" />
       <Words view={view} meeting={null} scene={her?.scene ?? null} root={root} />
       {shown === "form" ? <FormDeck her={her} light={light} hang={hang} form={form} calls={calls === form ? null : calls} calm={calm} onChoose={chooseForm} /> : null}
-      {shown === "light" ? <LightDeck hang={hang} picked={byClock ? "clock" : light} onChoose={chooseLight} /> : null}
+      {shown === "light" ? <LightDeck her={her} hang={hang} picked={coming ?? (byClock ? "clock" : light)} onChoose={chooseLight} /> : null}
       {shown === "colour" ? <ColourDeck her={her} hang={hang} accent={accent} form={form} palette={kept.palette} onChoose={chooseColour} /> : null}
       {refused ? (
         <p className="lm-av-refused" role="alert">

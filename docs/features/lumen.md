@@ -135,12 +135,15 @@ its turn, and what a hand is on goes first:
 | Chosen | First | Then | Last |
 |---|---|---|---|
 | a form | her seat in the row answers the hand | she comes onto the stage | her words, and her light over the window behind her |
-| a light | the light breaks at the line | the seats and the settings are in it | her words, 0.7 s after it began |
+| a light | its card is marked; the light breaks at the line | the seats and the settings are in it | her words, 0.7 s after it began |
 | a colour | the bead, with every picture | the window, with every second one | |
 | a light in Settings or in the bar | the window fades as one picture, 0.34 s | | |
 
 - A hand that only passes over a colour shows nothing: it has to rest there for 90 ms. One that rests on a form for a
-  quarter of a second has her made ready before she is called.
+  quarter of a second has her made ready before she is called. In most forms she is another body by day than by night:
+  a hand, or the keyboard, that rests on a light's card for 110 ms has that body made ready too.
+- A light's card is marked in the picture after the click, also while that body is still on its way. The mark goes back
+  when the choice is refused, and the last card that was touched counts, also when the clock's answer comes after it.
 - The page's code is read while the window is quiet, like every other stage's, so the page is there with the first picture.
 - The page asks its question once she stands there, or after 0.9 s without her. What she would have said about a form is
   left out when another question is on the page by then.

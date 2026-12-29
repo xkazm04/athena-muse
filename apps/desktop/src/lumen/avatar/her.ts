@@ -29,6 +29,9 @@ export interface Her {
   /** A hand is on her seat (null: on none). Her files are brought, and when it stays she is made ready, so that a click
    *  has nothing left to do but to let her come. */
   near(form: AthenaForm | null): void;
+  /** A hand is on the card of this light (null: on none). In most forms she is another body by day than by night, and
+   *  that one is made ready when the hand stays, so that the light can break the moment it is chosen. */
+  nearLight(light: Light | null): void;
   /** She comes on. `late`: somebody else was called meanwhile. `none`: she cannot be had now. */
   wear(form: AthenaForm): Promise<Came>;
   /** The whole window changes its light, from this place of the line on. `change` puts the page into it. Answers when
@@ -55,6 +58,8 @@ const WORD_MS = 86;
 const PAUSE_MS = 260;
 /** A hand that stays on a seat for so long, after her files were asked for, means her. */
 const MEANS_MS = 260;
+/** A light is one body at most, and there are only two of them: a hand that rests on its card for so long is enough. */
+const RESTS_MS = 110;
 /** Of the second and a half a light takes, as long as it needs to be where her words stand. */
 const BREAKS_MS = 700;
 
@@ -112,6 +117,15 @@ export function createHer(hosts: Hosts, view: ViewStore, { alive, light, calm, p
       void stage.fetch(form).catch(() => undefined);
       // nobody is made ready while somebody else is on her way
       means = setTimeout(() => wish === stage.form && void stage.have(form, goal).catch(() => undefined), MEANS_MS);
+    },
+    nearLight(light) {
+      clearTimeout(means);
+      if (!light || !stage) return;
+      means = setTimeout(() => {
+        const who = stage.form;
+        // nobody is made ready while somebody else is on her way
+        if (who && wish === who) void stage.have(who, light).catch(() => undefined);
+      }, RESTS_MS);
     },
     async wear(form) {
       wish = form;
