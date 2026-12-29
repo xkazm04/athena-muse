@@ -191,18 +191,21 @@ describe("the acts", () => {
 describe("who is near", () => {
   it("is asked once for the join form, and never for a line that says how the devices stand", async () => {
     wire();
-    const asked = () => calls.filter((c) => c.startsWith("overlay")).length;
+    const asked = async () => {
+      await new Promise((r) => setTimeout(r, 0)); // the ask goes out a moment after the hold
+      return calls.filter((c) => c.startsWith("overlay")).length;
+    };
     const line = startDevices(false);
     await vi.waitFor(() => expect(calls).toContain("devices"));
-    expect(asked()).toBe(0);
+    expect(await asked()).toBe(0);
     const page = startDevices();
     const form = startDevices();
-    expect(asked()).toBe(1);
+    expect(await asked()).toBe(1);
     page();
     page(); // once is enough
     form();
     startDevices()(); // the page opens anew: they may have moved
-    expect(asked()).toBe(2);
+    expect(await asked()).toBe(2);
     line();
   });
 });
