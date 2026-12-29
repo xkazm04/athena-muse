@@ -94,3 +94,11 @@
     transition: none;
   }
 }
+
+/* all at once stands by the title, at the other end from the map's own buttons */
+[data-lumen] .lm-lab-page[data-kind="list"] .lm-lab-page__head {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 0.6em 1.4em;
+}

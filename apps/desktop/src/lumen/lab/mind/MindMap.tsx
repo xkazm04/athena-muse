@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
 import type { Lab, LabAsk, LabOfferPart, LabOption } from "../../../lib/contract";
 import { Canvas, type CanvasApi, type Grab } from "../../canvas/Canvas";
-import { boxToScreen, bring, fit, panBy } from "../../canvas/camera";
+import { OVER, boxToScreen, bring, fit, panBy } from "../../canvas/camera";
 import type { Box, Camera, Insets, Spot, View } from "../../canvas/types";
 import { BESIDE } from "../../consult/place";
 import type { Ground } from "../../consult/store";
@@ -22,7 +22,7 @@ import { besides } from "../views/before";
 import type { ListOf } from "../views/names";
 import type { Would } from "../views/would";
 import { arrange, badgeOf, besideThem, boundsOf, type Laid, type Placed } from "./arrange";
-import { clearOf, inWindow, isLow } from "./clear";
+import { clearOf, inWindow, isLow, wholeOf } from "./clear";
 import { Bars, Finder, Said, Small, TAKEN, type Steps } from "./Bars";
 import { atDepth, canFold, hidden, openTo, press, sameFolds, shown, withOpen, worn, type Depth, type Folds } from "./folds";
 import { standsFor, withHers } from "./hers";
@@ -35,7 +35,7 @@ import { didSay, wouldSay, type Words } from "./says";
 import { Lit } from "./Lit";
 import { findIn } from "./find";
 import { sizesOf } from "./size";
-import { MAKES_ROOM, useDrawn, type Intent } from "./stage";
+import { MAKES_ROOM, lifted, useDrawn, type Intent } from "./stage";
 import { HEART, askTwig, sidesIn, treeOf, wayIn, type Tree } from "./tree";
 import { Twig, type Hand } from "./Twig";
 import { DONE, HEAD, endWalk, nextOf, stopsOf, useWalking, whyOf, type Stop } from "./walk";
@@ -218,6 +218,42 @@ export function MindMap(props: MindMapProps) {
   useEffect(() => onRead?.(read), [read, onRead]);
 
   // ---------- where one stands ----------
+  /** What there is to read, with "5 more" beside it. */
+  const wordsOf = useCallback((at: Laid): { id: string; box: Placed }[] => {
+    const { tree, folds } = now.current;
+    return [...at.at].map(([id, p]) => {
+      const twig = tree.twigs.get(id)!;
+      if (id === HEART || !canFold(tree, id)) return { id, box: p };
+      const more = badgeOf(p, hidden(tree, folds, id) > 0);
+      return { id, box: { ...p, x: twig.side < 0 ? p.x - more : p.x, w: p.w + more } };
+    });
+  }, []);
+  /** All of it, as large as it finds room between the words of the bars. */
+  const wholeAt = useCallback((at: Laid, most = 1): Camera => {
+    const view = canvas.current!.view();
+    const box = boundsOf(at.at.values());
+    const least = fit(box, view, { most, pad: PAD, over: OVER });
+    const el = root.current;
+    if (!el) return least;
+    const r = el.getBoundingClientRect();
+    // what is said there goes and comes: its row is taken as it stands
+    const bars = [...el.querySelectorAll(".lm-mind-bar:not([data-idle])")].flatMap((e) => {
+      const b = e.getBoundingClientRect();
+      return b.width ? [{ x: b.x - r.x, y: b.y - r.y, w: b.width, h: b.height }] : [];
+    });
+    const words = wordsOf(at);
+    const { tree } = now.current;
+    // from afar the names of the areas are drawn larger, upwards from their line
+    const wordsAt = (z: number) => {
+      const lift = lifted(z);
+      return words.map(({ id, box: b }) => {
+        const kind = tree.twigs.get(id)!.kind;
+        const by = kind === "heart" ? lift.heart : kind === "area" ? lift.area : 1;
+        return by > 1 ? { x: tree.twigs.get(id)!.side < 0 ? b.x - b.w * (by - 1) : b.x, y: b.y - b.th * (by - 1), w: b.w * by, h: b.h + b.th * (by - 1) } : b;
+      });
+    };
+    return wholeOf(box, view, wordsAt, bars, insets, least.z, most) ?? least;
+  }, [insets, wordsOf]);
   /** The same place, a little aside where words would stand under a bar. */
   const clear = useCallback((c: Camera, at: Laid, holds: readonly Box[] = [], most?: number, first?: Placed): Camera => {
     const el = root.current;
@@ -230,17 +266,11 @@ export function MindMap(props: MindMapProps) {
         const [b, air] = [e.getBoundingClientRect(), e.tagName === "CANVAS" ? SOFT : 0];
         return b.width ? [{ x: b.x - r.x - air, y: b.y - r.y - air, w: b.width + 2 * air, h: b.height + 2 * air }] : [];
       });
-    const { tree, folds } = now.current;
-    const words = [...at.at].map(([id, p]) => {
-      const twig = tree.twigs.get(id)!;
-      if (id === HEART || !canFold(tree, id)) return p;
-      const more = badgeOf(p, hidden(tree, folds, id) > 0);
-      return { ...p, x: twig.side < 0 ? p.x - more : p.x, w: p.w + more };
-    });
+    const words = wordsOf(at).map((w) => w.box);
     // what is read comes before all the names round it
     if (first) words.push(...Array.from({ length: READ_FIRST }, () => first));
     return clearOf(c, view, words, bars, (to) => holds.every((box) => inside(to, view, box, 0)), insets, most);
-  }, [insets]);
+  }, [insets, wordsOf]);
   const begins = useCallback((at: Laid, depth: Depth): Camera => {
     const view = canvas.current!.view();
     const all = boundsOf(at.at.values());
@@ -298,7 +328,9 @@ export function MindMap(props: MindMapProps) {
     const p = at.at.get(id);
     const view = canvas.current!.view();
     if (!p || inside(c, view, p, 0)) return null;
-    const to = bring(c, view, p, PAD);
+    // what grew higher than the window at this size is seen from a little further away, so its buttons stay in sight
+    const z = Math.max(READS.goes, Math.min(c.z, (view.size.h - view.insets.top - view.insets.bottom - 2 * PAD) / p.h));
+    const to = bring(z < c.z ? middleOf(p, z) : c, view, p, PAD);
     return clear(to, at, [wholeIn(to, view, p)], undefined, p);
   }, [clear]);
   useLayoutEffect(() => {
@@ -384,8 +416,8 @@ export function MindMap(props: MindMapProps) {
   };
   const whole = useCallback(() => {
     untouched.current = false;
-    canvas.current?.whole();
-  }, []);
+    canvas.current?.fly(wholeAt(now.current.laid));
+  }, [wholeAt]);
   const [came, setCame] = useState<{ id: string; read: boolean } | null>(null);
   useEffect(() => {
     if (!came || !tree.twigs.has(came.id)) return;
@@ -724,13 +756,13 @@ export function MindMap(props: MindMapProps) {
   /** The view from which these are seen: one of them near, a branch with what hangs on it, or all there is. */
   const sight = (at: Laid, ids: readonly string[], near: Near): Camera => {
     const view = canvas.current!.view();
-    if (near === "whole") return fit(boundsOf(at.at.values()), view, { most: 1, pad: PAD });
+    if (near === "whole") return wholeAt(at);
     const { tree } = now.current;
     const first = at.at.get(ids[0]!)!;
     const box = boundsOf((near === "area" ? ids.flatMap((id) => under(tree, id)) : ids).flatMap((id) => at.at.get(id) ?? []));
     const f = fit(box, view, { most: READS.goes, pad: PAD });
     // spread over several areas they are seen from afar, by their marks: beside one of them the others would be out of sight
-    if (f.z < READABLE && new Set(ids.map((id) => tree.twigs.get(id)!.area)).size > 1) return fit(boundsOf(at.at.values()), view, { most: 1, pad: PAD });
+    if (f.z < READABLE && new Set(ids.map((id) => tree.twigs.get(id)!.area)).size > 1) return wholeAt(at);
     return clear(f.z >= READABLE ? f : near === "area" ? bring({ ...f, z: READABLE }, view, first, PAD) : middleOf(first, READS.goes), at, [nameBox(first)]);
   };
   /** The person wants to see what would come, or what came: there is a way back. */
@@ -1227,7 +1259,7 @@ export function MindMap(props: MindMapProps) {
               steps={steps}
             />
             {finding && <Finder insets={insets} typed={finding.typed} count={hits.length} nth={finding.at ? hits.indexOf(finding.at) + 1 : 0} onType={(typed) => setFinding({ ...finding, typed, at: null })} onStep={step} onLeave={() => found(false)} onStay={() => found(true)} />}
-            <Said insets={insets} words={bottom} acts={bottomActs} idle={!!finding} onGo={(id) => goSee([id])} onHold={onHold} />
+            <Said insets={insets} words={bottom} acts={bottomActs} after={!does_.length && !!ended} idle={!!finding} onGo={(id) => goSee([id])} onHold={onHold} />
           </>
         )}
       </Canvas>

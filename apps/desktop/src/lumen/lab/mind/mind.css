@@ -556,6 +556,10 @@
   opacity: 0;
   pointer-events: none;
 }
+/* the keyboard does not go through what nobody can see */
+[data-lumen] .lm-mind[data-far="far"] .lm-mind-note {
+  visibility: hidden;
+}
 
 /* what she speaks of has its name written over the map there (Lit.tsx) */
 [data-lumen] .lm-mind:is([data-far="far"], [data-far="mid"]) .lm-mind-n[data-spoken]:not([data-kind="area"], [data-kind="heart"]) > .lm-mind-name {

@@ -90,13 +90,15 @@ interface SaidProps {
   words: Words;
   acts: readonly Act[];
   onGo: (id: string) => void;
+  /** The words are about what the person just did: what that was stands before them, with its Undo. */
+  after: boolean;
   /** Something else has the row. */
   idle: boolean;
   /** The pointer or the keyboard is on it: what it says stays. */
   onHold: (held: boolean) => void;
 }
 /** What an answer would do or did, with the ways there and the ways on; else what happened last (Foot.tsx puts it here). */
-export function Said({ insets, words, acts, idle, onGo, onHold }: SaidProps) {
+export function Said({ insets, words, acts, after, idle, onGo, onHold }: SaidProps) {
   const says = words.map((w) => (typeof w === "string" ? w : "id" in w ? w.id : w.more.length)).join("|");
   /** The sentence whose names are all asked for. */
   const [all, setAll] = useState("");
@@ -108,7 +110,7 @@ export function Said({ insets, words, acts, idle, onGo, onHold }: SaidProps) {
   );
   return (
     <div className="lm-mind-words lm-mind-bar lm-mind-said" data-panel="" data-idle={idle ? "" : undefined} style={{ insetBlockStart: EDGE, left: insets.left + EDGE, right: insets.right + EDGE }} onPointerEnter={() => onHold(true)} onPointerLeave={() => onHold(false)} onFocus={() => onHold(true)} onBlur={(e) => e.currentTarget.contains(e.relatedTarget) || onHold(false)}>
-      <div ref={place} className="lm-mind-news" hidden={words.length > 0} />
+      <div ref={place} className="lm-mind-news" hidden={words.length > 0 && !after} />
       <span role="status">
         {words.map((w, i) =>
           typeof w === "string" ? (

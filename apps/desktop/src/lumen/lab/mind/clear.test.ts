@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { boxToScreen } from "../../canvas/camera";
 import type { Box, View } from "../../canvas/types";
-import { clearOf, inWindow, spotFor } from "./clear";
+import { clearOf, inWindow, spotFor, wholeOf } from "./clear";
 
 const view = (flip: boolean): View => ({ size: { w: 1000, h: 800 }, insets: { top: 0, right: 0, bottom: 0, left: 0 }, flip });
 const bar: Box = { x: 700, y: 10, w: 250, h: 30 };
@@ -10,6 +10,25 @@ const under = (c: typeof camera, v: View, b: Box) => {
   const s = boxToScreen(c, v, b);
   return s.x < bar.x + bar.w && bar.x < s.x + s.w && s.y < bar.y + bar.h && bar.y < s.y + s.h;
 };
+
+describe("the whole of it", () => {
+  // 1440 x 900: the bars stand at the ends of their row, and leave its middle free
+  const v: View = { size: { w: 1440, h: 900 }, insets: { top: 118, right: 0, bottom: 180, left: 0 }, flip: false };
+  const edges = { top: 68, right: 0, bottom: 166, left: 0 };
+  const box: Box = { x: -900, y: -650, w: 1800, h: 1300 };
+  const least = 0.39;
+  it("is as large as it finds room between the words of the bars, not as the row they stand in", () => {
+    const word: Box = { x: -100, y: -650, w: 200, h: 60 };
+    const to = wholeOf(box, v, () => [word], [{ x: 1100, y: 80, w: 320, h: 36 }], edges, least)!;
+    expect(to.z).toBeGreaterThan(0.48);
+    expect(inWindow(to, v, box, edges)).toBe(true);
+  });
+  it("gives way where a word would stand under one", () => {
+    const wide: Box = { x: -900, y: -650, w: 1800, h: 60 };
+    const to = wholeOf(box, v, () => [wide], [{ x: 0, y: 70, w: 1440, h: 60 }], edges, least);
+    expect(to?.z ?? least).toBeLessThan(0.46);
+  });
+});
 
 describe("where the map brings one", () => {
   it.each([false, true])("no words stand under a bar, and one is brought aside as little as that takes (mirrored: %s)", (flip) => {

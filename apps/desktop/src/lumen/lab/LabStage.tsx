@@ -182,8 +182,10 @@ export function LabStage({ lab, panel, pill, start = null, stays = false, onPane
   );
   const onward = useCallback(
     (to: Level) => {
-      // from one point's page to another's is a step aside: the way back stays where the reading began
-      if (!(at.at === "point" && to.at === "point")) setTrail((t) => (at.at === "all" ? [] : [...t.slice(-20), at]));
+      // the same page again is no step, or Escape would have to leave it twice
+      if (levelKey(to) === levelKey(at)) return;
+      // from one point's page to another's, or from list to list, is a step aside: the way back stays where the reading began
+      if (!(at.at === to.at && (to.at === "point" || to.at === "list"))) setTrail((t) => (at.at === "all" ? [] : [...t.slice(-20), at]));
       go(to);
     },
     [at, go],
@@ -487,7 +489,7 @@ export function LabStage({ lab, panel, pill, start = null, stays = false, onPane
           held={held}
           again={again.size}
           loose={reach.alone.size}
-          onList={cards ? undefined : (of) => walk(of) === false && list(of)}
+          onList={cards ? undefined : (of) => (under || walk(of) === false) && list(of)}
           onHold={() => {
             // let go, they go at once, though the pointer or the focus still rests on the line
             if (held) setDrafts(false);

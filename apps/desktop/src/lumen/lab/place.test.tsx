@@ -515,7 +515,7 @@ describe("drafts, ideas and what was taken out", () => {
     // the focus stays on the page it was pressed on, so Escape steps out of it
     expect(document.activeElement).toBe(screen.getByRole("region", { name: "Words into orders" }));
     expect(api.keepInLab).toHaveBeenCalledWith(space.id, { ids: ["p_example"], keep: true });
-    expect(said(panel())).toContain("You kept what I drafted.Take it backKept: Each order shows an example.");
+    expect(said(panel())).toContain("You kept “Each order shows an example”.Take it backKept: Each order shows an example.");
   });
 
   it("an idea pointed at underlines what it would change", async () => {

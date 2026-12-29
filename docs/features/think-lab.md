@@ -170,6 +170,11 @@ so sides and distances are the same in every language, and words are turned back
 - **What happened** is said over the map in whole words, one thing at a time, with its own Undo. The line under the map only counts
   what waits, short and never cut; a screen reader is told the whole sentence.
 - **"Take out"** says beforehand how many rest on it, right on it and in the end.
+- **Nothing by accident.** The same list opened twice is one step, so one Escape closes it, and a count pressed while a list or a page
+  lies open shows its own list. "Keep all 17" stands by the title, away from the map's own buttons; what came under a resting pointer
+  takes no press for 700 ms, there and in each row. What it did is said as "You kept 17 drafts." with one Undo.
+- **"Whole map"** is as large as all of it finds room between the words of the bars (`wholeOf` in `mind/clear.ts`), not between their
+  rows. A card that grew higher than the window is seen from a little further away, so its buttons stay in sight.
 - **Others may be asked** by the small button after the answers: what the strongest models of other makers would choose stands on
   the answers and beside the question, and the question stays the person's ([consult.md](consult.md)).
 - **Asked first**, each part has its own Take and Leave where it would stand. What has no place on the map is answered in the list.

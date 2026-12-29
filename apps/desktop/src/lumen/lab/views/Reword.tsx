@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import type { LabPoint } from "../../../lib/contract";
+import { t } from "../../locale/t";
 import { rowsFor, NAME, TEXT, thoughtOf } from "./hand";
-import { LIST } from "./names.words";
 
 interface Words {
   /** What the decision said when these were typed: they are for those words only. */
@@ -15,7 +15,6 @@ const typed = new Map<string, Words>();
 
 /** All it says stands in one field: no old sentence is left under a new name unseen. */
 export function Reword({ of, waits, onDone, onLeave }: { of: LabPoint; waits: boolean; onDone: (words: string) => void; onLeave: () => void }) {
-  const { save, stay } = LIST;
   const over = thoughtOf(of);
   const had = typed.get(of.id);
   const [words, setWords] = useState(had?.over === over ? had.words : over);
@@ -46,9 +45,9 @@ export function Reword({ of, waits, onDone, onLeave }: { of: LabPoint; waits: bo
   };
   return (
     <form className="lm-names__reword" onSubmit={submit}>
-      <textarea ref={field} value={words} rows={rowsFor(words)} maxLength={NAME + 1 + TEXT} aria-label={LIST.name(of.name)} dir="auto" onChange={(e) => setWords(e.target.value)} onKeyDown={keys} />
+      <textarea ref={field} value={words} rows={rowsFor(words)} maxLength={NAME + 1 + TEXT} aria-label={t("lab.list.name", { name: of.name })} dir="auto" onChange={(e) => setWords(e.target.value)} onKeyDown={keys} />
       <button type="submit" className="lm-link" data-main="">
-        {save}
+        {t("lab.list.save")}
       </button>
       <button
         type="button"
@@ -58,7 +57,7 @@ export function Reword({ of, waits, onDone, onLeave }: { of: LabPoint; waits: bo
           onLeave();
         }}
       >
-        {stay}
+        {t("lab.list.stay")}
       </button>
     </form>
   );

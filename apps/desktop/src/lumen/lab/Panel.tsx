@@ -240,7 +240,7 @@ function TakeBack({ lab, more }: { lab: Lab; more?: boolean }) {
       <span className="lm-lab-back__asks" role="alertdialog" aria-label={BACK.older(stepName(lab, last))}>
         <span>{BACK.older(stepName(lab, last))}</span>
         <button type="button" className="lm-link" autoFocus onClick={() => useLab.setState({ older: null })}>
-          {BACK.no}
+          {t("lab.back.no")}
         </button>
         <button
           type="button"
@@ -251,7 +251,7 @@ function TakeBack({ lab, more }: { lab: Lab; more?: boolean }) {
             void undo();
           }}
         >
-          {BACK.yes}
+          {t("lab.back.yes")}
         </button>
       </span>
     );
@@ -268,7 +268,7 @@ function Redo({ lab, round }: { lab: Lab; round: LabRound }) {
   if (lab.rounds !== round.n) return null;
   return (
     <button type="button" className="lm-link lm-lab-back" aria-disabled={busy ? true : undefined} onClick={() => void redo()}>
-      {BACK.again}
+      {t("lab.back.again")}
     </button>
   );
 }

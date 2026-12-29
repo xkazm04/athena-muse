@@ -55,6 +55,24 @@ export function clearOf(c: Camera, v: View, words: Iterable<Box>, bars: readonly
   return best;
 }
 
+/** Px between the edge of the window and what is seen whole. */
+const RIM = 10;
+/** The largest view, up to `most`, in which all of `box` is in the window and none of its words stands under a bar; null
+ *  where that is no larger than `least`. The rows over and under the map leave most of their height free. */
+export function wholeOf(box: Box, v: View, wordsAt: (z: number) => Box[], bars: readonly Box[], edges: Insets, least: number, most = 1): Camera | null {
+  const [w, h] = [v.size.w - edges.left - edges.right - 2 * RIM, v.size.h - edges.top - edges.bottom - 2 * RIM];
+  const mid = { x: edges.left + RIM + w / 2, y: edges.top + RIM + h / 2 };
+  for (let z = Math.min(most, w / Math.max(1, box.w), h / Math.max(1, box.h)); z > least + 0.004; z -= 0.01) {
+    const words = wordsAt(z);
+    const at: Camera = { x: box.x + box.w / 2, y: box.y + box.h / 2, z };
+    const s = boxToScreen(at, v, box);
+    const c = panBy(at, v, mid.x - s.x - s.w / 2, mid.y - s.y - s.h / 2);
+    const to = clearOf(c, v, words, bars, (x) => inWindow(x, v, box, edges));
+    if (inWindow(to, v, box, edges) && words.map((b) => boxToScreen(to, v, b)).every((b) => !bars.some((bar) => over(b, bar)) && b.y >= edges.top && b.x >= edges.left && b.x + b.w <= v.size.w - edges.right)) return to;
+  }
+  return null;
+}
+
 /** Px between a mark and its name, and how far off the name may stand at most. */
 const BESIDE = 9;
 const REACH = 90;

@@ -1,7 +1,7 @@
 // The page behind a number: every name it counts, by area, with its reason and what can be done about it, over the
 // view as every page is. The names are one Tab stop and the arrows walk them; what can be done stands behind each.
 
-import { Fragment, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import type { Lab, LabChange, LabRound } from "../../../lib/contract";
 import { t } from "../../locale/t";
 import { halves } from "../AreaPage";
@@ -9,17 +9,17 @@ import type { Room } from "../fit";
 import { ideaOf, nameOf, pointOf } from "../model";
 import { LIST_STEPS, Page } from "../Page";
 import { useRoving } from "../roving";
+import { useSettled } from "../mind/settled";
 import { takeOutWords } from "../words";
 import type { Again, Was } from "./again";
-import { besides, type Side } from "./before";
+import { besides } from "./before";
 import { reword, takeOut } from "./hand";
 import { listKey, rowsOf, type ListOf, type Row } from "./names";
-import { LIST, titleOf, WHY } from "./names.words";
+import { titleOf, WHY } from "./names.words";
 import type { Reach } from "./reach";
 import { Reword } from "./Reword";
 import "./names.css";
 
-const HEAD: Record<Side["is"], string> = { before: LIST.before, now: LIST.now, said: LIST.said, fresh: LIST.fresh };
 
 export interface NamesPageProps {
   lab: Lab;
@@ -49,6 +49,9 @@ export function NamesPage({ lab, reach, again, was, of, room, turn, waits, focus
   const { tab, onKeyDown, onFocus } = useRoving(list, ids);
   const [rewords, setRewords] = useState<string | null>(null);
   const title = titleOf(of, all.length);
+  // the list opens over the map, and rows move up as others go: what has just come under a resting hand takes no press
+  const meant = useSettled(ids.join());
+  const act = (does: () => void) => (e: MouseEvent) => void (!waits && meant(e) && does());
   const out = new Set(lab.out.map((o) => o.id));
   const names = (of_: readonly string[]) => of_.flatMap((id) => nameOf(lab, id) ?? []);
   const why = (row: Row): string[] => {
@@ -67,23 +70,23 @@ export function NamesPage({ lab, reach, again, was, of, room, turn, waits, focus
     if (of === "again")
       return (
         <>
-          <Act of={row} tab={tab(row.id)} words={LIST.holds} main waits={waits} onAct={() => onHolds([row.id])} />
-          <Act of={row} tab={tab(row.id)} words={LIST.reword} waits={waits} onAct={() => setRewords(row.id)} />
-          <Act of={row} tab={tab(row.id)} words={takeOutWords(new Set(reach.by.get(row.id)).size, reach.weight.get(row.id) ?? 0)} waits={waits} onAct={() => void onChange?.([takeOut(row.id)])} />
+          <Act of={row} tab={tab(row.id)} words={t("lab.list.holds")} main waits={waits} onAct={act(() => onHolds([row.id]))} />
+          <Act of={row} tab={tab(row.id)} words={t("lab.list.reword")} waits={waits} onAct={act(() => setRewords(row.id))} />
+          <Act of={row} tab={tab(row.id)} words={takeOutWords(new Set(reach.by.get(row.id)).size, reach.weight.get(row.id) ?? 0)} waits={waits} onAct={act(() => void onChange?.([takeOut(row.id)]))} />
         </>
       );
     if (row.kind === "idea")
       return onIdea ? (
         <>
-          <Act of={row} tab={tab(row.id)} words={LIST.take} main waits={waits} onAct={() => onIdea(row.id, true)} />
-          <Act of={row} tab={tab(row.id)} words={LIST.no} waits={waits} onAct={() => onIdea(row.id, false)} />
+          <Act of={row} tab={tab(row.id)} words={t("lab.list.take")} main waits={waits} onAct={act(() => onIdea(row.id, true))} />
+          <Act of={row} tab={tab(row.id)} words={t("lab.list.no")} waits={waits} onAct={act(() => onIdea(row.id, false))} />
         </>
       ) : null;
     if (row.draft && of === "drafts")
       return onKeep ? (
         <>
-          <Act of={row} tab={tab(row.id)} words={LIST.keep} main waits={waits} onAct={() => onKeep([row.id], true)} />
-          <Act of={row} tab={tab(row.id)} words={LIST.leave} waits={waits} onAct={() => onKeep([row.id], false)} />
+          <Act of={row} tab={tab(row.id)} words={t("lab.list.keep")} main waits={waits} onAct={act(() => onKeep([row.id], true))} />
+          <Act of={row} tab={tab(row.id)} words={t("lab.list.leave")} waits={waits} onAct={act(() => onKeep([row.id], false))} />
         </>
       ) : null;
     return null;
@@ -93,6 +96,17 @@ export function NamesPage({ lab, reach, again, was, of, room, turn, waits, focus
   useEffect(() => {
     if (kept.current && document.activeElement === document.body) list.current?.querySelector<HTMLElement>('[data-rove][tabindex="0"]')?.focus({ preventScroll: false });
   }, [ids]);
+  /** Never where the map under the list has its own buttons: a second press meant for one of those would land here. */
+  const atOnce =
+    all.length > 1 && of === "again" ? (
+      <button type="button" className="lm-btn" disabled={waits} onClick={act(() => onHolds(ids))}>
+        {t("lab.list.holds.all", { n: all.length })}
+      </button>
+    ) : all.length > 1 && of === "drafts" && onKeep ? (
+      <button type="button" className="lm-btn" disabled={waits} onClick={act(() => onKeep([...ids], true))}>
+        {t("lab.list.keep.all", { n: all.length })}
+      </button>
+    ) : null;
   return (
     <Page
       label={title}
@@ -103,20 +117,10 @@ export function NamesPage({ lab, reach, again, was, of, room, turn, waits, focus
       out={outWords ?? t("lab.out")}
       onOut={onOut}
       focus={focus ?? ids[0]}
-      acts={
-        all.length > 1 && of === "again" ? (
-          <button type="button" className="lm-btn" disabled={waits} onClick={() => onHolds(ids)}>
-            {LIST.allHold(all.length)}
-          </button>
-        ) : all.length > 1 && of === "drafts" && onKeep ? (
-          <button type="button" className="lm-btn" disabled={waits} onClick={() => onKeep([...ids], true)}>
-            {LIST.keepAll(all.length)}
-          </button>
-        ) : null
-      }
     >
       <header className="lm-lab-page__head">
         <h2 className="lm-lab-page__name">{title}</h2>
+        {atOnce}
       </header>
       <div
         ref={list}
@@ -130,7 +134,7 @@ export function NamesPage({ lab, reach, again, was, of, room, turn, waits, focus
         {areas.map(({ area, rows }) => (
           <Fragment key={area?.id ?? ""}>
             <h3 className="lm-lab-texts__group" data-hue={area ? "" : undefined} style={area ? ({ "--lm-hue": area.hue } as React.CSSProperties) : undefined} dir="auto">
-              {area?.name ?? LIST.elsewhere}
+              {area?.name ?? t("lab.list.elsewhere")}
               <small>{rows.length}</small>
             </h3>
             <ul className="lm-lab-texts__list" role="list">
@@ -152,10 +156,10 @@ export function NamesPage({ lab, reach, again, was, of, room, turn, waits, focus
                   </button>
                   {became(row).length ? (
                     <details className="lm-names__was">
-                      <summary tabIndex={tab(row.id)}>{LIST.whatChanged}</summary>
+                      <summary tabIndex={tab(row.id)}>{t("lab.list.whatChanged")}</summary>
                       {became(row).map((side) => (
                         <p key={`${side.of}/${side.is}`} dir="auto">
-                          <small>{HEAD[side.is]}</small>{" "}
+                          <small>{t(`lab.list.${side.is}`)}</small>{" "}
                           {side.words.map((p, i) => (
                             <Fragment key={i}>
                               {i ? " " : null}
@@ -185,16 +189,16 @@ export function NamesPage({ lab, reach, again, was, of, room, turn, waits, focus
             </ul>
           </Fragment>
         ))}
-        {all.length ? null : <p className="lm-lab-none">{LIST.none}</p>}
+        {all.length ? null : <p className="lm-lab-none">{t("lab.list.none")}</p>}
       </div>
     </Page>
   );
 }
 
 /** `tab`: only the name the arrows stand on has its acts in the Tab order, so a long list is no long way. */
-function Act({ of, tab, words, main, waits, onAct }: { of: Row; tab: 0 | -1; words: string; main?: boolean; waits: boolean; onAct: () => void }) {
+function Act({ of, tab, words, main, waits, onAct }: { of: Row; tab: 0 | -1; words: string; main?: boolean; waits: boolean; onAct: (e: MouseEvent) => void }) {
   return (
-    <button type="button" className="lm-link" tabIndex={tab} data-main={main ? "" : undefined} aria-disabled={waits ? true : undefined} aria-label={`${words}: ${of.name}`} onClick={() => (waits ? undefined : onAct())}>
+    <button type="button" className="lm-link" tabIndex={tab} data-main={main ? "" : undefined} aria-disabled={waits ? true : undefined} aria-label={`${words}: ${of.name}`} onClick={onAct}>
       {words}
     </button>
   );

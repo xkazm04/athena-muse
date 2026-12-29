@@ -123,7 +123,7 @@ export const lookedWords = (round: LabRound): string => (round.looked_up ? t("la
 function handWords(lab: Lab, round: LabRound, before?: Lab): string {
   const of = (what: LabWhat) => round.changed.filter((c) => c.what === what).flatMap((c) => nameOf(lab, c.id) ?? (before && nameOf(before, c.id)) ?? []);
   const [out, added, changed, holds] = [of("out"), of("new"), of("changed"), of("kept")];
-  return out.length ? HAND.out(out) : added.length ? HAND.added(added) : changed.length ? HAND.changed(changed) : holds.length ? HAND.holds(holds) : HAND.tied;
+  return out.length ? HAND.out(out) : added.length ? HAND.added(added) : changed.length ? HAND.changed(changed) : holds.length ? HAND.holds(holds) : t("lab.hand.tied");
 }
 
 /** At most `most` letters, cut between words, with a sign that it was cut. */
@@ -150,7 +150,11 @@ export function didWords(lab: Lab, round: LabRound, back?: LabRound, before?: La
   if (round.source === "words" && round.said) return t("lab.told.words", { said: round.said });
   if (round.idea) return t(round.taken ? "lab.told.idea" : "lab.told.idea.no", { idea: round.idea });
   if (round.source === "hand") return handWords(lab, round, before);
-  if (round.source === "keep") return t(round.changed.some((c) => c.what === "kept") ? "lab.told.keep" : "lab.told.leave");
+  if (round.source === "keep") {
+    const of = (what: LabWhat) => round.changed.filter((c) => c.what === what).flatMap((c) => (pointOf(lab, c.id) ?? (before && pointOf(before, c.id)))?.name ?? []);
+    const kept = of("kept");
+    return kept.length ? HAND.kept(kept) : HAND.left(of("out"));
+  }
   if (round.answer) return t("lab.told.answer", { answer: round.answer });
   return round.ask ? t("lab.told.away", { ask: round.ask }) : "";
 }

@@ -44,7 +44,7 @@ interface Drawn {
   grows: boolean;
 }
 
-const lifted = (z: number) => ({ area: Math.max(1, Math.min(5.6, 0.56 / z)), heart: Math.max(1, Math.min(1.7, 0.45 / z)) });
+export const lifted = (z: number) => ({ area: Math.max(1, Math.min(5.6, 0.56 / z)), heart: Math.max(1, Math.min(1.7, 0.45 / z)) });
 const thickAt = (z: number) => Math.max(1, Math.min(3, Math.round((6 * 0.62) / z) / 6));
 
 export function useDrawn(now: Drawn) {
