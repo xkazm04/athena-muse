@@ -6,9 +6,6 @@ import { offsets, type Course } from "./course";
 import { enter, land } from "./move";
 import { tempoOf, TIME } from "./tokens";
 
-/** A stage that brings its own parts in: the setup's world and its card, and her page. A head still comes with the page. */
-const BY_ITSELF = ".lm-su, .lm-av";
-
 /** More parts than this are one part: nobody could follow them. */
 const MOST = 16;
 
@@ -24,11 +21,18 @@ const until = (at: number) => Math.max(0, at - performance.now()) / 1000;
 /** How long a word over the page waits for its turn, when the page is still coming in (seconds). */
 export const wordsWait = (): number => until(turn.words);
 
-const shown = (el: Element): el is HTMLElement => el instanceof HTMLElement && el.checkVisibility?.() !== false;
+/** What the person sees come. Not she: she stands in the window and goes from page to page by herself (her/Seat.tsx).
+ *  Not a heading for a screen reader alone, nor an empty place for words: nobody would see it take its turn, and what
+ *  follows would only come later. */
+const shown = (el: Element): el is HTMLElement =>
+  el instanceof HTMLElement &&
+  el.checkVisibility?.() !== false &&
+  !el.matches("[data-seat]") &&
+  getComputedStyle(el).clipPath !== "inset(50%)" &&
+  (el.hasChildNodes() || (el.offsetWidth > 0 && el.offsetHeight > 0));
 
 /** The parts of a page: a grid's panels, or what stands side by side in a stage that draws itself. */
 export function partsOf(body: Element): HTMLElement[] {
-  if (body.querySelector(BY_ITSELF)) return [];
   const parts = [...body.children].filter(shown).flatMap((el) => {
     const inside = [...el.children].filter(shown);
     return el.classList.contains("lm-canvas") || (inside.length > 1 && inside.length <= MOST) ? inside : [el];
@@ -51,7 +55,9 @@ export interface Coming {
   stepsStay?: boolean;
 }
 
-/** Brings the page on `stage` in. */
+/** Brings the page on `stage` in. One that brings its own parts in says so (`StageOwner.entrance`, on the stage as
+ *  `data-entrance`): two movements over each other are twice as long, and each hides the other. A head still comes with
+ *  the page. */
 export function arrive(stage: HTMLElement, course: Course, { over, stepsStay = false }: Coming = {}): void {
   waiting.clear();
   land(stage);
@@ -61,7 +67,7 @@ export function arrive(stage: HTMLElement, course: Course, { over, stepsStay = f
   const delay = over ? AFTER_THE_OLD : 0;
   const tempo = tempoOf(stage);
   // the words over the page are one part, however many pieces they have
-  enter([...(head.length ? [head] : []), ...(body ? partsOf(body) : [])], from, { delay, tempo, start: over });
+  enter([...(head.length ? [head] : []), ...(body && stage.dataset.entrance !== "own" ? partsOf(body) : [])], from, { delay, tempo, start: over });
   const mine = (turn = { words: 0, parts: 0 });
   const begin = () => {
     mine.words = performance.now() + delay * tempo * 1000;

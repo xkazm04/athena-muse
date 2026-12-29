@@ -6,32 +6,36 @@
 // its corner for that commit, she was taken there, and then went with it. `pages.test.tsx` walks from every page to
 // every other and holds each entry against the page that comes.
 
-import type { HerPlace, StageKey, StageOwner } from "./types";
+import type { At, By, HerPlace, StageKey, StageOwner } from "./types";
 
-type Known = Pick<StageOwner, "open" | "blueprint"> & Required<Pick<StageOwner, "her">>;
+type Known = Pick<StageOwner, "open" | "blueprint"> & Required<Pick<StageOwner, "her" | "entrance">>;
 
 export const PAGES: Record<StageKey, Known> = {
-  home: { blueprint: "none", her: ({ version }) => (version === "panels" ? "corner" : "seat") },
+  home: { blueprint: "none", her: ({ version }) => (version === "panels" ? "corner" : "seat"), entrance: ({ version }) => (version === "panels" ? "parts" : "own") },
   // each version says for itself: one without a <Seat> stays out of this line, and she looks from the corner
-  projects: { blueprint: "none", her: ({ version }) => (version === "two" ? "seat" : "corner") },
-  many: { blueprint: "none", her: "corner" },
-  project: { blueprint: "none", her: "corner" },
-  athena: { blueprint: "none", open: true, her: ({ step }) => (step === "days" ? "corner" : "seat") },
-  monitoring: { blueprint: "none", open: true, her: "seat" },
-  devices: { blueprint: "none", open: true, her: "seat" },
-  settings: { blueprint: "none", open: true, her: "seat" },
-  avatar: { blueprint: "none", her: "seat" },
-  lab: { blueprint: "none", her: "corner" },
-  twins: { blueprint: "none", her: "corner" },
-  build: { blueprint: "key", her: "corner" },
-  use: { blueprint: "panels", her: "corner" },
-  develop: { blueprint: "none", her: "corner" },
+  projects: { blueprint: "none", her: ({ version }) => (version === "two" ? "seat" : "corner"), entrance: "parts" },
+  many: { blueprint: "none", her: "corner", entrance: "parts" },
+  project: { blueprint: "none", her: "corner", entrance: "parts" },
+  athena: { blueprint: "none", open: true, her: ({ step }) => (step === "days" ? "corner" : "seat"), entrance: "parts" },
+  monitoring: { blueprint: "none", open: true, her: "seat", entrance: "parts" },
+  devices: { blueprint: "none", open: true, her: "seat", entrance: "parts" },
+  settings: { blueprint: "none", open: true, her: "seat", entrance: "parts" },
+  avatar: { blueprint: "none", her: "seat", entrance: "own" },
+  lab: { blueprint: "none", her: "corner", entrance: "parts" },
+  twins: { blueprint: "none", her: "corner", entrance: "parts" },
+  build: { blueprint: "key", her: "corner", entrance: "parts" },
+  use: { blueprint: "panels", her: "corner", entrance: "parts" },
+  develop: { blueprint: "none", her: "corner", entrance: "parts" },
   // it has her mark on it
-  setup: { blueprint: "key", her: "none" },
+  setup: { blueprint: "key", her: "none", entrance: "own" },
 };
 
+const by = <T extends string>(what: By<T>, at: At): T => (typeof what === "function" ? what(at) : what);
+
+type Says = Pick<StageOwner, "her" | "entrance"> | undefined;
+
 /** Where she is on the page of `owner`. One that does not say has her in the corner. */
-export function whereSheIs(owner: Pick<StageOwner, "her"> | undefined, at: { step: string | null; version: string }): HerPlace {
-  const her = owner?.her ?? "corner";
-  return typeof her === "function" ? her(at) : her;
-}
+export const whereSheIs = (owner: Says, at: At): HerPlace => by(owner?.her ?? "corner", at);
+
+/** Who brings the parts of that page in. */
+export const whoBringsIn = (owner: Says, at: At): "parts" | "own" => by(owner?.entrance ?? "parts", at);

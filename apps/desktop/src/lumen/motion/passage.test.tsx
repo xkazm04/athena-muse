@@ -1,5 +1,5 @@
 import { act, render, screen } from "@testing-library/react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { parseHash, toHash, type Route } from "../../main/route";
 import { tidy } from "../../testing/tidy";
@@ -16,6 +16,10 @@ let standing = 0;
 let most = 0;
 let came: string[] = [];
 
+/** What a page has beside its panels, and who brings it in. */
+let beside: ReactNode = null;
+let entrance: "parts" | "own" = "parts";
+
 function Page() {
   const name = toHash(useShownRoute());
   useEffect(() => {
@@ -27,6 +31,7 @@ function Page() {
     <div className="lm-canvas">
       <section className="lm-panel">{name}</section>
       <section className="lm-panel">more</section>
+      {beside}
     </div>
   );
 }
@@ -35,7 +40,7 @@ function Window({ asked }: { asked: Route }) {
   const stage = useRef<HTMLElement>(null);
   const shown = usePassage(asked, stage);
   return (
-    <main ref={stage} className="lm-stage">
+    <main ref={stage} className="lm-stage" data-entrance={entrance}>
       <div className="lm-head">
         <h1 className="lm-title">{toHash(shown)}</h1>
       </div>
@@ -61,6 +66,7 @@ async function open(hash: string) {
 
 beforeEach(() => {
   [standing, most, came] = [0, 0, []];
+  [beside, entrance] = [null, "parts"];
 });
 
 describe("from one page to the next", () => {
@@ -102,6 +108,30 @@ describe("from one page to the next", () => {
     await pictures[1]!.take();
     await written();
     expect(playsOf(".lm-title").at(-1)!.props.translate).toEqual(["-28px 0px", "0px 0px"]);
+  });
+
+  it("gives no turn to her, to words for a screen reader alone and to an empty place for words", async () => {
+    beside = [<div key="her" data-seat="home"><canvas className="lm-her__stage" /></div>, <h2 key="h" style={{ clipPath: "inset(50%)" }}>Projects</h2>, <p key="p" role="status" />, <p key="last">seen</p>];
+    const go = await open("#home");
+    await go("#projects");
+    await pictures[0]!.take();
+    await written();
+    expect(plays.map((p) => p.el.textContent)).toEqual(["#projects", "#projects", "more", "seen"]);
+    // she stands on the new page: her picture, which stood there until now, is not faded over her
+    expect(stage().hasAttribute("data-her-stays")).toBe(true);
+    beside = null;
+    await go("#home");
+    await pictures[1]!.take();
+    expect(stage().hasAttribute("data-her-stays")).toBe(false);
+  });
+
+  it("leaves the parts to a page that brings them in itself, and brings its head", async () => {
+    entrance = "own";
+    const go = await open("#home");
+    await go("#projects");
+    await pictures[0]!.take();
+    await written();
+    expect(plays.map((p) => p.el.className)).toEqual(["lm-title"]);
   });
 
   it("goes to the last address asked for, and forgets the one between", async () => {

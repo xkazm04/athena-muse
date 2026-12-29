@@ -63,7 +63,9 @@ and resets the layers, threads, lens and any running turn when the stage or proj
 
 Your page comes and goes by itself (`lumen/motion/`, "How pages change" in `docs/features/lumen.md`): the shell takes a
 picture of the page before yours, and your panels, or whatever stands side by side in your stage, come in one after the
-other. You register nothing. Two rules: read your address with `useShownRoute()` (`motion/passage.tsx`), never from the
+other. One hand moves a page's parts: `entrance` in `shell/pages.ts` is `"parts"` for the shell's, or `"own"` when your
+sheet brings all of them in (your title and stepper still come with the shell). With `"parts"`, no sheet of yours gives
+what stands side by side in the stage an `animation`, a `transition` or a delay for its entrance. Two rules: read your address with `useShownRoute()` (`motion/passage.tsx`), never from the
 store, or your page changes under the picture taken of it; and give what moves inside it the durations and eases of
 `theme/tokens.css` (`--lm-t-enter`, `--lm-t-leave`, `--lm-t-move`, `--lm-t-settle`, `--lm-t-step`; `--lm-ease`,
 `--lm-ease-leave`), or `enter`, `settle` and `leave` of `motion/move.ts`. A question that gives way to the next one uses

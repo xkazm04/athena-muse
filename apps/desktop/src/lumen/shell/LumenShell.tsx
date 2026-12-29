@@ -26,7 +26,7 @@ import { Dock, type AskHandle } from "./Dock";
 import { defaultPhase, Head, phaseLabel, projectSteps, type StepperProps } from "./Head";
 import { PageGuard } from "./PageGuard";
 import { useKeyboardOwner, type KeyboardOwner } from "./keys";
-import { whereSheIs } from "./pages";
+import { whereSheIs, whoBringsIn } from "./pages";
 import { useStageOwner } from "./registry";
 import { Sheet } from "./Sheet";
 import { ClosingAsk } from "../standing/Closing";
@@ -261,7 +261,8 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
   const fresh = version !== "now";
   // where she is follows from the address (shell/pages.ts): a corner drawn beside a page that seats her would take her on
   // the way there. A part of such a page may send her there, and a page that says nothing may still seat her.
-  const where = whereSheIs(owner, { step, version: stage === "home" ? homeKind : version });
+  const at = { step, version: stage === "home" ? homeKind : version };
+  const where = whereSheIs(owner, at);
   const moved = useProto((s) => (where === "seat" ? s.cornered > 0 : where === "corner" && s.seated > 0));
   const her = where === "none" ? undefined : (where === "seat") !== moved ? "home" : "corner";
   // what stands around her opened over one home, not over the next
@@ -393,7 +394,7 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
           onBlueprintKey={pressBlueprint}
         />
         <ServiceLine />
-        <main ref={stageRef} key={`stage:${locale}`} className="lm-stage" aria-label={t("stage.label")} data-whole={whole ? "" : undefined} data-own={paged ? "" : undefined}>
+        <main ref={stageRef} key={`stage:${locale}`} className="lm-stage" aria-label={t("stage.label")} data-whole={whole ? "" : undefined} data-own={paged ? "" : undefined} data-entrance={whoBringsIn(owner, at)}>
           {whole ? null : <Head stepper={stepper} fallback={fallback} look={project ? <ProjectChips project={project} /> : null} />}
           <div className="lm-stage__body">
             {showStage && Stage ? (

@@ -496,6 +496,12 @@ The way says where the page lies, read from the two addresses:
   fades. Two stages never stand there at once.
 - A page that its address opens a panel on (`#settings/look`) comes in with that panel open; the panel does not grow over
   the page that goes.
+- She is never gone on the way. Large on both pages, she stays and goes to her new place in about a third of a second,
+  on the new page's line from the first frame, and the old words fade over her. Where she is in the corner on the next
+  page, her picture fades with the old one.
+- A page's parts are brought in by one hand (`entrance` in `shell/pages.ts`): the shell's (`"parts"`) or the page's own
+  sheet (`"own"`); its title and stepper come with the shell either way. Nobody waits for the turn of a thing that is
+  not seen: her seat, a heading for a screen reader alone, an empty place for words.
 - On her page the stage is the window itself, and the picture of the old page stays where that page was.
 - A place this was never told about is taken by its address, under home. A stage does nothing for it, but for reading
   its own address with `useShownRoute()`.

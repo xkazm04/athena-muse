@@ -22,12 +22,6 @@
   block-size: 100%;
 }
 
-/* She is never in the picture of a page that goes (motion/passage.tsx): she sits in the next one already, and would be
- * seen twice, once standing still. Her line goes with the page. */
-[data-lumen] .lm-stage[data-leaving] .lm-her__stage {
-  visibility: hidden;
-}
-
 /* ---------- the corner ---------- */
 
 [data-lumen] .lm-hc {

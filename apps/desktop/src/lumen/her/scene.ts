@@ -82,6 +82,10 @@ const SHARPEST: Record<SeatId, number> = { home: 2, corner: 3, avatar: 2, talk: 
 const ROOM = 0.03;
 /** How long what was asked for takes until it stands, in seconds. */
 const MOVES = 2.6;
+/** From one page to the next she is there in a third of a second, with the first words of the page: she does not cross
+ *  what is read. The speed of a spring (meeting/stage/springs.ts), and how long a page may still correct where she goes. */
+const HURRY = 14;
+const HURRY_MS = 350;
 /** One picture lies down before the next one rises, in ms. */
 const LIES_DOWN_MS = 340;
 const WAKES_UP = 4.5;
@@ -133,6 +137,12 @@ export function createHer(how: HerHow): Her {
   let quick = 0;
   let lit = how.light;
   let coming: Promise<Came> | null = null;
+  /** She got up from a window-wide seat in this moment: the next one is as wide, and she goes there from where she is. */
+  let rose = false;
+  /** Until then (performance.now()) she is on her way from one page to the next, and hurries. */
+  let hurries = 0;
+  /** What her canvases were last made for. */
+  let made = "";
   let says: (() => VoiceNow | null) | null = null;
   let frame = 0;
   let nap: ReturnType<typeof setTimeout> | undefined;
@@ -161,8 +171,12 @@ export function createHer(how: HerHow): Her {
     const { clientWidth: w, clientHeight: h } = seat.el;
     if (!w || !h) return;
     [width, height, dpr] = [w, h, devicePixelRatio || 1];
-    if (seat.id !== "corner") line.size(width, height, Math.min(2, dpr));
     detail.forget();
+    // a canvas that is given its size again is empty, and she would have to be painted anew
+    const now = `${w} ${h} ${dpr} ${seat.id === "corner" || seat.id === "avatar" ? seat.id : ""}`;
+    if (now === made) return wake(0.3);
+    made = now;
+    if (seat.id !== "corner") line.size(width, height, Math.min(2, dpr));
     settle();
     wake(0.3);
   }
@@ -278,11 +292,15 @@ export function createHer(how: HerHow): Her {
       if (id === "corner" || id === "talk") thread.remove();
       else string.append(thread);
       stage.through = id === "corner";
-      stage.jump(id === "corner" ? ALONE : id === "avatar" ? AT_HERS : AT_HOME);
+      const goes = rose && id !== "corner" && id !== "avatar";
+      rose = false;
+      hurries = goes ? performance.now() + HURRY_MS : 0;
+      if (goes) stage.to(AT_HOME, HURRY);
+      else stage.jump(id === "corner" ? ALONE : id === "avatar" ? AT_HERS : AT_HOME);
       // on her own page the line carries what is only written there
       line.jump({ ...THREADS[doing], ...(id === "avatar" ? HERS : {}) });
       resize();
-      if (stand) her.stand(stand, true);
+      if (stand) her.stand(stand, !goes);
       watch.observe(el);
       her.look("you");
       // painted in the same moment, so the seat is never empty: an unpainted canvas is black
@@ -291,6 +309,8 @@ export function createHer(how: HerHow): Her {
     },
     leave(el) {
       if (seat?.el !== el) return;
+      rose = seat.id !== "corner";
+      queueMicrotask(() => (rose = false));
       seat.watch.disconnect();
       seat = null;
       canvas.remove();
@@ -299,9 +319,11 @@ export function createHer(how: HerHow): Her {
     },
     stand({ line: share, her: goals, string }, now = false) {
       const y = Math.round(height * share) + 0.5;
-      line.goto(y, now);
+      const hurry = performance.now() < hurries;
+      // the page that comes has its line already: hers is there at once, or there would be two
+      line.goto(y, now || hurry);
       if (now) stage.jump({ ...goals, lineY: share });
-      else stage.to({ ...goals, lineY: share });
+      else stage.to({ ...goals, lineY: share }, hurry ? HURRY : undefined);
       if (string) {
         if (now) line.jump(string);
         else line.to(string);

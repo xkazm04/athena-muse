@@ -120,6 +120,29 @@ describe("her seat", () => {
     expect(stage.size).toHaveBeenLastCalledWith(1600, 800, 1);
   });
 
+  it("is another one in the same moment when the page changes: she goes there from where she stood, on the canvas she has", async () => {
+    const [home, next, corner] = [seat(), seat(), seat(72, 84)];
+    her.sit("home", home, { line: 0.64, her: { eyeX: 0.3 } });
+    const jumps = vi.spyOn(stage, "jump");
+    stage.size.mockClear();
+    her.leave(home);
+    her.sit("home", next, { line: 0.5, her: { eyeX: 0.7 } });
+    expect([stage.goals.eyeX, stage.goals.lineY]).toEqual([0.7, 0.5]);
+    expect([jumps.mock.calls.length, line.y]).toEqual([0, 400.5]); // the line of the page is there already
+    expect(stage.size).not.toHaveBeenCalled();
+    // out of the corner, and after a while without a seat, she is there at once
+    her.sit("corner", corner);
+    her.leave(corner);
+    her.sit("home", home, { line: 0.64, her: { eyeX: 0.3 } });
+    expect(jumps).toHaveBeenLastCalledWith({ eyeX: 0.3, lineY: 0.64 });
+    expect(stage.size).toHaveBeenLastCalledWith(1280, 800, 1);
+    jumps.mockClear();
+    her.leave(home);
+    await go(1);
+    her.sit("home", next, { line: 0.5, her: { eyeX: 0.7 } });
+    expect(jumps).toHaveBeenLastCalledWith({ eyeX: 0.7, lineY: 0.5 });
+  });
+
   it("says once that she is there: not before she can be seen", async () => {
     her.sit("home", seat());
     await go(1);

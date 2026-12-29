@@ -86,6 +86,8 @@ export function usePassage<R extends Route>(asked: R, stage: RefObject<HTMLEleme
       el.style.setProperty("--lm-was-x", `${was.left - is.left}px`);
       el.style.setProperty("--lm-was-y", `${was.top - is.top}px`);
       el.toggleAttribute("data-steps-stay", had && steps());
+      // she sits on the new page already: her picture must not lie over her. Where she does not, it goes with the page
+      el.toggleAttribute("data-her-stays", !!el.querySelector(".lm-her__stage"));
     };
     const picture = el.startViewTransition(() => change(fades(picture)));
     // each says no when the picture is dropped for another one: the page has changed all the same

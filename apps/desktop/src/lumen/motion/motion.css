@@ -53,6 +53,25 @@
   display: none;
 }
 
+/* She has a picture of her own, so the page that goes keeps her until the new one stands; where that one has her too
+ * she is simply there, with nothing over her, and where it has not she goes with the page. Her line is the page's. */
+[data-lumen] .lm-stage[data-leaving] .lm-her__stage {
+  view-transition-name: lm-leave-her;
+}
+
+[data-lumen] .lm-stage::view-transition-group(lm-leave-her) {
+  animation: none;
+}
+
+[data-lumen] .lm-stage::view-transition-old(lm-leave-her) {
+  mix-blend-mode: normal;
+  animation: lm-gone var(--lm-t-leave) var(--lm-ease) both;
+}
+
+[data-lumen] .lm-stage[data-her-stays]::view-transition-old(lm-leave-her) {
+  display: none;
+}
+
 @keyframes lm-away {
   to {
     translate: var(--lm-away-x, 0) var(--lm-away-y, 0);
