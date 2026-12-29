@@ -58,6 +58,13 @@ describe("the merge card", () => {
     expect(view.shown).toContain("objections");
   });
 
+  it("says that nobody has looked at a page a contained agent made", () => {
+    const unseen = (args: Record<string, unknown>) => describeRunCard(card(args))!.checks!.some((c) => c.warn && c.text.includes("nobody has looked at it"));
+    expect(unseen({ sandboxed: true, paths: ["src/a.ts", "src/Page.tsx"] })).toBe(true);
+    expect(unseen({ sandboxed: true, paths: ["src/a.ts", "src/__tests__/Page.tsx", "src/Page.test.tsx"] })).toBe(false);
+    expect(unseen({ sandboxed: false, paths: ["src/Page.tsx"] })).toBe(false);
+  });
+
   it("says what stays of the person's in a piece built again, and warns of what does not", () => {
     const view = describeRunCard(card({ yours: ["index.html"], yours_gone: ["<p>Mine</p>"] }))!;
     expect(view.checks!.map((c) => c.text)).toContain("It was built again on your version. What you had changed stays: index.html");

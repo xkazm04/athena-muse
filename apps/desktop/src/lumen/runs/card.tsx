@@ -17,6 +17,10 @@ const str = (v: unknown) => (typeof v === "string" ? v : "");
 const num = (v: unknown) => (typeof v === "number" ? v : 0);
 const isCheck = (v: unknown): v is RunCheck => typeof v === "object" && v !== null && typeof (v as RunCheck).command === "string";
 
+/** Files that make what a person sees, and those among them that only test it. */
+const SEEN = /\.(tsx|jsx|vue|svelte|astro|html?|css|scss|sass|less)$/i;
+const TESTS = /(^|\/)(__tests__|tests?)\/|\.(test|spec|stories)\./i;
+
 export function describeRunCard(card: Card, waiting: readonly Card[] = []): CardView | null {
   const a = card.args;
   const run = Array.isArray(a.checks) ? a.checks.filter(isCheck) : [];
@@ -52,6 +56,7 @@ export function describeRunCard(card: Card, waiting: readonly Card[] = []): Card
     if (found) checks.push({ text: say === "runs.card.yoursGone" ? t(say, { lines: found }) : t(say, { names: found }), warn: true });
   }
   for (const still of words(a.objections)) checks.push({ text: t("runs.card.objection", { words: isolated(still) }), warn: true });
+  if (a.sandboxed === true && paths.some((path) => SEEN.test(path) && !TESTS.test(path))) checks.push({ text: t("runs.card.unseen"), warn: true });
   const yours = words(a.yours);
   if (yours.length) checks.push({ text: t("runs.card.yours", { files: yours.map(isolated).join(comma()) }) });
   const off = namedRuns(card, "taken_off");

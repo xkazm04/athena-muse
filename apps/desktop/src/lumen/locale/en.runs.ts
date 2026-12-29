@@ -19,6 +19,7 @@ export const runs = {
   "runs.card.untested": "The checks ran no test, so nothing tested the change.",
   "runs.card.testsGone": "It deleted test files: {names}",
   "runs.card.objection": "The tests pass, but the reviewer still has something against it. {words}",
+  "runs.card.unseen": "It changes what is on the screen, and nobody has looked at it: a contained agent cannot open a page. Look at it before you rely on it.",
   "runs.card.unread": "I have not read the change myself. Look at it before you sign.",
   "runs.card.clean": "Nothing of yours is written over, and you can go back to the version you have now.",
   "runs.card.action": "Hold to put it in",

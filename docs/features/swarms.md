@@ -65,6 +65,9 @@ the review of another's work. What comes of a reading is written down and joined
 names those that fail there (`red_before`): in the sandbox that can be a test that makes a link or talks to another program.
 Such a check says nothing about the swarm's work, so it holds nothing up; leave those tests out of the command, and it says something again.
 
+**Nobody has looked.** A contained agent cannot open a page. When such work changes files that make the screen, the card says
+so before the signature (`lumen/runs/card.tsx`): in a measured run every test passed on pages that looked unfinished.
+
 **Her freedom.** After `swarm_tries` tries she may split a piece, leave it out, add one, or have its tests written
 anew by another try; each is a decision in the report, with before and after for tests. Otherwise she asks, with
 three answers: try again, leave it out, hand over what is in. She thinks once about a piece, then she asks.
