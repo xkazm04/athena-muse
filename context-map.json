@@ -1056,6 +1056,7 @@
         "scripts/whole_way/dresses.json",
         "scripts/whole_way/flat.json",
         "scripts/whole_way/kept/canoe.jsonl",
+        "scripts/whole_way/kept/dresses.jsonl",
         "scripts/whole_way/kept/flat.jsonl",
         "scripts/whole_way/kept/neighbour.jsonl",
         "scripts/whole_way/neighbour.json",
