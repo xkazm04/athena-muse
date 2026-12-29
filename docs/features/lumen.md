@@ -147,6 +147,8 @@ its turn, and what a hand is on goes first:
 - The page's code is read while the window is quiet, like every other stage's, so the page is there with the first picture.
 - The page asks its question once she stands there, or after 0.9 s without her. What she would have said about a form is
   left out when another question is on the page by then.
+- What lies behind her words steps back, so somebody has to know where they stand. That is measured eleven times a second
+  while the page changes or anything on it moves, and not at all from a second and a half after that (`her/written.ts`).
 - Where this computer cannot draw her she says so, once, and that what is chosen here is kept.
 - A colour that is tried on goes past React, straight to the frame (`avatar/tried.ts`). A choice draws the frame and what
   shows it; the page on the stage, the bar and the dock are drawn again only for what is theirs.
