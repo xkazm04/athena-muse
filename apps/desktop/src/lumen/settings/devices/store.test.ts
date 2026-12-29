@@ -11,6 +11,7 @@ import {
   sentenceOf,
   setDevicesDeps,
   stampSeen,
+  startDevices,
   useDevices,
   type DevicesClient,
 } from "./store";
@@ -184,6 +185,25 @@ describe("the acts", () => {
     first(view()); // the stale one lands last
     await Promise.all([slow, revoking]);
     expect(useDevices.getState().view?.pending).toEqual([]);
+  });
+});
+
+describe("who is near", () => {
+  it("is asked once for the join form, and never for a line that says how the devices stand", async () => {
+    wire();
+    const asked = () => calls.filter((c) => c.startsWith("overlay")).length;
+    const line = startDevices(false);
+    await vi.waitFor(() => expect(calls).toContain("devices"));
+    expect(asked()).toBe(0);
+    const page = startDevices();
+    const form = startDevices();
+    expect(asked()).toBe(1);
+    page();
+    page(); // once is enough
+    form();
+    startDevices()(); // the page opens anew: they may have moved
+    expect(asked()).toBe(2);
+    line();
   });
 });
 
