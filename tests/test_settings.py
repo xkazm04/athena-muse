@@ -203,7 +203,7 @@ def test_the_data_dir_is_said_when_there_is_one(on_disk: Daemon, tmp_path: Path)
 def test_a_usage_setting_is_told_once_for_each_change_and_not_when_it_is_refused(
     daemon: Daemon, client: TestClient
 ) -> None:
-    """The window that made a change counts on it: the first `usage` after it is its own, and is not read again."""
+    """The window that made a change counts on it: the first `usage` after it is its own."""
     told = heard(daemon)
     for value in (4, 4):  # also a change that changes nothing
         answer = client.post("/usage/settings", json={"key": "night_max_runs", "value": value})
