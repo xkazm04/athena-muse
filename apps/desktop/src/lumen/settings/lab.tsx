@@ -5,31 +5,27 @@ import { useEffect, useState } from "react";
 import * as api from "../../lib/api";
 import type { UsageSetting } from "../../lib/contract";
 import { t } from "../locale/t";
+import { echoAnswered, expectEcho, noEcho } from "./echo";
 import { Field } from "./parts";
 import { createRead, panelState } from "./reads";
 import type { ItemDef } from "./types";
 
 export const useLabSettings = createRead(() => api.usageSettings());
 
-/** So long a change of this window's own may take to come back as an event, once it is answered. */
-const ECHO_MS = 2000;
-/** The own changes whose event has not come yet, each with when it is waited for no more. */
-let echoes: { until: number }[] = [];
 let writing = 0;
 let crossed = false;
 
 /** Changes one of them. The answer is the whole list, so the event that follows it here has nothing to add. */
 export async function setLimit(key: string, value: UsageSetting["value"] | null): Promise<void> {
-  const echo = { until: Infinity };
-  echoes.push(echo);
+  const echo = expectEcho();
   crossed ||= writing > 0;
   writing += 1;
   try {
     const list = await api.setUsageSetting(key, value ?? null);
-    echo.until = Date.now() + ECHO_MS;
+    echoAnswered(echo);
     useLabSettings.getState().put(list);
   } catch (e) {
-    echoes = echoes.filter((x) => x !== echo);
+    noEcho(echo);
     throw e;
   } finally {
     writing -= 1;
@@ -39,15 +35,6 @@ export async function setLimit(key: string, value: UsageSetting["value"] | null)
       void useLabSettings.getState().load();
     }
   }
-}
-
-/** The events were interrupted: none of what is waited for has to come. */
-export const forgetEchoes = (): void => void (echoes = []);
-
-/** Whether a `usage` event is the echo of a change made here. One made elsewhere has an event of its own. */
-export function isEcho(): boolean {
-  echoes = echoes.filter((x) => Date.now() < x.until);
-  return echoes.shift() !== undefined;
 }
 
 export function useLabItem(): ItemDef {

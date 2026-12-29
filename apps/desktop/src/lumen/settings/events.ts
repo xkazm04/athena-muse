@@ -5,7 +5,8 @@
 import type { AppEvent } from "../../lib/contract";
 import { useConnections } from "./accounts";
 import { useLedger } from "./costs";
-import { forgetEchoes, isEcho, useLabSettings } from "./lab";
+import { isEcho } from "./echo";
+import { useLabSettings } from "./lab";
 import { useLinks } from "./links";
 import { reloadPeople } from "./people/item";
 import { useSpend } from "./spend";
@@ -41,7 +42,7 @@ export function onSettingsEvent(e: AppEvent): void {
       return;
     case "usage":
       // she changed one of these in a chat, or another window did; what was changed here is known here
-      if (e.notice || !isEcho()) reread(useLabSettings);
+      if (!isEcho(e)) reread(useLabSettings);
       return;
     case "settings":
       // A key saved or removed, or local-only switched, changes what an account or a voice can do.
@@ -55,7 +56,6 @@ export function onSettingsEvent(e: AppEvent): void {
       void reloadPeople();
       return;
     case "resync":
-      forgetEchoes();
       for (const s of [useLinks, useSpend, useLedger, useConnections, useLabSettings]) reread(s);
       rereadVoice();
       void reloadPeople();
