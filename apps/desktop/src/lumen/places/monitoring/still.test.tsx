@@ -7,7 +7,7 @@ import { tidy } from "../../../testing/tidy";
 import { across, inHours, plan, session, week } from "../../around/testing/around";
 import { NOW } from "../../home/testing/homes";
 import { hillOf } from "./hill";
-import { loadReadings } from "./store";
+import { loadReadings, readParts, useWatch } from "./store";
 import { begin, click, door, monitoring, page, studio, WAY } from "./testing/page";
 
 vi.mock("../../../lib/api");
@@ -41,6 +41,20 @@ it("works no lane out again for a whole view that opens and closes, nor for a pa
   expect(await hills(() => click(page().querySelector(".lm-monitoring__back")!))).toBe(0);
   await waitFor(() => expect(page().querySelector(".lm-monitoring__deep")).toBeNull());
   expect(page().querySelector(".lm-monitoring__lanelist")!.innerHTML).toBe(lanes);
+});
+
+it("keeps the settings and the calls as they are when the answer says the same", async () => {
+  await monitoring();
+  // each answer is another object, as from the daemon
+  for (const read of [api.usageSettings, api.ledger]) {
+    const answer = await vi.mocked(read)();
+    vi.mocked(read as () => Promise<unknown>).mockImplementation(async () => structuredClone(answer));
+  }
+  const before = useWatch.getState();
+  expect(before.ledger).not.toBeNull();
+  await act(readParts);
+  expect(useWatch.getState().settings).toBe(before.settings);
+  expect(useWatch.getState().ledger).toBe(before.ledger);
 });
 
 it("works out the one lane whose readings came", async () => {

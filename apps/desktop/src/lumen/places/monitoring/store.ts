@@ -8,6 +8,7 @@ import { create } from "zustand";
 import * as api from "../../../lib/api";
 import type { GlobalSpend, LedgerBy, LedgerCalled, LedgerPage, LedgerPart, Routine, UsageAccount, UsageReading, UsageSetting, UsageView } from "../../../lib/contract";
 import { DaemonError } from "../../../lib/daemon";
+import { alike } from "../../../lib/kept";
 import { createMirror, type Mirror } from "../../../lib/mirror";
 import { useMain } from "../../../main/store";
 import { followWays } from "../../around/store";
@@ -69,7 +70,7 @@ const mirrorOf = (keys: readonly PartKey[]): Mirror =>
   createMirror<Partial<Watch>>({
     read: () => readThese(keys),
     apply: ({ failed = [], ...got }) => {
-      useWatch.setState((s) => ({ ...got, failed: [...s.failed.filter((k) => !keys.includes(k)), ...failed] }));
+      useWatch.setState((s) => alike(s, { ...s, ...got, failed: [...s.failed.filter((k) => !keys.includes(k)), ...failed] }));
       if (got.ledger && shownBack) void loadCalled(shownBack);
     },
     onFail: () => undefined, // each part says for itself that it failed
