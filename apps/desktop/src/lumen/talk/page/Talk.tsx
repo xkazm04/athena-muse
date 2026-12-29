@@ -129,8 +129,8 @@ export default function Talk({ turns = [], light, voice = null, label, onLine, o
         made.resize(w, h);
         wake.current();
       };
-      const watch = new ResizeObserver(measure);
-      watch.observe(el);
+      const watch = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+      watch?.observe(el);
       measure();
 
       const keys = (e: KeyboardEvent) => onKey(e, made, { field: input, step });
@@ -140,7 +140,7 @@ export default function Talk({ turns = [], light, voice = null, label, onLine, o
       undo = () => {
         cancelAnimationFrame(frame);
         el.removeEventListener("keydown", keys);
-        watch.disconnect();
+        watch?.disconnect();
         off();
         made.dispose();
         drawn.dispose();

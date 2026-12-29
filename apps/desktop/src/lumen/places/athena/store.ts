@@ -12,6 +12,7 @@ import { kept } from "../../../lib/kept";
 import { reasonOf, useMain } from "../../../main/store";
 import { exchangesOf } from "../../../spread/model";
 import { t } from "../../locale/t";
+import { readBehind } from "../../motion/turns";
 import { dayAfter, dayKey, joined, PAGE_HOURS, type Paged, pageDayOf, type PageHours, spanOf } from "./model";
 
 /** The most rows one list reads (the daemon's MEMORY_LIMIT_MAX). */
@@ -290,7 +291,9 @@ const soon: { timer?: ReturnType<typeof setTimeout>; all: boolean } = { all: fal
 
 /** Reads it all, and again whenever something in it changed, until it is let go. */
 export function followAthena(): () => void {
-  loadAthena();
+  // she is shown as she was read last, and read anew once the page stands
+  const { pages, sums, facts, kept } = useAthena.getState();
+  const off = readBehind([pages, sums, facts, kept].every((part) => part.data), loadAthena);
   const again = (anything: boolean) => {
     soon.all ||= anything;
     clearTimeout(soon.timer);
@@ -311,6 +314,7 @@ export function followAthena(): () => void {
   const today = () => dayKey(Date.now());
   const minute = setInterval(() => !document.hidden && void Promise.all([readPages(), readSums(LATELY), ...[...open].filter((d) => d >= today()).map(readDay)]), AGAIN_MS);
   return () => {
+    off();
     stop();
     heard();
     clearTimeout(soon.timer);

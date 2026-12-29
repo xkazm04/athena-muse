@@ -15,6 +15,7 @@ import { en, type MessageKey } from "../../locale/en";
 import { t, type Locale } from "../../locale/t";
 import { FORMS } from "../../meeting/forms";
 import { inOtherLight } from "../../motion/light";
+import { readBehind } from "../../motion/turns";
 import { choosePref, letGo, REPLY_PLACEMENTS, useLocalPrefs, type ReplyPlacement } from "../../prefs";
 import { AccountRow, NAME, STATUS, useConnections, WhatsAppRow } from "../accounts";
 import { Erase, Export, Folder, Retention } from "../data";
@@ -401,10 +402,13 @@ export function useSettings(): Settings {
   const loadSettings = useMain((s) => s.loadSettings);
   useEffect(() => {
     const read = () => void loadSettings();
-    read();
+    const off = readBehind(useMain.getState().settings !== null, read);
     // back from a terminal, where a program may have been signed in or out: the daemon asks it behind this read
     window.addEventListener("focus", read);
-    return () => window.removeEventListener("focus", read);
+    return () => {
+      off();
+      window.removeEventListener("focus", read);
+    };
   }, [loadSettings]);
   const reading = !view || (list === null && catalogue.state !== "error");
   return useMemo(() => ({ controls, items, problems, reading }), [controls, items, problems, reading]);

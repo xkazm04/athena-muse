@@ -9,8 +9,9 @@ import { CORE } from "../../../lib/contract";
 import { subscribe } from "../../../lib/daemon";
 import { useMain } from "../../../main/store";
 import { tidy } from "../../../testing/tidy";
+import { pageComes } from "../../motion/turns";
 import { useStill } from "./kit";
-import { useAthena, useDays } from "./store";
+import { followAthena, useAthena, useDays } from "./store";
 import { at, begin, button, click, did, life, open, read, site, tells } from "./testing/life";
 
 vi.mock("../../../lib/api");
@@ -24,6 +25,21 @@ tidy();
 const heard = () => act(() => new Promise<void>((done) => setTimeout(done, 320)));
 
 describe("what is asked for", () => {
+  it("is read anew once the page stands, when it is there already; on the first visit at once", async () => {
+    const asks = () => [api.journal, api.aloneDays, api.memory].map((f) => vi.mocked(f).mock.calls.length);
+    pageComes(9);
+    followAthena()();
+    expect(asks().every((n) => n > 0)).toBe(true);
+    await waitFor(() => expect(useAthena.getState().kept.data && useAthena.getState().sums.data && useAthena.getState().facts.data && useAthena.getState().pages.data).toBeTruthy());
+    const before = asks();
+    const stop = followAthena();
+    expect(asks()).toEqual(before);
+    pageComes(0);
+    expect(asks().every((n, i) => n > before[i]!)).toBe(true);
+    stop();
+    await read();
+  });
+
   it("is one reading of the day, on the first visit and on every one after", async () => {
     await open("#athena/days/2026-12-28");
     const times = () => vi.mocked(api.conversationBetween).mock.calls.length;

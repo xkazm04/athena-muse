@@ -15,10 +15,10 @@ import { frameOf } from "../../home/poses";
 import { Say } from "../../home/Say";
 import { t } from "../../locale/t";
 import { useShownRoute } from "../../motion/passage";
+import { readBehind } from "../../motion/turns";
 import { OVAL } from "../../meeting/stage/camera";
-import { useSeated } from "../../proto/Switch";
 import { withRefs } from "../../shell/Dock";
-import { loadNeeds } from "../../needs/store";
+import { loadNeeds, useNeeds } from "../../needs/store";
 import { useAskHandler, usePrompts, useStageHead } from "../../shell/api";
 import type { HeadSpec } from "../../shell/state";
 import type { Prompt } from "../../shell/types";
@@ -121,7 +121,7 @@ export function AthenaPlace() {
   const now = useHour();
   const [pages, sums, facts, hours] = [useAthena((s) => s.pages), useAthena((s) => s.sums), useAthena((s) => s.facts), useAthena((s) => s.hours)];
   useEffect(followAthena, []);
-  useEffect(() => void loadNeeds(), []);
+  useEffect(() => readBehind(useNeeds.getState().load === "ready", loadNeeds), []);
   const today = dayKey(now);
   const days = useMemo(
     () => daysOf({ pages: pages.data?.rows ?? [], sums: sums.data?.rows ?? [], facts: facts.data?.rows ?? [] }, today, byPage(hours.data)),
@@ -185,7 +185,6 @@ interface PortraitProps {
   h: number;
 }
 function Portrait({ days, now, open, id, lies, w, h }: PortraitProps) {
-  useSeated();
   const [near, setNear] = useState<AthenaIn | null>(null);
   const from = useRef("");
   useReturn(open !== null, from);

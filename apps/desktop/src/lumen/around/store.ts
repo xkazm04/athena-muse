@@ -1,10 +1,12 @@
 // What the bar at home reads (ADR 0118): the ways she can think on all of the person's computers, and which friends are
 // there. Each is read when it is shown, again when the window's own event stream says it moved, and once a minute while
-// somebody could see it. Friends are asked besides, as often as the daemon says, because nobody else would.
+// somebody could see it. The ways are held (lib/held.ts): shown again within the minute, they are not read for it. Friends are asked besides, as often as the daemon says, because nobody else would.
 
 import { create } from "zustand";
 import * as api from "../../lib/api";
 import type { FriendsAnswer, UsageAcross } from "../../lib/contract";
+import { held } from "../../lib/held";
+import { alike } from "../../lib/kept";
 import { createMirror, type Mirror } from "../../lib/mirror";
 import { useMain } from "../../main/store";
 import { useDevices } from "../settings/devices/store";
@@ -28,18 +30,12 @@ export const useAround = create<AroundState>()(() => ({ ...NONE }));
 /** Follows one of the main store's counters: it moves with the daemon's events. */
 const counted = (of: "waysRev" | "friendsRev") => () => (moved: () => void) => useMain.subscribe((s, was) => s[of] !== was[of] && moved());
 
-const ways = createMirror<UsageAcross>({
-  read: () => api.usageAcross(),
-  apply: (answer) => useAround.setState({ ways: answer, waysOld: false }),
-  onFail: () => useAround.setState({ waysOld: true }),
-  now: () => Date.now(),
-  rereadMinMs: 5000,
-  follow: counted("waysRev"),
-});
+const ways = held<UsageAcross>({ read: () => api.usageAcross(), changes: counted("waysRev")(), good: MINUTE_MS });
+ways.state.subscribe(({ value, problem }) => useAround.setState({ ways: value, waysOld: problem !== null }));
 
 const friends = createMirror<FriendsAnswer>({
   read: () => api.friends(),
-  apply: (answer) => useAround.setState({ friends: answer }),
+  apply: (answer) => useAround.setState((s) => ({ friends: alike(s.friends, answer) })),
   onFail: () => undefined, // who was there a moment ago is told by the next answer
   now: () => Date.now(),
   rereadMinMs: 5000,
@@ -72,7 +68,7 @@ const both = (one: () => void, two: () => void) => () => {
 const follow = (mirror: Mirror, again: () => void, everyMs: () => number): (() => void) => both(mirror.hold(), whileSeen(again, everyMs));
 
 /** The ways, until it is let go. */
-export const followWays = (): (() => void) => follow(ways, ways.nudge, () => MINUTE_MS);
+export const followWays = (): (() => void) => ways.hold();
 
 /** The person's devices. They stand in Settings' own store, which follows a stream of its own while its page is open.
  *  Here they are read again as often as they are looked at, and when one that thinks came or went. */

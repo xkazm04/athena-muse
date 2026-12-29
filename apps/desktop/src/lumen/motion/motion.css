@@ -53,6 +53,26 @@
   display: none;
 }
 
+/* Where the page that comes has her too, she has a picture of her own, so that she is in none of the old page's; it is
+ * not shown, for she is there herself. Where it has not, she is in the old page's and goes with it: Chromium (159)
+ * leaves the words out of the first frame in which a picture of her own is shown. Her line is the page's. */
+[data-lumen] .lm-stage[data-leaving]:not([data-her-goes]) .lm-her__stage {
+  view-transition-name: lm-leave-her;
+}
+
+[data-lumen] .lm-stage::view-transition-group(lm-leave-her) {
+  animation: none;
+}
+
+[data-lumen] .lm-stage::view-transition-old(lm-leave-her) {
+  mix-blend-mode: normal;
+  animation: lm-gone var(--lm-t-leave) var(--lm-ease) both;
+}
+
+[data-lumen] .lm-stage[data-her-stays]::view-transition-old(lm-leave-her) {
+  display: none;
+}
+
 @keyframes lm-away {
   to {
     translate: var(--lm-away-x, 0) var(--lm-away-y, 0);

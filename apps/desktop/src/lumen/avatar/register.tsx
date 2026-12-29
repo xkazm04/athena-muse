@@ -2,6 +2,7 @@
 // code when the window is quiet (stages.tsx), or when somebody goes there before that.
 
 import { lazy, Suspense, useState, type ComponentType } from "react";
+import { PAGES } from "../shell/pages";
 import { registerStage } from "../shell/registry";
 import type { StageProps } from "../shell/types";
 
@@ -23,5 +24,5 @@ function AvatarStage(props: StageProps) {
 }
 
 export function registerAvatar(): void {
-  registerStage({ key: "avatar", Component: AvatarStage, whole: true, blueprint: "none" });
+  registerStage({ key: "avatar", ...PAGES.avatar, Component: AvatarStage, whole: true });
 }

@@ -8,9 +8,11 @@ import { create } from "zustand";
 import * as api from "../../../lib/api";
 import type { GlobalSpend, LedgerBy, LedgerCalled, LedgerPage, LedgerPart, Routine, UsageAccount, UsageReading, UsageSetting, UsageView } from "../../../lib/contract";
 import { DaemonError } from "../../../lib/daemon";
+import { alike } from "../../../lib/kept";
 import { createMirror, type Mirror } from "../../../lib/mirror";
 import { useMain } from "../../../main/store";
 import { followWays } from "../../around/store";
+import { readBehind } from "../../motion/turns";
 import { DAY } from "./model";
 
 /** As many of the newest calls, and as many months, as the daemon gives at once. */
@@ -69,7 +71,7 @@ const mirrorOf = (keys: readonly PartKey[]): Mirror =>
   createMirror<Partial<Watch>>({
     read: () => readThese(keys),
     apply: ({ failed = [], ...got }) => {
-      useWatch.setState((s) => ({ ...got, failed: [...s.failed.filter((k) => !keys.includes(k)), ...failed] }));
+      useWatch.setState((s) => alike(s, { ...s, ...got, failed: [...s.failed.filter((k) => !keys.includes(k)), ...failed] }));
       if (got.ledger && shownBack) void loadCalled(shownBack);
     },
     onFail: () => undefined, // each part says for itself that it failed
@@ -95,10 +97,15 @@ function follow(mirror: Mirror): () => void {
 
 /** What the page shows, until it is let go. The ways are read by the bar's own store. */
 export function followWatch(): () => void {
-  const [ways, rest] = [followWays(), follow(first)];
+  const ways = followWays();
+  // what was read before is shown, and read anew once the page stands
+  let rest: (() => void) | undefined;
+  const { settings, ledger } = useWatch.getState();
+  const off = readBehind(!!settings && !!ledger, () => (rest = follow(first)));
   return () => {
+    off();
     ways();
-    rest();
+    rest?.();
   };
 }
 

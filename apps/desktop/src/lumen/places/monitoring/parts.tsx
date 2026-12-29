@@ -11,12 +11,13 @@ import { readAgain, useAround } from "../../around/store";
 import { agoOf, nameOf, whenWord } from "../../around/words";
 import { useNow } from "../../home/now";
 import { frameOf } from "../../home/poses";
-import { followHome, useHome } from "../../home/store";
+import { useHome } from "../../home/store";
 import { andList } from "../../locale/format";
 import { type MessageKey, t, useLocale } from "../../locale/t";
 import { useWrites } from "../../settings/reads";
 import { Mark } from "../../setup/marks";
 import { usePrompts, useStageHead } from "../../shell/api";
+import { holdHome } from "../../shell/home";
 import type { HeadSpec } from "../../shell/state";
 import { onLetters } from "../../theme/letters";
 import { accountsOf, halfOf, type Head, headOf, numberOf, unusedOf, withoutAccount } from "./model";
@@ -158,7 +159,7 @@ export function Monitoring({ Face, seat }: { Face: ComponentType<FaceProps>; sea
   useEffect(followWatch, []);
   // over a whole view her corner reads Home (her/Corner.tsx), and what runs now is not to be seen
   const deep = stack.length > 0;
-  useEffect(() => (deep ? followWhole() : followHome()), [deep]);
+  useEffect(() => (deep ? followWhole() : holdHome()), [deep]);
   useEffect(() => () => useViews.setState({ stack: [] }), []);
   useStageHead(useMemo<HeadSpec>(() => ({ kicker: [t("brand.name"), t("monitoring.title")], title: t("monitoring.title") }), []));
   usePrompts(null);

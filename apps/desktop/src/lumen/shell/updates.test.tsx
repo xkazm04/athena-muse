@@ -68,12 +68,12 @@ describe("the line in the bar", () => {
     fireEvent.click(screen.getByRole("button", { name: "Put the notice of version 0.2.0 away" }));
     expect(line()).toBeNull();
     resetUpdates(); // the window opened anew
-    await act(async () => useMain.setState((s) => ({ waysRev: s.waysRev + 1 })));
+    await act(async () => useMain.setState((s) => ({ updatesRev: s.updatesRev + 1 })));
     document.body.innerHTML = "";
     await bar();
     expect(line()).toBeNull();
     answers({ ...newer, latest: "0.3.0" });
-    await act(async () => useMain.setState((s) => ({ waysRev: s.waysRev + 1 })));
+    await act(async () => useMain.setState((s) => ({ updatesRev: s.updatesRev + 1 })));
     expect(screen.getByText("Athena 0.3.0 is out")).toBeTruthy();
   });
 

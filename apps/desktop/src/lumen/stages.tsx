@@ -8,34 +8,32 @@ import "./sheets"; // first: before anything here brings a sheet of its own
 import { useLayoutEffect, useState } from "react";
 import { create } from "zustand";
 import { bringAvatar, registerAvatar } from "./avatar/register";
+import { PAGES } from "./shell/pages";
 import { registerCard, registerStage, useRegistry } from "./shell/registry";
-import type { StageKey, StageOwner } from "./shell/types";
+import type { StageKey } from "./shell/types";
 import { registerRuns } from "./runs/register";
 import { registerStanding } from "./standing/register";
 import { describeTwinCard } from "./twins/card";
 
 interface Later {
-  /** The stages that come together, with what the Blueprint chip does on each. */
-  stages: Partial<Record<StageKey, StageOwner["blueprint"]>>;
-  /** Those that have the window from the first moment, before they are there (`StageOwner.open`). */
-  open?: readonly StageKey[];
+  /** The stages that come together. What the window knows of them before they are there: shell/pages.ts. */
+  stages: readonly StageKey[];
   /** Brings them, and registers each in the place of its stand-in. */
   bring: () => Promise<unknown>;
 }
 
 const LATER: readonly Later[] = [
   {
-    stages: { home: "none", projects: "none", many: "none", project: "none", athena: "none", lab: "none", devices: "none", monitoring: "none" },
-    open: ["athena", "monitoring", "devices"],
+    stages: ["home", "projects", "many", "project", "athena", "lab", "devices", "monitoring"],
     bring: () => import("./places/register").then((m) => m.registerPlaces()),
   },
-  { stages: { use: "panels" }, bring: () => import("./use/register").then((m) => m.registerUse()) },
-  { stages: { settings: "none" }, open: ["settings"], bring: () => import("./settings/ask/Ask").then((m) => registerStage({ key: "settings", Component: m.Ask, blueprint: "none", open: true })) },
-  { stages: { avatar: "none" }, bring: bringAvatar },
-  { stages: { build: "key" }, bring: () => import("./journey/register").then((m) => m.registerBuildStage()) },
-  { stages: { develop: "none" }, bring: () => import("./develop/DevelopStage").then((m) => registerStage({ key: "develop", Component: m.DevelopStage, blueprint: "none" })) },
-  { stages: { twins: "none" }, bring: () => import("./twins/register").then((m) => m.registerTwins()) },
-  { stages: { setup: "key" }, bring: () => import("./setup/SetupStage").then((m) => registerStage({ key: "setup", Component: m.SetupStage, steps: m.setupSteps, blueprint: "key" })) },
+  { stages: ["use"], bring: () => import("./use/register").then((m) => m.registerUse()) },
+  { stages: ["settings"], bring: () => import("./settings/ask/Ask").then((m) => registerStage({ key: "settings", ...PAGES.settings, Component: m.Ask })) },
+  { stages: ["avatar"], bring: bringAvatar },
+  { stages: ["build"], bring: () => import("./journey/register").then((m) => m.registerBuildStage()) },
+  { stages: ["develop"], bring: () => import("./develop/DevelopStage").then((m) => registerStage({ key: "develop", ...PAGES.develop, Component: m.DevelopStage })) },
+  { stages: ["twins"], bring: () => import("./twins/register").then((m) => m.registerTwins()) },
+  { stages: ["setup"], bring: () => import("./setup/SetupStage").then((m) => registerStage({ key: "setup", ...PAGES.setup, Component: m.SetupStage, steps: m.setupSteps })) },
 ];
 
 const brought = new Map<Later, Promise<unknown>>();
@@ -52,7 +50,7 @@ function bring(later: Later): Promise<unknown> {
 
 /** Brings the stage that is about to be shown. */
 export function bringStage(key: StageKey): Promise<unknown> {
-  const later = LATER.find((l) => key in l.stages);
+  const later = LATER.find((l) => l.stages.includes(key));
   return later ? bring(later) : Promise.resolve();
 }
 
@@ -97,8 +95,7 @@ export function registerShellStages(): void {
   registerCard("twin_send_web", describeTwinCard);
   for (const later of LATER) {
     const Component = () => <OnItsWay of={later} />;
-    for (const [key, blueprint] of Object.entries(later.stages) as [StageKey, StageOwner["blueprint"]][])
-      if (!useRegistry.getState().stages[key]) registerStage({ key, Component, blueprint, open: later.open?.includes(key) });
+    for (const key of later.stages) if (!useRegistry.getState().stages[key]) registerStage({ key, ...PAGES[key], Component });
   }
 }
 

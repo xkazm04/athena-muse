@@ -7,6 +7,7 @@ import type { Vitals } from "../../../lib/vitals";
 import { DEVICES_NOW, EMPTY_VIEW, PENDING, VIEW } from "../../settings/devices/fixtures";
 import { resetDevicesForTests, useDevices } from "../../settings/devices/store";
 import { back, resetShell } from "../../shell/state";
+import { pageComes } from "../../motion/turns";
 import { setAddingDeps, useAdding } from "./adding";
 import { DevicesPlace } from "./DevicesPlace";
 
@@ -68,6 +69,18 @@ it("is one stop for Tab; the arrows go along the line, Enter's press opens, and 
   act(() => void back());
   expect(screen.queryByRole("button", { name: "All devices" })).toBeNull();
   await waitFor(() => expect(focused()).toBe(second));
+});
+
+it("asks for its devices anew once the page stands, and shows those it has until then", async () => {
+  vi.mocked(api.devices).mockClear();
+  vi.mocked(api.devices).mockResolvedValue(VIEW);
+  pageComes(9);
+  open(VIEW);
+  await act(async () => new Promise((r) => setTimeout(r, 0)));
+  expect(api.devices).not.toHaveBeenCalled();
+  expect(line().length).toBeGreaterThan(2);
+  await act(async () => pageComes(0));
+  await waitFor(() => expect(api.devices).toHaveBeenCalledTimes(1));
 });
 
 it("says on the first view that a set-up came to nothing, why, and the ways on", () => {

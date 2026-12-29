@@ -4,6 +4,8 @@ import * as api from "../lib/api";
 import { DaemonError } from "../lib/daemon";
 import type { SpaceSummary } from "../lib/contract";
 import { notifyNudge } from "../lib/notify";
+import { settings } from "../lumen/meeting/testing/daemon";
+import { setLimit } from "../lumen/settings/lab";
 import { HELD, resetMain, useMain } from "./store";
 
 vi.mock("../lib/api");
@@ -30,6 +32,52 @@ describe("setting up a device", () => {
     await vi.waitFor(() => expect(api.cards).toHaveBeenCalled());
     expect(api.space).not.toHaveBeenCalled();
     expect(api.spaces).not.toHaveBeenCalled();
+  });
+});
+
+describe("the settings", () => {
+  it("stay the same object when they are answered again, and where one of them changed only that is new", () => {
+    const { putSettings } = useMain.getState();
+    putSettings(settings());
+    const before = useMain.getState().settings!;
+    putSettings(settings());
+    expect(useMain.getState().settings).toBe(before);
+    putSettings({ ...settings(), person: { name: "Jana" } });
+    const now = useMain.getState().settings!;
+    expect(now.person).toEqual({ name: "Jana" });
+    expect(now.look).toBe(before.look);
+  });
+});
+
+describe("a usage setting that was changed", () => {
+  const read = () => vi.mocked(api.settings).mock.calls.length;
+  const revs = () => [useMain.getState().waysRev, useMain.getState().updatesRev];
+  const tell = () => useMain.getState().handleEvent({ type: "usage" });
+
+  it("in this window is known here already, but for the ways, whose limits are reckoned with it", async () => {
+    vi.clearAllMocks();
+    vi.mocked(api.settings).mockResolvedValue(settings());
+    vi.mocked(api.setUsageSetting).mockResolvedValue([]);
+    const [ways, updates] = revs();
+    await setLimit("keep_awake", true);
+    tell();
+    expect([read(), ...revs()]).toEqual([0, ways! + 1, updates]);
+    tell(); // and one made elsewhere
+    expect([read(), ...revs()]).toEqual([1, ways! + 2, updates! + 1]);
+  });
+
+  it("in this window is waited for no more when events were missed", async () => {
+    vi.clearAllMocks();
+    for (const list of [api.spaces, api.cards, api.spaceSites]) vi.mocked(list).mockResolvedValue([]);
+    vi.mocked(api.activeSpace).mockResolvedValue({ space_id: "" });
+    vi.mocked(api.memory).mockResolvedValue({ items: [], total: 0 } as never);
+    vi.mocked(api.settings).mockResolvedValue(settings());
+    vi.mocked(api.setUsageSetting).mockResolvedValue([]);
+    await setLimit("keep_awake", true);
+    useMain.getState().handleEvent({ type: "resync" });
+    const [, updates] = revs();
+    tell();
+    expect(revs()[1]).toBe(updates! + 1);
   });
 });
 

@@ -7,7 +7,6 @@ import { Seat } from "../../her/Seat";
 import { t, useLocale } from "../../locale/t";
 import type { StageProps } from "../../shell/types";
 import { runTurn } from "../../shell/turn";
-import { useSeated } from "../../proto/Switch";
 import { before, dayWords, useSettings } from "./controls";
 import { find, indexOf } from "./find";
 import { type Change, useLately } from "./lately";
@@ -29,7 +28,6 @@ const BESIDE_MAX = 3;
 const NEAR_MAX = { high: 6, low: 4 };
 
 export function Ask({ step }: StageProps) {
-  useSeated();
   useSettingsPage();
   const s = useSettings();
   const lately = useLately(s.controls);

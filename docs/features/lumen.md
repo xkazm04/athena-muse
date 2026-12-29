@@ -505,6 +505,12 @@ The way says where the page lies, read from the two addresses:
   fades. Two stages never stand there at once.
 - A page that its address opens a panel on (`#settings/look`) comes in with that panel open; the panel does not grow over
   the page that goes.
+- She is never gone on the way. Large on both pages, she stays and goes to her new place in about a third of a second,
+  on the new page's line from the first frame, and the old words fade over her. Where she is in the corner on the next
+  page, her picture fades with the old one.
+- A page's parts are brought in by one hand (`entrance` in `shell/pages.ts`): the shell's (`"parts"`) or the page's own
+  sheet (`"own"`); its title and stepper come with the shell either way. Nobody waits for the turn of a thing that is
+  not seen: her seat, a heading for a screen reader alone, an empty place for words.
 - On her page the stage is the window itself, and the picture of the old page stays where that page was.
 - A place this was never told about is taken by its address, under home. A stage does nothing for it, but for reading
   its own address with `useShownRoute()`.
@@ -532,6 +538,7 @@ code, and a test holds the two together. The page's tempo multiplies them.
 | `passage.tsx` | The change of page: the picture, the shown address, the last wish. |
 | `course.ts` | The way between two addresses. |
 | `arrive.ts` | A page's parts and their turn; a panel that joins later. |
+| `turns.ts` | What waits until the page stands (`afterStanding`), the read a page begins with, at once only when nothing of it is there to show (`readBehind`), and the dear pieces of a page that comes, each in a picture of its own after the first (`<Later>`: the drawings of Devices). |
 | `panel.ts`, `Leaves.tsx`, `Glides.tsx`, `CardLeaves.tsx` | A panel to the stage and back, the copy of what goes, the neighbours, one question after the other. |
 | `move.ts` | The one door to the Motion library. |
 

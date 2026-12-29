@@ -230,6 +230,8 @@ and the stored choice is shown again.
     design's, which keeps no reply. So are a design's and a connected app's. A turn
     that failed unexpectedly is not called closed: nothing is added for it.
   - A reply that ended in an error keeps what its calls cost, as a stopped one does.
+  - A window's own change comes back to it as a `usage` event too; it reads nothing again for that one
+    (`settings/echo.ts`), since the answer to the change said it all.
   - A window that missed events (`resync`) reads again what it holds, and a reply it was waiting for.
 - **The model chosen is the model that runs** (ADR NEXT-u). `POST /settings/engine` takes `model` beside
   the engine; both are stored together, so a model never follows to another engine, and choosing without
