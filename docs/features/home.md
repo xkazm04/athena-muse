@@ -132,7 +132,9 @@ lines (110 for today, 71 for tomorrow, 44 behind), never more than three for one
 none of those behind. Before a day she drafted was told apart there were 295 lines; 176 of them, and 262 of the 403
 things that lay behind, were hers alone.
 
-Two things stay silent, for one reason: the signed set does not hold what would have to be known.
+A new set says two things itself: from which day a rhythm counts (`begins`) and which field means done (`done`). What is counted
+from a day calls on it, also where nobody can note it ("paper every four weeks from the 22nd"), and is then never late. In
+a set without the two words these stay silent, for the signed set does not hold what would have to be known:
 
 - **What comes again with no day to count from,** as "weekly shopping, every 7 days": 18 of the 112 in the kept sets. From
   the first time it is noted as done it calls by itself. Counted from the page's first day instead, those 18 would call 60
