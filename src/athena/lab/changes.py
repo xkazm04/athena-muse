@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import copy
 import re
-from collections.abc import Iterable
+from collections.abc import Collection, Iterable
 from dataclasses import dataclass, field
 from typing import Any, NotRequired, get_args, get_origin, get_type_hints
 
@@ -190,6 +190,7 @@ class _Work:
         rev: int,
         basis_rev: int | None,
         origin: LabOrigin | None = None,
+        moved: Collection[str] = (),
     ) -> None:
         self.design = copy.deepcopy(design)
         self.source = source
@@ -201,6 +202,8 @@ class _Work:
         self.ids: dict[str, str] = {}
         self.mine: set[str] = set()  # the ids this list added
         self.beside: dict[str, str] = {}  # a new area -> the one it said it stands with
+        self.moved = moved  # what the person's last steps changed: her drafts may follow from it
+        self.reasoned: set[str] = set()  # the ties whose reason this list wrote
 
     # rows
 
@@ -360,8 +363,10 @@ class _Work:
     def point_change(self, c: dict[str, Any]) -> None:
         key = self.find("points", c["id"], "point")
         self.not_stale("points", key)
-        self.not_kept(key)
         row = self.design["points"][key]
+        follows = row["state"] == "kept" and str(c.get("follows")) in self.moved
+        if not follows:
+            self.not_kept(key)
         new = {
             "name": _maybe(c, "name", LAB_POINT_NAME_MAX),
             "text": _maybe(c, "text", LAB_TEXT_MAX),
@@ -380,7 +385,8 @@ class _Work:
             raise Unfit("it changes nothing")
         if "name" in said:
             self.fresh_name("points", str(said["name"]), but=key)
-        self.put("points", key, {**row, **said, "state": self.state, "at_rev": self.rev})
+        state = row["state"] if follows else self.state
+        self.put("points", key, {**row, **said, "state": state, "at_rev": self.rev})
         self.mark(key, "changed")
         self.keep_area(row["area"])
 
@@ -419,10 +425,13 @@ class _Work:
         if self.source in ("draft", "page") and self.design["points"][on]["state"] != "kept":
             raise Unfit("a draft rests on what is kept, never on another draft")
         why = _text(c["why"], LAB_TEXT_MAX, "the why")
-        for key in (link_id(point, on), link_id(on, point)):
-            if alive(self.design["links"].get(key)):
-                raise Unfit("they are linked already")
-        self.put("links", link_id(point, on), {"point": point, "on": on, "why": why})
+        key, there = link_id(point, on), self.design["links"].get(link_id(point, on))
+        if alive(self.design["links"].get(link_id(on, point))):
+            raise Unfit("they are linked already, the other way round")
+        if alive(there) and there["why"] == why and not there.get("stale"):
+            raise Unfit("they are linked already")
+        self.put("links", key, {"point": point, "on": on, "why": why})
+        self.reasoned.add(key)
 
     def unlink(self, c: dict[str, Any]) -> None:
         point, on = self.find("points", c["point"], "point"), self.find("points", c["on"], "point")
@@ -535,10 +544,21 @@ class _Work:
                 out[other] = out.get(other, 0) + 1
         return out
 
+    def doubt(self) -> None:
+        """Why one point rests on another was written of both as they were: new words on either side put it in
+        doubt, and she looks at it again."""
+        was, now = self.before.get("points", {}), self.design["points"]
+        reworded = {k for k, row in was.items() if row and any(row[f] != now[k][f] for f in ("name", "text"))}
+        for key, link in list(self.design["links"].items()):
+            touched = alive(link) and reworded & {link["point"], link["on"]}
+            if touched and key not in self.reasoned and not link.get("stale"):
+                self.put("links", key, {**link, "stale": True})
+
     def settle(self) -> None:
         """After every change: what rested on something taken out is shaken, a clash one of whose points is
         out is over, and an ordered page names every area that stands and none that left."""
         points = self.design["points"]
+        self.doubt()
         out = {k for k, what in self.what.items() if what == "out"}
         if out:
             for link in self.design["links"].values():
@@ -590,11 +610,13 @@ def apply(
     basis_rev: int | None = None,
     settles: str | None = None,
     origin: LabOrigin | None = None,
+    moved: Collection[str] = (),
 ) -> Applied:
     """The design with these changes, at revision `rev`. `basis_rev`: the revision they were written for;
     `settles`: the clash the person's answer was about, over once they answered; `origin`: whom a new point
-    comes from, when the source does not say."""
-    work = _Work(design, source, rev, basis_rev, origin)
+    comes from, when the source does not say; `moved`: what the person's last steps changed or took out. A
+    draft of hers may give a kept point new words when they follow from one of those (`follows`)."""
+    work = _Work(design, source, rev, basis_rev, origin, moved)
     dropped: list[dict[str, str]] = []
     listed = list(changes)
     for raw in listed[:LAB_CHANGES_MAX]:
@@ -700,6 +722,16 @@ def rows_of(was: Design, now: Design) -> Before:
         if was[name] != now[name]:
             out[name] = copy.deepcopy(was[name])
     return out
+
+
+def doubted(design: Design) -> list[str]:
+    """The ties whose reason was written before one of the two points got its words."""
+    points = design["points"]
+    return [
+        key
+        for key, x in design["links"].items()
+        if alive(x) and x.get("stale") and alive(points[x["point"]]) and alive(points[x["on"]])
+    ]
 
 
 def touches(design: Design, changes: Iterable[Any]) -> list[str]:

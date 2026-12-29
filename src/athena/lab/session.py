@@ -343,6 +343,9 @@ def _round(
         kept["drafted"] = list(dict.fromkeys([*kept.get("drafted", []), *opened]))
     elif source in PERSONS:  # she drafts for what the person touched (lab/think.py)
         kept.setdefault("owed", {}).update(dict.fromkeys(_areas(made), kept["rev"]))
+    if source in PERSONS:  # what may leave lines behind that are no longer true
+        moved = [c["id"] for c in made.changed if c["what"] in ("new", "changed", "out")]
+        kept.setdefault("moved", {}).update(dict.fromkeys(moved, kept["rev"]))
     labs.add_round(space_id, kept["rev"], body)
     return told
 
@@ -766,7 +769,7 @@ def undo(daemon: Daemon, space_id: str) -> LabMoved:
 
 
 #: What waits beside the design, as a step back finds it and a step forward gives it back.
-_WAITING = ("asks", "skipped", "lookups", "wishes", "owed", "drafted", "offer", "left")
+_WAITING = ("asks", "skipped", "lookups", "wishes", "owed", "moved", "drafted", "offer", "left")
 
 
 def stand_again(daemon: Daemon, space_id: str) -> LabMoved:
@@ -960,7 +963,9 @@ def add(
             if asks_first(kept):
                 return _of_her_own(labs, space_id, kept, source, wanted, ideas, basis_rev, reply, looked_up)
             wanted = homed(kept["design"], wanted)
-            made = lab.apply(kept["design"], wanted, source, kept["rev"], basis_rev=basis_rev)
+            made = lab.apply(
+                kept["design"], wanted, source, kept["rev"], basis_rev=basis_rev, moved=kept.get("moved", {})
+            )
             offered = _offer(kept, made, ideas, basis_rev)
             if len(made.dropped) == len(wanted) and not offered and not reply:
                 raise _Nothing
@@ -984,8 +989,12 @@ def _of_her_own(
     looked_up: str,
 ) -> LabRound | None:
     """`add` while they want to be asked first: the changes join the offer that waits, or make one, and the
-    design is as it was. A round only for ideas, which wait anyway, and for an answer they asked for."""
+    design is as it was, but for the reasons of ties that are there: those are her words about what the person
+    decided, and nobody decides them. A round only for such, for ideas, which wait anyway, and for an answer
+    they asked for."""
     design, rev, waited = kept["design"], kept["rev"], kept.get("offer")
+    reasons = [c for c in changes if _is_reason(design, c)]
+    changes = [c for c in changes if c not in reasons]
     had = waited["parts"] if waited else []
     basis = rev - 1 if basis_rev is None else basis_rev
     parts, dropped = offers.made(design, changes, source, basis, rev, waiting=had)
@@ -994,8 +1003,8 @@ def _of_her_own(
     if parts:
         offer = waited or _offered(kept, "own", basis, [])
         kept["offer"] = {**offer, "parts": [*had, *parts]}
-    made = lab.apply(design, [], source, rev)
-    brought = _offer(kept, made, ideas, basis_rev)
+    made = lab.apply(design, reasons, source, rev, basis_rev=basis_rev)
+    brought = _offer(kept, made, ideas, basis_rev) or bool(made.before)
     if not brought and not reply:
         if not parts:
             raise _Nothing
@@ -1005,11 +1014,24 @@ def _of_her_own(
     return _round(labs, space_id, kept, source, made, **more)
 
 
+def _is_reason(design: Design, change: Any) -> bool:
+    if not isinstance(change, dict) or change.get("do") != "link":
+        return False
+    return alive(design["links"].get(lab.link_id(str(change.get("point")), str(change.get("on")))))
+
+
 def drafted(
-    daemon: Daemon, space_id: str, areas: Collection[str], basis: Basis, *, no_idea: int | None = None
+    daemon: Daemon,
+    space_id: str,
+    areas: Collection[str],
+    basis: Basis,
+    *,
+    no_idea: int | None = None,
+    doubted: Collection[str] = (),
 ) -> None:
     """She has been over these areas, and the ones she drafted herself. One the person touched since is still
-    owed. `no_idea`: the person's step after which one was due and she had none."""
+    owed. `no_idea`: the person's step after which one was due and she had none. `doubted`: the reasons she
+    was to look at again; what she left as it was holds, unless a point got new words meanwhile."""
     labs = Labs(daemon.store)
     with daemon.store.tx():
         kept = labs.get(space_id)
@@ -1019,6 +1041,12 @@ def drafted(
         kept["drafted"] = list(dict.fromkeys([*kept.get("drafted", []), *areas, *hers]))
         owed: dict[str, int] = kept.get("owed", {})
         kept["owed"] = {k: rev for k, rev in owed.items() if k not in areas or rev > basis.rev}
+        kept["moved"] = {k: rev for k, rev in kept.get("moved", {}).items() if rev > basis.rev}
+        links, points = kept["design"]["links"], kept["design"]["points"]
+        for key in doubted:
+            ends = [points.get(links[key][end]) for end in ("point", "on")] if key in links else []
+            if ends and all(p is not None and p["at_rev"] <= basis.rev for p in ends):
+                links[key].pop("stale", None)
         if no_idea is not None:
             kept["no_idea"] = no_idea
         labs.note(space_id, kept)

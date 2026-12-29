@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import random
+import re
 import threading
 from collections.abc import Callable, Iterator
 from typing import Any
@@ -143,7 +144,9 @@ class Model:
             return {"asks": [choice(f"Question {n}.{k}?", n * 10 + k) for k in range(wanted)]}
         if kind == "scenes":
             return {"draw": {}}
-        return NOTHING if kind == "drafts" else {"said": "I see.", "changes": []}
+        if kind == "drafts":  # every reason it is asked about still holds
+            return {**NOTHING, "holds": re.findall(r"^(p_\S+>p_\S+): ", told, re.M)}
+        return {"said": "I see.", "changes": []}
 
     def probe(self) -> Any:
         raise NotImplementedError

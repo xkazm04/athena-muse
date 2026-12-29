@@ -307,7 +307,7 @@ def plainly(d: lab.Design) -> Any:
     open. What the same list brings and takes out again never was, so it is not told apart."""
     rows = {
         name: {
-            k: {f: v for f, v in r.items() if f not in ("at_rev", "hue", "id")}
+            k: {f: v for f, v in r.items() if f not in ("at_rev", "hue", "id", "stale")}
             for k, r in d[name].items()
             if r.get("state") != "out" or k in KEPT
         }

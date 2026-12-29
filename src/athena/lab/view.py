@@ -45,7 +45,7 @@ def wire(
         "areas": [_bare(a, *_OURS, "at_rev") for a in areas.values() if alive(a)],
         "points": [_bare(points[k], *_OURS) for k in points if k in here],
         "links": [
-            _bare(x, "state")
+            _bare(x, "state", "stale")
             for x in design["links"].values()
             if alive(x) and x["point"] in here and x["on"] in here
         ],

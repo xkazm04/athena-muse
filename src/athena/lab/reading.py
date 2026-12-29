@@ -137,20 +137,28 @@ def _object(text: str, key: str, out: Read) -> dict[str, Any] | None:
 
 
 def fitting(
-    design: Design, changes: Any, source: LabSourceOf, rev: int, out: Read, where: str
+    design: Design,
+    changes: Any,
+    source: LabSourceOf,
+    rev: int,
+    out: Read,
+    where: str,
+    *,
+    moved: Collection[str] = (),
 ) -> tuple[list[Change], Design]:
-    """The changes that fit the design, one after another, and the design with them."""
+    """The changes that fit the design, one after another, and the design with them. `moved`: as in
+    `lab.apply`."""
     if not isinstance(changes, list):
         out.problems.append(f"{where}: its changes are not a list")
         return [], design
     out.held += len(changes)
     listed = homed(design, changes)
-    made = lab.apply(design, listed, source, rev)
+    made = lab.apply(design, listed, source, rev, moved=moved)
     kept: list[Change] = listed
     if made.dropped:  # one of them does not fit: find which, each on what stands of the ones before it
         kept, made = [], lab.apply(design, [], source, rev)
         for change in listed:
-            tried = lab.apply(design, [*kept, change], source, rev)
+            tried = lab.apply(design, [*kept, change], source, rev, moved=moved)
             if tried.dropped:
                 out.left_out += 1
                 do = str(change.get("do"))[:20] if isinstance(change, dict) else "a change"
@@ -175,6 +183,10 @@ def _ways(design: Design, change: Change, source: LabSourceOf, rev: int, out: Re
             ways.append({**way, "changes": fits})
     bare = {k: v for k, v in change.items() if k != "ways"}
     return {**bare, "ways": ways} if len(ways) >= OPTIONS_MIN else bare
+
+
+def _listed(value: Any) -> list[Any]:
+    return value if isinstance(value, list) else []
 
 
 def _numbers(value: Any) -> list[int]:
@@ -353,14 +365,28 @@ def _option(
     return option
 
 
-def drafts(text: str, design: Design, rev: int, *, idea: bool = False) -> Read:
-    """What she drafted, and `idea` when one was due. An empty answer is a right answer."""
+def drafts(
+    text: str,
+    design: Design,
+    rev: int,
+    *,
+    idea: bool = False,
+    moved: Collection[str] = (),
+    doubted: Collection[str] = (),
+) -> Read:
+    """What she drafted, and `idea` when one was due. An empty answer is a right answer, but for the reasons
+    she was to look at again (`doubted`): each gets new words, goes, or is said to hold. `moved`: as in
+    `lab.apply`."""
     out = Read()
     raw = _object(text, "changes", out)
     if raw is None:
         return out
     out.usable = True
-    out.changes, _ = fitting(design, raw["changes"] or [], "draft", rev, out, "drafts")
+    out.changes, made = fitting(design, raw["changes"] or [], "draft", rev, out, "drafts", moved=moved)
+    holds = {str(k).replace(" ", "") for k in _listed(raw.get("holds"))}
+    if left := [k for k in lab.doubted(made) if k in doubted and k not in holds]:
+        out.problems.append(f"nothing is said of the reasons {', '.join(left)}")
+        out.short = True
     out.scenes = _scenes(raw.get("draw"), design)
     listed = raw.get("look_up")
     for one in listed if isinstance(listed, list) else []:

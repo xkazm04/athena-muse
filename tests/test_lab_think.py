@@ -800,3 +800,69 @@ def test_a_lab_that_is_gone_is_not_prepared(daemon: Daemon, model: Model) -> Non
     with pytest.raises(ApiError):
         think.think(daemon, space)
     assert model.calls == []
+
+
+# --- what a step leaves behind ----------------------------------------------------------------------------
+
+TIE = {"do": "link", "point": "p_rolls", "on": "p_bread", "why": "They wait for the bread."}
+
+
+def tied(daemon: Daemon) -> str:
+    space = grown(daemon)
+    session.hand(daemon, space, [TIE])
+    return space
+
+
+def reasons(daemon: Daemon, space: str) -> list[str]:
+    return [x["why"] for x in see(daemon, space)["links"]]
+
+
+@pytest.mark.parametrize("way", ["do", "ask"])
+def test_a_reason_overtaken_by_new_words_is_written_again(daemon: Daemon, model: Model, way: str) -> None:
+    space = tied(daemon)
+    session.way(daemon, space, way)
+    session.hand(daemon, space, [reword("p_bread", "There is no bread any more.")])
+    model.next["drafts"] = [{"changes": [{**TIE, "why": "They share the oven."}]}]
+    think.after(daemon, space)
+    assert "p_rolls>p_bread: They wait for the bread." in model.told("drafts")[0]
+    assert reasons(daemon, space) == ["They share the oven."] and "offer" not in see(daemon, space)
+    think.after(daemon, space)
+    assert len(model.told("drafts")) == 1  # once
+
+
+def test_reasons_are_looked_at_also_when_she_drafts_nothing_ahead(daemon: Daemon, model: Model) -> None:
+    space = tied(daemon)
+    setting(daemon, "lab_ahead", False)
+    session.hand(daemon, space, [reword("p_bread", "There is no bread any more.")])
+    model.next["drafts"] = [{"changes": [point("p_new", "Something new")], "holds": ["p_rolls > p_bread"]}]
+    think.after(daemon, space)
+    assert len(see(daemon, space)["points"]) == 2 and len(model.told("drafts")) == 1
+    think.after(daemon, space)
+    assert len(model.told("drafts")) == 1  # it holds, and nothing else is owed
+
+
+def test_a_reason_she_says_nothing_of_is_asked_for_once_more_and_not_for_ever(
+    daemon: Daemon, model: Model
+) -> None:
+    space = tied(daemon)
+    session.hand(daemon, space, [reword("p_bread", "There is no bread any more.")])
+    model.next["drafts"] = [{"changes": []}, {"changes": []}]
+    think.after(daemon, space)
+    assert "nothing is said of the reasons p_rolls>p_bread" in model.told("drafts")[1]
+    think.after(daemon, space)
+    assert len(model.told("drafts")) == 2
+
+
+def test_a_kept_line_left_behind_gets_its_words_only_for_what_the_person_changed(
+    daemon: Daemon, model: Model
+) -> None:
+    space = tied(daemon)
+    think.after(daemon, space)
+    session.hand(daemon, space, [out("p_bread")])
+    follows = {**reword("p_rolls", "Without the bread, at five."), "follows": "p_bread"}
+    model.next["drafts"] = [{"changes": [follows]}]
+    think.after(daemon, space)
+    (rolls,) = see(daemon, space)["points"]
+    assert (rolls["text"], rolls["state"]) == ("Without the bread, at five.", "kept")
+    (bread,) = [x for x in session.rounds(daemon, space)[0]["changed"] if x["id"] == "p_rolls"]
+    assert bread["was"]["text"] != rolls["text"]  # the person sees what it said before

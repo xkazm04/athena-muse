@@ -12,9 +12,10 @@ open clash has none. One alone while none is ready, since the person is waiting 
 `ASKS_AT_ONCE` in one call: writing one takes about as long as reading one (measured, think-lab.md), and a
 later one knows more answers. Such a call also says which of those that wait a later step has settled. What
 the person asked to decide is written before any other and alone, whatever the plan has left: they wait.
-**Drafts** follow what the person touched: after their step she drafts for those areas and for the ones she
-never drafted for, in one call, and then rests. An empty answer is a right answer. Now and then one idea is
-due, by rule (`_idea_due`), and that call is told so.
+**Drafts** follow what the person touched: after their step she first goes over what it left behind (the
+reasons of ties whose points got new words, lines that speak of what is gone, two that cannot both hold), then
+drafts for those areas and for the ones she never drafted for, in one call, and then rests. An empty answer
+is a right answer. Now and then one idea is due, by rule (`_idea_due`), and that call is told so.
 **Look-ups** (`lab/lookup.py`) are named by her drafts or asked for by the person, **pictures**
 (`lab/drawing.py`) follow the areas, and what one shows is said by a small call when nobody has; both look
 again whenever another call has ended, and a picture begins only when no other is under way.
@@ -37,6 +38,7 @@ from athena.contracts import LAB_WORDS_MAX, LabDoingWhat, LabMoved, LabRound
 from athena.engine import EngineError
 from athena.errors import ApiError
 from athena.lab import calls, drawing, lookup, pictured, prompts, reading, session, tools
+from athena.lab import changes as lab
 from athena.lab.changes import alive
 from athena.lab.desk import Call
 from athena.lab.store import PERSONS, Kept, Labs
@@ -212,7 +214,7 @@ def _needs(daemon: Daemon, space_id: str, what: LabDoingWhat) -> Any:
     if what == "asks":
         return _short(daemon, kept, set())[0]
     if what == "drafts":
-        return _owed(daemon, kept)
+        return _owed(daemon, kept) or _left(kept)
     if what == "lookup":
         return lookup.due(daemon, space_id, kept)
     return drawing.due(daemon, space_id, kept, set()) or drawing.unsaid(daemon, space_id, kept, set())
@@ -368,6 +370,21 @@ def _owed(daemon: Daemon, kept: Kept) -> list[str]:
     return [k for k, a in design["areas"].items() if alive(a) and (k in owed or k not in been)]
 
 
+def _doubted(kept: Kept) -> list[str]:
+    """The reasons to look at again. Not while an offer waits: what it changes would leave more of them."""
+    return [] if session.asks_first(kept) and kept.get("offer") else lab.doubted(kept["design"])
+
+
+def _left(kept: Kept) -> bool:
+    """Whether the person's steps left something behind that she goes over also when no drafts are owed."""
+    if session.asks_first(kept) and kept.get("offer"):
+        return False
+    points, links = kept["design"]["points"], kept["design"]["links"].values()
+    gone = {k for k in kept.get("moved", {}) if k in points and not alive(points[k])}
+    shaken = any(x["on"] in gone and alive(x) and alive(points[x["point"]]) for x in links)
+    return shaken or bool(_doubted(kept))
+
+
 def _idea_due(kept: Kept, rounds: list[LabRound]) -> bool:
     """Whether the next drafts are to bring an idea of hers. A step taken back counts for nothing, and after a
     step she had none for, the next one has to come first."""
@@ -403,23 +420,28 @@ def _step(rounds: list[LabRound]) -> int:
 def _drafts(daemon: Daemon, space_id: str, call: Call, _told: set[Any]) -> bool:
     now = session.stand(daemon, space_id)
     design = now.kept["design"]
-    areas = _owed(daemon, now.kept)
-    if not areas or calls.held(daemon, space_id):
+    areas, doubted = _owed(daemon, now.kept), _doubted(now.kept)
+    if not (areas or _left(now.kept)) or calls.held(daemon, space_id):
         return False
     if daemon.lab.about(call, design["areas"][areas[0]]["name"] if len(areas) == 1 else None):
         session.tell(daemon, space_id)
     have = tools.have(daemon, space_id, now.name, now.kept)
-    idea, bare = _idea_due(now.kept, now.rounds), pictured.bare(now.kept)
-    messages = prompts.drafts(now.kept, now.rounds, areas, have=have, bare=bare, idea=idea)
+    idea, bare = bool(areas) and _idea_due(now.kept, now.rounds), pictured.bare(now.kept)
+    moved = now.kept.get("moved", {})
+    messages = prompts.drafts(now.kept, now.rounds, areas, have=have, bare=bare, idea=idea, doubted=doubted)
     got = calls.read(
         daemon, space_id, call, "drafts", messages,
-        lambda answer: reading.drafts(answer, design, now.basis.rev, idea=idea),
+        lambda answer: reading.drafts(
+            answer, design, now.basis.rev, idea=idea, moved=moved, doubted=doubted
+        ),
     )  # fmt: skip
     if not daemon.lab.on(space_id, call):
         return False
     if not got.usable:
         calls.failed(daemon, space_id, "drafts", _could_not("drafts"))
         return False
+    if not areas:  # she only went over what is there: nothing is owed, or the person wants no drafts
+        got.changes = [c for c in got.changes if not c["do"].endswith("_add")]
     if got.changes or got.ideas:
         rev, undone = now.basis
         session.add(daemon, space_id, "draft", got.changes, got.ideas, basis_rev=rev, undone=undone)
@@ -429,7 +451,7 @@ def _drafts(daemon: Daemon, space_id: str, call: Call, _told: set[Any]) -> bool:
     if have.draws:
         session.scenes(daemon, space_id, got.scenes)
     none = _step(now.rounds) if idea and not got.ideas else None
-    session.drafted(daemon, space_id, areas, now.basis, no_idea=none)
+    session.drafted(daemon, space_id, areas, now.basis, no_idea=none, doubted=doubted)
     return True
 
 

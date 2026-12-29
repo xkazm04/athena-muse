@@ -284,7 +284,7 @@ def test_the_ways_out_of_a_clash_name_the_ids_that_were_given() -> None:
         (point("p_n", "  "), "the name is empty"),
         (point("p_n", "five fight"), "five fight is there already"),
         ({"do": "point_add", "id": "p_n", "area": "a_fights", "name": "No text"}, "it has no text"),
-        (link("p_oil", "p_team"), "they are linked already"),
+        (link("p_oil", "p_team"), "they are linked already, the other way round"),
         (link("p_oil", "p_oil"), "a point cannot rest on itself"),
         ({"do": "point_change", "id": "p_oil"}, "it changes nothing"),
         ({"do": "point_move", "id": "p_oil", "area": "a_fights"}, "it is there already"),
@@ -451,3 +451,34 @@ def _play(seed: int) -> Counter[str]:
         design = lab.take_back(design, json.loads(json.dumps(before)))  # as a row of the store reads it
         assert json.dumps(design) == was
     return seen
+
+
+# --- what a step leaves behind ----------------------------------------------------------------------------
+
+
+def test_new_words_put_the_reasons_around_them_in_doubt_until_they_are_written_again() -> None:
+    tied = start()
+    (key,) = tied["links"]
+    a, b = tied["links"][key]["point"], tied["links"][key]["on"]
+    assert lab.doubted(tied) == []
+    moved = lab.apply(tied, [{"do": "point_change", "id": b, "text": "It is otherwise now."}], "words", 3)
+    assert lab.doubted(moved.design) == [key]
+    assert lab.doubted(lab.take_back(moved.design, moved.before)) == []
+    again = lab.apply(moved.design, [{**link(a, b), "why": "It holds for another reason."}], "draft", 4)
+    assert again.dropped == [] and lab.doubted(again.design) == []
+    assert again.design["links"][key]["why"] == "It holds for another reason."
+    both = [{"do": "point_change", "id": b, "text": "Anew."}, {**link(a, b), "why": "And why."}]
+    assert lab.doubted(lab.apply(tied, both, "words", 3).design) == []  # written with the words
+
+
+def test_a_kept_point_follows_only_what_the_person_changed() -> None:
+    design = start()
+    kept = next(k for k, p in design["points"].items() if p["state"] == "kept")
+    change = {"do": "point_change", "id": kept, "text": "As it is now.", "follows": "p_gone"}
+    assert lab.apply(design, [change], "draft", 5).dropped[0]["why"] == "a draft never changes what is kept"
+    made = lab.apply(design, [change], "draft", 5, moved={"p_gone": 4})
+    assert made.dropped == []
+    assert (made.design["points"][kept]["state"], made.design["points"][kept]["text"]) == (
+        "kept",
+        "As it is now.",
+    )

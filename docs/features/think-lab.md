@@ -254,6 +254,13 @@ Five kinds of model call, on the project's own engine and ledgered as `design` w
   come; no number decides it. The first call may also name the project, once, while the person has not. The
   same call says which of the questions behind the first a later step of the person's has settled, and they
   leave: one written ahead could not know the newest answer. The first and one about a clash never leave so.
+- **What a step leaves behind.** A tie's reason was written of both its points as they were. When one of them gets
+  new words, the daemon marks the reason (`changes.doubted`), and the drafts call is told each that is marked: she
+  writes it again, ends the tie, or says that it holds, and one she says nothing of is asked for once more. The same
+  call looks for other lines that speak of what has gone, and for two that cannot both hold. In a kept point she
+  changes only what follows from something the person has just changed, and names it (`follows`, checked by the
+  daemon); the round shows the old words. It also runs with `lab_ahead` off, and then adds nothing. With "Ask me
+  first" a new reason is written at once: it is no decision. The first exam found six such lines and the chat none.
 - **Drafts** follow the person's step: for the areas it touched and the ones she never drafted for, together in
   one call. Then she rests. No draft is a right answer. She may change or withdraw her own drafts when an
   answer overtook them, never what is kept, and a draft rests only on what is kept.

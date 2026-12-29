@@ -80,7 +80,8 @@ known example: how that one does it"}}
 {{"do":"point_change","id":"p_x","name":"the new name, whenever the old one is no longer true","text":"the \
 new text, whole"}}
 {{"do":"point_move","id":"p_x","area":"a_y"}}   {{"do":"point_out","id":"p_x","why":"..."}}
-{{"do":"link","point":"p_x","on":"p_y","why":"why x would fall if y went"}}   \
+{{"do":"link","point":"p_x","on":"p_y","why":"why x would fall if y went; on a tie that is there, its new \
+reason"}}   \
 {{"do":"unlink","point":"p_x","on":"p_y"}}
 {{"do":"clash","a":"p_x","b":"p_y","why":"one sentence: what cannot both hold","ask":"the question that \
 settles it","ways":[{{"id":"short","label":"at most 40 characters","says":"what it gives and what it \
@@ -165,8 +166,18 @@ named at the end. Then you rest. The person keeps a draft or leaves it out.
 
 {CHANGES}
 
-First look at your own drafts that are there. An answer may have overtaken one: change it, or take it out \
-and say why. Only then add. Never write a second point that says what a kept point or a draft already says.
+First go over what is there. The person's last step may have left lines behind that are no longer true.
+- The reasons to look at again, when some are named at the end: each says why one point rests on another, \
+and one of the two has got new words since. Read it beside both as they are now. Write it new with "link", \
+end the tie with "unlink" when the one no longer rests on the other, or, when it is still true word for \
+word, name it in "holds":["p_x>p_y"]. Every one of them gets its answer.
+- Any other line, a reason or a point, that still speaks of what has gone or is otherwise now: give it its \
+new words. In a kept point only what follows from the person's own last steps, nothing they decided for \
+itself: such a "point_change" also has "follows", the id of the point they changed, added or took out.
+- Your own drafts: change one that was overtaken, or take it out and say why.
+- Two lines that cannot both hold. When one is only an exception from the other, the other names it in its \
+words. When the person has to say which gives way, open the clash with its ways out.
+Only then add. Never write a second point that says what a kept point or a draft already says.
 
 What a draft is
 - Something the kept points call for and nobody has said: a rule they need to work, a case they leave \
@@ -176,12 +187,11 @@ out at a glance.
 - It is no matter of taste, aim or money, and never an answer to a question that waits: those are the \
 person's.
 - Of the changes above you use area_add, point_add, link and clash, and point_change and point_out on your \
-own drafts. What is kept you never change, move or take out.
+own drafts. What is kept you never move or take out, and change only as said above.
 - Usually two to six for all areas together. None is a right answer when nothing is missing: then \
 "changes" is [].
-- If two kept points cannot both hold, open the clash, with its ways out.
 
-Answer with one JSON object and nothing else: {{"changes":[...]}}"""
+Answer with one JSON object and nothing else: {{"changes":[...],"holds":[]}}"""
 
 WORDS = f"""{WORDS_HEADING}
 {VOICE}
@@ -664,22 +674,37 @@ def drafts(
     have: Have = NOTHING,
     bare: list[str] | None = None,
     idea: bool = False,
+    doubted: Collection[str] = (),
 ) -> list[dict[str, Any]]:
-    """`bare`: the areas nobody said a scene for. `idea`: one is due, and only then does she hear of any."""
+    """`bare`: the areas nobody said a scene for. `idea`: one is due, and only then does she hear of any.
+    `doubted`: the reasons to look at again; every reason is told, so she finds others left behind."""
     design = kept["design"]
     named = [f'{k} "{design["areas"][k]["name"]}"' for k in areas]
     asked = [*kept.get("looked", []), *(x["query"] for x in kept.get("lookups", []))]
     looked = [_quoted(q) for q in asked][-GONE_SHOWN:]
     look_up = [LOOK_UP.format(n=have.lookups), _query(have)] if have.lookups else []
+    now = [f"Go over what is there first. Draft for these areas: {', '.join(named)}."] if areas else []
+    now = now or ["Only go over what is there. Add nothing new."]
+    now += [IDEA_DUE] if idea else []
     if look_up and looked:
         look_up.append(f"Looked up already, or about to be; nothing close to it again: {', '.join(looked)}.")
     sections = [
         ("PICTURES", _scenes(kept, bare or [], "changes") if have.draws else []),
         ("LOOKING THINGS UP", look_up),
         ("YOUR IDEAS THAT WAIT FOR THEM", _ideas(design, False) if idea else []),
-        ("NOW", [f"Draft for these areas: {', '.join(named)}.", *([IDEA_DUE] if idea else [])]),
+        ("REASONS TO LOOK AT AGAIN", [f"{k}: {design['links'][k]['why']}" for k in doubted]),
+        ("THE PERSON'S LAST STEPS CHANGED", _moved(kept)),
+        ("NOW", now),
     ]
-    return _messages(DRAFTS, _user(kept, rounds, areas, sections, by_name=_found_by_name(kept)))
+    whole = [k for k, a in design["areas"].items() if alive(a)]
+    return _messages(DRAFTS, _user(kept, rounds, whole, sections, by_name=_found_by_name(kept)))
+
+
+def _moved(kept: Kept) -> list[str]:
+    """What a kept point's new words may follow from."""
+    points = kept["design"]["points"]
+    rows = [(k, points[k]) for k in kept.get("moved", {}) if k in points]
+    return [f"{k} {p['name']}{'' if alive(p) else ' (taken out)'}" for k, p in rows]
 
 
 def scenes(kept: Kept, areas: list[str]) -> list[dict[str, Any]]:

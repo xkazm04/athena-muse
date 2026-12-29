@@ -31,6 +31,8 @@ _ASKED = re.compile(
     r'^(?:You asked |\d+\. )?"', re.M
 )  # every question told or waiting: a number for the next one
 
+#: A reason to look at again: by rule every one still holds.
+_DOUBTED = re.compile(r"^(p_\S+>p_\S+): ", re.M)
 _FOR = re.compile(r"for the area (a_\S+)")
 _BARE = re.compile(r"^These have no scene yet: (a_\S+)", re.M)
 _WISH = re.compile(r"^The person asked to decide this next: (\".*?\")\. ", re.M)
@@ -155,14 +157,15 @@ def drafts(user: str) -> dict[str, Any]:
     idea when one is due."""
     points, areas = _POINT.findall(user), _AREA.findall(user)
     kept = [key for key, state, _ in points if state == "kept"]
-    due = (
+    due: dict[str, Any] = (
         {"ideas": [_idea(user, [key for key, _ in areas], [n for _, _, n in points])]}
         if _IDEA_DUE in user
         else {}
     )
+    due["holds"] = _DOUBTED.findall(user)
     if not areas or not kept or any(state == "draft" for _, state, _ in points):
         return {"changes": [], **due}
-    named = re.search(r"^Draft for these areas: (\S+)", user, re.M)
+    named = re.search(r"Draft for these areas: (\S+)", user, re.M)
     name = _free([n for _, _, n in points], "A draft of hers")
     draft = _point("draft", named.group(1) if named else areas[0][0], name)
     link = {"do": "link", "point": "p_draft", "on": kept[0], "why": f"{MARK} It follows from it."}

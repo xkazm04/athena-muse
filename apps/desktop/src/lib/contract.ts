@@ -8849,6 +8849,8 @@ export interface LabPointChange {
   text?: string;
   group?: string;
   like?: string;
+  /** hers, on a kept point: what the person changed that makes its words untrue */
+  follows?: string;
 }
 
 export interface LabPointMove {
@@ -8869,7 +8871,7 @@ export interface LabHold {
   id: string;
 }
 
-/** `point` rests on `on`. */
+/** `point` rests on `on`. On a tie that is there it brings a new reason. */
 export interface LabLinkAdd {
   do: "link";
   point: string;

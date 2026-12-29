@@ -99,6 +99,7 @@ class LabPointChange(TypedDict):
     text: NotRequired[str]
     group: NotRequired[str]
     like: NotRequired[str]
+    follows: NotRequired[str]  # hers, on a kept point: what the person changed that makes its words untrue
 
 
 class LabPointMove(TypedDict):
@@ -121,7 +122,7 @@ class LabHold(TypedDict):
 
 
 class LabLinkAdd(TypedDict):
-    """`point` rests on `on`."""
+    """`point` rests on `on`. On a tie that is there it brings a new reason."""
 
     do: Literal["link"]
     point: str
