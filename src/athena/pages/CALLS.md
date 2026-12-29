@@ -24,6 +24,7 @@ athena.open("day:2027-01-15"), athena.back()            // what a press on data-
 
 athena.el("button", { class: "x", "data-opens": "day:2027-01-15", style: { "--c": "var(--sky)" }, onclick: f }, "words", [more], maybe && one)
 athena.list("visit", r => ...)     // records: { kind, key, ...its fields, source: { from, day }, changed, assumed?: ["day"] }: assumed names the fields that are drafts of yours
+                                   // a day you drafted yourself that has gone by is not in the record: source.ideas.day.words ("I had 19 Dec in mind") is all you say of it, never "late" or "was due"
 athena.get("visit", key)           // one, or null
 athena.put("visit", key, { who })  // the person's act: adds or changes, at once. null as the key makes a new one and answers its key; "" or null empties a field.
                                    // athena.put([[kind, key, fields], ...]) for several with one undo
