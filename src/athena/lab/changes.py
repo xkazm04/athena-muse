@@ -14,6 +14,8 @@ time.
 from __future__ import annotations
 
 import copy
+import hashlib
+import json
 import re
 from collections.abc import Callable, Collection, Iterable
 from dataclasses import dataclass, field
@@ -78,6 +80,7 @@ _ADDS = frozenset({"area_add", "point_add", "link", "clash"})
 MAY: dict[LabSourceOf, frozenset[str]] = {
     "answer": _ALL,
     "words": _ALL,
+    "put": _ALL,
     "hand": frozenset(_KINDS),
     "offer": _ALL,
     "idea": _ALL,
@@ -90,6 +93,7 @@ MAY: dict[LabSourceOf, frozenset[str]] = {
 _ORIGIN: dict[LabSourceOf, LabOrigin] = {
     "answer": "person",
     "words": "person",
+    "put": "person",
     "hand": "person",
     "offer": "person",  # else `apply` is told
     "idea": "athena",
@@ -468,6 +472,8 @@ class _Work:
         row = self.design["points"][key]
         if sum_ is not None:
             row["sum"] = self.sum_of(sum_, there)
+        if text is not None and sums.ruled(text):
+            raise Unfit('a sum stands in a point\'s own "sum", and its text names it as {p_x}')
         if text is not None and sums.braced(text):
             row["text"] = sums.renamed(text, there)
             if sums.speaks_of_limit(row["text"], self.design):
@@ -899,6 +905,18 @@ def rows_of(was: Design, now: Design) -> Before:
         if was[name] != now[name]:
             out[name] = copy.deepcopy(was[name])
     return out
+
+
+def mark_of(design: Design) -> str:
+    """What tells whether a design still says what it said: its areas, points, open clashes and order."""
+    points = [
+        [k, p["name"], p["text"], p["area"], p.get("figures"), p.get("sum")]
+        for k, p in design["points"].items()
+        if alive(p)
+    ]
+    areas = [[k, a["name"], a["about"]] for k, a in design["areas"].items() if alive(a)]
+    whole = [areas, points, open_clashes(design), design["order"], design["look"]]
+    return hashlib.sha256(json.dumps(whole, sort_keys=True).encode()).hexdigest()[:16]
 
 
 def open_clashes(design: Design) -> list[str]:

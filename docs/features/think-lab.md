@@ -25,6 +25,7 @@ change, ideas to choose from, or what they want to be asked about next. The desi
 | `POST .../way` `{way}` | `do` or `ask`: how she changes this design from now on; no round, and nothing starts |
 | `POST .../offer` `{take, leave}` | takes and leaves parts of what she would change, in one round |
 | `POST .../undo` | takes back `last` and everything after it |
+| `POST .../sheet` | she writes the design on one page, for whoever has to act on it; it comes with the lab as `sheet` |
 | `POST .../think`, `.../stop` | prepares what the lab needs now, nothing when it needs nothing, and tries again what went wrong; ends what runs. Both answer the lab at once |
 | `GET .../rounds` | every round, newest first |
 | `GET .../places` | where things stand on the canvas: `spots`, what the person put somewhere, and `settled`, the rest, for one `look` |
@@ -277,18 +278,30 @@ On the map each part has its own Take and Leave where it would stand.
 
 ## What she prepares
 
-Five kinds of model call, on the project's own engine and ledgered as `design` with the tags `lab-asks`,
-`lab-drafts`, `lab-words`, `lab-lookup` and `lab-scenes`; beside them a search (`search`) and a picture
+Seven kinds of model call, on the project's own engine and ledgered as `design` with the tags `lab-asks`,
+`lab-drafts`, `lab-words` (while she talks `lab-talk`), `lab-map`, `lab-sheet`, `lab-lookup` and `lab-scenes`; beside them a search (`search`) and a picture
 (`picture`). At most one of each runs for a lab, none holds the project busy, and a pick never waits for one
 (`lab/think.py`; what runs is in `lab/desk.py`, in memory).
 
 - **The talk** ([ADR 0190](../adr/0190-the-lab-talks-and-the-map-is-where-it-stands.md)). Her answer to the person's
   words is a turn: about 50 to 140 words on how she sees it, then up to four things she needs to know (`wants`, also at
   the end of `reply`). `Lab.turn` is the round with her last words. With `lab_asks_ready` at 0 she also takes a turn by
-  herself (tag `lab-turn`): first of all on the person's sentence, which goes on the canvas as their words, and after an
+  herself (tag `lab-turn`): first of all on the person's sentence, and after an
   answer, an idea or an offer when nothing waits for them. That turn changes nothing. A question with options then comes
   only for an open clash, for what they asked to decide, and for a fork she named as ripe. The fork is dropped when a
   question waits already. What they told in their last three goes with a number that stands nowhere is told to her again.
+- **First her answer, then the map.** While she talks, `say` ends with her answer alone, about 13 seconds instead of a
+  minute. What they said goes on the canvas right after it in a call of its own (`map`) and a round of its own
+  (source `put`), which one step back takes along with the words. Until then it is kept with the lab (`unput`), is told
+  to every answer, and no question or draft is begun. Words said meanwhile wait for the next such call. What could not
+  be put there is a `trouble`, is kept, and `think` tries it again. She says when nothing of it belongs on the canvas.
+  With "Ask me first" that step makes the offer. A sum in her answer over what the canvas has not got yet is written as
+  `{=2350 * 12}` and worked out by code (`lab/sums.py`).
+- **The page** (`sheet`, only when they ask). One page to act on, written from the design and the whole talk: what holds
+  and why, the sums that decide, what nobody has checked, the next steps with their days, what is open, and what would
+  show that this way is wrong. It waits until all that was said is on the canvas. Code fills in the sums; a number from
+  a hundred on that stands nowhere, a kind of part that is missing or more than 1,000 words send it back once. It is
+  kept as it was written, and `behind` says that the design has moved since.
 - **Questions** are written while fewer than `lab_asks_ready` wait behind the one the person reads, or an open
   clash has none. One alone while none is ready, else at most two in a call. She works from the person's own
   words section by section, large before small, and each option is to hold against what is there: it rewords
@@ -315,7 +328,8 @@ Five kinds of model call, on the project's own engine and ledgered as `design` w
   first" a new reason is written at once: it is no decision. The first exam found six such lines and the chat none.
 - **Drafts** follow the person's step: for the areas it touched and the ones she never drafted for, together in
   one call. Then she rests. No draft is a right answer. She may change or withdraw her own drafts when an
-  answer overtook them, never what is kept, and a draft rests only on what is kept.
+  answer overtook them, never what is kept, and a draft rests only on what is kept. While she talks there are at
+  most `lab_drafts_step` (2) after a step, since she says what she sees.
 - **An idea of hers** is due by rule, and only then does the drafts call hear of ideas: with three kept areas or
   more, fewer than three of her ideas open, and four steps of the person's since the last one was offered or asked
   for, eight after they refused two in a row, by a click or in words. A step taken back is none. It is to surprise, from where two areas

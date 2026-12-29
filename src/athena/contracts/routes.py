@@ -231,6 +231,7 @@ ROUTES = {
     "lab_way": "/labs/{id}/way",
     "lab_offer": "/labs/{id}/offer",
     "lab_places": "/labs/{id}/places",
+    "lab_sheet": "/labs/{id}/sheet",
     # a question put to other makers' models (ADR 0135)
     "consults": "/consults",
     "consult": "/consults/{id}",

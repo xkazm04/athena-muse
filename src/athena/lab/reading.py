@@ -23,6 +23,7 @@ from athena.contracts import (
     LAB_TEXT_MAX,
     LAB_WANTS_MAX,
     LabNear,
+    LabSheetKind,
     LabSource,
     LabSourceOf,
     LabStep,
@@ -45,6 +46,11 @@ TALK_MAX = 1200  # her turn in the talk: about a minute to read
 WANT_MAX = 220
 DECIDE_MAX = 100  # what the person wants to decide next, named in a line
 NAME_MAX = 40  # a project's name, from her
+SHEET_PARTS_MAX = 10
+SHEET_LINE_MAX = 700
+SHEET_MOST = 1000  # words of the page before she is asked to leave some out
+SHEET_KINDS: tuple[LabSheetKind, ...] = get_args(LabSheetKind)
+SHEET_NEEDS: tuple[LabSheetKind, ...] = ("sums", "checks", "steps", "wrong")
 
 Change = dict[str, Any]
 _NEAR: tuple[LabNear, ...] = get_args(LabNear)
@@ -86,6 +92,11 @@ class Read:
     #: then what they said beside those, on the design as it is with the ones they took.
     took: list[str] = field(default_factory=list)
     refused: list[str] = field(default_factory=list)
+    #: Of her answer: nothing they said belongs on the canvas; and how many ideas they asked for.
+    nothing: bool = False
+    ideas_asked: int = 0
+    #: The page she wrote: `first` and `parts`, its numbers filled in.
+    sheet: dict[str, Any] | None = None
     #: Of the person's words: not all they asked for is in it, so it is asked for once more.
     short: bool = False
 
@@ -380,16 +391,21 @@ def drafts(
     moved: Collection[str] = (),
     doubted: Collection[str] = (),
     clashes: Collection[str] = (),
+    most: int | None = None,
 ) -> Read:
     """What she drafted, and `idea` when one was due. An empty answer is a right answer, but for the reasons
     she was to look at again (`doubted`): each gets new words, goes, or is said to hold; and the open clashes
-    she was told of (`clashes`): each is over or said to hold. `moved`: as in `lab.apply`."""
+    she was told of (`clashes`): each is over or said to hold. `moved`: as in `lab.apply`. `most`:
+    she was told to draft no more points than this, so the first ones stand."""
     out = Read()
     raw = _object(text, "changes", out)
     if raw is None:
         return out
     out.usable = True
-    out.changes, made = fitting(design, raw["changes"] or [], "draft", rev, out, "drafts", moved=moved)
+    wanted = raw["changes"] or []
+    if most is not None and isinstance(wanted, list):
+        wanted = _fewer(wanted, most)
+    out.changes, made = fitting(design, wanted, "draft", rev, out, "drafts", moved=moved)
     holds = {str(k).replace(" ", "") for k in _listed(raw.get("holds"))}
     if left := [k for k in lab.doubted(made) if k in doubted and k not in holds]:
         out.problems.append(f"nothing is said of the reasons {', '.join(left)}")
@@ -405,6 +421,23 @@ def drafts(
             out.look_up.append((one["query"], area))
     out.ideas = _ideas(raw.get("ideas"), design, rev, 1 if idea else 0, out)
     return out
+
+
+def _fewer(changes: list[Any], most: int) -> list[Any]:
+    """The first `most` new points, without the ties and the areas only a later one of them needed."""
+    adds = [c for c in changes if isinstance(c, dict) and c.get("do") == "point_add"]
+    gone = {str(c.get("id")) for c in adds[most:]}
+    homes = {str(c.get("area")) for c in adds[:most]}
+    return [
+        c
+        for c in changes
+        if not isinstance(c, dict)
+        or not (
+            c in adds[most:]
+            or gone & {str(c.get(k)) for k in ("point", "on", "a", "b")}
+            or (c.get("do") == "area_add" and str(c.get("id")) not in homes)
+        )
+    ]
 
 
 def scenes(text: str, design: Design) -> Read:
@@ -426,15 +459,8 @@ def words(text: str, design: Design, rev: int) -> Read:
     raw = _object(text, "said", out)
     if raw is None:
         return out
-    out.reply = _reply(raw["said"], TALK_MAX)
-    if not out.reply:
-        out.problems.append('"said" is missing')
+    if not _spoken(raw, out):
         return out
-    asked = [w for x in _listed(raw.get("wants")) if (w := _maybe(x, WANT_MAX))]
-    out.wants = list(dict.fromkeys(asked))[:LAB_WANTS_MAX]
-    out.name = _maybe(raw.get("name"), NAME_MAX)
-    fork = raw.get("fork")
-    out.fork = shortened(" ".join(fork.split()), DECIDE_MAX) if isinstance(fork, str) else ""
     out.took = _judged(raw.get("took"), "took", design, out)
     out.refused = [k for k in _judged(raw.get("refused"), "refused", design, out) if k not in out.took]
     ideas = [design["ideas"][k] for k in out.took]
@@ -451,8 +477,6 @@ def words(text: str, design: Design, rev: int) -> Read:
         if not isinstance(offered, list):
             out.problems.append('"ideas" is not a list')
         out.short, out.left_out = out.short or not out.ideas, left
-    decide = raw.get("decide")
-    out.decide = shortened(" ".join(decide.split()), DECIDE_MAX) if isinstance(decide, str) else ""
     offers = bool(out.ideas or out.decide or out.took or out.refused)
     # her reply says what she did: with nothing of it done it would not be true
     asked_for = wanted or offered or raw.get("took") or raw.get("refused")
@@ -464,13 +488,121 @@ def words(text: str, design: Design, rev: int) -> Read:
         out.short = True
     out.steps = _steps(raw.get("steps"), out.reply)
     out.over = _numbers(raw.get("over"))
-    query = raw.get("look_up")
-    if isinstance(query, list):  # one, whatever form it came in
-        query = query[0] if query else None
-    if isinstance(query, dict):
-        query = query.get("query")
-    if isinstance(query, str) and query.strip():
-        out.look_up = [(query, "")]
+    out.look_up = _query(raw.get("look_up"))
+    return out
+
+
+def _spoken(raw: dict[str, Any], out: Read) -> bool:
+    """What every answer of hers in words has: the answer, what she wants to know, what is ripe, the name."""
+    out.reply = _reply(raw["said"], TALK_MAX)
+    if not out.reply:
+        out.problems.append('"said" is missing')
+        return False
+    asked = [w for x in _listed(raw.get("wants")) if (w := _maybe(x, WANT_MAX))]
+    out.wants = list(dict.fromkeys(asked))[:LAB_WANTS_MAX]
+    out.name = _maybe(raw.get("name"), NAME_MAX)
+    fork, decide = raw.get("fork"), raw.get("decide")
+    out.fork = shortened(" ".join(fork.split()), DECIDE_MAX) if isinstance(fork, str) else ""
+    out.decide = shortened(" ".join(decide.split()), DECIDE_MAX) if isinstance(decide, str) else ""
+    return True
+
+
+def _query(raw: Any) -> list[tuple[str, str]]:
+    """What they asked to have looked up: one, whatever form it came in."""
+    if isinstance(raw, list):
+        raw = raw[0] if raw else None
+    if isinstance(raw, dict):
+        raw = raw.get("query")
+    return [(raw, "")] if isinstance(raw, str) and raw.strip() else []
+
+
+def talk(text: str, design: Design, rev: int) -> Read:
+    """Her answer to the person, without what it changes (`onto`): that is written after it."""
+    out = Read()
+    raw = _object(text, "said", out)
+    if raw is None or not _spoken(raw, out):
+        return out
+    out.usable = True
+    out.took = _judged(raw.get("took"), "took", design, out)
+    out.refused = [k for k in _judged(raw.get("refused"), "refused", design, out) if k not in out.took]
+    made = taken(design, [design["ideas"][k] for k in out.took], rev).design
+    n = raw.get("ideas")
+    out.ideas_asked = min(n, IDEAS_ASKED_MAX) if type(n) is int and n > 0 else 0
+    out.nothing = raw.get("nothing") is True and not out.ideas_asked
+    offers = bool(out.ideas_asked or out.decide or out.took or out.refused)
+    out.still_open = raw.get("still_open") is True or (offers and out.nothing)
+    if wrong := sums.untrue(" ".join([out.reply, *out.wants]), made, sums.worked(made)):
+        out.problems += [f'"said": {why}' for why in wrong]
+        out.short = True
+    out.steps = _steps(raw.get("steps"), out.reply)
+    out.over = _numbers(raw.get("over"))
+    out.look_up = _query(raw.get("look_up"))
+    return out
+
+
+def onto(text: str, design: Design, rev: int, ideas: int = 0) -> Read:
+    """What the person said, as changes, and as many `ideas` as they asked for. Nothing at all is an answer
+    too; changes none of which fits is none."""
+    out = Read()
+    raw = _object(text, "changes", out)
+    if raw is None:
+        return out
+    wanted = raw["changes"] or []
+    out.changes, made = fitting(design, wanted, "put", rev, out, "changes")
+    out.short = bool(out.left_out)
+    if ideas:
+        left = out.left_out
+        out.ideas = _ideas(raw.get("ideas"), made, rev, ideas, out)
+        out.short, out.left_out = out.short or not out.ideas, left
+    out.usable = bool(out.changes or out.ideas) or not (wanted or ideas)
+    return out
+
+
+def sheet(text: str, design: Design, sentence: str, told: Collection[str]) -> Read:
+    """The page. It needs the kinds nobody can act without, every number of it has to stand somewhere, and it
+    has to be a page: what fails is asked for once more, and then it stands as it is. `told`: all that was
+    said."""
+    out = Read()
+    raw = _object(text, "parts", out)
+    if raw is None:
+        return out
+    parts = []
+    for one in _listed(raw["parts"])[:SHEET_PARTS_MAX]:
+        row = one if isinstance(one, dict) else {}
+        lines = [x for line in _listed(row.get("lines")) if (x := _maybe(line, SHEET_LINE_MAX))]
+        name, kind = _maybe(row.get("name"), LABEL_MAX), row.get("kind")
+        if name and lines:
+            parts.append({"kind": kind if kind in SHEET_KINDS else "more", "name": name, "lines": lines})
+    first = _reply(raw.get("first"), SHEET_LINE_MAX)
+    if not first or not parts:
+        out.problems.append('"first" and "parts" with their lines are needed')
+        return out
+    out.usable = True
+    whole = [first, *(line for p in parts for line in p["lines"])]
+    now, sep = sums.worked(design), sums.style(design, sentence)
+    out.problems += sums.untrue(" ".join(whole), design, now)
+    if lacks := [k for k in SHEET_NEEDS if all(p["kind"] != k for p in parts)]:
+        out.problems.append(f"there is no part of the kind {', '.join(lacks)}")
+    n = sum(len(x.split()) for x in whole)
+    if n > SHEET_MOST:
+        out.problems.append(f"it has {n} words, at most {SHEET_MOST}: leave out what weighs least")
+    comes = [sums.number(w["n"], "") for w in now.values() if "n" in w]
+    known = sums.numbers(
+        " ".join([*told, *comes, *(sums.number(w["gap"], "") for w in now.values() if "gap" in w)])
+    )
+    out.problems += [
+        f"a number in this stands nowhere in the design and was never said: {x}"
+        for x in sums.nowhere(" ".join(whole), design, known, large=True)
+    ]
+    out.short, out.left_out = bool(out.problems), len(out.problems)
+
+    def filled(line: str) -> str:
+        return sums.filled(line, design, now, sep)
+
+    out.sheet = {
+        "first": filled(first),
+        "parts": [{**p, "lines": [filled(x) for x in p["lines"]]} for p in parts],
+    }
     return out
 
 

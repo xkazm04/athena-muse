@@ -12,7 +12,10 @@ Where it is multiplied or divided the whole product is unknown.
 In a point's text and in her reply `{p_x}` stands for what a sum comes to and `{p_x.rent}` for a figure,
 written as the person writes numbers (`grouping`). In a reply also `{p_x.over}`, `{p_x.short}` and
 `{p_x.left}`: how far it is above the most it may come to, below the least, and how much is left on the right
-side. The word she chose has to be the true one (`untrue`)."""
+side. The word she chose has to be the true one (`untrue`).
+
+What she says is not on the map yet when she says it, so in a reply `{= 2350 * 12 - p_bank.loan}` is a rule
+worked out on the spot, over numbers and what the map has."""
 
 from __future__ import annotations
 
@@ -32,6 +35,7 @@ RULE_MAX = 300
 #: A point named in a rule or in braces, and the figure of it that is meant.
 _REF = re.compile(r"\b(p_[a-z0-9_]+)(?:\.([a-z][a-z0-9_]*))?")
 _BRACED = re.compile(r"\{\s*(p_[a-z0-9_]+)(?:\.([a-z][a-z0-9_]*))?\s*\}")
+_RULED = re.compile(r"\{=\s*([^{}]*?)\s*\}")
 KEY = re.compile(r"[a-z][a-z0-9_]{0,29}")
 _NUMBER = re.compile(r"\d+(?:[.,\u00a0\u202f ]\d+)*")
 _GROUPED = {
@@ -101,6 +105,11 @@ def refs(text: str) -> list[tuple[str, str]]:
 def braced(text: str) -> list[tuple[str, str]]:
     """The same of what stands in braces in a text."""
     return [(m[1], m[2] or "") for m in _BRACED.finditer(text)]
+
+
+def ruled(text: str) -> list[str]:
+    """The rules a reply holds to be worked out where they stand."""
+    return [m[1] for m in _RULED.finditer(text)]
 
 
 def renamed(text: str, to: Callable[[str], str]) -> str:
@@ -225,6 +234,16 @@ def worked(design: Design) -> dict[str, LabWorked]:
     return found
 
 
+def _reckoned(rule: str, design: Design) -> tuple[Value | None, list[str]]:
+    """What a rule comes to by itself, and why it is not known or cannot be read."""
+    missing: list[str] = []
+    try:
+        value = _Out(design).of(_tree(rule), missing)
+    except Unread as e:
+        return None, [str(e)]
+    return value, missing
+
+
 def _float(v: Fraction) -> float:
     return int(v) if v.denominator == 1 else float(v)
 
@@ -270,6 +289,14 @@ def _said(design: Design, now: dict[str, LabWorked], point: str, key: str, sep: 
 
 def filled(text: str, design: Design, now: dict[str, LabWorked], sep: str) -> str:
     """The text with a number for each brace; three dots for one that nobody knows."""
+
+    def on_the_spot(m: re.Match[str]) -> str:
+        value, _ = _reckoned(m[1], design)
+        if value is None:
+            return "..."
+        return day(value.isoformat(), sep) if isinstance(value, date) else number(_float(value), sep)
+
+    text = _RULED.sub(on_the_spot, text)
     return _BRACED.sub(lambda m: _said(design, now, m[1], m[2] or "", sep) or "...", text)
 
 
@@ -285,6 +312,12 @@ def speaks_of_limit(text: str, design: Design) -> bool:
 def untrue(text: str, design: Design, now: dict[str, LabWorked]) -> list[str]:
     """Why the braces of a text cannot be said as they are, in words she can mend them by."""
     out: list[str] = []
+    for rule in ruled(text):
+        value, why = _reckoned(rule, design)
+        if value is None or why:
+            out.append(f"{{={rule}}} cannot be worked out: {'; '.join(why) or 'nothing is known of it'}")
+        elif isinstance(value, Fraction) and value < 0:
+            out.append(f"{{={rule}}} comes to {number(_float(value))}: say it the other way round")
     for point, key in braced(text):
         row, brace = design["points"].get(point) or {}, f"{{{point}{'.' + key if key else ''}}}"
         limit = _stands(row, key)
@@ -314,7 +347,8 @@ def _bare(number_: str) -> str:
     return re.sub(r"[.,\u00a0\u202f ](?=\d{3}(?!\d))", "", number_).replace(",", ".")
 
 
-def _numbers(text: str) -> set[str]:
+def numbers(text: str) -> set[str]:
+    """The numbers a text holds, each as it is told apart."""
     out = set[str]()
     for m in _NUMBER.finditer(text):
         whole = _bare(m[0])
@@ -325,15 +359,23 @@ def _numbers(text: str) -> set[str]:
 _SENTENCES = re.compile(r"(?<=[.!?])\s+|\n+")
 
 
-def nowhere(said: str, design: Design, known: Collection[str] = ()) -> list[str]:
-    """The sentences of what the person said with a number that stands nowhere in the design."""
+def nowhere(said: str, design: Design, known: Collection[str] = (), *, large: bool = False) -> list[str]:
+    """The sentences of what the person said with a number that stands nowhere in the design, nor among
+    `known`. `large`: only those from a hundred on that are no year; small ones count and number things."""
     there = set(known)
     for p in design["points"].values():
         if p.get("state") == "out":
             continue
-        there |= _numbers(f"{p['name']} {p['text']}")
+        there |= numbers(f"{p['name']} {p['text']}")
         for f in p.get("figures", []):
             there |= {_bare(number(f["n"], ""))} if "n" in f else set()
             if "day" in f:
                 there |= {str(int(x)) for x in f["day"].split("-")}
-    return [s for s in _SENTENCES.split(said) if _numbers(s) - there]
+
+    def counts(number_: str) -> bool:
+        if not large:
+            return True
+        n = float(number_) if re.fullmatch(r"\d+(\.\d+)?", number_) else 0  # else a day in figures
+        return n >= 100 and not 1900 <= n <= 2100
+
+    return [s for s in _SENTENCES.split(said) if any(counts(n) for n in numbers(s) - there)]

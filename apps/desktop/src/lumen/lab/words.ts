@@ -32,6 +32,10 @@ export function doingWords(lab: Lab, d: LabDoing): string {
       return about ? t("lab.doing.drafts.about", { about }) : t("lab.doing.drafts");
     case "words":
       return t("lab.doing.words");
+    case "map":
+      return t("lab.doing.map");
+    case "sheet":
+      return t("lab.doing.sheet");
     case "lookup":
       return about ? t("lab.doing.lookup.about", { about }) : t("lab.doing.lookup");
     case "picture":

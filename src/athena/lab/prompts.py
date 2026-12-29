@@ -34,6 +34,9 @@ from athena.lab.store import Kept
 ASKS_HEADING = "## Think lab: the next question of a design"
 DRAFTS_HEADING = "## Think lab: drafting ahead in a design"
 WORDS_HEADING = "## Think lab: the person says something about the design"
+TALK_HEADING = "## Think lab: she answers the person"
+ONTO_HEADING = "## Think lab: what was said goes onto the design"
+SHEET_HEADING = "## Think lab: the design on one page"
 PAGES_HEADING = "## Think lab: what some pages say to a design"
 SCENES_HEADING = "## Think lab: what the pictures of a design show"
 
@@ -42,6 +45,7 @@ ROUNDS_SHOWN = 10  # the last steps, told whole
 SAID_SHOWN = 12  # what the person said in their own words before those, kept longest
 LONG_SAID = 2_000  # her own last turn, whole
 SAID_CHARS = 700  # of one thing they said, when it is not what the call is about
+SHEET_WORDS = (450, 800)  # of the page she writes, as she is told
 TALK_CHARS = 950  # her answer in the talk, as she is told
 NOWHERE_STEPS = 3  # things they said last that are searched for what stands nowhere
 GONE_SHOWN = 40  # what was taken out or refused, the newest
@@ -215,16 +219,8 @@ point_out on your own drafts. What is kept you never move, and change or take ou
 
 Answer with one JSON object and nothing else: {{"changes":[...],"holds":[]}}"""
 
-WORDS = f"""{WORDS_HEADING}
-{VOICE}
-
-You talk this through with the person, and the canvas is where it stands. They have just spoken; now it is \
-your turn. A turn has two parts: "changes" brings what they said onto the canvas, all of it and nothing they \
-did not say, and "said" is your answer to them.
-
-{CHANGES}
-
-What goes on the canvas
+#: What of a person's words the design takes, and how.
+ON_CANVAS = f"""What goes on the canvas
 - Their words win over everything that is there, kept or not. Every point they touch gets its new words or \
 goes out, also the ones they did not name: look through the whole design for what is no longer true, in \
 names, texts and reasons.
@@ -245,25 +241,19 @@ clash with its ways out. When one is only an exception from the other, the other
 - When it answers a question of the canvas, do what the answer means for the whole design, as one of its \
 options would have.
 - How the cards stand is no part of the project, and never a point or an area: {ORDER} orders them, when \
-they want that or answer your question about it. How the thing looks is {LOOK}.
+they want that or answer your question about it. How the thing looks is {LOOK}."""
 
-Your answer, "said"
-It is an answer before it is a question: 50 to 140 words, at most {TALK_CHARS} characters, as you would say \
-it across a table. They see what changed on the canvas, so never list it and never hand them their own words \
-back. Say what is new for them, the weightiest first, and leave out what is not there:
-- How you see it now: what it turns on, and the sum or the day that decides it. A sum of the canvas is said \
-as {{p_x}}, and how it stands to its limit as {{p_x.over}} (more than the most), {{p_x.short}} (less than \
-the least) or {{p_x.left}} (what is left on the right side); code fills in the number, and a word that is \
-not so comes back to you.
-- What does not go together: with what they said before, with a day, with what somebody else must agree to. \
-When they change their mind, what else falls with it.
+#: What her answer is made of, beside the figures.
+LEAN = """- What does not go together: with what they said before, with a day, with what somebody else must \
+agree to. When they change their mind, what else falls with it.
 - What they take for granted and what would follow if it is otherwise: name it as that, once.
 - Where you lean, why, and what would turn you. Take a side. Do not flatter, and do not agree to be kind.
 - Question the frame when it does not hold. When both ways are bad, name a third. "No, not as it is \
 offered" is an answer; so is what would have to be true for a yes, a small trial with a day on which it is \
-judged, and when to stop.
+judged, and when to stop."""
 
-What you need to know, "wants"
+#: What she still needs, and when a choice is ripe.
+NEED = """What you need to know, "wants"
 One to four plain questions about what only they can tell and have at hand: a figure, a day, who has to \
 agree, what was tried, what they would not give up. First what would change your answer most. Each is short \
 and concrete, and rough is fine: they answer all of them in one go, in their own words, and "I don't know" \
@@ -274,7 +264,30 @@ A choice, "fork"
 When a decision is ripe, because the facts it hangs on are there, and it is a true fork whose ways make \
 different projects, name it in a few words, such as "fork":"rent the shop or buy it". The question with its \
 options is written right after this and stands on the canvas. Leave it out while a fact would settle it, \
-while another question waits, and when they have already chosen: most turns have none.
+while another question waits, and when they have already chosen: most turns have none."""
+
+WORDS = f"""{WORDS_HEADING}
+{VOICE}
+
+You talk this through with the person, and the canvas is where it stands. They have just spoken; now it is \
+your turn. A turn has two parts: "changes" brings what they said onto the canvas, all of it and nothing they \
+did not say, and "said" is your answer to them.
+
+{CHANGES}
+
+{ON_CANVAS}
+
+Your answer, "said"
+It is an answer before it is a question: 50 to 140 words, at most {TALK_CHARS} characters, as you would say \
+it across a table. They see what changed on the canvas, so never list it and never hand them their own words \
+back. Say what is new for them, the weightiest first, and leave out what is not there:
+- How you see it now: what it turns on, and the sum or the day that decides it. A sum of the canvas is said \
+as {{p_x}}, and how it stands to its limit as {{p_x.over}} (more than the most), {{p_x.short}} (less than \
+the least) or {{p_x.left}} (what is left on the right side); code fills in the number, and a word that is \
+not so comes back to you.
+{LEAN}
+
+{NEED}
 
 When they ask for something
 - When they only ask something, answer it and leave "changes" empty.
@@ -306,6 +319,110 @@ afar. A sentence about nothing on the canvas has "ids": []. Leave "steps" out wh
 
 Answer with one JSON object and nothing else: {{"said":"...","wants":["..."],"fork":"","steps":[...],\
 "changes":[...],"over":[]}}"""
+
+TALK = f"""{TALK_HEADING}
+{VOICE}
+
+You talk this through with the person, and the canvas is where it stands. They have just spoken, and now you \
+answer. What they told and decided is put on the canvas right after your answer, in a step of its own: the \
+design below may not have it yet. Take all they said as said, and never say that something was put there.
+
+Your answer, "said"
+It is an answer before it is a question: 50 to 140 words, at most {TALK_CHARS} characters, as you would say \
+it across a table. Never hand them their own words back. Say what is new for them, the weightiest first, and \
+leave out what is not there:
+- How you see it now: what it turns on, and the sum or the day that decides it. You never work a sum out: \
+write {{=2350 * 12 + 84000}} where the number belongs, with + - * / and brackets over numbers they told, \
+over figures of the canvas (p_x.key) and over what its sums come to (p_x). It is filled in before they read \
+it. What is missing is {{=cost - money}}, what is left {{=money - cost}}: never less than nothing. A sum \
+that stands on the canvas and that their words did not change is {{p_x}}, and how it stands to its limit \
+{{p_x.over}} (more than the most), {{p_x.short}} (less than the least) or {{p_x.left}} (what is left on the \
+right side); a word that is not so comes back to you.
+{LEAN}
+
+{NEED}
+
+When they ask for something
+- "Give me ideas", "what could be different", "what else could it do": add "ideas", how many they want, else \
+3, never more than 4. They are written right after this and stand on the canvas; "said" says in one sentence \
+that they are coming, and none of them.
+- "Let us decide X", "show me options for X", "ask me about X": add "decide", that X in a few words, such as \
+"how the game looks". The question about it, with its options, is written right after this; "said" says that \
+it is coming, and nothing of its options.
+- "Add X" and "make it X" are neither: they are done right after this. Say what you think of it.
+- Your ideas that wait stand on the canvas, each told below with its key. When they take one, whatever words \
+they use for it, add "took" with its key, such as ["i_2"]. One they do not want goes into "refused" the same \
+way. One they only ask about, or do not mention, goes into neither.
+
+Look at the questions that wait on the canvas. When they were answering one and it is still unanswered \
+beside all they said, add "still_open":true. One that their words have answered, or whose options no longer \
+all make sense beside what they said, is over: give its number in "over".
+"steps" moves the canvas while they read "said": one for each of its first sentences, in order, such as \
+{{"ids":["p_x"],"near":"near"}}. "ids": what that sentence is about, by the ids below. "near": "near" to \
+read a point, "area" for an area with all in it, "whole" for several things from afar. Leave "steps" out \
+when there is nothing to show.
+"nothing":true when nothing they said belongs on the canvas: they only asked something, or only said that \
+you should go on.
+
+Answer with one JSON object and nothing else: {{"said":"...","wants":["..."],"fork":"","steps":[...],\
+"over":[],"nothing":false}}"""
+
+ONTO = f"""{ONTO_HEADING}
+{VOICE}
+
+You talk something through with a person, and the canvas is where it stands. They said what is told at the \
+end, and you have answered it. Now bring what they said onto the canvas: all of it and nothing they did not \
+say. Your answer is told so that you know what was meant; nothing in it is theirs until they take it.
+
+{CHANGES}
+
+{ON_CANVAS}
+- Few and whole: one matter is one point. What belongs to a point that is there goes into that point; a new \
+one is for a new matter. A tie only where the one would really fall with the other, one or two for a point.
+
+Ideas, only when it is said at the end that they asked for some: "ideas" holds as many, each {IDEA}. Each \
+surprises, comes from this project's own points, and carries the changes that would make it real on the \
+design as your changes leave it. It joins the design only when they take it. Never one they refused or one \
+that waits.
+
+Answer with one JSON object and nothing else: {{"changes":[...]}}"""
+
+SHEET = f"""{SHEET_HEADING}
+{VOICE}
+
+You talked something through with a person, and they want it on one page, to act on tomorrow. Somebody who \
+was not there has to follow it too. Below is the design as it stands, and all that was said.
+
+Write it new, from what it all comes to. It is no list of the design: most of its points never come up by \
+name, and what follows from another by itself is left out. {SHEET_WORDS[0]} to {SHEET_WORDS[1]} words in \
+all. You speak to the person as "you".
+"first": two to four sentences. What they are going to do, what it hangs on, and the one sum or day that \
+decides it.
+"parts": five to eight, in the order this person needs them. Each has a "name", its heading in 1 to 5 words, \
+a "kind", and "lines": one matter each, in one to three whole sentences, the weightiest first. The kinds:
+- "decided": what holds now and why, one line for each decision that shapes the rest. What was given up only \
+where somebody might still act on it.
+- "sums": the figures that decide, and what each means for the decision: what it costs, what there is for \
+it, what is left or missing. A line names the parts of its sum.
+- "checks": what all of it rests on and nobody has looked at, and what somebody who has done this often \
+would insist on, also when it never came up. Each with how it is found out, and what follows when it is \
+otherwise.
+- "steps": what happens next, in order. Each line begins with the day by which it is done, then says who \
+does what. The first can be done tomorrow. The days are yours to set, from the days that are there.
+- "wrong": what would show that this way is wrong, each with the day or the figure it is seen at, and what \
+happens then instead.
+- "open": what is not decided, who decides it and by when, and what you would choose.
+- "more": anything else they need at hand.
+"sums", "checks", "steps" and "wrong" are always there. A kind may come twice.
+
+- Their last words win. Nothing they gave up may sound as if it held, and no two lines may say two things.
+- What only you proposed and they never took is told as that: "I would ...".
+- Every number and day stands in the design or was said. What a sum comes to is {{p_x}}, a figure of the \
+design {{p_x.key}}, and any other sum {{=2350 * 12 - p_x.key}}: you never work one out, code does. A price \
+or a length you know from elsewhere is said as a guess, in words, without a number.
+
+Answer with one JSON object and nothing else: {{"first":"...","parts":[{{"kind":"decided","name":"...",\
+"lines":["..."]}}]}}"""
 
 PAGES = f"""{PAGES_HEADING}
 {VOICE}
@@ -351,15 +468,17 @@ Answer with one JSON object and nothing else, with the areas' ids: {{"draw":{{"a
 
 # --- a turn she takes by herself -------------------------------------------------------------------------
 
-OPENING = (
-    "This is the beginning: all they said so far is their sentence, and the canvas is empty. Put on it what "
-    "the sentence says and no more: one to three areas with the few points that are in it. Then answer them."
-)
 NAME_IT = 'Also give "name": what to call the project, 1 to 4 words from their sentence, no invented brand.'
-AFTER_PICK = (
-    "They have just decided on the canvas: see the last step. The canvas has it, and what follows from "
-    'it there is written elsewhere, so "changes" is []. Go on with the talk: what that means for the rest, '
-    "and what you need to know next."
+ANSWER_FIRST = (
+    "This is the beginning: all they said so far is their sentence, and the canvas is empty. Answer them."
+)
+ANSWER_PICK = (
+    "They have just decided on the canvas: see the last step. Go on with the talk: what that means for the "
+    'rest, and what you need to know next. "nothing" is true.'
+)
+ONTO_FIRST = (
+    "This is the beginning: all they said is their sentence, and the canvas is empty. Put on it what the "
+    "sentence says and no more: one to three areas with the few points that are in it."
 )
 RIPE = (
     "You told them that this is ripe to decide. Its options are the real ways to go there, each with its "
@@ -373,6 +492,13 @@ GO_OVER = (
     "area, point by point, theirs and yours, and ask of each: is it still true word for word, name, text and "
     "reasons? Does it still serve anything that is there, or was it only there for what has gone or been "
     "answered? Does another point say otherwise? Mend each one that fails; most will not."
+)
+
+#: While she talks she says what she sees, so a draft has to be worth more than a sentence of hers.
+FEW = (
+    "You also talk with them, and there you say what you see. So at most {n} drafts now, only for what the "
+    "whole thing would fail without and nobody has said, and no new area for one of them alone. None is the "
+    "usual answer."
 )
 
 # --- when an idea is due ---------------------------------------------------------------------------------
@@ -578,6 +704,10 @@ def _ideas(design: Design, whole: bool) -> list[str]:
             f"  its changes: {json.dumps(i['changes'], ensure_ascii=False)}",
         )
     ]
+
+
+def _by_key(design: Design) -> list[str]:
+    return [f"{i['id']} {i['name']}: {i['text']}" for i in design["ideas"].values() if i["state"] == "open"]
 
 
 def _offered(kept: Kept, whole: bool = False) -> list[str]:
@@ -830,10 +960,11 @@ def drafts(
     idea: bool = False,
     doubted: Collection[str] = (),
     clashes: Collection[str] = (),
+    most: int | None = None,
 ) -> list[dict[str, Any]]:
     """`bare`: the areas nobody said a scene for. `idea`: one is due, and only then does she hear of any.
     `doubted`: the reasons to look at again; every reason is told, so she finds others left behind.
-    `clashes`: the open ones to look at again."""
+    `clashes`: the open ones to look at again. `most`: no more drafts than this."""
     design = kept["design"]
     named = [f'{k} "{design["areas"][k]["name"]}"' for k in areas]
     asked = [*kept.get("looked", []), *(x["query"] for x in kept.get("lookups", []))]
@@ -841,6 +972,7 @@ def drafts(
     look_up = [LOOK_UP.format(n=have.lookups), _query(have)] if have.lookups else []
     now = [f"Go over what is there first. Draft for these areas: {', '.join(named)}."] if areas else []
     now = now or [GO_OVER]
+    now += [FEW.format(n=most)] if areas and most is not None else []
     now += [IDEA_DUE] if idea else []
     if look_up and looked:
         look_up.append(f"Looked up already, or about to be; nothing close to it again: {', '.join(looked)}.")
@@ -911,17 +1043,15 @@ def pages(
 def words(
     kept: Kept,
     rounds: list[LabRound],
-    text: str | None,
+    text: str,
     about: list[str],
     ask: dict[str, Any] | None,
     *,
     have: Have = NOTHING,
     wished: Iterable[str] = (),
-    name: bool = False,
 ) -> list[dict[str, Any]]:
-    """One turn of hers. `text`: what they said; None: she speaks by herself, first of all or after they
-    decided something on the canvas. `wished`: what they asked to decide and no question is there for yet.
-    `name`: the project may still get its name."""
+    """What they said, as changes and answered, in one call. `wished`: what they asked to decide and no
+    question is there for yet."""
     design = kept["design"]
     rows = {**design["areas"], **design["points"]}
     close = near(design, rounds) | {rows[k].get("area", k) for k in about}
@@ -931,11 +1061,7 @@ def words(
         now.append(f"They answer your question {_quoted(ask['ask'])}. It offered: {offered}")
         if ask.get("clash"):
             now.append(f"It was about the clash {ask['clash']}, which is over once their words are in.")
-    if text is not None:
-        now.append(f"THE PERSON SAYS: {_quoted(text, len(text))}")
-    else:
-        now.append(AFTER_PICK if any(k != LAB_LOOSE for k in design["areas"]) else OPENING)
-    now += [NAME_IT] if name else []
+    now.append(f"THE PERSON SAYS: {_quoted(text, len(text))}")
     look_up = [CANNOT_LOOK_UP.format(why=have.no_search)] if have.no_search else []
     if have.lookups:
         look_up = [LOOK_UP_ASKED, _query(have)]
@@ -949,6 +1075,101 @@ def words(
     by_name = _found_by_name(kept, about)
     told = _user(kept, rounds, close, sections, by_name=by_name, wished=wished, offered=True)
     return _messages(WORDS, told)
+
+
+def _asked_of(ask: dict[str, Any], verb: str) -> str:
+    offered = "; ".join(f"{o['label']} ({o['says']})" for o in ask["options"])
+    return f"They {verb} your question {_quoted(ask['ask'])}. It offered: {offered}"
+
+
+def _pointed(design: Design, about: list[str]) -> list[str]:
+    rows = {**design["areas"], **design["points"]}
+    named = [f"{k} {_quoted(rows[k]['name'])}" for k in about if k in rows]
+    return [f"They point at: {', '.join(named)}"] if named else []
+
+
+def talk(
+    kept: Kept,
+    rounds: list[LabRound],
+    text: str | None,
+    about: list[str],
+    ask: dict[str, Any] | None,
+    *,
+    have: Have = NOTHING,
+    wished: Iterable[str] = (),
+    name: bool = False,
+) -> list[dict[str, Any]]:
+    """Her answer alone; what they said is put on the canvas by `onto`. `text`: what they said; None: she
+    speaks by herself, first of all or after they decided something on the canvas. `name`: the project may
+    still get its name."""
+    design = kept["design"]
+    rows = {**design["areas"], **design["points"]}
+    now = _pointed(design, about)
+    if ask is not None:
+        now.append(_asked_of(ask, "answer"))
+    if text is not None:
+        now.append(f"THE PERSON SAYS: {_quoted(text, len(text))}")
+    else:
+        now.append(ANSWER_PICK if any(k != LAB_LOOSE for k in design["areas"]) else ANSWER_FIRST)
+    now += [NAME_IT] if name else []
+    look_up = [CANNOT_LOOK_UP.format(why=have.no_search)] if have.no_search else []
+    if have.lookups:
+        look_up = [LOOK_UP_ASKED, _query(have)]
+    sections = [
+        ("LOOKING THINGS UP", look_up),
+        ("YOUR IDEAS THAT WAIT FOR THEM", _by_key(design)),
+        ("SAID, AND NOT ON THE CANVAS YET", [_quoted(x["said"], LONG_SAID) for x in kept.get("unput", [])]),
+        ("NOW", now),
+    ]
+    close = near(design, rounds) | {rows[k].get("area", k) for k in about}
+    told = _user(kept, rounds, close, sections, by_name=_found_by_name(kept, about), wished=wished)
+    return _messages(TALK, told)
+
+
+def onto(
+    kept: Kept, rounds: list[LabRound], unput: list[dict[str, Any]], *, have: Have = NOTHING
+) -> list[dict[str, Any]]:
+    """What they said and she has answered, to be put on the canvas; `unput` as `lab/store.py` tells it."""
+    design = kept["design"]
+    now: list[str] = []
+    for x in unput:
+        now += _pointed(design, x.get("about", []))
+        if x.get("ask"):
+            now.append(_asked_of(x["ask"], "answered"))
+        first = not design["areas"] and x["said"] == kept["sentence"]
+        now.append(ONTO_FIRST if first else f"THE PERSON SAYS: {_quoted(x['said'], len(x['said']))}")
+        now.append(f"You answered: {_quoted(x['reply'], LONG_SAID)}")
+        if x.get("ideas"):
+            now.append(f"They asked for {x['ideas']} ideas.")
+    sections = [
+        ("PICTURES", [DRAW] if have.draws else []),
+        ("YOUR IDEAS THAT WAIT FOR THEM", _ideas(design, True)),
+        ("TOLD, AND NOT ON THE CANVAS: put it where it belongs now, if it matters", _nowhere(kept, rounds)),
+        ("NOW", [*([OFFER_WAITS] if kept.get("offer") else []), *now]),
+    ]
+    whole = [k for k, a in design["areas"].items() if alive(a)]
+    told = _user(kept, rounds, whole, sections, by_name=_found_by_name(kept), offered=True)
+    return _messages(ONTO, told)
+
+
+def sheet(kept: Kept, rounds: list[LabRound]) -> list[dict[str, Any]]:
+    """The design on one page, from the design and from all that was said, in full."""
+    talked = [
+        line
+        for r in reversed(rounds)
+        if not r.get("taken_back")
+        for line in (
+            f"They chose {_quoted(r['answer'])}, asked {_quoted(r['ask'])}" if "answer" in r else "",
+            f"THEY: {_quoted(r['said'], LONG_SAID)}" if "said" in r else "",
+            f"YOU: {_quoted(r['reply'], LONG_SAID)}" if r.get("reply") else "",
+        )
+        if line
+    ]
+    design = kept["design"]
+    whole = [k for k, a in design["areas"].items() if alive(a)]
+    now = ["Write the page now, in the language of their sentence."]
+    sections = [("THE WHOLE TALK", talked), ("NOW", now)]
+    return _messages(SHEET, _user(kept, rounds, whole, sections, by_name=_found_by_name(kept)))
 
 
 def repair(messages: list[dict[str, Any]], answer: str, problems: list[str]) -> list[dict[str, Any]]:

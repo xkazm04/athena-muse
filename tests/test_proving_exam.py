@@ -106,7 +106,7 @@ def test_an_option_and_words_beside_it_are_one_answer_and_no_question_is_answere
     assert 'You took: "b"' in model.heard[1][1]["content"]
 
 
-def test_both_sides_hear_the_same_and_the_paper_is_what_stands_on_the_map(tmp_path: Path) -> None:
+def test_both_sides_hear_the_same_and_the_paper_is_the_page_she_wrote(tmp_path: Path) -> None:
     round_ = walked(tmp_path / "round", ["bakery"])
     lab, chat = (round_.side("bakery", s) for s in exam.SIDES)
     assert lab is not None and chat is not None
@@ -125,8 +125,11 @@ def test_both_sides_hear_the_same_and_the_paper_is_what_stands_on_the_map(tmp_pa
     ]
     assert answered[0] - {12} == answered[1]
     for p in lab["lab"]["points"]:
-        assert p["text"] in lab["paper"]
-        assert p["state"] == "kept" or f"{p['text']} (proposed, not decided yet)" in lab["paper"]
+        assert p["text"] in lab["map"]
+        assert p["state"] == "kept" or f"{p['text']} (proposed, not decided yet)" in lab["map"]
+    assert lab["lab"]["sheet"]["first"] in lab["paper"] and lab["paper"].count("\n## ") == 5
+    heard = [t["text"] for t in lab["turns"] if t["who"] == "partner"]
+    assert any(t.startswith("On the map: ") for t in heard)  # what they said, once it stood there
 
 
 def walked(folder: Path, only: list[str]) -> exam.Exam:

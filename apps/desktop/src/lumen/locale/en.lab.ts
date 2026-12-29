@@ -52,6 +52,8 @@ export const lab = {
   "lab.doing.drafts": "Athena is drafting points",
   "lab.doing.drafts.about": "Athena is drafting {about}",
   "lab.doing.words": "Athena is reading what you said",
+  "lab.doing.map": "Athena is putting what you said on the map",
+  "lab.doing.sheet": "Athena is writing the page",
   "lab.doing.lookup": "Athena is looking something up",
   "lab.doing.lookup.about": "Athena is looking up {about}",
   "lab.doing.picture": "Athena is drawing a picture",

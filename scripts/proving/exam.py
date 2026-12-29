@@ -150,11 +150,11 @@ class Exam:
         print(f"{name} {side}: {got['minutes']} minutes, {len(got['paper'].split())} words", flush=True)
 
     def written(self, name: str) -> str:
-        """The lab's design written out by one more call, asked for as the chat is. The app does not do that
-        today: it tells a lab that thought worse from one that only has no paper to give."""
+        """The lab's map written out by one more call, asked for as the chat is: it tells a lab that thought
+        worse from one whose page is worse."""
         problem, lab = load(name), self.side(name, "lab")
         assert lab is not None
-        ask = f"{lab['paper']}\n\n{sides.closing(problem)}"
+        ask = f"{lab.get('map', lab['paper'])}\n\n{sides.closing(problem)}"
         messages = [{"role": "system", "content": sides.CHAT}, {"role": "user", "content": ask}]
         a = self.args
         return str(self.calls.ask("written", f"{name} lab", a.engine, a.model, messages)["text"])

@@ -15,8 +15,11 @@ from athena.lab.prompts import (
     ASKS_HEADING,
     DRAFTS_HEADING,
     NAME_IT,
+    ONTO_HEADING,
     PAGES_HEADING,
     SCENES_HEADING,
+    SHEET_HEADING,
+    TALK_HEADING,
     WORDS_HEADING,
 )
 
@@ -314,12 +317,45 @@ def words(user: str) -> dict[str, Any]:
     return {"said": reply, "changes": [*opened, {**_point("words", area, name), "text": text}]}
 
 
+def talk(user: str) -> dict[str, Any]:
+    """Her answer alone, as `words` gives it: the rest is made by `onto`."""
+    out = words(user)
+    ideas, only = len(out.pop("ideas", [])), out.pop("changes", [])
+    if "This is the beginning" in user:
+        out["said"] = f"{MARK} This is how I see it, and I would begin small. Twice 100 is {{=100 * 2}}."
+    began = "This is the beginning" in user
+    return {**out, **({"ideas": ideas} if ideas else {}), "nothing": not (only or ideas or began)}
+
+
+def onto(user: str) -> dict[str, Any]:
+    """What was said, on the map, by the same rule as `words`."""
+    made = words(user)
+    return {k: v for k, v in made.items() if k in ("changes", "ideas")}
+
+
+def sheet(user: str) -> dict[str, Any]:
+    """A page that names the first points, and by rule one line of each kind it has to have."""
+    names = [name for _, _, name in _POINT.findall(user)][:4] or ["Nothing yet"]
+    parts = [{"kind": "decided", "name": "What holds", "lines": [f"{MARK} {name}." for name in names]}]
+    for kind, name in (
+        ("sums", "The sums"),
+        ("checks", "To look at"),
+        ("steps", "Next"),
+        ("wrong", "When to stop"),
+    ):
+        parts.append({"kind": kind, "name": name, "lines": [f"{MARK} A line by rule."]})
+    return {"first": f"{MARK} This is what it comes to.", "parts": parts}
+
+
 def answer(system: str, user: str) -> str | None:
     """The JSON a lab's call is answered with, or None when the call is not a lab's."""
     made_by = {
         ASKS_HEADING: asks,
         DRAFTS_HEADING: drafts,
         WORDS_HEADING: words,
+        TALK_HEADING: talk,
+        ONTO_HEADING: onto,
+        SHEET_HEADING: sheet,
         PAGES_HEADING: pages,
         SCENES_HEADING: scenes,
     }

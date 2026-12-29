@@ -21,7 +21,7 @@ from athena.engine.cli import Stop
 
 DOING_PREFIX = "d_"
 #: What a window names first when several run: what the person waits for.
-_FIRST: tuple[LabDoingWhat, ...] = ("words", "asks", "drafts", "lookup", "picture")
+_FIRST: tuple[LabDoingWhat, ...] = ("words", "sheet", "asks", "map", "drafts", "lookup", "picture")
 _BEHIND: frozenset[LabDoingWhat] = frozenset({"lookup", "picture"})
 #: A tool that failed this many times in a row is not used until the person comes back to a lab.
 FAILS_MAX = 3

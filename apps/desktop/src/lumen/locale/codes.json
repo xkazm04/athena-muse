@@ -2471,6 +2471,10 @@
       "most"
     ]
   },
+  "lab.sheet_empty": {
+    "en": "There is nothing to write a page from yet.",
+    "slots": []
+  },
   "lab.trouble.asks": {
     "en": "Athena could not prepare the next question.",
     "slots": []
@@ -2483,6 +2487,10 @@
     "en": "Athena could not use what she looked up.",
     "slots": []
   },
+  "lab.trouble.map": {
+    "en": "Athena could not put what you said on the map yet. Nothing you said is lost.",
+    "slots": []
+  },
   "lab.trouble.nothing": {
     "en": "Athena looked up “{query}” and found no page she could read.",
     "slots": [
@@ -2491,6 +2499,10 @@
   },
   "lab.trouble.query": {
     "en": "Athena could not put this into a search. Say another way what to look up.",
+    "slots": []
+  },
+  "lab.trouble.sheet": {
+    "en": "Athena could not write the page.",
     "slots": []
   },
   "lab.words": {

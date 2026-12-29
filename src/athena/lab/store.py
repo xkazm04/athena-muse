@@ -28,7 +28,11 @@ from athena.store import Store
 #: (the tools she asked about), `places` (how the map was left, as `lab/places.py` keeps it),
 #: `way` (`ask`: she shows what she would change before it is changed), `offer` (that, as `lab/offers.py`
 #: keeps it), `left` (what they did not want of it: `id`, `would`, `rev`), `spoken` (the person's step after
-#: which she last took a turn by herself). A wish with `hers` is a fork she named, not one they asked for.
+#: which she last took a turn by herself), `unput` (what they said and is not on the map yet: `round`, `rev`,
+#: `said`, `reply`, `about`, `way`, `ideas`, `ask`, the question it answered, and `failed`), `sheet` (the
+#: design on one page, with `of`, the mark of the design it was written from) and `sheet_due` (they asked for
+#: it).
+#: A wish with `hers` is a fork she named, not one they asked for.
 Kept = dict[str, Any]
 #: What a round keeps: `round` as the wire carries it, `changes` as they were asked for, `before` (what each
 #: row they touched held), `dropped` with the reasons, `asked` (the whole question it answered) and `left`
@@ -38,6 +42,8 @@ Body = dict[str, Any]
 
 #: The rounds that are the person's, the ones "Take it back" goes to.
 PERSONS = ("answer", "words", "hand", "idea", "keep", "offer")
+#: Those, and what they said as it was put on the map after it was answered.
+THEIRS = (*PERSONS, "put")
 _STANDS = "json_extract(r.body, '$.round.taken_back') IS NULL"
 _LAST = (
     f"SELECT r.body FROM lab_rounds r WHERE r.space_id = l.space_id AND {_STANDS} "
@@ -151,10 +157,10 @@ class Labs:
 
     def stepped(self, space_id: str) -> int:
         """The revision of the person's newest step, taken back or not, or of an undo; 0 for none."""
-        marks = ", ".join("?" * (len(PERSONS) + 2))
+        marks = ", ".join("?" * (len(THEIRS) + 2))
         rows = self._store.query(
             f"SELECT MAX(rev) AS rev FROM lab_rounds WHERE space_id = ? AND source IN ({marks})",
-            (space_id, *PERSONS, "undo", "again"),
+            (space_id, *THEIRS, "undo", "again"),
         )
         return int(rows[0]["rev"] or 0)
 

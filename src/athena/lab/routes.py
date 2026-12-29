@@ -133,6 +133,13 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
 
         return JSONResponse(begin())
 
+    def sheet(request: Request) -> Response:
+        """Begins to write the design on one page and answers the lab at once; the page comes with it."""
+        space_id = request.path_params["id"]
+        session.view(daemon, space_id)  # unknown_ref first
+        think.sheet(daemon, space_id)
+        return JSONResponse(session.view(daemon, space_id))
+
     def stop(request: Request) -> Response:
         """Ends what runs. Never refused for a closed project: nothing starts."""
         space_id = request.path_params["id"]
@@ -167,6 +174,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         Route(ROUTES["lab_again"], again, methods=["POST"]),
         Route(ROUTES["lab_think"], thinking, methods=["POST"]),
         Route(ROUTES["lab_stop"], stop, methods=["POST"]),
+        Route(ROUTES["lab_sheet"], sheet, methods=["POST"]),
         Route(ROUTES["lab_rounds"], rounds, methods=["GET"]),
         Route(ROUTES["lab_way"], way, methods=["POST"]),
         Route(ROUTES["lab_offer"], offer, methods=["POST"]),

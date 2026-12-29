@@ -9092,10 +9092,12 @@ export type LabAskKind = "choice" | "clash" | "order" | "look" | "tool";
  * What a round came from. `page`: found on the web, so it lands as drafts only; `hand`: changed by the person
  * themselves where it stands, without a model; `again`: what was just taken back stands again; `offer`: the
  * person took or left parts of what she would change.
+ * `put`: what they said, put on the map after she answered it; it is taken back with those words.
  */
 export type LabSourceOf =
   | "answer"
   | "words"
+  | "put"
   | "hand"
   | "draft"
   | "idea"
@@ -9108,7 +9110,13 @@ export type LabSourceOf =
 export type LabNear = "near" | "area" | "whole";
 /** `shaken`: kept, and it rested on something that was taken out. */
 export type LabWhat = "new" | "changed" | "kept" | "out" | "clash" | "shaken";
-export type LabDoingWhat = "asks" | "drafts" | "words" | "lookup" | "picture";
+/** `map`: she puts on the map what they said; `sheet`: she writes the design on one page. */
+export type LabDoingWhat = "asks" | "drafts" | "words" | "map" | "sheet" | "lookup" | "picture";
+/**
+ * What a part of the page holds: what holds now and why, the sums that decide, what nobody has looked at yet,
+ * what comes next with its day, what would show that this way is wrong, what is not decided, anything else.
+ */
+export type LabSheetKind = "decided" | "sums" | "checks" | "steps" | "wrong" | "open" | "more";
 export type LabToolName = "pictures" | "search";
 
 /** A page a point was read from. */
@@ -9537,6 +9545,24 @@ export interface LabTrouble {
   reason_code?: Phrase;
 }
 
+export interface LabSheetPart {
+  kind: LabSheetKind;
+  /** its heading, in the person's language */
+  name: string;
+  lines: string[];
+}
+
+/** The design on one page, to act on: written when the person asks for it, and kept as it was written. */
+export interface LabSheet {
+  /** ISO 8601 UTC */
+  at: string;
+  /** what it all comes to, in a few sentences */
+  first: string;
+  parts: LabSheetPart[];
+  /** the design has changed since */
+  behind: boolean;
+}
+
 /**
  * Why she prepares nothing for now although nothing failed: a plan or a budget is running low. Answers
  * and the person's own words still work; she goes on by herself after the next round once there is room.
@@ -9577,6 +9603,7 @@ export interface Lab {
   /** left out: `do` */
   way?: ChangeWay;
   offer?: LabOffer;
+  sheet?: LabSheet;
 }
 
 export interface LabSummary {
@@ -10214,6 +10241,7 @@ export const ROUTES = {
   lab_way: "/labs/{id}/way",
   lab_offer: "/labs/{id}/offer",
   lab_places: "/labs/{id}/places",
+  lab_sheet: "/labs/{id}/sheet",
   // a question put to other makers' models (ADR 0135)
   consults: "/consults",
   consult: "/consults/{id}",

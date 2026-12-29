@@ -500,8 +500,8 @@ The same line again goes on where a run stopped. A run stops at `--calls` and at
 
 - **The same for both.** One model, one played person (another model) with one set of facts, and 11 turns: six answers and
   five sentences said word for word (some rules, three contradictions, and one turn that overthrows a decision).
-- **The rival** is told to be a good thinking partner, and is asked for one document at the end. The lab writes none, so
-  its design is written out as text by code. Look-ups and pictures are off, because the rival has neither.
+- **The rival** is told to be a good thinking partner, and is asked for one document at the end. So is the lab, by
+  its own button; in the rounds before it had one, its design was written out as text by code. Look-ups and pictures are off, because the rival has neither.
 - **The lab talks** in the exam (`--ready 0`, the default): the person reads her last words and the question beside them,
   if there is one, and answers in one go, with a pick, words or both. `--ready 2` walks it as in the first round.
   `--chat-of first` takes the chat's walks of a kept round instead of walking them again.

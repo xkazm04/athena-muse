@@ -33,7 +33,12 @@ be general while the facts are missing. And a map of many true lines did not say
 4. **Sums are rules over figures, worked out by code at each read.** She never works one out. Her sentence names the sum
    and code fills in the number; a word for its limit that is not so sends the answer back once.
 5. **A reason is written again when what it rests on changes.** Code marks it, her next pass has to answer each.
-6. **Questions kept ready stay as a setting** (`lab_asks_ready`). At 0 she talks. It is 2 until the window shows a turn.
+6. **Her answer does not wait for the map.** One call answers; what was said goes on the map in a second one, as a step
+   that is taken back with the words. Of the first way's minute, most was spent on the changes before a word was there.
+7. **At the end there is one page,** written when the person asks for it: what was decided and why, the sums, what
+   nobody has checked, steps with a day, when to stop. The map stays the place to think, the page is what is taken away.
+8. **Few drafts of hers.** While she talks at most two after a step (`lab_drafts_step`): what she sees she says.
+9. **Questions kept ready stay as a setting** (`lab_asks_ready`). At 0 she talks. It is 2 until the window shows a turn.
 
 ## Rejected
 
@@ -44,7 +49,8 @@ be general while the facts are missing. And a map of many true lines did not say
 
 ## Consequences
 
-- A turn is one longer call. The person waits for it, as in a chat; a pick is still made at once.
+- The person waits for her answer as in a chat (13 seconds in single trials), and the map follows about half a minute
+  later. A pick is still made at once. A turn costs two calls instead of one.
 - `Lab.turn` is the round with her last words. Windows that only know `reply` show the whole turn, since it ends with
   what she wants to know.
 - The first check, on two of the four problems ([proving](../features/proving.md)): facts told 19 of 22 (7 before, the

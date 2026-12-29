@@ -15,6 +15,7 @@ CODES: dict[str, Entry] = {
     "lab.draft_gone": "There is no draft of hers there any more.",
     "lab.idea_gone": "That idea is not waiting any more.",
     "lab.part_gone": "That part of what she would change is not waiting any more.",
+    "lab.sheet_empty": "There is nothing to write a page from yet.",
     "lab.nothing_back": "There is nothing to take back.",
     # The person's own words, and what they pointed at.
     "lab.words": "Say it in at most {most} characters.",
@@ -28,6 +29,8 @@ CODES: dict[str, Entry] = {
     # What she could not prepare, and why.
     "lab.trouble.asks": "Athena could not prepare the next question.",
     "lab.trouble.drafts": "Athena could not draft ahead.",
+    "lab.trouble.map": "Athena could not put what you said on the map yet. Nothing you said is lost.",
+    "lab.trouble.sheet": "Athena could not write the page.",
     "lab.trouble.lookup": "Athena could not use what she looked up.",
     "lab.trouble.query": "Athena could not put this into a search. Say another way what to look up.",
     "lab.trouble.nothing": "Athena looked up “{query}” and found no page she could read.",

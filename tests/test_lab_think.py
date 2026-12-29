@@ -29,6 +29,7 @@ from athena.lab.store import Labs
 from lab_kit import (
     NOTHING,
     OVEN,
+    PAGE,
     SENTENCE,
     Model,
     Restless,
@@ -49,6 +50,7 @@ from lab_kit import (
     reword,
     see,
     setting,
+    text,
 )
 
 __all__ = ["model"]
@@ -687,7 +689,8 @@ def test_whatever_happens_while_she_writes_the_lab_comes_to_rest_whole(
     def step() -> None:
         nonlocal stopped
         now, was = see(daemon, space), stopped
-        do = dice.choice(["pick", "pick", "pick", "skip", "keep", "idea", "undo", "say", "stop"])
+        doings = ["pick", "pick", "pick", "skip", "keep", "idea", "undo", "say", "stop"]
+        do = dice.choice([*doings, "say", "sheet"] if talks else doings)
         if do == "stop":
             think.stop(daemon, space)
             stopped = True
@@ -695,7 +698,9 @@ def test_whatever_happens_while_she_writes_the_lab_comes_to_rest_whole(
         stopped = False  # before it is done: what happens in the middle of it may stop her again
         try:
             if do == "say":
-                think.say(daemon, space, "Something.", [], None)
+                think.say(daemon, space, "Something.", [], None, first=talks and dice.random() < 0.2)
+            elif do == "sheet":
+                think.sheet(daemon, space)
             else:
                 first, drafts = now["asks"][:1], [p["id"] for p in now["points"] if p["state"] == "draft"]
                 if do == "pick" and first:
@@ -737,6 +742,8 @@ def test_whatever_happens_while_she_writes_the_lab_comes_to_rest_whole(
         if talks:
             due = think._turn_due(daemon, session.stand(daemon, space))
             assert stopped or "trouble" in now or due is None, "a lab at rest where it was her turn"
+            waits = session.unput(kept) or kept.get("sheet_due")
+            assert stopped or "trouble" in now or not waits, "a lab at rest with words not on the map"
         else:
             assert stopped or "trouble" in now or now["asks"], "a lab at rest with no question says why"
         if not stopped and now["tools"]["pictures"]["on"]:  # each has one, or was tried and will be again
@@ -940,22 +947,31 @@ def last_words(daemon: Daemon, space: str) -> str:
     return see(daemon, space)["turn"]["reply"]
 
 
-def test_she_answers_the_first_sentence_and_puts_what_it_says_on_the_canvas(
+def test_she_answers_the_first_sentence_and_then_puts_what_it_says_on_the_canvas(
     daemon: Daemon, model: Model
 ) -> None:
     space = talking(daemon)
-    model.next["words"] = [
-        {"said": "It turns on the night.", "wants": ["Who bakes?", "What may it cost?"], "changes": OVEN,
-         "name": "Night bakery"}
-    ]  # fmt: skip
+    model.next["talk"] = [
+        {
+            "said": "It turns on the night.",
+            "wants": ["Who bakes?", "What may it cost?"],
+            "name": "Night bakery",
+        }
+    ]
+    before: list[Lab] = []
+    model.during["onto"] = lambda: before.append(see(daemon, space))
     think.think(daemon, space)
     think.think(daemon, space)
+    (early,) = before  # her answer is there to read while the map is still being drawn
+    assert early["turn"]["reply"].startswith("It turns") and early["points"] == []
+    assert "map" in [d["what"] for d in early["doing"]]
     now = see(daemon, space)
     assert (now["name"], now["asks"], len(now["points"])) == ("Night bakery", [], 2)
     assert now["turn"]["reply"] == "It turns on the night.\nWho bakes?\nWhat may it cost?"
     assert now["turn"]["wants"] == ["Who bakes?", "What may it cost?"] and now["turn"]["said"] == SENTENCE
-    assert len(model.told("words")) == 1 and model.told("asks") == []
-    assert model.told("drafts")  # and she goes on by herself
+    assert [kind for kind, _ in model.calls][:3] == ["talk", "onto", "drafts"]
+    assert model.told("asks") == model.told("words") == []
+    assert "It turns on the night." in model.told("onto")[0]
 
 
 def test_several_things_told_at_once_are_answered_and_what_she_said_is_known_to_her(
@@ -964,13 +980,108 @@ def test_several_things_told_at_once_are_answered_and_what_she_said_is_known_to_
     space = talking(daemon)
     think.think(daemon, space)
     think.say(daemon, space, "It costs 900 a month. My aunt bakes.", [], None)
-    told = model.told("words")[1]
+    told = model.told("talk")[1]
     assert "WHAT YOU SAID LAST" in told and "What does it cost?" in told
     assert last_words(daemon, space) == "I see." and "wants" not in see(daemon, space)["turn"]
     think.say(daemon, space, "And now?", [], None)
-    told = model.told("words")[2]
+    told = model.told("onto")[2]
     nowhere = told.partition("TOLD, AND NOT ON THE CANVAS")[2]
     assert "It costs 900 a month." in nowhere and "My aunt" not in nowhere.partition("\n\n")[0]
+
+
+def test_what_they_said_goes_on_the_map_in_a_step_that_undo_takes_back_with_the_words(
+    daemon: Daemon, model: Model
+) -> None:
+    space = talking(daemon)
+    think.think(daemon, space)
+    before = text(daemon, space)
+    model.next["onto"] = [{"changes": [point("p_salt", "Salted")]}]
+    think.say(daemon, space, "With salt.", [], None)
+    assert "p_salt" in {p["id"] for p in see(daemon, space)["points"]}
+    assert [r["source"] for r in session.rounds(daemon, space)][:2] == ["put", "words"]
+    session.undo(daemon, space)
+    assert text(daemon, space) == before and not Labs(daemon.store).get(space)["unput"]
+
+
+def test_words_said_while_the_map_is_drawn_are_answered_and_put_there_too(
+    daemon: Daemon, model: Model
+) -> None:
+    space = talking(daemon)
+    think.think(daemon, space)
+    n = len(model.told("onto"))
+    model.during["onto"] = lambda: think.say(daemon, space, "And rye.", [], None)
+    model.next["onto"] = [
+        {"changes": [point("p_salt", "Salted")]},
+        {"changes": [point("p_rye", "Rye")]},
+    ]
+    think.say(daemon, space, "With salt.", [], None)
+    assert {"p_salt", "p_rye"} <= {p["id"] for p in see(daemon, space)["points"]}
+    told = model.told("onto")[n:]
+    assert len(told) == 2 and 'THE PERSON SAYS: "And rye."' in told[1]
+    assert not Labs(daemon.store).get(space)["unput"] and see(daemon, space)["doing"] == []
+
+
+def test_what_could_not_be_put_on_the_map_is_kept_said_and_tried_again(daemon: Daemon, model: Model) -> None:
+    space = talking(daemon)
+    think.think(daemon, space)
+    model.next["onto"] = [EngineError("It broke.")]
+    think.say(daemon, space, "With salt.", [], None)
+    now = see(daemon, space)
+    assert last_words(daemon, space) == "I see." and "trouble" in now
+    model.next["onto"] = [{"changes": [point("p_salt", "Salted")]}]
+    think.think(daemon, space)
+    assert "p_salt" in {p["id"] for p in see(daemon, space)["points"]}
+    assert "trouble" not in see(daemon, space)
+
+
+def test_words_with_nothing_for_the_map_cost_no_second_call(daemon: Daemon, model: Model) -> None:
+    space = talking(daemon)
+    think.think(daemon, space)
+    n = len(model.told("onto"))
+    model.next["talk"] = [{"said": "Because of the night.", "nothing": True}]
+    think.say(daemon, space, "Why is that?", [], None)
+    assert len(model.told("onto")) == n and last_words(daemon, space) == "Because of the night."
+
+
+def test_asked_first_what_they_said_waits_as_an_offer(daemon: Daemon, model: Model) -> None:
+    space = talking(daemon)
+    think.think(daemon, space)
+    model.next["onto"] = [{"changes": [point("p_salt", "Salted")]}]
+    think.say(daemon, space, "With salt.", [], None, first=True)
+    now = see(daemon, space)
+    assert "p_salt" not in {p["id"] for p in now["points"]} and now["offer"]["parts"]
+
+
+def test_ideas_they_ask_for_come_with_the_map(daemon: Daemon, model: Model) -> None:
+    space = talking(daemon)
+    think.think(daemon, space)
+    ideas = [
+        {"name": f"Idea {n}", "text": "Else.", "changes": [point(f"p_i{n}", f"Idea {n}")]} for n in range(2)
+    ]
+    model.next["talk"] = [{"said": "They are coming.", "ideas": 2, "nothing": True}]
+    model.next["onto"] = [{"changes": [], "ideas": ideas}]
+    think.say(daemon, space, "Give me two ideas.", [], None)
+    assert "They asked for 2 ideas." in model.told("onto")[-1]
+    assert [i["name"] for i in see(daemon, space)["ideas"]] == ["Idea 0", "Idea 1"]
+
+
+def test_she_adds_no_more_drafts_after_a_step_than_the_setting_says(daemon: Daemon, model: Model) -> None:
+    space = talking(daemon)
+    setting(daemon, "lab_drafts_step", 1)
+    model.next["drafts"] = [
+        {
+            "changes": [
+                point("p_one", "One"),
+                area("a_more", "More"),
+                point("p_two", "Two", "a_more"),
+                {"do": "link", "point": "p_two", "on": "p_one", "why": "It needs it."},
+            ]
+        }
+    ]
+    think.think(daemon, space)
+    now = see(daemon, space)
+    assert {p["id"] for p in now["points"]} == {"p_bread", "p_rolls", "p_one"}
+    assert "a_more" not in alive_in(now) and "at most 1 drafts" in model.told("drafts")[0]
 
 
 def test_a_ripe_fork_becomes_a_question_and_a_pick_is_followed_by_a_turn(
@@ -978,31 +1089,33 @@ def test_a_ripe_fork_becomes_a_question_and_a_pick_is_followed_by_a_turn(
 ) -> None:
     space = talking(daemon)
     think.think(daemon, space)
-    model.next["words"] = [
-        {"said": "Now it can be decided.", "fork": "day or night", "changes": []},
-        {"said": "Then the night it is.", "wants": ["From when?"], "changes": [point("p_x", "Not made")]},
+    model.next["talk"] = [
+        {"said": "Now it can be decided.", "fork": "day or night", "nothing": True},
+        {"said": "Then the night it is.", "wants": ["From when?"]},
     ]
     think.say(daemon, space, "I am ready.", [], None)
     assert '"day or night"' in model.told("asks")[0] and "ripe to decide" in model.told("asks")[0]
     (one,) = see(daemon, space)["asks"]
     assert "asked_for" not in one
+    puts = len(model.told("onto"))
     pick(daemon, space)
     now = see(daemon, space)
     assert now["asks"] == [] and now["turn"]["reply"] == "Then the night it is.\nFrom when?"
-    assert "p_x" not in {p["id"] for p in now["points"]} and now["turn"]["source"] == "draft"
+    assert len(model.told("onto")) == puts and now["turn"]["source"] == "draft"  # the pick moved the map
     think.think(daemon, space)
-    assert len(model.told("words")) == 3  # one turn after one step
+    assert len(model.told("talk")) == 3  # one turn after one step
 
 
 def test_an_option_picked_and_words_beside_it_are_one_go(daemon: Daemon, model: Model) -> None:
     space = talking(daemon)
     think.think(daemon, space)
     (salt,) = bring(daemon, space, ask("Salt?", option("yes", reword("p_bread", "Salted.")), option("no")))
+    model.next["onto"] = [{"changes": [point("p_cost", "It costs 900")]}]
     think.say(daemon, space, "And it costs 900.", [], salt, "yes")
     now = see(daemon, space)
     assert now["asks"] == [] and "Salted." in {p["text"] for p in now["points"]}
-    sources = [r["source"] for r in session.rounds(daemon, space)][:2]
-    assert sources == ["words", "answer"] and "they chose" in model.told("words")[-1]
+    sources = [r["source"] for r in session.rounds(daemon, space)][:3]
+    assert sources == ["put", "words", "answer"] and "they chose" in model.told("talk")[-1]
     with pytest.raises(ApiError):
         think.say(daemon, space, "Again.", [], salt, "yes")
     assert see(daemon, space)["doing"] == []
@@ -1016,30 +1129,111 @@ def test_her_last_words_are_those_before_when_a_step_is_taken_back(daemon: Daemo
     assert last_words(daemon, space) == "I see."
     session.undo(daemon, space)
     think.after(daemon, space, undone=True)
-    assert last_words(daemon, space) == first and len(model.told("words")) == 2
+    assert last_words(daemon, space) == first and len(model.told("talk")) == 2
 
 
 def test_a_turn_overtaken_by_their_words_is_not_said(daemon: Daemon, model: Model) -> None:
     space = talking(daemon)
     think.think(daemon, space)
     (salt,) = bring(daemon, space, ask("Salt?", option("yes", reword("p_bread", "Salted.")), option("no")))
-    model.next["words"] = [{"said": "Late.", "changes": []}, {"said": "Heard.", "changes": []}]
+    model.next["talk"] = [{"said": "Late."}, {"said": "Heard."}]
     session.answer(daemon, space, salt, "yes")
-    model.during["words"] = lambda: session.hand(daemon, space, [reword("p_rolls", "At noon.")])
+    model.during["talk"] = lambda: session.hand(daemon, space, [reword("p_rolls", "At noon.")])
     think.after(daemon, space)
     assert last_words(daemon, space) != "Late."
 
 
-def test_a_sum_is_said_with_its_number_and_a_wrong_word_for_it_goes_back_once(
+def test_a_sum_is_worked_out_as_she_says_it_and_a_wrong_word_for_it_goes_back_once(
     daemon: Daemon, model: Model
 ) -> None:
     space = talking(daemon)
     think.think(daemon, space)
-    total = {**point("p_all", "All of it"), "sum": {"rule": "40000 + 8200", "most": "45000", "unit": "EUR"}}
-    model.next["words"] = [
-        {"said": "You have {p_all.left} left.", "changes": [total]},
-        {"said": "It is {p_all}, {p_all.over} too much.", "wants": ["Is {p_all} so?"], "changes": [total]},
+    model.next["talk"] = [
+        {"said": "You have {=45000 - 48200} left."},
+        {"said": "It is {=40000 + 8200}, {=48200 - 45000} too much.", "wants": ["Is {=6 * 7} so?"]},
     ]
     think.say(daemon, space, "I have 45,000.", [], None)
-    assert last_words(daemon, space) == "It is 48,200, 3,200 too much.\nIs 48,200 so?"
-    assert "it is {p_all.over}" in model.told("words")[-1]
+    assert last_words(daemon, space) == "It is 48,200, 3,200 too much.\nIs 42 so?"
+    assert "say it the other way round" in model.told("talk")[-1]
+
+
+# --- the design on one page ------------------------------------------------------------------------------
+
+
+def test_the_page_is_written_when_they_ask_and_says_when_the_design_has_moved_on(
+    daemon: Daemon, model: Model
+) -> None:
+    space = talking(daemon)
+    with pytest.raises(ApiError):
+        think.sheet(daemon, space)
+    think.think(daemon, space)
+    assert "sheet" not in see(daemon, space) and model.told("sheet") == []
+    think.sheet(daemon, space)
+    now = see(daemon, space)
+    assert now["sheet"]["first"] == "You bake at night." and now["sheet"]["behind"] is False
+    assert "of" not in now["sheet"] and SENTENCE in model.told("sheet")[0]
+    session.hand(daemon, space, [reword("p_rolls", "At noon.")])
+    assert see(daemon, space)["sheet"]["behind"] is True
+    session.undo(daemon, space)
+    assert see(daemon, space)["sheet"]["behind"] is False
+
+
+def test_the_page_waits_for_what_was_said_to_be_on_the_map(daemon: Daemon, model: Model) -> None:
+    space = talking(daemon)
+    think.think(daemon, space)
+    model.during["onto"] = lambda: think.sheet(daemon, space)
+    model.next["onto"] = [{"changes": [point("p_salt", "Salted")]}]
+    think.say(daemon, space, "With salt.", [], None)
+    (told,) = model.told("sheet")
+    assert "Salted, decided." in told and see(daemon, space)["sheet"]["behind"] is False
+
+
+def test_the_page_waits_for_her_drafts_also_when_they_fail(daemon: Daemon, model: Model) -> None:
+    space = talking(daemon)
+    think.think(daemon, space)
+    model.during["drafts"] = lambda: think.sheet(daemon, space)
+    mended = {**reword("p_bread", "Bread at eleven."), "follows": "p_rolls"}
+    model.next["drafts"] = [{"changes": [mended]}]
+    session.hand(daemon, space, [reword("p_rolls", "At noon.")])
+    think.after(daemon, space)
+    assert "Bread at eleven." in model.told("sheet")[0] and see(daemon, space)["sheet"]["behind"] is False
+    model.during["drafts"] = lambda: think.sheet(daemon, space)
+    model.next["drafts"] = [EngineError("It broke.")]
+    session.hand(daemon, space, [reword("p_rolls", "At one.")])
+    think.after(daemon, space)
+    assert len(model.told("sheet")) == 2
+
+
+def test_a_page_under_way_begins_again_when_they_speak(daemon: Daemon, model: Model) -> None:
+    space = talking(daemon)
+    think.think(daemon, space)
+    model.during["sheet"] = lambda: think.say(daemon, space, "With salt.", [], None)
+    model.next["sheet"] = [{**PAGE, "first": "Too early."}]
+    model.next["onto"] = [{"changes": [point("p_salt", "Salted")]}]
+    think.sheet(daemon, space)
+    now = see(daemon, space)
+    assert now["sheet"]["first"] == "You bake at night." and now["sheet"]["behind"] is False
+    assert "Salted, decided." in model.told("sheet")[1]
+
+
+def test_a_page_with_a_number_from_nowhere_or_no_steps_goes_back_once(daemon: Daemon, model: Model) -> None:
+    space = talking(daemon)
+    think.think(daemon, space)
+    wrong = {"first": "It costs 7,300.", "parts": [p for p in PAGE["parts"] if p["kind"] != "steps"]}
+    model.next["sheet"] = [wrong]
+    think.sheet(daemon, space)
+    again = model.told("sheet")[-1]
+    assert "It costs 7,300." in again and "steps" in again
+    assert see(daemon, space)["sheet"]["first"] == "You bake at night."
+
+
+def test_a_page_that_could_not_be_written_says_so_and_is_not_tried_by_itself(
+    daemon: Daemon, model: Model
+) -> None:
+    space = talking(daemon)
+    think.think(daemon, space)
+    model.next["sheet"] = [EngineError("It broke.")]
+    think.sheet(daemon, space)
+    assert "trouble" in see(daemon, space) and "sheet" not in see(daemon, space)
+    think.think(daemon, space)
+    assert len(model.told("sheet")) == 1

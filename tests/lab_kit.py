@@ -99,12 +99,24 @@ KINDS = {
     prompts.ASKS_HEADING: "asks",
     prompts.DRAFTS_HEADING: "drafts",
     prompts.WORDS_HEADING: "words",
+    prompts.TALK_HEADING: "talk",
+    prompts.ONTO_HEADING: "onto",
+    prompts.SHEET_HEADING: "sheet",
     prompts.PAGES_HEADING: "pages",
     prompts.SCENES_HEADING: "scenes",
 }
 
 
 NOTHING = {"changes": [], "ideas": []}
+
+
+PAGE = {
+    "first": "You bake at night.",
+    "parts": [
+        {"kind": kind, "name": kind, "lines": [f"A line about {kind}."]}
+        for kind in ("decided", "sums", "checks", "steps", "wrong")
+    ],
+}
 
 
 class Model:
@@ -146,8 +158,12 @@ class Model:
             return {"draw": {}}
         if kind == "drafts":  # every reason it is asked about still holds
             return {**NOTHING, "holds": re.findall(r"^(p_\S+>p_\S+|c_\d+(?=: .* AGAINST )): ", told, re.M)}
+        if kind == "sheet":
+            return PAGE
+        if kind == "onto":
+            return {"changes": OVEN if "This is the beginning" in told else []}
         if "This is the beginning" in told:
-            return {"said": "A bakery at night.", "wants": ["What does it cost?"], "changes": OVEN}
+            return {"said": "A bakery at night.", "wants": ["What does it cost?"]}
         return {"said": "I see.", "changes": []}
 
     def probe(self) -> Any:
@@ -283,6 +299,13 @@ class Restless(Model):
             more["fork"] = f"one or the other {self.n}"
         more["wants"] = [f"What is {self.n}?", 7, ""][: self.dice.randrange(4)]
         said = self.dice.choice(["Done.", f"It is {{p_x{self.dice.randrange(1, self.n + 2)}.left}}."])
+        if kind == "sheet":
+            return PAGE
+        if kind == "onto":
+            return {"changes": some, "ideas": ideas}
+        if kind == "talk":
+            more |= {"ideas": self.dice.randrange(3), "nothing": self.dice.random() < 0.3}
+            return {"said": f"{said} Or {{=2 * {self.n}}}.", **more}
         return {"said": said, "changes": some[: self.dice.randrange(5)], **more}
 
     def search(self, *_: Any, **__: Any) -> list[Any]:

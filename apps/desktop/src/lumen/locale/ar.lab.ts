@@ -54,6 +54,8 @@ export const lab = {
   "lab.doing.drafts": "تكتب Athena مسودات للنقاط",
   "lab.doing.drafts.about": "تكتب Athena مسودة {about}",
   "lab.doing.words": "تقرأ Athena ما قلته",
+  "lab.doing.map": "تضع Athena ما قلته على الخريطة",
+  "lab.doing.sheet": "تكتب Athena الصفحة",
   "lab.doing.lookup": "تبحث Athena عن أمر ما",
   "lab.doing.lookup.about": "تبحث Athena عن {about}",
   "lab.doing.picture": "ترسم Athena صورة",

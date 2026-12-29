@@ -270,6 +270,15 @@ CATALOGUE: tuple[Param, ...] = (
         "drafts",
     ),
     Param(
+        "lab_drafts_step",
+        "While she talks: drafts she adds after one step of yours, at most",
+        "number",
+        2.0,
+        0,
+        8,
+        "drafts",
+    ),
+    Param(
         "lab_asks_ready",
         "Questions a design keeps ready behind the one you read; 0: she talks, and asks when it is ripe",
         "number",

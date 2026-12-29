@@ -40,12 +40,19 @@ LabAskKind = Literal["choice", "clash", "order", "look", "tool"]
 #: What a round came from. `page`: found on the web, so it lands as drafts only; `hand`: changed by the person
 #: themselves where it stands, without a model; `again`: what was just taken back stands again; `offer`: the
 #: person took or left parts of what she would change.
-LabSourceOf = Literal["answer", "words", "hand", "draft", "idea", "keep", "undo", "again", "page", "offer"]
+#: `put`: what they said, put on the map after she answered it; it is taken back with those words.
+LabSourceOf = Literal[
+    "answer", "words", "put", "hand", "draft", "idea", "keep", "undo", "again", "page", "offer"
+]
 #: One decision to read, a branch with what hangs on it, or all of it from afar.
 LabNear = Literal["near", "area", "whole"]
 #: `shaken`: kept, and it rested on something that was taken out.
 LabWhat = Literal["new", "changed", "kept", "out", "clash", "shaken"]
-LabDoingWhat = Literal["asks", "drafts", "words", "lookup", "picture"]
+#: `map`: she puts on the map what they said; `sheet`: she writes the design on one page.
+LabDoingWhat = Literal["asks", "drafts", "words", "map", "sheet", "lookup", "picture"]
+#: What a part of the page holds: what holds now and why, the sums that decide, what nobody has looked at yet,
+#: what comes next with its day, what would show that this way is wrong, what is not decided, anything else.
+LabSheetKind = Literal["decided", "sums", "checks", "steps", "wrong", "open", "more"]
 LabToolName = Literal["pictures", "search"]
 
 
@@ -442,6 +449,21 @@ class LabTrouble(TypedDict):
     reason_code: NotRequired[Phrase]
 
 
+class LabSheetPart(TypedDict):
+    kind: LabSheetKind
+    name: str  # its heading, in the person's language
+    lines: list[str]
+
+
+class LabSheet(TypedDict):
+    """The design on one page, to act on: written when the person asks for it, and kept as it was written."""
+
+    at: str  # ISO 8601 UTC
+    first: str  # what it all comes to, in a few sentences
+    parts: list[LabSheetPart]
+    behind: bool  # the design has changed since
+
+
 class LabHeld(TypedDict):
     """Why she prepares nothing for now although nothing failed: a plan or a budget is running low. Answers
     and the person's own words still work; she goes on by herself after the next round once there is room."""
@@ -475,6 +497,7 @@ class Lab(TypedDict):
     held: NotRequired[LabHeld]
     way: NotRequired[ChangeWay]  # left out: `do`
     offer: NotRequired[LabOffer]
+    sheet: NotRequired[LabSheet]
 
 
 class LabSummary(TypedDict):
