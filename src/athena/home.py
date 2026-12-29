@@ -43,6 +43,8 @@ from athena.contracts import (
     RecordItem,
 )
 from athena.errors import ApiError
+from athena.makings import view as making
+from athena.makings.store import Makings
 from athena.needs import lifecycle
 from athena.needs import turn as need_turn
 from athena.needs.turn import Panel
@@ -197,6 +199,7 @@ def _waits(look: _Look) -> list[HomeWait]:
     out += readable("a build-up", BuildUps(look.daemon.store).ready(), lambda kept: _paper(look, kept))
     out += readable("a receipt", look.stand.unknown, _unknown)
     out += readable("a need's questions", need_turn.panels(look.daemon.store), lambda p: _ask(look, p))
+    out += readable("a making", Makings(look.daemon.store).standing(), lambda row: _making(look, row))
     out += readable("a late record", look.stand.records, lambda record: _overdue(look, record))
     out += [_called(line) for line in look.stand.lines]
     out += _routines(look)
@@ -307,6 +310,16 @@ def _ask(look: _Look, panel: Panel) -> HomeWait | None:
     ]
     if look.spaces[panel.space_id].need:  # only a need's turn reads the options picked (needs/turn.py)
         wait["ask"] = asks[0]["id"]
+    return wait
+
+
+def _making(look: _Look, row: dict[str, Any]) -> HomeWait | None:
+    """An Athena being made that waits on the person: her question there, answered on its own page."""
+    asked = making.waiting(look.daemon, row["space_id"], json.loads(row["body"]))
+    if asked is None:
+        return None
+    wait = _wait("ask", row["space_id"], row["space_id"], asked.text, row["updated"])
+    wait["title_code"] = asked.code
     return wait
 
 

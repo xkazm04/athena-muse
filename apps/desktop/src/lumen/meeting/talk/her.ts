@@ -4,9 +4,10 @@
 // page, and she brings it up again at the end.
 
 import type { EngineId, LookBody, Tone, VoiceDirection, VoiceStatus, WritingTone } from "../../../lib/contract";
+import { nameOf } from "../../athenas/known";
 import { comma, wholeUsdOf } from "../../locale/format";
 import { t, type MessageKey } from "../../locale/t";
-import { FORMS, isForm, DEFAULT_FORM } from "../forms";
+import { isForm, DEFAULT_FORM } from "../forms";
 import type { ShortStep, StepId } from "../kept";
 import { LIGHT_OF, lightAt, PALETTE_OF } from "../lights";
 import type { AthenaForm, LabelId, Light, VoiceId } from "../types";
@@ -207,7 +208,7 @@ export function createHer(m: Meet): Her {
       case "light":
         return picks.light ? { value: picks.light === "sun" ? t("meet.light.clock") : t(`meet.light.${picks.light}` as MessageKey) } : null;
       case "form":
-        return picks.form ? { value: t(FORMS[picks.form].name) } : null;
+        return picks.form ? { value: nameOf(picks.form) } : null;
       case "manner":
       case "candour": {
         const value = toneWords();

@@ -5,15 +5,17 @@
 // the next run agree; each is painted at once, and a refusal shows beside its control while the stored choice
 // shows again. `#avatar` asks for the first three with her on the stage (lumen/avatar).
 
-import { type CSSProperties, useState } from "react";
+import type { CSSProperties } from "react";
 import * as api from "../../lib/api";
-import type { Effects, Look, MotionChoice, ThemeChoice, TypeScale } from "../../lib/contract";
+import type { AthenaForm, Effects, Look, MotionChoice, ThemeChoice, TypeScale } from "../../lib/contract";
 import { useMain } from "../../main/store";
 import { EFFECTS_CHOICES, MOTION_CHOICES, THEME_CHOICES, TYPE_SCALES, applyLook, motionStilled } from "../../ui/look";
+import { readShelf, useEveryone, useStand } from "../athenas/known";
+import { WhyNot } from "../athenas/WhyNot";
 import { t, type Locale, type MessageKey } from "../locale/t";
 import { Hues } from "../avatar/Hues";
 import { useByClock, useKept } from "../avatar/now";
-import { ALL_FORMS, FORMS } from "../meeting/forms";
+import { useMakeSeat } from "../making/seat";
 import { LIGHT_OF } from "../meeting/lights";
 import { Seats } from "../meeting/Seats";
 import { fitting } from "../meeting/seats/row";
@@ -106,7 +108,9 @@ function LookDetail() {
   const loadSettings = useMain((s) => s.loadSettings);
   const prefs = useKept();
   const byClock = useByClock();
-  const [forms] = useState(() => ALL_FORMS.map((id) => ({ id, name: t(FORMS[id].name) })));
+  const forms = useEveryone();
+  const more = useMakeSeat();
+  const { who, why } = useStand(prefs.form);
   const writes = useWrites();
   if (!view) return null;
   /** By their clock, or one palette by hand, which then holds. */
@@ -136,6 +140,11 @@ function LookDetail() {
     { value: "clock" as const, label: t("settings.look.palette.clock"), hint: t("settings.look.palette.clock.hint"), mark: <Swatch palette={prefs.palette} /> },
   ];
   const { form } = prefs;
+  const tryForm = (id: AthenaForm) => {
+    // a touch on the one who is missed asks for her again
+    if (id === form) return why ? void readShelf() : undefined;
+    if (writes.busy !== "form") void writes.run("form", () => choosePref("form", id));
+  };
   const languages: Choice<Locale>[] = (Object.keys(LANGUAGE) as Locale[]).map((l) => ({
     value: l,
     label: LANGUAGE[l].native,
@@ -150,18 +159,20 @@ function LookDetail() {
         <Refused reason={writes.refused.palette} what={t("settings.look.palette")} />
       </Section>
       <Section title={t("settings.look.form")} hint={t("settings.look.form.hint")}>
+        <WhyNot form={form} />
         {/* the row of the first meeting: the one who is with you has left her seat */}
-        <div className="lm-st-forms" style={{ "--lm-st-forms": fitting(forms.length) } as CSSProperties}>
+        <div className="lm-st-forms" style={{ "--lm-st-forms": fitting(forms.length + more.length) } as CSSProperties}>
           <Seats
             forms={forms}
             light={LIGHT_OF[prefs.palette]}
-            chosen={form}
+            chosen={who}
             tried={null}
             calm={motionStilled()}
             label={t("settings.look.form")}
             use={t("settings.look.form.now")}
+            more={more}
             onNear={() => undefined}
-            onTry={(id) => id !== form && writes.busy !== "form" && void writes.run("form", () => choosePref("form", id))}
+            onTry={tryForm}
             onHang={() => undefined}
           />
         </div>

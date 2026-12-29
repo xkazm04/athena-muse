@@ -130,4 +130,49 @@ describe("the row as it hangs", () => {
     expect(asked).toHaveLength(COUNT);
     row.dispose();
   });
+
+  it("has room for thirty and what comes after them: everybody hangs in it, and the hand finds each one", async () => {
+    fakeFilms();
+    const { row, told } = hangUp();
+    const own = Array.from({ length: 19 }, (_, i) => `x-${String(i).padStart(12, "0")}`);
+    const forms = [...ALL_FORMS, ...own, "more:shelf", "more:make"];
+    const at = { ...ASLEEP, forms, more: 2 };
+    row.set(at);
+    await vi.advanceTimersByTimeAsync(4000);
+    // those out of a package have no files here: only their pictures are missing, and not their seats
+    const root = document.body.lastElementChild as HTMLElement;
+    expect(root.hasAttribute("data-crowd")).toBe(true);
+    const found = new Set<string>();
+    for (let x = 0; x <= 1280; x += 4) {
+      const who = row.under(x, 60);
+      if (who) found.add(who);
+    }
+    expect([...found]).toEqual(forms);
+    // whoever the hand is on stays under it while she grows, and her neighbours make room
+    for (const x of [44, 500, 900]) {
+      const who = row.under(x, 60)!;
+      row.set({ ...at, near: forms.indexOf(who), byHand: true });
+      await vi.advanceTimersByTimeAsync(2500);
+      expect(row.under(x, 60)).toBe(who);
+    }
+    expect(told.hung.every((s) => s.x > 0 && s.x < 1280)).toBe(true);
+    row.set(at);
+    await vi.advanceTimersByTimeAsync(7000);
+    expect(vi.getTimerCount()).toBe(0);
+    row.dispose();
+  });
+
+  it("lets go of the crowd when the eleven are alone again", async () => {
+    fakeFilms();
+    const { row } = hangUp();
+    const root = document.body.lastElementChild as HTMLElement;
+    row.set({ ...ASLEEP, forms: [...ALL_FORMS, ...Array.from({ length: 12 }, (_, i) => `x-${String(i).padStart(12, "0")}`)] });
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(root.hasAttribute("data-crowd")).toBe(true);
+    row.set(ASLEEP);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(root.hasAttribute("data-crowd")).toBe(false);
+    expect(row.under(640, 60)).toBeUndefined();
+    row.dispose();
+  });
 });

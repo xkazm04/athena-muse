@@ -59,7 +59,7 @@ const SETUP_FIRST = "engine";
 const AT_HOME = { middle: <Distance />, before: <Ways />, after: <Company /> };
 
 /** The views Lumen draws as a place rather than a project's phase, the setup or a build-up (ADR 0099). */
-type PlaceRoute = Extract<Route, { view: "home" | "projects" | "many" | "project" | "core" | "memory" | "athena" | "lab" | "avatar" }>;
+type PlaceRoute = Extract<Route, { view: "home" | "projects" | "many" | "project" | "core" | "memory" | "athena" | "lab" | "avatar" | "making" }>;
 
 /** The place a route opens, or null when it is not a place (ADR 0099): core and a project's memory are one
  *  place. */
@@ -71,6 +71,7 @@ export function placeOf(route: Route): PlaceKey | null {
     case "project":
     case "lab":
     case "avatar":
+    case "making":
       return route.view;
     case "core":
     case "memory":
@@ -104,6 +105,8 @@ function placeStep(route: PlaceRoute): string | null {
       return route.page ?? null;
     case "avatar":
       return route.step;
+    case "making":
+      return route.like;
     default:
       return null;
   }
@@ -173,17 +176,20 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
     was.current = here;
   }, [here]);
   const once = project?.life === "once";
-  // A design in Think lab stands whole on a stage of its own, whatever phase the address names (ADR 0101).
-  const design = route.view === "lumen" && !!project?.lab;
+  // A design in Think lab and an Athena being made stand whole on a stage of their own, whatever phase the address
+  // names (ADR 0101, ADR 0192).
+  const own: StageKey | null = route.view !== "lumen" ? null : project?.lab ? "lab" : project?.making ? "making" : null;
+  // An Athena is made in the person's own light, as her page has it, and wears no project's.
+  const tinted = own === "making" ? null : project;
   // These pages show her words themselves, in a panel of their own: the shell keeps no second copy of them.
-  const ownWords = once || design;
+  const ownWords = once || !!own;
   const unknown = !!id && spacesLoad === "ready" && !project;
   useEffect(() => {
     if (unknown && useNeeds.getState().load === "idle") void loadNeeds();
   }, [unknown]);
   const phase: Phase | null =
-    setup || inSettings || twins || place || design ? null : building ? "build" : once ? "use" : route.view === "lumen" && route.phase ? route.phase : project ? defaultPhase(project) : null;
-  const stage: StageKey = place ?? (design ? "lab" : setup ? "setup" : inSettings ? "settings" : twins ? "twins" : (phase ?? "use"));
+    setup || inSettings || twins || place || own ? null : building ? "build" : once ? "use" : route.view === "lumen" && route.phase ? route.phase : project ? defaultPhase(project) : null;
+  const stage: StageKey = place ?? own ?? (setup ? "setup" : inSettings ? "settings" : twins ? "twins" : (phase ?? "use"));
   const owner = useStageOwner(stage);
   const step = route.view === "setup" ? (route.step ?? SETUP_FIRST) : route.view === "settings" ? route.item : isPlaceRoute(route) ? placeStep(route) : null;
 
@@ -210,7 +216,7 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
   const stageId = `${stage}:${project?.id ?? ""}:${place && place !== "book" && place !== "avatar" ? (step ?? "") : ""}`;
   const frameRef = useRef<HTMLDivElement>(null);
   // a colour they are only looking at, the whole window wears; a project's pages wear the project's
-  useTried(frameRef, prefs, !project);
+  useTried(frameRef, prefs, !tinted);
   const clearedFor = useRef<string | null>(null);
   useLayoutEffect(() => {
     if (clearedFor.current !== stageId) {
@@ -340,7 +346,7 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
   // a talk that begins a project has the window for itself (interview/here.ts)
   const talking = useTalking((s) => s.on > 0) && stage === "build";
   const paged = usePaged((s) => s.on > 0) && stage === "use";
-  const whole = (design || paged || !!owner?.whole || !!home || talking) && showStage;
+  const whole = (!!own || paged || !!owner?.whole || !!home || talking) && showStage;
 
   return (
     <LumenContext.Provider value={frame}>
@@ -348,7 +354,7 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
         ref={frameRef}
         className="lm-frame"
         data-lumen=""
-        {...(project ? { "data-palette": palette } : wears)}
+        {...(tinted ? { "data-palette": palette } : wears)}
         data-reply={reply}
         data-stage={stage}
         data-home={home}
@@ -357,9 +363,9 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
         // tints each project; the setup, Settings, the twins and the other places wear the person's own colour
         // and the light of her form instead (ADR 0127).
         // A need's or a project's character is worn there too, on six axes and its own hue (ADR NEXT-a).
-        data-tint={project ? "" : undefined}
+        data-tint={tinted ? "" : undefined}
         {...wornBy(project?.character)}
-        style={project ? ({ ...LAYOUT_VARS, "--lm-hue": project.character?.hue ?? project.hue } as CSSProperties) : { ...LAYOUT_VARS, ...wears.style }}
+        style={tinted ? ({ ...LAYOUT_VARS, "--lm-hue": tinted.character?.hue ?? tinted.hue } as CSSProperties) : { ...LAYOUT_VARS, ...wears.style }}
         data-pointing={pointing ? "" : undefined}
         data-blueprint={blueprint ? "" : undefined}
         onClickCapture={onClickCapture}
@@ -427,7 +433,7 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
         {/* where her words are the page's own the dock's corner keeps no second copy of them (UI night: her
             words twice) */}
         {/* on her own page the window is hers from edge to edge: what hangs from her line stands where the dock is */}
-        {stage === "avatar" || talking ? null : <Dock key={`dock:${locale}`} ref={askRef} project={project} reply={ownWords && reply === "corner" ? "float" : reply} her={setup ? undefined : home ? "home" : "corner"} />}
+        {stage === "avatar" || talking ? null : <Dock key={`dock:${locale}`} ref={askRef} project={project} reply={ownWords && reply === "corner" ? "float" : reply} her={setup || stage === "making" ? undefined : home ? "home" : "corner"} />}
         <Files key={`files:${locale}`} project={project} />
         <Sheet key={`sheet:${locale}`} project={project} />
         <ClosingAsk key={`closing:${locale}`} />

@@ -3,12 +3,13 @@
 // The numbers go on without a graphics card, so the labels, the twin and the words keep their places when nothing
 // can be drawn: then only she is missing.
 
+import { placeFor } from "../../athenas/known";
 import type { Anchor, Box, Light, Point, SleepPose, Stage, StageGoals, StageKey, VoiceNow } from "../types";
 import { EYES, ovalOf, toPage, toWorld, unitOf, type View, viewOf } from "./camera";
 import { Gaze } from "./gaze";
 import { isMove, NUMBERS } from "./numbers";
 import { Parts } from "./parts";
-import { asleep, EYE_LINE, onHer, PLACE_OF } from "./places";
+import { asleep, EYE_LINE, onHer } from "./places";
 import { Speech } from "./speech";
 import { ease, Springs } from "./springs";
 import { Theatre } from "./theatre";
@@ -117,12 +118,12 @@ export function createStage(canvas: HTMLCanvasElement, how: StageHow): DrawnStag
     },
     fetch: (form, light) => theatre.fetch(form, light),
     have: (form, light) => theatre.have(form, light),
-    wear: (form) => theatre.cast.wear(form, { show: numbers.now("show"), calm }),
+    wear: (form) => theatre.wear(form, numbers.now("show")),
     keep: (...forms) => theatre.cast.keep(forms),
     sleep(): SleepPose {
       const form = theatre.cast.form;
       if (!form) return {};
-      const pose = asleep(PLACE_OF[form]);
+      const pose = asleep(placeFor(form));
       const { dx = 0, dy } = pose;
       if (dy === undefined) return { ...pose, eyeX: 0.5 };
       // for a line in the middle of the window
@@ -176,7 +177,7 @@ export function createStage(canvas: HTMLCanvasElement, how: StageHow): DrawnStag
       const v = view();
       const { form, person } = theatre.cast;
       if (!form || !person) return toPage(v, numbers.now("hx") + x, y);
-      return onHer(PLACE_OF[form], theatre.lying(form, v, numbers.now("hx"), gaze.breath), x, y);
+      return onHer(placeFor(form), theatre.lying(form, v, numbers.now("hx"), gaze.breath), x, y);
     },
     on(u, v): Point {
       const high = numbers.now("rh") * height;

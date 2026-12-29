@@ -11,9 +11,10 @@ import * as api from "../../lib/api";
 import { useMain } from "../../main/store";
 import { toHash } from "../../main/route";
 import { motionStilled } from "../../ui/look";
+import { lineOf, nameOf, readShelf, useStand } from "../athenas/known";
+import { WhyNot } from "../athenas/WhyNot";
 import { useHer } from "../her/store";
 import { t, type MessageKey } from "../locale/t";
-import { FORMS } from "../meeting/forms";
 import { LIGHT_OF, lightAt, PALETTE_OF } from "../meeting/lights";
 import { Words } from "../meeting/page/Words";
 import { useView } from "../meeting/page/part";
@@ -67,6 +68,8 @@ export function AvatarPlace({ step: address }: StageProps) {
   const kept = useKept();
   const byClock = useByClock();
   const { form, accent } = kept;
+  /** The one who stands there: `form`, unless she cannot be had right now. */
+  const { who, why, waits } = useStand(form);
   const light = LIGHT_OF[kept.palette];
   const root = useRef<HTMLElement>(null);
   const behind = useRef<HTMLDivElement>(null);
@@ -88,12 +91,12 @@ export function AvatarPlace({ step: address }: StageProps) {
   const lay = useView(view, (v) => v.lay);
   const { shown, hang } = useHung(step, met);
   useTried(root, kept);
-  const now = useRef({ form, light, step, met });
-  now.current = { form, light, step, met };
+  const now = useRef({ who, light, step, met });
+  now.current = { who, light, step, met };
   const lineNow = () => {
-    const [said, { form, step }] = [line.current, now.current];
+    const [said, { who, step }] = [line.current, now.current];
     line.current = null;
-    return said?.at === step && said.of === form ? said.says : null;
+    return said?.at === step && said.of === who ? said.says : null;
   };
 
   // she sits down before the page is drawn, and has left when the next page has a seat for her
@@ -124,17 +127,18 @@ export function AvatarPlace({ step: address }: StageProps) {
     if (met) her?.say(lineNow() ?? t(STEP[step].asks));
   }, [her, step, met]);
 
-  // whoever is kept stands there, also when she was chosen in Settings or in the other window
+  // whoever is kept stands there, also when she was chosen in Settings or in the other window, and also when it was
+  // somebody else who had to stand there for her until now
   useEffect(() => {
-    if (!her) return;
+    if (!her || waits) return;
     // she cannot be drawn here, or is not there yet: what was chosen is worn all the same
     if (!alive) return setCalls(null);
     let mine = true;
-    setCalls((was) => was ?? form);
-    void her.wear(form).then((came) => {
+    setCalls((was) => was ?? who);
+    void her.wear(who).then((came) => {
       if (!mine || came === "late") return;
       setCalls(null);
-      if (came === "none") line.current = { at: now.current.step, of: form, says: t(alive.stage.card ? "meet.line.form.no" : "avatar.line.undrawn") };
+      if (came === "none") line.current = { at: now.current.step, of: who, says: t(alive.stage.card ? "meet.line.form.no" : "avatar.line.undrawn") };
       if (!now.current.met) return setMet(true);
       const says = lineNow();
       if (says) her.say(says);
@@ -142,14 +146,19 @@ export function AvatarPlace({ step: address }: StageProps) {
     return () => {
       mine = false;
     };
-  }, [her, alive, form]);
+  }, [her, alive, who, waits]);
   useEffect(() => her?.follow(light), [her, light]);
   useEffect(() => void (wants.current = null), [light, byClock]);
 
   const chooseForm = (next: AthenaForm) => {
-    if (next === form) return;
-    setCalls(next);
-    line.current = { at: step, of: next, says: t(`meet.line.form.${next}`) };
+    // a touch on the one who is missed asks for her again
+    if (next === form) return why ? void readShelf() : undefined;
+    const says = lineOf(next);
+    if (next === who) her?.say(says);
+    else {
+      setCalls(next);
+      line.current = { at: step, of: next, says };
+    }
     void writes.run("form", () => choosePref("form", next));
   };
 
@@ -180,14 +189,14 @@ export function AvatarPlace({ step: address }: StageProps) {
 
   const chooseColour = (next: Accent) => {
     if (next === accent) return;
-    her?.say(t(next !== "own" ? "avatar.line.colour.a" : form in BRINGS ? "avatar.line.colour.hers" : "avatar.line.colour.own"));
+    her?.say(t(next !== "own" ? "avatar.line.colour.a" : who in BRINGS ? "avatar.line.colour.hers" : "avatar.line.colour.own"));
     void writes.run("colour", () => choosePref("accent", next));
   };
 
   const value: Record<AvatarStep, ReactNode> = {
-    form: t(FORMS[form].name),
+    form: nameOf(who),
     light: t(byClock ? "meet.light.clock" : `meet.light.${light}`),
-    colour: <ColourName kept={accent} form={form} />,
+    colour: <ColourName kept={accent} form={who} />,
   };
   const refused = writes.refused[step];
   const wears = worn(kept);
@@ -212,9 +221,10 @@ export function AvatarPlace({ step: address }: StageProps) {
       <div ref={behind} className="lm-mt-behind" aria-hidden="true" />
       <div ref={string} className="lm-mt-string" aria-hidden="true" />
       <Words view={view} meeting={null} scene={her?.scene ?? null} root={root} />
-      {shown === "form" ? <FormDeck her={her} light={light} hang={hang} form={form} calls={calls === form ? null : calls} calm={calm} onChoose={chooseForm} /> : null}
+      {shown === "form" ? <FormDeck her={her} light={light} hang={hang} form={who} calls={calls === who ? null : calls} calm={calm} onChoose={chooseForm} /> : null}
       {shown === "light" ? <LightDeck hang={hang} picked={byClock ? "clock" : light} onChoose={chooseLight} /> : null}
-      {shown === "colour" ? <ColourDeck her={her} hang={hang} accent={accent} form={form} palette={kept.palette} onChoose={chooseColour} /> : null}
+      {shown === "colour" ? <ColourDeck her={her} hang={hang} accent={accent} form={who} palette={kept.palette} onChoose={chooseColour} /> : null}
+      <WhyNot form={form} />
       {refused ? (
         <p className="lm-av-refused" role="alert">
           {t("settings.refused.what", { what: t(STEP[step].name), reason: refused })}

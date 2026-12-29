@@ -111,7 +111,7 @@ UNASKED: dict[str, str] = {
     "athena.partner.marker.project": "finds which open project a name means, and reads nothing in it",
     "athena.peer.apps.call_route": "a paired computer's call, behind the grant the person gave it here",
     "athena.people.blobs.kept": "whether shared bytes are here already",
-    "athena.pictures._folder": "pictures she kept for the project herself",
+    "athena.pictures.kept.kept_at": "pictures she kept for the project herself",
     "athena.routines.context.RunContext._links": "the page RunContext.read has just asked for",
     "athena.routines.context.RunContext._text": "the page RunContext.read has just asked for",
     "athena.twins.lines.Line.find_sent": "looks whether her own signed message went out (ADR 0035)",

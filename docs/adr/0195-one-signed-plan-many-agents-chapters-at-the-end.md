@@ -1,4 +1,4 @@
-# 0192 - One signed plan, several agents, chapters at the end
+# 0195 - One signed plan, several agents, chapters at the end
 
 Status: accepted
 Date: 2026-12-28
@@ -43,6 +43,10 @@ afterwards what was decided without the person. The design is in `docs/concepts/
 8. **A limit stops what starts, not what works.** At a limit the joined pieces are handed over and the rest is
    named. At the plan's own line she waits when the plan opens again within the swarm's time, and hands over
    when it does not.
+
+9. **The whole is checked once, and somebody looks after it** (added 29 December 2026, after [measuring](../concepts/swarms/EXERCISES.md)). The
+   project's checks run on everything together; a chapter known only from there is checked by itself when it is signed, before it goes in.
+   After several parts one more agent tidies up, in a chapter of its own.
 
 ## Consequences
 

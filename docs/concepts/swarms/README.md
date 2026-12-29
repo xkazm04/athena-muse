@@ -1,6 +1,6 @@
 # Swarms: many agents on one goal, Athena decides
 
-Designed and built 28 December 2026: [how it works](../../features/swarms.md). ADRs 0182, 0190 and 0192 to 0194. The person signs one plan; several contained agents work on it, here
+Designed and built 28 December 2026: [how it works](../../features/swarms.md). ADRs 0182, 0190 and 0193 to 0195. The person signs one plan; several contained agents work on it, here
 and on paired computers; Athena judges, joins and replans within what was signed; the person gets chapters.
 
 ## What the owner chose

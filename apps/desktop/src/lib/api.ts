@@ -351,7 +351,7 @@ export interface SpaceDraft {
 export type { SpacePatch };
 
 /** Fills `{name}` slots in a ROUTES template. A core space is addressed as "core", never "". */
-function path(template: string, params: Record<string, string> = {}): string {
+export function path(template: string, params: Record<string, string> = {}): string {
   return template.replace(/\{(\w+)\}/g, (_, k: string) => encodeURIComponent(params[k] ?? ""));
 }
 
