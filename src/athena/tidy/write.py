@@ -16,7 +16,7 @@ from athena.contracts import TIDY_DAYS_SHOWN, TidiedDay, TidiedLine, TidiedPage,
 from athena.errors import ApiError
 from athena.memory import Source, line
 from athena.memory_unread import persons_words, refused
-from athena.tidy import differ, ground
+from athena.tidy import differ, ground, wish
 from athena.tidy.ask import Answer
 from athena.tidy.part import FACT, FROM, UNREAD, Fact, Part, Said, settle
 from athena.usage.params import Params
@@ -183,6 +183,7 @@ class Writing:
         past = self.db.execute(f"SELECT text, ended FROM memory_was WHERE {where}", bound).fetchall()
         if any(r["ended"] >= source.at and ground.same(r["text"], fact) for r in past):
             return self.dropped.append("keep: held once")
+        always = always and wish.may_be(fact, source.words)  # else it is a fact like any other
         row = self.daemon.memory.write_fact(
             self.place.space_id,
             fact,

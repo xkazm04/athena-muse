@@ -26,8 +26,9 @@ At 5,000 all four that were missing shared no word. None was a matter of another
    line has words the new one lacks: a time or a day alone is not shown. An exchange that says little more than an ended fact is left
    out of a turn; `recall` still finds it.
 7. **She asks, once.** What is said between the two of them never ends a fact kept for every project. Both stand, and a row of two
-   ids says that they do not agree. Where the next talk begins she asks as her last sentence, with both; the answer ends one. A fact is
-   asked about once and never again. A past that was private stays in core, wherever the fact that took its place goes.
+   ids says that they do not agree. Where the next talk begins she asks at the end of her answer, with both; the answer ends one. A fact is
+   asked about once and never again; code reads from her answer whether she did ask, and else it waits for the next talk. A past that was private stays in core, wherever the fact that took its place goes.
+8. **What she keeps by herself holds always only with a sign of a wish** in the words, read by code. Without one it is a plain fact, so nothing is lost.
 
 ## Rejected
 
@@ -47,4 +48,4 @@ Figures in [proving.md](../features/proving.md#what-is-found-in-a-large-memory).
 - Each evening may use one call more for a project that outgrew the room: 18 s in the middle, 52 s at most.
 - A fact kept today has no words until the evening. Until then it stands among the newest.
 - The words are a model's guess. A wrong one brings a fact that is not needed; a fact wrongly called idle is found by its own words only.
-- `partner/looks.py`, the search over all projects, and a database without FTS5 do not use the words yet.
+- The search over all projects uses them too, inside the same walls. A database without FTS5 does not.
