@@ -3,7 +3,7 @@ export const proto = {
   "proto.pick": "Versions of this page",
   "proto.now": "Now",
   "proto.projects.one": "Paths",
-  "proto.projects.two": "Covers",
+  "proto.projects.two": "Sky",
   "proto.projects.three": "Sky",
   "proto.book.one": "Journal",
   "proto.book.two": "Portrait",

@@ -73,6 +73,7 @@ describe("the dev-mode launcher", () => {
     const served = made(["years", "browser"]);
     expect(served.seed?.args.slice(-5)).toEqual(["years", "--serve", "8792", "--origin", "http://localhost:1422"]);
     expect(served.browser).toEqual({ port: 1422, origin: "http://localhost:1422" });
+    expect(made(["many"]).seed?.args.at(-1)).toBe("many");
     const roots = [["showcase"], ["empty"], ["evening"]].map((words) => plan(words, shell, { now }) as Plan);
     expect(new Set(roots.map((r) => r.dataDir)).size).toBe(3); // each clears only its own earlier runs
   });

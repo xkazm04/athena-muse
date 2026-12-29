@@ -10,7 +10,7 @@ export type New = "one" | "two" | "three";
 export type ProtoKind = New | "now";
 
 export const KINDS: Record<ProtoPage, readonly ProtoKind[]> = {
-  projects: ["one", "two", "three", "now"],
+  projects: ["one", "two", "now"],
   book: ["one", "two", "three", "now"],
 };
 export const isProtoPage = (stage: StageKey): stage is ProtoPage => stage in KINDS;

@@ -1,4 +1,4 @@
-"""scripts/home_fixture.py: three made-up lives to look at Home with. Each is on the page as it says it is,
+"""scripts/home_fixture.py: four made-up lives to look at Home with. Each is on the page as it says it is,
 and the app opens every project of it without an error. The years are filled here with a few hundred questions
 in place of fifty thousand: what stands on the page does not hang on how much was said."""
 
@@ -99,6 +99,22 @@ def test_three_years_have_more_of_everything_than_the_page_lists(
     assert {kind for kind, _ in on_her_own} == {"run", "schedule", "memory", "action"}
     assert {outcome for _, outcome in on_her_own} == {"ok", "nothing", "waiting", "failed"}
     assert any("undo" in item for item in alone.done(daemon)["items"])
+    daemon.store.close()
+
+
+def test_many_has_fifty_open_projects_of_twelve_kinds(
+    fixture: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setitem(fixture.EXCHANGES, "many", 600)
+    daemon, view = _opened(fixture, tmp_path / "many", "many")
+    kept = [s for s in _everything_opens(daemon) if s.get("life") != "once"]
+    assert Counter(s.get("phase", "active") for s in kept) == {"active": 50, "delivered": 8, "closed": 11}
+    read = Counter(s["reading"]["category"] for s in kept if "reading" in s)
+    assert len(read) == 12 and read.most_common(1) == [("Home", 14)]
+    assert min(read.values()) == 2 and sum(read.values()) == 64
+    waiting = {s["name"].split(" (")[0] for s in kept if s.get("pending", {}).get("total")}
+    assert {"House meeting", "Bathroom tiles", "Dad's eightieth"} < waiting and len(waiting) < 20
+    assert view["waits_total"] > HOME_WAITS_MAX
     daemon.store.close()
 
 

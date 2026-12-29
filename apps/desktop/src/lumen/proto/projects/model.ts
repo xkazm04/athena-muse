@@ -1,4 +1,4 @@
-// How all the projects stand, for the three versions of their page (ADR NEXT-sp). Pure: the store's projects and Home's
+// How all the projects stand, for the versions of their page (ADR NEXT-sp). Pure: the store's projects and Home's
 // one read in, groups out. What she judged comes from her reading; what waits, what is new and when a project was used is
 // counted by the daemon. A project without a reading, and one without a road, say so and are never shown as 0.
 
@@ -15,7 +15,6 @@ export interface Item {
   name: string;
   /** What stands in brackets at the end of its name, which is shown smaller: "(simulated)". */
   mark: string;
-  hue: number;
   life: Life;
   /** So much waits on the person there, and so much was found that nobody has looked at. */
   waits: number;
@@ -63,7 +62,6 @@ export function itemOf(space: SpaceSummary, now: number, home: Pick<HomeView, "g
     space,
     name,
     mark,
-    hue: space.character?.hue ?? space.hue,
     life: lifeOf(space, now, going),
     waits: space.pending?.total ?? 0,
     finds: space.finds ?? 0,

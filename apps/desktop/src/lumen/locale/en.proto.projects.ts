@@ -32,8 +32,6 @@ export const protoProjects = {
   "pp.projects.asleep.since": "Quiet since {when}",
   "pp.projects.over.delivered": "Finished {when}",
   "pp.projects.over.closed": "Closed {when}",
-  "pp.projects.asleep.n": { one: "{n} asleep", other: "{n} asleep" },
-  "pp.projects.over.n": { one: "{n} over", other: "{n} over" },
   "pp.projects.years": "{from}–{to}",
   "pp.projects.began": "Begun {when}",
   "pp.projects.now": "Now",
@@ -47,11 +45,6 @@ export const protoProjects = {
   "pp.projects.step.now": "now",
   "pp.projects.step.ahead": "ahead",
   "pp.projects.open.one": "{name}. {how}",
-  "pp.projects.unfold": "Show all in {name}: {what} besides",
-  "pp.projects.rest": { one: "{n} more", other: "{n} more" },
-  "pp.projects.fold": "Show fewer in {name}",
-  "pp.projects.unfold.all": "Show all {n}",
-  "pp.projects.fold.all": "Show fewer",
 
   // the talk about one
   "pp.projects.back": "All projects",
@@ -129,7 +122,12 @@ export const protoProjects = {
   "pp.projects.ask.about": "Tell me what is in here",
   "pp.projects.ask.need": "What do you need to know to go on?",
 
-  // the shelves and the sky
+  // the paths and the sky
+  "pp.projects.from": "Begun",
+  "pp.projects.to": "Done",
+  "pp.projects.near": { one: "{name}, {n} project. Show its roads", other: "{name}, {n} projects. Show their roads" },
+  "pp.projects.paths": "All roads",
+  "pp.projects.paths.back": "Back to all roads (Esc)",
   "pp.projects.sky": "The whole sky",
   "pp.projects.sky.back": "Back to the whole sky (Esc)",
   "pp.projects.sky.near": { one: "{name}, {n} project. Go nearer", other: "{name}, {n} projects. Go nearer" },

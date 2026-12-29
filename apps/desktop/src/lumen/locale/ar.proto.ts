@@ -7,7 +7,7 @@ export const proto = {
   "proto.pick": "نسخ هذه الصفحة",
   "proto.now": "الحالية",
   "proto.projects.one": "مسارات",
-  "proto.projects.two": "أغلفة",
+  "proto.projects.two": "سماء",
   "proto.projects.three": "سماء",
   "proto.book.one": "يوميات",
   "proto.book.two": "صورتها",

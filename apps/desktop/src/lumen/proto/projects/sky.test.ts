@@ -1,108 +1,129 @@
-// The sky has a place for every group, and no name lies over another one or over her.
+// The sky has a place for every constellation and keeps it, and no name lies over another one, over a star or over her.
 import { afterEach, describe, expect, it } from "vitest";
 import type { SpaceSummary } from "../../../lib/contract";
 import { aProject } from "../../../testing/made";
 import { at, NOW } from "../../home/testing/homes";
-import { type Group, itemOf } from "./model";
-import { type Box, edgeOf, farPart, lightOf, lineOf, nearBox, nearPart, partsFor, pathOf, standFor, topOf } from "./sky";
+import type { Group } from "./model";
+import { itemOf } from "./model";
+import { type Box, byAge, cellsFor, groundOf, lightOf, lineOf, nearOf, type Place, placesFor, skyOf, spread, topOf } from "./sky";
 
 const WINDOWS = [[1280, 720], [1440, 900], [1920, 1080]] as const;
-const over = (a: Box, b: Box) => a.x < b.x + b.w - 1 && b.x < a.x + a.w - 1 && a.y < b.y + b.h - 1 && b.y < a.y + a.h - 1;
-const project = (id: string, more: Partial<SpaceSummary> = {}) => itemOf(aProject({ id, name: id, used: at(9), updated: at(9), ...more }), NOW);
+const over = (a: Box, b: Box, by = 1) => a.x < b.x + b.w - by && b.x < a.x + a.w - by && a.y < b.y + b.h - by && b.y < a.y + a.h - by;
+const project = (id: string, more: Partial<SpaceSummary> = {}) => itemOf(aProject({ id, name: `Project ${id}`, used: at(9), updated: at(9), created: at(9, 100), ...more }), NOW);
 const waiting = (id: string) => project(id, { pending: { total: 1, cards: 1, drafts: 0, unknown: 0, overdue: 0, routines: 0 } });
-const group = (...items: Group["items"]): Group => ({ name: "Home", items, waits: 0 });
+const group = (name: string, n: number, waits = 0): Group => ({ name, waits, items: Array.from({ length: n }, (_, i) => (i < waits ? waiting(`${name}${i}`) : project(`${name}${i}`))) });
+const KINDS = ["Home", "Work", "Travel", "Garden", "Money", "Music", "Books", "Study", "Family", "Health", "Town", "Making"];
+const LIFE = KINDS.map((name, i) => group(name, i ? 1 + (i % 6) : 14, i % 3));
+const places = (kinds: readonly string[]) => placesFor([], kinds);
 
-describe("the sky from afar", () => {
-  it.each(WINDOWS)("has a part for each of one to twenty groups at %i by %i, all of them on the page and apart", (w, h) => {
+describe("the places", () => {
+  it.each(WINDOWS)("are there for one to forty kinds at %i by %i, apart, above the line and beside her", (w, h) => {
+    const hers: Box = { x: w / 2 - h * 0.13, y: lineOf(h) - h * 0.17, w: h * 0.2, h: h * 0.16 };
     for (const mirror of [false, true])
-      for (let n = 1; n <= 20; n++) {
-        const parts = partsFor(n, w, h, mirror);
-        expect(parts).toHaveLength(n);
-        for (const [i, p] of parts.entries()) {
-          expect(p.x).toBeGreaterThanOrEqual(edgeOf(w) - 1);
-          expect(p.x + p.w).toBeLessThanOrEqual(w - edgeOf(w) + 1);
-          expect(p.y).toBeGreaterThanOrEqual(topOf(h) - 1);
-          expect(p.y + p.h).toBeLessThanOrEqual(lineOf(h));
-          expect(parts.slice(i + 1).some((q) => over(p, q))).toBe(false);
+      for (const n of [1, 3, 8, 13, 20, 40]) {
+        const cells = cellsFor(n, w, h, mirror).slice(0, n);
+        expect(cells).toHaveLength(n);
+        for (const [i, c] of cells.entries()) {
+          expect(c.x).toBeGreaterThanOrEqual(0);
+          expect(c.x + c.w).toBeLessThanOrEqual(w);
+          expect(c.y).toBeGreaterThanOrEqual(topOf(h) - 1);
+          expect(c.y + c.h).toBeLessThanOrEqual(lineOf(h) + 1);
+          expect(cells.slice(i + 1).some((q) => over(c, q))).toBe(false);
+          if (n > 3) expect(over(c, hers)).toBe(false);
         }
       }
   });
 
-  it("gives her side of the lowest row to nobody: her hair is there, whichever way the page is read", () => {
-    const [w, h] = [1440, 900];
-    const hers: Box = { x: w / 2 - 250, y: lineOf(h) - 190, w: 350, h: 180 };
-    expect(partsFor(11, w, h).some((p) => over(p, hers))).toBe(false);
-    expect(partsFor(11, w, h, true).some((p) => over({ ...p, x: w - p.x - p.w }, hers))).toBe(false);
+  it("are given by age, and whoever has one keeps it with its figure", () => {
+    const young = { ...group("Young", 1), items: [project("y", { created: at(9, 2) })] };
+    expect(byAge([young, group("", 1), group("Old", 2)])).toEqual(["Old", "Young", ""]);
+    const was = places(["Home", "Work", "Music"]);
+    const is = placesFor(was, ["Garden", "Music", "Home"]);
+    expect(is[0]).toEqual(was[0]);
+    expect(is[2]).toEqual(was[2]);
+    expect(is[1]).toEqual({ name: "Garden", figure: "leaf" });
+    expect(placesFor(is, ["Garden", "Music", "Home"])).toEqual(is);
   });
 
-  it("says the names of what waits and what moves, and of a kind where nothing does the one used last", () => {
-    const [box] = partsFor(1, 1440, 900);
-    const part = farPart(group(waiting("a"), project("b"), project("c", { used: at(9, 90) }), project("d", { phase: "closed" })), box!);
-    expect(part.stars.map((s) => [s.id, s.says])).toEqual([["a", "name"], ["b", "name"], ["c", ""], ["d", ""]]);
-    const quiet = farPart(group(project("c", { used: at(9, 90) }), project("d", { phase: "closed" })), box!);
-    expect(quiet.stars.map((s) => s.says)).toEqual(["name", ""]);
-    expect(farPart(group(project("c", { used: at(9, 90) }), project("e", { used: at(9, 91) })), box!, true).stars.every((s) => s.says === "name")).toBe(true);
+  it("give no figure twice while there are others, and none to what has no kind", () => {
+    const all = places([...KINDS, "Zxy", "Qwe", "Home things", ""]);
+    const drawn = all.map((p) => p.figure).filter(Boolean);
+    expect(new Set(drawn).size).toBe(drawn.length);
+    expect(all.find((p) => !p.name)!.figure).toBeNull();
   });
+});
 
-  it.each(WINDOWS)("has a height for each star at %i by %i, so that all the names of a kind can be said at once", (w, h) => {
-    for (const box of partsFor(11, w, h))
-      for (const n of [1, 3, 5]) {
-        const part = farPart(group(waiting("a"), ...Array.from({ length: n - 1 }, (_, i) => project(`q${i}`, { used: at(9, 90 + i) }))), box);
-        for (const [i, s] of part.stars.entries()) {
-          if (i) expect(s.y - part.stars[i - 1]!.y).toBeGreaterThanOrEqual(15);
-          expect(s.y).toBeLessThanOrEqual(box.y + box.h);
-          expect(s.x).toBeLessThan(box.x + box.w * 0.5);
-        }
+describe("the whole sky", () => {
+  const all = (w: number, h: number, mirror = false, says = LIFE.length * 14) => skyOf(LIFE, places(KINDS), w, h, mirror, (i) => (i.life === "waits" && says ? 0 : null));
+
+  it.each(WINDOWS)("has every star of every kind at %i by %i, each in its own part, and its names on nothing else", (w, h) => {
+    for (const mirror of [false, true]) {
+      const parts = all(w, h, mirror);
+      expect(parts.map((p) => p.stars.length)).toEqual(LIFE.map((g) => g.items.length));
+      const stars = parts.flatMap((p) => p.stars);
+      for (const p of parts) for (const s of p.stars) expect(over({ x: s.x, y: s.y, w: 1, h: 1 }, { x: p.cell.x - 8, y: p.cell.y - 14, w: p.cell.w + 16, h: p.cell.h + 14 }, 0)).toBe(true);
+      const said = stars.filter((s) => s.words);
+      expect(said.length).toBeGreaterThan(2);
+      for (const [i, s] of said.entries()) {
+        expect(said.slice(i + 1).some((t) => over(s.words!, t.words!, 3))).toBe(false);
+        expect(stars.some((t) => t !== s && over({ x: t.x, y: t.y, w: 0, h: 0 }, s.words!, -1))).toBe(false);
       }
+    }
+  });
+
+  it("leaves a star where it is when another project is begun", () => {
+    const grown = LIFE.map((g, i) => (i === 2 ? { ...g, items: [project("new", { created: at(9, 1) }), ...g.items] } : g));
+    const figure = (parts: ReturnType<typeof all>) => {
+      const { box, stars } = parts[2]!;
+      return stars.map((s) => [(s.x - box.x - box.w / 2) / box.w, (s.y - box.y - box.h / 2) / box.w].map((v) => v.toFixed(3)).join());
+    };
+    const [was, is] = [figure(all(1440, 900)), figure(skyOf(grown, places(KINDS), 1440, 900, false, () => null))];
+    expect(is.slice(0, was.length)).toEqual(was);
+  });
+});
+
+describe("a constellation from near", () => {
+  const near = (n: number, w: number, h: number) => {
+    const home = group("Home", n, 4);
+    const [part] = skyOf([home], places(["Home"]), w, h, false, () => null);
+    return nearOf(home, part!, w, h);
+  };
+  it.each(WINDOWS)("says something of each of sixteen at %i by %i, none on another", (w, h) => {
+    const part = near(16, w, h);
+    const said = part.stars.map((s) => s.words!);
+    expect(said.every((s) => s.y >= topOf(h) - 1 && s.y + s.h <= lineOf(h))).toBe(true);
+    for (const [i, a] of said.entries()) expect(said.slice(i + 1).some((b) => over(a, b))).toBe(false);
+  });
+
+  it("says less of each when there are many", () => {
+    expect([near(5, 1440, 900).loud, near(5, 1440, 900).quiet]).toEqual(["all", "all"]);
+    expect(near(30, 1440, 900).quiet).toBe("name");
   });
 });
 
 describe("with the largest letters", () => {
   afterEach(() => document.documentElement.style.removeProperty("--fs-md"));
-
-  it("begins lower, keeps its three rows and gives a named star the height of its larger words", () => {
+  it("begins lower and still has a place for every kind", () => {
     const small = topOf(720);
     document.documentElement.style.setProperty("--fs-md", "19px");
     expect(topOf(720)).toBeGreaterThan(small);
-    const boxes = partsFor(11, 1280, 720);
-    expect(new Set(boxes.map((b) => Math.round(b.h))).size).toBe(1);
-    expect(boxes[0]!.h).toBeGreaterThan(110);
-    const [one, two] = farPart(group(waiting("a"), waiting("b")), { x: 0, y: 0, w: 280, h: 200 }).stars;
-    expect(two!.y - one!.y).toBeGreaterThanOrEqual(38 * (19 / 15));
+    expect(skyOf(LIFE, places(KINDS), 1280, 720, false, () => null)).toHaveLength(LIFE.length);
   });
 });
 
-describe("a group from near", () => {
-  it("says all of it, what needs the person apart from what sleeps", () => {
-    const part = nearPart(group(waiting("a"), project("b"), project("c", { phase: "closed" })), nearBox(1440, 900));
-    expect(part.stars.every((s) => s.says === "all")).toBe(true);
-    const [a, b, c] = part.stars;
-    expect(b!.y - a!.y).toBeGreaterThanOrEqual(100);
-    expect(c!.x).toBeGreaterThan(b!.x + b!.w - 1);
-  });
-
-  it("grows past the line when there are too many, and never presses them together", () => {
-    const box = nearBox(1280, 720);
-    const part = nearPart(group(...Array.from({ length: 9 }, (_, i) => waiting(`p${i}`))), box);
-    expect(part.box.h).toBeGreaterThan(box.h);
-    for (const [i, s] of part.stars.entries()) if (i) expect(s.y - part.stars[i - 1]!.y).toBeGreaterThanOrEqual(100);
-  });
-
-  it("stands on the free side of her, which is always at the left", () => {
-    expect(nearBox(1440, 900).x).toBeGreaterThan(1440 * 0.3);
-    const mirrored = nearBox(1440, 900, true);
-    expect(1440 - mirrored.x - mirrored.w).toBeGreaterThan(1440 * 0.3);
-    for (const near of ["group", "talk"] as const) expect(standFor(near, 1440, 900).her.eyeX).toBeLessThan(0.25);
-  });
-});
-
-it("draws one line through all the stars", () => {
-  const part = nearPart(group(waiting("a"), waiting("b"), project("c", { phase: "closed" })), nearBox(1440, 900));
-  const d = pathOf(part, (x) => x);
-  expect(d.match(/[MLQ]/g)).toEqual(["M", "L", "Q"]);
+it("spreads rows no further from where they want to be than they must", () => {
+  expect(spread([50, 200], [20, 20], 0, 300)).toEqual([50, 200]);
+  expect(spread([50, 50], [20, 20], 0, 300)).toEqual([40, 60]);
+  expect(spread([0, 0, 0], [20, 20, 20], 0, 300)).toEqual([10, 30, 50]);
 });
 
 it("lets no star go out: the oldest is still seen", () => {
   expect(lightOf({ used: NOW }, NOW)).toBe(1);
   expect(lightOf({ used: NOW - 3 * 365 * 86_400_000 }, NOW)).toBeGreaterThan(0.3);
+});
+
+it("has the same ground every night", () => {
+  expect(groundOf(1440, 900)).toEqual(groundOf(1440, 900));
+  const kept: Place[] = places(KINDS);
+  expect(placesFor(kept, KINDS)).toEqual(kept);
 });

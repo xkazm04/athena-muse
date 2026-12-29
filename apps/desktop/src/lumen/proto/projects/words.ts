@@ -53,11 +53,6 @@ export function openWord(item: Item, now: number, first: string): string {
   return fresh + (step ? t("pp.projects.say.next", { step }) : t("pp.projects.say.calm"));
 }
 
-/** Those that lie folded in a group: "2 asleep · 1 over". */
-export function foldWord(asleep: number, over: number): string {
-  return [asleep ? t("pp.projects.asleep.n", { n: asleep }) : "", over ? t("pp.projects.over.n", { n: over }) : ""].filter(Boolean).join(" · ");
-}
-
 export const groupWord = (name: string): string => name || t("pp.projects.group.none");
 
 /** One of the first questions, in the person's words: it is sent as it stands. */

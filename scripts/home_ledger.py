@@ -23,7 +23,7 @@ from athena.usage.money import PROVIDER_OF
 
 SEED = 20261228
 #: How many calendar months have calls, this one with them. The first evening has none beside its own.
-MONTHS = {"month": 2, "years": 24}
+MONTHS = {"month": 2, "years": 24, "many": 24}
 MODELS: dict[EngineId, str] = {
     "codex": "gpt-6.2-sol",
     "claude_api": "claude-sonnet-5-5",
