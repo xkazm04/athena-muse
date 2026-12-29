@@ -472,8 +472,9 @@ class _Work:
         self.mark(key, "out")
 
     def point_out(self, c: dict[str, Any]) -> None:
-        key = self.find("points", c["id"], "point")
-        self.not_kept(key)
+        key, served = self.find("points", c["id"], "point"), str(c.get("follows"))
+        if served not in self.moved or alive(self.design["points"].get(served)):
+            self.not_kept(key)
         self.leave(key, _text(c["why"], LAB_TEXT_MAX, "the why"))
 
     def hold(self, c: dict[str, Any]) -> None:
@@ -486,10 +487,11 @@ class _Work:
         point, on = self.find("points", c["point"], "point"), self.find("points", c["on"], "point")
         if point == on:
             raise Unfit("a point cannot rest on itself")
-        if self.source in ("draft", "page") and self.design["points"][on]["state"] != "kept":
+        key, there = link_id(point, on), self.design["links"].get(link_id(point, on))
+        hers = self.source in ("draft", "page") and not alive(there)
+        if hers and self.design["points"][on]["state"] != "kept":
             raise Unfit("a draft rests on what is kept, never on another draft")
         why = _text(c["why"], LAB_TEXT_MAX, "the why")
-        key, there = link_id(point, on), self.design["links"].get(link_id(point, on))
         if alive(self.design["links"].get(link_id(on, point))):
             raise Unfit("they are linked already, the other way round")
         if alive(there) and there["why"] == why and not there.get("stale"):
@@ -736,7 +738,8 @@ def apply(
     """The design with these changes, at revision `rev`. `basis_rev`: the revision they were written for;
     `settles`: the clash the person's answer was about, over once they answered; `origin`: whom a new point
     comes from, when the source does not say; `moved`: what the person's last steps changed or took out. A
-    draft of hers may give a kept point new words when they follow from one of those (`follows`)."""
+    draft of hers may give a kept point new words when they follow from one of those (`follows`), and take
+    one out that was only there for what they took out."""
     work = _Work(design, source, rev, basis_rev, origin, moved)
     dropped: list[dict[str, str]] = []
     listed = list(changes)

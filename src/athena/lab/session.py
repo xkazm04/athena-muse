@@ -355,9 +355,13 @@ def _round(
         kept["drafted"] = list(dict.fromkeys([*kept.get("drafted", []), *opened]))
     elif source in PERSONS:  # she drafts for what the person touched (lab/think.py)
         kept.setdefault("owed", {}).update(dict.fromkeys(_areas(made), kept["rev"]))
-    if source in PERSONS:  # what may leave lines behind that are no longer true
-        moved = [c["id"] for c in made.changed if c["what"] in ("new", "changed", "out")]
-        kept.setdefault("moved", {}).update(dict.fromkeys(moved, kept["rev"]))
+    if source in PERSONS and source != "keep":  # what may leave lines behind that are no longer true
+        moved = kept.setdefault("moved", {})
+        for c in told["changed"]:
+            row = was["points"].get(c["id"])
+            if c["what"] in ("new", "changed", "out"):
+                first = moved.get(c["id"], {}).get("was") or (row and f"{row['name']}: {row['text']}") or ""
+                moved[c["id"]] = {"rev": kept["rev"], "was": first}
     labs.add_round(space_id, kept["rev"], body)
     return told
 
@@ -1130,7 +1134,7 @@ def drafted(
         kept["drafted"] = list(dict.fromkeys([*kept.get("drafted", []), *areas, *hers]))
         owed: dict[str, int] = kept.get("owed", {})
         kept["owed"] = {k: rev for k, rev in owed.items() if k not in areas or rev > basis.rev}
-        kept["moved"] = {k: rev for k, rev in kept.get("moved", {}).items() if rev > basis.rev}
+        kept["moved"] = {k: m for k, m in kept.get("moved", {}).items() if m["rev"] > basis.rev}
         links, points = kept["design"]["links"], kept["design"]["points"]
         for key in doubted:
             ends = [points.get(links[key][end]) for end in ("point", "on")] if key in links else []

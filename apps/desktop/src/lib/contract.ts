@@ -8905,6 +8905,8 @@ export interface LabPointOut {
   do: "point_out";
   id: string;
   why: string;
+  /** hers, on a kept point: what the person took out that it was only there for */
+  follows?: string;
 }
 
 /** The person looked at it: it still holds, whatever changed under it. */

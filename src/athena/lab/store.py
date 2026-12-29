@@ -18,8 +18,8 @@ from athena.store import Store
 #: Beside the design: `asks`, `skipped`, `ideas_made`, `trouble`, `first_name` (the name made by rule, while
 #: Athena may still give a better one), `owed` (the areas the person touched that she has not drafted for
 #: since, each with the revision), `moved` (the points their steps reworded, moved or took out since she last
-#: went over the design, each with the revision), `drafted` (those she has), `put_off` (the round "Not yet"
-#: was said in),
+#: went over the design, each with the revision and what it said before), `drafted` (those she has),
+#: `put_off` (the round "Not yet" was said in),
 #: `held` (why she prepares nothing for now), `lookups` (what is still to be looked up: `id`, `query`,
 #: `area`, empty when the person asked for it, `rev`, `failed`), `looked` (the queries that were), `wishes`
 #: (what the person asked to decide and has no question yet: `id`, `what`, `rev`, `failed`), `no_idea` (the

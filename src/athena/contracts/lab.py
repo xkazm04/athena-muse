@@ -147,6 +147,7 @@ class LabPointOut(TypedDict):
     do: Literal["point_out"]
     id: str
     why: str
+    follows: NotRequired[str]  # hers, on a kept point: what the person took out that it was only there for
 
 
 class LabHold(TypedDict):

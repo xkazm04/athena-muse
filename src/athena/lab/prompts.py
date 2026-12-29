@@ -65,7 +65,8 @@ by section. The design is a canvas of areas, and each area holds points.
 - An area is a section of the project, named by the thing itself in 1 to 3 words.
 - A point is one decision. Its name alone stands on the canvas, so the name says what was decided in 3 to 6 \
 words: "A lost game costs nothing", never "Handling of losses". Its text says it exactly, in one or two \
-sentences, with the rule or the number.
+sentences, with the rule or the number. It says what holds, never that something is open or not known yet: \
+that is a question, or a figure without a number.
 - kept: the person decided it. draft: yours, faint until they keep it.
 Use plain words that both a newcomer and an expert follow at once: no jargon, no riddles, no praise, no \
 sales talk.
@@ -186,7 +187,8 @@ end the tie with "unlink" when the one no longer rests on the other, or, when it
 word, name it in "holds":["p_x>p_y"]. Every one of them gets its answer.
 - Any other line, a reason or a point, that still speaks of what has gone or is otherwise now: give it its \
 new words. In a kept point only what follows from the person's own last steps, nothing they decided for \
-itself: such a "point_change" also has "follows", the id of the point they changed, added or took out.
+itself: such a "point_change" also has "follows", the id of the point they changed, added or took out. A \
+kept point that was only there for one they took out goes too: "point_out" with that one in "follows".
 - Your own drafts: change one that was overtaken, or take it out and say why.
 - Two lines that cannot both hold. When one is only an exception from the other, the other names it in its \
 words. When the person has to say which gives way, open the clash with its ways out.
@@ -200,7 +202,7 @@ out at a glance.
 - It is no matter of taste, aim or money, and never an answer to a question that waits: those are the \
 person's.
 - Of the changes above you use area_add, point_add, link and clash, and point_change and point_out on your \
-own drafts. What is kept you never move or take out, and change only as said above.
+own drafts. What is kept you never move, and change or take out only as said above.
 - Usually two to six for all areas together. None is a right answer when nothing is missing: then \
 "changes" is [].
 
@@ -353,6 +355,15 @@ AFTER_PICK = (
 RIPE = (
     "You told them that this is ripe to decide. Its options are the real ways to go there, each with its "
     "changes; one of them may be to say no to what is offered, or to try it small first."
+)
+
+# --- what a step of theirs left behind ------------------------------------------------------------------
+
+GO_OVER = (
+    "Now only go over what is there, and add nothing new. The person changed what is named above. Take every "
+    "area, point by point, theirs and yours, and ask of each: is it still true word for word, name, text and "
+    "reasons? Does it still serve anything that is there, or was it only there for what has gone or been "
+    "answered? Does another point say otherwise? Mend each one that fails; most will not."
 )
 
 # --- when an idea is due ---------------------------------------------------------------------------------
@@ -804,7 +815,7 @@ def drafts(
     looked = [_quoted(q) for q in asked][-GONE_SHOWN:]
     look_up = [LOOK_UP.format(n=have.lookups), _query(have)] if have.lookups else []
     now = [f"Go over what is there first. Draft for these areas: {', '.join(named)}."] if areas else []
-    now = now or ["Only go over what is there. Add nothing new."]
+    now = now or [GO_OVER]
     now += [IDEA_DUE] if idea else []
     if look_up and looked:
         look_up.append(f"Looked up already, or about to be; nothing close to it again: {', '.join(looked)}.")
@@ -821,10 +832,16 @@ def drafts(
 
 
 def _moved(kept: Kept) -> list[str]:
-    """What a kept point's new words may follow from."""
+    """What a kept point's new words may follow from, with what it said before: that is what others may still
+    speak of."""
     points = kept["design"]["points"]
-    rows = [(k, points[k]) for k in kept.get("moved", {}) if k in points]
-    return [f"{k} {p['name']}{'' if alive(p) else ' (taken out)'}" for k, p in rows]
+    out: list[str] = []
+    for k, m in kept.get("moved", {}).items():
+        if k in points:
+            gone = "" if alive(points[k]) else " (taken out)"
+            was = f", which said {_quoted(m['was'])}" if m["was"] else " (new)"
+            out.append(f"{k} {points[k]['name']}{gone}{was}")
+    return out
 
 
 def scenes(kept: Kept, areas: list[str]) -> list[dict[str, Any]]:

@@ -834,7 +834,8 @@ def test_a_reason_overtaken_by_new_words_is_written_again(daemon: Daemon, model:
     assert "p_rolls>p_bread: They wait for the bread." in model.told("drafts")[0]
     assert reasons(daemon, space) == ["They share the oven."] and "offer" not in see(daemon, space)
     think.after(daemon, space)
-    assert len(model.told("drafts")) == 1  # once
+    first, then = model.told("drafts")  # once, by itself, and then the drafts
+    assert "Only go over" not in then and "add nothing new" in first and "add nothing new" not in then
 
 
 def test_reasons_are_looked_at_also_when_she_drafts_nothing_ahead(daemon: Daemon, model: Model) -> None:
@@ -857,7 +858,21 @@ def test_a_reason_she_says_nothing_of_is_asked_for_once_more_and_not_for_ever(
     think.after(daemon, space)
     assert "nothing is said of the reasons p_rolls>p_bread" in model.told("drafts")[1]
     think.after(daemon, space)
-    assert len(model.told("drafts")) == 2
+    assert ["add nothing new" in t for t in model.told("drafts")] == [True, False, False]  # again, then drafts
+
+
+def test_a_kept_point_that_only_served_what_they_took_out_goes_with_it(daemon: Daemon, model: Model) -> None:
+    space = grown(daemon)
+    think.after(daemon, space)
+    model.next["drafts"] = [{"changes": [{**out("p_rolls"), "follows": "p_bread"}]}] * 2
+    session.hand(daemon, space, [reword("p_bread", "Bread at six.")])
+    think.after(daemon, space)
+    assert len(see(daemon, space)["points"]) == 2  # what is still there took nothing with it
+    session.hand(daemon, space, [out("p_bread")])
+    model.next["drafts"] = [{"changes": [{**out("p_rolls"), "follows": "p_bread"}]}]
+    think.after(daemon, space)
+    assert see(daemon, space)["points"] == []
+    assert "which said" in model.told("drafts")[-2] or "which said" in model.told("drafts")[-1]
 
 
 def test_a_kept_line_left_behind_gets_its_words_only_for_what_the_person_changed(

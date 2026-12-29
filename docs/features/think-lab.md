@@ -273,7 +273,9 @@ Five kinds of model call, on the project's own engine and ledgered as `design` w
   writes it again, ends the tie, or says that it holds, and one she says nothing of is asked for once more. The same
   call looks for other lines that speak of what has gone, and for two that cannot both hold. In a kept point she
   changes only what follows from something the person has just changed, and names it (`follows`, checked by the
-  daemon); the round shows the old words. It also runs with `lab_ahead` off, and then adds nothing. With "Ask me
+  daemon); the round shows the old words. A kept point that was only there for one the person took out goes with it
+  the same way. After a step that changed or took out something, this is a call of its own, told what each changed
+  point said before, and the drafts are written after it. It also runs with `lab_ahead` off. With "Ask me
   first" a new reason is written at once: it is no decision. The first exam found six such lines and the chat none.
 - **Drafts** follow the person's step: for the areas it touched and the ones she never drafted for, together in
   one call. Then she rests. No draft is a right answer. She may change or withdraw her own drafts when an

@@ -457,10 +457,9 @@ def _left(kept: Kept) -> bool:
     """Whether the person's steps left something behind that she goes over also when no drafts are owed."""
     if session.asks_first(kept) and kept.get("offer"):
         return False
-    points, links = kept["design"]["points"], kept["design"]["links"].values()
-    gone = {k for k in kept.get("moved", {}) if k in points and not alive(points[k])}
-    shaken = any(x["on"] in gone and alive(x) and alive(points[x["point"]]) for x in links)
-    return shaken or bool(_doubted(kept))
+    changed = {k for k, m in kept.get("moved", {}).items() if m["was"]}
+    others = any(alive(p) for k, p in kept["design"]["points"].items() if k not in changed)
+    return bool(changed and others) or bool(_doubted(kept))
 
 
 def _idea_due(kept: Kept, rounds: list[LabRound]) -> bool:
@@ -498,9 +497,11 @@ def _step(rounds: list[LabRound]) -> int:
 def _drafts(daemon: Daemon, space_id: str, call: Call, _told: set[Any]) -> bool:
     now = session.stand(daemon, space_id)
     design = now.kept["design"]
-    areas, doubted = _owed(daemon, now.kept), _doubted(now.kept)
-    if not (areas or _left(now.kept)) or calls.held(daemon, space_id):
+    areas, doubted, left = _owed(daemon, now.kept), _doubted(now.kept), _left(now.kept)
+    if not (areas or left) or calls.held(daemon, space_id):
         return False
+    if left:  # that alone and first: drafts beside it would rest on lines that may go
+        areas = []
     if daemon.lab.about(call, design["areas"][areas[0]]["name"] if len(areas) == 1 else None):
         session.tell(daemon, space_id)
     have = tools.have(daemon, space_id, now.name, now.kept)
