@@ -13,6 +13,7 @@ from importlib import resources
 from typing import Any
 
 from athena.contracts import OwnSet, PagePromise, PageRecord
+from athena.own import uses
 
 #: Sent with every page, whatever is in it. The connection list closes what a content policy does not see: a
 #: name looked up, an early connection, a video call, the frame itself going elsewhere.
@@ -196,7 +197,7 @@ def given(own: OwnSet, promise: PagePromise, records: list[PageRecord]) -> list[
         keep = {spec["title"], *needs[spec["key"]]}
         for field in spec["fields"]:
             if field["key"] in keep and field["type"] == "rhythm":  # it is read with the fields beside it
-                keep |= {str(field[k]) for k in ("last", "next", "until", "paused") if k in field}
+                keep |= {str(field[k]) for k in uses.BESIDE if k in field}  # type: ignore[literal-required]
         if "passed" in spec:
             keep |= {spec["passed"]["day"], spec["passed"]["field"]}
         whole[spec["key"]] = keep

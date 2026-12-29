@@ -179,6 +179,8 @@ export interface OwnField {
   next?: string;
   /** rhythm: the field that holds the last day of all */
   until?: string;
+  /** rhythm: the field with the day of its first turn, until one is noted as done */
+  begins?: string;
   /** rhythm: the yes_no beside it that says "away" */
   paused?: string;
   /** it keeps somebody safe: the frame asks before it changes or empties */
@@ -210,6 +212,8 @@ export interface OwnKind {
   title: string;
   fields: OwnField[];
   passed?: OwnPassed;
+  /** the yes_no, or the day field, that says a record is done; other yeses do not */
+  done?: string;
   was?: string[];
   retired?: true;
 }
@@ -624,14 +628,18 @@ export interface PageBack {
 export interface PageNearRow {
   /** "kind:key" */
   of: string;
+  /** what it is called; of one whose day has passed and that asks, the question */
   title: string;
   day: string;
+  how: "today" | "tomorrow" | "near" | "late" | "asks";
+  /** she put that day there, and the person has not touched it since */
+  drafted?: true;
   /** the name of what it is linked to first: whose turn it is, which exam */
   who?: string;
 }
 /**
- * What is due today and tomorrow, then what was missed and is still open, the latest first. Worked out from
- * the records on every page of hers; a day that she only drafted is not in it.
+ * What is due today and tomorrow, then what is behind and still open, the latest first: the same days that
+ * call on Home. One that she only drafted is told as hers and is never behind.
  */
 export interface PageNear {
   /** today */
@@ -639,6 +647,8 @@ export interface PageNear {
   rows: PageNearRow[];
   /** so many are not named */
   more: number;
+  /** "kind:key" of those: whether the page shows them is asked of the page */
+  rest?: string[];
 }
 
 export interface PageView {

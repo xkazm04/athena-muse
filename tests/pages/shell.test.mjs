@@ -361,3 +361,26 @@ test("the shell passes the checks: a list that is shortened beside its own sente
   d.lay({ case: CASE, html: PAGE, drawings: DRAWN });
   for (const word of ["look", "use"]) assert.deepEqual((await check(w, word, 400, 6)).found.filter((f) => f.ok !== "yes"), [], word);
 });
+
+test("a day she had in mind and that went by is not given as the day of the thing, and its plain record offers it", async () => {
+  const fields = { what: "Lights", from: "corvin", came: "2027-01-08" };
+  const theirs = { sources: { what: { origin: "person", day: "2027-01-04" } }, source: { origin: "model", day: "2027-01-04" }, changed: "2027-01-04" };
+  const change = { ...CASE.promise.changes, order: [...CASE.promise.changes.order, "came", "from"] };
+  const kase = { ...CASE, promise: { ...CASE.promise, changes: change }, records: [...CASE.records, row("order", "lights", fields, { ...theirs, guessed: ["from", "came"] })] };
+  await show({ kase });
+  const given = () => w.inside(`(({ came, assumed, source }) => ({ came, assumed, ideas: source.ideas }))(A.get("order", "lights"))`);
+  assert.deepEqual(await given(), { assumed: ["from"], ideas: { came: { day: "2027-01-08", words: "I had Fri 8 Jan in mind" } } });
+  await w.inside(`A.open("record:order:lights")`);
+  await sleep(700);
+  assert.match(await words(".a-plain dl"), /Came I had Fri 8 Jan in mind Keep that day/);
+  await w.pressOn(".a-days button", 700);
+  assert.deepEqual(await given(), { came: "2027-01-08", assumed: ["from"] }); // theirs from now on, and only that
+  assert.equal(await has(".a-idea"), false);
+  // a form that gives every field empties nothing they were never shown
+  await show({ kase, html: PAGE.replace("home: () =>", `lights: () => el("button", { id: "whole", onclick: () => athena.put("order", "lights", { from: "corvin", came: "" }) }, "Whole form"), home: () =>`) });
+  await w.inside(`A.open("lights:x")`);
+  await sleep(700);
+  await w.pressOn("#whole", 700);
+  const act = (await w.page.eval(`of("act")`)).at(-1);
+  assert.deepEqual(act.put, [{ kind: "order", key: "lights", fields: { from: "corvin" } }]);
+});

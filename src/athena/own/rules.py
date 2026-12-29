@@ -3,8 +3,9 @@ rhythms on a day. The two give the same JSON for the same set, records and day (
 holds them together): what is changed here is changed there in the same commit.
 
 It reads no clock, touches nothing and keeps nothing. A record here is a `Rec`: its fields beside its kind and
-key, `assumed`, `asked`, `source` (`day` and `turn` of its last change) and `was`, made of a `PageRecord` by
-`of_row`. Where JavaScript says undefined, a key is left out or a value is None."""
+key, `assumed`, `asked`, `source` (`day` and `turn` of its last change; `hers`, the fields that are still
+Athena's alone) and `was`, made of a `PageRecord` by `of_row`. Where JavaScript says undefined, a key is left
+out or a value is None."""
 
 from __future__ import annotations
 
@@ -29,6 +30,8 @@ UNREAD = "it cannot be read"
 NAN = float("nan")
 #: How many days one rhythm is followed at most.
 STEPS = 4000
+#: What stands in a record beside its own fields.
+BESIDES = ("kind", "key", "assumed", "asked", "source", "was")
 
 
 class Unread(Exception):
@@ -278,6 +281,7 @@ class Parts(NamedTuple):
     until: Any
     fixed: Any
     paused: bool
+    begins: Any = None  # the day of its first turn, while none is noted as done
 
 
 def _parts(f: Mapping[str, Any], r: Rec) -> Parts:
@@ -290,7 +294,61 @@ def _parts(f: Mapping[str, Any], r: Rec) -> Parts:
 
     fixed, paused, says = beside("next"), beside("paused"), r.get(f["key"])
     b = beat(says) or (Beat(once=True) if empty(says) and fixed is not None else None)
-    return Parts(b, beside("last"), beside("until"), fixed, paused is True or paused == "yes")
+    last = beside("last")
+    begins = beside("begins") if last is None else None
+    return Parts(b, last, beside("until"), fixed, paused is True or paused == "yes", begins)
+
+
+def set_on(r: Rec, f: str) -> str:
+    """The day somebody wrote down what stands in the field now."""
+    day = str((r.get("source") or {}).get("day") or "")[:10]
+    for was in reversed(r.get("was") or []):
+        if was["fields"].get(f) != r.get(f):
+            break
+        day = str(was["day"])[:10]
+    return day
+
+
+def drafted(row: Mapping[str, Any]) -> list[str]:
+    """The fields of a `PageRecord` that are still Athena's alone. A field she guessed is the person's from
+    when they did something in that row while it stood there: who ticks one thing of it has seen the rest."""
+    if not row.get("guessed"):
+        return []
+    now, sources = row["fields"], row.get("sources") or {}
+    theirs = [g for g in now if sources.get(g, row["source"])["origin"] == "person"]
+    return [
+        f
+        for f in row["guessed"]
+        if f in now
+        and not any(
+            was["fields"].get(f) == now[f] and was["fields"].get(g) != now[g]
+            for was in row.get("was") or []
+            for g in theirs
+        )
+    ]
+
+
+def _hers(r: Rec) -> Any:
+    return (r.get("source") or {}).get("hers") or ()
+
+
+def idea(r: Rec, f: str) -> bool:
+    """Whether the day in that field is only an idea of hers: it was set for a day to come and nothing in the
+    row was said or done since. Such a day passes, and nothing was missed. What she wrote down of a day that
+    was behind her already happened on it."""
+    v: Any = r.get(f)
+    if f not in _hers(r) or not is_day(v):
+        return False
+    by = set_on(r, f)
+    if by > v:
+        return False
+    return not any(
+        g not in BESIDES
+        and g != f
+        and by < (on := set_on(r, g))
+        and (x is True or x == "yes" or (is_day(x) and str(x) <= on))
+        for g, x in r.items()
+    )
 
 
 def _first_told(r: Rec) -> Any:
@@ -320,8 +378,18 @@ def _swapped(f: Mapping[str, Any], r: Rec, p: Parts) -> str | None:
     return regular if regular != fixed else None
 
 
+def _from(b: Beat, first: str, day: str) -> str:
+    """The first turn on that day or after it, counted from the turn `first`."""
+    turn, n = first, 0
+    while turn < day:
+        n += 1
+        turn = iso(_n(first) + n * b.days) if b.days else later(first, n * b.months)
+    return turn
+
+
 def _falls(f: Mapping[str, Any], r: Rec, today: str) -> Iterator[str]:
-    """The days a rhythm falls on, from the first that is not done. What is missed counts until it is done."""
+    """The days a rhythm falls on, from the first that is not done. What is missed counts until it is done;
+    but a turn of a rhythm she only drafted is over when it is past, and the next one is there on its day."""
     p = _parts(f, r)
     b, last, fixed = p.b, p.last, p.fixed
     if b is None or p.paused:
@@ -333,19 +401,25 @@ def _falls(f: Mapping[str, Any], r: Rec, today: str) -> Iterator[str]:
         return
     first = None
     # where nothing can be ticked, a day set by hand is over when it is past
-    if fixed and not (last and fixed <= last) and (f.get("last") or fixed >= today):
+    stays = fixed and (fixed >= today or (f.get("last") and not idea(r, f["next"])))
+    if stays and not (last and fixed <= last):
         first = fixed
     # Never noted, where it could be: it counts from the day after it was told, and on the day itself from
     # that day. What was never told to begin is not late.
+    hers = f["key"] in _hers(r) or bool(p.begins and f["begins"] in _hers(r))
     told = _first_told(r) if f.get("last") and not last else None
     start = iso(_n(told) + 1) if told and told < today else today
+    if p.begins and (b.on or b.days == 1):
+        start = max(start, p.begins)
     if b.on:
         skip = _swapped(f, r, p)
         d = _n(first) if first else _n(last) + 1 if last else _n(start)
         if first:
-            if d <= end:
+            if d <= end and not (hers and first < today):
                 yield iso(d)
             d += 1
+        if hers:
+            d = max(d, _n(today))
         for n in range(d, d + STEPS):
             if n > end:
                 return
@@ -355,8 +429,12 @@ def _falls(f: Mapping[str, Any], r: Rec, today: str) -> Iterator[str]:
     if not first:
         if last:
             first = iso(_n(last) + b.days) if b.days else later(last, b.months)
+        elif p.begins and b.days != 1:
+            first = _from(b, p.begins, start)
         else:
             first = start if b.days == 1 else None
+    if first and hers and first < today:
+        first = _from(b, first, today)
     if not first or _n(first) > end:
         return
     yield first
@@ -406,6 +484,8 @@ def stands(f: Mapping[str, Any], r: Rec, today: str) -> dict[str, Any]:
         if last and (b.once or (until and until <= last)):
             return {"state": "done", "on": last}
         return {"state": "over", "day": until} if until and until < today else {"state": "open", **on}
+    if d < today and b.once and idea(r, f["next"]):
+        return {"state": "open", "idea": d}
     if d < today:
         begun, to, missed = _n(d), _n(today), 0
         if b.once:
@@ -446,6 +526,11 @@ class Worked(NamedTuple):
 
 Test = Callable[[Rec], bool]
 Get = Callable[[Rec], Any]
+
+
+def _looks_ahead(w: Mapping[str, Any]) -> bool:
+    n = w.get("within_days")
+    return "after" in w or "falls_on" in w or (isinstance(n, int | float) and n > 0)
 
 
 def _single(v: Any, rs: list[Rec] | None = None, why: str | None = None) -> Worked:
@@ -656,21 +741,44 @@ class _Work:
             return f.values[""].v
         return v
 
-    def test(self, kind: str, w: Any) -> Test:
+    def test(self, kind: str, w: Any, beside: bool = False) -> Test:
         """A condition, read before a record is: one that says nothing is found while there are none yet, not
-        on the day of the first."""
+        on the day of the first. `beside`: another one that looks ahead is enough as well, so it does not say
+        that a day was missed."""
         if not isinstance(w, dict):
             _wrong("a condition names a field")
-        said = (kind, repr(w))
+        said = (kind, repr(w) + " beside" * beside)
         held = self._tests.get(said)
         if held is None:
-            held = self._tests[said] = self._any(kind, w) if _whole(w, "any") else self._read(kind, w)
+            read = self._any(kind, w) if _whole(w, "any") else self._read(kind, w)
+            if not beside and not _whole(w, "any") and self._behind_today(w.get("before")):
+                read = self._missed(kind, w, read)
+            held = self._tests[said] = read
         return held
+
+    def _behind_today(self, x: Any) -> bool:
+        return x == "today" or (x == "day" and (self.day or self.today) == self.today)
+
+    def _missed(self, kind: str, w: dict[str, Any], read: Test) -> Test:
+        """What is behind today was missed or is over: neither is true of a day that is only her idea."""
+        paths = self.ways(kind, w["field"])
+        gets = [(p, self.getter(kind, p)) for p in paths]
+
+        def holds(r: Rec) -> bool:
+            if not read(r):
+                return False
+            path = next(p for p, get in gets if not empty(get(r)))
+            x, f = self.end(r, path) or (r, None)
+            name = path.rpartition(".")[2]
+            return not idea(x, f.get("next", "") if f and f["type"] == "rhythm" else name)
+
+        return holds
 
     def _any(self, kind: str, w: dict[str, Any]) -> Test:
         if not isinstance(w["any"], list):
             _wrong('"any" is a list of conditions')
-        tests = [self.test(kind, x) for x in w["any"]]
+        ahead = any(isinstance(x, dict) and _looks_ahead(x) for x in w["any"])
+        tests = [self.test(kind, x, ahead) for x in w["any"]]
         return lambda r: any(t(r) for t in tests)
 
     def _read(self, kind: str, w: dict[str, Any]) -> Test:
@@ -1365,7 +1473,6 @@ def misfit(f: Mapping[str, Any], v: Any, keys: Iterable[str]) -> list[str]:
 
 
 #: What stands in a `Rec` beside its fields.
-BESIDE = frozenset({"kind", "key", "assumed", "asked", "source", "was"})
 
 
 def losses(own: Mapping[str, Any], records: Sequence[Rec]) -> list[dict[str, str]]:
@@ -1396,7 +1503,7 @@ def losses(own: Mapping[str, Any], records: Sequence[Rec]) -> list[dict[str, str
             continue
         fields = {f["key"]: f for f in reversed(k["fields"])}
         for name, v in r.items():
-            if name in BESIDE:
+            if name in BESIDES:
                 continue
             if name not in fields:
                 bad(r, name, f'{r["kind"]} has no field "{name}"')
@@ -1416,6 +1523,8 @@ def passed(own: Mapping[str, Any], records: Sequence[Rec], today: str) -> list[s
         for r in records:
             if r["kind"] != k.get("key"):
                 continue
+            if p["day"] in _hers(r):
+                continue  # nobody was going to do anything on it
             v, held = r.get(p["day"]), r.get(f["key"])
             d = "" if empty(v) else text(v)[:10]
             if not d or d >= today or (r.get("asked") and r["asked"] >= d):
@@ -1441,7 +1550,9 @@ def worded(states: Mapping[str, str] | None, value: Any) -> dict[str, Any] | Non
 
 def of_row(row: Mapping[str, Any]) -> Rec:
     """A `PageRecord` as the rules read it."""
-    source = {"from": row["source"]["origin"], "day": row["changed"], "turn": row["turn"]}
+    source: dict[str, Any] = {"from": row["source"]["origin"], "day": row["changed"], "turn": row["turn"]}
+    if hers := drafted(row):
+        source["hers"] = hers
     out: Rec = {**row["fields"], "kind": row["kind"], "key": row["key"]}
     if row.get("guessed"):
         out["assumed"] = True

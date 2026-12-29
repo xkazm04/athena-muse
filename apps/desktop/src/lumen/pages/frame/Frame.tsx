@@ -15,7 +15,7 @@ import { refusal } from "../../locale/said";
 import { hangs, pulse, type Pulse } from "./alive";
 import { addressOf, dressOf, scaleNow, showBody } from "./door";
 import { keepKeyboard, type Keyboard } from "./guard";
-import { lineTo, Presses, type Asked, type Heard, type Leaving, type Line, type What } from "./line";
+import { lineTo, Presses, type Asked, type Heard, type Leaving, type Line, type Place, type What } from "./line";
 import { Careful, Leaves, PastOf, Propose } from "./Over";
 import { goesTo, secretsOn, secretWords } from "./secret";
 import { tryWalls, useWalls } from "./walls";
@@ -63,6 +63,9 @@ export interface FrameProps {
   /** Filled while the page is open: brings what was laid in last into sight above `until`, in the window's px. */
   sight?: { current: ((until: number) => void) | null };
   onLit?: (at: { here: boolean; seen: boolean; of: string }) => void;
+  /** Filled while the page is open: of each of these records whether it can be seen on it without scrolling, and whether no
+   *  words of it stand in that place of the window. Null when the page does not say. */
+  there?: { current: ((of: string[], at: Place) => Promise<{ seen: boolean[]; clear: boolean } | null>) | null };
   /** It has not answered twice: the version before is shown. */
   onStuck: () => void;
 }
@@ -173,6 +176,19 @@ export const Frame: FC<FrameProps> = (props) => {
     return () => void (sight.current = null);
   }, [sight]);
 
+  const { there } = props, found = useRef<((said: { seen: boolean[]; clear: boolean }) => void) | null>(null);
+  useEffect(() => {
+    if (!there) return;
+    there.current = (of, at_) =>
+      new Promise((done) => {
+        const late = setTimeout(() => done(null), QUIET_MS), box = at.current?.getBoundingClientRect(), scale = scaleNow();
+        const x = (n: number) => (n - (box?.left ?? 0)) / scale, y = (n: number) => (n - (box?.top ?? 0)) / scale;
+        found.current = (said) => (clearTimeout(late), done(said.seen.length === of.length ? said : null));
+        line.current?.send({ type: "there", of, at: { left: x(at_.left), top: y(at_.top), right: x(at_.right), bottom: y(at_.bottom) } });
+      });
+    return () => void (there.current = null);
+  }, [there]);
+
   // ---- one look at the page: a ticket, a frame, a line -------------------------------------------------------------
   const { n } = version;
   useEffect(() => {
@@ -253,6 +269,8 @@ export const Frame: FC<FrameProps> = (props) => {
           return said.current?.(m.busy, m.held);
         case "lit":
           return latest.current.onLit?.({ here: m.here, seen: m.seen, of: m.of });
+        case "there":
+          return found.current?.({ seen: m.seen, clear: m.clear });
         case "view":
           return latest.current.onView?.(m.at, m.places === true);
         case "past":

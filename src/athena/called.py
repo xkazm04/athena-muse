@@ -17,7 +17,7 @@ from weakref import WeakKeyDictionary
 from athena import clock
 from athena.contracts import HomeAnswer, OwnSet, PageRecord, PageRow
 from athena.own import kinds, rules, words
-from athena.own.calls import Call, answers, calls, drafted
+from athena.own.calls import Call, How, answers, calls, drafted
 from athena.report import compute
 from athena.store import Store, readable
 
@@ -70,7 +70,7 @@ class Thing:
     ref: str  # "kind:key"
     title: str  # what it is called, or what is asked of it once its day has passed
     day: str
-    how: str
+    how: How
     hers: bool  # she put that day there, and the person has not touched it since
     again: bool  # it comes again
     answers: tuple[HomeAnswer, ...] = ()  # what one press can answer
@@ -116,11 +116,11 @@ def lines(daemon: Daemon, now: datetime, only: str | None = None) -> list[Line]:
     out: list[Line] = []
     evening = _hour(now) >= EVENING_FROM
     for space_id, found in _all(daemon, now, only).items():
-        today = _said(found, "today", "near")
+        today = told(found.things, "today", "near")
         if today:
             when: When = "today" if today[0].how == "today" else "near"
             out.append(Line(space_id, when, today, found.sealed))
-        if evening and (next_ := _tomorrow(found)):
+        if evening and (next_ := told_ahead(found.things)):
             out.append(Line(space_id, "tomorrow", next_, found.sealed))
         behind = tuple(t for t in found.things if t.how in ("asks", "late"))
         oldest = (compute.local_day(now) - timedelta(days=BEHIND_DAYS)).isoformat()
@@ -134,7 +134,7 @@ def tomorrow(daemon: Daemon, now: datetime) -> list[Line]:
     if _hour(now) >= EVENING_FROM:
         return []
     found = _all(daemon, now, None).items()
-    return [Line(space_id, "tomorrow", t, f.sealed) for space_id, f in found if (t := _tomorrow(f))]
+    return [Line(space_id, "tomorrow", t, f.sealed) for space_id, f in found if (t := told_ahead(f.things))]
 
 
 def there(daemon: Daemon, space_id: str, ref: str) -> bool:
@@ -149,15 +149,16 @@ def there(daemon: Daemon, space_id: str, ref: str) -> bool:
     return any(f"{r['kind']}:{r['key']}" == ref for r in found[1])
 
 
-def _tomorrow(found: _Found) -> tuple[Thing, ...]:
-    things = _said(found, "tomorrow")
-    return things if len(things) == 1 or not (things and things[0].hers) else ()
+def told_ahead(found: Iterable[Thing]) -> tuple[Thing, ...]:
+    """The things of tomorrow. Several that are only hers are not told before their day."""
+    ahead = told(found, "tomorrow")
+    return ahead if len(ahead) == 1 or not (ahead and ahead[0].hers) else ()
 
 
-def _said(found: _Found, *how: str) -> tuple[Thing, ...]:
+def told(found: Iterable[Thing], *how: How) -> tuple[Thing, ...]:
     """The things of one day. What she only drafted steps aside while something of the person's own is there,
-    so that no number counts both; several of hers are not told the evening before."""
-    things = tuple(t for t in found.things if t.how in how)
+    so that no number counts both."""
+    things = tuple(t for t in found if t.how in how)
     return tuple(t for t in things if not t.hers) or things
 
 
@@ -166,7 +167,7 @@ def _hour(now: datetime) -> int:
 
 
 def _all(daemon: Daemon, now: datetime, only: str | None) -> dict[str, _Found]:
-    day, me = compute.local_day(now).isoformat(), _them(daemon)
+    day, me = compute.local_day(now).isoformat(), them(daemon)
     kept = _read.setdefault(daemon.store, {})
 
     def stands(r: Any) -> tuple[str, tuple[object, bool, str]]:
@@ -184,8 +185,8 @@ def _all(daemon: Daemon, now: datetime, only: str | None) -> dict[str, _Found]:
 
     def worked_out(space_id: str) -> None:
         stamp, sealed, began = there[space_id]
-        things = _things(*read[space_id], day, me, began)
-        kept[space_id] = (stamp, _Found(sealed, tuple(things)))
+        found = things(*read[space_id], day, me, began)
+        kept[space_id] = (stamp, _Found(sealed, tuple(found)))
 
     readable("what a page calls for", read, worked_out)
     if only is None:
@@ -199,7 +200,8 @@ def _drafted(run: str | None) -> str:
     return json.dumps(json.loads(run).get("promise") or {}) if run else ""
 
 
-def _them(daemon: Daemon) -> frozenset[str]:
+def them(daemon: Daemon) -> frozenset[str]:
+    """What the person is called on their pages."""
     return THEM | {name for name in (daemon.settings.person()["name"].casefold(),) if name}
 
 
@@ -209,7 +211,8 @@ def _sealed(promise: str, day: str) -> bool:
     return any("until" not in one or day < one["until"] for one in held.get("kept_from") or [])
 
 
-def _things(own: OwnSet, records: list[PageRecord], day: str, me: Iterable[str], began: str) -> list[Thing]:
+def things(own: OwnSet, records: list[PageRecord], day: str, me: Iterable[str], began: str) -> list[Thing]:
+    """What the page of one project calls for on that day, for Home and for the corner over the page alike."""
     recs = [rules.of_row(r) for r in records]
     found = calls(own, recs, day, frozenset(me), began, drafted(records))
     if not found:

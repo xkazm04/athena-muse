@@ -27,12 +27,20 @@ are days too, and the set has no word for the difference. Home must stay short: 
    works out the row; the window sends it as it is.
 6. **The way to the record:** the daemon is asked whether the page still holds it (`GET /home/there`), and the page is
    opened at it once for each press, by the way it already opens what was found on it.
-7. **Nothing new makes a sound or a notice.** Her first word of the day and her nudge (ADR 0119) say that something has
+7. **One voice.** The corner over a page reads the same rule as Home (`called.things`) and decides nothing itself. A day
+   only she had in mind is not behind its day in any rule, in the frame or in the daemon ([the rules](../features/own-kinds.md#the-rules)),
+   and the page's own code is not handed it; sums, counts of all and orders keep it. The corner stays folded where the
+   page shows by itself what is due, and wherever it would lie over words of the page: the window names the records and
+   the place, the frame answers yes or no. A habit she drafted is quiet after three turns nobody touched.
+8. **A set can say it itself:** `begins` beside a rhythm names the day it counts from, `done` on a kind the field that says a
+   thing is done. She writes them while the set is made and the person signs them on the paper. Sets without them are
+   read as before.
+9. **Nothing new makes a sound or a notice.** Her first word of the day and her nudge (ADR 0119) say that something has
    its day, name the project and nothing on its page, and only with check-ins on.
 
 ## Rejected
 
-- **A mark Athena puts on a field when the set is built.** It needs calls to a model and a new signature, and every
+- **Only a mark Athena puts on a field when the set is built.** It needs calls to a model and a new signature, and every
   project there is would stay silent until then.
 - **Every day field calls.** Over the 105 kept sets birthdays, days bought and days noted would call.
 - **Saying nothing of what she drafted.** A plan is worth a word on its day. What may not be is that her own plan
@@ -43,9 +51,9 @@ are days too, and the set has no word for the difference. Home must stay short: 
 
 ## Consequences
 
-- What the set does not hold stays silent: which day a rhythm counts from while nobody noted it once, and whether a
-  yes that stood there when the day was set means "done" or only "left out of the total". A guess would call for days
-  nobody named and for what is done (figures in `docs/features/home.md`).
+- What a set signed before `begins` and `done` does not hold stays silent: which day a rhythm counts from while nobody
+  noted it once, and whether a yes that stood there when the day was set means "done" or only "left out of the total".
+  A guess would call for days nobody named and for what is done (figures in `docs/features/home.md`).
   `tests/test_own_calls_cases.py` pins which days of the kept sets call and which are known to be missed.
 - What is behind in several projects is one thing on Home and counts once for each project, so that the rows still
   add up to the number she says.

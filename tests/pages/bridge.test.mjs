@@ -271,6 +271,18 @@ test("what changed is brought into sight, clear of what the window lays over the
   assert.deepEqual(await asks([row("street", "long-lane", { name: "Longer Lane" })], 400), [false, false, "street:long-lane"]);
 });
 
+test("the window hears of the records it names whether they can be seen, and whether a place has no words", async () => {
+  const asks = async (of, at) => { const n = (await w.heard("there")).length; await w.tell({ type: "there", of, at }); for (let i = 0; i < 100 && (await w.heard("there")).length === n; i++) await sleep(50); const { seen, clear } = await last("there"); return [seen, clear]; };
+  await show();
+  const r = await w.inside(`(() => { const r = document.querySelector('[data-record="patient:jan"]').getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom }; })()`);
+  const off = { left: 0, top: 5000, right: 10, bottom: 5100 };
+  assert.deepEqual(await asks(["patient:jan", "patient:nobody", 'x:"]'], off), [[true, false, false], true]);
+  assert.deepEqual(await asks(["patient:jan"], r), [[true], false]);
+  assert.deepEqual(await asks(["patient:nobody"], r), [[false], false]); // whatever words they are
+  await show({}, { case: CASE, html: PAGE.replace('<div id="list">', '<div style="height:1500px"></div><div id="list">') });
+  assert.deepEqual((await asks(["patient:jan"], off))[0], [false]); // one would have to scroll
+});
+
 test("what is assumed is marked, whatever the page does", async () => {
   await show();
   // the line is under the very words that were drafted, and no box stands around the record

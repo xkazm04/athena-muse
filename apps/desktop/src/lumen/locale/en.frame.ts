@@ -12,6 +12,8 @@ export const frame = {
   "frame.page.fromFile": "a file you brought",
   "frame.page.fromElse": "another app",
   "frame.page.open": "no day yet",
+  "frame.page.idea": "I had {day} in mind",
+  "frame.page.takeDay": "Keep that day",
   "frame.page.away": "paused",
   "frame.page.done": "done {day}",
   "frame.page.over": "ended {day}",
