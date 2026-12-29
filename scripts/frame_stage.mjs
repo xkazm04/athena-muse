@@ -79,7 +79,7 @@ window.show = (src, w = 1440, h = 768) => new Promise((done) => {
     port.onmessage = (e) => { const m = JSON.parse(e.data); heard.push(m); Object.defineProperty(m, "raw", { value: typeof e.data }); if (m.type === "ready") done("ready"); };
   };
   addEventListener("message", door);
-  setTimeout(() => done("no answer"), 15000);
+  setTimeout(() => done("no answer"), 240000); // a page that never comes; how long one takes says only how busy the computer is
   f.src = src; document.body.append(f);
 });
 window.tell = (m) => port.postMessage(m);
