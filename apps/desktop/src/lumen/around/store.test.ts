@@ -63,6 +63,21 @@ describe("the ways she can think", () => {
     expect(reads("usageAcross")).toBe(before);
   });
 
+  it("draw nothing again when the answer says the same", async () => {
+    const stop = [followWays(), followFriends()];
+    await later(0);
+    const { ways, friends: there } = useAround.getState();
+    await later(MINUTE);
+    expect([reads("usageAcross"), reads("friends")]).toEqual([2, 3]);
+    expect(useAround.getState().ways).toBe(ways);
+    expect(useAround.getState().friends).toBe(there);
+    vi.mocked(api.usageAcross).mockResolvedValue(across([plan(), key()]));
+    await later(MINUTE);
+    expect(useAround.getState().ways!.ways).toHaveLength(2);
+    expect(useAround.getState().ways!.ways[0]).toBe(ways!.ways[0]);
+    stop.forEach((s) => s());
+  });
+
   it("are not read while nobody can see them, and at once when somebody can again", async () => {
     const stop = followWays();
     await hide(true);

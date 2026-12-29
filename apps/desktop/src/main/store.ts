@@ -22,7 +22,7 @@ import {
 } from "../lib/contract";
 import { DaemonError } from "../lib/daemon";
 import { gathered, joined, resetJoined } from "../lib/joined";
-import { kept } from "../lib/kept";
+import { alike, kept } from "../lib/kept";
 import { refusal } from "../lumen/locale/said";
 import { t } from "../lumen/locale/t";
 import { notifyFinds, notifyNudge, notifyPaper, notifyUsage } from "../lib/notify";
@@ -597,8 +597,9 @@ export const useMain = create<MainState>()((set, get) => ({
     }),
 
   putSettings: (view) => {
-    applyLook(view.look);
-    set({ settings: view, settingsProblem: "" });
+    const settings = alike(get().settings, view);
+    applyLook(settings.look);
+    set({ settings, settingsProblem: "" });
   },
 
 }));

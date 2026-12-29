@@ -5,6 +5,7 @@
 import { create } from "zustand";
 import * as api from "../../lib/api";
 import type { FriendsAnswer, UsageAcross } from "../../lib/contract";
+import { alike } from "../../lib/kept";
 import { createMirror, type Mirror } from "../../lib/mirror";
 import { useMain } from "../../main/store";
 import { useDevices } from "../settings/devices/store";
@@ -30,7 +31,7 @@ const counted = (of: "waysRev" | "friendsRev") => () => (moved: () => void) => u
 
 const ways = createMirror<UsageAcross>({
   read: () => api.usageAcross(),
-  apply: (answer) => useAround.setState({ ways: answer, waysOld: false }),
+  apply: (answer) => useAround.setState((s) => ({ ways: alike(s.ways, answer), waysOld: false })),
   onFail: () => useAround.setState({ waysOld: true }),
   now: () => Date.now(),
   rereadMinMs: 5000,
@@ -39,7 +40,7 @@ const ways = createMirror<UsageAcross>({
 
 const friends = createMirror<FriendsAnswer>({
   read: () => api.friends(),
-  apply: (answer) => useAround.setState({ friends: answer }),
+  apply: (answer) => useAround.setState((s) => ({ friends: alike(s.friends, answer) })),
   onFail: () => undefined, // who was there a moment ago is told by the next answer
   now: () => Date.now(),
   rereadMinMs: 5000,

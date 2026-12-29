@@ -4,6 +4,7 @@ import * as api from "../lib/api";
 import { DaemonError } from "../lib/daemon";
 import type { SpaceSummary } from "../lib/contract";
 import { notifyNudge } from "../lib/notify";
+import { settings } from "../lumen/meeting/testing/daemon";
 import { HELD, resetMain, useMain } from "./store";
 
 vi.mock("../lib/api");
@@ -30,6 +31,20 @@ describe("setting up a device", () => {
     await vi.waitFor(() => expect(api.cards).toHaveBeenCalled());
     expect(api.space).not.toHaveBeenCalled();
     expect(api.spaces).not.toHaveBeenCalled();
+  });
+});
+
+describe("the settings", () => {
+  it("stay the same object when they are answered again, and where one of them changed only that is new", () => {
+    const { putSettings } = useMain.getState();
+    putSettings(settings());
+    const before = useMain.getState().settings!;
+    putSettings(settings());
+    expect(useMain.getState().settings).toBe(before);
+    putSettings({ ...settings(), person: { name: "Jana" } });
+    const now = useMain.getState().settings!;
+    expect(now.person).toEqual({ name: "Jana" });
+    expect(now.look).toBe(before.look);
   });
 });
 
