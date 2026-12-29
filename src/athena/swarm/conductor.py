@@ -17,7 +17,7 @@ import json
 import logging
 import threading
 from collections.abc import Callable, Collection, Iterator, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
@@ -126,6 +126,7 @@ class Conductor:
         self._use = use
         self._alone = alone
         self._lock = threading.RLock()  # one change of a row at a time
+        self._one_whole = threading.Lock()
         self._cuts: dict[str, threading.Event] = {}  # ends what the desk does for a swarm
         self._known: set[str] = set()  # the swarms whose tries were asked after since this start
         self._began: dict[str, float] = {}  # when a try was first seen, in seconds awake
@@ -1310,6 +1311,7 @@ class Conductor:
         checks, setup = sight.run(state, [*row.commands(kept, built), *named])
         if setup is not None:
             return checks, [checks[0]["command"]]
+        checks = [c for c in checks if c["command"] in named or not judge.finds_none(c)]
         failed = [c for c in checks if not c["ok"]]
         for check in failed:
             if check["command"] in kept.place.get("ground", ()):
@@ -1322,7 +1324,26 @@ class Conductor:
                     if new := anew(check.get("failed"), was.get("failed")):
                         check["anew"] = new
                     check["already"] = not was["ok"] and not new
-        return checks, [c["command"] for c in failed if not c.get("already")]
+        for check in failed:
+            if not check.get("already") and self._holds_alone(kept, sight, state, check):
+                was_red = bool(check.pop("anew", None))
+                check["second"], check["already"] = True, was_red
+                if not was_red:
+                    check["ok"], check["tests"] = True, True
+                    for told in ("already", "failed", "tail"):
+                        check.pop(told, None)  # type: ignore[misc]
+        return checks, [c["command"] for c in failed if not c["ok"] and not c.get("already")]
+
+    def _holds_alone(self, kept: Kept, sight: judge.Sight, state: str, check: RunCheck) -> bool:
+        """Whether the few tests that a check of the whole names as failed pass by themselves. It runs beside
+        the agents, and a test that measures time, or waits for something, fails then for that."""
+        names = self._names(check)
+        files = judge.files_of(names, sight.git.held(sight.top, state)) if names else []
+        way = plan.fitting(kept.body["test_with"], files) if files else None
+        if way is None:
+            return False
+        (alone, *_), unset = sight.run(state, [plan.command(way, files)])
+        return unset is None and alone["ok"] and alone.get("tests") is True
 
     def _take_out(self, kept: Kept, sight: judge.Sight) -> bool:
         """Tests whose work was dropped, or did not come in time, would fail for ever: they go again."""
@@ -1596,7 +1617,13 @@ class Conductor:
 
     def _sight(self, kept: Kept, stop: threading.Event) -> judge.Sight:
         git, top = self._git(kept)
-        return judge.Sight(git, top, self._hands().bench, kept.space_id, stop)
+        plain = judge.Sight(git, top, self._hands().bench, kept.space_id, stop)
+
+        def whole(commit: str) -> tuple[list[RunCheck], list[str]]:
+            with self._one_whole:  # they are heavy, and several tries are looked at at once
+                return self._whole(kept, plain, commit, ())
+
+        return replace(plain, whole=whole)
 
     def _git(self, kept: Kept) -> tuple[Git, Path]:
         return self._need().runs.git(), Path(kept.place["repo"])

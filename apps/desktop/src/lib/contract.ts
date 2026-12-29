@@ -4777,11 +4777,14 @@ export interface RunCheck {
    */
   already?: boolean;
   /**
-   * Of a command that passed, by its own words: whether a test ran. With false it tested nothing. Omitted
-   * when it says neither.
+   * By the command's own words: whether a test ran. With false it tested nothing: one that passed had none
+   * to run, one that failed found none of the files it was given. Omitted when it says neither.
    */
   tests?: boolean;
-  /** It failed at first and passed when it was run again at once: a test that leans on time or on chance. */
+  /**
+   * It failed at first and passed when it was run again at once, in a swarm by itself: a test that leans on
+   * time or on chance.
+   */
   second?: boolean;
   /** What a failed command says has failed, by name, outside words. Omitted when it names none, or not all. */
   failed?: string[];

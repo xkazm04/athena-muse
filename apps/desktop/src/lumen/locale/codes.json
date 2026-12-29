@@ -6048,6 +6048,12 @@
       "command"
     ]
   },
+  "swarms.try.not_found": {
+    "en": "No agreed command runs its tests where they are: {command}",
+    "slots": [
+      "command"
+    ]
+  },
   "swarms.try.not_loaded": {
     "en": "Its tests stop before the first one runs: {command}",
     "slots": [

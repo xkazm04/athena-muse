@@ -861,6 +861,30 @@ def test_a_build_without_a_test_of_its_own_does_not_go_in(made: World) -> None:
     assert why(world.swarm().pieces[0]["tries"][0]) == "swarms.try.wrote_none"
 
 
+def test_tests_the_command_does_not_look_at_are_held_by_the_whole_projects_checks(made: World) -> None:
+    """In a real swarm twenty tries failed on "No test files found", all for folders the command left out."""
+    world = made(plan=OWN)
+    world.bench.elsewhere, world.bench.counts = "tests/", True
+    kept = finish(world).swarm()
+    assert kept.status == "handed_over" and [len(p["tries"]) for p in kept.pieces] == [1, 1]
+    assert [c["command"] for c in kept.pieces[0]["tries"][0]["checks"]] == ["check"]
+    assert all(c["ok"] for chapter in kept.place["checked"].values() for c in chapter["checks"])
+
+
+@pytest.mark.parametrize(("counts", "reason"), [(False, "not_found"), (True, "tests_fail")])
+def test_the_whole_projects_checks_have_to_run_tests_and_to_hold(
+    made: World, counts: bool, reason: str
+) -> None:
+    world = made(GIVE, plan=OWN)
+    world.bench.elsewhere, world.bench.counts = "tests/", counts
+    if counts:
+        world.bench.others["check"] = lambda files: "src/b1.txt" not in files
+    (order,) = world.here.live.values()
+    world.here.end(order.id, "well")
+    after(world, LOOK)
+    assert why(world.swarm().pieces[0]["tries"][0]) == f"swarms.try.{reason}"
+
+
 SIDE = planned(piece("b1", 1, area=["tests/test_b1.py"]), piece("b2", 2, "b1", area=["tests/test_b2.py"]))
 
 
@@ -984,6 +1008,31 @@ def test_tidying_that_does_not_come_leaves_everything_as_it_was(made: World, how
 def test_nothing_is_tidied_past_what_was_signed(made: World) -> None:
     full = finish(made(plan=TWO, tidies=True, limits={"tries_max": 2}, rounds=1))
     assert decided(full) == [] and full.swarm().status == "handed_over"
+
+
+@pytest.mark.parametrize("red", [False, True])
+def test_a_test_that_fails_only_beside_the_agents_breaks_nothing(made: World, red: bool) -> None:
+    """The whole is checked while others work: what it names as failed is run once more by itself."""
+    world = made(plan=OWN)
+    slow = "tests/test_b1.py::test_in_time"
+    world.bench.others["check"] = lambda files: not red and "tests/test_b1.py" not in files
+    world.bench.names = lambda files: ["old"] * red + [slow] * ("tests/test_b1.py" in files)
+    kept = finish(world).swarm()
+    assert kept.status == "handed_over" and len(kept.pieces) == 2  # nobody was sent to mend it
+    checks = [c for c in kept.place["checked"].values() for c in c["checks"] if c["command"] == "check"]
+    assert checks and all(c["second"] and c["ok"] is not red for c in checks)
+    assert all(c.get("already", False) is red and "anew" not in c for c in checks)
+
+
+def test_the_files_of_failed_tests_are_found_in_their_names() -> None:
+    there = {"src/a.test.ts", "tests/test_b.py", "src/c.ts"}
+    assert judge.files_of(
+        ["|dom| src/a.test.ts > fits > 2,000 rows", "tests/test_b.py::test_x", "src/a.test.ts > b"], there
+    ) == ["src/a.test.ts", "tests/test_b.py"]
+    assert judge.files_of(["src/a.test.ts > a", "failing tests"], there) == []
+    assert judge.files_of(["src/c.ts(: error TS1: no"], there) == []  # a compiler's word is no test's
+    many = {f"tests/test_{n}.py" for n in range(judge.ALONE_MAX + 1)}
+    assert judge.files_of([f"{path}::test" for path in many], many) == []
 
 
 def test_an_agent_is_told_how_the_whole_is_checked(made: World) -> None:

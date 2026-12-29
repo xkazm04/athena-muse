@@ -28,7 +28,7 @@ from athena.codes import Said, said
 from athena.contracts import RunCheck, SwarmPiece, TryStatus
 from athena.engine import TextDelta, ToolCall, Usage
 from athena.runs.git import Git
-from athena.runs.output import ran_tests, tail
+from athena.runs.output import found_none, ran_tests, tail
 from athena.runs.service import PlanUse
 from athena.runs.store import Run
 from athena.swarm import areas, conductor, judge, plan, replan
@@ -77,6 +77,8 @@ class Bench:
         self.names: Callable[[dict[str, str]], list[str]] | None = None
         self.middle: Callable[[], None] | None = None  # called once, at the next look
         self.breaks = False  # it answers nothing, as an instrument that is gone
+        self.elsewhere = ""  # the folder whose files the test command does not look at
+        self.counts = False  # the project's own checks say that a test ran
         self.asked: list[tuple[str, str]] = []
 
     def able(self, *, fresh: bool = False) -> Said | None:
@@ -87,11 +89,16 @@ class Bench:
         if head or not named:
             ok = self.others.get(command, lambda _: True)(files)
             check: RunCheck = {"command": command, "ok": ok}
+            if ok and self.counts:
+                check["tests"] = True
             if not ok:
                 check["tail"] = "wrong"
                 if self.names is not None:
                     check["failed"] = self.names(files)
             return check
+        if self.elsewhere and all(test.startswith(self.elsewhere) for test in named.split()):
+            assert found_none(printed("vitest_elsewhere"))
+            return {"command": command, "ok": False, "tail": "none", "tests": False}
         came = [holds(test, files) for test in named.split()]
         raw = printed("pytest_import" if None in came else "pytest_pass" if all(came) else "pytest_fail")
         if not all(came):

@@ -79,6 +79,14 @@ nothing, or not all, the check says nothing about the swarm's work; leave those 
 **Once more.** A check that failed within three minutes is run again at once (`here.AGAIN_S`), and what passes then goes on with
 `second`, which the card says: a sound version went back because its test measured time while others worked.
 
+The whole is checked while agents still work. When it names at most eight files (`judge.ALONE_MAX`) as newly failed, those run once
+more by themselves; what passes then breaks nothing, and the check goes on with `second`.
+
+**Looked for in the wrong place.** The command that runs single files may not reach all of them: a folder with a set-up of its own is
+left out by the one at the top. Vitest and Jest then say that they found no test file (`runs/output.found_none`). That says nothing about the work, so
+the checks agreed for the whole project stand for it, one try at a time, and at least one has to run a test. Tests that no agreed command reaches
+come back with that reason. A measured swarm lost twenty tries, and with them itself, to this: name such a folder's own check in the roadmap.
+
 **Nobody has looked.** A contained agent cannot open a page. When such work changes files that make the screen, the card says
 so before the signature (`lumen/runs/card.tsx`): in a measured run every test passed on pages that looked unfinished.
 

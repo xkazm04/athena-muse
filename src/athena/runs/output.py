@@ -50,6 +50,18 @@ def ran_tests(raw: bytes) -> bool | None:
     return False if counts or _NONE.search(text) else None
 
 
+#: How Vitest and Jest say that none of the files they were given is among those they look at. pytest and Node
+#: take any file; what they say of one with no test in it is a fault of the file.
+_FOUND_NONE = re.compile(r"^\s*No tests? (?:files )?found, exiting with code 1\b", re.M)
+
+
+def found_none(raw: bytes) -> bool:
+    """Whether a command that failed says it found no test where it was told to look, and ran none. It says
+    nothing then of the work it was run on."""
+    text = _ESCAPES.sub("", raw.decode("utf-8", errors="replace")).replace("\r\n", "\n")
+    return _FOUND_NONE.search(text) is not None
+
+
 #: How the same programs count the tests that failed. A file that could not be loaded is none: pytest counts
 #: it as an error, Vitest and Jest among the files, and unittest and Node as a test that is taken off again.
 _FAILED = re.compile(

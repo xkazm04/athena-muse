@@ -47,6 +47,11 @@ def test_what_failed_is_told_by_name(name: str, named: list[str] | None) -> None
     assert output.failures((PRINTED / f"{name}.txt").read_bytes()) == named
 
 
+@pytest.mark.parametrize("path", sorted(PRINTED.glob("*.txt")), ids=lambda path: path.stem)
+def test_only_a_command_that_looks_elsewhere_found_none(path: Path) -> None:
+    assert output.found_none(path.read_bytes()) is (path.stem == "vitest_elsewhere")
+
+
 def test_a_name_is_the_same_wherever_it_stands_and_however_long_it_took() -> None:
     was = b"src/a.ts(12,3): error TS2307: no b\n FAIL  x.test.ts > slow 1204ms\n"
     now = b"src/a.ts(14,9): error TS2307: no b\n FAIL  x.test.ts > slow 88ms\nsrc/c.ts(1,1): error TS1: no\n"

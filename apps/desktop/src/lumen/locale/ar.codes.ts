@@ -1337,6 +1337,7 @@ export const codes = {
   "codes.swarms.try.outside": "غيّر ملفات ليست له: {files}",
   "codes.swarms.try.setup": "تعذّر تجهيز النسخة التي فيها عمله: {command}",
   "codes.swarms.try.tests_fail": "لا تنجح اختباراته: {command}",
+  "codes.swarms.try.not_found": "لا يوجد أمر متفق عليه يشغّل اختباراته في مكانها: {command}",
   "codes.swarms.try.no_test": "لم يعمل أي اختبار: {command}",
   "codes.swarms.try.passes_already": "تنجح اختباراته قبل بناء أي شيء، فهي لا تختبر شيئًا: {command}",
   "codes.swarms.try.not_loaded": "تتوقف اختباراته قبل أن يعمل أولها: {command}",

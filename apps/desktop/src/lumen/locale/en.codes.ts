@@ -810,6 +810,7 @@ export const codes = {
   "codes.swarms.try.no_test": "No test ran: {command}",
   "codes.swarms.try.passes_already": "Its tests pass before anything is built, so they test nothing: {command}",
   "codes.swarms.try.not_loaded": "Its tests stop before the first one runs: {command}",
+  "codes.swarms.try.not_found": "No agreed command runs its tests where they are: {command}",
   "codes.swarms.try.wrote_none": "It wrote no test file.",
   "codes.swarms.try.name": "A test file's name cannot be used in a command: {path}",
   "codes.swarms.try.other_tests": "None of the ways to run tests in the plan runs the files it wrote.",

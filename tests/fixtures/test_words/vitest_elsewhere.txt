@@ -1,0 +1,17 @@
+
+ RUN  v5.1.2 C:/app
+
+No test files found, exiting with code 1
+
+filter: tools/client.test.ts
+
+|node| 
+
+include: src/**/*.test.ts
+exclude:  **/node_modules/**, **/.git/**
+
+|dom| 
+
+include: src/**/*.test.tsx
+exclude:  **/node_modules/**, **/.git/**
+

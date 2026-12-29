@@ -5,8 +5,9 @@ model that sees what was asked and the change, and nothing the worker said, read
 from __future__ import annotations
 
 import random
+import re
 import threading
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Container, Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -14,12 +15,14 @@ from athena.calls import first_object
 from athena.codes import Said, said
 from athena.connectors._fence import wrap_untrusted
 from athena.contracts import RunCheck, SwarmPiece, SwarmReview
+from athena.openwork.facts import is_test
 from athena.openwork.reader import redact
 from athena.runs.git import Git
 from athena.runs.output import failed_tests
 from athena.runs.reading import HOW, PARTS_MAX, REVIEW, Ask, parts_of, verdict
 from athena.swarm.areas import within
 from athena.swarm.hands import Bench
+from athena.swarm.plan import runnable
 
 #: So often the reader may send a piece back. The next version goes in if its tests hold, and what the reader
 #: still has against it is written down with it, for the person: it finds a finer fault every round, and the
@@ -35,6 +38,9 @@ BEYOND_MAX = 20
 WHOLE = 100_000
 #: What of each candidate is read when several passed and one is picked.
 RANK_CHARS = 30_000
+#: So many files whose tests failed in a check of the whole are run once more by themselves.
+ALONE_MAX = 8
+_IN_FILE = re.compile(r"(?:^|\s)([^\s:]+\.[A-Za-z]+)(?=::| > |$)")
 #: The files a commit may hold: plain ones. A link or a repository in it reaches outside the copy.
 _PLAIN = ("100644", "100755")
 
@@ -62,6 +68,8 @@ class Sight:
     bench: Bench
     space_id: str
     stop: threading.Event
+    #: The checks agreed for the whole project on a commit, and those that fail for what the swarm did.
+    whole: Callable[[str], tuple[list[RunCheck], list[str]]] | None = None
 
     def run(self, commit: str, commands: Sequence[str]) -> tuple[list[RunCheck], Said | None]:
         """What each command came to on `commit`, and why the copy could not even be set up."""
@@ -109,10 +117,41 @@ def outside(files: Iterable[str], area: Iterable[str]) -> list[str]:
 
 
 def passes(sight: Sight, commit: str, commands: Sequence[str]) -> tuple[list[RunCheck], Said | None]:
-    """Runs the tests a piece must pass. A command that passed and does not say that a test ran is no pass."""
+    """Runs the tests a piece must pass. A command that passed and does not say that a test ran is no pass.
+    One that finds none of the files, since its program looks elsewhere, says nothing of the work: the checks
+    agreed for the whole project then stand for it. No other try could have made it find them."""
     checks, broke = sight.run(commit, commands)
     if broke is not None:
         return checks, broke
+    if lost := [c for c in checks if finds_none(c)]:
+        more, broken = sight.whole(commit) if sight.whole is not None else ([], [])
+        if failed := next((c for c in more if c["command"] in broken), None):
+            return more, said("swarms.try.tests_fail", command=failed["command"])
+        if not any(c.get("tests") or failed_tests(c.get("tail", "")) for c in more):
+            return lost, said("swarms.try.not_found", command=lost[0]["command"])
+        checks = [c for c in checks if c not in lost]
+        found, why = _all_pass(checks)
+        return [*found, *more], why
+    return _all_pass(checks)
+
+
+def files_of(names: Sequence[str], there: Container[str]) -> list[str]:
+    """The test files that the names of failed tests stand in: `src/a.test.ts > title`, `tests/a.py::title`.
+    None when one names no file that can go into a command, or when they are many: that is no chance."""
+    files: set[str] = set()
+    for name in names:
+        found = _IN_FILE.search(name)
+        if found is None or found[1] not in there or not is_test(found[1]) or not runnable(found[1]):
+            return []
+        files.add(found[1])
+    return sorted(files) if len(files) <= ALONE_MAX else []
+
+
+def finds_none(check: RunCheck) -> bool:
+    return not check["ok"] and check.get("tests") is False
+
+
+def _all_pass(checks: list[RunCheck]) -> tuple[list[RunCheck], Said | None]:
     if failed := next((c for c in checks if not c["ok"]), None):
         return checks, said("swarms.try.tests_fail", command=failed["command"])
     if silent := next((c for c in checks if c.get("tests") is not True), None):
@@ -128,6 +167,8 @@ def fails(sight: Sight, commit: str, command: str) -> tuple[list[RunCheck], Said
     if checks[0]["ok"]:
         code = "swarms.try.passes_already" if checks[0].get("tests") else "swarms.try.no_test"
         return checks, said(code, command=command)
+    if finds_none(checks[0]):
+        return checks, said("swarms.try.not_found", command=command)
     if not failed_tests(checks[0].get("tail", "")):
         return checks, said("swarms.try.not_loaded", command=command)
     return checks, None
