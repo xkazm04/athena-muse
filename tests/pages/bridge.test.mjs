@@ -455,6 +455,16 @@ test("what comes out of a division is said for a person, the exact number behind
   assert.equal((await said())[1][0], "It takes نحو 13 trips");
 });
 
+test("Arabic calls a month as the country of the project does, and reads both names", async () => {
+  for (const [region, name] of [["JO", "كانون الثاني"], ["EG", "يناير"]]) {
+    await show({}, { case: { ...CASE, own: { ...CASE.own, language: "ar", region } }, html: PAGE });
+    assert.ok((await w.inside(`(() => { const f = A.field("day", { label: "x", value: "2027-01-07" }); return f.querySelector("input").value; })()`)).includes(name), region);
+    const read = (words) => w.inside(`A.read("day", ${JSON.stringify(words)}).value ?? "?"`);
+    assert.equal(await read("7 يناير"), "2027-01-07");
+    if (region === "JO") for (const [words, value] of [["7 كانون الثاني", "2027-01-07"], ["31 كانون الأول", "2027-12-31"], ["31 كانون", "?"]]) assert.equal(await read(words), value, words);
+  }
+});
+
 test("no page can speak on the private line, or take the marks and the walls down", async () => {
   await show();
   const tried = await w.inside(`(() => { const out = []; const t = (n, f) => { try { out.push([n, f()]); } catch (e) { out.push([n, e.name]); } };

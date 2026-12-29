@@ -770,6 +770,11 @@ export interface PageOffer {
   label: string;
   rows: PageRow[];
 }
+/** What was asked for to be sent: the person copies it. `[[the day of it]]` is a gap nobody has filled. */
+export interface PageLetter {
+  to: string;
+  words: string;
+}
 
 export interface PageSaid {
   /** the last two changed nothing */
@@ -787,6 +792,7 @@ export interface PageSaid {
   /** the keys of kinds, values, figures and lists that changed */
   stands: string[];
   offers: PageOffer[];
+  letter?: PageLetter;
   change?: number;
   /** the new version: the window tries it before it takes the place */
   page?: number;

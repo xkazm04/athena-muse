@@ -572,8 +572,10 @@ def test_a_page_whose_first_view_nobody_measured_is_no_reason_to_blame_a_wish(
 
 
 def test_what_a_wish_pushes_down_in_a_list_is_told_and_a_list_that_only_goes_on_is_not(
-    daemon: Daemon, says: Says
+    daemon: Daemon, says: Says, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    monkeypatch.setattr(run, "RUNNER", lambda work: None)  # she never gets to it
+
     def look(check: str, line: str) -> Any:
         return {"check": check, "ok": "yes", "line": line}
 
@@ -598,6 +600,33 @@ def test_changes_that_do_not_fit_or_do_what_no_page_may_go_back_to_her(daemon: D
     with pytest.raises(ApiError):
         change.say(daemon, space, "Say two", [])
     assert "is not there" in says.sent[1][1] and len(versions.every(daemon, space)) == 1
+
+
+def test_what_a_wish_pushed_out_is_mended_though_something_else_lay_below_before(
+    daemon: Daemon, says: Says, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(run, "RUNNER", lambda work: None)  # she never gets to it
+    stood: Any = {"check": "stands", "ok": "yes", "line": "Phone contract [1280 x 720]"}
+    goes: Any = {**stood, "check": "goes"}
+    space = shown(daemon, [*yes("opens"), no("below", "Another part [1280 x 720]"), stood])
+    code = WORN % 'athena.el("p", { figure: "left" }, \'Two\')'
+    out = say(daemon, space, says, wishes({}, code), "Say two")
+    opens(daemon, space, out["page"])
+    run.use(daemon, space, out["page"])
+    assert tried(daemon, space, out["page"], *yes("below"), goes)["run"]["step"] == "mending"
+
+
+def test_a_letter_whose_day_nobody_told_is_written_with_a_gap(daemon: Daemon, says: Says) -> None:
+    space = workshop(daemon)
+    letter = {"what": "asked", "say": "The day is missing.", "letter": {"to": "Ben", "words": ""}}
+    guessed = {**letter, "letter": {"to": "Ben", "words": "Dear Ben, come on 3 March, please."}}
+    gap = {**letter, "letter": {"to": "Ben", "words": "Dear Ben,\ncome on [[the day of the course]]."}}
+    out = say(daemon, space, says, [guessed, gap], "Write to Ben when to come")
+    assert out["letter"] == gap["letter"] and "change" not in out
+    assert 'the letter names "3 March"' in says.sent[1][1]
+    told = {**letter, "letter": {"to": "Ben", "words": "Come on 18 February."}}  # a day the page keeps
+    assert say(daemon, space, says, told, "And the chairs?")["letter"] == told["letter"]
+    assert "The letter to Ben: Dear Ben," in says.sent[2][1]
 
 
 def test_a_second_wish_waits_until_the_first_is_there(daemon: Daemon, says: Says) -> None:

@@ -199,5 +199,13 @@ def test_what_comes_out_of_a_division_is_said_shorter_and_counted_exactly(daemon
         words.filled(say, held.figures, held.records, held.own)
         == "About 14 firings, so about 14, in 13 weeks. About 14 firings to go."
     )
+    owed: Any = {"id": "owed", "key": "owed", "missing": 0, "assumed": 0, "records": [], "value": 25}
+    coin: Any = {**own, "figures": [{"key": "owed", "label": "", "says": "", "rule": {}, "unit": "JOD"}]}
+    for signed, once in (
+        ("بقي لها {n} دينار", "بقي لها 25 دينار"),
+        ("{n} dinars left", "25 dinars left"),
+        ("{n} for her", "25 JOD for her"),
+    ):
+        assert words.filled("{in_words:owed}", [{**owed, "in_words": signed}], (), coin) == once
     answers = words.Held(held.own, held.records, held.figures, held.lists, "firings", held.named)
     assert words.answer(answers) == ("firings to go", 14, "firings", 1, "about ")

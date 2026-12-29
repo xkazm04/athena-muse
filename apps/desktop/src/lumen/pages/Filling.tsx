@@ -110,7 +110,7 @@ function Sure({ sure, own, said, onSure, onShow }: { sure: FillSure; own: OwnSet
   const { busy, press, why } = usePress(t("fill.refused"));
   const [kind = "", ...key] = sure.record.split(":");
   const field = fieldsOf(own, kind, key.join(":")).find((f) => f.key === sure.field);
-  const words = (v: unknown) => (field ? valueWords(field, v) : String(v));
+  const words = (v: unknown) => (field ? valueWords(field, v, {}, own.region) : String(v));
   const file = sure.origin.startsWith("file:") ? sure.origin.slice(5) : null;
   const differs = sure.why === "differs";
   return (

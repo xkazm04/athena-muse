@@ -3,6 +3,7 @@ changes the page at once with one Undo, or is laid out in parts first, as the pa
 
 from __future__ import annotations
 
+import json
 import re
 from collections.abc import Mapping, Sequence
 from functools import cache
@@ -15,6 +16,7 @@ from athena.connectors._fence import shut
 from athena.contracts import (
     OwnFigureValue,
     OwnSet,
+    PageLetter,
     PageRecord,
     PageSaid,
 )
@@ -22,6 +24,7 @@ from athena.engine import EngineError
 from athena.engine.cli import CallLimits
 from athena.errors import ApiError
 from athena.fill import state as filled
+from athena.fill.talk import days
 from athena.own import words as own_words
 from athena.pages import box, can, laying, offered, run, versions, wish, write
 from athena.pages.laying import Base, Laid, Plan
@@ -36,6 +39,7 @@ SHOWN = 60
 CALL_S = 240.0
 #: The longest sentence of hers that is shown.
 SAY_MAX = 900
+LETTER_MAX = 4000
 
 WHATS = ("told", "wished", "asked", "elsewhere", "not_done")
 _PUT_IN = re.compile(r"\{([\w-]+(?::[^{}\s]{1,120})?)\}")
@@ -129,6 +133,28 @@ def written(
     return laid, page
 
 
+def _letter(
+    answer: Mapping[str, Any], now: Base, words: str, told: str
+) -> tuple[PageLetter | None, list[str]]:
+    """The letter in an answer. A day in it that nobody named is no day of theirs: it has to be a gap."""
+    given = answer.get("letter")
+    if not isinstance(given, dict):
+        return None, []
+    text = "\n".join(" ".join(x.split()) for x in str(given.get("words") or "").strip().splitlines())
+    if not 1 <= len(text) <= LETTER_MAX:
+        return None, [f"`letter.words` has 1 to {LETTER_MAX} characters"]
+    held = json.dumps([r["fields"] for r in now.records] + list(now.own["values"]), ensure_ascii=False)
+    known = {*days(f"{words}\n{told}\n{held}\n{laying.today()}")}
+    bad = [
+        f'the letter names "{said_}", and nobody has told that day: leave a gap with what is missing, [[...]]'
+        for day, said_ in days(text).items()
+        if day not in known
+    ]
+    if bad:
+        return None, bad
+    return {"to": " ".join(str(given.get("to") or "").split())[:80], "words": text}, []
+
+
 # --- one sentence ----------------------------------------------------------------------------------------
 
 
@@ -139,6 +165,7 @@ class _Sentence:
         self.box = box.get(daemon, space_id)
         self.html = versions.html(daemon, space_id, self.base.page) if self.base.page else ""
         self.cost = 0.0
+        self.letter: PageLetter | None = None
 
     def read(self) -> PageSaid:
         asked, prompt = call(self.daemon, self.space), self._prompt()
@@ -212,6 +239,8 @@ class _Sentence:
             bad.append(f"`what` is one of {', '.join(WHATS)}")
         if what in ("asked", "elsewhere", "not_done") and not plan.empty:
             bad.append(f"what is `{what}` changes nothing: leave the changes out, or say what it is")
+        self.letter, wrong = _letter(answer, self.base, self.words, talk(self.daemon, self.space)[0])
+        bad += wrong
         if bad:
             return None, bad
         try:
@@ -258,6 +287,8 @@ class _Sentence:
         with self.daemon.store.tx():
             now = box.get(self.daemon, self.space)
             answer = own_words.filled(sentence, figures, after.records, after.own)
+            if self.letter:
+                answer += f"\nThe letter to {self.letter['to']}: {self.letter['words']}"
             now.body.pop("back", None)
             now.body["talk"].append({"said": self.words, "answer": answer})
             box.put(self.daemon, self.space, now)
@@ -265,6 +296,8 @@ class _Sentence:
     def _told(self, now: Laid, what: str, sentence: str, plan: Plan) -> PageSaid:
         out = offered.answer(self.daemon, self.space, now, what, sentence, self.base)
         out["offers"] = plan.offers
+        if self.letter:
+            out["letter"] = self.letter
         if self.cost:
             out["cost_usd"] = round(self.cost, 6)
         return out

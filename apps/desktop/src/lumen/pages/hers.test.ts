@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 import type { OwnSet, PageSaid } from "../../lib/contract";
+import { setLocale } from "../locale/t";
 import { herWords } from "./hers";
 
 const own = { kinds: [], values: [], lists: [], figures: [{ key: "spare", label: "", says: "", rule: {} }, { key: "left", label: "", says: "", rule: {}, unit: "EUR" }] } as unknown as OwnSet;
@@ -19,6 +20,13 @@ it("names the currency once, where the signed sentence names it itself", () => {
   expect(says("بقي لها {n} دينار عن القطع")).toBe("بقي لها 25 دينار عن القطع");
   expect(says("Still {n} dinars for her")).toBe("Still 25 dinars for her");
   expect(says("{n} for the pieces")).toMatch(/JOD|د\.أ/);
+});
+
+it("calls a month as the country of the project does", () => {
+  setLocale("ar");
+  const in_ = (region?: string) => herWords({ ...own, language: "ar", ...(region ? { region } : {}), figures: [{ key: "due", label: "", says: "", rule: {} }] } as unknown as OwnSet, { say: "{due}", figures: [figure("due", { value: "2027-01-07" })] } as unknown as PageSaid);
+  expect([in_("JO"), in_()]).toEqual([expect.stringContaining("كانون الثاني"), expect.stringContaining("يناير")]);
+  setLocale("en");
 });
 
 it("says the number where a figure has no sentence, and what is not known", () => {

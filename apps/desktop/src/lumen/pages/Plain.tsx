@@ -57,7 +57,7 @@ function Box({ field, held, records, own, onKeep }: { field: OwnField | OwnValue
           {field.unit ? <small>{field.unit}</small> : null}
         </span>
       ) : (
-        <span dir="auto">{stands ? valueWords(field, held, names) : t("frame.page.empty")}</span>
+        <span dir="auto">{stands ? valueWords(field, held, names, own.region) : t("frame.page.empty")}</span>
       )}
       {why ? <small role="alert">{why}</small> : null}
     </label>
@@ -135,7 +135,7 @@ export const Plain: FC<PlainProps> = ({ view, onAct, at }) => {
           {own.figures.map((f) => {
             const now = figures.find((x) => x.id === f.key);
             if (!now) return null;
-            const says = (v: unknown) => valueWords({ key: f.key, label: f.label, type: typeof v === "number" ? (f.unit && /^[A-Z]{3}$/.test(f.unit) ? "money" : "number") : "words", ...(f.unit ? { unit: f.unit } : {}) }, v), rough = now.said;
+            const says = (v: unknown) => valueWords({ key: f.key, label: f.label, type: typeof v === "number" ? (f.unit && /^[A-Z]{3}$/.test(f.unit) ? "money" : "number") : "words", ...(f.unit ? { unit: f.unit } : {}) }, v, {}, own.region), rough = now.said;
             return (
               <div key={f.key}>
                 <dt dir="auto">{f.label}</dt>

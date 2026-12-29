@@ -21,6 +21,8 @@ from athena.pages import promise as promised
 if TYPE_CHECKING:
     from athena.app import Daemon
 
+#: How the fault begins that a wish made by itself, whatever lay below before.
+PUSHED = "Seen before the wish, now only after scrolling: "
 UNKNOWN = 1000  # more than any page has
 _REMOVES = re.compile(r"\bathena\.remove\(\s*([\"'`])(\w+)\1")
 _SETS = re.compile(r"\bathena\.set\(\s*([\"'`])([\w-]+)\1")
@@ -177,17 +179,20 @@ def pushed(body: Mapping[str, Any], found: list[PageFinding]) -> list[PageFindin
     names = [name for name in lost if name not in had]
     if not names:
         return found
-    line = " | ".join([had or f"Seen before the wish, now only after scrolling: {names.pop(0)}", *names])
+    line = " | ".join([had or PUSHED + names.pop(0), *names])
     told: PageFinding = {"check": "below", "ok": "no", "line": line}
     return [*(f for f in found if f["check"] != "below"), told]
 
 
-def left(body: Mapping[str, Any], faults: dict[str, int]) -> dict[str, int]:
-    """What a run still has to mend: of a wish only what the page before it did not have."""
+def left(body: Mapping[str, Any], found: Sequence[PageFinding]) -> dict[str, int]:
+    """What a run still has to mend: of a wish only what the page before it did not have. What the wish itself
+    pushed out of the first view is mended however much lay below before."""
+    faults = counts(found)
     if "wish" not in body:
         return faults
     had = body["wish"]["faults"]
-    return {check: n for check, n in faults.items() if n > had.get(check, 0)}
+    mine = {f["check"] for f in found if f["ok"] == "no" and f.get("line", "").startswith(PUSHED)}
+    return {check: n for check, n in faults.items() if check in mine or n > had.get(check, 0)}
 
 
 def given_up(daemon: Daemon, space_id: str, now: runs.Row) -> bool:

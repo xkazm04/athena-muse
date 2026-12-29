@@ -96,6 +96,9 @@ text (`LOOK.md`), its sheet (`look.css`), one page with its words as the example
   once, and one Undo takes both. A page that does not open is put away and the words stand in the box again
   (`PageView.back`). A second wish waits until the first is there; a wish while the first draft is still mended goes on
   with that mending. While something on the page looks half done, the box says that the changed page is ready and offers "Show it".
+- **A letter they ask for is written here** (`PageSaid.letter`), ready to copy. A day in it that nobody told and the page does not keep is sent
+  back to her (`_letter` in `pages/change.py`): it is a gap that says what is missing, and the window names every gap under the letter.
+- Arabic months follow the country the project is in (`OwnSet.region`): the page and the window say "كانون الثاني" for Jordan and "يناير" for Egypt.
 - **What a wish adds does not push out what was there.** The trial measures the overview at 1440 x 900 and 1280 x 720 (`fits` in
   `frame/checks.js`): what stands where, and what nobody sees without scrolling. She is given this room with the next sentence, and
   what a wish pushed below the first view goes back to her like any fault. A page nobody measured yet is not held against a wish.
@@ -170,8 +173,7 @@ Whether they would have opened it again was judged by the one who built it, from
   four women by the piece. Both would have opened the page on all five days. Vera was asked about her fixed appointment by herself, and what
   she wished for stood at the top at 1280 x 720 with nothing pushed out.
 - What still stands: the workshop's fitting day was not asked for; there the last dress stood below the first view from day 1 until day 8; a
-  wish can be answered with more than the page then shows (every wage read "on her page"); the page and the window call a month by two
-  Arabic names; a letter whose day is not known is sent to the conversation.
+  wish can be answered with more than the page then shows (every wage read "on her page").
 - `scripts/whole_way/kept/` holds her answers of these walks, so that the days can be walked again without a model.
 
 ## How long it takes

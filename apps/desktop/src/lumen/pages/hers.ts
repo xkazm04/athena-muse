@@ -21,7 +21,7 @@ export function herWords(own: OwnSet, said: Pick<PageSaid, "say" | "figures" | "
       const spec = own.values.find((v) => `value:${v.key}` === id);
       if (!spec) return all;
       const v = said.values?.[spec.key];
-      return v === undefined || v === null ? t("say.unknown") : valueWords(spec.type === "money" ? spec : { ...spec, unit: undefined }, v);
+      return v === undefined || v === null ? t("say.unknown") : valueWords(spec.type === "money" ? spec : { ...spec, unit: undefined }, v, {}, own.region);
     }
     const named = id.replace(/^in_words:/, ""), worked = said.figures.find((f) => f.id === named);
     if (!worked) return all;
@@ -32,7 +32,7 @@ export function herWords(own: OwnSet, said: Pick<PageSaid, "say" | "figures" | "
     if (as.type !== "money") delete as.unit;
     // the figure's own sentence, the one the person signed: for less than none it says so without a minus
     const whole = named !== id && worked.in_words, rough = worked.said, n = rough?.n ?? worked.value, value = whole && typeof n === "number" ? Math.abs(n) : n;
-    const number = value === undefined ? t("say.unknown") : valueWords(as, value);
+    const number = value === undefined ? t("say.unknown") : valueWords(as, value, {}, own.region);
     if (whole) {
       const bare = as.type === "money" && typeof value === "number" && namesIt(as.unit!, own.language, whole.split("{n}")[1] ?? "");
       return whole.replaceAll("{n}", () => (bare ? valueWords({ ...as, type: "number", unit: undefined }, value) : number));

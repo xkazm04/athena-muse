@@ -318,7 +318,7 @@ def _judge(daemon: Daemon, space_id: str, now: runs.Row, found: list[PageFinding
                 versions.drop(daemon, space_id, best)
         else:
             versions.drop(daemon, space_id, n)
-    left = wish.left(body, _faults(versions.version(daemon, space_id, body["best"])["found"]))
+    left = wish.left(body, versions.version(daemon, space_id, body["best"])["found"])
     if left and body["mends"] < int(Params(daemon.settings).number("page_mends")):
         body.update(phase="mending", since=clock.now_iso())
     else:

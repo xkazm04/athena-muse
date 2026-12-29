@@ -339,6 +339,12 @@ class PageOffer(TypedDict):
     rows: list[PageRow]
 
 
+#: What was asked for to be sent: the person copies it. `[[the day of it]]` is a gap nobody has filled.
+class PageLetter(TypedDict):
+    to: str
+    words: str
+
+
 class PageSaid(TypedDict):
     what: Literal["told", "wished", "asked", "elsewhere", "not_done"]  # the last two changed nothing
     say: str  # keeps {left}, {cost:jawa} and {value:rate}; the window puts the numbers in
@@ -350,6 +356,7 @@ class PageSaid(TypedDict):
     removed: list[str]
     stands: list[str]  # the keys of kinds, values, figures and lists that changed
     offers: list[PageOffer]
+    letter: NotRequired[PageLetter]
     change: NotRequired[int]
     page: NotRequired[int]  # the new version: the window tries it before it takes the place
     proposal: NotRequired[PageProposal]  # the person is asked first: nothing was changed
