@@ -111,8 +111,14 @@ text (`LOOK.md`), its sheet (`look.css`), one page with its words as the example
   answers the question `quiet` with no (a press in the last 3 seconds, words not given, an act on its way, another place than the
   first, an open dialog). Until then the line offers "Open it now". A press that was on its way to the version before counts
   where both promise the same (`store.act`).
-- `Progress.tsx` is the slim line above the project: what happens, about how many minutes are left, Stop; that the page changed, with
-  Undo; at the end what is not right or was not tried, in three sentences at most; or what went wrong, with "Try again".
+- `Progress.tsx` says what happens and about how many minutes are left, with one Stop that names what it stops: while the filling
+  runs it ends that too, and "Go on" goes on with both. At the end one calm sentence says what a person can do with the page, or
+  repeats their wish; what was found and not tried stands with the version under "Versions", and is never called checked. Without a
+  page it is a slim line. Over a page of hers it takes no room: one word beside "Versions" ("At work", "Ready", "News"), which unfolds
+  for 14 seconds by itself, once for each thing it says, and by a press.
+- What the window says over the box stands in one column (`.lm-own__over`): what was done last, then her answer. After a change the page
+  brings what was lit into sight above that column (`sight` and `lit` over the line, `bridge.js`); where it cannot be moved up the column
+  goes to the top, and where it stands in another view the answer offers "Go there".
 - `Page.tsx` shows the plain view and what `Filling.tsx` asks until there is a page. After that the questions stand behind
   "2 questions" and the versions behind "Versions" (`Versions.tsx`), with a way back to each. Going back ends the run.
 - To watch it: `node scripts/frame.mjs writing` walks through all of it on the scripted engine while somebody types, and says how long

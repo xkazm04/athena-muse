@@ -248,7 +248,19 @@
   let carried = [], lit = new Set();
   const typing = () => { const a = document.activeElement; return !!a && (a.isContentEditable || a.tagName === "TEXTAREA" || a.tagName === "SELECT" || (a.tagName === "INPUT" && !/^(checkbox|radio|button|submit|range)$/.test(a.type))); };
   const into = (given, gone) => { const m = new Map(base); for (const r of given ?? []) m.set(idOf(r.kind, r.key), r); for (const id of gone ?? []) m.delete(id); base = m; };
-  const carry = () => { const all = carried; carried = []; if (!all.length) return; lit = new Set(all.flatMap((c) => (c.rows ?? []).map((r) => idOf(r.kind, r.key)))); for (const c of all) into(c.rows, c.removed); const mine = lit; later(() => { if (lit === mine) { lit = new Set(); soon(); } }, 5000); changed(); };
+  const carry = () => { const all = carried; carried = []; if (!all.length) return; lit = new Set(all.flatMap((c) => (c.rows ?? []).map((r) => idOf(r.kind, r.key)))); for (const c of all) into(c.rows, c.removed); const mine = lit; later(() => { if (lit === mine) { lit = new Set(); soon(); } }, 8000); changed(); };
+  /** Brings what was lit into sight: into the first `until` px of the page, where nothing of the window lies over it. The answer:
+   *  whether it is in this view at all, whether it can be seen there, and what it is. */
+  const inSight = (until) => {
+    const mine = [...lit], all = [...document.querySelectorAll("[data-record]")].filter((e) => lit.has(e.dataset.record) && e.checkVisibility() && e.getBoundingClientRect().height > 0);
+    const seen = (e) => { const r = e.getBoundingClientRect(), y = r.top + Math.min(r.height, 80) / 2; return y > 0 && y < until && r.left < innerWidth && r.right > 0 && e.contains(document.elementFromPoint(Math.max(1, Math.min(innerWidth - 1, r.left + r.width / 2)), y)); };
+    if (all.length && !all.some(seen)) {
+      const e = all[0]; e.scrollIntoView({ block: "center" });
+      const over = e.getBoundingClientRect().bottom + 12 - until;
+      if (over > 0) for (let p = e.parentElement; p; p = p.parentElement) { const was = p.scrollTop; p.scrollTop += over; if (p.scrollTop !== was) break; }
+    }
+    send("lit", { here: all.length > 0, seen: all.some(seen), of: mine.find((id) => rows.has(id)) ?? "" });
+  };
   addEventListener("focusout", () => later(() => { if (!typing()) carry(); }, 60));
   const answers = new Map();
   let trying = null;
@@ -268,6 +280,7 @@
     case "open": open(text(m.to)); return;
     case "back": stepBack(); return;
     case "quiet": send("quiet", { busy: busy() }); return;
+    case "sight": if (lit.size) frame(() => inSight(+m.until || innerHeight)); return;
     case "try": trying?.(m);
   } };
   // Another version may take this page's place only while nobody is at it: no press just now, no words that are not given

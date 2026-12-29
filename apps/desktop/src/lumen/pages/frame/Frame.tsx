@@ -58,6 +58,9 @@ export interface FrameProps {
   onBack?: (change: number) => Promise<PageActed>;
   /** Filled while the page is open: whether nobody is at it and nothing on it waits, so that another may take its place. */
   quiet?: { current: (() => Promise<boolean>) | null };
+  /** Filled while the page is open: brings what was laid in last into sight above `until`, in the window's px. */
+  sight?: { current: ((until: number) => void) | null };
+  onLit?: (at: { here: boolean; seen: boolean; of: string }) => void;
   /** It has not answered twice: the version before is shown. */
   onStuck: () => void;
 }
@@ -158,6 +161,16 @@ export const Frame: FC<FrameProps> = (props) => {
     return () => void (quiet.current = null);
   }, [quiet]);
 
+  const { sight } = props;
+  useEffect(() => {
+    if (!sight) return;
+    sight.current = (until) => {
+      const top = at.current?.getBoundingClientRect().top ?? 0;
+      line.current?.send({ type: "sight", until: Math.max(80, (until - top) / scaleNow()) });
+    };
+    return () => void (sight.current = null);
+  }, [sight]);
+
   // ---- one look at the page: a ticket, a frame, a line -------------------------------------------------------------
   const { n } = version;
   useEffect(() => {
@@ -234,6 +247,8 @@ export const Frame: FC<FrameProps> = (props) => {
           return void wish(m, () => put({ is: "out", id: m.id, leaving: m.leaving }));
         case "quiet":
           return said.current?.(m.busy);
+        case "lit":
+          return latest.current.onLit?.({ here: m.here, seen: m.seen, of: m.of });
         case "view":
           return latest.current.onView?.(m.at, m.places === true);
         case "past":
@@ -282,8 +297,10 @@ export const Frame: FC<FrameProps> = (props) => {
 
   // ---- what changes out here while it is open ------------------------------------------------------------------------
   const waiting = useRef<{ rows: PageRecord[]; removed: string[] }[]>([]);
+  /** What was laid in before this page was opened came with it, and may have changed since. */
+  const older = useRef(fresh);
   useEffect(() => {
-    if (!fresh) return;
+    if (!fresh || fresh === older.current) return;
     if (state === "open") line.current?.send({ type: "carried", rows: fresh.rows, removed: fresh.removed });
     else waiting.current.push(fresh);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once for each change

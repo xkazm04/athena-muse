@@ -44,6 +44,8 @@ export type Heard =
   | { type: "view"; id: number; at: string; places?: true }
   /** The answer to `quiet`: somebody is at the page, or something on it is not kept yet. */
   | { type: "quiet"; id: number; busy: boolean }
+  /** What was laid in last: whether it is in this view, whether it can be seen there, and one record of it. */
+  | { type: "lit"; id: number; here: boolean; seen: boolean; of: string }
   | { type: "tried"; id: number; said: Record<string, unknown> };
 
 export type What = "waiting" | "kept" | "copied" | "sent" | "not_sent";
@@ -59,6 +61,8 @@ export type Told =
   | { type: "open"; to: string }
   | { type: "back" }
   | { type: "quiet" }
+  /** Bring what was laid in last into the first `until` px, where nothing of the window lies over it. */
+  | { type: "sight"; until: number }
   | { type: "yours"; yours: boolean }
   | ({ type: "try"; what: string } & Record<string, unknown>);
 
@@ -158,6 +162,8 @@ export function read(m: unknown): Heard | null {
     }
     case "quiet":
       return { type: "quiet", id, busy: m.busy !== false };
+    case "lit":
+      return { type: "lit", id, here: m.here === true, seen: m.seen === true, of: REF.test(String(m.of)) ? String(m.of) : "" };
     case "tried":
       return { type: "tried", id, said: m };
     default:

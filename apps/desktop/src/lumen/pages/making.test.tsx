@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
-import type { AppEvent, OwnSet, PageAtWork, PageFinding, PageRun, PageVersion, PageView } from "../../lib/contract";
+import type { AppEvent, Fill, OwnSet, PageAtWork, PageFinding, PageRun, PageVersion, PageView } from "../../lib/contract";
 import { setLocale } from "../locale/t";
 import type { CheckingProps } from "./frame/checks/Checking";
 import { Making } from "./Making";
@@ -121,7 +121,7 @@ describe("the line over it", () => {
   it("says what is happening, how long it takes, and stops it", async () => {
     const p = line({ ...plain, run: run({ step: "writing", minutes: 6 }) });
     expect(screen.getByRole("status").textContent).toMatch(/Athena is writing the page.*About 6 minutes to go/);
-    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Stop" })));
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Stop working on the page" })));
     expect(p.onStop).toHaveBeenCalled();
   });
   it("says why it did not go on, and tries again", async () => {
@@ -133,12 +133,57 @@ describe("the line over it", () => {
   it("says at the end that the page changed, with its Undo, until that is read", async () => {
     const view = { ...plain, version: { ...version, n: 2 }, run: run({ step: "done", line: 5 }) }, p = line(view);
     expect(screen.getByRole("status").textContent).toBe("Athena went through the page and improved it.");
+    expect(document.body.textContent).not.toContain("wished");
     await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Undo" })));
     expect(p.onUndo).toHaveBeenCalledWith(5);
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     cleanup();
     line(view);
     expect(screen.queryByRole("status")).toBeNull();
+  });
+  it("says what they wished for when the page changed with their wish, the last mend of it too", () => {
+    const wish = `Can you show ${"what each of us gets, ".repeat(8)}at the top?`;
+    line({ ...plain, version: { ...version, n: 3, asked: wish, found: [{ check: "walk", ok: "no" }] }, run: run({ step: "done", line: 7 }) });
+    expect(screen.getByRole("status").textContent).toMatch(/^The page is changed as you wished: “Can you show what each of us gets, .{20,90}…”$/);
+  });
+  it("frightens nobody at the end, and says what to mind before a message goes out", () => {
+    line({ ...plain, version: { ...version, found: [{ check: "walk", ok: "no" }] }, run: run({ step: "done" }) });
+    expect(screen.getByRole("status").textContent).not.toMatch(/error|stop/i);
+    cleanup();
+    line({ ...plain, version: { ...version, found: [{ check: "leaves", ok: "no" }] }, run: run({ step: "done" }) });
+    expect(screen.getByRole("status").textContent).toMatch(/read a message on it closely before you send it/);
+  });
+  it("has one Stop while what they said is put in, which ends both, and one way to go on with both", async () => {
+    const parts = [{ kind: "exam", state: "working", lines: 0, assumed: 0, read: 0 }];
+    const fill = { space_id: "sp_1", state: "running", started: "2027-01-11T10:00:00Z", parts, asks: [] } as unknown as Fill;
+    vi.spyOn(api, "pageFill").mockResolvedValue(fill);
+    const page_ = vi.spyOn(api, "stopPage").mockResolvedValue(plain), fill_ = vi.spyOn(api, "stopFill").mockResolvedValue(fill as never);
+    render(page({ ...plain, run: run({ step: "waiting" }) }));
+    await pass(10);
+    const stops = screen.getAllByRole("button", { name: /stop/i });
+    expect(stops.map((b) => b.textContent)).toEqual(["Stop filling and writing"]);
+    await act(async () => void fireEvent.click(stops[0]!));
+    expect(page_.mock.invocationCallOrder[0]!).toBeLessThan(fill_.mock.invocationCallOrder[0]!);
+    cleanup();
+    vi.spyOn(api, "pageFill").mockResolvedValue({ ...fill, state: "stopped" });
+    render(page({ ...plain, run: run({ step: "stopped" }) }));
+    await pass(10);
+    expect(screen.getAllByRole("button", { name: "Go on" })).toHaveLength(1);
+  });
+  it("takes no room from a page of hers: one word in the corner, which unfolds for a while and by a press", async () => {
+    render(page({ ...plain, version, run: run({ step: "trying" }) }));
+    await pass(10);
+    const word = screen.getByRole("button", { name: "At work" });
+    expect(word.getAttribute("aria-expanded")).toBe("true");
+    expect(word.closest(".lm-own__more")).not.toBeNull();
+    await pass(15_000);
+    expect(word.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(word);
+    expect(screen.getByText(/still going through it/)).toBeTruthy();
+    cleanup();
+    render(page({ ...plain, version, run: run({ step: "trying" }) }));
+    await pass(10);
+    expect(screen.getByRole("button", { name: "At work" }).getAttribute("aria-expanded")).toBe("false"); // it was said once
   });
   it("tells at most three things, what matters most first, and never calls checked what nobody tried", () => {
     const no = (check: string): PageFinding => ({ check, ok: "no" }), open = (check: string): PageFinding => ({ check, ok: "not_tried" });
@@ -147,7 +192,8 @@ describe("the line over it", () => {
     expect(all[0]).toContain("message");
     expect(all[2]).toMatch(/could not try everything, for example /);
     line({ ...plain, version: { ...version, found: [open("dragging")] }, run: run({ step: "done" }) });
-    expect(screen.getByRole("status").textContent).toMatch(/^Athena went through the page\. .*Not tried: dragging/);
+    // the line says what one can do; what was not tried is never called checked, and stands under Versions
+    expect(screen.getByRole("status").textContent).toBe("The page is yours to use; what Athena is not sure of stands under Versions.");
     expect(toKnow([{ check: "cut", ok: "yes" }])).toEqual([]);
   });
 });

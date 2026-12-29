@@ -37,6 +37,8 @@ export interface PageProps {
 
 /** So long the last thing done stands with its Undo. */
 const DONE_MS = 12_000;
+/** So long after a change it is looked where that stands on the page: at once, and once more for a page that opens anew. */
+const SIGHT_MS = [350, 2500];
 /** So often the window looks whether it is another day. */
 const DAY_MS = 60_000;
 
@@ -87,6 +89,8 @@ export const Page: FC<PageProps> = ({ space, name, view, onView, onAsk, beat = 0
   /** What the person had pointed at when a page put words into the box, and the lines before the last one. */
   const [about, setAbout] = useState<string[]>([]), [entered, setEntered] = useState(0), [undone, setUndone] = useState(0), before_ = useRef<number[]>([]);
   const [over, setOver] = useState<"versions" | "settle" | null>(null), [every, setEvery] = useState<PageVersion[]>([]);
+  /** Where what changed last stands: the answer over the box makes room for it, or leads there. */
+  const [lit, setLit] = useState<{ here: boolean; seen: boolean; of: string } | null>(null), sight = useRef<((until: number) => void) | null>(null), under = useRef<HTMLDivElement>(null);
   const last = useRef<number>(0), touched = useRef(0), acting = useRef(0), inside = useRef<(() => Promise<boolean>) | null>(null), box = useRef<HTMLDivElement>(null), day = useLaterDay();
   const { version } = view, fill = useFill(space), open = settles(fill);
   usePageHere();
@@ -180,9 +184,16 @@ export const Page: FC<PageProps> = ({ space, name, view, onView, onAsk, beat = 0
     }
     if ("page" in what && what.page) await reread(); // it is tried first; until then the page stays
     if ("stands" in what && what.stands.length) await anew();
-    else if (version) setFresh({ rows: what.rows, removed: what.removed });
+    if (version) setFresh({ rows: what.rows, removed: what.removed });
     else await reread();
   };
+  // once it is laid in and the answer stands: what changed is brought into sight, clear of the answer
+  useEffect(() => {
+    setLit(null);
+    if (!fresh?.rows.length) return;
+    const tries = SIGHT_MS.map((ms) => setTimeout(() => sight.current?.(under.current?.getBoundingClientRect().top ?? innerHeight), ms));
+    return () => tries.forEach(clearTimeout);
+  }, [fresh]);
   const before = async () => {
     try {
       const older = (await api.pageVersions(space)).find((v) => v.n < n);
@@ -203,18 +214,31 @@ export const Page: FC<PageProps> = ({ space, name, view, onView, onAsk, beat = 0
       setSaid({ words: refusal(e, t("frame.not_kept.other")) });
     }
   };
+  // one Stop for what goes on: while the page is being made, the line over it ends the filling too, and goes on with both
+  const making = view.run && ["waiting", "writing", "trying", "mending"].includes(view.run.step), fills = fill?.state === "running";
+  const both = making || (view.run?.step === "stopped" && fill?.state === "stopped");
+  const stop = async () => {
+    await how(api.stopPage(space)); // the page first: it would begin as soon as the filling ends
+    if (fills) await api.stopFill(space);
+  };
+  const goOn = async () => {
+    if (fill?.state === "stopped") await api.startFill(space);
+    await how(api.writePage(space));
+  };
   const filling = fill ? (
     <Filling
       fill={fill} own={view.own} onFile={openFiles} onShow={showFile}
       onValue={async (one: FillAsk, value) => void (await act({ n: 0, says: one.label, put: [{ kind: "value", key: one.value, fields: { value } }] }))}
       onSure={async (sure: FillSure, take) => void (await api.answerFill(space, sure, take))}
-      onStop={() => void api.stopFill(space).catch(() => undefined)} onGo={() => void api.startFill(space).catch((e: unknown) => setSaid({ words: refusal(e, t("frame.not_kept.other")) }))}
+      onStop={both ? undefined : () => void api.stopFill(space).catch(() => undefined)} onGo={both ? undefined : () => void api.startFill(space).catch((e: unknown) => setSaid({ words: refusal(e, t("frame.not_kept.other")) }))}
     />
   ) : null;
 
+  const progress = <Progress view={view} filling={fills} onStop={stop} onGo={goOn} onReady={(ready) => how(api.usePageVersion(space, ready))} onUndo={(line) => undo(line)} over={!!version} />;
+
   return (
     <div ref={box} className="lm-own" data-plain={version ? undefined : ""} data-places={stands?.places ? "" : undefined} onPointerDownCapture={() => void (touched.current = Date.now())} onKeyDownCapture={() => void (touched.current = Date.now())}>
-      <Progress view={view} onStop={() => how(api.stopPage(space))} onGo={() => how(api.writePage(space))} onReady={(ready) => how(api.usePageVersion(space, ready))} onUndo={(line) => undo(line)} />
+      {version ? null : progress}
       <div className="lm-own__in">
       <div className="lm-own__name">
         <button type="button" title={t("frame.own.about")} onClick={() => navigate({ view: "project", id: space })}>
@@ -222,6 +246,7 @@ export const Page: FC<PageProps> = ({ space, name, view, onView, onAsk, beat = 0
         </button>
       </div>
       <div className="lm-own__more">
+        {version ? progress : null}
         {version && open ? <button type="button" onClick={() => setOver("settle")}>{t("pages.settle", { n: open })}</button> : null}
         {version ? <button type="button" onClick={() => void versions()}>{t("pages.versions.name")}</button> : null}
         {taking.files.length ? <button type="button" onClick={() => setTakes(true)}>{t("say.take")}</button> : null}
@@ -241,7 +266,7 @@ export const Page: FC<PageProps> = ({ space, name, view, onView, onAsk, beat = 0
       ) : (
         <Frame
           key={`${n}:${round}`} space={space} version={version} own={view.own} show={{ look: palette === "pearl" ? "light" : "dark" }}
-          fresh={fresh} day={day} go={go} quiet={inside} says={view.says?.words}
+          fresh={fresh} day={day} go={go} quiet={inside} sight={sight} onLit={setLit} says={view.says?.words}
           onAct={act} onUndo={() => void undo()} onAsk={(words, of) => (setAbout(of), onAsk(words))} onStuck={() => setStuck(true)} onView={(_, places) => setStands((was) => (was?.places === places ? was : { places }))}
           onPropose={async (p) => (await taking.keep({ name: p.what, kind: "text", body: t("say.take.message", { to: p.to, words: p.words }) }), "kept")} onOut={taking.keep}
         />
@@ -256,20 +281,22 @@ export const Page: FC<PageProps> = ({ space, name, view, onView, onAsk, beat = 0
           <Take files={taking.files} onOpen={taking.save} onLeave={taking.leave} onClose={() => setTakes(false)} />
         </div>
       ) : null}
-      <Say space={space} view={view} onView={onView} about={about} entered={entered} undone={undone} onChanged={(what) => void changed(what)} onUndo={(line) => void undo(line)} onTake={async (offer, sure) => setFresh(await act({ n: 0, says: offer.label, put: offer.rows, ...(sure ? { sure } : {}) }))} />
       {over === "versions" || (over === "settle" && filling) ? (
         <div className="lm-own__find" onMouseDown={(e) => e.target === e.currentTarget && setOver(null)}>
           {over === "versions" ? (
-            <Versions versions={every} onUse={(one) => how(api.usePageVersion(space, one))} onClose={() => setOver(null)} onAnew={view.run && ["waiting", "writing", "trying", "mending"].includes(view.run.step) ? undefined : () => how(api.writePage(space, true))} />
+            <Versions versions={every} onUse={(one) => how(api.usePageVersion(space, one))} onClose={() => setOver(null)} onAnew={making ? undefined : () => how(api.writePage(space, true))} />
           ) : (
             <Settle onClose={() => setOver(null)}>{filling}</Settle>
           )}
         </div>
       ) : null}
-      <p className="lm-own__said" role="status" hidden={!said}>
-        {said ? <span dir="auto">{said.words}</span> : null}
-        {said?.undo ? <button type="button" onClick={() => void undo(said.undo)}>{t("frame.own.undo")}</button> : null}
-      </p>
+      <div ref={under} className="lm-own__over" data-up={lit?.here && !lit.seen ? "" : undefined}>
+        <p className="lm-own__said" role="status" hidden={!said}>
+          {said ? <span dir="auto">{said.words}</span> : null}
+          {said?.undo ? <button type="button" onClick={() => void undo(said.undo)}>{t("frame.own.undo")}</button> : null}
+        </p>
+        <Say space={space} view={view} onView={onView} about={about} entered={entered} undone={undone} onChanged={(what) => void changed(what)} away={stands && lit && !lit.here && lit.of && !lit.of.startsWith("value:") ? () => (setGo({ to: `record:${lit.of}` }), setLit(null)) : undefined} onUndo={(line) => void undo(line)} onTake={async (offer, sure) => setFresh(await act({ n: 0, says: offer.label, put: offer.rows, ...(sure ? { sure } : {}) }))} />
+      </div>
       </div>
     </div>
   );

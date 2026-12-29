@@ -240,6 +240,25 @@ test("what Athena carries on waits while somebody types", async () => {
   assert.equal(await w.inside(`document.querySelector('[data-record="patient:jan"]').hasAttribute("data-carried")`), true);
 });
 
+test("what changed is brought into sight, clear of what the window lays over the page, or the window hears that it is elsewhere", async () => {
+  const jan = row("patient", "jan", { name: "Jan", often: "every day", weight: 10 });
+  const asks = async (rows, until) => {
+    await w.tell({ type: "carried", rows, removed: [] });
+    await w.tell({ type: "sight", until });
+    for (let i = 0; i < 100 && !(await last("lit")); i++) await sleep(50);
+    const { here, seen, of } = await last("lit");
+    return [here, seen, of];
+  };
+  await show({}, { case: CASE, html: PAGE.replace('<div id="list">', '<div style="height:1500px"></div><div id="list">') });
+  assert.deepEqual(await asks([jan], 400), [true, true, "patient:jan"]);
+  const at = await w.inside(`(() => { const r = document.querySelector('[data-record="patient:jan"]').getBoundingClientRect(); return [r.top, r.bottom]; })()`);
+  assert.ok(at[0] > 0 && at[1] < 400, String(at));
+  await show();
+  assert.deepEqual(await asks([jan], 20), [true, false, "patient:jan"]); // it cannot be moved up: the window makes room
+  await show();
+  assert.deepEqual(await asks([row("street", "long-lane", { name: "Longer Lane" })], 400), [false, false, "street:long-lane"]);
+});
+
 test("what is assumed is marked, whatever the page does", async () => {
   await show();
   // the line is under the very words that were drafted, and no box stands around the record

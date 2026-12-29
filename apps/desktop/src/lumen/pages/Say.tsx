@@ -31,6 +31,8 @@ export interface SayProps {
   onUndo: (line: number) => void;
   /** The line of what the person entered last: what stands here has had its time, and the entry is carried on. */
   entered?: number;
+  /** What changed stands elsewhere on the page than what is shown: goes there. */
+  away?: () => void;
   /** The line that was taken back last. */
   undone?: number;
 }
@@ -47,7 +49,7 @@ type Now =
 /** Words that came back into the box already, so that one who emptied it is not given them again. */
 const came = new Set<string>();
 
-export const Say: FC<SayProps> = ({ space, view, onView, about = [], onChanged, onTake, onUndo, entered, undone }) => {
+export const Say: FC<SayProps> = ({ space, view, onView, about = [], onChanged, onTake, onUndo, away, entered, undone }) => {
   const [now, setNow] = useState<Now | null>(null);
   const [busy, setBusy] = useState(false);
   const reads = useRef(false), last = useRef(view);
@@ -177,6 +179,7 @@ export const Say: FC<SayProps> = ({ space, view, onView, about = [], onChanged, 
             {now.what === "reads" ? t("say.reads") : [now.words, ready ? t("say.ready") : tries ? t("say.tries") : ""].filter(Boolean).join(" ")}
           </p>
           {ready ? <button type="button" className="lm-btn" onClick={() => void show(ready)}>{t("say.show")}</button> : null}
+          {away && line ? <button type="button" className="lm-link" onClick={away}>{t("say.away")}</button> : null}
           {line ? (
             <button type="button" className="lm-link" onClick={() => (setNow(null), onUndo(line))}>{t("frame.own.undo")}</button>
           ) : null}

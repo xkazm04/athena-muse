@@ -141,6 +141,23 @@ describe("the frame", () => {
   });
 });
 
+describe("what changed out here", () => {
+  it("is not laid in again over what was done since, when the page is opened anew", async () => {
+    const { told } = await open({ fresh: { rows: [], removed: ["exam:law"] } });
+    await act(() => new Promise((done) => setTimeout(done, 60)));
+    expect(told.map((t) => t.type)).not.toContain("carried");
+  });
+  it("is brought into sight above the answer, and the window hears where it stands", async () => {
+    const sight: FrameProps["sight"] = { current: null }, onLit = vi.fn();
+    const { told, say } = await open({ sight, onLit });
+    act(() => sight.current!(400));
+    await waitFor(() => expect(told).toContainEqual({ type: "sight", until: 400 }));
+    await say({ type: "lit", here: true, seen: false, of: "exam:law" });
+    await say({ type: "lit", here: "yes", seen: 1, of: "<b>" });
+    expect(onLit.mock.calls).toEqual([[{ here: true, seen: false, of: "exam:law" }], [{ here: false, seen: false, of: "" }]]);
+  });
+});
+
 describe("before something that keeps somebody safe changes", () => {
   const careful = { type: "act", put: [{ kind: "exam", key: "law", fields: { move_by: "2027-01-20" } }], asks: [{ of: "exam:law", title: "Law", field: "move_by", held: "2027-01-13" }] };
   it("asks in the window's own words, and keeps it only after a yes", async () => {

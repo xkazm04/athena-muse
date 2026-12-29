@@ -15,6 +15,7 @@ export const say = {
   "say.tries": "ستتغير الصفحة نفسها بعد لحظات.",
   "say.ready": "الصفحة المعدّلة جاهزة.",
   "say.show": "اعرضها",
+  "say.away": "انتقل إليه",
   "say.taken": "أصبح في الصفحة الآن.",
   "say.unknown": "غير معروف بعد",
   "say.nothing": "لا شيء",

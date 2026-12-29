@@ -73,4 +73,4 @@
 /* what holds the page's own things only stands against rules for all elements: a page may well name it */
 .a-view, .p-main, .inner, .a-take, .a-sheet, .a-unlit, canvas[data-art] { all: revert-layer; }
 /* the mark of what was carried on stands on a plain record too */
-.a-plain [data-record][data-carried]:not(#a-0):not(#a-0) { animation: athena-carried 5s ease-out both; }
+.a-plain [data-record][data-carried]:not(#a-0):not(#a-0) { animation: athena-carried 8s ease-out both; }

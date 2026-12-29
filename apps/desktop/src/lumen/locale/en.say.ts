@@ -14,6 +14,7 @@ export const say = {
   "say.tries": "The page itself changes in a moment.",
   "say.ready": "The changed page is ready.",
   "say.show": "Show it",
+  "say.away": "Go there",
   "say.taken": "It is on the page now.",
   "say.unknown": "not known yet",
   "say.nothing": "nothing",
