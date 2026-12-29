@@ -4,6 +4,7 @@
 
 import type { Lab, LabAsk } from "../../../lib/contract";
 import { homeOf } from "../model";
+import { nameOnMap } from "../views/hand";
 import { reachOf } from "../views/reach";
 
 /** one: right under its area; sub: further out. */
@@ -137,7 +138,7 @@ export function treeOf(lab: Lab, ask: LabAsk | null = null, was?: ReadonlyMap<st
   }
   for (const p of points.values()) {
     const on = up.get(p.id);
-    twigs.set(p.id, { id: p.id, kind: on ? "sub" : "one", name: p.name, text: p.text === p.name ? "" : p.text, draft: p.state === "draft", up: on ?? p.area, kids: kids.get(p.id) ?? [], area: p.area, hue: alive.get(p.area)!.hue, side: side.get(p.area)!, below: below.get(p.id)!, carries: carries.get(p.id)!, near: heavy(p.id), most: most.has(p.id) });
+    twigs.set(p.id, { id: p.id, kind: on ? "sub" : "one", name: nameOnMap(p), text: p.text === nameOnMap(p) ? "" : p.text, draft: p.state === "draft", up: on ?? p.area, kids: kids.get(p.id) ?? [], area: p.area, hue: alive.get(p.area)!.hue, side: side.get(p.area)!, below: below.get(p.id)!, carries: carries.get(p.id)!, near: heavy(p.id), most: most.has(p.id) });
   }
   const roots = [...areas];
   const tree = { twigs, areas, roots, ties: links.filter((l) => up.get(l.point) !== l.on).map((l) => ({ from: l.point, to: l.on, why: l.why })) };

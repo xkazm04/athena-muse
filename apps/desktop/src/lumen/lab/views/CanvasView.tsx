@@ -7,9 +7,8 @@ import type { Insets } from "../../canvas/types";
 import { canAhead, fold, home, keepSides, move as moved, tidyUp, useGround } from "../ground";
 import { DOCK } from "../LabStage";
 import { MindMap } from "../mind/MindMap";
-import type { Typed } from "../mind/Note";
 import { HEART } from "../mind/tree";
-import { addArea, addPoint, move, reword, said, takeOut, tie } from "./hand";
+import { addArea, addPoint, kept, move, reword, takeOut, tie } from "./hand";
 import type { ViewProps } from "./types";
 import { apart, wouldOf } from "./would";
 import "./canvasView.css";
@@ -44,13 +43,13 @@ export function CanvasView(props: ViewProps) {
 
   // ---------- by hand ----------
   const add = async (area: string | null, words: string, on: string | null): Promise<string | null> => {
-    const { name, text } = said(words);
-    const round = await onChange(!area ? [addArea(name)] : addPoint(area, name, { ...(text ? { text } : {}), ...(on ? { on: [on] } : {}) }));
+    const { name, text } = kept(words);
+    const round = await onChange(!area ? [addArea(name)] : addPoint(area, name, { text, ...(on ? { on: [on] } : {}) }));
     return round?.changed.find((c) => c.what === "new")?.id ?? null;
   };
-  const change = async (id: string, words: Typed): Promise<boolean> => {
+  const change = async (id: string, words: string): Promise<boolean> => {
     const p = lab.points.find((x) => x.id === id);
-    const one: LabChange | null = p ? reword(p, words.name, words.text) : null;
+    const one: LabChange | null = p ? reword(p, words) : null;
     return one ? !!(await onChange([one])) : true;
   };
   const into = async (id: string, area: string): Promise<boolean> => {

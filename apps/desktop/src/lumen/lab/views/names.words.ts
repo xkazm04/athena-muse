@@ -56,7 +56,6 @@ export const LIST = {
   stay: "Leave it as it is",
   elsewhere: "In no area yet",
   name: (name: string) => `New words for ${name}`,
-  text: (name: string) => `What ${name} says`,
 };
 
 export const BACK = {

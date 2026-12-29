@@ -153,6 +153,7 @@ export function LabStage({ lab, panel, pill, start = null, stays = false, onPane
   // the pictures go with their question
   const at = level.at === "looks" && level.id !== ask?.id ? ALL : standing(lab, level);
   const back = useRef<string | null>(null);
+  const listed = useRef<Element | null>(null);
   // the pages stepped through since the canvas: each one goes back to the one it was opened from
   const [trail, setTrail] = useState<readonly Level[]>([]);
   // the last round is lit until the next thing the person does
@@ -323,7 +324,22 @@ export function LabStage({ lab, panel, pill, start = null, stays = false, onPane
   const reach = useMemo(() => reachOf(lab), [lab]);
   const { again, was } = useAgain(lab, reach, !cards);
   const holds = useCallback((ids: readonly string[]) => void onChange?.(ids.map(hold)), [onChange]);
-  const list = useCallback((of: ListOf) => onward({ at: "list", of }), [onward]);
+  const list = useCallback(
+    (of: ListOf) => {
+      if (level.at === "all") listed.current = document.activeElement;
+      onward({ at: "list", of });
+    },
+    [onward, level.at],
+  );
+  // closed, the keyboard is where it was when the list was opened: on the map at least on the name it stood on
+  useEffect(() => {
+    if (level.at !== "all" || !listed.current) return;
+    const was = listed.current;
+    listed.current = null;
+    if (document.activeElement !== document.body) return;
+    const to = was !== document.body && was.isConnected && !was.closest("[inert]") ? was : root.current?.querySelector('[data-twig] > [role="treeitem"][tabindex="0"]');
+    if (to instanceof HTMLElement) to.focus({ preventScroll: true });
+  }, [level.at, root]);
   const changes = idea?.changes ?? (docked || !cards ? ask?.options.find((o) => o.id === over)?.changes : undefined);
   // an answer without a change is shown too: that nothing follows from it is worth knowing before it is pressed
   const does = useMemo(() => (changes ? wouldOf(lab, reach, changes) : null), [lab, reach, changes]);

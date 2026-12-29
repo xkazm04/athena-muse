@@ -120,7 +120,7 @@ export function NamesPage({ lab, reach, again, was, of, room, turn, waits, focus
       <div
         ref={list}
         className="lm-lab-texts lm-names"
-        onKeyDown={(e: KeyboardEvent) => ((e.target as HTMLElement).tagName === "INPUT" ? undefined : onKeyDown(e))}
+        onKeyDown={(e: KeyboardEvent) => ((e.target as HTMLElement).tagName === "TEXTAREA" ? undefined : onKeyDown(e))}
         onFocus={(e) => {
           kept.current = true;
           onFocus(e);
@@ -169,9 +169,9 @@ export function NamesPage({ lab, reach, again, was, of, room, turn, waits, focus
                     <Reword
                       of={pointOf(lab, row.id)!}
                       waits={waits}
-                      onDone={(words, text) => {
+                      onDone={(words) => {
                         setRewords(null);
-                        const change = reword(pointOf(lab, row.id)!, words, text);
+                        const change = reword(pointOf(lab, row.id)!, words);
                         if (change) void onChange?.([change]);
                       }}
                       onLeave={() => setRewords(null)}

@@ -9,6 +9,7 @@ from athena.app import Daemon
 from athena.contracts import ROUTES
 from athena.errors import ApiError
 from athena.lab import prompts, session, think
+from athena.lab.changes import headline
 from athena.lab.store import Labs
 from lab_kit import ask, asked, begun, bring, design, option, out, point, reword
 
@@ -190,3 +191,45 @@ def test_the_list_of_rounds_tells_what_a_point_said_before(daemon: Daemon, drawn
     assert told[second["id"]] == {"name": second["name"], "text": second["text"]}
     last = session.view(daemon, drawn)["last"]  # the newest round beside the design is told without them
     assert last is not None and all("was" not in c for c in last["changed"])
+
+
+def test_new_words_for_a_thought_leave_none_of_the_old_ones(daemon: Daemon, drawn: str) -> None:
+    area = session.view(daemon, drawn)["areas"][0]["id"]
+    long = "The night baker trains one person before anybody leaves for good"
+    session.hand(
+        daemon,
+        drawn,
+        [
+            {"do": "point_add", "id": "p_cut", "area": area, "name": headline(long), "text": long},
+            {
+                "do": "point_add",
+                "id": "p_short",
+                "area": area,
+                "name": "One is trained",
+                "text": "One is trained",
+            },
+            {
+                "do": "point_add",
+                "id": "p_more",
+                "area": area,
+                "name": "No lease yet",
+                "text": "The permit first.",
+            },
+        ],
+    )
+    assert headline(long) == "The night baker trains one person before…"
+
+    def after(key: str, **new: str) -> tuple[str, str]:
+        moved = session.hand(daemon, drawn, [{"do": "point_change", "id": key, **new}])
+        row = next(p for p in moved["lab"]["points"] if p["id"] == key)
+        return row["name"], row["text"]
+
+    assert after("p_short", name="Two are trained") == ("Two are trained", "Two are trained")
+    two = long.replace("one person", "two people")
+    assert after("p_cut", text=two) == ("The night baker trains two people before…", two)
+    assert after("p_cut", name="Two people are trained") == (
+        "Two people are trained",
+        "Two people are trained",
+    )
+    # a text that says more than its name is a text of its own
+    assert after("p_more", name="No lease before May") == ("No lease before May", "The permit first.")

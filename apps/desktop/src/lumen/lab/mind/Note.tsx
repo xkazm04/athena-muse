@@ -9,7 +9,7 @@ import { PickedBy } from "../../consult/Voices";
 import { isolated, t, type MessageKey } from "../../locale/t";
 import type { Side } from "../views/before";
 import { useSettled } from "./settled";
-import { NO_WHY } from "../views/hand";
+import { NAME, NO_WHY, TEXT, rowsFor } from "../views/hand";
 
 /** Px a note is wide at 100 %. */
 export const NOTE = 350;
@@ -159,25 +159,21 @@ export function Note({ name, text, carries, on, by, against = [], acts, onGo, st
   );
 }
 
-export interface Typed {
-  name: string;
-  text: string;
-}
 interface PenProps {
-  /** The words it begins with; null for a new thought. */
-  was: Typed | null;
+  /** It has words already, which are changed here: all of them, as one text. */
+  old: boolean;
   /** What it is about, for one who hears it. */
   label: string;
   /** Something else was asked for while words nobody kept yet stand here. */
   asking: boolean;
-  typed: { current: Typed };
+  typed: { current: string };
   onKeep: () => void;
   onLeave: () => void;
   onDrop: () => void;
   onStay: () => void;
 }
 /** Enter keeps, Escape leaves; words nobody kept yet are never thrown away unasked. */
-export function Pen({ was, label, asking, typed, onKeep, onLeave, onDrop, onStay }: PenProps) {
+export function Pen({ old, label, asking, typed, onKeep, onLeave, onDrop, onStay }: PenProps) {
   const first = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
     const el = first.current;
@@ -196,14 +192,12 @@ export function Pen({ was, label, asking, typed, onKeep, onLeave, onDrop, onStay
       onKeep();
     }
   };
-  const field = (part: keyof Typed, words: string, rows: number) => (
-    <textarea ref={part === "name" ? first : undefined} dir="auto" rows={rows} data-part={part} aria-label={words} placeholder={words} defaultValue={typed.current[part]} onChange={(e) => (typed.current[part] = e.target.value)} />
-  );
+  const words = t(old ? "lab.map.words" : "lab.map.write");
   return (
     <div className="lm-mind-note" data-panel="" role="group" aria-label={label} onKeyDown={keys}>
       <Rolls>
-        {field("name", was ? t("lab.map.name") : t("lab.map.write"), was ? 2 : 3)}
-        {was && field("text", t("lab.map.text"), 4)}
+        <textarea ref={first} dir="auto" data-caret="" rows={rowsFor(typed.current)} maxLength={NAME + 1 + TEXT} aria-label={words} placeholder={words} defaultValue={typed.current} onChange={(e) => (typed.current = e.target.value)} />
+        <small>{t("lab.map.first")}</small>
       </Rolls>
       <div className="lm-mind-acts" role={asking ? "alert" : undefined}>
         {asking && <span>{t("lab.map.lose")}</span>}

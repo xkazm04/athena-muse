@@ -137,6 +137,14 @@ such end. The row lives as long as the window shows the design.
 | "Find", or Ctrl+F | what fits stays lit; Enter unfolds the way to the next one and goes there, Escape gives the view back |
 | Arrows, Enter, Space, F2, Escape | along the branches as they lie on the screen, read, unfold, other words, close; Shift with an arrow moves |
 
+**A thought is one text.** The daemon keeps a name of at most 44 letters and a text; a longer thought is kept whole as the text, with
+its first words and "…" as the name (`headline` in `lab/changes.py`, `said` in `views/hand.ts`), and stands whole on the map up to 90
+letters. "Change its words" opens all of it in one field, the name in the first line; what is kept is what stands in the field and
+nothing else. The daemon holds to it too: new words for a name that its text only repeated or lengthened replace both.
+
+**The keyboard stays with the thought**: after Keep, Escape, an answer on a card, Undo, a closed list or a move to another area it is on
+that name, or on what it hung on where it is gone.
+
 Whatever is done stands there at once and is put back, with the words that were typed, when the daemon refuses it. Words nobody
 kept yet are never left behind unasked. For a screen reader the map is a tree with levels, and says what is open.
 

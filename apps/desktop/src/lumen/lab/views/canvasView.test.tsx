@@ -14,6 +14,7 @@ import { resetVoice } from "../../shell/words";
 import { flush, useGround } from "../ground";
 import { onAPage } from "../mind/testing/page";
 import { useLead } from "../mind/lead";
+import { useWalking } from "../mind/walk";
 import { HEART, askTwig } from "../mind/tree";
 import { atDepth } from "../mind/folds";
 import { resetLab } from "../store";
@@ -157,8 +158,9 @@ describe("the map in the lab", () => {
     await all();
     await click(name(one));
     await click(screen.getByText("Change its words"));
-    const field = document.querySelector<HTMLTextAreaElement>('.lm-mind-note textarea[data-part="name"]')!;
-    expect(field.value).toBe(design.points[0]!.name);
+    // the caret is in it, and it has all the thought says
+    const field = document.activeElement as HTMLTextAreaElement;
+    expect([field.tagName, field.value]).toEqual(["TEXTAREA", `${design.points[0]!.name}\n${design.points[0]!.text}`]);
     fireEvent.change(field, { target: { value: "Something else (simulated)" } });
     // nothing typed is thrown away unasked
     fireEvent.keyDown(field, { key: "Escape" });
@@ -167,9 +169,47 @@ describe("the map in the lab", () => {
     fireEvent.keyDown(field, { key: "Enter" });
     await settled();
     expect(name(one).textContent).toContain("Something else (simulated)");
+    const now = d.lab.points.find((p) => p.id === one)!;
+    expect([now.name, now.text]).toEqual(["Something else (simulated)", "Something else (simulated)"]);
+    expect(document.activeElement).toBe(name(one));
     await press("Take the last step back");
     await settled();
     expect(name(one).textContent).toContain(design.points[0]!.name);
+  });
+
+  it("the keyboard stays with the thought: after its button, after Undo took away what it stood on, after a move and a closed list", async () => {
+    await all();
+    act(() => name(one).focus());
+    await key("Enter");
+    const button = (word: string) => screen.getByRole("button", { name: word });
+    act(() => button("Change its words").focus());
+    await click(button("Change its words"));
+    expect(document.activeElement!.tagName).toBe("TEXTAREA");
+    await key("Escape");
+    expect(document.activeElement).toBe(name(one));
+    await key("Insert");
+    fireEvent.change(document.activeElement!, { target: { value: "One more (simulated)" } });
+    await key("Enter");
+    await settled();
+    const made = d.lab.points.find((p) => p.name === "One more (simulated)")!.id;
+    expect(document.activeElement).toBe(name(made));
+    await key("z", { ctrlKey: true });
+    expect(twig(made)).toBeNull();
+    expect(document.activeElement!.closest("[data-twig]")).toBeTruthy();
+    act(() => name(one).focus());
+    if (!twig(one).hasAttribute("data-open")) await key("Enter");
+    await click(button("Move to another area"));
+    act(() => button(design.areas.find((a) => a.id === other)!.name).focus());
+    await click(button(design.areas.find((a) => a.id === other)!.name));
+    await settled();
+    expect(d.lab.points.find((p) => p.id === one)!.area).toBe(other);
+    expect([twig(one).hasAttribute("data-open"), document.activeElement]).toEqual([true, name(one)]);
+    act(() => useWalking.getState().list!("drafts"));
+    await settled();
+    expect(document.querySelector(".lm-names")).toBeTruthy();
+    await key("Escape");
+    expect(document.querySelector(".lm-names")).toBeNull();
+    expect(document.activeElement).toBe(name(one));
   });
 
   it("adds a thought to a branch, which stands there and is read", async () => {

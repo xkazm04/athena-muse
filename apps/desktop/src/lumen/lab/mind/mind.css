@@ -460,6 +460,10 @@
   text-decoration-thickness: 1px;
   text-underline-offset: 0.25em;
 }
+[data-lumen] .lm-mind-rolls > small {
+  font-size: var(--lm-fs-lead);
+  color: var(--lm-mt-dim);
+}
 /* why the one rests on the other */
 [data-lumen] .lm-mind-note li > p {
   margin: 0;
@@ -537,9 +541,6 @@
   font: 400 var(--fs-read) / 1.45 var(--lm-sans);
   color: var(--lm-mt-ink);
   resize: none;
-}
-[data-lumen] .lm-mind-note textarea[data-part="name"] {
-  font-weight: 540;
 }
 [data-lumen] .lm-mind-note :is(textarea, input):focus {
   border-block-end-color: var(--lm-mt-cool);
