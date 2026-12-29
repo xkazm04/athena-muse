@@ -39,6 +39,10 @@ class _Dead:
     def __init__(self, real: sqlite3.Connection) -> None:
         self.real = real
 
+    @property
+    def in_transaction(self) -> bool:
+        return self.real.in_transaction
+
     def execute(self, sql: str, *_: Any) -> Any:
         if sql.strip().upper() == "ROLLBACK":
             with contextlib.suppress(sqlite3.Error):

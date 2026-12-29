@@ -135,6 +135,7 @@ describe("what she kept while she answered", () => {
   it("in a project it stands under her voice", async () => {
     await home();
     vi.mocked(api.forgotten).mockResolvedValue([]);
+    vi.mocked(api.tidied).mockResolvedValue({ on: true, days: [] });
     await go("#projects/spc_r/memory");
     const run = await ask("It is on Friday now", "turn_1");
     await send(run, { type: "tool", name: "remember", label: "Remembered: The dentist is on Friday", class: "auto", memory });

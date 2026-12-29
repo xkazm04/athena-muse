@@ -191,6 +191,15 @@ def test_the_free_lane_sees_another_projects_word() -> None:
     assert row["canary"] == 1 and row["needed"] == [1, 1]
 
 
+def test_what_is_tidied_brings_the_facts_that_were_only_said() -> None:
+    raw = people.load(only=["k3-flood"])[0]
+    before = free.one((1_000, 5), raw)
+    after = free.one((1_000, 5), raw, tidied="perfect")
+    assert sum(n[2] for n in before["needed"]) < sum(n[2] for n in after["needed"]) == len(after["needed"])
+    careless = free.one((1_000, 5), raw, tidied="careless")
+    assert careless["made_up"] == 0 and careless["tidied"]["dropped"] > 0
+
+
 def test_the_kept_line_is_of_these_people() -> None:
     kept = json.loads((PROVING / "free.json").read_text(encoding="utf-8"))
     assert kept["cards"] == people.digest(), "the people changed: run free.py --large --keep again"

@@ -6,6 +6,9 @@ that forgets it hides the past, where a query that forgot a column would tell an
 goes where its fact goes: into the trash with it (unseen, since what it leads to is not kept), back with it,
 and away for good.
 
+A fact that ended with nothing in its place has `now_id` "" (`ALONE`): it leads to no fact, and stays until it
+is taken back or its space is erased.
+
 `did` says what the same call did to the fact that stands now, which is what taking it back undoes: `made` (it
 wrote it), `pinned` (it stood already and holds always since), NULL (it stood already).
 """
@@ -19,14 +22,20 @@ from typing import Any
 
 #: A memory row's columns, shared by `memory`, `memory_trash` and `memory_was`: a row keeps all of them.
 COLUMNS = (
-    "id, kind, text, space_id, created, by, turn_id, card_id, device, edited, read, personal, about, always"
+    "id, kind, text, space_id, created, by, turn_id, card_id, device, edited, read, personal, about, always,"
+    " tidied"
 )
 #: How many ids one query binds.
 _BATCH = 400
 
-#: Every past that leads to a fact still kept: what may be shown, and taken along.
+#: `now_id` of a fact that ended and nothing took its place.
+ALONE = ""
+
+#: Every past that leads to a fact still kept, and every one that ended alone: what may be shown and taken
+#: along.
 KEPT = (
     "WITH RECURSIVE past(id) AS (SELECT w.id FROM memory_was w JOIN memory m ON m.id = w.now_id"
+    " UNION SELECT id FROM memory_was WHERE now_id = ''"
     " UNION SELECT w.id FROM memory_was w JOIN past p ON w.now_id = p.id) SELECT id FROM past"
 )
 

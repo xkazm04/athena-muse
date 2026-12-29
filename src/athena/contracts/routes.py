@@ -34,6 +34,8 @@ ROUTES = {
     "partner_opening": "/partner/opening",
     "space_partner_sight": "/spaces/{id}/partner-sight",
     "health": "/health",
+    # ADR 0180: a key, a press or a scroll in a window, told once a minute at most
+    "present": "/present",
     # everything at one moment, for the page the window opens on
     "home": "/home",
     "engine": "/engine",
@@ -53,6 +55,10 @@ ROUTES = {
     "memory_undo": "/spaces/{id}/memory/{mem_id}/undo",
     "memory_forgotten": "/spaces/{id}/forgotten",
     "memory_restore": "/spaces/{id}/forgotten/{mem_id}/restore",
+    # what she tidied in it by herself
+    "tidied": "/spaces/{id}/tidied",
+    "tidied_undo": "/spaces/{id}/tidied/{line_id}/undo",
+    "tidied_day_undo": "/spaces/{id}/tidied/days/{day}/undo",
     "settings_memory": "/settings/memory",
     "settings_manner": "/settings/manner",
     "export": "/export",
