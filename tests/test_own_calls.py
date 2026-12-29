@@ -280,3 +280,27 @@ def test_a_habit_she_drafted_is_quiet_after_three_turns_nobody_touched() -> None
     assert said(one, "often", began="2027-01-20")[-1] == "02-08"
     fortnight = {**one, "often": "every 2 weeks", "done": "2027-01-04"}
     assert said(fortnight, "often") == ["01-18", "02-01", "02-15"]
+
+
+def test_the_set_says_which_yes_means_done() -> None:
+    fields = (field("due", "day"), field("spare", "yes_no"), field("paid", "yes_no"), field("on", "day"))
+    one = rec("task:a", due=DAY, spare=True, source={"from": "person", "day": "2027-01-02"})
+    silent = own(kind("task", *fields))
+    paid = own(kind("task", *fields, done="paid"))
+    noted = own(kind("task", *fields, done="on"))
+    was = [{"day": "2027-01-02", "turn": 1, "fields": {"due": DAY}}]
+    today = {**one, "source": {"from": "person", "day": DAY}, "was": was}
+    assert told(silent, today) == {}  # any yes of today may be its answer
+    assert told(paid, today) == {"task:a": "today"}  # that it is a spare one says nothing of the bill
+    assert told(paid, {**one, "paid": True}) == told(noted, {**one, "on": DAY}) == {}
+    # what is not done stays open behind its day, without a list that says so
+    assert told(silent, one, day="2027-01-20") == {}
+    assert told(paid, one, day="2027-01-20") == {"task:a": "late"}
+    assert told(noted, {**one, "on": "2027-01-15"}, day="2027-01-20") == {}
+    assert _answers(silent, one) == []
+    assert _answers(paid, one) == [("done", "paid", True)]
+    assert _answers(noted, one) == [("done", "on", DAY)]
+    # what comes again is not over with one day: its rhythm says when it was done
+    often = field("often", "rhythm", last="on")
+    walk = own(kind("walk", often, field("on", "day"), done="on"))
+    assert told(walk, rec("walk:dog", often="mon", on="2027-01-04")) == {"walk:dog": "today"}

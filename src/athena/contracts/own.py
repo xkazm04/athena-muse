@@ -51,6 +51,7 @@ class OwnField(TypedDict):
     last: NotRequired[str]  # rhythm: the field beside it that holds the day it was last done
     next: NotRequired[str]  # rhythm: the field that holds a day set by hand; it holds once
     until: NotRequired[str]  # rhythm: the field that holds the last day of all
+    begins: NotRequired[str]  # rhythm: the field with the day of its first turn, until one is noted as done
     paused: NotRequired[str]  # rhythm: the yes_no beside it that says "away"
     careful: NotRequired[Literal[True]]  # it keeps somebody safe: the frame asks before it changes or empties
     was: NotRequired[list[str]]  # its older keys: what was kept under them is read as this field
@@ -72,6 +73,7 @@ class OwnKind(TypedDict):
     title: str  # the key of the field that names a record
     fields: list[OwnField]
     passed: NotRequired[OwnPassed]
+    done: NotRequired[str]  # the yes_no, or the day field, that says a record is done; other yeses do not
     was: NotRequired[list[str]]
     retired: NotRequired[Literal[True]]
 

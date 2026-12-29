@@ -6,8 +6,10 @@ lists and figures, in what is asked once it has passed, and in the day it was wr
   very day it still calls where something says when it is done, and as the first day of a plan of hers.
 - **It is looked at as a day** by a signed rule, where any day of its kind is; a day to do it by always is. Of
   the first and the last day of one stay the first calls.
-- **It is open.** Where signed lists say what is still open, it stands on one of them. Behind its day it calls
-  only while such a list, a list of what is late, or the question once asked (`passed`) still holds it.
+- **It is open.** The set may name the field that says a thing is done (`done`): then only that one does,
+  and what is not done stays open behind its day. Where signed lists say what is still open, it stands on
+  one of them. Behind its day it calls only while such a list, a list of what is late, or the question once
+  asked (`passed`) still holds it.
 - **It is the person's**, where the page says whose: what another one does is theirs.
 - **What lay before the page's first day** is neither late nor missed.
 - **A day she only drafted is nobody's word.** It calls on that day and the evening before, as hers, and is
@@ -28,7 +30,7 @@ from types import MappingProxyType
 from typing import Any, Literal, NamedTuple
 
 from athena.contracts import PageRecord
-from athena.own import rules
+from athena.own import rules, uses
 from athena.own.rules import Rec
 
 #: A list of what is behind its day or near it ("run out, or ending within 30 days") says how early that is.
@@ -77,6 +79,7 @@ class _Kind:
     arranged: bool = False
     late: dict[str, list[Any]] = field(default_factory=dict)  # day field -> the lists of what is behind it
     early: dict[str, int] = field(default_factory=dict)  # day field -> so many days before it a run-up begins
+    done: str = ""  # the field the set itself names for it
 
 
 def _many(x: Any) -> list[Any]:
@@ -121,6 +124,9 @@ def _opens(fields: Mapping[str, Any], c: Mapping[str, Any], dated: Collection[st
 
 def _read(own: Mapping[str, Any]) -> dict[str, _Kind]:
     out = {k["key"]: _Kind(k) for k in own["kinds"] if not k.get("retired")}
+    for k_ in out.values():  # what comes again is never done for good: its rhythm says when it was
+        if not any(f["type"] == "rhythm" for f in k_.spec["fields"]):
+            k_.done = k_.spec.get("done", "")
     looked: dict[str, set[str]] = {key: set() for key in out}
     ends: dict[str, set[str]] = {key: set() for key in out}
 
@@ -180,7 +186,7 @@ def _read(own: Mapping[str, Any]) -> dict[str, _Kind]:
         _run_ups(f["rule"], out)
     for key, k in out.items():
         k.arranged = key in shown and bool(shut[key]) and all(shut[key])
-        beside = {f[b] for f in k.spec["fields"] for b in ("last", "next", "until", "paused") if b in f}
+        beside = {f[b] for f in k.spec["fields"] for b in uses.BESIDE if b in f}
         days = [f["key"] for f in k.spec["fields"] if f["type"] == "day" and f["key"] not in beside]
         days = [d for d in days if not fields(key)[d].get("retired")]
         if "passed" in k.spec:
@@ -268,6 +274,10 @@ class _Page:
             self.held[x["key"], day] = found
         return found
 
+    def is_done(self, k: _Kind, r: Rec, day: str) -> bool:
+        said = r.get(k.done) if k.done else None
+        return said in (True, "yes") or (isinstance(said, str) and rules.is_day(said) and said <= day)
+
     def is_open(self, k: _Kind, r: Rec, day: str, day_field: str) -> bool:
         passed = k.spec.get("passed")
         if passed:
@@ -275,7 +285,10 @@ class _Page:
             start = next((f.get("start") for f in k.spec["fields"] if f["key"] == passed["field"]), None)
             if not rules.empty(held) and held != start:
                 return False
-        said = [f["key"] for f in k.spec["fields"] if f["type"] == "yes_no"]
+        if self.is_done(k, r, day):
+            return False
+        # where the set says which yes means done, no other one does
+        said = [f["key"] for f in k.spec["fields"] if f["type"] == "yes_no" and not k.done]
         said = [f for f in said if r.get(f) in (True, "yes")]
         if any(rules.set_on(r, f) == day for f in said) and rules.set_on(r, day_field) != day:
             return False  # a yes said on the very day is its answer, whatever the lists make of it
@@ -351,7 +364,7 @@ class _Page:
             if f in self.echoes or not isinstance(d, str) or not rules.is_day(d):
                 continue
             by_hand, late, hers = rules.set_on(r, f), k.late.get(f, []), self.hers(r, f)
-            answers = bool(k.open or late or passed)
+            answers = bool(k.open or late or passed or k.done)
             if by_hand > d or (by_hand == d and not answers and not self._planned(k, r, f)):
                 continue
             if d in (today, tomorrow):
@@ -363,7 +376,11 @@ class _Page:
                 if passed and passed["day"] == f:
                     if ref in asks:
                         yield Call(ref, "asks", d, f)
-                elif any(r["key"] in self.on(x, today) for x in (*k.open, *late)):
+                elif self.is_done(k, r, today):
+                    continue
+                elif any(r["key"] in self.on(x, today) for x in (*k.open, *late)) or (
+                    k.done and not k.open and not late
+                ):
                     yield Call(ref, "late", d, f)
             elif d > tomorrow and f in k.early:
                 begins = _moved(d, -k.early[f])
@@ -499,6 +516,8 @@ def answers(own: Mapping[str, Any], r: Rec, call: Call, day: str, next_: str) ->
         if called.get("next") in fields:
             out.append(("later", called["next"], next_))
         return out
+    if (done := _read(own)[r["kind"]].done) in fields and call.how != "asks":
+        return [("done", done, True if fields[done]["type"] == "yes_no" else day)]
     if "passed" in spec:
         field = spec["passed"]["field"]
         return _came_of(fields[field]) if call.how == "asks" and field in fields else []

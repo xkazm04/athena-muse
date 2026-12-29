@@ -281,6 +281,7 @@ class Parts(NamedTuple):
     until: Any
     fixed: Any
     paused: bool
+    begins: Any = None  # the day of its first turn, while none is noted as done
 
 
 def _parts(f: Mapping[str, Any], r: Rec) -> Parts:
@@ -293,7 +294,9 @@ def _parts(f: Mapping[str, Any], r: Rec) -> Parts:
 
     fixed, paused, says = beside("next"), beside("paused"), r.get(f["key"])
     b = beat(says) or (Beat(once=True) if empty(says) and fixed is not None else None)
-    return Parts(b, beside("last"), beside("until"), fixed, paused is True or paused == "yes")
+    last = beside("last")
+    begins = beside("begins") if last is None else None
+    return Parts(b, last, beside("until"), fixed, paused is True or paused == "yes", begins)
 
 
 def set_on(r: Rec, f: str) -> str:
@@ -375,6 +378,15 @@ def _swapped(f: Mapping[str, Any], r: Rec, p: Parts) -> str | None:
     return regular if regular != fixed else None
 
 
+def _from(b: Beat, first: str, day: str) -> str:
+    """The first turn on that day or after it, counted from the turn `first`."""
+    turn, n = first, 0
+    while turn < day:
+        n += 1
+        turn = iso(_n(first) + n * b.days) if b.days else later(first, n * b.months)
+    return turn
+
+
 def _falls(f: Mapping[str, Any], r: Rec, today: str) -> Iterator[str]:
     """The days a rhythm falls on, from the first that is not done. What is missed counts until it is done;
     but a turn of a rhythm she only drafted is over when it is past, and the next one is there on its day."""
@@ -394,9 +406,11 @@ def _falls(f: Mapping[str, Any], r: Rec, today: str) -> Iterator[str]:
         first = fixed
     # Never noted, where it could be: it counts from the day after it was told, and on the day itself from
     # that day. What was never told to begin is not late.
-    hers = f["key"] in _hers(r)
+    hers = f["key"] in _hers(r) or bool(p.begins and f["begins"] in _hers(r))
     told = _first_told(r) if f.get("last") and not last else None
     start = iso(_n(told) + 1) if told and told < today else today
+    if p.begins and (b.on or b.days == 1):
+        start = max(start, p.begins)
     if b.on:
         skip = _swapped(f, r, p)
         d = _n(first) if first else _n(last) + 1 if last else _n(start)
@@ -415,14 +429,12 @@ def _falls(f: Mapping[str, Any], r: Rec, today: str) -> Iterator[str]:
     if not first:
         if last:
             first = iso(_n(last) + b.days) if b.days else later(last, b.months)
+        elif p.begins and b.days != 1:
+            first = _from(b, p.begins, start)
         else:
             first = start if b.days == 1 else None
     if first and hers and first < today:
-        turn, n = first, 0
-        while turn < today:
-            n += 1
-            turn = iso(_n(first) + n * b.days) if b.days else later(first, n * b.months)
-        first = turn
+        first = _from(b, first, today)
     if not first or _n(first) > end:
         return
     yield first
@@ -1461,7 +1473,6 @@ def misfit(f: Mapping[str, Any], v: Any, keys: Iterable[str]) -> list[str]:
 
 
 #: What stands in a `Rec` beside its fields.
-BESIDE = frozenset({"kind", "key", "assumed", "asked", "source", "was"})
 
 
 def losses(own: Mapping[str, Any], records: Sequence[Rec]) -> list[dict[str, str]]:
@@ -1492,7 +1503,7 @@ def losses(own: Mapping[str, Any], records: Sequence[Rec]) -> list[dict[str, str
             continue
         fields = {f["key"]: f for f in reversed(k["fields"])}
         for name, v in r.items():
-            if name in BESIDE:
+            if name in BESIDES:
                 continue
             if name not in fields:
                 bad(r, name, f'{r["kind"]} has no field "{name}"')

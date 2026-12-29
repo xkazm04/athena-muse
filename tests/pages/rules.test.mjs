@@ -339,6 +339,20 @@ test("a day that only she had in mind goes by, and nothing was missed", () => {
   assert.deepEqual([n.get("week").value, n.get("late").value, n.get("first").value], [4, 3, "2027-01-08"]);
   assert.deepEqual(passed(own([]), all, MON), ["task:said"]);
 });
+test("a rhythm that was told where it begins counts from there until a turn is noted", () => {
+  const B = { ...F, begins: "first" }, from = { from: "person", day: "2027-01-05" }, at = (often, first, more = {}, f = B) => { const x = { ...r(often, { first, ...more }), source: more.source ?? from }; const s = stands(f, x, MON); return [s.state, s.day ?? s.since, days(f, x, MON, "2027-01-31", MON)]; };
+  assert.deepEqual(at("every 2 weeks", "2027-01-13"), ["coming", "2027-01-13", ["2027-01-13", "2027-01-27"]]);
+  assert.deepEqual(at("every 2 weeks", "2027-01-08"), ["late", "2027-01-08", [MON, "2027-01-25"]]);
+  assert.deepEqual(at("every 2 weeks", "2026-12-01"), ["coming", "2027-01-12", ["2027-01-12", "2027-01-26"]]); // what lay before it was told is not late
+  assert.deepEqual(at("every month", "2026-10-31"), ["coming", "2027-01-31", ["2027-01-31"]]);
+  assert.deepEqual(at("mon thu", "2027-01-20"), ["coming", "2027-01-21", ["2027-01-21", "2027-01-25", "2027-01-28"]]);
+  assert.deepEqual(at("every day", "2027-01-29"), ["coming", "2027-01-29", ["2027-01-29", "2027-01-30", "2027-01-31"]]);
+  assert.deepEqual(at("every 2 weeks", "2027-01-13", { seen: "2027-01-09" }), ["coming", "2027-01-23", ["2027-01-23"]]); // one is noted: it counts from that
+  assert.deepEqual(at("every 2 weeks", "2027-01-13", { fixed: "2027-01-15" }), ["coming", "2027-01-15", ["2027-01-15", "2027-01-29"]]);
+  assert.deepEqual(at("every 2 weeks", "2027-01-08", {}, { key: "often", type: "rhythm", begins: "first" }), ["coming", "2027-01-22", ["2027-01-22"]]); // nobody can note it: a turn passes
+  assert.deepEqual(at("every 2 weeks", "2027-01-08", { source: { ...from, hers: ["first"] } }), ["coming", "2027-01-22", ["2027-01-22"]]); // a first day she only had in mind is never late
+  assert.deepEqual(at("every 2 weeks", undefined), ["open", undefined, []]);
+});
 test("a turn of a rhythm she drafted is over when it is past, and a thing for one day has no day any more", () => {
   const hers = (more) => ({ ...r(more.often, more), source: { from: "model", day: "2027-01-01", hers: Object.keys(more) } });
   const at = (r) => [stands(F, r, MON), days(F, r, MON, "2027-01-24", MON)];

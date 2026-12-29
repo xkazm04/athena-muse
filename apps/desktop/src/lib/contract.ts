@@ -179,6 +179,8 @@ export interface OwnField {
   next?: string;
   /** rhythm: the field that holds the last day of all */
   until?: string;
+  /** rhythm: the field with the day of its first turn, until one is noted as done */
+  begins?: string;
   /** rhythm: the yes_no beside it that says "away" */
   paused?: string;
   /** it keeps somebody safe: the frame asks before it changes or empties */
@@ -210,6 +212,8 @@ export interface OwnKind {
   title: string;
   fields: OwnField[];
   passed?: OwnPassed;
+  /** the yes_no, or the day field, that says a record is done; other yeses do not */
+  done?: string;
   was?: string[];
   retired?: true;
 }

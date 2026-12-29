@@ -64,7 +64,7 @@
   /** What a rhythm and the fields beside it say. A day set by hand with no rhythm at all is a thing for that one day. */
   function parts(f, r) {
     const get = (k) => (f[k] && !empty(r[f[k]]) ? r[f[k]] : undefined), fixed = get("next"), paused = get("paused");
-    return { b: beat(r[f.key]) || (empty(r[f.key]) && fixed ? { once: true } : null), last: get("last"), until: get("until"), fixed, paused: paused === true || paused === "yes" };
+    return { b: beat(r[f.key]) || (empty(r[f.key]) && fixed ? { once: true } : null), last: get("last"), until: get("until"), begins: get("last") ? undefined : get("begins"), fixed, paused: paused === true || paused === "yes" };
   }
   /** The day somebody wrote down what stands in the field now. */
   function setOn(r, f) { let day = String((r.source || {}).day || "").slice(0, 10); for (const w of [...(r.was || [])].reverse()) { if (!alike(w.fields[f], r[f])) break; day = String(w.day).slice(0, 10); } return day; }
@@ -109,20 +109,21 @@
   }
   const later = (d, months) => { const [y, m, day] = d.split("-").map(Number), t = m - 1 + months, last = new Date(Date.UTC(y, t + 1, 0)).getUTCDate(); return new Date(Date.UTC(y, t, Math.min(day, last))).toISOString().slice(0, 10); };
   /** The days a rhythm falls on, from the first that is not done. Its field says where the last day done, a day fixed by hand, the last day of all and a break stand:
-   *  { type: "rhythm", last: "seen", next: "next", until: "last_day", paused: "away" }. What is missed counts until it is done. */
+   *  { type: "rhythm", last: "seen", next: "next", until: "last_day", begins: "first", paused: "away" }. What is missed counts until it is done. */
   function* falls(f, r, today) {
-    const { b, last, until, fixed, paused } = parts(f, r); if (!b || paused) return;
+    const { b, last, until, begins, fixed, paused } = parts(f, r); if (!b || paused) return;
     const end = until ? day0(until) : Infinity;
     // where nothing can be ticked, a day set by hand is over when it is past; so is a turn of a rhythm she only drafted, and the next one is there on its day
-    const hers = hers_(r).includes(f.key);
+    const hers = hers_(r).includes(f.key) || !!(begins && hers_(r).includes(f.begins));
     let first = fixed && !(last && fixed <= last) && (b.once || fixed >= today || (f.last && !idea(r, f.next))) ? fixed : undefined;
     if (b.once) { if (fixed && !last && day0(fixed) <= end) yield fixed; return; } // done early is done
     // Never noted, where it could be: it counts from the day after it was told, and on the day itself from that day. What was never told to begin is not late.
-    const told = f.last && !last ? told0(r) : undefined, start = told && told < today ? iso(day0(told) + 1) : today;
+    const told = f.last && !last ? told0(r) : undefined, open = told && told < today ? iso(day0(told) + 1) : today, start = begins && begins > open && (b.on || b.days === 1) ? begins : open;
+    const from_ = (turn, day) => { const at = turn; for (let n = 1; turn < day; n++) turn = b.days ? iso(day0(at) + n * b.days) : later(at, n * b.months); return turn; };
     if (b.on) { const skip = swapped(f, r); let d = first ? day0(first) : last ? day0(last) + 1 : day0(start); if (first) { if (d <= end && !(hers && first < today)) yield iso(d); d++; } if (hers) d = Math.max(d, day0(today)); for (let n = 0; n < 4000 && d <= end; n++, d++) if (b.on.has(weekday(d)) && iso(d) !== skip) yield iso(d); return; }
-    if (!first) first = last ? (b.days ? iso(day0(last) + b.days) : later(last, b.months)) : b.days === 1 ? start : undefined;
+    if (!first) first = last ? (b.days ? iso(day0(last) + b.days) : later(last, b.months)) : b.days === 1 ? start : begins ? from_(begins, start) : undefined;
     if (!first) return;
-    if (hers && first < today) { const from = first; for (let n = 1; first < today; n++) first = b.days ? iso(day0(from) + n * b.days) : later(from, n * b.months); }
+    if (hers && first < today) first = from_(first, today);
     if (day0(first) > end) return;
     yield first;
     // what was missed is done today at the earliest, and the next one counts from there
