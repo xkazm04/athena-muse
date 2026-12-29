@@ -180,7 +180,10 @@ Whether they would have opened it again was judged by the one who built it, from
 - Walked again the same day after a second round of mends, read by the same one: the father's flat whole, and a new person in Arabic, who pays
   four women by the piece. Both would have opened the page on all five days. Vera was asked about her fixed appointment by herself, and what
   she wished for stood at the top at 1280 x 720 with nothing pushed out.
-- What still stands: the workshop's fitting day was not asked for; there the last dress stood below the first view from day 1 until day 8.
+- Days 0, 1 and 8 of both walked once more on 29 December 2026 (42 calls): every wish was on the page as she said, no "No day yet" on an
+  overview or in a list, no word over the drawing.
+- What still stands: in the workshop the wages she wished for stood under each other and pushed the dresses below the first view, for a week,
+  because none of her five mends was taken: each made the list of open pieces differ from its rule (`lists`), and a page that does not open is dropped.
 - `scripts/whole_way/kept/` holds her answers of these walks, so that the days can be walked again without a model.
 
 ## How long it takes
