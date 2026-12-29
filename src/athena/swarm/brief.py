@@ -60,6 +60,14 @@ def _yardstick(order: Order, commands: Sequence[str]) -> list[str]:
         "above ask for, from the outside, and nothing they leave open. When something they use is not there "
         "yet, load it inside the test, so that the test runs and fails.",
         "",
+        "Somebody reads your tests before anyone builds, and tests come back for the same three things:",
+        "- They want more than the words above and the files they name: the exact wording of a message, a "
+        "label, a role, an order, the form around an answer, an address. Look for what has to be in it, the "
+        "name, the number, the id, and leave its form open, unless the form is given.",
+        "- They hold whatever is built: a list of `true`, a number that is found anywhere in an answer, a "
+        "list that is empty before anything was read.",
+        "- A sentence of the description has no test. At the end, go through it once more, one after another.",
+        "",
         "Put them only here, in files whose names say that they are tests, as this project names them:",
         *_listed(order.area),
         "",

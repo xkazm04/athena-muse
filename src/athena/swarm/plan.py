@@ -355,7 +355,9 @@ Rules:
   files, or cannot be tried without the other, is one piece. One that would take a few minutes belongs to
   its neighbour.
 - Before each build there is one piece of kind `yardstick`, which only writes the tests it must pass, in new
-  test files; the build names it in `after`. Each yardstick belongs to exactly one build.
+  test files; the build names it in `after`. Each yardstick belongs to exactly one build. It is written from
+  what is asked, not from what was built: it names no build in `after` unless nothing says how that one is
+  called and used. So the tests of all parts are written at once, at the start.
 - `area`: the files and folders a piece may change, from the repository's top, as narrow as it can be. Pieces
   whose areas meet never work at the same time, so cut along the files. A build's area holds no test file of
   its yardstick.
