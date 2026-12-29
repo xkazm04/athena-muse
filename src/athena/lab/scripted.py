@@ -14,6 +14,7 @@ from athena.lab.prompts import (
     ASK_FIRST,
     ASKS_HEADING,
     DRAFTS_HEADING,
+    NAME_IT,
     PAGES_HEADING,
     SCENES_HEADING,
     WORDS_HEADING,
@@ -252,6 +253,23 @@ def _led(said: str, areas: list[tuple[str, str]], points: list[tuple[str, str, s
     return {"said": told, "steps": steps, "changes": [], "still_open": True}
 
 
+def _turn(user: str, areas: list[str]) -> dict[str, Any]:
+    """A turn she takes by herself: the first one opens an area with a fact and a sum over it."""
+    said = f"{MARK} This is how I see it, and I would begin small."
+    more = {"wants": [f"{MARK} What may it cost?", f"{MARK} Until when?"], "changes": []}
+    if areas:
+        return {"said": said, **more, "fork": "small or large"}
+    fact = {**_point("told", "a_start", "What you told"), "fact": True}
+    fact["figures"] = [{"key": "price", "n": 100, "unit": "EUR"}, {"key": "more", "unit": "EUR"}]
+    whole = {
+        **_point("whole", "a_start", "What it comes to"),
+        "sum": {"rule": "p_told.price * 2", "most": "150"},
+    }
+    changes = [_area("a_start", "The start", f"{MARK} A section", user), fact, whole]
+    out = {**more, "said": f"{said} It comes to {{p_whole}}, {{p_whole.over}} too much.", "changes": changes}
+    return {**out, "name": "By rule"} if NAME_IT in user else out
+
+
 def words(user: str) -> dict[str, Any]:
     """What the person said, kept as a point where they pointed, else in the last area; several when there
     is a ";" between them (`_several`); an idea when they say "ideas", what they want to decide when they say
@@ -262,6 +280,8 @@ def words(user: str) -> dict[str, Any]:
     at = m.group(1) if (m := _POINTS_AT.search(user)) else ""
     name = _free([n for _, _, n in points], "In your words")
     text = f"{MARK} {' '.join(said.split())}"[:600]
+    if not said:
+        return _turn(user, areas)
     if points and _SHOW_ME.search(said):
         return _led(said, _AREA.findall(user), points)
     if areas and _IDEAS.search(said):

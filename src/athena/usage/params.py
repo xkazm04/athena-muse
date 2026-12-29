@@ -271,10 +271,10 @@ CATALOGUE: tuple[Param, ...] = (
     ),
     Param(
         "lab_asks_ready",
-        "Questions a design keeps ready behind the one you read",
+        "Questions a design keeps ready behind the one you read; 0: she talks, and asks when it is ripe",
         "number",
         2.0,
-        1,
+        0,
         4,
         "questions",
     ),

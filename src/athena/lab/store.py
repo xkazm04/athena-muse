@@ -27,7 +27,8 @@ from athena.store import Store
 #: one), `pictures` (every picture drawn: `draw`, `look`, `area`, `picture`), `drawn` (how many), `offered`
 #: (the tools she asked about), `places` (how the map was left, as `lab/places.py` keeps it),
 #: `way` (`ask`: she shows what she would change before it is changed), `offer` (that, as `lab/offers.py`
-#: keeps it), `left` (what they did not want of it: `id`, `would`, `rev`).
+#: keeps it), `left` (what they did not want of it: `id`, `would`, `rev`), `spoken` (the person's step after
+#: which she last took a turn by herself). A wish with `hers` is a fork she named, not one they asked for.
 Kept = dict[str, Any]
 #: What a round keeps: `round` as the wire carries it, `changes` as they were asked for, `before` (what each
 #: row they touched held), `dropped` with the reasons, `asked` (the whole question it answered) and `left`
@@ -42,6 +43,11 @@ _LAST = (
     f"SELECT r.body FROM lab_rounds r WHERE r.space_id = l.space_id AND {_STANDS} "
     f"AND r.source IN ({', '.join(f"'{s}'" for s in PERSONS)}) ORDER BY r.n DESC LIMIT 1"
 )
+#: The round with her last words to the person.
+_TURN = (
+    f"SELECT r.body FROM lab_rounds r WHERE r.space_id = l.space_id AND {_STANDS} "
+    "AND json_extract(r.body, '$.round.reply') IS NOT NULL ORDER BY r.n DESC LIMIT 1"
+)
 
 
 class Read(NamedTuple):
@@ -51,6 +57,7 @@ class Read(NamedTuple):
     kept: Kept
     rounds: int
     last: LabRound | None
+    turn: LabRound | None
 
 
 class Row(NamedTuple):
@@ -94,14 +101,15 @@ class Labs:
         rows = self._store.query(
             "SELECT l.rev, l.body, s.name, "
             "(SELECT COUNT(*) FROM lab_rounds r WHERE r.space_id = l.space_id) AS rounds, "
-            f"({_LAST}) AS last FROM labs l JOIN spaces s ON s.id = l.space_id WHERE l.space_id = ?",
+            f"({_LAST}) AS last, ({_TURN}) AS turn "
+            "FROM labs l JOIN spaces s ON s.id = l.space_id WHERE l.space_id = ?",
             (space_id,),
         )
         if not rows:
             raise none()
         r = rows[0]
-        last = json.loads(r["last"])["round"] if r["last"] else None
-        return Read(r["name"], {**json.loads(r["body"]), "rev": r["rev"]}, r["rounds"], last)
+        last, turn = (json.loads(r[k])["round"] if r[k] else None for k in ("last", "turn"))
+        return Read(r["name"], {**json.loads(r["body"]), "rev": r["rev"]}, r["rounds"], last, turn)
 
     def note(self, space_id: str, kept: Kept) -> None:
         """What the daemon keeps for itself beside the design: the lab has not moved."""

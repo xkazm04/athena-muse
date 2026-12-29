@@ -86,10 +86,12 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
     def say(request: Request) -> Response:
         """What they said, as changes: one model call, so it answers after seconds."""
         body = body_of(_body, request)
-        about, ask_id = _ids(body.get("about", [])), body.get("ask_id")
+        about, ask_id, option_id = _ids(body.get("about", [])), body.get("ask_id"), body.get("option_id")
         if about is None or not (ask_id is None or isinstance(ask_id, str)):
             raise ApiError("bad_request", "send about as a list of points or areas, and one ask_id")
-        moved = think.say(daemon, request.path_params["id"], body.get("text"), about, ask_id)
+        if option_id is not None and not (isinstance(option_id, str) and ask_id):
+            raise ApiError("bad_request", "send option_id with the ask_id of its question")
+        moved = think.say(daemon, request.path_params["id"], body.get("text"), about, ask_id, option_id)
         return JSONResponse(moved)
 
     def idea(request: Request) -> Response:

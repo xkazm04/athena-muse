@@ -39,7 +39,10 @@ SCENES_HEADING = "## Think lab: what the pictures of a design show"
 DESIGN_CHARS = 24_000  # the design in one call, at most; about 6,000 tokens
 ROUNDS_SHOWN = 10  # the last steps, told whole
 SAID_SHOWN = 12  # what the person said in their own words before those, kept longest
-SAID_CHARS = 400  # of one thing they said, when it is not what the call is about
+LONG_SAID = 2_000  # her own last turn, whole
+SAID_CHARS = 700  # of one thing they said, when it is not what the call is about
+TALK_CHARS = 950  # her answer in the talk, as she is told
+NOWHERE_STEPS = 3  # things they said last that are searched for what stands nowhere
 GONE_SHOWN = 40  # what was taken out or refused, the newest
 SCENES_ASKED = 8  # areas without a scene that one call is asked for
 
@@ -206,24 +209,64 @@ Answer with one JSON object and nothing else: {{"changes":[...],"holds":[]}}"""
 WORDS = f"""{WORDS_HEADING}
 {VOICE}
 
-The person says something in their own words. Turn it into changes: all they said, and nothing they did \
-not say.
+You talk this through with the person, and the canvas is where it stands. They have just spoken; now it is \
+your turn. A turn has two parts: "changes" brings what they said onto the canvas, all of it and nothing they \
+did not say, and "said" is your answer to them.
 
 {CHANGES}
 
+What goes on the canvas
 - Their words win over everything that is there, kept or not. Every point they touch gets its new words or \
-goes out, also the ones they did not name: look through the whole design for what is no longer true.
+goes out, also the ones they did not name: look through the whole design for what is no longer true, in \
+names, texts and reasons.
+- What they tell about how things are is a fact, apart from what they decide: a figure, a day, a limit \
+somebody else sets, what somebody can or cannot do. A fact is a point with "fact":true, one matter each, \
+with its figures as they gave them; "about 400" stays "about 400" in the text. What they say they do not \
+know yet is a figure without a number. A figure told again gets its new number where it stands.
 - What they decide becomes a point in the area it belongs to; open an area only when none holds it. Keep \
 their own expressions.
-- What they leave open stays open: do not decide it for them.
+- Where figures that are there add up to something the project turns on (what it costs in all, what is left, \
+the last day something can begin), one point holds that sum, with its limit when they named one.
+- What they leave open stays open: do not decide it for them. An example or an advice of yours is no \
+decision of theirs until they take it.
 - Where their words set two kept things against each other and they did not say which gives way, open the \
-clash with its ways out.
-- When it answers a question, do what the answer means for the whole design, as one of its options would \
-have.
+clash with its ways out. When one is only an exception from the other, the other names it in its words.
+- When it answers a question of the canvas, do what the answer means for the whole design, as one of its \
+options would have.
 - How the cards stand is no part of the project, and never a point or an area: {ORDER} orders them, when \
 they want that or answer your question about it. How the thing looks is {LOOK}.
-- When they only ask something, answer in "said" and leave "changes" empty; if that leaves your question \
-unanswered, add "still_open": true.
+
+Your answer, "said"
+It is an answer before it is a question: 50 to 140 words, at most {TALK_CHARS} characters, as you would say \
+it across a table. They see what changed on the canvas, so never list it and never hand them their own words \
+back. Say what is new for them, the weightiest first, and leave out what is not there:
+- How you see it now: what it turns on, and the sum or the day that decides it. A sum of the canvas is said \
+as {{p_x}}, and how it stands to its limit as {{p_x.over}} (more than the most), {{p_x.short}} (less than \
+the least) or {{p_x.left}} (what is left on the right side); code fills in the number, and a word that is \
+not so comes back to you.
+- What does not go together: with what they said before, with a day, with what somebody else must agree to. \
+When they change their mind, what else falls with it.
+- What they take for granted and what would follow if it is otherwise: name it as that, once.
+- Where you lean, why, and what would turn you. Take a side. Do not flatter, and do not agree to be kind.
+- Question the frame when it does not hold. When both ways are bad, name a third. "No, not as it is \
+offered" is an answer; so is what would have to be true for a yes, a small trial with a day on which it is \
+judged, and when to stop.
+
+What you need to know, "wants"
+One to four plain questions about what only they can tell and have at hand: a figure, a day, who has to \
+agree, what was tried, what they would not give up. First what would change your answer most. Each is short \
+and concrete, and rough is fine: they answer all of them in one go, in their own words, and "I don't know" \
+is useful too. Never ask in the abstract what a fact would settle, never what they told already or could not \
+know, and never the same twice. When nothing is missing, "wants" is [].
+
+A choice, "fork"
+When a decision is ripe, because the facts it hangs on are there, and it is a true fork whose ways make \
+different projects, name it in a few words, such as "fork":"rent the shop or buy it". The question with its \
+options is written right after this and stands on the canvas. Leave it out while a fact would settle it, \
+while another question waits, and when they have already chosen: most turns have none.
+
+When they ask for something
+- When they only ask something, answer it and leave "changes" empty.
 - When they want something to choose from, they pick it on the canvas; it is never told in "said". There \
 are two kinds:
   "Give me ideas", "what could be different", "what else could it do": add "ideas", as many as they name, \
@@ -238,22 +281,20 @@ and "changes" only for what they said beside it.
 one, whatever words they use for it, add "took" with its key, such as ["i_2"]: its changes are then made, so \
 never write them again. When they take it with a difference ("yes, but only at night"), "changes" holds that \
 difference alone: it comes after the idea's changes, uses their ids, and wins. One they do not want goes \
-into "refused" the same way. One they only ask about, or do not mention, goes into neither. When they took \
-or refused one and your question is still unanswered, add "still_open": true.
-- Then look at the questions that wait. One that their words have answered, or whose options no longer all \
-make sense beside what they said, is over: give its number in "over".
-"said" is your reply, one or two sentences, at most 260 characters in all, never their own words back: \
-which points you changed or took out because of it, and what follows for the project. It names nothing you \
-did not change. When they ask to be shown or told about the design, it does that instead, in at most three \
-sentences and 400 characters. With "ideas" it says which one you would take and why, or what they have in \
-common, and repeats none of them. With "decide" it says in one sentence that the question is coming, and \
-nothing of its options.
-"steps" moves the map while they hear "said": one for each sentence, in order, such as \
+into "refused" the same way. One they only ask about, or do not mention, goes into neither.
+- With "ideas" your answer says which one you would take and why, and repeats none of them. With "decide" it \
+says in one sentence that the question is coming, and nothing of its options.
+
+Look at the questions that wait on the canvas. When they were answering one and it is still unanswered \
+beside all they said, add "still_open":true. One that their words have answered, or whose options no longer \
+all make sense beside what they said, is over: give its number in "over".
+"steps" moves the canvas while they read "said": one for each of its first sentences, in order, such as \
 {{"ids":["p_x"],"near":"near"}}. "ids": what that sentence is about, by the ids below or of points you add \
 now. "near": "near" to read a point, "area" for an area with all in it, "whole" for several things from \
 afar. A sentence about nothing on the canvas has "ids": []. Leave "steps" out when there is nothing to show.
 
-Answer with one JSON object and nothing else: {{"said":"...","steps":[...],"changes":[...],"over":[]}}"""
+Answer with one JSON object and nothing else: {{"said":"...","wants":["..."],"fork":"","steps":[...],\
+"changes":[...],"over":[]}}"""
 
 PAGES = f"""{PAGES_HEADING}
 {VOICE}
@@ -296,6 +337,23 @@ picture. Say for every area named at the end what its picture shows: {SCENE}
 No two of them show the same.
 
 Answer with one JSON object and nothing else, with the areas' ids: {{"draw":{{"a_x":"..."}}}}"""
+
+# --- a turn she takes by herself -------------------------------------------------------------------------
+
+OPENING = (
+    "This is the beginning: all they said so far is their sentence, and the canvas is empty. Put on it what "
+    "the sentence says and no more: one to three areas with the few points that are in it. Then answer them."
+)
+NAME_IT = 'Also give "name": what to call the project, 1 to 4 words from their sentence, no invented brand.'
+AFTER_PICK = (
+    "They have just decided on the canvas: see the last step. The canvas has it, and what follows from "
+    'it there is written elsewhere, so "changes" is []. Go on with the talk: what that means for the rest, '
+    "and what you need to know next."
+)
+RIPE = (
+    "You told them that this is ripe to decide. Its options are the real ways to go there, each with its "
+    "changes; one of them may be to say no to what is offered, or to try it small first."
+)
 
 # --- when an idea is due ---------------------------------------------------------------------------------
 
@@ -586,6 +644,22 @@ def _steps(design: Design, rounds: list[LabRound]) -> list[str]:
     return ["The last steps, the newest last:", *out] if out else ["No step yet."]
 
 
+def _said_last(rounds: list[LabRound]) -> list[str]:
+    """Her last turn as they read it, and what she asked before it, so she asks nothing twice."""
+    turns = [r for r in rounds if r.get("reply") and not r.get("taken_back")]
+    if not turns or not any("wants" in r for r in turns):
+        return []
+    asked = [w for r in reversed(turns[1 : SAID_SHOWN + 1]) for w in r.get("wants", [])]
+    before = ["Before that you asked, and they answered as they could:", *(f"- {w}" for w in asked)]
+    return [_quoted(turns[0]["reply"], LONG_SAID), *(before if asked else [])]
+
+
+def _nowhere(kept: Kept, rounds: list[LabRound]) -> list[str]:
+    """What they told lately with a number in it that no point has."""
+    said = [r["said"] for r in rounds if "said" in r and not r.get("taken_back")][:NOWHERE_STEPS]
+    return [_quoted(s) for text in reversed(said) for s in sums.nowhere(text, kept["design"])]
+
+
 def near(design: Design, rounds: Iterable[LabRound], steps: int = 2) -> set[str]:
     """The areas the last steps touched."""
     points, areas = design["points"], design["areas"]
@@ -626,6 +700,7 @@ def _user(
     everywhere = [
         ("OPEN CLASHES", _open_clashes(design)),
         ("SO FAR", _steps(design, rounds)),
+        ("WHAT YOU SAID LAST", _said_last(rounds)),
         ("QUESTIONS THAT WAIT FOR THEM", [f"{n}. {a}" for n, a in enumerate(asked, 1)]),
         ("PUT AWAY, never again in these words", [_quoted(s["ask"]) for s in kept["skipped"]][-GONE_SHOWN:]),
         ("TAKEN OUT OR REFUSED, not to come back", _gone(design)),
@@ -671,14 +746,17 @@ def asks(
     have: Have = NOTHING,
     older: bool = False,
     wish: str = "",
+    hers: bool = False,
 ) -> list[dict[str, Any]]:
     """`clashes`: the open ones no question waits for. `name`: the project may still get its name. `older`:
     a question that waits behind the first was written before the person's last step. `wish`: what the
-    person asked to decide next; the one question is about that."""
+    person asked to decide next; the one question is about that. `hers`: she said herself that it is ripe."""
     task = [
         f"Write the {n} questions that matter most, the first one first." if n > 1 else "Write 1 question."
     ]
-    if wish:
+    if wish and hers:
+        task.append(f"The question is this one: {_quoted(wish)}. {RIPE}")
+    elif wish:
         task.append(f"The person asked to decide this next: {_quoted(wish)}. {ASKED_FOR}")
     if clashes:
         task.append(f'The first is about the clash {clashes[0]}: put that id in "clash".')
@@ -790,14 +868,17 @@ def pages(
 def words(
     kept: Kept,
     rounds: list[LabRound],
-    text: str,
+    text: str | None,
     about: list[str],
     ask: dict[str, Any] | None,
     *,
     have: Have = NOTHING,
     wished: Iterable[str] = (),
+    name: bool = False,
 ) -> list[dict[str, Any]]:
-    """`wished`: what they asked to decide and no question is there for yet."""
+    """One turn of hers. `text`: what they said; None: she speaks by herself, first of all or after they
+    decided something on the canvas. `wished`: what they asked to decide and no question is there for yet.
+    `name`: the project may still get its name."""
     design = kept["design"]
     rows = {**design["areas"], **design["points"]}
     close = near(design, rounds) | {rows[k].get("area", k) for k in about}
@@ -807,7 +888,11 @@ def words(
         now.append(f"They answer your question {_quoted(ask['ask'])}. It offered: {offered}")
         if ask.get("clash"):
             now.append(f"It was about the clash {ask['clash']}, which is over once their words are in.")
-    now.append(f"THE PERSON SAYS: {_quoted(text, len(text))}")
+    if text is not None:
+        now.append(f"THE PERSON SAYS: {_quoted(text, len(text))}")
+    else:
+        now.append(AFTER_PICK if design["areas"] else OPENING)
+    now += [NAME_IT] if name else []
     look_up = [CANNOT_LOOK_UP.format(why=have.no_search)] if have.no_search else []
     if have.lookups:
         look_up = [LOOK_UP_ASKED, _query(have)]
@@ -815,6 +900,7 @@ def words(
         ("PICTURES", [DRAW] if have.draws else []),
         ("LOOKING THINGS UP", look_up),
         ("YOUR IDEAS THAT WAIT FOR THEM", _ideas(design, True)),
+        ("TOLD, AND NOT ON THE CANVAS: put it where it belongs now, if it matters", _nowhere(kept, rounds)),
         ("NOW", [*([OFFER_WAITS] if kept.get("offer") else []), *now]),
     ]
     by_name = _found_by_name(kept, about)

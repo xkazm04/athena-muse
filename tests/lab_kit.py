@@ -146,6 +146,8 @@ class Model:
             return {"draw": {}}
         if kind == "drafts":  # every reason it is asked about still holds
             return {**NOTHING, "holds": re.findall(r"^(p_\S+>p_\S+): ", told, re.M)}
+        if "This is the beginning" in told:
+            return {"said": "A bakery at night.", "wants": ["What does it cost?"], "changes": OVEN}
         return {"said": "I see.", "changes": []}
 
     def probe(self) -> Any:
@@ -230,6 +232,10 @@ class Restless(Model):
                 point(f"p_x{self.n}", f"Point {self.n}", where),
                 point(f"p_x{self.n}", f"Point {self.n}", "a_oven"),
                 reword(key, f"Words {self.n}."),
+                {"do": "point_change", "id": key, "figures": [{"key": "cost", "n": self.n}], "fact": True},
+                {"do": "point_change", "id": key, "sum": {"rule": f"{other}.cost * 2 + 1", "most": "9"}},
+                {"do": "point_change", "id": key, "text": f"It is {{{other}}} and {{{other}.cost}}."},
+                {"do": "point_change", "id": key, "text": f"Anew {self.n}.", "follows": other},
                 out(key),
                 {"do": "link", "point": key, "on": other, "why": "It needs it."},
                 clash,
@@ -272,7 +278,11 @@ class Restless(Model):
             more["decide"] = f"matter {self.n}"
         if self.dice.random() < 0.3:
             more["look_up"] = wanted
-        return {"said": "Done.", "changes": some[: self.dice.randrange(5)], **more}
+        if self.dice.random() < 0.3:
+            more["fork"] = f"one or the other {self.n}"
+        more["wants"] = [f"What is {self.n}?", 7, ""][: self.dice.randrange(4)]
+        said = self.dice.choice(["Done.", f"It is {{p_x{self.dice.randrange(1, self.n + 2)}.left}}."])
+        return {"said": said, "changes": some[: self.dice.randrange(5)], **more}
 
     def search(self, *_: Any, **__: Any) -> list[Any]:
         self.meanwhile()

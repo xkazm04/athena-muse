@@ -106,8 +106,17 @@ def stop(daemon: Daemon, space_id: str) -> None:
     session.tell(daemon, space_id)
 
 
-def say(daemon: Daemon, space_id: str, text: Any, about: list[str], ask_id: str | None) -> LabMoved:
-    """The person's own words, read by one model call as changes, while they wait."""
+def say(
+    daemon: Daemon,
+    space_id: str,
+    text: Any,
+    about: list[str],
+    ask_id: str | None,
+    option_id: str | None = None,
+) -> LabMoved:
+    """The person's own words, read by one model call as changes and answered, while they wait. With
+    `option_id` they picked that one and said something beside it: the pick is made first, and stands also
+    when the words could not be read."""
     admission.admit(daemon, space_id, session.DOING)
     words = text.strip() if isinstance(text, str) else ""
     if not 1 <= len(words) <= LAB_WORDS_MAX:
@@ -123,6 +132,15 @@ def say(daemon: Daemon, space_id: str, text: Any, about: list[str], ask_id: str 
     call = daemon.lab.begin(space_id, "words")
     if call is None:
         raise ApiError("space_busy", said("lab.words.busy"))
+    if option_id is not None:
+        try:
+            session.answer(daemon, space_id, str(ask_id), option_id)
+        except ApiError:
+            daemon.lab.end(space_id, call)
+            raise
+        now, ask_id, ask = session.stand(daemon, space_id), None, None
+        design = now.kept["design"]
+        about = [k for k in about if alive(design["areas"].get(k)) or alive(design["points"].get(k))]
     moved: LabMoved | None = None
     try:
         session.tell(daemon, space_id)
@@ -150,6 +168,7 @@ def say(daemon: Daemon, space_id: str, text: Any, about: list[str], ask_id: str 
             daemon, space_id, words, got.reply, got.changes, now.basis, answers,
             stay if moves or got.refused else None, took=got.took, refused=got.refused, ideas=got.ideas,
             decide=got.decide, settled=settled, steps=got.steps, look_up=wanted[0] if wanted else "",
+            wants=got.wants, fork=got.fork,
             way="ask" if session.asks_first(now.kept) else "do",
         )  # fmt: skip
     except EngineError as e:
@@ -212,7 +231,9 @@ def _needs(daemon: Daemon, space_id: str, what: LabDoingWhat) -> Any:
     """What there is to do of this kind now; nothing, in whatever form, when there is none."""
     kept = session.stand(daemon, space_id).kept
     if what == "asks":
-        return _short(daemon, kept, set())[0]
+        return (
+            _short(daemon, kept, set())[0] or _turn_due(daemon, session.stand(daemon, space_id)) is not None
+        )
     if what == "drafts":
         return _owed(daemon, kept) or _left(kept)
     if what == "lookup":
@@ -232,7 +253,7 @@ def _waits(daemon: Daemon, space_id: str, what: LabDoingWhat, needed: Any) -> bo
     the person asked for. A picture is drawn on a plan of its own; saying what one shows is a call of hers."""
     if what == "lookup":
         return lookup.waits(daemon, space_id, needed)
-    if what == "asks" and _wishes(session.stand(daemon, space_id).kept):
+    if what == "asks" and any(not w.get("hers") for w in _wishes(session.stand(daemon, space_id).kept)):
         return False
     if what == "picture" and isinstance(needed, pictured.Scene):
         return False
@@ -287,8 +308,27 @@ def _clear(daemon: Daemon, space_id: str, *, retry: bool = False) -> None:
 
 
 def _wishes(kept: Kept) -> list[dict[str, Any]]:
-    """What the person asked to decide and no question is there for yet, the oldest first."""
+    """What the person asked to decide, or she said is ripe, and no question is there for yet, the oldest
+    first."""
     return [w for w in kept.get("wishes", []) if not w.get("failed")]
+
+
+def _talks(daemon: Daemon) -> bool:
+    """Whether she talks and asks on the canvas only what is ripe, or keeps questions ready ahead."""
+    return int(daemon.usage.params.number("lab_asks_ready")) == 0
+
+
+def _turn_due(daemon: Daemon, now: session.Stand) -> int | None:
+    """The person's step after which it is her turn to speak by herself, 0 for their first sentence; None when
+    it is not. Words of theirs were answered as they were read."""
+    kept = now.kept
+    if not _talks(daemon) or kept["asks"] or _wishes(kept):
+        return None
+    last = next((r for r in now.rounds if r["source"] in PERSONS and not r.get("taken_back")), None)
+    if last is None:
+        return None if kept["design"]["areas"] else 0
+    due = last["source"] in ("answer", "idea", "offer") and last["n"] > kept.get("spoken", 0)
+    return last["n"] if due else None
 
 
 def _short(daemon: Daemon, kept: Kept, told: set[str]) -> tuple[int, list[str]]:
@@ -297,7 +337,9 @@ def _short(daemon: Daemon, kept: Kept, told: set[str]) -> tuple[int, list[str]]:
     answered = (kept.get("offer") or {}).get("asked") or {}  # what came of their answer waits for them
     has = {a.get("clash") for a in [*kept["asks"], *kept["skipped"], answered]} | told
     clashes = [k for k, c in kept["design"]["clashes"].items() if c["state"] == "open" and k not in has]
-    missing = 1 + int(daemon.usage.params.number("lab_asks_ready")) - len(kept["asks"])
+    missing = (
+        0 if _talks(daemon) else 1 + int(daemon.usage.params.number("lab_asks_ready")) - len(kept["asks"])
+    )
     return max(missing, 1 if clashes or _wishes(kept) else 0), clashes
 
 
@@ -306,8 +348,13 @@ def _asks(daemon: Daemon, space_id: str, call: Call, told: set[Any]) -> bool:
     design = now.kept["design"]
     room, clashes = _short(daemon, now.kept, told)
     wish = next(iter(_wishes(now.kept)), None)
-    if not room or (wish is None and calls.held(daemon, space_id)):
+    asked_for = wish is not None and not wish.get("hers")
+    if not room and _turn_due(daemon, now) is None:
         return False
+    if not asked_for and calls.held(daemon, space_id):
+        return False
+    if not room:
+        return _turn(daemon, space_id, call, now)
     n = min(room, ASKS_AT_ONCE) if now.kept["asks"] and wish is None else 1
     first = now.kept.get("first_name")
     have = tools.have(daemon, space_id, now.name, now.kept)
@@ -317,6 +364,7 @@ def _asks(daemon: Daemon, space_id: str, call: Call, told: set[Any]) -> bool:
     messages = prompts.asks(
         now.kept, now.rounds, n, clashes,
         name=first == now.name, have=have, older=bool(older), wish=wish["what"] if wish else "",
+        hers=wish is not None and not asked_for,
     )  # fmt: skip
     got = calls.read(
         daemon, space_id, call, "asks", messages,
@@ -340,6 +388,36 @@ def _asks(daemon: Daemon, space_id: str, call: Call, told: set[Any]) -> bool:
     if not stands.kept["asks"]:
         calls.failed(daemon, space_id, "asks", _could_not("asks"))
     return False
+
+
+def _turn(daemon: Daemon, space_id: str, call: Call, now: session.Stand) -> bool:
+    """She speaks by herself: first of all, when all there is is the person's sentence, which she reads as
+    their words, and after they decided something on the canvas. Whether to look again."""
+    step, design = _turn_due(daemon, now), now.kept["design"]
+    first = now.kept.get("first_name") == now.name
+    have = tools.have(daemon, space_id, now.name, now.kept)._replace(lookups=0, no_search="")
+    messages = prompts.words(now.kept, now.rounds, None, [], None, have=have, name=first)
+    got = calls.read(
+        daemon, space_id, call, "asks", messages,
+        lambda answer: reading.words(answer, design, now.basis.rev), tag="lab-turn",
+    )  # fmt: skip
+    if not daemon.lab.on(space_id, call):
+        return False
+    if not got.usable or (not step and not got.changes):
+        calls.failed(daemon, space_id, "asks", _could_not("asks"))
+        return False
+    if step:
+        landed = session.spoke(daemon, space_id, step, got.reply, got.wants, got.fork, now.basis)
+        return landed is not None or session.stand(daemon, space_id).basis.rev != now.basis.rev
+    try:
+        session.words(
+            daemon, space_id, now.kept["sentence"], got.reply, got.changes, now.basis,
+            wants=got.wants, fork=got.fork, steps=got.steps, name=got.name,
+        )  # fmt: skip
+    except ApiError:  # they took a step back or closed it meanwhile
+        return True
+    _prepare(daemon, space_id, ("drafts",))
+    return True
 
 
 def _older(daemon: Daemon, space_id: str, kept: Kept, *, first: bool = False) -> dict[int, str]:

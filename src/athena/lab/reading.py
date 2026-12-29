@@ -21,6 +21,7 @@ from athena.contracts import (
     LAB_POINT_NAME_MAX,
     LAB_STEPS_MAX,
     LAB_TEXT_MAX,
+    LAB_WANTS_MAX,
     LabNear,
     LabSource,
     LabSourceOf,
@@ -28,6 +29,7 @@ from athena.contracts import (
     LabToolName,
 )
 from athena.lab import changes as lab
+from athena.lab import sums
 from athena.lab.changes import Design, alive
 from athena.lab.lists import homed, renamed, taken
 from athena.lab.plain import LONG, cut, plain, plain_all, sentences, shortened
@@ -39,7 +41,8 @@ ASKS_MAX = 4  # questions taken from one answer
 OPTIONS_MIN, OPTIONS_MAX = 2, 4
 IDEAS_ASKED_MAX = 4  # ideas taken from one answer when the person asked for some
 REPLY_MAX = 320  # two full sentences; a longer reply ends after the last one that fits
-TOLD_MAX = 460  # three of them, when it only shows or tells something and changes nothing
+TALK_MAX = 1200  # her turn in the talk: about a minute to read
+WANT_MAX = 220
 DECIDE_MAX = 100  # what the person wants to decide next, named in a line
 NAME_MAX = 40  # a project's name, from her
 
@@ -56,6 +59,9 @@ class Read:
     changes: list[Change] = field(default_factory=list)
     ideas: list[dict[str, Any]] = field(default_factory=list)
     reply: str = ""
+    #: What she wants to know, each a plain question, and what she says is ripe to decide.
+    wants: list[str] = field(default_factory=list)
+    fork: str = ""
     #: Where the map goes with each sentence of it. Whether the ids are there is the session's to check.
     steps: list[LabStep] = field(default_factory=list)
     name: str = ""
@@ -416,10 +422,15 @@ def words(text: str, design: Design, rev: int) -> Read:
     raw = _object(text, "said", out)
     if raw is None:
         return out
-    out.reply = _reply(raw["said"])
+    out.reply = _reply(raw["said"], TALK_MAX)
     if not out.reply:
         out.problems.append('"said" is missing')
         return out
+    asked = [w for x in _listed(raw.get("wants")) if (w := _maybe(x, WANT_MAX))]
+    out.wants = list(dict.fromkeys(asked))[:LAB_WANTS_MAX]
+    out.name = _maybe(raw.get("name"), NAME_MAX)
+    fork = raw.get("fork")
+    out.fork = shortened(" ".join(fork.split()), DECIDE_MAX) if isinstance(fork, str) else ""
     out.took = _judged(raw.get("took"), "took", design, out)
     out.refused = [k for k in _judged(raw.get("refused"), "refused", design, out) if k not in out.took]
     ideas = [design["ideas"][k] for k in out.took]
@@ -442,20 +453,20 @@ def words(text: str, design: Design, rev: int) -> Read:
     # her reply says what she did: with nothing of it done it would not be true
     asked_for = wanted or offered or raw.get("took") or raw.get("refused")
     out.usable = bool(out.changes) or offers or not asked_for
-    # a change answers the question, unless it stood beside something else they asked for and she says so
-    says_open = raw.get("still_open") is True
-    out.still_open = (says_open and offers) if out.changes else (says_open or offers)
-    if not (asked_for or out.decide):
-        out.reply = _reply(raw["said"], TOLD_MAX)
+    # they tell several things in one go, so only she can say whether the question was among them
+    out.still_open = raw.get("still_open") is True or (offers and not out.changes)
+    if wrong := sums.untrue(out.reply, made, sums.worked(made)):
+        out.problems += [f'"said": {why}' for why in wrong]
+        out.short = True
     out.steps = _steps(raw.get("steps"), out.reply)
     out.over = _numbers(raw.get("over"))
-    asked = raw.get("look_up")
-    if isinstance(asked, list):  # one, whatever form it came in
-        asked = asked[0] if asked else None
-    if isinstance(asked, dict):
-        asked = asked.get("query")
-    if isinstance(asked, str) and asked.strip():
-        out.look_up = [(asked, "")]
+    query = raw.get("look_up")
+    if isinstance(query, list):  # one, whatever form it came in
+        query = query[0] if query else None
+    if isinstance(query, dict):
+        query = query.get("query")
+    if isinstance(query, str) and query.strip():
+        out.look_up = [(query, "")]
     return out
 
 

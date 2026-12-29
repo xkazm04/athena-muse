@@ -126,7 +126,7 @@ def start(daemon: Daemon, sentence: Any) -> Lab:
 
 def view(daemon: Daemon, space_id: str) -> Lab:
     """The lab as a window reads it."""
-    name, kept, rounds, last = Labs(daemon.store).read(space_id)
+    name, kept, rounds, last, turn = Labs(daemon.store).read(space_id)
     design = kept["design"]
     ideas = {k: _idea_shown(design, i) for k, i in design["ideas"].items()}
     areas = {
@@ -144,6 +144,7 @@ def view(daemon: Daemon, space_id: str) -> Lab:
         rounds,
         tools.wire(daemon, space_id, kept),
         last=last,
+        turn=turn,
         trouble=kept.get("trouble"),
     )
     if "held" in kept:
@@ -208,7 +209,7 @@ def stand(daemon: Daemon, space_id: str) -> Stand:
     """Everything a call is written from, of one moment."""
     labs = Labs(daemon.store)
     with daemon.store.tx():
-        name, kept, _, _ = labs.read(space_id)
+        name, kept, *_ = labs.read(space_id)
         return Stand(name, kept, labs.rounds(space_id), _basis(labs, space_id, kept["rev"]))
 
 
@@ -541,6 +542,9 @@ def words(
     settled: Collection[str] = (),
     look_up: str = "",
     steps: Iterable[LabStep] = (),
+    wants: Collection[str] = (),
+    fork: str = "",
+    name: str = "",
     way: ChangeWay = "do",
 ) -> LabMoved:
     """The person's own words, read by a model as changes; they answer that question when it still waits.
@@ -550,6 +554,7 @@ def words(
     win. `ideas`: what they asked for to choose from, as in `add`. `decide`: what they want to decide next,
     and `settled`: the earlier such wishes that these words answer. `look_up`: what they asked to have looked
     up. `steps`: where the map goes with each sentence of her reply, among what stands after this round.
+    `wants` and `fork`: what she asked for, and what she said is ripe to decide. `name`: as in `ready`.
     Everything here goes with this round when it is taken back.
 
     `way`: how they wanted it when they said it. With `ask`, then or now, what the words would change and the
@@ -565,6 +570,9 @@ def words(
         yes, no = ([had[k] for k in keys if had[k]["state"] == "open"] for keys in (took, refused))
         settles = ask.get("clash") if ask else None
         offer: offers.Offer | None = None
+        first = taken(kept["design"], yes, kept["rev"])
+        would = followed(first, changes, kept["rev"], basis_rev=basis.rev, settles=settles)
+        reply = _whole(reply, would, kept["sentence"], wants)
         if asking:
             made = lab.apply(kept["design"], [], "words", kept["rev"])
             parts, made.dropped = offers.made(
@@ -576,8 +584,7 @@ def words(
                 gone, settled = [], ()
             yes = []
         else:
-            first = taken(kept["design"], yes, kept["rev"])
-            made = followed(first, changes, kept["rev"], basis_rev=basis.rev, settles=settles)
+            made = would
         for row in yes:
             _put_idea(made, {**row, "state": "taken"})
             made.changed.append({"id": row["id"], "what": "kept"})
@@ -588,6 +595,8 @@ def words(
         more: dict[str, Any] = {"ask": ask["ask"]} if ask else {}
         if shown := _shown(made.design, steps):
             more["steps"] = shown
+        if wants:
+            more["wants"] = list(wants)
         told = _round(
             labs, space_id, kept, "words", made,
             changes=[] if asking else [*(c for row in yes for c in row["changes"]), *changes],
@@ -596,9 +605,39 @@ def words(
         if decide:
             wish = {"id": mint(WISH_PREFIX), "what": decide, "rev": kept["rev"]}
             kept["wishes"] = [*kept.get("wishes", []), wish]
+        _to_decide(kept, "" if decide else fork)
         if look_up:
             _to_look_up(kept, [(look_up, "")], kept["rev"])
+        named = _name(daemon, space_id, kept, name)
+    if named:
+        daemon.events.publish({"type": "space_changed", "space_id": space_id})
     return _moved(daemon, space_id, told)
+
+
+def _whole(reply: str, made: Applied, sentence: str, wants: Iterable[str]) -> str:
+    """Her turn as they read it: every number worked out from the design it speaks of, and at its end what she
+    wants to know."""
+    design = made.design
+    text = sums.filled(lab.given(reply, made.ids), design, sums.worked(design), sums.style(design, sentence))
+    return "\n".join([text, *wants])
+
+
+def _to_decide(kept: Kept, fork: str) -> None:
+    """The fork she named takes the place of one no question came for. While a question waits for them she
+    writes none beside it."""
+    kept["wishes"] = [w for w in kept.get("wishes", []) if not w.get("hers")]
+    if fork and not kept["asks"] and not kept["wishes"]:
+        kept["wishes"].append({"id": mint(WISH_PREFIX), "what": fork, "rev": kept["rev"], "hers": True})
+
+
+def _name(daemon: Daemon, space_id: str, kept: Kept, name: str) -> bool:
+    """The project called `name`, once, while it still has the name made by rule."""
+    if not name or (first := kept.pop("first_name", None)) is None:
+        return False
+    if daemon.spaces.get(space_id)["name"] != first:
+        return False
+    daemon.spaces.update(space_id, {"name": name})
+    return True
 
 
 def _shown(design: Design, steps: Iterable[LabStep]) -> list[LabStep]:
@@ -848,6 +887,27 @@ def _between(was: Design, now: Design) -> list[LabChanged]:
     return list(out.values())
 
 
+def spoke(
+    daemon: Daemon, space_id: str, step: int, reply: str, wants: Collection[str], fork: str, basis: Basis
+) -> LabRound | None:
+    """The turn she took by herself after the person's step number `step`: a round that changes nothing. None
+    when they have gone on meanwhile."""
+    try:
+        with _changing(daemon, space_id) as (labs, kept):
+            last = labs.last(space_id)
+            if _late(labs, space_id, basis.undone) or last is None or last["n"] != step:
+                raise _Nothing
+            made = lab.apply(kept["design"], [], "draft", kept["rev"])
+            more: dict[str, Any] = {"wants": list(wants)} if wants else {}
+            whole = _whole(reply, made, kept["sentence"], wants)
+            told = _round(labs, space_id, kept, "draft", made, reply=whole, **more)
+            _to_decide(kept, fork)
+            kept["spoken"] = step
+    except _Nothing:
+        return None
+    return told
+
+
 # --- what Athena brings ----------------------------------------------------------------------------------
 
 
@@ -887,7 +947,10 @@ def ready(
             words = {_same(a["ask"]) for a in [*kept["asks"], *kept["skipped"]]} if not wish else set()
             for raw in asks:
                 ask = {**raw, "id": mint(ASK_PREFIX), "basis_rev": basis_rev}
-                fits = _fitted(kept["design"], kept["design"], {**ask, "asked_for": True} if wish else ask)
+                asked_for = any(w["id"] == wish and not w.get("hers") for w in wishes)
+                fits = _fitted(
+                    kept["design"], kept["design"], {**ask, "asked_for": True} if asked_for else ask
+                )
                 if fits is None or _same(fits["ask"]) in words or not _may_ask(kept, fits):
                     continue
                 words.add(_same(fits["ask"]))
@@ -900,10 +963,7 @@ def ready(
                 kept["wishes"] = [w for w in wishes if w["id"] != wish]
             kept["asks"] = stay
             kept["asks"].sort(key=_turn)
-            if name and (first := kept.pop("first_name", None)) is not None:
-                named = daemon.spaces.get(space_id)["name"] == first
-                if named:
-                    daemon.spaces.update(space_id, {"name": name})
+            named = _name(daemon, space_id, kept, name)
     except _Nothing:
         pass
     if named:

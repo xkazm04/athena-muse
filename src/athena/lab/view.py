@@ -34,6 +34,7 @@ def wire(
     tools: LabTools,
     *,
     last: LabRound | None = None,
+    turn: LabRound | None = None,
     trouble: LabTrouble | None = None,
 ) -> Lab:
     areas, points = design["areas"], design["points"]
@@ -73,6 +74,8 @@ def wire(
         lab["look"] = design["look"]
     if last is not None:
         lab["last"] = last
+    if turn is not None:
+        lab["turn"] = turn
     if trouble is not None:
         lab["trouble"] = trouble
     return lab

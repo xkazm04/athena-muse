@@ -19,7 +19,7 @@ change, ideas to choose from, or what they want to be asked about next. The desi
 | `POST /labs` `{sentence}` | a project of its own with an empty design; nothing is asked yet |
 | `GET /labs/{id}` | the design as it stands, the questions ready, what she is on, what can be taken back |
 | `POST .../answer` `{ask_id, option_id}` or `{ask_id, skip: true}` | an option's changes at once; or the question put away |
-| `POST .../say` `{text, about?, ask_id?}` | the person's own words, read as changes by one model call while they wait |
+| `POST .../say` `{text, about?, ask_id?, option_id?}` | the person's own words, read as changes and answered by one model call while they wait; with `option_id` that option is picked first |
 | `POST .../keep` `{ids, keep}` | keeps drafts or leaves them out; an area's id means all of its drafts |
 | `POST .../ideas/{idea_id}` `{take}` | takes an idea into the design, or refuses it |
 | `POST .../way` `{way}` | `do` or `ask`: how she changes this design from now on; no round, and nothing starts |
@@ -246,6 +246,13 @@ Five kinds of model call, on the project's own engine and ledgered as `design` w
 (`picture`). At most one of each runs for a lab, none holds the project busy, and a pick never waits for one
 (`lab/think.py`; what runs is in `lab/desk.py`, in memory).
 
+- **The talk** ([ADR 0190](../adr/0190-the-lab-talks-and-the-map-is-where-it-stands.md)). Her answer to the person's
+  words is a turn: about 50 to 140 words on how she sees it, then up to four things she needs to know (`wants`, also at
+  the end of `reply`). `Lab.turn` is the round with her last words. With `lab_asks_ready` at 0 she also takes a turn by
+  herself (tag `lab-turn`): first of all on the person's sentence, which goes on the canvas as their words, and after an
+  answer, an idea or an offer when nothing waits for them. That turn changes nothing. A question with options then comes
+  only for an open clash, for what they asked to decide, and for a fork she named as ripe. The fork is dropped when a
+  question waits already. What they told in their last three goes with a number that stands nowhere is told to her again.
 - **Questions** are written while fewer than `lab_asks_ready` wait behind the one the person reads, or an open
   clash has none. One alone while none is ready, else at most two in a call. She works from the person's own
   words section by section, large before small, and each option is to hold against what is there: it rewords
@@ -374,7 +381,7 @@ first, and the old one stands until the new one is there.
 |---|---|---|---|
 | `lab_ahead` | on | | she drafts ahead |
 | `lab_drafts_max` | 0, no limit | 0 to 200 | no more drafts while this many wait |
-| `lab_asks_ready` | 2 | 1 to 4 | questions ready behind the one that is read |
+| `lab_asks_ready` | 2 | 0 to 4 | questions ready behind the one that is read; 0: she talks, and asks what is ripe |
 | `lab_lookups_max` | 2 | 0 to 6 | things her drafts may look up at a time; 0 also refuses the person's |
 | `lab_pictures` | on | | pictures for a design |
 | `lab_pictures_max` | 40 | 0 to 200 | pictures one design may have, those drawn again and those of a question too |

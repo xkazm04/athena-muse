@@ -8746,6 +8746,8 @@ export const LAB_POINT_NAME_MAX = 44;
 export const LAB_TEXT_MAX = 600;
 /** what the person says at once */
 export const LAB_WORDS_MAX = 2000;
+/** things she asks for in one turn */
+export const LAB_WANTS_MAX = 4;
 /** where one reply of hers leads: one for each sentence */
 export const LAB_STEPS_MAX = 3;
 /** changes one answer of a model may hold */
@@ -9148,6 +9150,8 @@ export interface LabRound {
   taken?: boolean;
   /** Athena's */
   reply?: string;
+  /** what she asked for, at most LAB_WANTS_MAX; `reply` ends with them */
+  wants?: string[];
   /** with `reply`, at most LAB_STEPS_MAX; omitted when it shows nothing */
   steps?: LabStep[];
   /** the sums it made come out otherwise */
@@ -9225,6 +9229,8 @@ export interface Lab {
   tools: LabTools;
   order?: LabOrder;
   look?: string;
+  /** the round with her last words, which wait for an answer when it has `wants` */
+  turn?: LabRound;
   /** the person's newest round that stands, what "Take it back" takes */
   last?: LabRound;
   trouble?: LabTrouble;
@@ -9264,6 +9270,8 @@ export interface LabSayBody {
   about?: string[];
   /** an answer in the person's own words to that question */
   ask_id?: string;
+  /** of that question: picked first, and the words are what they say beside it */
+  option_id?: string;
 }
 
 /** What the person changed by hand: the same list of changes as an option's, checked at the same door. */

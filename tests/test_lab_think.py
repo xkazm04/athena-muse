@@ -678,6 +678,9 @@ def test_whatever_happens_while_she_writes_the_lab_comes_to_rest_whole(
     monkeypatch.setattr(calls, "engine_for", lambda _daemon, _space_id: model)
     monkeypatch.setattr(think, "RUNNER", at_once)
     space = grown(daemon)
+    talks = seed % 3 == 0
+    if talks:
+        setting(daemon, "lab_asks_ready", 0)
     stopped = False
 
     def step() -> None:
@@ -730,7 +733,11 @@ def test_whatever_happens_while_she_writes_the_lab_comes_to_rest_whole(
         assert now["doing"] == []
         for a in kept["asks"]:
             assert session._fitted(kept["design"], kept["design"], a) is a and len(a["options"]) >= 2
-        assert stopped or "trouble" in now or now["asks"], "a lab at rest with no question says why"
+        if talks:
+            due = think._turn_due(daemon, session.stand(daemon, space))
+            assert stopped or "trouble" in now or due is None, "a lab at rest where it was her turn"
+        else:
+            assert stopped or "trouble" in now or now["asks"], "a lab at rest with no question says why"
         if not stopped and now["tools"]["pictures"]["on"]:  # each has one, or was tried and will be again
             undrawn = [s for s in pictured.to_draw(kept) if (space, s.draw, s.look) not in daemon.lab._tries]
             assert not undrawn, "a lab at rest with a picture nobody tried to draw"
@@ -866,3 +873,121 @@ def test_a_kept_line_left_behind_gets_its_words_only_for_what_the_person_changed
     assert (rolls["text"], rolls["state"]) == ("Without the bread, at five.", "kept")
     (bread,) = [x for x in session.rounds(daemon, space)[0]["changed"] if x["id"] == "p_rolls"]
     assert bread["was"]["text"] != rolls["text"]  # the person sees what it said before
+
+
+# --- she talks, and asks on the canvas what is ripe --------------------------------------------------------
+
+
+def talking(daemon: Daemon) -> str:
+    space = lab_of(daemon)
+    setting(daemon, "lab_asks_ready", 0)
+    return space
+
+
+def last_words(daemon: Daemon, space: str) -> str:
+    return see(daemon, space)["turn"]["reply"]
+
+
+def test_she_answers_the_first_sentence_and_puts_what_it_says_on_the_canvas(
+    daemon: Daemon, model: Model
+) -> None:
+    space = talking(daemon)
+    model.next["words"] = [
+        {"said": "It turns on the night.", "wants": ["Who bakes?", "What may it cost?"], "changes": OVEN,
+         "name": "Night bakery"}
+    ]  # fmt: skip
+    think.think(daemon, space)
+    think.think(daemon, space)
+    now = see(daemon, space)
+    assert (now["name"], now["asks"], len(now["points"])) == ("Night bakery", [], 2)
+    assert now["turn"]["reply"] == "It turns on the night.\nWho bakes?\nWhat may it cost?"
+    assert now["turn"]["wants"] == ["Who bakes?", "What may it cost?"] and now["turn"]["said"] == SENTENCE
+    assert len(model.told("words")) == 1 and model.told("asks") == []
+    assert model.told("drafts")  # and she goes on by herself
+
+
+def test_several_things_told_at_once_are_answered_and_what_she_said_is_known_to_her(
+    daemon: Daemon, model: Model
+) -> None:
+    space = talking(daemon)
+    think.think(daemon, space)
+    think.say(daemon, space, "It costs 900 a month. My aunt bakes.", [], None)
+    told = model.told("words")[1]
+    assert "WHAT YOU SAID LAST" in told and "What does it cost?" in told
+    assert last_words(daemon, space) == "I see." and "wants" not in see(daemon, space)["turn"]
+    think.say(daemon, space, "And now?", [], None)
+    told = model.told("words")[2]
+    nowhere = told.partition("TOLD, AND NOT ON THE CANVAS")[2]
+    assert "It costs 900 a month." in nowhere and "My aunt" not in nowhere.partition("\n\n")[0]
+
+
+def test_a_ripe_fork_becomes_a_question_and_a_pick_is_followed_by_a_turn(
+    daemon: Daemon, model: Model
+) -> None:
+    space = talking(daemon)
+    think.think(daemon, space)
+    model.next["words"] = [
+        {"said": "Now it can be decided.", "fork": "day or night", "changes": []},
+        {"said": "Then the night it is.", "wants": ["From when?"], "changes": [point("p_x", "Not made")]},
+    ]
+    think.say(daemon, space, "I am ready.", [], None)
+    assert '"day or night"' in model.told("asks")[0] and "ripe to decide" in model.told("asks")[0]
+    (one,) = see(daemon, space)["asks"]
+    assert "asked_for" not in one
+    pick(daemon, space)
+    now = see(daemon, space)
+    assert now["asks"] == [] and now["turn"]["reply"] == "Then the night it is.\nFrom when?"
+    assert "p_x" not in {p["id"] for p in now["points"]} and now["turn"]["source"] == "draft"
+    think.think(daemon, space)
+    assert len(model.told("words")) == 3  # one turn after one step
+
+
+def test_an_option_picked_and_words_beside_it_are_one_go(daemon: Daemon, model: Model) -> None:
+    space = talking(daemon)
+    think.think(daemon, space)
+    (salt,) = bring(daemon, space, ask("Salt?", option("yes", reword("p_bread", "Salted.")), option("no")))
+    think.say(daemon, space, "And it costs 900.", [], salt, "yes")
+    now = see(daemon, space)
+    assert now["asks"] == [] and "Salted." in {p["text"] for p in now["points"]}
+    sources = [r["source"] for r in session.rounds(daemon, space)][:2]
+    assert sources == ["words", "answer"] and "they chose" in model.told("words")[-1]
+    with pytest.raises(ApiError):
+        think.say(daemon, space, "Again.", [], salt, "yes")
+    assert see(daemon, space)["doing"] == []
+
+
+def test_her_last_words_are_those_before_when_a_step_is_taken_back(daemon: Daemon, model: Model) -> None:
+    space = talking(daemon)
+    think.think(daemon, space)
+    first = last_words(daemon, space)
+    think.say(daemon, space, "More.", [], None)
+    assert last_words(daemon, space) == "I see."
+    session.undo(daemon, space)
+    think.after(daemon, space, undone=True)
+    assert last_words(daemon, space) == first and len(model.told("words")) == 2
+
+
+def test_a_turn_overtaken_by_their_words_is_not_said(daemon: Daemon, model: Model) -> None:
+    space = talking(daemon)
+    think.think(daemon, space)
+    (salt,) = bring(daemon, space, ask("Salt?", option("yes", reword("p_bread", "Salted.")), option("no")))
+    model.next["words"] = [{"said": "Late.", "changes": []}, {"said": "Heard.", "changes": []}]
+    session.answer(daemon, space, salt, "yes")
+    model.during["words"] = lambda: session.hand(daemon, space, [reword("p_rolls", "At noon.")])
+    think.after(daemon, space)
+    assert last_words(daemon, space) != "Late."
+
+
+def test_a_sum_is_said_with_its_number_and_a_wrong_word_for_it_goes_back_once(
+    daemon: Daemon, model: Model
+) -> None:
+    space = talking(daemon)
+    think.think(daemon, space)
+    total = {**point("p_all", "All of it"), "sum": {"rule": "40000 + 8200", "most": "45000", "unit": "EUR"}}
+    model.next["words"] = [
+        {"said": "You have {p_all.left} left.", "changes": [total]},
+        {"said": "It is {p_all}, {p_all.over} too much.", "changes": [total]},
+    ]
+    think.say(daemon, space, "I have 45,000.", [], None)
+    assert last_words(daemon, space) == "It is 48,200, 3,200 too much."
+    assert "it is {p_all.over}" in model.told("words")[-1]

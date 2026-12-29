@@ -170,7 +170,9 @@ def test_words_need_a_reply_that_is_true() -> None:
     assert read("Rye it is.", reword("p_bread", "Rye.")).usable
     asked = read("It keeps longer.", still_open=True)
     assert asked.usable and asked.still_open
-    assert not read("Rye.", reword("p_bread", "Rye."), still_open=True).still_open  # they decided something
+    # they may have told something else in the same breath, and only she can say so
+    assert read("Rye.", reword("p_bread", "Rye."), still_open=True).still_open
+    assert not read("Rye.", reword("p_bread", "Rye.")).still_open
     assert not read("Done.", reword("p_none", "x")).usable  # nothing of it was done
     assert not read("", reword("p_bread", "Rye.")).usable
 
@@ -226,11 +228,11 @@ def test_words_say_what_the_person_wants_to_decide() -> None:
 
 
 def test_a_reply_that_is_too_long_ends_with_its_last_whole_sentence_and_is_not_asked_for_again() -> None:
-    said = "The oven stays warm all night, so whoever comes late still finds bread. " * 8
+    said = "The oven stays warm all night, so whoever comes late still finds bread. " * 30
     rye = [reword("p_bread", "Rye.")]
     for got, most in (
-        (reading.words(json.dumps({"said": said, "changes": rye}), design(), REV), reading.REPLY_MAX),
-        (reading.words(json.dumps({"said": said, "changes": []}), design(), REV), reading.TOLD_MAX),
+        (reading.words(json.dumps({"said": said, "changes": rye}), design(), REV), reading.TALK_MAX),
+        (reading.words(json.dumps({"said": said, "changes": []}), design(), REV), reading.TALK_MAX),
         (reading.pages(json.dumps({"said": said, "changes": []}), design(), REV, []), reading.REPLY_MAX),
     ):
         assert got.usable and got.problems == [] and got.reply.endswith("still finds bread.")

@@ -17,6 +17,7 @@ LAB_AREA_NAME_MAX = 30
 LAB_POINT_NAME_MAX = 44
 LAB_TEXT_MAX = 600  # a point's text, an idea's, a why
 LAB_WORDS_MAX = 2000  # what the person says at once
+LAB_WANTS_MAX = 4  # things she asks for in one turn
 LAB_STEPS_MAX = 3  # where one reply of hers leads: one for each sentence
 LAB_CHANGES_MAX = 40  # changes one answer of a model may hold
 LAB_AREAS_MAX = 30
@@ -379,6 +380,7 @@ class LabRound(TypedDict):
     idea: NotRequired[str]  # the idea's name, when the round took one or refused it
     taken: NotRequired[bool]  # with `idea`
     reply: NotRequired[str]  # Athena's
+    wants: NotRequired[list[str]]  # what she asked for, at most LAB_WANTS_MAX; `reply` ends with them
     steps: NotRequired[list[LabStep]]  # with `reply`, at most LAB_STEPS_MAX; omitted when it shows nothing
     worked: NotRequired[list[LabReworked]]  # the sums it made come out otherwise
     looked_up: NotRequired[str]  # of a `page` round: what was searched for
@@ -445,6 +447,7 @@ class Lab(TypedDict):
     tools: LabTools
     order: NotRequired[LabOrder]
     look: NotRequired[str]
+    turn: NotRequired[LabRound]  # the round with her last words, which wait for an answer when it has `wants`
     last: NotRequired[LabRound]  # the person's newest round that stands, what "Take it back" takes
     trouble: NotRequired[LabTrouble]
     held: NotRequired[LabHeld]
@@ -481,6 +484,7 @@ class LabSayBody(TypedDict):
     text: str
     about: NotRequired[list[str]]  # the points or areas pointed at
     ask_id: NotRequired[str]  # an answer in the person's own words to that question
+    option_id: NotRequired[str]  # of that question: picked first, and the words are what they say beside it
 
 
 class LabHandBody(TypedDict):
