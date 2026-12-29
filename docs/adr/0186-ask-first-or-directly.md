@@ -1,4 +1,4 @@
-# NEXT-W - She changes a design directly, or asks first, as the person chooses
+# 0186 - She changes a design directly, or asks first, as the person chooses
 
 Status: accepted
 Date: 2026-12-28

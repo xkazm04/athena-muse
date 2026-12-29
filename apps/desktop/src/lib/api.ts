@@ -307,6 +307,7 @@ import type {
   FillSureBody,
   PageActBody,
   PageActed,
+  PagesAtWork,
   PageCarried,
   PageCarryBody,
   PageChange,
@@ -1141,7 +1142,9 @@ export const pageVersions = async (id: string) =>
   (await request<{ versions: PageVersion[] }>("GET", path(ROUTES.space_page_versions, { id }))).versions;
 export const usePageVersion = (id: string, n: number) =>
   request<PageView>("POST", path(ROUTES.space_page_use, { id, n: String(n) }), {});
-/** What the window found when it showed a version to nobody, and once more when it had used it. */
+/** Every page that is being written or waits to be shown; what the app was closed on goes on with this. */
+export const pagesAtWork = async () => (await request<PagesAtWork>("POST", ROUTES.pages_at_work, {})).runs;
+/** What the window found: whether a version opens, what is to be seen on it, what happens when it is used. */
 export const pageChecked = (id: string, n: number, body: PageCheckedBody) =>
   request<PageView>("POST", path(ROUTES.space_page_checked, { id, n: String(n) }), body);
 /** A ticket the shell brings to open the page once, within 30 seconds. */

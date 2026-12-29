@@ -1134,6 +1134,7 @@ export const codes = {
   "codes.consult.local_only": "وضع «على هذا الحاسوب فقط» مفعّل في الإعدادات، فلا يغادر أي سؤال هذا الحاسوب.",
   "codes.consult.local_project": "يعمل هذا بنموذج على هذا الحاسوب، فتبقى أسئلته هنا.",
   "codes.consult.folder": "يذكر هذا السؤال ما في مجلد على هذا الحاسوب، فيبقى هنا.",
+  "codes.consult.tool": "هذا السؤال عمّا يمكن أن تستخدمه Athena على هذا الحاسوب، فيبقى هنا.",
   "codes.consult.gone": "لم يعد هذا السؤال مطروحًا.",
   "codes.consult.off": "لم تفعّل هذا بعد.",
   "codes.consult.nobody_on": "فعّل أولًا من يجوز سؤاله.",

@@ -375,12 +375,12 @@ def take(daemon: Daemon, consult_id: str, seat: Any, took: Any) -> Consult:
     return one(daemon, consult_id)
 
 
-def fenced(daemon: Daemon, ref: str, text: str) -> str:
+def fenced(daemon: Daemon, surface: ConsultSurface, ref: str, text: str) -> str:
     """The person's words as Athena's next call reads them. What stands in them word for word from a seat's
     own answer is another model's text: fenced, and said to be (ADR 0064)."""
     offers = {
         one["new_option"]
-        for kept in store.of(daemon, "interview", ref)
+        for kept in store.of(daemon, surface, ref)
         for one in kept["said"]
         if one.get("new_option") and one["new_option"] in text
     }

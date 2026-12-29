@@ -249,6 +249,11 @@ A_SEAT = Fence(
     "another model's words in an answer to a build-up's question: the call that reads it offers no tools; "
     "its answer is one of the question's own options",
 )
+A_SEAT_IN_THE_LAB = Fence(
+    None,
+    "another model's words the person sent as their answer to a lab's question: the call offers no tools; "
+    "its answer is changes checked one by one, all undoable, and at most one query, cleaned like any other",
+)
 
 #: Every place in `src/athena` that fences outside text, by module and qualified name (the module alone
 #: for its own lines), and what a turn that can remember makes of it (ADR 0064). The fence is the code's
@@ -285,6 +290,7 @@ FENCES: dict[str, Fence] = {
     "athena.pages.write.scene": A_PAGE,
     "athena.lab.prompts._user": A_DESIGN,  # a design's points, where a page's words may stand
     "athena.lab.prompts.scenes": A_DESIGN,
+    "athena.lab.think.say": A_SEAT_IN_THE_LAB,
     "athena.mcp_views.as_text": AN_OUTSIDE_LEASE,  # the views an outside host reads
     "athena.mcp_views.own_text": AN_OUTSIDE_LEASE,
     "athena.needs.detail._pages_text": A_LAYER,  # COMPOSITION.md 4: the suppliers a search found

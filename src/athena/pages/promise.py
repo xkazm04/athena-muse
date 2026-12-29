@@ -95,9 +95,20 @@ def _unpromised(code: str, own: OwnSet, promise: PagePromise) -> Iterable[str]:
                 yield f'the field "{name}" of "{kind}" is written'
 
 
+def _said(own: OwnSet) -> Iterable[str]:
+    """The words of the signed set: what its kinds, fields and choices are called."""
+    for kind in own["kinds"]:
+        yield from (kind["name"], kind["plural"])
+        for field in kind["fields"]:
+            yield from (field["label"], *field.get("choices", []))
+
+
 def _typed(code: str, own: OwnSet, promise: PagePromise, records: Sequence[PageRecord]) -> Iterable[str]:
     titles = {k["key"]: k["title"] for k in own["kinds"]}
     names = {str(r["fields"].get(titles.get(r["kind"], ""), "")).strip() for r in records}
+    # what the signed set says itself ("aunt Jana's tin", a choice) the page may say too, but no secret's name
+    said = " | ".join(_said(own)).casefold()
+    names = {n for n in names if not re.search(rf"(?<!\w){re.escape(n.casefold())}(?!\w)", said)}
     names |= {x["who"] for x in promise.get("kept_from", [])}
     amounts = {
         int(v)
@@ -106,14 +117,13 @@ def _typed(code: str, own: OwnSet, promise: PagePromise, records: Sequence[PageR
         if isinstance(v, int | float) and not isinstance(v, bool) and v == int(v) and v >= AMOUNT_MIN
     }
     texts = [next((x for x in m.groups() if x is not None), "") for m in _TEXTS.finditer(code)]
-    ours = {k["name"].casefold() for k in own["kinds"]} | {k["plural"].casefold() for k in own["kinds"]}
     for name in sorted(names):
         whole = re.compile(rf"(?<!\w){re.escape(name)}(?!\w)")
-        if len(name) >= NAME_MIN and name.casefold() not in ours and any(whole.search(x) for x in texts):
+        if len(name) >= NAME_MIN and any(whole.search(x) for x in texts):
             yield f'"{name}"'
     for amount in sorted(amounts):
-        said = re.compile(rf"(?<![\w#.,-])(?:{amount}|{amount:,})(?![\w.,%-])")
-        if not 1900 <= amount <= 2100 and any(said.search(x) for x in texts):
+        written = re.compile(rf"(?<![\w#.,-])(?:{amount}|{amount:,})(?![\w.,%-])")
+        if not 1900 <= amount <= 2100 and any(written.search(x) for x in texts):
             yield str(amount)
 
 

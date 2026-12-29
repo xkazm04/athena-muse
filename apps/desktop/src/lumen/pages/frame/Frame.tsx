@@ -56,12 +56,16 @@ export interface FrameProps {
   onOut: (file: PageTakeBody) => Promise<void>;
   /** Takes one line of a record's past back; without it the frame asks the service itself. */
   onBack?: (change: number) => Promise<PageActed>;
+  /** Filled while the page is open: whether nobody is at it and nothing on it waits, so that another may take its place. */
+  quiet?: { current: (() => Promise<boolean>) | null };
   /** It has not answered twice: the version before is shown. */
   onStuck: () => void;
 }
 
 /** How long a page may take to open: the service puts it together and the shell brings it. */
 const DOOR_MS = 15_000;
+/** So long the page may take to say whether somebody is at it; one that says nothing is left alone. */
+const QUIET_MS = 1000;
 /** How long a line about what happened stands. */
 const NOTE_MS = 9000;
 
@@ -135,6 +139,24 @@ export const Frame: FC<FrameProps> = (props) => {
     queue.current = next.catch(() => {});
     return next;
   }, [put]);
+
+  const said = useRef<((busy: boolean) => void) | null>(null), stands = useRef({ state, cards });
+  stands.current = { state, cards };
+  const { quiet } = props;
+  useEffect(() => {
+    if (!quiet) return;
+    quiet.current = () => {
+      const { state: now, cards: over } = stands.current;
+      if (over.length || now === "opening") return Promise.resolve(false);
+      if (now !== "open") return Promise.resolve(true);
+      return new Promise((done) => {
+        const late = setTimeout(() => done(false), QUIET_MS);
+        said.current = (busy) => (clearTimeout(late), done(!busy && !stands.current.cards.length));
+        line.current?.send({ type: "quiet" });
+      });
+    };
+    return () => void (quiet.current = null);
+  }, [quiet]);
 
   // ---- one look at the page: a ticket, a frame, a line -------------------------------------------------------------
   const { n } = version;
@@ -210,6 +232,8 @@ export const Frame: FC<FrameProps> = (props) => {
           });
         case "out":
           return void wish(m, () => put({ is: "out", id: m.id, leaving: m.leaving }));
+        case "quiet":
+          return said.current?.(m.busy);
         case "view":
           return latest.current.onView?.(m.at, m.places === true);
         case "past":

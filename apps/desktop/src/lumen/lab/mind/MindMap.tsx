@@ -4,12 +4,14 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
 import type { Lab, LabAsk, LabOfferPart, LabOption } from "../../../lib/contract";
 import { Canvas, type CanvasApi, type Grab } from "../../canvas/Canvas";
-import { boxToScreen, bring, fit } from "../../canvas/camera";
+import { boxToScreen, bring, fit, panBy } from "../../canvas/camera";
 import type { Box, Camera, Insets, Spot, View } from "../../canvas/types";
+import { BESIDE } from "../../consult/place";
+import type { Ground } from "../../consult/store";
 import { isolated, t } from "../../locale/t";
 import { andList } from "../../locale/format";
 import type { Offs, Sides } from "../ground";
-import { nameOf as nameIn } from "../model";
+import { asksOf, nameOf as nameIn } from "../model";
 import { measureIn } from "../text";
 import type { Again, Was } from "../views/again";
 import { useAttention } from "../views/attention";
@@ -21,6 +23,8 @@ import { clearOf, inWindow, isLow } from "./clear";
 import { Bars, Finder, Said, Small, TAKEN, type Steps } from "./Bars";
 import { atDepth, canFold, hidden, openTo, press, sameFolds, shown, withOpen, worn, type Depth, type Folds } from "./folds";
 import { standsFor, withHers } from "./hers";
+import { useLeading } from "./leading";
+import { useWished } from "./obey";
 import { useLead, type Lead, type Near, type Whose } from "./lead";
 import { useNews } from "./news";
 import { NOTE, Note, Options, Pen, type Act, type Stopped, type Typed } from "./Note";
@@ -546,6 +550,33 @@ export function MindMap(props: MindMapProps) {
     return () => useAttention.setState({ where: null });
   }, [askId, ready, goTo, leaves]);
   useEffect(() => () => useAttention.setState({ from: null }), []);
+  /** The question for the others that may be asked about it: they stand beside it, on the side away from what it hangs on. */
+  const ground = useMemo<Ground>(
+    () => ({
+      moves: (heard) => {
+        const off = [canvas.current?.watch(heard), map.watch(heard)];
+        return () => off.forEach((f) => f?.());
+      },
+      aside: () => {
+        const [c, { laid, open, tree }] = [canvas.current, now.current];
+        const box = open && laid.at.get(open.id);
+        // she leads, or a wish did: the map is where that brought it
+        const led = useLeading.getState().seq !== null || useWished.getState().line !== null || (before.current && useAttention.getState().from);
+        if (!c || !box || led) return;
+        const [view, camera] = [c.view(), c.camera()];
+        const { size, insets: i } = view;
+        const s = boxToScreen(camera, view, box);
+        const left = tree.twigs.get(open.id)!.side > 0 === flip;
+        const lacks = left ? BESIDE - s.x : s.x + s.w + BESIDE - size.w;
+        // only where all of the question still finds room
+        const seen = s.x < size.w && s.x + s.w > 0 && s.y < size.h && s.y + s.h > 0;
+        if (!seen || lacks <= 0 || i.left + i.right + s.w + BESIDE > size.w) return;
+        map.take();
+        c.fly(panBy(camera, view, left ? lacks : -lacks, 0));
+      },
+    }),
+    [map, flip],
+  );
   /** The person took the map: whoever led it does not go on, and its light goes out. */
   const hand_ = useRef(false);
   const takes = () => {
@@ -804,7 +835,7 @@ export function MindMap(props: MindMapProps) {
   const noteOf = (id: string) => {
     if (open?.id !== id) return undefined;
     const twig = tree.twigs.get(id)!;
-    if (twig.kind === "ask" && ask) return <Options key={key} ask={ask} picked={picked} meant={meant} waits={busy} onOver={onOver} onPick={onPick} onOwn={onOwn} onLater={onLater} />;
+    if (twig.kind === "ask" && ask) return <Options key={key} ask={ask} about={asksOf(lab.space_id, ask.id)} ground={ground} picked={picked} meant={meant} waits={busy} onOver={onOver} onPick={onPick} onOwn={onOwn} onLater={onLater} />;
     if (open.as === "read") return <Note key={key} stop={stop_?.points.includes(id) ? stopped(stop_) : undefined} name={twig.name} text={twig.text} on={tied(id, "from")} by={tied(id, "to")} acts={actsOf(id).map((a) => ownAct(id, a))} onGo={goTo} />;
     return (
       <Pen

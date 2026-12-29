@@ -226,6 +226,22 @@ def test_a_page_that_leaves_its_question_open_is_found() -> None:
     assert [f["check"] for f in found if f["ok"] == "no"] == ["code_answer"]
 
 
+def test_what_the_signed_set_calls_its_own_choice_is_no_name_that_was_typed_in() -> None:
+    case = kept.case()
+    case["own"]["kinds"][0]["fields"].append(
+        {"key": "tin", "label": "Where it is", "type": "choice", "choices": ["shoebox", "aunt Jana's tin"]}
+    )
+    code = f"""<i title="{case["promise"]["answer"]}"></i><script>el("b", 'aunt Jana')</script>"""
+
+    def typed(name: str, **more: Any) -> bool:
+        promised: Any = {**case["promise"], **more}
+        found = promise.check(code, case["own"], promised, [record("p", "person", name=name)])
+        return any(f["check"] == "code_typed" and f["ok"] == "no" for f in found)
+
+    assert not typed("Aunt Jana") and not typed("aunt Jana")
+    assert typed("nobody", kept_from=[{"who": "aunt Jana", "what": "the book"}])
+
+
 def test_who_must_not_know_is_not_typed_into_the_code() -> None:
     secret = [{"who": "Grandma", "what": "the book"}]
     assert faults('<script>el("b", "Thank Grandma")</script>', kept_from=secret) == {"code_typed"}

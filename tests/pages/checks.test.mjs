@@ -102,6 +102,28 @@ test("a page that is all right is let through and tried whole", async () => {
   assert.deepEqual(wrong(used), []);
   assert.deepEqual(used.found.filter((f) => f.ok === "not_tried"), []);
 });
+// Whether a page may be shown: checks.opens.
+const VIEWS = (n, broken = "") => `<h1>Rooms</h1><script>
+const { el } = athena, names = Array.from({ length: ${n} }, (_, i) => "room" + (i + 1));
+athena.views({
+  home: () => el("main", el("h1", "Rooms"), names.map((r) => el("button", { "data-opens": r }, r))),
+  ...Object.fromEntries(names.map((r) => [r, () => { ${broken} return el("section", el("h1", r)); }])),
+}, Object.fromEntries(names.map((r) => [r, r])));
+</script>`;
+test("a page may be shown when it opens, throws nothing, and every place on it comes up, however many there are", async () => {
+  lay();
+  assert.deepEqual((await tried("opens")).found.filter((f) => f.ok !== "yes"), []);
+  d.lay({ case: example().case, html: VIEWS(16) });
+  assert.deepEqual((await tried("opens")).found.filter((f) => f.ok !== "yes"), []);
+  d.lay({ case: example().case, html: VIEWS(16, 'if (r === "room16") names[99].length;') });
+  assert.equal((await tried("opens")).found.find((f) => f.check === "errors").ok, "no");
+});
+test("a figure that is not the signed one keeps a page back, small words do not, and a notice of the browser is no error", async () => {
+  lay(SEEN.figures);
+  assert.deepEqual((await tried("opens")).found.filter((f) => f.ok === "no").map((f) => f.check), ["figures"]);
+  lay(SEEN.small, ["athena.on(draw); draw();", 'athena.on(draw); draw(); { let n = 0; new ResizeObserver(() => { if (n++ < 3) $("news").style.paddingTop = n * 5 + "px"; }).observe($("news")); }']);
+  assert.deepEqual((await tried("opens")).found.filter((f) => f.ok !== "yes"), []);
+});
 test("that takes 12 seconds to look at and 45 to use, on a computer with nothing else to do", { skip: !process.env.ATHENA_TIMED }, async () => {
   lay();
   const [seen, used] = [await check(w, "look"), await check(w, "use")];
@@ -116,6 +138,24 @@ for (const name of Object.keys(PIECES))
     assert.deepEqual(seen.found.filter((f) => f.ok === "not_tried"), []);
     assert.deepEqual(wrong(await tried("use")), []);
   });
+test("two values given with one press may hold the same word", async () => {
+  const kase = structuredClone(example().case);
+  kase.own.values.push({ key: "room", label: "The room", type: "words" }, { key: "seat", label: "The seat", type: "words" });
+  kase.promise.changes.value = [...(kase.promise.changes.value ?? []), "room", "seat"];
+  d.lay({ case: kase, html: `<h1>Where</h1><form id="f"><label>Room <input name="room"></label> <label>Seat <input name="seat"></label> <button>Keep it</button></form><p id="n" role="status"></p><script>
+document.getElementById("f").onsubmit = (e) => { e.preventDefault(); const v = (n) => e.target.elements[n].value; for (const n of ["room", "seat"]) if (v(n)) athena.set(n, v(n)); document.getElementById("n").textContent = "Kept."; };
+</script>` });
+  assert.equal((await tried("use")).found.find((f) => f.check === "double").ok, "yes");
+});
+test("a card that floats over a page hides words and lies on none, and one that lets them through is found", async () => {
+  const over = (ground) => ["#news{", `#over{position:absolute;left:240px;top:0;width:300px;height:200px;padding:8px;${ground}}#news{`];
+  const put = ['<p id="news"', '<div id="over"><p style="margin:14px 0">Mon Tue Wed</p><p>Thu Fri Sat</p><p>Sun and more</p></div><p id="news"'];
+  const long = ["Which exam comes first?</h1>", "Which exam comes first, and which one can still wait for a while longer than that?</h1>"];
+  lay(over("background:#111"), put, long);
+  assert.equal((await tried("look")).found.find((f) => f.check === "lying").ok, "yes");
+  lay(over(""), put, long);
+  assert.equal((await fault("look", "lying")).ok, "no");
+});
 test("a name out of the records that the code asks for is found too", async () => {
   lay(["const list =", 'const first = () => athena.list("exam").find((e) => e.name === "Law for pharmacists"); const list =']);
   assert.match((await fault("look", "typed_in")).line ?? "", /Law for pharmacists/);

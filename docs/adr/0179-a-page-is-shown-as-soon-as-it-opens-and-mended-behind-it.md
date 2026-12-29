@@ -1,6 +1,6 @@
 # 0179 - A page is shown as soon as it opens, and mended behind it
 
-Status: proposed
+Status: accepted
 Date: 2026-12-28
 
 ## Context

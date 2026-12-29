@@ -3,6 +3,9 @@
 
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import type { LabAsk, LabOption } from "../../../lib/contract";
+import { ConsultButton } from "../../consult/ConsultButton";
+import type { Ground } from "../../consult/store";
+import { PickedBy } from "../../consult/Voices";
 import { isolated, t, type MessageKey } from "../../locale/t";
 import type { Side } from "../views/before";
 import { useSettled } from "./settled";
@@ -199,6 +202,9 @@ export function Pen({ was, label, asking, typed, onKeep, onLeave, onDrop, onStay
 
 interface OptionsProps {
   ask: LabAsk;
+  /** What others may be asked about it by. */
+  about: string;
+  ground: Ground;
   /** The answer on its way; nothing else is taken meanwhile. */
   picked: string | null;
   /** The one that is meant: what it would do is shown until another is, or the question is left. */
@@ -210,7 +216,7 @@ interface OptionsProps {
   onLater: () => void;
 }
 /** Her question's answers, under the question. Why she asks stands in her panel: here one sees what each would do. */
-export function Options({ ask, picked, meant, waits, onOver, onPick, onOwn, onLater }: OptionsProps) {
+export function Options({ ask, about, ground, picked, meant, waits, onOver, onPick, onOwn, onLater }: OptionsProps) {
   const left = useRef(onOver);
   left.current = onOver;
   useEffect(() => () => left.current(null), []);
@@ -219,6 +225,7 @@ export function Options({ ask, picked, meant, waits, onOver, onPick, onOwn, onLa
       <Rolls>
         {ask.options.map((o) => (
           <button key={o.id} type="button" className="lm-mind-option" aria-pressed={picked === o.id || undefined} aria-disabled={waits || undefined} onClick={(e) => !waits && onPick(e, o)} data-meant={meant === o.id || undefined} onPointerEnter={() => onOver(o.id)} onFocus={() => onOver(o.id)}>
+            <PickedBy option={o.id} />
             <b dir="auto">{o.label}</b>
             <span dir="auto">{o.says}</span>
             {ask.advise === o.id && (
@@ -234,6 +241,7 @@ export function Options({ ask, picked, meant, waits, onOver, onPick, onOwn, onLa
         <button type="button" aria-disabled={waits || undefined} onClick={() => !waits && onLater()}>
           {t("lab.later")}
         </button>
+        <ConsultButton surface="lab" about={about} apart ground={ground} />
       </div>
     </div>
   );

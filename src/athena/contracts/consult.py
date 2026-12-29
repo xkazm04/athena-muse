@@ -79,7 +79,7 @@ class ConsultAskBody(TypedDict):
     read by the daemon from `ref`."""
 
     surface: ConsultSurface
-    ref: str  # interview: `<build-up id>:<question id>`
+    ref: str  # interview: `<build-up id>:<question id>`; lab: `<space id>:<ask id>`
     question: NotRequired[str]  # at most CONSULT_WORDS_MAX
 
 

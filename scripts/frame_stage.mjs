@@ -14,10 +14,10 @@ export const throwaway = (name = "frame") => mkdtempSync(join(tmpdir(), `athena-
 export const example = () => ({ case: JSON.parse(readFileSync(join(ROOT, "src/athena/pages/example/exam.json"), "utf8")), html: readFileSync(join(ROOT, "src/athena/pages/example/exam.html"), "utf8") });
 
 /** The daemon, and `lay(page)`, which puts another page there: `{ case, html }`, each as the example has it. */
-export async function startPage({ data = throwaway(), origin, port = 0, ways = false, real = false } = {}) {
+export async function startPage({ data = throwaway(), origin, port = 0, ways = false, real = false, sign = "" } = {}) {
   const at = port || (await freePort());
   mkdirSync(join(data, "page"), { recursive: true });
-  const child = start(python(), ["-X", "utf8", "scripts/frame_fixture.py", data, "--port", String(at), "--origin", origin, ...(ways ? ["--ways"] : []), ...(real ? ["--real"] : [])], { cwd: ROOT, env: { ...cleanEnv(), PYTHONUNBUFFERED: "1" } });
+  const child = start(python(), ["-X", "utf8", "scripts/frame_fixture.py", data, "--port", String(at), "--origin", origin, ...(ways ? ["--ways"] : []), ...(sign ? ["--sign", "--engine", sign] : real ? ["--real"] : [])], { cwd: ROOT, env: { ...cleanEnv(), PYTHONUNBUFFERED: "1" } });
   let out = "";
   child.stdout.on("data", (d) => (out += d));
   child.stderr.on("data", (d) => (out += d));
@@ -86,14 +86,14 @@ window.tell = (m) => port.postMessage(m);
 window.of = (type) => heard.filter((m) => m.type === type);
 </script>`;
 
-/** The window's own checks (lumen/pages/frame/checks), as one script for a plain page: `checks.look(eye)`, `checks.use(eye)`. */
+/** The window's own checks (lumen/pages/frame/checks), as one script for a plain page: `checks.opens(eye)`, `checks.look(eye)`, `checks.use(eye)`. */
 let built = null;
 const checks = () => (built ??= (async () => {
   const at = join(ROOT, "apps/desktop"), vite = createRequire(join(at, "package.json")).resolve("vite"), { build } = createRequire(vite)("esbuild");
-  const done = await build({ stdin: { contents: 'export { look } from "./src/lumen/pages/frame/checks/look"; export { tryOut as use } from "./src/lumen/pages/frame/checks/use";', resolveDir: at, loader: "ts" }, bundle: true, write: false, format: "iife", globalName: "checks" });
+  const done = await build({ stdin: { contents: 'export { look, opens } from "./src/lumen/pages/frame/checks/look"; export { tryOut as use } from "./src/lumen/pages/frame/checks/use";', resolveDir: at, loader: "ts" }, bundle: true, write: false, format: "iife", globalName: "checks" });
   return done.outputFiles[0].text;
 })());
-/** What the checks find on the page that is laid there: `word` is look or use. */
+/** What the checks find on the page that is laid there: `word` is opens, look or use. */
 export const check = (w, word, seconds, patience = 1, until = "") => w.page.eval(`(async () => {
   if (!window.checks) await new Promise((done) => { const s = document.createElement("script"); s.src = "/checks.js"; s.onload = done; document.head.append(s); });
   const at = document.createElement("div"); at.style.cssText = "position:fixed;inset:0;overflow:clip"; document.body.append(at);

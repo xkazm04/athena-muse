@@ -18,6 +18,7 @@ from athena.contracts import (
     PagePromise,
     PageRecord,
     PageRow,
+    PageVersion,
     PageView,
 )
 from athena.errors import ApiError
@@ -141,14 +142,16 @@ def act(daemon: Daemon, space_id: str, body: PageActBody) -> PageActed:
     """One press, one line: rows put, confirmed and taken out together, by the person. Refuses a version that
     is not shown, a field the promise does not name, a new key that is taken, and a `careful` field without
     `sure`. `n` 0 is a press on the window's own view or on what it asks, which may change whatever the
-    project keeps. Line 0: everything stood so already."""
+    project keeps, also when a page came into use meanwhile. Line 0: everything stood so already."""
     put, keep, remove = body.get("put", []), body.get("keep", []), body.get("remove", [])
     with daemon.records.batch(), daemon.store.tx():
         own, used = kinds.of(daemon, space_id), versions.used(daemon, space_id)
-        if body["n"] and body["n"] != (used["n"] if used else 0):
+        if body["n"] and not (used and _same_page(daemon, space_id, body["n"], used)):
             raise _refused(said("own.act.old"))
         promise = used["promise"] if used and body["n"] else plain.promise(own)
         shows = used["promise"] if used else promise  # what the page is given back
+        writes = runs.get(daemon.store, space_id) if used is None else None
+        secret = writes.body["promise"] if writes else shows  # who must not know, before there is a page too
         records = kinds.records(daemon, space_id)
         there = {f"{r['kind']}:{r['key']}": r for r in records}
         _promised(promise, there, body)
@@ -167,7 +170,7 @@ def act(daemon: Daemon, space_id: str, body: PageActBody) -> PageActed:
                 by="person",
                 origin="person",
                 change=line,
-                bare=spared(own, shows, some, past.day_of(clock.now_iso())),
+                bare=spared(own, secret, some, past.day_of(clock.now_iso())),
             )
         if remove:
             kinds.taken(daemon, space_id, remove, by="person", change=line)
@@ -177,6 +180,17 @@ def act(daemon: Daemon, space_id: str, body: PageActBody) -> PageActed:
         visits.seen(daemon, space_id)
         refs = {f"{r['kind']}:{r['key']}" for r in some}
     return _acted(daemon, space_id, shows, line, refs, list(remove))
+
+
+def _same_page(daemon: Daemon, space_id: str, n: int, used: PageVersion) -> bool:
+    """Whether a press on version `n` counts on the one in use: they are one, or she mended it while the
+    person was at it, and it promises the same."""
+    if n == used["n"]:
+        return True
+    now = runs.get(daemon.store, space_id)
+    if now is None or not {n, used["n"]} <= set(now.body["ours"]):
+        return False
+    return versions.version(daemon, space_id, n)["promise"] == used["promise"]
 
 
 def _careful(own: OwnSet, records: list[PageRecord], put: list[PageRow], remove: list[str]) -> None:

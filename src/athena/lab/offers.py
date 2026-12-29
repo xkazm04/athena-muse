@@ -1,4 +1,4 @@
-"""What she would change, in parts the person says yes or no to one by one (ADR NEXT-W). Pure.
+"""What she would change, in parts the person says yes or no to one by one (ADR 0186). Pure.
 
 A part is the smallest thing one can say yes or no to on its own: a new point with its own ties, or one point
 or area that changes, moves or goes, or one tie, one clash. What needs something another part brings says so

@@ -47,16 +47,16 @@ The page itself and how it comes about: [A page of her own](page-of-her-own.md).
 - **A second press of an impatient hand does nothing to the next row**: the same place within 0.7 s, or Enter again within 0.4 s with the focus moved on, when another
   record stands there; a button beside its row belongs to that row. The same record, another place or another key in between counts as ever.
 - **The checks** (`lumen/pages/frame/checks`, `pages/frame/checks.js`): a page is opened on trial copies of its records, under the one the
-  person sees, and nothing it does there is kept. `look.ts` looks for at most 12 seconds before it is shown: errors, words under 15 px
+  person sees, and nothing it does there is kept. `look.ts` looks for at most 40 seconds: errors, words under 15 px
   and marks under 13, words cut, out of their box, broken or lying on each other, contrast, controls without a name, out of the keyboard's reach or under
   something unseen, writing without a press, width, signed lists and figures against their rules, numbers that are no figure, days beside the
   record's own, a number typed beside the name of a signed figure, Arabic laid from the left, drafts without a mark; with everything assumed, a field missing, no records and 300, three
-  sizes, day and night, right to left, large letters. `use.ts` then uses it until everything was tried, for 120 seconds at most, on three copies at once: a press
+  sizes, day and night, right to left, large letters. `use.ts` then uses it until everything was tried, for 240 seconds at most, on three copies at once: a press
   and its Undo, a second press after 0.02 and 0.3 s where the first did something, odd and empty
   entries, words half typed and then another choice or a refused press, presses that do nothing or add a record twice, the place of the keyboard, covers that do not close, 30 and 400 days
   later, what leaves, dragging and what only dragging reaches, then every control up to three presses deep.
-  What was not reached or not answered in time is `not_tried`, never `yes`, whoever is to blame, and `Checking.tsx` tells the person.
-  A new page comes into use when it was looked at and used and every check says `yes` (`run.checked`); else it stays the new one with what was found. They judge a page that means well; the walls
+  What was not reached or not answered in time is `not_tried`, never `yes`, whoever is to blame, and the line above the project tells the person.
+  Whether a page may be shown rests on fewer of them (`opens`; [A page of her own](page-of-her-own.md)). They judge a page that means well; the walls
   hold the one that does not. Of 30 faults a reader had planted they named 15 (ADR 0171); what a page means, they do not read.
 
 ## To try it
@@ -76,7 +76,7 @@ The page itself and how it comes about: [A page of her own](page-of-her-own.md).
 
 - The words the frame puts inside a page exist in English and Arabic; a page in another language has them in English.
 - A file dropped and a thing dragged were tried with the browser's own drag events in the running app, not with a hand on the mouse.
-- A page with many controls may not be walked to its end in 120 seconds, and says so; of rows alike, and of buttons with one name, one is pressed.
+- A page with many controls may not be walked to its end in 240 seconds, and says so; of rows alike, and of buttons with one name, one is pressed.
 - What only dragging reaches is found for a choice (one of a few words) that a control of the same row could write, not for a place in an order.
 - The marks and lists of a kind nobody wrote down yet are looked at on records the trial makes up (`show.MADE`).
 - A page can hold 1 GB in Blobs without being ended: the browser keeps them outside the page's process, and the watch looks at that

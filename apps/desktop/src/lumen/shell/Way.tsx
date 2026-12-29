@@ -1,4 +1,4 @@
-// How she changes what the two of them make, at the box where one writes to her (ADR NEXT-W): at once, or shown
+// How she changes what the two of them make, at the box where one writes to her (ADR 0186): at once, or shown
 // first, part by part. Two buttons, one of them pressed; it is there also while she thinks, and pressing one
 // changes nothing of what stands. What a button means is said under the box the first time it is pressed. A design
 // in Think lab and a project's page each keep their own.

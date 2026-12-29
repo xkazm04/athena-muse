@@ -129,7 +129,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
     def undo(request: Request) -> Response:
         space_id, n = open_(request), _number(request)
         body_of(bodies.read, request, NoBody)
-        return answer(store.undo, space_id, n)
+        return answer(run.undo, space_id, n)
 
     def kept(request: Request) -> Response:
         return JSONResponse({"versions": versions.every(daemon, there(request))})

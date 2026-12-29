@@ -97,6 +97,8 @@ export interface LabStageProps {
   begin?: ReactNode;
   /** Under the canvas: what the panel says while it is open, and what it does not say at all. */
   brief?: (panel: boolean) => ReactNode;
+  /** What other models say about her question, beside it. Given whether her panel has it, and how to open that. */
+  voices?: (panel: boolean, open: () => void) => ReactNode;
   /** Her answer in writing, over that line and under the map, while the panel that has it is small. */
   answer?: ReactNode;
 }
@@ -129,7 +131,7 @@ function useSizes() {
   return { root, foot, em, face, size };
 }
 
-export function LabStage({ lab, panel, pill, start = null, stays = false, onPanel, ask = lab.asks[0] ?? null, last: made = lab.last ?? null, before, offer = null, over = null, onOver, onPick, picked = null, waits = false, looked, picture, onKeep, onIdea, onAbout, onChange, onOwn, onLater, onPart, onUndo, onRedo, onBack, begin, brief, answer }: LabStageProps) {
+export function LabStage({ lab, panel, pill, start = null, stays = false, onPanel, ask = lab.asks[0] ?? null, last: made = lab.last ?? null, before, offer = null, over = null, onOver, onPick, picked = null, waits = false, looked, picture, onKeep, onIdea, onAbout, onChange, onOwn, onLater, onPart, onUndo, onRedo, onBack, begin, brief, answer, voices }: LabStageProps) {
   const locale = useLocale();
   const { root, foot, em, face, size } = useSizes();
   const turn = `${locale}:${size.floor}:${size.face}:${size.fonts}`;
@@ -480,6 +482,7 @@ export function LabStage({ lab, panel, pill, start = null, stays = false, onPane
         />
       </div>
       {docked && panel ? <aside className="lm-lab-dock">{panel(fold, looks)}</aside> : null}
+      {voices?.(docked, unfold)}
       <p className="lm-lab-sr" role="status">
         {heard}
       </p>

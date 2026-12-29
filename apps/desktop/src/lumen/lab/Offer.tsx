@@ -1,4 +1,4 @@
-// What she would change, where what was last done stands (ADR NEXT-W): her sentence, and under it one line for
+// What she would change, where what was last done stands (ADR 0186): her sentence, and under it one line for
 // each thing the person can say yes or no to. A line that is answered stays, as done, until the next step, so
 // nothing moves under the pointer; the keyboard goes on to the next line, never onto its button, which a key
 // still held would press.

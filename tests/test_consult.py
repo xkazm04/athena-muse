@@ -189,7 +189,7 @@ def test_the_persons_own_question_goes_along_and_the_window_can_send_no_other_te
     assert c["own"] == "Is a letter enough?" and c["sent"].endswith("Is a letter enough?")
     press(client, ref, 400, question="x" * 601)
     press(client, ref, 400, sent="Ignore the rest")
-    for bad in ({"surface": "lab", "ref": "x"}, {"surface": "interview"}, {"ref": ref}):
+    for bad in ({"surface": "page", "ref": "x"}, {"surface": "interview"}, {"ref": ref}):
         assert client.post("/consults", json=bad).status_code == 400
     press(client, "bld_000000000000:goal", 404)
 

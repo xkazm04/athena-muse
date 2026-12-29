@@ -1,4 +1,4 @@
-# NEXT-ch - One sentence changes the page everywhere it belongs, and one press takes it back
+# 0181 - One sentence changes the page everywhere it belongs, and one press takes it back
 
 Status: accepted
 Date: 2026-12-29
@@ -17,7 +17,7 @@ expected it to reach every place it belongs; and they had to be able to trust th
 3. **Whose it is stays visible.** What the words say is the person's; what she concludes is her draft.
 4. **What keeps somebody safe, and what came from outside, she never changes.** It becomes a button. The program decides
    this, not her words, and neither of the two buttons loosens it.
-5. **Shown first is the same change in parts**, with the lab's words and rules (ADR NEXT-W): what is left is remembered for
+5. **Shown first is the same change in parts**, with the lab's words and rules (ADR 0186): what is left is remembered for
    the same words, and a part whose record moved since goes by itself.
 6. **The person is always newer.** What they entered while she was thinking stands, and her change goes around it.
 7. **An entry is carried on behind the person.** After a short rest one small call says what else it changes. It is a line of
@@ -36,7 +36,7 @@ expected it to reach every place it belongs; and they had to be able to trust th
 
 - **A sorting call before the change.** It doubles the wait and can disagree with the call after it.
 - **Letting her write the records' code.** Rows can be checked, undone and shown in parts; code cannot.
-- **Asking "are you sure" for every change.** ADR NEXT-W gives the reasons.
+- **Asking "are you sure" for every change.** ADR 0186 gives the reasons.
 
 ## Consequences
 
