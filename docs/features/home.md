@@ -365,7 +365,7 @@ In the window:
 
 - **Each of the four** still needs its features thought through again and its design adjusted (ADR 0117).
 - **The last visit is kept on each computer.** What was seen on one is still new on a paired one.
-- **A build-up that was broken off** is not told. It stands on the page with every project.
+- **A build-up that was broken off** is not told. It stands among the other ways to begin (`#start`).
 - **Her small window** (400 × 620) has no picture of her.
 - **Friends are only shown** in the bar. Inviting somebody and ending it are in Settings, People.
 
