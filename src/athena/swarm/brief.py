@@ -66,7 +66,7 @@ def _yardstick(order: Order, commands: Sequence[str]) -> list[str]:
         "name, the number, the id, and leave its form open, unless the form is given.",
         "- They hold whatever is built: a list of `true`, a number that is found anywhere in an answer, a "
         "list that is empty before anything was read.",
-        "- A sentence of the description has no test. At the end, go through it once more, one after another.",
+        "- A sentence of the description has no test. At the end, go through all of them once more.",
         "",
         "Put them only here, in files whose names say that they are tests, as this project names them:",
         *_listed(order.area),
