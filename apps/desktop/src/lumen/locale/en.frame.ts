@@ -52,6 +52,7 @@ export const frame = {
   "frame.own.done": "Done",
   "frame.own.undo": "Undo",
   "frame.own.undone": "Taken back",
+  "frame.own.left": "What you pressed is not on this page any more.",
   "frame.own.nothing": "There is nothing to take back.",
   "frame.own.about": "About this project",
   "frame.own.stuck": "This page stopped answering twice. What you entered is kept.",

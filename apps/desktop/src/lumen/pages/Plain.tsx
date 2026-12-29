@@ -1,7 +1,7 @@
 // The plain view: a project's own kinds as lists, its figures with their sentences, and every field to be filled by hand.
 // It stands before she has written a page.
 
-import { useEffect, useMemo, useState, type FC } from "react";
+import { useEffect, useMemo, useRef, useState, type FC } from "react";
 import type { OwnField, OwnKind, OwnSet, OwnValue, PageActBody, PageActed, PageRecord, PageView } from "../../lib/contract";
 import { numberFormat } from "../locale/format";
 import { refusal, worded } from "../locale/said";
@@ -14,6 +14,8 @@ export interface PlainProps {
   view: PageView;
   /** One press; rejects with the reason when it was not kept. */
   onAct: (act: Omit<PageActBody, "n">) => Promise<PageActed>;
+  /** A record to open and bring into sight ("record:kind:key"). */
+  at?: string;
 }
 
 const refOf = (r: { kind: string; key: string }) => `${r.kind}:${r.key}`;
@@ -70,7 +72,7 @@ function One({ kind, record, records, own, onAct }: { kind: OwnKind; record: Pag
   };
   const careful = kind.fields.some((f) => f.careful), drafted = new Set(record.guessed ?? []);
   return (
-    <details className="lm-plain__one">
+    <details className="lm-plain__one" data-of={refOf(record)}>
       <summary dir="auto">{name}{drafted.size ? <small>{t("frame.page.drafted")}</small> : null}</summary>
       {careful ? <label className="lm-plain__sure"><input type="checkbox" checked={sure} onChange={(e) => setSure(e.target.checked)} /> {t("frame.plain.sure")}</label> : null}
       {kind.fields.filter((f) => !f.retired).map((f) => (
@@ -114,11 +116,19 @@ function Kind({ kind, records, own, onAct }: { kind: OwnKind; records: PageRecor
   );
 }
 
-export const Plain: FC<PlainProps> = ({ view, onAct }) => {
+export const Plain: FC<PlainProps> = ({ view, onAct, at }) => {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const one = at && [...(box.current?.querySelectorAll<HTMLDetailsElement>("details[data-of]") ?? [])].find((x) => `record:${x.dataset.of}` === at);
+    if (!one) return;
+    one.open = true;
+    one.scrollIntoView({ block: "center" });
+    one.querySelector("summary")?.focus({ preventScroll: true });
+  }, [at]);
   const { own } = view, records = useMemo(() => view.records ?? [], [view.records]);
   const figures = view.figures.map((f) => worded(f)), values = own.values;
   return (
-    <div className="lm-plain">
+    <div ref={box} className="lm-plain">
       <p>{t("frame.plain.lead")}</p>
       {figures.length ? (
         <dl>

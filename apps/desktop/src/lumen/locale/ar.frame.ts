@@ -52,6 +52,7 @@ export const frame = {
   "frame.own.done": "تم",
   "frame.own.undo": "تراجع",
   "frame.own.undone": "تم التراجع",
+  "frame.own.left": "ما ضغطت عليه لم يعد في هذه الصفحة.",
   "frame.own.nothing": "لا يوجد ما يمكن التراجع عنه.",
   "frame.own.about": "عن هذا المشروع",
   "frame.own.stuck": "توقفت هذه الصفحة عن الاستجابة مرتين. ما أدخلته محفوظ.",

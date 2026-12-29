@@ -11,10 +11,10 @@ import { setLocale } from "../locale/t";
 import type { FrameProps } from "./frame/Frame";
 import { Page } from "./Page";
 
-const shown: { now: FrameProps | null; opened: number } = { now: null, opened: 0 };
+const shown: { now: FrameProps | null; opened: number; gone: string[] } = { now: null, opened: 0, gone: [] };
 vi.mock("./frame/Frame", async () => {
   const { useEffect } = await import("react");
-  return { Frame: (props: FrameProps) => (useEffect(() => void shown.opened++, []), (shown.now = props), <div data-testid="hers" />) };
+  return { Frame: (props: FrameProps) => (useEffect(() => void shown.opened++, []), useEffect(() => void (props.go && shown.gone.push(props.go.to)), [props.go]), (shown.now = props), <div data-testid="hers" />) };
 });
 vi.mock("./Say", () => ({ Say: () => null }));
 vi.mock("../shell/api", () => ({ useLumen: () => ({ palette: "pearl" }) }));
@@ -28,7 +28,7 @@ const draw = (more: Partial<Parameters<typeof Page>[0]> = {}) => <Page space="sp
 
 beforeEach(() => {
   setLocale("en");
-  Object.assign(shown, { now: null, opened: 0 });
+  Object.assign(shown, { now: null, opened: 0, gone: [] });
   onView.mockClear();
   vi.spyOn(api, "actOnPage").mockResolvedValue(acted);
   vi.spyOn(api, "undoOnPage").mockResolvedValue(acted);
@@ -81,6 +81,59 @@ describe("a page in its project", () => {
     await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Yes, delete a.txt" })));
     expect(api.leaveTaken).toHaveBeenCalledWith("sp_1", "tak_1");
     expect(screen.getByText("a.txt is deleted.")).toBeTruthy();
+  });
+  describe("pressed outside of it", () => {
+    const stand = () => act(async () => shown.now!.onView!("home", true));
+    const law = () => ({ to: "record:exam:law" });
+
+    it("opens at the record once: neither a new version, an Undo nor coming back goes there again, a second press does", async () => {
+      const first = law();
+      const { rerender, unmount } = render(draw({ opens: first }));
+      expect(shown.gone).toEqual([]); // not before the page stands
+      await stand();
+      expect(shown.gone).toEqual(["record:exam:law"]);
+      expect(shown.now!.go).toBeUndefined(); // used up: a frame that is opened anew is given none
+      rerender(draw({ opens: first, view: { ...view, version: { ...version, n: 3 } } }));
+      await act(async () => shown.now!.onView!("home", true));
+      await act(async () => shown.now!.onUndo());
+      unmount();
+      render(draw({ opens: first }));
+      await act(async () => shown.now!.onView!("home", true));
+      expect(shown.gone).toHaveLength(1);
+      cleanup();
+      render(draw({ opens: law() }));
+      await act(async () => shown.now!.onView!("home", true));
+      expect(shown.gone).toHaveLength(2);
+    });
+    it("waits while somebody is at the page, and goes there when they are done", async () => {
+      vi.useFakeTimers();
+      let busy = true;
+      render(draw({ opens: law() }));
+      shown.now!.quiet!.current = () => Promise.resolve(!busy);
+      await stand();
+      await act(async () => void (await vi.advanceTimersByTimeAsync(5000)));
+      expect(shown.gone).toEqual([]);
+      busy = false;
+      await act(async () => void (await vi.advanceTimersByTimeAsync(2000)));
+      expect(shown.gone).toEqual(["record:exam:law"]);
+      vi.useRealTimers();
+    });
+    it("says calmly that it is not there any more, and stays at the beginning", async () => {
+      render(draw({ opens: { to: "" } }));
+      await stand();
+      expect(shown.gone).toEqual([]);
+      expect(screen.getByRole("status").textContent).toContain("not on this page any more");
+    });
+    it("opens it in the plain view too", async () => {
+      const one = kept.records.find((r) => r.kind === "exam")!;
+      const seen = vi.fn();
+      Element.prototype.scrollIntoView = seen;
+      const plain = draw({ view: { ...view, version: undefined, state: "plain", records: kept.records }, opens: { to: `record:exam:${one.key}` } });
+      const { container } = render(plain);
+      await act(async () => undefined);
+      expect([...container.querySelectorAll<HTMLElement>("details[open]")].map((d) => d.dataset.of)).toEqual([`exam:${one.key}`]);
+      expect(seen).toHaveBeenCalledTimes(1);
+    });
   });
   it("shows the way out when the page stopped answering", async () => {
     vi.spyOn(api, "pageVersions").mockResolvedValue([version, { ...version, n: 1, used: false }]);
