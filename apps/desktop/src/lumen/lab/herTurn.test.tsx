@@ -113,6 +113,24 @@ describe("her turn", () => {
     expect(box().value).toBe("I do");
   });
 
+  it("keeps what she needs to know in sight while they answer it, and moves it only when the box grew", async () => {
+    let tall = 40;
+    vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockImplementation(() => tall);
+    const seen = vi.fn();
+    Element.prototype.scrollIntoView = seen;
+    await open();
+    seen.mockClear();
+    type("At");
+    expect(seen.mock.contexts).toEqual([wants()]);
+    type("At most 300");
+    expect(seen).toHaveBeenCalledTimes(1);
+    tall = 60;
+    type("At most 300 euros, and until May.");
+    expect(seen).toHaveBeenCalledTimes(2);
+    vi.restoreAllMocks();
+    delete (Element.prototype as Partial<Element>).scrollIntoView;
+  });
+
   it("keeps words that were not taken, with the reason", async () => {
     await open();
     type("At most 300 euros.");

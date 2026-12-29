@@ -50,12 +50,17 @@ export function Tell({ turn }: { turn: LabRound }): ReactNode {
   const why = over > 0 ? t("lab.write.long", { n: over, most: LAB_WORDS_MAX }) : unsaid?.tells ? unsaid.why : "";
   const mine = !!saying?.tells;
   const ref = useRef<HTMLTextAreaElement>(null);
-  // as high as what is written in it, up to the sheet's own limit
+  // as high as what is written in it, up to the sheet's own limit. While they write it takes room from her words, and
+  // what they answer is what she needs to know: that stays in sight, moved only when the box grew
+  const tall = useRef(0);
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
     el.style.blockSize = "auto";
-    el.style.blockSize = `${el.scrollHeight + 2}px`;
+    const now = el.scrollHeight;
+    el.style.blockSize = `${now + 2}px`;
+    if (text && now > tall.current) el.closest(".lm-lab-panel")?.querySelector(".lm-lab-turn__wants")?.scrollIntoView?.({ block: "nearest" });
+    tall.current = text ? now : 0;
   }, [text]);
   const send = () => {
     if (text.trim() && !saying && !move && over <= 0) void sendTold();
