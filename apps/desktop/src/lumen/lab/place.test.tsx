@@ -43,6 +43,7 @@ const said = (el: HTMLElement) => {
 const panel = () => screen.getByRole("region", { name: "Athena" });
 const press = (name: string | RegExp, within_: HTMLElement = document.body) => act(async () => void fireEvent.click(within(within_).getByRole("button", { name })));
 const option = (name: RegExp) => within(panel()).getByRole("button", { name });
+const heading = () => panel().querySelector(".lm-dc-q__ask")!.textContent;
 const box = () => screen.getByRole<HTMLInputElement>("textbox", { name: "Ask Athena" });
 const typed = (el: HTMLElement, value: string) => fireEvent.change(el, { target: { value } });
 const underlined = () => [...document.querySelectorAll<HTMLElement>(".lm-lab-canvas [data-asked]")].map((e) => e.dataset.rove);
@@ -156,6 +157,28 @@ describe("one question", () => {
     await act(async () => void fireEvent.click(option(/Yes to one/), { detail: 1 }));
     await act(async () => void fireEvent.click(option(/Yes to two/), { detail: 2 }));
     expect(d.asked.filter((r) => r === "answer")).toHaveLength(1);
+  });
+
+  it("is not answered by a hand that lay still while it came, and an answer that came under it steps aside", async () => {
+    await open();
+    const moves = (y: number) => fireEvent(window, Object.defineProperty(new MouseEvent("pointermove", { clientX: 300, clientY: y, bubbles: true }), "movementY", { value: 4 }));
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      const i = this.classList.contains("lm-lab-opt") ? [...this.parentElement!.children].indexOf(this) : -1;
+      return (i < 0 ? { left: 0, right: 0, top: 0, bottom: 0 } : { left: 200, right: 500, top: 100 + i * 100, bottom: 190 + i * 100 }) as DOMRect;
+    });
+    moves(120);
+    await act(async () => new Promise<void>((r) => setTimeout(r, 5)));
+    await act(async () => void fireEvent.click(option(/Yes to one/), { detail: 1 }));
+    await waitFor(() => expect(heading()).toBe("(Simulated) two?"));
+    // all it lay on is a gap now, and those before it stand where they stood
+    expect(option(/Yes to two/).style.marginBlockStart).toBe("26px");
+    expect(option(/No to two/).style.marginBlockStart).toBe("");
+    await act(async () => void fireEvent.click(option(/Yes to two/), { detail: 1 }));
+    expect(d.asked.filter((r) => r === "answer")).toHaveLength(1);
+    await act(async () => new Promise<void>((r) => setTimeout(r, 5)));
+    moves(150);
+    await act(async () => void fireEvent.click(option(/Yes to two/), { detail: 1 }));
+    expect(d.asked.filter((r) => r === "answer")).toHaveLength(2);
   });
 
   it("underlines only what the option pointed at would change", async () => {
@@ -319,7 +342,6 @@ describe("a question the person caused", () => {
       return { ...moved, lab: structuredClone(d.lab) };
     });
   };
-  const heading = () => panel().querySelector(".lm-dc-q__ask")!.textContent;
 
   it("stands there at once, and the one it took the place of comes after it", async () => {
     await open({ ...first, clashes: [] });

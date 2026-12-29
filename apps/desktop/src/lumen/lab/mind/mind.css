@@ -703,13 +703,16 @@
   flex: none;
   color: inherit;
 }
-/* where all of it has one line */
-@media (width >= 1180px) {
-  [data-lumen] .lm-lab-foot[data-plain] {
-    flex-wrap: nowrap;
-  }
-  [data-lumen] .lm-lab-foot[data-plain] > :is(.lm-lab-foot__mind, .lm-lab-foot__pill) {
-    flex: none;
+[data-lumen] .lm-lab-foot[data-plain] > .lm-lab-foot__pill {
+  margin-inline-start: auto;
+}
+[data-lumen] .lm-lab-under:has(> .lm-lab-foot[data-plain]) {
+  container-type: inline-size;
+}
+/* where it takes two lines, what waits and her question have the first, and the map's words the second */
+@container (width < 1300px) {
+  [data-lumen] .lm-lab-foot[data-plain] > .lm-lab-foot__mind {
+    order: 1;
   }
 }
 [data-lumen] .lm-lab-foot[data-plain] .lm-lab-switch {
@@ -737,7 +740,7 @@
 /* what she says about the whole of it stands beside the zoom, in the row nothing is brought under */
 [data-lumen] .lm-mind-said {
   /* as wide as the row leaves beside the zoom: few lines lie over less of the map */
-  max-inline-size: min(62em, calc(100% - 330px));
+  max-inline-size: min(62em, calc(100% - var(--lm-mind-taken) - 330px));
   margin-inline: 0 auto;
   min-block-size: 34px;
   gap: 0 14px;

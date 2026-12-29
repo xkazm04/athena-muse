@@ -435,8 +435,8 @@ export function MindMap(props: MindMapProps) {
     let was = 0;
     const say = () => {
       const h = el.offsetHeight;
-      // a list came under the buttons, or the window grew lower: they are in sight again
-      if (was && Math.abs(was - h) >= 1) map.next({ keep: read, to: read, fly: stays(read) });
+      // a list came under the buttons, or the window grew lower: they are in sight again; the way to another one goes on
+      if (was && Math.abs(was - h) >= 1 && !map.bound()) map.next({ keep: read, to: read, fly: stays(read) });
       was = h;
       setNote((n) => (n?.key === key && Math.abs(n.h - h) < 1 ? n : { key, h }));
     };
@@ -787,7 +787,7 @@ export function MindMap(props: MindMapProps) {
     if (anew || to !== had.now) setWalk({ ...had, now: to });
     if (anew) leaves(WALK);
     if (!still) goTo(to.points[0]!);
-  }, [which, nth, stops, walk, lab, ready, endOf, goTo]);
+  }, [which, nth, stops, walk, lab, ready, endOf, goTo, leaves]);
   useEffect(() => {
     if (!ended) return;
     // no longer true once another step was made

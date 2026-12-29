@@ -1,7 +1,7 @@
 // What lies over the map in its own size: how much of it is unfolded, how near one is, the row of steps, and the small map
 // that says where one is. Words with a line under the one that is worn; no boxes.
 
-import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import type { CanvasApi } from "../../canvas/Canvas";
 import { boundsOf, type Placed } from "./arrange";
@@ -118,7 +118,7 @@ export function Said({ insets, words, nth, acts, after, idle, onGo, onHold }: Sa
     </button>
   );
   return (
-    <div className="lm-mind-words lm-mind-bar lm-mind-said" data-panel="" data-idle={idle ? "" : undefined} style={{ insetBlockStart: EDGE, left: insets.left + EDGE, right: insets.right + EDGE }} onPointerEnter={() => onHold(true)} onPointerLeave={() => onHold(false)} onFocus={() => onHold(true)} onBlur={(e) => e.currentTarget.contains(e.relatedTarget) || onHold(false)}>
+    <div className="lm-mind-words lm-mind-bar lm-mind-said" data-panel="" data-idle={idle ? "" : undefined} style={{ insetBlockStart: EDGE, left: insets.left + EDGE, right: insets.right + EDGE, "--lm-mind-taken": `${insets.left + insets.right + 2 * EDGE}px` } as CSSProperties} onPointerEnter={() => onHold(true)} onPointerLeave={() => onHold(false)} onFocus={() => onHold(true)} onBlur={(e) => e.currentTarget.contains(e.relatedTarget) || onHold(false)}>
       <div ref={place} className="lm-mind-news" hidden={words.length > 0 && !after} />
       <span role="status">
         {words.map((w, i) =>

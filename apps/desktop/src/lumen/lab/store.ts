@@ -53,6 +53,8 @@ interface LabState {
   behind: readonly string[];
   /** When the question on show last changed without a click in the panel, in ms. */
   came: number;
+  /** When another question came to stand there, however it came, in ms. */
+  since: number;
   move: Move | null;
   /** Why the last move was not taken. */
   refused: string;
@@ -82,7 +84,7 @@ export const panels = new Map<string, boolean>();
 /** The questions whose pictures have stood large once by themselves. */
 export const looked = new Set<string>();
 
-const NONE: LabState = { id: null, lab: null, problem: "", ask: null, swapped: false, behind: [], came: 0, aside: {}, move: null, refused: "", told: null, found: null, saying: null, offered: null, own: null, unsaid: null, resting: false, entered: 0, older: null };
+const NONE: LabState = { id: null, lab: null, problem: "", ask: null, swapped: false, behind: [], came: 0, since: 0, aside: {}, move: null, refused: "", told: null, found: null, saying: null, offered: null, own: null, unsaid: null, resting: false, entered: 0, older: null };
 
 export const useLab = create<LabState>()(() => ({ ...NONE }));
 
@@ -132,6 +134,7 @@ function drawn(s: LabState, lab: Lab, at: number, on: boolean, made?: Told): Par
     behind: [...(stays ? [s.ask!] : []), ...waits.filter((id) => id !== next)],
     swapped: !on && (s.swapped || (s.ask !== null && !stays)),
     came: on || s.ask === null ? s.came : Date.now(),
+    since: s.ask === null || next === s.ask ? s.since : Date.now(),
   };
 }
 
