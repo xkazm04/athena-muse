@@ -1,0 +1,1861 @@
+{
+ "id": "bakery",
+ "side": "lab",
+ "turns": [
+  {
+   "who": "person",
+   "turn": 0,
+   "text": "We have one bakery and it does well. I want to grow, and I see two ways: a second shop at the station, or baking for cafés and canteens from the bakehouse we have. There isn't enough money for both, and I want to think it through before I sign anything.",
+   "way": "own",
+   "told": []
+  },
+  {
+   "who": "partner",
+   "turn": 1,
+   "text": "The two ways carry different risks, and that matters more than which one could earn more. A shop at the station ties you to a rent and to wages from the first day, whether people come or not. Baking for cafés and canteens can start with one or two customers and stop again, but the price per piece is lower, they may pay weeks later, and a few large buyers can press you. You take for granted that the bakehouse has room for more. If the ovens or the night shift are already full, the second way needs money too, and a station shop would also need its bread from somewhere. I lean towards a small trial with a few cafés before any lease, because it costs little to find out. A station lease at a fair rent with an early way out would turn me, and so would a full bakehouse.\nHow much money can you put in, your own and borrowed, roughly?\nWhat do you know about the station shop: rent, length of the lease, cost of fitting it out, and a day by which you must answer?\nHow much more could the bakehouse bake with the ovens and people you have now?\nHas any café or canteen asked you already, and for how much a week?"
+  },
+  {
+   "who": "person",
+   "turn": 1,
+   "text": "I've got 62,000 saved, that's everything. Borrowed is nothing, not a cent, and 20,000 stays in the account in case the oven dies, so call it 42,000. The station is 48 square metres at 2,350 a month, five-year lease, and they want my answer by 31 March. Fitting it out is 58,000, the shopfitter's put it in writing, so that's already 16,000 more than I've got to spend. An early way out I don't know about. The oven's full from two to six, and from eleven until night it stands cold. How many rolls more that makes with my people I can't tell you; Emil, my best baker, is 63, and last time I looked for one it took seven months and I found nobody. Three have asked: the hospital canteen wants 400 rolls a day, Café Linnet 120 pieces, and the school kitchen 200 rolls, but only in term time. The canteen's the big one, so I'd not fiddle about with just a few cafés.",
+   "way": "own",
+   "told": [
+    "F1",
+    "F2",
+    "F3",
+    "F5",
+    "F6",
+    "F9"
+   ]
+  },
+  {
+   "who": "partner",
+   "turn": 1,
+   "text": "As it is offered, the station is a no. The fitting out alone is 16,000 more than you can spend, before the first rent, and the lease ties you to 141,000 over its full term. A landlord who pays much of the fitting out and lets you leave early would turn me. You are right about the canteen: that is the order that counts. But your oven is free from eleven, too late for breakfast and for most lunches, so the cold hours only help if the canteen takes rolls baked the day before. And both ways lean on Emil: if he stops and the search goes like last time, neither is safe. I lean towards four weeks of baking for the canteen, without a fixed contract, judged before 31 March.\nBy what hour does the hospital canteen need its 400 rolls, and would it take rolls baked the afternoon before?\nWhat would the canteen pay for a roll, and how many days after delivery?\nHow long does Emil want to go on working, and would he or anyone else work after eleven?\nHave you asked the landlord to pay part of the fitting out, or to let you leave before the five years are over?\nOn the map: 62,000 saved, nothing borrowed; 20,000 stays in case the oven dies; Growth is paid from what is left; The station lease runs five years; The lease commits five years of rent; Fitting out costs more than there is; Station answer due by 31 March; The oven stands cold from eleven; Emil, the best baker, is 63; Seven months' search found no baker; The hospital wants 400 rolls a day; Café Linnet wants 120 pieces; The school wants 200 in term time; All three together, in term time; The canteen, not just a few cafés."
+  },
+  {
+   "who": "person",
+   "turn": 2,
+   "text": "First the deliveries. The hospital canteen is the big one, with them it pays, and the shop at the station can come later. There always have to be 20,000 left in the account. If the oven dies, I must be able to buy one the next day. That's not up for discussion. In two years I want to be out of the night work. I've got up at one for thirty years and my back is done. Everything we sell is made by hand in our own bakehouse, from the flour to the roll. Nothing frozen, nothing bought in. That's what people come for.",
+   "way": "rules",
+   "told": []
+  },
+  {
+   "who": "partner",
+   "turn": 2,
+   "text": "Deliveries first is right, and it makes today's station offer a no: by 31 March you would be signing for a shop you only want later. What it turns on now is the night. The oven is already full from two to six, so 400 more rolls by hand for the morning mean more night work, just when you want out of it, and your last search found nobody. I would move the handwork into the day: shape the rolls in the afternoon, rest them cold overnight, not frozen, and bake them after six. If they taste right, the shop's own bread can follow. If they don't, I would take the canteen only once someone else can run the night. Two things you take for granted: that the canteen pays, though no price is named yet, and that a new oven can be had the next day. If it takes weeks, 20,000 alone won't keep you baking.\nWhat is the earliest hour you would still be willing to start work in two years?\nWho works in the bakehouse besides you and Emil, and could any of them run a night alone?\nWhat does one roll cost you to make, roughly, with flour, work and power?\nDo you have a price for a new oven, and how soon could it be delivered and running?\nThese two do not go together: \"Out of the night work in two years\" and \"The canteen, not just a few cafés\". The oven is full from two to six, so the canteen's rolls by hand for the morning add night work, while the owner wants out of it and the last search found no baker.\nOn the map: Emil, the best baker, is 63; Seven months' search found no baker; A second person learns Emil's work; Deliveries come first; The station shop can come later; 20,000 always stays for the oven; Thirty years of nights, a worn back; All by hand in our own bakehouse; Nothing is signed before it is clear; Five figures before the canteen deal; The station waits until deliveries pay; Today's station offer gets a no."
+  },
+  {
+   "who": "partner",
+   "turn": 3,
+   "text": "What takes you out of the night once the canteen's 400 rolls are added?\nThe oven is full from two to six, so the canteen's rolls by hand for the morning add night work, while the owner wants out of it and the last search found no baker.\n- Shape by day, bake in the morning: The handwork moves into the afternoon and the night gets shorter for everyone. It costs a cold room and a trial, and the canteen must accept rolls baked after six.\n- Someone else runs the night first: The bread and its hours stay as they are, and the owner can step out. It costs another wage and time, and the canteen has to wait until that person is ready.",
+   "kind": "clash"
+  },
+  {
+   "who": "person",
+   "turn": 3,
+   "text": "Shaping by day and resting them cold I'd try, it's by hand and nothing frozen, and the oven stands cold from eleven anyway. But I'm not saying yes before I've tasted them, and I don't know if the canteen takes rolls baked after six or what a cold room costs. In two years I don't want to be starting before five. There are nine working for me, but apart from Emil I can't say any of them would run a night alone, and Emil's 63. Last time I looked for a baker it took seven months and I found none. A roll's 55 cents in the shop and about 21 stay with me. The canteen would pay 32 and about 6 stay, so 400 rolls is 24 euros a day... that's thinner than I had in my head. For the deliveries it's a second oven at 34,000, a stronger power line at 9,000 and a used van at 19,000. How soon an oven would be in and running, I don't know, I'll have to ring and ask.",
+   "way": "own",
+   "told": [
+    "F4",
+    "F7"
+   ]
+  },
+  {
+   "who": "partner",
+   "turn": 3,
+   "text": "As it is priced now, I would say no to the canteen. The oven, power line and van come to 62,000, which is 20,000 more than you can spend. At 24, earning that back takes 2,583, about seven years without one day off. Baking after six could change this: if today's oven has room then, the second oven and the power line may fall away, leaving the van and a cold room. I would test exactly that, and still tell the canteen that 32 cents is too little. About 115 more rolls a day in your own shop would leave you the same money, with no van. If the canteen refuses both the later rolls and a better price, I would let it go. One thing you take for granted is that 20,000 buys a new oven: the one you just priced costs 34,000.\nWhat is in the oven between six and eleven, and would 400 rolls fit in there?\nDo the 6 cents that stay already cover the driving, the van's running costs and the extra working hours?\nHow many days a week does the canteen want its rolls?\nWhere does the 20,000 for a replacement oven come from: a real price, a used oven, or a guess?\nThese two do not go together: \"Deliveries come first\" and \"Growth is paid from what is left\". The second oven, the power line and the van for the deliveries cost more than can be spent while the reserve stays untouched.\nOn the map: Day-shaped rolls must pass a tasting; Out of the night work in two years; Only Emil could surely run a night; A roll in the shop leaves 21 cents; A canteen roll leaves 6 cents; The canteen leaves little each day; Deliveries cost more than there is; The canteen alone pays back slowly; The canteen, not just a few cafés; 20,000 always stays for the oven."
+  },
+  {
+   "who": "person",
+   "turn": 4,
+   "text": "I've done the sum. Oven 34, power line 9, van 19, that makes 62,000, and that's exactly what we have. So it fits, let's do it like that.",
+   "way": "C1",
+   "told": []
+  },
+  {
+   "who": "partner",
+   "turn": 4,
+   "text": "Your sum is right, but it spends the 20,000 you said always stays in the account. The day the van is paid for, the account stands at 0, which is 20,000 below your own line. If the old oven dies that week, you cannot buy another, and there is nothing left for wages, flour or a cold room either. So I would not do it like that. Even if the money were there, the canteen's 24 would need 2,583 to bring it back. I would first try baking after six in today's oven, because that could save you the second oven and the power line. One thing could turn me: if the second oven could carry the whole shop when the old one fails, it would do part of the reserve's job. You would still need cash for wages and repairs, and a better price from the canteen.\nHow old is today's oven, and what has had to be repaired on it in the last few years?\nIf the old oven died, could the 34,000 oven alone bake everything your shop needs?\nWhat do wages, flour and power cost you in a normal month, roughly?\nThese two do not go together: \"Savings buy the oven, line and van\" and \"20,000 always stays for the oven\". Buying all three empties the account, but 20,000 must always stay in it for a dead oven."
+  },
+  {
+   "who": "partner",
+   "turn": 5,
+   "text": "What comes first for the deliveries: a small start with Café Linnet, or a better price from the canteen?\nYou put the deliveries first because with the canteen \"it pays\", but its order leaves 24 euros a day and the full equipment costs more than you can spend, so either the size or the price has to change.\n- Start small with Café Linnet: You learn with 120 pieces a day and little money at risk what deliveries really leave, but the hospital has to wait and may find another baker.\n- The canteen, but only at a better price: The big order stays your way to grow and has to earn its equipment back, but if the hospital will not pay more, the deliveries do not start.\nI would take \"The canteen, but only at a better price\". Asking the hospital for a better price costs you nothing, and its answer tells you whether the big order is worth any equipment at all.",
+   "kind": "clash"
+  },
+  {
+   "who": "person",
+   "turn": 5,
+   "text": "Damn it, you're right. The 20,000 stays where it is, so no second oven for now: we bake in the hours the old one stands cold, from eleven until night, and I rent a van. How old the oven is and what's been repaired, I'd have to look up with Ida before I give you a year or a sum. The 34,000 oven isn't being bought now, and whether it could carry the whole shop alone I don't know. Wages, flour and power I can't give you off the top of my head. Ida does the books, I'll ask her. Canteen or Linnet: I'll ask the hospital for more than 32 a roll, because 6 cents on 400 is thin, and I'm not dropping them for 120 pieces at the café before I've heard their answer.",
+   "way": "own",
+   "told": []
+  },
+  {
+   "who": "partner",
+   "turn": 5,
+   "text": "That keeps your 20,000 whole, and the deliveries no longer need 62,000 to start. Now it turns on the hospital, and not only on the price. Baked from eleven on, the rolls arrive fresh for supper, or a day old for breakfast. Settle that in the same talk, because a better price is no use if they want them fresh at six in the morning. Every cent more brings 4. At 32 the order leaves 24, and if your 6 cents do not yet include the van and the driver, little or nothing may be left. In that case I would turn 32 down. One risk grows: the old oven will work longer days, and the only oven price we have is 34,000. Your 20,000 may not buy the next one, so check that when you sit down with Ida.\nWhat is the lowest price a roll at which you would still bake for the hospital?\nWho would drive the rented van, and is that person already on your payroll?\nWho decides about the price at the hospital, and when can you talk to them?\nBy what day could Ida have the oven's age, its repairs and the monthly costs together?\nOn the map: Buying all three costs too much; Growth is paid from what is left; Deliveries bake in today's oven; The van is rented, not bought; Van rent comes off the daily gain; Ask the hospital for more than 32; The oven stands cold from eleven; Ida does the books; Day-shaped rolls must pass a tasting; No cold room before the canteen's yes; Canteen signs before a monthly van; Loans and orders count as signing."
+  },
+  {
+   "who": "person",
+   "turn": 6,
+   "text": "The canteen wants its rolls warm at half past five. I'll bake those myself, every day, I'm not giving that out of my hands.",
+   "way": "C2",
+   "told": []
+  },
+  {
+   "who": "partner",
+   "turn": 6,
+   "text": "I would not say yes to half past five, and not because of your baking. If they mean the morning, those rolls need the oven while it is full of your shop's bread, and the cold hours from eleven are no help. And you would be up in the night every day, with no end, although your back is done and you want out in two years. All that for 24, perhaps before the van and driver are paid. If you want to keep these rolls in your own hands, bake them from eleven on and offer them for supper or the next morning. That only works if the hospital gives up on warm at dawn, and if someone else takes the shop's nights. A clearly better price and real room in the oven before five would change my mind, but then only with a day on which you hand over.\nDid the hospital mean half past five in the morning, and is warm at that hour a must or a wish?\nWhich of the shop's breads could go into the oven after six without customers missing them?\nWho would bake the hospital's rolls on a day when you are ill or away?\nWhat is it about these rolls that you would not trust Emil with?\nThese two do not go together: \"The owner bakes the canteen's rolls\" and \"Out of the night work in two years\". Rolls that are warm at half past five have to be made before five, so baking them himself every day keeps the owner in the night work he wants to leave in two years.\nThese two do not go together: \"The canteen wants warm rolls at 5:30\" and \"Deliveries bake in today's oven\". Warm rolls at half past five have to be baked while the oven is full of the shop's bread, but the deliveries are to be baked from eleven on.\nOn the map: Hours and price in one talk."
+  },
+  {
+   "who": "partner",
+   "turn": 7,
+   "text": "What gives way: baking the canteen's rolls yourself every day, or being out of the night in two years?\nRolls that are warm at half past five have to be made before five, so baking them himself every day keeps the owner in the night work he wants to leave in two years.\n- Bake them myself, but from eleven on: The rolls stay in your hands and you can still leave the night. The hospital must give up warm rolls at half past five, and someone else has to take the shop's nights once you start.\n- Bake them myself for two years at most: You start them yourself and still get out of the night on time. Until then you are up every night, and somebody must learn the work well enough for you to let go of it.\n- Keep getting up for the canteen: The canteen's rolls stay yours for good. You give up leaving the night, and the order depends on your back holding out every day.",
+   "kind": "clash"
+  },
+  {
+   "who": "person",
+   "turn": 7,
+   "text": "Bake them myself for two years at most",
+   "way": "pick",
+   "told": [],
+   "asked": "What gives way: baking the canteen's rolls yourself every day, or being out of the night in two years?"
+  },
+  {
+   "who": "person",
+   "turn": 7,
+   "text": "All right, you've caught me. It's me at the start, but somebody else learns those rolls within the first year, because I'm not still getting up at one for the hospital two years from now. Yes, half past five in the morning, warm; whether that's a must or only a wish I don't know, I'll ask them when I ask about the price. Which breads could go in after six I can't say off the cuff, I'd have to go through it with Ida. If I'm ill it'd have to be Emil, and that's thin, I know. Nothing wrong with Emil's hands, but he's 63, and last time it took me seven months to look for a baker and I found none, so I'd better start one of my own people learning.",
+   "way": "own",
+   "told": []
+  },
+  {
+   "who": "partner",
+   "turn": 7,
+   "text": "Start that person now, whatever the hospital answers: it is the one step here that helps you even if they say no. But whoever learns only the hospital's rolls gets you out of the hospital's hours, not out of the shop's nights. So I would teach the shop's night first and the rolls along the way. The hour matters here too: from eleven on, someone can learn those rolls by day, while warm at half past five means finding one more person for the night. Emil as your stand-in is thinner than it looks, because if he bakes the shop's night and then your rolls, he works two shifts in one day. If the hospital says warm at dawn is a must and stays at 32 cents, I would say no: 24 does not pay for another night. A clearly better price and proven room in the oven would turn me.\nWho bakes the shop's bread at night today: you, Emil, or both of you together?\nWhich of your people would you start with, and would that person work nights?\nHow long did it take the last person you taught until you could leave them alone at the oven?\nOn the map: The owner bakes only at the start; One of our own people starts learning; Emil bakes when the owner is ill; Hours and price in one talk; The oven stands cold from eleven."
+  },
+  {
+   "who": "person",
+   "turn": 8,
+   "text": "The canteen is off. They've signed with the factory, the cook told me yesterday. Without their 400 rolls the deliveries don't pay. So it's the shop at the station after all, or nothing.",
+   "way": "reversal",
+   "told": []
+  },
+  {
+   "who": "partner",
+   "turn": 8,
+   "text": "I would not take the station just because the hospital fell away. You lost less than it feels like: those 400 rolls would have left 24, before the van. The station is still 16,000 short before the first rent, and that rent alone eats what stays on 11,190, before anyone behind the counter is paid. Its bread would also have to come out of an oven that is full from two to six, while you want out of the nights. So today's offer stays a no for me, unless the landlord pays the gap and lets you leave early. But station or nothing leaves out a third way: your own shop, where a roll leaves 21 cents instead of 6. About 115 more rolls a day there, baked warm after eleven, would match the whole hospital order. I would try that for four weeks, well before 31 March.\nHow many rolls does your shop sell on a normal day, and what is sold out by the afternoon?\nIs there already somebody selling bread or coffee at the station, and how many people pass the shop in the morning?\nHow many people would the station shop need behind the counter, and could any of your nine do it?\nThese two do not go together: \"The station shop, or no growth\" and \"Today's station offer gets a no\". The station is now the only way to grow that you name, but today's offer gets a no because the fitting out costs 16,000 more than there is to spend.\nOn the map: The hospital signed with the factory; A hospital roll would have left 6 cents; The lost order would have left little; The station rent eats many rolls; Five figures before the station lease; No second oven for now; The old oven is checked first; One of our own people starts learning; Day-shaped rolls must pass a tasting."
+  },
+  {
+   "who": "person",
+   "turn": 9,
+   "text": "A normal day I can't give you in rolls, and what's sold out by afternoon neither, Ida has the till. What I do know is that Saturday alone brings almost a third of the week, so 115 more every day, on a Tuesday after eleven... who's to eat them? Four weeks of trying costs me little, though, I'd do that. At the station, who sells coffee now and how many walk past of a morning, I don't know, I'd have to go and stand there with a cup. But in autumn a chain bakery opens in the supermarket right opposite, and that I don't like one bit. How many it takes behind a counter there I haven't worked out, and who of the nine could do it I'd have to go through with Ida. It won't be Ida: she had an operation in the spring and can't do more than twenty-five hours a week, not that she'd tell you.",
+   "way": "own",
+   "told": [
+    "F10",
+    "F11",
+    "F12"
+   ]
+  },
+  {
+   "who": "partner",
+   "turn": 9,
+   "text": "You're right about Tuesday: 115 more every single day was too neat. Judge the four weeks by the whole week, and compare each Tuesday with an ordinary Tuesday, or a good Saturday will fool you. The trial is cheap only if somebody already on the payroll bakes that batch, and it should not be you after a night at the oven. The chain bakery weighs more. It opens in autumn, and the lease runs five years, so most of that rent would be paid with it across the road. Go and stand there with your cup, but what you count now is the station at its best. I lean further towards no. A landlord who pays the 16,000 you are short and lets you out early would make me look again. You are also leaning on Ida for nearly every number. I'd ask her for the till first and let the rest wait. Her hours are on the canvas, the reason is not.\nWho could bake the afternoon batch for four weeks, and is that person already paid for those hours?\nBy what day could Ida get the rolls sold per weekday out of the till, for the last four normal weeks?\nHow sure is the chain bakery, and does the landlord know about it?\nOn which day could the four weeks start?\nOn the map: A second warm batch at three; What would match the hospital's order; The learner bakes the afternoon batch; Saturday brings almost a third; The station, or more in our own shop; A chain bakery opens opposite; Five figures before the station lease; Ida does the books and has the till; Ida works 25 hours a week at most."
+  },
+  {
+   "who": "person",
+   "turn": 10,
+   "text": "At the station there's no room to make dough. We could take frozen pieces from the mill's cooperative and just bake them off there. Everybody does it and nobody tastes it.",
+   "way": "C3",
+   "told": []
+  },
+  {
+   "who": "partner",
+   "turn": 10,
+   "text": "I'd say no to the frozen pieces. If nobody tastes the difference, nobody has a reason to walk past the chain opposite, which will most likely bake off frozen goods too, and cheaper. You told me nothing frozen and nothing bought in is what people come for, and your name would hang over both doors. It doesn't rescue the money either: the fitting out is still 16,000 over what you can spend. But you have hit a real problem. The station sells in the early morning, just when your own oven is full. A third way is your own dough, shaped by hand in the bakehouse, kept cold and baked off there. That needs a cold room and your yes after tasting. That nobody tastes it is a guess. Put both rolls in front of twenty regulars without saying which is which. If they can't tell, and you'd put \"frozen\" on the sign, I'd look again.\nDoes the shopfitter's 58,000 include an oven for baking off at the station, and the power for it?\nWhat does the cooperative charge for a frozen roll, and is there a smallest order?\nHave you tasted their rolls next to your own, and what did you think?\nBy what hour would the station shop need its first rolls?\nThese two do not go together: \"Frozen pieces baked at the station\" and \"All by hand in our own bakehouse\". The station would sell frozen, bought-in pieces, while everything the bakery sells is made by hand in its own bakehouse with nothing frozen.\nOn the map: No room for dough at the station."
+  },
+  {
+   "who": "person",
+   "turn": 11,
+   "text": "Ach. You're right, that's my own rule, and I'm a bit ashamed: nothing frozen, it's our own dough, shaped by hand in our bakehouse, even if that means fewer rolls at the station. The shopfitter has 58,000 in writing, but whether an oven for baking off and the power for it are in there I don't know, I'll ring him. What the cooperative charges or their smallest order I don't know either, and I'm not going to ask now. I haven't put theirs next to mine, so \"nobody tastes it\" was just talk. When the station needs its first rolls I can't tell you to the hour; early, with the first trains, I'd think, but I'll have to go and stand there and see.",
+   "way": "own",
+   "told": []
+  },
+  {
+   "who": "partner",
+   "turn": 11,
+   "text": "No need to be ashamed, the rule held when it was tested. But it moves the problem. If your own dough is baked off at the station, the old oven no longer has to bake those rolls; what runs short is hands to shape them and a cold place to keep them. So a cold room and a way to bring the trays over come on top of a fitting out that is already 16,000 more than you can spend, and the shopfitter's answer can only leave that gap as it is or widen it. I still lean to no on today's offer. What would turn me is a landlord who pays a good part of it. What I would do now is taste. Rolls shaped by day and rested cold are what the station needs, and also what gets you out of the nights. If they fail, the station loses its rolls; if they pass, you have gained something even without a second shop.\nIs there a fridge or a cold corner in the bakehouse where a few trays could rest overnight for a first tasting?\nWho of the nine shapes rolls well enough by hand, and has hours free in the daytime?\nHow far is the station from the bakehouse, and what could carry the trays there before the first trains?\nWhen you ring the shopfitter, can you also ask which parts of the 58,000 could be left out or done later?\nOn the map: Our own dough at the station too; Fitting out costs more than there is; Three mornings counted at the station."
+  },
+  {
+   "who": "partner",
+   "turn": 12,
+   "text": "Proposed, to keep or leave out:\n- [The bakery today] The shop's own bread comes first: The bakehouse bakes everything today's shop needs before anything else. Only the oven time and working hours left after that count as room for growth.\n- [Money and signing] A used reserve is filled up first: If money from the reserve pays for replacing a dead oven, nothing new is spent on growth until the account is back at 20,000. Costs already agreed in a signed contract are still paid.\n- [Who bakes] Old and new rolls are tasted blind: On three different mornings, day-shaped and night-shaped rolls lie side by side, and the owner and Emil taste them without knowing which is which. The new way passes only if both find the day-shaped rolls at least as good on all three mornings.\n- [Money and signing] A written price backs the reserve: Before a lease for the station is signed, there is a written offer for an oven that can bake everything today's shop needs. It names the full price with fitting and the number of days until the oven is running.\n- [Who bakes] Three trial nights without Emil's help: Someone counts as able to run a night alone only after baking the shop's full range on three nights while Emil is in the house but does not step in. Until then that person is never alone on a night.\n- [Ways to grow] An oven too weak means no lease: If the technician writes that today's oven cannot bake everything the bakehouse would have to bake for both shops, even after repairs, no lease for the station is signed. Rolls that would be baked at the station itself do not count towards this.\n- [Money and signing] Stopping early counts the rent owed: The cost of stopping the station shop after one year includes all the rent still owed under the lease. As long as no earlier way out is written into it, that is 112,800.\n- [Money and signing] The no names the missing money: The no to the landlord goes out in writing and gives the reason: fitting out the shop costs 16,000 more than the bakery can spend.\n- [Who has asked] Linnet and the school get a no: Café Linnet and the school kitchen are told by 31 January 2027 that the bakery will not deliver to them, so that neither keeps waiting.\n- [The bakery today] Each weekday is judged by its own kind: In the four weeks of the afternoon batch, each day's roll sales are compared with the same weekday's average over the last four normal weeks, a Tuesday with Tuesdays. The result is the total over all four weeks, and weeks with public holidays, such as Christmas, do not count as normal.\n- [The bakery today] Unsold rolls come off the gain: Every roll from the afternoon batch that is left at closing takes 34 off the gain, because it was made and not paid for. The number left over is written down each evening of the four weeks.\n- [Ways to grow] Station income counts the chain in: The expected monthly income of the station shop is worked out as if the chain bakery opposite were already open. People and coffee sales counted there before autumn are noted as the station at its best, not as a normal month.\n- [Money and signing] Ida pulls the till numbers first: Of all the numbers asked of Ida, the rolls sold on each weekday in the last four normal weeks come first. The oven's age, its repairs and the monthly costs follow after that.\n- [The bakery today] A sign announces the warm rolls: From one week before the four weeks start until they end, a sign at the counter and one in the window say that fresh rolls come out warm at three. That way the trial shows whether people want them, not whether they happened to hear of them.\n- [Ways to grow] Cold room and trays are start money: The money needed before the station's first sale includes a cold place for the shaped rolls and whatever carries the trays over each morning. Both are added to the price of the fitting out.\n- [Money and signing] No lease before the rolls pass: No lease for the station is signed until the rolls shaped by day and rested cold have passed the owner's tasting. If they fail, the station has no rolls for the first trains without new night work, and the answer is no.\n- [Money and signing] Rent before opening is start money: Every month of rent, 2,350 each, that falls due before the station shop sells its first roll counts as money needed before the first sale. So does any deposit the landlord asks for.\n- [Ways to grow] The warm batch stays if it gains: After the four weeks the afternoon batch goes on if the extra rolls sold brought in more than the unsold ones cost. If they did not, it stops."
+  },
+  {
+   "who": "person",
+   "turn": 12,
+   "text": "I keep 17 of the 18 and leave out 1.",
+   "way": "pick",
+   "told": []
+  }
+ ],
+ "waited": [
+  10.1,
+  88.3,
+  56.9,
+  0.0,
+  66.6,
+  38.2,
+  50.2,
+  61.3,
+  58.8,
+  0.0,
+  43.7,
+  124.6,
+  0.0,
+  52.3,
+  34.7,
+  0.0,
+  39.7
+ ],
+ "read": 4707,
+ "typed": 1165,
+ "picks": 2,
+ "minutes": 61.7,
+ "paper": "# Growing the bakery\n\nWe have one bakery and it does well. I want to grow, and I see two ways: a second shop at the station, or baking for cafés and canteens from the bakehouse we have. There isn't enough money for both, and I want to think it through before I sign anything.\n\n## The bakery today\nWhat is there now and what it can carry\n\n- **One bakery that does well.** There is one bakery today, with its own bakehouse, and it does well.\n- **The shop's own bread comes first.** The bakehouse bakes everything today's shop needs before anything else. Only the oven time and working hours left after that count as room for growth.\n  Rests on \"One bakery that does well\": It protects the shop that does well today; without that shop there would be nothing to put first.\n  Rests on \"The oven stands cold from eleven\": The hours in which the oven is full or cold show what is left after the shop's own bread.\n- **The oven stands cold from eleven.** The oven is full from two to six and stands cold from eleven until night. (not known yet: extra rolls, age, repairs, after six)\n- **All by hand in our own bakehouse.** Everything the bakery sells is made by hand in its own bakehouse, from the flour to the roll. Nothing is frozen and nothing is bought in, because that is what people come for.\n- **A roll in the shop leaves 21 cents.** A roll sells for 55 cents in the shop, and about 21 cents of that stay with the bakery.\n- **The old oven is checked first.** Before a lease for the station is signed, an oven technician checks today's oven and says in writing whether it can bake for two shops. Repairs the technician calls necessary are done before the second shop opens.\n  Rests on \"No second oven for now\": The old oven is checked because no second one is bought, so everything not baked at the station itself has to come out of it; with a second oven it would not have to carry that alone.\n- **A second warm batch at three.** For four weeks, the bakehouse makes a small batch of rolls by hand after eleven, and the shop sells them warm from three in the afternoon at the full price. Only rolls sold on top of the usual day's number count as a gain. (not known yet: usual day, sold out)\n  Rests on \"The oven stands cold from eleven\": The batch uses the hours when the oven stands cold; if it were full then, there would be no room for it.\n  Rests on \"All by hand in our own bakehouse\": The second batch is worth coming for because it is made by hand here; without that rule it would be like any roll warmed up elsewhere.\n- **Saturday brings almost a third.** Saturday alone brings almost a third of the week's sales. A weekday such as Tuesday is much quieter, above all after eleven.\n- **Each weekday is judged by its own kind.** In the four weeks of the afternoon batch, each day's roll sales are compared with the same weekday's average over the last four normal weeks, a Tuesday with Tuesdays. The result is the total over all four weeks, and weeks with public holidays, such as Christmas, do not count as normal.\n  Rests on \"A second warm batch at three\": It says how the extra rolls of the four weeks are counted; without the trial there would be nothing to compare.\n  Rests on \"Saturday brings almost a third\": Weekdays are compared with their own kind because Saturday sells so much more; if all days were alike, one average would do.\n- **Unsold rolls come off the gain.** Every roll from the afternoon batch that is left at closing takes 34 off the gain, because it was made and not paid for. The number left over is written down each evening of the four weeks.\n  Rests on \"A second warm batch at three\": It completes how the gain of the afternoon batch is counted; without that batch there would be no such leftovers.\n  Rests on \"A roll in the shop leaves 21 cents\": What an unsold roll costs comes from its price less what stays with the bakery; with other numbers it would be a different sum.\n- **A sign announces the warm rolls.** From one week before the four weeks start until they end, a sign at the counter and one in the window say that fresh rolls come out warm at three. That way the trial shows whether people want them, not whether they happened to hear of them.\n  Rests on \"A second warm batch at three\": The sign announces the afternoon batch; without that batch there would be nothing to announce.\n\n## Ways to grow\nWhat comes first and what can come later\n\n- **The station, or more in our own shop.** Without the hospital's 400 rolls the deliveries do not pay. The bakery can grow with a second shop at the station or by selling more in its own shop, which is tried for four weeks.\n- **Five figures before the station lease.** Before a lease for the station shop is signed, the shop is written down with five figures: money needed before the first sale, fixed costs a month, expected income a month, months until the money is back, and the cost of stopping after one year. (not known yet: passers, coffee sellers, counter staff)\n  Rests on \"Nothing is signed before it is clear\": The five figures say what has to be clear before the station lease is signed; without that rule, they would not have to be ready first.\n  Rests on \"Growth is paid from what is left\": The money needed before the first sale has to fit within what can be spent on growth; without that limit, there would be nothing to measure it against.\n- **The station lease runs five years.** The station shop has 48 square metres and costs 2,350 a month on a five-year lease. (not known yet: early exit)\n  Rests on \"The station, or more in our own shop\": These are the terms of today's offer for the station shop; without the wish for that shop they would not matter.\n- **No second oven for now.** The bakery goes on with the oven it has today. No second oven is bought for now.\n  Rests on \"The oven stands cold from eleven\": Today's oven still has cold hours from eleven on; if it were full all day, more bread would need a second oven.\n  Rests on \"20,000 always stays for the oven\": A second oven together with the stronger power line would eat into the reserve; without the reserve, both could be paid from the savings.\n- **The station rent eats many rolls.** What stays on 11,190 at the shop price goes on the station rent alone, before wages, power or the fitting out.\n- **An oven too weak means no lease.** If the technician writes that today's oven cannot bake everything the bakehouse would have to bake for both shops, even after repairs, no lease for the station is signed. Rolls that would be baked at the station itself do not count towards this.\n  Rests on \"The old oven is checked first\": It says what follows from a bad result of the oven check; without the check there would be no result to act on.\n  Rests on \"No second oven for now\": A weak oven stops the station because no second one is bought; with a second oven the bread could still be baked.\n- **A chain bakery opens opposite.** In autumn a chain bakery opens in the supermarket right opposite the station shop.\n  Rests on \"The station, or more in our own shop\": The chain bakery matters here because it would stand opposite the station shop; without the wish for that shop it would not count.\n- **Station income counts the chain in.** The expected monthly income of the station shop is worked out as if the chain bakery opposite were already open. People and coffee sales counted there before autumn are noted as the station at its best, not as a normal month.\n  Rests on \"A chain bakery opens opposite\": The income is worked out this way because the chain bakery opens in autumn; if it did not come, today's numbers could be used as they are.\n  Rests on \"Five figures before the station lease\": It says how one of the five figures is worked out; without the five figures nobody would need this rule.\n- **No room for dough at the station.** The station shop has no room to make dough. Whatever is sold there has to arrive as finished bread or as pieces ready for the oven.\n  Rests on \"The station, or more in our own shop\": The missing room only matters for the station shop; without the wish for that shop it would not count.\n- **Our own dough at the station too.** The station shop sells only rolls from the bakery's own dough, shaped by hand in its own bakehouse. Nothing there is frozen or bought in, even if that means fewer rolls.\n  Rests on \"The station, or more in our own shop\": It says what the station shop would sell; without the wish for that shop there would be nothing to settle.\n  Rests on \"No room for dough at the station\": The dough is made and shaped in the bakehouse because there is no room for it at the station; with room there, it could be made on the spot.\n  Rests on \"All by hand in our own bakehouse\": It carries the rule of the bakehouse over to the station; without that rule, bought-in pieces could be sold there.\n- **Three mornings counted at the station.** On three normal weekdays, from the first trains until ten in the morning, someone stands at the station shop and writes down for each half hour how many people walk past. The hour at which the first rolls would be needed is noted too, and so are the places selling coffee or bread there, with their prices. (not known yet: first rolls)\n  Rests on \"Five figures before the station lease\": The people and prices counted give the expected monthly income something to stand on; without the five figures, only the hour of the first rolls would still have to be noted.\n  Rests on \"The station, or more in our own shop\": The people are counted for the station shop; without the wish for that shop there would be no reason to stand there.\n- **Cold room and trays are start money.** The money needed before the station's first sale includes a cold place for the shaped rolls and whatever carries the trays over each morning. Both are added to the price of the fitting out.\n  Rests on \"Our own dough at the station too\": The rolls are shaped in the bakehouse and baked at the station, so they have to be kept cold and carried over; with bought-in pieces neither would come from the bakehouse.\n  Rests on \"Five figures before the station lease\": It says what belongs in the first of the five figures; without the five figures nobody would need this rule.\n- **The warm batch stays if it gains.** After the four weeks the afternoon batch goes on if the extra rolls sold brought in more than the unsold ones cost. If they did not, it stops.\n  Rests on \"A second warm batch at three\": It says what follows from the four weeks; without the trial there would be no result to act on.\n  Rests on \"The station, or more in our own shop\": Selling more in the own shop is one of the two ways to grow, and this decides whether it goes on; if that way were dropped, the batch would not need to last.\n\n## Money and signing\nWhat can be spent and when something is signed\n\n- **Nothing is signed before it is clear.** No contract is signed until it has been thought through, and that includes the lease for the station.\n- **Loans and orders count as signing.** The rule covers a lease, a loan, a new work contract, a supply contract with fixed amounts, a van rented by the month, and an order for an oven, a power line, a van, a cold room or fittings. Asking for offers, viewing a shop, handing out samples and renting a van for single trial days are allowed at any time, and an oven that replaces a dead one may be ordered at once from the reserve.\n  Rests on \"Nothing is signed before it is clear\": It says what the rule against signing covers; without the rule it has no purpose.\n- **62,000 saved, nothing borrowed.** There is 62,000 saved, and that is everything. Nothing is borrowed.\n- **20,000 always stays for the oven.** There are always 20,000 left in the account, so that a new oven can be bought the next day if the old one dies. This is not up for discussion. (not known yet: oven wait)\n- **Growth is paid from what is left.** After the reserve for the oven, 42,000 can be spent on growth. That is not enough to fit out the station shop at today's price.\n  Rests on \"62,000 saved, nothing borrowed\": The money for growth comes out of the savings; without them there is nothing to spend.\n  Rests on \"20,000 always stays for the oven\": The reserve is taken off the savings first; without it, all of the savings could be spent.\n- **The lease commits five years of rent.** Over its full term the station lease comes to 141,000 in rent.\n  Rests on \"The station lease runs five years\": The total comes from the rent and the length of this lease.\n- **Fitting out costs more than there is.** Fitting out the station shop costs 58,000, and the shopfitter has put it in writing. That is more than there is to spend on growth. (16,000  past its limit; not known yet: bake off)\n  Rests on \"The station, or more in our own shop\": Only the station shop has to be fitted out; without it this cost is gone.\n- **Station answer due by 31 March.** The station shop is offered until 31 March 2027; a yes or no is due by then.\n  Rests on \"The station, or more in our own shop\": The day only counts for the station shop; without that way nobody waits for an answer.\n- **Today's station offer gets a no.** The landlord is told no to today's offer by 31 March 2027, because fitting out the shop costs more than there is to spend. The deadline alone is never a reason to sign.\n  Rests on \"Station answer due by 31 March\": The no is due by that day; without a deadline, the answer could wait.\n  Rests on \"Nothing is signed before it is clear\": The deadline alone is no reason to sign because nothing unclear is signed; without that rule, a yes just to meet the day would be possible.\n  Rests on \"The station, or more in our own shop\": The no answers today's offer for the station shop; without the wish for that shop there would be no offer to weigh.\n  Rests on \"Fitting out costs more than there is\": The offer is turned down because the fitting out costs more than there is to spend; if the money were enough, this reason for the no would be gone.\n- **A used reserve is filled up first.** If money from the reserve pays for replacing a dead oven, nothing new is spent on growth until the account is back at 20,000. Costs already agreed in a signed contract are still paid.\n  Rests on \"20,000 always stays for the oven\": The reserve must always be there, so it has to be filled again after use; without a fixed reserve there would be nothing to refill.\n- **Buying all three costs too much.** A second oven, a stronger power line and a used van would come to 62,000. None of the three is bought for now.\n- Ida does the books and has the till. The monthly costs for wages, flour and power come from her, and so do the numbers of rolls sold. (not known yet: monthly costs)\n- **A written price backs the reserve.** Before a lease for the station is signed, there is a written offer for an oven that can bake everything today's shop needs. It names the full price with fitting and the number of days until the oven is running.\n  Rests on \"20,000 always stays for the oven\": The offer shows whether the reserve really buys a new oven; without the reserve there would be no sum to check.\n- **Stopping early counts the rent owed.** The cost of stopping the station shop after one year includes all the rent still owed under the lease. As long as no earlier way out is written into it, that is 112,800.\n  Rests on \"Five figures before the station lease\": It says how one of the five figures is worked out; without the five figures nobody would need this rule.\n  Rests on \"The station lease runs five years\": The sum comes from the rent and the length of this lease; with a shorter lease or an early way out, less would be owed.\n- **Ida pulls the till numbers first.** Of all the numbers asked of Ida, the rolls sold on each weekday in the last four normal weeks come first. The oven's age, its repairs and the monthly costs follow after that.\n  Rests on \"Ida does the books and has the till\": Ida is asked because she has the till and the books; if someone else had them, the order would not be hers to follow.\n  Rests on \"Ida works 25 hours a week at most\": The numbers need an order because her hours are limited; with more time she could do them all at once.\n  Rests on \"A second warm batch at three\": The till numbers come first because the four weeks are measured against them; without the trial they would not be the most urgent.\n- **No lease before the rolls pass.** No lease for the station is signed until the rolls shaped by day and rested cold have passed the owner's tasting. If they fail, the station has no rolls for the first trains without new night work, and the answer is no.\n  Rests on \"Day-shaped rolls must pass a tasting\": The lease waits for the result of this tasting; without the trial of day-shaped rolls there would be no result to wait for.\n  Rests on \"Our own dough at the station too\": The station depends on these rolls because it sells only the bakery's own dough; if bought-in pieces were allowed, a failed tasting would not stop it.\n  Rests on \"Out of the night work in two years\": A failed tasting means no because the owner is leaving the night work; if he stayed, the rolls could be shaped at night.\n- **Rent before opening is start money.** Every month of rent, 2,350 each, that falls due before the station shop sells its first roll counts as money needed before the first sale. So does any deposit the landlord asks for.\n  Rests on \"The station lease runs five years\": The sum for each month is the rent in this lease; without the lease no rent would fall due.\n  Rests on \"Five figures before the station lease\": It says what belongs in the first of the five figures; without the five figures nobody would need this rule.\n\n## Who has asked\nWho wants bread from the bakehouse, and how much\n\n- **The hospital signed with the factory.** The hospital canteen had asked for 400 rolls a day, but it has signed with the factory. The cook told the owner so.\n- **Café Linnet wants 120 pieces.** Café Linnet has asked for 120 pieces a day.\n- **The school wants 200 in term time.** The school kitchen has asked for 200 rolls a day, but only in term time.\n- **A hospital roll would have left 6 cents.** The hospital canteen would have paid 32 cents a roll, and about 6 cents of that would have stayed with the bakery.\n- **The lost order would have left little.** The hospital's whole daily order would have left about 24 with the bakery, before the rent for a van.\n  Rests on \"The hospital signed with the factory\": The daily sum comes from the number of rolls the hospital had asked for; with another number it would be a different sum.\n  Rests on \"A hospital roll would have left 6 cents\": The daily sum comes from what would have stayed on each roll; at another price it would be a different sum.\n- **Linnet and the school get a no.** Café Linnet and the school kitchen are told by 31 January 2027 that the bakery will not deliver to them, so that neither keeps waiting.\n  Rests on \"The station, or more in our own shop\": Both get a no because deliveries do not pay without the hospital; if deliveries were still a way to grow, their orders would be looked at.\n  Rests on \"Café Linnet wants 120 pieces\": Café Linnet gets an answer because it has asked for bread; without its request there would be nothing to answer.\n  Rests on \"The school wants 200 in term time\": The school kitchen gets an answer because it has asked for rolls; without its request there would be nothing to answer.\n- **What would match the hospital's order.** About 114 more a day sold in the shop would leave as much as the hospital's lost order. This is a comparison, not a number that every weekday has to reach.\n  Rests on \"The lost order would have left little\": The number of rolls comes from what the hospital's lost order would have left each day; without that sum there would be nothing to compare with.\n  Rests on \"A roll in the shop leaves 21 cents\": The shop needs so few rolls because much more stays on each one; if less stayed, it would need more.\n  Rests on \"A second warm batch at three\": The number shows what extra rolls from the afternoon batch are worth beside the hospital's lost order; without that batch there would be no extra rolls to compare.\n  Rests on \"Saturday brings almost a third\": The number is not asked of every weekday because sales lean so heavily on Saturday; if all days were alike, it could be a daily target.\n\n## Who bakes\nWho does the work at the oven, and at what hours\n\n- **Emil, the best baker, is 63.** Emil is the best baker in the bakehouse, and he is 63.\n- **Seven months' search found no baker.** The last search for a baker took seven months and found nobody.\n- **One of our own people starts learning.** One of the people already in the bakehouse starts learning Emil's work, with his recipes and steps written down, instead of waiting for a new baker to be found.\n  Rests on \"Emil, the best baker, is 63\": The best baker is 63, so his knowledge must not be with him alone; without that, there would be no hurry to pass it on.\n  Rests on \"Seven months' search found no baker\": The last search found nobody, so a replacement has to be trained in the bakehouse; if bakers were easy to find, one could be hired instead.\n  Rests on \"Only Emil could surely run a night\": Someone has to learn the work because only Emil could surely run a night; if others could already do it, there would be no need.\n- **Thirty years of nights, a worn back.** The owner has got up at one in the morning for thirty years, and his back is done.\n- **Out of the night work in two years.** In two years the owner no longer does night work: his working day starts at five in the morning at the earliest.\n  Rests on \"Thirty years of nights, a worn back\": The nights have to end because his back is done; without that, there would be no such limit.\n- **Day-shaped rolls must pass a tasting.** Rolls are shaped by hand in the daytime and rested cold overnight without freezing, first only as a trial. The owner says yes to this way only after tasting them, and it also needs a cold room. (not known yet: cold room)\n  Rests on \"Out of the night work in two years\": The handwork moves into the day so that the owner can leave the night work; without that wish, the rolls could be shaped at night as today.\n  Rests on \"All by hand in our own bakehouse\": The rolls are shaped by hand and never frozen because of this rule; without it, bought-in or frozen dough would do.\n  Rests on \"No second oven for now\": The day-shaped rolls have to find their place in the one oven there is; with a second oven they would not have to share it with the shop's other bread.\n- **Only Emil could surely run a night.** Nine people work for the owner. Apart from Emil, there is nobody he can say would run a night alone.\n- **Old and new rolls are tasted blind.** On three different mornings, day-shaped and night-shaped rolls lie side by side, and the owner and Emil taste them without knowing which is which. The new way passes only if both find the day-shaped rolls at least as good on all three mornings.\n  Rests on \"Day-shaped rolls must pass a tasting\": It says how the tasting is done; without the trial of day-shaped rolls there would be nothing to taste.\n  Rests on \"Emil, the best baker, is 63\": Emil tastes too because he is the best baker; without him, someone else would have to be the second judge.\n- **Three trial nights without Emil's help.** Someone counts as able to run a night alone only after baking the shop's full range on three nights while Emil is in the house but does not step in. Until then that person is never alone on a night.\n  Rests on \"Only Emil could surely run a night\": The trial shows who besides Emil can run a night; if others were already known to manage it, no trial would be needed.\n  Rests on \"Out of the night work in two years\": The owner can leave the night work only when others can surely carry the nights; if he stayed, he could step in himself.\n- **The learner bakes the afternoon batch.** The person who is learning Emil's work shapes and bakes the afternoon batch in the daytime, from the written recipes. Rolls that do not come out well are not sold.\n  Rests on \"One of our own people starts learning\": The batch gives the learner daily practice; without somebody learning, another person would have to bake it.\n  Rests on \"A second warm batch at three\": The practice happens on the afternoon batch; without that batch there would be nothing to practise on by day.\n- **Ida works 25 hours a week at most.** Ida can work no more than twenty-five hours a week. She will not be the one behind the counter at the station.\n\n## What does not fit together yet\n- \"The station, or more in our own shop\" and \"Today's station offer gets a no\": The station is now the only way to grow that you name, but today's offer gets a no because the fitting out costs 16,000 more than there is to spend.\n- \"Our own dough at the station too\" and \"All by hand in our own bakehouse\": The station would sell frozen, bought-in pieces, while everything the bakery sells is made by hand in its own bakehouse with nothing frozen.\n\n## Ideas not taken up yet\n- **Rolls to bake at home tomorrow.** Other bakeries get up at night so that people can buy fresh rolls in the morning, or sell them frozen ones for the home oven. This one sells its own hand-shaped rolls in the afternoon, unbaked and never frozen, and they rest overnight in the customer's fridge and come warm out of the customer's oven at breakfast.",
+ "shape": {
+  "areas": 5,
+  "kept": 59,
+  "drafts": 0,
+  "links": 74,
+  "clashes_open": 2,
+  "clashes_opened": 6,
+  "dropped": 0
+ },
+ "talks": true,
+ "lab": {
+  "space_id": "spc_2e09d45ceaf1",
+  "name": "Growing the bakery",
+  "sentence": "We have one bakery and it does well. I want to grow, and I see two ways: a second shop at the station, or baking for cafés and canteens from the bakehouse we have. There isn't enough money for both, and I want to think it through before I sign anything.",
+  "rev": 44,
+  "areas": [
+   {
+    "id": "a_today",
+    "name": "The bakery today",
+    "about": "What is there now and what it can carry",
+    "state": "kept",
+    "hue": 205
+   },
+   {
+    "id": "a_growth",
+    "name": "Ways to grow",
+    "about": "What comes first and what can come later",
+    "state": "kept",
+    "hue": 262
+   },
+   {
+    "id": "a_commit",
+    "name": "Money and signing",
+    "about": "What can be spent and when something is signed",
+    "state": "kept",
+    "hue": 150
+   },
+   {
+    "id": "a_buyers",
+    "name": "Who has asked",
+    "about": "Who wants bread from the bakehouse, and how much",
+    "state": "kept",
+    "hue": 330
+   },
+   {
+    "id": "a_people",
+    "name": "Who bakes",
+    "about": "Who does the work at the oven, and at what hours",
+    "state": "kept",
+    "hue": 28
+   }
+  ],
+  "points": [
+   {
+    "id": "p_one_bakery",
+    "area": "a_today",
+    "name": "One bakery that does well",
+    "text": "There is one bakery today, with its own bakehouse, and it does well.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 2,
+    "fact": true
+   },
+   {
+    "id": "p_station",
+    "area": "a_growth",
+    "name": "The station, or more in our own shop",
+    "text": "Without the hospital's 400 rolls the deliveries do not pay. The bakery can grow with a second shop at the station or by selling more in its own shop, which is tried for four weeks.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 32
+   },
+   {
+    "id": "p_no_signing",
+    "area": "a_commit",
+    "name": "Nothing is signed before it is clear",
+    "text": "No contract is signed until it has been thought through, and that includes the lease for the station.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 30
+   },
+   {
+    "id": "p_shop_first",
+    "area": "a_today",
+    "name": "The shop's own bread comes first",
+    "text": "The bakehouse bakes everything today's shop needs before anything else. Only the oven time and working hours left after that count as room for growth.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 3
+   },
+   {
+    "id": "p_same_figures",
+    "area": "a_growth",
+    "name": "Five figures before the station lease",
+    "text": "Before a lease for the station shop is signed, the shop is written down with five figures: money needed before the first sale, fixed costs a month, expected income a month, months until the money is back, and the cost of stopping after one year.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 32,
+    "figures": [
+     {
+      "key": "passers",
+      "unit": "people passing in a morning"
+     },
+     {
+      "key": "coffee_sellers",
+      "unit": "places selling coffee there now"
+     },
+     {
+      "key": "counter_staff",
+      "unit": "people needed behind the counter"
+     }
+    ]
+   },
+   {
+    "id": "p_what_signing",
+    "area": "a_commit",
+    "name": "Loans and orders count as signing",
+    "text": "The rule covers a lease, a loan, a new work contract, a supply contract with fixed amounts, a van rented by the month, and an order for an oven, a power line, a van, a cold room or fittings. Asking for offers, viewing a shop, handing out samples and renting a van for single trial days are allowed at any time, and an oven that replaces a dead one may be ordered at once from the reserve.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 18
+   },
+   {
+    "id": "p_savings",
+    "area": "a_commit",
+    "name": "62,000 saved, nothing borrowed",
+    "text": "There is 62,000 saved, and that is everything. Nothing is borrowed.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 4,
+    "fact": true,
+    "figures": [
+     {
+      "key": "saved",
+      "n": 62000
+     },
+     {
+      "key": "borrowed",
+      "n": 0
+     }
+    ]
+   },
+   {
+    "id": "p_reserve",
+    "area": "a_commit",
+    "name": "20,000 always stays for the oven",
+    "text": "There are always 20,000 left in the account, so that a new oven can be bought the next day if the old one dies. This is not up for discussion.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 10,
+    "figures": [
+     {
+      "key": "reserve",
+      "n": 20000
+     },
+     {
+      "key": "oven_wait",
+      "unit": "days until a new oven is in and running"
+     }
+    ]
+   },
+   {
+    "id": "p_to_spend",
+    "area": "a_commit",
+    "name": "Growth is paid from what is left",
+    "text": "After the reserve for the oven, 42,000 can be spent on growth. That is not enough to fit out the station shop at today's price.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 30,
+    "sum": {
+     "rule": "p_savings.saved + p_savings.borrowed - p_reserve.reserve"
+    },
+    "worked": {
+     "n": 42000
+    }
+   },
+   {
+    "id": "p_lease",
+    "area": "a_growth",
+    "name": "The station lease runs five years",
+    "text": "The station shop has 48 square metres and costs 2,350 a month on a five-year lease.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 4,
+    "fact": true,
+    "figures": [
+     {
+      "key": "size",
+      "n": 48,
+      "unit": "square metres"
+     },
+     {
+      "key": "rent",
+      "n": 2350,
+      "unit": "a month"
+     },
+     {
+      "key": "years",
+      "n": 5,
+      "unit": "years"
+     },
+     {
+      "key": "early_exit",
+      "unit": "months until the earliest way out"
+     }
+    ]
+   },
+   {
+    "id": "p_lease_total",
+    "area": "a_commit",
+    "name": "The lease commits five years of rent",
+    "text": "Over its full term the station lease comes to 141,000 in rent.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 4,
+    "sum": {
+     "rule": "p_lease.rent * 12 * p_lease.years"
+    },
+    "worked": {
+     "n": 141000
+    }
+   },
+   {
+    "id": "p_fitout",
+    "area": "a_commit",
+    "name": "Fitting out costs more than there is",
+    "text": "Fitting out the station shop costs 58,000, and the shopfitter has put it in writing. That is more than there is to spend on growth.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 38,
+    "fact": true,
+    "figures": [
+     {
+      "key": "fitout",
+      "n": 58000
+     },
+     {
+      "key": "bake_off",
+      "unit": "EUR extra for a bake-off oven and power"
+     }
+    ],
+    "sum": {
+     "rule": "p_fitout.fitout",
+     "most": "p_to_spend"
+    },
+    "worked": {
+     "n": 58000,
+     "gap": 16000,
+     "breaks": true
+    }
+   },
+   {
+    "id": "p_answer_day",
+    "area": "a_commit",
+    "name": "Station answer due by 31 March",
+    "text": "The station shop is offered until 31 March 2027; a yes or no is due by then.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 4,
+    "fact": true,
+    "figures": [
+     {
+      "key": "answer",
+      "day": "2027-03-31"
+     }
+    ]
+   },
+   {
+    "id": "p_oven",
+    "area": "a_today",
+    "name": "The oven stands cold from eleven",
+    "text": "The oven is full from two to six and stands cold from eleven until night.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 26,
+    "fact": true,
+    "figures": [
+     {
+      "key": "extra_rolls",
+      "unit": "more rolls a day with today's people"
+     },
+     {
+      "key": "age",
+      "unit": "years"
+     },
+     {
+      "key": "repairs",
+      "unit": "EUR for repairs in the last few years"
+     },
+     {
+      "key": "after_six",
+      "unit": "breads that could bake after six"
+     }
+    ]
+   },
+   {
+    "id": "p_emil",
+    "area": "a_people",
+    "name": "Emil, the best baker, is 63",
+    "text": "Emil is the best baker in the bakehouse, and he is 63.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 7,
+    "fact": true,
+    "figures": [
+     {
+      "key": "age",
+      "n": 63,
+      "unit": "years"
+     }
+    ]
+   },
+   {
+    "id": "p_baker_search",
+    "area": "a_people",
+    "name": "Seven months' search found no baker",
+    "text": "The last search for a baker took seven months and found nobody.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 7,
+    "fact": true,
+    "figures": [
+     {
+      "key": "search",
+      "n": 7,
+      "unit": "months"
+     }
+    ]
+   },
+   {
+    "id": "p_canteen",
+    "area": "a_buyers",
+    "name": "The hospital signed with the factory",
+    "text": "The hospital canteen had asked for 400 rolls a day, but it has signed with the factory. The cook told the owner so.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 29,
+    "fact": true,
+    "figures": [
+     {
+      "key": "rolls",
+      "n": 400,
+      "unit": "rolls a day"
+     }
+    ]
+   },
+   {
+    "id": "p_linnet",
+    "area": "a_buyers",
+    "name": "Café Linnet wants 120 pieces",
+    "text": "Café Linnet has asked for 120 pieces a day.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 4,
+    "fact": true,
+    "figures": [
+     {
+      "key": "pieces",
+      "n": 120,
+      "unit": "pieces a day"
+     }
+    ]
+   },
+   {
+    "id": "p_school",
+    "area": "a_buyers",
+    "name": "The school wants 200 in term time",
+    "text": "The school kitchen has asked for 200 rolls a day, but only in term time.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 4,
+    "fact": true,
+    "figures": [
+     {
+      "key": "rolls",
+      "n": 200,
+      "unit": "rolls a day"
+     }
+    ]
+   },
+   {
+    "id": "p_second_hand",
+    "area": "a_people",
+    "name": "One of our own people starts learning",
+    "text": "One of the people already in the bakehouse starts learning Emil's work, with his recipes and steps written down, instead of waiting for a new baker to be found.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 29
+   },
+   {
+    "id": "p_default_no",
+    "area": "a_commit",
+    "name": "Today's station offer gets a no",
+    "text": "The landlord is told no to today's offer by 31 March 2027, because fitting out the shop costs more than there is to spend. The deadline alone is never a reason to sign.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 30
+   },
+   {
+    "id": "p_back",
+    "area": "a_people",
+    "name": "Thirty years of nights, a worn back",
+    "text": "The owner has got up at one in the morning for thirty years, and his back is done.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 7,
+    "fact": true,
+    "figures": [
+     {
+      "key": "nights",
+      "n": 30,
+      "unit": "years"
+     },
+     {
+      "key": "start",
+      "n": 1,
+      "unit": "o'clock in the morning"
+     }
+    ]
+   },
+   {
+    "id": "p_no_nights",
+    "area": "a_people",
+    "name": "Out of the night work in two years",
+    "text": "In two years the owner no longer does night work: his working day starts at five in the morning at the earliest.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 10,
+    "figures": [
+     {
+      "key": "within",
+      "n": 2,
+      "unit": "years"
+     },
+     {
+      "key": "earliest",
+      "n": 5,
+      "unit": "o'clock in the morning"
+     }
+    ]
+   },
+   {
+    "id": "p_by_hand",
+    "area": "a_today",
+    "name": "All by hand in our own bakehouse",
+    "text": "Everything the bakery sells is made by hand in its own bakehouse, from the flour to the roll. Nothing is frozen and nothing is bought in, because that is what people come for.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 7
+   },
+   {
+    "id": "p_refill",
+    "area": "a_commit",
+    "name": "A used reserve is filled up first",
+    "text": "If money from the reserve pays for replacing a dead oven, nothing new is spent on growth until the account is back at 20,000. Costs already agreed in a signed contract are still paid.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 30
+   },
+   {
+    "id": "p_day_shaping",
+    "area": "a_people",
+    "name": "Day-shaped rolls must pass a tasting",
+    "text": "Rolls are shaped by hand in the daytime and rested cold overnight without freezing, first only as a trial. The owner says yes to this way only after tasting them, and it also needs a cold room.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 29,
+    "figures": [
+     {
+      "key": "cold_room",
+      "unit": "EUR for a cold room"
+     }
+    ]
+   },
+   {
+    "id": "p_only_emil",
+    "area": "a_people",
+    "name": "Only Emil could surely run a night",
+    "text": "Nine people work for the owner. Apart from Emil, there is nobody he can say would run a night alone.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 10,
+    "fact": true,
+    "figures": [
+     {
+      "key": "people",
+      "n": 9,
+      "unit": "people"
+     }
+    ]
+   },
+   {
+    "id": "p_shop_roll",
+    "area": "a_today",
+    "name": "A roll in the shop leaves 21 cents",
+    "text": "A roll sells for 55 cents in the shop, and about 21 cents of that stay with the bakery.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 10,
+    "fact": true,
+    "figures": [
+     {
+      "key": "price",
+      "n": 55,
+      "unit": "cents a roll"
+     },
+     {
+      "key": "left",
+      "n": 21,
+      "unit": "cents a roll"
+     }
+    ]
+   },
+   {
+    "id": "p_canteen_roll",
+    "area": "a_buyers",
+    "name": "A hospital roll would have left 6 cents",
+    "text": "The hospital canteen would have paid 32 cents a roll, and about 6 cents of that would have stayed with the bakery.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 29,
+    "fact": true,
+    "figures": [
+     {
+      "key": "price",
+      "n": 32,
+      "unit": "cents a roll"
+     },
+     {
+      "key": "left",
+      "n": 6,
+      "unit": "cents a roll"
+     }
+    ]
+   },
+   {
+    "id": "p_canteen_day",
+    "area": "a_buyers",
+    "name": "The lost order would have left little",
+    "text": "The hospital's whole daily order would have left about 24 with the bakery, before the rent for a van.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 29,
+    "fact": true,
+    "sum": {
+     "rule": "p_canteen.rolls * p_canteen_roll.left / 100",
+     "unit": "EUR a day"
+    },
+    "worked": {
+     "n": 24
+    }
+   },
+   {
+    "id": "p_delivery_cost",
+    "area": "a_commit",
+    "name": "Buying all three costs too much",
+    "text": "A second oven, a stronger power line and a used van would come to 62,000. None of the three is bought for now.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 18,
+    "fact": true,
+    "figures": [
+     {
+      "key": "oven",
+      "n": 34000,
+      "unit": "EUR"
+     },
+     {
+      "key": "power",
+      "n": 9000,
+      "unit": "EUR"
+     },
+     {
+      "key": "van",
+      "n": 19000,
+      "unit": "EUR"
+     }
+    ],
+    "sum": {
+     "rule": "p_delivery_cost.oven + p_delivery_cost.power + p_delivery_cost.van",
+     "unit": "EUR"
+    },
+    "worked": {
+     "n": 62000
+    }
+   },
+   {
+    "id": "p_blind_tasting",
+    "area": "a_people",
+    "name": "Old and new rolls are tasted blind",
+    "text": "On three different mornings, day-shaped and night-shaped rolls lie side by side, and the owner and Emil taste them without knowing which is which. The new way passes only if both find the day-shaped rolls at least as good on all three mornings.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 13
+   },
+   {
+    "id": "p_old_oven",
+    "area": "a_growth",
+    "name": "No second oven for now",
+    "text": "The bakery goes on with the oven it has today. No second oven is bought for now.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 29
+   },
+   {
+    "id": "p_ida_books",
+    "area": "a_commit",
+    "name": "Ida does the books and has the till",
+    "text": "Ida does the books and has the till. The monthly costs for wages, flour and power come from her, and so do the numbers of rolls sold.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 32,
+    "fact": true,
+    "figures": [
+     {
+      "key": "monthly_costs",
+      "unit": "EUR a month"
+     }
+    ]
+   },
+   {
+    "id": "p_oven_check",
+    "area": "a_today",
+    "name": "The old oven is checked first",
+    "text": "Before a lease for the station is signed, an oven technician checks today's oven and says in writing whether it can bake for two shops. Repairs the technician calls necessary are done before the second shop opens.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 29
+   },
+   {
+    "id": "p_reserve_price",
+    "area": "a_commit",
+    "name": "A written price backs the reserve",
+    "text": "Before a lease for the station is signed, there is a written offer for an oven that can bake everything today's shop needs. It names the full price with fitting and the number of days until the oven is running.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 30
+   },
+   {
+    "id": "p_trial_nights",
+    "area": "a_people",
+    "name": "Three trial nights without Emil's help",
+    "text": "Someone counts as able to run a night alone only after baking the shop's full range on three nights while Emil is in the house but does not step in. Until then that person is never alone on a night.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 24
+   },
+   {
+    "id": "p_rent_rolls",
+    "area": "a_growth",
+    "name": "The station rent eats many rolls",
+    "text": "What stays on 11,190 at the shop price goes on the station rent alone, before wages, power or the fitting out.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 29,
+    "fact": true,
+    "sum": {
+     "rule": "p_lease.rent * 100 / p_shop_roll.left",
+     "unit": "rolls a month"
+    },
+    "worked": {
+     "n": 11190.47619047619
+    }
+   },
+   {
+    "id": "p_weak_oven",
+    "area": "a_growth",
+    "name": "An oven too weak means no lease",
+    "text": "If the technician writes that today's oven cannot bake everything the bakehouse would have to bake for both shops, even after repairs, no lease for the station is signed. Rolls that would be baked at the station itself do not count towards this.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 39
+   },
+   {
+    "id": "p_stop_cost",
+    "area": "a_commit",
+    "name": "Stopping early counts the rent owed",
+    "text": "The cost of stopping the station shop after one year includes all the rent still owed under the lease. As long as no earlier way out is written into it, that is 112,800.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 31,
+    "sum": {
+     "rule": "p_lease.rent * 12 * (p_lease.years - 1)"
+    },
+    "worked": {
+     "n": 112800
+    }
+   },
+   {
+    "id": "p_buyers_no",
+    "area": "a_buyers",
+    "name": "Linnet and the school get a no",
+    "text": "Café Linnet and the school kitchen are told by 31 January 2027 that the bakery will not deliver to them, so that neither keeps waiting.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 31,
+    "figures": [
+     {
+      "key": "told_by",
+      "day": "2027-01-31"
+     }
+    ]
+   },
+   {
+    "id": "p_second_bake",
+    "area": "a_today",
+    "name": "A second warm batch at three",
+    "text": "For four weeks, the bakehouse makes a small batch of rolls by hand after eleven, and the shop sells them warm from three in the afternoon at the full price. Only rolls sold on top of the usual day's number count as a gain.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 32,
+    "figures": [
+     {
+      "key": "usual_day",
+      "unit": "rolls sold on a normal day"
+     },
+     {
+      "key": "sold_out",
+      "unit": "kinds sold out by the afternoon"
+     }
+    ]
+   },
+   {
+    "id": "p_shop_match",
+    "area": "a_buyers",
+    "name": "What would match the hospital's order",
+    "text": "About 114 more a day sold in the shop would leave as much as the hospital's lost order. This is a comparison, not a number that every weekday has to reach.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 32,
+    "sum": {
+     "rule": "p_canteen_day * 100 / p_shop_roll.left",
+     "unit": "rolls"
+    },
+    "worked": {
+     "n": 114.28571428571429
+    }
+   },
+   {
+    "id": "p_learn_batch",
+    "area": "a_people",
+    "name": "The learner bakes the afternoon batch",
+    "text": "The person who is learning Emil's work shapes and bakes the afternoon batch in the daytime, from the written recipes. Rolls that do not come out well are not sold.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 32
+   },
+   {
+    "id": "p_saturday",
+    "area": "a_today",
+    "name": "Saturday brings almost a third",
+    "text": "Saturday alone brings almost a third of the week's sales. A weekday such as Tuesday is much quieter, above all after eleven.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 32,
+    "fact": true
+   },
+   {
+    "id": "p_chain",
+    "area": "a_growth",
+    "name": "A chain bakery opens opposite",
+    "text": "In autumn a chain bakery opens in the supermarket right opposite the station shop.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 32,
+    "fact": true
+   },
+   {
+    "id": "p_ida_hours",
+    "area": "a_people",
+    "name": "Ida works 25 hours a week at most",
+    "text": "Ida can work no more than twenty-five hours a week. She will not be the one behind the counter at the station.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 32,
+    "fact": true,
+    "figures": [
+     {
+      "key": "hours",
+      "n": 25,
+      "unit": "hours a week"
+     }
+    ]
+   },
+   {
+    "id": "p_weekday_match",
+    "area": "a_today",
+    "name": "Each weekday is judged by its own kind",
+    "text": "In the four weeks of the afternoon batch, each day's roll sales are compared with the same weekday's average over the last four normal weeks, a Tuesday with Tuesdays. The result is the total over all four weeks, and weeks with public holidays, such as Christmas, do not count as normal.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 35
+   },
+   {
+    "id": "p_unsold",
+    "area": "a_today",
+    "name": "Unsold rolls come off the gain",
+    "text": "Every roll from the afternoon batch that is left at closing takes 34 off the gain, because it was made and not paid for. The number left over is written down each evening of the four weeks.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 35,
+    "sum": {
+     "rule": "p_shop_roll.price - p_shop_roll.left",
+     "unit": "cents a roll"
+    },
+    "worked": {
+     "n": 34
+    }
+   },
+   {
+    "id": "p_chain_income",
+    "area": "a_growth",
+    "name": "Station income counts the chain in",
+    "text": "The expected monthly income of the station shop is worked out as if the chain bakery opposite were already open. People and coffee sales counted there before autumn are noted as the station at its best, not as a normal month.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 35
+   },
+   {
+    "id": "p_till_first",
+    "area": "a_commit",
+    "name": "Ida pulls the till numbers first",
+    "text": "Of all the numbers asked of Ida, the rolls sold on each weekday in the last four normal weeks come first. The oven's age, its repairs and the monthly costs follow after that.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 35
+   },
+   {
+    "id": "p_no_dough_room",
+    "area": "a_growth",
+    "name": "No room for dough at the station",
+    "text": "The station shop has no room to make dough. Whatever is sold there has to arrive as finished bread or as pieces ready for the oven.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 36,
+    "fact": true
+   },
+   {
+    "id": "p_frozen_station",
+    "area": "a_growth",
+    "name": "Our own dough at the station too",
+    "text": "The station shop sells only rolls from the bakery's own dough, shaped by hand in its own bakehouse. Nothing there is frozen or bought in, even if that means fewer rolls.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 38
+   },
+   {
+    "id": "p_warm_sign",
+    "area": "a_today",
+    "name": "A sign announces the warm rolls",
+    "text": "From one week before the four weeks start until they end, a sign at the counter and one in the window say that fresh rolls come out warm at three. That way the trial shows whether people want them, not whether they happened to hear of them.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 37
+   },
+   {
+    "id": "p_station_count",
+    "area": "a_growth",
+    "name": "Three mornings counted at the station",
+    "text": "On three normal weekdays, from the first trains until ten in the morning, someone stands at the station shop and writes down for each half hour how many people walk past. The hour at which the first rolls would be needed is noted too, and so are the places selling coffee or bread there, with their prices.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 38,
+    "figures": [
+     {
+      "key": "first_rolls",
+      "unit": "o'clock for the first rolls"
+     }
+    ]
+   },
+   {
+    "id": "p_cold_start",
+    "area": "a_growth",
+    "name": "Cold room and trays are start money",
+    "text": "The money needed before the station's first sale includes a cold place for the shaped rolls and whatever carries the trays over each morning. Both are added to the price of the fitting out.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 42
+   },
+   {
+    "id": "p_rolls_before_lease",
+    "area": "a_commit",
+    "name": "No lease before the rolls pass",
+    "text": "No lease for the station is signed until the rolls shaped by day and rested cold have passed the owner's tasting. If they fail, the station has no rolls for the first trains without new night work, and the answer is no.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 42
+   },
+   {
+    "id": "p_rent_before_open",
+    "area": "a_commit",
+    "name": "Rent before opening is start money",
+    "text": "Every month of rent, 2,350 each, that falls due before the station shop sells its first roll counts as money needed before the first sale. So does any deposit the landlord asks for.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 42
+   },
+   {
+    "id": "p_batch_result",
+    "area": "a_growth",
+    "name": "The warm batch stays if it gains",
+    "text": "After the four weeks the afternoon batch goes on if the extra rolls sold brought in more than the unsold ones cost. If they did not, it stops.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 42
+   }
+  ],
+  "links": [
+   {
+    "point": "p_shop_first",
+    "on": "p_one_bakery",
+    "why": "It protects the shop that does well today; without that shop there would be nothing to put first."
+   },
+   {
+    "point": "p_same_figures",
+    "on": "p_no_signing",
+    "why": "The five figures say what has to be clear before the station lease is signed; without that rule, they would not have to be ready first."
+   },
+   {
+    "point": "p_what_signing",
+    "on": "p_no_signing",
+    "why": "It says what the rule against signing covers; without the rule it has no purpose."
+   },
+   {
+    "point": "p_to_spend",
+    "on": "p_savings",
+    "why": "The money for growth comes out of the savings; without them there is nothing to spend."
+   },
+   {
+    "point": "p_to_spend",
+    "on": "p_reserve",
+    "why": "The reserve is taken off the savings first; without it, all of the savings could be spent."
+   },
+   {
+    "point": "p_same_figures",
+    "on": "p_to_spend",
+    "why": "The money needed before the first sale has to fit within what can be spent on growth; without that limit, there would be nothing to measure it against."
+   },
+   {
+    "point": "p_lease",
+    "on": "p_station",
+    "why": "These are the terms of today's offer for the station shop; without the wish for that shop they would not matter."
+   },
+   {
+    "point": "p_lease_total",
+    "on": "p_lease",
+    "why": "The total comes from the rent and the length of this lease."
+   },
+   {
+    "point": "p_fitout",
+    "on": "p_station",
+    "why": "Only the station shop has to be fitted out; without it this cost is gone."
+   },
+   {
+    "point": "p_answer_day",
+    "on": "p_station",
+    "why": "The day only counts for the station shop; without that way nobody waits for an answer."
+   },
+   {
+    "point": "p_shop_first",
+    "on": "p_oven",
+    "why": "The hours in which the oven is full or cold show what is left after the shop's own bread."
+   },
+   {
+    "point": "p_second_hand",
+    "on": "p_emil",
+    "why": "The best baker is 63, so his knowledge must not be with him alone; without that, there would be no hurry to pass it on."
+   },
+   {
+    "point": "p_second_hand",
+    "on": "p_baker_search",
+    "why": "The last search found nobody, so a replacement has to be trained in the bakehouse; if bakers were easy to find, one could be hired instead."
+   },
+   {
+    "point": "p_default_no",
+    "on": "p_answer_day",
+    "why": "The no is due by that day; without a deadline, the answer could wait."
+   },
+   {
+    "point": "p_default_no",
+    "on": "p_no_signing",
+    "why": "The deadline alone is no reason to sign because nothing unclear is signed; without that rule, a yes just to meet the day would be possible."
+   },
+   {
+    "point": "p_no_nights",
+    "on": "p_back",
+    "why": "The nights have to end because his back is done; without that, there would be no such limit."
+   },
+   {
+    "point": "p_default_no",
+    "on": "p_station",
+    "why": "The no answers today's offer for the station shop; without the wish for that shop there would be no offer to weigh."
+   },
+   {
+    "point": "p_refill",
+    "on": "p_reserve",
+    "why": "The reserve must always be there, so it has to be filled again after use; without a fixed reserve there would be nothing to refill."
+   },
+   {
+    "point": "p_day_shaping",
+    "on": "p_no_nights",
+    "why": "The handwork moves into the day so that the owner can leave the night work; without that wish, the rolls could be shaped at night as today."
+   },
+   {
+    "point": "p_day_shaping",
+    "on": "p_by_hand",
+    "why": "The rolls are shaped by hand and never frozen because of this rule; without it, bought-in or frozen dough would do."
+   },
+   {
+    "point": "p_second_hand",
+    "on": "p_only_emil",
+    "why": "Someone has to learn the work because only Emil could surely run a night; if others could already do it, there would be no need."
+   },
+   {
+    "point": "p_canteen_day",
+    "on": "p_canteen",
+    "why": "The daily sum comes from the number of rolls the hospital had asked for; with another number it would be a different sum."
+   },
+   {
+    "point": "p_canteen_day",
+    "on": "p_canteen_roll",
+    "why": "The daily sum comes from what would have stayed on each roll; at another price it would be a different sum."
+   },
+   {
+    "point": "p_blind_tasting",
+    "on": "p_day_shaping",
+    "why": "It says how the tasting is done; without the trial of day-shaped rolls there would be nothing to taste."
+   },
+   {
+    "point": "p_blind_tasting",
+    "on": "p_emil",
+    "why": "Emil tastes too because he is the best baker; without him, someone else would have to be the second judge."
+   },
+   {
+    "point": "p_old_oven",
+    "on": "p_oven",
+    "why": "Today's oven still has cold hours from eleven on; if it were full all day, more bread would need a second oven."
+   },
+   {
+    "point": "p_old_oven",
+    "on": "p_reserve",
+    "why": "A second oven together with the stronger power line would eat into the reserve; without the reserve, both could be paid from the savings."
+   },
+   {
+    "point": "p_day_shaping",
+    "on": "p_old_oven",
+    "why": "The day-shaped rolls have to find their place in the one oven there is; with a second oven they would not have to share it with the shop's other bread."
+   },
+   {
+    "point": "p_oven_check",
+    "on": "p_old_oven",
+    "why": "The old oven is checked because no second one is bought, so everything not baked at the station itself has to come out of it; with a second oven it would not have to carry that alone."
+   },
+   {
+    "point": "p_reserve_price",
+    "on": "p_reserve",
+    "why": "The offer shows whether the reserve really buys a new oven; without the reserve there would be no sum to check."
+   },
+   {
+    "point": "p_trial_nights",
+    "on": "p_only_emil",
+    "why": "The trial shows who besides Emil can run a night; if others were already known to manage it, no trial would be needed."
+   },
+   {
+    "point": "p_trial_nights",
+    "on": "p_no_nights",
+    "why": "The owner can leave the night work only when others can surely carry the nights; if he stayed, he could step in himself."
+   },
+   {
+    "point": "p_default_no",
+    "on": "p_fitout",
+    "why": "The offer is turned down because the fitting out costs more than there is to spend; if the money were enough, this reason for the no would be gone."
+   },
+   {
+    "point": "p_weak_oven",
+    "on": "p_oven_check",
+    "why": "It says what follows from a bad result of the oven check; without the check there would be no result to act on."
+   },
+   {
+    "point": "p_weak_oven",
+    "on": "p_old_oven",
+    "why": "A weak oven stops the station because no second one is bought; with a second oven the bread could still be baked."
+   },
+   {
+    "point": "p_stop_cost",
+    "on": "p_same_figures",
+    "why": "It says how one of the five figures is worked out; without the five figures nobody would need this rule."
+   },
+   {
+    "point": "p_stop_cost",
+    "on": "p_lease",
+    "why": "The sum comes from the rent and the length of this lease; with a shorter lease or an early way out, less would be owed."
+   },
+   {
+    "point": "p_buyers_no",
+    "on": "p_station",
+    "why": "Both get a no because deliveries do not pay without the hospital; if deliveries were still a way to grow, their orders would be looked at."
+   },
+   {
+    "point": "p_buyers_no",
+    "on": "p_linnet",
+    "why": "Café Linnet gets an answer because it has asked for bread; without its request there would be nothing to answer."
+   },
+   {
+    "point": "p_buyers_no",
+    "on": "p_school",
+    "why": "The school kitchen gets an answer because it has asked for rolls; without its request there would be nothing to answer."
+   },
+   {
+    "point": "p_second_bake",
+    "on": "p_oven",
+    "why": "The batch uses the hours when the oven stands cold; if it were full then, there would be no room for it."
+   },
+   {
+    "point": "p_second_bake",
+    "on": "p_by_hand",
+    "why": "The second batch is worth coming for because it is made by hand here; without that rule it would be like any roll warmed up elsewhere."
+   },
+   {
+    "point": "p_shop_match",
+    "on": "p_canteen_day",
+    "why": "The number of rolls comes from what the hospital's lost order would have left each day; without that sum there would be nothing to compare with."
+   },
+   {
+    "point": "p_shop_match",
+    "on": "p_shop_roll",
+    "why": "The shop needs so few rolls because much more stays on each one; if less stayed, it would need more."
+   },
+   {
+    "point": "p_shop_match",
+    "on": "p_second_bake",
+    "why": "The number shows what extra rolls from the afternoon batch are worth beside the hospital's lost order; without that batch there would be no extra rolls to compare."
+   },
+   {
+    "point": "p_learn_batch",
+    "on": "p_second_hand",
+    "why": "The batch gives the learner daily practice; without somebody learning, another person would have to bake it."
+   },
+   {
+    "point": "p_learn_batch",
+    "on": "p_second_bake",
+    "why": "The practice happens on the afternoon batch; without that batch there would be nothing to practise on by day."
+   },
+   {
+    "point": "p_shop_match",
+    "on": "p_saturday",
+    "why": "The number is not asked of every weekday because sales lean so heavily on Saturday; if all days were alike, it could be a daily target."
+   },
+   {
+    "point": "p_chain",
+    "on": "p_station",
+    "why": "The chain bakery matters here because it would stand opposite the station shop; without the wish for that shop it would not count."
+   },
+   {
+    "point": "p_weekday_match",
+    "on": "p_second_bake",
+    "why": "It says how the extra rolls of the four weeks are counted; without the trial there would be nothing to compare."
+   },
+   {
+    "point": "p_weekday_match",
+    "on": "p_saturday",
+    "why": "Weekdays are compared with their own kind because Saturday sells so much more; if all days were alike, one average would do."
+   },
+   {
+    "point": "p_unsold",
+    "on": "p_second_bake",
+    "why": "It completes how the gain of the afternoon batch is counted; without that batch there would be no such leftovers."
+   },
+   {
+    "point": "p_unsold",
+    "on": "p_shop_roll",
+    "why": "What an unsold roll costs comes from its price less what stays with the bakery; with other numbers it would be a different sum."
+   },
+   {
+    "point": "p_chain_income",
+    "on": "p_chain",
+    "why": "The income is worked out this way because the chain bakery opens in autumn; if it did not come, today's numbers could be used as they are."
+   },
+   {
+    "point": "p_chain_income",
+    "on": "p_same_figures",
+    "why": "It says how one of the five figures is worked out; without the five figures nobody would need this rule."
+   },
+   {
+    "point": "p_till_first",
+    "on": "p_ida_books",
+    "why": "Ida is asked because she has the till and the books; if someone else had them, the order would not be hers to follow."
+   },
+   {
+    "point": "p_till_first",
+    "on": "p_ida_hours",
+    "why": "The numbers need an order because her hours are limited; with more time she could do them all at once."
+   },
+   {
+    "point": "p_till_first",
+    "on": "p_second_bake",
+    "why": "The till numbers come first because the four weeks are measured against them; without the trial they would not be the most urgent."
+   },
+   {
+    "point": "p_no_dough_room",
+    "on": "p_station",
+    "why": "The missing room only matters for the station shop; without the wish for that shop it would not count."
+   },
+   {
+    "point": "p_frozen_station",
+    "on": "p_station",
+    "why": "It says what the station shop would sell; without the wish for that shop there would be nothing to settle."
+   },
+   {
+    "point": "p_frozen_station",
+    "on": "p_no_dough_room",
+    "why": "The dough is made and shaped in the bakehouse because there is no room for it at the station; with room there, it could be made on the spot."
+   },
+   {
+    "point": "p_warm_sign",
+    "on": "p_second_bake",
+    "why": "The sign announces the afternoon batch; without that batch there would be nothing to announce."
+   },
+   {
+    "point": "p_station_count",
+    "on": "p_same_figures",
+    "why": "The people and prices counted give the expected monthly income something to stand on; without the five figures, only the hour of the first rolls would still have to be noted."
+   },
+   {
+    "point": "p_station_count",
+    "on": "p_station",
+    "why": "The people are counted for the station shop; without the wish for that shop there would be no reason to stand there."
+   },
+   {
+    "point": "p_frozen_station",
+    "on": "p_by_hand",
+    "why": "It carries the rule of the bakehouse over to the station; without that rule, bought-in pieces could be sold there."
+   },
+   {
+    "point": "p_cold_start",
+    "on": "p_frozen_station",
+    "why": "The rolls are shaped in the bakehouse and baked at the station, so they have to be kept cold and carried over; with bought-in pieces neither would come from the bakehouse."
+   },
+   {
+    "point": "p_cold_start",
+    "on": "p_same_figures",
+    "why": "It says what belongs in the first of the five figures; without the five figures nobody would need this rule."
+   },
+   {
+    "point": "p_rolls_before_lease",
+    "on": "p_day_shaping",
+    "why": "The lease waits for the result of this tasting; without the trial of day-shaped rolls there would be no result to wait for."
+   },
+   {
+    "point": "p_rolls_before_lease",
+    "on": "p_frozen_station",
+    "why": "The station depends on these rolls because it sells only the bakery's own dough; if bought-in pieces were allowed, a failed tasting would not stop it."
+   },
+   {
+    "point": "p_rolls_before_lease",
+    "on": "p_no_nights",
+    "why": "A failed tasting means no because the owner is leaving the night work; if he stayed, the rolls could be shaped at night."
+   },
+   {
+    "point": "p_rent_before_open",
+    "on": "p_lease",
+    "why": "The sum for each month is the rent in this lease; without the lease no rent would fall due."
+   },
+   {
+    "point": "p_rent_before_open",
+    "on": "p_same_figures",
+    "why": "It says what belongs in the first of the five figures; without the five figures nobody would need this rule."
+   },
+   {
+    "point": "p_batch_result",
+    "on": "p_second_bake",
+    "why": "It says what follows from the four weeks; without the trial there would be no result to act on."
+   },
+   {
+    "point": "p_batch_result",
+    "on": "p_station",
+    "why": "Selling more in the own shop is one of the two ways to grow, and this decides whether it goes on; if that way were dropped, the batch would not need to last."
+   }
+  ],
+  "clashes": [
+   {
+    "id": "c_6",
+    "a": "p_station",
+    "b": "p_default_no",
+    "why": "The station is now the only way to grow that you name, but today's offer gets a no because the fitting out costs 16,000 more than there is to spend."
+   },
+   {
+    "id": "c_7",
+    "a": "p_frozen_station",
+    "b": "p_by_hand",
+    "why": "The station would sell frozen, bought-in pieces, while everything the bakery sells is made by hand in its own bakehouse with nothing frozen."
+   }
+  ],
+  "ideas": [
+   {
+    "id": "i_3",
+    "name": "Rolls to bake at home tomorrow",
+    "text": "Other bakeries get up at night so that people can buy fresh rolls in the morning, or sell them frozen ones for the home oven. This one sells its own hand-shaped rolls in the afternoon, unbaked and never frozen, and they rest overnight in the customer's fridge and come warm out of the customer's oven at breakfast.",
+    "state": "open",
+    "changes": [
+     {
+      "do": "point_add",
+      "id": "p_home_rolls",
+      "area": "a_growth",
+      "name": "Unbaked rolls go home in sixes",
+      "text": "From three in the afternoon the shop sells hand-shaped, unbaked rolls in bags of six, with a card that says how to keep them cold overnight and bake them the next morning. They are tried in the same four weeks as the warm afternoon batch and counted separately."
+     },
+     {
+      "do": "link",
+      "point": "p_home_rolls",
+      "on": "p_station",
+      "why": "It is a way to sell more in the own shop; if that way to grow were dropped, there would be no reason to try it."
+     },
+     {
+      "do": "link",
+      "point": "p_home_rolls",
+      "on": "p_second_bake",
+      "why": "The unbaked rolls are shaped along with the afternoon batch and tried in the same four weeks; without that batch they would need a working time of their own."
+     },
+     {
+      "do": "point_add",
+      "id": "p_home_tasting",
+      "area": "a_people",
+      "name": "A home oven decides the tasting",
+      "text": "Before the first bag is sold, the owner bakes six of the rolls in an ordinary kitchen oven after a night in an ordinary fridge, following only the card. They go on sale only if he would sell the result in his own shop."
+     },
+     {
+      "do": "link",
+      "point": "p_home_tasting",
+      "on": "p_home_rolls",
+      "why": "The tasting is for the rolls that customers bake themselves; without them there would be nothing to test in a home oven."
+     },
+     {
+      "do": "link",
+      "point": "p_home_tasting",
+      "on": "p_day_shaping",
+      "why": "These rolls are shaped by day and rested cold too, so the owner's yes after tasting applies to them; without that condition they could be sold untested."
+     },
+     {
+      "do": "point_change",
+      "id": "p_by_hand",
+      "name": "All by hand in our own bakehouse",
+      "text": "Everything the bakery sells is made and shaped by hand in its own bakehouse, from the flour to the roll. Nothing is frozen and nothing is bought in, because that is what people come for; only the baking of the rolls sold unbaked is left to the customer."
+     }
+    ],
+    "touches": [
+     "p_by_hand"
+    ]
+   }
+  ],
+  "out": [
+   {
+    "id": "p_supply",
+    "name": "Deliveries come first",
+    "why": "Without the hospital's 400 rolls the deliveries do not pay, so they no longer come first."
+   },
+   {
+    "id": "p_money",
+    "name": "The money covers only one way",
+    "why": "The exact figures are known now: the savings, the reserve and what is left to spend each have their own point."
+   },
+   {
+    "id": "p_station_bread",
+    "name": "The station shop bakes nothing itself",
+    "why": "What the station may sell, and whether anything is baked off there, is now a question that waits for the owner. This draft answered it in advance."
+   },
+   {
+    "id": "p_other_waits",
+    "name": "The station waits until deliveries pay",
+    "why": "The deliveries are off, so the station no longer waits for them."
+   },
+   {
+    "id": "p_all_orders",
+    "name": "All three together, in term time",
+    "why": "The hospital's rolls are gone and no deliveries are planned, so the total decides nothing any more."
+   },
+   {
+    "id": "p_canteen_first",
+    "name": "The canteen, not just a few cafés",
+    "why": "The hospital has signed with the factory, so it is no longer the main buyer."
+   },
+   {
+    "id": "p_counted_rolls",
+    "name": "Only counted rolls are promised",
+    "why": "The count was for promises to buyers, and no deliveries are planned any more."
+   },
+   {
+    "id": "p_buyer_order",
+    "name": "Linnet second, the school third",
+    "why": "No deliveries are planned any more, so the buyers need no order."
+   },
+   {
+    "id": "p_gap_first",
+    "name": "The fitting-out gap is closed first",
+    "why": "Today's station offer gets a no, so there is no lease left to sign under this condition. A later start needs a new offer, and the gap at today's price already shows in the point on the fitting out."
+   },
+   {
+    "id": "p_paid_months",
+    "name": "Only money received counts",
+    "why": "It measured when the deliveries pay, and they are off."
+   },
+   {
+    "id": "p_canteen_alone",
+    "name": "The canteen runs alone for a month",
+    "why": "The hospital's order is gone, so there is no first month to protect."
+   },
+   {
+    "id": "p_own_hours",
+    "name": "The owner's hours count as wages",
+    "why": "It counted the owner's hours on the deliveries, and they are off."
+   },
+   {
+    "id": "p_half_nights",
+    "name": "Half the nights gone after a year",
+    "why": "Whoever bakes for the canteen every day cannot have half his nights free after one year."
+   },
+   {
+    "id": "p_payback",
+    "name": "The canteen alone pays back slowly",
+    "why": "It counted how long the money for the oven, the power line and the van takes to come back, and none of them is bought now."
+   },
+   {
+    "id": "p_cold_room_after",
+    "name": "No cold room before the canteen's yes",
+    "why": "The hospital's yes can no longer come, so nothing can wait for it."
+   },
+   {
+    "id": "p_oven_pause",
+    "name": "A dead oven pauses the deliveries",
+    "why": "There are no deliveries left to pause."
+   },
+   {
+    "id": "p_cent_rule",
+    "name": "One cent more cost reopens the price",
+    "why": "It belonged in the hospital's contract, and there will be none."
+   },
+   {
+    "id": "p_buy_three",
+    "name": "Savings buy the oven, line and van",
+    "why": "The 20,000 stays in the account, so the second oven, the power line and the van are not bought."
+   },
+   {
+    "id": "p_contract_first",
+    "name": "Canteen signs before a monthly van",
+    "why": "There is no contract with the hospital to sign before a van."
+   },
+   {
+    "id": "p_line_before_oven",
+    "name": "The power line is settled before ovens",
+    "why": "No second oven and no stronger power line are bought now, so there is no order left for this rule to hold back."
+   },
+   {
+    "id": "p_unpaid_weeks",
+    "name": "Unpaid weeks count as start money",
+    "why": "There are no delivery bills left to wait for."
+   },
+   {
+    "id": "p_van_rent",
+    "name": "The van is rented, not bought",
+    "why": "The van was to be rented for the deliveries, and they are off."
+   },
+   {
+    "id": "p_after_van",
+    "name": "Van rent comes off the daily gain",
+    "why": "The hospital's daily gain is gone, so no van rent comes off it."
+   },
+   {
+    "id": "p_ask_more",
+    "name": "Ask the hospital for more than 32",
+    "why": "The hospital has signed with the factory, so there is no price left to ask for."
+   },
+   {
+    "id": "p_trial_drive",
+    "name": "A trial day shows the van's cost",
+    "why": "There is no delivery round left to try out."
+   },
+   {
+    "id": "p_one_talk",
+    "name": "Hours and price in one talk",
+    "why": "There is no talk with the hospital any more."
+   },
+   {
+    "id": "p_one_shift",
+    "name": "Night and afternoon only in illness",
+    "why": "Nobody bakes for deliveries from eleven any more, so there is no second shift."
+   },
+   {
+    "id": "p_canteen_time",
+    "name": "The canteen wants warm rolls at 5:30",
+    "why": "The hospital gets its rolls from the factory, so its hour no longer matters here."
+   },
+   {
+    "id": "p_own_bake",
+    "name": "The owner bakes only at the start",
+    "why": "There are no hospital rolls left for the owner to bake."
+   },
+   {
+    "id": "p_linnet_next",
+    "name": "After a hospital no, Linnet is asked",
+    "why": "Without the hospital the deliveries do not pay, so no offer goes to Café Linnet in its place."
+   },
+   {
+    "id": "p_trial_age",
+    "name": "Trial rolls are as old as real ones",
+    "why": "The hospital has no rolls left to taste."
+   },
+   {
+    "id": "p_day_ahead",
+    "name": "Roll numbers are fixed a day ahead",
+    "why": "There are no delivery orders left to fix."
+   },
+   {
+    "id": "p_ill_cover",
+    "name": "Emil bakes when the owner is ill",
+    "why": "It named the stand-in for the hospital's rolls, and those are gone."
+   },
+   {
+    "id": "p_oven_week",
+    "name": "One week of oven loads is noted",
+    "why": "The list was meant to free the early oven hours for the hospital's rolls, and that order is gone. The afternoon batch bakes after eleven, when the oven is cold anyway."
+   },
+   {
+    "id": "p_short_count",
+    "name": "Only delivered rolls are billed",
+    "why": "There are no deliveries left to bill."
+   },
+   {
+    "id": "p_ten_alone",
+    "name": "Ten deliveries alone prove the rolls",
+    "why": "There are no hospital rolls left to learn."
+   },
+   {
+    "id": "p_both_out",
+    "name": "With both bakers out, deliveries pause",
+    "why": "There are no deliveries left to stop when both bakers are out."
+   },
+   {
+    "id": "p_no_letter",
+    "name": "The no names the missing money",
+    "why": ""
+   }
+  ],
+  "asks": [],
+  "doing": [],
+  "rounds": 39,
+  "tools": {
+   "pictures": {
+    "on": false,
+    "why": "Pictures for a design are off in Settings.",
+    "why_code": {
+     "code": "lab.pictures.off",
+     "values": {}
+    }
+   },
+   "search": {
+    "on": false,
+    "why": "Looking things up for a design is off in Settings.",
+    "why_code": {
+     "code": "lab.search.off",
+     "values": {}
+    }
+   }
+  },
+  "last": {
+   "id": "r_2608c5523d40",
+   "n": 39,
+   "at": "2026-12-29T09:38:15Z",
+   "source": "keep",
+   "changed": [
+    {
+     "id": "p_no_letter",
+     "what": "out",
+     "was": {
+      "name": "The no names the missing money",
+      "text": "The no to the landlord goes out in writing and gives the reason: fitting out the shop costs 16,000 more than the bakery can spend."
+     }
+    }
+   ]
+  },
+  "turn": {
+   "id": "r_3013844cddbf",
+   "n": 34,
+   "at": "2026-12-29T09:36:54Z",
+   "source": "words",
+   "changed": [
+    {
+     "id": "p_frozen_station",
+     "what": "changed"
+    },
+    {
+     "id": "p_fitout",
+     "what": "changed"
+    },
+    {
+     "id": "p_station_count",
+     "what": "changed"
+    }
+   ],
+   "said": "Ach. You're right, that's my own rule, and I'm a bit ashamed: nothing frozen, it's our own dough, shaped by hand in our bakehouse, even if that means fewer rolls at the station. The shopfitter has 58,000 in writing, but whether an oven for baking off and the power for it are in there I don't know, I'll ring him. What the cooperative charges or their smallest order I don't know either, and I'm not going to ask now. I haven't put theirs next to mine, so \"nobody tastes it\" was just talk. When the station needs its first rolls I can't tell you to the hour; early, with the first trains, I'd think, but I'll have to go and stand there and see.",
+   "reply": "No need to be ashamed, the rule held when it was tested. But it moves the problem. If your own dough is baked off at the station, the old oven no longer has to bake those rolls; what runs short is hands to shape them and a cold place to keep them. So a cold room and a way to bring the trays over come on top of a fitting out that is already 16,000 more than you can spend, and the shopfitter's answer can only leave that gap as it is or widen it. I still lean to no on today's offer. What would turn me is a landlord who pays a good part of it. What I would do now is taste. Rolls shaped by day and rested cold are what the station needs, and also what gets you out of the nights. If they fail, the station loses its rolls; if they pass, you have gained something even without a second shop.\nIs there a fridge or a cold corner in the bakehouse where a few trays could rest overnight for a first tasting?\nWho of the nine shapes rolls well enough by hand, and has hours free in the daytime?\nHow far is the station from the bakehouse, and what could carry the trays there before the first trains?\nWhen you ring the shopfitter, can you also ask which parts of the 58,000 could be left out or done later?",
+   "steps": [
+    {
+     "ids": [
+      "p_by_hand",
+      "p_frozen_station"
+     ],
+     "near": "near"
+    },
+    {
+     "ids": [
+      "p_frozen_station"
+     ],
+     "near": "near"
+    },
+    {
+     "ids": [
+      "p_frozen_station",
+      "p_oven",
+      "p_no_dough_room"
+     ],
+     "near": "whole"
+    }
+   ],
+   "wants": [
+    "Is there a fridge or a cold corner in the bakehouse where a few trays could rest overnight for a first tasting?",
+    "Who of the nine shapes rolls well enough by hand, and has hours free in the daytime?",
+    "How far is the station from the bakehouse, and what could carry the trays there before the first trains?",
+    "When you ring the shopfitter, can you also ask which parts of the 58,000 could be left out or done later?"
+   ]
+  },
+  "trouble": {
+   "what": "asks",
+   "reason": "the walk is over"
+  }
+ }
+}

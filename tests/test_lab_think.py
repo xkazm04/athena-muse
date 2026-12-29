@@ -858,7 +858,11 @@ def test_a_reason_she_says_nothing_of_is_asked_for_once_more_and_not_for_ever(
     think.after(daemon, space)
     assert "nothing is said of the reasons p_rolls>p_bread" in model.told("drafts")[1]
     think.after(daemon, space)
-    assert ["add nothing new" in t for t in model.told("drafts")] == [True, False, False]  # again, then drafts
+    assert ["add nothing new" in t for t in model.told("drafts")] == [
+        True,
+        False,
+        False,
+    ]  # again, then drafts
 
 
 def test_a_kept_point_that_only_served_what_they_took_out_goes_with_it(daemon: Daemon, model: Model) -> None:

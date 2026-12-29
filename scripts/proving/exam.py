@@ -349,7 +349,7 @@ def main(argv: list[str]) -> int:
         folder, args.engine = KEPT / args.kept, "claude_code"
         about = record.read(folder / "round.json")
         args.readers, args.written, args.model = about["readers"], about["written"], about["model"]
-        args.only = about["problems"]
+        args.only, args.chat_of = about["problems"], about.get("chat_of")
         calls = sides.Calls(folder, 0, replay=True)
         exam = Exam(folder, calls, args)
         print(table([exam.read(n, args.readers) for n in args.only], args.readers))

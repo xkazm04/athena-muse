@@ -1,6 +1,6 @@
 # 0190 - Athena thinks with the person in words, and the map is where it stands
 
-Status: accepted
+Status: accepted for the talk, not shipped: the check below says not yet
 Date: 2026-12-29
 
 ## Context
@@ -47,4 +47,7 @@ be general while the facts are missing. And a map of many true lines did not say
 - A turn is one longer call. The person waits for it, as in a chat; a pick is still made at once.
 - `Lab.turn` is the round with her last words. Windows that only know `reply` show the whole turn, since it ends with
   what she wants to know.
-- The numbers above are the ones to beat. If a walk of the same problems does not, the decision is open again.
+- The first check, on two of the four problems ([proving](../features/proving.md)): facts told 19 of 22 (7 before, the
+  chat 17), nothing left over, the expert's points ahead of the chat. But 116 minutes against 94, papers more than five
+  times as long, and no reader would rather have the lab's. One page at the end, fewer drafts, an answer that does not
+  wait for its changes, and clashes that close when they are settled are missing. It ships when a walk with them wins.

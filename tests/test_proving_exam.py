@@ -245,3 +245,6 @@ def test_the_kept_round_gives_its_table_again_without_a_model(
     for name in person.WORKED:
         assert f"| {name}, as it is |" in said
     assert "| - told in full | 4 | 9 | 3 | 8 | 4 | 9 | 5 | 10 | 16 | 36 |" in said
+    assert exam.main(["--kept", "talk"]) == 0  # its chat is the first round's
+    said = capsys.readouterr().out
+    assert "| - told in full | 9 | 8 | 10 | 9 | 19 | 17 |" in said and "written out [claude_code]" in said

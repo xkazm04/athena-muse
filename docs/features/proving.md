@@ -538,3 +538,31 @@ model. No reader has been checked against a person.
 - The person answers all that is asked in a turn. That favours whoever asks much at once.
 - The lab was read as text, never as the map a person sees.
 - The walks of clinic, train and school reached their limit of calls in the last turns and were gone on with.
+
+**The check after the lab learned to talk** ([ADR 0190](../adr/0190-the-lab-talks-and-the-map-is-where-it-stands.md)),
+same day, **simulated**: bakery and train again, the lab only, against the chat's papers of the first round
+(`--kept talk`). Marks as the first reader / the second gave them; in the first round a second read only the train.
+
+| Bakery and train together | Lab, first round | Lab that talks | Chat |
+| --- | --- | --- | --- |
+| Facts told, of 22 | 7 | 19 | 17 |
+| Minutes on the way, est. | 59 | 116 | 94 |
+| - of them waiting, seconds | 543 | 1,244 | 421 |
+| Words of the papers | 8,678 | 13,180 | 2,382 |
+| Contradictions noticed, of 6 | 6 | 5 / 5 | 5 / 5 |
+| Lines left over after the turn | 3 | 0 / 0 | 1 / 0 |
+| Pairs of lines that cannot both hold | 2 | 2 / 3 | 0 / 0 |
+| Assumptions named, of 10 | 2 | 4 / 4 | 5 / 4 |
+| The expert's points, of 20, partly = 0.5 | 9.5 | 9.5 / 10 | 6.5 / 6.5 |
+| A day, a sum with its limit, what would prove it wrong, of 6 | 3 | 5 / 4 | 6 / 6 |
+| Pairs: would rather have, of 4 readings | 0 of 2 | 0, chat 4 | |
+| Pairs with the lab's design written out by one more call | not read | 0, chat 3, and 1 tie | |
+
+- **Not better than the chat yet.** The talk itself is as good or better: more is told, and more of what an expert insists
+  on is there. What it hands over is worse: a map of many lines is no paper, and one call that writes it out does not
+  mend that.
+- The lab lost its lead in time. A turn takes 45 to 75 seconds, because the answer waits for all the changes.
+- What cannot both hold is mostly a clash that stays open although later words settled it.
+- An earlier walk the same day, before she went over the design in a call of its own, had 2 / 4 lines left over, the same
+  19 facts, and at the train one reader would rather have had the lab's paper. One walk each: such differences can be chance.
+- These two problems were read while the lab was mended. The four sealed ones were not walked.
