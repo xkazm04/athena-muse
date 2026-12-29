@@ -1,4 +1,5 @@
-// Which routines are held when a plan is nearly used up or a budget is spent, and which go on (ADR 0072, NEXT-sp).
+// Everything she does on her own, in all projects: when each runs next, and whether it is held while a plan is nearly
+// used up or a budget is spent (ADR 0072, NEXT-sp). Its project's page has the rest of it: pausing, running, its runs.
 
 import { useState } from "react";
 import * as api from "../../../lib/api";
@@ -6,6 +7,8 @@ import type { Routine } from "../../../lib/contract";
 import { useMain } from "../../../main/store";
 import { t } from "../../locale/t";
 import { useWrites } from "../../settings/reads";
+import { useNow } from "../project/Routines";
+import { nextLine } from "../project/routineWords";
 import { holdable } from "./model";
 import { useWatch } from "./store";
 import { Back } from "./Whole";
@@ -15,6 +18,7 @@ export function Waits() {
   const holding = useWatch((s) => s.usage)?.holding.length ?? 0;
   const spaces = useMain((s) => s.spaces);
   const writes = useWrites();
+  const now = useNow();
   // those that can wait first, as it was when it was opened: a row does not run away under the hand
   const [first] = useState(() => new Set(holdable(routines ?? []).filter((r) => r.can_wait).map((r) => r.id)));
   const list = holdable(routines ?? []).sort((a, b) => Number(first.has(b.id)) - Number(first.has(a.id)) || a.name.localeCompare(b.name));
@@ -37,7 +41,7 @@ export function Waits() {
           <li key={r.id} data-waits={r.can_wait ? "" : undefined}>
             <span>
               <b dir="auto">{r.name}</b>
-              <small dir="auto">{writes.refused[r.id] ?? spaces.find((s) => s.id === r.space_id)?.name ?? ""}</small>
+              <small dir="auto">{writes.refused[r.id] ?? <Where of={r} name={spaces.find((s) => s.id === r.space_id)?.name} now={now} />}</small>
             </span>
             <button type="button" role="switch" aria-checked={r.can_wait} aria-label={`${r.name}: ${t("monitoring.waits.can")}`} disabled={writes.busy === r.id} onClick={() => change(r)}>
               <i aria-hidden="true" />
@@ -47,5 +51,18 @@ export function Waits() {
         ))}
       </ul>
     </article>
+  );
+}
+
+function Where({ of, name, now }: { of: Routine; name?: string; now: Date }) {
+  if (!name) return <>{nextLine(of, now)}</>;
+  return (
+    <>
+      <button type="button" className="lm-monitoring__of" title={t("places.rt.open", { name })} onClick={() => useMain.getState().navigate({ view: "project", id: of.space_id })}>
+        <bdi>{name}</bdi>
+      </button>
+      {" · "}
+      {nextLine(of, now)}
+    </>
   );
 }

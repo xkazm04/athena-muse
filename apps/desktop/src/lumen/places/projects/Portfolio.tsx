@@ -1,6 +1,6 @@
-// What the versions of the page share (ADR NEXT-sp): its frame with her sentence, finding by typing and the way to
-// something new, a project's name and its road, how one is carried to another group, and the talk that opens over it.
-// How the projects stand on the page is each version's own.
+// The frame of the page of all projects (ADR NEXT-sp): her sentence, finding by typing and the way to something new, a
+// project's name and its road, how one is carried to another group, and the talk that opens over it. How the projects
+// stand on the page is the sky's (SkyPage.tsx).
 
 import { createContext, type CSSProperties, type MutableRefObject, type ReactNode, useCallback, useContext, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { create } from "zustand";
@@ -16,6 +16,7 @@ import { t, useLocale } from "../../locale/t";
 import { useAskHandler, useKeyHandler, usePrompts, useStageHead } from "../../shell/api";
 import { type HeadSpec, usePop, useSheet, writeAsk } from "../../shell/state";
 import type { Prompt } from "../../shell/types";
+import { ErasedLeft } from "../parts";
 import { askIn } from "./ask";
 import { putUnder, takeBack, useFixing } from "./fix";
 import { flyFrom, placesIn, type Places } from "./fly";
@@ -44,11 +45,9 @@ export interface Board {
   /** The one that is open, and how far down its road lies, in px; 0 while it is not laid out. */
   opened: string | null;
   line: number;
-  /** Goes to the nearest project in a direction; the version that shows them says how. */
+  /** Goes to the nearest project in a direction; the sky says how. */
   arrows: MutableRefObject<((way: Way) => void) | null>;
 }
-
-export type Version = "one" | "two";
 
 export function useWindow(): { w: number; h: number } {
   const read = () => ({ w: window.innerWidth, h: window.innerHeight });
@@ -64,19 +63,16 @@ export function useWindow(): { w: number; h: number } {
 const LETTER = /^[\p{L}\p{N}]$/u;
 
 export interface PortfolioProps {
-  version: Version;
   children: (board: Board) => ReactNode;
-  /** Something of the version's own under everything: her seat. */
-  ground?: (board: Board) => ReactNode;
+  /** What lies under everything: her seat, and the night. */
+  ground: (board: Board) => ReactNode;
   /** What Escape does while no talk is open. */
-  back?: () => void;
-  /** She stands on the page, so the corner that reads Home's day is not there. */
-  follows?: boolean;
-  /** Lengths of the version's own that its sheet needs on the whole page. */
-  lengths?: (board: Board) => CSSProperties;
+  back: () => void;
+  /** Lengths its sheet needs on the whole page. */
+  lengths: (board: Board) => CSSProperties;
 }
 
-export function Portfolio({ version, children, ground, back, follows, lengths }: PortfolioProps) {
+export function Portfolio({ children, ground, back, lengths }: PortfolioProps) {
   const spaces = useMain((s) => s.spaces);
   const load = useMain((s) => s.spacesLoad);
   const view = useHome((s) => s.view);
@@ -89,8 +85,9 @@ export function Portfolio({ version, children, ground, back, follows, lengths }:
   const [line, setLine] = useState(0);
   const page = useRef<HTMLDivElement>(null);
   const find = useRef<HTMLInputElement>(null);
-  useEffect(() => (follows ? followHome() : undefined), [follows]);
-  useStageHead(useMemo<HeadSpec>(() => ({ kicker: [t("brand.name"), t("pp.projects.title")], title: t("pp.projects.title") }), []));
+  // she stands on the page, so the corner that reads Home's day is not there
+  useEffect(() => followHome(), []);
+  useStageHead(useMemo<HeadSpec>(() => ({ kicker: [t("brand.name"), t("portfolio.title")], title: t("portfolio.title") }), []));
 
   const all = useMemo(() => spaces.map((s) => itemOf(s, now, view)), [spaces, now, view]);
   const findable = all.length > FIND_FROM;
@@ -107,7 +104,7 @@ export function Portfolio({ version, children, ground, back, follows, lengths }:
   const [returned, setReturned] = useState<{ id: string; from: Places } | null>(null);
   const close = () => {
     if (!opened) return;
-    setReturned({ id: opened.id, from: placesIn(page.current?.querySelector(".lm-pp-projects-talk")) });
+    setReturned({ id: opened.id, from: placesIn(page.current?.querySelector(".lm-portfolio-talk")) });
     setOpened(null);
   };
   // back in its place: what flew forward flies back, and the keyboard goes on there
@@ -143,7 +140,7 @@ export function Portfolio({ version, children, ground, back, follows, lengths }:
   steps.current = () => {
     if (item) close();
     else if (query) setQuery("");
-    else back?.();
+    else back();
   };
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
@@ -162,31 +159,34 @@ export function Portfolio({ version, children, ground, back, follows, lengths }:
       void askIn(here, words);
       return true;
     },
-    item ? t("pp.projects.box.one", { name: item.name }) : t("pp.projects.box"),
+    item ? t("portfolio.box.one", { name: item.name }) : t("portfolio.box"),
   );
   usePrompts(
-    useMemo<Prompt[]>(() => (here ? [] : [{ label: t("pp.projects.box.first") }, { label: t("pp.projects.box.stuck") }]), [here]),
+    useMemo<Prompt[]>(() => (here ? [] : [{ label: t("portfolio.box.first") }, { label: t("portfolio.box.stuck") }]), [here]),
   );
 
   const { carried, carry } = useCarry();
   return (
-    <div ref={page} className="lm-pp" data-lm-pp="projects" data-version={version} data-carries={carried ? "" : undefined} data-talks={item ? "" : undefined} style={lengths?.(board)}>
-      {ground?.(board)}
-      <h1 className="lm-pp-projects__name-of-page">{t("pp.projects.title")}</h1>
+    <div ref={page} className="lm-portfolio" data-carries={carried ? "" : undefined} data-talks={item ? "" : undefined} style={lengths(board)}>
+      {ground(board)}
+      <div className="lm-portfolio__left">
+        <ErasedLeft />
+      </div>
+      <h1 className="lm-portfolio__name-of-page">{t("portfolio.title")}</h1>
       {all.length ? (
         <Carry.Provider value={carry}>
-          <div className="lm-pp-projects__all">
-            <header className="lm-pp-projects__head">
+          <div className="lm-portfolio__all">
+            <header className="lm-portfolio__head">
               <Say board={board} found={shown?.length ?? null} onClear={() => setQuery("")} />
-              <div className="lm-pp-projects__tools">
+              <div className="lm-portfolio__tools">
                 {findable ? (
-                  <span className="lm-pp-projects__find">
+                  <span className="lm-portfolio__find">
                     <input
                       ref={find}
                       type="search"
                       value={query}
-                      placeholder={t("pp.projects.find")}
-                      aria-label={t("pp.projects.find")}
+                      placeholder={t("portfolio.find")}
+                      aria-label={t("portfolio.find")}
                       onChange={(e) => setQuery(e.target.value)}
                       onKeyDown={(e) => {
                         if (e.key === "Enter" && shown?.length) {
@@ -211,18 +211,18 @@ export function Portfolio({ version, children, ground, back, follows, lengths }:
       ) : (
         <Empty load={load} />
       )}
-      {item ? <Talk item={item} from={opened!.from} view={view} now={now} mirror={mirror} seated={version === "two"} onLine={setLine} onBack={close} onStep={order.length > 1 ? step : undefined} /> : null}
+      {item ? <Talk item={item} from={opened!.from} view={view} now={now} mirror={mirror} onLine={setLine} onBack={close} onStep={order.length > 1 ? step : undefined} /> : null}
       {carried ? (
-        <span className="lm-pp-projects__carried" style={{ left: carried.x, top: carried.y }} aria-hidden="true">
+        <span className="lm-portfolio__carried" style={{ left: carried.x, top: carried.y }} aria-hidden="true">
           <b>{carried.name}</b>
-          {carried.over !== null ? <small>{t("pp.projects.kind.drop", { kind: carried.over })}</small> : null}
+          {carried.over !== null ? <small>{t("portfolio.kind.drop", { kind: carried.over })}</small> : null}
         </span>
       ) : null}
     </div>
   );
 }
 
-/** What she says of the one thing a version of the page points at, in place of what she says of all of them: a kind or
+/** What she says of the one thing the hand is on, in place of what she says of all of them: a kind or
  *  a project by its name, something small behind it, and a row under it, of which `hers` is her own judgement. */
 export interface Told {
   name: string;
@@ -248,42 +248,42 @@ function Say({ board, found, onClear }: { board: Board; found: number | null; on
   const went = moved && board.all.find((i) => i.id === moved.id);
   const tells = told && !(problem && !board.opened) && !went ? told : null;
   return (
-    <div className="lm-pp-projects__say">
+    <div className="lm-portfolio__say">
       {tells ? (
         // who hears the page has all of this from the thing itself, which the keyboard is on
-        <p className="lm-pp-projects__sum" aria-hidden="true">
+        <p className="lm-portfolio__sum" aria-hidden="true">
           <bdi>{tells.name}</bdi> {tells.mark ? <small dir="auto">{tells.mark}</small> : null} {tells.count ? <small>{tells.count}</small> : null}
         </p>
       ) : (
-        <p className="lm-pp-projects__sum" role="status">
-          {found === null ? sumWord(board.sum) : found ? t("pp.projects.find.found", { n: found }) : t("pp.projects.find.none")}
+        <p className="lm-portfolio__sum" role="status">
+          {found === null ? sumWord(board.sum) : found ? t("portfolio.find.found", { n: found }) : t("portfolio.find.none")}
         </p>
       )}
       {tells ? (
-        <p className="lm-pp-projects__told" aria-hidden="true">
+        <p className="lm-portfolio__told" aria-hidden="true">
           <span data-yours={tells.yours ? "" : undefined}>{tells.note}</span>
           {tells.hers ? <q dir="auto">{tells.hers}</q> : null}
         </p>
       ) : problem && !board.opened ? (
-        <p className="lm-pp-projects__refused" role="alert">
+        <p className="lm-portfolio__refused" role="alert">
           {problem.text}
           {problem.why ? <small dir="auto"> {problem.why}</small> : null}
         </p>
       ) : went ? (
-        <p className="lm-pp-projects__moved" role="status">
-          {t("pp.projects.kind.moved", { name: went.name, kind: moved.to })}{" "}
+        <p className="lm-portfolio__moved" role="status">
+          {t("portfolio.kind.moved", { name: went.name, kind: moved.to })}{" "}
           <button type="button" onClick={() => void takeBack()}>
-            {t("pp.projects.kind.back")}
+            {t("portfolio.kind.back")}
           </button>
         </p>
       ) : found === 0 ? (
-        <p className="lm-pp-projects__moved">
+        <p className="lm-portfolio__moved">
           <button type="button" onClick={onClear}>
-            {t("pp.projects.find.clear")}
+            {t("portfolio.find.clear")}
           </button>
         </p>
       ) : of && first && found === null ? (
-        <button type="button" className="lm-pp-projects__first" onClick={() => board.open(of.id, document.querySelector(`[data-project="${CSS.escape(of.id)}"]`))}>
+        <button type="button" className="lm-portfolio__first" onClick={() => board.open(of.id, document.querySelector(`[data-project="${CSS.escape(of.id)}"]`))}>
           <span>{kindOf(first)}</span> <b dir="auto">{nameOf(first)}</b> <small>{of.name}</small>
         </button>
       ) : null}
@@ -293,8 +293,8 @@ function Say({ board, found, onClear }: { board: Board; found: number | null; on
 
 function Begin() {
   return (
-    <button type="button" className="lm-pp-projects__begin" onClick={() => useMain.getState().navigate({ view: "buildup", id: null })}>
-      {t("pp.projects.begin")}
+    <button type="button" className="lm-portfolio__begin" onClick={() => useMain.getState().navigate({ view: "buildup", id: null })}>
+      {t("portfolio.begin")}
     </button>
   );
 }
@@ -304,28 +304,28 @@ function Empty({ load }: { load: string }) {
   const again = useMain((s) => s.loadSpaces);
   if (load === "problem")
     return (
-      <div className="lm-pp-projects__empty" role="alert">
+      <div className="lm-portfolio__empty" role="alert">
         <Road steps={DREAM} />
-        <p>{t("pp.projects.problem")}</p>
-        <button type="button" className="lm-pp-projects__deed" onClick={() => void again()}>
-          {t("pp.projects.again")}
+        <p>{t("portfolio.problem")}</p>
+        <button type="button" className="lm-portfolio__deed" onClick={() => void again()}>
+          {t("portfolio.again")}
         </button>
       </div>
     );
   if (load !== "ready")
     return (
-      <div className="lm-pp-projects__empty" data-reads="" aria-busy="true">
+      <div className="lm-portfolio__empty" data-reads="" aria-busy="true">
         <Road steps={DREAM} />
-        <p role="status">{t("pp.projects.reading")}</p>
+        <p role="status">{t("portfolio.reading")}</p>
       </div>
     );
   return (
-    <div className="lm-pp-projects__empty">
+    <div className="lm-portfolio__empty">
       <Road steps={DREAM} />
-      <p>{t("pp.projects.none")}</p>
-      <small>{t("pp.projects.none.how")}</small>
-      <button type="button" className="lm-pp-projects__deed" data-yours="" onClick={() => useMain.getState().navigate({ view: "buildup", id: null })}>
-        {t("pp.projects.begin")}
+      <p>{t("portfolio.none")}</p>
+      <small>{t("portfolio.none.how")}</small>
+      <button type="button" className="lm-portfolio__deed" data-yours="" onClick={() => useMain.getState().navigate({ view: "buildup", id: null })}>
+        {t("portfolio.begin")}
       </button>
     </div>
   );
@@ -338,7 +338,7 @@ const DREAM: readonly ReadingStep[] = [{ text: "", state: "now" }, ...Array.from
 /** Its name, and what stands in brackets behind it, smaller: that stays when the name is cut. */
 export function Name({ item, flies }: { item: Pick<Item, "name" | "mark">; flies?: boolean }) {
   return (
-    <span className="lm-pp-projects__name" data-flies={flies ? "name" : undefined}>
+    <span className="lm-portfolio__name" data-flies={flies ? "name" : undefined}>
       <span dir="auto">{item.name}</span> {item.mark ? <small dir="auto">{item.mark}</small> : null}
     </span>
   );
@@ -347,7 +347,7 @@ export function Name({ item, flies }: { item: Pick<Item, "name" | "mark">; flies
 /** Its road as beads on a line: what is done is filled, now is a ring with a light in it, what is ahead is open. */
 export function Road({ steps, waits, flies }: { steps: readonly ReadingStep[]; waits?: boolean; flies?: boolean }) {
   return (
-    <span className="lm-pp-projects__road" data-waits={waits || undefined} data-flies={flies ? "road" : undefined} aria-hidden="true">
+    <span className="lm-portfolio__road" data-waits={waits || undefined} data-flies={flies ? "road" : undefined} aria-hidden="true">
       {steps.map((s, i) => (
         <i key={i} data-state={s.state} title={s.text || undefined} />
       ))}
@@ -356,7 +356,7 @@ export function Road({ steps, waits, flies }: { steps: readonly ReadingStep[]; w
 }
 
 /** All of it for who hears the page. */
-export const heardOf = (item: Item, how: string): string => t("pp.projects.open.one", { name: `${item.name} ${item.mark}`.trim(), how: [how, item.stand, roadWord(item)].filter(Boolean).join(" ") });
+export const heardOf = (item: Item, how: string): string => t("portfolio.open.one", { name: `${item.name} ${item.mark}`.trim(), how: [how, item.stand, roadWord(item)].filter(Boolean).join(" ") });
 
 // ---------- carrying one to another group ----------
 

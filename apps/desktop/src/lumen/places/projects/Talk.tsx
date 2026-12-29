@@ -35,15 +35,13 @@ interface TalkProps {
   view: HomeView | null;
   now: number;
   mirror: boolean;
-  /** She stands there herself, on the road. */
-  seated?: boolean;
   /** How far down the road lies, for who stands on it. */
   onLine?: (y: number) => void;
   onBack: () => void;
   onStep?: (by: 1 | -1) => void;
 }
 
-export function Talk({ item, from, view, now, mirror, seated, onLine, onBack, onStep }: TalkProps) {
+export function Talk({ item, from, view, now, mirror, onLine, onBack, onStep }: TalkProps) {
   const ref = useRef<HTMLElement>(null);
   const said = useSaid((s) => s.by[item.id] ?? NOTHING);
   const problem = useFixing((s) => (s.problem?.id === item.id ? s.problem : null));
@@ -98,31 +96,31 @@ export function Talk({ item, from, view, now, mirror, seated, onLine, onBack, on
   const arrow = (to: "back" | "on") => ((to === "back") !== mirror ? "‹" : "›");
 
   return (
-    <section ref={ref} className="lm-pp-projects-talk" tabIndex={-1} aria-label={item.name} data-seated={seated ? "" : undefined}>
-      <nav className="lm-pp-projects-talk__ways">
-        <button type="button" title={t("pp.projects.back.key")} onClick={onBack}>
-          <span aria-hidden="true">{arrow("back")}</span> {t("pp.projects.back")}
+    <section ref={ref} className="lm-portfolio-talk" tabIndex={-1} aria-label={item.name}>
+      <nav className="lm-portfolio-talk__ways">
+        <button type="button" title={t("portfolio.back.key")} onClick={onBack}>
+          <span aria-hidden="true">{arrow("back")}</span> {t("portfolio.back")}
         </button>
         <span>
           <button type="button" onClick={() => openProject(item.space)}>
-            {t("pp.projects.enter")}
+            {t("portfolio.enter")}
           </button>
           {onStep ? (
             <>
-            <button type="button" aria-label={t("pp.projects.before")} title={t("pp.projects.before")} onClick={() => onStep(-1)}>
+            <button type="button" aria-label={t("portfolio.before")} title={t("portfolio.before")} onClick={() => onStep(-1)}>
               <span aria-hidden="true">{arrow("back")}</span>
             </button>
-            <button type="button" title={t("pp.projects.next")} onClick={() => onStep(1)}>
-              {t("pp.projects.next")} <span aria-hidden="true">{arrow("on")}</span>
+            <button type="button" title={t("portfolio.next")} onClick={() => onStep(1)}>
+              {t("portfolio.next")} <span aria-hidden="true">{arrow("on")}</span>
             </button>
             </>
           ) : null}
         </span>
       </nav>
-      <div key={item.id} className="lm-pp-projects-talk__one" data-room={talks ? "" : undefined}>
-        <header ref={above} className="lm-pp-projects-talk__above">
-          {seated ? <div className="lm-pp-projects-talk__portrait" /> : null}
-          <div className="lm-pp-projects-talk__hers">
+      <div key={item.id} className="lm-portfolio-talk__one" data-room={talks ? "" : undefined}>
+        <header ref={above} className="lm-portfolio-talk__above">
+          <div className="lm-portfolio-talk__portrait" />
+          <div className="lm-portfolio-talk__hers">
             <Facts item={item} now={now} fixes={fixes === "kind"} talks={talks} onFix={() => setFixes(fixes === "kind" ? null : "kind")}>
               {said.length && !fixes ? (
                 <button
@@ -132,7 +130,7 @@ export function Talk({ item, from, view, now, mirror, seated, onLine, onBack, on
                     setRoad(!road);
                   }}
                 >
-                  {t(road ? "pp.projects.road.hide" : "pp.projects.road.show")}
+                  {t(road ? "portfolio.road.hide" : "portfolio.road.show")}
                 </button>
               ) : null}
               {talks ? null : <Read item={item} now={now} />}
@@ -151,14 +149,14 @@ export function Talk({ item, from, view, now, mirror, seated, onLine, onBack, on
         </header>
         {fixes === "steps" ? <Steps item={item} onDone={() => setFixes(null)} /> : <Way item={item} onFix={() => setFixes("steps")} />}
         {problem ? (
-          <p className="lm-pp-projects__refused" role="alert">
+          <p className="lm-portfolio__refused" role="alert">
             {problem.text}
             {problem.why ? <small dir="auto"> {problem.why}</small> : null}
           </p>
         ) : null}
-        <div className="lm-pp-projects-talk__below" data-flies="below" data-flat="">
+        <div className="lm-portfolio-talk__below" data-flies="below" data-flat="">
           <Talked item={item} said={said} now={now} opening={talks ? <Opening item={item} now={now} first={first} /> : null} />
-          <div className="lm-pp-projects-talk__beside">
+          <div className="lm-portfolio-talk__beside">
             <Waits item={item} lines={lines} />
             <Moments item={item} view={view} now={now} />
           </div>
@@ -172,7 +170,7 @@ export function Talk({ item, from, view, now, mirror, seated, onLine, onBack, on
 /** Her first words: her sentence, and what could be done next. No model is asked for them. */
 function Opening({ item, now, first }: { item: Item; now: number; first: string }) {
   return (
-    <div className="lm-pp-projects-talk__stand">
+    <div className="lm-portfolio-talk__stand">
       <p dir={item.stand ? "auto" : undefined}>{standWord(item)}</p>
       <p>{openWord(item, now, first)}</p>
     </div>
@@ -184,12 +182,12 @@ function Facts({ item, now, fixes, talks, onFix, children }: { item: Item; now: 
   const step = item.steps[item.now]?.text;
   const kind = groupWord(item.space.reading?.category ?? "");
   return (
-    <p className="lm-pp-projects-talk__facts">
-      <button type="button" aria-expanded={fixes} aria-label={t("pp.projects.kind", { name: kind })} title={t("pp.projects.kind.pick")} onClick={onFix}>
+    <p className="lm-portfolio-talk__facts">
+      <button type="button" aria-expanded={fixes} aria-label={t("portfolio.kind", { name: kind })} title={t("portfolio.kind.pick")} onClick={onFix}>
         <bdi>{kind}</bdi>
       </button>
-      <span>{talks && step ? t("pp.projects.road.now", { step }) : lifeWord(item, now)}</span>
-      {talks ? null : <span>{t("pp.projects.began", { when: whenWord(item.began, now) })}</span>}
+      <span>{talks && step ? t("portfolio.road.now", { step }) : lifeWord(item, now)}</span>
+      {talks ? null : <span>{t("portfolio.began", { when: whenWord(item.began, now) })}</span>}
       {children}
     </p>
   );
@@ -199,12 +197,12 @@ function Facts({ item, now, fixes, talks, onFix, children }: { item: Item; now: 
 function Read({ item, now }: { item: Item; now: number }) {
   const { reading } = item.space;
   const busy = useFixing((s) => s.busy === item.id);
-  if (reading?.stand && !reading.stale) return <span>{t("pp.projects.read.at", { when: whenWord(Date.parse(reading.at), now) })}</span>;
+  if (reading?.stand && !reading.stale) return <span>{t("portfolio.read.at", { when: whenWord(Date.parse(reading.at), now) })}</span>;
   return (
     <span>
-      {reading?.stand ? `${t("pp.projects.read.stale", { when: whenWord(Date.parse(reading.at), now) })} ` : null}
+      {reading?.stand ? `${t("portfolio.read.stale", { when: whenWord(Date.parse(reading.at), now) })} ` : null}
       <button type="button" aria-disabled={busy || undefined} onClick={() => !busy && void readAnew(item.id)}>
-        {t(reading?.stand ? "pp.projects.read.again" : "pp.projects.read.first")}
+        {t(reading?.stand ? "portfolio.read.again" : "portfolio.read.first")}
       </button>
     </span>
   );
@@ -215,25 +213,25 @@ function Way({ item, onFix }: { item: Item; onFix: () => void }) {
   const { steps } = item;
   const reading = item.space.reading;
   return (
-    <div className="lm-pp-projects-talk__way" data-flies="way" data-flat="" data-waits={item.waits ? "" : undefined} data-none={steps.length ? undefined : ""} data-over={item.life === "over" ? "" : undefined}>
+    <div className="lm-portfolio-talk__way" data-flies="way" data-flat="" data-waits={item.waits ? "" : undefined} data-none={steps.length ? undefined : ""} data-over={item.life === "over" ? "" : undefined}>
       {steps.length ? (
-        <ol aria-label={t("pp.projects.road")}>
+        <ol aria-label={t("portfolio.road")}>
           {steps.map((s, i) => (
             <li key={i} data-state={s.state} title={s.text} aria-current={s.state === "now" ? "step" : undefined}>
               <i aria-hidden="true" />
               <span dir="auto">{s.text}</span>
-              <small>{t(`pp.projects.step.${s.state}`)}</small>
+              <small>{t(`portfolio.step.${s.state}`)}</small>
             </li>
           ))}
         </ol>
       ) : (
-        <p>{t("pp.projects.road.none")}</p>
+        <p>{t("portfolio.road.none")}</p>
       )}
-      <p className="lm-pp-projects-talk__whose">
-        {reading?.goals ? t("pp.projects.steps.goals") : reading?.steps_by === "person" ? `${t("pp.projects.steps.yours")} ` : null}
+      <p className="lm-portfolio-talk__whose">
+        {reading?.goals ? t("portfolio.steps.goals") : reading?.steps_by === "person" ? `${t("portfolio.steps.yours")} ` : null}
         {reading?.goals ? null : (
           <button type="button" onClick={onFix}>
-            {t(steps.length ? "pp.projects.steps.fix" : "pp.projects.steps.write")}
+            {t(steps.length ? "portfolio.steps.fix" : "portfolio.steps.write")}
           </button>
         )}
       </p>
@@ -253,17 +251,17 @@ function Kinds({ item, onDone }: { item: Item; onDone: () => void }) {
     if (name === is || (await putUnder(item.id, name))) onDone();
   };
   return (
-    <div className="lm-pp-projects-talk__kinds">
-      <p>{t("pp.projects.kind.pick")}</p>
-      <div role="group" aria-label={t("pp.projects.kind.pick")}>
+    <div className="lm-portfolio-talk__kinds">
+      <p>{t("portfolio.kind.pick")}</p>
+      <div role="group" aria-label={t("portfolio.kind.pick")}>
         {kinds.map((name, i) => (
-          <button key={name} ref={i ? undefined : first} type="button" className="lm-pp-projects__deed" aria-pressed={name === is} onClick={() => void put(name)}>
+          <button key={name} ref={i ? undefined : first} type="button" className="lm-portfolio__deed" aria-pressed={name === is} onClick={() => void put(name)}>
             <bdi>{name}</bdi>
           </button>
         ))}
         {item.space.reading?.category_by === "person" ? (
-          <button type="button" className="lm-pp-projects__deed" data-quiet="" onClick={() => void giveBack(item.id, "category").then((kept) => kept && onDone())}>
-            {t("pp.projects.kind.hers")}
+          <button type="button" className="lm-portfolio__deed" data-quiet="" onClick={() => void giveBack(item.id, "category").then((kept) => kept && onDone())}>
+            {t("portfolio.kind.hers")}
           </button>
         ) : null}
       </div>
@@ -273,10 +271,10 @@ function Kinds({ item, onDone }: { item: Item; onDone: () => void }) {
           if (own.trim()) void put(own.trim());
         }}
       >
-        <input type="text" value={own} maxLength={CATEGORY_MAX} placeholder={t("pp.projects.kind.new")} aria-label={t("pp.projects.kind.new")} onChange={(e) => setOwn(e.target.value)} />
+        <input type="text" value={own} maxLength={CATEGORY_MAX} placeholder={t("portfolio.kind.new")} aria-label={t("portfolio.kind.new")} onChange={(e) => setOwn(e.target.value)} />
         {own.trim() ? (
-          <button type="submit" className="lm-pp-projects__deed" data-yours="">
-            {t("pp.projects.kind.keep")}
+          <button type="submit" className="lm-portfolio__deed" data-yours="">
+            {t("portfolio.kind.keep")}
           </button>
         ) : null}
       </form>
@@ -294,46 +292,46 @@ function Steps({ item, onDone }: { item: Item; onDone: () => void }) {
   const over = steps.every((s) => s.state === "done");
   return (
     <form
-      className="lm-pp-projects-talk__way"
+      className="lm-portfolio-talk__way"
       data-fixes=""
       onSubmit={(e) => {
         e.preventDefault();
         if (!busy && kept.length) void putRoad(item.id, kept).then((ok) => ok && onDone());
       }}
     >
-      <ol ref={list} aria-label={t("pp.projects.road")}>
+      <ol ref={list} aria-label={t("portfolio.road")}>
         {steps.map((s, i) => (
           <li key={i} data-state={s.state}>
-            <button type="button" aria-label={t("pp.projects.steps.here", { step: s.text || t("pp.projects.steps.name", { n: i + 1 }) })} aria-pressed={s.state === "now"} onClick={() => setSteps(nowAt(steps, i))}>
+            <button type="button" aria-label={t("portfolio.steps.here", { step: s.text || t("portfolio.steps.name", { n: i + 1 }) })} aria-pressed={s.state === "now"} onClick={() => setSteps(nowAt(steps, i))}>
               <i aria-hidden="true" />
             </button>
-            <textarea rows={2} dir="auto" value={s.text} maxLength={STEP_MAX} aria-label={t("pp.projects.steps.name", { n: i + 1 })} onChange={(e) => setSteps(steps.map((x, k) => (k === i ? { ...x, text: e.target.value.replace(/\n/g, " ") } : x)))} />
+            <textarea rows={2} dir="auto" value={s.text} maxLength={STEP_MAX} aria-label={t("portfolio.steps.name", { n: i + 1 })} onChange={(e) => setSteps(steps.map((x, k) => (k === i ? { ...x, text: e.target.value.replace(/\n/g, " ") } : x)))} />
           </li>
         ))}
         {steps.length < READING_STEPS_MAX ? (
           <li data-state="ahead" data-add="">
-            <button type="button" className="lm-pp-projects__deed" data-quiet="" onClick={() => setSteps([...steps, { text: "", state: over ? "now" : "ahead" }])}>
-              {t("pp.projects.steps.add")}
+            <button type="button" className="lm-portfolio__deed" data-quiet="" onClick={() => setSteps([...steps, { text: "", state: over ? "now" : "ahead" }])}>
+              {t("portfolio.steps.add")}
             </button>
           </li>
         ) : null}
       </ol>
-      <p className="lm-pp-projects-talk__whose">{t("pp.projects.steps.how")}</p>
-      <div className="lm-pp-projects-talk__deeds">
-        <button type="submit" className="lm-pp-projects__deed" data-yours="" aria-disabled={busy || !kept.length || undefined}>
-          {t("pp.projects.steps.keep")}
+      <p className="lm-portfolio-talk__whose">{t("portfolio.steps.how")}</p>
+      <div className="lm-portfolio-talk__deeds">
+        <button type="submit" className="lm-portfolio__deed" data-yours="" aria-disabled={busy || !kept.length || undefined}>
+          {t("portfolio.steps.keep")}
         </button>
-        <button type="button" className="lm-pp-projects__deed" onClick={onDone}>
-          {t("pp.projects.steps.leave")}
+        <button type="button" className="lm-portfolio__deed" onClick={onDone}>
+          {t("portfolio.steps.leave")}
         </button>
         {over ? null : (
-          <button type="button" className="lm-pp-projects__deed" data-quiet="" onClick={() => setSteps(nowAt(steps, steps.length))}>
-            {t("pp.projects.steps.end")}
+          <button type="button" className="lm-portfolio__deed" data-quiet="" onClick={() => setSteps(nowAt(steps, steps.length))}>
+            {t("portfolio.steps.end")}
           </button>
         )}
         {item.space.reading?.steps_by === "person" ? (
-          <button type="button" className="lm-pp-projects__deed" data-quiet="" onClick={() => void giveBack(item.id, "steps").then((ok) => ok && onDone())}>
-            {t("pp.projects.steps.hers")}
+          <button type="button" className="lm-portfolio__deed" data-quiet="" onClick={() => void giveBack(item.id, "steps").then((ok) => ok && onDone())}>
+            {t("portfolio.steps.hers")}
           </button>
         ) : null}
       </div>
@@ -410,7 +408,7 @@ function Waits({ item, lines }: { item: Item; lines: readonly Line[] }) {
   if (!item.waits) return null;
   const more = item.waits - lines.length;
   return (
-    <ul className="lm-pp-projects-talk__waits" aria-label={t("pp.projects.waiting")}>
+    <ul className="lm-portfolio-talk__waits" aria-label={t("portfolio.waiting")}>
       {lines.map((x) => (
         <li key={x.key}>
           <button type="button" onClick={x.go}>
@@ -424,7 +422,7 @@ function Waits({ item, lines }: { item: Item; lines: readonly Line[] }) {
           {x.options.length ? (
             <div role="group" aria-label={x.name}>
               {x.options.map((o) => (
-                <button key={o.id} type="button" className="lm-pp-projects__deed" data-yours="" dir="auto" onClick={() => x.onAnswer?.(o)}>
+                <button key={o.id} type="button" className="lm-portfolio__deed" data-yours="" dir="auto" onClick={() => x.onAnswer?.(o)}>
                   {o.label}
                 </button>
               ))}
@@ -435,7 +433,7 @@ function Waits({ item, lines }: { item: Item; lines: readonly Line[] }) {
       {more > 0 ? (
         <li>
           <button type="button" onClick={() => openProject(item.space)}>
-            <span>{t(lines.length ? "pp.projects.waiting.more" : "pp.projects.waiting.all", { n: more })}</span>
+            <span>{t(lines.length ? "portfolio.waiting.more" : "portfolio.waiting.all", { n: more })}</span>
           </button>
         </li>
       ) : null}
@@ -471,9 +469,9 @@ function Moments({ item, view, now }: { item: Item; view: HomeView | null; now: 
       </section>
     ) : null;
   return (
-    <div className="lm-pp-projects-talk__moments">
-      {list(t("pp.projects.lately"), was)}
-      {list(t("pp.projects.comes"), comes)}
+    <div className="lm-portfolio-talk__moments">
+      {list(t("portfolio.lately"), was)}
+      {list(t("portfolio.comes"), comes)}
     </div>
   );
 }
@@ -508,10 +506,10 @@ function Talked({ item: { id, space, began }, said, now, opening }: { item: Item
   return (
     <div
       ref={box}
-      className="lm-pp-projects-talk__answers"
+      className="lm-portfolio-talk__answers"
       tabIndex={0}
       role="log"
-      aria-label={t("pp.projects.her")}
+      aria-label={t("portfolio.her")}
       onScroll={(e) => {
         const el = e.currentTarget;
         stays.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
@@ -519,52 +517,52 @@ function Talked({ item: { id, space, began }, said, now, opening }: { item: Item
     >
       {was && was !== "problem" ? (
         <article data-was="">
-          <time dateTime={new Date(was.at).toISOString()}>{t("pp.projects.last", { when: whenWord(was.at, now) })}</time>
-          <p className="lm-pp-projects-talk__asked" dir="auto">
+          <time dateTime={new Date(was.at).toISOString()}>{t("portfolio.last", { when: whenWord(was.at, now) })}</time>
+          <p className="lm-portfolio-talk__asked" dir="auto">
             {was.asked}
           </p>
-          <div dir="auto" className="lm-pp-projects-talk__answer">
-            {was.text ? <Prose text={was.text} /> : <p>{was.stopped || t("pp.projects.last.unanswered")}</p>}
+          <div dir="auto" className="lm-portfolio-talk__answer">
+            {was.text ? <Prose text={was.text} /> : <p>{was.stopped || t("portfolio.last.unanswered")}</p>}
           </div>
         </article>
       ) : was !== undefined && !said.length ? (
         <>
           {space.brief.trim() ? (
             <article data-was="">
-              <time dateTime={new Date(began).toISOString()}>{t("pp.projects.began.with", { when: whenWord(began, now) })}</time>
-              <p className="lm-pp-projects-talk__asked" dir="auto">
+              <time dateTime={new Date(began).toISOString()}>{t("portfolio.began.with", { when: whenWord(began, now) })}</time>
+              <p className="lm-portfolio-talk__asked" dir="auto">
                 {space.brief}
               </p>
             </article>
           ) : null}
-          <p className="lm-pp-projects-talk__none">{t(was ? "pp.projects.last.problem" : "pp.projects.last.none")}</p>
+          <p className="lm-portfolio-talk__none">{t(was ? "portfolio.last.problem" : "portfolio.last.none")}</p>
         </>
       ) : null}
       {opening ? <article data-opens="">{opening}</article> : null}
       {said.map((s) => (
         <article key={s.n} aria-busy={s.running || undefined}>
-          <p className="lm-pp-projects-talk__asked" dir="auto">
+          <p className="lm-portfolio-talk__asked" dir="auto">
             {s.asked}
           </p>
-          <div dir="auto" className="lm-pp-projects-talk__answer">
+          <div dir="auto" className="lm-portfolio-talk__answer">
             {s.text ? <Prose text={s.text} live={s.running} /> : null}
           </div>
-          {s.running && !s.text ? <p className="lm-pp-projects-talk__note">{s.doing || t("pp.projects.thinks")}</p> : null}
+          {s.running && !s.text ? <p className="lm-portfolio-talk__note">{s.doing || t("portfolio.thinks")}</p> : null}
           {s.why ? (
-            <p className="lm-pp-projects-talk__note" dir="auto">
+            <p className="lm-portfolio-talk__note" dir="auto">
               {s.why}
             </p>
           ) : null}
-          <p className="lm-pp-projects-talk__foot">
-            {s.simulated ? <span>{t("pp.projects.simulated")}</span> : null}
+          <p className="lm-portfolio-talk__foot">
+            {s.simulated ? <span>{t("portfolio.simulated")}</span> : null}
             {s.running ? (
               <button type="button" onClick={() => stopTurn(id)}>
-                {t("pp.projects.stop")}
+                {t("portfolio.stop")}
               </button>
             ) : null}
             {s.lost ? (
               <button type="button" onClick={s.lost}>
-                {t("pp.projects.fetch")}
+                {t("portfolio.fetch")}
               </button>
             ) : null}
           </p>
@@ -581,9 +579,9 @@ function Asks({ item, said }: { item: Item; said: readonly Said[] }) {
     .filter((words) => !said.some((s) => s.asked === words));
   if (!asks.length) return null;
   return (
-    <div className="lm-pp-projects-talk__asks" role="group" aria-label={t("pp.projects.asks")}>
+    <div className="lm-portfolio-talk__asks" role="group" aria-label={t("portfolio.asks")}>
       {asks.map((words) => (
-        <button key={words} type="button" className="lm-pp-projects__deed" data-yours="" onClick={() => void askIn(item.id, words)}>
+        <button key={words} type="button" className="lm-portfolio__deed" data-yours="" onClick={() => void askIn(item.id, words)}>
           {words}
         </button>
       ))}

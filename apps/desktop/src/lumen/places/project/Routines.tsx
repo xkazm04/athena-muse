@@ -7,7 +7,6 @@ import { useEffect, useState } from "react";
 import * as api from "../../../lib/api";
 import type { Routine, RoutineRun, SpaceSummary } from "../../../lib/contract";
 import { reasonOf, ROUTINES_IDLE, useMain } from "../../../main/store";
-import { usdOf } from "../../locale/format";
 import { wordsOf } from "../../locale/said";
 import { t } from "../../locale/t";
 import { drill } from "../../shell/state";
@@ -80,7 +79,7 @@ export function useRoutinesPanel(project: SpaceSummary, id = "routines"): PanelD
 type Busy = null | "state" | "run" | "url";
 
 /** One routine: what it does next, its last run, and Pause or Resume and Run now. */
-export function RoutineRow({ routine, now, where }: { routine: Routine; now: Date; where?: SpaceSummary }) {
+export function RoutineRow({ routine, now }: { routine: Routine; now: Date }) {
   const changeRoutine = useMain((s) => s.changeRoutine);
   const runRoutine = useMain((s) => s.runRoutine);
   const [busy, setBusy] = useState<Busy>(null);
@@ -88,8 +87,7 @@ export function RoutineRow({ routine, now, where }: { routine: Routine; now: Dat
   const [url, setUrl] = useState("");
   const run = routine.last_run;
   const paused = routine.state === "paused";
-  // the page it reads is given on its project's page, which a row of every project's list opens
-  const ask = !where && needsUrl(routine) ? URL_ASK[routine.kind] : undefined;
+  const ask = needsUrl(routine) ? URL_ASK[routine.kind] : undefined;
   const spent = spentLine(run);
   const end = run?.outcome === "skipped" ? endOf(run.reason, routine.space_id) : null;
   const urlId = `lm-pl-url-${routine.id}`;
@@ -112,19 +110,7 @@ export function RoutineRow({ routine, now, where }: { routine: Routine; now: Dat
     <li className="lm-pl-routine" data-tone={toneOf(routine)} data-state={routine.state} aria-busy={busy === "run"}>
       <div className="lm-pl-routine__what">
         <b dir="auto">{routine.name}</b>
-        {where ? (
-          <small className="lm-pl-routine__where">
-            <button type="button" className="lm-link" title={t("places.rt.open", { name: where.name })} onClick={() => useMain.getState().navigate({ view: "project", id: where.id })}>
-              <bdi>{where.name}</bdi>
-            </button>
-            {" · "}
-            {nextLine(routine, now)}
-            {" · "}
-            {t("places.rt.ceiling", { cost: usdOf(routine.ceiling_usd) })}
-          </small>
-        ) : (
-          <small>{nextLine(routine, now)}</small>
-        )}
+        <small>{nextLine(routine, now)}</small>
       </div>
       <div className="lm-pl-routine__last">
         <p>

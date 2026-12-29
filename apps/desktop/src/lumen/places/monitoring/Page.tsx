@@ -14,7 +14,7 @@ import { useHer } from "../../her/store";
 import { frameOf, poseFor } from "../../home/poses";
 import { comma, dateFormat } from "../../locale/format";
 import { t, useLocale } from "../../locale/t";
-import { useFromCorner } from "../../proto/Switch";
+import { useFromCorner } from "../../shell/corner";
 import { HillShape, Patterns } from "./Chart";
 import { useMoment } from "./clock";
 import { heightOf } from "./hill";

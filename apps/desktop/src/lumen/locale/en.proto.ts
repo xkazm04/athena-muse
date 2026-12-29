@@ -1,8 +1,0 @@
-// The versions of the pages that stand side by side (lumen/proto). Each page's own words are in en.proto.<page>.ts.
-export const proto = {
-  "proto.pick": "Versions of this page",
-  "proto.now": "Now",
-  "proto.projects.one": "Paths",
-  "proto.projects.two": "Sky",
-  "proto.projects.three": "Sky",
-} as const;

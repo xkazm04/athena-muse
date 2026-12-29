@@ -33,7 +33,7 @@ function stands(id: string, { reading }: ReadingAnswer): void {
 }
 
 /** One thing after the other for a project; true when all of it was kept. */
-async function keep(id: string, does: () => Promise<ReadingAnswer>, failed: MessageKey = "pp.projects.fix.problem"): Promise<boolean> {
+async function keep(id: string, does: () => Promise<ReadingAnswer>, failed: MessageKey = "portfolio.fix.problem"): Promise<boolean> {
   useFixing.setState({ busy: id, problem: null });
   try {
     stands(id, await does());
@@ -77,4 +77,4 @@ export async function takeBack(): Promise<void> {
 }
 
 export const putRoad = (id: string, steps: ReadingStep[]): Promise<boolean> => keep(id, () => setReading(id, { steps }));
-export const readAnew = (id: string): Promise<boolean> => keep(id, () => readAgain(id), "pp.projects.fix.unread");
+export const readAnew = (id: string): Promise<boolean> => keep(id, () => readAgain(id), "portfolio.fix.unread");

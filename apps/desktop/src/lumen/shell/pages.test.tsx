@@ -13,7 +13,6 @@ import { herIn } from "../her/testing/quiet";
 import { type HomeKind, HOMES, useHomeKind } from "../home/kind";
 import { resetHome } from "../home/store";
 import { aHome, homeIs } from "../home/testing/homes";
-import { KINDS, type ProtoKind, useProto } from "../proto/kind";
 import { PAGES, whereSheIs } from "./pages";
 import { useRegistry } from "./registry";
 import { resetShell } from "./state";
@@ -27,7 +26,7 @@ tidy();
 
 const one = aProject({ id: "spc_a", name: "Café on Linden Street" });
 const AT: Record<StageKey, string> = {
-  home: "#home", projects: "#projects", many: "#projects/all", project: "#project/spc_a", athena: "#athena", lab: "#lab", avatar: "#avatar",
+  home: "#home", projects: "#projects", many: "#projects/all", project: "#projects/spc_a", athena: "#athena", lab: "#lab", avatar: "#avatar",
   devices: "#devices", monitoring: "#monitoring", settings: "#settings", twins: "#twins", setup: "#setup", build: "#start",
   use: "#p/spc_a/use", develop: "#p/spc_a/develop",
 };
@@ -87,7 +86,7 @@ describe("her place", () => {
     let from = keys[0]!;
     const step = async (to: StageKey) => {
       const came = await walk(AT[to]);
-      const say = wrong(whereSheIs(PAGES[to], { step: null, version: to === "home" ? "day" : "now" }), came);
+      const say = wrong(whereSheIs(PAGES[to], { step: null, home: "day" }), came);
       if (say) bad.push(`${from} to ${to}: ${say}`);
       from = to;
     };
@@ -115,13 +114,9 @@ describe("her place", () => {
     };
     for (const version of HOMES) {
       act(() => useHomeKind.getState().choose(version as HomeKind));
-      await see(`home ${version}`, "#home", whereSheIs(PAGES.home, { step: null, version }));
+      await see(`home ${version}`, "#home", whereSheIs(PAGES.home, { step: null, home: version }));
     }
-    for (const version of KINDS.projects) {
-      act(() => useProto.getState().choose("projects", version as ProtoKind));
-      await see(`projects ${version}`, "#projects", whereSheIs(PAGES.projects, { step: null, version }));
-    }
-    for (const step of ["days", "you", "projects", "us"]) await see(`athena ${step}`, `#athena/${step}`, whereSheIs(PAGES.athena, { step, version: "now" }));
+    for (const step of ["days", "you", "projects", "us"]) await see(`athena ${step}`, `#athena/${step}`, whereSheIs(PAGES.athena, { step, home: "day" }));
     expect(bad).toEqual([]);
     expect(useMain.getState().route.view).toBe("lab");
   }, 30_000);

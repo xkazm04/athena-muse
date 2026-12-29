@@ -70,14 +70,14 @@ describe("the light the person chose", () => {
 describe("every old address lands on its Lumen home", () => {
   it.each([
     ["#home", "Nothing waits on you"],
-    ["#projects", "2 projects"],
+    ["#projects", "Projects"],
     ["#projects/spc_a", "Taxes"],
     ["#projects/core", "Athena: What I know of you"],
     ["#projects/core/memory", "Athena: What I know of you"],
     ["#projects/spc_a/memory", "Athena: What I keep for your projects"],
     ["#athena", "Athena"],
     ["#athena/p1", "Athena: The days"],
-    ["#chores", "2 projects"],
+    ["#chores", "Projects"],
     ["#lab", "Design something too big for one answer"],
   ])("%s", async (hash, title) => {
     await open(hash);
@@ -88,7 +88,7 @@ describe("every old address lands on its Lumen home", () => {
   it.each(["#chores", "#chores/care-circle"])("%s, kept from before, writes the list's own address", async (hash) => {
     await open(hash);
     expect(useMain.getState().route).toEqual({ view: "projects" });
-    expect(h1()).toBe("2 projects");
+    expect(h1()).toBe("Projects");
   });
 
   it("a place is the same for everyone: the bar says nothing here was composed for the person", async () => {
@@ -116,30 +116,6 @@ describe("home", () => {
 });
 
 describe("every project", () => {
-  it("says it reads, then a refusal with a retry that reads again", async () => {
-    await open("#projects", { spaces: [], spacesLoad: "problem", spacesProblem: "Athena's background service is not reachable" });
-    expect(screen.getByRole("alert").textContent).toContain("not reachable");
-    vi.mocked(api.spaces).mockResolvedValue([A]);
-    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Try again" })));
-    expect(h1()).toBe("1 project");
-  });
-
-  it("makes an empty project by name and opens its page; a refusal stays by the form", async () => {
-    await open("#projects");
-    const start = panel("Start a project");
-    vi.mocked(api.createSpace).mockRejectedValueOnce(new DaemonError(409, "bad_request", "A project by that name exists."));
-    fireEvent.change(within(start).getByRole("textbox"), { target: { value: "Taxes" } });
-    await act(async () => void fireEvent.click(within(start).getByRole("button", { name: "Make it" })));
-    expect(within(start).getByRole("alert").textContent).toBe("A project by that name exists.");
-    const made = space({ id: "spc_c", name: "Move house" });
-    vi.mocked(api.createSpace).mockResolvedValue(made);
-    vi.mocked(api.spaces).mockResolvedValue([A, B, made]);
-    fireEvent.change(within(start).getByRole("textbox"), { target: { value: "  Move house " } });
-    await act(async () => void fireEvent.click(within(start).getByRole("button", { name: "Make it" })));
-    expect(api.createSpace).toHaveBeenLastCalledWith({ name: "Move house" });
-    expect(useMain.getState().route).toEqual({ view: "project", id: "spc_c" });
-  });
-
   it("reaches every project from the bar's More, and offers a start when there are none", async () => {
     const many = Array.from({ length: 9 }, (_, i) => space({ id: `spc_${i}`, name: `Project ${i}` }));
     await open("#home", { spaces: many });

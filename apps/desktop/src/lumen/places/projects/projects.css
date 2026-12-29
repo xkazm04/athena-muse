@@ -1,0 +1,1574 @@
+/* The page of all projects (ADR NEXT-sp): its frame, the sky they stand in, and the talk about one of them that opens
+ * over it. Home's ground, sizes and colours hold: what is
+ * hers is cool, what is the person's is amber. */
+
+[data-lumen] .lm-portfolio {
+  position: absolute;
+  inset: 0;
+  z-index: var(--lm-z-in);
+  overflow: hidden;
+  color: var(--lm-mt-ink);
+
+  --lm-portfolio-edge: max(26px, 5vw);
+  --lm-portfolio-ly: 38vh;
+  /* what is said in the talk is read from further away than a page */
+  --lm-fs-portfolio-talk: clamp(var(--fs-lg), calc(2.4vh + var(--fs-grow)), var(--fs-read-head));
+  /* a kind's name on its road and in the sky, and what is said where a kind has only a few roads */
+  --lm-fs-portfolio-road: calc(var(--lm-fs-home-value) + 2px);
+  --lm-fs-portfolio-kind: calc(var(--lm-fs-home-value) + 3px);
+  --lm-fs-portfolio-few-text: calc(var(--lm-fs-home-text) + 2px);
+  --lm-fs-portfolio-few: calc(var(--lm-fs-home-value) + 5px);
+
+  user-select: none;
+}
+
+[data-lumen] .lm-portfolio__name-of-page {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* said once after an erase, under the bar */
+[data-lumen] .lm-portfolio__left {
+  position: absolute;
+  inset-block-start: calc(var(--lm-bar) + 10px);
+  inset-inline: var(--lm-portfolio-edge) 40vw;
+  z-index: var(--lm-z-in);
+}
+
+[data-lumen] .lm-portfolio__all {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding-block: calc(var(--lm-bar) + 10px) calc(var(--lm-dock) + 2px);
+  transition:
+    opacity 0.26s,
+    scale 0.4s var(--lm-home-ease),
+    visibility 0s;
+}
+
+/* one is open: the others step back and wait where they are */
+[data-lumen] [data-talks] > .lm-portfolio__all {
+  opacity: 0;
+  scale: 0.985;
+  visibility: hidden;
+  transition:
+    opacity 0.2s,
+    scale 0.4s var(--lm-home-ease),
+    visibility 0s 0.2s;
+}
+
+/* ---------- what she says of all of them ---------- */
+
+[data-lumen] .lm-portfolio__head {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 28px;
+  padding: 6px var(--lm-portfolio-edge) 12px;
+}
+
+/* two lines, also while only one is said: nothing below moves when something is looked for */
+[data-lumen] .lm-portfolio__say {
+  min-inline-size: 0;
+  min-block-size: calc(var(--lm-fs-home-say) * 1.25 + var(--lm-fs-home-value) * 1.35 + 3px);
+}
+
+[data-lumen] .lm-portfolio__sum {
+  margin: 0;
+  font-size: var(--lm-fs-home-say);
+  font-weight: 430;
+  line-height: 1.25;
+  letter-spacing: -0.014em;
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-portfolio__first {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4em;
+  max-inline-size: 100%;
+  margin-block-start: 3px;
+  font-size: var(--lm-fs-home-value);
+  line-height: 1.35;
+  white-space: nowrap;
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-portfolio__first > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+[data-lumen] .lm-portfolio__first b {
+  font-weight: 560;
+}
+
+[data-lumen] .lm-portfolio__first small {
+  flex: none;
+  margin-inline-start: 0.4em;
+  font-size: var(--lm-fs-home-text);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-portfolio__first:hover b {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+}
+
+[data-lumen] :is(.lm-portfolio__moved, .lm-portfolio__refused) {
+  margin: 4px 0 0;
+  font-size: var(--lm-fs-home-text);
+  line-height: 1.4;
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-portfolio__refused {
+  color: var(--lm-mt-bad);
+}
+
+[data-lumen] .lm-portfolio__refused small {
+  font-size: inherit;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-portfolio-talk .lm-portfolio__refused {
+  margin-inline: var(--lm-portfolio-edge);
+}
+
+[data-lumen] :is(.lm-portfolio__moved, .lm-portfolio-talk__whose, .lm-portfolio-talk__foot) button {
+  color: var(--lm-mt-cool);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+}
+
+[data-lumen] .lm-portfolio__tools {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 20px;
+  padding-block-start: 1px;
+}
+
+/* a field is a line here, as the question box is */
+[data-lumen] .lm-portfolio__find input {
+  inline-size: 13.5em;
+  padding: 7px 2px;
+  border: 0;
+  border-block-end: 1px solid var(--lm-mt-faint);
+  outline: none;
+  background: none;
+  font-family: inherit;
+  font-size: var(--lm-fs-home-text);
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-portfolio__find input::placeholder {
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-portfolio__find input:focus {
+  border-color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-portfolio__begin {
+  padding: 7px 0;
+  font-size: var(--lm-fs-home-text);
+  line-height: 1.3;
+  white-space: nowrap;
+  color: var(--lm-mt-dim);
+  transition: color 0.2s;
+}
+
+[data-lumen] .lm-portfolio__begin::before {
+  content: "+ ";
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-portfolio__begin:hover {
+  color: var(--lm-mt-ink);
+}
+
+/* ---------- what can be done, as on Home ---------- */
+
+[data-lumen] .lm-portfolio__deed {
+  max-inline-size: 100%;
+  padding: 10px 18px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px var(--lm-mt-edge);
+  font-size: var(--lm-fs-home-text);
+  font-weight: 540;
+  line-height: 1.25;
+  color: var(--lm-mt-ink);
+  transition:
+    background-color 0.25s,
+    color 0.25s,
+    box-shadow 0.25s;
+}
+
+[data-lumen] .lm-portfolio__deed:hover {
+  background: var(--lm-mt-glass2);
+}
+
+[data-lumen] .lm-portfolio__deed[data-quiet] {
+  box-shadow: none;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-portfolio__deed[data-yours] {
+  color: var(--lm-mt-you);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--lm-mt-you) 52%, transparent);
+}
+
+[data-lumen] .lm-portfolio__deed[data-yours]:hover {
+  background: var(--lm-mt-you);
+  color: var(--lm-mt-on-you);
+}
+
+[data-lumen] .lm-portfolio__deed[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--lm-mt-cool) 18%, transparent);
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-portfolio__deed[aria-disabled] {
+  opacity: 0.5;
+}
+
+/* a press with the mouse leaves no ring; the keyboard's place is seen */
+[data-lumen] .lm-portfolio :is(button, input, textarea, section, div):focus:not(:focus-visible) {
+  outline: none;
+}
+
+[data-lumen] .lm-portfolio button:focus-visible {
+  outline: 2px solid var(--lm-mt-cool);
+  outline-offset: 3px;
+}
+
+/* ---------- a project in small ---------- */
+
+[data-lumen] .lm-portfolio__name small {
+  font-size: var(--lm-fs-label);
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--lm-mt-dim);
+}
+
+
+[data-lumen] .lm-portfolio__name > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+[data-lumen] .lm-portfolio__name > small {
+  flex: none;
+}
+
+/* a bead says by its shape where the step stands: filled is done, a ring with a light in it is now, open is ahead */
+[data-lumen] .lm-portfolio i[data-state] {
+  --lm-portfolio-bead: 8px;
+
+  flex: none;
+  box-sizing: border-box;
+  inline-size: var(--lm-portfolio-bead);
+  block-size: var(--lm-portfolio-bead);
+  border-radius: 50%;
+  background: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-portfolio i[data-state="now"] {
+  --lm-portfolio-bead: 15px;
+
+  border: 2px solid var(--lm-mt-hot);
+  background: radial-gradient(circle, var(--lm-mt-hot) 0 2.6px, var(--lm-mt-bg) 3.4px);
+  box-shadow: 0 0 16px 2px color-mix(in srgb, var(--lm-mt-cool) 62%, transparent);
+}
+
+[data-lumen] .lm-portfolio :is([data-waits], [data-life="waits"]) i[data-state="now"] {
+  border-color: var(--lm-mt-you);
+  background: var(--lm-mt-you);
+  box-shadow:
+    inset 0 0 0 2px var(--lm-mt-bg),
+    0 0 18px 3px color-mix(in srgb, var(--lm-mt-you) 58%, transparent);
+}
+
+[data-lumen] .lm-portfolio i[data-state="ahead"] {
+  border: 1.5px solid color-mix(in srgb, var(--lm-mt-cool) 72%, transparent);
+  background: var(--lm-mt-bg);
+}
+
+/* it is over: the road is closed */
+[data-lumen] .lm-portfolio i[data-state="over"] {
+  --lm-portfolio-bead: 11px;
+
+  border: 1.5px solid var(--lm-mt-cool);
+  background: radial-gradient(circle, var(--lm-mt-cool) 0 2px, var(--lm-mt-bg) 2.8px);
+}
+
+[data-lumen] .lm-portfolio i[data-state="none"] {
+  background: var(--lm-mt-faint);
+}
+
+[data-lumen] .lm-portfolio__road {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+
+/* ---------- the first one, reading, refused ---------- */
+
+[data-lumen] .lm-portfolio__empty {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: var(--lm-portfolio-ly);
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding-inline: var(--lm-portfolio-edge);
+  text-align: center;
+}
+
+[data-lumen] .lm-portfolio__empty .lm-portfolio__road {
+  position: relative;
+  justify-content: space-between;
+  inline-size: min(46em, 70vw);
+  margin-block-end: 26px;
+}
+
+[data-lumen] .lm-portfolio__empty .lm-portfolio__road::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0 -30vw;
+  inset-block-start: 50%;
+  border-block-start: 2px dotted color-mix(in srgb, var(--lm-mt-cool) 55%, transparent);
+  mask-image: linear-gradient(90deg, var(--lm-mt-ink) 60%, transparent);
+}
+
+[data-lumen] .lm-portfolio__empty .lm-portfolio__road i {
+  position: relative;
+}
+
+[data-lumen] .lm-portfolio__empty p {
+  margin: 0;
+  font-size: var(--lm-fs-home-thing);
+  font-weight: 450;
+  line-height: 1.2;
+  letter-spacing: -0.018em;
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-portfolio__empty small {
+  max-inline-size: 36em;
+  margin-block-end: 10px;
+  font-size: var(--lm-fs-home-value);
+  line-height: 1.45;
+  text-wrap: balance;
+  color: var(--lm-mt-dim);
+}
+
+/* ---------- one is carried to another group ---------- */
+
+[data-lumen] .lm-portfolio__carried {
+  position: fixed;
+  z-index: var(--lm-z-bubble);
+  display: grid;
+  padding: 9px 15px;
+  border-radius: 12px;
+  background: var(--lm-mt-glass2);
+  backdrop-filter: blur(12px);
+  box-shadow: inset 0 0 0 1px var(--lm-mt-edge), 0 18px 40px -14px var(--lm-mt-shade);
+  font-size: var(--lm-fs-home-text);
+  line-height: 1.3;
+  white-space: nowrap;
+  color: var(--lm-mt-hot);
+  translate: 14px 12px;
+  pointer-events: none;
+}
+
+[data-lumen] .lm-portfolio__carried b {
+  font-weight: 560;
+}
+
+[data-lumen] .lm-portfolio__carried small {
+  font-size: var(--lm-fs-body);
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-portfolio[data-carries] {
+  cursor: grabbing;
+}
+
+/* a low window: the road stands higher, so that what waits has its room */
+@media (height <= 800px) {
+  [data-lumen] .lm-portfolio {
+    --lm-portfolio-ly: 32vh;
+  }
+}
+
+/* words that run against the page stand at its side (frame.css), and the sign that they are cut hangs out over their
+   edge: it has room there */
+[data-lumen]:dir(rtl) :is(.lm-sky__stand):dir(ltr),
+[data-lumen]:dir(ltr) :is(.lm-sky__stand):dir(rtl) {
+  margin-inline-end: -1.1em;
+  padding-inline-end: 1.1em;
+}
+
+/* ================= the sky ================= */
+
+/* One night over a horizon. Its light is one canvas (paint.ts); what is laid out here is the horizon, the names, a mark
+ * for every star that the keyboard can stand on, and what she says of it all, beside her on the horizon. */
+[data-lumen] .lm-portfolio {
+  /* the light of the milky way: hers, over the deep colour of the window's own light */
+  --lm-portfolio-night: color-mix(in oklab, var(--lm-mt-cool) 42%, var(--lm-a3));
+  /* so long the camera is on its way and at this pace, and the marks of the page with it (FLY_MS and PACE in paint.ts) */
+  --lm-portfolio-fly: 0.68s;
+  --lm-portfolio-pace: cubic-bezier(0.3, 0.2, 0.1, 1);
+  /* what is said beside a star from near is never smaller than the page's own words; and the name of one that waits is
+     as large as its kind's from afar, and heavier: that is what the eye is to find first */
+  --lm-fs-portfolio-star: max(var(--lm-fs-body), var(--lm-fs-home-text));
+  --lm-fs-portfolio-name: var(--lm-fs-home-value);
+  --lm-portfolio-halo: 0 0 3px var(--lm-mt-bg), 0 0 6px var(--lm-mt-bg), 0 0 10px var(--lm-mt-bg);
+}
+
+/* there that light is warm, and a night is not */
+[data-lumen]:is([data-palette="pearl"], [data-palette="dune"]) .lm-portfolio {
+  --lm-portfolio-night: color-mix(in oklab, var(--lm-mt-cool) 72%, var(--lm-mt-bg));
+}
+
+[data-lumen] .lm-sky {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+/* ---------- the ground: the canvas, and the horizon ---------- */
+
+[data-lumen] .lm-sky__ground {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* its colour is the light of the milky way, which the painter reads here already mixed */
+[data-lumen] .lm-sky__light {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  color: var(--lm-portfolio-night);
+}
+
+/* the horizon is there before she is, and the sky is a little lighter over it. While one project is talked about the
+   sky is all round, and the line she stands on is the road of that project: this one goes, and comes back after it. */
+[data-lumen] .lm-sky__horizon {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: var(--lm-portfolio-line);
+  block-size: 1px;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--lm-mt-cool) 50%, transparent) 16% 84%, transparent);
+  transition: opacity 0.3s 0.4s;
+}
+
+[data-lumen] .lm-sky__horizon::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  block-size: 34vh;
+  background:
+    radial-gradient(60% 100% at 50% 100%, color-mix(in srgb, var(--lm-portfolio-night) 20%, transparent), transparent),
+    linear-gradient(transparent 55%, color-mix(in srgb, var(--lm-portfolio-night) 9%, transparent));
+}
+
+[data-lumen] [data-talks] > .lm-sky__ground .lm-sky__horizon {
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+/* ---------- what she says, beside her on the horizon; what can be done to all of them, in the upper corner ---------- */
+
+[data-lumen] .lm-portfolio .lm-portfolio__head {
+  position: absolute;
+  inset: 0;
+  z-index: var(--lm-z-in);
+  display: block;
+  padding: 0;
+  pointer-events: none;
+}
+
+[data-lumen] .lm-portfolio .lm-portfolio__head :is(button, input) {
+  pointer-events: auto;
+}
+
+[data-lumen] .lm-portfolio .lm-portfolio__say {
+  position: absolute;
+  inset-block-end: calc(100% - var(--lm-portfolio-line) + 9px);
+  inset-inline-start: var(--lm-portfolio-said-x);
+  inline-size: var(--lm-portfolio-said-w);
+  min-block-size: 0;
+  text-shadow: var(--lm-portfolio-halo);
+}
+
+/* her hair flies to the left whichever way the page is read: she stands there, and her words beside her */
+[data-lumen] .lm-portfolio .lm-portfolio__say:dir(rtl) {
+  inset-inline: auto var(--lm-portfolio-said-x);
+  text-align: end;
+}
+
+[data-lumen] .lm-portfolio .lm-portfolio__say > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-lumen] .lm-portfolio .lm-portfolio__say > p:not(.lm-portfolio__sum) {
+  margin-block-start: 3px;
+  font-size: var(--lm-fs-home-value);
+  line-height: 1.35;
+}
+
+[data-lumen] .lm-portfolio .lm-portfolio__sum small {
+  margin-inline-start: 0.35em;
+  font-size: var(--lm-fs-home-value);
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-portfolio__told {
+  margin: 3px 0 0;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-portfolio__told [data-yours] {
+  font-weight: 560;
+  color: var(--lm-mt-you);
+}
+
+/* her own judgement stands in her colour */
+[data-lumen] .lm-portfolio__told q {
+  margin-inline-start: 0.7em;
+  quotes: none;
+  color: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-portfolio .lm-portfolio__tools {
+  position: absolute;
+  inset-block-start: calc(var(--lm-bar) + 10px);
+  inset-inline-end: var(--lm-portfolio-edge);
+  text-shadow: var(--lm-portfolio-halo);
+}
+
+/* ---------- a constellation: its name, and a mark for each of its stars ---------- */
+
+/* all of a constellation stands by the corner of the sky, so that the camera can take the whole of it along */
+[data-lumen] .lm-sky__group {
+  position: relative;
+  transform-origin: 0 0;
+  transition:
+    transform var(--lm-portfolio-fly) var(--lm-portfolio-pace),
+    opacity 0.25s,
+    visibility 0s;
+}
+
+/* one kind is pointed at: what is said of the others steps back */
+[data-lumen] .lm-sky__group[data-back] {
+  opacity: 0.45;
+}
+
+[data-lumen] :is(.lm-sky__name, .lm-sky__project, .lm-sky__part) {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  transition:
+    transform var(--lm-portfolio-fly) var(--lm-portfolio-pace),
+    opacity 0.3s,
+    visibility 0s;
+}
+
+/* the camera goes to another one: this one leaves with the sky, and is gone before the camera arrives; and the one
+   it goes to has its name from her */
+[data-lumen] .lm-sky__group[data-gone],
+[data-lumen] .lm-sky__group[data-near] > .lm-sky__name {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    transform var(--lm-portfolio-fly) var(--lm-portfolio-pace),
+    opacity 0.22s,
+    visibility 0s 0.25s;
+}
+
+[data-lumen] .lm-sky__part {
+  pointer-events: none;
+}
+
+/* while a project is carried, the whole part of a kind takes it, and no name is in the way or comes up under it */
+[data-lumen] [data-carries] .lm-sky__part {
+  pointer-events: auto;
+}
+
+[data-lumen] [data-carries] :is(.lm-sky__words, .lm-sky__name) {
+  pointer-events: none;
+}
+
+[data-lumen] [data-carries] .lm-sky__project:not([data-named], [data-says]) .lm-sky__words {
+  display: none;
+}
+
+[data-lumen] .lm-sky__part[data-takes] {
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--lm-mt-you) 24%, transparent), transparent);
+}
+
+[data-lumen] .lm-sky__name {
+  padding: 3px 8px;
+  white-space: nowrap;
+  text-shadow: var(--lm-portfolio-halo);
+}
+
+/* the letters of the sky: a kind, a project, and what stands in brackets behind one. The painter measures them where
+   they are set (the probe), so nothing here may differ between the probe and the page. */
+[data-lumen] .lm-sky__kind {
+  font-size: var(--lm-fs-home-value);
+  font-weight: 450;
+  line-height: 1.3;
+  letter-spacing: 0.012em;
+  color: var(--lm-mt-cool);
+  transition: color 0.2s;
+}
+
+[data-lumen] :is(.lm-sky__named, .lm-sky__words:not([data-says]) .lm-portfolio__name) {
+  font-size: var(--lm-fs-portfolio-name);
+  font-weight: 560;
+  line-height: 1.22;
+  letter-spacing: 0;
+}
+
+[data-lumen] :is(.lm-sky__mark, .lm-sky__words:not([data-says]) .lm-portfolio__name small) {
+  font-size: var(--lm-fs-label);
+  font-weight: 400;
+  line-height: 1.2;
+  letter-spacing: 0;
+}
+
+[data-lumen] .lm-sky__probe {
+  position: absolute;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+[data-lumen] .lm-sky__name:is(:hover, :focus-visible) .lm-sky__kind {
+  color: var(--lm-mt-hot);
+}
+
+/* a star stands on its point: its mark has no size, and the hand means it from around (hand.ts). The keyboard's place is
+   a ring round the star. */
+[data-lumen] .lm-sky__project {
+  inline-size: 0;
+  block-size: 0;
+  text-align: start;
+}
+
+[data-lumen] .lm-sky__project::before {
+  content: "";
+  position: absolute;
+  inset: -17px;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+[data-lumen] .lm-portfolio .lm-sky__project:focus-visible {
+  outline: none;
+}
+
+[data-lumen] .lm-sky__project:focus-visible::before {
+  outline: 2px solid var(--lm-mt-hot);
+  outline-offset: 1px;
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--lm-mt-cool) 30%, transparent);
+}
+
+[data-lumen] .lm-sky__project[data-at] {
+  z-index: var(--lm-z-in);
+}
+
+[data-lumen] .lm-sky[data-means] {
+  cursor: pointer;
+}
+
+/* what lives on purpose: what waits breathes three times when the page opens, then its light stands; where she works at
+   this moment the star twinkles for a while, faster. Both only fade in and out, and neither goes on without end. */
+[data-lumen] .lm-sky__lives {
+  position: absolute;
+  inset: -26px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--lm-mt-you) 62%, transparent), transparent);
+  opacity: 0;
+  pointer-events: none;
+  animation: lm-portfolio-waits 4.6s ease-in-out 0.9s 3;
+  animation-play-state: var(--ambient);
+}
+
+[data-lumen] .lm-sky__lives[data-is="going"] {
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--lm-mt-hot) 70%, transparent), transparent 80%);
+  animation-duration: 2.4s;
+  animation-iteration-count: 9;
+}
+
+@keyframes lm-portfolio-waits {
+  50% {
+    opacity: 0.6;
+  }
+}
+
+/* ---------- the words beside a star ---------- */
+
+[data-lumen] .lm-sky__words {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  line-height: 1.22;
+  animation: lm-portfolio-comes 0.3s ease backwards;
+}
+
+/* the words lean on their star, whichever way they are read: the window's own left is the start of the sky, and the
+   words in it begin where their language does */
+[data-lumen] .lm-sky__words > span {
+  display: grid;
+  flex: 1;
+  min-inline-size: 0;
+  justify-items: start;
+  text-align: start;
+}
+
+[data-lumen] .lm-sky__words[data-side="left"] > span:dir(ltr),
+[data-lumen] .lm-sky__words[data-side="right"] > span:dir(rtl) {
+  justify-items: end;
+  text-align: end;
+}
+
+[data-lumen] .lm-sky__words:is([data-side="over"], [data-side="under"]) > span {
+  justify-items: center;
+  text-align: center;
+}
+
+[data-lumen] .lm-sky__words .lm-portfolio__name {
+  display: flex;
+  align-items: baseline;
+  gap: 0.3em;
+  max-inline-size: 100%;
+  white-space: nowrap;
+  color: var(--lm-mt-hot);
+  text-shadow: var(--lm-portfolio-halo);
+}
+
+/* in two rows: what stands in brackets goes under the name, and a long name without any is broken once */
+[data-lumen] .lm-sky__words[data-rows="2"] .lm-portfolio__name {
+  display: grid;
+  gap: 0;
+  justify-items: inherit;
+}
+
+[data-lumen] .lm-sky__words[data-rows="2"] .lm-portfolio__name > span:only-child {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  text-wrap: balance;
+}
+
+[data-lumen] .lm-sky__words .lm-portfolio__name small {
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-sky__project[data-dim] .lm-sky__words {
+  opacity: 0.2;
+}
+
+[data-lumen] .lm-sky__project[data-dim] .lm-sky__lives {
+  display: none;
+}
+
+/* one that has no name of its own gets it while it is pointed at, on a ground of its own: nothing it says there is new */
+[data-lumen] .lm-sky__project[data-at]:not([data-named], [data-says]) .lm-sky__words {
+  pointer-events: none;
+  animation-duration: 0.14s;
+}
+
+[data-lumen] .lm-sky__project[data-at]:not([data-says]) .lm-portfolio__name {
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--lm-mt-bg) 80%, transparent);
+  box-shadow:
+    0 0 0 5px color-mix(in srgb, var(--lm-mt-bg) 80%, transparent),
+    0 0 14px 8px color-mix(in srgb, var(--lm-mt-bg) 70%, transparent);
+}
+
+/* from near: its name, that it waits, and what she says of it */
+[data-lumen] .lm-sky__project[data-says] .lm-sky__words {
+  align-items: flex-start;
+  animation: lm-portfolio-comes 0.32s ease 0.42s backwards;
+}
+
+[data-lumen] .lm-sky__head {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  max-inline-size: 100%;
+}
+
+/* that it waits is said in words, in the person's colour: before what she says of it, or behind its name where only
+   the names have room */
+[data-lumen] .lm-sky__words em {
+  flex: none;
+  font-size: var(--lm-fs-portfolio-star);
+  font-style: normal;
+  font-weight: 540;
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-sky__stand em::after {
+  content: " · ";
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-sky__words[data-side="left"] .lm-sky__head {
+  flex-direction: row-reverse;
+}
+
+[data-lumen] .lm-sky__project[data-says] .lm-portfolio__name {
+  min-inline-size: 0;
+  font-size: var(--lm-fs-home-value);
+  font-weight: 560;
+}
+
+[data-lumen] .lm-sky__project[data-says]:is([data-life="asleep"], [data-life="over"]) .lm-portfolio__name {
+  font-weight: 480;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-sky__project[data-says][data-at] .lm-portfolio__name > span {
+  color: var(--lm-mt-hot);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+}
+
+[data-lumen] .lm-sky__stand {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: var(--lm-fs-portfolio-star);
+  line-height: 1.35;
+  text-wrap: pretty;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-sky__project[data-says="line"] .lm-sky__stand {
+  display: block;
+  max-inline-size: 100%;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-lumen] .lm-sky__project[data-at] .lm-sky__stand {
+  color: var(--lm-mt-ink);
+}
+
+/* ---------- where one is, and the way back: under the horizon ---------- */
+
+[data-lumen] .lm-sky__ways {
+  position: absolute;
+  inset-block-start: calc(var(--lm-portfolio-line) + 5px);
+  inset-inline: var(--lm-portfolio-edge);
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--lm-fs-portfolio-star);
+  animation: lm-portfolio-comes 0.3s ease 0.2s backwards;
+}
+
+[data-lumen] .lm-sky__ways button {
+  padding: 5px 0;
+  color: var(--lm-mt-dim);
+  transition: color 0.2s;
+}
+
+[data-lumen] .lm-sky__ways button:hover {
+  color: var(--lm-mt-hot);
+}
+
+/* her hair flies to the left whichever way the page is read, so she stands there */
+[data-lumen] .lm-portfolio .lm-portfolio-talk .lm-portfolio-talk__portrait:dir(rtl) {
+  order: 3;
+}
+
+/* ================= the talk about one ================= */
+
+[data-lumen] .lm-portfolio-talk {
+  position: absolute;
+  inset: 0;
+  z-index: var(--lm-z-in);
+  outline: none;
+  animation: lm-portfolio-comes 0.4s var(--lm-home-ease) backwards;
+}
+
+@keyframes lm-portfolio-comes {
+  from {
+    opacity: 0;
+  }
+}
+
+[data-lumen] .lm-portfolio-talk__ways {
+  position: absolute;
+  inset-block-start: calc(var(--lm-bar) + 8px);
+  inset-inline: var(--lm-portfolio-edge);
+  z-index: var(--lm-z-in);
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--lm-fs-home-text);
+}
+
+[data-lumen] .lm-portfolio-talk__ways button {
+  padding: 6px 8px;
+  margin-inline: -8px;
+  color: var(--lm-mt-dim);
+  transition: color 0.2s;
+}
+
+[data-lumen] .lm-portfolio-talk__ways > span {
+  display: flex;
+  gap: 22px;
+}
+
+[data-lumen] .lm-portfolio-talk__ways button:hover {
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-portfolio-talk__one {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding-block-end: calc(var(--lm-dock) + 6px);
+  animation: lm-portfolio-comes 0.5s var(--lm-home-ease) backwards;
+}
+
+[data-lumen] .lm-portfolio-talk__above {
+  display: flex;
+  flex: none;
+  align-items: flex-end;
+  gap: clamp(20px, 3vw, 48px);
+  box-sizing: border-box;
+  min-block-size: var(--lm-portfolio-ly);
+  padding: calc(var(--lm-bar) + 44px) var(--lm-portfolio-edge) clamp(14px, 2.6vh, 30px);
+}
+
+[data-lumen] .lm-portfolio-talk__portrait {
+  flex: none;
+  align-self: flex-end;
+  inline-size: clamp(130px, 21vh, 230px);
+}
+
+[data-lumen] .lm-portfolio-talk__hers {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+[data-lumen] .lm-portfolio-talk__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  margin: 0 0 7px;
+  font-size: var(--lm-fs-home-text);
+  line-height: 1.4;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-portfolio-talk__facts button {
+  color: var(--lm-mt-cool);
+  text-decoration: underline dotted;
+  text-underline-offset: 0.25em;
+}
+
+[data-lumen] .lm-portfolio-talk__facts button:hover {
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-portfolio-talk h2 {
+  margin: 0;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  font-family: inherit;
+  font-size: var(--lm-fs-home-say);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.014em;
+  text-wrap: balance;
+  color: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-portfolio-talk h2 small {
+  font-size: var(--lm-fs-body);
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--lm-mt-dim);
+}
+
+/* she speaks first, and larger than anything else */
+[data-lumen] .lm-portfolio-talk__stand {
+  margin: 4px 0 0;
+  font-size: var(--lm-fs-home-thing);
+  font-weight: 440;
+  line-height: 1.24;
+  letter-spacing: -0.018em;
+  text-wrap: pretty;
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-portfolio-talk__stand p {
+  margin: 0;
+}
+
+[data-lumen] .lm-portfolio-talk__stand p + p {
+  color: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-portfolio-talk__whose {
+  margin: 6px 0 0;
+  font-size: var(--lm-fs-body);
+  line-height: 1.4;
+  color: var(--lm-mt-dim);
+}
+
+/* ---------- the road, in words ---------- */
+
+[data-lumen] .lm-portfolio-talk__way {
+  position: relative;
+  flex: none;
+  padding-inline: var(--lm-portfolio-edge);
+}
+
+[data-lumen] .lm-portfolio-talk__way:not([data-fixes]) .lm-portfolio-talk__whose {
+  position: absolute;
+  inset-block-start: 11px;
+  inset-inline-end: var(--lm-portfolio-edge);
+}
+
+[data-lumen] .lm-portfolio-talk__way:not([data-fixes]) ol {
+  padding-inline-end: 9em;
+}
+
+/* it comes from one edge of the window and goes on to the other */
+[data-lumen] .lm-portfolio-talk__way::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: -1px;
+  block-size: 2px;
+  background: linear-gradient(90deg, transparent, var(--lm-mt-cool) 9%);
+  opacity: 0.5;
+}
+
+[data-lumen] .lm-portfolio-talk__way ol {
+  position: relative;
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-lumen] .lm-portfolio-talk__way li {
+  position: relative;
+  display: grid;
+  flex: 1 1 0;
+  align-content: start;
+  min-inline-size: 0;
+  max-inline-size: 20em;
+  padding-block-start: 17px;
+  padding-inline-end: 18px;
+  font-size: var(--lm-fs-home-value);
+  line-height: 1.32;
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-portfolio-talk__way li:last-child {
+  max-inline-size: none;
+}
+
+[data-lumen] .lm-portfolio-talk__way li > span {
+  text-wrap: balance;
+}
+
+/* the line from one step to the next is the ground, with the road on it */
+[data-lumen] .lm-portfolio-talk__way li::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: -1.5px;
+  block-size: 3px;
+  background: linear-gradient(90deg, var(--lm-mt-cool), var(--lm-mt-hot));
+}
+
+[data-lumen] .lm-portfolio-talk__way:not([data-over]) li:is([data-state="now"], [data-state="ahead"])::before {
+  background: radial-gradient(circle, color-mix(in srgb, var(--lm-mt-cool) 80%, transparent) 1.2px, transparent 1.6px) 0 50% / 8px 3px, var(--lm-mt-bg);
+}
+
+[data-lumen] .lm-portfolio-talk__way li:last-child::before {
+  inset-inline-end: calc(var(--lm-portfolio-edge) * -1 - 11em);
+}
+
+[data-lumen] .lm-portfolio-talk__way[data-over] li:last-child::before {
+  background: linear-gradient(90deg, var(--lm-mt-hot), transparent);
+}
+
+[data-lumen] .lm-portfolio-talk__way li i[data-state],
+[data-lumen] .lm-portfolio-talk__way li > i {
+  position: absolute;
+}
+
+[data-lumen] .lm-portfolio-talk__way li :is(i, button > i) {
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-start: calc(var(--lm-portfolio-bead) / -2);
+  box-sizing: border-box;
+  inline-size: var(--lm-portfolio-bead);
+  block-size: var(--lm-portfolio-bead);
+  border-radius: 50%;
+}
+
+[data-lumen] .lm-portfolio-talk__way li {
+  --lm-portfolio-bead: 12px;
+}
+
+[data-lumen] .lm-portfolio-talk__way li[data-state="now"] {
+  --lm-portfolio-bead: 22px;
+
+  padding-block-start: 19px;
+  font-weight: 560;
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-portfolio-talk__way li i {
+  background: var(--lm-mt-cool);
+  box-shadow: 0 0 0 3px var(--lm-mt-bg);
+}
+
+[data-lumen] .lm-portfolio-talk__way li[data-state="now"] i {
+  border: 2.5px solid var(--lm-mt-hot);
+  background: radial-gradient(circle, var(--lm-mt-hot) 0 4px, var(--lm-mt-bg) 5px);
+  box-shadow: 0 0 26px 4px color-mix(in srgb, var(--lm-mt-cool) 60%, transparent);
+}
+
+[data-lumen] .lm-portfolio-talk__way[data-waits] li[data-state="now"] i {
+  border-color: var(--lm-mt-you);
+  background: radial-gradient(circle, var(--lm-mt-you) 0 5px, var(--lm-mt-bg) 6px);
+  box-shadow: 0 0 28px 5px color-mix(in srgb, var(--lm-mt-you) 52%, transparent);
+}
+
+[data-lumen] .lm-portfolio-talk__way li[data-state="ahead"] i {
+  border: 2px solid color-mix(in srgb, var(--lm-mt-cool) 80%, transparent);
+  background: var(--lm-mt-bg);
+}
+
+[data-lumen] .lm-portfolio-talk__way li small {
+  font-size: var(--lm-fs-body);
+  font-weight: 400;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-portfolio-talk__way li[data-state="now"] small {
+  color: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-portfolio-talk__way[data-waits] li[data-state="now"] small {
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-portfolio-talk__way[data-none] > p:first-child {
+  margin: 0;
+  padding-block-start: 16px;
+  font-size: var(--lm-fs-home-value);
+  color: var(--lm-mt-dim);
+}
+
+/* ---------- written over by the person ---------- */
+
+[data-lumen] .lm-portfolio-talk__way[data-fixes] {
+  z-index: var(--lm-z-in);
+}
+
+[data-lumen] .lm-portfolio-talk__way[data-fixes] li > button:not(.lm-portfolio__deed) {
+  position: absolute;
+  inset-inline-start: -10px;
+  inset-block-start: -17px;
+  inline-size: 34px;
+  block-size: 34px;
+}
+
+[data-lumen] .lm-portfolio-talk__way[data-fixes] li > button:not(.lm-portfolio__deed) i {
+  inset-inline-start: 10px;
+  inset-block-start: calc(17px - var(--lm-portfolio-bead) / 2);
+}
+
+[data-lumen] .lm-portfolio-talk__way[data-fixes] li > button:hover i {
+  scale: 1.25;
+}
+
+[data-lumen] .lm-portfolio-talk__way textarea {
+  inline-size: 100%;
+  margin-block-start: 4px;
+  padding: 6px 9px;
+  resize: none;
+  border: 0;
+  border-radius: 9px;
+  outline: none;
+  background: var(--lm-mt-glass);
+  box-shadow: inset 0 0 0 1px var(--lm-mt-edge);
+  font-family: inherit;
+  font-size: var(--lm-fs-home-text);
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-portfolio-talk__way textarea:focus {
+  box-shadow: inset 0 0 0 1.5px var(--lm-mt-you);
+}
+
+[data-lumen] .lm-portfolio-talk__way li[data-add] {
+  flex: none;
+  padding-inline-end: 0;
+}
+
+[data-lumen] .lm-portfolio-talk__deeds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block-start: 12px;
+}
+
+/* ---------- where it belongs ---------- */
+
+[data-lumen] .lm-portfolio-talk__kinds {
+  display: grid;
+  gap: 12px;
+  max-inline-size: 76em;
+}
+
+[data-lumen] .lm-portfolio-talk__kinds > p {
+  margin: 0;
+  font-size: var(--lm-fs-home-say);
+  line-height: 1.25;
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-portfolio-talk__kinds > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+[data-lumen] .lm-portfolio-talk__kinds form {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+[data-lumen] .lm-portfolio-talk__kinds input {
+  inline-size: 16em;
+  padding: 7px 2px;
+  border: 0;
+  border-block-end: 1px solid var(--lm-mt-faint);
+  outline: none;
+  background: none;
+  font-family: inherit;
+  font-size: var(--lm-fs-home-value);
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-portfolio-talk__kinds input:focus {
+  border-color: var(--lm-mt-you);
+}
+
+/* ---------- the talk has the room: the road is its line, and the name stands over it in one row ---------- */
+
+[data-lumen] [data-room] .lm-portfolio-talk__above {
+  align-items: center;
+  min-block-size: 0;
+  padding-block: calc(var(--lm-bar) + 42px) 16px;
+}
+
+[data-lumen] .lm-portfolio .lm-portfolio-talk [data-room] .lm-portfolio-talk__above {
+  align-items: flex-end;
+  min-block-size: 22vh;
+}
+
+[data-lumen] [data-room] .lm-portfolio-talk__portrait {
+  align-self: center;
+  inline-size: 58px;
+}
+
+[data-lumen] .lm-portfolio .lm-portfolio-talk [data-room] .lm-portfolio-talk__portrait {
+  inline-size: clamp(84px, 13vh, 150px);
+}
+
+[data-lumen] [data-room] .lm-portfolio-talk__hers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 22px;
+}
+
+[data-lumen] [data-room] .lm-portfolio-talk__facts {
+  order: 2;
+  margin: 0;
+}
+
+[data-lumen] [data-room] .lm-portfolio-talk__way li {
+  padding-block: 0;
+  min-block-size: 14px;
+}
+
+/* the words of the steps are still there for who hears the page, and the hand has them as a title */
+[data-lumen] [data-room] .lm-portfolio-talk__way :is(li > span, li > small, .lm-portfolio-talk__whose, p) {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- below the line: the talk, and beside it what waits, what happened and what comes ---------- */
+
+[data-lumen] .lm-portfolio-talk__below {
+  display: flex;
+  flex: 1 1 0;
+  gap: clamp(32px, 5vw, 88px);
+  min-block-size: 0;
+  padding: clamp(12px, 2.4vh, 28px) var(--lm-portfolio-edge) 8px;
+}
+
+[data-lumen] .lm-portfolio-talk__beside {
+  display: flex;
+  flex: 0 1 29.5em;
+  flex-direction: column;
+  gap: 16px;
+  min-inline-size: 17em;
+  padding-block-end: 16px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  mask-image: linear-gradient(var(--lm-mt-ink) calc(100% - 18px), transparent);
+}
+
+[data-lumen] .lm-portfolio-talk__beside:empty {
+  display: none;
+}
+
+[data-lumen] .lm-portfolio-talk__beside ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-lumen] .lm-portfolio-talk__waits li > button {
+  position: relative;
+  display: grid;
+  gap: 1px;
+  inline-size: 100%;
+  padding-block: 4px 9px;
+  padding-inline: 17px 8px;
+  font-size: var(--lm-fs-home-value);
+  line-height: 1.32;
+  text-align: start;
+}
+
+[data-lumen] .lm-portfolio-talk__waits li > button::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block: 7px 12px;
+  inline-size: 3px;
+  border-radius: 2px;
+  background: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-portfolio-talk__waits li > button > span:first-child {
+  font-size: var(--lm-fs-home-text);
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-portfolio-talk__waits b {
+  font-weight: 560;
+  overflow-wrap: anywhere;
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-portfolio-talk__waits li > button > span:first-child {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 10px;
+}
+
+[data-lumen] .lm-portfolio-talk__waits em {
+  margin-inline-start: auto;
+}
+
+[data-lumen] .lm-portfolio-talk__waits :is(small, em) {
+  white-space: nowrap;
+}
+
+[data-lumen] .lm-portfolio-talk__waits small {
+  font-size: var(--lm-fs-body);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-portfolio-talk__waits em {
+  font-size: var(--lm-fs-body);
+  font-style: normal;
+  color: var(--lm-mt-cool);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+[data-lumen] .lm-portfolio-talk__waits button:hover :is(b, em) {
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-portfolio-talk__waits li > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-block: 0 12px;
+  padding-inline-start: 17px;
+}
+
+[data-lumen] .lm-portfolio-talk__moments {
+  display: grid;
+  gap: 14px;
+}
+
+[data-lumen] .lm-portfolio-talk__moments h3 {
+  margin: 0 0 4px;
+  font-family: inherit;
+  font-size: var(--lm-fs-home-text);
+  font-weight: 400;
+  line-height: 1.32;
+  color: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-portfolio-talk__moments ul {
+  display: grid;
+  gap: 6px;
+}
+
+[data-lumen] .lm-portfolio-talk__moments li {
+  display: grid;
+  font-size: var(--lm-fs-home-text);
+  line-height: 1.36;
+}
+
+[data-lumen] .lm-portfolio-talk__moments time {
+  font-size: var(--lm-fs-body);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] :is(.lm-portfolio-talk__moments, .lm-portfolio-talk__answers) time::first-letter {
+  text-transform: uppercase;
+}
+
+[data-lumen] .lm-portfolio-talk__answers {
+  flex: 1;
+  min-inline-size: 0;
+  max-inline-size: 46em;
+  margin-block-start: -12px;
+  padding-block: 12px 18px;
+  padding-inline-end: 14px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  mask-image: linear-gradient(transparent, var(--lm-mt-ink) 12px calc(100% - 18px), transparent);
+  outline-offset: 4px;
+  font-size: var(--lm-fs-portfolio-talk);
+  line-height: 1.42;
+  user-select: text;
+}
+
+[data-lumen] .lm-portfolio-talk__answers article + article {
+  margin-block-start: 20px;
+}
+
+[data-lumen] .lm-portfolio-talk__answers article:not([data-was]) {
+  animation: lm-portfolio-comes 0.4s var(--lm-home-ease) backwards;
+}
+
+[data-lumen] .lm-portfolio-talk__answers time {
+  display: block;
+  font-size: var(--lm-fs-body);
+  color: var(--lm-mt-dim);
+}
+
+/* while it is the last word it stands in full light, and steps back when the talk goes on */
+[data-lumen] .lm-portfolio-talk__answers [data-was]:not(:only-child) {
+  opacity: 0.66;
+}
+
+[data-lumen] .lm-portfolio-talk__answers .lm-portfolio-talk__stand {
+  margin: 0;
+  font-size: var(--lm-fs-portfolio-talk);
+  font-weight: 420;
+  line-height: 1.42;
+  letter-spacing: 0;
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-portfolio-talk__none {
+  margin: 0;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] [data-was] + .lm-portfolio-talk__none {
+  margin-block-start: 20px;
+}
+
+[data-lumen] .lm-portfolio-talk__asked {
+  margin: 4px 0 6px;
+  font-weight: 540;
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] :is(.lm-portfolio-talk__note, .lm-portfolio-talk__foot) {
+  display: flex;
+  gap: 16px;
+  margin: 6px 0 0;
+  font-size: var(--lm-fs-body);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-portfolio-talk__asks {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  padding-inline: var(--lm-portfolio-edge);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] .lm-portfolio,
+  [data-lumen] :is(.lm-portfolio-talk, .lm-portfolio-talk__one, .lm-portfolio-talk__answers article, .lm-sky__words, .lm-sky__ways, .lm-sky__lives) {
+    animation: none;
+  }
+
+  [data-lumen] :is(.lm-portfolio__all, .lm-portfolio__deed, .lm-portfolio__begin, .lm-sky__group, .lm-sky__horizon, .lm-sky__kind, .lm-sky__name, .lm-sky__project, .lm-sky__part) {
+    transition: none;
+  }
+}

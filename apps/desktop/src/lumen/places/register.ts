@@ -4,19 +4,18 @@
 import { HomePlace } from "../home/Home";
 import { LabPlace } from "../lab/LabPlace";
 import { ManyPlace } from "../many/ManyPlace";
-import { withProto } from "../proto/Switch";
 import { PAGES } from "../shell/pages";
 import { registerStage } from "../shell/registry";
 import { AthenaPlace } from "./athena/Athena";
 import { DevicesPlace } from "./devices/DevicesPlace";
 import { MonitoringPlace } from "./monitoring/Page";
 import { ProjectPlace } from "./project/ProjectPlace";
-import { ProjectsPlace } from "./Projects";
+import { ProjectsPlace } from "./projects/SkyPage";
 import "./places.css";
 
 export function registerPlaces(): void {
   registerStage({ key: "home", ...PAGES.home, Component: HomePlace });
-  registerStage({ key: "projects", ...PAGES.projects, Component: withProto("projects", ProjectsPlace) });
+  registerStage({ key: "projects", ...PAGES.projects, Component: ProjectsPlace });
   registerStage({ key: "many", ...PAGES.many, Component: ManyPlace });
   registerStage({ key: "project", ...PAGES.project, Component: ProjectPlace });
   registerStage({ key: "athena", ...PAGES.athena, Component: AthenaPlace });

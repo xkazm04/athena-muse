@@ -1,4 +1,4 @@
-// The way in and the way out of a folder's onboarding: the form on the projects page that points her at a
+// The way in and the way out of a folder's onboarding: the form among the other ways to begin that points her at a
 // folder (POST /adopt), the summary when nothing is left to ask, and the one signature, which says what
 // runs, when, by whom and how contained. The questions between are the build-up's (journey/Stage.tsx).
 
@@ -16,7 +16,7 @@ import type { SignItem } from "../shell/types";
 import { openSheet } from "../shell/state";
 import "./openwork.css";
 
-/** The folder field on the projects page. The shell has no folder picker, so the path is typed or pasted. */
+/** The folder field among the other ways to begin (interview/Others.tsx). The shell has no folder picker, so the path is typed or pasted. */
 export function AdoptStart({ full }: { full: boolean }) {
   const navigate = useMain((s) => s.navigate);
   const [path, setPath] = useState("");

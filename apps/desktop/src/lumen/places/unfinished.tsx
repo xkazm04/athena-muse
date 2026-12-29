@@ -1,6 +1,6 @@
 // The build-ups that stopped before their signature and belong to no project yet: the sentence, how far
-// it got and when it was touched, on Home (the newest) and on every project's page (all). Opening one
-// goes on where it stood; one is discarded on every project's page and on its own. A growth of a project, and a
+// it got and when it was touched, on Home (the newest) and where a project begins (all). Opening one
+// goes on where it stood; one is discarded where a project begins and on its own page. A growth of a project, and a
 // folder's onboarding, belong to their project's Build-up phase instead.
 
 import { useState } from "react";
@@ -22,8 +22,8 @@ export interface Unfinished {
 }
 
 /** The daemon lists the build-ups not signed, newest first; these are the ones with no project yet. It is
- *  read each time the place is shown, and again when the projects change and after a discard. */
-export function useUnfinished(): Unfinished {
+ *  read each time the place is shown (where it is `asked` for), and again when the projects change and after a discard. */
+export function useUnfinished(asked = true): Unfinished {
   const spaces = useMain((s) => s.spaces);
   const known = useMain((s) => s.spacesLoad === "ready" || s.spacesLoad === "problem");
   const [busy, setBusy] = useState("");
@@ -32,7 +32,7 @@ export function useUnfinished(): Unfinished {
     () => Promise.resolve().then(() => api.buildUps("none")).then((l) => l ?? []),
     `buildups ${spaces.map((s) => s.id).join(" ")}`,
     t("places.unfinished.problem"),
-    known, // not once before the projects are read and again after
+    asked && known, // not once before the projects are read and again after
   );
   const discard = async (id: string) => {
     setBusy(id);

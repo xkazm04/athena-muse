@@ -4,7 +4,7 @@
 import { type PointerEvent, type MouseEvent, type FocusEvent, type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import type { Item } from "./model";
 import { type Mark, nearestTo, towards, type Way } from "./marks";
-import { type Board, useCarries } from "./parts";
+import { type Board, useCarries } from "./Portfolio";
 
 export interface Hand {
   /** The project that is pointed at, by the hand or by the keyboard. */

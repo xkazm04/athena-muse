@@ -11,8 +11,8 @@
 //   node scripts/look.mjs home --css '.lm-bar { opacity: .5 }'   a rule, or a file of them, tried on the page
 //   node scripts/look.mjs home --out FILE.png       else runs/look/<place>-<size>-<theme>-<locale>.png
 //   node scripts/look.mjs '#projects' --life years   in a made-up life (evening, month, years, many) in place of the showcase
-//   node scripts/look.mjs '#projects' --proto two --press '.lm-x' --name open   which version of the page (lumen/proto),
-//                                                   what is clicked before the picture (--press again for more), its name
+//   node scripts/look.mjs '#projects' --press '.lm-x' --name open   what is clicked
+//                                                   before the picture (--press again for more), and its name
 //   node scripts/look.mjs --keep                    leaves the app up (run it in the background): the next looks
 //                                                   use it and skip the start, and an edit shows at the next look
 //   node scripts/look.mjs --stop                    ends that one
@@ -142,9 +142,8 @@ export async function dress(d, { theme, locale, palette, tier, letters }) {
   }
 }
 
-async function look(browser, d, [name, hash], { css, size, theme, locale, out, proto, press, named }) {
+async function look(browser, d, [name, hash], { css, size, theme, locale, out, press, named }) {
   const page = await Page.open(browser, { css, size });
-  if (proto) await page.send("Page.addScriptToEvaluateOnNewDocument", { source: `localStorage.setItem("athena.lumen.proto.projects", ${JSON.stringify(proto)})` });
   const said = [];
   const off = browser.on((m) => {
     if (m.sessionId !== page.sessionId) return;
@@ -175,7 +174,7 @@ async function look(browser, d, [name, hash], { css, size, theme, locale, out, p
   }
   await page.eval("document.fonts.ready.then(() => new Promise((d) => requestAnimationFrame(() => requestAnimationFrame(d)))).then(() => true)");
   const { data } = await page.send("Page.captureScreenshot", { format: "png" });
-  const file = out ? resolve(out) : join(OUT, `${[name, proto, named].filter(Boolean).join("-")}-${size.join("x")}-${theme}-${locale}.png`);
+  const file = out ? resolve(out) : join(OUT, `${[name, named].filter(Boolean).join("-")}-${size.join("x")}-${theme}-${locale}.png`);
   writeFileSync(file, Buffer.from(data, "base64"));
   const misfits = await page.eval(MISFITS);
   off();
@@ -193,7 +192,7 @@ async function look(browser, d, [name, hash], { css, size, theme, locale, out, p
 async function main() {
   const { values: v, positionals: places } = parseArgs({
     allowPositionals: true,
-    options: { size: { type: "string", default: "1440x900" }, theme: { type: "string", default: "auto" }, locale: { type: "string", default: "en" }, palette: { type: "string", default: "lumen" }, tier: { type: "string", default: "full" }, letters: { type: "string", default: "standard" }, css: { type: "string" }, life: { type: "string" }, proto: { type: "string" }, press: { type: "string", multiple: true }, name: { type: "string" }, out: { type: "string" }, keep: { type: "boolean" }, stop: { type: "boolean" } },
+    options: { size: { type: "string", default: "1440x900" }, theme: { type: "string", default: "auto" }, locale: { type: "string", default: "en" }, palette: { type: "string", default: "lumen" }, tier: { type: "string", default: "full" }, letters: { type: "string", default: "standard" }, css: { type: "string" }, life: { type: "string" }, press: { type: "string", multiple: true }, name: { type: "string" }, out: { type: "string" }, keep: { type: "boolean" }, stop: { type: "boolean" } },
   });
   if (!places.length && !v.keep && !v.stop) throw new Error("name a place, such as home, use-relay, settings or her");
   mkdirSync(OUT, { recursive: true });
@@ -229,7 +228,7 @@ async function main() {
     if (asked.length) {
       await dress(d, v);
       browser = await startBrowser(join(base, "profile"));
-      for (const place of asked) failed = (await look(browser, d, place, { css, size, theme: v.theme, locale: v.locale, out: v.out, proto: v.proto, press: v.press, named: v.name })) || failed;
+      for (const place of asked) failed = (await look(browser, d, place, { css, size, theme: v.theme, locale: v.locale, out: v.out, press: v.press, named: v.name })) || failed;
     }
     if (v.keep) {
       writeFileSync(KEPT, JSON.stringify({ ...d, keeper: process.pid, base }));

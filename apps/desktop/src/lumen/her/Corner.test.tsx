@@ -97,7 +97,7 @@ describe("her corner", () => {
   });
 
   it("stands in every place but the setup, which has her own mark; and there is one of her", async () => {
-    await open("#memory");
+    await open("#projects/all");
     const quiet = herIn("corner");
     await act(async () => undefined);
     expect(document.querySelectorAll(".lm-her")).toHaveLength(1);

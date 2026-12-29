@@ -1,7 +1,7 @@
 // One movement of the app, filmed and measured: from a place, after some steps, what the last step sets going. It
 // writes one sheet with the pictures of it side by side, and says how smooth it was and what it cost.
 //
-//   node scripts/film.mjs '#projects' --life many --proto two --do 'press:.lm-x'          a press
+//   node scripts/film.mjs '#projects' --life many --do 'press:.lm-x'          a press
 //   node scripts/film.mjs '#home' --life many --do 'go:#athena'                           one page to another
 //   node scripts/film.mjs '#home' --life many --do 'go:#athena' --do 'go:#home'           the last step is filmed, the
 //                                                                                         ones before it are the way there
@@ -68,9 +68,8 @@ async function act(page, d, [kind, what]) {
 }
 
 /** A page of its own, brought to where the last step begins. */
-export async function ready(browser, d, hash, steps, { size, slow, proto }) {
+export async function ready(browser, d, hash, steps, { size, slow }) {
   const page = await Page.open(browser, { size, slow });
-  if (proto) await page.send("Page.addScriptToEvaluateOnNewDocument", { source: `localStorage.setItem("athena.lumen.proto.projects", ${JSON.stringify(proto)})` });
   await page.send("Page.navigate", { url: windowUrl(d, hash) });
   await page.until(SHOWN);
   const rest = async () => {
@@ -159,7 +158,7 @@ async function main() {
   const one = (fallback) => ({ type: "string", ...(fallback === undefined ? {} : { default: fallback }) });
   const { values: v, positionals } = parseArgs({
     allowPositionals: true,
-    options: { do: { type: "string", multiple: true }, at: one("0,80,160,320,640,1200"), ms: one("1500"), slow: one("1"), times: one("3"), size: one("1440x900"), theme: one("auto"), locale: one("en"), palette: one("lumen"), tier: one("full"), letters: one("standard"), life: one(), proto: one(), dist: one(), name: one("film") },
+    options: { do: { type: "string", multiple: true }, at: one("0,80,160,320,640,1200"), ms: one("1500"), slow: one("1"), times: one("3"), size: one("1440x900"), theme: one("auto"), locale: one("en"), palette: one("lumen"), tier: one("full"), letters: one("standard"), life: one(), dist: one(), name: one("film") },
   });
   if (positionals.length !== 1 || !v.do?.length) throw new Error("name one place, and with --do what is done there");
   const steps = v.do.map(stepOf);
@@ -172,7 +171,7 @@ async function main() {
     await dress(d, v);
     browser = await startBrowser(join(base, "profile"));
     const [, hash] = placeOf(positionals[0], d);
-    const how = { size, slow: Number(v.slow), proto: v.proto };
+    const how = { size, slow: Number(v.slow) };
     const runs = [];
     for (let i = 0; i < Number(v.times); i++) {
       const page = await ready(browser, d, hash, steps, how);

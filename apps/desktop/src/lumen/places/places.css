@@ -117,24 +117,8 @@
   color: var(--lm-ink3);
 }
 
-/* A project's brief and what she keeps, close together under its actions. */
-[data-lumen] .lm-pl-about {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-inline-size: 0;
-}
-
 /* One line that gives way with an ellipsis; the whole is in its title and one layer down. */
 [data-lumen] .lm-pl-one,
-[data-lumen] .lm-pl-brief > .lm-pl-one {
-  display: block;
-  overflow: hidden;
-  min-inline-size: 0;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 /* A line that gives way after two: the whole of it is one layer down, or in its title. */
 [data-lumen] .lm-pl-clamp {
   display: -webkit-box;
@@ -503,23 +487,6 @@
   min-inline-size: 0;
 }
 
-[data-lumen] .lm-pl-brief {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  margin: 0;
-  font-size: var(--lm-fs-body);
-  line-height: 1.5;
-  color: var(--lm-ink2);
-}
-
-[data-lumen] .lm-pl-brief > span {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-}
-
 [data-lumen] .lm-pl-brieftext {
   min-block-size: 84px;
 }
@@ -535,12 +502,6 @@
   margin: 0;
   padding: 0;
   list-style: none;
-}
-
-/* Every project's, two beside each other, so that more of them are in sight at once. */
-[data-lumen] .lm-pl-everywhere {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 [data-lumen] .lm-pl-routine {
@@ -561,12 +522,6 @@
   font-weight: 500;
   font-size: var(--lm-fs-body);
   color: var(--lm-ink);
-}
-
-[data-lumen] .lm-pl-routine__where .lm-link {
-  min-block-size: 24px;
-  margin-inline: -4px;
-  font-size: inherit;
 }
 
 [data-lumen] .lm-pl-routine__last {

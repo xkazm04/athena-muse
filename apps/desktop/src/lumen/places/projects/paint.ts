@@ -44,7 +44,7 @@ export interface View {
 }
 
 /** So long the camera is on its way from one view to the next, and its pace: it sets out at once but not with a jolt,
- *  and arrives softly. The page's own marks go the same way (`--lm-pp-fly` and `--lm-pp-pace` in projects.css), so a star
+ *  and arrives softly. The page's own marks go the same way (`--lm-portfolio-fly` and `--lm-portfolio-pace` in projects.css), so a star
  *  and its name leave and arrive together. */
 export const FLY_MS = 680;
 const PACE = [0.3, 0.2, 0.1, 1] as const;

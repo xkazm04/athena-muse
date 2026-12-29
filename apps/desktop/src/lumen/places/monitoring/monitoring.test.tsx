@@ -7,6 +7,7 @@ import { openShell } from "../../../testing/shell";
 import { tidy } from "../../../testing/tidy";
 import { useAround } from "../../around/store";
 import { across, inHours, key, plan, there, week } from "../../around/testing/around";
+import { useMain } from "../../../main/store";
 import { cafe } from "../../home/testing/homes";
 import { setLocale } from "../../locale/t";
 import { ACCOUNTS, again, begin, click, door, LEDGER, monitoring, out, page, routine, SETTINGS, studio, WAY } from "./testing/page";
@@ -168,9 +169,16 @@ it("lets a routine wait, and never asks it of a twin", async () => {
   await click(door(WAY));
   await click(door("waits"));
   expect(screen.queryByText("A twin")).toBeNull();
+  // whose it is and when it runs next stand with it; the rest of it is on its project's page
+  const row = screen.getByText("Letters").closest("li")!;
+  expect(row.textContent).toContain("Next");
   await click(screen.getByRole("switch", { name: /Letters/ }));
   expect(api.changeRoutine).toHaveBeenCalledWith("rt_1", { can_wait: true });
   expect(screen.getByRole("switch", { name: /Letters/ }).getAttribute("aria-checked")).toBe("true");
+  const navigate = vi.fn();
+  act(() => useMain.setState({ navigate }));
+  await click(within(row).getByRole("button", { name: cafe.name }));
+  expect(navigate).toHaveBeenCalledWith({ view: "project", id: cafe.id });
 });
 
 it("says whose the calls were, and of the older ones that they do not say", async () => {

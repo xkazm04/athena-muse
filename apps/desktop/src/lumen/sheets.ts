@@ -58,5 +58,4 @@ import "./use/figures.css";
 import "./use/lines.css";
 import "./use/workspace.css";
 import "./around/around.css";
-import "./proto/proto.css";
-import "./proto/projects/projects.css";
+import "./places/projects/projects.css";

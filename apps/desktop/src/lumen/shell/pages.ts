@@ -11,9 +11,8 @@ import type { At, By, HerPlace, StageKey, StageOwner } from "./types";
 type Known = Pick<StageOwner, "open" | "blueprint"> & Required<Pick<StageOwner, "her" | "entrance">>;
 
 export const PAGES: Record<StageKey, Known> = {
-  home: { blueprint: "none", her: ({ version }) => (version === "panels" ? "corner" : "seat"), entrance: ({ version }) => (version === "panels" ? "parts" : "own") },
-  // each version says for itself: one without a <Seat> stays out of this line, and she looks from the corner
-  projects: { blueprint: "none", her: ({ version }) => (version === "two" ? "seat" : "corner"), entrance: "parts" },
+  home: { blueprint: "none", her: ({ home }) => (home === "panels" ? "corner" : "seat"), entrance: ({ home }) => (home === "panels" ? "parts" : "own") },
+  projects: { blueprint: "none", open: true, her: "seat", entrance: "parts" },
   many: { blueprint: "none", her: "corner", entrance: "parts" },
   project: { blueprint: "none", her: "corner", entrance: "parts" },
   athena: { blueprint: "none", open: true, her: ({ step }) => (step === "days" ? "corner" : "seat"), entrance: "parts" },

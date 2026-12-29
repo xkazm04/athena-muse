@@ -14,11 +14,10 @@ import { Seat } from "../../her/Seat";
 import { useHer } from "../../her/store";
 import { t } from "../../locale/t";
 import { onLetters } from "../../theme/letters";
-import { useSeated } from "../Switch";
 import { useHand } from "./hand";
 import type { Group, Item } from "./model";
 import { draws, type Leader, type PaintPart, Painter } from "./paint";
-import { type Board, heardOf, Name, Portfolio, useTold } from "./parts";
+import { type Board, heardOf, Name, Portfolio, useTold } from "./Portfolio";
 import { byAge, type Cam, COUNTED, groundOf, inTime, isPlaces, lineOf, lookOf, nearOf, type NearPart, type Part, type Place, placesFor, saidBox, type Says, skyOf, standFor, talkCam, titleBox, type Wide, WHOLE, type Words, wordsIn } from "./sky";
 import { groupWord, lifeWord, newWord, standWord, waitWord } from "./words";
 
@@ -56,8 +55,7 @@ function usePlaces(groups: readonly Group[]): { places: Place[]; first: boolean 
   }, [kinds]);
 }
 
-export default function Two() {
-  useSeated();
+export function ProjectsPlace() {
   const [near, setNear] = useState<string | null>(null);
   const sky = useRef<Painter | null>(null);
   const ground = (board: Board) => (
@@ -68,10 +66,10 @@ export default function Two() {
   );
   const lengths = ({ w, h }: Board): CSSProperties => {
     const said = saidBox(w, h);
-    return { "--lm-pp-sky-line": `${lineOf(h)}px`, "--lm-pp-said-x": `${said.x}px`, "--lm-pp-said-w": `${said.w}px` } as CSSProperties;
+    return { "--lm-portfolio-line": `${lineOf(h)}px`, "--lm-portfolio-said-x": `${said.x}px`, "--lm-portfolio-said-w": `${said.w}px` } as CSSProperties;
   };
   return (
-    <Portfolio version="two" follows ground={ground} lengths={lengths} back={() => setNear(null)}>
+    <Portfolio ground={ground} lengths={lengths} back={() => setNear(null)}>
       {(board) => <Sky board={board} near={near} onNear={setNear} sky={sky} />}
     </Portfolio>
   );
@@ -100,9 +98,9 @@ const Night = memo(function Night({ sky, w, h }: { sky: MutableRefObject<Painter
   }, [sky]);
   useLayoutEffect(() => sky.current?.size(w, h, lineOf(h), ground), [sky, w, h, ground]);
   return (
-    <div className="lm-pp-projects-two__ground" aria-hidden="true">
-      <canvas ref={canvas} className="lm-pp-projects-two__light" />
-      <i className="lm-pp-projects-two__horizon" />
+    <div className="lm-sky__ground" aria-hidden="true">
+      <canvas ref={canvas} className="lm-sky__light" />
+      <i className="lm-sky__horizon" />
     </div>
   );
 });
@@ -267,7 +265,7 @@ function Sky({ board, near, onNear, sky }: { board: Board; near: string | null; 
     const group = groups.find((g) => g.name === (close ? close.name : over));
     if (!group) return null;
     const waiting = group.items.filter((i) => i.life === "waits").length;
-    return { name: groupWord(group.name), count: t("pp.projects.find.found", { n: group.items.length }), note: waiting ? t("pp.projects.sum.waiting", { n: waiting }) : t("pp.projects.sum.calm"), yours: waiting > 0 };
+    return { name: groupWord(group.name), count: t("portfolio.find.found", { n: group.items.length }), note: waiting ? t("portfolio.sum.waiting", { n: waiting }) : t("portfolio.sum.calm"), yours: waiting > 0 };
   }, [at, over, close, items, groups, now]);
   useEffect(() => useTold.setState({ told }), [told]);
   useEffect(() => () => useTold.setState({ told: null }), []);
@@ -298,7 +296,7 @@ function Sky({ board, near, onNear, sky }: { board: Board; near: string | null; 
   return (
     <div
       {...field}
-      className="lm-pp-projects-two"
+      className="lm-sky"
       // all of it stands by the window's own left; the words in it are read their own way
       dir="ltr"
       data-near={close ? "" : undefined}
@@ -316,10 +314,10 @@ function Sky({ board, near, onNear, sky }: { board: Board; near: string | null; 
         her?.look("you");
       }}
     >
-      <span ref={probe} className="lm-pp-projects-two__probe" aria-hidden="true">
-        <b className="lm-pp-projects-two__kind" />
-        <b className="lm-pp-projects-two__named" />
-        <small className="lm-pp-projects-two__mark" />
+      <span ref={probe} className="lm-sky__probe" aria-hidden="true">
+        <b className="lm-sky__kind" />
+        <b className="lm-sky__named" />
+        <small className="lm-sky__mark" />
       </span>
       {groups.map((group) => {
         const part = parts.find((p) => p.name === group.name);
@@ -364,7 +362,7 @@ function leadersOf(part: NearPart, items: ReadonlyMap<string, Item>): Leader[] {
 /** Where the road of the project that is open has the place that is now, in the window: the talk has laid it out. Before
  *  it has, the beginning of its line. */
 function nowOn(w: number, h: number, line: number): readonly [number, number] {
-  const way = document.querySelector(".lm-pp-projects-talk__way");
+  const way = document.querySelector(".lm-portfolio-talk__way");
   const bead = way?.querySelector<HTMLElement>('li[data-state="now"] > i, li[data-state="now"] > button > i') ?? way?.querySelector<HTMLElement>("li:last-child > i");
   const box = (bead ?? way)?.getBoundingClientRect();
   if (!box || (!box.width && !box.height)) return [w * 0.2, line || h * 0.38];
@@ -396,10 +394,10 @@ const Constellation = memo(function Constellation({ group, part, near, cam, gone
   // one for each of its stars. It can be neither pressed nor reached, nor is it read out.
   const left = gone ? { style: { transform: `matrix(${cam.map((v) => +v.toFixed(4)).join()})` }, inert: "" } : {};
   return (
-    <section className="lm-pp-projects-two__group" data-near={near ? "" : undefined} data-gone={gone ? "" : undefined} data-back={back ? "" : undefined} aria-label={name} {...left}>
-      {near ? null : <span className="lm-pp-projects-two__part" data-group={group.name || undefined} style={{ transform: `translate(${part.cell.x}px, ${part.cell.y}px)`, inlineSize: part.cell.w, blockSize: part.cell.h }} />}
-      <button type="button" className="lm-pp-projects-two__name" data-group={group.name} disabled={!!near} aria-expanded={!!near} aria-label={t("pp.projects.sky.near", { name, n: group.items.length })} style={{ transform: `translate(${part.title.x}px, ${part.title.y}px) translate(-50%, -50%)` }} onClick={(e) => onNear(group.name, e.currentTarget)}>
-        <b className="lm-pp-projects-two__kind" dir="auto">
+    <section className="lm-sky__group" data-near={near ? "" : undefined} data-gone={gone ? "" : undefined} data-back={back ? "" : undefined} aria-label={name} {...left}>
+      {near ? null : <span className="lm-sky__part" data-group={group.name || undefined} style={{ transform: `translate(${part.cell.x}px, ${part.cell.y}px)`, inlineSize: part.cell.w, blockSize: part.cell.h }} />}
+      <button type="button" className="lm-sky__name" data-group={group.name} disabled={!!near} aria-expanded={!!near} aria-label={t("portfolio.sky.near", { name, n: group.items.length })} style={{ transform: `translate(${part.title.x}px, ${part.title.y}px) translate(-50%, -50%)` }} onClick={(e) => onNear(group.name, e.currentTarget)}>
+        <b className="lm-sky__kind" dir="auto">
           {name}
         </b>
       </button>
@@ -440,7 +438,7 @@ const Project = memo(function Project({ item, x, y, words, named, says, at, dim,
   return (
     <button
       type="button"
-      className="lm-pp-projects-two__project"
+      className="lm-sky__project"
       data-project={item.id}
       data-life={item.life}
       data-at={at ? "" : undefined}
@@ -451,16 +449,16 @@ const Project = memo(function Project({ item, x, y, words, named, says, at, dim,
       aria-label={heardOf(item, how)}
       style={{ transform: `translate(${x}px, ${y}px)` }}
     >
-      {item.going || item.life === "waits" ? <i className="lm-pp-projects-two__lives" data-is={item.life === "waits" ? "waits" : "going"} /> : null}
+      {item.going || item.life === "waits" ? <i className="lm-sky__lives" data-is={item.life === "waits" ? "waits" : "going"} /> : null}
       {words ? (
-        <span key={says ?? "far"} className="lm-pp-projects-two__words" data-side={words.side} data-rows={words.rows} style={place}>
+        <span key={says ?? "far"} className="lm-sky__words" data-side={words.side} data-rows={words.rows} style={place}>
           <span dir={mirror ? "rtl" : "ltr"}>
-            <span className="lm-pp-projects-two__head">
+            <span className="lm-sky__head">
               <Name item={item} flies />
               {says === "name" && item.waits ? <em>{waitWord(item)}</em> : null}
             </span>
             {says && says !== "name" ? (
-              <span className="lm-pp-projects-two__stand">
+              <span className="lm-sky__stand">
                 {item.waits ? <em>{waitWord(item)}</em> : null}
                 <span dir={item.stand ? "auto" : undefined}>{standWord(item)}</span>
               </span>
@@ -476,9 +474,9 @@ function Ways({ board: { groups, mirror }, places, near, onNear }: { board: Boar
   const there = places.filter((p) => groups.some((g) => g.name === p.name));
   const next = there[(there.findIndex((p) => p.name === near) + 1) % there.length];
   return (
-    <nav className="lm-pp-projects-two__ways" dir={mirror ? "rtl" : "ltr"}>
-      <button type="button" title={t("pp.projects.sky.back")} onClick={() => onNear(null)}>
-        <span aria-hidden="true">{mirror ? "›" : "‹"}</span> {t("pp.projects.sky")}
+    <nav className="lm-sky__ways" dir={mirror ? "rtl" : "ltr"}>
+      <button type="button" title={t("portfolio.sky.back")} onClick={() => onNear(null)}>
+        <span aria-hidden="true">{mirror ? "›" : "‹"}</span> {t("portfolio.sky")}
       </button>
       {there.length > 1 && next ? (
         <button type="button" onClick={() => onNear(next.name)}>

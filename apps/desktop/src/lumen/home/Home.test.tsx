@@ -498,7 +498,7 @@ describe("the distances", () => {
     expect(said()).toContain("5 things wait for you.");
     const beads = [...document.querySelectorAll<HTMLElement>(".lm-far__beads[title]")].map((el) => Number.parseInt(el.title, 10));
     expect(beads.sort()).toEqual([1, 1, 1, 2]);
-    await go("#projects");
+    await go("#lab");
     expect(button(/^Athena: /).getAttribute("aria-label")).toContain("5 things wait for you.");
   });
 

@@ -229,10 +229,10 @@ export interface StageStep {
 /** Who draws a phase's stage. The shell keeps the bar, the dock, the lens, the replies and the sheet. */
 export type HerPlace = "seat" | "corner" | "none";
 
-/** The place in a page's address, and which version of it is chosen, where it has several. */
+/** The place in a page's address, and which of the homes is chosen. */
 export interface At {
   step: string | null;
-  version: string;
+  home: string;
 }
 export type By<T extends string> = T | ((at: At) => T);
 
@@ -244,7 +244,7 @@ export interface StageOwner {
   /** Has the window for itself as Home has: Home's ground, bar and sizes hold there too, and no head is drawn. */
   open?: boolean;
   /** Where she is: on the page itself, which has a `<Seat>` for her (`seat`), in the dock's corner (`corner`, and where
-   *  nothing is said), or nowhere (`none`). It may follow the place in the address and the version that is chosen. */
+   *  nothing is said), or nowhere (`none`). It may follow the place in the address and the home that is chosen. */
   her?: By<HerPlace>;
   /** Who brings its parts in when somebody goes there: the shell, one after the other (`parts`, also where nothing is
    *  said; motion/arrive.ts), or the page's own sheet (`own`). Never both. What the shell brings in has no animation of

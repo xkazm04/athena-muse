@@ -49,9 +49,7 @@ import { interview } from "./ar.interview";
 import { fill } from "./ar.fill";
 import { monitoring } from "./ar.monitoring";
 import { devices } from "./ar.devices";
-// the prototypes of the pages (lumen/proto)
-import { proto } from "./ar.proto";
-import { protoProjects } from "./ar.proto.projects";
+import { portfolio } from "./ar.portfolio";
 import type { MessageKey } from "./en";
 import type { ArEntry } from "./entry";
 
@@ -59,8 +57,7 @@ import type { ArEntry } from "./entry";
 export const AR_FILES = { shell, setup, journey, use, develop, voice, settings, settingsAsk, settingsDevices, settingsPeople, twins, places, athena, golden, locale, figures, standing, once, runs, openwork, threads, character, gaps, decision, detail, overview, service, lab, meeting, home, around, partner, codes, avatar,
   // a page of her own (wave 1)
   frame, bring, pages, say, interview, fill, consult, talk, monitoring, devices, many,
-  // the prototypes of the pages
-  proto, protoProjects } as const;
+  portfolio } as const;
 
 export const ar: Partial<Record<MessageKey, ArEntry>> = {
   ...shell,
@@ -98,8 +95,7 @@ export const ar: Partial<Record<MessageKey, ArEntry>> = {
   ...monitoring,
   ...home,
   ...devices,
-  ...proto,
-  ...protoProjects,
+  ...portfolio,
   ...around,
   ...codes,
   // a page of her own (wave 1)
