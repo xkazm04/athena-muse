@@ -159,7 +159,7 @@ so sides and distances are the same in every language, and words are turned back
 - **Asked first**, each part has its own Take and Leave where it would stand. What has no place on the map is answered in the list.
 - **What she did by herself** is lit until it was seen for two seconds, and gone to only when none of it is in sight, nobody touched
   the map for four seconds and nobody writes. There is a way back.
-- **Looking again, clashes and drafts** are gone through one after the other from the line under the map (`mind/walk.ts`). Each
+- **Looking again, clashes, drafts and what is tied to nothing** (it rests on nothing, and nothing rests on it) are gone through one after the other from the line under the map (`mind/walk.ts`). Each
   stop says why one is there, with the words before and now. What the person's last step caused comes first; Undo brings one back
   and the walk returns to it; "All of them" opens the list.
 - **Ideas** are a quiet branch at the end of their area.

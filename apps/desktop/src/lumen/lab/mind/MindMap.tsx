@@ -506,6 +506,7 @@ export function MindMap(props: MindMapProps) {
     const next: Act = { word: t("lab.says.walk.next"), act: pass };
     if (which === "drafts") return [{ word: t("lab.says.walk.keep"), first: true, act: () => onKeep(s.id, true) }, { word: t("lab.says.walk.leave"), act: () => onKeep(s.id, false) }, change(id, t("lab.map.rewrite")), next];
     if (which === "again") return [{ word: t("lab.says.walk.holds"), first: true, act: () => onHolds([s.id]) }, change(id, t("lab.says.walk.change")), next];
+    if (which === "loose") return [change(id, t("lab.map.rewrite")), { word: t("lab.mind.addOn"), act: () => turnTo({ id, as: "new" }) }, { word: t("lab.map.out"), act: () => onOut(id) }, next];
     const other = s.points.find((p) => p !== id)!;
     const askHer = () => {
       endOf("");

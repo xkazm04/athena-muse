@@ -50,8 +50,10 @@ export interface FootProps {
   onHold: () => void;
   /** How many should be looked at again. */
   again?: number;
+  /** How many are tied to nothing: they rest on nothing, and nothing rests on them. */
+  loose?: number;
   /** Goes to them instead of holding them on the canvas; then what waits otherwise is a button too. */
-  onList?: (which: "drafts" | "again" | "clash") => void;
+  onList?: (which: "drafts" | "again" | "clash" | "loose") => void;
   /** Shows what was taken out. */
   onOut?: () => void;
   /** What she is on, or what the person just did, in place of its bare words; null says nothing. */
@@ -64,7 +66,7 @@ export interface FootProps {
   plain?: boolean;
 }
 
-export function Foot({ lab, marks, offered, pointed, empty, quiet, onDrafts, held, onHold, again = 0, onList, onOut, said, pill, view, plain }: FootProps) {
+export function Foot({ lab, marks, offered, pointed, empty, quiet, onDrafts, held, onHold, again = 0, loose = 0, onList, onOut, said, pill, view, plain }: FootProps) {
   const drafts = marks.drafts.size;
   const place = useCallback((foot: HTMLElement | null) => useAttention.setState({ foot }), []);
   const line = useMemo<Mark[][]>(() => {
@@ -100,6 +102,11 @@ export function Foot({ lab, marks, offered, pointed, empty, quiet, onDrafts, hel
         {onList && lab.clashes.length ? (
           <button type="button" className="lm-lab-foot__drafts" onClick={() => onList("clash")}>
             <CutText className="lm-lab-foot__cut" text={t("lab.line.clash", { n: lab.clashes.length })} />
+          </button>
+        ) : null}
+        {onList && loose ? (
+          <button type="button" className="lm-lab-foot__drafts" onClick={() => onList("loose")}>
+            <CutText className="lm-lab-foot__cut" text={t("lab.loose", { n: loose })} />
           </button>
         ) : null}
         {lab.out.length && onOut ? (

@@ -1,5 +1,5 @@
 // Going through what waits for the person, one after the other, on the map: what to look at again, what does not go
-// together, her drafts. The line under the design begins it. Here is what comes next and why one is there; what a stop
+// together, her drafts, what is tied to nothing. The line under the design begins it. Here is what comes next and why one is there; what a stop
 // looks like is Note.tsx. Everything but the store is pure.
 
 import { create } from "zustand";
@@ -11,8 +11,9 @@ import type { Box, Spot } from "../../canvas/types";
 import { nameOf, pointOf } from "../model";
 import { NOT_READ, type Again } from "../views/again";
 import type { ListOf } from "../views/names";
+import { reachOf } from "../views/reach";
 
-export type WalkOf = "again" | "clash" | "drafts";
+export type WalkOf = "again" | "clash" | "drafts" | "loose";
 export interface Walking {
   which: WalkOf | null;
   /** Counted up with every beginning: pressing the count again begins anew. */
@@ -27,7 +28,7 @@ export const useWalking = create<Walking>()(() => ({ which: null, nth: 0, list: 
 export function walk(which: ListOf): void | false {
   const { list, nth } = useWalking.getState();
   if (!list) return false;
-  if (which === "again" || which === "clash" || which === "drafts") useWalking.setState({ which, nth: nth + 1 });
+  if (which === "again" || which === "clash" || which === "drafts" || which === "loose") useWalking.setState({ which, nth: nth + 1 });
   else list(which);
 }
 export const endWalk = (): void => useWalking.setState({ which: null });
@@ -50,6 +51,10 @@ export function stopsOf(which: WalkOf, lab: Lab, again: Again): Stop[] | null {
       return lab.clashes.map((c) => ({ id: c.id, points: [c.a, c.b], about: [], why: c.why }));
     case "drafts":
       return lab.points.filter((p) => p.state === "draft").map((p) => ({ id: p.id, points: [p.id], about: [], why: "" }));
+    case "loose": {
+      const { alone } = reachOf(lab);
+      return lab.points.filter((p) => alone.has(p.id)).map((p) => ({ id: p.id, points: [p.id], about: [], why: "" }));
+    }
   }
 }
 
@@ -70,9 +75,10 @@ const listed = (all: readonly string[]) => andList(all.map((n) => `“${isolated
 export function whyOf(which: WalkOf, stop: Stop, lab: Lab): string[] {
   if (which === "clash") return stop.why ? [stop.why] : [];
   if (which === "drafts") return [];
+  if (which === "loose") return [t("lab.says.walk.loose.why")];
   const gone = names(lab, stop.about.filter((id) => !pointOf(lab, id)));
   const changed = names(lab, stop.about.filter((id) => pointOf(lab, id)));
   return [...(gone.length ? [t("lab.says.walk.gone", { n: gone.length, names: listed(gone) })] : []), ...(changed.length ? [t("lab.says.walk.changed", { n: changed.length, names: listed(changed) })] : [])];
 }
-export const HEAD: Record<WalkOf, MessageKey> = { again: "lab.says.walk.again", clash: "lab.says.walk.clash", drafts: "lab.says.walk.draft" };
-export const DONE: Record<WalkOf, MessageKey> = { again: "lab.says.walk.done.again", clash: "lab.says.walk.done.clash", drafts: "lab.says.walk.done.drafts" };
+export const HEAD: Record<WalkOf, MessageKey> = { again: "lab.says.walk.again", clash: "lab.says.walk.clash", drafts: "lab.says.walk.draft", loose: "lab.says.walk.loose" };
+export const DONE: Record<WalkOf, MessageKey> = { again: "lab.says.walk.done.again", clash: "lab.says.walk.done.clash", drafts: "lab.says.walk.done.drafts", loose: "lab.says.walk.done.loose" };

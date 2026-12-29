@@ -272,6 +272,35 @@ describe("the map in the lab", () => {
   });
 });
 
+describe("what is tied to nothing", () => {
+  const foot = () => [...document.querySelectorAll(".lm-lab-foot button")].map((b) => b.textContent);
+  const loose = (id: string) => ({ ...design.points[0]!, id, name: `Alone ${id} (simulated)`, text: "" });
+  it("is said in the line under the map, and gone through there one after the other", async () => {
+    d = new FakeLab({ ...design, points: [...design.points, loose("p_l1"), loose("p_l2")] });
+    await opened();
+    const n = d.lab.points.filter((p) => !d.lab.links.some((l) => l.point === p.id || l.on === p.id)).length;
+    await press(`${n} tied to nothing`);
+    await settled();
+    const seen = new Set<string>();
+    for (let i = 0; i < n; i++) {
+      const at = document.querySelector<HTMLElement>("[data-twig][data-open]")!;
+      seen.add(at.dataset.twig!);
+      expect(at.querySelector(".lm-mind-note")!.textContent).toContain("It rests on nothing, and nothing rests on it.");
+      await press("Next");
+      await settled();
+    }
+    expect(seen.size).toBe(n);
+    expect([...seen]).toEqual(expect.arrayContaining(["p_l1", "p_l2"]));
+  });
+  it("is not said where everything is tied", async () => {
+    const ids = design.points.map((p) => p.id);
+    d = new FakeLab({ ...design, links: ids.slice(1).map((point) => ({ point, on: ids[0]!, why: "" })) });
+    await opened();
+    expect(foot().some((w) => w?.includes("tied to nothing"))).toBe(false);
+    expect(foot().length).toBeGreaterThan(0);
+  });
+});
+
 describe("the map, led without a hand on it", () => {
   const lead = () => useLead.getState().lead!;
   /** One that is folded away as the map opens, and what holds it. */

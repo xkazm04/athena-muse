@@ -212,6 +212,7 @@ export const lab = {
   "lab.pill.unsaid": "لم يُؤخذ بما قلته",
   "lab.pill.trouble": "شيء لم ينجح",
 
+  "lab.loose": { zero: "لا شيء بلا روابط", one: "واحد بلا روابط", two: "اثنان بلا روابط", few: "{n} بلا روابط", many: "{n} بلا روابط", other: "{n} بلا روابط" },
   "lab.taken": { zero: "لم يُستبعد شيء", one: "واحدة مستبعدة", two: "اثنتان مستبعدتان", few: "{n} مستبعدة", many: "{n} مستبعدة", other: "{n} مستبعدة" },
   "lab.taken.title": "ما استُبعد",
   "lab.taken.back": "اطلب إعادتها",
@@ -308,6 +309,9 @@ export const lab = {
   "lab.says.walk.again": "أعد النظر في هذا",
   "lab.says.walk.clash": "هذان لا يتوافقان",
   "lab.says.walk.draft": "مسودة لم يُبتّ فيها بعد",
+  "lab.says.walk.loose": "بلا روابط",
+  "lab.says.walk.loose.why": "لا يستند إلى شيء، ولا يستند إليه شيء.",
+  "lab.says.walk.done.loose": "لم يبقَ شيء بلا روابط.",
   "lab.says.walk.more": { zero: "هذه الأخيرة", one: "بعدها واحدة", two: "بعدها اثنتان", few: "بعدها {n}", many: "بعدها {n}", other: "بعدها {n}" },
   "lab.says.walk.last": "الأخيرة",
   "lab.says.walk.changed": { zero: "تستند إلى {names}، ولم يتغيّر ما تقوله.", one: "تستند إلى {names}، وقد تغيّر ما تقوله.", two: "تستند إلى {names}، وقد تغيّر ما تقولانه.", few: "تستند إلى {names}، وقد تغيّر ما تقوله.", many: "تستند إلى {names}، وقد تغيّر ما تقوله.", other: "تستند إلى {names}، وقد تغيّر ما تقوله." },

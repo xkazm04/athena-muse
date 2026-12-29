@@ -243,6 +243,7 @@ export const lab = {
   "lab.pill.offer": "Something to take or leave",
 
   // what was taken out
+  "lab.loose": { one: "{n} tied to nothing", other: "{n} tied to nothing" },
   "lab.taken": { one: "{n} taken out", other: "{n} taken out" },
   "lab.taken.title": "Taken out",
   "lab.taken.back": "Ask for it back",
@@ -272,6 +273,9 @@ export const lab = {
   "lab.says.walk.again": "Look at this again",
   "lab.says.walk.clash": "These two do not fit each other",
   "lab.says.walk.draft": "A draft, not decided yet",
+  "lab.says.walk.loose": "Tied to nothing",
+  "lab.says.walk.loose.why": "It rests on nothing, and nothing rests on it.",
+  "lab.says.walk.done.loose": "Nothing stands alone any more.",
   "lab.says.walk.more": { one: "{n} more after this", other: "{n} more after this" },
   "lab.says.walk.last": "The last one",
   "lab.says.walk.changed": { one: "It rests on {names}, which says something else now.", other: "It rests on {names}, which say something else now." },

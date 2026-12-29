@@ -470,6 +470,7 @@ export function LabStage({ lab, panel, pill, start = null, stays = false, onPane
           onDrafts={setDrafts}
           held={held}
           again={again.size}
+          loose={reach.alone.size}
           onList={cards ? undefined : (of) => walk(of) === false && list(of)}
           onHold={() => {
             // let go, they go at once, though the pointer or the focus still rests on the line
