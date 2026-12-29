@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import * as api from "../../lib/api";
 import type { UsageSetting } from "../../lib/contract";
 import { t } from "../locale/t";
+import { readBehind } from "../motion/turns";
 import { echoAnswered, expectEcho, noEcho } from "./echo";
 import { Field } from "./parts";
 import { createRead, panelState } from "./reads";
@@ -40,7 +41,7 @@ export async function setLimit(key: string, value: UsageSetting["value"] | null)
 export function useLabItem(): ItemDef {
   const read = useLabSettings();
   const { load } = read;
-  useEffect(() => void load(), [load]);
+  useEffect(() => readBehind(useLabSettings.getState().value !== null, load), [load]);
   return {
     id: "lab",
     title: t("lab.title"),

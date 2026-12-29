@@ -2,7 +2,7 @@
 // daemon's own words, and reached by its address. What each control does in its own view: ../settings.test.tsx.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../../lib/api";
 import type { Look, SettingsView, UsageSetting } from "../../../lib/contract";
@@ -24,6 +24,8 @@ import { resetShell, usePoint } from "../../shell/state";
 import { resetTurn } from "../../shell/turn";
 import { resetVoice } from "../../shell/words";
 import { resetVoiceStatus } from "../../voice/status";
+import { pageComes } from "../../motion/turns";
+import { useSettings } from "./controls";
 import { useKeptSettings } from "./lately";
 
 vi.mock("../../../lib/api");
@@ -103,6 +105,19 @@ afterEach(() => {
 
 const field = () => screen.getByRole("textbox", { name: "What do you want to change?" });
 const map = () => screen.getByRole("navigation", { name: "Every setting" });
+
+it("reads what it shows already anew once the page stands", async () => {
+  await useLabSettings.getState().load();
+  useMain.setState({ settings: view() });
+  const asks = () => [api.settings, api.usageSettings].map((f) => vi.mocked(f).mock.calls.length);
+  const before = asks();
+  pageComes(9);
+  const { unmount } = renderHook(() => useSettings());
+  expect(asks()).toEqual(before);
+  await act(async () => pageComes(0));
+  await waitFor(() => expect(asks()).toEqual(before.map((n) => n + 1)));
+  unmount();
+});
 
 describe("the question", () => {
   it("answers with the control itself, and changes it there", async () => {
