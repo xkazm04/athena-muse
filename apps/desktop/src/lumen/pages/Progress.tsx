@@ -17,6 +17,8 @@ export interface ProgressProps {
   over?: boolean;
   /** Something else has the corner just now. */
   waits?: boolean;
+  /** Over a page there is no room in the corner for all its words: "Versions" stands in here while this does. */
+  onVersions?: () => void;
   onStop: () => Promise<void>;
   /** Goes on where it stopped, or begins. */
   onGo: () => Promise<void>;
@@ -60,7 +62,7 @@ const READ = "athena.pages.read";
 
 const WORD = { none: "pages.making.word.work", ready: "pages.making.word.ready", done: "pages.making.word.news", failed: "pages.making.word.news", stopped: "pages.making.word.news" } as const satisfies Record<string, MessageKey>;
 
-export const Progress: FC<ProgressProps> = ({ view, filling, over, waits, onStop, onGo, onReady, onUndo }) => {
+export const Progress: FC<ProgressProps> = ({ view, filling, over, waits, onVersions, onStop, onGo, onReady, onUndo }) => {
   const { run, version } = view;
   const [busy, setBusy] = useState(false), [why, setWhy] = useState(""), [read, setRead] = useState(() => kept(READ));
   const press = (work: () => Promise<void>) => {
@@ -80,7 +82,7 @@ export const Progress: FC<ProgressProps> = ({ view, filling, over, waits, onStop
       <div className="lm-making" data-step={step}>
         <p role="status">{words}</p>
         {why ? <p role="alert">{why}</p> : null}
-        <span className="lm-making__does">{does}</span>
+        <span className="lm-making__does">{does}{over && onVersions ? <button type="button" className="lm-btn" onClick={onVersions}>{t("pages.versions.name")}</button> : null}</span>
       </div>
     );
     const now = run?.ready ? "ready" : step;

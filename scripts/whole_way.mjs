@@ -442,7 +442,7 @@ async function main() {
     }
     console.log(`day ${day}, ${dayOf(day)}`);
     const d = (door = await service(day));
-    if (day === 0) await d.ask("/settings/look", { palette: opt.theme });
+    if (day === 0 || opt.look) await d.ask("/settings/look", { palette: opt.theme });
     const w = await open(browser, d, day);
     try {
       await (day ? lives(w, day) : begins(w));

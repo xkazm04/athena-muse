@@ -254,7 +254,7 @@ export const Page: FC<PageProps> = ({ space, name, view, onView, onAsk, beat = 0
     />
   ) : null;
 
-  const progress = <Progress view={view} filling={fills} onStop={stop} onGo={goOn} onReady={(ready) => how(api.usePageVersion(space, ready))} onUndo={(line) => undo(line)} over={!!version} waits={nearFirst && !!view.near} />;
+  const progress = <Progress view={view} onVersions={() => void versions()} filling={fills} onStop={stop} onGo={goOn} onReady={(ready) => how(api.usePageVersion(space, ready))} onUndo={(line) => undo(line)} over={!!version} waits={nearFirst && !!view.near} />;
 
   return (
     <div ref={box} className="lm-own" data-plain={version ? undefined : ""} data-places={stands?.places ? "" : undefined} onPointerDownCapture={() => void (touched.current = Date.now())} onKeyDownCapture={() => void (touched.current = Date.now())}>
@@ -269,7 +269,7 @@ export const Page: FC<PageProps> = ({ space, name, view, onView, onAsk, beat = 0
         {version && view.near ? <Near space={space} near={view.near} onFold={() => setNearFirst(false)} onOpen={(of) => stands && setGo({ to: `record:${of}` })} /> : null}
         {version ? progress : null}
         {version && open ? <button type="button" onClick={() => setOver("settle")}>{t("pages.settle", { n: open })}</button> : null}
-        {version ? <button type="button" onClick={() => void versions()}>{t("pages.versions.name")}</button> : null}
+        {version ? <button type="button" data-versions="" onClick={() => void versions()}>{t("pages.versions.name")}</button> : null}
         {taking.files.length ? <button type="button" onClick={() => setTakes(true)}>{t("say.take")}</button> : null}
         <button type="button" onClick={() => setFinds(true)}>{t("frame.find.name")}</button>
       </div>

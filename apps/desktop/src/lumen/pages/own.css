@@ -35,6 +35,11 @@
   line-height: 1.45;
 }
 
+/* what Athena is doing takes the place of "Versions" and holds the way there */
+[data-lumen] .lm-making-over[data-step] ~ [data-versions] {
+  display: none;
+}
+
 /* over a page of hers it takes no room: one word in the corner, and what it says under that */
 [data-lumen] .lm-making-over > div {
   position: absolute;
@@ -231,7 +236,7 @@
 }
 
 [data-lumen] .lm-own__more {
-  gap: 18px;
+  gap: clamp(12px, 1.2vw, 18px);
   inset-inline: auto var(--lm-gutter);
 }
 

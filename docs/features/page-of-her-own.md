@@ -117,7 +117,7 @@ text (`LOOK.md`), its sheet (`look.css`), one page with its words as the example
 - `Progress.tsx` says what happens and about how many minutes are left, with one Stop that names what it stops: while the filling
   runs it ends that too, and "Go on" goes on with both. At the end one calm sentence says what a person can do with the page, or
   repeats their wish; what was found and not tried stands with the version under "Versions", and is never called checked. Without a
-  page it is a slim line. Over a page of hers it takes no room: one word beside "Versions" ("At work", "Ready", "News"), which unfolds
+  page it is a slim line. Over a page of hers it takes no room: one word in the place of "Versions" ("At work", "Ready", "News"; the way to the versions stands in it), which unfolds
   for 14 seconds by itself, once for each thing it says, and by a press.
 - What is due stands in the same corner of every page, worked out by code (`pages/near.py`, `PageView.near`, `Near.tsx`): what is
   due today and tomorrow, then what was missed and is still open, at most three and the number of the rest. It reads what the person
