@@ -26,7 +26,7 @@ and the stored choice is shown again.
 
 **A newer version.** An installed copy asks GitHub's release page once a day whether a newer Athena is out, and one quiet line in the bar says so; it opens the release's page and can be put away for that version. Nothing is downloaded or installed. The switch and the hours (`update_check`, `update_check_hours`) can be changed in a chat; Local-only and a copy run from its source ask nobody. `src/athena/updates.py`, `lumen/shell/updates.ts` ([ADR 0184](../adr/0184-an-installed-copy-asks-once-a-day-whether-a-newer-one-is-out.md)).
 
-**Tidying her memory.** Your data has a switch, "Go over what I said once a day" (`memory_tidy`, on by default), and says beside it that she asks the engine at most 6 times a day for it. Off, nothing is read, and the memory page says it is off ([Memory](memory.md#what-she-tidies-by-herself-adr-0180)).
+**Tidying her memory.** The setting "Tidy her memory once a day" (`memory_tidy`, on by default) says beside it that she asks the engine at most 6 times a day for it. Off, nothing is read, and Athena's page says it is off ([Memory](memory.md#what-she-tidies-by-herself-adr-0180)).
 
 ## How it works
 

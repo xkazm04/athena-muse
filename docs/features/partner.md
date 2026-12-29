@@ -30,7 +30,7 @@ Both turns and the exchange in memory move together, at once and both ways, a de
 comes back right when it is restored. `memory_changed` is published for each space whose memory changed.
 Facts do not move: a personal one never reaches a project, one kept for every project still reaches them
 all, and one she wrote into a project stays there. Each was said of the fact, not of the talk; the person
-moves a fact on the memory page.
+moves a fact on Athena's page.
 
 ## Memory
 

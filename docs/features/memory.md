@@ -40,7 +40,7 @@ project, and the signed card, check the same scope.
 A fact with `always` is before her, whole, in every turn it reaches, however much was kept since: a project's in that project;
 core's in every project, unless that project keeps core's facts out; one between the two of them only outside projects.
 Outside, a project spoken of (what the talk is about, or up to three named in the message) brings its own along. She sets it with
-`remember` when the person states a standing wish; the person sets it with the pin on the Memory page.
+`remember` when the person states a standing wish; the person sets it with the pin on Athena's page.
 
 - The room is 2,000 characters (`ALWAYS_ROOM`) for core and for each project, beside the room below. With none left `remember`
   tells her so, the page says so in a sentence, and the fact stays a plain one. Moved, made core, edited or restored
@@ -84,8 +84,8 @@ and the new one goes to the trash. Pressed again it does nothing more; changed s
 
 ### What she tidies by herself (ADR 0180)
 
-Once a day at a quiet moment she goes over what was said since the last time, and the memory page lists what she did under
-"What I tidied".
+Once a day at a quiet moment she goes over what was said since the last time, and Athena's page tells on its day what she did, under
+"I tidied my memory".
 
 - **What she may do.** *Keep* a fact that stood in an exchange alone (to hold always, when it was a wish for how things are done
   from now on); *end* one that changed, with the one that takes its place or none; *join* two that say the same, where the person's own words stay.
