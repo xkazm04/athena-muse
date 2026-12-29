@@ -140,7 +140,9 @@ describe("Settings, Version", () => {
     expect(api.setUsageSetting).toHaveBeenCalledExactlyOnceWith("update_check", false);
     expect(flip.getAttribute("aria-checked")).toBe("false");
     await waitFor(() => expect(row("version").textContent).toContain("Athena does not look for newer versions."));
-    await act(async () => onSettingsEvent({ type: "usage" }));
+    await act(async () => onSettingsEvent({ type: "usage" })); // the daemon tells every window of the change made here
+    expect(flip.getAttribute("aria-checked")).toBe("false");
+    await act(async () => onSettingsEvent({ type: "usage" })); // and then of the one made in the chat
     expect(flip.getAttribute("aria-checked")).toBe("true");
   });
 });
