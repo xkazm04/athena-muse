@@ -526,7 +526,7 @@ code, and a test holds the two together. The page's tempo multiplies them.
 | `passage.tsx` | The change of page: the picture, the shown address, the last wish. |
 | `course.ts` | The way between two addresses. |
 | `arrive.ts` | A page's parts and their turn; a panel that joins later. |
-| `turns.ts` | What waits until the page stands (`afterStanding`), one thing a picture. |
+| `turns.ts` | What waits until the page stands (`afterStanding`), and the dear pieces of a page that comes, each in a picture of its own after the first (`<Later>`: the drawings of Devices). |
 | `panel.ts`, `Leaves.tsx`, `Glides.tsx`, `CardLeaves.tsx` | A panel to the stage and back, the copy of what goes, the neighbours, one question after the other. |
 | `move.ts` | The one door to the Motion library. |
 

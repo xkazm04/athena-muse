@@ -1,5 +1,7 @@
+import { act, render } from "@testing-library/react";
+import { createElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { afterStanding, pageComes, pageGoes, resetTurns } from "./turns";
+import { afterStanding, Later, pageComes, pageGoes, resetTurns } from "./turns";
 
 let done: string[] = [];
 const does = (name: string) => afterStanding(() => done.push(name));
@@ -81,5 +83,37 @@ describe("what waits until a page stands", () => {
     await vi.advanceTimersByTimeAsync(120);
     expect(done).toEqual(["a", "b"]);
     vi.unstubAllGlobals();
+  });
+});
+
+describe("a dear piece of a page", () => {
+  const page = () => ["c", "a", "b"].map((name) => createElement(Later, { key: name, order: name.charCodeAt(0), room: "-", children: name }));
+  const next = (n = 1) => act(async () => void (await pictures(n)));
+
+  it("has a picture of its own after the page's first, the lowest order first, while the parts come in", async () => {
+    pageGoes();
+    const { container } = render(createElement("p", null, page()));
+    pageComes(0.8);
+    expect(container.textContent).toBe("---");
+    await next();
+    expect(container.textContent).toBe("-a-");
+    await next();
+    expect(container.textContent).toBe("-ab");
+    await next();
+    expect(container.textContent).toBe("cab");
+  });
+
+  it("is there at once on a page that stands, and where nothing moves", () => {
+    const { container } = render(createElement("p", null, page()));
+    expect(container.textContent).toBe("cab");
+  });
+
+  it("is forgotten with its page", async () => {
+    pageGoes();
+    const { container, unmount } = render(createElement("p", null, page()));
+    unmount();
+    const { container: other } = render(createElement("p", null, createElement(Later, { order: 9, children: "z" })));
+    await next(2);
+    expect([container.textContent, other.textContent]).toEqual(["", "z"]);
   });
 });

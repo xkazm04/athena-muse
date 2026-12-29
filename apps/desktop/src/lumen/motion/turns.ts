@@ -3,11 +3,16 @@
 // already, and whatever nobody waits for. So nothing takes the window's time from what moves.
 //
 //   afterStanding(run)   does `run` once no page is on its way; at once when none is. Answers how it is called off.
+//   <Later order={2}>    a dear piece of a page that comes: not in the page's first picture, but in one of its own just
+//                        after, the lowest order first. On a page that stands already it is there at once. For pieces
+//                        whose room is kept without them (or by `room`), and never for words.
 //
 // Who changes the page says so (passage.tsx): `pageGoes` when another one is wanted, `pageComes` when it was put there.
 // A page wanted meanwhile begins anew, and what waited goes on waiting for that one: a page that goes calls off what is
 // its own (an effect that returns what `afterStanding` answered), and what belongs to everybody is done later.
 // Where nothing moves (calm, a browser without animations, a test) a page stands in the moment it is there.
+
+import { useLayoutEffect, useState, type ReactNode } from "react";
 
 type Run = () => void;
 
@@ -89,10 +94,35 @@ function afterPicture(run: Run): void {
   requestAnimationFrame(() => setTimeout(once));
 }
 
+const pieces = new Set<{ order: number; show: Run }>();
+
+/** The next piece has its picture, and the one after it the next picture. */
+function piece(): void {
+  const [first] = [...pieces].sort((a, b) => a.order - b.order);
+  if (!first) return;
+  pieces.delete(first);
+  if (pieces.size) afterPicture(piece);
+  first.show();
+}
+
+export function Later({ order = 0, room = null, children }: { order?: number; room?: ReactNode; children: ReactNode }): ReactNode {
+  const [here, set] = useState(() => !moving);
+  useLayoutEffect(() => {
+    if (here) return;
+    const mine = { order, show: () => set(true) };
+    pieces.add(mine);
+    if (pieces.size === 1) afterPicture(piece);
+    return () => void pieces.delete(mine);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- its turn is given once
+  }, []);
+  return here ? children : room;
+}
+
 /** For tests: a page stands there, and nothing waits. */
 export function resetTurns(): void {
   clearTimeout(timer);
   change++;
   [moving, called] = [false, false];
   waiting.clear();
+  pieces.clear();
 }
