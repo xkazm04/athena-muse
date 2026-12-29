@@ -530,6 +530,14 @@
   };
   /** After these it says whether the page is again what it was: then the next try needs no fresh copy of it. */
   const USES = new Set(["press", "type", "keeps", "gives", "writes", "drag"]);
-  let line = Promise.resolve();
-  In.hear(({ what, no, ...more }) => { line = line.then(async () => { let said; try { const before = USES.has(what) ? [whole(), face()] : null; said = await acts[what](more); if (before) { await drawn(); said.clean = none(moved(before[0], whole())) && face() === before[1]; } } catch (e) { said = { failed: String(e?.message ?? e).slice(0, 200) }; } In.send("tried", { no, ...said }); }); });
+  let line = Promise.resolve(), roomy = "";
+  /** The window has given the page another size, and it may not have come here yet: what is measured before is the old room.
+   *  A room that never comes out as asked for (letters made larger by the system) is waited for once. */
+  const inRoom = async (room) => {
+    if (!room || roomy === String(room)) return;
+    const there = () => Math.abs(innerWidth - room[0]) <= 1 && Math.abs(innerHeight - room[1]) <= 1;
+    for (const until = performance.now() + 1500; !there() && performance.now() < until;) await wait(16);
+    roomy = String(room);
+  };
+  In.hear(({ what, no, in_room, ...more }) => { line = line.then(async () => { let said; try { await inRoom(in_room); const before = USES.has(what) ? [whole(), face()] : null; said = await acts[what](more); if (before) { await drawn(); said.clean = none(moved(before[0], whole())) && face() === before[1]; } } catch (e) { said = { failed: String(e?.message ?? e).slice(0, 200) }; } In.send("tried", { no, ...said }); }); });
 })();
