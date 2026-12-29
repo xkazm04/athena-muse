@@ -145,6 +145,8 @@ its turn, and what a hand is on goes first:
 - A light's card is marked in the picture after the click, and the foot of the page names it too, also while that body is
   still on its way. Both go back when the choice is refused, and the last card that was touched counts, also when the
   clock's answer comes after it.
+- The page has a ground of its own. It is left out of the picture that is taken of the page when it goes, or it would cover
+  her on the page that comes: she seemed to go out for a tenth of a second.
 - The page's code is read while the window is quiet, like every other stage's, so the page is there with the first picture.
 - The page asks its question once she stands there, or after 0.9 s without her. What she would have said about a form is
   left out when another question is on the page by then.

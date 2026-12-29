@@ -1,4 +1,5 @@
 // The ways to her page, and what every form of hers has to give the app (ADR 0127, ADR 0128).
+import { readFileSync } from "node:fs";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { resetMain, useMain } from "../../main/store";
@@ -32,6 +33,21 @@ describe("the bar", () => {
     fireEvent.click(screen.getByRole("button", { name: "Theming" }));
     expect(useMain.getState().route).toEqual({ view: "avatar", step: null });
   });
+});
+
+it("leaves its ground out of the picture that is taken of it, where she is on the next page: it would cover her there", () => {
+  const sheet = document.head.appendChild(document.createElement("style"));
+  sheet.textContent = readFileSync("src/lumen/avatar/page.css", "utf8"); // vitest runs from apps/desktop
+  document.body.innerHTML = `<div data-lumen=""><div class="lm-stage"><section class="lm-mt lm-av" data-lumen=""></section></div></div>`;
+  const stage = document.querySelector<HTMLElement>(".lm-stage")!;
+  const ground = () => getComputedStyle(document.querySelector(".lm-av")!).background;
+  const stands = ground();
+  stage.dataset.leaving = "";
+  expect(ground()).toBe("rgba(0, 0, 0, 0)");
+  stage.dataset.herGoes = "";
+  expect(ground()).toBe(stands);
+  sheet.remove();
+  document.body.replaceChildren();
 });
 
 it("every form has a light to give in every light", () => {
