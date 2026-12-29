@@ -14,7 +14,7 @@ import { Heard } from "./heard";
 import { type Pace, Rest } from "./rest";
 
 /** `talk`: before a talk of hers, whose own line is drawn there already (interview/Room.tsx). */
-export type SeatId = "home" | "corner" | "avatar" | "talk";
+export type SeatId = "home" | "corner" | "avatar" | "talk" | "making";
 
 /** She stands there; somebody else was asked for meanwhile; she cannot be had now. */
 export type Came = "here" | "late" | "none";
@@ -46,6 +46,9 @@ export interface Her {
   leave(el: HTMLElement): void;
   stand(stand: Stand, now?: boolean): void;
   wear(form: AthenaForm): Promise<Came>;
+  /** The same for whoever comes for the first time: she is ready and stands there, and nobody sees her until the page
+   *  lets her (`show`), because it shows where she comes from. */
+  bring(form: AthenaForm): Promise<Came>;
   light(light: Light): void;
   doing(doing: Doing): void;
   /** Somebody is there, or something is about to move. */
@@ -71,13 +74,16 @@ const PACE: Record<SeatId, Pace> = {
   corner: { stays: 4.5, gesture: 2, between: [35, 70] },
   avatar: { stays: 18, gesture: 2.4, between: [22, 40] },
   talk: { stays: 18, gesture: 2.4, between: [22, 40] },
+  making: { stays: 18, gesture: 2.4, between: [22, 40] },
 };
+/** On these pages the line carries what is only written there, whatever she does, and the page says how much is drawn. */
+const WRITTEN: ReadonlySet<SeatId> = new Set(["avatar", "making"]);
 /** Seconds for one picture beyond which time does not run any further: the page was busy, or away. */
 const LONGEST = 0.1;
 /** While nothing special goes on, so many pictures a second are enough. */
 const ENOUGH = 1 / 31;
 /** More pixels than two for one of the page nobody sees. In the corner a few more are cheap, and she is small. */
-const SHARPEST: Record<SeatId, number> = { home: 2, corner: 3, avatar: 2, talk: 2 };
+const SHARPEST: Record<SeatId, number> = { home: 2, corner: 3, avatar: 2, talk: 2, making: 2 };
 /** Below this it is the room that is heard, not a person. */
 const ROOM = 0.03;
 /** How long what was asked for takes until it stands, in seconds. */
@@ -153,7 +159,7 @@ export function createHer(how: HerHow): Her {
     stage.size(width, height, seat?.id === "corner" ? full : (full * Math.round(pitch * share)) / pitch);
     stage.detail = less;
     line.plain = plain;
-    if (seat?.id === "avatar") seat.el.closest<HTMLElement>("[data-lumen]")?.setAttribute("data-lite", String(less));
+    if (seat && WRITTEN.has(seat.id)) seat.el.closest<HTMLElement>("[data-lumen]")?.setAttribute("data-lite", String(less));
   }
 
   function resize(): void {
@@ -236,7 +242,7 @@ export function createHer(how: HerHow): Her {
     if (!document.hidden) wake(1);
   };
 
-  async function come(form: AthenaForm): Promise<Came> {
+  async function come(form: AthenaForm, unseen = false): Promise<Came> {
     try {
       // in the light that is about to come, when one is
       await stage.have(form, stage.hold ?? undefined);
@@ -252,8 +258,10 @@ export function createHer(how: HerHow): Her {
       stage.all(true, true);
       stage.jump({ show: 0, lid: calm ? 0 : 1 });
     }
+    if (unseen) stage.jump({ show: 0 });
     stage.wear(form);
     stage.keep();
+    if (unseen) return "here";
     stage.to({ show: 1 }, first ? 2 : undefined);
     stage.to(FACES[doing], first ? 2.2 : undefined);
     moves(WAKES_UP);
@@ -280,7 +288,7 @@ export function createHer(how: HerHow): Her {
       stage.through = id === "corner";
       stage.jump(id === "corner" ? ALONE : id === "avatar" ? AT_HERS : AT_HOME);
       // on her own page the line carries what is only written there
-      line.jump({ ...THREADS[doing], ...(id === "avatar" ? HERS : {}) });
+      line.jump({ ...THREADS[doing], ...(WRITTEN.has(id) ? HERS : {}) });
       resize();
       if (stand) her.stand(stand, true);
       watch.observe(el);
@@ -317,6 +325,11 @@ export function createHer(how: HerHow): Her {
       }
       return coming;
     },
+    bring(form) {
+      asked = form;
+      coming = come(form, true);
+      return coming;
+    },
     light(light) {
       lit = light;
       if (stage.light === light) return;
@@ -335,7 +348,7 @@ export function createHer(how: HerHow): Her {
       if (next === doing) return;
       doing = next;
       stage.to(FACES[next]);
-      if (seat?.id !== "avatar") {
+      if (!seat || !WRITTEN.has(seat.id)) {
         line.to(THREADS[next]);
         if (next === "stuck") line.flat();
       }

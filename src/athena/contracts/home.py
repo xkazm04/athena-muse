@@ -30,7 +30,7 @@ HomeWaitKind = Literal[
     "draft",  # a twin's message or note, held for a signature
     "card",  # anything else that waits for a signature
     "paper",  # a talk about a new project is over, and its paper waits for the signature
-    "ask",  # a question of hers that is open, in a need or a project
+    "ask",  # a question of hers that is open, in a need or a project, or in the making of an Athena
     "behind",  # what stands on a project's page is behind its day and still open
     "blocked",  # a routine that goes on only when the person does something (`reason`)
     "failing",  # a routine whose newest finished run failed
@@ -99,7 +99,8 @@ class HomeWait(TypedDict):
     kind: HomeWaitKind
     space_id: str
     #: The card, receipt, build-up, turn, record or routine it is about; of what stands on a page the first
-    #: record, "kind:key". "" where it is sealed, and where it is about several projects.
+    #: record, "kind:key". "" where it is sealed, and where it is about several projects; of a making its
+    #: project.
     ref: str
     #: Its own name, at most HOME_TITLE_MAX characters: a card's label, her question, what was asked or
     #: promised, a routine's name. Never a message's body.

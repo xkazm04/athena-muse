@@ -33,6 +33,7 @@ from datetime import date, datetime
 from pathlib import Path
 
 from athena.codes import (
+    athenas,
     cards,
     character,
     common,
@@ -44,6 +45,7 @@ from athena.codes import (
     files,
     fill,
     lab,
+    makings,
     many,
     needs,
     openwork,
@@ -95,6 +97,8 @@ AREAS: dict[str, Mapping[str, Entry]] = {
     "pages": pages.CODES,  # how the writing of a page went
     "consult": consult.CODES,
     "tools": tools.CODES,  # who searches the web, and who draws
+    "athenas": athenas.CODES,  # those beside the eleven, and the catalogue
+    "makings": makings.CODES,  # one of the person's own, being made
 }
 
 

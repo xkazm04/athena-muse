@@ -2,6 +2,7 @@
 // this one. Each wave 1 track keeps its words in its own file so parallel work never edits one list; a
 // key prefixed with the track's name ("setup.", "journey.", ...) belongs to that file.
 
+import { athenas } from "./en.athenas";
 import { avatar } from "./en.avatar";
 import { character } from "./en.character";
 import { codes } from "./en.codes";
@@ -17,6 +18,7 @@ import { places } from "./en.places";
 import { runs } from "./en.runs";
 import { lab } from "./en.lab";
 import { consult } from "./en.consult";
+import { making } from "./en.making";
 import { locale } from "./en.locale";
 import { meeting } from "./en.meeting";
 import { talk } from "./en.talk";
@@ -45,7 +47,7 @@ import { say } from "./en.say";
 import { interview } from "./en.interview";
 import { fill } from "./en.fill";
 
-export const en = { ...shell, ...setup, ...journey, ...use, ...develop, ...voice, ...settings, ...settingsDevices, ...settingsPeople, ...twins, ...places, ...golden, ...locale, ...figures, ...standing, ...once, ...runs, ...openwork, ...threads, ...character, ...gaps, ...decision, ...detail, ...overview, ...service, ...lab, ...meeting, ...home, ...around, ...partner, ...codes, ...avatar,
+export const en = { ...shell, ...setup, ...journey, ...use, ...develop, ...voice, ...settings, ...settingsDevices, ...settingsPeople, ...twins, ...places, ...golden, ...locale, ...figures, ...standing, ...once, ...runs, ...openwork, ...threads, ...character, ...gaps, ...decision, ...detail, ...overview, ...service, ...lab, ...meeting, ...home, ...around, ...partner, ...codes, ...avatar, ...athenas, ...making,
   // a page of her own (wave 1)
   ...frame, ...bring, ...pages, ...say, ...interview, ...fill, ...consult, ...talk, ...many } as const;
 

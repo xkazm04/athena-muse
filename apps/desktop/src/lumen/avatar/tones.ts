@@ -1,15 +1,15 @@
 // What her form gives the app (ADR 0127): the light behind it, and nothing else. Three hues for the three
 // lights of the aurora, and how strongly they are coloured, read off each form in each light by eye. How dark
 // or bright a light is stays with the palette (theme/palettes.css), so no form makes the app darker, and none
-// touches words, buttons or what a colour means. The first form keeps every palette as it was before.
+// touches words, buttons or what a colour means. The first form keeps every palette as it was before. Whoever is not
+// one of the eleven brings her hues in her package (lumen/athenas/light.ts).
 
-import type { CSSProperties } from "react";
-import type { AthenaForm, Light } from "../meeting/types";
+import type { BuiltInForm, Light } from "../meeting/types";
 
 /** Three hues on the OKLCH wheel, from the largest light to the smallest, and a share of the palette's chroma. */
 export type Tone = readonly [first: number, second: number, third: number, strength: number];
 
-export const TONES: Record<AthenaForm, Record<Light, Tone>> = {
+export const TONES: Record<BuiltInForm, Record<Light, Tone>> = {
   flock: { night: [270, 286, 212, 1], dusk: [58, 180, 82, 1], day: [88, 184, 70, 1] },
   glass: { night: [265, 262, 78, 1], dusk: [264, 262, 74, 0.9], day: [262, 256, 78, 0.8] },
   narrator: { night: [84, 62, 200, 0.45], dusk: [182, 84, 62, 0.6], day: [196, 188, 80, 0.8] },
@@ -29,12 +29,4 @@ export const AMBER = { from: 45, to: 105 } as const;
 export function signOf([first, second, third, strength]: Tone): readonly [hue: number, strength: number] {
   const hue = [first, second, third].find((h) => h < AMBER.from || h > AMBER.to);
   return hue === undefined ? [first, 0] : [hue, strength];
-}
-
-/** Her light, as the frame wears it beside `data-her`. */
-export function lightOf(form: AthenaForm, light: Light): CSSProperties {
-  const tone = TONES[form][light];
-  const [first, second, third, strength] = tone;
-  const [sign, coloured] = signOf(tone);
-  return { "--lm-her-1": first, "--lm-her-2": second, "--lm-her-3": third, "--lm-her-c": strength, "--lm-her-sign": sign, "--lm-her-sign-c": coloured } as CSSProperties;
 }

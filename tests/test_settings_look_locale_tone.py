@@ -18,7 +18,7 @@ from athena.contracts import (
     TONE_DIAL_MIN,
     VOICE_SPEED_MAX,
     VOICE_SPEED_MIN,
-    AthenaForm,
+    BuiltInForm,
     SettingsView,
 )
 from athena.manner import DEFAULT_MANNER, DEFAULT_TALKING, manner_of, tone_of, writing_of
@@ -50,7 +50,7 @@ def test_an_unknown_stored_palette_reads_as_lumen(client: TestClient, daemon: Da
 def test_each_form_is_kept_and_both_windows_hear_it(client: TestClient, daemon: Daemon) -> None:
     assert client.get("/settings").json()["look"]["form"] == "flock"  # until somebody chooses
     seen = heard(daemon)
-    for form in typing.get_args(AthenaForm):
+    for form in typing.get_args(BuiltInForm):
         look = client.post("/settings/look", json={"form": form}).json()["look"]
         assert look["form"] == form and look["palette"] == "lumen"
         assert seen[-1] == {"type": "settings", "look": look}

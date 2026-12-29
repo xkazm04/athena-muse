@@ -3,14 +3,15 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { HUE_MAX } from "../../lib/contract";
+import { useEveryone } from "../athenas/known";
 import { t } from "../locale/t";
-import { ALL_FORMS, FORMS } from "../meeting/forms";
 import { SKY } from "../meeting/lights";
 import { Mark } from "../meeting/page/marks";
 import { nth } from "../meeting/page/part";
 import { useBent } from "../meeting/page/Row";
 import { Seats } from "../meeting/Seats";
 import type { AthenaForm, Light } from "../meeting/types";
+import { useMakeSeat } from "../making/seat";
 import type { RowAt } from "../meeting/seats/hung";
 import type { Accent } from "../prefs";
 import type { Palette } from "../theme/palette";
@@ -27,8 +28,12 @@ interface Around {
 
 export function FormDeck({ her, light, hang, form, calls, calm, onChoose }: Around & { form: AthenaForm; calls: AthenaForm | null; calm: boolean; onChoose(form: AthenaForm): void }) {
   const onHang = useBent(her?.scene ?? null);
-  const [forms] = useState(() => ALL_FORMS.map((id) => ({ id, name: t(FORMS[id].name) })));
-  const step = (by: 1 | -1) => onChoose(ALL_FORMS[(ALL_FORMS.indexOf(calls ?? form) + by + ALL_FORMS.length) % ALL_FORMS.length]!);
+  const forms = useEveryone();
+  const more = useMakeSeat();
+  const step = (by: 1 | -1) => {
+    const at = Math.max(0, forms.findIndex((f) => f.id === (calls ?? form)));
+    onChoose(forms[(at + by + forms.length) % forms.length]!.id);
+  };
   return (
     <div className="lm-mt-deck" data-deck="seats" data-hang={hang}>
       <Seats
@@ -40,6 +45,7 @@ export function FormDeck({ her, light, hang, form, calls, calm, onChoose }: Arou
         calm={calm}
         label={t("meet.form.group")}
         use={t("avatar.form.here")}
+        more={more}
         onNear={(id) => her?.near(id)}
         onTry={onChoose}
         onStep={step}

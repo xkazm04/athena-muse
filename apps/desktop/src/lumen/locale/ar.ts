@@ -3,6 +3,7 @@
 // the English (t.ts). `catalog.test.ts` holds every entry to a key English has and to its `{slots}`;
 // `node apps/desktop/scripts/locale-missing.mjs` lists the keys Arabic does not have yet.
 
+import { athenas } from "./ar.athenas";
 import { avatar } from "./ar.avatar";
 import { character } from "./ar.character";
 import { codes } from "./ar.codes";
@@ -45,11 +46,12 @@ import { pages } from "./ar.pages";
 import { say } from "./ar.say";
 import { interview } from "./ar.interview";
 import { fill } from "./ar.fill";
+import { making } from "./ar.making";
 import type { MessageKey } from "./en";
 import type { ArEntry } from "./entry";
 
 /** Each Arabic file, by the English file it mirrors (the catalog test and the missing-key list read it). */
-export const AR_FILES = { shell, setup, journey, use, develop, voice, settings, settingsDevices, settingsPeople, twins, places, golden, locale, figures, standing, once, runs, openwork, threads, character, gaps, decision, detail, overview, service, lab, meeting, home, around, partner, codes, avatar,
+export const AR_FILES = { shell, setup, journey, use, develop, voice, settings, settingsDevices, settingsPeople, twins, places, golden, locale, figures, standing, once, runs, openwork, threads, character, gaps, decision, detail, overview, service, lab, meeting, home, around, partner, codes, avatar, athenas, making,
   // a page of her own (wave 1)
   frame, bring, pages, say, interview, fill, consult, talk, many } as const;
 
@@ -83,9 +85,11 @@ export const ar: Partial<Record<MessageKey, ArEntry>> = {
   ...meeting,
   ...talk,
   ...partner,
+  ...athenas,
   ...avatar,
   ...home,
   ...around,
+  ...making,
   ...codes,
   // a page of her own (wave 1)
   ...frame,

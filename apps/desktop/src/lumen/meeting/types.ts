@@ -3,9 +3,11 @@
 // file does anything. Lengths are CSS pixels from the window's top left, times are milliseconds unless a
 // name says seconds.
 
-import type { AthenaForm } from "../../lib/contract";
+/** Who she is on the screen: one of the eleven, or somebody of the person's own (ADR 0192). What is true of her is
+ *  asked of lumen/athenas/known.ts, whoever she is. */
+import type { AthenaForm, BuiltInForm } from "../../lib/contract";
 
-export type { AthenaForm };
+export type { AthenaForm, BuiltInForm };
 
 /** The light the window stands in. The app's palettes are lumen, dune and pearl, in this order. */
 export type Light = "night" | "dusk" | "day";

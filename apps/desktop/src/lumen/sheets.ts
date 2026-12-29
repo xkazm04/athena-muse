@@ -43,6 +43,7 @@ import "./many/many.css";
 import "./settings/devices/devices.css";
 import "./settings/people/people.css";
 import "./avatar/hues.css";
+import "./athenas/athenas.css";
 import "./meeting/seats/seats.css";
 import "./setup/setup.css";
 import "./twins/twins.css";

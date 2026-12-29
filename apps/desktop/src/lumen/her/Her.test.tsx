@@ -8,6 +8,8 @@ import { go } from "../../testing/hands";
 import { openShell } from "../../testing/shell";
 import { homeIs } from "../home/testing/homes";
 import { resetShell } from "../shell/state";
+import { readShelf, resetShelf, wears } from "../athenas/shelf";
+import { cardFor, fakeDaemon, ID } from "../athenas/testing/packages";
 import { resetTurn, useTurn } from "../shell/turn";
 import { Her } from "./Her";
 import type { HerHow } from "./scene";
@@ -38,6 +40,7 @@ beforeEach(() => {
   };
   vi.stubGlobal("WebGL2RenderingContext", class {});
   resetMain();
+  resetShelf();
   resetTurn();
   useHer.setState({ her: null, seen: null, missing: null });
 });
@@ -72,6 +75,23 @@ describe("she", () => {
     expect(last().quiet.told.form).toBeNull();
     act(() => vi.advanceTimersByTime(3100));
     expect(last().quiet.told.form).toBe("flock");
+  });
+
+  it("comes out of a package, and lets whoever is there stay until it is known whether she can", async () => {
+    const daemon = fakeDaemon([]);
+    settings("glass");
+    render(<Her palette="lumen" />);
+    await comes();
+    act(() => settings(ID));
+    expect(last().quiet.told.form).toBe("glass");
+    // she is not on this computer: the one who can always be had comes
+    wears(ID);
+    await act(async () => void (await readShelf()));
+    expect(last().quiet.told.form).toBe("flock");
+    daemon.cards = [cardFor()];
+    await act(async () => void (await readShelf()));
+    await vi.waitFor(() => expect(last().quiet.told.form).toBe(ID));
+    expect(all()).toHaveLength(1);
   });
 
   it("is told what she does, and that somebody is there", async () => {

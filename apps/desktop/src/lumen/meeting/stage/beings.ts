@@ -1,8 +1,16 @@
 // The living forms (ADR 0109): bringing one, making her ready, telling her what the stage knows, and letting her
-// draw. Each is a plain script of its own in public/athenas/beings/<form>/, with the helpers kit.js and signal.js
-// beside them; what they put on `window` is the one thing of the meeting that lives there. What a form owes to the
-// page, and the page to her, stands in docs/concepts/athenas/CONTRACT.md.
+// draw. There are two ways to have one (ADR 0192), and once she is here nobody can tell which it was: one of the
+// eleven is a plain script of her own in public/athenas/beings/<form>/; one out of a package is a picture and
+// numbers, drawn by the app's own renderer in public/athenas/matter/. The helpers kit.js and signal.js stand beside
+// them; what they put on `window` is the one thing of the meeting that lives there. What a form owes to the page, and
+// the page to her, stands in docs/concepts/athenas/CONTRACT.md.
 
+import type { AthenaManifest } from "../../../lib/contract";
+import { filesOf as packageOf } from "../../athenas/files";
+import { frameOf } from "../../athenas/place";
+import { bringMatter, ROOT } from "../../athenas/script";
+import { troubled, troubledBy } from "../../athenas/shelf";
+import { isBuiltIn } from "../forms";
 import type { AthenaForm, Box, Light } from "../types";
 import type { Card, Gl, Surface } from "./card";
 import type { Kind, Maker, Member } from "./cast";
@@ -29,7 +37,7 @@ export interface Definition {
 }
 
 /** What she is once she is made. */
-interface Live {
+export interface Live {
   step(s: Vector): void;
   draw(s: Vector, v: { fb: WebGLFramebuffer; W: number; H: number; dpr: number; to: Lying; line: number }): void;
   reset(): void;
@@ -40,10 +48,20 @@ interface Kit {
   mine(): Kit;
   ready(gl: Gl): Promise<void>;
 }
+/** What moves her, by itself: the stage writes the vector and never asks for more, a film plays it (athenas/films.ts). */
+export interface Moves {
+  s: Vector;
+  reset(awake: number, seed?: number): void;
+  set(goal: Record<string, unknown>): void;
+  tick(dt: number): Vector;
+}
 interface Signal {
-  (seed: number): { s: Vector; reset(awake: number): void };
+  (seed: number): Moves;
   noise: unknown;
   random: unknown;
+}
+interface Matter {
+  being(manifest: AthenaManifest, picture: Uint8Array): Definition;
 }
 /** What the beings' scripts put on the page. */
 interface Scripts {
@@ -51,10 +69,10 @@ interface Scripts {
   AVATAR_DATA?: Record<string, string>;
   Kit?: Kit;
   makeSignal?: Signal;
+  Matter?: Matter;
 }
 const scripts = () => window as unknown as Scripts;
 
-const ROOT = "/athenas/";
 const TOOLS = ["kit.js", "signal.js"];
 /** The seed of what is random in her: the same for everybody, so she can be compared with her pictures. */
 const SEED = 5;
@@ -97,9 +115,27 @@ function forget(): void {
   delete scripts().AVATAR_DATA;
 }
 
+/** Somebody out of a package: her picture and her numbers go to the app's own renderer. Nothing of hers runs. */
+async function ownOf(form: AthenaForm, kind: Kind): Promise<Definition> {
+  try {
+    const [{ manifest, picture }] = await Promise.all([packageOf(form), bringMatter()]);
+    const matter = scripts().Matter;
+    if (!matter) throw new Error("matter/being.js brings nobody");
+    // what the small round window shows of her is worked out by the same rules as her place on the stage
+    const definition = { ...matter.being(manifest, picture), sign: frameOf(manifest.places) };
+    // she has no body for this light: whoever asked for it lets her stand in a window of the one she has
+    if (!definition.only || definition.only[kind]) return definition;
+  } catch (e) {
+    troubledBy(form, e);
+    throw e;
+  }
+  throw new Error(`${form} has no form for the ${kind}`);
+}
+
 /** Brings all files of a form for one kind of light. */
 async function filesOf(form: AthenaForm, kind: Kind): Promise<{ definition: Definition; data: Record<string, string> }> {
   for (const file of TOOLS) await bring(file);
+  if (!isBuiltIn(form)) return { definition: await ownOf(form, kind), data: {} };
   const home = `beings/${form}/`;
   await bring(`${home}being.js`);
   const definition = scripts().AVATAR?.[form];
@@ -109,6 +145,42 @@ async function filesOf(form: AthenaForm, kind: Kind): Promise<{ definition: Defi
   const all = scripts().AVATAR_DATA ?? {};
   const mine = keys.filter((k) => k.startsWith(`${form}/`));
   return { definition, data: Object.fromEntries(mine.map((k) => [k.slice(form.length + 1), all[k]!])) };
+}
+
+/** Somebody who was made and can be drawn. */
+export interface Alive {
+  definition: Definition;
+  live: Live;
+  signal: Moves;
+  free(): void;
+}
+
+/** Makes one form of her on a card. */
+export async function alive(card: Card, form: AthenaForm, kind: Kind, wanted: () => boolean = () => true): Promise<Alive> {
+  const { definition, data } = await filesOf(form, kind);
+  if (!wanted()) throw new Error("the stage is closed");
+  const { Kit: all, makeSignal } = scripts();
+  if (!all || !makeSignal) throw new Error("the helpers of the beings are missing");
+  const { gl, deep, name } = card;
+  // a desk of her own: two who get ready at the same time do not wait for each other. And what `cover` needs
+  // comes from this card: the kit would keep it, and a card that was lost and came back does not know it
+  const kit = { ...all.mine(), cover: () => card.cover() };
+  card.clean();
+  let live: Live | null = null;
+  try {
+    live = await definition.make(gl, { data, Kit: kit, deep, look: kind, card: name, noise: makeSignal.noise, random: makeSignal.random });
+    await kit.ready(gl);
+    if (gl.isContextLost()) throw new Error("the graphics card was lost");
+  } catch (e) {
+    live?.free?.();
+    // her files are here and nobody can be made of them. A card that dropped out is not her fault
+    if (!isBuiltIn(form) && !gl.isContextLost()) troubled(form, "broken");
+    throw e;
+  }
+  const made = live;
+  const signal = makeSignal(SEED);
+  signal.reset(0);
+  return { definition, live: made, signal, free: () => made.free?.() };
 }
 
 /** One form of her, ready to be drawn. */
@@ -155,6 +227,8 @@ export class Body implements Member {
 
   /** One moment further. `gap`: she was not drawn for a while. */
   step(m: Moment, wish: Wish, gap: boolean, words: Box | null, on: { lying: Lying; width: number; ratio: number }): void {
+    // the last picture of a change can still name whoever was given back with it
+    if (this.freed) return;
     const dt = clamp(m.dt, 0.001, 0.05);
     this.waking.move(dt, wish, gap);
     this.teller.tell({ ...m, dt });
@@ -167,6 +241,7 @@ export class Body implements Member {
   }
 
   paint(into: Surface, lying: Lying, line: number, ratio: number): void {
+    if (this.freed) return;
     this.live.draw(this.s, { fb: into.frame, W: into.width, H: into.height, dpr: ratio, to: lying, line });
   }
 
@@ -193,25 +268,7 @@ export function beingsFor(card: Card): Maker<Body> & { close(): void } {
       await filesOf(form, kind);
     },
     async load(form, kind) {
-      const { definition, data } = await filesOf(form, kind);
-      if (closed) throw new Error("the stage is closed");
-      const { Kit: all, makeSignal } = scripts();
-      if (!all || !makeSignal) throw new Error("the helpers of the beings are missing");
-      const { gl, deep, name } = card;
-      // a desk of her own: two who get ready at the same time do not wait for each other. And what `cover` needs
-      // comes from this card: the kit would keep it, and a card that was lost and came back does not know it
-      const kit = { ...all.mine(), cover: () => card.cover() };
-      card.clean();
-      const live = await definition.make(gl, { data, Kit: kit, deep, look: kind, card: name, noise: makeSignal.noise, random: makeSignal.random });
-      try {
-        await kit.ready(gl);
-        if (gl.isContextLost()) throw new Error("the graphics card was lost");
-      } catch (e) {
-        live.free?.();
-        throw e;
-      }
-      const signal = makeSignal(SEED);
-      signal.reset(0);
+      const { definition, live, signal } = await alive(card, form, kind, () => !closed);
       return new Body(form, kind, definition, live, card, signal.s);
     },
     close() {

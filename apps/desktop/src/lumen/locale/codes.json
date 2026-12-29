@@ -119,6 +119,277 @@
     "en": "Handing her browser to you",
     "slots": []
   },
+  "athenas.broken.changed": {
+    "en": "The files on this computer are not as they came. Get new ones.",
+    "slots": []
+  },
+  "athenas.broken.signer": {
+    "en": "The signature is no longer one the app trusts.",
+    "slots": []
+  },
+  "athenas.broken.unread": {
+    "en": "The files cannot be read just now.",
+    "slots": []
+  },
+  "athenas.broken.withdrawn": {
+    "en": "The program no longer runs: this was taken out of the catalogue.",
+    "slots": []
+  },
+  "athenas.built_in": {
+    "en": "This Athena comes with the app and stays with it.",
+    "slots": []
+  },
+  "athenas.catalogue.damaged": {
+    "en": "What the catalogue sent cannot be trusted, so it was not used.",
+    "slots": []
+  },
+  "athenas.catalogue.differs": {
+    "en": "What came is not the one the catalogue promises, so it was not taken.",
+    "slots": []
+  },
+  "athenas.catalogue.fetch": {
+    "en": "Fetching did not work. Check the connection, then try again.",
+    "slots": []
+  },
+  "athenas.catalogue.none": {
+    "en": "It is not in the catalogue.",
+    "slots": []
+  },
+  "athenas.catalogue.older": {
+    "en": "The catalogue sent an older list than the one here, so it was not used.",
+    "slots": []
+  },
+  "athenas.catalogue.unreachable": {
+    "en": "The catalogue cannot be reached just now.",
+    "slots": []
+  },
+  "athenas.film.big": {
+    "en": "The moving picture is larger than {most} MB.",
+    "slots": [
+      "most"
+    ]
+  },
+  "athenas.film.light": {
+    "en": "The light is night, dusk or day.",
+    "slots": []
+  },
+  "athenas.film.picture": {
+    "en": "This is not a moving picture as the row needs it.",
+    "slots": []
+  },
+  "athenas.no_file": {
+    "en": "Nothing here has that name.",
+    "slots": []
+  },
+  "athenas.none": {
+    "en": "This Athena is not on this computer.",
+    "slots": []
+  },
+  "athenas.not_back": {
+    "en": "This could not be brought back now. Try again.",
+    "slots": []
+  },
+  "athenas.not_kept": {
+    "en": "Saving did not work. Look whether the disk is full, then try again.",
+    "slots": []
+  },
+  "athenas.not_removed": {
+    "en": "This could not be taken away now. Try again.",
+    "slots": []
+  },
+  "athenas.not_restored": {
+    "en": "This can no longer be brought back.",
+    "slots": []
+  },
+  "athenas.nowhere": {
+    "en": "Athena keeps nothing on this computer right now, so there is no place for another.",
+    "slots": []
+  },
+  "athenas.offer_gone": {
+    "en": "This was too long ago. Open it again.",
+    "slots": []
+  },
+  "athenas.refused.big": {
+    "en": "This file is larger than the {most} MB an Athena may have.",
+    "slots": [
+      "most"
+    ]
+  },
+  "athenas.refused.code": {
+    "en": "This file brings a program, and nobody who may do that has signed it.",
+    "slots": []
+  },
+  "athenas.refused.code_name": {
+    "en": "The parts of the program are not named as the app needs them.",
+    "slots": []
+  },
+  "athenas.refused.code_parts": {
+    "en": "The parts of the program are not the ones this file names.",
+    "slots": []
+  },
+  "athenas.refused.damaged": {
+    "en": "This file is damaged or cut short. Ask for it again.",
+    "slots": []
+  },
+  "athenas.refused.face": {
+    "en": "The eyes, the mouth and the chin are not where a face has them.",
+    "slots": []
+  },
+  "athenas.refused.folder": {
+    "en": "This file holds folders, and an Athena somebody shares has none.",
+    "slots": []
+  },
+  "athenas.refused.hidden": {
+    "en": "Something is hidden in this file beside the Athena, so it was not opened.",
+    "slots": []
+  },
+  "athenas.refused.hues": {
+    "en": "The colours of the light are not three colours.",
+    "slots": []
+  },
+  "athenas.refused.id": {
+    "en": "The number that tells one from another is not one an Athena has.",
+    "slots": []
+  },
+  "athenas.refused.licence": {
+    "en": "What is allowed to others is not said in a way the app can read.",
+    "slots": []
+  },
+  "athenas.refused.link": {
+    "en": "This file points to something outside itself, so it was not opened.",
+    "slots": []
+  },
+  "athenas.refused.locked": {
+    "en": "This file is locked with a password. Ask for one without.",
+    "slots": []
+  },
+  "athenas.refused.made": {
+    "en": "How this was made is not something the app knows yet.",
+    "slots": []
+  },
+  "athenas.refused.many": {
+    "en": "This file holds more parts than an Athena can have.",
+    "slots": []
+  },
+  "athenas.refused.matter": {
+    "en": "This is made of something the app does not have yet.",
+    "slots": []
+  },
+  "athenas.refused.missing": {
+    "en": "This file leaves out something that has to be said.",
+    "slots": []
+  },
+  "athenas.refused.nameless": {
+    "en": "No name is set.",
+    "slots": []
+  },
+  "athenas.refused.newer": {
+    "en": "This was made for another version of the app. Update it and try again.",
+    "slots": []
+  },
+  "athenas.refused.no_card": {
+    "en": "This file does not say who it is.",
+    "slots": []
+  },
+  "athenas.refused.no_picture": {
+    "en": "There is no picture in this file.",
+    "slots": []
+  },
+  "athenas.refused.nothing": {
+    "en": "This file is not an Athena.",
+    "slots": []
+  },
+  "athenas.refused.number": {
+    "en": "One of the numbers is not a number.",
+    "slots": []
+  },
+  "athenas.refused.outside": {
+    "en": "Something of the face or the heart lies outside the picture.",
+    "slots": []
+  },
+  "athenas.refused.packing": {
+    "en": "This file is packed in a way Athena does not open. Ask for the file as Athena saves it.",
+    "slots": []
+  },
+  "athenas.refused.picture": {
+    "en": "The picture is not one the app can show.",
+    "slots": []
+  },
+  "athenas.refused.picture_more": {
+    "en": "The picture carries more than a picture, so it was not taken.",
+    "slots": []
+  },
+  "athenas.refused.picture_moves": {
+    "en": "The picture moves, and it has to be still.",
+    "slots": []
+  },
+  "athenas.refused.picture_other": {
+    "en": "The picture is not as large as this file says.",
+    "slots": []
+  },
+  "athenas.refused.picture_size": {
+    "en": "The picture has to be {least} to {most} points on each side.",
+    "slots": [
+      "least",
+      "most"
+    ]
+  },
+  "athenas.refused.picture_wide": {
+    "en": "The picture is wider than it is high.",
+    "slots": []
+  },
+  "athenas.refused.signature": {
+    "en": "The signature does not fit what is in this file, so it was not taken.",
+    "slots": []
+  },
+  "athenas.refused.signer": {
+    "en": "This is signed, but not by the app's makers.",
+    "slots": []
+  },
+  "athenas.refused.stranger": {
+    "en": "This file holds something that does not belong to an Athena.",
+    "slots": []
+  },
+  "athenas.refused.swells": {
+    "en": "This file would grow far too large when it is opened, so it was left closed.",
+    "slots": []
+  },
+  "athenas.refused.text": {
+    "en": "The name and the words have to be text, and here they are not.",
+    "slots": []
+  },
+  "athenas.refused.twice": {
+    "en": "This file holds the same thing twice.",
+    "slots": []
+  },
+  "athenas.refused.two_matters": {
+    "en": "This file says two different things about the material.",
+    "slots": []
+  },
+  "athenas.refused.two_tales": {
+    "en": "This file says two different things about what is in it.",
+    "slots": []
+  },
+  "athenas.refused.unknown": {
+    "en": "This file says something that this app does not know yet.",
+    "slots": []
+  },
+  "athenas.refused.unread": {
+    "en": "What this file says cannot be read.",
+    "slots": []
+  },
+  "athenas.signed_here": {
+    "en": "The one here is signed and this one is not, so nothing changes.",
+    "slots": []
+  },
+  "athenas.withdrawn": {
+    "en": "This was taken out of the catalogue and can no longer be added.",
+    "slots": []
+  },
+  "athenas.yours": {
+    "en": "You made this Athena here, and this file holds another version. Take yours away first if you want this one.",
+    "slots": []
+  },
   "cards.agent.left": {
     "en": "That agent is no longer connected, so nothing was allowed.",
     "slots": []
@@ -2515,6 +2786,453 @@
     "en": "Athena could not turn this into changes, so nothing changed. Say it another way.",
     "slots": []
   },
+  "makings.alive_first": {
+    "en": "Your Athena has to come alive first.",
+    "slots": []
+  },
+  "makings.ask.alive": {
+    "en": "I have both pictures. Now your Athena comes alive.",
+    "slots": []
+  },
+  "makings.ask.alive.again": {
+    "en": "The second picture is still missing. I can try again, or you bring it.",
+    "slots": []
+  },
+  "makings.ask.alive.again.usd": {
+    "en": "The second picture is still missing. I can try again, for at most {usd}, or you bring it.",
+    "slots": [
+      "usd"
+    ]
+  },
+  "makings.ask.alive.bring": {
+    "en": "I need a second picture: the same one with the mouth open and the eyes closed, or open if they are closed now. Bring it to me. The words for a drawing program are ready.",
+    "slots": []
+  },
+  "makings.ask.alive.drawing": {
+    "en": "I draw this picture once more, with the mouth open and the eyes closed, or open if they are closed now. It shows me where they are.",
+    "slots": []
+  },
+  "makings.ask.any": {
+    "en": "You decide",
+    "slots": []
+  },
+  "makings.ask.any.says": {
+    "en": "Every picture shows something else.",
+    "slots": []
+  },
+  "makings.ask.colour": {
+    "en": "Which colour shall the glow have?",
+    "slots": []
+  },
+  "makings.ask.colour.blue": {
+    "en": "Blue",
+    "slots": []
+  },
+  "makings.ask.colour.cyan": {
+    "en": "Ice blue",
+    "slots": []
+  },
+  "makings.ask.colour.ember": {
+    "en": "Ember",
+    "slots": []
+  },
+  "makings.ask.colour.gold": {
+    "en": "Gold",
+    "slots": []
+  },
+  "makings.ask.colour.green": {
+    "en": "Green",
+    "slots": []
+  },
+  "makings.ask.colour.red": {
+    "en": "Red",
+    "slots": []
+  },
+  "makings.ask.colour.rose": {
+    "en": "Rose",
+    "slots": []
+  },
+  "makings.ask.colour.silver": {
+    "en": "Silver",
+    "slots": []
+  },
+  "makings.ask.colour.violet": {
+    "en": "Violet",
+    "slots": []
+  },
+  "makings.ask.colour.white": {
+    "en": "White",
+    "slots": []
+  },
+  "makings.ask.crop": {
+    "en": "How much is in the picture?",
+    "slots": []
+  },
+  "makings.ask.crop.bust": {
+    "en": "Head and shoulders",
+    "slots": []
+  },
+  "makings.ask.crop.face": {
+    "en": "Only the head",
+    "slots": []
+  },
+  "makings.ask.crop.half": {
+    "en": "Down to the waist",
+    "slots": []
+  },
+  "makings.ask.day": {
+    "en": "Shall there be a form for the daylight too?",
+    "slots": []
+  },
+  "makings.ask.draw": {
+    "en": "I can begin. Shall I draw?",
+    "slots": []
+  },
+  "makings.ask.draw.none": {
+    "en": "I cannot draw here now. Copy the words into a drawing program and bring me the picture.",
+    "slots": []
+  },
+  "makings.ask.draw.usd": {
+    "en": "I can begin. A round costs at most {usd}. Shall I draw?",
+    "slots": [
+      "usd"
+    ]
+  },
+  "makings.ask.eyes": {
+    "en": "What are the eyes like?",
+    "slots": []
+  },
+  "makings.ask.eyes.glow": {
+    "en": "Open, only light",
+    "slots": []
+  },
+  "makings.ask.eyes.glow.says": {
+    "en": "Soft light, without an iris.",
+    "slots": []
+  },
+  "makings.ask.eyes.iris": {
+    "en": "Open",
+    "slots": []
+  },
+  "makings.ask.eyes.iris.says": {
+    "en": "They look at you.",
+    "slots": []
+  },
+  "makings.ask.eyes.lids": {
+    "en": "Closed",
+    "slots": []
+  },
+  "makings.ask.eyes.lids.says": {
+    "en": "As in calm thought.",
+    "slots": []
+  },
+  "makings.ask.eyes.slit": {
+    "en": "Nearly shut",
+    "slots": []
+  },
+  "makings.ask.eyes.slit.says": {
+    "en": "Two thin lines of light.",
+    "slots": []
+  },
+  "makings.ask.face": {
+    "en": "How much of the face is seen?",
+    "slots": []
+  },
+  "makings.ask.face.lines": {
+    "en": "Almost nothing",
+    "slots": []
+  },
+  "makings.ask.face.lines.says": {
+    "en": "Only brows, nose and lips.",
+    "slots": []
+  },
+  "makings.ask.face.matter": {
+    "en": "All of it",
+    "slots": []
+  },
+  "makings.ask.face.matter.says": {
+    "en": "The whole face is made of sparks.",
+    "slots": []
+  },
+  "makings.ask.face.plane": {
+    "en": "A little",
+    "slots": []
+  },
+  "makings.ask.face.plane.says": {
+    "en": "Brows, nose, lips and cheeks.",
+    "slots": []
+  },
+  "makings.ask.heart": {
+    "en": "Shall a small warm light glow inside?",
+    "slots": []
+  },
+  "makings.ask.heart.chest": {
+    "en": "In the chest",
+    "slots": []
+  },
+  "makings.ask.heart.none": {
+    "en": "No",
+    "slots": []
+  },
+  "makings.ask.heart.throat": {
+    "en": "In the throat",
+    "slots": []
+  },
+  "makings.ask.name": {
+    "en": "Which name do you choose?",
+    "slots": []
+  },
+  "makings.ask.pose": {
+    "en": "How is the head held?",
+    "slots": []
+  },
+  "makings.ask.pose.front": {
+    "en": "Straight",
+    "slots": []
+  },
+  "makings.ask.pose.looking_down": {
+    "en": "Bowed",
+    "slots": []
+  },
+  "makings.ask.pose.looking_up": {
+    "en": "Lifted",
+    "slots": []
+  },
+  "makings.ask.pose.turned_left": {
+    "en": "Turned to the left",
+    "slots": []
+  },
+  "makings.ask.pose.turned_right": {
+    "en": "Turned to the right",
+    "slots": []
+  },
+  "makings.ask.round": {
+    "en": "Which one is it? Keep one, or point at the closest and say what should be different.",
+    "slots": []
+  },
+  "makings.ask.round.usd": {
+    "en": "Which one is it? Keep one, or point at the closest and say what should be different. Keeping one draws one more picture, for at most {usd}.",
+    "slots": [
+      "usd"
+    ]
+  },
+  "makings.ask.who": {
+    "en": "Who shall I make for you out of sparks? A woman, a wolf, an old man, a tree with a face: say it in a few words.",
+    "slots": []
+  },
+  "makings.busy.pictures": {
+    "en": "Athena is still drawing. Wait a little, or press stop first.",
+    "slots": []
+  },
+  "makings.busy.talk": {
+    "en": "Athena is still reading what you said before.",
+    "slots": []
+  },
+  "makings.doing": {
+    "en": "nothing in it changes any more",
+    "slots": []
+  },
+  "makings.full": {
+    "en": {
+      "one": "This Athena has had the one picture you allow. The limit is in Settings.",
+      "other": "This Athena has had the {n} pictures you allow. The limit is in Settings."
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "makings.lids_first": {
+    "en": "Nothing comes alive without the second picture: the same one with the mouth open and the eyes closed, or open if they are closed in the first.",
+    "slots": []
+  },
+  "makings.like_gone": {
+    "en": "How that Athena was made is not known, so none can begin the same way.",
+    "slots": []
+  },
+  "makings.name": {
+    "en": "Your Athena",
+    "slots": []
+  },
+  "makings.nameless": {
+    "en": "Give a name of at most {most} characters.",
+    "slots": [
+      "most"
+    ]
+  },
+  "makings.none": {
+    "en": "No Athena is being made here.",
+    "slots": []
+  },
+  "makings.nothing_back": {
+    "en": "There is nothing to take back.",
+    "slots": []
+  },
+  "makings.option_gone": {
+    "en": "That is not one of the answers.",
+    "slots": []
+  },
+  "makings.overtaken": {
+    "en": "Your next step made this unnecessary.",
+    "slots": []
+  },
+  "makings.picture.big": {
+    "en": "A picture may have at most {most} MB.",
+    "slots": [
+      "most"
+    ]
+  },
+  "makings.picture.first": {
+    "en": "Keep a picture first.",
+    "slots": []
+  },
+  "makings.picture.gone": {
+    "en": "That picture does not belong to this Athena.",
+    "slots": []
+  },
+  "makings.picture.same": {
+    "en": "This is the first picture again. In the second one the mouth is open.",
+    "slots": []
+  },
+  "makings.picture.unfit": {
+    "en": "This picture cannot come alive, so it cannot be kept.",
+    "slots": []
+  },
+  "makings.picture.unread": {
+    "en": "Bring a picture as a JPEG, a PNG or a WebP.",
+    "slots": []
+  },
+  "makings.recipe.ask": {
+    "en": "This recipe asks something Athena does not know how to ask.",
+    "slots": []
+  },
+  "makings.recipe.design": {
+    "en": "Recipes for a project's own page do not exist yet.",
+    "slots": []
+  },
+  "makings.recipe.gone": {
+    "en": "There is no such recipe here.",
+    "slots": []
+  },
+  "makings.recipe.kind": {
+    "en": "This recipe is for something Athena does not make.",
+    "slots": []
+  },
+  "makings.recipe.newer": {
+    "en": "A newer Athena made this recipe. Update the app and try again.",
+    "slots": []
+  },
+  "makings.recipe.step": {
+    "en": "The steps of this recipe do not fit together.",
+    "slots": []
+  },
+  "makings.recipe.unknown": {
+    "en": "This recipe says something this Athena does not know.",
+    "slots": []
+  },
+  "makings.recipe.unread": {
+    "en": "This recipe cannot be read.",
+    "slots": []
+  },
+  "makings.says.bright": {
+    "en": "None of these can come alive: they are too bright. Next time I leave more black in the picture.",
+    "slots": []
+  },
+  "makings.says.edge": {
+    "en": "None of these can come alive: they run over the edge. Next time I draw smaller.",
+    "slots": []
+  },
+  "makings.says.face": {
+    "en": "None of these can come alive: I do not find the eyes and the mouth. Next time I draw them clearer.",
+    "slots": []
+  },
+  "makings.says.gives_way.crop": {
+    "en": "A light in the chest needs a chest, so I show more than the head.",
+    "slots": []
+  },
+  "makings.says.gives_way.heart": {
+    "en": "A head alone has no chest, so I leave out the light there.",
+    "slots": []
+  },
+  "makings.says.leaves": {
+    "en": "This picture is yours and has stayed on this computer. To draw from it, I have to send it to {who}. Ask me once more if I may.",
+    "slots": [
+      "who"
+    ]
+  },
+  "makings.says.lids_unfit": {
+    "en": "With this second picture I do not find the eyes and the mouth. We need another one.",
+    "slots": []
+  },
+  "makings.says.like": {
+    "en": "I begin with how the other one was made. You can change any of it.",
+    "slots": []
+  },
+  "makings.says.no_person": {
+    "en": "I draw nobody who is real or known from somewhere. Tell me about somebody of your own.",
+    "slots": []
+  },
+  "makings.says.not_sexual": {
+    "en": "I draw nobody in a sexual way. Everything else stays, and we can go on with that.",
+    "slots": []
+  },
+  "makings.says.only_sparks": {
+    "en": "I draw with sparks and nothing else, so I go on with those.",
+    "slots": []
+  },
+  "makings.says.sparse": {
+    "en": "None of these can come alive: there are too few sparks. Next time I draw many more.",
+    "slots": []
+  },
+  "makings.says.surface": {
+    "en": "None of these can come alive: each is one lit surface. Next time I draw every spark on its own.",
+    "slots": []
+  },
+  "makings.says.unfit": {
+    "en": "This picture cannot come alive after all. Let us take another one.",
+    "slots": []
+  },
+  "makings.trouble.closed.lids": {
+    "en": "The app closed before the second picture was there. Keep the picture once more.",
+    "slots": []
+  },
+  "makings.trouble.closed.pictures": {
+    "en": "The app closed while Athena was drawing. What was there is still here. Ask again for more.",
+    "slots": []
+  },
+  "makings.trouble.closed.talk": {
+    "en": "The app closed before Athena had answered. Say it again.",
+    "slots": []
+  },
+  "makings.trouble.unchecked": {
+    "en": "Athena could not check the words before drawing, so nothing was drawn. Ask again.",
+    "slots": []
+  },
+  "makings.trouble.unread": {
+    "en": "Athena did not understand this. Say it another way.",
+    "slots": []
+  },
+  "makings.waits.alive": {
+    "en": "Your Athena can come alive now. Shall we go on?",
+    "slots": []
+  },
+  "makings.waits.draw": {
+    "en": "No picture came. Shall I try again?",
+    "slots": []
+  },
+  "makings.waits.lids": {
+    "en": "The second picture is still missing. Shall we go on?",
+    "slots": []
+  },
+  "makings.waits.round": {
+    "en": "The pictures are there. Which one is it?",
+    "slots": []
+  },
+  "makings.words": {
+    "en": "Say it in at most {most} characters.",
+    "slots": [
+      "most"
+    ]
+  },
   "many.away": {
     "en": "The folder is not there any more. It was moved, renamed or its disk is not connected.",
     "slots": []
@@ -3129,6 +3847,10 @@
       "engine"
     ]
   },
+  "pictures.generate.no_key": {
+    "en": "Pictures would be drawn on your OpenAI key, but there is none here. Add one in Settings, or choose there who draws.",
+    "slots": []
+  },
   "pictures.generate.none": {
     "en": "No picture tool is connected. Choose one in Settings.",
     "slots": []
@@ -3140,17 +3862,75 @@
     ]
   },
   "pictures.generate.not_kept": {
-    "en": "The picture was larger than {most} MB, or no picture at all, so it was not kept. The limit is in Settings.",
+    "en": "The picture was larger than {most} MB, so it was not kept. The limit is in Settings.",
     "slots": [
       "most"
     ]
+  },
+  "pictures.generate.nothing": {
+    "en": "No picture came back. It may work when you try again.",
+    "slots": []
   },
   "pictures.generate.off": {
     "en": "Generated pictures are off in Settings.",
     "slots": []
   },
+  "pictures.generate.stopped": {
+    "en": "You stopped it, so this picture was not drawn.",
+    "slots": []
+  },
   "pictures.nowhere": {
     "en": "Athena has no folder here to keep pictures in.",
+    "slots": []
+  },
+  "pictures.openai.broke": {
+    "en": "The connection to OpenAI broke before the picture came. It may have been paid for all the same.",
+    "slots": []
+  },
+  "pictures.openai.busy": {
+    "en": "OpenAI is too busy to draw now. Try again in a minute.",
+    "slots": []
+  },
+  "pictures.openai.key_refused": {
+    "en": "OpenAI did not accept your key. Put in another one in Settings.",
+    "slots": []
+  },
+  "pictures.openai.limit": {
+    "en": "This could cost up to {up_to_usd} (est.) and pass the {limit_usd} a month you allow for pictures on your OpenAI key; {spent_usd} of it is used (est.). Nothing was drawn. The limit is in Settings.",
+    "slots": [
+      "limit_usd",
+      "spent_usd",
+      "up_to_usd"
+    ]
+  },
+  "pictures.openai.never": {
+    "en": "Pictures on your OpenAI key may cost nothing this month, so none is drawn. The limit is in Settings.",
+    "slots": []
+  },
+  "pictures.openai.no_credit": {
+    "en": "The OpenAI account behind your key has no credit left, or has reached a limit set there.",
+    "slots": []
+  },
+  "pictures.openai.not_allowed": {
+    "en": "OpenAI does not let this key draw. Whoever owns the account may first have to confirm with OpenAI who they are.",
+    "slots": []
+  },
+  "pictures.openai.not_taken": {
+    "en": "OpenAI did not take what it was asked ({kind}).",
+    "slots": [
+      "kind"
+    ]
+  },
+  "pictures.openai.nothing": {
+    "en": "OpenAI answered without a picture.",
+    "slots": []
+  },
+  "pictures.openai.turned_down": {
+    "en": "OpenAI would not draw this. Say it in other words and try again.",
+    "slots": []
+  },
+  "pictures.openai.unreachable": {
+    "en": "OpenAI could not be reached. Look at your internet connection.",
     "slots": []
   },
   "pictures.unknown": {
@@ -3743,6 +4523,14 @@
   },
   "retention.what.lab_rounds": {
     "en": "steps of that design",
+    "slots": []
+  },
+  "retention.what.making": {
+    "en": "Athena being made, with what was decided",
+    "slots": []
+  },
+  "retention.what.making_steps": {
+    "en": "steps of that making",
     "slots": []
   },
   "retention.what.notes": {

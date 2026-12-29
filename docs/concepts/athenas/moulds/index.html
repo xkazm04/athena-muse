@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>What is she made of?</title>
+<style>
+@font-face{font-family:Geist;src:url(../fonts/geist-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:block}
+body{--bg:#04060c;--ink:#eff4ff;--dim:rgba(212,225,255,.76);--you:#ffbe7a;--glass:rgba(17,25,54,.66);--glass2:rgba(40,56,112,.80);--edge:rgba(160,188,255,.19);color-scheme:dark}
+body[data-lit=dusk]{--bg:#120b0b;--ink:#fff5e8;--dim:rgba(255,234,208,.78);--you:#ffb858;--glass:rgba(48,29,24,.70);--glass2:rgba(84,54,40,.82);--edge:rgba(240,200,146,.20)}
+body[data-lit=day]{--bg:#f4f0e8;--ink:#0b2227;--dim:rgba(11,34,39,.80);--you:#a04f12;--glass:rgba(255,253,249,.86);--glass2:rgba(222,232,228,.98);--edge:rgba(9,60,66,.17);color-scheme:light}
+*{box-sizing:border-box;margin:0}[hidden]{display:none!important}html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font:400 15px/1.45 Geist,"Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}button{background:none;border:0;padding:0;cursor:pointer}a{color:inherit;text-decoration:none}a.pill{display:flex;align-items:center}:focus-visible{outline:2px solid var(--you);outline-offset:3px;border-radius:8px}
+#gl{position:fixed;inset:0;width:100vw;height:100vh;display:block}
+header{position:fixed;left:28px;top:20px;pointer-events:none}h1{font-size:clamp(22px,3.2vh,34px);line-height:1.1;font-weight:560;letter-spacing:-.025em}header p{margin-top:5px;color:var(--dim);max-width:24em}
+.pill{padding:.5em 1.05em;border-radius:99px;background:var(--glass);box-shadow:inset 0 0 0 1px var(--edge);font-weight:500;font-size:14.5px;white-space:nowrap}.pill:hover,.pill[aria-pressed=true]{background:var(--glass2)}
+.seg{display:inline-flex;padding:3px;border-radius:99px;background:var(--glass);box-shadow:inset 0 0 0 1px var(--edge)}.seg button{padding:.44em .95em;border-radius:99px;font-size:14.5px;font-weight:500;color:var(--dim);white-space:nowrap}.seg button:hover{color:var(--ink)}.seg [aria-pressed=true]{background:var(--glass2);color:var(--ink);box-shadow:inset 0 0 0 1px var(--edge)}
+#top{position:fixed;right:28px;top:20px;display:flex;gap:10px}
+#who{position:fixed;left:28px;top:50%;translate:0 -50%;display:grid;gap:10px;list-style:none;padding:0}#who button{display:flex;align-items:center;gap:12px;padding:5px 16px 5px 5px;border-radius:16px;text-align:left;color:var(--dim);font-weight:500}#who button:hover{color:var(--ink)}#who [aria-pressed=true]{background:var(--glass2);color:var(--ink);box-shadow:inset 0 0 0 1px var(--edge)}#who img{width:50px;height:66px;object-fit:cover;object-position:50% 20%;border-radius:12px;background:#0a0f1e}#who small{display:block;font-weight:400;font-size:13.5px;color:var(--dim)}
+#side{position:fixed;right:28px;top:50%;translate:0 -50%;width:300px;display:grid;gap:18px;padding:20px;border-radius:22px;background:var(--glass);box-shadow:inset 0 0 0 1px var(--edge)}#side .seg{background:none;display:flex}#side .seg button{flex:1}
+label.s{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-weight:500}label.s input{grid-column:1/-1;width:100%;accent-color:var(--you)}label.s span{font-weight:400;font-size:13.5px;color:var(--dim)}label.s span:last-child{text-align:right}
+dl{display:grid;grid-template-columns:1fr auto;gap:3px 10px;font-size:14.5px}dd{font-weight:560}#why{font-size:14px;color:var(--dim)}#side .row{display:flex;gap:8px;flex-wrap:wrap}
+#foot{position:fixed;left:46%;bottom:22px;translate:-50% 0;display:grid;justify-items:center;gap:14px;width:min(94vw,760px)}#says{min-height:1.5em;font-size:clamp(16px,1.5vw,21px);text-align:center;padding:.35em .9em;border-radius:16px;background:var(--glass)}#says:empty{visibility:hidden}#says span{opacity:.45;transition:opacity .15s}#says .on{opacity:1}
+dialog{margin:auto;width:min(92vw,560px);max-height:94vh;overflow:auto;padding:26px;border:0;border-radius:24px;background:var(--bg);color:var(--ink);box-shadow:0 0 0 1px var(--edge),0 30px 90px rgba(0,0,0,.5)}dialog::backdrop{background:rgba(0,0,0,.55)}dialog h2{font-size:22px;font-weight:560;letter-spacing:-.02em}dialog p{margin:8px 0 14px;color:var(--dim)}dialog label{display:block;margin:12px 0;font-weight:500}dialog input[type=file]{display:block;margin-top:6px;font-size:14px;max-width:100%}
+#touch{position:relative;width:fit-content;margin:0 auto 14px;cursor:crosshair}#touch img{display:block;max-width:100%;max-height:56vh}#touch i{position:absolute;width:16px;height:16px;margin:-8px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 2px rgba(0,0,0,.6);pointer-events:none}.row{display:flex;gap:10px;flex-wrap:wrap}
+#hers,#first{display:grid;gap:16px}#side h2{font-size:22px;font-weight:560;letter-spacing:-.02em}#hers p{margin-top:-8px}.dim{color:var(--dim);font-size:14px}#views button{padding:.44em .3em}#own input[type=text],#own textarea{display:block;width:100%;margin-top:6px;padding:.55em .8em;border:0;border-radius:12px;background:var(--glass);color:var(--ink);box-shadow:inset 0 0 0 1px var(--edge);font:inherit;font-weight:400}#made{display:grid;grid-template-columns:repeat(3,1fr);gap:0 12px}#made label{margin:6px 0 10px;font-size:14px}#made select{display:block;width:100%;margin-top:4px;padding:.5em .6em;border:0;border-radius:12px;background:var(--glass2);color:var(--ink);font:inherit;font-weight:400}#made option{background:var(--bg);color:var(--ink)}#own textarea{margin:12px 0;font-size:13.5px;resize:vertical}#of{margin:0 0 4px}#who li.gap{margin-top:8px}
+@media (max-height:980px) and (min-width:901px){#who{gap:5px;top:calc(50% + 42px)}#who img{width:42px;height:55px}#who li.gap{margin-top:3px}}
+#adjust{display:none}
+@media (max-width:900px){#foot{left:50%}header p{display:none}#top{top:62px;left:16px;right:16px}header{left:16px}#who{top:112px;left:12px;translate:none;display:flex;gap:4px;max-width:96vw;overflow:auto}#who span{display:none}#who button{padding:4px}#adjust{display:block}#side{display:none;top:auto;bottom:130px;translate:none;right:12px;left:12px;width:auto}body.open #side{display:grid}#foot .seg{flex-wrap:wrap;justify-content:center;border-radius:22px}}
+</style>
+</head>
+<body data-lit="night">
+<canvas id="gl" aria-label="The being. Touch her to wake her or to let her sleep."></canvas>
+<header><h1>What is she made of?</h1><p id="lead"></p></header>
+<div id="top"><a class="pill" href="eight.html">Eight more</a><button id="adjust" class="pill">About her</button><div id="lights" class="seg" role="group" aria-label="Light"></div><button id="sound" class="pill" aria-pressed="true">Sound on</button></div>
+<ul id="who" aria-label="Pictures"></ul>
+<aside id="side" aria-label="About her">
+<div id="hers"><h2 id="matter"></h2><p id="law"></p><div id="views" class="seg" role="group" aria-label="What is shown"></div><dl id="facts"></dl><p class="dim">To change her, say it in words: her picture is drawn anew and taken apart again. There is nothing to set here.</p><div class="row"><button id="anew" class="pill">Words for another one</button><button id="keep" class="pill">Save her</button></div></div>
+<div id="first" hidden><div id="moulds" class="seg" role="group" aria-label="Mould"></div><div id="sliders" style="display:grid;gap:14px"></div><dl id="marks"></dl><p id="why"></p><div class="row"><button id="compare" class="pill" aria-pressed="false">Compare</button><button id="again" class="pill">As at first</button><button id="save" class="pill">Save package</button></div></div></aside>
+<div id="foot"><p id="says" aria-live="polite"></p><div id="states" class="seg" role="group" aria-label="What she does"></div></div>
+<dialog id="own"><h2 id="ask">Your own picture</h2><p id="tell"></p>
+<div id="say"><div id="of" class="seg" role="group" aria-label="What she is made of"></div>
+<label>Who is she?<input id="who_" type="text" maxlength="200" value="A young woman whose long open hair is carried up and to the right by a warm wind"></label><div id="made"></div>
+<div class="row"><button id="w1" class="pill">Copy the words for her picture</button><button id="w2" class="pill">Copy the words for the second one</button></div><textarea id="words" readonly rows="5" aria-label="The words"></textarea></div>
+<div id="pick"><label>The picture, higher than it is wide, 512 to 2048 points on each side<input id="f1" type="file" accept="image/png,image/webp"></label><label>The second picture, drawn with the second words: it tells where her eyes and her mouth are<input id="f2" type="file" accept="image/png,image/webp"></label><label>Or a package: all of its files at once<input id="f3" type="file" multiple accept=".json,image/png,image/webp"></label></div>
+<div id="touch" hidden><img alt="Your picture"></div><div class="row"><button id="go" class="pill">Bring her alive</button><button id="back" class="pill" hidden>Take back one touch</button><button id="round" class="pill" hidden>Cut her out by hand</button><button id="shut" class="pill">Close</button></div></dialog>
+<script src="../../../../apps/desktop/public/athenas/kit.js"></script>
+<script src="../../../../apps/desktop/public/athenas/signal.js"></script>
+<script src="../tracks.js"></script>
+<script src="../host.js"></script>
+<script src="find.js"></script>
+<script src="pieces.js"></script>
+<script src="words.js"></script>
+<script src="package.js"></script>
+<script src="body.js"></script>
+<script src="matter.js"></script>
+<script src="points.js"></script>
+<script src="strands.js"></script>
+<script src="shards.js"></script>
+<script src="stage.js"></script>
+<script src="packages/embers-1.js"></script>
+<script src="packages/embers-2.js"></script>
+<script src="packages/wire-1.js"></script>
+<script src="packages/wire-2.js"></script>
+<script src="packages/petals-1.js"></script>
+<script src="packages/petals-2.js"></script>
+<script src="packages/moth.js"></script>
+<script src="packages/fox.js"></script>
+<script src="packages/reef.js"></script>
+<script src="packages/reef-touched.js"></script>
+<script src="page.js"></script>
+</body>
+</html>

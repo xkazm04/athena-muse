@@ -67,7 +67,7 @@ async function openBench(browser) {
   });
   await page.goto(BENCH_PAGE);
   await page.waitForFunction("window.BENCH && BENCH.ready");
-  await page.addScriptTag({ path: fileURLToPath(new URL("films.page.js", import.meta.url)) });
+  for (const part of [new URL("matter/film.js", APP), new URL("films.page.js", import.meta.url)]) await page.addScriptTag({ path: fileURLToPath(part) });
   return page;
 }
 

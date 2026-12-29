@@ -13,10 +13,12 @@ from contextlib import AbstractContextManager
 from typing import TYPE_CHECKING, Any, TypedDict, cast
 
 from athena import person
+from athena.athenas.manifest import is_id
+from athena.codes import said
 from athena.contracts import (
     EPISODE_DAYS_MAX,
     HUE_MAX,
-    AthenaForm,
+    BuiltInForm,
     Effects,
     EngineId,
     LightBy,
@@ -75,14 +77,15 @@ LOCALES: tuple[str, ...] = typing.get_args(Locale)
 RTL: frozenset[str] = frozenset({"ar"})  # the locales that read right to left
 
 # The look's rows: the wire key, the stored key and the values the contract allows. A form that was
-# taken away (ADR 0109) reads as the default like any value the contract does not know.
+# taken away (ADR 0109) reads as the default like any value the contract does not know. The form's row may
+# also hold the id of a package (ADR 0192): chosen only while she is here, read back even when she is gone.
 LOOK_ROWS: dict[str, tuple[str, tuple[str, ...]]] = {
     "theme": (THEME_KEY, typing.get_args(ThemeChoice)),
     "type_scale": (TYPE_SCALE_KEY, typing.get_args(TypeScale)),
     "motion": (MOTION_KEY, typing.get_args(MotionChoice)),
     "palette": (PALETTE_KEY, typing.get_args(Palette)),
     "light_by": (LIGHT_BY_KEY, typing.get_args(LightBy)),
-    "form": (FORM_KEY, typing.get_args(AthenaForm)),
+    "form": (FORM_KEY, typing.get_args(BuiltInForm)),
     "effects": (EFFECTS_KEY, typing.get_args(Effects)),
 }
 ENGINE_IDS: tuple[str, ...] = typing.get_args(EngineId)
@@ -100,6 +103,11 @@ VOICE_ENGINES: tuple[str, ...] = typing.get_args(VoiceEngine)
 VOICE_ROWS = {"hear": "voice_hear", "speak": "voice_speak", "voice": "voice_name", "rate": "voice_rate"}
 
 
+def _not_here(_: str) -> None:
+    """Until a shelf is there to ask: no package is on this computer."""
+    raise ApiError("unknown_ref", said("athenas.none"))
+
+
 class VoiceChoice(TypedDict):
     hear: VoiceEngine
     speak: VoiceEngine
@@ -111,6 +119,12 @@ class Settings:
     def __init__(self, store: Store) -> None:
         self._store = store
         self._on_local_only: list[Callable[[bool], None]] = []
+        self._wearable: Callable[[str], None] = _not_here
+
+    def on_form(self, ask: Callable[[str], None]) -> None:
+        """`ask` is given the id of a package before it is stored as the form, and raises why she cannot be
+        worn (`athenas.shelf`)."""
+        self._wearable = ask
 
     def get(self, key: str, default: str = "") -> str:
         rows = self._store.query("SELECT value FROM settings WHERE key = ?", (key,))
@@ -138,7 +152,8 @@ class Settings:
         def row(wire: str) -> str:
             key, allowed = LOOK_ROWS[wire]
             value = self.get(key)
-            return value if value in allowed else str(DEFAULT_LOOK[wire])  # type: ignore[literal-required]
+            known = value in allowed or (wire == "form" and is_id(value))
+            return value if known else str(DEFAULT_LOOK[wire])  # type: ignore[literal-required]
 
         look: Look = {
             "theme": cast("ThemeChoice", row("theme")),
@@ -146,7 +161,7 @@ class Settings:
             "motion": cast("MotionChoice", row("motion")),
             "palette": cast("Palette", row("palette")),
             "light_by": cast("LightBy", row("light_by")),
-            "form": cast("AthenaForm", row("form")),
+            "form": row("form"),
             "effects": cast("Effects", row("effects")),
         }
         accent = self.get(ACCENT_KEY)
@@ -167,7 +182,9 @@ class Settings:
             raise ApiError("bad_request", f"accent must be a hue from 0 to {HUE_MAX}, or {OWN_ACCENT}")
         for wire, value in rows.items():
             allowed = LOOK_ROWS[wire][1]
-            if value not in allowed:
+            if wire == "form" and is_id(value):
+                self._wearable(cast("str", value))
+            elif value not in allowed:
                 raise ApiError("bad_request", f"{wire} must be one of {', '.join(allowed)}")
         with self._store.tx():
             for wire, value in rows.items():

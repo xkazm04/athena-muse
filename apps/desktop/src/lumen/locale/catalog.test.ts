@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { AR_FILES } from "./ar";
 import { arabicProblems, missingKeys, slotsOf } from "./check";
 import { en } from "./en";
+import { athenas } from "./en.athenas";
 import { avatar } from "./en.avatar";
 import { around } from "./en.around";
 import { character } from "./en.character";
@@ -20,6 +21,7 @@ import { places } from "./en.places";
 import { runs } from "./en.runs";
 import { lab } from "./en.lab";
 import { locale } from "./en.locale";
+import { making } from "./en.making";
 import { meeting } from "./en.meeting";
 import { partner } from "./en.partner";
 import { openwork } from "./en.openwork";
@@ -46,7 +48,7 @@ import { interview } from "./en.interview";
 import { fill } from "./en.fill";
 import { translate, type MessageKey } from "./t";
 
-const FILES: Record<string, Record<string, unknown>> = { shell, setup, journey, use, develop, voice, settings, settingsDevices, settingsPeople, twins, places, golden, locale, figures, standing, once, runs, openwork, threads, character, gaps, decision, detail, overview, service, lab, meeting, home, around, partner, codes, avatar,
+const FILES: Record<string, Record<string, unknown>> = { shell, setup, journey, use, develop, voice, settings, settingsDevices, settingsPeople, twins, places, golden, locale, figures, standing, once, runs, openwork, threads, character, gaps, decision, detail, overview, service, lab, meeting, home, around, partner, codes, avatar, athenas, making,
   // a page of her own (wave 1)
   frame, bring, pages, say, interview, fill, consult, talk, many };
 
