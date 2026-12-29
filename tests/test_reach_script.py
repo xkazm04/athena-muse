@@ -254,6 +254,24 @@ def test_a_run_of_what_changed_moves_the_record_on(tmp_path: Path, monkeypatch: 
     assert picked(dearer, reach.keep([str(part)], [], record())) == set()
 
 
+def test_a_gate_of_the_desktop_that_failed_runs_again(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(reach, "NOTED", tmp_path / "standing.json")
+    window = "apps/desktop/src/a.ts"
+    now = standing()
+    now["files"] = {**now["files"], window: "new"}
+    reach.NOTED.write_text(json.dumps(now), encoding="utf-8")
+    # its own file changed: it goes on counting as changed
+    before = record()
+    before["files"] = {**before["files"], window: "old"}
+    kept = reach.keep([], ["vitest"], before)
+    assert (kept["gates"], kept["files"][window]) == ([], "old")
+    # only a file of the daemon did, which one of its tests reads
+    before["files"][window] = "new"
+    assert reach.keep([], ["vitest"], before)["gates"] == ["vitest"]
+
+
 def test_a_record_comes_back_as_it_was_stored_and_another_form_is_none(tmp_path: Path) -> None:
     was, file = by_test(), tmp_path / "reach.json"
     reach.replace(file, reach.packed(was))
