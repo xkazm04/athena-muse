@@ -343,7 +343,7 @@ def _converse(call: CliCall) -> CliResult:
     """Codex's server, asked and ended: its input stays open until the answer came, then the whole tree goes,
     also at the time limit and on a stop."""
     limits = cli.current_limits()
-    proc = subprocess.Popen(
+    proc, job = cli.start(
         call.argv,
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
@@ -353,7 +353,7 @@ def _converse(call: CliCall) -> CliResult:
         creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0,
         start_new_session=sys.platform != "win32",
     )
-    tree = Tree(proc)
+    tree = Tree(proc, job)
     done = threading.Event()
     late = threading.Event()
     deadline = time.monotonic() + (limits.timeout_s or READ_S)

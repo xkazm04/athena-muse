@@ -200,7 +200,7 @@ class AppServer:
         self.model = ""  # the one its threads name; its entry is in `folder`
         flags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
         try:
-            self._proc = subprocess.Popen(
+            self._proc, job = cli.start(
                 argv(program),
                 cwd=self.work,
                 env=child_env() | {"CODEX_SQLITE_HOME": str(folder / "state")},
@@ -210,9 +210,11 @@ class AppServer:
                 creationflags=flags,
                 start_new_session=sys.platform != "win32",
             )
+        except cli.NotLetRun:
+            raise VoiceFailure(UNAVAILABLE) from None
         except OSError:
             raise VoiceFailure(NOT_INSTALLED) from None
-        self._tree = Tree(self._proc)
+        self._tree = Tree(self._proc, job)
         self._reader = threading.Thread(target=self._read, name="voice-codex", daemon=True)
         self._reader.start()
 
