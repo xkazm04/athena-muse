@@ -13,7 +13,6 @@ import { frameOf } from "../../home/poses";
 import { t } from "../../locale/t";
 import { OVAL } from "../../meeting/stage/camera";
 import { Later } from "../../motion/turns";
-import { useSeated } from "../../proto/Switch";
 import { type Stopped, useStopped } from "./adding";
 import { Drawing, Knocks, type Look, lookOf, seedOf } from "./Drawing";
 import { type Device, type Form, isLit, isLongAway, type Placed, SIZE, standAll, waitsForYou } from "./model";
@@ -65,7 +64,6 @@ interface Thing {
 }
 
 export function DevicesPlace() {
-  useSeated();
   const page = usePage();
   const way = useWay(page);
   const stopped = useStopped(page.view);

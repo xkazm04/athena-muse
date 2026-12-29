@@ -8,6 +8,7 @@ import { GRANTS, type DeviceKind, type DevicesView } from "../../../lib/fleet";
 import { useMain } from "../../../main/store";
 import { useNow } from "../../home/now";
 import { t, useLocale } from "../../locale/t";
+import { readBehind } from "../../motion/turns";
 import { groupCode, isLive, joinPicks, msLeft, WINDOW_MS } from "../../settings/devices/pairing";
 import { QrSvg, qrPicture } from "../../settings/devices/QrSvg";
 import { isArmed, startDevices, useDevices } from "../../settings/devices/store";
@@ -75,7 +76,14 @@ export function usePage(): Page {
   const from = useRef<HTMLElement | null>(null);
   const on = useLayers((s) => s.focused === LAYER);
   // who else is near is asked where one of them can be picked (`ByHand`)
-  useEffect(() => startDevices(false), []);
+  useEffect(() => {
+    let stop: (() => void) | undefined;
+    const off = readBehind(useDevices.getState().view !== null, () => (stop = startDevices(false)));
+    return () => {
+      off();
+      stop?.();
+    };
+  }, []);
   useStageHead(useMemo(() => ({ kicker: [t("brand.name"), t("devices.title")], title: t("devices.title") }), []));
 
   const show = useCallback((next: At, how?: "again" | "hand") => {
