@@ -93,6 +93,8 @@ describe("on its day", () => {
     expect(vi.mocked(api.undoTidiedDay).mock.calls).toEqual([[CORE, "2026-12-28"], [FLAT, "2026-12-28"]]);
     expect(screen.getByRole("status").textContent).toBe("Taken back. 1 line changed since, so it stays as it is.");
     await waitFor(() => expect(screen.queryByRole("button", { name: "Take back all of it" })).toBeNull());
+    // what holds no more is struck out: what was kept, and no longer what had ended
+    expect([...list().querySelectorAll("del")].map((d) => d.textContent)).toEqual(["Ben is vegan since March", "The dentist is on Friday"]);
     await click(line());
     expect(words()).toBe("I tidied my memoryall of it taken back");
   });
@@ -131,7 +133,7 @@ describe("that she does it", () => {
     await read();
     expect(h2()).toBe("Monday, December 28");
     await waitFor(list);
-    expect(document.activeElement).toBe(line());
+    await waitFor(() => expect(document.activeElement).toBe(line()));
   });
 
   it("says that it is switched off, and leads to the switch; and that a simulated engine does none of it", async () => {

@@ -62,7 +62,8 @@ export function TidiedOn({ day }: { day: string }) {
     seen.current = true;
     useLed.setState({ day: null });
     ref.current?.scrollIntoView?.({ block: "nearest" });
-    ref.current?.querySelector("button")?.focus({ preventScroll: true });
+    // after the day itself, which takes the keyboard when it opens
+    requestAnimationFrame(() => ref.current?.querySelector("button")?.focus({ preventScroll: true }));
   }, [there]);
   if (!there) return problem ? <Waiting part={{ data: null, problem }} again={again} /> : null;
   const stands = all.filter((x) => !x.line.undone);
@@ -126,14 +127,16 @@ function Line({ space, line }: Of) {
     ref.current?.focus({ preventScroll: true });
   };
   const { what, was, said } = line;
+  // taken back, what ended holds again and what was kept does not; what was joined stands either way
+  const holds = what === "joined" || (what === "ended") === !!line.undone;
   const label = t(line.always && what === "kept" ? "athena.tidy.always" : WHAT[what]);
   return (
     <li ref={ref} tabIndex={-1} data-undone={line.undone || undefined}>
       <div>
-        <p dir="auto">{what === "ended" || line.undone ? <del>{line.line}</del> : line.line}</p>
+        <p dir="auto">{holds ? line.line : <del>{line.line}</del>}</p>
         {was ? (
           <p className="lm-ath-fact__was">
-            {t(what === "joined" ? "athena.tidy.with" : "athena.was")} {what === "joined" ? <bdi>{was}</bdi> : <del dir="auto">{was}</del>}
+            {t(what === "joined" ? "athena.tidy.with" : "athena.was")} {what === "joined" || line.undone ? <bdi>{was}</bdi> : <del dir="auto">{was}</del>}
           </p>
         ) : null}
         <p className="lm-ath-fact__was">
