@@ -193,6 +193,20 @@
   margin: 10px 0 0;
   color: var(--lm-mt-dim);
 }
+/* over whatever lies under it, for as long as its name is pointed at */
+[data-lumen] .lm-mind-about.lm-mind-none {
+  position: absolute;
+  inset-inline: 0;
+  z-index: var(--lm-z-in);
+  margin: 0;
+  padding: 7px 0 4px;
+  background: color-mix(in srgb, var(--lm-mt-bg) 86%, transparent);
+  opacity: 0;
+  pointer-events: none;
+}
+[data-lumen] .lm-mind-name:is(:hover, :focus-visible) ~ .lm-mind-none {
+  opacity: 1;
+}
 [data-lumen] .lm-mind-name i {
   display: inline-block;
   inline-size: 7px;
@@ -296,6 +310,9 @@
   inset: -4px -6px;
 }
 [data-lumen] .lm-mind-more[data-less] {
+  /* it may stand where lines part: its word is read over them */
+  background: color-mix(in srgb, var(--lm-mt-bg) 86%, transparent);
+  border-radius: 6px;
   opacity: 0;
 }
 [data-lumen] .lm-mind-n:is(:hover, :focus-within) > .lm-mind-more[data-less] {
@@ -700,14 +717,13 @@
   flex: none;
   color: inherit;
 }
-/* where all of it has one line */
-@media (width >= 1180px) {
-  [data-lumen] .lm-lab-foot[data-plain] {
-    flex-wrap: nowrap;
-  }
-  [data-lumen] .lm-lab-foot[data-plain] > :is(.lm-lab-foot__mind, .lm-lab-foot__pill) {
-    flex: none;
-  }
+[data-lumen] .lm-lab-foot[data-plain] > .lm-lab-foot__pill {
+  margin-inline-start: auto;
+}
+/* where it takes two lines, what waits and her question have the first, and the map's words the second */
+[data-lumen] .lm-lab-foot[data-plain][data-two] > .lm-lab-foot__mind {
+  order: 1;
+  flex-basis: 100%;
 }
 [data-lumen] .lm-lab-foot[data-plain] .lm-lab-switch {
   gap: 0;
@@ -734,7 +750,7 @@
 /* what she says about the whole of it stands beside the zoom, in the row nothing is brought under */
 [data-lumen] .lm-mind-said {
   /* as wide as the row leaves beside the zoom: few lines lie over less of the map */
-  max-inline-size: min(62em, calc(100% - 330px));
+  max-inline-size: min(62em, calc(100% - var(--lm-mind-taken) - 330px));
   margin-inline: 0 auto;
   min-block-size: 34px;
   gap: 0 14px;
@@ -754,6 +770,50 @@
 }
 [data-lumen] .lm-mind-said > span {
   line-height: 1.25;
+}
+/* old and new words, beside each other, as long as the answer is meant or the hand is on them */
+[data-lumen] .lm-mind-turns {
+  flex: 1 0 100%;
+  display: flex;
+  flex-direction: column;
+  max-block-size: min(300px, 34vh);
+  margin-block-start: 8px;
+  padding-inline: 18px;
+  background: linear-gradient(var(--lm-mt-glass2), var(--lm-mt-glass) 70%), var(--lm-mt-bg);
+  border: 1px solid var(--lm-mt-edge);
+  border-radius: 10px;
+}
+[data-lumen] .lm-mind-turns dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 16px;
+  margin: 0;
+  padding-block: 9px;
+}
+[data-lumen] .lm-mind-turns dl + dl {
+  border-block-start: 1px solid var(--lm-mt-edge);
+}
+[data-lumen] .lm-mind-turns dl:not([data-how="changes"]) > *,
+[data-lumen] .lm-mind-turns__of {
+  grid-column: 1 / -1;
+}
+[data-lumen] .lm-mind-turns__of {
+  font-weight: 540;
+}
+[data-lumen] .lm-mind-turns div > dt {
+  font-size: var(--lm-fs-lead);
+  color: var(--lm-mt-dim);
+}
+[data-lumen] .lm-mind-turns dl > div:last-child > dt {
+  color: var(--lm-mt-you);
+}
+[data-lumen] .lm-mind-turns dd {
+  margin: 0;
+  line-height: 1.35;
+  text-wrap: pretty;
+}
+[data-lumen] .lm-mind-turns dd b {
+  font-weight: 560;
 }
 [data-lumen] .lm-mind-said > .lm-mind-nth {
   white-space: nowrap;
@@ -791,4 +851,40 @@
   [data-lumen] .lm-mind :is(*, *::after) {
     transition: none;
   }
+}
+/* why what was written was not taken: beside the field it stands in */
+[data-lumen] .lm-lab-refused {
+  margin: 0 0 8px;
+  font-size: var(--lm-fs-lead);
+  color: var(--lm-mt-you);
+}
+
+/* ---------- what belongs nowhere yet: quiet, and tied to nothing ---------- */
+[data-lumen] .lm-mind-lines [data-loose] {
+  opacity: 0.12;
+}
+[data-lumen] .lm-mind-n[data-loose][data-kind="area"] > .lm-mind-name {
+  color: var(--lm-mt-dim);
+}
+[data-lumen] .lm-mind .lm-mind-sort {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  text-align: start;
+  color: var(--lm-mt-cool);
+  cursor: pointer;
+}
+[data-lumen] .lm-mind .lm-mind-sort:is(:hover, :focus-visible) {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+/* it is written over the map, which stays as it is */
+[data-lumen] .lm-mind-jot {
+  position: absolute;
+  z-index: var(--lm-z-in);
+  inline-size: fit-content;
+  margin-inline: auto;
+}
+[data-lumen] .lm-mind-jot > .lm-mind-note {
+  border-radius: 16px;
 }

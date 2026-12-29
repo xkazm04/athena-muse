@@ -23,6 +23,8 @@ from athena.contracts import (
     LAB_AREA_NAME_MAX,
     LAB_AREAS_MAX,
     LAB_CHANGES_MAX,
+    LAB_LOOSE,
+    LAB_OWN_TEXT_MAX,
     LAB_PARTS_MAX,
     LAB_PARTS_MIN,
     LAB_POINT_NAME_MAX,
@@ -152,13 +154,13 @@ def _maybe(change: dict[str, Any], key: str, most: int) -> str | None:
     return _text(value, most, key)
 
 
-def headline(text: str) -> str:
+def headline(text: str, most: int = LAB_POINT_NAME_MAX) -> str:
     """The name of a thought that is longer than a name may be: its first words, with a sign that it was
     cut. `said` in the window's `hand.ts` cuts the same way."""
-    if len(text) <= LAB_POINT_NAME_MAX:
+    if len(text) <= most:
         return text
-    at = text[:LAB_POINT_NAME_MAX].rfind(" ")
-    cut = text[: at if at > LAB_POINT_NAME_MAX / 2 else LAB_POINT_NAME_MAX - 1]
+    at = text[:most].rfind(" ")
+    cut = text[: at if at > most / 2 else most - 1]
     return cut.rstrip(" ,;:.\u2013-") + "…"
 
 
@@ -253,15 +255,45 @@ class _Work:
         self.mine.add(shaped)
         return shaped
 
+    def mine_alone(self, area: str) -> str:
+        """The thoughts that belong nowhere yet are the person's: she may take them out of there,
+        and does nothing else with that place."""
+        if area == LAB_LOOSE and self.source != "hand":
+            raise Unfit("only the person puts what is not sorted yet there")
+        return area
+
     @property
     def state(self) -> LabState:
         return "draft" if self.source in ("draft", "page") else "kept"
 
     def fresh_name(self, name: str, text: str, but: str | None = None) -> str:
-        for key, row in self.design[name].items():
-            if key != but and alive(row) and row["name"].casefold() == text.casefold():
-                raise Unfit(f"{text} is there already")
-        return text
+        worn = {row["name"].casefold() for key, row in self.design[name].items() if key != but and alive(row)}
+        if text.casefold() not in worn:
+            return text
+        if self.source != "hand":
+            raise Unfit(f"{text} is there already")
+        # the person may write the same words twice: the second gets a number, and none is refused
+        most = LAB_AREA_NAME_MAX if name == "areas" else LAB_POINT_NAME_MAX
+        n = 2
+        while (one := f"{text[: most - 1 - len(str(n))].rstrip()} {n}").casefold() in worn:
+            n += 1
+        return one
+
+    def own_words(
+        self, c: dict[str, Any], says: str, most: int, row: dict[str, Any] | None = None
+    ) -> dict[str, Any]:
+        """What the person typed as a name that is too long for one: it stands whole in the text, and the
+        name is its beginning. Nothing they wrote is refused for its length, and nothing of it is cut."""
+        name = " ".join(c["name"].split()) if isinstance(c.get("name"), str) else ""
+        if self.source != "hand" or len(name) <= most:
+            return c
+        old = str(row[says]) if row and headline(str(row[says]), most) != row["name"] else ""
+        rest = " ".join(str(c.get(says) or old).split())
+        whole = rest if rest.startswith(name) else f"{name} {rest}".strip()
+        return {**c, "name": headline(name, most), says: whole}
+
+    def text_max(self, most: int = LAB_TEXT_MAX) -> int:
+        return LAB_OWN_TEXT_MAX if self.source == "hand" else most
 
     def not_stale(self, name: str, key: str) -> None:
         """Words written for an older design do not go over newer ones. What this list itself did to the row
@@ -278,10 +310,18 @@ class _Work:
     # the changes
 
     def area_add(self, c: dict[str, Any]) -> None:
+        if self.mine_alone(str(c["id"])) == LAB_LOOSE and (old := self.design["areas"].get(LAB_LOOSE)):
+            # there is one such place, however often it is asked for
+            self.ids[LAB_LOOSE] = LAB_LOOSE
+            if not alive(old):
+                self.put("areas", LAB_LOOSE, {k: v for k, v in old.items() if k != "why"} | {"state": "kept"})
+                self.mark(LAB_LOOSE, "new")
+            return
         if sum(alive(a) for a in self.design["areas"].values()) >= LAB_AREAS_MAX:
             raise Unfit(f"there are {LAB_AREAS_MAX} areas already")
+        c = self.own_words(c, "about", LAB_AREA_NAME_MAX)
         name = self.fresh_name("areas", _text(c["name"], LAB_AREA_NAME_MAX, "the name"))
-        about = _text(c["about"], ABOUT_MAX, "what it is about")
+        about = _text(c["about"], self.text_max(ABOUT_MAX), "what it is about")
         beside = self.find("areas", c["beside"], "area") if c.get("beside") else None
         draw = _maybe(c, "draw", LOOK_MAX)
         key = self.mint("areas", c["id"])
@@ -301,21 +341,23 @@ class _Work:
             self.beside[key] = beside
 
     def area_change(self, c: dict[str, Any]) -> None:
-        key = self.find("areas", c["id"], "area")
-        new = {"name": _maybe(c, "name", LAB_AREA_NAME_MAX), "about": _maybe(c, "about", ABOUT_MAX)}
+        key = self.mine_alone(self.find("areas", c["id"], "area"))
+        row = self.design["areas"][key]
+        c = self.own_words(c, "about", LAB_AREA_NAME_MAX, row)
+        about = _maybe(c, "about", self.text_max(ABOUT_MAX))
+        new = {"name": _maybe(c, "name", LAB_AREA_NAME_MAX), "about": about}
         new["draw"] = _maybe(c, "draw", LOOK_MAX)
         said = {k: v for k, v in new.items() if v is not None}
         if "name" in said:
-            self.fresh_name("areas", str(said["name"]), but=key)
+            said["name"] = self.fresh_name("areas", str(said["name"]), but=key)
         self.not_stale("areas", key)
-        row = self.design["areas"][key]
         if all(row.get(k) == v for k, v in said.items()):
             raise Unfit("it changes nothing")
         self.put("areas", key, {**row, **said, "at_rev": self.rev})
         self.mark(key, "changed")
 
     def area_out(self, c: dict[str, Any]) -> None:
-        key = self.find("areas", c["id"], "area")
+        key = self.mine_alone(self.find("areas", c["id"], "area"))
         why = _text(c["why"], LAB_TEXT_MAX, "the why")
         for point, row in list(self.design["points"].items()):
             if row["area"] == key and alive(row):
@@ -326,9 +368,10 @@ class _Work:
     def point_add(self, c: dict[str, Any]) -> None:
         if sum(alive(p) for p in self.design["points"].values()) >= LAB_POINTS_MAX:
             raise Unfit(f"there are {LAB_POINTS_MAX} points already")
-        area = self.find("areas", c["area"], "area")
+        area = self.mine_alone(self.find("areas", c["area"], "area"))
+        c = self.own_words(c, "text", LAB_POINT_NAME_MAX)
         name = self.fresh_name("points", _text(c["name"], LAB_POINT_NAME_MAX, "the name"))
-        text = _text(c["text"], LAB_TEXT_MAX, "the text")
+        text = _text(c["text"], self.text_max(), "the text")
         more = {"group": _maybe(c, "group", GROUP_MAX), "like": _maybe(c, "like", LAB_TEXT_MAX)}
         sources = _sources(c.get("sources"))
         if self.source == "page" and not sources:
@@ -362,9 +405,10 @@ class _Work:
         self.not_stale("points", key)
         self.not_kept(key)
         row = self.design["points"][key]
+        c = self.own_words(c, "text", LAB_POINT_NAME_MAX, row)
         new = {
             "name": _maybe(c, "name", LAB_POINT_NAME_MAX),
-            "text": _maybe(c, "text", LAB_TEXT_MAX),
+            "text": _maybe(c, "text", self.text_max()),
             "group": _maybe(c, "group", GROUP_MAX),
             "like": _maybe(c, "like", LAB_TEXT_MAX),
         }
@@ -379,13 +423,14 @@ class _Work:
         if all(row.get(k) == v for k, v in said.items()):
             raise Unfit("it changes nothing")
         if "name" in said:
-            self.fresh_name("points", str(said["name"]), but=key)
+            said["name"] = self.fresh_name("points", str(said["name"]), but=key)
         self.put("points", key, {**row, **said, "state": self.state, "at_rev": self.rev})
         self.mark(key, "changed")
         self.keep_area(row["area"])
 
     def point_move(self, c: dict[str, Any]) -> None:
-        key, area = self.find("points", c["id"], "point"), self.find("areas", c["area"], "area")
+        key = self.find("points", c["id"], "point")
+        area = self.mine_alone(self.find("areas", c["area"], "area"))
         row = self.design["points"][key]
         if row["area"] == area:
             raise Unfit("it is there already")
@@ -453,7 +498,7 @@ class _Work:
         def known(ids: Any) -> list[str]:
             out: list[str] = []
             for raw in ids if isinstance(ids, list) else []:
-                key = self.find("areas", raw, "area")
+                key = self.mine_alone(self.find("areas", raw, "area"))
                 if key in placed:
                     raise Unfit(f"{key} stands in two places")
                 placed.add(key)

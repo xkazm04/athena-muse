@@ -19,7 +19,7 @@ change, ideas to choose from, or what they want to be asked about next. The desi
 | `POST /labs` `{sentence}` | a project of its own with an empty design; nothing is asked yet |
 | `GET /labs/{id}` | the design as it stands, the questions ready, what she is on, what can be taken back |
 | `POST .../answer` `{ask_id, option_id}` or `{ask_id, skip: true}` | an option's changes at once; or the question put away |
-| `POST .../say` `{text, about?, ask_id?}` | the person's own words, read as changes by one model call while they wait |
+| `POST .../say` `{text, about?, ask_id?, first?}` | the person's own words, read as changes by one model call while they wait; `first` offers them this time, whatever the way is |
 | `POST .../keep` `{ids, keep}` | keeps drafts or leaves them out; an area's id means all of its drafts |
 | `POST .../ideas/{idea_id}` `{take}` | takes an idea into the design, or refuses it |
 | `POST .../way` `{way}` | `do` or `ask`: how she changes this design from now on; no round, and nothing starts |
@@ -134,21 +134,44 @@ such end. The row lives as long as the window shows the design.
 | Press an area's name, or "5 more" | its branch unfolds, or folds |
 | Drag a name | the branch goes there with all that hangs on it; let go on another area's name it belongs there |
 | Let go on another decision | it goes back, and there it is asked whether it rests on that one; with Alt it is tied at once |
-| "Rests on ..." on a card | what it rests on is pressed on the map, or its name is typed; arrows choose, Enter ties |
-| "Add to it", or Insert | a new thought on that branch; from the middle a new area |
-| "Find", or Ctrl+F | what fits stays lit; Enter unfolds the way to the next one and goes there, "Stay here" ends the search on it, Escape gives the view back; whoever is taken elsewhere has ended it, so nothing they came for is dim |
+| "Rests on ..." on a card, or R | what it rests on is pressed on the map, or its name is typed; arrows choose, Enter ties |
+| "Move to another area" on a card, or M | the area is pressed on the map, or in the list, or its name is typed |
+| "Add to it", or Insert | a new thought on that branch; from the middle a new area. Enter keeps it and opens the next one beside it, Tab one under it, Shift+Tab one level out; Enter with nothing written ends it |
+| "Write a thought", or W; double click on empty ground | a thought that belongs nowhere yet |
+| "Find", or Ctrl+F | what fits stays lit; Enter unfolds the way to the next one and goes there, and reads it where it is the only one; "Stay here" ends the search on it, Escape gives the view back; whoever is taken elsewhere has ended it, so nothing they came for is dim |
+| "Back", or Alt+Left (where one reads from right to left Alt+Right), or Escape with nothing open | to where one was before one was taken elsewhere: the same place at the same size with the same card |
 | Arrows, Enter, Space, F2, Escape | along the branches as they lie on the screen, read, unfold, other words, close; Shift with an arrow moves |
 
 **A thought is one text.** The daemon keeps a name of at most 44 letters and a text; a longer thought is kept whole as the text, with
 its first words and "…" as the name (`headline` in `lab/changes.py`, `said` in `views/hand.ts`), and stands whole on the map up to 90
-letters. "Change its words" opens all of it in one field, the name in the first line; what is kept is what stands in the field and
-nothing else. The daemon holds to it too: new words for a name that its text only repeated or lengthened replace both.
+letters. "Change its words" opens its name and what else it says in a field each, so a new name takes nothing else away. An area
+is written the same way (F2): its name has at most 30 letters, and a sentence below it, or what was too long for the name, is what
+the area is about. What the person writes may be 2,000 letters long (`LAB_OWN_TEXT_MAX`); more is said beside the field, and nothing
+is cut. A name that is there already gets a number. The daemon holds to it too: new words for a name that its text only repeated or lengthened replace both.
+
+**One way back** (`mind/trail.ts`). Every way elsewhere (a card, a name in one, Find, a counter, her question, a place of an answer,
+"Whole map", her leading) leaves behind where one stood; the last twenty are kept. Going from place to place is one journey and one
+step back. What the person folded or unfolded themselves since stays. Escape closes what is open and moves nothing. Once a hand has
+moved the map, the keyboard is on nothing out of sight: the next key brings it to the name nearest to the middle and does no more.
+
+**Not sorted yet** (`LAB_LOOSE`, `a_loose`). A thought that belongs nowhere yet is a point in an area the first of them brings and
+the last of them takes along: only the person's hand puts anything in, she is told what it is, drafts and draws nothing for it, and
+it counts neither as an area nor as tied to nothing. It stands last, says how many it holds, and gives them away by a drag or by
+"Ask Athena for places": her answer is an offer in parts, also where she does things at once. Written on empty ground, a thought
+stands where it was written (`isFree` in `mind/tree.ts`): its place is reckoned from the middle, and nothing else moves it.
+
+**Writing on and on** (`write` in `mind/MindMap.tsx`). Whoever has written it all is taken to the last of it where it stands out
+of sight, and under the map "5 not sorted" leads there again. The field is empty again at once and nobody waits for the daemon:
+where the next one goes is worked out from the answer to the one before. The map moves as far as the field and the new name are
+both seen.
 
 **The keyboard stays with the thought**: after Keep, Escape, an answer on a card, Undo, a closed list or a move to another area it is on
 that name, or on what it hung on where it is gone.
 
 Whatever is done stands there at once and is put back, with the words that were typed, when the daemon refuses it. Words nobody
-kept yet are never left behind unasked. For a screen reader the map is a tree with levels, and says what is open.
+kept yet wait where they were written (`views/half.ts`): Escape closes the field, and they stand there again when it is opened
+again, until they are kept or the window is closed. Thoughts kept faster than the daemon answers wait in a row (`store.ts hand`),
+and the reason of a refusal stands in the field's own note. `views/typed.test.tsx` writes into every one of these places. For a screen reader the map is a tree with levels, and says what is open.
 
 **Colours.** Each area has one of ten hues for good (`HUES` in `lab/changes.py`). A new one takes the first that no living area
 has, then the one worn least. Amber means that something waits for the person, and nothing else does.
@@ -173,7 +196,18 @@ so sides and distances are the same in every language, and words are turned back
   resting hand is not pointed at until the hand moves.
 - **What happened** is said over the map in whole words, one thing at a time, with its own Undo. The line under the map only counts
   what waits, short and never cut; a screen reader is told the whole sentence.
+- **One card for a decision, however one came to it**: pressed on the map, out of a list, from a count or a name in a sentence. Where
+  something under it changed the card says why with the old and new words, and has "It still holds" first; the page the list view opens
+  says and does the same. That nothing rests on a decision stands on its card, and at a name for as long as one points at it. The ideas
+  are counted under the map with the rest and gone through in the same way.
 - **"Take out"** says beforehand how many rest on it, right on it and in the end.
+- **Before one answers: the new words.** While an answer is meant, what each decision says now stands beside what it would say, with
+  what would be new and why something goes (`turnsOf` in `views/before.ts`), under the line over the map. It stays while the pointer is on
+  it, and 2.5 s after it left the answer. With her panel open the question stands there alone; the map says where it belongs. What she
+  offers in several areas is gone through place by place, as an answer is.
+- **What came unasked is read first.** Another question takes no press of a hand that has lain still since it came (`wasRead`, 1.2 s),
+  and an answer that came under the pointer leaves a gap there (`useAside`). A card that is left asks for no room while the map is on its
+  way to the next one, so a count pressed right after another ends at what it counts; `scripts/lab_walk.mjs` goes every way to open one.
 - **Nothing by accident.** The same list opened twice is one step, so one Escape closes it, and a count pressed while a list or a page
   lies open shows its own list. "Keep all 17" stands by the title, away from the map's own buttons; what came under a resting pointer
   takes no press for 700 ms, there and in each row. What it did is said as "You kept 17 drafts." with one Undo.

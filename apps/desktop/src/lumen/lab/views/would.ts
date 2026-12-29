@@ -23,6 +23,8 @@ export interface Would {
   /** The new text of a point it would reword. */
   texts: Map<string, string>;
   outs: Set<string>;
+  /** Why each of those goes. */
+  whys: Map<string, string>;
   /** The area each point would move to. */
   moves: Map<string, string>;
   links: { point: string; on: string }[];
@@ -56,7 +58,7 @@ const NAMES = ["id", "area", "beside", "point", "on", "a", "b"] as const;
 
 export function wouldOf(lab: Lab, reach: Reach, given: readonly LabChange[]): Would {
   const changes = apart(lab, [given])[0]!;
-  const out: Would = { areas: [], adds: [], changes: new Map(), texts: new Map(), outs: new Set(), moves: new Map(), links: [], unlinks: [], clashes: [], again: [], further: [], also: new Set(changes.flatMap((c) => (c.do === "order" || c.do === "look" ? [c.do] : c.do === "area_change" ? ["about" as const] : []))), none: !changes.length };
+  const out: Would = { areas: [], adds: [], changes: new Map(), texts: new Map(), outs: new Set(), whys: new Map(), moves: new Map(), links: [], unlinks: [], clashes: [], again: [], further: [], also: new Set(changes.flatMap((c) => (c.do === "order" || c.do === "look" ? [c.do] : c.do === "area_change" ? ["about" as const] : []))), none: !changes.length };
   const name = new Map(lab.points.map((p) => [p.id, p.name]));
   for (const c of changes) {
     switch (c.do) {
@@ -78,7 +80,9 @@ export function wouldOf(lab: Lab, reach: Reach, given: readonly LabChange[]): Wo
         if (name.has(c.id)) out.moves.set(c.id, c.area);
         break;
       case "point_out":
-        if (name.has(c.id)) out.outs.add(c.id);
+        if (!name.has(c.id)) break;
+        out.outs.add(c.id);
+        if (c.why) out.whys.set(c.id, c.why);
         break;
       case "link": {
         const added = out.adds.find((a) => a.id === c.point);

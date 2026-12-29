@@ -67,6 +67,8 @@ const step = (after: number, to: Partial<Left>): void => {
 
 /** The person moved a branch. `after`: their newest round. */
 export const move = (moved: Offs, after: number): void => step(after, { offs: new Map([...now().offs, ...moved]) });
+/** Something new stands where the person wrote it: that is no step of its own. */
+export const settle = (moved: Offs): void => stands({ offs: new Map([...now().offs, ...moved]) });
 /** All of it as the map arranges it, the sides too. */
 export const tidyUp = (after: number): void => step(after, { offs: BARE.offs, sides: BARE.sides });
 export const fold = (folds: Folds): void => stands({ folds });

@@ -1,18 +1,19 @@
 // What lies over the map in its own size: how much of it is unfolded, how near one is, the row of steps, and the small map
 // that says where one is. Words with a line under the one that is worn; no boxes.
 
-import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import type { CanvasApi } from "../../canvas/Canvas";
 import { boundsOf, type Placed } from "./arrange";
 import { boxToScreen, seen } from "../../canvas/camera";
 import type { Box, Insets } from "../../canvas/types";
 import { comma } from "../../locale/format";
-import { t } from "../../locale/t";
+import { isolated, t } from "../../locale/t";
 import { useAttention } from "../views/attention";
 import { inWindow } from "./clear";
 import type { Depth } from "./folds";
-import { hinted, type Act } from "./Note";
+import type { Turn } from "../views/before";
+import { Pieces, Rolls, hinted, type Act } from "./Note";
 import type { Way, Words } from "./says";
 import type { Tree } from "./tree";
 
@@ -31,7 +32,7 @@ const DEPTHS = [
   [3, "lab.mind.depth.3"],
 ] as const;
 
-export function Bars({ canvas, insets, depth, onDepth, onWhole, onFind, steps }: { canvas: RefObject<CanvasApi>; insets: Insets; depth: Depth; onDepth: (d: Depth) => void; onWhole: () => void; onFind: () => void; steps: Steps }) {
+export function Bars({ canvas, insets, depth, onDepth, onWhole, onBack, onFind, onWrite, steps, flip }: { flip: boolean; canvas: RefObject<CanvasApi>; insets: Insets; depth: Depth; onDepth: (d: Depth) => void; onWhole: () => void; onBack: (() => void) | null; onFind: () => void; onWrite: () => void; steps: Steps }) {
   const near = useRef<HTMLOutputElement>(null);
   // written at each step by itself: React hears of the camera only now and then
   useLayoutEffect(() => {
@@ -46,6 +47,10 @@ export function Bars({ canvas, insets, depth, onDepth, onWhole, onFind, steps }:
   return (
     <>
       <div className="lm-mind-words lm-mind-bar" data-panel="" role="toolbar" aria-label={t("lab.map.zoom")} style={{ insetBlockStart: EDGE, ...free }}>
+        {/* always there, so that nothing beside it moves when there is a way back */}
+        <button type="button" data-back="" title={`${t("lab.back.hint")} (${isolated(flip ? "Alt+→" : "Alt+←")})`} aria-keyshortcuts={flip ? "Alt+ArrowRight" : "Alt+ArrowLeft"} aria-disabled={!onBack || undefined} onClick={() => onBack?.()}>
+          {t("lab.says.back")}
+        </button>
         <button type="button" aria-label={t("lab.map.farther")} onClick={() => canvas.current?.zoom(-1)}>
           −
         </button>
@@ -69,6 +74,9 @@ export function Bars({ canvas, insets, depth, onDepth, onWhole, onFind, steps }:
               </button>
             ))}
             <i aria-hidden="true" />
+            <button type="button" {...hinted(t("lab.write.open"), "W")} onClick={onWrite}>
+              {t("lab.write.open")}
+            </button>
             <button type="button" onClick={steps.tidy}>
               {t("lab.map.tidy")}
             </button>
@@ -91,6 +99,8 @@ interface SaidProps {
   /** Which of the places of an answer one sees. */
   nth?: string;
   acts: readonly Act[];
+  /** What it would say, beside what it says. */
+  turns?: readonly Turn[];
   onGo: (id: string) => void;
   /** The words are about what the person just did: what that was stands before them, with its Undo. */
   after: boolean;
@@ -100,7 +110,7 @@ interface SaidProps {
   onHold: (held: boolean) => void;
 }
 /** What an answer would do or did, with the ways there and the ways on; else what happened last (Foot.tsx puts it here). */
-export function Said({ insets, words, nth, acts, after, idle, onGo, onHold }: SaidProps) {
+export function Said({ insets, words, nth, acts, turns = [], after, idle, onGo, onHold }: SaidProps) {
   const says = words.map((w) => (typeof w === "string" ? w : "id" in w ? w.id : w.more.length)).join("|");
   /** The sentence whose names are all asked for. */
   const [all, setAll] = useState("");
@@ -111,7 +121,7 @@ export function Said({ insets, words, nth, acts, after, idle, onGo, onHold }: Sa
     </button>
   );
   return (
-    <div className="lm-mind-words lm-mind-bar lm-mind-said" data-panel="" data-idle={idle ? "" : undefined} style={{ insetBlockStart: EDGE, left: insets.left + EDGE, right: insets.right + EDGE }} onPointerEnter={() => onHold(true)} onPointerLeave={() => onHold(false)} onFocus={() => onHold(true)} onBlur={(e) => e.currentTarget.contains(e.relatedTarget) || onHold(false)}>
+    <div className="lm-mind-words lm-mind-bar lm-mind-said" data-panel="" data-idle={idle ? "" : undefined} style={{ insetBlockStart: EDGE, left: insets.left + EDGE, right: insets.right + EDGE, "--lm-mind-taken": `${insets.left + insets.right + 2 * EDGE}px` } as CSSProperties} onPointerEnter={() => onHold(true)} onPointerLeave={() => onHold(false)} onFocus={() => onHold(true)} onBlur={(e) => e.currentTarget.contains(e.relatedTarget) || onHold(false)}>
       <div ref={place} className="lm-mind-news" hidden={words.length > 0 && !after} />
       <span role="status">
         {words.map((w, i) =>
@@ -143,6 +153,31 @@ export function Said({ insets, words, nth, acts, after, idle, onGo, onHold }: Sa
           {a.word}
         </button>
       ))}
+      {turns.length > 0 && (
+        <div className="lm-mind-turns">
+          <Rolls>
+            {turns.map((x) => (
+              <dl key={x.id} data-how={x.how}>
+                {x.name && <dt className="lm-mind-turns__of"><bdi>{x.name}</bdi></dt>}
+                {x.how === "changes" && (
+                  <div>
+                    <dt>{t("lab.says.walk.now")}</dt>
+                    <dd dir="auto">
+                      <Pieces of={x.was} />
+                    </dd>
+                  </div>
+                )}
+                <div>
+                  <dt>{t(`lab.turn.${x.how}`)}</dt>
+                  <dd dir="auto">
+                    <Pieces of={x.now} />
+                  </dd>
+                </div>
+              </dl>
+            ))}
+          </Rolls>
+        </div>
+      )}
     </div>
   );
 }
