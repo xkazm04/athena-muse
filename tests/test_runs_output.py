@@ -192,8 +192,8 @@ def test_nothing_is_said_when_no_time_is_left(
     kit: Kit, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # the check fails after most of the run's time, and would take as long again
-    minutes(kit, monkeypatch, 0.2)
-    slow = script(kit, tmp_path, "slow", "import time\ntime.sleep(8)\n" + NEEDS_MORE)
+    minutes(kit, monkeypatch, 0.4)
+    slow = script(kit, tmp_path, "slow", "import time\ntime.sleep(13)\n" + NEEDS_MORE)
     run, check = one_check(kit, slow)
     assert "already" not in check and code(run) == "runs.check_failed"
     assert looks(kit) == []
