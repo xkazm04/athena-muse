@@ -31,6 +31,7 @@ class Office:
 
     def __init__(self, kit: Kit, patch: pytest.MonkeyPatch) -> None:  # noqa: F811
         real_roadmap(kit, patch)
+        kit.daemon.usage.params.set("swarm_tidy", False)
         (kit.repo / BOTH).write_text("top\nend\n", encoding="utf-8", newline="\n")
         git(kit.repo, "add", BOTH)
         git(kit.repo, "commit", "-q", "-m", "both")
@@ -136,6 +137,20 @@ def test_from_a_goal_to_signed_chapters_in_a_real_repository(office: Office) -> 
     _decide(office, two, "approve")
     assert office.goal() == "done" and (repo / "src" / "b2.txt").exists()
     assert not [b for b in branches(office.kit) if "swarm" in b]
+
+
+def test_who_tidies_hands_over_a_chapter_of_its_own_that_can_be_left_out(office: Office) -> None:
+    office.kit.daemon.usage.params.set("swarm_tidy", True)
+    office.signed()
+    office.plays("t1", "t2", "b1", "b2", "Tidy up")
+    assert office.ended()["status"] == "handed_over"
+    one, two, tidy = _chapters(office)
+    assert tidy["title"] == "Tidy up" and tidy["builds_on"] == [two["id"], one["id"]]
+    _decide(office, one, "approve")
+    _decide(office, two, "approve")
+    _decide(office, tidy, "decline")
+    built = (office.kit.repo / "src" / "b2.txt").read_text("utf-8")
+    assert office.goal() == "done" and "done b2" in built and "tidied" not in built
 
 
 def test_what_the_reader_still_says_stands_on_the_card_that_is_signed(office: Office) -> None:
