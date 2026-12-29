@@ -227,6 +227,67 @@ describe("her page", () => {
     expect(says()).not.toBe(asks);
   });
 
+  it("marks the light that was touched at once, and stands in it when she is ready for it", async () => {
+    await open("#avatar/light");
+    const checked = () => screen.getAllByRole("radio").filter((c) => c.getAttribute("aria-checked") === "true").map((c) => c.dataset.card);
+    let ready = () => {};
+    vi.spyOn(scene().stage, "have").mockImplementation(() => new Promise<void>((done) => (ready = done)));
+    fireEvent.click(screen.getByRole("radio", { name: /^Day/ }));
+    expect([checked(), page().dataset.light]).toEqual([["day"], "night"]);
+    ready();
+    await pass(1500);
+    expect([checked(), page().dataset.light]).toEqual([["day"], "day"]);
+    // the way back is refused: the card says what is kept
+    vi.mocked(api.setLook).mockRejectedValueOnce(new DaemonError(400, "bad_request", "Not now."));
+    fireEvent.click(screen.getByRole("radio", { name: /^By your clock/ }));
+    expect(checked()).toEqual(["clock"]);
+    await pass(1500);
+    expect(checked()).toEqual(["day"]);
+    // and the one that is there is taken back while another is on its way
+    fireEvent.click(screen.getByRole("radio", { name: /^Night/ }));
+    fireEvent.click(screen.getByRole("radio", { name: /^Day/ }));
+    ready();
+    await pass(1500);
+    expect([checked(), page().dataset.light]).toEqual([["day"], "day"]);
+  });
+
+  it("does not let the clock take back a light that was touched after it", async () => {
+    vi.setSystemTime(new Date(2026, 11, 27, 23));
+    await open("#avatar/light");
+    let kept: (view: SettingsView) => void = () => {};
+    vi.mocked(api.setLook).mockImplementationOnce(() => new Promise((done) => (kept = done)));
+    fireEvent.click(screen.getByRole("radio", { name: /^By your clock/ }));
+    await pass(50);
+    fireEvent.click(screen.getByRole("radio", { name: /^Day/ }));
+    const now = useMain.getState().settings!;
+    kept({ ...now, look: lookAfter(now.look, { light_by: "clock" }) });
+    await pass(1500);
+    expect(page().dataset.light).toBe("day");
+    expect(screen.getByRole("radio", { name: /^Day/ }).getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("makes her ready for the light a hand or the keyboard rests on, and not for one that is only passed", async () => {
+    vi.setSystemTime(new Date(2026, 11, 27, 12));
+    await open("#avatar/light");
+    const have = vi.spyOn(scene().stage, "have");
+    const card = (name: RegExp) => screen.getByRole("radio", { name });
+    fireEvent.pointerEnter(card(/^Day/));
+    await pass(60);
+    fireEvent.pointerLeave(card(/^Day/));
+    await pass(500);
+    expect(have).not.toHaveBeenCalled();
+    fireEvent.pointerEnter(card(/^Day/));
+    await pass(200);
+    expect(have.mock.calls).toEqual([["flock", "day"]]);
+    fireEvent.pointerLeave(card(/^Day/));
+    // the clock's light is the one of this hour
+    act(() => card(/^By your clock/).focus());
+    await pass(200);
+    expect(have).toHaveBeenCalledTimes(2);
+    expect(have).toHaveBeenLastCalledWith("flock", "day");
+    expect(sent()).toEqual([]);
+  });
+
   it("breaks the chosen light at the line, over the whole window, and keeps it by hand", async () => {
     await open("#avatar/light");
     const card = (name: RegExp) => screen.getByRole("radio", { name });

@@ -1,6 +1,6 @@
 // Her films, unpacked a few at a time and away from the page (ADR 0109).
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { type Done, type Job, Unpacker } from "./unpack";
+import { type Done, type Job, unpack, Unpacker } from "./unpack";
 
 /** The worker's side, which answers when the test says so. */
 class Other {
@@ -15,9 +15,9 @@ class Other {
   postMessage(job: Job) {
     this.jobs.push(job);
   }
-  async answer(film: unknown = { width: 1 }) {
+  async answer(got: unknown = { cut: null, film: { width: 1 } }) {
     const { id } = this.jobs.shift()!;
-    this.onmessage?.({ data: { id, film } } as MessageEvent<Done>);
+    this.onmessage?.({ data: { id, got } } as MessageEvent<Done>);
     await settled();
   }
 }
@@ -63,13 +63,34 @@ describe("the films", () => {
     const made = vi.fn<(file: Blob, ...how: unknown[]) => Promise<ImageBitmap>>(async () => ({ width: 7 }) as ImageBitmap);
     vi.stubGlobal("createImageBitmap", made);
     const all = new Unpacker();
-    const asked = all.run(file("a"), { size: [10, 20] }, always);
+    const asked = all.run(file("a"), { film: [10, 20] }, always);
     await settled();
     Other.all[0]!.onerror!();
-    expect(await asked).toEqual({ width: 7 });
+    expect(await asked).toEqual({ cut: null, film: { width: 7 } });
     expect(made.mock.calls[0]![1]).toMatchObject({ resizeWidth: 10, resizeHeight: 20 });
-    expect(await all.run(file("b"), { cut: [1, 2, 3, 4] }, always)).toEqual({ width: 7 });
+    expect(await all.run(file("b"), { cut: [1, 2, 3, 4] }, always)).toEqual({ cut: { width: 7 }, film: null });
     expect(made.mock.calls[1]!.slice(1)).toEqual([1, 2, 3, 4]);
+  });
+
+  it("are decoded once, also when a moment and the whole of them are wanted", async () => {
+    const [whole, piece, small] = [1728, 288, 864].map((width) => ({ width, close: vi.fn() }));
+    const made = vi.fn(async (from: unknown, ...how: unknown[]) => (from !== whole ? whole : typeof how[0] === "number" ? piece : small));
+    vi.stubGlobal("createImageBitmap", made);
+    const from = file("a");
+    expect(await unpack(from, { cut: [1, 2, 3, 4], film: [864, 1056] })).toEqual({ cut: piece, film: small });
+    expect(made.mock.calls.filter(([what]) => what === from)).toHaveLength(1);
+    expect(whole!.close).toHaveBeenCalledOnce();
+    expect(await unpack(from, { cut: [1, 2, 3, 4], film: "whole" })).toEqual({ cut: piece, film: whole });
+    expect(whole!.close).toHaveBeenCalledOnce();
+  });
+
+  it("need no worker while nothing has to be unpacked", async () => {
+    const all = new Unpacker();
+    expect(Other.all).toEqual([]);
+    void all.run(file("a"), {}, always);
+    void all.run(file("b"), {}, always);
+    await settled();
+    expect(Other.all).toHaveLength(1);
   });
 
   it("say so when a file is no picture, and leave nobody waiting when the row goes", async () => {

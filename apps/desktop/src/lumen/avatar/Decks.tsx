@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } f
 import { HUE_MAX } from "../../lib/contract";
 import { t } from "../locale/t";
 import { ALL_FORMS, FORMS } from "../meeting/forms";
-import { SKY } from "../meeting/lights";
+import { lightAt, SKY } from "../meeting/lights";
 import { Mark } from "../meeting/page/marks";
 import { nth } from "../meeting/page/part";
 import { useBent } from "../meeting/page/Row";
@@ -52,8 +52,11 @@ export function FormDeck({ her, light, hang, form, calls, calm, onChoose }: Arou
 export type LightPick = Light | "clock";
 const LIGHTS: readonly LightPick[] = [...SKY, "clock"];
 
-export function LightDeck({ hang, picked, onChoose }: Pick<Around, "hang"> & { picked: LightPick; onChoose(pick: LightPick, x: number): void }) {
+export function LightDeck({ her, hang, picked, onChoose }: Pick<Around, "her" | "hang"> & { picked: LightPick; onChoose(pick: LightPick, x: number): void }) {
   const cards = useRef<HTMLDivElement>(null);
+  /** A hand or the keyboard is on it: she is made ready for the light it stands for. */
+  const near = (id: LightPick) => her?.nearLight(id === "clock" ? lightAt(new Date()) : id);
+  const away = () => her?.nearLight(null);
   const step = (e: KeyboardEvent) => {
     const mirrored = getComputedStyle(e.currentTarget).direction === "rtl";
     const by = e.key === "ArrowDown" || e.key === (mirrored ? "ArrowLeft" : "ArrowRight") ? 1 : e.key === "ArrowUp" || e.key === (mirrored ? "ArrowRight" : "ArrowLeft") ? -1 : 0;
@@ -75,6 +78,10 @@ export function LightDeck({ hang, picked, onChoose }: Pick<Around, "hang"> & { p
           style={nth(i)}
           data-card={id}
           data-took={id === picked ? "" : undefined}
+          onPointerEnter={() => near(id)}
+          onPointerLeave={away}
+          onFocus={() => near(id)}
+          onBlur={away}
           onClick={(e) => {
             const { left, width } = e.currentTarget.getBoundingClientRect();
             onChoose(id, left + width / 2);

@@ -72,7 +72,7 @@ export class Seat {
     this.light = light;
     this.coming?.dispose();
     const reel = (this.coming = new Reel(this.form, light, this.unpacker));
-    const there = await reel.load();
+    const there = await reel.load(() => this.sizeFor(reel));
     // whoever is awake in the old light is awake in the new one from its first picture on
     if (there && reel === this.coming) await this.unpack(reel);
     if (reel !== this.coming) {
@@ -105,9 +105,14 @@ export class Seat {
   /** As much of her film as she needs for what she is doing: small while she comes into her seat, whole while
    *  she is awake. */
   private unpack(reel: Reel): Promise<void> {
+    return this.play.doing === "away" ? Promise.resolve() : reel.open(this.sizeFor(reel));
+  }
+
+  /** One who is away has not come yet, or comes back: that is small too. 0: she only lies there. */
+  private sizeFor(reel: Reel): number {
     const { doing, at } = this.play;
-    if (doing === "awake") return reel.open(WHOLE);
-    return doing === "asleep" && at < reel.rest ? reel.open(SMALL) : Promise.resolve();
+    if (doing === "awake") return WHOLE;
+    return at < reel.rest ? SMALL : 0;
   }
 
   dispose(): void {

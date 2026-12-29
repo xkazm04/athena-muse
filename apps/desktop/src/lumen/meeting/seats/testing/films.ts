@@ -2,6 +2,7 @@
 // test can say that all of them were given back.
 
 import { vi } from "vitest";
+import { shelf } from "../shelf";
 
 export interface FakeFilms {
   /** The addresses that were asked for, in order. */
@@ -18,6 +19,7 @@ interface Way {
 }
 
 export function fakeFilms({ missing = [], late }: Way = {}): FakeFilms {
+  shelf.clear(); // what a test before this one left there
   const films: FakeFilms = { asked: [], open: new Map() };
   const wait = () => (late ? new Promise((done) => setTimeout(done, late())) : Promise.resolve());
   vi.stubGlobal("fetch", async (address: string) => {
