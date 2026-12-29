@@ -30,5 +30,6 @@ from athena.contracts.routines import *
 from athena.contracts.settings import *
 from athena.contracts.sketch import *
 from athena.contracts.stream import *
+from athena.contracts.tidy import *
 from athena.contracts.trust import *
 from athena.contracts.twins import *

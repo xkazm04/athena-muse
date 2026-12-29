@@ -83,8 +83,8 @@ def _arabic(word: str) -> tuple[str, ...]:
     return tuple(j + s for s in spelled for j in ("", "و", "ب", "ل", *_ARTICLE))
 
 
-def terms(query: str) -> list[Term]:
-    """The words of `query` worth searching, in order, TERMS_MAX at most."""
+def terms(query: str, most: int = TERMS_MAX) -> list[Term]:
+    """The words of `query` worth searching, in order, `most` at most."""
     out: list[Term] = []
     seen: set[str] = set()
     for word in re.findall(r"\w+", _MARK.sub("", query.casefold())):
@@ -93,7 +93,7 @@ def terms(query: str) -> list[Term]:
             continue
         seen.add(key)
         out.append(Term(word, _arabic(word) if _ARABIC.search(word) else _starts(word)))
-    return out[:TERMS_MAX]
+    return out[:most]
 
 
 def is_arabic(word: str) -> bool:

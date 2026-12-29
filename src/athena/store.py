@@ -58,6 +58,14 @@ CREATE TABLE IF NOT EXISTS memory_was (
   ended_turn TEXT, did TEXT);
 CREATE INDEX IF NOT EXISTS memory_was_now ON memory_was (now_id);
 CREATE INDEX IF NOT EXISTS memory_was_space ON memory_was (space_id);
+CREATE TABLE IF NOT EXISTS tidy_lines (
+  id TEXT PRIMARY KEY, space_id TEXT NOT NULL, about TEXT, day TEXT NOT NULL, at TEXT NOT NULL,
+  what TEXT NOT NULL, fact_id TEXT, was_id TEXT, from_id TEXT, undone TEXT);
+CREATE INDEX IF NOT EXISTS tidy_lines_space ON tidy_lines (space_id, day);
+CREATE INDEX IF NOT EXISTS tidy_lines_was ON tidy_lines (was_id);
+CREATE TABLE IF NOT EXISTS tidy_never (
+  space_id TEXT NOT NULL, about TEXT NOT NULL, sha256 TEXT NOT NULL, at TEXT NOT NULL,
+  PRIMARY KEY (space_id, about, sha256));
 CREATE TABLE IF NOT EXISTS memory_gone (id TEXT PRIMARY KEY, gone TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS memory_marks (
   id TEXT PRIMARY KEY, kind TEXT NOT NULL, created TEXT NOT NULL, sha256 TEXT NOT NULL, why TEXT NOT NULL,
@@ -374,6 +382,11 @@ LINK_TABLES = ("link_uses",)
 #: space, like its cards.
 AUDIT_TABLES = ("receipts", "operations")
 
+#: What she kept, ended and joined by herself (ADR 0180), one row for each line, with ids and no words; and
+#: the digests of facts the person forgot or took back, which she never keeps by herself again. Erased with
+#: the space.
+TIDY_TABLES = ("tidy_lines", "tidy_never")
+
 #: What the person signed that Athena may read in a project, one row for each source, and when they took it
 #: back (ADR 0139): erased with the space.
 READ_TABLES = ("space_reads",)
@@ -558,6 +571,10 @@ _ADDED = (
     ("memory_trash", "always", "INTEGER"),
     ("memory_trash", "now_id", "TEXT"),  # the fact that took the place of a wrong one; NULL: it was deleted
     ("memory_trash", "did", "TEXT"),  # as `memory_was.did` (memory_past.py)
+    # ADR 0180: 1 on an exchange she has gone over for what it leaves to keep; NULL is not yet
+    ("memory", "tidied", "INTEGER"),
+    ("memory_trash", "tidied", "INTEGER"),
+    ("memory_was", "tidied", "INTEGER"),
     ("pages", "kind", "TEXT"),  # ADR 0177: what sort of page; NULL is "picture"
     ("pages", "look", "TEXT"),  # the folder under pages/looks whose sheet it wears; NULL: the frame's alone
     ("pages", "drawings", "TEXT"),  # name -> code, JSON
@@ -585,6 +602,11 @@ _LATE = (
     "CREATE INDEX IF NOT EXISTS files_unshared ON files (space_id) WHERE shared IS NULL",
     # the few facts every turn is given whole
     "CREATE INDEX IF NOT EXISTS memory_always ON memory (space_id) WHERE always = 1",
+    # the newest facts of a space, by the day they were said
+    "CREATE INDEX IF NOT EXISTS memory_newest ON memory (space_id, kind, created)",
+    # the exchanges she has not gone over yet
+    "CREATE INDEX IF NOT EXISTS memory_unread ON memory (space_id, created)"
+    " WHERE kind = 'episode' AND tidied IS NULL",
     "CREATE INDEX IF NOT EXISTS turns_created ON turns (created, space_id, app)",
     "CREATE INDEX IF NOT EXISTS records_created ON records (created, space_id, by, origin_ref)",
 )

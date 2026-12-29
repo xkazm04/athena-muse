@@ -1587,7 +1587,9 @@ export type Surface =
   /** the second reader of what was put in */
   | "fill_read"
   | "consult"
-  | "reading_file";
+  | "reading_file"
+  /** her memory gone over by herself, once a day */
+  | "tidy";
 export type ActionName =
   | "recall"
   | "remember"
@@ -9450,6 +9452,10 @@ export const ROUTES = {
   memory_undo: "/spaces/{id}/memory/{mem_id}/undo",
   memory_forgotten: "/spaces/{id}/forgotten",
   memory_restore: "/spaces/{id}/forgotten/{mem_id}/restore",
+  // what she tidied in it by herself
+  tidied: "/spaces/{id}/tidied",
+  tidied_undo: "/spaces/{id}/tidied/{line_id}/undo",
+  tidied_day_undo: "/spaces/{id}/tidied/days/{day}/undo",
   settings_memory: "/settings/memory",
   settings_manner: "/settings/manner",
   export: "/export",
@@ -9694,3 +9700,68 @@ export const ROUTES = {
   space_fill_stop: "/spaces/{id}/fill/stop",
   space_fill_sure: "/spaces/{id}/fill/sure",
 } as const;
+
+// === src/athena/contracts/tidy.py
+// What she did with her memory by herself, once a day (ADR 0180).
+
+/** How often she asks a model for it in one day, at most. Settings says the number beside the switch. */
+export const TIDY_CALLS_A_DAY = 6;
+/** The days with something in them that the page shows, the last first. */
+export const TIDY_DAYS_SHOWN = 14;
+/**
+ * `kept`: a fact out of what was said; `changed`: a fact another one took the place of; `ended`: one that
+ * holds no more, with nothing in its place; `joined`: two that said the same.
+ */
+export type TidiedWhat = "kept" | "changed" | "ended" | "joined";
+
+/** The exchange a line comes from: the person's words on one line. */
+export interface TidiedSaid {
+  id: string;
+  line: string;
+  created: string;
+}
+
+export interface TidiedLine {
+  id: string;
+  what: TidiedWhat;
+  /** the fact that stands; for `ended`, the one that does not any more */
+  line: string;
+  /** `changed`: what held before; `joined`: the one that went into it */
+  was?: string;
+  always?: true;
+  /** omitted for `joined`, and once that exchange is not kept any more */
+  said?: TidiedSaid;
+  /** the person took it back */
+  undone?: true;
+}
+
+export interface TidiedDay {
+  /** the person's day, YYYY-MM-DD */
+  day: string;
+  lines: TidiedLine[];
+}
+
+/** The exchanges from before she began to do this: how many she has gone over, of how many. */
+export interface TidiedOlder {
+  read: number;
+  of: number;
+}
+
+/** GET /spaces/{id}/tidied: exactly this space's, core's under `core`. */
+export interface TidiedPage {
+  /** the setting `memory_tidy` */
+  on: boolean;
+  days: TidiedDay[];
+  /** while some of them are left */
+  older?: TidiedOlder;
+}
+
+/**
+ * POST /spaces/{id}/tidied/{line_id}/undo answers one line, 409 when it was changed since;
+ * POST /spaces/{id}/tidied/days/{day}/undo a whole day. `stayed`: the lines left as they are because they
+ * were changed since.
+ */
+export interface TidiedUndone {
+  undone: number;
+  stayed: number;
+}

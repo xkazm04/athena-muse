@@ -60,6 +60,7 @@ Surface = Literal[
     "fill_read",  # the second reader of what was put in
     "consult",
     "reading_file",
+    "tidy",  # her memory gone over by herself, once a day
 ]
 ActionName = Literal[
     "recall",

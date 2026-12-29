@@ -8,7 +8,8 @@ chat stays in core), [ADR 0039](../adr/0039-memory-the-person-can-correct-and-wh
 (forget reaches paired devices), [ADR 0058](../adr/0058-forget-holds.md) (forget holds),
 [ADR 0064](../adr/0064-a-fact-from-a-turn-that-read-outside-words-is-kept-only-once-signed.md) (a fact
 from a turn that read outside words is kept only once signed),
-[ADR 0137](../adr/0137-what-you-told-her-once-she-holds-to.md) (what always holds, what changed, one press back). Lumen's Memory place draws the
+[ADR 0137](../adr/0137-what-you-told-her-once-she-holds-to.md) (what always holds, what changed, one press back),
+[ADR 0180](../adr/0180-once-a-day-she-tidies-her-own-memory.md) (what she tidies by herself once a day). Lumen's Memory place draws the
 reading, correcting and forgetting (`places/Memory.tsx`).
 
 ## What it does
@@ -72,6 +73,35 @@ export, and Settings counts it with what is kept.
 **One press takes it back.** Under her words stands "Remembered: ..." and "Was: ..." with "Take it back": in the thread on Home,
 under her voice in a project and in her book (`places/Remembered.tsx`, `POST .../undo`). The old fact returns byte for byte,
 and the new one goes to the trash. Pressed again it does nothing more; changed since, it answers 409 with why.
+
+### What she tidies by herself (ADR 0180)
+
+Once a day at a quiet moment she goes over what was said since the last time, and the memory page lists what she did under
+"What I tidied".
+
+- **What she may do.** *Keep* a fact that stood in an exchange alone (to hold always, when it was a wish for how things are done
+  from now on); *end* one that changed, with the one that takes its place or none; *join* two that say the same, where the person's own words stay.
+- **What code lets through** (`tidy/ground.py`, `tidy/write.py`). She reads the person's words and not her replies. A line is dropped when
+  the exchange it names is not there; when a number, day, name or address of it does not stand in those words, or more than a third of its
+  other words do not; when the person forgot, corrected or took back the same; when the old fact is younger than what is said
+  to end it. Two facts are joined only with the same numbers and names.
+- **Where.** One place in a call: a project, the talk outside projects about one of them, or the talk between the two of them. A fact stays in
+  the place of its exchange. Closed projects are left alone. Correcting what an exchange was about moves the fact kept from it too; what was
+  between the two of them is not let out by that.
+- **When.** Five minutes without anything done in a window, no turn, run or model call; only while Athena runs anyway. The first thing the
+  person does ends the call under way, and the part is read at the next quiet moment. At most 6 calls a day (`TIDY_CALLS_A_DAY`), each with up
+  to 24 exchanges, on the place's own engine and its smaller model, within plan limits and budget, and never on a simulated one. A place whose
+  engine may not be asked now waits an hour and holds up no other.
+- **A long life never read** is caught up over days, the newest first, after what is new; the page says "48 of 300 so far".
+- **Undo** for a line and for a day. What changed since stays as it is, and the page says so. What was taken back is not done again.
+
+`GET /spaces/{id}/tidied` answers the last 14 days with something in them; `POST .../tidied/{line_id}/undo` and
+`POST .../tidied/days/{day}/undo` take back. The switch is in Settings under Your data (`memory_tidy`). A fact kept this way carries the day it was
+said, and the newest facts are the last said.
+
+Limits: an exchange is read once. A fact for everybody in core is not ended by what is said between the two of them. A fact that ended with
+nothing in its place can be forgotten only after an Undo, or with its project. How well it works: [proving.md](proving.md#what-she-tidies-by-herself).
+`tests/test_tidy.py`.
 
 ### Where each memory came from (ADR 0039)
 
