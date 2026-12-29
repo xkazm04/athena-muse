@@ -55,7 +55,7 @@ describe("the shared bar's promises", () => {
         { kind: "card", ref: "card_1", line: "Send the agreement to Mara", since: "2026-12-20T09:00:00Z" },
         { kind: "routine_failing", ref: "rtn_1", line: "The inbox check failed twice" },
       ],
-      counts: { total: 2, cards: 1, drafts: 0, unknown: 0, overdue: 0, routines: 1 },
+      counts: { total: 2, cards: 1, drafts: 0, unknown: 0, overdue: 0, days: 0, routines: 1 },
       at: "2026-12-21T09:00:00Z",
     });
     render(<Waiting spaceId="spc_a" />);
@@ -75,7 +75,7 @@ describe("the shared bar's promises", () => {
         { kind: "routine_blocked", ref: "rtn_3", line: "Numbers are held: the budget.", reason: "budget_reached" },
         { kind: "routine_blocked", ref: "rtn_4", line: "Watch is waiting: her browser is closed.", reason: "no_browser" },
       ],
-      counts: { total: 4, cards: 0, drafts: 0, unknown: 0, overdue: 0, routines: 4 },
+      counts: { total: 4, cards: 0, drafts: 0, unknown: 0, overdue: 0, days: 0, routines: 4 },
       at: "2026-12-21T09:00:00Z",
     });
     render(<Waiting spaceId="spc_a" />);
@@ -95,7 +95,7 @@ describe("the shared bar's promises", () => {
     vi.mocked(api.pending).mockResolvedValue({
       space_id: "spc_a",
       items: [{ kind: "routine_missed", ref: "rtn_1", line: "Watch missed 2 runs while Athena was asleep." }],
-      counts: { total: 0, cards: 0, drafts: 0, unknown: 0, overdue: 0, routines: 0 },
+      counts: { total: 0, cards: 0, drafts: 0, unknown: 0, overdue: 0, days: 0, routines: 0 },
       at: "2026-12-21T09:00:00Z",
     });
     render(<Waiting spaceId="spc_a" />);
@@ -151,7 +151,7 @@ describe("an open drawer follows signing", () => {
   const waits = (lines: string[]) => ({
     space_id: "spc_a",
     items: lines.map((line, i) => ({ kind: "card" as const, ref: `card_${i}`, line })),
-    counts: { total: lines.length, cards: lines.length, drafts: 0, unknown: 0, overdue: 0, routines: 0 },
+    counts: { total: lines.length, cards: lines.length, drafts: 0, unknown: 0, overdue: 0, days: 0, routines: 0 },
     at: "2026-12-21T09:00:00Z",
   });
 

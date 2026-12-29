@@ -29,6 +29,7 @@ export const places = {
 
   // home
   "places.home.title.waiting": { one: "{n} thing waits on your signature", other: "{n} things wait on your signature" },
+  "places.home.title.all": { one: "{n} thing waits on you", other: "{n} things wait on you" },
   "places.home.title.calm": "Nothing waits on you",
   "places.home.panels": "Home",
   "places.home.projects": "Your projects",

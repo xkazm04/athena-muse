@@ -2659,7 +2659,7 @@ export type SightClosed = "off" | "local";
 /** What `begin` would open: a page that answers once and is forgotten, or a project's build-up. */
 export type BeginWhat = "page" | "project";
 /** Why she spoke first during the day: a project gone quiet, or a card that has waited. */
-export type NudgeWhy = "silent" | "waiting";
+export type NudgeWhy = "silent" | "waiting" | "day";
 
 export interface Focus {
   kind: FocusKind;
@@ -3747,6 +3747,10 @@ export type PendingKind =
   | "unknown"
   | "overdue_request"
   | "overdue_commitment"
+  /** something on its page has its day */
+  | "day"
+  /** something on its page is behind its day and still open */
+  | "behind"
   | "routine_failing"
   /** only the person can end it: a sign-in, the browser, an engine, a budget */
   | "routine_blocked"
@@ -3851,7 +3855,7 @@ export interface SpacePatch {
 /** One thing waiting on the person in a project, in plain words, with what it is about. */
 export interface PendingItem {
   kind: PendingKind;
-  /** the card, receipt, record or routine it is about */
+  /** the card, receipt, record or routine it is about; "" where a page keeps it to itself */
   ref: string;
   /** plain words, never a message body */
   line: string;
@@ -3872,6 +3876,8 @@ export interface PendingCounts {
   unknown: number;
   /** requests and promises past due */
   overdue: number;
+  /** its page has something for today, or behind its day: each told as one */
+  days: number;
   /** routines failing, or blocked until the person acts */
   routines: number;
 }
@@ -8415,6 +8421,8 @@ export const HOME_DAYS = 84;
 /** How far `next` looks ahead, and how far back `done` goes at most. */
 export const HOME_NEXT_DAYS = 7;
 export const HOME_BACK_DAYS = 28;
+/** What was behind its day and is gone through from Home, one after the other. */
+export const HOME_REST_MAX = 40;
 /** Her question's options that come along, and the longest title. */
 export const HOME_OPTIONS_MAX = 4;
 export const HOME_TITLE_MAX = 160;
@@ -8422,6 +8430,8 @@ export const HOME_TITLE_MAX = 160;
 export type HomeWaitKind =
   /** a request or a promise past its due time */
   | "overdue"
+  /** what stands on a project's page has its day (`when`) */
+  | "day"
   /** an action that may have happened: nobody heard whether it went */
   | "unknown"
   /** a twin's message or note, held for a signature */
@@ -8432,6 +8442,8 @@ export type HomeWaitKind =
   | "paper"
   /** a question of hers that is open, in a need or a project */
   | "ask"
+  /** what stands on a project's page is behind its day and still open */
+  | "behind"
   /** a routine that goes on only when the person does something (`reason`) */
   | "blocked"
   /** a routine whose newest finished run failed */
@@ -8464,6 +8476,8 @@ export type HomeMarkKind =
   | "event"
   /** a request or a promise comes due */
   | "due"
+  /** what stands on a project's page has its day tomorrow */
+  | "day"
   /** a need that was not kept is forgotten */
   | "forgets";
 /** How a run on a goal ended: it waits for the signature, it is in, it failed, or it was stopped. */
@@ -8484,11 +8498,36 @@ export interface HomeOwed {
   to?: string;
 }
 
+/**
+ * What one press answers about a record of a page. The window sends `row` as it is, by the way every
+ * press on the page goes (POST /spaces/{id}/page/act, `n` 0), so Undo takes it back.
+ */
+export interface HomeAnswer {
+  /** Done; not today; yes or no to what is asked once its day has passed; or one of a few (`label`). */
+  says: "done" | "later" | "yes" | "no" | "choice";
+  row: PageRow;
+  label?: string;
+}
+
+/** One of several things that are behind their day, to go through them one after the other. */
+export interface HomeRest {
+  space_id: string;
+  /** "kind:key"; "" where it is sealed */
+  ref: string;
+  title: string;
+  day: string;
+  answers?: HomeAnswer[];
+  sealed?: boolean;
+}
+
 /** One thing that waits on the person. What it is stands in `kind`; the window words it. */
 export interface HomeWait {
   kind: HomeWaitKind;
   space_id: string;
-  /** the card, receipt, build-up, turn, record or routine it is about */
+  /**
+   * The card, receipt, build-up, turn, record or routine it is about; of what stands on a page the first
+   * record, "kind:key". "" where it is sealed, and where it is about several projects.
+   */
   ref: string;
   /**
    * Its own name, at most HOME_TITLE_MAX characters: a card's label, her question, what was asked or
@@ -8508,6 +8547,21 @@ export interface HomeWait {
   owed?: HomeOwed;
   /** how many, where several are told as one */
   n?: number;
+  /**
+   * Of a day on a page: it is today, it is tomorrow (told from the evening on), or it comes later and what
+   * it needs begins now.
+   */
+  when?: "today" | "tomorrow" | "near";
+  /** The page keeps something from somebody: there is something, and what it is stands on the page alone. */
+  sealed?: boolean;
+  /** of the thing in `title` */
+  answers?: HomeAnswer[];
+  /**
+   * What is behind in several projects told as one: how many projects, and the things, the newest day
+   * first, at most HOME_REST_MAX.
+   */
+  spaces?: number;
+  rest?: HomeRest[];
   /** why a routine is blocked, so the window can say where to end it */
   reason?: SkipReason;
   /** signing it tries a second time: it may have happened already */
@@ -8555,6 +8609,10 @@ export interface HomeMark {
   came?: string;
   /** of what comes due */
   owed?: HomeOwed;
+  /** of a day on a page: the first record, "kind:key" */
+  ref?: string;
+  /** as HomeWait's: `title` is then "" */
+  sealed?: boolean;
   title_code?: Phrase;
   n?: number;
   how?: HomeHow;
@@ -8598,13 +8656,16 @@ export interface HomeView {
   /** what `done` goes back to: as asked, at most HOME_BACK_DAYS before `at` */
   since: string;
   /**
-   * The most urgent first, over all projects: what is late, what may have happened, what waits for a yes,
-   * her questions, what stands still; of each what waits longest, then the second of each, and so on. The
-   * daemon ranks and a window never does it again.
+   * The most urgent first, over all projects: what is late, what has its day, what may have happened, what
+   * waits for a yes, her questions, what is behind on a page, what stands still; of each what waits longest
+   * first, then the second of each, and so on. The daemon ranks and a window never does it again.
    */
   waits: HomeWait[];
   waits_total: number;
-  /** By space, how much waits there, listed or not: together `waits_total`. "" is outside every project. */
+  /**
+   * By space, how much waits there, listed or not: together `waits_total`, which counts what is behind in
+   * several projects once for each of them. "" is outside every project.
+   */
   waits_in: Record<string, number>;
   /** the newest first; all of it, one for each project that has any */
   finds: HomeFind[];
@@ -9508,6 +9569,8 @@ export const ROUTES = {
   present: "/present",
   // everything at one moment, for the page the window opens on
   home: "/home",
+  // ADR 0188: whether a project's page still holds a record Home named, asked before it is opened at it
+  home_there: "/home/there",
   engine: "/engine",
   engine_key: "/engine/key",
   engine_probe: "/engine/probe",

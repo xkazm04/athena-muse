@@ -25,6 +25,7 @@ from athena.contracts import (
 from athena.errors import ApiError
 from athena.own import check, past, rules, sets, values
 from athena.own.past import Kept, Names, Ref
+from athena.store import readable
 
 if TYPE_CHECKING:
     from athena.app import Daemon
@@ -82,6 +83,22 @@ def records(daemon: Daemon, space_id: str, *, day: str | None = None) -> list[Pa
     with daemon.store.still():
         kept = _kept(daemon, space_id, of(daemon, space_id), day)
     return _shown(kept, [ref for ref, k in kept.items() if k.now is not None])
+
+
+def several(daemon: Daemon, spaces: list[str]) -> dict[str, tuple[OwnSet, list[PageRecord]]]:
+    """`of` and `records` of these projects at once, in reads whose number does not grow with them. One that
+    cannot be read is left out and logged."""
+    if not spaces:
+        return {}
+    with daemon.store.still():
+        owns, rows = sets.several(daemon.store, spaces), daemon.records.own_rows_of(spaces)
+
+    def read(space_id: str) -> tuple[str, tuple[OwnSet, list[PageRecord]]]:
+        kept = past.read(rows.get(space_id, []), Names(owns[space_id]))
+        there = [ref for ref, k in kept.items() if k.now is not None]
+        return space_id, (owns[space_id], _shown(kept, there))
+
+    return dict(readable("a project's own records", owns, read))
 
 
 def _shown(kept: Mapping[Ref, Kept], refs: list[Ref]) -> list[PageRecord]:

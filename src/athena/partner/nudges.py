@@ -1,4 +1,5 @@
-"""The few times a day she speaks first after the opening: a card that waits, a project gone quiet.
+"""The few times a day she speaks first after the opening: a card that waits, a day on a page,
+a project gone quiet.
 
 The routine host asks every 30 seconds. Most of those looks end at one row of `settings` (`day`): she looks
 into the projects only when she may speak, and not again for LOOK_EVERY once she found nothing to say.
@@ -11,7 +12,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
-from athena import clock
+from athena import called, clock
 from athena.codes import Said, said
 from athena.contracts import NudgePart, NudgeWhy, SpaceSummary
 from athena.partner import day, opening, sight
@@ -55,7 +56,11 @@ def _look(daemon: Daemon) -> bool:
         return False
     today, so_far = may
     told, projects = _told(daemon), sight.visible(daemon)
-    found = _waiting(daemon, now, projects, told, so_far) or _silent(daemon, projects, told, so_far)
+    found = (
+        _waiting(daemon, now, projects, told, so_far)
+        or _day(daemon, now, projects, told, so_far)
+        or _silent(daemon, projects, told, so_far)
+    )
     if found is None:
         day.mark(daemon, today, {}, looked=clock.iso(now))
         return False
@@ -141,6 +146,27 @@ def _waiting(
         said("partner.nudge.waiting", name=names[space_id], n=waited // HOUR),
         {"cards": [c["id"] for c, _ in new if c["space_id"] == space_id]},
     )
+
+
+def _day(
+    daemon: Daemon,
+    now: datetime,
+    projects: list[SpaceSummary],
+    told: dict[str, dict[str, Any]],
+    today: day.Day,
+) -> _Nudge | None:
+    """The first project whose page has something for today, or from the evening on for tomorrow (ADR 0188).
+    Her sentence names the project and nothing on its page; each day is spoken of once."""
+    names = {p["id"]: p["name"] for p in projects if sight.closed(daemon, p["id"]) is None}
+    for line in called.lines(daemon, now):
+        if line.space_id not in names or line.when not in ("today", "tomorrow"):
+            continue
+        its, had = line.things[0].day, told.get(line.space_id, {}).get("day", "")
+        if had >= its or (line.when == "today" and today.get("named", {}).get(line.space_id) == "day"):
+            continue
+        code = "partner.nudge.day" if line.when == "today" else "partner.nudge.tomorrow"
+        return _Nudge("day", line.space_id, said(code, name=names[line.space_id]), {"day": its})
+    return None
 
 
 def _silent(

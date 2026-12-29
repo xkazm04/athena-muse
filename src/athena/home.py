@@ -12,11 +12,11 @@ import json
 import re
 from collections import Counter
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from typing import TYPE_CHECKING, Any
 from weakref import WeakKeyDictionary
 
-from athena import clock, pending, spoken
+from athena import called, clock, pending, spoken
 from athena.buildup import behind
 from athena.buildup.store import BuildUps, Kept
 from athena.busy import Chat
@@ -26,6 +26,7 @@ from athena.contracts import (
     HOME_MARKS_MAX,
     HOME_NEXT_DAYS,
     HOME_OPTIONS_MAX,
+    HOME_REST_MAX,
     HOME_TITLE_MAX,
     HOME_WAITS_MAX,
     Card,
@@ -34,6 +35,7 @@ from athena.contracts import (
     HomeMark,
     HomeMarkKind,
     HomeOwed,
+    HomeRest,
     HomeView,
     HomeWait,
     HomeWaitKind,
@@ -61,14 +63,18 @@ if TYPE_CHECKING:
 #: without a yes; what she asks; and what stands still until somebody helps.
 _URGENCY: tuple[tuple[HomeWaitKind, ...], ...] = (
     ("overdue",),
+    ("day",),
     ("unknown",),
     ("draft", "card", "paper"),
     ("ask",),
+    ("behind",),
     ("blocked", "failing"),
 )
 _PLACE = {kind: place for place, kinds in enumerate(_URGENCY) for kind in kinds}
-#: How a record says "the person" where it does not have their name, in the two languages the app speaks.
-_THEM = frozenset({"you", "me", "i", "myself", "\u0623\u0646\u062a", "\u0623\u0646\u0627"})
+#: So many projects with something behind its day are told one by one, and so many things: more are told as
+#: one, to go through them together. Nobody comes back to a wall of what they missed.
+BEHIND_LINES = 3
+BEHIND_THINGS = 5
 
 
 @dataclass(frozen=True)
@@ -113,7 +119,7 @@ def view(daemon: Daemon, since: str | None = None, seen: str | None = None) -> H
             routines={r["id"]: (r["space_id"], r["name"]) for r in routines},
             runs=RunTable(daemon.store).lately(start),
             stand=pending.everywhere(daemon, now, now + timedelta(days=HOME_NEXT_DAYS)),
-            them=_THEM | {daemon.settings.person()["name"].casefold()},
+            them=called.THEM | {daemon.settings.person()["name"].casefold()},
         )
         waits, done, going, coming = _waits(look), _done(look), _going(look), _next(look)
         finds, first = _finds(look), _first(daemon)
@@ -121,7 +127,7 @@ def view(daemon: Daemon, since: str | None = None, seen: str | None = None) -> H
     out: HomeView = {
         "at": clock.iso(now),
         "since": look.since,
-        "waits": waits[:HOME_WAITS_MAX],
+        "waits": _ranked(_told_together(waits))[:HOME_WAITS_MAX],
         "waits_total": len(waits),
         "waits_in": dict(Counter(wait["space_id"] for wait in waits)),
         "finds": finds,
@@ -192,14 +198,60 @@ def _waits(look: _Look) -> list[HomeWait]:
     out += readable("a receipt", look.stand.unknown, _unknown)
     out += readable("a need's questions", need_turn.panels(look.daemon.store), lambda p: _ask(look, p))
     out += readable("a late record", look.stand.records, lambda record: _overdue(look, record))
+    out += [_called(line) for line in look.stand.lines]
     out += _routines(look)
-    return _ranked([wait for wait in out if wait["space_id"] in look.spaces])
+    return [wait for wait in out if wait["space_id"] in look.spaces]
+
+
+def _called(line: called.Line) -> HomeWait:
+    """What a page calls for, told as the first of it."""
+    first = line.things[0]
+    began = clock.iso(compute.day_begins(date.fromisoformat(first.day)))
+    wait = _wait("day", line.space_id, first.ref, first.title, began)
+    wait["day"], wait["n"] = first.day, len(line.things)
+    if line.when == "behind":
+        wait["kind"] = "behind"
+        wait["rest"] = [_rest(line, thing) for thing in line.things]
+    else:
+        wait["when"] = line.when
+    if line.sealed:
+        wait["sealed"], wait["ref"], wait["title"] = True, "", ""
+    elif first.answers:
+        wait["answers"] = list(first.answers)
+    return wait
+
+
+def _rest(line: called.Line, thing: called.Thing) -> HomeRest:
+    if line.sealed:
+        return {"space_id": line.space_id, "ref": "", "title": "", "day": thing.day, "sealed": True}
+    title = cut(thing.title, HOME_TITLE_MAX)
+    out: HomeRest = {"space_id": line.space_id, "ref": thing.ref, "title": title, "day": thing.day}
+    if thing.answers:
+        out["answers"] = list(thing.answers)
+    return out
+
+
+def _told_together(waits: list[HomeWait]) -> list[HomeWait]:
+    """What is behind in one project or a few stands there by itself; much of it is one thing."""
+    behind = [wait for wait in waits if wait["kind"] == "behind"]
+    rest = [one for wait in behind for one in wait.pop("rest", [])]
+    if len(behind) <= BEHIND_LINES and len(rest) <= BEHIND_THINGS:
+        return waits
+    rest.sort(key=lambda one: one["day"], reverse=True)
+    alone = len(behind) == 1
+    all_ = _wait("behind", behind[0]["space_id"] if alone else "", "", "", min(w["since"] for w in behind))
+    all_["n"], all_["spaces"], all_["day"] = len(rest), len(behind), rest[-1]["day"]
+    all_["rest"] = rest[:HOME_REST_MAX]
+    return [*(wait for wait in waits if wait["kind"] != "behind"), all_]
 
 
 def _ranked(waits: list[HomeWait]) -> list[HomeWait]:
     """By `_URGENCY`, and of each of its places what waits longest: the first of each, then the second of
-    each. So ten old cards do not hide the one promise that is late, nor three promises a letter to send."""
+    each. So ten old cards do not hide the one promise that is late, nor three promises a letter to send.
+    What is behind on a page has waited already: it stands after every day that is there."""
     before: Counter[int] = Counter()
+    days = sum(wait["kind"] == "day" for wait in waits)
+    before[_PLACE["behind"]] = max(days - 1, 0)
     turn: list[tuple[int, int, HomeWait]] = []
     for wait in sorted(waits, key=lambda wait: wait["since"]):
         place = _PLACE[wait["kind"]]
@@ -475,10 +527,24 @@ def _next(look: _Look) -> list[HomeMark]:
     coming = look.daemon.routines.coming(look.now, look.claims)
     out = readable("when a routine runs next", coming, looks)
     out += readable("a dated record", look.stand.records, lambda record: _dated(look, record, until))
+    out += [_tomorrow(line) for line in called.tomorrow(look.daemon, look.now)]
     for space_id, at in lifecycle.expiries(look.daemon).items():
         if at <= until:
             out.append(_mark("forgets", space_id, clock.iso(max(at, look.now)), look.spaces[space_id].name))
     return out
+
+
+def _tomorrow(line: called.Line) -> HomeMark:
+    """What a page calls for on the next day. From the evening on it waits instead."""
+    first = line.things[0]
+    at = clock.iso(compute.day_begins(date.fromisoformat(first.day)))
+    mark = _mark("day", line.space_id, at, "" if line.sealed else first.title)
+    mark["day"], mark["n"] = first.day, len(line.things)
+    if line.sealed:
+        mark["sealed"] = True
+    else:
+        mark["ref"] = first.ref
+    return mark
 
 
 def _dated(look: _Look, record: RecordItem, until: datetime) -> HomeMark | None:

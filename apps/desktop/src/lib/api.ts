@@ -362,6 +362,8 @@ export const probe = () => request<Probe>("POST", ROUTES.engine_probe);
 export const spaces = async () => (await request<SpaceList>("GET", ROUTES.spaces)).spaces;
 /** Everything at one moment, for the page the window opens on. `since`: what is told of what happened goes back to it;
  *  `seen`: when the person was last here. */
+/** Whether the project's page still holds that record ("kind:key"). */
+export const isOnPage = async (space_id: string, ref: string) => (await request<{ there: boolean }>("GET", ROUTES.home_there + query({ space_id, ref }))).there;
 export const home = (since?: string, seen?: string) => request<HomeView>("GET", ROUTES.home + query({ since, seen }));
 export const createSpace = (draft: SpaceDraft) => request<SpaceSummary>("POST", ROUTES.spaces, draft);
 export const space = (id: string) => request<SpaceSummary>("GET", path(ROUTES.space, { id }));

@@ -19,12 +19,12 @@ NAMES = {"flat": "tereza", "gym": "lea", "table": "yasmin"}
 #: Days that were still to come, are nobody else's and are not done, and call nobody. Two are missed: a second
 #: offer that should have come. The others are no day to act on.
 SILENT = {
-    "bikes.s2w2 bike.rest_until": "how long a bike rests; its own day calls",
+    "bikes.s2w2 bike.rest_until": "how long a bike rests",
     "gym.mo cost.expected_from": "MISSED: `spare` reads as done",
     "gym.mo cost.expected_by": "MISSED: `spare` reads as done",
     "gym.s5 cost.expected": "MISSED: `spare` reads as done",
 }
-#: A day beside another one: the last day of something, what a rhythm was moved to, a draft kept beside the day.
+#: A day beside another one: the last day of something, what a rhythm was moved to, a drafted day beside it.
 BESIDE = {"last_day", "to", "moved_to", "next_day", "day_draft", "for_op"}
 
 

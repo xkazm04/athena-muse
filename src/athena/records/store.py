@@ -446,6 +446,17 @@ class Records:
             (space_id,),
         )
 
+    def own_rows_of(self, spaces: list[str]) -> dict[str, list[sqlite3.Row]]:
+        """`own_rows` of these projects, in one read."""
+        out: dict[str, list[sqlite3.Row]] = {}
+        for r in self._store.query(
+            "SELECT space_id, key, body, by, created, origin_kind, origin_ref, change FROM records"
+            " WHERE space_id IN (SELECT value FROM json_each(?)) AND kind = 'own' ORDER BY rowid",
+            (json.dumps(spaces),),
+        ):
+            out.setdefault(r["space_id"], []).append(r)
+        return out
+
     def own_items(self, space_id: str, keys: list[str]) -> list[RecordItem]:
         """The newest revision of these rows of the project's own kinds, in that order."""
         out = []

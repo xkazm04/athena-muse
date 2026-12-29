@@ -178,6 +178,7 @@ def _waits(counts: PendingCounts) -> list[str]:
         (counts["cards"] + counts["drafts"], "waiting to be signed"),
         (counts["unknown"], "to check: it may have happened"),
         (counts["overdue"], "past due"),
+        (counts["days"], "with its day on the page"),
         (counts["routines"], "of its routines not working"),
     )
     return [f"{n} {what}" for n, what in parts if n]

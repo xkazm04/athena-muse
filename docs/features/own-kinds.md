@@ -62,7 +62,8 @@ three weeks, whatever is entered in between, and says what it leaves out. Under 
   growth is told names, counts and what is worked out.
 - A figure leads to its records: `POST /spaces/{id}/report/evidence` with `{figure: id}`.
 - A count of records leaves out values and what was taken out (`store.COUNTED`).
-- A day in a record of its own does not reach Home, "What waits", "What changed" or a reminder yet.
+- A day in a record of its own that is the person's to act on reaches [Home](home.md#the-days-on-a-projects-page) and "What
+  waits" (`own/calls.py`, ADR 0188). "What changed" says nothing of it.
 - With 5,000 records reading them all takes 0.11 to 0.13 seconds and one press 0.09 to 0.11 (medians of 9 in
   two runs, the processors at 96 to 100 %).
 

@@ -6,7 +6,7 @@ be true, on the first evening with one need as well as after three years with fo
 
 Built 2026-12-27. Decisions: ADRs [0115](../adr/0115-home-is-read-at-one-moment-and-each-thing-from-the-module-that-has-the-say.md)
 (what the daemon reads), [0116](../adr/0116-there-is-one-of-her-in-the-app-at-home-and-in-the-corner-of-every-other-page.md)
-(she in the app), [0117](../adr/0117-home-is-one-place-seen-from-three-distances.md) (Home itself) and
+(she in the app), [0188](../adr/0188-a-day-on-a-page-calls-the-person-by-the-signed-rules.md) (the days on a page), [0117](../adr/0117-home-is-one-place-seen-from-three-distances.md) (Home itself) and
 [0118](../adr/0118-the-bar-at-home-says-what-is-left-which-computers-are-on-and-which-friends-are-there.md) (its bar).
 Four kinds of Home stand side by side; all of them stay, and each is to be developed on its own (owner, 28 December 2026).
 
@@ -38,6 +38,7 @@ promised you this".
 
 - Her question can be answered here, by its own answers. She says what she was told, and goes on with the next thing.
 - A letter, a card and whatever else signs is opened and read first. Nothing is signed at Home.
+- What stands on a page and has its day is answered here too ([below](#the-days-on-a-projects-page)).
 - The amber beads on the line are all the things that wait. After them, in her own light, comes what was found and nobody
   has looked at. The arrow keys go along them. "Not now" puts one at the end of the row until the page is left; nothing
   about the thing itself changes.
@@ -81,10 +82,13 @@ What waits is what stands still until the person does something. It is counted o
 place, so *Today*, *Everything* and her corner say the same number. What a schedule found is not in it: a find is news, and
 nobody has to do anything about it.
 
-It has one order over all projects. First what is late, because somebody may be waiting for it. Then what may have
-happened, before it is done twice. Then what she cannot do without a yes, the paper of a new project among it, then her questions, and last what stands still
-until somebody helps. These five take turns, each with what waits longest in it: the first of each, then the second of
-each. So ten old cards do not hide the one promise that is late.
+It has one order over all projects. First what is late, because somebody may be waiting for it. Then what has its day on a
+project's page. Then what may have
+happened, before it is done twice. Then what she cannot do without a yes, the paper of a new project among it, then her questions, then what is behind on a
+page, and last what stands still
+until somebody helps. These seven take turns, each with what waits longest in it: the first of each, then the second of
+each. So ten old cards do not hide the one promise that is late. Only what is behind on a page stands after every day
+that is there.
 
 New is what came of hers while the person was away: what they did themselves is no news. A hand or a key on any page says
 that somebody is here, and half an hour without one that they are away. When they come back, what is new is what came since
@@ -96,6 +100,31 @@ visit nothing is new.
 
 What she answered in the talk outside any project is no news either once they have read it: her reply was put away or left, or it
 stood whole on another page or on the panels.
+
+### The days on a project's page
+
+A person can forget about a project's page and still not miss what stands on it.
+
+- **What calls** is worked out from the rules they signed: a day set ahead that is theirs and not done, what a passed day
+  asks about, what comes again and is due. "Born on" calls nobody. Neither does what lay before the page's first day.
+- **How much:** one thing for a project and a day, the first by its name: "3 things for today. The first:". At most
+  three for a project: today, tomorrow, behind. Tomorrow waits from five in the afternoon; before that it stands with
+  what comes.
+- **What one press answers on the page it answers here:** Done, Not today, Yes, No, or one of up to three choices. It
+  is the page's own act, so its Undo stands here for twelve seconds and on the page after that. Done here is gone
+  there, and the other way round, without loading again. The next thing of that project then takes its place.
+- **Open** leads to the page at that record. Where it is gone the page opens at its beginning and says so.
+- **A page that keeps something from somebody** is told without a word of it: "Something in Mum's birthday has its day
+  today". It can only be opened. A `careful` field is not answered here either.
+- **After weeks away** today's things stand first, then one: "60 things have passed their day, in 5 projects. Shall we
+  go through them together?" They come one after the other, the latest first, each with its answers and "Next one".
+  What lies behind for more than 28 days is left to its page.
+
+Read over the 105 kept sets of the study on their own day and 1, 7 and 21 days later, without anything being done
+(420 days, by `own/calls.py`, 29 December 2026): on 220 Home says nothing of the project; on the other 200 it has 295
+lines (114 for today, 96 for tomorrow, 85 behind), never more than three for one project. Read one by one, 2 were
+without need, and 9 more if a walk three times a week needs no word. Missed: a second offer in two sets
+(`gym.mo`, `gym.s5`), and whatever comes again with no day to count from, as weekly shopping.
 
 ### What the bar says
 
@@ -209,6 +238,7 @@ It is a read and nothing else. It marks nothing as seen, starts nothing and writ
 | --- | --- | --- |
 | `waits` | Drafts and cards to sign, what may have happened, what is overdue, routines that are held or failing | `pending.everywhere`, by the rules of [what waits on you](projects.md#what-waits-on-you-when-you-come-back). Missed runs ask nothing of the person and are left out |
 | `waits` | Her open question, in a need or a project kept from one: the first, and how many are open | `panels` in `needs/turn.py`, as the need's page has it. Not in a closed project, and not while she answers there |
+| `waits` | What a project's page has for today, for tomorrow in the evening, and behind; `next` has tomorrow before that | `called.py`, by `own/calls.py`; `GET /home/there` says whether a page still holds a record |
 | `finds` | What schedules found and nobody has looked at, one for each project | `unseen` in `standing/since.py`: the number on the project's row |
 | `done` | What came after `since`: a routine's finds, a space's answers, the newest run of a goal, what a twin sent by itself, a routine whose newest run failed, each signature once its action was done | `standing/since.py`, `routines/store.py`, `runs/store.py`, and the turns, receipts and cards themselves |
 | `going` | Her answers, the runs on goals and the routines that run now | `busy.py`, `routines/store.py`, `runs/store.py` |
@@ -251,6 +281,10 @@ The runs of the routines themselves are not counted. Only the newest 50 of each 
 have shrunk with time. A day is a day of the person's own calendar, also when the clocks change.
 
 ### What it costs
+
+The days on the pages, measured on 29 December 2026 on one Windows computer with other work going on: 46 projects, 20 of
+them with a page of a kept set (725 records). `GET /home` in the daemon took 7.3 to 7.5 ms before and 8.1 to 8.9 with
+them (medians of 59, three runs), and 26 to 36 ms when every page has to be worked out anew, as once a day.
 
 Measured on 27 December 2026 on one Windows computer (ARM64), on disk, in the three made-up folders below.
 

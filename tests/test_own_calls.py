@@ -55,6 +55,22 @@ def test_an_open_thing_calls_the_day_before_on_its_day_and_behind_it() -> None:
     assert told(TASKS, {**one, "done": True}, day="2027-02-01") == {}
 
 
+def test_what_lay_before_the_page_is_neither_late_nor_missed() -> None:
+    def since(record: dict[str, Any], day: str, began: str) -> list[tuple[str, str]]:
+        return [(c.how, c.day) for c in calls(set_, [record], day, (), began)]
+
+    set_ = TASKS
+    task = rec("task:a", due="2027-01-10")
+    assert since(task, "2027-01-13", "2027-01-10") == [("late", "2027-01-10")]
+    assert since(task, "2027-01-13", "2027-01-11") == []
+    set_ = own(kind("plant", field("often", "rhythm", last="last_done"), field("last_done", "day")))
+    fern = rec("plant:fern", often="every 7 days", last_done="2026-12-01")
+    # its turns were on the 5th and the 12th of January; the page began between them
+    assert since(fern, "2027-01-11", "2027-01-08") == []
+    assert since(fern, "2027-01-12", "2027-01-08") == [("today", "2027-01-12")]
+    assert since(fern, "2027-01-13", "2027-01-08") == [("late", "2027-01-12")]
+
+
 def test_what_was_written_down_after_its_day_is_a_note() -> None:
     bikes = own(kind("bike", field("bought_on", "day")))
     assert told(bikes, rec("bike:a", written=DAY, bought_on=DAY)) == {}
@@ -97,7 +113,10 @@ def test_what_comes_again_calls_where_it_can_be_noted_as_done() -> None:
     set_ = own(kind("walk", often, field("last_done", "day"), field("moved_to", "day")))
     monday = rec("walk:a", often="mon", last_done="2027-01-04")
     assert told(set_, monday) == {"walk:a": "today"}
-    assert told(set_, monday, day="2027-01-13") == {"walk:a": "late"}
+    assert told(set_, monday, day="2027-01-13") == {}  # the next Monday takes its place
+    assert told(set_, monday, day="2027-01-18") == {"walk:a": "today"}
+    weekly = rec("walk:b", often="every 7 days", last_done="2027-01-04")
+    assert told(set_, weekly, day="2027-01-13") == {"walk:b": "late"}
     assert told(set_, {**monday, "last_done": DAY}) == {}
     classes = own(kind("class", field("often", "rhythm")))
     assert told(classes, rec("class:a", often="mon")) == {}

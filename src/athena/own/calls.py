@@ -9,6 +9,7 @@ lists and figures, in what is asked once it has passed, and in the day it was wr
 - **It is open.** Where signed lists say what is still open, it stands on one of them. Behind its day it calls
   only while such a list, a list of what is late, or the question once asked (`passed`) still holds it.
 - **It is the person's**, where the page says whose: what another one does is theirs.
+- **What lay before the page's first day** is neither late nor missed.
 - **What comes again** calls where it can be noted as done. A timetable calls nobody, but for the person's own
   turns among several people's."""
 
@@ -216,8 +217,10 @@ def _set_on(r: Rec, f: str) -> str:
 
 
 class _Page:
-    def __init__(self, own: Mapping[str, Any], records: Sequence[Rec], day: str, me: Collection[str]) -> None:
-        self.own, self.records, self.day = own, records, day
+    def __init__(
+        self, own: Mapping[str, Any], records: Sequence[Rec], day: str, me: Collection[str], began: str
+    ) -> None:
+        self.own, self.records, self.day, self.began = own, records, day, began
         self.me = {name.casefold() for name in me if name}
         self.kinds = _read(own)
         self.titles = {k["key"]: k["title"] for k in own["kinds"]}
@@ -332,13 +335,13 @@ class _Page:
             if d in (today, tomorrow):
                 if self.is_open(k, r, d, f):
                     yield Call(ref, "today" if d == today else "tomorrow", d, f)
-            elif d < today:
+            elif self.began <= d < today:
                 if passed and passed["day"] == f:
                     if ref in asks:
                         yield Call(ref, "asks", d, f)
                 elif any(r["key"] in self.on(x, today) for x in (*k.open, *late)):
                     yield Call(ref, "late", d, f)
-            elif f in k.early:
+            elif d > tomorrow and f in k.early:
                 begins = _moved(d, -k.early[f])
                 if by_hand < begins <= today < _moved(begins, RUN_UP_STAYS) and self.is_open(k, r, today, f):
                     yield Call(ref, "near", d, f)
@@ -355,6 +358,14 @@ class _Page:
         """Once a week or less: nobody has to hear the evening before of what they do every other day."""
         return not rules.days(f, r, _moved(self.day, 2), _moved(self.day, 7), self.day)
 
+    def _turn(self, beat: rules.Beat, since: str) -> str:
+        """The first of its turns from the page's first day on; "" of what comes once."""
+        n, turn = 0, since
+        while (beat.days or beat.months) and turn < self.began:
+            n += 1
+            turn = _moved(since, n * beat.days) if beat.days else rules.later(since, n * beat.months)
+        return turn if turn >= self.began else ""
+
     def _rhythms(self, k: _Kind, r: Rec) -> Iterator[Call]:
         ref, today, tomorrow = f"{r['kind']}:{r['key']}", self.day, _moved(self.day, 1)
         for f in k.rhythms:
@@ -364,9 +375,18 @@ class _Page:
             if not f.get("last") and not beat.once and self.whose(k, r) is not True:
                 continue
             stands = rules.stands(f, r, today)
-            if stands["state"] == "late":
-                yield Call(ref, "late", stands["since"], f["key"])
-            elif stands["state"] == "today" and self.is_open(k, r, today, f["key"]):
+            state = stands["state"]
+            if state == "late" and (beat.on or beat.days == 1):
+                # what comes on days of the week is not missed: the next one takes its place
+                falls = beat.days == 1 or rules._weekday(rules._n(today)) in beat.on
+                state = "today" if falls else "moved"
+            since = str(stands.get("since", ""))
+            if state == "late" and since < self.began:
+                since = self._turn(beat, since)
+                state = "late" if since and since < today else "today" if since == today else "moved"
+            if state == "late":
+                yield Call(ref, "late", since, f["key"])
+            elif state == "today" and self.is_open(k, r, today, f["key"]):
                 yield Call(ref, "today", today, f["key"])
             elif (
                 self._seldom(f, r)
@@ -376,9 +396,11 @@ class _Page:
                 yield Call(ref, "tomorrow", tomorrow, f["key"])
 
 
-def calls(own: Mapping[str, Any], records: Sequence[Rec], day: str, me: Collection[str] = ()) -> list[Call]:
+def calls(
+    own: Mapping[str, Any], records: Sequence[Rec], day: str, me: Collection[str] = (), began: str = ""
+) -> list[Call]:
     """What calls the person on that day, each record once, what is told first in front. `me`: what the person
-    is called on their page."""
+    is called on their page. `began`: the day of its first page."""
     many = Counter(r["kind"] for r in records)
     rhythms = {(k["key"], f["key"]) for k in own["kinds"] for f in k["fields"] if f["type"] == "rhythm"}
 
@@ -389,7 +411,7 @@ def calls(own: Mapping[str, Any], records: Sequence[Rec], day: str, me: Collecti
         # of one day what is there once before what comes again, and the one exam before its forty hours
         return ORDER.index(call.how), late, (kind, call.field) in rhythms, many[kind]
 
-    return sorted(_Page(own, records, day, me).calls(), key=first)
+    return sorted(_Page(own, records, day, me, began).calls(), key=first)
 
 
 def answers(own: Mapping[str, Any], r: Rec, call: Call, day: str, next_: str) -> list[tuple[Says, str, Any]]:
