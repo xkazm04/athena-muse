@@ -28,6 +28,7 @@ At 5,000 all four that were missing shared no word. None was a matter of another
 7. **She asks, once.** What is said between the two of them never ends a fact kept for every project. Both stand, and a row of two
    ids says that they do not agree. Where the next talk begins she asks at the end of her answer, with both; the answer ends one. A fact is
    asked about once and never again; code reads from her answer whether she did ask, and else it waits for the next talk. A past that was private stays in core, wherever the fact that took its place goes.
+8. **What she keeps by herself holds always only with a sign of a wish** in the words, read by code. Without one it is a plain fact, so nothing is lost.
 
 ## Rejected
 

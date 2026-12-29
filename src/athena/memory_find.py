@@ -75,7 +75,8 @@ def facts(
     hits, words = _hits(terms)
     found = store.query(
         f"WITH hit(at, term, weight) AS MATERIALIZED ({hits})"
-        " SELECT m.rowid AS at, hit.term AS term, MAX(hit.weight) AS weight, w.words AS words"
+        " SELECT m.rowid AS at, hit.term AS term, MAX(hit.weight) AS weight, w.words AS words,"
+        " LENGTH(m.text) AS size"
         " FROM hit CROSS JOIN memory m ON m.rowid = hit.at LEFT JOIN memory_words w ON w.id = m.id"
         f" WHERE {within} AND m.kind = 'fact'"
         " GROUP BY m.rowid, hit.term",
@@ -88,11 +89,12 @@ def facts(
     for r in found:
         having[r["term"]] += 1
     score: dict[int, float] = defaultdict(float)
+    size = {r["at"]: r["size"] for r in found}
     for r in found:
         weight = r["weight"] * (IDLE if r["words"] == "" else 1)
         score[r["at"]] += weight * math.log(1 + of / having[r["term"]])
     out: dict[tuple[str, str], sqlite3.Row] = {}
-    for row in _rows(store, sorted(score, key=lambda at: (-round(score[at], 6), -at))):
+    for row in _rows(store, sorted(score, key=lambda at: (-round(score[at], 6), size[at], -at))):
         out.setdefault((row["text"], row["space_id"] if each else ""), row)
         if len(out) == limit:
             break

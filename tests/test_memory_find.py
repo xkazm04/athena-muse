@@ -169,6 +169,17 @@ def test_a_word_that_most_facts_have_says_little(daemon: Daemon) -> None:
     assert found[0]["id"] == wanted["id"]
 
 
+def test_of_two_that_have_the_same_word_the_one_that_says_little_else_comes_first(daemon: Daemon) -> None:
+    """ "We talked, only 4 songs" has to find "5 songs" among all that is said of the songs."""
+    space = project(daemon, "Record")
+    wanted = daemon.memory.write_fact(space, "5 songs")
+    for n in range(25):
+        daemon.memory.write_fact(
+            space, f"Ask Ines before anything about the songs is changed, {chr(97 + n) * 3}"
+        )
+    assert daemon.memory.recall(space, "we talked, only 4 songs")[0]["id"] == wanted["id"]
+
+
 def test_an_evening_names_only_what_needs_it(daemon: Daemon) -> None:
     small, large = project(daemon, "Small"), project(daemon, "Large")
     daemon.memory.write_fact(small, VET)

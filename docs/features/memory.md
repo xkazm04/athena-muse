@@ -179,7 +179,7 @@ No model call and no dependency (`recall_terms.py`, `memory_find.py`, `Memory.re
   joined particles, attached pronoun and hamza, and a memory written with vowel marks is read
   without them. Latin marks are the full-text index's own.
 - A word that few of the facts have counts more than one most of them have; a cut form counts 0.8 of the word, a word kept beside the fact 0.6
-  (`memory_find.py`). Exchanges keep the full-text index's order. The same words kept twice take one place.
+  (`memory_find.py`). Of two that count the same the shorter comes first, then the newer. Exchanges keep the full-text index's order. The same words kept twice take one place.
 - Facts have eight places and exchanges eight of their own, answered in turn; the `recall` tool gives facts 40. A fact already shown as kept uses none.
   A core fact reaches a project by match only, and the window says that.
 
