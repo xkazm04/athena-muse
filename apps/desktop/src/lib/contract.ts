@@ -1692,6 +1692,29 @@ export interface ManyMadeOf {
 }
 
 /**
+ * One thing the names and documents of a folder show (ADR 0191). A member of a series is written 7,
+ * 2026-11, --11 (a November of no year), 2026-Q3 or 2025.
+ */
+export interface ManyNote {
+  /**
+   * Names that are not there between the others or would be by now; those left while others were worked on;
+   * the last of a series; a day its own document names.
+   */
+  kind: "gap" | "still" | "last" | "day";
+  /** what the series is called, "" when it has no name; with `day` the line it stands in */
+  name: string;
+  /** with `day` that day */
+  of: string[];
+  unit?: "number" | "month" | "quarter" | "year" | "day";
+  /** still, last: the day they were changed */
+  since?: string;
+  /** day: the document */
+  source?: string;
+  /** gap: it is folders that are named so */
+  folders?: true;
+}
+
+/**
  * A project she looks after without working in it: what code sees in its folder, kept right by itself,
  * and where it stands as a model told it once.
  */
@@ -1719,6 +1742,8 @@ export interface SpaceLooked {
   again?: number;
   /** much was done there since she read it */
   moved?: true;
+  /** what its names show, two at most; omitted when they say nothing */
+  notes?: ManyNote[];
   state: ManyStanding;
   /** with `read`: where it stands, one sentence of hers */
   stands?: string;
@@ -1762,7 +1787,7 @@ export interface ManyProject {
   /** Athena should look after it */
   ticked: boolean;
   parts: ManyPart[];
-  /** asleep, and busy in the same months of several years: the month (1-12) it comes again */
+  /** Asleep, and busy in the same months of several years: the month (1-12) in which it comes again. */
   again?: number;
   /** its history of versions cannot be read; the dates are its files' */
   unread?: true;
@@ -9034,6 +9059,10 @@ export const LAB_AREA_NAME_MAX = 30;
 export const LAB_POINT_NAME_MAX = 44;
 /** a point's text, an idea's, a why */
 export const LAB_TEXT_MAX = 600;
+// the area of the person's thoughts that belong nowhere yet: only their own hand puts anything in it
+export const LAB_LOOSE = "a_loose";
+/** what the person writes by hand as a point's text, or as what an area is about */
+export const LAB_OWN_TEXT_MAX = 2000;
 /** what the person says at once */
 export const LAB_WORDS_MAX = 2000;
 /** where one reply of hers leads: one for each sentence */
@@ -9094,7 +9123,7 @@ export interface LabAreaAdd {
   id: string;
   /** at most LAB_AREA_NAME_MAX */
   name: string;
-  /** what it answers, a few words */
+  /** what it answers, a few words; by hand all the person wrote */
   about: string;
   /** an area it stands with once the cards are ordered */
   beside?: string;
@@ -9498,6 +9527,8 @@ export interface LabSayBody {
   about?: string[];
   /** an answer in the person's own words to that question */
   ask_id?: string;
+  /** what they change is offered this time, also where she does things at once */
+  first?: boolean;
 }
 
 /** What the person changed by hand: the same list of changes as an option's, checked at the same door. */

@@ -5,7 +5,7 @@
 
 import type { Box, Spot } from "../../canvas/types";
 import { canFold, hidden, shown, type Folds } from "./folds";
-import { HEART, wayIn, type Side, type Tree, type TwigKind } from "./tree";
+import { HEART, isFree, wayIn, type Side, type Tree, type TwigKind } from "./tree";
 
 export interface WordsSize {
   w: number;
@@ -74,6 +74,7 @@ export function arrange(tree: Tree, folds: Folds, sizes: Sizes, offs: ReadonlyMa
     const rows: (Block & { y: number })[] = [];
     let y = 0;
     for (const k of shown(tree, folds, id)) {
+      if (isFree(tree, offs, k)) continue;
       const b = block(k);
       const last = rows[rows.length - 1];
       if (last) y += GAP[kind] + (b.forks || last.forks ? FORK : 0);
@@ -99,7 +100,13 @@ export function arrange(tree: Tree, folds: Folds, sizes: Sizes, offs: ReadonlyMa
   const at = new Map<string, Placed>([[HEART, { ...heart, x: -heart.w / 2, y: -heart.h / 2 }]]);
   const roots = new Map<string, Root>();
   const near = folds.depth === 1;
-  const offOf = (id: string): Spot => wayIn(tree, id).reduce((sum, up) => ({ x: sum.x + (offs.get(up)?.x ?? 0), y: sum.y + (offs.get(up)?.y ?? 0) }), { x: 0, y: 0 });
+  /** What was moved goes with what it hangs on; what stands free hangs on nothing. */
+  const wayOf = (id: string): string[] => {
+    const way = wayIn(tree, id);
+    const free = way.findIndex((up) => isFree(tree, offs, up));
+    return free < 0 ? way : way.slice(0, free);
+  };
+  const offOf = (id: string): Spot => wayOf(id).reduce((sum, up) => ({ x: sum.x + (offs.get(up)?.x ?? 0), y: sum.y + (offs.get(up)?.y ?? 0) }), { x: 0, y: 0 });
 
   for (const side of [1, -1] as const) {
     const row = tree.roots.filter((id) => tree.twigs.get(id)!.side === side);
@@ -127,6 +134,18 @@ export function arrange(tree: Tree, folds: Folds, sizes: Sizes, offs: ReadonlyMa
       y += b.h + gap;
     });
     for (const rise of [-1, 1] as const) rootsOn(tree, rising.filter((r) => r.rise === rise), heart.w / 2, side).forEach((r, id) => roots.set(id, r));
+  }
+  for (const twig of tree.twigs.values()) {
+    if (!isFree(tree, offs, twig.id) || !shown(tree, folds, twig.up!).includes(twig.id)) continue;
+    const [spot, b] = [offs.get(twig.id)!, block(twig.id)];
+    const top = b.at[0]!.y;
+    const its = b.at.map((p): [string, Placed] => {
+      const off = offOf(p.id);
+      return [p.id, { ...size(p.id), x: spot.x + (twig.side > 0 ? p.x : size(twig.id).w - p.x - size(p.id).w) + off.x, y: spot.y + p.y - top + off.y }];
+    });
+    // where a branch came to stand since, it stands beside that
+    const aside = besideThem(its.map(([, p]) => p), [...at.values()], { x: 0, y: 0 });
+    for (const [id, p] of its) at.set(id, { ...p, x: p.x + aside.x, y: p.y + aside.y });
   }
   return { at, roots };
 }

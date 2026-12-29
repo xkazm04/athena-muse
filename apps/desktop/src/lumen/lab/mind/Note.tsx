@@ -7,15 +7,16 @@ import { ConsultButton } from "../../consult/ConsultButton";
 import type { Ground } from "../../consult/store";
 import { PickedBy } from "../../consult/Voices";
 import { isolated, t, type MessageKey } from "../../locale/t";
-import type { Side } from "../views/before";
+import type { Piece, Side } from "../views/before";
 import { useSettled } from "./settled";
-import { NAME, NO_WHY, TEXT, rowsFor } from "../views/hand";
+import { NO_WHY } from "../views/hand";
+import { Words, tooLong } from "../views/Words";
 
 /** Px a note is wide at 100 %. */
 export const NOTE = 350;
 
 /** The words of a note: where they have no room they scroll, and what one can do stands still under them. */
-function Rolls({ children }: { children: ReactNode }) {
+export function Rolls({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const [rolls, setRolls] = useState(false);
   useLayoutEffect(() => {
@@ -33,6 +34,15 @@ function Rolls({ children }: { children: ReactNode }) {
     </div>
   );
 }
+
+/** Words, with those only this side has marked. */
+export const Pieces = ({ of }: { of: readonly Piece[] }) =>
+  of.map((w, i) => (
+    <Fragment key={i}>
+      {i ? " " : null}
+      {w.own ? <b>{w.words}</b> : w.words}
+    </Fragment>
+  ));
 
 export interface Tied {
   id: string;
@@ -56,12 +66,12 @@ export const hinted = (word: string, key: string | undefined) => (key ? { title:
 /** Why one is here, while one goes through what waits. */
 export interface Stopped {
   head: string;
-  /** How many wait after this one. */
-  left: number;
+  /** How many wait after this one; undefined when one is not going through them. */
+  left?: number;
   why: readonly string[];
-  besides: readonly Side[];
+  besides: readonly { of: string; is: Side["is"] | "still" | "then"; words: readonly Piece[] }[];
 }
-const SIDE: Record<Side["is"], MessageKey> = { before: "lab.says.walk.before", now: "lab.says.walk.now", said: "lab.says.walk.said", fresh: "lab.says.walk.fresh" };
+const SIDE: Record<Stopped["besides"][number]["is"], MessageKey> = { still: "lab.says.walk.now", then: "lab.turn.offered", before: "lab.says.walk.before", now: "lab.says.walk.now", said: "lab.says.walk.said", fresh: "lab.says.walk.fresh" };
 interface NoteProps {
   stop?: Stopped;
   name: string;
@@ -126,12 +136,7 @@ export function Note({ name, text, carries, on, by, against = [], acts, onGo, st
                   <Fragment key={`${s.of}/${s.is}`}>
                     <dt>{t(SIDE[s.is])}</dt>
                     <dd dir="auto">
-                      {s.words.map((w, i) => (
-                        <Fragment key={i}>
-                          {i ? " " : null}
-                          {w.own ? <b>{w.words}</b> : w.words}
-                        </Fragment>
-                      ))}
+                      <Pieces of={s.words} />
                     </dd>
                   </Fragment>
                 ))}
@@ -151,7 +156,7 @@ export function Note({ name, text, carries, on, by, against = [], acts, onGo, st
             {a.word}
           </button>
         ))}
-        {stop && !list && <small>{stop.left ? t("lab.says.walk.more", { n: stop.left }) : t("lab.says.walk.last")}</small>}
+        {stop?.left !== undefined && !list && <small>{stop.left ? t("lab.says.walk.more", { n: stop.left }) : t("lab.says.walk.last")}</small>}
         {list && (
           <button type="button" aria-expanded="true" onClick={() => setList(null)}>
             {t("lab.map.close")}
@@ -167,22 +172,22 @@ interface PenProps {
   old: boolean;
   /** What it is about, for one who hears it. */
   label: string;
-  /** Something else was asked for while words nobody kept yet stand here. */
-  asking: boolean;
+  /** A name and what else it says: each has a field of its own. */
+  apart: boolean;
   typed: { current: string };
-  onKeep: () => void;
+  /** Why the last words were not taken. */
+  refused: string;
+  /** New each time the field is emptied, or words come back into it. */
+  nib?: number;
+  /** Keeps what stands there; without `old` the field goes on: beside it, under it, or one level out. With nothing written:
+   *  whether the key was of use. */
+  onKeep: (then: Then) => boolean;
   onLeave: () => void;
-  onDrop: () => void;
-  onStay: () => void;
 }
-/** Enter keeps, Escape leaves; words nobody kept yet are never thrown away unasked. */
-export function Pen({ old, label, asking, typed, onKeep, onLeave, onDrop, onStay }: PenProps) {
-  const first = useRef<HTMLTextAreaElement>(null);
-  useEffect(() => {
-    const el = first.current;
-    el?.focus({ preventScroll: true });
-    el?.setSelectionRange(el.value.length, el.value.length);
-  }, []);
+export type Then = "beside" | "under" | "out";
+/** Enter keeps, Escape leaves; words nobody kept yet stand there again when it is opened again. */
+export function Pen({ old, label, apart, typed, refused, nib = 0, onKeep, onLeave }: PenProps) {
+  const keep = (then: Then = "beside") => tooLong(typed.current) > 0 || onKeep(then);
   const keys = (e: KeyboardEvent) => {
     // what is typed belongs to the field: no key of the map or of the window
     e.stopPropagation();
@@ -192,30 +197,26 @@ export function Pen({ old, label, asking, typed, onKeep, onLeave, onDrop, onStay
       onLeave();
     } else if (e.key === "Enter" && !e.shiftKey && (e.target as Element).tagName === "TEXTAREA") {
       e.preventDefault();
-      onKeep();
+      keep();
+    } else if (!old && (e.target as Element).tagName === "TEXTAREA") {
+      // with nothing written the arrows go on from the last thought, and Tab is the page's where there is nothing to go under
+      const none = !typed.current.trim();
+      if (e.key === "Tab" ? keep(e.shiftKey ? "out" : "under") : none && e.key.startsWith("Arrow") && keep()) e.preventDefault();
     }
   };
   const words = t(old ? "lab.map.words" : "lab.map.write");
   return (
     <div className="lm-mind-note" data-panel="" role="group" aria-label={label} onKeyDown={keys}>
       <Rolls>
-        <textarea ref={first} dir="auto" data-caret="" rows={rowsFor(typed.current)} maxLength={NAME + 1 + TEXT} aria-label={words} placeholder={words} defaultValue={typed.current} onChange={(e) => (typed.current = e.target.value)} />
-        <small>{t("lab.map.first")}</small>
+        <Words key={nib} start={typed.current} apart={apart} label={apart ? t("lab.write.name") : words} refused={refused} onType={(all) => (typed.current = all)} />
+        <small>{t(apart ? "lab.write.apart" : old ? "lab.map.first" : "lab.write.next")}</small>
       </Rolls>
-      <div className="lm-mind-acts" role={asking ? "alert" : undefined}>
-        {asking && <span>{t("lab.map.lose")}</span>}
-        <button type="button" data-first="" onClick={asking ? onDrop : onKeep}>
-          {asking ? t("lab.map.drop") : t("lab.map.keep")}
+      <div className="lm-mind-acts">
+        <button type="button" data-first="" onClick={() => keep()}>
+          {t("lab.map.keep")}
         </button>
-        <button
-          type="button"
-          onClick={() => {
-            if (!asking) return onLeave();
-            onStay();
-            first.current?.focus({ preventScroll: true });
-          }}
-        >
-          {asking ? t("lab.map.stay") : t("lab.map.close")}
+        <button type="button" onClick={onLeave}>
+          {t(old ? "lab.map.close" : "lab.write.end")}
         </button>
       </div>
     </div>
@@ -224,16 +225,25 @@ export function Pen({ old, label, asking, typed, onKeep, onLeave, onDrop, onStay
 
 interface PickerProps {
   name: string;
+  /** What it rests on, or the area it belongs in. */
+  what: "tie" | "into";
   /** What fits the words typed, and of that what is tied to it already. */
   find: (typed: string) => { fits: readonly Tied[]; tied: readonly Tied[] };
   onPick: (id: string) => void;
   onLeave: () => void;
 }
-/** What it rests on is chosen: on the map, or here by typing its name. */
-export function Picker({ name, find, onPick, onLeave }: PickerProps) {
+const PICKS = {
+  tie: { of: "lab.mind.tie.of", how: "lab.mind.tie.how", field: "lab.mind.tie.field" },
+  into: { of: "lab.mind.into.of", how: "lab.mind.into.how", field: "lab.mind.into.field" },
+} as const satisfies Record<string, Record<string, MessageKey>>;
+/** What it rests on, or its area, is chosen: on the map, or here by typing its name. */
+export function Picker({ name, what, find, onPick, onLeave }: PickerProps) {
   const [typed, setTyped] = useState("");
   const [at, setAt] = useState(0);
   const list = useId();
+  const says = PICKS[what];
+  // the list came under a hand that lay still
+  const meant = useSettled(name);
   const { fits, tied } = find(typed);
   const now = Math.min(at, fits.length - 1);
   const keys = (e: KeyboardEvent) => {
@@ -248,9 +258,9 @@ export function Picker({ name, find, onPick, onLeave }: PickerProps) {
     e.preventDefault();
   };
   return (
-    <div className="lm-mind-note" data-panel="" role="group" aria-label={t("lab.mind.tie.of", { name: isolated(name) })} onKeyDown={keys}>
+    <div className="lm-mind-note" data-panel="" role="group" aria-label={t(says.of, { name: isolated(name) })} onKeyDown={keys}>
       <Rolls>
-        <p>{t("lab.mind.tie.how")}</p>
+        <p>{t(says.how)}</p>
         <input
           type="text"
           dir="auto"
@@ -259,18 +269,18 @@ export function Picker({ name, find, onPick, onLeave }: PickerProps) {
           aria-expanded={fits.length > 0}
           aria-controls={list}
           aria-activedescendant={fits[now] ? `${list}-${now}` : undefined}
-          aria-label={t("lab.mind.tie.field")}
-          placeholder={t("lab.mind.tie.field")}
+          aria-label={t(says.field)}
+          placeholder={t(says.field)}
           value={typed}
           onChange={(e) => {
             setTyped(e.target.value);
             setAt(0);
           }}
         />
-        <ul id={list} role="listbox" aria-label={t("lab.mind.tie.of", { name: isolated(name) })}>
+        <ul id={list} role="listbox" aria-label={t(says.of, { name: isolated(name) })}>
           {fits.map((o, i) => (
             <li key={o.id} id={`${list}-${i}`} role="option" aria-selected={i === now}>
-              <button type="button" tabIndex={-1} dir="auto" onClick={() => onPick(o.id)}>
+              <button type="button" tabIndex={-1} dir="auto" onClick={(e) => meant(e) && onPick(o.id)}>
                 {o.name}
               </button>
             </li>

@@ -2,9 +2,9 @@
 // decision rests on in its own area, the one most rests on directly is its branch; every other tie is no branch and is
 // shown only for what is open. Pure.
 
-import type { Lab, LabAsk } from "../../../lib/contract";
+import { LAB_LOOSE, type Lab, type LabArea, type LabAsk } from "../../../lib/contract";
 import { homeOf } from "../model";
-import { nameOnMap } from "../views/hand";
+import { nameOnMap, said } from "../views/hand";
 import { reachOf } from "../views/reach";
 
 /** one: right under its area; sub: further out. */
@@ -73,11 +73,16 @@ export function areaOfAsk(ask: Pick<LabAsk, "touches">, tree: Pick<Tree, "twigs"
   return null;
 }
 
+/** Letters of what an area is about that stand under its name: a longer sentence is whole where it is written and on its page. */
+const ABOUT = 90;
+const short = (a: Pick<LabArea, "name" | "about">): string => (a.about === a.name ? "" : said(a.about, ABOUT).name);
+
 /** `was`: the sides the areas stood on. One that stands stays on its side, or a decision more would send others across. */
 export function treeOf(lab: Lab, ask: LabAsk | null = null, was?: ReadonlyMap<string, Side>): Tree {
   const alive = new Map(lab.areas.filter((a) => a.state !== "out").map((a) => [a.id, a]));
   const told = (lab.order?.sentence ?? []).flatMap((p) => p.areas);
-  const areas = [...new Set([...told, ...alive.keys()])].filter((id) => alive.has(id));
+  // what belongs nowhere yet stands after all that does
+  const areas = [...new Set([...told, ...alive.keys()])].filter((id) => alive.has(id)).sort((a, b) => +(a === LAB_LOOSE) - +(b === LAB_LOOSE));
   const points = new Map(lab.points.filter((p) => p.state !== "out" && alive.has(p.area)).map((p) => [p.id, p]));
   const nth = new Map([...points.keys()].map((id, i) => [id, i]));
   // a tie that was written twice is one
@@ -134,7 +139,7 @@ export function treeOf(lab: Lab, ask: LabAsk | null = null, was?: ReadonlyMap<st
   twigs.set(HEART, { id: HEART, kind: "heart", name: lab.name, text: lab.sentence, draft: false, up: null, kids: areas, area: null, hue: 0, side: 1, below: points.size, carries: 0, near: 0 });
   for (const id of areas) {
     const a = alive.get(id)!;
-    twigs.set(id, { id, kind: "area", name: a.name, text: a.about, draft: a.state === "draft", up: HEART, kids: kids.get(id) ?? [], area: id, hue: a.hue, side: side.get(id)!, below: below.get(id)!, carries: 0, near: 0 });
+    twigs.set(id, { id, kind: "area", name: a.name, text: short(a), draft: a.state === "draft", up: HEART, kids: kids.get(id) ?? [], area: id, hue: a.hue, side: side.get(id)!, below: below.get(id)!, carries: 0, near: 0 });
   }
   for (const p of points.values()) {
     const on = up.get(p.id);
@@ -158,6 +163,15 @@ export function treeOf(lab: Lab, ask: LabAsk | null = null, was?: ReadonlyMap<st
   if (ask) hang({ id: askTwig(ask), kind: "ask", name: ask.ask, text: ask.why }, areaOfAsk(ask, tree), true);
   return tree;
 }
+
+/** The place for what belongs nowhere yet says how much stands there, and what can be done about it. */
+export function sorted(tree: Tree, name: (n: number) => string, places: string): Tree {
+  const twig = tree.twigs.get(LAB_LOOSE);
+  return twig ? { ...tree, twigs: new Map(tree.twigs).set(LAB_LOOSE, { ...twig, name: name(twig.kids.length), text: places }) } : tree;
+}
+/** Written on empty ground, it stands where it was written, whatever else comes to stand on the map; while she offers it a
+ *  place it stands in the row with the others, where there is room for what she says of it. */
+export const isFree = (tree: Pick<Tree, "twigs">, offs: ReadonlyMap<string, unknown>, id: string): boolean => tree.twigs.get(id)?.up === LAB_LOOSE && !tree.twigs.get(id)!.sign && offs.has(id);
 
 /** Right down one side and up the other, the sentence goes round: the first half of what there is stands at the right. */
 function sidesOf(areas: readonly string[], below: ReadonlyMap<string, number>, was?: ReadonlyMap<string, Side>): Map<string, Side> {

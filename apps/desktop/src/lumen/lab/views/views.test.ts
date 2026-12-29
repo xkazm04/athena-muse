@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import type { Lab, LabChange, LabChanged, LabRound } from "../../../lib/contract";
 import labs from "../testing/labs.json";
 import { againOf, readRounds, type Again } from "./again";
-import { pieces, reads } from "./before";
+import { pieces, reads, turnsOf } from "./before";
 import { nameOnMap, reword, said, thoughtOf } from "./hand";
 import { rowsOf, type ListOf } from "./names";
 import { reachOf } from "./reach";
@@ -46,6 +46,24 @@ describe("reach", () => {
 });
 
 describe("what a choice would do", () => {
+  it("says what each one says now beside what it would say, and why one goes", () => {
+    const bare = lab("abc", "");
+    const d = { ...bare, points: bare.points.map((x) => (x.id === "b" ? { ...x, text: "They stay a year." } : x)) };
+    const would = wouldOf(d, reachOf(d), [
+      { do: "point_change", id: "a", name: "The keeper" },
+      { do: "point_change", id: "b", text: "They stay a year. Nobody goes earlier." },
+      { do: "point_out", id: "c", why: "The boat does it." },
+      { do: "point_add", id: "n", area: "a", name: "A boat", text: "It comes on Fridays." },
+    ]);
+    const words = (of: { words: string }[]) => of.map((w) => w.words).join(" ");
+    expect(turnsOf(d, would).map((x) => [x.id, x.name, x.how, words(x.was), words(x.now)])).toEqual([
+      ["a", "", "changes", "a.", "The keeper."],
+      ["b", "b", "changes", "They stay a year.", "Nobody goes earlier."],
+      ["c", "c", "goes", "", "The boat does it."],
+      ["n", "A boat", "comes", "", "It comes on Fridays."],
+    ]);
+  });
+
   it("names what it brings, what it takes and what needs another look", () => {
     const d = lab("abcd", "ba cb db");
     const w = wouldOf(d, reachOf(d), [

@@ -294,6 +294,8 @@ CREATE TABLE IF NOT EXISTS many_projects (
 CREATE TABLE IF NOT EXISTS many_days (
   space_id TEXT NOT NULL, day TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (space_id, day)) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS many_days_day ON many_days (day, space_id, n);
+CREATE TABLE IF NOT EXISTS many_inventory (
+  space_id TEXT PRIMARY KEY, body TEXT NOT NULL, updated TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS reuse_playbooks (
   id TEXT PRIMARY KEY, title TEXT NOT NULL, made TEXT NOT NULL, body TEXT NOT NULL,
   runs INTEGER NOT NULL DEFAULT 0);
@@ -443,8 +445,8 @@ PEOPLE_TABLES = (
 OPEN_TABLES = ("open_projects",)
 
 #: The folder a project stands for that she looks after and works nothing in, how it stands, and the days
-#: somebody worked there (ADR 0189).
-MANY_TABLES = ("many_projects", "many_days")
+#: somebody worked there (ADR 0189) and what code finds in it (ADR 0191).
+MANY_TABLES = ("many_projects", "many_days", "many_inventory")
 
 #: A project's build-ups (ADR 0080, 0091): the one that grows it or made it, and the workspace spec its
 #: signature built. A build-up not yet signed for a new project has no `space_id` until it is.

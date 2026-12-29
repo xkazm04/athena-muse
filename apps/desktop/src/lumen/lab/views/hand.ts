@@ -1,7 +1,7 @@
 // What the person does to a design by hand, as the changes the daemon takes. It checks each one again, gives the
 // final id and answers with the round, whose `changed` names what is new.
 
-import type { LabChange, LabPoint } from "../../../lib/contract";
+import type { LabArea, LabChange, LabPoint } from "../../../lib/contract";
 
 /** A short id from a name; the daemon gives another where one is taken. */
 const idOf = (kind: "p" | "a", name: string): string => {
@@ -11,8 +11,8 @@ const idOf = (kind: "p" | "a", name: string): string => {
 
 /** The daemon's longest name of a decision, in letters. */
 export const NAME = 44;
-/** The daemon's longest text of a decision. */
-export const TEXT = 600;
+/** The daemon's longest name of an area. */
+export const AREA_NAME = 30;
 /** Lines of a field for that much. */
 export const rowsFor = (words: string): number => Math.max(3, Math.min(9, words.split("\n").reduce((n, line) => n + Math.ceil((line.length + 1) / 38), 0)));
 
@@ -33,16 +33,16 @@ export function addPoint(area: string, name: string, more: { group?: string; tex
     ...(more.carries ?? []).map((point): LabChange => tie(point, id)),
   ];
 }
-export const addArea = (name: string, beside?: string): LabChange => ({ do: "area_add", id: idOf("a", name), name, about: name, ...(beside ? { beside } : {}) });
+export const addArea = (name: string, about = name, beside?: string): LabChange => ({ do: "area_add", id: idOf("a", name), name, about, ...(beside ? { beside } : {}) });
 export const rename = (id: string, name: string): LabChange => ({ do: "point_change", id, name });
 /** Whether the text says more than the name does: the name is not only the short form of it. */
 const saysMore = (p: Pick<LabPoint, "name" | "text">): boolean => !!p.text && p.text !== p.name && said(p.text).name !== p.name;
 /** A decision as the one text it is to a person: all it says, its name in the first line where that is not said in it. */
 export const thoughtOf = (p: Pick<LabPoint, "name" | "text">): string => (saysMore(p) ? `${p.name}\n${p.text}` : p.text || p.name);
 /** That text as the daemon keeps it. The first line is the name; one too long for a name stands whole before the rest. */
-export function kept(typed: string): { name: string; text: string } {
+export function kept(typed: string, most = NAME): { name: string; text: string } {
   const [first = "", ...more] = typed.trim().split("\n");
-  const { name, text } = said(first);
+  const { name, text } = said(first, most);
   const rest = more.join(" ").replace(/\s+/g, " ").trim();
   return { name, text: [text, rest].filter(Boolean).join(" ") || name };
 }
@@ -51,6 +51,13 @@ export function reword(p: Pick<LabPoint, "id" | "name" | "text">, typed: string)
   const { name, text } = kept(typed);
   if (!name || (name === p.name && text === (p.text || p.name))) return null;
   return { do: "point_change", id: p.id, ...(name === p.name ? {} : { name }), ...(text === p.text ? {} : { text }) };
+}
+/** An area as the one text it is to a person: its name, and what it is about where that says more. */
+export const areaWords = (a: Pick<LabArea, "name" | "about">): string => (a.about && a.about !== a.name ? `${a.name}\n${a.about}` : a.name);
+export function rewordArea(a: Pick<LabArea, "id" | "name" | "about">, typed: string): LabChange | null {
+  const { name, text } = kept(typed, AREA_NAME);
+  if (!name || (name === a.name && text === (a.about || a.name))) return null;
+  return { do: "area_change", id: a.id, ...(name === a.name ? {} : { name }), ...(text === a.about ? {} : { about: text }) };
 }
 /** Letters of a thought that stands whole on the map, though its name had to be cut. */
 const WHOLE = 90;

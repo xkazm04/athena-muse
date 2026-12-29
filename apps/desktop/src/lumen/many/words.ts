@@ -1,8 +1,8 @@
 // A project of the list in words: what its files are, the sign a guess rests on, and when something last
 // happened in it.
 
-import type { ManyGroup, ManyLeft, ManyMadeOf, ManyProject } from "../../lib/contract";
-import { comma, dateFormat } from "../locale/format";
+import type { ManyGroup, ManyLeft, ManyMadeOf, ManyNote, ManyProject } from "../../lib/contract";
+import { andList, comma, dateFormat } from "../locale/format";
 import { t, type MessageKey } from "../locale/t";
 import { ago } from "../places/load";
 
@@ -46,6 +46,33 @@ export function whenOf(iso: string, now: Date = new Date()): string {
 /** "comes again in March"; "" where its days do not show that, and while it does not rest. */
 export const againOf = (of: { group: ManyGroup; again?: number }): string =>
   of.group === "asleep" && of.again ? t("many.season", { month: dateFormat({ month: "long" }).format(new Date(2000, of.again - 1, 1)) }) : "";
+
+/** So many members of a series are named; the rest are counted. */
+const NAMED = 4;
+
+/** A member of a series as one says it: 7, "November", and with its year once that is another one. */
+export function memberOf(of: string, unit: ManyNote["unit"], now: Date = new Date()): string {
+  const [year = "", part = ""] = of.startsWith("--") ? ["", of.slice(2)] : of.split("-");
+  const here = !year || Number(year) === now.getFullYear();
+  if (unit === "month") return dateFormat(here ? { month: "long" } : { month: "long", year: "numeric" }).format(new Date(here ? now.getFullYear() : Number(year), Number(part) - 1, 1));
+  if (unit === "quarter") return here ? part : `${part} ${year}`;
+  return of;
+}
+
+/** What the names of a folder show, in one line: never more than that no file is named so. */
+export function noteOf(note: ManyNote, now: Date = new Date()): string {
+  const { name } = note;
+  if (note.kind === "day") return t("many.note.day", { source: note.source ?? "", name }); // its words name the day
+  const some = note.of.slice(0, NAMED).map((x) => memberOf(x, note.unit, now));
+  const rest = note.of.length - NAMED;
+  const of = rest > 0 ? t("many.note.more", { of: some.join(comma()), n: rest }) : andList(some);
+  if (note.kind === "gap") {
+    const key = note.folders ? (name ? "many.note.gap.folder" : "many.note.gap.bare.folder") : name ? "many.note.gap" : "many.note.gap.bare";
+    return t(key, { name, of });
+  }
+  const when = note.kind === "still" ? memberOf(note.since!.slice(0, 7), "month", now) : whenOf(`${note.since}T12:00`, now);
+  return t(name ? `many.note.${note.kind}` : `many.note.${note.kind}.bare`, { name, of, when });
+}
 
 /** Left out, and not to be taken in: a link leads elsewhere, and what holds keys stays shut. */
 export const mayTake = (left: ManyLeft): boolean => left.kind !== "elsewhere" && left.kind !== "private";

@@ -21,6 +21,7 @@ from typing import Any, NamedTuple
 from athena.connectors._fence import wrap_untrusted
 from athena.contracts import (
     LAB_AREA_NAME_MAX,
+    LAB_LOOSE,
     LAB_POINT_NAME_MAX,
     LabRound,
     LabToolName,
@@ -354,12 +355,19 @@ def _found(point: dict[str, Any]) -> bool:
     return bool(point["origin"] == "page" and point["state"] == "draft")
 
 
+#: Said of the thoughts that belong nowhere yet, in place of what an area is about.
+LOOSE = (
+    "no area of the design, but what the person wrote down and has not sorted yet. Put nothing in it, draft "
+    "nothing for it, change nothing about it; its points may be moved from here to where they belong"
+)
+
+
 def _area(design: Design, key: str, near: bool, whole: bool, by_name: Collection[str] = ()) -> str:
     """One area, each point on a line; `near` also tells why each of its links holds. `by_name`: the points
     told by their name alone."""
     row = design["areas"][key]
     draft = " [draft]" if row["state"] == "draft" else ""
-    lines = [f'AREA {key} "{row["name"]}"{draft}: {row["about"]}']
+    lines = [f'AREA {key} "{row["name"]}"{draft}: {LOOSE if key == LAB_LOOSE else row["about"]}']
     for p in _points(design, key):
         name = f"  {p['id']} [{p['state']}] {p['name']}"
         if p["id"] in by_name:

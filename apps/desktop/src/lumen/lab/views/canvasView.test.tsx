@@ -17,9 +17,10 @@ import { useLead } from "../mind/lead";
 import { useWalking } from "../mind/walk";
 import { HEART, askTwig } from "../mind/tree";
 import { atDepth } from "../mind/folds";
-import { resetLab } from "../store";
+import { hand, resetLab } from "../store";
 import { askFor, FakeLab } from "../testing/fake";
 import { LABS } from "../testing/variants";
+import { useAttention } from "./attention";
 import { show, useView } from "./Switch";
 
 vi.mock("../../../lib/api");
@@ -158,19 +159,17 @@ describe("the map in the lab", () => {
     await all();
     await click(name(one));
     await click(screen.getByText("Change its words"));
-    // the caret is in it, and it has all the thought says
-    const field = document.activeElement as HTMLTextAreaElement;
-    expect([field.tagName, field.value]).toEqual(["TEXTAREA", `${design.points[0]!.name}\n${design.points[0]!.text}`]);
-    fireEvent.change(field, { target: { value: "Something else (simulated)" } });
-    // nothing typed is thrown away unasked
-    fireEvent.keyDown(field, { key: "Escape" });
-    expect(document.querySelector('.lm-mind-note [role="alert"]')).toBeTruthy();
-    await click(document.querySelectorAll('.lm-mind-note [role="alert"] button')[1]!);
-    fireEvent.keyDown(field, { key: "Enter" });
+    // the caret is in its name, and what else it says has a field of its own
+    const fields = () => [...twig(one).querySelectorAll("textarea")];
+    expect(document.activeElement).toBe(fields()[0]);
+    expect(fields().map((f) => f.value)).toEqual([design.points[0]!.name, design.points[0]!.text]);
+    fireEvent.change(fields()[0]!, { target: { value: "Something else (simulated)" } });
+    fireEvent.keyDown(fields()[0]!, { key: "Enter" });
     await settled();
     expect(name(one).textContent).toContain("Something else (simulated)");
     const now = d.lab.points.find((p) => p.id === one)!;
-    expect([now.name, now.text]).toEqual(["Something else (simulated)", "Something else (simulated)"]);
+    // a new name takes nothing away of what else it says
+    expect([now.name, now.text]).toEqual(["Something else (simulated)", design.points[0]!.text]);
     expect(document.activeElement).toBe(name(one));
     await press("Take the last step back");
     await settled();
@@ -191,6 +190,7 @@ describe("the map in the lab", () => {
     fireEvent.change(document.activeElement!, { target: { value: "One more (simulated)" } });
     await key("Enter");
     await settled();
+    await key("Enter");
     const made = d.lab.points.find((p) => p.name === "One more (simulated)")!.id;
     expect(document.activeElement).toBe(name(made));
     await key("z", { ctrlKey: true });
@@ -212,7 +212,72 @@ describe("the map in the lab", () => {
     expect(document.activeElement).toBe(name(one));
   });
 
-  it("adds a thought to a branch, which stands there and is read", async () => {
+  const tied = design.links.find((l) => l.point !== l.on && l.point !== design.points.at(-1)!.id)!.point;
+  it.each<[string, () => Promise<void>]>([
+    ["reading another", async () => click(name(design.points.at(-1)!.id))],
+    ["a name in a card", async () => click(twig(tied).querySelector(".lm-mind-note li > button")!)],
+    ["all of the map", async () => press("Whole map")],
+    ["a counter", async () => void (await act(async () => useWalking.getState().list && document.querySelector<HTMLElement>(".lm-lab-foot__drafts")!.click()))],
+    ["the way to her question", async () => void (await act(async () => useAttention.getState().where!()))],
+    ["what Find brought", async () => {
+      await press("Find");
+      fireEvent.change(document.activeElement!, { target: { value: design.points.at(-1)!.name } });
+      await key("Enter");
+      await press("Stay here");
+    }],
+  ])("one Back leads from %s to where one was: the same view, the same card", { timeout: 20_000 }, async (_what, goes) => {
+    await all();
+    await click(name(tied));
+    await settled();
+    const at = (id: string) => {
+      const [x, y, z] = plane() as [number, number, number];
+      return [z, ...spot(id).map((v, i) => Math.round(v * z + (i ? y : x)))];
+    };
+    const was = at(tied);
+    for (const by of ["button", "key", "Escape"]) {
+      await goes();
+      await settled();
+      if (by === "button") await press("Back");
+      else if (by === "key") await key("ArrowLeft", { altKey: true });
+      else {
+        // it closes what is open first, and that moves nothing
+        for (let i = 0; i < 3 && (!i || !twig(tied).hasAttribute("data-open")); i++) await key("Escape");
+      }
+      await settled();
+      expect([twig(tied).hasAttribute("data-open"), at(tied)], by).toEqual([true, was]);
+    }
+  });
+
+  it("the title shows all of the map, and Back is the view one had, with the keyboard on the title", async () => {
+    await all();
+    const was = plane();
+    act(() => name(HEART).focus());
+    await click(name(HEART));
+    expect(plane()[2]).toBeLessThan(was[2]!);
+    await press("Back");
+    await settled();
+    expect([plane(), document.activeElement]).toEqual([was, name(HEART)]);
+  });
+
+  it("after a hand moved the map away the keyboard comes to where one looks, and does nothing there unseen", async () => {
+    await all();
+    await click(name(tied));
+    act(() => twig(tied).querySelector<HTMLElement>(".lm-mind-note li > button")!.focus());
+    await drag(document.querySelector(".lm-cv")!, 0, -6000);
+    await settled();
+    // the ground, and no button nobody sees
+    await key("Escape");
+    expect(document.querySelector(".lm-mind-note")).toBeNull();
+    await drag(document.querySelector(".lm-cv")!, 0, 6000);
+    const was = plane();
+    act(() => name(one).focus());
+    await drag(document.querySelector(".lm-cv")!, 0, -6000);
+    await key("Enter");
+    expect(document.querySelector(".lm-mind-note")).toBeNull();
+    expect(plane()[2]).toBe(was[2]);
+  });
+
+  it("adds a thought to a branch, which stands there while the next one is written", async () => {
     await all();
     act(() => name(area).focus());
     await key("Insert");
@@ -224,7 +289,10 @@ describe("the map in the lab", () => {
     const made = d.lab.points.find((p) => p.name === "A new thought (simulated)")!;
     expect(made.area).toBe(area);
     expect(there(made.id)).toBe(true);
-    expect(twig(made.id).hasAttribute("data-open")).toBe(true);
+    expect([document.activeElement!.tagName, twig(area).contains(document.activeElement)]).toEqual(["TEXTAREA", true]);
+    // with nothing written Enter ends it, and the keyboard is on the last one
+    await key("Enter");
+    expect([document.querySelector(".lm-mind-note"), document.activeElement]).toEqual([null, name(made.id)]);
   });
 
   it("a branch that was dragged takes with it what hangs on it, is kept beside the design, and Ctrl+Z and Ctrl+Shift+Z take it back and put it there", async () => {
@@ -392,6 +460,120 @@ describe("what is tied to nothing", () => {
     expect(seen.size).toBe(n);
     expect([...seen]).toEqual(expect.arrayContaining(["p_l1", "p_l2"]));
   });
+  it("one card has the reason and \"It still holds\", pressed on the map or in the list", { timeout: 20_000 }, async () => {
+    const link = design.links.find((l) => l.point !== l.on && !design.clashes.some((c) => c.a === l.point || c.b === l.point))!;
+    await opened();
+    await press("Everything");
+    await act(async () => void (await hand([{ do: "point_change", id: link.on, text: "Quite other words." }])));
+    await settled();
+    const card = () => twig(link.point).querySelector(".lm-mind-note")!;
+    await click(name(link.point));
+    const says = card().textContent;
+    expect(says).toContain("Look at this again");
+    expect(says).toContain("which says something else now");
+    expect(within(card() as HTMLElement).getByRole("button", { name: "It still holds" })).toBeTruthy();
+    // the page the list view opens has the same, and changes it
+    await press("List");
+    const page = () => document.querySelector<HTMLElement>(".lm-lab-page")!;
+    await click(document.querySelector(`.lm-lab-canvas [data-rove="${link.point}"]`)!);
+    if (page().dataset.kind !== "point") await click(page().querySelector(`[data-rove="${link.point}"]`)!);
+    await waitFor(() => expect(page().textContent).toContain("Look at this again"));
+    for (const act of ["It still holds", "Change its words", /^Take out/]) expect(within(page()).getByRole("button", { name: act })).toBeTruthy();
+    for (let i = 0; i < 3 && page(); i++) await key("Escape");
+    await press("Canvas");
+    await settled();
+    await click(document.querySelectorAll(".lm-lab-foot__drafts")[[...document.querySelectorAll(".lm-lab-foot__drafts")].findIndex((b) => /to look at again/.test(b.textContent!))]!);
+    await press("All of them");
+    await click(document.querySelector(`.lm-names [data-rove="${link.point}"]`)!);
+    expect(document.querySelector(".lm-names")).toBeNull();
+    expect(card().textContent).toContain("Look at this again");
+    await click(within(card() as HTMLElement).getByRole("button", { name: "It still holds" }));
+    expect(vi.mocked(api.handInLab).mock.calls.at(-1)![1].changes).toEqual([{ do: "hold", id: link.point }]);
+  });
+
+  it("five thoughts are written, one tied, one changed and one moved in 21 acts of the keyboard", { timeout: 40_000 }, async () => {
+    await opened();
+    act(() => name(HEART).focus());
+    let acts = 0;
+    const k = async (of: string, code = "") => (acts++, await key(of, { code }));
+    const types = async (words: string) => {
+      acts++;
+      await act(async () => void fireEvent.change(document.activeElement!, { target: { value: words } }));
+    };
+    const made = () => d.lab.points.filter((p) => /^Thought/.test(p.name));
+    await k("w", "KeyW");
+    for (const n of [1, 2, 3, 4, 5]) {
+      await types(`Thought ${n}`);
+      await k("Enter");
+    }
+    await k("Enter");
+    expect(made().map((p) => p.name)).toEqual([1, 2, 3, 4, 5].map((n) => `Thought ${n}`));
+    const last = made().at(-1)!.id;
+    // one who has written it all is taken there, and can go back
+    await waitFor(() => expect(document.activeElement).toBe(name(last)));
+    expect(document.querySelector("[data-back]")!.getAttribute("aria-disabled")).toBeNull();
+    expect(screen.getByRole("button", { name: /Not sorted yet, 5/, hidden: false })).toBeTruthy();
+    await k("F2");
+    await types("Thought 5, changed");
+    await k("Enter");
+    await k("r", "KeyR");
+    await types(design.points[0]!.name);
+    await k("Enter");
+    await waitFor(() => expect(d.lab.links).toContainEqual(expect.objectContaining({ point: last, on: one })));
+    await settled();
+    await k("m", "KeyM");
+    await types(design.areas[1]!.name.slice(0, 5));
+    await k("Enter");
+    await waitFor(() => expect(d.lab.points.find((p) => p.id === last)).toMatchObject({ name: "Thought 5, changed", area: design.areas[1]!.id }));
+    expect(acts).toBe(21);
+  });
+
+  it.each([["F2", ""], ["Insert", ""], ["r", "KeyR"], ["m", "KeyM"]])("what %s opens leaves behind where one stood", async (of, code) => {
+    await opened();
+    act(() => name(one).focus());
+    await key(of, { code });
+    await settled();
+    expect(twig(one).hasAttribute("data-open")).toBe(true);
+    expect(document.querySelector("[data-back]")!.getAttribute("aria-disabled")).toBeNull();
+  });
+
+  it("the only one that fits is read with one more Enter, and the way back leads out of the search", async () => {
+    await opened();
+    act(() => name(HEART).focus());
+    await key("f", { ctrlKey: true });
+    const field = () => document.querySelector<HTMLInputElement>(".lm-mind-find input");
+    const finds = () => act(async () => void fireEvent.change(field()!, { target: { value: design.points[0]!.name } }));
+    await finds();
+    await key("Enter");
+    await key("Enter");
+    await settled();
+    expect([field(), twig(one).hasAttribute("data-open")]).toEqual([null, true]);
+    await key("ArrowLeft", { altKey: true });
+    await settled();
+    expect(twig(one).hasAttribute("data-open")).toBe(false);
+    await key("f", { ctrlKey: true });
+    await finds();
+    await key("Enter");
+    await key("ArrowLeft", { altKey: true });
+    await settled();
+    expect([field(), twig(one).hasAttribute("data-open")]).toEqual([null, false]);
+  });
+
+  it("the ideas are counted with what waits and gone through, and a name that carries nothing says so when it is pointed at", async () => {
+    const idea = { id: "i_boat", name: "A second boat", text: "For storms.", state: "open" as const, changes: [], touches: [one] };
+    d = new FakeLab({ ...design, ideas: [idea] });
+    await opened();
+    await press("1 idea");
+    await settled();
+    expect(twig(idea.id).textContent).toContain("An idea, not part of the design");
+    await click(within(twig(idea.id)).getByRole("button", { name: "No, thank you" }));
+    expect(d.asked).toContain("idea");
+    await press("Everything");
+    const bare = design.points.find((p) => !design.links.some((l) => l.on === p.id && l.point !== p.id))!.id;
+    const has = design.links.find((l) => l.on !== l.point)!.on;
+    expect([twig(bare), twig(has)].map((e) => !!e.querySelector(".lm-mind-none"))).toEqual([true, false]);
+  });
+
   it("is not said where everything is tied", async () => {
     const ids = design.points.map((p) => p.id);
     d = new FakeLab({ ...design, links: ids.slice(1).map((point) => ({ point, on: ids[0]!, why: "" })) });
@@ -511,6 +693,47 @@ describe("her side of the map", () => {
     await click(within(row()).getByRole("button", { name: "Her next question" }));
     expect(twig(next!).hasAttribute("data-open")).toBe(true);
     expect(row().textContent).not.toContain("New: Point of one.");
+  });
+
+  it("old and new words stand beside each other while an answer is meant, and stay when the mouse goes to them; her question stands once", async () => {
+    const ask = askFor("one", area);
+    ask.options[0]!.changes = [{ do: "point_change", id: one, text: "Quite other words about it." }];
+    d = new FakeLab({ ...design, asks: [ask] });
+    await opened();
+    const mine = () => screen.queryAllByText("(Simulated) one?", { ignore: "[role=status]" });
+    await press("A question for you");
+    await settled();
+    expect(mine()).toHaveLength(1);
+    expect(name(askTwig(ask)).textContent).toContain("Her question belongs here");
+    // pressed there, the keyboard goes to where it is asked
+    await click(name(askTwig(ask)));
+    expect([document.querySelector(".lm-mind-note"), document.activeElement]).toEqual([null, document.querySelector(".lm-lab-panel .lm-dc-q__ask")]);
+    const answer = document.querySelector(".lm-lab-opt")!;
+    fireEvent.pointerEnter(answer);
+    await quiet(300);
+    const turns = () => document.querySelector(".lm-mind-turns")?.textContent;
+    expect(turns()).toContain(design.points[0]!.text.split(/[.!?]/)[0]);
+    expect(turns()).toContain("Quite other words about it.");
+    expect(twig(one).dataset.sign).toBe("changes");
+    fireEvent.pointerLeave(answer);
+    fireEvent.pointerEnter(row());
+    await quiet(2700);
+    expect(turns()).toContain("Quite other words about it.");
+    fireEvent.pointerLeave(row());
+    await quiet(2700);
+    expect(turns()).toBeUndefined();
+  });
+
+  it("what she offers in several areas is gone through as the places of an answer are", { timeout: 20_000 }, async () => {
+    const ends = [design.areas[0]!.id, design.areas.at(-1)!.id];
+    const parts = ends.map((a, i) => ({ id: `t${i}`, name: `Part ${i}`, says: "Why.", touches: [a], changes: Array.from({ length: 9 }, (_, k) => ({ do: "point_add" as const, id: `n_${i}_${k}`, area: a, name: `New ${i} ${k}`, text: "So." })) }));
+    await opened();
+    await act(async () => d.move((l) => void (l.offer = { id: "o", why: "own", parts, reply: "" } as unknown as Lab["offer"])));
+    await quiet(1800);
+    expect(row().textContent).toMatch(/Place 1 of \d/);
+    await click(within(row()).getByRole("button", { name: "Next place" }));
+    expect(row().textContent).toMatch(/Place 2 of \d/);
+    expect(plane()[2]).toBeGreaterThanOrEqual(0.73);
   });
 
   it("what an answer brought in several places is gone through one after the other, never from further away than its names can be read", { timeout: 30_000 }, async () => {

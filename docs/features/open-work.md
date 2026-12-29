@@ -90,11 +90,19 @@ years, with three months of rest before it, and that did not miss the last time,
 asleep. Where something was done on three days or more since she read it, its row offers *Read it again*. For a month long
 ago the talk has `since` and `until` on `all_projects`. A folder without versions knows only the last change of each file.
 
+**What the names show** (`many/series.py`, `many/inventory.py`, table `many_inventory`, [ADR
+0191](../adr/0191-names-in-a-folder-say-what-is-not-there-and-never-what-is-missing.md)): on the project's own place, in two lines
+at most and only when there is something to say. "Invoices: no file for June and November", "Chapter: 4 and 7 not changed since
+May", "Chapter: the last is 11", or a day of the next 30 its own README names. It is code: it reads names and days, opens nothing
+new, and in doubt says nothing. The talk gets all of it. On the twelve folders of `tests/series_kit.py`, made to fool it, it says
+the 22 things a person would and nothing else (at first 21 of them, and 2 wrong ones); on twelve more it had not been tuned on
+12 of 15 with 2 wrong, and 15 of 16 with 1 wrong after the mends.
+
 **Taken back:** until the end of the day one press takes all of it back, but for what was used since. One project alone is
 erased like any other. Nothing in a folder is touched by any of it.
 
 In [the talk](partner.md) she answers over all of them with `all_projects`; a project's name in bold in her words opens it.
-Tests: `tests/test_many.py`, `tests/test_many_round.py`, `tests/test_many_days.py`, `lumen/many/many.test.tsx`.
+Tests: `tests/test_many.py`, `tests/test_many_round.py`, `tests/test_many_days.py`, `tests/test_many_inventory.py`, `lumen/many/many.test.tsx`.
 
 ## The onboarding
 
