@@ -93,3 +93,14 @@ def test_what_comes_again_is_near_on_its_day_and_many_are_counted(daemon: Daemon
     got = near(own, kinds.records(daemon, space), DAY)
     assert got is not None and got["more"] == 2
     assert got["rows"][0] == {"of": "visit:walk", "title": "Walk the dog", "day": DAY, "who": "Ruth"}
+    own["kinds"][-1]["fields"].append(
+        {"key": "steps_in", "label": "steps in", "type": "link", "kind": "glaze"}
+    )
+    kinds.put_set(daemon, space, own, by="athena", words="")
+    put(daemon, space, "glaze:tom", {"name": "Tom"})
+    put(
+        daemon, space, "visit:walk", {"name": "Walk the dog", "often": "mon", "of": "ruth", "steps_in": "tom"}
+    )
+    assert (
+        "who" not in near(own, kinds.records(daemon, space), DAY)["rows"][0]
+    )  # whose it is, only the page knows

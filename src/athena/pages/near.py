@@ -101,12 +101,16 @@ def _open(own: OwnSet, by: dict[str, PageRecord], day: str) -> Iterator[tuple[st
 
 
 def _who(kinds: dict[str, OwnKind], by: dict[str, PageRecord], r: PageRecord) -> str:
-    """The name of what its first filled link leads to, where the person gave it."""
-    for f in kinds[r["kind"]]["fields"]:
-        to = by.get(f"{f.get('kind')}:{r['fields'].get(f['key'])}") if f["type"] == "link" else None
-        if to and f["key"] not in r.get("guessed", []):
-            return str(to["fields"].get(kinds[to["kind"]]["title"]) or "")
-    return ""
+    """The name of what its first filled link leads to, where the person gave it. Two of the same kind (whose
+    turn, and who steps in): only the page knows which of them it is today, so none is said."""
+    to = [
+        (f["key"], found)
+        for f in kinds[r["kind"]]["fields"]
+        if f["type"] == "link" and (found := by.get(f"{f.get('kind')}:{r['fields'].get(f['key'])}"))
+    ]
+    if not to or to[0][0] in r.get("guessed", []) or any(x["kind"] == to[0][1]["kind"] for _, x in to[1:]):
+        return ""
+    return str(to[0][1]["fields"].get(kinds[to[0][1]["kind"]]["title"]) or "")
 
 
 def _day(own: OwnSet, kind: str, key: str) -> bool:
