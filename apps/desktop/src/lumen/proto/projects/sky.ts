@@ -8,6 +8,7 @@ import { frameOf } from "../../home/poses";
 import { inLetters } from "../../theme/letters";
 import { FIELD, FIGURE_NAMES, type FigureName, figureOf, isFigure, meant, type Point, starsIn } from "./figures";
 import type { Group, Item } from "./model";
+import { crosses, grown, type Piece, type Spot, under } from "./shape";
 
 export interface Box {
   x: number;
@@ -228,9 +229,24 @@ const starsOf = (items: readonly Item[], figure: FigureName | null, box: Box, ti
   return inTime(items).map((i, k) => ({ id: i.id, x: at[k]![0], y: at[k]![1], words: null }));
 };
 
+/** What a figure is made of on the page: the outline of the thing, and the lines between its joints. */
+export function shapeOf({ figure, box, tilt }: Pick<Part, "figure" | "box" | "tilt">): { rings: Spot[][]; lines: Piece[] } {
+  // loose stars take the whole of their field
+  if (!figure) return { rings: [[[box.x, box.y], [box.x + box.w, box.y], [box.x + box.w, box.y + box.h], [box.x, box.y + box.h], [box.x, box.y]]], lines: [] };
+  const { rings, edges, joints } = figureOf(figure);
+  const on = placeIn(box, tilt);
+  return { rings: rings.map((r) => r.map(on)), lines: edges.map(([a, b]) => [on(joints[a]!), on(joints[b]!)] as const) };
+}
+/** Where the name of a constellation stands. */
+export const titleBox = ({ name, title }: Pick<Part, "name" | "title">): Box => {
+  const half = Math.max(name.length, 6) * inLetters(LETTER_PX * 0.68);
+  const row = inLetters(ROW_PX);
+  return { x: title.x - half, y: title.y - row * 0.7, w: half * 2, h: row * 1.4 };
+};
+
 /** The whole sky. `says` are the projects whose names have a place on it, the one that chooses its place first with the
- *  smallest number; null for a name that is not said. */
-export function skyOf(groups: readonly Group[], places: readonly Place[], w: number, h: number, mirror: boolean, says: (item: Item) => number | null): Part[] {
+ *  smallest number; null for a name that is not said. While they are `asked` for, a name may lie on a figure. */
+export function skyOf(groups: readonly Group[], places: readonly Place[], w: number, h: number, mirror: boolean, says: (item: Item) => number | null, asked = false): Part[] {
   const cells = cellsFor(places.length, w, h, mirror);
   const title = inLetters(TITLE_PX);
   const parts = groups.flatMap((group): Part[] => {
@@ -257,7 +273,7 @@ export function skyOf(groups: readonly Group[], places: readonly Place[], w: num
       }),
     ),
   );
-  sayWords(parts, named, w, h);
+  sayWords(parts, named, w, h, asked);
   return parts;
 }
 
@@ -277,59 +293,68 @@ export const nameWide = (item: Pick<Item, "name" | "mark">): number => Math.min(
 
 const over = (a: Box, b: Box) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
 
-/** A name on the lines of its own figure costs so much for each px, and on those of another one, where it would seem to
- *  belong; and so much where it comes close to a star that is not its own. */
-const LIES = 0.1;
-const STRAYS = 0.25;
-const CLOSE = 150;
-/** So many px of a name may lie on something else, squared. */
-const TOUCH = 40;
+/** So far a name stays from another figure and from the name of another kind: further than from its own star, or it would
+ *  seem to belong there. And so far from the lines of its own. */
+const APART_PX = 23;
+const CLEAR_PX = 4;
+/** Close to another star, one asks whose a name is. */
+const CLOSE = 30;
+/** What a figure in the way costs a name that is asked for. */
+const LIES = 200;
 
-/** The names that stand on the sky, each beside its star where it lies on nothing else: no other star, no other name, no
- *  constellation's name, not her. Where there is no such place the star is silent until it is asked: its light says that
- *  it waits, and a name on top of another says nothing. */
-function sayWords(parts: readonly Part[], named: ReadonlyMap<string, { item: Item; first: number }>, w: number, h: number): void {
-  const [row, off] = [inLetters(ROW_PX), inLetters(OFF_PX)];
-  const taken: Box[] = parts.map((p) => {
-    const half = Math.max(p.name.length, 6) * inLetters(LETTER_PX * 0.85);
-    return { x: p.title.x - half, y: p.title.y - row * 0.7, w: half * 2, h: row * 1.4 };
-  });
-  taken.push(herBox(w, h));
+/** The names that stand on the sky, each beside its star where it lies on nothing: no star, no other name, no figure and
+ *  no line of its own one, no constellation's name, not her. Where no side of the star is free, the star is silent
+ *  until it is pointed at: its light says that it waits. */
+function sayWords(parts: readonly Part[], named: ReadonlyMap<string, { item: Item; first: number }>, w: number, h: number, asked: boolean): void {
+  const [row, off, apart] = [inLetters(ROW_PX), inLetters(OFF_PX), inLetters(APART_PX)];
+  const things = parts.map((part) => ({ part, ...shapeOf(part), title: titleBox(part) }));
+  const taken: Box[] = [herBox(w, h)];
   const stars = parts.flatMap((p) => p.stars);
-  const wall = { x: 14, y: topOf(h) - 6, w: w - 28, h: lineOf(h) - topOf(h) };
-  for (const star of stars.filter((s) => named.has(s.id)).sort((a, b) => named.get(a.id)!.first - named.get(b.id)!.first || a.y - b.y)) {
-    const wide = nameWide(named.get(star.id)!.item);
-    let best: { cost: number; clean: boolean; words: Words } | null = null;
-    for (const [n, [side, dy]] of SIDES.entries()) {
-      const x = side === "right" ? star.x + off : side === "left" ? star.x - off - wide : star.x - wide / 2;
+  const wall = { x: 14, y: topOf(h), w: w - 28, h: lineOf(h) - topOf(h) - 4 };
+  const wants = parts.flatMap((part) => part.stars.flatMap((star) => (named.has(star.id) ? [{ part, star, ...named.get(star.id)! }] : [])));
+  for (const { part, star, item } of wants.sort((a, b) => a.first - b.first || a.star.y - b.star.y)) {
+    const wide = nameWide(item);
+    let best: { cost: number; words: Words } | null = null;
+    for (const [n, [side, dy, back]] of SIDES.entries()) {
+      const x = side === "right" ? star.x + off : side === "left" ? star.x - off - wide : star.x - wide * back;
       const words: Words = { side, x, y: star.y - row / 2 + dy * row, w: wide, h: row };
-      const out = words.w * words.h - over(words, wall);
-      const on = taken.reduce((all, b) => all + over(words, b), 0);
-      const hides = stars.filter((s) => s !== star && s.x > words.x - 7 && s.x < words.x + wide + 7 && Math.abs(s.y - words.y - row / 2) < row * 0.7).length;
-      const close = stars.filter((s) => s !== star && s.x > words.x - 24 && s.x < words.x + wide + 24 && Math.abs(s.y - words.y - row / 2) < row * 1.3).length - hides;
-      const lies = parts.reduce((all, p) => all + over(words, p.box) * (p.stars.includes(star) ? LIES : STRAYS), 0);
-      const cost = n * 6 + out * 40 + on * 12 + lies + hides * 400 + close * CLOSE;
-      if (!best || cost < best.cost) best = { cost, clean: !hides && on + out < TOUCH, words };
+      if (words.x < wall.x || words.x + wide > wall.x + wall.w || words.y < wall.y || words.y + row > wall.y + wall.h) continue;
+      const near = (px: number, high: number) => stars.filter((s) => s !== star && s.x > words.x - px && s.x < words.x + wide + px && Math.abs(s.y - words.y - row / 2) < row * high).length;
+      if (near(12, 0.85) || taken.some((b) => over(words, b) > 0)) continue;
+      if (things.some((x) => over(grown(words, apart * 0.6), x.title) > 0)) continue;
+      const lies = things.some((x) => (x.part === part ? (!!part.figure && under(x.rings, words)) || x.lines.some((l) => crosses(l, grown(words, CLEAR_PX))) : under(x.rings, grown(words, apart)) || x.lines.some((l) => crosses(l, grown(words, apart)))));
+      if (lies && !asked) continue;
+      const cost = n + near(30, 1.4) * CLOSE + (lies ? LIES : 0);
+      if (!best || cost < best.cost) best = { cost, words };
     }
-    if (!best!.clean) continue;
-    star.words = best!.words;
-    taken.push(best!.words);
+    if (!best) continue;
+    star.words = best.words;
+    taken.push(best.words);
   }
 }
-/** Where words may stand beside a star, the best first: how far down of their own height. */
-const SIDES: readonly (readonly [Words["side"], number])[] = [
-  ["right", 0],
-  ["left", 0],
-  ["right", -0.6],
-  ["right", 0.6],
-  ["left", -0.6],
-  ["left", 0.6],
-  ["under", -1.05],
-  ["under", 1.05],
-  ["right", -1.2],
-  ["right", 1.2],
-  ["left", -1.2],
-  ["left", 1.2],
+/** Where words may stand beside a star, the best first: how far down of their own height, and over or under it so much of
+ *  them before it. */
+const SIDES: readonly (readonly [Words["side"], number, number])[] = [
+  ["right", 0, 0],
+  ["left", 0, 0],
+  ["right", -0.3, 0],
+  ["right", 0.3, 0],
+  ["left", -0.3, 0],
+  ["left", 0.3, 0],
+  ["right", -0.6, 0],
+  ["right", 0.6, 0],
+  ["left", -0.6, 0],
+  ["left", 0.6, 0],
+  ["under", -1.35, 0.5],
+  ["under", 1.35, 0.5],
+  ["right", -1.2, 0],
+  ["right", 1.2, 0],
+  ["left", -1.2, 0],
+  ["left", 1.2, 0],
+  ["under", -1.35, 0.1],
+  ["under", -1.35, 0.9],
+  ["under", 1.35, 0.1],
+  ["under", 1.35, 0.9],
 ];
 
 // ---------- one constellation from near ----------

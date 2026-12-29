@@ -33,8 +33,8 @@ const REACH_PX = 24;
 const EDGE_PX = 50;
 /** While something is looked for, so many names stand on the sky at most. */
 const NAMES_MOST = 24;
-/** So many of those that wait say their name by themselves, the first ones of Home; the light of the others says that
- *  they wait, and their constellation names them when it is pointed at. */
+/** So many of those that wait say their name by themselves, the first ones of Home whose name lies on nothing; the light of
+ *  the others says that they wait, and they are named when they or their constellation are pointed at. */
 const SAID_MOST = 6;
 /** How much larger each depth of the ground is seen from near, and how far it goes with the hand, in px. */
 const NEARER = [1.04, 1.1, 1.2, 1.4];
@@ -105,10 +105,14 @@ function Sky({ board, near, onNear }: { board: Board; near: string | null; onNea
   }, [waits, groups]);
   const parts = useMemo(() => {
     let named = 0;
-    return skyOf(groups, places, w, h, mirror, (i) => (lit ? (lit.has(i.id) && named++ < NAMES_MOST ? 0 : null) : (order.get(i.id) ?? null)));
+    return skyOf(groups, places, w, h, mirror, (i) => (lit ? (lit.has(i.id) && named++ < NAMES_MOST ? 0 : null) : (order.get(i.id) ?? null)), !!lit);
     // `letters`: the words' sizes hold them
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [groups, places, w, h, mirror, lit, order, letters]);
+  const later = useMemo(() => {
+    const all = parts.flatMap((p) => p.stars.flatMap((s) => (s.words ? [s.id] : [])));
+    return new Set(all.sort((a, b) => (order.get(a) ?? 0) - (order.get(b) ?? 0)).slice(SAID_MOST));
+  }, [parts, order]);
   const open = groups.find((g) => g.name === near);
   const far = open && parts.find((p) => p.name === open.name);
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -163,7 +167,7 @@ function Sky({ board, near, onNear }: { board: Board; near: string | null; onNea
         if (!part) return null;
         const is = part === far && close ? close : part;
         const gone = !!close && part !== far;
-        return <Constellation key={group.name} group={group} part={is} board={board} at={at} gone={gone} back={!close && (over !== null ? over !== group.name : dark(group))} hushed={(id) => !lit && over !== group.name && (order.get(id) ?? 0) >= SAID_MOST} from={gone ? middle : undefined} onNear={() => onNear(near === group.name ? null : group.name)} />;
+        return <Constellation key={group.name} group={group} part={is} board={board} at={at} gone={gone} back={!close && (over !== null ? over !== group.name : dark(group))} hushed={(id) => !lit && over !== group.name && later.has(id)} from={gone ? middle : undefined} onNear={() => onNear(near === group.name ? null : group.name)} />;
       })}
       {close ? <Leaders part={close} group={open!} at={at} /> : null}
       {close ? <Ways board={board} places={places} near={near!} onNear={onNear} /> : null}

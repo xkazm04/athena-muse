@@ -5,7 +5,8 @@ import { aProject } from "../../../testing/made";
 import { at, NOW } from "../../home/testing/homes";
 import type { Group } from "./model";
 import { itemOf } from "./model";
-import { type Box, byAge, cellsFor, groundOf, lightOf, lineOf, nearOf, type Place, placesFor, skyOf, spread, topOf } from "./sky";
+import { type Box, byAge, cellsFor, groundOf, lightOf, lineOf, nearOf, type Place, placesFor, shapeOf, skyOf, spread, titleBox, topOf } from "./sky";
+import { crosses, under } from "./shape";
 
 const WINDOWS = [[1280, 720], [1440, 900], [1920, 1080]] as const;
 const over = (a: Box, b: Box, by = 1) => a.x < b.x + b.w - by && b.x < a.x + a.w - by && a.y < b.y + b.h - by && b.y < a.y + a.h - by;
@@ -69,6 +70,29 @@ describe("the whole sky", () => {
         expect(stars.some((t) => t !== s && over({ x: t.x, y: t.y, w: 0, h: 0 }, s.words!, -1))).toBe(false);
       }
     }
+  });
+
+  it.each(WINDOWS)("says a name only where it lies on no figure, on no line and on no kind's name at %i by %i", (w, h) => {
+    for (const mirror of [false, true]) {
+      const parts = all(w, h, mirror);
+      for (const own of parts)
+        for (const { words } of own.stars) {
+          if (!words) continue;
+          for (const p of parts) {
+            const { rings, lines } = shapeOf(p);
+            expect(lines.some((l) => crosses(l, words)), `${own.name} on the lines of ${p.name}`).toBe(false);
+            expect(over(words, titleBox(p)), `${own.name} on the name of ${p.name}`).toBe(false);
+            if (p !== own) expect(under(rings, words), `${own.name} on ${p.name}`).toBe(false);
+          }
+        }
+    }
+  });
+
+  it("has a star with no free side say nothing, until it is looked for", () => {
+    const said = (asked: boolean) => skyOf(LIFE, places(KINDS), 1280, 720, false, (i) => (i.life === "waits" ? 0 : null), asked).flatMap((p) => p.stars).filter((s) => s.words).length;
+    const waits = LIFE.flatMap((g) => g.items).filter((i) => i.life === "waits").length;
+    expect(said(false)).toBeLessThan(waits);
+    expect(said(true)).toBeGreaterThan(said(false));
   });
 
   it("leaves a star where it is when another project is begun", () => {
