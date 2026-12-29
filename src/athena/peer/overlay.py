@@ -8,7 +8,8 @@ asks the overlay client. Three answers, the ``overlay.state`` of ``GET /devices`
 ``logged_out``
     The client is installed but its backend is not ``Running`` (``NeedsLogin``, ``Stopped``, ...).
 ``up``
-    Running, with an IPv4 overlay address from ``tailscale ip -4``.
+    Running, with an IPv4 overlay address: the one ``tailscale status --json`` gives this device, or, where
+    that names none, the answer of ``tailscale ip -4``.
 
 Both commands are fixed argv lists - no shell, no string from anywhere else - with a short timeout
 and no window on Windows. :class:`TailscaleProbe` is the default; a test hands the host any
@@ -63,7 +64,7 @@ OverlayProbe = Callable[[], Overlay]
 
 
 class TailscaleProbe:
-    """``tailscale status --json`` for the state, then ``tailscale ip -4`` for the address."""
+    """``tailscale status --json`` for the state and the address, and ``ip -4`` where that has none."""
 
     def __init__(self, executable: str | None = None) -> None:
         self.executable = executable
@@ -72,16 +73,13 @@ class TailscaleProbe:
         binary = self.executable or _find_tailscale()
         if binary is None:
             return Overlay("absent")
-        status = _run([binary, "status", "--json"])
-        if status is None:
+        text = _run([binary, "status", "--json"])
+        if text is None:
             return Overlay("absent")
-        try:
-            backend = json.loads(status).get("BackendState")
-        except (json.JSONDecodeError, AttributeError):
-            backend = None
-        if backend != "Running":
+        status = parse_status(text)
+        if not status.logged_in:
             return Overlay("logged_out")
-        address = _first_v4(_run([binary, "ip", "-4"]) or "")
+        address = status.ip or _first_v4(_run([binary, "ip", "-4"]) or "")
         return Overlay("up", address) if address else Overlay("logged_out")
 
 

@@ -1,7 +1,9 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { Profiler } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import * as api from "../../../lib/api";
 import type { DevicesView, PeerView } from "../../../lib/fleet";
+import type { Vitals } from "../../../lib/vitals";
 import { DEVICES_NOW, EMPTY_VIEW, PENDING, VIEW } from "../../settings/devices/fixtures";
 import { resetDevicesForTests, useDevices } from "../../settings/devices/store";
 import { back, resetShell } from "../../shell/state";
@@ -86,4 +88,34 @@ it("does it by hand from there, and gives the keyboard back to the device that w
   expect(useAdding.getState()).toMatchObject({ kind: "phone", byHand: true });
   act(() => void back());
   await waitFor(() => expect(focused()).toBe("add.phone"));
+});
+
+it("asks who else is near only where one of them can be picked, a step before the form", async () => {
+  vi.mocked(api.devices).mockResolvedValue(VIEW);
+  vi.mocked(api.overlayPeers).mockResolvedValue({ ok: true, state: "up", self_ip: null, peers: [{ name: "attic", ip: "100.64.0.7", os: "windows", online: true }], showing: 1, total: 1, footer: "" });
+  useAdding.setState({ left: { kind: "pc", failure: { by: "refused", words: "She did not answer." } } });
+  open(VIEW);
+  await act(async () => new Promise((r) => setTimeout(r, 0))); // an ask goes out a moment after the hold
+  expect(api.overlayPeers).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Do it by hand" }));
+  await waitFor(() => expect(api.overlayPeers).toHaveBeenCalledTimes(1));
+  fireEvent.click(screen.getByRole("button", { name: "The other one" }));
+  expect(screen.getByRole("button", { name: "attic" })).toBeTruthy();
+});
+
+it("is drawn again when it would say something else, not for every reading of the processor or hello", () => {
+  let hello = 0;
+  const reading = (of: Partial<Vitals>): DevicesView => ({ ...VIEW, peers: VIEW.peers.map((p) => ({ ...p, link: { state: "online", since: null, evidence: { hello_at: (hello += 1) } } })), self: { ...VIEW.self, vitals: { at: "2026-10-24T12:00:00Z", cpu_pct: 10, cores: 8, ram_total_mb: 16_000, ram_free_mb: 8000, ram_pct: 50, gpus: null, power: "mains", battery_pct: null, disk_free_mb: 9000, room: "ok", slots: 3, held: null, runs: null, sleep: null, ...of } } });
+  const drawn = vi.fn();
+  useDevices.setState({ view: reading({}), load: async () => undefined });
+  render(
+    <Profiler id="page" onRender={drawn}>
+      <DevicesPlace />
+    </Profiler>,
+  );
+  drawn.mockClear();
+  act(() => useDevices.setState({ view: reading({ at: "2026-10-24T12:00:05Z", cpu_pct: 34, ram_pct: 51 }) }));
+  expect(drawn).not.toHaveBeenCalled();
+  act(() => useDevices.setState({ view: reading({ room: "full", slots: 0 }) }));
+  expect(drawn).toHaveBeenCalled();
 });

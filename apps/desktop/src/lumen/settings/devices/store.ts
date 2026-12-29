@@ -27,6 +27,7 @@ import {
   type PairingWindow,
   type PendingView,
 } from "../../../lib/fleet";
+import { kept } from "../../../lib/kept";
 import { createMirror } from "../../../lib/mirror";
 import { refusal } from "../../locale/said";
 import { t } from "../../locale/t";
@@ -173,16 +174,29 @@ export function sentenceOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+/** A list read again, with everything in it that says the same as before still the same object, and the view itself
+ *  when all of it does: the bus ends quietly every quarter of a minute and the list is read again, mostly for nothing. */
+export function keptView(before: DevicesView | null, now: DevicesView): DevicesView {
+  if (!before) return now;
+  const next = {
+    ...now,
+    peers: kept(before.peers, now.peers, (p) => p.peer_id),
+    pending: kept(before.pending, now.pending, (p) => p.pairing_id),
+    joining: kept(before.joining, now.joining, (j) => j.join_id),
+  };
+  return kept([before], [next], () => "view")[0]!;
+}
+
 /** The one reader of `GET /devices`; `load`, every act and the bus all go through it. */
 const reader = createMirror<DevicesView>({
   read: () => deps.client.devices(),
-  apply: (view) =>
-    useDevices.setState((s) => ({
-      view,
-      loaded: true,
-      problem: null,
-      seenAt: stampSeen(s.seenAt, view.pending, deps.now()),
-    })),
+  apply: (read) =>
+    useDevices.setState((s) => {
+      const view = keptView(s.view, read);
+      // it says what it said: nothing is drawn again
+      if (view === s.view && s.loaded && s.problem === null) return s;
+      return { view, loaded: true, problem: null, seenAt: stampSeen(s.seenAt, view.pending, deps.now()) };
+    }),
   onFail: (error) => useDevices.setState({ problem: sentenceOf(error) }),
   now: () => deps.now(),
   rereadMinMs: REREAD_MIN_MS,
@@ -305,18 +319,29 @@ export const useDevices = create<DevicesState>((set, get) => {
   };
 });
 
+/** Those who show the join form, or may in a moment. */
+let nearby = 0;
+
 /**
  * Read the list now and follow the bus until the returned stop is called. Counted: the bus is
- * followed once for any number of holders and let go with the last.
+ * followed once for any number of holders and let go with the last. `near`: the private network's other devices
+ * too, for the join form; who only tells how the devices stand leaves that program alone.
  */
-export function startDevices(): () => void {
+export function startDevices(near = true): () => void {
   // Once per opening, not per nudge: it asks the overlay, and the list of addresses rarely moves.
-  if (reader.holders() === 0) void useDevices.getState().findPeers();
-  return reader.hold();
+  if (near && nearby++ === 0) void useDevices.getState().findPeers();
+  const stop = reader.hold();
+  let held = near;
+  return () => {
+    if (held) nearby -= 1;
+    held = false;
+    stop();
+  };
 }
 
 export function resetDevicesForTests(): void {
   reader.reset();
+  nearby = 0;
   deps = LIVE;
   useDevices.setState({ ...EMPTY_DEVICES });
 }

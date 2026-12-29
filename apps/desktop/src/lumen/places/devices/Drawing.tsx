@@ -4,7 +4,7 @@
 // door of a device that asks; nothing flies in one she is not on; and light rises in one that is being set up. Every
 // colour is the sheet's (devices.css).
 
-import { memo, useId, useMemo } from "react";
+import { memo, useId, useMemo, useRef } from "react";
 import { type Device, type Form, SIZE } from "./model";
 
 /** `stopped`: it was being set up, and that came to nothing. */
@@ -48,6 +48,9 @@ const CURRENTS: readonly (readonly [number, number, number, number, number, numb
   [-0.02, 0.8, 0.4, 0.82, 0.6, 0.52, 1.06, 0.4],
 ];
 
+/** So many fly in one that came forward. */
+const FULL: Readonly<Record<Form, number>> = { desk: 230, laptop: 180, tablet: 150, phone: 96 };
+
 /** A number from 0 to 1, the same for the same two. */
 const some = (i: number, k: number) => {
   const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453;
@@ -79,11 +82,54 @@ export function flight({ x, y, w, h }: Box, n: number, seed: number): Bird[] {
   });
 }
 
-const Flown = memo(function Flown({ birds }: { birds: readonly Bird[] }) {
+/** They come in so many turns, one after the other, and each turn is one path: a path and a fade for every bird would be
+ *  a surface of the graphics card for every bird. */
+const TURNS = 6;
+const TURN_MS = 116;
+
+/** `BIRD` as its corners, to be laid down where one flies. */
+const CORNERS = [...BIRD.matchAll(/([MCZ])|(-?(?:\d*\.\d+|\d+))/g)].map(([word, letter]) => letter ?? Number(word));
+
+/** Several birds as one outline. */
+export function outline(birds: readonly Bird[]): string {
+  let d = "";
+  for (const { x, y, a, s } of birds) {
+    const [cos, sin] = [Math.cos((a * Math.PI) / 180) * s, Math.sin((a * Math.PI) / 180) * s];
+    let px: number | null = null;
+    for (const c of CORNERS) {
+      if (typeof c === "string") d += c;
+      else if (px === null) px = c;
+      else {
+        d += `${Math.round((x + px * cos - c * sin) * 100) / 100} ${Math.round((y + px * sin + c * cos) * 100) / 100} `;
+        px = null;
+      }
+    }
+  }
+  return d;
+}
+
+/** Which birds come in together, by the name of their turn. The first `line` are there when it stands among the others,
+ *  and the rest join them when it is near. `rose`: it is being set up, and they rise with its light, those of each step
+ *  after the ones before. */
+export function turnsOf(birds: readonly Bird[], line: number, { y, h }: Pick<Box, "y" | "h">, rose: readonly number[] = []): [string, Bird[]][] {
+  const turns = new Map<string, Bird[]>();
+  birds.forEach((b, i) => {
+    const step = rose.findIndex((far) => far >= 1 || (b.y - y) / h > 1 - far);
+    if (rose.length && step < 0) return;
+    const turn = rose.length ? `rose.${rose[step]}` : `${i < line ? "line" : "near"}.${i % TURNS}`;
+    turns.set(turn, [...(turns.get(turn) ?? []), b]);
+  });
+  return [...turns];
+}
+
+/** How far it has come so far, step by step; one that fell back begins there again. */
+export const risen = (rose: readonly number[], far: number): readonly number[] => (rose.at(-1) === far ? rose : [...rose.filter((r) => r < far), far]);
+
+const Flown = memo(function Flown({ turns }: { turns: readonly [string, Bird[]][] }) {
   return (
     <g className="lm-dl-flock">
-      {birds.map((b, i) => (
-        <path key={i} d={BIRD} transform={`translate(${b.x.toFixed(1)} ${b.y.toFixed(1)}) rotate(${b.a.toFixed(1)}) scale(${b.s.toFixed(3)})`} style={{ animationDelay: `${(i % 30) * 24}ms` }} />
+      {turns.map(([turn, birds], i) => (
+        <path key={turn} d={outline(birds)} style={{ animationDelay: `${(i % TURNS) * TURN_MS}ms` }} />
       ))}
     </g>
   );
@@ -136,17 +182,22 @@ function Body({ form, m, s, e }: { form: Form; m: string; s: string; e: string }
 }
 
 /**
- * `far`: how much of it is set up, 0 to 1. `birds`: so many fly in it, fewer where it is small. `seed`: whose flight it
- * is (`seedOf`).
+ * `far`: how much of it is set up, 0 to 1. `birds`: so many fly in it on the line, fewer where it is small. `near`: it came
+ * forward, and there is room for all of them. `seed`: whose flight it is (`seedOf`).
  */
-export const Drawing = memo(function Drawing({ form, look, far = 0, birds, seed = 7 }: { form: Form; look: Look; far?: number; birds?: number; seed?: number }) {
+export const Drawing = memo(function Drawing({ form, look, far = 0, birds = 0, near = false, seed = 7 }: { form: Form; look: Look; far?: number; birds?: number; near?: boolean; seed?: number }) {
   const id = useId();
   const { w, h } = SIZE[form];
   const inner = SCREEN[form];
-  const n = birds ?? (form === "desk" ? 230 : form === "laptop" ? 180 : form === "tablet" ? 150 : 96);
+  const n = near ? FULL[form] : birds;
   const lives = look === "lit" || look === "coming";
   const flown = useMemo(() => (lives ? flight(inner, n, seed) : []), [lives, inner, n, seed]);
-  const rises = look === "coming" ? flown.filter((b) => (b.y - inner.y) / inner.h > 1 - far) : flown;
+  // once it is there its birds stay as they rose
+  const rose = useRef<readonly number[]>([]);
+  if (look === "coming") rose.current = risen(rose.current, far);
+  else if (rose.current.length) rose.current = look === "lit" ? risen(rose.current, 1) : [];
+  const steps = rose.current;
+  const turns = useMemo(() => turnsOf(flown, birds, inner, steps), [flown, birds, inner, steps]);
   const glass = { x: inner.x, y: inner.y, width: inner.w, height: inner.h, rx: inner.r };
   const [mx, my] = [inner.x + inner.w / 2, inner.y + inner.h / 2];
   const line = inner.y + inner.h * LINE;
@@ -183,8 +234,10 @@ export const Drawing = memo(function Drawing({ form, look, far = 0, birds, seed 
           <stop className="lm-dl-g1" offset="0" />
           <stop className="lm-dl-g2" offset="0.44" />
         </linearGradient>
+        {/* square, though the glass is round: what fills the glass is round itself, and a round clip over it has the
+            graphics card build its programs a second time at the first opening */}
         <clipPath id={`${id}c`}>
-          <rect {...glass} />
+          <rect {...glass} rx={0} />
         </clipPath>
       </defs>
       {open ? <Outline form={form} /> : <Body form={form} m={`url(#${id}m)`} s={`url(#${id}s)`} e={`url(#${id}e)`} />}
@@ -199,7 +252,7 @@ export const Drawing = memo(function Drawing({ form, look, far = 0, birds, seed 
           </g>
         )}
         {look === "coming" ? <path className="lm-dl-rise" d={`M${inner.x} ${inner.y}h${inner.w}`} style={{ transform: `translateY(${((1 - far) * inner.h).toFixed(1)}px)` }} /> : null}
-        <Flown birds={rises} />
+        <Flown turns={turns} />
         {look === "lit" ? (
           <g className="lm-dl-passes" style={{ transform: `translate(${inner.x}px, ${(inner.y + inner.h * 0.5).toFixed(0)}px)` }}>
             <path d={BIRD} transform={`scale(${(Math.min(inner.w, inner.h) / 150).toFixed(2)})`} />
