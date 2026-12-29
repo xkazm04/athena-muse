@@ -31,6 +31,8 @@ from typing import TYPE_CHECKING, Any
 
 from athena import admission
 from athena.codes import Said, said
+from athena.consult import run as consult_run
+from athena.consult.packet import lab_ref
 from athena.contracts import LAB_WORDS_MAX, LabDoingWhat, LabMoved, LabRound
 from athena.engine import EngineError
 from athena.errors import ApiError
@@ -124,7 +126,10 @@ def say(daemon: Daemon, space_id: str, text: Any, about: list[str], ask_id: str 
         session.tell(daemon, space_id)
         have, wishes = tools.have(daemon, space_id, now.name, now.kept), _wishes(now.kept)
         wished = [w["what"] for w in wishes]
-        messages = prompts.words(now.kept, now.rounds, words, about, ask, have=have, wished=wished)
+        told = (
+            words if ask_id is None else consult_run.fenced(daemon, "lab", lab_ref(space_id, ask_id), words)
+        )
+        messages = prompts.words(now.kept, now.rounds, told, about, ask, have=have, wished=wished)
         got = calls.read(
             daemon, space_id, call, "words", messages,
             lambda answer: reading.words(answer, design, now.basis.rev),

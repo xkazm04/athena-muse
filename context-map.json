@@ -887,6 +887,7 @@
         "apps/desktop/src/lumen/lab/testing/page.tsx",
         "apps/desktop/src/lumen/lab/testing/variants.ts",
         "apps/desktop/src/lumen/lab/text.ts",
+        "apps/desktop/src/lumen/lab/voices.test.tsx",
         "apps/desktop/src/lumen/lab/words.ts",
         "apps/desktop/src/lumen/locale/ar.lab.ts",
         "apps/desktop/src/lumen/locale/en.lab.ts",
@@ -914,6 +915,7 @@
         "consent"
       ],
       "file_paths": [
+        "apps/desktop/src/lumen/consult/Beside.tsx",
         "apps/desktop/src/lumen/consult/Consent.tsx",
         "apps/desktop/src/lumen/consult/ConsultButton.tsx",
         "apps/desktop/src/lumen/consult/Told.tsx",
@@ -921,6 +923,7 @@
         "apps/desktop/src/lumen/consult/WhoElse.tsx",
         "apps/desktop/src/lumen/consult/consult.css",
         "apps/desktop/src/lumen/consult/consult.test.tsx",
+        "apps/desktop/src/lumen/consult/place.ts",
         "apps/desktop/src/lumen/consult/store.ts",
         "apps/desktop/src/lumen/consult/words.ts",
         "apps/desktop/src/lumen/locale/ar.consult.ts",
@@ -937,6 +940,7 @@
         "src/athena/contracts/consult.py",
         "tests/consult_kit.py",
         "tests/test_consult.py",
+        "tests/test_consult_lab.py",
         "tests/test_consult_try.py"
       ],
       "entry_points": [

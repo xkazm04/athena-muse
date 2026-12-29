@@ -10,16 +10,11 @@ import { said } from "../locale/said";
 import { t } from "../locale/t";
 import { usePop } from "../shell/state";
 import { Consent } from "./Consent";
-import { asked, latest, leaveConsult, onConsultEvent, openConsult, press, useConsult } from "./store";
+import { atEdge, besides, UNPLACED } from "./place";
+import { asked, latest, onConsultEvent, press, pressAt, standsAt, useConsult, type Ground } from "./store";
 import { Reasons } from "./Voices";
 import { namesOf } from "./words";
 import "./consult.css";
-
-const GAP = 8;
-const EDGE = 12;
-/** As wide as it likes to be, and as narrow as it still reads. */
-const WIDE = 360;
-const NARROW = 300;
 
 /** Two open rings that touch: two minds on one question. */
 const Rings = () => (
@@ -30,16 +25,24 @@ const Rings = () => (
   </svg>
 );
 
-export function ConsultButton({ surface, about, onTake }: { surface: ConsultSurface; about: string; /** A maker's own answer goes into the person's own words, to change and send. */ onTake?: (text: string, from: KeyProvider) => void }) {
+interface ConsultButtonProps {
+  surface: ConsultSurface;
+  about: string;
+  /** A maker's own answer goes into the person's own words, to change and send. */
+  onTake?: (text: string, from: KeyProvider) => void;
+  /** Its panel is drawn by the place itself (Beside.tsx), which then has `onTake`. */
+  apart?: boolean;
+  /** Where the question can move in the window. */
+  ground?: Ground;
+}
+
+export function ConsultButton({ surface, about, onTake, apart, ground }: ConsultButtonProps) {
   const ref = useRef<HTMLButtonElement>(null);
   const view = useConsult((s) => s.view);
   const busy = useConsult((s) => s.busy);
   const c = useConsult(latest);
   const open = usePop((s) => s.open === "consult");
-  useEffect(() => {
-    openConsult({ surface, ref: about });
-    return () => leaveConsult({ surface, ref: about });
-  }, [surface, about]);
+  useEffect(() => standsAt({ surface, ref: about }, ref.current!, ground), [surface, about, ground]);
   useAppEvents(onConsultEvent);
   const on = asked(view);
   const cannot = on.find((s) => !s.can);
@@ -58,11 +61,14 @@ export function ConsultButton({ surface, about, onTake }: { surface: ConsultSurf
         aria-expanded={open}
         aria-keyshortcuts="C"
         aria-busy={busy || c?.state === "asking" || undefined}
-        onClick={press}
+        onClick={() => {
+          pressAt(ref.current!);
+          press();
+        }}
       >
         <Rings />
       </button>
-      {open ? <Float from={ref} onTake={onTake} /> : null}
+      {open && !apart ? <Float from={ref} onTake={onTake} /> : null}
     </span>
   );
 }
@@ -71,20 +77,15 @@ export function ConsultButton({ surface, about, onTake }: { surface: ConsultSurf
 function Float({ from, onTake }: { from: React.RefObject<HTMLButtonElement>; onTake?: (text: string, from: KeyProvider) => void }) {
   const panel = useConsult((s) => s.panel);
   const box = useRef<HTMLDivElement>(null);
-  const [at, setAt] = useState<CSSProperties>({ visibility: "hidden" });
+  const [at, setAt] = useState<CSSProperties>(UNPLACED);
   useLayoutEffect(() => {
     const place = () => {
       const b = from.current?.getBoundingClientRect();
       const p = box.current;
       if (!b || !p) return;
-      const rtl = getComputedStyle(p).direction === "rtl";
-      // beside the whole question, narrower where it must be, so that no answer it speaks about is covered; at the
-      // window's own edge where the question leaves no room at all
+      const side = getComputedStyle(p).direction === "rtl" ? "left" : "right";
       const q = (from.current!.closest("[data-asks]") ?? from.current!).getBoundingClientRect();
-      const room = (rtl ? q.left : window.innerWidth - q.right) - GAP - EDGE;
-      const w = room >= NARROW ? Math.min(WIDE, room) : WIDE;
-      const left = room < NARROW ? (rtl ? EDGE : window.innerWidth - w - EDGE) : rtl ? q.left - GAP - w : q.right + GAP;
-      setAt({ left, inlineSize: w, top: Math.max(EDGE, Math.min(room < NARROW ? b.bottom + GAP : q.top, window.innerHeight - p.offsetHeight - EDGE)) });
+      setAt(besides(q, p.offsetHeight, side) ?? atEdge(b, p.offsetHeight, side));
     };
     place();
     const sees = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(place);

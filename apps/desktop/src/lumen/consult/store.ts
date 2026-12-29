@@ -14,6 +14,14 @@ export interface About {
   ref: string;
 }
 
+/** A question that stands on something that moves, like the lab's map. */
+export interface Ground {
+  /** Says when it moved in the window. */
+  moves: (heard: () => void) => () => void;
+  /** The person asks about it: it makes room beside itself for what is said, where it may. */
+  aside: () => void;
+}
+
 interface State {
   about: About | null;
   view: Consults | null;
@@ -23,11 +31,13 @@ interface State {
   /** Why the last read or press did not work. */
   problem: string;
   busy: boolean;
+  /** The button it stands beside. */
+  at: { el: HTMLElement; ground?: Ground } | null;
   /** Pointed at, or in focus: a maker in the panel lights the answers it chose, an answer lights its makers. */
   lit: { maker?: KeyProvider; option?: string } | null;
 }
 
-const EMPTY: State = { about: null, view: null, makers: null, panel: "who", problem: "", busy: false, lit: null };
+const EMPTY: State = { about: null, view: null, makers: null, panel: "who", problem: "", busy: false, at: null, lit: null };
 
 export const useConsult = create<State>()(() => ({ ...EMPTY }));
 
@@ -65,6 +75,39 @@ export function leaveConsult(about: About): void {
   if (usePop.getState().open === "consult") closePop();
   keepBehind();
   useConsult.setState({ ...EMPTY });
+}
+
+/** The buttons on screen, the newest last: the lab's map and her panel beside it may hold the same question. */
+const buttons: { about: About; at: NonNullable<State["at"]> }[] = [];
+
+/** A question's button came on screen; answers how it leaves. The question is left with the last of its buttons. */
+export function standsAt(about: About, el: HTMLElement, ground?: Ground): () => void {
+  const one = { about, at: { el, ground } };
+  buttons.push(one);
+  openConsult(about);
+  useConsult.setState({ at: one.at });
+  return () => {
+    buttons.splice(buttons.indexOf(one), 1);
+    const other = buttons.filter((b) => is(b.about, about)).pop();
+    if (!other) leaveConsult(about);
+    else if (useConsult.getState().at === one.at) useConsult.setState({ at: other.at });
+  };
+}
+
+/** What the question on screen stands on, wherever it stands. */
+const grounds = (): Ground[] => {
+  const { about } = useConsult.getState();
+  return about ? buttons.flatMap((b) => (is(about, b.about) && b.at.ground ? [b.at.ground] : [])) : [];
+};
+export function onMoves(heard: () => void): () => void {
+  const off = grounds().map((g) => g.moves(heard));
+  return () => off.forEach((f) => f());
+}
+
+/** This one was pressed: what opens stands beside it. */
+export function pressAt(el: HTMLElement): void {
+  const one = buttons.find((b) => b.at.el === el);
+  if (one) useConsult.setState({ at: one.at });
 }
 
 /** The newest asking about the question on screen. */
@@ -131,6 +174,7 @@ export function press(): void {
   const s = useConsult.getState();
   if (!s.about) return;
   if (usePop.getState().open === "consult") return void closePop();
+  for (const g of grounds()) g.aside();
   // pressed before it was read who is on: that is read first, so nobody who said yes is asked again
   if (!s.view && !s.problem) return void readConsults(s.about).then(() => (useConsult.getState().view ? press() : openPanel("who")));
   if (s.view?.off_code) return openPanel("who");
@@ -163,15 +207,20 @@ export const allow = (maker: KeyProvider, body: ConsultMakerBody): Promise<void>
     if (about) await readConsults(about);
   });
 
-/** The person answered: whoever still thinks about that question is stopped. */
-export function stopAnswered(ref: (question: string) => string, answers: readonly Answer[]): void {
+function stopWhere(over: (c: Consult) => boolean): void {
   for (const c of new Set([latest(useConsult.getState()), behind])) {
-    if (c?.state !== "asking" || !answers.some((a) => ref(a.question) === c.ref && Date.parse(a.at) >= Date.parse(c.started))) continue;
+    if (c?.state !== "asking" || !over(c)) continue;
     if (c === behind) behind = null;
     // one that ended by itself in the meantime needs no stopping
     void api.stopConsult(c.id)?.catch(() => undefined);
   }
 }
+
+/** The person answered: whoever still thinks about that question is stopped. */
+export const stopAnswered = (ref: (question: string) => string, answers: readonly Answer[]): void => stopWhere((c) => answers.some((a) => ref(a.question) === c.ref && Date.parse(a.at) >= Date.parse(c.started)));
+
+/** The same where a question leaves the place once it is answered or put away: `mine` are this place's, `open` still wait. */
+export const stopGone = (surface: ConsultSurface, mine: (ref: string) => boolean, open: readonly string[]): void => stopWhere((c) => c.surface === surface && mine(c.ref) && !open.includes(c.ref));
 
 export function onConsultEvent(e: AppEvent): void {
   const { about } = useConsult.getState();

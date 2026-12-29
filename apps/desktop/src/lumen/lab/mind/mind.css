@@ -471,6 +471,30 @@
 [data-lumen] .lm-mind .lm-mind-acts > button[data-first] {
   color: var(--lm-mt-hot);
 }
+/* who else may be asked, at the end of the line */
+[data-lumen] .lm-mind-acts > .lm-cs {
+  margin-block: -2px;
+  margin-inline-start: auto;
+}
+[data-lumen] .lm-mind .lm-mind-note .lm-cs-btn {
+  border: 1px solid var(--lm-mt-faint);
+  color: var(--lm-mt-dim);
+}
+[data-lumen] .lm-mind .lm-mind-note .lm-cs-btn:is(:hover, :focus-visible, [aria-expanded="true"]) {
+  border-color: var(--lm-mt-dim);
+  color: var(--lm-mt-ink);
+}
+[data-lumen] .lm-mind .lm-mind-note .lm-cs-btn[data-off] {
+  border-style: dashed;
+}
+/* the rings of whoever chose it, at its end; its name goes round them */
+[data-lumen] .lm-mind-option > .lm-cs-picks {
+  float: inline-end;
+  margin-inline-start: 8px;
+}
+[data-lumen] .lm-mind-option:has(> .lm-cs-picks[data-lit]) {
+  outline-offset: 4px;
+}
 [data-lumen] .lm-mind-note textarea {
   display: block;
   box-sizing: border-box;

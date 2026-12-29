@@ -149,6 +149,8 @@ so sides and distances are the same in every language, and words are turned back
   would, what would change, go or move says so at its name, and a folded branch it touches opens for that long. A line at the
   top says it with the names ("Opens the area Ready-made program, 3 decisions"), and each name leads there. The camera moves
   by itself only once the answer is given: to what came.
+- **Others may be asked** by the small button after the answers: what the strongest models of other makers would choose stands on
+  the answers and beside the question, and the question stays the person's ([consult.md](consult.md)).
 - **Asked first**, each part has its own Take and Leave where it would stand. What has no place on the map is answered in the list.
 - **What she did by herself** is lit until it was seen for two seconds, and gone to only when none of it is in sight, nobody touched
   the map for four seconds and nobody writes. There is a way back.

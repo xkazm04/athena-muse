@@ -5,7 +5,7 @@ Contract: `src/athena/contracts/consult.py`. Code: `src/athena/consult/`, `src/a
 
 ## What it does
 
-On a question of a build-up the person can ask what GPT, Claude or Muse would choose and why. Each is asked alone and once. The
+On a question of a build-up, or of [Think lab](think-lab.md), the person can ask what GPT, Claude or Muse would choose and why. Each is asked alone and once. The
 question stays theirs to answer, before, during and after.
 
 | Route | Does |
@@ -18,7 +18,7 @@ question stays theirs to answer, before, during and after.
 | `GET /consult/makers?whole=&again=` | each maker as it stands here; `whole` with its models, `again` looks anew. No prompt is sent |
 | `POST /consult/makers/{maker}` `{on?, model?, effort?}` | the person's yes or no, or another model of the same maker |
 
-`ref` in a build-up is `<build-up id>:<question id>`. The event is `consult_changed` with `consult_id` and `consult_state`.
+`ref` in a build-up is `<build-up id>:<question id>`, in the lab `<project id>:<ask id>`. The event is `consult_changed` with `consult_id` and `consult_state`.
 
 ## How it works
 
@@ -59,21 +59,46 @@ question stays theirs to answer, before, during and after.
 - **Settings, Engine**, "Who else she may ask" (`WhoElse`): each maker's state, the one command that installs or signs in its
   program, a switch, its model and effort, "Check again", and how many are asked and how long they are waited for.
 
+## In Think lab
+
+- **What leaves**: her question, each answer with what it says and what it would add, change or take out by name, and what the
+  person kept that bears on it: what an answer changes and what it is tied to, then the rest of those areas; the newest decisions
+  when it touches none. A draft is not sent, since nobody decided it. Neither are the project's name, its first sentence, pages
+  she read, why she asks, or what she would take. A question about a tool on this computer stays here (`consult.tool`).
+- **The button** stands after the answers, on the map under the question that is open and in her panel, also while the person
+  writes their own words. Folded, the panel shows no question and so no button.
+- **On the map** nothing is written under the question, so the map keeps its shape: the rings stand on the answers, and the line
+  and the reasons beside the question, outside of the map (`consult/Beside.tsx`), so that no key or press there is one of the
+  map's. They stand on the side away from what the question hangs on. Where that side is too narrow (320 px) a press moves the
+  map aside by what is missing, but never while she leads or after a wish moved it, until the person went back. With her panel
+  open too they cover neither. Elsewhere they are where there is room.
+- **Escape** closes the reasons, then the line, and only then what the map or the panel would close. The line comes back with the
+  next asking; the button opens the reasons again.
+- **An answer of theirs** opens her panel with the words in the person's own field, after what already stood there. It is not
+  sent. Sent, it stands fenced in her call.
+- Answered or put away, the others are stopped.
+
 ## Another surface
 
 In the window: `<ConsultButton surface about onTake />` after the answers, `<Verdict />` under the question and
-`<PickedBy option />` on each answer; `about` is the `ref` below (React keeps that name). One question is open at a time.
+`<PickedBy option />` on each answer; `about` is the `ref` (React keeps that name). One question is open at a time, and may have
+more than one button. Where the place has its own use for keys and presses, the button is `apart` and one `<Beside />` stands
+outside of it.
 
-
-A surface registers how its question is read: `packet.place("lab", fn)`, where `fn(daemon, ref)` answers an `Asked`, None when the
+A surface registers how its question is read: `packet.place("lab", lab)`, where the function answers an `Asked`, None when the
 question is gone, or a `Said` with the reason it stays on this computer.
 
 ## How it was verified
 
 `tests/test_consult.py` (every call an engine got is written down: none without a yes and a press),
-`tests/test_engine_strongest.py`, `tests/test_consult_try.py`, `apps/desktop/src/lumen/consult/consult.test.tsx`. Looked at on
+`tests/test_consult_lab.py` (what leaves a design and what never does), `tests/test_engine_strongest.py`,
+`tests/test_consult_try.py`, `apps/desktop/src/lumen/lab/voices.test.tsx`, `apps/desktop/src/lumen/consult/consult.test.tsx`. Looked at on
 the seeded app: once through with the scripted seats, the other states with the daemon's answers written by hand. In English by
 night at 1440x900 and 1280x720, by day at 1440x900 and by dusk at 1280x720; in Arabic by night at both; with 2, 4 and 6 answers.
 The rings on the sorting, papers, lens, size, samples and curve questions were looked at by night at 1440x900, on the example
 questions of the tests. What a missing, signed-out or older program says was read from a real daemon with stand-in programs. No real model has been asked: how often a second maker adds
 something, how long the hardest effort takes and what it costs are not known. `scripts/consult_try.py --yes-real` measures it.
+
+The lab was looked at over a real daemon with the scripted seats and the four designs of `scripts/lab_table.mjs`: on the map in
+English by night and day at 1440x900 and 1280x720 and by dusk at 1440x900, in Arabic by night at 1280x720 and by day at 1440x900;
+the list in Arabic by night at 1440x900 and in English by day at 1280x720.
