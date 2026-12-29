@@ -9,7 +9,8 @@ import { PickedBy } from "../../consult/Voices";
 import { isolated, t, type MessageKey } from "../../locale/t";
 import type { Side } from "../views/before";
 import { useSettled } from "./settled";
-import { NAME, NO_WHY, TEXT, rowsFor } from "../views/hand";
+import { NO_WHY } from "../views/hand";
+import { Words, tooLong } from "../views/Words";
 
 /** Px a note is wide at 100 %. */
 export const NOTE = 350;
@@ -167,22 +168,17 @@ interface PenProps {
   old: boolean;
   /** What it is about, for one who hears it. */
   label: string;
-  /** Something else was asked for while words nobody kept yet stand here. */
-  asking: boolean;
+  /** A name and what else it says: each has a field of its own. */
+  apart: boolean;
   typed: { current: string };
+  /** Why the last words were not taken. */
+  refused: string;
   onKeep: () => void;
   onLeave: () => void;
-  onDrop: () => void;
-  onStay: () => void;
 }
-/** Enter keeps, Escape leaves; words nobody kept yet are never thrown away unasked. */
-export function Pen({ old, label, asking, typed, onKeep, onLeave, onDrop, onStay }: PenProps) {
-  const first = useRef<HTMLTextAreaElement>(null);
-  useEffect(() => {
-    const el = first.current;
-    el?.focus({ preventScroll: true });
-    el?.setSelectionRange(el.value.length, el.value.length);
-  }, []);
+/** Enter keeps, Escape leaves; words nobody kept yet stand there again when it is opened again. */
+export function Pen({ old, label, apart, typed, refused, onKeep, onLeave }: PenProps) {
+  const keep = () => void (tooLong(typed.current) || onKeep());
   const keys = (e: KeyboardEvent) => {
     // what is typed belongs to the field: no key of the map or of the window
     e.stopPropagation();
@@ -192,30 +188,22 @@ export function Pen({ old, label, asking, typed, onKeep, onLeave, onDrop, onStay
       onLeave();
     } else if (e.key === "Enter" && !e.shiftKey && (e.target as Element).tagName === "TEXTAREA") {
       e.preventDefault();
-      onKeep();
+      keep();
     }
   };
   const words = t(old ? "lab.map.words" : "lab.map.write");
   return (
     <div className="lm-mind-note" data-panel="" role="group" aria-label={label} onKeyDown={keys}>
       <Rolls>
-        <textarea ref={first} dir="auto" data-caret="" rows={rowsFor(typed.current)} maxLength={NAME + 1 + TEXT} aria-label={words} placeholder={words} defaultValue={typed.current} onChange={(e) => (typed.current = e.target.value)} />
-        <small>{t("lab.map.first")}</small>
+        <Words start={typed.current} apart={apart} label={apart ? t("lab.write.name") : words} refused={refused} onType={(all) => (typed.current = all)} />
+        <small>{t(apart ? "lab.write.apart" : "lab.map.first")}</small>
       </Rolls>
-      <div className="lm-mind-acts" role={asking ? "alert" : undefined}>
-        {asking && <span>{t("lab.map.lose")}</span>}
-        <button type="button" data-first="" onClick={asking ? onDrop : onKeep}>
-          {asking ? t("lab.map.drop") : t("lab.map.keep")}
+      <div className="lm-mind-acts">
+        <button type="button" data-first="" onClick={keep}>
+          {t("lab.map.keep")}
         </button>
-        <button
-          type="button"
-          onClick={() => {
-            if (!asking) return onLeave();
-            onStay();
-            first.current?.focus({ preventScroll: true });
-          }}
-        >
-          {asking ? t("lab.map.stay") : t("lab.map.close")}
+        <button type="button" onClick={onLeave}>
+          {t("lab.map.close")}
         </button>
       </div>
     </div>

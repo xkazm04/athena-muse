@@ -16,6 +16,7 @@ LAB_SENTENCE_MAX = 600  # what the person begins with
 LAB_AREA_NAME_MAX = 30
 LAB_POINT_NAME_MAX = 44
 LAB_TEXT_MAX = 600  # a point's text, an idea's, a why
+LAB_OWN_TEXT_MAX = 2000  # what the person writes by hand as a point's text, or as what an area is about
 LAB_WORDS_MAX = 2000  # what the person says at once
 LAB_STEPS_MAX = 3  # where one reply of hers leads: one for each sentence
 LAB_CHANGES_MAX = 40  # changes one answer of a model may hold
@@ -60,7 +61,7 @@ class LabAreaAdd(TypedDict):
     do: Literal["area_add"]
     id: str
     name: str  # at most LAB_AREA_NAME_MAX
-    about: str  # what it answers, a few words
+    about: str  # what it answers, a few words; by hand all the person wrote
     beside: NotRequired[str]  # an area it stands with once the cards are ordered
     draw: NotRequired[str]  # what a picture of it would show: one plain scene, no writing in it
 

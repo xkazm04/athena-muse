@@ -187,6 +187,9 @@ export class FakeLab {
       if (c.do === "area_add") {
         lab.areas = [...lab.areas, { id: c.id, name: c.name, about: c.about, state: "kept", hue: (lab.areas.length * 47) % 360 }];
         changed.push({ id: c.id, what: "new" });
+      } else if (c.do === "area_change") {
+        lab.areas = lab.areas.map((a) => (a.id === c.id ? { ...a, name: c.name ?? a.name, about: c.about ?? a.about } : a));
+        changed.push({ id: c.id, what: "changed" });
       } else if (c.do === "point_add") {
         lab.points = [...lab.points, { id: c.id, area: c.area, name: c.name, text: c.text, state: "kept", origin: "person", at_rev: lab.rev + 1 }];
         changed.push({ id: c.id, what: "new" });

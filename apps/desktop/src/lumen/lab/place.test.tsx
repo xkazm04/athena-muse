@@ -76,7 +76,12 @@ describe("the door", () => {
     vi.mocked(api.spaces).mockResolvedValue([space]);
     const sentence = screen.getByRole<HTMLTextAreaElement>("textbox", { name: "What do you want to design?" });
     expect(document.activeElement).toBe(sentence);
-    expect(sentence.maxLength).toBe(LAB_SENTENCE_MAX);
+    // too long is said beside it, and nothing is cut
+    const long = "a".repeat(LAB_SENTENCE_MAX + 3);
+    typed(sentence, long);
+    await act(async () => void fireEvent.keyDown(sentence, { key: "Enter" }));
+    expect([screen.getByRole("alert").textContent, sentence.value]).toEqual([`3 letters too many: ${LAB_SENTENCE_MAX} fit here. Nothing was cut.`, long]);
+    expect(api.startLab).not.toHaveBeenCalled();
     typed(sentence, "  A game about keepers  ");
     await act(async () => void fireEvent.keyDown(sentence, { key: "Enter" }));
     expect(api.startLab).toHaveBeenCalledWith({ sentence: "A game about keepers" });
@@ -212,7 +217,10 @@ describe("the person's own words", () => {
     await press("In my own words", panel());
     const own = within(panel()).getByRole<HTMLTextAreaElement>("textbox");
     expect(document.activeElement).toBe(own);
-    expect(own.maxLength).toBe(LAB_WORDS_MAX);
+    typed(own, "a".repeat(LAB_WORDS_MAX + 1));
+    expect(within(panel()).getByRole("alert").textContent).toBe(`1 letter too many: 2,000 fit here. Nothing was cut.`);
+    await act(async () => void fireEvent.keyDown(own, { key: "Enter" }));
+    expect(api.sayInLab).not.toHaveBeenCalled();
     typed(own, "Neither: both at once");
     await act(async () => void fireEvent.keyDown(own, { key: "Enter" }));
     expect(api.sayInLab).toHaveBeenCalledWith(space.id, { text: "Neither: both at once", ask_id: "one" });

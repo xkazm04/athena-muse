@@ -13,6 +13,7 @@ import { reasonOf, useMain } from "../../main/store";
 import { t } from "../locale/t";
 import { canAhead, closeGround, openGround, placeAhead, placeBack, roundAgain, roundBack, roundMade, useGround } from "./ground";
 import { answered, type Offered } from "./offers";
+import { forgetHalves } from "./views/half";
 
 /** What the person just did, until the daemon has answered it. A question without an option is put away. */
 export type Move =
@@ -290,7 +291,39 @@ export const putAway = (ask: LabAsk) => make({ kind: "answer", ask: ask.id }, (i
 export const keep = (ids: string[], on: boolean) => make({ kind: "keep", ids, keep: on }, (id) => api.keepInLab(id, { ids, keep: on }));
 export const decide = (idea: string, take: boolean) => make({ kind: "idea", id: idea, take }, (id) => api.decideIdea(id, idea, { take }));
 /** What the person changed where it stands, at once and without a model. */
-export const hand = async (changes: LabChange[]): Promise<LabRound | null> => ((await make({ kind: "hand" }, (id) => api.handInLab(id, { changes }))) ? (useLab.getState().told?.round ?? null) : null);
+const byHand = async (changes: LabChange[]): Promise<LabRound | null> => ((await make({ kind: "hand" }, (id) => api.handInLab(id, { changes }))) ? (useLab.getState().told?.round ?? null) : null);
+/** Ms something else may take before what the person did by hand is refused with a reason. */
+const HAND_WAITS = 15_000;
+/** Until no step is on its way; whether that came to be, in the same design. */
+const settled = (): Promise<boolean> =>
+  new Promise((ok) => {
+    const turn = opened;
+    const ends = (done: boolean) => {
+      off();
+      clearTimeout(late);
+      ok(done);
+    };
+    const off = useLab.subscribe((s) => (turn !== opened ? ends(false) : s.move ? undefined : ends(true)));
+    const late = setTimeout(() => ends(false), HAND_WAITS);
+  });
+let line: Promise<unknown> | null = null;
+/** One after the other: somebody who writes fast is faster than the daemon, and no thought is lost for that. */
+export function hand(changes: LabChange[]): Promise<LabRound | null> {
+  const before = line;
+  const turn = opened;
+  const done = (async () => {
+    if (before) await before;
+    if (turn !== opened) return null;
+    if (useLab.getState().move && !(await settled())) {
+      if (turn === opened) useLab.setState({ refused: t("lab.refused") });
+      return null;
+    }
+    return byHand(changes);
+  })();
+  const mine = done.catch(() => null).finally(() => void (line === mine && (line = null)));
+  line = mine;
+  return done;
+}
 /** Parts of what she would change, taken and left in one step. */
 export function answerOffer(take: readonly string[], leave: readonly string[]): Promise<boolean> {
   const before = useLab.getState().lab;
@@ -408,6 +441,7 @@ export async function beginLab(sentence: string): Promise<void> {
 
 export function resetLab(): void {
   closeLab();
+  forgetHalves();
   unsent.clear();
   panels.clear();
   looked.clear();

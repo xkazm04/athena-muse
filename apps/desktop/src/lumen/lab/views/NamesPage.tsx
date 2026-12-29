@@ -17,6 +17,7 @@ import { reword, takeOut } from "./hand";
 import { listKey, rowsOf, type ListOf, type Row } from "./names";
 import { titleOf, WHY } from "./names.words";
 import type { Reach } from "./reach";
+import { dropHalf, placeOf } from "./half";
 import { Reword } from "./Reword";
 import "./names.css";
 
@@ -173,11 +174,13 @@ export function NamesPage({ lab, reach, again, was, of, room, turn, waits, focus
                   {rewords === row.id ? (
                     <Reword
                       of={pointOf(lab, row.id)!}
+                      where={placeOf(lab.space_id, row.id, "words")}
                       waits={waits}
                       onDone={(words) => {
                         setRewords(null);
                         const change = reword(pointOf(lab, row.id)!, words);
-                        if (change) void onChange?.([change]);
+                        if (!change) return dropHalf(placeOf(lab.space_id, row.id, "words"));
+                        void onChange?.([change]).then((done) => done && dropHalf(placeOf(lab.space_id, row.id, "words")));
                       }}
                       onLeave={() => setRewords(null)}
                     />

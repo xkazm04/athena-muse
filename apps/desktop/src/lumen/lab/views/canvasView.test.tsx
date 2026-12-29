@@ -158,19 +158,17 @@ describe("the map in the lab", () => {
     await all();
     await click(name(one));
     await click(screen.getByText("Change its words"));
-    // the caret is in it, and it has all the thought says
-    const field = document.activeElement as HTMLTextAreaElement;
-    expect([field.tagName, field.value]).toEqual(["TEXTAREA", `${design.points[0]!.name}\n${design.points[0]!.text}`]);
-    fireEvent.change(field, { target: { value: "Something else (simulated)" } });
-    // nothing typed is thrown away unasked
-    fireEvent.keyDown(field, { key: "Escape" });
-    expect(document.querySelector('.lm-mind-note [role="alert"]')).toBeTruthy();
-    await click(document.querySelectorAll('.lm-mind-note [role="alert"] button')[1]!);
-    fireEvent.keyDown(field, { key: "Enter" });
+    // the caret is in its name, and what else it says has a field of its own
+    const fields = () => [...twig(one).querySelectorAll("textarea")];
+    expect(document.activeElement).toBe(fields()[0]);
+    expect(fields().map((f) => f.value)).toEqual([design.points[0]!.name, design.points[0]!.text]);
+    fireEvent.change(fields()[0]!, { target: { value: "Something else (simulated)" } });
+    fireEvent.keyDown(fields()[0]!, { key: "Enter" });
     await settled();
     expect(name(one).textContent).toContain("Something else (simulated)");
     const now = d.lab.points.find((p) => p.id === one)!;
-    expect([now.name, now.text]).toEqual(["Something else (simulated)", "Something else (simulated)"]);
+    // a new name takes nothing away of what else it says
+    expect([now.name, now.text]).toEqual(["Something else (simulated)", design.points[0]!.text]);
     expect(document.activeElement).toBe(name(one));
     await press("Take the last step back");
     await settled();

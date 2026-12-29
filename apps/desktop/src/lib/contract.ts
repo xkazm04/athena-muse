@@ -8744,6 +8744,8 @@ export const LAB_AREA_NAME_MAX = 30;
 export const LAB_POINT_NAME_MAX = 44;
 /** a point's text, an idea's, a why */
 export const LAB_TEXT_MAX = 600;
+/** what the person writes by hand as a point's text, or as what an area is about */
+export const LAB_OWN_TEXT_MAX = 2000;
 /** what the person says at once */
 export const LAB_WORDS_MAX = 2000;
 /** where one reply of hers leads: one for each sentence */
@@ -8804,7 +8806,7 @@ export interface LabAreaAdd {
   id: string;
   /** at most LAB_AREA_NAME_MAX */
   name: string;
-  /** what it answers, a few words */
+  /** what it answers, a few words; by hand all the person wrote */
   about: string;
   /** an area it stands with once the cards are ordered */
   beside?: string;

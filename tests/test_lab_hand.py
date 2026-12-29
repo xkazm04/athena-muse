@@ -233,3 +233,40 @@ def test_new_words_for_a_thought_leave_none_of_the_old_ones(daemon: Daemon, draw
     )
     # a text that says more than its name is a text of its own
     assert after("p_more", name="No lease before May") == ("No lease before May", "The permit first.")
+
+
+LONG = (
+    "Nobody leaves the lamp alone in a storm, and whoever is on watch wakes the next one before going to bed"
+)
+
+
+def test_a_name_too_long_for_one_stands_whole_as_the_text(daemon: Daemon, drawn: str) -> None:
+    area = {"do": "area_add", "id": "a_long", "name": LONG, "about": LONG}
+    made = session.hand(daemon, drawn, [area])["lab"]["areas"][-1]
+    assert len(made["name"]) <= 30 and made["name"].endswith("…") and made["about"] == LONG
+    thought = {**point("p_long", LONG, made["id"]), "text": "And a word more."}
+    lab = session.hand(daemon, drawn, [thought])["lab"]
+    one = next(p for p in lab["points"] if p["text"] == f"{LONG} And a word more.")
+    assert one["name"] == headline(LONG)
+    session.hand(daemon, drawn, [{"do": "area_change", "id": made["id"], "name": f"Now {LONG}"}])
+    assert session.view(daemon, drawn)["areas"][-1]["about"] == f"Now {LONG}"
+    # what else it said stays below it
+    session.hand(
+        daemon, drawn, [{"do": "area_change", "id": made["id"], "name": "Watch", "about": "At night."}]
+    )
+    session.hand(daemon, drawn, [{"do": "area_change", "id": made["id"], "name": LONG}])
+    assert session.view(daemon, drawn)["areas"][-1]["about"] == f"{LONG} At night."
+
+
+def test_what_the_person_writes_keeps_its_length_and_the_same_words_twice(daemon: Daemon, drawn: str) -> None:
+    first = session.view(daemon, drawn)["areas"][0]
+    about = "What a keeper does between dusk and dawn, hour by hour. " * 20
+    lab = session.hand(
+        daemon,
+        drawn,
+        [{"do": "area_add", "id": "a_two", "name": first["name"], "about": about.strip()}],
+    )["lab"]
+    assert (lab["areas"][-1]["name"], lab["areas"][-1]["about"]) == (f"{first['name']} 2", about.strip())
+    twice = [point("p_x1", "x" * 44, "a_two"), point("p_x2", "x" * 44, "a_two")]
+    lab = session.hand(daemon, drawn, twice)["lab"]
+    assert {p["name"] for p in lab["points"] if p["area"] == "a_two"} == {"x" * 44, "x" * 42 + " 2"}

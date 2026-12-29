@@ -551,14 +551,15 @@ function OwnWords({ ask }: { ask: LabAsk }) {
   const text = own?.text ?? "";
   const mine = saying?.ask === ask.id;
   const note = useId();
-  const why = unsaid?.ask === ask.id ? unsaid.why : "";
+  const over = text.trim().length - LAB_WORDS_MAX;
+  const why = over > 0 ? t("lab.write.long", { n: over, most: LAB_WORDS_MAX }) : unsaid?.ask === ask.id ? unsaid.why : "";
   const waits = !!move || mine;
   const send = () => {
     const words = text.trim();
-    if (words && !waits) void say(words, [], ask.id);
+    if (words && !waits && over <= 0) void say(words, [], ask.id);
   };
   const ref = useRef<HTMLTextAreaElement>(null);
-  useLayoutEffect(() => ref.current?.focus({ preventScroll: true }), [why]);
+  useLayoutEffect(() => ref.current?.focus({ preventScroll: true }), [unsaid]);
   // as high as what is written in it, up to the sheet's own limit
   useLayoutEffect(() => {
     const el = ref.current;
@@ -597,7 +598,6 @@ function OwnWords({ ask }: { ask: LabAsk }) {
         rows={2}
         dir={text ? "auto" : undefined}
         value={text}
-        maxLength={LAB_WORDS_MAX}
         placeholder={t("lab.own.hint")}
         aria-label={t("lab.own.label", { ask: ask.ask })}
         readOnly={waits}

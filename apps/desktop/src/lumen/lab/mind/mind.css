@@ -792,3 +792,9 @@
     transition: none;
   }
 }
+/* why what was written was not taken: beside the field it stands in */
+[data-lumen] .lm-lab-refused {
+  margin: 0 0 8px;
+  font-size: var(--lm-fs-lead);
+  color: var(--lm-mt-you);
+}
