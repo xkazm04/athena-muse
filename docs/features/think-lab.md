@@ -108,11 +108,16 @@ cards one after another. The middle is the design, its areas stand on two sides,
 decision hangs on the one of its own area that most others rest on (of two alike on the older one); what else it rests on is
 drawn as a dashed line while it is read. The map reaches from side to side of the window, on one ground with the bar and the dock.
 
-**What is unfolded** (`mind/folds.ts`). "What carries it" shows of each area the two that carry it, "Main decisions" all that
-hang right on it, "Everything" the rest. A number at a branch says how many more there are, and unfolds it; the others make
+**What is unfolded** (`mind/folds.ts`). "What carries it" shows of each area the two most rests on, "Main decisions" all that
+hang right on it, "Everything" the rest. "5 more" at a branch says how many are folded away, and unfolds it; the others make
 room in 460 ms while the pressed one stays where it is. It opens at 80 % or nearer. "Whole map" is the view from afar: the
 areas' names keep their size on the screen, the decisions leave. The small map shows where one is, and is gone when all is in sight,
-and on a low window while words lie under it.
+and while words lie under it.
+
+**What much rests on** (`carries` in `mind/tree.ts`, from `views/reach.ts`). What rests on a decision is counted near and far
+together, in whatever area it hangs. The three of the whole design that carry most say so under their name ("carries 26"), never two
+of one area and none that carries fewer than three; every card says it whole ("26 rest on it in the end, 12 of them directly").
+The branches of one stand in that order, so what is folded away never carries more than what stands there.
 
 **Places** (`lab/ground.ts`). An area keeps its side, a dragged branch its distance from what it hangs on, and folds stay as they
 were left. "Tidy up" takes sides and distances back. It is kept beside the design (`places.py`), is no round, and is not told to her.
@@ -123,13 +128,22 @@ such end. The row lives as long as the window shows the design.
 
 | By hand | |
 |---|---|
-| Press a decision's name | it is read where it stands, with what it rests on and what one can do with it; in a low window its words scroll and the buttons stay |
-| Press an area's name, or a number | its branch unfolds, or folds |
+| Press a decision's name | it is read where it stands, with what it rests on and why, what rests on it, what it does not fit, and what one can do with it; in a low window its words scroll and the buttons stay |
+| Press an area's name, or "5 more" | its branch unfolds, or folds |
 | Drag a name | the branch goes there with all that hangs on it; let go on another area's name it belongs there |
-| Alt, and let go on another decision | it rests on that one |
+| Let go on another decision | it goes back, and there it is asked whether it rests on that one; with Alt it is tied at once |
+| "Rests on ..." on a card | what it rests on is pressed on the map, or its name is typed; arrows choose, Enter ties |
 | "Add to it", or Insert | a new thought on that branch; from the middle a new area |
-| "Find", or Ctrl+F | what fits stays lit; Enter unfolds the way to the next one and goes there, Escape gives the view back |
+| "Find", or Ctrl+F | what fits stays lit; Enter unfolds the way to the next one and goes there, "Stay here" ends the search on it, Escape gives the view back; whoever is taken elsewhere has ended it, so nothing they came for is dim |
 | Arrows, Enter, Space, F2, Escape | along the branches as they lie on the screen, read, unfold, other words, close; Shift with an arrow moves |
+
+**A thought is one text.** The daemon keeps a name of at most 44 letters and a text; a longer thought is kept whole as the text, with
+its first words and "…" as the name (`headline` in `lab/changes.py`, `said` in `views/hand.ts`), and stands whole on the map up to 90
+letters. "Change its words" opens all of it in one field, the name in the first line; what is kept is what stands in the field and
+nothing else. The daemon holds to it too: new words for a name that its text only repeated or lengthened replace both.
+
+**The keyboard stays with the thought**: after Keep, Escape, an answer on a card, Undo, a closed list or a move to another area it is on
+that name, or on what it hung on where it is gone.
 
 Whatever is done stands there at once and is put back, with the words that were typed, when the daemon refuses it. Words nobody
 kept yet are never left behind unasked. For a screen reader the map is a tree with levels, and says what is open.
@@ -147,14 +161,26 @@ so sides and distances are the same in every language, and words are turned back
   yet the panel is open, since there is no branch to ask on.
 - **An answer that is pointed at** is marked, and stays the one that is meant until another is. What would come hangs where it
   would, what would change, go or move says so at its name, and a folded branch it touches opens for that long. A line at the
-  top says it with the names ("Opens the area Ready-made program, 3 decisions"), and each name leads there. The camera moves
-  by itself only once the answer is given: to what came.
+  top says it with the names ("Opens the area Ready-made program, 3 decisions"), and each name leads there,
+  also the two of a pair that would no longer fit and what is to be looked at again. The line stays while the pointer is on its way
+  to it (2.5 s) or on it, and after one went to a name in it, until another answer is meant.
+- **After an answer** the map goes to what it brought and stops there, lit; the line says what came, changed, went, clashes and is to
+  be looked at again. "Her next question" in it goes on, and nothing else does. An answer of that question which came to lie under a
+  resting hand is not pointed at until the hand moves.
+- **What happened** is said over the map in whole words, one thing at a time, with its own Undo. The line under the map only counts
+  what waits, short and never cut; a screen reader is told the whole sentence.
+- **"Take out"** says beforehand how many rest on it, right on it and in the end.
+- **Nothing by accident.** The same list opened twice is one step, so one Escape closes it, and a count pressed while a list or a page
+  lies open shows its own list. "Keep all 17" stands by the title, away from the map's own buttons; what came under a resting pointer
+  takes no press for 700 ms, there and in each row. What it did is said as "You kept 17 drafts." with one Undo.
+- **"Whole map"** is as large as all of it finds room between the words of the bars (`wholeOf` in `mind/clear.ts`), not between their
+  rows. A card that grew higher than the window is seen from a little further away, so its buttons stay in sight.
 - **Others may be asked** by the small button after the answers: what the strongest models of other makers would choose stands on
   the answers and beside the question, and the question stays the person's ([consult.md](consult.md)).
 - **Asked first**, each part has its own Take and Leave where it would stand. What has no place on the map is answered in the list.
 - **What she did by herself** is lit until it was seen for two seconds, and gone to only when none of it is in sight, nobody touched
   the map for four seconds and nobody writes. There is a way back.
-- **Looking again, clashes and drafts** are gone through one after the other from the line under the map (`mind/walk.ts`). Each
+- **Looking again, clashes, drafts and what is tied to nothing** (it rests on nothing, and nothing rests on it) are gone through one after the other from the line under the map (`mind/walk.ts`). Each
   stop says why one is there, with the words before and now. What the person's last step caused comes first; Undo brings one back
   and the walk returns to it; "All of them" opens the list.
 - **Ideas** are a quiet branch at the end of their area.
@@ -373,6 +399,9 @@ them are each a change of its own, and "without" with a point's name takes that 
   the map to looking again (`--size`, `--theme`, `--lang ar`, `--large`). `node scripts/lab_mind_look.mjs OUT` counts on four
   invented designs, at each depth, while reading and with each answer pointed at: words on each other, too wide, under 13 px or
   under a bar; `--pace` counts the pictures a second.
+- **The map tells the truth** (2026-12-29, simulated designs and engine, a real window over a real daemon): the 38 draft cards of the
+  clinic at 1440x900 and the train at 1280x720 were gone through with the keyboard, none cut and none of the focus out of sight; "Whole
+  map" at "What carries it" stands at 60 % and 52 % there. Tying, adding, rewording and taking back were done by keys in all four.
 - To let somebody try it: `node scripts/lab_table.mjs <clinic|bakery|train|school> <port> [mouse|keys]` puts one of the four
   invented designs on a table, over a real daemon on a throwaway folder and the scripted engine. Every act is one line of `curl`
   and answers with a picture of the window; `/end` writes how many acts each job took and ends what the table started. Each design

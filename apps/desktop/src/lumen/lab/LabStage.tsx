@@ -68,7 +68,7 @@ export interface LabStageProps {
   stays?: boolean;
   /** The option pointed at, in the panel or among its pictures. */
   over?: string | null;
-  onOver?: (option: string | null) => void;
+  onOver?: (option: string | null, focused?: boolean) => void;
   /** Answers with a picture. `picked` is the option on its way, and nothing else is taken while `waits`. */
   onPick?: (e: MouseEvent, option: LabOption) => void;
   picked?: string | null;
@@ -153,6 +153,7 @@ export function LabStage({ lab, panel, pill, start = null, stays = false, onPane
   // the pictures go with their question
   const at = level.at === "looks" && level.id !== ask?.id ? ALL : standing(lab, level);
   const back = useRef<string | null>(null);
+  const listed = useRef<Element | null>(null);
   // the pages stepped through since the canvas: each one goes back to the one it was opened from
   const [trail, setTrail] = useState<readonly Level[]>([]);
   // the last round is lit until the next thing the person does
@@ -181,8 +182,10 @@ export function LabStage({ lab, panel, pill, start = null, stays = false, onPane
   );
   const onward = useCallback(
     (to: Level) => {
-      // from one point's page to another's is a step aside: the way back stays where the reading began
-      if (!(at.at === "point" && to.at === "point")) setTrail((t) => (at.at === "all" ? [] : [...t.slice(-20), at]));
+      // the same page again is no step, or Escape would have to leave it twice
+      if (levelKey(to) === levelKey(at)) return;
+      // from one point's page to another's, or from list to list, is a step aside: the way back stays where the reading began
+      if (!(at.at === to.at && (to.at === "point" || to.at === "list"))) setTrail((t) => (at.at === "all" ? [] : [...t.slice(-20), at]));
       go(to);
     },
     [at, go],
@@ -323,7 +326,22 @@ export function LabStage({ lab, panel, pill, start = null, stays = false, onPane
   const reach = useMemo(() => reachOf(lab), [lab]);
   const { again, was } = useAgain(lab, reach, !cards);
   const holds = useCallback((ids: readonly string[]) => void onChange?.(ids.map(hold)), [onChange]);
-  const list = useCallback((of: ListOf) => onward({ at: "list", of }), [onward]);
+  const list = useCallback(
+    (of: ListOf) => {
+      if (level.at === "all") listed.current = document.activeElement;
+      onward({ at: "list", of });
+    },
+    [onward, level.at],
+  );
+  // closed, the keyboard is where it was when the list was opened: on the map at least on the name it stood on
+  useEffect(() => {
+    if (level.at !== "all" || !listed.current) return;
+    const was = listed.current;
+    listed.current = null;
+    if (document.activeElement !== document.body) return;
+    const to = was !== document.body && was.isConnected && !was.closest("[inert]") ? was : root.current?.querySelector('[data-twig] > [role="treeitem"][tabindex="0"]');
+    if (to instanceof HTMLElement) to.focus({ preventScroll: true });
+  }, [level.at, root]);
   const changes = idea?.changes ?? (docked || !cards ? ask?.options.find((o) => o.id === over)?.changes : undefined);
   // an answer without a change is shown too: that nothing follows from it is worth knowing before it is pressed
   const does = useMemo(() => (changes ? wouldOf(lab, reach, changes) : null), [lab, reach, changes]);
@@ -470,7 +488,8 @@ export function LabStage({ lab, panel, pill, start = null, stays = false, onPane
           onDrafts={setDrafts}
           held={held}
           again={again.size}
-          onList={cards ? undefined : (of) => walk(of) === false && list(of)}
+          loose={reach.alone.size}
+          onList={cards ? undefined : (of) => (under || walk(of) === false) && list(of)}
           onHold={() => {
             // let go, they go at once, though the pointer or the focus still rests on the line
             if (held) setDrafts(false);

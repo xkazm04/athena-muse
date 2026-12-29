@@ -152,6 +152,16 @@ def _maybe(change: dict[str, Any], key: str, most: int) -> str | None:
     return _text(value, most, key)
 
 
+def headline(text: str) -> str:
+    """The name of a thought that is longer than a name may be: its first words, with a sign that it was
+    cut. `said` in the window's `hand.ts` cuts the same way."""
+    if len(text) <= LAB_POINT_NAME_MAX:
+        return text
+    at = text[:LAB_POINT_NAME_MAX].rfind(" ")
+    cut = text[: at if at > LAB_POINT_NAME_MAX / 2 else LAB_POINT_NAME_MAX - 1]
+    return cut.rstrip(" ,;:.\u2013-") + "…"
+
+
 def clean(raw: Any) -> LabChange:
     """One change with only the fields its kind has, or Unfit. Ids are checked by `apply`, which knows the
     design."""
@@ -359,6 +369,13 @@ class _Work:
             "like": _maybe(c, "like", LAB_TEXT_MAX),
         }
         said = {k: v for k, v in new.items() if v is not None}
+        # name and text are one thought: a text that only repeated the old name goes with it, and a name
+        # that was the cut form of the old text follows the new one
+        cut = row["name"].endswith("…") and headline(row["text"]) == row["name"]
+        if "name" in said and "text" not in said and (cut or row["text"] == row["name"]):
+            said["text"] = said["name"]
+        elif "text" in said and "name" not in said and cut:
+            said["name"] = headline(str(said["text"]))
         if all(row.get(k) == v for k, v in said.items()):
             raise Unfit("it changes nothing")
         if "name" in said:

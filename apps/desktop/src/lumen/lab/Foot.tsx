@@ -3,6 +3,7 @@
 // nothing is marked. A line too long for its place gives way to a shorter one, never to dots.
 
 import { useCallback, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import type { Lab } from "../../lib/contract";
 import { t } from "../locale/t";
 import { CutText } from "../shell/parts";
@@ -50,8 +51,10 @@ export interface FootProps {
   onHold: () => void;
   /** How many should be looked at again. */
   again?: number;
+  /** How many are tied to nothing: they rest on nothing, and nothing rests on them. */
+  loose?: number;
   /** Goes to them instead of holding them on the canvas; then what waits otherwise is a button too. */
-  onList?: (which: "drafts" | "again" | "clash") => void;
+  onList?: (which: "drafts" | "again" | "clash" | "loose") => void;
   /** Shows what was taken out. */
   onOut?: () => void;
   /** What she is on, or what the person just did, in place of its bare words; null says nothing. */
@@ -64,8 +67,10 @@ export interface FootProps {
   plain?: boolean;
 }
 
-export function Foot({ lab, marks, offered, pointed, empty, quiet, onDrafts, held, onHold, again = 0, onList, onOut, said, pill, view, plain }: FootProps) {
+export function Foot({ lab, marks, offered, pointed, empty, quiet, onDrafts, held, onHold, again = 0, loose = 0, onList, onOut, said, pill, view, plain }: FootProps) {
   const drafts = marks.drafts.size;
+  const above = useAttention((s) => s.news);
+  const news = said !== undefined ? said : lab.doing.length && !empty ? <Said text={doingWords(lab, lab.doing[0]!)} /> : null;
   const place = useCallback((foot: HTMLElement | null) => useAttention.setState({ foot }), []);
   const line = useMemo<Mark[][]>(() => {
     // the map says all of it itself, where it is
@@ -86,31 +91,50 @@ export function Foot({ lab, marks, offered, pointed, empty, quiet, onDrafts, hel
     <div className={`lm-lab-foot${plain ? " lm-mind-words" : ""}`} data-plain={plain || undefined}>
       <div className="lm-lab-foot__now">
         {view}
-        {said !== undefined ? said : lab.doing.length && !empty ? <Said text={doingWords(lab, lab.doing[0]!)} /> : null}
+        {/* the map has a place of its own for it, so that neither this line nor what waits is cut for it */}
+        {plain && above ? createPortal(news, above) : news}
         {drafts ? (
           <button type="button" className="lm-lab-foot__drafts" onPointerEnter={() => onDrafts(true)} onPointerLeave={() => onDrafts(false)} onFocus={() => onDrafts(true)} onBlur={() => onDrafts(false)} aria-pressed={onList ? undefined : held} title={onList ? undefined : t(held ? "lab.drafts.less" : "lab.drafts.all")} onClick={onList ? () => onList("drafts") : onHold}>
-            <CutText className="lm-lab-foot__cut" text={t("lab.drafts", { n: drafts })} />
+            <Waits plain={plain} full={t("lab.drafts", { n: drafts })} short={t("lab.wait.drafts", { n: drafts })} />
           </button>
         ) : null}
         {onList && again ? (
           <button type="button" className="lm-lab-foot__drafts" onClick={() => onList("again")}>
-            <CutText className="lm-lab-foot__cut" text={t("lab.map.again", { n: again })} />
+            <Waits plain={plain} full={t("lab.map.again", { n: again })} short={t("lab.wait.again", { n: again })} />
           </button>
         ) : null}
         {onList && lab.clashes.length ? (
           <button type="button" className="lm-lab-foot__drafts" onClick={() => onList("clash")}>
-            <CutText className="lm-lab-foot__cut" text={t("lab.line.clash", { n: lab.clashes.length })} />
+            <Waits plain={plain} full={t("lab.line.clash", { n: lab.clashes.length })} short={t("lab.wait.clash", { n: lab.clashes.length })} />
+          </button>
+        ) : null}
+        {onList && loose ? (
+          <button type="button" className="lm-lab-foot__drafts" onClick={() => onList("loose")}>
+            <Waits plain={plain} full={t("lab.loose", { n: loose })} />
           </button>
         ) : null}
         {lab.out.length && onOut ? (
           <button type="button" className="lm-lab-foot__drafts" onClick={onOut}>
-            <CutText className="lm-lab-foot__cut" text={t("lab.taken", { n: lab.out.length })} />
+            <Waits plain={plain} full={t("lab.taken", { n: lab.out.length })} />
           </button>
         ) : null}
       </div>
       {plain ? <div ref={place} className="lm-lab-foot__mind" /> : <Line tries={line} />}
       {pill ? <div className="lm-lab-foot__pill">{pill}</div> : null}
     </div>
+  );
+}
+
+/** What waits, by its number. Under the map it is short and always whole: who hears it is told the rest. */
+function Waits({ plain, full, short = full }: { plain?: boolean; full: string; short?: string }) {
+  if (!plain) return <CutText className="lm-lab-foot__cut" text={full} />;
+  return short === full ? (
+    <>{full}</>
+  ) : (
+    <>
+      <span aria-hidden="true">{short}</span>
+      <span className="lm-lab-sr">{full}</span>
+    </>
   );
 }
 
