@@ -7,7 +7,7 @@
     { "hear": "bill|owe|pay|cost|expens|invoice", "say": "The funeral home wants 3,480 euros by the 23rd of December, and electricity 212 by the 18th. The rent is 780 a month and still goes off on the 1st. His phone contract is 29.90 a month, I have to cancel it in writing before New Year." },
     { "hear": "account|money|bank|left|worth|balance|saving", "say": "There are 9,240 euros on his account as of today. The deposit for the flat is 1,560, the landlord pays it back after the handover if nothing is broken. Everything is split equally between the three of us, me, Petr and Jana." },
     { "hear": "flat|landlord|handover|keys|clear|empty|furniture|deadline|date|when", "say": "The keys go back on Sunday the 31st of January, the landlord is Mr Hollan. Before that the flat has to be cleared and painted white. A clearing firm offers 1,150 euros and can come on the 11th of January." },
-    { "hear": "official|notary|inherit|legal|office|paper|document|certificate", "say": "The notary has us all on the 12th of January at 10. I still have to bring the death certificate and his last bank statement there." },
+    { "hear": "appointment|official|notary|inherit|legal|office|paper|document|certificate", "say": "The notary has us all on the 12th of January at 10. I still have to bring the death certificate and his last bank statement there." },
     { "hear": "brother|sister|petr|jana|family|who |share|help|any of you|yourselves", "say": "Petr lives far away and only wants the numbers, Jana helps me on weekends. Neither of them has paid anything so far." }
   ],
   "else": "I don't know that yet. Decide it for me and we will see.",

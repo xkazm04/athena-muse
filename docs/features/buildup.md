@@ -68,7 +68,8 @@ and asks one question at a time.
   missing (`more1`, `more2`). It is never an error; only an engine that fails is. A folder's onboarding is the
   exception: there a choice says what a program may do, and words that choose nothing are said to choose nothing.
 - **Beside the talk.** Once two questions are open she reads it as somebody of the trade (`buildup/trade.py`, at most
-  `trade_asks` questions), and once all are answered she writes down what the page stands on (`pages/stand.py`), both in
+  `trade_asks` questions; what people forget because it is plain to them, an appointment that is fixed or the money,
+  takes the place of one of these and adds none), and once all are answered she writes down what the page stands on (`pages/stand.py`), both in
   `buildup/behind.py`. The build-up says `drafting` meanwhile and has no signature. When one of the two fails, the paper
   goes without it; a changed answer has the second one done again. The scripted engine and a growth do neither.
 - **The paper** (`AccessSignature`) says what she keeps, how the main figures count, two or three worked out with their
