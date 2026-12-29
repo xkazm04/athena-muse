@@ -11,6 +11,7 @@ locale_count: 1
 always: `node scripts/check.mjs`; `uv run ruff check src tests`; `uv run ruff format --check src tests`; `uv run mypy`; `uv run pytest -q`; `pnpm -C apps/desktop typecheck`; `pnpm -C apps/desktop lint`; `pnpm -C apps/desktop test`
 when src-tauri changed: `cargo check --manifest-path apps/desktop/src-tauri/Cargo.toml`
 builder: the `always` set for the side it touched (Python or desktop); when a gate's output is piped (`| tail`), run it under `set -o pipefail` - a piped failure once reached a commit
+live checks (any seam or walk): assert on what was said or done, not only on the state afterwards, and feed it the awkward case (a pause, a one-word answer). For anything one talks to, walk the built window on a real engine right after the first package that can hold a conversation (llm-tooling-wiring, provider-usage, think-lab; promoted 2026-12-27)
 
 ## Rituals
 none
@@ -27,6 +28,10 @@ A fake of an external app or page is built from a captured real answer (its tool
 Status lines in a shared design doc belong to the Director: builders put theirs in the final report, and the Director writes the line at commit. Three parallel packages writing "done" lines into one README conflicted at every rebase (twin-module).
 
 An ADR number is picked at the commit, from every branch and worktree, not in the brief: two sparks in a row lost theirs to another session (people-phase-2, provider-usage). Until then a brief and its code say `ADR NEXT-a`, `ADR NEXT-b`.
+
+Processes and ports: before ending a process, read its command line and start time and end it only when both are yours; end the whole tree (`taskkill /T`), wait for the port to free, and assert that the daemon or engine you asked for is the one that answered. Seen 2026-10-29, 2026-11-02, 2026-12-26.
+
+For every resource a contract creates it names the read, update and delete verbs and each call's failure split, and types every route's answer, DELETE included. Seen twice on 2026-11-04.
 
 ## Wave defaults
 default
@@ -45,6 +50,11 @@ default
 
 - Thresholds and values: always settings with a range and a default, listed and changed in a chat with Athena as well as on a screen. Do not ask which number; propose the default and make it a setting (provider-usage, said by the owner mid-run).
 - 2026-12-28 (windows-packaging): the owner refused every scope option by "Other": a clean pipeline for others, no packaging as a feature of the app and no shared tool for sibling apps. Offer the plain version of the request first. They took a notice in the app over the recommended "download again", so say when a recommendation is only for a small audience.
+
+- How something should look or feel (athena-next-phase: mind map or layers): the owner answered a look question with "prototype the options first". Build them to be used, on real content, inside the one Athena window, and ask after they were tried.
+- "App" means the design Athena writes for one use, running inside her window. Nothing the person needs may ask for an editor, git, a terminal, a browser or a second program, in the product and in a showcase alike (athena-next-phase, said twice).
+- Autonomy with one Undo goes before a preview or a confirmation: she fills at once, she tidies her own memory by herself (chosen against the recommendation), asking other models is one press. Ask for the exceptions, not for the permission (athena-next-phase).
+- An outside event is a way to be seen, never the scope: options shaped after the championship the request itself named were corrected at once (athena-next-phase).
 
 ## Skill improvement log
 - 2026-10-26 (athena-core): the brief named list answers as `{spaces: ...}` in prose but the contract typed only the items; a parallel package guessed bare arrays and both sides' tests passed. Put every response envelope in the contract (`src/athena/contracts/`; contract.ts is generated from it), not in the brief's prose.
@@ -96,3 +106,9 @@ default
 - 2026-12-28: a failure on a CI machine was found in minutes once a probe workflow ran prebuilt installers there with a debugger, instead of a 15-minute build for each question. After the first red run on a machine we do not have, build the probe before the next guess.
 - 2026-12-28: two packages were green and their seam was not: the update notice opened a link the shell's capabilities refused, and the installer would have ended the browser that started it. When one package hands a person over to another (link, download, installer), the Director walks that way step by step before the merge.
 - 2026-12-28: a report of a background check was a log in a folder that did not exist, so the check had never started. Read the log's first lines before counting a run.
+- 2026-12-28 (athena-next-phase): wave 1 took two words of the request literally (the championship, "app") and both answers came back as doctrine. Before writing options, read the vision papers for what a word means to the owner.
+- 2026-12-28: two agents who had built none of it walked the hand-over window before the owner did, and both said no: 21 things that would embarrass, nearly all mended the same night. A showcase gets a neutral walk before the owner's, with "would you hand this over?" as the question.
+- 2026-12-28: a finished page was never handed over because the test browser of one step went away; no simulated run had shown it, the first whole run did. Before any hand-over run the whole chain once, for real, leave in the middle and come back; every step that waits has a limit.
+- 2026-12-28: a strict reader that may name eight faults names eight. Its total stood still while whole kinds of fault disappeared. Count by kind, or let a judge compare two versions blind; never steer by a capped total.
+- 2026-12-28: the remote's main gained a content policy (ADR 0121) while the brief still planned to bring one, eight hours after the only fetch looked at. Look at the remote again before the go gate.
+- 2026-12-28 (athena-next-phase): the landing check of 02:00 read a remote ref fetched at 00:43 and missed 16 commits of another session, with the same decision numbers and another answer for Home. Fetch and trial-merge directly before the go-gate, and look for two answers to one question, not only for text that does not merge.
