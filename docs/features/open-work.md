@@ -313,8 +313,9 @@ the setup again and the checks again.
 **Another reader.** Work whose checks pass is read before its card is filed (ADR NEXT-R, `runs/reading.py`): a model
 of the project's own engine, with no tools, is told the goal and the files it names and shown the whole change, not
 what the agent says of it. What has to be mended goes back to an agent in the same copy, `run_sent_back` times at
-most (1; 0: nobody reads), and the checks run once more. A mend whose checks do not pass, that changed nothing or
-broke is taken out again and the work before it stands. `reading` on the run and its card says `clean`, `mended` or
+most (1; 0: nobody reads), and the checks run once more. What that agent answers is shown at the next reading, as a
+claim to look up: it may be right that something was no fault. A mend whose checks do not pass or that broke is taken
+out again and the work before it stands. `reading` on the run and its card says `clean`, `mended` or
 `open`; with `open`, `objections` holds what is still against it. Nothing here fails a run: without an engine that
 can read, with a change of more than four times 160,000 characters, or with no time left, the card says that nobody
 read it. All of it counts against `run_max_minutes`.

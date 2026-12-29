@@ -1530,16 +1530,19 @@ class Runs:
         if ask is None:
             return result
         words = f"{run.body['title']}\nDone when: {run.place.get('done_when', '')}".strip()
-        base, before = run.place["base"], list[str]()
+        base, before, answer = run.place["base"], list[str](), ""
         try:
             named = reading.named_at(git, top, base, words)
             left = git.after_setup(copy)  # what the checks wrote is no part of a mend
+            first = git.tip(copy)
             while True:
                 good = git.tip(copy)
                 with call_limits(CallLimits(cancel=live.stop)):
-                    found = reading.of_run(ask, words, git.patch(copy.root, base, good), named, before)
+                    found = reading.of_run(
+                        ask, words, git.patch(copy.root, base, good), named, before, answer
+                    )
                 if found["verdict"] == "accept":
-                    run.body["reading"] = "mended" if before else "clean"
+                    run.body["reading"] = "mended" if git.tip(copy) != first else "clean"
                     return result
                 if found["verdict"] == "unsure":
                     return result
@@ -1550,7 +1553,7 @@ class Runs:
                 more = self._mend(live, run, chosen, job, copy, left, held, deadline, minutes, before[0])
                 if more is None:
                     return result
-                result = _together(result, more)
+                result, answer = _together(result, more), more.answer or more.summary
                 run.body.pop("reading"), run.body.pop("objections")
         except (EngineError, GitError, LinkedFolder) as e:  # it stays as it was, unread
             log.warning("a run was not read to the end (%s)", type(e).__name__)
@@ -1570,7 +1573,8 @@ class Runs:
         remarks: str,
     ) -> Result | None:
         """An agent mends what the reader found, in the copy as the work before it left it, and the checks
-        run once more. None when that came to nothing: the work before it stands as it was."""
+        run once more. None when that came to nothing: the work before it stands as it was. It stands too
+        when the agent changed nothing, but then what it answers is read."""
         git, good = self._git(), self._git().tip(copy)
         was = {key: run.body.get(key) for key in _OF_THE_WORK}
         was_start = run.place.get("start")
@@ -1595,7 +1599,8 @@ class Runs:
                 run.body.pop(key, None)
             else:
                 run.body[key] = value
-        return None
+        nothing = reason is not None and reason.code["code"] == "runs.nothing_changed"
+        return done if nothing and not live.stop.is_set() else None
 
     def _commit(self, git: Git, run: Run, copy: Copy, staged: bool) -> None:
         """Commits what is staged on the run's branch, and counts what the branch holds past its base."""

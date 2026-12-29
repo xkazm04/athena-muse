@@ -134,10 +134,15 @@ def asking(daemon: Daemon, space_id: str) -> Ask | None:
 
 
 def of_run(
-    ask: Ask, words: str, patch: str, named: Sequence[tuple[str, str]] = (), before: Sequence[str] = ()
+    ask: Ask,
+    words: str,
+    patch: str,
+    named: Sequence[tuple[str, str]] = (),
+    before: Sequence[str] = (),
+    answer: str = "",
 ) -> SwarmReview:
     """What the reader says of a whole run's change; `unsure` when it is too large to be read. `before`: what
-    it asked for earlier, the last first."""
+    it asked for earlier, the last first; `answer`: what the agent that was to mend it said to that."""
     told = wrap_untrusted(words, "asked")
     for path, text in named:
         told += f"\nFile {path}, which the goal names:\n{wrap_untrusted(text, 'file')}"
@@ -147,6 +152,12 @@ def of_run(
             "done; what you find beyond it sends this one back only if it is a fault by that "
             "measure. Asked for:\n"
         ) + wrap_untrusted(before[0], "remarks")
+        if answer:
+            told += (
+                "\nWhat the agent answered. It may say that something was no fault, and where that stands: "
+                "look there yourself, in what is asked and in the change. If it is right, drop the point; "
+                "its word alone counts for nothing.\n"
+            ) + wrap_untrusted(cut(redact(answer), REMARKS_CHARS), "answer")
     parts = parts_of(patch)
     unsure: SwarmReview = {"verdict": "unsure", "remarks": ""}
     if not parts or len(parts) > PARTS_MAX:

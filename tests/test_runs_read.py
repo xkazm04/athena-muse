@@ -85,6 +85,19 @@ def test_what_is_found_goes_back_once_and_the_mended_work_is_what_is_signed(
     assert [c["ok"] for c in run["checks"]] == [True]
 
 
+def test_an_agent_that_finds_no_fault_is_heard_and_the_reader_looks_again(
+    kit: Kit, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    reader = reads(monkeypatch, ("again", "It never says who it is for."), ("accept", ""))
+    mends(kit, files={})
+    run = kit.run()
+    assert (run["status"], run.get("reading"), "objections" in run) == ("review", "clean", False)
+    told = reader.seen[1][1]["content"]
+    assert "What the agent answered" in told and "its word alone counts for nothing" in told
+    assert git(kit.repo, "show", f"{run['branch']}:README.md").strip() == GOOD.strip()
+    assert [c["ok"] for c in run["checks"]] == [True] and run["changed"]["files"] == 1
+
+
 def test_what_it_holds_after_the_last_mend_stands_on_the_card(
     kit: Kit, monkeypatch: pytest.MonkeyPatch
 ) -> None:
