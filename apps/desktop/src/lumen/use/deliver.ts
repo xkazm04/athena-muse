@@ -29,7 +29,8 @@ export async function deliver(spaceId: string, go: (phase: Phase) => void): Prom
 export function useUsePrompts(project: SpaceSummary | null, go: (phase: Phase) => void, onProblem: (reason: string) => void): void {
   const list = useMemo<Prompt[] | null>(() => {
     if (!project) return null;
-    if (keptToWait(project)) return [{ label: t("ask.suggest.waiting") }];
+    // one she only looks after has neither: it is not hers to deliver, and it has no report (ADR 0189)
+    if (keptToWait(project) || (project.looked && !project.onboarding)) return [{ label: t("ask.suggest.waiting") }];
     const deliverable = (!project.phase || project.phase === "active") && !project.empty;
     // delivery first: the dock keeps the suggestions that fit its width, in order
     return [

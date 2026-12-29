@@ -46,6 +46,7 @@ import { Company } from "../around/Company";
 import { Ways } from "../around/Ways";
 import { Distance } from "../home/Distance";
 import { useHomeKind } from "../home/kind";
+import { useFresh } from "../many/fresh";
 import "./frame.css";
 import "./stage.css";
 import "./dock.css";
@@ -58,7 +59,7 @@ const SETUP_FIRST = "engine";
 const AT_HOME = { middle: <Distance />, before: <Ways />, after: <Company /> };
 
 /** The views Lumen draws as a place rather than a project's phase, the setup or a build-up (ADR 0099). */
-type PlaceRoute = Extract<Route, { view: "home" | "projects" | "project" | "core" | "memory" | "athena" | "lab" | "avatar" }>;
+type PlaceRoute = Extract<Route, { view: "home" | "projects" | "many" | "project" | "core" | "memory" | "athena" | "lab" | "avatar" }>;
 
 /** The place a route opens, or null when it is not a place (ADR 0099): core and a project's memory are one
  *  place. */
@@ -66,6 +67,7 @@ export function placeOf(route: Route): PlaceKey | null {
   switch (route.view) {
     case "home":
     case "projects":
+    case "many":
     case "project":
     case "lab":
     case "avatar":
@@ -139,6 +141,7 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
   const locale = useLocale();
   // A palette or language chosen here is kept by the daemon, so both windows and the next run agree.
   useEffect(() => setPrefsPersist(persistToSettings), []);
+  useFresh();
 
   const setup = route.view === "setup";
   // She is made for the first page that has a seat for her, and never twice (ADR 0116).

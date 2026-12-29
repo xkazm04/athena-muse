@@ -12,7 +12,7 @@ import { AreaPage } from "./AreaPage";
 import { Canvas } from "./Canvas";
 import type { Room } from "./fit";
 import { Foot } from "./Foot";
-import { walk } from "./mind/walk";
+import { useWalking, walk } from "./mind/walk";
 import { LooksPage } from "./LooksPage";
 import { ALL, OUT, areaOf, ideaOf, intoFrom, levelKey, marksOf, outOf, pictured, standing, type Level } from "./model";
 import type { PictureLoader } from "./Picture";
@@ -83,6 +83,7 @@ export interface LabStageProps {
   onIdea?: (id: string, take: boolean) => void;
   /** Puts a point or an idea into the question box. */
   onAbout?: (id: string) => void;
+  onPlaces?: (ids: readonly string[]) => void;
   /** Changes the design by hand; null when they were refused. Without it nothing can be changed there. */
   onChange?: (changes: LabChange[]) => Promise<LabRound | null>;
   /** Her question, answered in the person's own words in the panel, or put away for now. */
@@ -131,7 +132,7 @@ function useSizes() {
   return { root, foot, em, face, size };
 }
 
-export function LabStage({ lab, panel, pill, start = null, stays = false, onPanel, ask = lab.asks[0] ?? null, last: made = lab.last ?? null, before, offer = null, over = null, onOver, onPick, picked = null, waits = false, looked, picture, onKeep, onIdea, onAbout, onChange, onOwn, onLater, onPart, onUndo, onRedo, onBack, begin, brief, answer, voices }: LabStageProps) {
+export function LabStage({ lab, panel, pill, start = null, stays = false, onPanel, ask = lab.asks[0] ?? null, last: made = lab.last ?? null, before, offer = null, over = null, onOver, onPick, picked = null, waits = false, looked, picture, onKeep, onIdea, onAbout, onPlaces, onChange, onOwn, onLater, onPart, onUndo, onRedo, onBack, begin, brief, answer, voices }: LabStageProps) {
   const locale = useLocale();
   const { root, foot, em, face, size } = useSizes();
   const turn = `${locale}:${size.floor}:${size.face}:${size.fonts}`;
@@ -324,7 +325,7 @@ export function LabStage({ lab, panel, pill, start = null, stays = false, onPane
 
   // ---------- for the other views: the links followed all the way, and what a choice would do ----------
   const reach = useMemo(() => reachOf(lab), [lab]);
-  const { again, was } = useAgain(lab, reach, !cards);
+  const { again, was } = useAgain(lab, reach, !cards || at.at === "point");
   const holds = useCallback((ids: readonly string[]) => void onChange?.(ids.map(hold)), [onChange]);
   const list = useCallback(
     (of: ListOf) => {
@@ -348,11 +349,16 @@ export function LabStage({ lab, panel, pill, start = null, stays = false, onPane
   const chosen = picks && (lab.points.some((p) => p.id === picks) || lab.areas.some((a) => a.id === picks) || lab.ideas.some((i) => i.id === picks)) ? picks : null;
   const opened = useCallback(
     (id: string) => {
+      // on the map every way to one ends at the same card
+      if (!cards && at.at === "list" && useWalking.getState().card?.(id, at.of)) {
+        listed.current = null;
+        return go(ALL);
+      }
       back.current = id;
       const point = lab.points.some((p) => p.id === id);
       onward(point ? { at: "point", id } : ideaOf(lab, id) ? { at: "idea", id } : { at: "area", id });
     },
-    [lab, onward],
+    [lab, onward, cards, go, at],
   );
   const outWords = from_.at === "all" ? (cards ? undefined : t("lab.out.view")) : from_.at === "list" ? t("lab.out.list") : from_.at === "area" ? t("lab.out.area", { area: areaOf(lab, from_.id)?.name ?? "" }) : t("lab.out.view");
 
@@ -434,6 +440,7 @@ export function LabStage({ lab, panel, pill, start = null, stays = false, onPane
                 onKeep={onKeep ?? NOBODY}
                 onIdea={onIdea ?? NOBODY}
                 onAbout={onAbout ?? NOBODY}
+                onPlaces={onPlaces ?? NOBODY}
                 onHolds={holds}
                 onList={list}
               />
@@ -465,7 +472,7 @@ export function LabStage({ lab, panel, pill, start = null, stays = false, onPane
         ) : at.at === "list" ? (
           <NamesPage key={levelKey(at)} lab={lab} reach={reach} again={again} was={was} of={at.of} room={room} turn={turn} waits={waits} focus={back.current ?? undefined} onInto={opened} onOut={out} outWords={outWords} onHolds={holds} onKeep={onKeep} onIdea={onIdea} onChange={onChange} />
         ) : at.at === "point" ? (
-          <PointPage key={levelKey(at)} lab={lab} floor={size.floor} id={at.id} marks={marks} room={paged} turn={turn} onInto={into} onOut={out} outWords={outWords} onKeep={onKeep} onAbout={onAbout} />
+          <PointPage key={levelKey(at)} lab={lab} floor={size.floor} id={at.id} marks={marks} room={paged} turn={turn} onInto={into} onOut={out} outWords={outWords} onKeep={onKeep} onAbout={onAbout} again={again} was={was} waits={waits} onHolds={holds} onChange={onChange} />
         ) : at.at === "idea" ? (
           <IdeaPage key={levelKey(at)} lab={lab} floor={size.floor} id={at.id} room={paged} turn={turn} onOut={out} outWords={outWords} onIdea={onIdea} onAbout={onAbout} />
         ) : at.at === "out" ? (

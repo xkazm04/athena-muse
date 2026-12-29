@@ -53,7 +53,8 @@ athena.since()                     // { day, changes: [{ kind, key, what, day }]
 athena.says("card:task:first-list")   // { name, line, rests_on }: your words about a card, a "month:2026-09" or a "fact:where", or null when something they rest on has changed or there are none: then the
                                    // record's own words stand there ("Ibuprofen, because of her stomach"), never a heading
                                    // that names nothing ("Something to watch"), and a month without a word has its name alone
-athena.kept_from                   // [{ who, what, until, kind, key }]: who must not know of something today. Leave them out of whatever asks, tells or thanks; never write their name into the code
+athena.kept_from                   // [{ who, what, until, kind, key }]: who must not know of something today. Leave them out of whatever asks, tells or thanks; never write their name into the code.
+                                   // Secret is `what`, and only towards `who`: never hide the things of `who` for it (their pay, their turns). The page is read by the one who keeps it: what they ask to see stands there
 athena.ask("words", "about what")  // puts a question to Athena, in her own box
 athena.propose({ what, to, words, checks: ["..."], done: [kind, key, fields] })   // a message to somebody: the person reads it, copies it and sends it; done is written then
 athena.out({ name, as, body })     // gives something away without a view of its own, in the forms of a paper; prefer athena.papers

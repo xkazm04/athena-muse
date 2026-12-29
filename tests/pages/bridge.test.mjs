@@ -283,6 +283,13 @@ test("the window's answer is given a place beside what changed, over the least, 
   assert.ok(y + high <= 200 || y >= 260, String(told.at)); // not over it
   assert.ok(y + high <= 200 || y >= 400 || x + wide <= 360, String(told.at)); // nor over the words
   assert.ok(Math.min(Math.abs(y - 260), Math.abs(200 - y - high)) < 40, String(told.at)); // and close by
+  // what changed is in another view: not in the middle of the words either
+  await w.tell({ type: "carried", rows: [row("patient", "nobody-shows", { name: "Eva", often: "every day", weight: 9 })], removed: [] });
+  const n = (await w.heard("lit")).length;
+  await w.tell({ type: "sight", until: 600, answer: [500, 80] });
+  for (let i = 0; i < 100 && (await w.heard("lit")).length === n; i++) await sleep(50);
+  const off = await last("lit"), [, top, , tall] = off.at;
+  assert.ok(!off.seen && (top + tall <= 200 || top >= 400), String(off.at));
 });
 
 test("the window hears of the records it names whether they can be seen, and whether a place has no words", async () => {
@@ -446,6 +453,16 @@ test("what comes out of a division is said for a person, the exact number behind
   assert.equal(await w.inside(`document.querySelector("[data-said]").textContent`), "About 13 trips in 13 weeks.");
   await show({}, page("ar"));
   assert.equal((await said())[1][0], "It takes نحو 13 trips");
+});
+
+test("Arabic calls a month as the country of the project does, and reads both names", async () => {
+  for (const [region, name] of [["JO", "كانون الثاني"], ["EG", "يناير"]]) {
+    await show({}, { case: { ...CASE, own: { ...CASE.own, language: "ar", region } }, html: PAGE });
+    assert.ok((await w.inside(`(() => { const f = A.field("day", { label: "x", value: "2027-01-07" }); return f.querySelector("input").value; })()`)).includes(name), region);
+    const read = (words) => w.inside(`A.read("day", ${JSON.stringify(words)}).value ?? "?"`);
+    assert.equal(await read("7 يناير"), "2027-01-07");
+    if (region === "JO") for (const [words, value] of [["7 كانون الثاني", "2027-01-07"], ["31 كانون الأول", "2027-12-31"], ["31 كانون", "?"]]) assert.equal(await read(words), value, words);
+  }
 });
 
 test("no page can speak on the private line, or take the marks and the walls down", async () => {

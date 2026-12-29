@@ -649,16 +649,40 @@ def _days_over(store: Store, days: list[list[int | str]]) -> _Counted:
     return kept[1]
 
 
+def _spans(first: date, last: date) -> list[list[int | str]]:
+    """The days from `last` back to `first`, as `DAYS` reads them."""
+    begins = [compute.day_begins(last - timedelta(days=n)) for n in range((last - first).days + 1)]
+    ends = [compute.day_begins(last + timedelta(days=1)), *begins]
+    return [[n, clock.iso(a), clock.iso(b)] for n, (a, b) in enumerate(zip(begins, ends, strict=False))]
+
+
+def _folders(store: Store, first: date, last: date) -> _Counted:
+    """What was done in the folders she looks after (ADR 0189), as it was kept: none is opened."""
+    rows = store.query(
+        "SELECT space_id, day, n FROM many_days WHERE day >= ? AND day <= ? ORDER BY day",
+        (first.isoformat(), last.isoformat()),
+    )
+    return [(r["space_id"], (last - date.fromisoformat(r["day"])).days, int(r["n"])) for r in rows]
+
+
 def _days(look: _Look) -> HomeDays:
     last = compute.local_day(look.now)
-    begins = [compute.day_begins(last - timedelta(days=n)) for n in range(HOME_DAYS)]
-    ends = [compute.day_begins(last + timedelta(days=1)), *begins]
-    days: list[list[int | str]] = [
-        [n, clock.iso(a), clock.iso(b)] for n, (a, b) in enumerate(zip(begins, ends, strict=False))
-    ]
-    out: dict[str, list[list[int]]] = {}
+    first = last - timedelta(days=HOME_DAYS - 1)
+    days = _spans(first, last)
+    much: dict[str, Counter[int]] = {}
     store = look.daemon.store
-    for space_id, n, much in _days_over(store, days[1:]) + _count(store, days[:1]):  # the oldest first
+    for space_id, n, m in (
+        _days_over(store, days[1:]) + _count(store, days[:1]) + _folders(store, first, last)
+    ):
         if space_id in look.spaces:
-            out.setdefault(space_id, []).append([n, much])
-    return {"until": last.isoformat(), "spaces": out}
+            much.setdefault(space_id, Counter())[n] += m
+    spaces = {s: [[n, of[n]] for n in sorted(of, reverse=True)] for s, of in much.items()}  # the oldest first
+    return {"until": last.isoformat(), "spaces": spaces}
+
+
+def worked(daemon: Daemon, first: date, last: date) -> dict[str, list[str]]:
+    """On which days something was done in each project, from `first` to `last`, by the rule of `HomeDays`."""
+    out: dict[str, set[str]] = {}
+    for space_id, n, _ in _count(daemon.store, _spans(first, last)) + _folders(daemon.store, first, last):
+        out.setdefault(space_id, set()).add((last - timedelta(days=n)).isoformat())
+    return {space_id: sorted(days) for space_id, days in out.items()}

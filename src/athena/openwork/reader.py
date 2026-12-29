@@ -65,6 +65,9 @@ LOCKFILES = ("pnpm-lock.yaml", "package-lock.json", "uv.lock")
 #: Folders one `*` of a pattern looks into, at most.
 FOLDERS_MAX = 12
 GIT_TIMEOUT_S = 20
+#: Windows marks so a file that lies in a cloud folder and not on the disk (OFFLINE, RECALL_ON_OPEN,
+#: RECALL_ON_DATA_ACCESS).
+_FETCHED_WHEN_READ = 0x1000 | 0x40000 | 0x400000
 
 #: A name that says it holds secrets: never opened, by itself or as the target of a link.
 _SECRET_NAME = re.compile(
@@ -163,27 +166,28 @@ class Limits:
     commits: int
 
 
-def _entry(folder: Path, name: str) -> Path | None:
-    """The child of `folder` named `name`, without case, as it is written on disk."""
-    try:
-        return next((p for p in sorted(folder.iterdir()) if p.name.lower() == name.lower()), None)
-    except OSError:
-        return None
+def _children(folder: Path, listed: dict[Path, list[Path]]) -> list[Path]:
+    """What stands in `folder`, listed once however many patterns ask."""
+    if folder not in listed:
+        try:
+            listed[folder] = sorted(folder.iterdir())
+        except OSError:
+            listed[folder] = []
+    return listed[folder]
 
 
-def _found(root: Path, pattern: str) -> list[Path]:
+def _found(root: Path, pattern: str, listed: dict[Path, list[Path]]) -> list[Path]:
     """The paths a pattern names, as written on disk; a secret-named step ends the search."""
     here = [root]
     for part in pattern.split("/"):
         there: list[Path] = []
         for folder in here:
+            inside = _children(folder, listed)
             if part == "*":
-                try:
-                    subs = [p for p in sorted(folder.iterdir()) if p.is_dir() and not secret_name(p.name)]
-                except OSError:
-                    subs = []
-                there += subs[:FOLDERS_MAX]
-            elif (child := _entry(folder, part)) is not None and not secret_name(child.name):
+                there += [p for p in inside if p.is_dir() and not secret_name(p.name)][:FOLDERS_MAX]
+                continue
+            child = next((p for p in inside if p.name.lower() == part.lower()), None)
+            if child is not None and not secret_name(child.name):
                 there.append(child)
         here = there
     return here
@@ -222,19 +226,28 @@ def text_of(root: Path, name: str, limit: int = 256 * 1024) -> str | None:
     return None if got is None or got[1] else got[0]
 
 
-def git(root: Path, *args: str) -> str | None:
-    """A read-only git command in `root`: its output, or None when git is not there or refuses."""
+def git(
+    root: Path, *args: str, timeout: float = GIT_TIMEOUT_S, config: dict[str, str] | None = None
+) -> str | None:
+    """A read-only git command in `root`: its output, or None when git is not there, refuses or takes longer
+    than `timeout`. `config` stands over what the folder's own settings say."""
     exe = shutil.which("git")
     if exe is None:
         return None
+    # and nothing is fetched for a copy that holds only a part of its history
     env = {**os.environ, "GIT_OPTIONAL_LOCKS": "0", "GIT_TERMINAL_PROMPT": "0"}
+    env |= {"GIT_NO_LAZY_FETCH": "1", "GIT_ALLOW_PROTOCOL": "none"}  # the second for a git before 2.45
+    if config:
+        env["GIT_CONFIG_COUNT"] = str(len(config))
+        for i, (key, value) in enumerate(config.items()):
+            env |= {f"GIT_CONFIG_KEY_{i}": key, f"GIT_CONFIG_VALUE_{i}": value}
     # the folder's own config must not start a program of its own while it is only being read
     command = [exe, "-C", str(root), "--no-pager", "-c", "core.fsmonitor=false", "-c", "core.quotepath=false"]
     try:
         done = subprocess.run(
             [*command, *args],
             capture_output=True,
-            timeout=GIT_TIMEOUT_S,
+            timeout=timeout,
             env=env,
             creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0,
             check=False,
@@ -259,10 +272,19 @@ def planning_links(root: Path, doc: Doc) -> list[Path]:
     return out
 
 
-def read(root: Path, limits: Limits) -> Repo:
-    """The folder's telling files, the planning documents they link, and its last commits, within the
-    limits. `root` is resolved already."""
+def _elsewhere(path: Path) -> bool:
+    """Whether a file's words are not on this computer: opening it would fetch it from a cloud folder."""
+    try:
+        return bool(getattr(path.stat(), "st_file_attributes", 0) & _FETCHED_WHEN_READ)
+    except OSError:
+        return True
+
+
+def documents(root: Path, limits: Limits, *, fetch: bool = True) -> Repo:
+    """The folder's telling files and the planning documents they link, within the limits; git is not asked.
+    `root` is resolved already. `fetch` false leaves what a cloud folder would first have to bring."""
     repo = Repo(root=root)
+    listed: dict[Path, list[Path]] = {}
     left = limits.total_bytes
     seen: set[Path] = set()
 
@@ -272,6 +294,8 @@ def read(root: Path, limits: Limits) -> Repo:
         if real is None or real in seen:
             return
         seen.add(real)
+        if not fetch and _elsewhere(real):
+            return
         rel = real.relative_to(root).as_posix() if kind == "plan" else path.relative_to(root).as_posix()
         if left <= 0:
             repo.skipped.append(rel)
@@ -284,7 +308,7 @@ def read(root: Path, limits: Limits) -> Repo:
         repo.docs.append(Doc(path=rel, kind=kind, text=redact(text), cut=cut))
 
     for kind, pattern in ALLOWED:
-        for path in _found(root, pattern):
+        for path in _found(root, pattern, listed):
             take(path, kind)
     # the planning documents the agent instructions and the docs index point at, then the ones those link
     queue = [d for d in repo.docs if d.kind in ("agents", "docs")]
@@ -294,6 +318,12 @@ def read(root: Path, limits: Limits) -> Repo:
         for path in planning_links(root, doc):
             take(path, "plan")
         queue += repo.docs[had:]
+    return repo
+
+
+def read(root: Path, limits: Limits) -> Repo:
+    """The folder's documents (`documents`) and its last commits. `root` is resolved already."""
+    repo = documents(root, limits)
     log = git(root, "log", "--no-show-signature", "--no-decorate", "-n", str(limits.commits), "--format=%s")
     repo.commits = [redact(line.strip()) for line in (log or "").splitlines() if line.strip()]
     tracked = git(root, "ls-files", "-z", "--", *(f"*{name}" for name in LOCKFILES))

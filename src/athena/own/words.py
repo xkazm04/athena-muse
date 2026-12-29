@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
@@ -99,6 +99,19 @@ def _plus(n: Any) -> Any:
     return abs(n) if isinstance(n, int | float) and not isinstance(n, bool) else n
 
 
+#: What a currency is called where a sentence names it itself, by how the word begins.
+_CURRENCY = re.compile(
+    r"\{n\}\s*(?:[€$£¥]|(?-i:[A-Z]{3})\b|(?:euro|dollar|pound|dinar|dirham|franc|frank|koru|crown|krone|shekel|lira|riyal|rial"
+    r"|yen|zlot|pfund|liber|دينار|دنانير|دينارا|يورو|دولار|جنيه|درهم|دراهم|ريال|ليرة|ليرات|شيكل)\w*)",
+    re.I,
+)
+
+
+def _once(words: str, key: str, value: Any, as_said: Callable[[str, object], str]) -> str:
+    """The signed sentence with its sum: the currency stands there once, where the sentence names it too."""
+    return words.replace("{n}", said(value) if _CURRENCY.search(words) else as_said(key, value))
+
+
 def _state(words: str, n: Any) -> str:
     """The sentence that is true now, its number in it."""
     return words.replace("{n}", said(_plus(n)))
@@ -178,7 +191,7 @@ def filled(
             sentence = spoken.put(sentence, f["id"], said(near["n"]), bool(near["about"]), language)
     by = {f["id"]: as_said(f["key"], f.get("value")) or "not known" for f in now}
     by |= {
-        f"in_words:{f['id']}": _state(f["in_words"], as_said(f["key"], _plus(_number(f))))
+        f"in_words:{f['id']}": _once(f["in_words"], f["key"], _plus(_number(f)), as_said)
         if f.get("in_words")
         else by[f["id"]]
         for f in now

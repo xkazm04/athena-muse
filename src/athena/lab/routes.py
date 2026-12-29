@@ -91,7 +91,10 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
             raise ApiError("bad_request", "send about as a list of points or areas, and one ask_id")
         if option_id is not None and not (isinstance(option_id, str) and ask_id):
             raise ApiError("bad_request", "send option_id with the ask_id of its question")
-        moved = think.say(daemon, request.path_params["id"], body.get("text"), about, ask_id, option_id)
+        first = body.get("first") is True
+        moved = think.say(
+            daemon, request.path_params["id"], body.get("text"), about, ask_id, option_id, first=first
+        )
         return JSONResponse(moved)
 
     def idea(request: Request) -> Response:

@@ -7,12 +7,13 @@ import { t } from "../locale/t";
 
 /** Monday first: 4 January 2027 is one. */
 const WEEK = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
-const day = (iso: string, opts: Intl.DateTimeFormatOptions) => {
+/** `region`: the country a project is in (`OwnSet.region`). */
+const day = (iso: string, opts: Intl.DateTimeFormatOptions, region?: string) => {
   const at = new Date(`${iso}T00:00:00Z`);
-  return Number.isNaN(at.getTime()) ? iso : dateFormat({ ...opts, timeZone: "UTC" }).format(at);
+  return Number.isNaN(at.getTime()) ? iso : dateFormat({ ...opts, timeZone: "UTC" }, undefined, region).format(at);
 };
 
-export const dayWords = (iso: string) => day(iso, { day: "numeric", month: "long", year: "numeric" });
+export const dayWords = (iso: string, region?: string) => day(iso, { day: "numeric", month: "long", year: "numeric" }, region);
 
 function rhythm(said: string): string {
   const s = said.trim().toLowerCase();
@@ -25,8 +26,8 @@ function rhythm(said: string): string {
 }
 
 /** `names`: "kind:key" -> what that record is called, for a link. */
-export function valueWords(field: OwnField | OwnValue, v: unknown, names: Readonly<Record<string, string>> = {}): string {
-  if (Array.isArray(v)) return v.map((x) => valueWords(field, x, names)).join(comma());
+export function valueWords(field: OwnField | OwnValue, v: unknown, names: Readonly<Record<string, string>> = {}, region?: string): string {
+  if (Array.isArray(v)) return v.map((x) => valueWords(field, x, names, region)).join(comma());
   if (typeof v === "boolean") return t(v ? "fill.yes" : "fill.no");
   if (typeof v === "number") {
     if (field.type === "money" && field.unit)
@@ -39,8 +40,8 @@ export function valueWords(field: OwnField | OwnValue, v: unknown, names: Readon
     return field.unit ? t("fill.unit", { value: n, unit: field.unit }) : n;
   }
   const said = String(v ?? "");
-  if (field.type === "day") return dayWords(said);
-  if (field.type === "month") return day(`${said}-01`, { month: "long", year: "numeric" });
+  if (field.type === "day") return dayWords(said, region);
+  if (field.type === "month") return day(`${said}-01`, { month: "long", year: "numeric" }, region);
   if (field.type === "rhythm") return rhythm(said);
   if (field.type === "link" || field.type === "links") return names[`${"kind" in field ? field.kind : ""}:${said}`] ?? said;
   return said;

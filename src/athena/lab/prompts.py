@@ -21,6 +21,7 @@ from typing import Any, NamedTuple
 from athena.connectors._fence import wrap_untrusted
 from athena.contracts import (
     LAB_AREA_NAME_MAX,
+    LAB_LOOSE,
     LAB_POINT_NAME_MAX,
     LabRound,
     LabToolName,
@@ -443,6 +444,13 @@ def _found(point: dict[str, Any]) -> bool:
     return bool(point["origin"] == "page" and point["state"] == "draft")
 
 
+#: Said of the thoughts that belong nowhere yet, in place of what an area is about.
+LOOSE = (
+    "no area of the design, but what the person wrote down and has not sorted yet. Put nothing in it, draft "
+    "nothing for it, change nothing about it; its points may be moved from here to where they belong"
+)
+
+
 def _numbers(point: dict[str, Any], worked: dict[str, LabWorked]) -> list[str]:
     """What a point holds beside its words, and what its sum comes to now."""
     out: list[str] = []
@@ -478,7 +486,7 @@ def _area(
     told by their name alone."""
     row = design["areas"][key]
     draft = " [draft]" if row["state"] == "draft" else ""
-    lines = [f'AREA {key} "{row["name"]}"{draft}: {row["about"]}']
+    lines = [f'AREA {key} "{row["name"]}"{draft}: {LOOSE if key == LAB_LOOSE else row["about"]}']
     for p in _points(design, key):
         fact = ", told" if p.get("fact") else ""
         name = f"  {p['id']} [{p['state']}{fact}] {p['name']}"
@@ -908,7 +916,7 @@ def words(
     if text is not None:
         now.append(f"THE PERSON SAYS: {_quoted(text, len(text))}")
     else:
-        now.append(AFTER_PICK if design["areas"] else OPENING)
+        now.append(AFTER_PICK if any(k != LAB_LOOSE for k in design["areas"]) else OPENING)
     now += [NAME_IT] if name else []
     look_up = [CANNOT_LOOK_UP.format(why=have.no_search)] if have.no_search else []
     if have.lookups:

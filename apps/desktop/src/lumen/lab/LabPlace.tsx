@@ -31,6 +31,7 @@ import { choose, LabNote, LabPanel, LabPill, Now } from "./Panel";
 import { answerOffer, askOf, beginLab, closeLab, decide, hand, keep, loadLabs, looked, onLabEvent, openLab, panels, putAway, say, stepAhead, stepBack, take, useLab, useLabs, write } from "./store";
 import { WayPair } from "./Way";
 import { canRead } from "../voice/readout";
+import { dropHalf, halfOf, keepHalf } from "./views/half";
 import { lookedWords } from "./words";
 import "./lab.css";
 
@@ -102,6 +103,7 @@ function Design({ space }: { space: SpaceSummary }) {
     if (label) addRef({ label, el: null, id: of });
     writeAsk();
   }, []);
+  const sorts = useCallback((ids: readonly string[]) => void say(t("lab.sort.ask"), ids, undefined, true), []);
   const back = useCallback((of: string) => {
     const now = useLab.getState().lab;
     writeAsk(t("lab.taken.words", { name: (now && nameOf(now, of)) ?? "" }));
@@ -191,6 +193,7 @@ function Design({ space }: { space: SpaceSummary }) {
         onKeep={(ids, on) => void keep(ids, on)}
         onIdea={(idea, take) => void decide(idea, take)}
         onAbout={about}
+        onPlaces={sorts}
         onChange={hand}
         onUndo={stepBack}
         onRedo={stepAhead}
@@ -296,9 +299,11 @@ function DesignRow({ lab }: { lab: LabSummary }) {
   );
 }
 
+/** What was written there and not begun yet waits under this. */
+const DOOR = "door";
 /** One sentence to begin with; refused, it stays where it was written. */
 function Begin() {
-  const [sentence, setSentence] = useState("");
+  const [sentence, setSentence] = useState(halfOf(DOOR) ?? "");
   const [busy, setBusy] = useState(false);
   const [refused, setRefused] = useState("");
   const box = useRef<HTMLTextAreaElement>(null);
@@ -306,10 +311,13 @@ function Begin() {
   const begin = async () => {
     const words = sentence.trim();
     if (!words || busy) return;
+    // said beside the field, where nothing of it is cut
+    if (words.length > LAB_SENTENCE_MAX) return setRefused(t("lab.write.long", { n: words.length - LAB_SENTENCE_MAX, most: LAB_SENTENCE_MAX }));
     setBusy(true);
     setRefused("");
     try {
       await beginLab(words);
+      dropHalf(DOOR);
     } catch (e) {
       setRefused(reasonOf(e, t("lab.door.problem")));
       setBusy(false);
@@ -333,11 +341,13 @@ function Begin() {
         dir={sentence ? "auto" : undefined}
         rows={3}
         value={sentence}
-        maxLength={LAB_SENTENCE_MAX}
         aria-label={t("lab.door.begin")}
         placeholder={t("lab.door.hint")}
         readOnly={busy}
-        onChange={(e) => setSentence(e.target.value)}
+        onChange={(e) => {
+          setSentence(e.target.value);
+          keepHalf(DOOR, e.target.value);
+        }}
         onKeyDown={onKey}
       />
       {refused ? (

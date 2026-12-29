@@ -44,6 +44,28 @@
   min-block-size: 28px;
 }
 
+[data-lumen] .lm-say__letter {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+
+[data-lumen] .lm-say__letter p {
+  justify-self: stretch;
+  padding: 10px 14px;
+  border: 1px solid var(--lm-line2);
+  border-radius: var(--lm-r-sm);
+  white-space: pre-wrap;
+  user-select: text;
+}
+
+/* a gap nobody has filled is seen before the letter is sent */
+[data-lumen] .lm-say__letter mark {
+  border-block-end: 2px dashed var(--lm-warn);
+  background: none;
+  color: var(--lm-warn);
+}
+
 [data-lumen] .lm-say__offers {
   display: flex;
   flex-wrap: wrap;

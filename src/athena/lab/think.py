@@ -34,7 +34,7 @@ from athena import admission
 from athena.codes import Said, said
 from athena.consult import run as consult_run
 from athena.consult.packet import lab_ref
-from athena.contracts import LAB_WORDS_MAX, LabDoingWhat, LabMoved, LabRound
+from athena.contracts import LAB_LOOSE, LAB_WORDS_MAX, LabDoingWhat, LabMoved, LabRound
 from athena.engine import EngineError
 from athena.errors import ApiError
 from athena.lab import calls, drawing, lookup, pictured, prompts, reading, session, tools
@@ -113,10 +113,13 @@ def say(
     about: list[str],
     ask_id: str | None,
     option_id: str | None = None,
+    *,
+    first: bool = False,
 ) -> LabMoved:
     """The person's own words, read by one model call as changes and answered, while they wait. With
     `option_id` they picked that one and said something beside it: the pick is made first, and stands also
-    when the words could not be read."""
+    when the words could not be read. `first`: what they would change is offered this time, whatever
+    the way is."""
     admission.admit(daemon, space_id, session.DOING)
     words = text.strip() if isinstance(text, str) else ""
     if not 1 <= len(words) <= LAB_WORDS_MAX:
@@ -169,7 +172,7 @@ def say(
             stay if moves or got.refused else None, took=got.took, refused=got.refused, ideas=got.ideas,
             decide=got.decide, settled=settled, steps=got.steps, look_up=wanted[0] if wanted else "",
             wants=got.wants, fork=got.fork,
-            way="ask" if session.asks_first(now.kept) else "do",
+            way="ask" if first or session.asks_first(now.kept) else "do",
         )  # fmt: skip
     except EngineError as e:
         if not daemon.lab.on(space_id, call):
@@ -326,7 +329,8 @@ def _turn_due(daemon: Daemon, now: session.Stand) -> int | None:
         return None
     last = next((r for r in now.rounds if r["source"] in PERSONS and not r.get("taken_back")), None)
     if last is None:
-        return None if kept["design"]["areas"] else 0
+        designed = any(alive(a) and k != LAB_LOOSE for k, a in kept["design"]["areas"].items())
+        return None if designed else 0
     due = last["source"] in ("answer", "idea", "offer") and last["n"] > kept.get("spoken", 0)
     return last["n"] if due else None
 
@@ -445,7 +449,8 @@ def _owed(daemon: Daemon, kept: Kept) -> list[str]:
     if most and sum(p["state"] == "draft" for p in design["points"].values()) >= most:
         return []
     been, owed = set(kept.get("drafted", [])), kept.get("owed", {})
-    return [k for k, a in design["areas"].items() if alive(a) and (k in owed or k not in been)]
+    areas = [k for k, a in design["areas"].items() if alive(a) and k != LAB_LOOSE]
+    return [k for k in areas if k in owed or k not in been]
 
 
 def _doubted(kept: Kept) -> list[str]:
@@ -466,7 +471,7 @@ def _idea_due(kept: Kept, rounds: list[LabRound]) -> bool:
     """Whether the next drafts are to bring an idea of hers. A step taken back counts for nothing, and after a
     step she had none for, the next one has to come first."""
     design = kept["design"]
-    if sum(a["state"] == "kept" for a in design["areas"].values()) < IDEA_AREAS_MIN:
+    if sum(a["state"] == "kept" and k != LAB_LOOSE for k, a in design["areas"].items()) < IDEA_AREAS_MIN:
         return False
     if sum(i["state"] == "open" for i in design["ideas"].values()) >= IDEAS_OPEN_MAX:
         return False

@@ -43,6 +43,7 @@ const said = (el: HTMLElement) => {
 const panel = () => screen.getByRole("region", { name: "Athena" });
 const press = (name: string | RegExp, within_: HTMLElement = document.body) => act(async () => void fireEvent.click(within(within_).getByRole("button", { name })));
 const option = (name: RegExp) => within(panel()).getByRole("button", { name });
+const heading = () => panel().querySelector(".lm-dc-q__ask")!.textContent;
 const box = () => screen.getByRole<HTMLInputElement>("textbox", { name: "Ask Athena" });
 const typed = (el: HTMLElement, value: string) => fireEvent.change(el, { target: { value } });
 const underlined = () => [...document.querySelectorAll<HTMLElement>(".lm-lab-canvas [data-asked]")].map((e) => e.dataset.rove);
@@ -76,7 +77,12 @@ describe("the door", () => {
     vi.mocked(api.spaces).mockResolvedValue([space]);
     const sentence = screen.getByRole<HTMLTextAreaElement>("textbox", { name: "What do you want to design?" });
     expect(document.activeElement).toBe(sentence);
-    expect(sentence.maxLength).toBe(LAB_SENTENCE_MAX);
+    // too long is said beside it, and nothing is cut
+    const long = "a".repeat(LAB_SENTENCE_MAX + 3);
+    typed(sentence, long);
+    await act(async () => void fireEvent.keyDown(sentence, { key: "Enter" }));
+    expect([screen.getByRole("alert").textContent, sentence.value]).toEqual([`3 letters too many: ${LAB_SENTENCE_MAX} fit here. Nothing was cut.`, long]);
+    expect(api.startLab).not.toHaveBeenCalled();
     typed(sentence, "  A game about keepers  ");
     await act(async () => void fireEvent.keyDown(sentence, { key: "Enter" }));
     expect(api.startLab).toHaveBeenCalledWith({ sentence: "A game about keepers" });
@@ -153,6 +159,28 @@ describe("one question", () => {
     expect(d.asked.filter((r) => r === "answer")).toHaveLength(1);
   });
 
+  it("is not answered by a hand that lay still while it came, and an answer that came under it steps aside", async () => {
+    await open();
+    const moves = (y: number) => fireEvent(window, Object.defineProperty(new MouseEvent("pointermove", { clientX: 300, clientY: y, bubbles: true }), "movementY", { value: 4 }));
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      const i = this.classList.contains("lm-lab-opt") ? [...this.parentElement!.children].indexOf(this) : -1;
+      return (i < 0 ? { left: 0, right: 0, top: 0, bottom: 0 } : { left: 200, right: 500, top: 100 + i * 100, bottom: 190 + i * 100 }) as DOMRect;
+    });
+    moves(120);
+    await act(async () => new Promise<void>((r) => setTimeout(r, 5)));
+    await act(async () => void fireEvent.click(option(/Yes to one/), { detail: 1 }));
+    await waitFor(() => expect(heading()).toBe("(Simulated) two?"));
+    // all it lay on is a gap now, and those before it stand where they stood
+    expect(option(/Yes to two/).style.marginBlockStart).toBe("26px");
+    expect(option(/No to two/).style.marginBlockStart).toBe("");
+    await act(async () => void fireEvent.click(option(/Yes to two/), { detail: 1 }));
+    expect(d.asked.filter((r) => r === "answer")).toHaveLength(1);
+    await act(async () => new Promise<void>((r) => setTimeout(r, 5)));
+    moves(150);
+    await act(async () => void fireEvent.click(option(/Yes to two/), { detail: 1 }));
+    expect(d.asked.filter((r) => r === "answer")).toHaveLength(2);
+  });
+
   it("underlines only what the option pointed at would change", async () => {
     await open();
     expect(underlined()).toEqual(["p_roles"]);
@@ -212,7 +240,10 @@ describe("the person's own words", () => {
     await press("In my own words", panel());
     const own = within(panel()).getByRole<HTMLTextAreaElement>("textbox");
     expect(document.activeElement).toBe(own);
-    expect(own.maxLength).toBe(LAB_WORDS_MAX);
+    typed(own, "a".repeat(LAB_WORDS_MAX + 1));
+    expect(within(panel()).getByRole("alert").textContent).toBe(`1 letter too many: 2,000 fit here. Nothing was cut.`);
+    await act(async () => void fireEvent.keyDown(own, { key: "Enter" }));
+    expect(api.sayInLab).not.toHaveBeenCalled();
     typed(own, "Neither: both at once");
     await act(async () => void fireEvent.keyDown(own, { key: "Enter" }));
     expect(api.sayInLab).toHaveBeenCalledWith(space.id, { text: "Neither: both at once", ask_id: "one" });
@@ -311,7 +342,6 @@ describe("a question the person caused", () => {
       return { ...moved, lab: structuredClone(d.lab) };
     });
   };
-  const heading = () => panel().querySelector(".lm-dc-q__ask")!.textContent;
 
   it("stands there at once, and the one it took the place of comes after it", async () => {
     await open({ ...first, clashes: [] });

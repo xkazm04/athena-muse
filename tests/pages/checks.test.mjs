@@ -218,6 +218,30 @@ test("what stands below the first view is named with its size, and a list that s
   assert.match(goes.stands.line, /Exam 0 \[1280 x 720\]/);
   assert.match((await find(...many(900))).below.line, /Exam 0/);
 });
+test("words on the strokes of a drawing are found, and words in its empty part are not", async () => {
+  const page = (top) => HTML.replace('<p id="news"', `<div style="position:relative;width:640px;height:230px"><div style="position:absolute;inset:0" id="art"></div><b style="position:absolute;left:20px;top:${top}px;font-size:30px">1,240 euros</b></div><p id="news"`).replace("athena.on(draw); draw();", '$("art").append(athena.scene("scene")); athena.on(draw); draw();');
+  const drawings = { scene: "(p) => { for (let y = 10; y < 100; y += 5) p.line(0, y, 640, y); }" };
+  for (const [top, ok] of [[30, "no"], [160, "yes"]]) {
+    d.lay({ case: example().case, html: page(top), drawings });
+    const f = (await tried("look")).found.find((x) => x.check === "lying");
+    assert.equal(f.ok, ok, f.line);
+    if (ok === "no") assert.match(f.line, /1,240 euros stands over the drawing/);
+  }
+});
+test("the figures and records a view shows are told, and a mark over other words is no figure", async () => {
+  const at = async (...change) => { lay(change); return JSON.parse((await tried("look")).found.find((f) => f.check === "shown").line).home; };
+  const all = await at('<p id="news"', '<p id="news"');
+  assert.ok(all.includes("figure unsized") && all.includes("record exam:law"), all.join());
+  const none = await at('$("unsized").textContent = athena.figure("unsized").value + " exams"', '$("unsized").removeAttribute("data-figure"); $("unsized").textContent = "Some, on a page of their own,"');
+  assert.ok(!none.includes("figure unsized") && none.includes("record exam:law"), none.join());
+  // the same amount under another figure's name is there too, and a like number of another unit is not
+  const own = example().case, f = own.own.figures.find((x) => x.key === "unsized"), like = (key, unit) => ({ ...f, key, unit });
+  own.own = { ...own.own, figures: [...own.own.figures.filter((x) => x !== f), like("unsized", "EUR"), like("same", "EUR"), like("hours", "h")] };
+  own.promise = { ...own.promise, figures: [...own.promise.figures, "same", "hours"] };
+  d.lay({ case: own, html: HTML });
+  const twice = JSON.parse((await tried("look")).found.find((x) => x.check === "shown").line).home;
+  assert.ok(twice.includes("figure same") && !twice.includes("figure hours"), twice.join());
+});
 test("a question that is answered and stays under the open ones is found, and a list of everything is not", async () => {
   const page = (rows) => ['athena.on(draw); draw();', `athena.on(draw); draw(); { const s = el("section"), ASK = { a: "How many hours a week?", b: "When is the first one?", c: "Who helps?" }, has = (k) => athena.value(k) !== undefined;
     const row = (k) => el("p", el("b", ASK[k]), " ", el("span", has(k) ? "Told: " + athena.value(k) : "Nobody has said")); const paint = () => athena.draw(s, [el("h2", "Not known yet"), ...(${rows}).map(row)]); document.body.append(s); athena.on(paint); paint(); }`];

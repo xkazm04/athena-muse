@@ -10,6 +10,7 @@ import type { OwnSet, PageActed, PageRecord, PageVersion, PageView } from "../..
 import { setLocale } from "../locale/t";
 import type { FrameProps } from "./frame/Frame";
 import { Page } from "./Page";
+import { Plain } from "./Plain";
 import type { SayProps } from "./Say";
 
 const shown: { now: FrameProps | null; opened: number; gone: string[] } = { now: null, opened: 0, gone: [] };
@@ -39,6 +40,12 @@ beforeEach(() => {
 afterEach(() => (cleanup(), vi.restoreAllMocks()));
 
 describe("a page in its project", () => {
+  it("says a rounded figure in the plain view as the page does, with the exact number under it", () => {
+    const own: OwnSet = { ...kept.own, figures: [{ key: "left", label: "Garage weeks left", says: "The days left, in weeks.", unit: "weeks", rule: { value: "x" } }] };
+    render(<Plain view={{ ...view, own, records: [], figures: [{ id: "left", key: "left", value: 13.57, said: { n: 13, about: "about " }, missing: 0, assumed: 0, records: [] }] }} onAct={vi.fn()} />);
+    expect(document.querySelector(".lm-plain dl")!.textContent).toMatch(/^Garage weeks leftabout 13\D.*Exactly 13\.57/);
+  });
+
   it("keeps a press through the service and takes it back there", async () => {
     render(draw());
     expect(shown.now!.show).toEqual({ look: "light" });

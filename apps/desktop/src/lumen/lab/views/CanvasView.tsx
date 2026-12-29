@@ -1,15 +1,16 @@
 // The design as a mind map, inside the lab: how it was left, and what the person does there as changes of it.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { LabChange, LabOfferPart } from "../../../lib/contract";
+import { LAB_LOOSE, type LabChange, type LabOfferPart } from "../../../lib/contract";
 import { motionStilled } from "../../../ui/look";
 import type { Insets } from "../../canvas/types";
-import { canAhead, fold, home, keepSides, move as moved, tidyUp, useGround } from "../ground";
+import { canAhead, fold, home, keepSides, move as moved, settle, tidyUp, useGround } from "../ground";
+import { t } from "../../locale/t";
 import { DOCK } from "../LabStage";
 import { MindMap } from "../mind/MindMap";
 import { HEART } from "../mind/tree";
 import { useAttention } from "./attention";
-import { addArea, addPoint, kept, move, reword, takeOut, tie } from "./hand";
+import { AREA_NAME, addArea, addPoint, kept, move, reword, rewordArea, takeOut, tie } from "./hand";
 import type { ViewProps } from "./types";
 import { apart, wouldOf } from "./would";
 import "./canvasView.css";
@@ -47,13 +48,17 @@ export function CanvasView(props: ViewProps) {
 
   // ---------- by hand ----------
   const add = async (area: string | null, words: string, on: string | null): Promise<string | null> => {
-    const { name, text } = kept(words);
-    const round = await onChange(!area ? [addArea(name)] : addPoint(area, name, { text, ...(on ? { on: [on] } : {}) }));
-    return round?.changed.find((c) => c.what === "new")?.id ?? null;
+    const { name, text } = kept(words, area ? undefined : AREA_NAME);
+    const point = area ? addPoint(area, name, { text, ...(on ? { on: [on] } : {}) }) : [];
+    // the place for what belongs nowhere yet is there as soon as something is put into it; asked for twice it is one
+    const place: LabChange[] = area === LAB_LOOSE ? [{ do: "area_add", id: LAB_LOOSE, name: t("lab.sort.name"), about: t("lab.sort.name") }] : [];
+    const round = await onChange(area ? [...place, ...point] : [addArea(name, text)]);
+    return round?.changed.find((c) => c.what === "new" && c.id !== LAB_LOOSE)?.id ?? null;
   };
   const change = async (id: string, words: string): Promise<boolean> => {
     const p = lab.points.find((x) => x.id === id);
-    const one: LabChange | null = p ? reword(p, words) : null;
+    const a = lab.areas.find((x) => x.id === id);
+    const one: LabChange | null = p ? reword(p, words) : a ? rewordArea(a, words) : null;
     return one ? !!(await onChange([one])) : true;
   };
   const into = async (id: string, area: string): Promise<boolean> => {
@@ -133,6 +138,8 @@ export function CanvasView(props: ViewProps) {
           onSides={keepSides}
           onMove={(offs) => moved(offs, after)}
           onAdd={add}
+          onStand={settle}
+          onPlaces={props.onPlaces}
           onReword={change}
           onInto={into}
           onTie={async (id, on) => !!(await onChange([tie(id, on)]))}

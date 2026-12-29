@@ -265,7 +265,8 @@
   const typing = () => { const a = document.activeElement; return !!a && (a.isContentEditable || a.tagName === "TEXTAREA" || a.tagName === "SELECT" || (a.tagName === "INPUT" && !/^(checkbox|radio|button|submit|range)$/.test(a.type))); };
   const into = (given, gone) => { const m = new Map(base); for (const r of given ?? []) m.set(idOf(r.kind, r.key), r); for (const id of gone ?? []) m.delete(id); base = m; };
   const carry = () => { const all = carried; carried = []; if (!all.length) return; lit = new Set(all.flatMap((c) => (c.rows ?? []).map((r) => idOf(r.kind, r.key)))); for (const c of all) { into(c.rows, c.removed); for (const r of c.rows ?? []) own_.add(r.turn); } const mine = lit; later(() => { if (lit === mine) { lit = new Set(); soon(); } }, 8000); changed(); };
-  /** A place for the window's answer: near what was lit and never over it, where the fewest words and controls stand. */
+  /** A place for the window's answer: near what was lit and never over it, where the fewest words and controls stand; only there when
+   *  nothing of it can be seen in this view. */
   const spot = (there, until, [wide, high]) => {
     const box = (r) => [Math.max(0, r.left), Math.max(0, r.top), Math.min(innerWidth, r.right), Math.min(until, r.bottom)], real_ = ([a, b, c, d]) => c - a > 1 && d - b > 1;
     const taken = [...document.querySelectorAll("input,textarea,select,canvas,svg,img")].filter((e) => e.checkVisibility()).map((e) => box(e.getBoundingClientRect())), lits = there.map((e) => box(e.getBoundingClientRect()));
@@ -277,7 +278,7 @@
     for (const [w, h] of shapes) for (let y = 8; y + h <= until; y += 12) for (let x = 12; x + w <= innerWidth - 12; x += 24) {
       const at = [x, y, x + w, y + h], wider = [x - 8, y - 8, x + w + 8, y + h + 8];
       if (lits.some((l) => over(wider, l))) continue;
-      let cost = Math.min(...lits.map((l) => away(at, l))) * 25;
+      let cost = lits.length ? Math.min(...lits.map((l) => away(at, l))) * 60 : until - y; // a step away counts as much as a word covered
       for (const t of stands_) { if (cost >= least) break; cost += over(at, t); }
       if (cost < least) { least = cost; best = [x, y, w, h]; }
     }
@@ -294,7 +295,7 @@
       if (over > 0) for (let p = e.parentElement; p; p = p.parentElement) { const was = p.scrollTop; p.scrollTop += over; if (p.scrollTop !== was) break; }
     }
     const there = all.filter(seen);
-    send("lit", { here: all.length > 0, seen: there.length > 0, ...(there.length && size ? { at: spot(there, until, size) } : {}), of: mine.find((id) => rows.has(id)) ?? "" });
+    send("lit", { here: all.length > 0, seen: there.length > 0, ...(size ? { at: spot(there, until, size) } : {}), of: mine.find((id) => rows.has(id)) ?? "" });
   };
   /** Which of the records the window names can be seen now without scrolling, and whether any words of the page stand in that
    *  place. Yes or no for what the window named: it learns nothing else of the page. */
@@ -357,7 +358,8 @@
   // The window sends them in the page's language (`frame.page.*` of its catalog); these are the same, for a page alone.
   const MARKS = { drafted: "Drafted by Athena", rests: "Rests on {n} drafted by Athena", fromYou: "you", fromDraft: "drafted by Athena", fromFile: "a file you brought", fromElse: "another app", open: "no day yet", idea: "I had {day} in mind", takeDay: "Keep that day", away: "paused", done: "done {day}", over: "ended {day}", late: "due {day}, not noted yet", lateLong: "due since {day}, nothing noted", instead: "{day} instead of {other}, this once", doneNext: "done today, next {day}", doneToday: "done today", none: "there is none", which: "Which day is meant?", number: "Which number is meant?", time: "What time is meant?", pick: "Pick a day", prev: "The month before", next: "The next month", dayField: "A day, for example {day}", back: "Back", print: "Print", copy: "Copy", save: "Save", nothing: "Nothing leaves by itself.", now: "It says now: {day}", overview: "Overview", places: "Places", asks: "Write down whatever comes to mind…", write: "Write it down", writer: "Written by", noted: "A note", yes: "yes", no: "no", isNew: "new", isGone: "{what} was taken out", nowIs: "{what}: {value}", empty: "empty", kept: "Must not know of this: {what}", keptUntil: "Must not know of this until {day}: {what}" };
   function mark(key, vars = {}) { return String(boot.marks?.[key] ?? MARKS[key] ?? key).replace(/\{(\w+)\}/g, (_, v) => String(vars[v] ?? "")); }
-  const tag = language === "ar" ? "ar-u-ca-gregory-nu-latn" : language === "en" ? "en-GB" : language;
+  // the months of the Levant are not those of Egypt: Arabic follows the country the project is in
+  const land = language === "ar" && set.region ? `-${set.region.slice(0, 2)}` : "", tag = language === "ar" ? `ar${land}-u-ca-gregory-nu-latn` : language === "en" ? "en-GB" : language;
   const stamp = (d) => Date.parse(`${d}T00:00:00Z`), iso = (n) => new Date(n).toISOString().slice(0, 10), plus = (d, n) => iso(stamp(d) + n * 864e5);
   const dated = (d) => new Intl.DateTimeFormat(tag, { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(stamp(d)).replace(language === "en" ? "," : "\0", "");
   const near = (d) => { const n = Math.round((stamp(d) - stamp(today)) / 864e5); return Math.abs(n) < 2 ? new Intl.RelativeTimeFormat(tag, { numeric: "auto" }).format(n, "day") : dated(d); };
@@ -458,9 +460,9 @@
 
   // ---- days, numbers and times as people write them ---------------------------------------------------------------------
   const plain = (w) => String(w ?? "").trim().toLowerCase().normalize("NFKC").replace(/[٠-٩]/g, (d) => d.charCodeAt(0) - 1632).replace(/[۰-۹]/g, (d) => d.charCodeAt(0) - 1776).replace(/\s+/g, " ");
-  const names = (part, style) => Array.from({ length: part === "month" ? 12 : 7 }, (_, i) => new Intl.DateTimeFormat(language === "ar" ? "ar-u-ca-gregory" : language, { [part]: style, timeZone: "UTC" }).format(part === "month" ? Date.UTC(2027, i, 15) : Date.UTC(2027, 0, 10 + i)).toLowerCase().replace(/\.$/, ""));
-  const MONTHS = [names("month", "long"), names("month", "short")], WEEKDAYS = [names("weekday", "long"), names("weekday", "short")];
-  const which = (lists, w) => { const x = w.replace(/[.,]$/, ""); for (const l of lists) { const i = l.findIndex((n) => n === x || (x.length > 2 && n.startsWith(x))); if (i >= 0) return i; } return -1; };
+  const names = (part, style, of = "") => Array.from({ length: part === "month" ? 12 : 7 }, (_, i) => new Intl.DateTimeFormat(language === "ar" ? `ar${of}-u-ca-gregory` : language, { [part]: style, timeZone: "UTC" }).format(part === "month" ? Date.UTC(2027, i, 15) : Date.UTC(2027, 0, 10 + i)).toLowerCase().replace(/\.$/, "").replace(/\s+/g, "_"));
+  const MONTHS = [names("month", "long"), names("month", "short"), ...(land ? [names("month", "long", land)] : [])], WEEKDAYS = [names("weekday", "long"), names("weekday", "short")];
+  const which = (lists, w) => { const x = w.replace(/[.,]$/, ""); for (const l of lists) { const i = l.findIndex((n) => n === x || (x.length > 2 && !n.includes("_") && n.startsWith(x))); if (i >= 0) return i; } return -1; };
   /** How numbers and days are written where the person lives, whatever language the page is in. */
   const there = set.region ? `${new Intl.Locale(`und-${set.region}`).maximize().language}-${set.region}-u-nu-latn` : tag;
   /** Whether a day before a month is written "25/1" or "1/25" here. */
@@ -472,7 +474,7 @@
     if (/^\d{4}-\d\d-\d\d$/.test(w)) { const [y, m, d] = w.split("-").map(Number), v = onDay(y, m, d); return v ? { value: v } : ask; }
     const rel = new Intl.RelativeTimeFormat(language, { numeric: "auto" });
     for (const n of [-2, -1, 0, 1, 2]) if (plain(rel.format(n, "day")) === w) return { value: plus(today, n) };
-    const parts = w.replace(/(\d)(st|nd|rd|th)\b/g, "$1").split(/[\s/.,-]+/).filter((x) => x && x !== "of" && x !== "the"), week = parts.map((p) => (/\d/.test(p) ? -1 : which(WEEKDAYS, p))), months = parts.map((p, i) => (/\d/.test(p) || week[i] >= 0 ? -1 : which(MONTHS, p)));
+    const parts = MONTHS.flat().filter((n) => n.includes("_")).reduce((l, n) => l.replaceAll(n.replaceAll("_", " "), n), w).replace(/(\d)(st|nd|rd|th)\b/g, "$1").split(/[\s/.,-]+/).filter((x) => x && x !== "of" && x !== "the"), week = parts.map((p) => (/\d/.test(p) ? -1 : which(WEEKDAYS, p))), months = parts.map((p, i) => (/\d/.test(p) || week[i] >= 0 ? -1 : which(MONTHS, p)));
     const m = months.find((x) => x >= 0) ?? -1, nums = parts.filter((p) => /^\d+$/.test(p)).map(Number), strange = parts.some((p, i) => !/^\d+$/.test(p) && week[i] < 0 && months[i] < 0);
     let v = null;
     if (strange) return ask; // "next Friday" is two days to two people, "about the tenth" is none

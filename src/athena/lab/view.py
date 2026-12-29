@@ -4,7 +4,17 @@ from __future__ import annotations
 
 from typing import Any, cast
 
-from athena.contracts import Lab, LabAsk, LabDoing, LabOut, LabRound, LabTools, LabTrouble, LabWorked
+from athena.contracts import (
+    LAB_LOOSE,
+    Lab,
+    LabAsk,
+    LabDoing,
+    LabOut,
+    LabRound,
+    LabTools,
+    LabTrouble,
+    LabWorked,
+)
 from athena.lab import sums
 from athena.lab.changes import Design, alive
 
@@ -40,18 +50,22 @@ def wire(
     areas, points = design["areas"], design["points"]
     here = {k for k, p in points.items() if alive(p)}
     worked, sep = sums.worked(design), sums.style(design, sentence)
+    # an empty place for what is not sorted yet is no place
+    loose = any(points[k]["area"] == LAB_LOOSE for k in here)
     out: list[LabOut] = [
         {"id": k, "name": row["name"], "why": row.get("why", "")}
         for rows in (areas, points)
         for k, row in rows.items()
-        if not alive(row)
+        if not alive(row) and k != LAB_LOOSE
     ]
     lab: Lab = {
         "space_id": space_id,
         "name": name,
         "sentence": sentence,
         "rev": rev,
-        "areas": [_bare(a, *_OURS, "at_rev") for a in areas.values() if alive(a)],
+        "areas": [
+            _bare(a, *_OURS, "at_rev") for k, a in areas.items() if alive(a) and (k != LAB_LOOSE or loose)
+        ],
         "points": [_point(points[k], design, worked, sep) for k in points if k in here],
         "links": [
             _bare(x, "state", "stale")

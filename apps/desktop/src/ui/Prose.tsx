@@ -2,7 +2,7 @@
 // below reaches the page as a React text node; there is no innerHTML anywhere on this path, so text
 // that looks like markup - a <script>, an <img onerror>, a style - is shown as the characters it is.
 
-import { Fragment, memo, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, Fragment, memo, useContext, useMemo, useRef, useState, type ReactNode } from "react";
 import { parseInline, parseProse, revealStarts, type Block, type Inline, type Parsed, type Span } from "./markup";
 import "./prose.css";
 
@@ -16,6 +16,23 @@ export interface ProseProps {
 }
 
 const NONE: readonly number[] = [];
+
+/** What pressing words in bold does, when they are the whole name of something of the person's own (a project):
+ *  the view that shows the prose says so, and null leaves them plain. The words are the thing's own name and lead
+ *  nowhere else, so this is no link of the model's (see `Link`). */
+export const NamedContext = createContext<(words: string) => (() => void) | null>(() => null);
+
+function Strong({ words, children }: { words: string; children: ReactNode }) {
+  const open = useContext(NamedContext)(words.trim());
+  if (!open) return <strong>{children}</strong>;
+  return (
+    <strong>
+      <button type="button" className="prose-named" onClick={open}>
+        {children}
+      </button>
+    </strong>
+  );
+}
 
 /** Rich text from a model or a playbook author, read as a safe markdown subset. */
 export function Prose({ text, live = false, marks = NONE, className }: ProseProps) {
@@ -113,7 +130,11 @@ function render(nodes: Inline[], starts: readonly number[]): ReactNode[] {
           </code>
         );
       case "strong":
-        return <strong key={`s${n}`}>{render(node.children, starts)}</strong>;
+        return (
+          <Strong key={`s${n}`} words={plain(node.children)}>
+            {render(node.children, starts)}
+          </Strong>
+        );
       case "em":
         return <em key={`e${n}`}>{render(node.children, starts)}</em>;
       case "link":
@@ -234,7 +255,11 @@ function typed(nodes: Inline[], cut: Cut, key: string): ReactNode[] {
         return cut.pos < cut.shown ? code : unseen(cut, k, code);
       }
       case "strong":
-        return <strong key={k}>{typed(node.children, cut, k)}</strong>;
+        return (
+          <Strong key={k} words={plain(node.children)}>
+            {typed(node.children, cut, k)}
+          </Strong>
+        );
       case "em":
         return <em key={k}>{typed(node.children, cut, k)}</em>;
       case "link": {

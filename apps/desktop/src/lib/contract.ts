@@ -571,6 +571,8 @@ export interface PageRun {
   waits?: true;
   /** the change under which a mended page took the place last, for its Undo */
   line?: number;
+  /** what her answer said is on the page, and is not: done, and told so */
+  absent?: string[];
   simulated?: true;
 }
 /** A page that is being written, whichever project the person looks at. */
@@ -770,6 +772,11 @@ export interface PageOffer {
   label: string;
   rows: PageRow[];
 }
+/** What was asked for to be sent: the person copies it. `[[the day of it]]` is a gap nobody has filled. */
+export interface PageLetter {
+  to: string;
+  words: string;
+}
 
 export interface PageSaid {
   /** the last two changed nothing */
@@ -787,6 +794,7 @@ export interface PageSaid {
   /** the keys of kinds, values, figures and lists that changed */
   stands: string[];
   offers: PageOffer[];
+  letter?: PageLetter;
   change?: number;
   /** the new version: the window tries it before it takes the place */
   page?: number;
@@ -1628,6 +1636,308 @@ export const CHARACTER_PRESETS: Readonly<Record<CharacterPreset, CharacterPreset
   play: { axes: { warmth: "warm", voice: "round", density: "even", shape: "soft", material: "velvet", tempo: "brisk" }, hue: 290 },
 };
 
+// === src/athena/contracts/many.py
+// Group `many`: every project that lies in one folder, seen in one look (ADR 0189).
+
+/** Something happened in the last so many days: going on. Longer ago: asleep. */
+export const MANY_GOING_DAYS = 45;
+/** Going on, asleep, or probably finished. */
+export type ManyGroup = "going" | "asleep" | "done";
+/** What the group rests on: the dates of the folder alone, what she took for a sign of its end, or the person. */
+export type ManyBy = "dates" | "guess" | "you";
+/** The sign: its README says so, its last version is named as one that ends something, or its newest file is. */
+export type ManySign = "readme" | "version" | "file";
+/**
+ * Why a second folder stands with a project: the same thing copied, a second place where it is worked on,
+ * the other half of one thing by its name (her guess), or the person put them together.
+ */
+export type ManyWith = "copy" | "working" | "half" | "you";
+/** Why a folder is not in the list. */
+export type ManyLeftKind =
+  /** a copy of a project that is in the list, or a second working place of one */
+  | "copy"
+  /** a copy kept for safety, by its name */
+  | "backup"
+  /** somebody else's work, brought here */
+  | "others"
+  /** files that were put there in one go and never changed since */
+  | "once"
+  /** what programs keep for themselves */
+  | "machine"
+  /** nothing in it that she could read */
+  | "nothing"
+  | "empty"
+  /** a link that leads out of the folder */
+  | "elsewhere"
+  /** its name says it holds keys or passwords: never opened */
+  | "private"
+  /** not looked at in time */
+  | "late"
+  /** the person left it out */
+  | "you";
+export type ManyState = "none" | "looking" | "ready" | "problem";
+/**
+ * How far her one reading of a project came: its turn has not come, it is being read, she says where it
+ * stands, or she could not read it (`reason`).
+ */
+export type ManyStanding = "waiting" | "reading" | "read" | "cannot";
+
+/** What the files of a folder are, counted. */
+export interface ManyMadeOf {
+  texts: number;
+  tables: number;
+  slides: number;
+  pictures: number;
+  code: number;
+}
+
+/**
+ * One thing the names and documents of a folder show (ADR 0191). A member of a series is written 7,
+ * 2026-11, --11 (a November of no year), 2026-Q3 or 2025.
+ */
+export interface ManyNote {
+  /**
+   * Names that are not there between the others or would be by now; those left while others were worked on;
+   * the last of a series; a day its own document names.
+   */
+  kind: "gap" | "still" | "last" | "day";
+  /** what the series is called, "" when it has no name; with `day` the line it stands in */
+  name: string;
+  /** with `day` that day */
+  of: string[];
+  unit?: "number" | "month" | "quarter" | "year" | "day";
+  /** still, last: the day they were changed */
+  since?: string;
+  /** day: the document */
+  source?: string;
+  /** gap: it is folders that are named so */
+  folders?: true;
+}
+
+/**
+ * A project she looks after without working in it: what code sees in its folder, kept right by itself,
+ * and where it stands as a model told it once.
+ */
+export interface SpaceLooked {
+  folder: string;
+  group: ManyGroup;
+  by: ManyBy;
+  /** when something last happened in it */
+  last: string;
+  /** files changed since its last version */
+  unsaved: number;
+  /** what its own documents list as still to do */
+  listed: number;
+  /** what it is, in its own words */
+  line?: string;
+  made_of?: ManyMadeOf;
+  newest?: string;
+  /** it keeps versions, so she could be asked to work in it */
+  versions: boolean;
+  /** the folder is not there now */
+  gone?: true;
+  /** the first day somebody worked there, as far back as its days are kept */
+  began?: string;
+  /** with `asleep`: the month (1-12) in which it comes again, where its days show it */
+  again?: number;
+  /** much was done there since she read it */
+  moved?: true;
+  /** what its names show, two at most; omitted when they say nothing */
+  notes?: ManyNote[];
+  state: ManyStanding;
+  /** with `read`: where it stands, one sentence of hers */
+  stands?: string;
+  /** with `read`: one next step of hers; omitted when nothing is open */
+  next?: string;
+  /** when she read it */
+  read?: string;
+  simulated?: true;
+  /** with `cannot`: why */
+  reason?: Phrase;
+}
+
+/** A folder that stands with a project. */
+export interface ManyPart {
+  folder: string;
+  name: string;
+  why: ManyWith;
+}
+
+export interface ManyProject {
+  id: string;
+  name: string;
+  /** inside the folder that was looked over, with forward slashes */
+  folder: string;
+  /** What it is, in the words of its own README or manifest; omitted when it has none. */
+  line?: string;
+  /** what its files are, when nothing says what it is */
+  made_of?: ManyMadeOf;
+  /** the name of the file changed last, beside `made_of` */
+  newest?: string;
+  /** when something last happened in it, by its own dates */
+  last: string;
+  /** files changed since its last version */
+  unsaved: number;
+  /** what its own documents list as still to do */
+  listed: number;
+  group: ManyGroup;
+  by: ManyBy;
+  /** with `by` guess */
+  sign?: ManySign;
+  /** Athena should look after it */
+  ticked: boolean;
+  parts: ManyPart[];
+  /** Asleep, and busy in the same months of several years: the month (1-12) in which it comes again. */
+  again?: number;
+  /** its history of versions cannot be read; the dates are its files' */
+  unread?: true;
+  /** it is a project of Athena's already */
+  space_id?: string;
+}
+
+export interface ManyName {
+  folder: string;
+  name: string;
+  /** under `others`: the name most of it was made under */
+  by?: string;
+}
+
+/** What is not in the list, for one reason. */
+export interface ManyLeft {
+  kind: ManyLeftKind;
+  n: number;
+  /** at most MANY_NAMES_MAX of them */
+  names: ManyName[];
+}
+/** How many names one reason carries. */
+export const MANY_NAMES_MAX = 60;
+/**
+ * Her reading of the projects that were signed for: going on, waiting until the plan has room again, stopped
+ * by the person or by a fault, or over.
+ */
+export type ManyRoundState = "running" | "held" | "stopped" | "done";
+
+/** How far she is with the projects she looks after. */
+export interface ManyRound {
+  state: ManyRoundState;
+  /** so many she looks after */
+  n: number;
+  /** of them read, or found that they cannot be */
+  done: number;
+  /** the name of the one she reads */
+  now?: string;
+  /** why it is held or stopped, when the person did not stop it */
+  reason?: Phrase;
+  /** with `held`: when there is room again */
+  until?: string;
+  /** so many came in today and nobody has used them since: one press takes them back */
+  undo?: number;
+  /** new folders beside the others, told once */
+  offer?: ManyName[];
+}
+
+/** One limit of the plan her engine runs on. */
+export interface ManyLimit {
+  label: string;
+  used_pct: number;
+  resets_at?: string;
+}
+
+/** GET /many/paper: what is signed. */
+export interface ManyPaper {
+  /** so many projects are ticked and not hers yet */
+  n: number;
+  /** the folder they lie in */
+  folder: string;
+  /** who reads them, by its name */
+  engine: string;
+  model: string;
+  /** to whom the words go; omitted when they stay on this computer */
+  provider?: string;
+  calls: number;
+  /** est. */
+  tokens: number;
+  /** how much of the plan is used now; empty when that is not known */
+  limits: ManyLimit[];
+  /** the plan is nearly used up: she begins when there is room again */
+  held?: true;
+  simulated?: true;
+  /** why nobody could read them now; they can come in all the same */
+  reason?: string;
+}
+
+/**
+ * GET /many: the last look, and the list as the person left it. POST /many looks over a folder,
+ * POST /many/stop ends a look with what is there, DELETE /many forgets the list. POST /many/sign takes in
+ * what is ticked, POST /many/round steers her reading, POST /many/fresh looks again at what she looks
+ * after.
+ */
+export interface Many {
+  state: ManyState;
+  /** the folder looked over, as the person named it */
+  folder?: string;
+  /** when it was looked over */
+  at?: string;
+  /** while looking: how many folders are done, of `of` */
+  seen?: number;
+  of?: number;
+  /** while looking: nothing has come for some seconds */
+  slow?: true;
+  /** what happened last comes first */
+  projects: ManyProject[];
+  left: ManyLeft[];
+  /** once something was signed for */
+  round?: ManyRound;
+  /** files that lie beside the folders, not looked at */
+  files?: number;
+  /** with `problem`: why, in plain words */
+  reason?: string;
+  reason_code?: Phrase;
+  /** with `none`: the folder most of the person's own projects lie in */
+  near?: string;
+  /** with `none`: the list that was forgotten can still be brought back */
+  away?: true;
+}
+
+/** POST /many. */
+export interface ManyBody {
+  path: string;
+}
+
+export type ManyAct = "group" | "name" | "tick" | "out" | "take" | "join" | "split" | "mine" | "back";
+
+/** POST /many/change: one thing the person does with the list. It answers the list. */
+export interface ManyChange {
+  act: ManyAct;
+  /** the projects it is about; for `join` the first one keeps its name */
+  ids?: string[];
+  /** group */
+  group?: ManyGroup;
+  /** name */
+  name?: string;
+  /** tick */
+  ticked?: boolean;
+  /** take: one that was left out; mine: one made under a name of theirs */
+  folder?: string;
+}
+
+export type ManyRoundAct = "stop" | "go" | "again" | "group" | "undo" | "accept" | "decline";
+
+/**
+ * POST /many/round. `stop` and `go`: the reading, which goes on where it was. `again`: one project is
+ * read once more. `group`: the person says how it goes. `undo`: all that came in today goes, but for what
+ * was used since. `accept`, `decline`: a new folder that was offered.
+ */
+export interface ManyRoundBody {
+  act: ManyRoundAct;
+  /** again, group */
+  space_id?: string;
+  /** group */
+  group?: ManyGroup;
+  /** accept, decline */
+  folder?: string;
+}
+
 // === src/athena/contracts/trust.py
 // Group `trust`: the action catalog and its gate, cards and receipts, memory, spend and plan usage.
 
@@ -1758,6 +2068,7 @@ export type ActionName =
   | "site_trust"
   | "source_read"
   | "look_into"
+  | "all_projects"
   | "search_projects"
   | "hand_over"
   | "begin";
@@ -1856,6 +2167,7 @@ export const CATALOG: Record<ActionName, ActionClass> = {
   // nothing; `begin` only shows a button. A task goes over to a project once the person signs it, and
   // runs there under that project's own rules.
   look_into: "auto",
+  all_projects: "auto",
   search_projects: "auto",
   begin: "auto",
   hand_over: "gated",
@@ -3873,6 +4185,8 @@ export interface SpaceSummary {
   onboarding?: boolean;
   /** How many of an open-ended project's goals are done; omitted when it has none. */
   goals?: SpaceGoals;
+  /** She looks after it and works nothing in it (ADR 0189); omitted for every other project. */
+  looked?: SpaceLooked;
   /**
    * How its page wears Lumen (ADR NEXT-a, lumen.md); omitted when none was chosen, and the window wears
    * the core look with the space's hue.
@@ -8674,7 +8988,8 @@ export interface HomeMark {
  * of twenty lines is one piece of work). What goes on without the person counts once on each day it did
  * something: a schedule by the pages it kept something from, a connected app by its questions, and each of a
  * twin, a routine, an agent and Athena herself by what it sent or read out in the world. So a schedule that
- * finds something every hour weighs less than one message and its answer, and never hides a day's work.
+ * finds something every hour weighs less than one message and its answer, and never hides a day's work. In a
+ * folder she looks after each minute counts in which a version was made or a file was changed (ADR 0189).
  */
 export interface HomeDays {
   /** the last day, YYYY-MM-DD on this computer's clock; HOME_DAYS of them, this one with them */
@@ -8744,6 +9059,10 @@ export const LAB_AREA_NAME_MAX = 30;
 export const LAB_POINT_NAME_MAX = 44;
 /** a point's text, an idea's, a why */
 export const LAB_TEXT_MAX = 600;
+// the area of the person's thoughts that belong nowhere yet: only their own hand puts anything in it
+export const LAB_LOOSE = "a_loose";
+/** what the person writes by hand as a point's text, or as what an area is about */
+export const LAB_OWN_TEXT_MAX = 2000;
 /** what the person says at once */
 export const LAB_WORDS_MAX = 2000;
 /** things she asks for in one turn */
@@ -8806,7 +9125,7 @@ export interface LabAreaAdd {
   id: string;
   /** at most LAB_AREA_NAME_MAX */
   name: string;
-  /** what it answers, a few words */
+  /** what it answers, a few words; by hand all the person wrote */
   about: string;
   /** an area it stands with once the cards are ordered */
   beside?: string;
@@ -9274,6 +9593,8 @@ export interface LabSayBody {
   ask_id?: string;
   /** of that question: picked first, and the words are what they say beside it */
   option_id?: string;
+  /** what they change is offered this time, also where she does things at once */
+  first?: boolean;
 }
 
 /** What the person changed by hand: the same list of changes as an option's, checked at the same door. */
@@ -9659,6 +9980,14 @@ export const ROUTES = {
   standing_backstop: "/standing/backstop",
   standing_awake: "/standing/awake",
   adopt: "/adopt",
+  // ADR 0189: every project that lies in one folder, seen in one look, and the list to check
+  many: "/many",
+  many_stop: "/many/stop",
+  many_change: "/many/change",
+  many_paper: "/many/paper",
+  many_sign: "/many/sign",
+  many_round: "/many/round",
+  many_fresh: "/many/fresh",
   space_roadmap: "/spaces/{id}/roadmap",
   // POST: draft the first roadmap of a project kept from a need (no folder), from what was said in it;
   // answers the Roadmap with `drafting`. Refused with a folder, with a priority already, or closed.

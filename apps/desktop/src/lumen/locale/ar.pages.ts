@@ -28,6 +28,7 @@ export const pages = {
   "pages.making.stays": "الصفحة التي تراها تبقى كما هي.",
   "pages.making.changed": "راجعت Athena الصفحة وحسّنتها.",
   "pages.making.changed.still": "حسّنت Athena الصفحة وما زالت تراجعها.",
+  "pages.making.absent": "قالت إن هذا على الصفحة، وهو ليس عليها: {what}.",
   "pages.making.wished": "تغيّرت الصفحة بما قلته: «{what}»",
   "pages.making.use": "الصفحة جاهزة لاستخدامك، وما ليست Athena متأكدة منه مذكور تحت «النسخ».",
   "pages.making.use.leaves": "الصفحة جاهزة لاستخدامك، واقرأ أي رسالة فيها جيدًا قبل إرسالها.",

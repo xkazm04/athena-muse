@@ -6,6 +6,7 @@ from typing import Any, Literal, NotRequired, TypedDict
 
 from athena.contracts.base import EngineId, ExportLeftOut, NeedLife, Phrase, RecordKind
 from athena.contracts.character import Character
+from athena.contracts.many import SpaceLooked
 from athena.contracts.partner import SightClosed
 from athena.contracts.routines import SkipReason
 from athena.contracts.settings import Look, Manner, MemorySettings, Person
@@ -89,6 +90,8 @@ class SpaceSummary(TypedDict):
     onboarding: NotRequired[bool]
     #: How many of an open-ended project's goals are done; omitted when it has none.
     goals: NotRequired[SpaceGoals]
+    #: She looks after it and works nothing in it (ADR 0189); omitted for every other project.
+    looked: NotRequired[SpaceLooked]
     #: How its page wears Lumen (ADR NEXT-a, lumen.md); omitted when none was chosen, and the window wears
     #: the core look with the space's hue.
     character: NotRequired[Character]

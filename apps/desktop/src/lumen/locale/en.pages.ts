@@ -27,6 +27,7 @@ export const pages = {
   "pages.making.stays": "The page you see stays as it is.",
   "pages.making.changed": "Athena went through the page and improved it.",
   "pages.making.changed.still": "Athena improved the page and is still going through it.",
+  "pages.making.absent": "She said that this stands there, and it does not: {what}.",
   "pages.making.wished": "The page changed with what you said: “{what}”",
   "pages.making.use": "The page is yours to use; what Athena is not sure of stands under Versions.",
   "pages.making.use.leaves": "The page is yours to use; read a message on it closely before you send it.",

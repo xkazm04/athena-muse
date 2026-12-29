@@ -42,6 +42,8 @@ one branch at a time gives both.
    middle, the two lines at the title, and what is hers on the map. The light takes her three hues as they are; a line or a
    sign takes the first of them that is not amber, and a form that has none gets no colour. `gates/worn.test.ts` holds the
    list and the contrast for all eleven forms in all three lights: names 7:1, dim words 4.5:1, her sign 3:1.
+11. **What belongs nowhere yet is a thought in a reserved area** (`a_loose`), not a list beside the design: so it is written, tied,
+   changed, undone and offered a place by what does that for every other thought. Only the person's hand puts anything in.
 
 ## Consequences
 
@@ -61,7 +63,7 @@ one branch at a time gives both.
 - The daemon can put back one change of the design after an Undo, the window any number of moves. So Ctrl+Shift+Z ends at the
   second change of the design in a row.
 - With every branch open a large design is far larger than the window, and the whole of it is seen only with the areas' names.
-- Gone with the cards: picking several at once, guides while dragging, writing on bare ground, keeping all drafts of an area,
+- Gone with the cards: picking several at once, guides while dragging, keeping all drafts of an area,
   a decision's own page, three looks to choose from.
 - Rejected: everything always open (eighty boxes); one area at a time with a page of its own (nobody sees what belongs
   together); arranging anew after each answer (nothing is where it was); a camera that follows each answer pointed at

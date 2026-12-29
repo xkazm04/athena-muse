@@ -1,5 +1,6 @@
 // From far away the names of the areas and the middle stand on nothing, in the four designs at the smallest "Whole map" there is.
 import { describe, expect, it } from "vitest";
+import { LAB_LOOSE } from "../../../lib/contract";
 import { DESIGNS } from "./testing/designs";
 import { arrange, boundsOf } from "./arrange";
 import { drawnAt, FAR, sizesFrom } from "./far";
@@ -44,6 +45,24 @@ describe("names from far away", () => {
           const gone = [...by].filter(([, n]) => !n.by).map(([id]) => id);
           // all of it as large as it fits: nearly all of them are read
           if (!i) expect(gone.length, `${name} at ${z}`).toBeLessThanOrEqual(2);
+        }
+    }
+  });
+});
+
+describe("a thought written on empty ground", () => {
+  it("stands where it was written, and beside what comes to stand there, however much is unfolded", () => {
+    for (const lab of Object.values(DESIGNS)) {
+      const loose = { ...lab.points[0]!, id: "p_loose", area: LAB_LOOSE, name: "Right here", text: "Right here" };
+      const area = { ...lab.areas[0]!, id: LAB_LOOSE, name: "Not sorted yet", about: "Not sorted yet" };
+      const tree = treeOf({ ...lab, areas: [...lab.areas, area], points: [...lab.points, loose] });
+      const sizes = sizesOf(tree, (x) => x.length / 2, SAY);
+      for (const depth of [2, 3] as const)
+        for (const spot of [{ x: 4000, y: 4000 }, { x: 300, y: 0 }, { x: -500, y: 200 }]) {
+          const { at } = arrange(tree, atDepth(depth), sizes, new Map([["p_loose", spot]]));
+          const it = at.get("p_loose")!;
+          if (spot.x === 4000) expect({ x: it.x, y: it.y }).toEqual(spot);
+          for (const [id, b] of at) if (id !== "p_loose") expect(it.x < b.x + b.w && b.x < it.x + it.w && it.y < b.y + b.h && b.y < it.y + it.h, `${lab.name} ${id}`).toBe(false);
         }
     }
   });
