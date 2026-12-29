@@ -4145,6 +4145,12 @@ export interface AgentRun {
    * says it before the signature. Omitted when there is nothing.
    */
   objections?: string[];
+  /**
+   * What another reader said of the whole change before its card: `clean`, nothing to mend; `mended`, what
+   * it found went back to an agent, and then nothing more; `open`, it still holds what `objections` says.
+   * Omitted when nobody read it.
+   */
+  reading?: "clean" | "mended" | "open";
   /** the chapter's own name, since a swarm's chapters share one goal; with `swarm` alone */
   title?: string;
   /**

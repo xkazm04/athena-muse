@@ -1,7 +1,8 @@
 """What the agent is told. Only the roadmap's words, which the person and Athena wrote: the goal, what done
 means, why its priority matters, the setup and the checks, and the lines of their own files that a piece
 built again has to leave as they are. Nothing from memory, records, the conversation
-or anything fetched goes in; what is in the repository the agent reads itself (LIFECYCLE.md, 6)."""
+or anything fetched goes in; what is in the repository the agent reads itself (LIFECYCLE.md, 6). The one that
+mends is told what another reader found in the change (`sent_back`), fenced as words from outside."""
 
 from __future__ import annotations
 
@@ -9,6 +10,7 @@ import re
 from collections.abc import Sequence
 from typing import Literal
 
+from athena.connectors._fence import wrap_untrusted
 from athena.contracts import AgentRun, Goal, Priority
 from athena.openwork.facts import TEST_COMMANDS
 from athena.openwork.reader import redact
@@ -147,6 +149,17 @@ def brief(
         lines += [] if setup else [_NO_PACKAGES]
     lines += ["", "Rules:", *[f"- {rule}" for rule in _RULES]]
     return "\n".join(lines) + "\n"
+
+
+def sent_back(told: str, remarks: str) -> str:
+    """What the agent is told that mends a run's work: what the one before it was, and what a reader found."""
+    return (
+        f"{told}\nThis goal is built already, in this copy, and its checks pass. Another reader went "
+        "through the whole change and found what follows. Look at each point against the goal and the code. "
+        "Mend each one that is a fault, with a test that fails without the mend; leave the others as "
+        "they are, and say in your summary which and why. Change nothing else.\n"
+        f"{wrap_untrusted(redact(remarks), 'remarks')}\n"
+    )
 
 
 def branch_name(title: str, run_id: str) -> str:

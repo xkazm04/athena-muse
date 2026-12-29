@@ -41,16 +41,17 @@ from athena.contracts import (
     RunCheck,
     RunWay,
 )
-from athena.engine import DEFAULT_MODELS, engine_model
+from athena.engine import DEFAULT_MODELS, EngineError, engine_model
+from athena.engine.cli import CallLimits, call_limits
 from athena.errors import ApiError
 from athena.gate import SetAside
 from athena.openwork import store as openwork
 from athena.openwork import versions
 from athena.openwork.facts import is_test, own_tests
-from athena.runs import box, guard, line, output
+from athena.runs import box, guard, line, output, reading
 from athena.runs import night as nights
 from athena.runs.agents import Agent, Job, Result, Session, default_agents, run_env
-from athena.runs.brief import branch_name, brief
+from athena.runs.brief import branch_name, brief, sent_back
 from athena.runs.git import GIT_TIMEOUT_S, Copy, Git, GitError, Lines, LinkedFolder, delete_tree
 from athena.runs.limits import PlanReadings
 from athena.runs.process import Program, watched
@@ -89,6 +90,8 @@ _AGENT_BROKE = frozenset({"runs.agent_failed", "runs.no_start"})
 _CUT_OFF = frozenset({"runs.slept", "runs.stopped_closing"})
 #: The ends from outside that keep what the agent had changed; a project closed or erased does not.
 _KEEPS = _CUT_OFF | {"runs.stopped"}
+#: What a run says of the version of its work that stands: put back when a mend of it came to nothing.
+_OF_THE_WORK = ("checks", "changed", "tests_gone", "committed")
 #: A failure that says the run's work is not to be built on.
 _NOT_KEPT = frozenset(
     {
@@ -366,6 +369,7 @@ class Runs:
                     "work": str(work / run_id),
                     "base": base,
                     "base_branch": base_branch,
+                    "done_when": goal["done_when"],
                     "was": goal["status"],
                     **({"mine": mine} if mine else {}),
                 },
@@ -1387,6 +1391,8 @@ class Runs:
                         )
                         if reason is not None and reason.code["code"] == "runs.check_failed":
                             reason = self._look_before(live, run, chosen, job, held, deadline, reason)
+                        if reason is None and not live.stop.is_set():
+                            result = self._read(live, run, chosen, job, copy, held, deadline, minutes, result)
             finally:
                 self._release(run, held)
         except guard.NotRestored as e:
@@ -1502,6 +1508,94 @@ class Runs:
             return reason
         self._commit(git, run, copy, staged)
         return reason or _untested(run, run.body["checks"])
+
+    def _read(
+        self,
+        live: _Live,
+        run: Run,
+        chosen: _Chosen,
+        job: Job,
+        copy: Copy,
+        held: guard.Hold,
+        deadline: float,
+        minutes: float,
+        result: Result,
+    ) -> Result:
+        """Work whose checks pass is read by somebody who did not make it (ADR NEXT-R). What has to be mended
+        goes back to an agent, `run_sent_back` times at most; a mend that does not pass is taken out again,
+        and what is still open then stands on the card. Nothing here fails a run."""
+        daemon, git, top = self._need(), self._git(), Path(run.place["repo"])
+        most = int(daemon.usage.params.number("run_sent_back"))
+        ask = reading.asking(daemon, run.space_id) if most else None
+        if ask is None:
+            return result
+        words = f"{run.body['title']}\nDone when: {run.place.get('done_when', '')}".strip()
+        base, before = run.place["base"], list[str]()
+        try:
+            named = reading.named_at(git, top, base, words)
+            left = git.after_setup(copy)  # what the checks wrote is no part of a mend
+            while True:
+                good = git.tip(copy)
+                with call_limits(CallLimits(cancel=live.stop)):
+                    found = reading.of_run(ask, words, git.patch(copy.root, base, good), named, before)
+                if found["verdict"] == "accept":
+                    run.body["reading"] = "mended" if before else "clean"
+                    return result
+                if found["verdict"] == "unsure":
+                    return result
+                run.body["reading"], run.body["objections"] = "open", [found["remarks"]]
+                if len(before) >= most or clock.awake_s() >= deadline:
+                    return result
+                before.insert(0, found["remarks"])
+                more = self._mend(live, run, chosen, job, copy, left, held, deadline, minutes, before[0])
+                if more is None:
+                    return result
+                result = _together(result, more)
+                run.body.pop("reading"), run.body.pop("objections")
+        except (EngineError, GitError, LinkedFolder) as e:  # it stays as it was, unread
+            log.warning("a run was not read to the end (%s)", type(e).__name__)
+            return result
+
+    def _mend(
+        self,
+        live: _Live,
+        run: Run,
+        chosen: _Chosen,
+        job: Job,
+        copy: Copy,
+        left: list[str],
+        held: guard.Hold,
+        deadline: float,
+        minutes: float,
+        remarks: str,
+    ) -> Result | None:
+        """An agent mends what the reader found, in the copy as the work before it left it, and the checks
+        run once more. None when that came to nothing: the work before it stands as it was."""
+        git, good = self._git(), self._git().tip(copy)
+        was = {key: run.body.get(key) for key in _OF_THE_WORK}
+        was_start = run.place.get("start")
+        run.place["start"], run.body["checks"] = good, []
+        done, reason = self._agent(
+            live, chosen, replace(job, brief=sent_back(job.brief, remarks)), deadline, minutes
+        )
+        self._back(run, held)
+        if not live.stop.is_set():
+            reason = self._take(live, run, chosen, job, copy, left, held, deadline, minutes, reason)
+        if was_start is None:
+            run.place.pop("start")
+        else:
+            run.place["start"] = was_start
+        if reason is None and not live.stop.is_set():
+            return done
+        if git.on_branch(copy, run.body["branch"], good):
+            git.stand_on(copy, good)
+        run.place["head"] = good
+        for key, value in was.items():
+            if value is None:
+                run.body.pop(key, None)
+            else:
+                run.body[key] = value
+        return None
 
     def _commit(self, git: Git, run: Run, copy: Copy, staged: bool) -> None:
         """Commits what is staged on the run's branch, and counts what the branch holds past its base."""
@@ -1843,7 +1937,15 @@ class Runs:
             "summary": body.get("summary", ""),
             **{
                 key: body[key]
-                for key in ("restored", "tests_gone", "yours", "yours_gone", "committed", "objections")
+                for key in (
+                    "restored",
+                    "tests_gone",
+                    "yours",
+                    "yours_gone",
+                    "committed",
+                    "objections",
+                    "reading",
+                )
                 if body.get(key)
             },
             **{key: found for key in ("builds_on", "taken_off") if (found := self._named_runs(run, key))},
@@ -2203,6 +2305,21 @@ def _may_go(git: Git, top: Path, paths: list[str]) -> bool:
     if any(versions.never_kept(p) or versions.too_large(top / p) or not _plain(top / p) for p in paths):
         return False
     return not git.ignored(top, paths)
+
+
+def _together(one: Result, other: Result) -> Result:
+    """Two agents' turns on one run as one result: what both said, and what both used."""
+    said_ = "\n\n".join(x for x in (one.summary, other.summary) if x)
+    if one.used is None or other.used is None:
+        return replace(one, summary=said_, used=one.used or other.used)
+    cost = [u.cost_usd for u in (one.used, other.used) if u.cost_usd is not None]
+    used = replace(
+        one.used,
+        input_tokens=one.used.input_tokens + other.used.input_tokens,
+        output_tokens=one.used.output_tokens + other.used.output_tokens,
+        cost_usd=sum(cost) if cost else None,
+    )
+    return replace(one, summary=said_, used=used)
 
 
 def _plain(at: Path) -> bool:

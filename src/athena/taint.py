@@ -245,6 +245,12 @@ AN_ORDER = Fence(
     "the agent they are handed to",
 )
 
+A_RUN = Fence(
+    None,
+    "a run's second reader and the agent that mends (ADR NEXT-R): no turn reads them; the reader has no tools "
+    "and answers one of three verdicts, and the agent works in the run's own copy as the first one did",
+)
+
 A_SWARM = Fence(
     None,
     "a swarm's own calls (ADR 0179): they offer no tools; a plan comes back checked and waits for the "
@@ -298,6 +304,8 @@ FENCES: dict[str, Fence] = {
     "athena.routines.pages.fenced": A_ROUTINE,
     "athena.routines.stats.run": A_ROUTINE,
     "athena.routines.watch.run": A_ROUTINE,
+    "athena.runs.brief.sent_back": A_RUN,
+    "athena.runs.reading.of_run": A_RUN,
     "athena.swarm.helping.fenced": AN_ORDER,
     "athena.swarm.helping.Help._order": AN_ORDER,
     "athena.swarm.claims.review": A_SWARM,

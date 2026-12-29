@@ -131,6 +131,8 @@ CATALOGUE: tuple[Param, ...] = (
         "hours",
     ),
     Param("run_max_minutes", "One agent run lasts at most", "number", 30.0, 5, 180, "minutes"),
+    # 0: nobody reads it. Measured on 29 December 2026 (docs/concepts/swarms/EXERCISES.md).
+    Param("run_sent_back", "Another reader sends an agent's work back at most", "number", 1.0, 0, 3, "times"),
     # Swarms (docs/concepts/swarms). The defaults are guesses until a real swarm was measured.
     Param("swarm_workers", "Agents of a swarm at once on this computer", "number", 3.0, 1, 8, "agents"),
     Param("swarm_tries", "Try one piece of a swarm this often, at most", "number", 3.0, 1, 8, "tries"),

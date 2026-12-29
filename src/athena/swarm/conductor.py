@@ -47,6 +47,7 @@ from athena.keys import KeyStore
 from athena.openwork import reader
 from athena.openwork import store as openwork
 from athena.openwork.facts import cut, is_test, own_tests
+from athena.runs import reading
 from athena.runs.brief import branch_name
 from athena.runs.git import Git, GitError
 from athena.runs.service import COMMIT_CHARS, PlanUse
@@ -1013,7 +1014,7 @@ class Conductor:
                 built,
                 kept.about(piece["id"]).get("correcting", ""),
                 row.asked_before(kept, piece, one["id"]),
-                plan.named_at(sight.git, sight.top, kept.place["base"], kept.goal_words()),
+                reading.named_at(sight.git, sight.top, kept.place["base"], kept.goal_words()),
                 row.tests_for(kept, piece),
             )
             if isinstance(found, Said):
@@ -1447,7 +1448,7 @@ class Conductor:
     def _live(self) -> Kept | None:
         return next(iter(self._table().standing()), None) if self._daemon is not None else None
 
-    def asking(self, kept: Kept, engine: Engine | None = None) -> judge.Ask:
+    def asking(self, kept: Kept, engine: Engine | None = None) -> reading.Ask:
         """One call after another with no tools, its tokens counted into the swarm's."""
         engine = engine or self._reads(kept.space_id)
 

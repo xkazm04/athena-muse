@@ -15,8 +15,8 @@ from athena.contracts import SwarmChange, SwarmPiece
 from athena.openwork.facts import cut
 from athena.openwork.reader import redact
 from athena.openwork.store import TITLE_MAX
+from athena.runs.reading import Ask
 from athena.swarm import areas, plan
-from athena.swarm.judge import Ask
 from athena.swarm.store import Kept
 
 #: How many pieces a stuck one may be cut into, or get before it, at once.

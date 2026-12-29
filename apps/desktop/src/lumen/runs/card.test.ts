@@ -63,6 +63,14 @@ describe("the merge card", () => {
     expect(view.fields.map(([, v]) => v)).toContain("Passed only the second time: npm test");
   });
 
+  it("says that another reader went through it, and nothing of the kind when nobody did", () => {
+    const said = (args: Record<string, unknown>) => describeRunCard(card(args))!.checks!.map((c) => c.text).join(" ");
+    expect(said({ reading: "clean" })).toContain("found nothing that has to be mended");
+    expect(said({ reading: "mended" })).toContain("What it found was mended");
+    expect(said({ reading: "open", objections: ["It never ends."] })).toContain("It never ends.");
+    expect(said({})).not.toContain("Another reader");
+  });
+
   it("says that nobody has looked at a page a contained agent made", () => {
     const unseen = (args: Record<string, unknown>) => describeRunCard(card(args))!.checks!.some((c) => c.warn && c.text.includes("nobody has looked at it"));
     expect(unseen({ sandboxed: true, paths: ["src/a.ts", "src/Page.tsx"] })).toBe(true);

@@ -458,6 +458,10 @@ class AgentRun(TypedDict):
     #: What the reviewer still holds against pieces of the chapter, each after the piece's name; its card
     #: says it before the signature. Omitted when there is nothing.
     objections: NotRequired[list[str]]
+    #: What another reader said of the whole change before its card: `clean`, nothing to mend; `mended`, what
+    #: it found went back to an agent, and then nothing more; `open`, it still holds what `objections` says.
+    #: Omitted when nobody read it.
+    reading: NotRequired[Literal["clean", "mended", "open"]]
     title: NotRequired[
         str
     ]  # the chapter's own name, since a swarm's chapters share one goal; with `swarm` alone

@@ -310,6 +310,15 @@ died. In the tests' own fake repository (two files, a check that starts Python o
 added 0.4 s to a run of 2 s (median of 7, Windows, 2026-12-23). That is not a real project: there it costs
 the setup again and the checks again.
 
+**Another reader.** Work whose checks pass is read before its card is filed (ADR NEXT-R, `runs/reading.py`): a model
+of the project's own engine, with no tools, is told the goal and the files it names and shown the whole change, not
+what the agent says of it. What has to be mended goes back to an agent in the same copy, `run_sent_back` times at
+most (1; 0: nobody reads), and the checks run once more. A mend whose checks do not pass, that changed nothing or
+broke is taken out again and the work before it stands. `reading` on the run and its card says `clean`, `mended` or
+`open`; with `open`, `objections` holds what is still against it. Nothing here fails a run: without an engine that
+can read, with a change of more than four times 160,000 characters, or with no time left, the card says that nobody
+read it. All of it counts against `run_max_minutes`.
+
 **The merge** is a card (`run_merge`): "A finished piece", which version it becomes, what is new in the agent's
 words, what was tried, **Look at it**, **Leave it out** and **Hold to put it in**. Signing merges with `--no-ff` only when the checkout is on the
 branch the run started from and has no uncommitted changes to tracked files; otherwise the card stays, with

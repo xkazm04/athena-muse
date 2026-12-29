@@ -38,6 +38,8 @@ def main() -> int:
         return int(spec.get("sandbox_exit", 0))
 
     seen["brief"] = sys.stdin.read()
+    if "Another reader went through" in str(seen["brief"]):  # what the one that mends does
+        spec = {**spec, **spec.get("mends", {})}
     if "--settings" in args:
         settings = Path(args[args.index("--settings") + 1])
         seen["settings"] = json.loads(settings.read_text(encoding="utf-8"))

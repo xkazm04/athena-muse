@@ -12,9 +12,8 @@ import json
 import re
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Literal, cast
+from typing import TYPE_CHECKING, Any, Literal, cast
 
-from athena.app import Daemon
 from athena.contracts import EngineId, Surface
 from athena.engine import Engine, EngineError, TextDelta
 from athena.engine.cli import CallLimits, call_limits, check_stopped
@@ -25,6 +24,9 @@ from athena.spend import Budget, SpendRefused
 WRITER: dict[EngineId, str] = {"claude_code": "sonnet", "claude_api": "claude-sonnet-5-6"}
 READER: dict[EngineId, str] = {"claude_code": "opus", "claude_api": "claude-opus-5-6"}
 #: Who a step asks; `same` is the project's own model.
+if TYPE_CHECKING:
+    from athena.app import Daemon
+
 Part = Literal["writer", "reader", "same"]
 
 _FENCE = re.compile(r"```[a-zA-Z]*\s*\n(.*?)```", re.S)
