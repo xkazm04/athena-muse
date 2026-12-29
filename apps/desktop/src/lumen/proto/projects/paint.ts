@@ -841,10 +841,10 @@ export class Painter {
     };
     for (let i = Math.min(done, steps); i < steps; i++) {
       if (i === now && near > 0.5) piece(i, 0.8, 1.7, true);
-      else piece(i, 0.17 + 0.2 * near + 0.2 * at, 1, false);
+      else piece(i, 0.2 + 0.18 * near + 0.2 * at, 1, false);
     }
     c.strokeStyle = at > 0.5 ? inks.hot : inks.cool;
-    for (let i = 0; i < Math.min(done, steps); i++) piece(i, 0.8 + 0.15 * near, 1.3 + 0.9 * near, false);
+    for (let i = 0; i < Math.min(done, steps); i++) piece(i, 0.92, 1.7 + 0.5 * near, false);
     if (now < 0 || near < 0.05) return;
     const a = from + (TAU * (now + 0.5)) / steps;
     const [bx, by] = [x + r * Math.cos(a), y + r * Math.sin(a)];

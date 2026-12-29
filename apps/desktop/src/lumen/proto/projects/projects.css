@@ -1152,8 +1152,10 @@
   /* so long the camera is on its way and at this pace, and the marks of the page with it (FLY_MS and PACE in paint.ts) */
   --lm-pp-fly: 0.68s;
   --lm-pp-pace: cubic-bezier(0.3, 0.2, 0.1, 1);
-  /* a name in the sky is never smaller than the page's own words */
+  /* what is said beside a star from near is never smaller than the page's own words; and the name of one that waits is
+     as large as its kind's from afar, and heavier: that is what the eye is to find first */
   --lm-fs-pp-star: max(var(--lm-fs-body), var(--lm-fs-home-text));
+  --lm-fs-pp-name: var(--lm-fs-home-value);
   --lm-pp-halo: 0 0 3px var(--lm-mt-bg), 0 0 6px var(--lm-mt-bg), 0 0 10px var(--lm-mt-bg);
 }
 
@@ -1289,9 +1291,14 @@
 
 /* ---------- a constellation: its name, and a mark for each of its stars ---------- */
 
+/* all of a constellation stands by the corner of the sky, so that the camera can take the whole of it along */
 [data-lumen] .lm-pp-projects-two__group {
   position: relative;
-  transition: opacity 0.25s;
+  transform-origin: 0 0;
+  transition:
+    transform var(--lm-pp-fly) var(--lm-pp-pace),
+    opacity 0.25s,
+    visibility 0s;
 }
 
 /* one kind is pointed at: what is said of the others steps back */
@@ -1309,9 +1316,10 @@
     visibility 0s;
 }
 
-/* the camera goes to another one: these leave with the sky, and are gone before it arrives */
-[data-lumen] .lm-pp-projects-two__group:is([data-gone], [data-near]) > .lm-pp-projects-two__name,
-[data-lumen] .lm-pp-projects-two__group[data-gone] > * {
+/* the camera goes to another one: this one leaves with the sky, and is gone before the camera arrives; and the one
+   it goes to has its name from her */
+[data-lumen] .lm-pp-projects-two__group[data-gone],
+[data-lumen] .lm-pp-projects-two__group[data-near] > .lm-pp-projects-two__name {
   opacity: 0;
   visibility: hidden;
   transition:
@@ -1351,7 +1359,7 @@
    they are set (the probe), so nothing here may differ between the probe and the page. */
 [data-lumen] .lm-pp-projects-two__kind {
   font-size: var(--lm-fs-home-value);
-  font-weight: 480;
+  font-weight: 450;
   line-height: 1.3;
   letter-spacing: 0.012em;
   color: var(--lm-mt-cool);
@@ -1359,7 +1367,7 @@
 }
 
 [data-lumen] :is(.lm-pp-projects-two__named, .lm-pp-projects-two__words:not([data-says]) .lm-pp-projects__name) {
-  font-size: var(--lm-fs-pp-star);
+  font-size: var(--lm-fs-pp-name);
   font-weight: 560;
   line-height: 1.22;
   letter-spacing: 0;

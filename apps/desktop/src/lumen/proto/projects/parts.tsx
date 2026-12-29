@@ -248,7 +248,7 @@ function Say({ board, found, onClear }: { board: Board; found: number | null; on
   const went = moved && board.all.find((i) => i.id === moved.id);
   const tells = told && !(problem && !board.opened) && !went ? told : null;
   return (
-    <div className="lm-pp-projects__say" data-tells={tells ? "" : undefined}>
+    <div className="lm-pp-projects__say">
       {tells ? (
         // who hears the page has all of this from the thing itself, which the keyboard is on
         <p className="lm-pp-projects__sum" aria-hidden="true">

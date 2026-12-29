@@ -308,10 +308,11 @@ describe("a sky", () => {
     await page("two");
     await click(screen.getByRole("button", { name: "Home, 1 project. Go nearer" }));
     expect(project("spc_flat").dataset.says).toBe("all");
-    expect((project("spc_garden") as HTMLButtonElement).disabled).toBe(true);
+    // what is left behind can be neither pressed nor reached
+    expect(project("spc_garden").closest("section")!.hasAttribute("inert")).toBe(true);
     await press("Escape");
     expect(project("spc_flat").dataset.says).toBeUndefined();
-    expect((project("spc_garden") as HTMLButtonElement).disabled).toBe(false);
+    expect(project("spc_garden").closest("section")!.hasAttribute("inert")).toBe(false);
   });
 
   it("names a star when the hand comes near to it, and opens it there", async () => {
@@ -347,14 +348,29 @@ describe("a sky", () => {
     await page("two");
     const [flatWas, gardenWas] = [spot(project("spc_flat")), spot(project("spc_garden"))];
     await click(screen.getByRole("button", { name: "Home, 1 project. Go nearer" }));
-    const [flatIs, gardenIs] = [spot(project("spc_flat")), spot(project("spc_garden"))];
+    const flatIs = spot(project("spc_flat"));
     expect(flatIs).not.toEqual(flatWas);
-    // what is left behind goes further from the middle of the window than it was, on the same side
-    const far = ([x, y]: [number, number]) => Math.hypot(x - flatIs[0], y - flatIs[1]);
-    expect(far(gardenIs)).toBeGreaterThan(Math.hypot(gardenWas[0] - flatWas[0], gardenWas[1] - flatWas[1]) * 1.5);
+    // what is left behind goes with the camera as a whole: one mark is moved, and no star of it is asked anything
+    expect(spot(project("spc_garden"))).toEqual(gardenWas);
+    const cam = /matrix\(([^)]+)\)/.exec(project("spc_garden").closest("section")!.style.transform)![1]!.split(",").map(Number);
+    expect(Math.hypot(cam[0]!, cam[1]!)).toBeGreaterThan(1.5);
+    // and the camera sees the star that is near where its mark stands
+    expect(cam[0]! * flatWas[0] + cam[2]! * flatWas[1] + cam[4]!).toBeCloseTo(flatIs[0], 0);
+    expect(cam[1]! * flatWas[0] + cam[3]! * flatWas[1] + cam[5]!).toBeCloseTo(flatIs[1], 0);
     expect(said()).toBe("Home 1 project1 of them waits for you.");
     expect(project("spc_flat").textContent).toContain("1 waits for you");
     expect(project("spc_flat").textContent).toContain("Two flats are left to see.");
+  });
+
+  it("keeps the keyboard's place when it goes nearer: on the star of the constellation that waits", async () => {
+    await page("two", [flat, one("spc_cellar", "The cellar", { reading: reading() }), garden]);
+    const name = screen.getByRole("button", { name: "Home, 2 projects. Go nearer" });
+    await act(async () => name.focus());
+    await click(name);
+    expect(document.activeElement).toBe(project("spc_flat"));
+    await press("Escape");
+    expect(document.querySelector(".lm-pp-projects-two[data-near]")).toBeNull();
+    expect(document.activeElement).toBe(project("spc_flat"));
   });
 
   it("has one night: before the first project, over all of them and behind the talk about one", async () => {

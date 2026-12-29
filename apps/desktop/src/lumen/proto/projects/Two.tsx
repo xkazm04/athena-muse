@@ -19,7 +19,7 @@ import { useHand } from "./hand";
 import type { Group, Item } from "./model";
 import { draws, type Leader, type PaintPart, Painter } from "./paint";
 import { type Board, heardOf, Name, Portfolio, useTold } from "./parts";
-import { byAge, type Cam, COUNTED, groundOf, inTime, isPlaces, lineOf, lookOf, nearOf, type NearPart, type Part, type Place, placesFor, saidBox, type Says, skyOf, standFor, talkCam, through, titleBox, type Wide, WHOLE, type Words, wordsIn } from "./sky";
+import { byAge, type Cam, COUNTED, groundOf, inTime, isPlaces, lineOf, lookOf, nearOf, type NearPart, type Part, type Place, placesFor, saidBox, type Says, skyOf, standFor, talkCam, titleBox, type Wide, WHOLE, type Words, wordsIn } from "./sky";
 import { groupWord, lifeWord, newWord, standWord, waitWord } from "./words";
 
 /** So much of the wheel is one step; what was turned before a pause is forgotten; one step is seen before the next. As
@@ -376,7 +376,7 @@ interface ConstellationProps {
   /** Where it stands in the whole sky, and from near when it is the one that is near. */
   part: Part;
   near: NearPart | null;
-  /** How the sky is seen. */
+  /** How the sky is seen, for one that is left behind (`gone`) when another one is near. */
   cam: Cam;
   gone: boolean;
   back: boolean;
@@ -392,25 +392,23 @@ interface ConstellationProps {
 const Constellation = memo(function Constellation({ group, part, near, cam, gone, back, at, pointed, lit, mirror, now, onNear }: ConstellationProps) {
   const name = groupWord(group.name);
   const stars = new Map((near ?? part).stars.map((s) => [s.id, s]));
-  const afar = new Map(part.stars.map((s) => [s.id, s]));
-  const [tx, ty] = through(cam, part.title.x, part.title.y);
-  const [cx, cy] = through(cam, part.cell.x, part.cell.y);
+  // one that is left behind goes with the sky as a whole, and nothing in it is asked anything: one mark is moved, not
+  // one for each of its stars. It can be neither pressed nor reached, nor is it read out.
+  const left = gone ? { style: { transform: `matrix(${cam.map((v) => +v.toFixed(4)).join()})` }, inert: "" } : {};
   return (
-    <section className="lm-pp-projects-two__group" data-near={near ? "" : undefined} data-gone={gone ? "" : undefined} data-back={back ? "" : undefined} aria-label={name}>
-      {near ? null : <span className="lm-pp-projects-two__part" data-group={group.name || undefined} style={{ transform: `translate(${cx}px, ${cy}px)`, inlineSize: part.cell.w, blockSize: part.cell.h }} />}
-      <button type="button" className="lm-pp-projects-two__name" data-group={group.name} disabled={gone || !!near} aria-expanded={!!near} aria-label={t("pp.projects.sky.near", { name, n: group.items.length })} style={{ transform: `translate(${tx}px, ${ty}px) translate(-50%, -50%)` }} onClick={(e) => onNear(group.name, e.currentTarget)}>
+    <section className="lm-pp-projects-two__group" data-near={near ? "" : undefined} data-gone={gone ? "" : undefined} data-back={back ? "" : undefined} aria-label={name} {...left}>
+      {near ? null : <span className="lm-pp-projects-two__part" data-group={group.name || undefined} style={{ transform: `translate(${part.cell.x}px, ${part.cell.y}px)`, inlineSize: part.cell.w, blockSize: part.cell.h }} />}
+      <button type="button" className="lm-pp-projects-two__name" data-group={group.name} disabled={!!near} aria-expanded={!!near} aria-label={t("pp.projects.sky.near", { name, n: group.items.length })} style={{ transform: `translate(${part.title.x}px, ${part.title.y}px) translate(-50%, -50%)` }} onClick={(e) => onNear(group.name, e.currentTarget)}>
         <b className="lm-pp-projects-two__kind" dir="auto">
           {name}
         </b>
       </button>
       {group.items.map((item) => {
         const star = stars.get(item.id);
-        const was = afar.get(item.id);
-        if (!star || !was) return null;
-        const [x, y] = near ? [star.x, star.y] : through(cam, was.x, was.y);
+        if (!star) return null;
         const says = near && star.words ? near[item.life === "waits" || item.life === "moves" ? "loud" : "quiet"] : undefined;
-        const words = near ? star.words : (was.words ?? (at === item.id ? pointed : null));
-        return <Project key={item.id} item={item} x={x} y={y} sx={near ? star.x : was.x} sy={near ? star.y : was.y} words={words} named={!!was.words} says={says} at={at === item.id} gone={gone} dim={!!lit && !lit.has(item.id)} mirror={mirror} now={now} />;
+        const words = near ? star.words : (star.words ?? (at === item.id ? pointed : null));
+        return <Project key={item.id} item={item} x={star.x} y={star.y} words={words} named={!near && !!star.words} says={says} at={at === item.id} dim={!!lit && !lit.has(item.id)} mirror={mirror} now={now} />;
       })}
     </section>
   );
@@ -418,29 +416,26 @@ const Constellation = memo(function Constellation({ group, part, near, cam, gone
 
 interface ProjectProps {
   item: Item;
-  /** Where its star stands in the window, and where in the view its words were given their place in. */
+  /** Where its star stands: in the whole sky, or in the window when its constellation is near. Its words stand in the same. */
   x: number;
   y: number;
-  sx: number;
-  sy: number;
   words: Words | null;
   /** It says its name by itself. */
   named: boolean;
   says?: Says;
   at: boolean;
-  gone: boolean;
   dim: boolean;
   mirror: boolean;
   now: number;
 }
 
-const Project = memo(function Project({ item, x, y, sx, sy, words, named, says, at, gone, dim, mirror, now }: ProjectProps) {
+const Project = memo(function Project({ item, x, y, words, named, says, at, dim, mirror, now }: ProjectProps) {
   const news = [waitWord(item), newWord(item)].filter(Boolean).join(" · ");
   const how = news || lifeWord(item, now);
   const place: CSSProperties | undefined = words
     ? says
-      ? { ...(words.side === "left" ? { insetInlineEnd: sx - words.x - words.w } : { insetInlineStart: words.x - sx }), insetBlockStart: words.y - sy, minBlockSize: words.h, inlineSize: words.w }
-      : { insetInlineStart: words.x - sx, insetBlockStart: words.y - sy, inlineSize: words.w, blockSize: words.h }
+      ? { ...(words.side === "left" ? { insetInlineEnd: x - words.x - words.w } : { insetInlineStart: words.x - x }), insetBlockStart: words.y - y, minBlockSize: words.h, inlineSize: words.w }
+      : { insetInlineStart: words.x - x, insetBlockStart: words.y - y, inlineSize: words.w, blockSize: words.h }
     : undefined;
   return (
     <button
@@ -452,14 +447,13 @@ const Project = memo(function Project({ item, x, y, sx, sy, words, named, says, 
       data-dim={dim ? "" : undefined}
       data-named={named ? "" : undefined}
       data-says={says}
-      disabled={gone}
       tabIndex={at || item.life === "waits" || says ? 0 : -1}
       aria-label={heardOf(item, how)}
       style={{ transform: `translate(${x}px, ${y}px)` }}
     >
       {item.going || item.life === "waits" ? <i className="lm-pp-projects-two__lives" data-is={item.life === "waits" ? "waits" : "going"} /> : null}
       {words ? (
-        <span key={says ?? "far"} className="lm-pp-projects-two__words" data-side={words.side} data-rows={words.rows} data-apart={words.lead ? "" : undefined} style={place}>
+        <span key={says ?? "far"} className="lm-pp-projects-two__words" data-side={words.side} data-rows={words.rows} style={place}>
           <span dir={mirror ? "rtl" : "ltr"}>
             <span className="lm-pp-projects-two__head">
               <Name item={item} flies />
