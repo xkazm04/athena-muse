@@ -20,7 +20,7 @@ import { AccountRow, NAME, STATUS, useConnections, WhatsAppRow } from "../accoun
 import { Erase, Export, Folder, Retention } from "../data";
 import { EngineList, engineFact, engineName, EngineNow, hasKey, Keys } from "../engine";
 import { useItems } from "../items";
-import { useLabSettings } from "../lab";
+import { setLimit, useLabSettings } from "../lab";
 import { useLinks } from "../links";
 import { Swatch } from "../look";
 import { CHECKINS, Name, Style } from "../manner";
@@ -59,7 +59,7 @@ export function valueWords(s: UsageSetting, value: Value | undefined): string {
 }
 
 async function keep(key: string, value: Value | null): Promise<void> {
-  useLabSettings.getState().put(await api.setUsageSetting(key, value));
+  await setLimit(key, value);
   if (key === "update_check") await readUpdates(); // whether she looks is what the version says
   if (key === "projects_max") useMain.getState().putSettings(await api.settings());
 }
@@ -106,7 +106,8 @@ function useLook(): Control[] {
     const known = view !== null;
     const { putSettings, loadSettings } = useMain.getState();
     const put = async (patch: Partial<Look>) => {
-      applyLook({ ...look, ...patch }); // seen before it is written: the person is looking at the result
+      // on the look as it is by then: a row is not drawn again because another choice was made
+      applyLook({ ...(useMain.getState().settings?.look ?? DEFAULT_LOOK), ...patch }); // seen before it is written: the person is looking at the result
       try {
         putSettings(await api.setLook(patch));
       } catch (e) {
@@ -204,7 +205,7 @@ export interface Settings {
 }
 
 export function useSettings(): Settings {
-  const items = useItems();
+  const drawn = useItems();
   const look = useLook();
   const view = useMain((s) => s.settings);
   const navigate = useMain((s) => s.navigate);
@@ -217,7 +218,6 @@ export function useSettings(): Settings {
   const links = useLinks((s) => s.value);
   const shared = useProjects((s) => s.value);
 
-  const def = useCallback((id: Item) => items.find((i) => i.id === id), [items]);
   const list = catalogue.value;
   // what belongs together stands together; one the window does not know comes last
   const chosen = useMemo(
@@ -230,7 +230,10 @@ export function useSettings(): Settings {
   );
 
   // the items are made anew with every drawing; what they say is told by these
-  const said = items.map((i) => `${i.id}:${i.state}:${i.standing ?? ""}:${i.word ?? ""}:${i.title}`).join("|");
+  const said = drawn.map((i) => `${i.id}:${i.state}:${i.standing ?? ""}:${i.word ?? ""}:${i.title}:${i.problem ?? ""}`).join("|");
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const items = useMemo(() => drawn, [said]);
+  const def = useCallback((id: Item) => items.find((i) => i.id === id), [items]);
   const own = useMemo<Control[]>(() => {
     const panel = (draw: () => React.ReactNode): Way => ({ kind: "panel", draw });
     const missing = (id: Item): Control["needs"] => (def(id)?.standing === "missing" ? { standing: "missing", why: def(id)!.word ?? t("settings.standing.missing") } : undefined);
@@ -386,17 +389,14 @@ export function useSettings(): Settings {
       if (detail && !out.some((c) => c.item === i.id)) out.push(make(i.id, { id: i.id, title: i.title, needs: missing(i.id), way: panel(detail) }));
     }
     return out;
-    // `def` and `items` are new with every drawing; `said` is what of them is used
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [said, view, voice, accounts, links, shared, projects, update, navigate]);
+  }, [def, items, view, voice, accounts, links, shared, projects, update, navigate]);
 
   const controls = useMemo(() => [...own, ...look, ...chosen], [own, look, chosen]);
   const problems = useMemo(() => {
     const out = new Map<string, () => void>();
     for (const i of items) if (i.state === "error" || i.state === "partial") out.set(i.problem ?? "", i.retry ?? (() => undefined));
     return [...out].map(([why, again]) => ({ why: why || t("settings.problem.unknown"), again }));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [said, catalogue.problem]);
+  }, [items]);
 
   const loadSettings = useMain((s) => s.loadSettings);
   useEffect(() => {
@@ -406,7 +406,8 @@ export function useSettings(): Settings {
     window.addEventListener("focus", read);
     return () => window.removeEventListener("focus", read);
   }, [loadSettings]);
-  return { controls, items, problems, reading: !view || (list === null && catalogue.state !== "error") };
+  const reading = !view || (list === null && catalogue.state !== "error");
+  return useMemo(() => ({ controls, items, problems, reading }), [controls, items, problems, reading]);
 }
 
 /** "28 December", as a change is told. */

@@ -11,6 +11,45 @@ import type { ItemDef } from "./types";
 
 export const useLabSettings = createRead(() => api.usageSettings());
 
+/** So long a change of this window's own may take to come back as an event, once it is answered. */
+const ECHO_MS = 2000;
+/** The own changes whose event has not come yet, each with when it is waited for no more. */
+let echoes: { until: number }[] = [];
+let writing = 0;
+let crossed = false;
+
+/** Changes one of them. The answer is the whole list, so the event that follows it here has nothing to add. */
+export async function setLimit(key: string, value: UsageSetting["value"] | null): Promise<void> {
+  const echo = { until: Infinity };
+  echoes.push(echo);
+  crossed ||= writing > 0;
+  writing += 1;
+  try {
+    const list = await api.setUsageSetting(key, value ?? null);
+    echo.until = Date.now() + ECHO_MS;
+    useLabSettings.getState().put(list);
+  } catch (e) {
+    echoes = echoes.filter((x) => x !== echo);
+    throw e;
+  } finally {
+    writing -= 1;
+    // answered in whatever order: neither answer needs to know of the other change
+    if (!writing && crossed) {
+      crossed = false;
+      void useLabSettings.getState().load();
+    }
+  }
+}
+
+/** The events were interrupted: none of what is waited for has to come. */
+export const forgetEchoes = (): void => void (echoes = []);
+
+/** Whether a `usage` event is the echo of a change made here. One made elsewhere has an event of its own. */
+export function isEcho(): boolean {
+  echoes = echoes.filter((x) => Date.now() < x.until);
+  return echoes.shift() !== undefined;
+}
+
 export function useLabItem(): ItemDef {
   const read = useLabSettings();
   const { load } = read;

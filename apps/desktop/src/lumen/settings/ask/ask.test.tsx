@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../../lib/api";
-import type { SettingsView, UsageSetting } from "../../../lib/contract";
+import type { Look, SettingsView, UsageSetting } from "../../../lib/contract";
 import * as daemon from "../../../lib/daemon";
 import { DaemonError } from "../../../lib/daemon";
 import { Shell } from "../../../main/App";
@@ -14,7 +14,8 @@ import { herIn } from "../../her/testing/quiet";
 import { setLocale } from "../../locale/t";
 import { useLocalPrefs } from "../../prefs";
 import { useConnections } from "../accounts";
-import { useLabSettings } from "../lab";
+import { onSettingsEvent } from "../events";
+import { forgetEchoes, setLimit, useLabSettings } from "../lab";
 import { useLinks } from "../links";
 import { option } from "../testing/option";
 import { type Item, ITEMS } from "../types";
@@ -81,6 +82,7 @@ beforeEach(() => {
   resetTurn();
   for (const s of [useConnections, useLinks, useLabSettings]) s.getState().reset();
   resetVoiceStatus();
+  forgetEchoes();
   herIn("home");
   vi.mocked(daemon.getConnection).mockResolvedValue({ url: "http://127.0.0.1:1", token: "t" });
   vi.mocked(daemon.request).mockRejectedValue(new DaemonError(404, "bad_request", "Not Found"));
@@ -312,6 +314,100 @@ describe("the address", () => {
     await open("#settings/nope");
     expect(screen.getByText(/nope/)).toBeTruthy();
     expect(map()).toBeTruthy();
+  });
+});
+
+describe("a change", () => {
+  type Fiber = { memoizedProps: object; alternate: Fiber | null };
+  /** What an element was drawn with, now and the time before: another object each time its component draws. */
+  const drawnWith = (el: Element) => {
+    const fiber = (el as unknown as Record<string, Fiber>)[Object.keys(el).find((k) => k.startsWith("__reactFiber$"))!]!;
+    return [fiber.memoizedProps, fiber.alternate?.memoizedProps];
+  };
+  /** Which of `els` are drawn again while `work` is done. */
+  const drawn = async (els: Element[], work: () => Promise<unknown>) => {
+    const before = els.map(drawnWith);
+    await work();
+    await act(async () => void (await new Promise((r) => setTimeout(r, 0))));
+    return els.filter((el, i) => drawnWith(el).some((p) => p && !before[i]!.includes(p)));
+  };
+  const other = (key: string, value: boolean | string) => NIGHT.map((s) => (s.key === key ? { ...s, value } : { ...s }));
+
+  it("draws the row it was made in, and none beside it", async () => {
+    vi.mocked(api.setUsageSetting).mockResolvedValue(other("keep_awake", "yes"));
+    await open("#settings/lab");
+    const rows = [...document.querySelectorAll(".lm-set-row")];
+    expect(rows.length).toBeGreaterThan(3);
+    const seen = await drawn(rows, () => press(within(row("keep_awake")).getByRole("radio", { name: /Yes/ })));
+    expect(within(row("keep_awake")).getByRole("radio", { name: /Yes/ }).getAttribute("aria-checked")).toBe("true");
+    expect(seen.map((x) => x.getAttribute("data-id"))).toEqual(["keep_awake"]);
+  });
+
+  it("is not read again when the daemon tells this window of it, and one made elsewhere is", async () => {
+    vi.mocked(api.setUsageSetting).mockResolvedValue(other("keep_awake", "yes"));
+    await open("#settings/lab");
+    const read = vi.mocked(api.usageSettings);
+    read.mockClear();
+    await press(within(row("keep_awake")).getByRole("radio", { name: /Yes/ }));
+    await act(async () => onSettingsEvent({ type: "usage" }));
+    expect(read).not.toHaveBeenCalled();
+    read.mockResolvedValue(other("keep_awake", "no"));
+    await act(async () => onSettingsEvent({ type: "usage" }));
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(within(row("keep_awake")).getByRole("radio", { name: /No/ }).getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("that was refused leaves the next one to be heard", async () => {
+    vi.mocked(api.setUsageSetting).mockRejectedValue(new DaemonError(400, "bad_request", "Not now."));
+    await open("#settings/lab");
+    const read = vi.mocked(api.usageSettings);
+    await press(within(row("keep_awake")).getByRole("radio", { name: /Yes/ }));
+    read.mockClear();
+    await act(async () => onSettingsEvent({ type: "usage" }));
+    expect(read).toHaveBeenCalledTimes(1);
+  });
+
+  it("made while another is on its way ends in what the daemon then has", async () => {
+    const answers: ((v: UsageSetting[]) => void)[] = [];
+    vi.mocked(api.setUsageSetting).mockImplementation(() => new Promise((r) => void answers.push(r)));
+    await open();
+    const read = vi.mocked(api.usageSettings);
+    read.mockClear();
+    read.mockResolvedValue(NIGHT.map((s) => (s.key === "notices" ? { ...s, value: false } : s.key === "keep_awake" ? { ...s, value: "yes" } : s)));
+    const both = [setLimit("keep_awake", "yes"), setLimit("notices", false)];
+    await act(async () => {
+      answers[1]!(NIGHT.map((s) => (s.key === "notices" ? { ...s, value: false } : s.key === "keep_awake" ? { ...s, value: "yes" } : s)));
+      answers[0]!(other("keep_awake", "yes")); // asked first, answered last: it knows nothing of the second
+      await Promise.all(both);
+    });
+    await waitFor(() => expect(useLabSettings.getState().value!.find((s) => s.key === "notices")!.value).toBe(false));
+    expect(read).toHaveBeenCalledTimes(1);
+  });
+
+  it("of the look builds on the look as it is now, in a row that was not drawn since", async () => {
+    vi.mocked(api.setLook).mockImplementation(async (patch) => view({ look: { ...useMain.getState().settings!.look, ...patch } as Look }));
+    await open("#settings/look");
+    await press(within(row("type_scale")).getAllByRole("radio").at(-1)!);
+    const scale = useMain.getState().settings!.look.type_scale;
+    expect(scale).not.toBe("standard");
+    // what is seen at once, before the daemon has answered
+    const painted: (string | null)[] = [];
+    vi.mocked(api.setLook).mockImplementation(async (patch) => {
+      painted.push(document.documentElement.getAttribute("data-type-scale"));
+      return view({ look: { ...useMain.getState().settings!.look, ...patch } as Look });
+    });
+    await press(within(row("theme")).getAllByRole("radio").at(-1)!);
+    expect(painted).toEqual([scale]);
+  });
+
+  it("of a letter in the question reads and draws nothing of what is open in the page around it", async () => {
+    await open();
+    const page = document.querySelector(".lm-set")!;
+    const ask = document.querySelector(".lm-set-ask")!;
+    expect(await drawn([page, ask], () => type(field(), "elephants"))).toEqual([ask]);
+    await press(within(map()).getByRole("button", { name: /^Nights/ }));
+    await escape();
+    expect((field() as HTMLInputElement).value).toBe("elephants"); // and it is there on the way back
   });
 });
 

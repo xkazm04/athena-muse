@@ -1,7 +1,7 @@
 // Settings (ADR NEXT-sp): one line to say what should change, and the control itself for an answer. Under it what matters
 // now, and everything there is by name. `#settings/<item>` opens the part an item is in.
 
-import { type CSSProperties, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, memo, type MutableRefObject, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useHer } from "../../her/store";
 import { Seat } from "../../her/Seat";
 import { t, useLocale } from "../../locale/t";
@@ -37,7 +37,7 @@ export function Ask({ step }: StageProps) {
   const { w, h, low } = useWindowSize();
   const mirror = useLocale() === "ar";
   const there = useHer((x) => x.seen === "home");
-  const [question, setQuestion] = useState("");
+  const question = useRef(""); // kept for the way back from a part; the letters draw the page alone
 
   const over = deep.at.id ?? deep.at.group;
   const kind = over ? "deep" : "page";
@@ -58,14 +58,16 @@ export function Ask({ step }: StageProps) {
       ) : deep.at.group ? (
         <Part group={deep.at.group} controls={s.controls} items={s.items} lately={lately} deep={deep} />
       ) : (
-        <Page s={s} lately={lately} deep={deep} question={question} ask={setQuestion} back={back.current} />
+        <Page s={s} lately={lately} deep={deep} kept={question} back={back.current} />
       )}
     </div>
   );
 }
 
-function Page({ s, lately, deep, question, ask, back }: { s: ReturnType<typeof useSettings>; lately: readonly Change[]; deep: Deep; question: string; ask: (q: string) => void; back: boolean }) {
+const Page = memo(function Page({ s, lately, deep, kept, back }: { s: ReturnType<typeof useSettings>; lately: readonly Change[]; deep: Deep; kept: MutableRefObject<string>; back: boolean }) {
   const { controls } = s;
+  const [question, setQuestion] = useState(kept.current);
+  const ask = (q: string) => setQuestion((kept.current = q));
   const field = useRef<HTMLInputElement>(null);
   const answer = useRef<HTMLDivElement>(null);
   const index = useMemo(() => indexOf(controls, (c) => groupName(c.group)), [controls]);
@@ -191,7 +193,7 @@ function Page({ s, lately, deep, question, ask, back }: { s: ReturnType<typeof u
                     </button>
                   ) : null}
                 </h3>
-                <Rows controls={near} onOpen={(c) => deep.open({ id: c.id })} />
+                <Rows controls={near} onOpen={deep.show} />
               </section>
             ) : null}
           </div>
@@ -210,10 +212,10 @@ function Page({ s, lately, deep, question, ask, back }: { s: ReturnType<typeof u
       </div>
     </div>
   );
-}
+});
 
 /** What is missing, what changed lately, what is not as she comes: the first few, each with what can be done. */
-function Now({ controls, lately, deep }: { controls: readonly Control[]; lately: readonly Change[]; deep: Deep }) {
+const Now = memo(function Now({ controls, lately, deep }: { controls: readonly Control[]; lately: readonly Change[]; deep: Deep }) {
   const changed = lately.flatMap((x) => {
     const c = controls.find((y) => y.id === x.id);
     return c && !c.needs ? [{ c, x }] : [];
@@ -233,7 +235,7 @@ function Now({ controls, lately, deep }: { controls: readonly Control[]; lately:
       ))}
     </ul>
   );
-}
+});
 
 function NowOne({ c, change, deep }: { c: Control; change?: Change; deep: Deep }) {
   const { run, busy, refused } = useChange();

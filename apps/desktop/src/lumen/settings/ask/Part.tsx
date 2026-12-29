@@ -1,7 +1,7 @@
 // A group of Settings with the window to itself: the parts of it by name under the line, one of them open, with the small
 // ones that stand next to it; everything is changed where it stands. A group may grow, and no page grows with it.
 
-import type { KeyboardEvent } from "react";
+import { type KeyboardEvent, memo } from "react";
 import type { ItemDef } from "../types";
 import type { Change } from "./lately";
 import { type Control, type Group, pagesOf, shelvesOf, unusual } from "./model";
@@ -25,7 +25,7 @@ function openPart({ topic, item }: At, shelves: ReturnType<typeof shelvesOf>) {
   return shelves.find((s) => (topic ? s.topic === topic : item !== undefined && s.controls.some((c) => c.item === item))) ?? shelves[0];
 }
 
-export function Part({ group, controls, items, lately, deep }: { group: Group; controls: readonly Control[]; items: readonly ItemDef[]; lately: readonly Change[]; deep: Deep }) {
+export const Part = memo(function Part({ group, controls, items, lately, deep }: { group: Group; controls: readonly Control[]; items: readonly ItemDef[]; lately: readonly Change[]; deep: Deep }) {
   const shelves = shelvesOf(group, controls);
   const here = openPart(deep.at, shelves);
   const page = pagesOf(shelves).find((p) => p.includes(here!)) ?? [];
@@ -61,10 +61,10 @@ export function Part({ group, controls, items, lately, deep }: { group: Group; c
         <section key={s.topic} className="lm-set-part" aria-label={topicName(group, s.topic)} data-here={(s === here && page.length > 1) || undefined}>
           {page.length > 1 ? <h3>{topicName(group, s.topic)}</h3> : null}
           {/* only what is not first in its part has to be shown to whoever came for it */}
-          <Rows controls={s.controls} onOpen={(c) => deep.open({ id: c.id })} lately={lately} told={told !== undefined && s.controls[0]?.item !== told ? told : undefined} />
+          <Rows controls={s.controls} onOpen={deep.show} lately={lately} told={told !== undefined && s.controls[0]?.item !== told ? told : undefined} />
           <About items={items.filter((i) => s.controls.some((c) => c.item === i.id))} />
         </section>
       ))}
     </Whole>
   );
-}
+});
