@@ -133,6 +133,12 @@ export const STEPS = [
       const low = (await w.box(".lm-cv")).h < 800;
       const asks = await w.inSight('[data-kind="ask"] > .lm-mind-name');
       w.holds(low ? "her question is in sight, or the way to it" : "and so is her question, whole", asks || (low && (await w.page.eval(`!!document.querySelector(".lm-lab-foot__pill button")?.checkVisibility()`))));
+      const under = await w.page.eval(`(() => {
+        const row = document.querySelector(".lm-mind-bar:not(.lm-mind-said)").getBoundingClientRect();
+        const names = [...document.querySelectorAll('[data-twig]:not([data-gone]) > .lm-mind-name')];
+        return names.filter((e) => { const b = e.getBoundingClientRect(); return b.left < row.right && row.left < b.right && b.top < row.bottom && row.top < b.bottom; }).map((e) => e.textContent);
+      })()`);
+      w.holds(`no name lies under the row over the map (${under.join(", ")})`, !under.length);
       return `${Object.keys(now).length} names`;
     },
   ],

@@ -71,7 +71,7 @@ const SOFT = 12;
 /** How many names the one that is read counts for, where not all of them find a place free of the bars. */
 const READ_FIRST = 20;
 const NONE_OFFERED: readonly string[] = [];
-/** Px the opening view may leave the middle for, so that no words stand under a bar. */
+/** Px the opening view leaves the middle for at first, so that no words stand under a bar. */
 const ASIDE = 90;
 /** Ms the last word of a walk stays. */
 const SAYS = 7000;
@@ -368,8 +368,15 @@ export function MindMap(props: MindMapProps) {
     const asks = offered.length ? boundsOf(offered) : ask && nameBox(ask);
     const seen = asks ? bring(to, view, asks, PAD) : to;
     const both = !!asks && inside(seen, view, heart, 0);
-    return clear(both ? seen : to, at, both ? [heart, asks] : [heart], ASIDE);
-  }, [clear, freest, wholeAt]);
+    const from = both ? seen : to;
+    const whole = both ? [heart, asks] : [heart];
+    const near = clear(from, at, whole, ASIDE);
+    if (!root.current) return near;
+    // where that little leaves a name under a bar it goes as far as it takes, if that frees them all
+    const under = (c: Camera) => barred(c, view, weighed(at), overIt(c, at));
+    const far = under(near) ? clear(from, at, whole) : near;
+    return under(far) ? near : far;
+  }, [clear, freest, overIt, weighed, wholeAt]);
   useLayoutEffect(() => {
     if (!ready || !untouched.current) return;
     canvas.current!.fly(begins(laid, folds.depth), { jump: true });
