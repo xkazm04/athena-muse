@@ -492,7 +492,7 @@
   margin-block-start: 22px;
 }
 
-[data-lumen] .lm-ath-pair .lm-ath-rules:first-child {
+[data-lumen] .lm-ath-pair .lm-ath-rules {
   margin-block-start: 0;
 }
 
@@ -1175,6 +1175,11 @@
 [data-lumen] .lm-ath-crest path {
   fill: color-mix(in srgb, var(--lm-mt-cool) 24%, transparent);
   stroke: none;
+}
+
+/* what was opened has the keyboard for itself, and is no button to be shown with a ring */
+[data-lumen] .lm-ath :is(.lm-ath-day, .lm-ath-whole):focus-visible {
+  outline: none;
 }
 
 /* a day: a column that is pressed anywhere */

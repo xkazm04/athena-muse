@@ -20,8 +20,9 @@ import { OVAL } from "../../meeting/stage/camera";
 import { useSeated } from "../../proto/Switch";
 import { withRefs } from "../../shell/Dock";
 import { loadNeeds } from "../../needs/store";
-import { useAskHandler, useStageHead } from "../../shell/api";
+import { useAskHandler, usePrompts, useStageHead } from "../../shell/api";
 import type { HeadSpec } from "../../shell/state";
+import type { Prompt } from "../../shell/types";
 import { runTurn } from "../../shell/turn";
 import { setHere } from "../../shell/words";
 import { Days } from "./Days";
@@ -34,6 +35,7 @@ import { Us } from "./Us";
 import { dayName, DOT, whole } from "./words";
 import { You } from "./You";
 
+const NONE: Prompt[] = [];
 const PLACES: readonly AthenaIn[] = ["days", "projects", "you", "us"];
 const NAME = { days: "athena.days", projects: "athena.projects", you: "athena.you", us: "athena.us" } as const;
 /** What is the person's stands on their side of her, in their colour. */
@@ -134,6 +136,7 @@ export function AthenaPlace() {
   const places = usePlaces();
   const project = where ? places.find((p) => p.id === where) : undefined;
   useStageHead(useMemo<HeadSpec>(() => ({ kicker: [t("brand.name")], title: t(at.in ? NAME[at.in] : "brand.name") }), [at.in]));
+  usePrompts(NONE); // the ways to begin a sentence stand on the page itself
   // what is asked goes there
   // Her answer to it is shown here too: this project is the one that is open. The shell tells it from the address, in its
   // own effect after this one's and before the next page's (shell/words.ts).

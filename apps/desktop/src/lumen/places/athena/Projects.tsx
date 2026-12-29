@@ -35,7 +35,7 @@ export function Projects() {
   return (
     <>
       <Find value={typed} onChange={setTyped} label={t("athena.projects.find")} />
-      <Newest project={spaces.find((s) => s.id === at) ?? null} />
+      {shown.some((s) => s.counts.facts) ? <Newest project={spaces.find((s) => s.id === at) ?? null} /> : null}
       <div className="lm-ath-scroll">
         {load !== "ready" ? <Waiting part={{ data: load === "problem" ? true : null, problem: load === "problem" ? problem : "" }} again={() => void useMain.getState().loadSpaces()} /> : null}
         <ul className="lm-ath-projects" onPointerLeave={() => setAt(null)}>
