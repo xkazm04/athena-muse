@@ -50,8 +50,8 @@ export const EMPTY_ROOT = join(tmpdir(), "athena-empty");
 export const SHOWCASE_ROOT = join(tmpdir(), "athena-showcase");
 /** Where the made-up lives keep theirs. */
 export const LIVES_ROOT = join(tmpdir(), "athena-lives");
-/** A browser showcase: the daemon's loopback port, and the window's dev server (an origin it allows). */
-export const SHOWCASE_PORTS = { daemon: 8790, window: 1420 };
+/** A browser showcase: the daemon's loopback port, and the window's dev server. Of its own too: 1420 is the open app's. */
+export const SHOWCASE_PORTS = { daemon: 8793, window: 1423 };
 /** A browser's empty run: ports of its own, so that it stands beside an app that is open. */
 export const EMPTY_PORTS = { daemon: 8791, window: 1421 };
 /** A browser's made-up life, beside both of them. */
