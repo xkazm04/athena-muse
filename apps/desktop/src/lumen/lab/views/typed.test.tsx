@@ -4,7 +4,7 @@
 import { act, cleanup, fireEvent, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../../lib/api";
-import { LAB_OWN_TEXT_MAX, type AppEvent, type Lab, type SpaceSummary } from "../../../lib/contract";
+import { LAB_LOOSE, LAB_OWN_TEXT_MAX, type AppEvent, type Lab, type SpaceSummary } from "../../../lib/contract";
 import * as daemon from "../../../lib/daemon";
 import { openShell } from "../../../testing/shell";
 import { useLocalPrefs } from "../../prefs";
@@ -128,6 +128,107 @@ describe("what is typed on the map", () => {
     await act(async () => void (done = await Promise.all([make(1), make(2), make(3)])));
     expect(done.every(Boolean)).toBe(true);
     expect(d.lab.points.filter((p) => p.name.startsWith("Fast"))).toHaveLength(3);
+  });
+});
+
+describe("writing on and on", () => {
+  const points = () => d.lab.points.filter((p) => !design.points.some((x) => x.id === p.id));
+  /** Without waiting for the daemon, as somebody who writes fast. */
+  const line = (words: string, by: string, more: object = {}) =>
+    act(async () => {
+      fireEvent.change(field(), { target: { value: words } });
+      fireEvent.keyDown(field(), { key: by, ...more });
+    });
+  const rests = (a: string, b: string) => d.lab.links.some((l) => l.point === points().find((p) => p.name === a)?.id && l.on === points().find((p) => p.name === b)?.id);
+
+  it("Enter goes on beside it, Tab under it, Shift and Tab one level out, faster than the daemon answers", async () => {
+    act(() => name(area).focus());
+    await key("Insert");
+    await line("First", "Enter");
+    await line("Second", "Tab");
+    await line("Under the second", "Enter");
+    await line("Also under it", "Tab");
+    await line("Two under", "Enter");
+    await settled();
+    await line("Two under again", "Tab", { shiftKey: true });
+    await settled();
+    await line("Under the second again", "Enter");
+    await settled();
+    expect(points().map((p) => p.name)).toEqual(["First", "Second", "Under the second", "Also under it", "Two under", "Two under again", "Under the second again"]);
+    expect(points().every((p) => p.area === area)).toBe(true);
+    expect([rests("Under the second", "Second"), rests("Also under it", "Second"), rests("Two under", "Also under it"), rests("Two under again", "Also under it"), rests("Under the second again", "Second")]).toEqual([true, true, true, true, true]);
+    await key("Enter");
+    expect(document.querySelector("textarea")).toBeNull();
+    expect(document.activeElement).toBe(name(points().at(-1)!.id));
+    // the arrows walk from there
+    await key("ArrowLeft");
+    expect(document.activeElement).not.toBe(name(points().at(-1)!.id));
+  });
+
+  it("Tab after a new area writes into that area", async () => {
+    act(() => name(HEART).focus());
+    await key("Insert");
+    await line("Night watch", "Tab");
+    await line("Two are awake", "Enter");
+    await settled();
+    expect(points().map((p) => [p.name, d.lab.areas.find((a) => a.id === p.area)!.name])).toEqual([["Two are awake", "Night watch"]]);
+  });
+
+  it("the third of five that is refused comes back into the field, and the others are kept", async () => {
+    act(() => name(area).focus());
+    await key("Insert");
+    for (const n of [1, 2]) await line(`Thought ${n}`, "Enter");
+    await settled();
+    d.refuse.hand = { status: 409, error: "space_busy", reason: "Something else changes the design now." };
+    await act(async () => {
+      for (const n of [3, 4, 5]) {
+        fireEvent.change(field(), { target: { value: `Thought ${n}` } });
+        fireEvent.keyDown(field(), { key: "Enter" });
+      }
+    });
+    await settled();
+    expect(points().map((p) => p.name).sort()).toEqual(["Thought 1", "Thought 2", "Thought 4", "Thought 5"]);
+    expect(field().value).toBe("Thought 3");
+  });
+
+  it("a thought that belongs nowhere yet has a place of its own, says how many, and is dragged or offered a place", async () => {
+    await key("w", { code: "KeyW" });
+    expect(document.querySelector(".lm-mind-jot")).toBeTruthy();
+    /** Where her question stands in the window: what one looks at stays where it is. */
+    const seen = () => {
+      const [x, y, z] = document.querySelector<HTMLElement>(".lm-cv__world")!.style.transform.match(/-?[\d.]+/g)!.map(Number) as [number, number, number];
+      const at = twig("ask:one").style.transform.match(/-?[\d.]+/g)!.map(Number) as [number, number];
+      return [x + at[0] * z, y + at[1] * z].map(Math.round);
+    };
+    const was = seen();
+    for (const n of [1, 2, 3]) await line(`Loose ${n}`, "Enter");
+    await settled();
+    // the map stays as it is while one writes
+    expect(seen()).toEqual(was);
+    await key("Enter");
+    expect(document.querySelector(".lm-mind-jot")).toBeNull();
+    expect(points().map((p) => p.area)).toEqual([LAB_LOOSE, LAB_LOOSE, LAB_LOOSE]);
+    expect(d.lab.areas.filter((a) => a.id === LAB_LOOSE)).toHaveLength(1);
+    expect(name(LAB_LOOSE).textContent).toBe("Not sorted yet, 3");
+    await act(async () => void fireEvent.click(within(twig(LAB_LOOSE)).getByRole("button", { name: "Ask Athena for places" })));
+    expect(vi.mocked(api.sayInLab).mock.lastCall![1]).toMatchObject({ about: points().map((p) => p.id), first: true });
+  });
+
+  it("written on empty ground it stands where it was written, whatever comes after it", async () => {
+    const ground = document.querySelector(".lm-cv")!;
+    await act(async () => void fireEvent.doubleClick(ground, { clientX: 700, clientY: 120 }));
+    await line("Here", "Enter");
+    await settled();
+    await key("Escape");
+    const [here] = points();
+    const at = twig(here!.id).style.transform;
+    await key("w", { code: "KeyW" });
+    await line("Elsewhere", "Enter");
+    await settled();
+    expect(twig(here!.id).style.transform).toBe(at);
+    expect(useGround.getState().offs.has(here!.id)).toBe(true);
+    // one Undo each: where it stands is no step of its own
+    expect(useGround.getState().back).toBeNull();
   });
 });
 

@@ -296,6 +296,9 @@
   inset: -4px -6px;
 }
 [data-lumen] .lm-mind-more[data-less] {
+  /* it may stand where lines part: its word is read over them */
+  background: color-mix(in srgb, var(--lm-mt-bg) 86%, transparent);
+  border-radius: 6px;
   opacity: 0;
 }
 [data-lumen] .lm-mind-n:is(:hover, :focus-within) > .lm-mind-more[data-less] {
@@ -797,4 +800,34 @@
   margin: 0 0 8px;
   font-size: var(--lm-fs-lead);
   color: var(--lm-mt-you);
+}
+
+/* ---------- what belongs nowhere yet: quiet, and tied to nothing ---------- */
+[data-lumen] .lm-mind-lines [data-loose] {
+  opacity: 0.12;
+}
+[data-lumen] .lm-mind-n[data-loose][data-kind="area"] > .lm-mind-name {
+  color: var(--lm-mt-dim);
+}
+[data-lumen] .lm-mind .lm-mind-sort {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  text-align: start;
+  color: var(--lm-mt-cool);
+  cursor: pointer;
+}
+[data-lumen] .lm-mind .lm-mind-sort:is(:hover, :focus-visible) {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+/* it is written over the map, which stays as it is */
+[data-lumen] .lm-mind-jot {
+  position: absolute;
+  z-index: var(--lm-z-in);
+  inline-size: fit-content;
+  margin-inline: auto;
+}
+[data-lumen] .lm-mind-jot > .lm-mind-note {
+  border-radius: 16px;
 }

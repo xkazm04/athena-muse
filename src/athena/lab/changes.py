@@ -23,6 +23,7 @@ from athena.contracts import (
     LAB_AREA_NAME_MAX,
     LAB_AREAS_MAX,
     LAB_CHANGES_MAX,
+    LAB_LOOSE,
     LAB_OWN_TEXT_MAX,
     LAB_PARTS_MAX,
     LAB_PARTS_MIN,
@@ -254,6 +255,13 @@ class _Work:
         self.mine.add(shaped)
         return shaped
 
+    def mine_alone(self, area: str) -> str:
+        """The thoughts that belong nowhere yet are the person's: she may take them out of there,
+        and does nothing else with that place."""
+        if area == LAB_LOOSE and self.source != "hand":
+            raise Unfit("only the person puts what is not sorted yet there")
+        return area
+
     @property
     def state(self) -> LabState:
         return "draft" if self.source in ("draft", "page") else "kept"
@@ -302,6 +310,13 @@ class _Work:
     # the changes
 
     def area_add(self, c: dict[str, Any]) -> None:
+        if self.mine_alone(str(c["id"])) == LAB_LOOSE and (old := self.design["areas"].get(LAB_LOOSE)):
+            # there is one such place, however often it is asked for
+            self.ids[LAB_LOOSE] = LAB_LOOSE
+            if not alive(old):
+                self.put("areas", LAB_LOOSE, {k: v for k, v in old.items() if k != "why"} | {"state": "kept"})
+                self.mark(LAB_LOOSE, "new")
+            return
         if sum(alive(a) for a in self.design["areas"].values()) >= LAB_AREAS_MAX:
             raise Unfit(f"there are {LAB_AREAS_MAX} areas already")
         c = self.own_words(c, "about", LAB_AREA_NAME_MAX)
@@ -326,7 +341,7 @@ class _Work:
             self.beside[key] = beside
 
     def area_change(self, c: dict[str, Any]) -> None:
-        key = self.find("areas", c["id"], "area")
+        key = self.mine_alone(self.find("areas", c["id"], "area"))
         row = self.design["areas"][key]
         c = self.own_words(c, "about", LAB_AREA_NAME_MAX, row)
         about = _maybe(c, "about", self.text_max(ABOUT_MAX))
@@ -342,7 +357,7 @@ class _Work:
         self.mark(key, "changed")
 
     def area_out(self, c: dict[str, Any]) -> None:
-        key = self.find("areas", c["id"], "area")
+        key = self.mine_alone(self.find("areas", c["id"], "area"))
         why = _text(c["why"], LAB_TEXT_MAX, "the why")
         for point, row in list(self.design["points"].items()):
             if row["area"] == key and alive(row):
@@ -353,7 +368,7 @@ class _Work:
     def point_add(self, c: dict[str, Any]) -> None:
         if sum(alive(p) for p in self.design["points"].values()) >= LAB_POINTS_MAX:
             raise Unfit(f"there are {LAB_POINTS_MAX} points already")
-        area = self.find("areas", c["area"], "area")
+        area = self.mine_alone(self.find("areas", c["area"], "area"))
         c = self.own_words(c, "text", LAB_POINT_NAME_MAX)
         name = self.fresh_name("points", _text(c["name"], LAB_POINT_NAME_MAX, "the name"))
         text = _text(c["text"], self.text_max(), "the text")
@@ -414,7 +429,8 @@ class _Work:
         self.keep_area(row["area"])
 
     def point_move(self, c: dict[str, Any]) -> None:
-        key, area = self.find("points", c["id"], "point"), self.find("areas", c["area"], "area")
+        key = self.find("points", c["id"], "point")
+        area = self.mine_alone(self.find("areas", c["area"], "area"))
         row = self.design["points"][key]
         if row["area"] == area:
             raise Unfit("it is there already")
@@ -482,7 +498,7 @@ class _Work:
         def known(ids: Any) -> list[str]:
             out: list[str] = []
             for raw in ids if isinstance(ids, list) else []:
-                key = self.find("areas", raw, "area")
+                key = self.mine_alone(self.find("areas", raw, "area"))
                 if key in placed:
                     raise Unfit(f"{key} stands in two places")
                 placed.add(key)

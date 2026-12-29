@@ -19,7 +19,7 @@ change, ideas to choose from, or what they want to be asked about next. The desi
 | `POST /labs` `{sentence}` | a project of its own with an empty design; nothing is asked yet |
 | `GET /labs/{id}` | the design as it stands, the questions ready, what she is on, what can be taken back |
 | `POST .../answer` `{ask_id, option_id}` or `{ask_id, skip: true}` | an option's changes at once; or the question put away |
-| `POST .../say` `{text, about?, ask_id?}` | the person's own words, read as changes by one model call while they wait |
+| `POST .../say` `{text, about?, ask_id?, first?}` | the person's own words, read as changes by one model call while they wait; `first` offers them this time, whatever the way is |
 | `POST .../keep` `{ids, keep}` | keeps drafts or leaves them out; an area's id means all of its drafts |
 | `POST .../ideas/{idea_id}` `{take}` | takes an idea into the design, or refuses it |
 | `POST .../way` `{way}` | `do` or `ask`: how she changes this design from now on; no round, and nothing starts |
@@ -135,7 +135,8 @@ such end. The row lives as long as the window shows the design.
 | Drag a name | the branch goes there with all that hangs on it; let go on another area's name it belongs there |
 | Let go on another decision | it goes back, and there it is asked whether it rests on that one; with Alt it is tied at once |
 | "Rests on ..." on a card | what it rests on is pressed on the map, or its name is typed; arrows choose, Enter ties |
-| "Add to it", or Insert | a new thought on that branch; from the middle a new area |
+| "Add to it", or Insert | a new thought on that branch; from the middle a new area. Enter keeps it and opens the next one beside it, Tab one under it, Shift+Tab one level out; Enter with nothing written ends it |
+| "Write a thought", or W; double click on empty ground | a thought that belongs nowhere yet |
 | "Find", or Ctrl+F | what fits stays lit; Enter unfolds the way to the next one and goes there, "Stay here" ends the search on it, Escape gives the view back; whoever is taken elsewhere has ended it, so nothing they came for is dim |
 | Arrows, Enter, Space, F2, Escape | along the branches as they lie on the screen, read, unfold, other words, close; Shift with an arrow moves |
 
@@ -145,6 +146,15 @@ letters. "Change its words" opens its name and what else it says in a field each
 is written the same way (F2): its name has at most 30 letters, and a sentence below it, or what was too long for the name, is what
 the area is about. What the person writes may be 2,000 letters long (`LAB_OWN_TEXT_MAX`); more is said beside the field, and nothing
 is cut. A name that is there already gets a number. The daemon holds to it too: new words for a name that its text only repeated or lengthened replace both.
+
+**Not sorted yet** (`LAB_LOOSE`, `a_loose`). A thought that belongs nowhere yet is a point in an area the first of them brings and
+the last of them takes along: only the person's hand puts anything in, she is told what it is, drafts and draws nothing for it, and
+it counts neither as an area nor as tied to nothing. It stands last, says how many it holds, and gives them away by a drag or by
+"Ask Athena for places": her answer is an offer in parts, also where she does things at once. Written on empty ground, a thought
+stands where it was written (`isFree` in `mind/tree.ts`): its place is reckoned from the middle, and nothing else moves it.
+
+**Writing on and on** (`write` in `mind/MindMap.tsx`). The field is empty again at once and nobody waits for the daemon: where the next
+one goes is worked out from the answer to the one before. The map moves as far as the field and the new name are both seen.
 
 **The keyboard stays with the thought**: after Keep, Escape, an answer on a card, Undo, a closed list or a move to another area it is on
 that name, or on what it hung on where it is gone.

@@ -103,6 +103,7 @@ function Design({ space }: { space: SpaceSummary }) {
     if (label) addRef({ label, el: null, id: of });
     writeAsk();
   }, []);
+  const sorts = useCallback((ids: readonly string[]) => void say(t("lab.sort.ask"), ids, undefined, true), []);
   const back = useCallback((of: string) => {
     const now = useLab.getState().lab;
     writeAsk(t("lab.taken.words", { name: (now && nameOf(now, of)) ?? "" }));
@@ -192,6 +193,7 @@ function Design({ space }: { space: SpaceSummary }) {
         onKeep={(ids, on) => void keep(ids, on)}
         onIdea={(idea, take) => void decide(idea, take)}
         onAbout={about}
+        onPlaces={sorts}
         onChange={hand}
         onUndo={stepBack}
         onRedo={stepAhead}

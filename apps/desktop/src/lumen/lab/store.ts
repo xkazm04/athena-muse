@@ -363,8 +363,8 @@ export function stepAhead(): void {
 }
 
 /** The person's own words, read by a model while they wait. Answers whether they were taken; words that were
- *  not stay theirs, with the reason. */
-export async function say(text: string, about: readonly string[] = [], ask?: string): Promise<boolean> {
+ *  not stay theirs, with the reason. `first`: what they would change is offered this time, whatever the way is. */
+export async function say(text: string, about: readonly string[] = [], ask?: string, first = false): Promise<boolean> {
   const { id, lab: before, saying: busy } = useLab.getState();
   if (!id || !before) return false;
   const saying: Saying = { text, about, since: Date.now(), ...(ask ? { ask } : {}) };
@@ -375,7 +375,7 @@ export async function say(text: string, about: readonly string[] = [], ask?: str
   const turn = opened;
   useLab.setState({ saying, unsaid: null, refused: "" });
   try {
-    const { lab, round } = await api.sayInLab(id, { text, ...(about.length ? { about: [...about] } : {}), ...(ask ? { ask_id: ask } : {}) });
+    const { lab, round } = await api.sayInLab(id, { text, ...(about.length ? { about: [...about] } : {}), ...(ask ? { ask_id: ask } : {}), ...(first ? { first } : {}) });
     if (turn !== opened) return true;
     placed(round, before, lab);
     // words may leave the question they were said to open: then it stays, with an empty box

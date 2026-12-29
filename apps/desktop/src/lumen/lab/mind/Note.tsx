@@ -173,12 +173,17 @@ interface PenProps {
   typed: { current: string };
   /** Why the last words were not taken. */
   refused: string;
-  onKeep: () => void;
+  /** New each time the field is emptied, or words come back into it. */
+  nib?: number;
+  /** Keeps what stands there; without `old` the field goes on: beside it, under it, or one level out. With nothing written:
+   *  whether the key was of use. */
+  onKeep: (then: Then) => boolean;
   onLeave: () => void;
 }
+export type Then = "beside" | "under" | "out";
 /** Enter keeps, Escape leaves; words nobody kept yet stand there again when it is opened again. */
-export function Pen({ old, label, apart, typed, refused, onKeep, onLeave }: PenProps) {
-  const keep = () => void (tooLong(typed.current) || onKeep());
+export function Pen({ old, label, apart, typed, refused, nib = 0, onKeep, onLeave }: PenProps) {
+  const keep = (then: Then = "beside") => tooLong(typed.current) > 0 || onKeep(then);
   const keys = (e: KeyboardEvent) => {
     // what is typed belongs to the field: no key of the map or of the window
     e.stopPropagation();
@@ -189,21 +194,25 @@ export function Pen({ old, label, apart, typed, refused, onKeep, onLeave }: PenP
     } else if (e.key === "Enter" && !e.shiftKey && (e.target as Element).tagName === "TEXTAREA") {
       e.preventDefault();
       keep();
+    } else if (!old && (e.target as Element).tagName === "TEXTAREA") {
+      // with nothing written the arrows go on from the last thought, and Tab is the page's where there is nothing to go under
+      const none = !typed.current.trim();
+      if (e.key === "Tab" ? keep(e.shiftKey ? "out" : "under") : none && e.key.startsWith("Arrow") && keep()) e.preventDefault();
     }
   };
   const words = t(old ? "lab.map.words" : "lab.map.write");
   return (
     <div className="lm-mind-note" data-panel="" role="group" aria-label={label} onKeyDown={keys}>
       <Rolls>
-        <Words start={typed.current} apart={apart} label={apart ? t("lab.write.name") : words} refused={refused} onType={(all) => (typed.current = all)} />
-        <small>{t(apart ? "lab.write.apart" : "lab.map.first")}</small>
+        <Words key={nib} start={typed.current} apart={apart} label={apart ? t("lab.write.name") : words} refused={refused} onType={(all) => (typed.current = all)} />
+        <small>{t(apart ? "lab.write.apart" : old ? "lab.map.first" : "lab.write.next")}</small>
       </Rolls>
       <div className="lm-mind-acts">
-        <button type="button" data-first="" onClick={keep}>
+        <button type="button" data-first="" onClick={() => keep()}>
           {t("lab.map.keep")}
         </button>
         <button type="button" onClick={onLeave}>
-          {t("lab.map.close")}
+          {t(old ? "lab.map.close" : "lab.write.end")}
         </button>
       </div>
     </div>

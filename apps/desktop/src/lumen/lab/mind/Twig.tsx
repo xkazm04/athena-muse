@@ -2,6 +2,7 @@
 // stands is written by stage.ts, never here.
 
 import { memo, type CSSProperties, type ReactNode } from "react";
+import { LAB_LOOSE } from "../../../lib/contract";
 import { hinted } from "./Note";
 import { t } from "../../locale/t";
 import type { WordsSize } from "./arrange";
@@ -12,6 +13,8 @@ export interface Hand {
   press: (id: string) => void;
   unfold: (id: string) => void;
   add: (id: string) => void;
+  /** She offers a place for each of what belongs nowhere yet. */
+  sort: () => void;
   /** Takes or leaves the part of what she would change that stands here. */
   part: (part: string, take: boolean) => void;
 }
@@ -68,6 +71,7 @@ export const Twig = memo(function Twig({ twig, size, letters, flip, there, hidde
       data-dim={dim || undefined}
       data-open={open || undefined}
       data-moved={moved || undefined}
+      data-loose={id === LAB_LOOSE || twig.up === LAB_LOOSE || undefined}
       data-area-hue={kind === "heart" || kind === "ask" || sign?.how === "comes" ? undefined : ""}
       style={{ left: 0, width: size.w, "--lm-hue": twig.hue } as CSSProperties}
       {...(there ? {} : { inert: "" })}
@@ -96,7 +100,12 @@ export const Twig = memo(function Twig({ twig, size, letters, flip, there, hidde
         {/* the sign before it keeps the last letter of an Arabic name from joining it */}
         {word && <em style={{ fontSize: DRAFT.size * letters, fontWeight: DRAFT.weight }}>{`\u200c${word}`}</em>}
       </div>
-      {kind === "area" && text && (
+      {id === LAB_LOOSE && (
+        <button type="button" className="lm-mind-about lm-mind-sort" dir="auto" tabIndex={stop ? 0 : -1} style={lettersOf(ABOUT, text, letters, !flip)} onClick={() => hand.sort()}>
+          {text}
+        </button>
+      )}
+      {kind === "area" && id !== LAB_LOOSE && text && (
         <p className="lm-mind-about" dir="auto" style={lettersOf(ABOUT, text, letters, !flip)}>
           {text}
         </p>

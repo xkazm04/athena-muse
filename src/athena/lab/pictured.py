@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from typing import Any, NamedTuple
 
-from athena.contracts import PictureRef
+from athena.contracts import LAB_LOOSE, PictureRef
 from athena.lab.changes import alive
 from athena.lab.store import Kept
 
@@ -61,7 +61,8 @@ def of_option(kept: Kept, option: dict[str, Any]) -> PictureRef | None:
 
 def bare(kept: Kept) -> list[str]:
     """The areas nobody said a scene for."""
-    return [k for k, a in kept["design"]["areas"].items() if alive(a) and not scene_of(kept, k)]
+    areas = kept["design"]["areas"].items()
+    return [k for k, a in areas if alive(a) and k != LAB_LOOSE and not scene_of(kept, k)]
 
 
 def to_draw(kept: Kept) -> Iterator[Scene]:

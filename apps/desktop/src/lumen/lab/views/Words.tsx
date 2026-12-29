@@ -1,7 +1,7 @@
 // The fields a decision or an area is written in. Its name and what else it says stand apart, so that new words for the one
 // never take the other away unseen; and what is too long is said beside the field, where nothing of it is cut.
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import { LAB_OWN_TEXT_MAX } from "../../../lib/contract";
 import { t } from "../../locale/t";
 import { rowsFor } from "./hand";
@@ -24,7 +24,8 @@ export function Words({ start, apart, label, onType, refused = "" }: WordsProps)
   const [over, setOver] = useState(tooLong(start));
   const first = useRef<HTMLTextAreaElement>(null);
   const why = useId();
-  useEffect(() => {
+  // before the next key comes: whoever writes fast goes on in it
+  useLayoutEffect(() => {
     const el = first.current!;
     el.focus({ preventScroll: true });
     el.setSelectionRange(el.value.length, el.value.length);

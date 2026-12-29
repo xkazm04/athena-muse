@@ -189,6 +189,7 @@ describe("the map in the lab", () => {
     fireEvent.change(document.activeElement!, { target: { value: "One more (simulated)" } });
     await key("Enter");
     await settled();
+    await key("Enter");
     const made = d.lab.points.find((p) => p.name === "One more (simulated)")!.id;
     expect(document.activeElement).toBe(name(made));
     await key("z", { ctrlKey: true });
@@ -210,7 +211,7 @@ describe("the map in the lab", () => {
     expect(document.activeElement).toBe(name(one));
   });
 
-  it("adds a thought to a branch, which stands there and is read", async () => {
+  it("adds a thought to a branch, which stands there while the next one is written", async () => {
     await all();
     act(() => name(area).focus());
     await key("Insert");
@@ -222,7 +223,10 @@ describe("the map in the lab", () => {
     const made = d.lab.points.find((p) => p.name === "A new thought (simulated)")!;
     expect(made.area).toBe(area);
     expect(there(made.id)).toBe(true);
-    expect(twig(made.id).hasAttribute("data-open")).toBe(true);
+    expect([document.activeElement!.tagName, twig(area).contains(document.activeElement)]).toEqual(["TEXTAREA", true]);
+    // with nothing written Enter ends it, and the keyboard is on the last one
+    await key("Enter");
+    expect([document.querySelector(".lm-mind-note"), document.activeElement]).toEqual([null, name(made.id)]);
   });
 
   it("a branch that was dragged takes with it what hangs on it, is kept beside the design, and Ctrl+Z and Ctrl+Shift+Z take it back and put it there", async () => {

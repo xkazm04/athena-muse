@@ -8744,6 +8744,8 @@ export const LAB_AREA_NAME_MAX = 30;
 export const LAB_POINT_NAME_MAX = 44;
 /** a point's text, an idea's, a why */
 export const LAB_TEXT_MAX = 600;
+// the area of the person's thoughts that belong nowhere yet: only their own hand puts anything in it
+export const LAB_LOOSE = "a_loose";
 /** what the person writes by hand as a point's text, or as what an area is about */
 export const LAB_OWN_TEXT_MAX = 2000;
 /** what the person says at once */
@@ -9210,6 +9212,8 @@ export interface LabSayBody {
   about?: string[];
   /** an answer in the person's own words to that question */
   ask_id?: string;
+  /** what they change is offered this time, also where she does things at once */
+  first?: boolean;
 }
 
 /** What the person changed by hand: the same list of changes as an option's, checked at the same door. */

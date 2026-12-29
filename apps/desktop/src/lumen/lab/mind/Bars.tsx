@@ -31,7 +31,7 @@ const DEPTHS = [
   [3, "lab.mind.depth.3"],
 ] as const;
 
-export function Bars({ canvas, insets, depth, onDepth, onWhole, onFind, steps }: { canvas: RefObject<CanvasApi>; insets: Insets; depth: Depth; onDepth: (d: Depth) => void; onWhole: () => void; onFind: () => void; steps: Steps }) {
+export function Bars({ canvas, insets, depth, onDepth, onWhole, onFind, onWrite, steps }: { canvas: RefObject<CanvasApi>; insets: Insets; depth: Depth; onDepth: (d: Depth) => void; onWhole: () => void; onFind: () => void; onWrite: () => void; steps: Steps }) {
   const near = useRef<HTMLOutputElement>(null);
   // written at each step by itself: React hears of the camera only now and then
   useLayoutEffect(() => {
@@ -69,6 +69,9 @@ export function Bars({ canvas, insets, depth, onDepth, onWhole, onFind, steps }:
               </button>
             ))}
             <i aria-hidden="true" />
+            <button type="button" {...hinted(t("lab.write.open"), "W")} onClick={onWrite}>
+              {t("lab.write.open")}
+            </button>
             <button type="button" onClick={steps.tidy}>
               {t("lab.map.tidy")}
             </button>

@@ -83,6 +83,7 @@ export interface LabStageProps {
   onIdea?: (id: string, take: boolean) => void;
   /** Puts a point or an idea into the question box. */
   onAbout?: (id: string) => void;
+  onPlaces?: (ids: readonly string[]) => void;
   /** Changes the design by hand; null when they were refused. Without it nothing can be changed there. */
   onChange?: (changes: LabChange[]) => Promise<LabRound | null>;
   /** Her question, answered in the person's own words in the panel, or put away for now. */
@@ -131,7 +132,7 @@ function useSizes() {
   return { root, foot, em, face, size };
 }
 
-export function LabStage({ lab, panel, pill, start = null, stays = false, onPanel, ask = lab.asks[0] ?? null, last: made = lab.last ?? null, before, offer = null, over = null, onOver, onPick, picked = null, waits = false, looked, picture, onKeep, onIdea, onAbout, onChange, onOwn, onLater, onPart, onUndo, onRedo, onBack, begin, brief, answer, voices }: LabStageProps) {
+export function LabStage({ lab, panel, pill, start = null, stays = false, onPanel, ask = lab.asks[0] ?? null, last: made = lab.last ?? null, before, offer = null, over = null, onOver, onPick, picked = null, waits = false, looked, picture, onKeep, onIdea, onAbout, onPlaces, onChange, onOwn, onLater, onPart, onUndo, onRedo, onBack, begin, brief, answer, voices }: LabStageProps) {
   const locale = useLocale();
   const { root, foot, em, face, size } = useSizes();
   const turn = `${locale}:${size.floor}:${size.face}:${size.fonts}`;
@@ -434,6 +435,7 @@ export function LabStage({ lab, panel, pill, start = null, stays = false, onPane
                 onKeep={onKeep ?? NOBODY}
                 onIdea={onIdea ?? NOBODY}
                 onAbout={onAbout ?? NOBODY}
+                onPlaces={onPlaces ?? NOBODY}
                 onHolds={holds}
                 onList={list}
               />

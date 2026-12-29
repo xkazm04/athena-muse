@@ -2,6 +2,7 @@
 // memory. An answer applies its option's changes at once; words wait until the test reads them; an undo puts
 // the last round back, its question first. Everything it is asked is in `asked`.
 
+import { LAB_LOOSE } from "../../../lib/contract";
 import type { Mock } from "vitest";
 import * as api from "../../../lib/api";
 import type { AppEvent, ChangeWay, Lab, LabChange, LabChanged, LabMoved, LabOffer, LabOfferBody, LabPlaces, LabPoint, LabRound } from "../../../lib/contract";
@@ -184,6 +185,7 @@ export class FakeLab {
       lab.links = lab.links.filter((l) => l.on !== id && l.point !== id);
     };
     for (const c of changes) {
+      if (c.do === "area_add" && c.id === LAB_LOOSE && lab.areas.some((a) => a.id === LAB_LOOSE)) continue;
       if (c.do === "area_add") {
         lab.areas = [...lab.areas, { id: c.id, name: c.name, about: c.about, state: "kept", hue: (lab.areas.length * 47) % 360 }];
         changed.push({ id: c.id, what: "new" });
