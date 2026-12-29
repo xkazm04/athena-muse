@@ -65,6 +65,21 @@ describe("her corner", () => {
     expect(document.querySelector('.lm-her[data-seat="home"]')).toBeTruthy();
   });
 
+  it.each([{ view: "settings", item: null }, { view: "devices" }, { view: "monitoring" }] as const)("does not take her on the way from Home to $view, where she stands herself", async (to) => {
+    await open("#home");
+    herIn("home");
+    await act(async () => undefined);
+    const seats: (string | null)[] = [];
+    const seen = new MutationObserver((all) => all.forEach((m) => m.addedNodes.forEach((n) => n instanceof Element && seats.push(...[n, ...n.querySelectorAll("*")].flatMap((x) => x.getAttribute("data-seat") ?? [])))));
+    seen.observe(document.body, { childList: true, subtree: true });
+    await act(async () => useMain.getState().navigate(to));
+    await waitFor(() => expect(seats).toContain("home"));
+    expect(document.querySelectorAll(".lm-her")).toHaveLength(1);
+    seen.disconnect();
+    expect(seats).not.toContain("corner");
+    expect(useHer.getState().her!.seat).toBe("home");
+  });
+
   it("goes by what is known here until home could be read", async () => {
     vi.mocked(api.home).mockRejectedValue(new Error("gone"));
     await open("#lab", { waiting: ["crd_1", "crd_2"].map((id) => ({ id, kind: "card", title: "Send the offer", space_id: "", state: "waiting" })) as never });

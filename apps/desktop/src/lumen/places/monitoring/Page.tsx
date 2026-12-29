@@ -14,7 +14,7 @@ import { useHer } from "../../her/store";
 import { frameOf, poseFor } from "../../home/poses";
 import { comma, dateFormat } from "../../locale/format";
 import { t, useLocale } from "../../locale/t";
-import { useSeated } from "../../proto/Switch";
+import { useFromCorner, useSeated } from "../../proto/Switch";
 import { HillShape, Patterns } from "./Chart";
 import { heightOf } from "./hill";
 import { type Axis, axisOf, BESIDE, highsOf, LEAST, limitFor, marksOf, namedOf, SCALES, type ScaleKey, standAt, TALL, TWO_LINES } from "./lanes";
@@ -50,10 +50,15 @@ const usePlace = create<{ x: number; ly: number; wide?: number } | null>(() => n
 
 export function MonitoringPlace() {
   const deep = useViews((s) => s.stack.length > 0);
-  return <Monitoring Face={Lanes} seat={deep ? null : <Her />} />;
+  return <Monitoring Face={Lanes} seat={deep ? <Away /> : <Her />} />;
 }
 
 /** While a whole view is open she looks through her window in the corner, as on every other page. */
+function Away() {
+  useFromCorner();
+  return null;
+}
+
 function Her() {
   useSeated();
   const { w, h } = useWindow();

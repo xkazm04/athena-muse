@@ -31,12 +31,15 @@ interface Protos {
   kinds: Record<ProtoPage, ProtoKind>;
   /** How many open prototypes seat her on the page itself: the dock's corner has none of her then. */
   seated: number;
+  /** Parts of such a page that have no place for her now. */
+  cornered: number;
   choose(page: ProtoPage, kind: ProtoKind): void;
 }
 
 export const useProto = create<Protos>()((set, get) => ({
   kinds: Object.fromEntries(Object.keys(KINDS).map((p) => [p, kept(p as ProtoPage)])) as Record<ProtoPage, ProtoKind>,
   seated: 0,
+  cornered: 0,
   choose(page, kind) {
     set({ kinds: { ...get().kinds, [page]: kind } });
     try {

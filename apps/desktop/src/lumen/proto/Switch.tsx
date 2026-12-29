@@ -31,6 +31,14 @@ export function useSeated(): void {
   }, []);
 }
 
+/** While a part of a page that is her own ground has no place for her: she looks from the corner, as on other pages. */
+export function useFromCorner(): void {
+  useLayoutEffect(() => {
+    useProto.setState((s) => ({ cornered: s.cornered + 1 }));
+    return () => useProto.setState((s) => ({ cornered: s.cornered - 1 }));
+  }, []);
+}
+
 export function Versions({ page }: { page: ProtoPage }) {
   const kind = useProto((s) => s.kinds[page]);
   const choose = useProto((s) => s.choose);

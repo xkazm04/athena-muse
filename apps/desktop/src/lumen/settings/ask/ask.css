@@ -22,6 +22,13 @@
   line-height: 1.45;
 }
 
+/* The entrance moves it, and what is moved holds its absolute parts: without a size of its own the map would find no room
+ * and come rolled up. */
+[data-lumen] .lm-set-ask {
+  position: absolute;
+  inset: 0;
+}
+
 @media (max-height: 820px) {
   [data-lumen] .lm-set {
     --set-dock: 110px;
