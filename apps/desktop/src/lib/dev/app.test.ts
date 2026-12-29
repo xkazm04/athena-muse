@@ -61,7 +61,7 @@ describe("the dev-mode launcher", () => {
   it("serves a showcase to a browser: the seed serves the folder for the window's dev server", () => {
     const p = made(["showcase", "browser"]);
     expect(p.seed?.args.slice(-4)).toEqual(["--serve", "8793", "--origin", "http://localhost:1423"]);
-    expect(p.browser).toEqual({ port: 1420, origin: "http://localhost:1420" });
+    expect(p.browser).toEqual({ port: 1423, origin: "http://localhost:1423" });
   });
 
   it("seeds a made-up life like a showcase, with nothing in it that runs by itself, and serves it beside the others", () => {
