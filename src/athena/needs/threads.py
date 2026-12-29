@@ -37,7 +37,6 @@ line is appended in its own transaction, and each part writes only the items of 
 from __future__ import annotations
 
 import contextvars
-import copy
 import functools
 import hashlib
 import json
@@ -50,6 +49,7 @@ from collections.abc import Callable, Generator, Iterator
 from typing import TYPE_CHECKING, Any, cast
 
 from athena import language, regions, told
+from athena.calls import smaller
 from athena.codes import said
 from athena.contracts import (
     CHARACTER_PRESETS,
@@ -100,13 +100,6 @@ Plain = Callable[[list[dict[str, Any]]], Iterator[TextDelta | ToolCall | Usage]]
 KINDS = ("table", "checklist", "timeline")
 #: The tools the talk is not offered: the parts are built beside her words.
 NOT_TALK = frozenset({"show_blocks", "record_put"})
-#: An engine's own smaller model, for `reply_outline_model` / `reply_build_model` "small". An engine
-#: not named here has none, and the call runs on the turn's own model.
-SMALL: dict[EngineId, str] = {
-    "claude_code": "haiku",
-    "claude_api": "claude-haiku-5-5",
-    "scripted": "scripted",
-}
 #: Engines whose `complete` with no tools is already one stateless call with no tools.
 COMPLETES_PLAIN: frozenset[EngineId] = frozenset({"muse", "claude_api", "openai_api", "local"})
 #: Outside material the parts could not see: an address in the person's words.
@@ -177,15 +170,7 @@ def _model(engine: Engine, choice: Any) -> Engine:
     has one (a choice it cannot follow is logged and runs on the turn's own)."""
     if choice != "small":
         return engine
-    small = SMALL.get(engine.id)
-    if small is None:
-        log.info("reply threads: %s has no smaller model; the call runs on %s", engine.id, engine.model)
-        return engine
-    if small == engine.model:
-        return engine
-    other = copy.copy(engine)
-    other.model = small
-    return other
+    return smaller(engine)
 
 
 # --- what each call is told ------------------------------------------------------------------------------

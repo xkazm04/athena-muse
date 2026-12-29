@@ -37,6 +37,7 @@ PAGE = "the page on {}"  # a site her browser read, by its host
 BROWSER = "her browser"  # her tabs, the project's downloaded files, a browser call's own answer
 APP = "an answer from {}"  # one of the project's apps, by the name it was added under
 APP_FILE = "a file an app made"  # `app_fetch`: the file's name and id
+NOTHING = ""  # a door looked at every row it showed, and none of them came from outside
 RECORDS = "this project's records"  # `record_list`, `record_put` and the report parts in a reply
 #: A record a person the project is shared with wrote (ADR 0066), by their name, when `record_list` shows
 #: one: the records' door, which knows each record's origin, names whose words they are.
@@ -207,6 +208,16 @@ AN_IDEA = Fence(
 A_KEPT_NEED = Fence(
     None, "a kept need's roadmap call: it offers no tools; its answer is a roadmap the person steers"
 )
+A_PAGE = Fence(
+    None,
+    "the talk a page is written from: the call offers no tools; its answer is code that runs in a closed "
+    "frame and names only what was signed",
+)
+A_SENTENCE = Fence(
+    None,
+    "a project's own records, given to the call that reads one sentence or carries an entry on: it offers no "
+    "tools; its answer is changes checked one by one, all undoable",
+)
 AN_OVERVIEW = Fence(
     None, "an overview's listings call: it offers no tools; a row is kept only where its page writes it"
 )
@@ -273,6 +284,10 @@ FENCES: dict[str, Fence] = {
     "athena.consult.run.fenced": A_SEAT,
     "athena.intake.reading.told": A_FILE,
     "athena.lab.lookup._look_up": A_LOOKUP,
+    "athena.pages.write.told": A_PAGE,
+    "athena.pages.change._Sentence._prompt": A_SENTENCE,
+    "athena.pages.carry._prompt": A_SENTENCE,
+    "athena.pages.write.scene": A_PAGE,
     "athena.lab.prompts._user": A_DESIGN,  # a design's points, where a page's words may stand
     "athena.lab.prompts.scenes": A_DESIGN,
     "athena.lab.think.say": A_SEAT_IN_THE_LAB,

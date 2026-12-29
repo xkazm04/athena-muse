@@ -9,6 +9,7 @@ import { numberFormat } from "../locale/format";
 import { said as inWords } from "../locale/said";
 import { t, wordsDir } from "../locale/t";
 import "./fill.css";
+import { useTyped } from "./quiet";
 import { fieldsOf, valueWords } from "./saying";
 
 export interface FillingProps {
@@ -146,6 +147,7 @@ const INPUT: Partial<Record<OwnValue["type"], string>> = { number: "number", mon
 function Ask({ ask, own, onValue, onFile }: { ask: FillAsk; own: OwnSet } & Pick<FillingProps, "onValue" | "onFile">) {
   const { busy, press, why } = usePress(t("fill.ask.refused"));
   const [typed, setTyped] = useState("");
+  useTyped(!!typed.trim());
   const id = useId();
   const value = own.values.find((v) => v.key === ask.value);
   const type = value?.type ?? "words";

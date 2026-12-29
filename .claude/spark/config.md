@@ -1,5 +1,5 @@
 ---
-product: "Athena on Muse"
+product: "Athena"
 stack: "Python daemon (uv, Starlette, SQLite) + Tauri 2 / React / TS desktop"
 vault: ["./.spark"]
 vault_subdir: Spark

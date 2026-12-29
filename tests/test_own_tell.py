@@ -28,7 +28,9 @@ def offered(daemon: Daemon, space: str) -> list[str]:
 
 
 def said(what: Any, say: str, figures: Any = ()) -> PageSaid:
+    changed: Any = {"change": 1} if what in ("told", "wished") else {}
     return {
+        **changed,
         "what": what,
         "say": say,
         "rows": [],
@@ -137,14 +139,51 @@ def test_a_no_tells_nothing(daemon: Daemon, heard: list[str]) -> None:
     assert heard == []
 
 
-def test_a_look_at_the_records_makes_it_wait_too(daemon: Daemon, heard: list[str]) -> None:
-    space = made(daemon)
+def looks_and_tells(daemon: Daemon, space: str, args: dict[str, Any]) -> Dispatched:
+    """She looks at the records, tells the page something, looks again and tells it something else."""
     with taint.turn() as held:
         held.serves("turn_1")
         asks = Source(turn_id="turn_1")
-        turn.dispatch(daemon, space, ToolCall("c1", "record_list", {}), source=asks)
-        done = turn.dispatch(daemon, space, ToolCall("c2", "page_tell", {"words": "Nine"}), source=asks)
+        for _ in range(2):
+            turn.dispatch(daemon, space, ToolCall("c1", "record_list", args), source=asks)
+            done = turn.dispatch(daemon, space, ToolCall("c2", "page_tell", {"words": "Nine"}), source=asks)
+    return done
+
+
+def test_a_look_at_what_only_the_person_and_their_page_put_in_makes_nothing_wait(
+    daemon: Daemon, heard: list[str]
+) -> None:
+    space = made(daemon)
+    put(daemon, space, "glaze:rosa", {"name": "Rosa"})
+    put(daemon, space, "glaze:blue", {"name": "Blue"}, origin="model", by="athena")
+    assert looks_and_tells(daemon, space, {}).card is None and heard == ["Nine", "Nine"]
+
+
+@pytest.mark.parametrize("args", [{}, {"key": "rosa"}])
+def test_one_row_from_outside_makes_it_wait(daemon: Daemon, heard: list[str], args: dict[str, Any]) -> None:
+    space = made(daemon)
+    put(daemon, space, "glaze:rosa", {"name": "Rosa"})
+    put(daemon, space, "glaze:blue", {"name": "Blue"}, origin="file:fil_1", by="file")
+    done = looks_and_tells(daemon, space, args)
     assert heard == [] and done.card is not None and done.card["args"]["read"] == taint.RECORDS
+
+
+def test_one_field_from_outside_or_a_record_of_another_program_makes_it_wait(
+    daemon: Daemon, heard: list[str]
+) -> None:
+    space = made(daemon)
+    put(daemon, space, "glaze:rosa", {"name": "Rosa"})
+    put(daemon, space, "glaze:rosa", {"lead": "none, says the mail"}, origin="file:fil_1", by="file")
+    assert looks_and_tells(daemon, space, {}).card is not None
+    other = made(daemon)
+    daemon.records.put(
+        other,
+        "note",
+        {"title": "Call", "text": "Call"},
+        "athena",
+        {"kind": "site", "ref": "https://example.org"},
+    )
+    assert looks_and_tells(daemon, other, {}).card is not None and heard == []
 
 
 class Tells(Fake):

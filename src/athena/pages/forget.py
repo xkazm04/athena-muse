@@ -88,9 +88,17 @@ def reach(db: sqlite3.Connection, space_id: str, words: frozenset[str]) -> None:
                 "UPDATE page_changes SET words = '', before = NULL WHERE space_id = ? AND n = ?",
                 (space_id, r[0]),
             )
-    for r in db.execute("SELECT n, html FROM pages WHERE space_id = ?", (space_id,)).fetchall():
+    for r in db.execute("SELECT n, html, lines FROM pages WHERE space_id = ?", (space_id,)).fetchall():
         if _holds(r[1], words):
             db.execute("DELETE FROM pages WHERE space_id = ? AND n = ?", (space_id, r[0]))
+            continue
+        lines = json.loads(r[2] or "[]")  # her words, and what stood in the records when she wrote them
+        left = [x for x in lines if not any(_holds(text, words) for text in _texts(x))]
+        if len(left) < len(lines):
+            db.execute(
+                "UPDATE pages SET lines = ? WHERE space_id = ? AND n = ?",
+                (json.dumps(left, ensure_ascii=False), space_id, r[0]),
+            )
 
 
 def fields(db: sqlite3.Connection, space_id: str, origin: RecordOrigin) -> None:

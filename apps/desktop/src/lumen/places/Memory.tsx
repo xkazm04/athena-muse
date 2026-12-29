@@ -10,7 +10,7 @@
 import { useId, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import * as api from "../../lib/api";
 import { DaemonError } from "../../lib/daemon";
-import { CORE, MEMORY_TEXT_MAX, type ForgottenRow, type MemoryConflicts, type MemoryDetail, type MemoryKind, type MemoryPage, type MemoryRow, type SpaceSummary } from "../../lib/contract";
+import { CORE, MEMORY_TEXT_MAX, type ForgottenRow, type MemoryConflicts, type MemoryDetail, type MemoryKind, type MemoryPage, type MemoryRow, type SpaceSummary, type TidiedPage } from "../../lib/contract";
 import { isClosed, reasonOf, useMain } from "../../main/store";
 import { t, type MessageKey } from "../locale/t";
 import { usePrompts, useStageHead } from "../shell/api";
@@ -22,6 +22,7 @@ import { ago, day, stamp, useRead, type Load } from "./load";
 import { Fit, Hold, Refusal, Switch, Whose } from "./parts";
 import { ProjectPick } from "./ProjectPick";
 import { Missing } from "./project/ProjectPlace";
+import { tidiedPanel } from "./Tidied";
 
 /** The most rows one list reads (the daemon's MEMORY_LIMIT_MAX). */
 export const MEMORY_PAGE = 200;
@@ -81,8 +82,10 @@ function Kept({ project }: { project: SpaceSummary | null }) {
   const [facts, retryFacts, factsStale] = useRead<MemoryPage>(() => api.memory(ref, "fact", MEMORY_PAGE), key, t("places.mem.problem"));
   const [episodes, retryEpisodes, episodesStale] = useRead<MemoryPage>(() => api.memory(ref, "episode", MEMORY_PAGE), key, t("places.mem.problem"));
   const [gone, retryGone] = useRead<ForgottenRow[]>(() => api.forgotten(ref), key, t("places.mem.forgotten.problem"));
+  const [tidied, retryTidied, tidiedStale] = useRead<TidiedPage>(() => api.tidied(ref), key, t("places.mem.tidied.problem"));
   const [conflicts, retryConflicts] = useRead<MemoryConflicts>(readConflicts, key, t("places.mem.conflicts.problem"), !project);
-    const [note, setNote] = useState("");
+  const [note, setNote] = useState("");
+  const [undone, setUndone] = useState("");
   const reload = (said = "") => {
     setNote(said);
     retryFacts();
@@ -156,7 +159,20 @@ function Kept({ project }: { project: SpaceSummary | null }) {
     body: gone.state === "ready" ? <Forgotten rows={gone.data} spaceRef={ref} onRestored={reload} /> : null,
   };
 
-  const panels: PanelDef[] = [always, factsPanel, episodesPanel, forgotten];
+  const tidiedByHer = tidiedPanel({
+    load: tidied,
+    stale: tidiedStale,
+    retry: retryTidied,
+    spaceRef: ref,
+    note: undone,
+    onUndone: (said) => {
+      setUndone(said);
+      retryTidied();
+      reload();
+    },
+  });
+
+  const panels: PanelDef[] = [always, factsPanel, episodesPanel, tidiedByHer, forgotten];
   if (project) panels.push(recallPanel(project));
   else
     panels.push({

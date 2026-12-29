@@ -6,7 +6,7 @@
 import { act, cleanup, fireEvent, screen, within, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
-import type { AppEvent, ForgottenRow, MemoryKind, MemoryRow } from "../../lib/contract";
+import type { AppEvent, ForgottenRow, MemoryKind, MemoryRow, TidiedPage } from "../../lib/contract";
 import { DaemonError } from "../../lib/daemon";
 import { useMain } from "../../main/store";
 import { useLocalPrefs } from "../prefs";
@@ -51,6 +51,7 @@ beforeEach(() => {
   vi.mocked(api.cards).mockResolvedValue([]);
   vi.mocked(api.memory).mockResolvedValue({ rows: [], showing: 0, total: 0 });
   vi.mocked(api.forgotten).mockResolvedValue([]);
+  vi.mocked(api.tidied).mockResolvedValue({ on: true, days: [] });
   vi.mocked(api.memoryConflicts).mockResolvedValue({ conflicts: [], total: 0 });
   vi.mocked(api.spaces).mockResolvedValue([A, B]);
   words = {};
@@ -245,6 +246,7 @@ describe("one memory, one layer down", () => {
     vi.mocked(api.restoreMemory).mockResolvedValue(undefined as never);
     remembers([fact]);
     vi.mocked(api.forgotten).mockResolvedValue([]);
+    vi.mocked(api.tidied).mockResolvedValue({ on: true, days: [] });
     await act(async () => void fireEvent.click(within(forgotten).getByRole("button", { name: "Restore" })));
     expect(api.restoreMemory).toHaveBeenCalledWith("spc_a", "mem_1");
     expect(within(panel("Forgotten")).getByText("Nothing forgotten in the last day.")).toBeTruthy();
@@ -434,5 +436,67 @@ describe("what reaches where", () => {
     vi.mocked(api.setCoreRecall).mockRejectedValueOnce(new DaemonError(409, "bad_request", "A closed project changes nothing."));
     await act(async () => void fireEvent.click(within(panel("Core's facts reach this project")).getByRole("switch")));
     expect(within(panel("Core's facts reach this project")).getByRole("alert").textContent).toBe("A closed project changes nothing.");
+  });
+});
+
+describe("what she tidied by herself", () => {
+  const exchange = { id: "ep_9", line: "What do I cook? Ben is vegan since March.", created: "2026-12-20T10:00:00Z" };
+  const DAYS: TidiedPage["days"] = [
+    {
+      day: "2026-12-21",
+      lines: [
+        { id: "tidy_1", what: "kept", line: "Ben is vegan since March", said: exchange },
+        { id: "tidy_2", what: "changed", was: "The dentist is on Tuesday", line: "The dentist is on Friday", said: exchange },
+        { id: "tidy_3", what: "joined", was: "Ana does the taxes", line: "Ana, the accountant, does the taxes" },
+      ],
+    },
+  ];
+  const lines = () => within(panel("What I tidied"));
+
+  it("lists each day with where every line was said, and how far the older talk is read", async () => {
+    vi.mocked(api.tidied).mockResolvedValue({ on: true, days: DAYS, older: { read: 48, of: 300 } });
+    await open("#projects/spc_a/memory");
+    expect(api.tidied).toHaveBeenCalledWith("spc_a");
+    const all = panel("What I tidied").textContent ?? "";
+    expect(all).toContain("Kept: Ben is vegan since March");
+    expect(all).toMatch(/You said on .*: What do I cook\? Ben is vegan since March\./);
+    expect(all).toContain("Was: The dentist is on Tuesday; now: The dentist is on Friday");
+    expect(all).toContain("Joined: Ana, the accountant, does the taxes");
+    expect(all).toContain("48 of 300");
+  });
+
+  it("takes one line back and reads again, and says why when it cannot", async () => {
+    vi.mocked(api.tidied).mockResolvedValue({ on: true, days: DAYS });
+    vi.mocked(api.undoTidied).mockResolvedValue({ undone: 1, stayed: 0 });
+    await open("#projects/spc_a/memory");
+    const undo = lines().getAllByRole("button", { name: "Undo" });
+    const facts = vi.mocked(api.memory).mock.calls.length;
+    vi.mocked(api.tidied).mockResolvedValue({ on: true, days: [{ day: "2026-12-21", lines: [{ ...DAYS[0]!.lines[0]!, undone: true }] }] });
+    await act(async () => void fireEvent.click(undo[0]!));
+    expect(api.undoTidied).toHaveBeenCalledWith("spc_a", "tidy_1");
+    expect(vi.mocked(api.memory).mock.calls.length).toBeGreaterThan(facts);
+    expect(lines().getByRole("status").textContent).toBe("Taken back.");
+    expect(lines().queryByRole("button", { name: /Undo/ })).toBeNull();
+  });
+
+  it("takes a whole day back and says what changed since", async () => {
+    vi.mocked(api.tidied).mockResolvedValue({ on: true, days: DAYS });
+    vi.mocked(api.undoTidiedDay).mockResolvedValue({ undone: 2, stayed: 1 });
+    await open("#projects/spc_a/memory");
+    await act(async () => void fireEvent.click(lines().getByRole("button", { name: "Undo this day" })));
+    expect(api.undoTidiedDay).toHaveBeenCalledWith("spc_a", "2026-12-21");
+    expect(lines().getByText("1 line changed since, so it stays as it is.")).toBeTruthy();
+    vi.mocked(api.undoTidied).mockRejectedValue(new DaemonError(409, "bad_request", "This changed since she kept it"));
+    await act(async () => void fireEvent.click(lines().getAllByRole("button", { name: "Undo" })[1]!));
+    expect(lines().getByText(/This changed since/)).toBeTruthy();
+  });
+
+  it("says what will stand there, and when it is switched off", async () => {
+    await open("#projects/core");
+    expect(lines().getByText(/Once a day, when you have been away/)).toBeTruthy();
+    cleanup();
+    vi.mocked(api.tidied).mockResolvedValue({ on: false, days: [] });
+    await open("#projects/core");
+    expect(lines().getByText(/switched off/)).toBeTruthy();
   });
 });

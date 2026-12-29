@@ -24,6 +24,7 @@ import "./pages/fill.css";
 import "./pages/find.css";
 import "./pages/frame/frame.css";
 import "./pages/own.css";
+import "./pages/say.css";
 import "./partner/partner.css";
 import "./home/far.css";
 import "./home/near.css";

@@ -55,7 +55,7 @@ paid:
 
 What is put before her as her memory grows, read and not judged; no model is asked.
 
-    uv run --no-sync python scripts/proving/free.py [--app <checkout>] [--large] [--keep] [--room <characters>]
+    uv run --no-sync python scripts/proving/free.py [--app <checkout>] [--large] [--keep] [--room <characters>] [--tidied perfect]
 
 `lives.py` writes ninety days of each person's life through the app's own functions, each day on its own date with
 the nightly sweep after it, among four other projects (among forty with `--large`). On the day after, two requests
@@ -94,6 +94,140 @@ The waits were taken with other work on the computer. All four sizes take about 
   she does is again for `keeps.py`.
 - 0 leaks in 48 requests at each size still allows a true rate of about 6 %.
 
+## What she tidies by herself
+
+    uv run --no-sync python scripts/proving/free.py --large --tidied perfect       no model
+    uv run --no-sync python scripts/proving/free.py --large --tidied careless      no model
+    uv run --no-sync python scripts/proving/night.py --name now --calls 170 --yes-real
+    uv run --no-sync python scripts/proving/night.py --name traps --traps --calls 3 --yes-real
+
+Whether she has more of what a request needs once she has gone over what was said ([ADR 0180](../adr/0180-once-a-day-she-tidies-her-own-memory.md)).
+The parts, the checks and the writing are the app's own; only who reads differs. `perfect` keeps and ends all a card knows of. `careless` misses
+one thing in four, makes things up, repeats her own replies and ends what still holds. `night.py` asks the smaller Claude model and writes
+every part and answer to `runs/night/<name>/`. Only the card's own project is gone over, all of it in one go.
+
+Measured 2026-12-29, the 24 simulated people of the free lane:
+
+| Memories | Facts needed that are there: not tidied | perfect | careless | the smaller Claude model | Old beside new: not tidied | perfect | careless | the smaller Claude model |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 100 | 40 of 46 | 46 | 44 | not run | 24 | 20 | 20 | not run |
+| 1,000 | 36 of 46 | 46 | 42 | 46 | 23 | 11 | 15 | 17 |
+| 5,000 | 19 of 46 | 42 | 38 | not run | 10 | 11 | 14 | not run |
+| 20,000 | 15 of 46 | 26 | 23 | not run | 6 | 9 | 7 | not run |
+
+- Nothing the careless reader made up was kept, at any size. The old values that still stand beside new ones are in exchanges, with their day.
+- At 20,000 the 20 that are missing are kept as facts. The words of the request do not find them among about 500 others, and they are older than the
+  newest that fit.
+- **The real run,** on the code as it stands: 24 people, 168 calls, one answer each; 20 people read as it came, 4 as a life never read before, the newest
+  first. 227 facts kept, 22 ended or joined. All of them were read by hand, by the author of the checks. Invented: 0. From her own replies: 0, she is
+  not shown them. Another project's word in a request: 0 of 48.
+- **Wrongly ended: 0 of 22.** In an earlier run it was 2 of 24, both an exception taken for a change ("this week they call on Saturday", "switched the geyser
+  off last night"); the instruction then got a sentence for that. That run had 45 of 46 and 15 old values beside new ones.
+- **What an end takes along: 4 of 22** lost a detail of the old fact that still holds, because the person said only what is new: "in the morning, in liver
+  paste", "after seven in the evening", "with Dr. Osei", and once whom it is about ("The carrier picks up at 14:30, every day, and does not wait" became
+  "from today they come at 13:15"; the program that counts calls that one wrongly ended). The old line stands under "was" and Undo brings it back.
+- About half of what was kept is the lives' own chatter ("Put the shelf before the lamp"), which a person would not miss.
+- **In the window,** once, 2026-12-29: a simulated life of three days, the built window in a headless browser without the Tauri shell, 3 calls. Nobody
+  touched it: she began after 356 s. A key 1 s later ended the call within a second and nothing was written; 5 minutes on she went over both places in 9 s, the
+  memory page showed it without being opened again, and Undo of "Lunch is at noon" brought it back. Seven windows left open for 17 minutes (Home with friends,
+  a project's own page, the lab, the project, Settings, her window) no longer stir her; before, Home asked for the friends every minute and in 16 minutes she never rested.
+- **Traps** (`traps.json`, three short talks in English, German and Arabic, written by hand by the author of the checks): what is easily got wrong. Four runs;
+  what the first three got wrong was mended in the checks or the instruction, and the fourth had nothing wrong. So it shows that those gaps are closed, no rate.
+- **What it costs:** a call takes 6 s in the middle and 17 s at most, with about 4,600 tokens in and 950 out. A day of ordinary use is one call for each place that
+  was talked in, 6 at most: about 6 to 38 s and 5,500 to 33,000 tokens.
+
+(Since [ADR 0187](#what-is-found-in-a-large-memory) the figures at the large sizes are others; the table above is from before it.)
+
+**A short overview of the older facts, tried and left out.** 1,500 of the 6,000 characters went to it, on lives the perfect reader had tidied, written by
+code in three ways:
+
+| | Needed, 5,000 | Old beside new | Needed, 20,000 | Old beside new |
+| --- | --- | --- | --- | --- |
+| none | 42 of 46 | 11 | 26 of 46 | 9 |
+| what they are about, with counts and ids | 39 | 11 | 25 | 8 |
+| the newest of them, cut to 60 characters | 42 | 12 | 26 | 8 |
+| those with a number first, cut to 60 characters | 45 | 12 | 36 | 16 |
+
+Only the last finds more, and it puts more old values beside new ones. It also gains from how the lives are made: their chatter has no numbers, so a number marks a card's
+fact. One written by a model was not tried.
+
+## What is found in a large memory
+
+    uv run --no-sync python scripts/proving/free.py --large --tidied perfect       no model
+    uv run --no-sync python scripts/proving/finding.py [--bare] [--worth] [--unlike] [--facts 2000]       no model
+
+Whether a fact told weeks ago is before her when it is asked for in other words ([ADR 0187](../adr/0187-a-fact-is-found-in-other-words-than-it-was-said-in.md)).
+
+**Why it was not,** read one by one before anything was changed (perfect tidier). All of them were kept as facts, and none was a matter of another language.
+
+| Size | No word in common with the request | A word in common, but behind lines without news |
+| --- | --- | --- |
+| 5,000, 4 missing | h1 medicine, k4 speed, m1 green, w2 open | - |
+| 20,000, 20 missing | c1 foot; c2 pill, light; c3 wake; h1 medicine; k3 old, oil; k4 speed, road; l2 day; l3 green; m1 yard, green; m4 board; w2 open; w3 price | h3 geyser (53rd of 61 found), h4 food (44th of 61), k1 days (52nd of 53), l4 diploma (37th of 191) |
+
+An example: "Write the letter to Assessor Ferri" needs "The average was 52 km/h".
+
+**Before and after,** 2026-12-29, the 24 simulated people of the free lane, two requests each; `free.json` keeps the lines "not tidied":
+
+| Memories | | Needed: not tidied | perfect | careless | Old beside new: not tidied | perfect | careless | Marked "before", perfect | Wait, middle / worst, perfect |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 100 | before | 40 of 46 | 46 | 44 | 24 | 20 | 20 | - | 3 / 8 ms |
+| | now | 40 | 46 | 44 | 24 | 10 | 13 | 12 | 4 / 5 ms |
+| 1,000 | before | 36 | 46 | 42 | 23 | 11 | 15 | - | 5 / 31 ms |
+| | now | 36 | 46 | 42 | 23 | 8 | 11 | 14 | 7 / 11 ms |
+| 5,000 | before | 19 | 42 | 38 | 10 | 11 | 14 | - | 7 / 28 ms |
+| | now | 22 | 46 | 43 | 10 | 11 | 12 | 13 | 13 / 21 ms |
+| 20,000 | before | 15 | 26 | 23 | 6 | 9 | 7 | - | 19 / 41 ms |
+| | now | 19 | 42 | 35 | 9 | 9 | 11 | 11 | 29 / 66 ms |
+
+- Another project's word: 0 of 48 at each size. The rule: 48 of 48. The waits were taken with other work on the computer. Filling the
+  room alone, 216 requests at 20,000: 15 to 19 ms in the middle, 35 ms at the 95th percentile, 47 ms at most, the computer in use.
+- **"Old beside new" counts a marked line apart.** What the nine at 20,000 are, read by hand: five are the new line naming the old value itself ("60
+  minutes is fine, 45 would kill the slow part"), one is the request, one the first sentence of the project, and two are old facts the perfect tidier did not end.
+- **Still missing at 20,000: 4.** `k3` old and oil ("Who goes where tomorrow at eight?") and `k4` speed and road ("Write the letter to Assessor
+  Ferri."): the request names nothing the fact is about, and her words (elderly, doorbell; speed, limit) are not in it. Whoever asks so needs her to look
+  with `recall`.
+- **The words are real, the evening is played.** The smaller Claude model gave them once, for the facts of the 24 people at 20,000 and of the three projects below: 31 calls,
+  18 s in the middle and 52 s at most, about 5,600 tokens in and 3,700 out; `words.json` keeps them. She read the facts and the first sentence, never a request. The
+  instruction was written on the three projects, and the 24 people were asked once. A second answer would differ, and by how much is not measured.
+- Of 191 facts of a card kept at 20,000 she called none one that nobody would ask for; of the lives' chatter, most. In three lives she called none so.
+
+**What each part brings,** needed facts at 20,000 with the perfect tidier, and of 35 in thirty requests written by hand in English, Czech and Arabic
+before any remedy was chosen (`asks.json`, by the author of the remedies):
+
+| | 20,000, of 46 | Thirty requests, of 35 |
+| --- | --- | --- |
+| before | 26 | 8 |
+| the order alone | 34 | 16 |
+| with her words | 42 | 35 |
+| with her words, but no fact called one nobody asks for | not run | 24 |
+
+- **What flatters these figures.** The lives draw their chatter from 240 lines, so of about 500 facts only 200 are different, and the same line now takes one place. With 500
+  lines all different (`--unlike`), which the model was never shown and so have no words, it is 9 without and 19 with her words. And chatter is easier to
+  call idle than what a real person says in passing.
+- **She looks with `recall`,** at 20,000 for 14 of 24 requests, 22 of 24 things told once and 19 of 24 never told (the run of 28 December). The same searches again
+  over the new memory, facts found: requests 11 of 28 without her words, 21 with them, 23 with 40 facts instead of 8; told once 10, 18 and 18 of 22.
+  The answer has the same room of 6,000 characters and is about twice as long.
+- **Not measured:** whether she ever tells a line marked "before" as current, and how well a real model asks which of two facts holds.
+
+**The 24 people again with the smaller Claude model,** at 1,000 memories, 2026-12-29: 168 calls, 6 s in the middle and 16 s at most, one answer each; every fact kept
+and every one ended was read by hand, by the author of the change. At this size no project outgrows the room, so no words were asked for; the instruction
+for keep and end is the one of before, and what changed is which 40 known facts stand beside a part.
+
+| | The round before | Now |
+| --- | --- | --- |
+| Needed facts that are there | 46 of 46 | 46 of 46 |
+| Old beside new | 17 | 16 |
+| Kept | 227 | 247, of them 101 of the lives' chatter |
+| Ended or joined | 22 | 17 |
+| of these a value that really changed | 19 | 16 |
+| Wrongly ended, read by hand | 0 | 0 (the program counts one, the carrier, as before) |
+| Invented | 0 | 0 |
+
+- Fewer changes were ended: six people's change was ended then and not now, three people's now and not then. Chance divides nine so or more unevenly in
+  about half of all cases, so a loss is neither shown nor ruled out. In all six the old fact stood among the known ones when the new one was read, and she left both.
+- Wrong in what was kept: three lines of chatter ("Put the holds before the month") to hold always, for one person.
+- In the round before, four people were read as a life never read before, the newest first; now all 24 as it came.
 ## What she keeps
 
     uv run --no-sync python scripts/proving/keeps.py --name try          a script plays her; no model

@@ -22,13 +22,15 @@ from athena.contracts import (
     PageActBody,
     PageCarryBody,
     PageCheckedBody,
+    PageModeBody,
+    PageProposalBody,
     PageShowBody,
     PageTakeBody,
 )
 from athena.errors import ApiError
 from athena.fill import run as fill
 from athena.offloop import body_of
-from athena.pages import bodies, carry, change, find, run, says, show, store, take, versions
+from athena.pages import bodies, box, carry, change, find, offered, run, says, show, store, take, versions
 from athena.pages.bodies import ABOUT_MAX, ROWS_MAX, NoBody, SayBody, WriteBody
 
 
@@ -85,18 +87,26 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         about = body.get("about", [])
         if len(about) > ABOUT_MAX or any(not 1 <= len(a) <= bodies.REF_MAX for a in about):
             raise ApiError("bad_request", f"point at no more than {ABOUT_MAX} things, each by its name")
-        return answer(change.say, space_id, bodies.words(body["words"]), about)
+        return answer(change.typed, space_id, bodies.words(body["words"]), about)
 
     def act(request: Request) -> Response:
         space_id = open_(request)
         return answer(store.act, space_id, _act(body_of(bodies.read, request, PageActBody)))
+
+    def mode(request: Request) -> Response:
+        space_id = there(request)
+        return answer(box.mode, space_id, body_of(bodies.read, request, PageModeBody)["change_mode"])
+
+    def taken_or_left(request: Request) -> Response:
+        space_id = open_(request)
+        return answer(offered.answered, space_id, body_of(bodies.read, request, PageProposalBody))
 
     def carried(request: Request) -> Response:
         space_id, body = open_(request), body_of(bodies.read, request, PageCarryBody)
         lines = body["changes"]
         if not 1 <= len(lines) <= ROWS_MAX or min(lines) < 1:
             raise ApiError("bad_request", "send the entries just made")
-        return answer(carry.carry, space_id, lines)
+        return answer(carry.quietly, space_id, lines)
 
     def said(request: Request) -> Response:
         space_id = open_(request)
@@ -119,7 +129,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
     def undo(request: Request) -> Response:
         space_id, n = open_(request), _number(request)
         body_of(bodies.read, request, NoBody)
-        return answer(store.undo, space_id, n)
+        return answer(run.undo, space_id, n)
 
     def kept(request: Request) -> Response:
         return JSONResponse({"versions": versions.every(daemon, there(request))})
@@ -127,11 +137,16 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
     def use(request: Request) -> Response:
         space_id, n = open_(request), _number(request)
         body_of(bodies.read, request, NoBody)
-        return answer(versions.use, space_id, n)
+        return answer(run.use, space_id, n)
 
     def checked(request: Request) -> Response:
         space_id, n = there(request), _number(request)
         return answer(run.checked, space_id, n, body_of(bodies.read, request, PageCheckedBody))
+
+    def at_work(request: Request) -> Response:
+        """Asked by a window when it opens: what the app closed on goes on now."""
+        body_of(bodies.read, request, NoBody)
+        return JSONResponse(run.at_work(daemon))
 
     def ticket(request: Request) -> Response:
         space_id, body = there(request), body_of(bodies.read, request, PageShowBody)
@@ -149,6 +164,18 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         if not body["name"].strip():
             raise ApiError("bad_request", "send the file's name")
         return JSONResponse({"file": take.take(daemon, space_id, body)})
+
+    def taken_all(request: Request) -> Response:
+        return JSONResponse({"files": take.every(daemon, there(request))})
+
+    def taken_one(request: Request) -> Response:
+        space_id, file_id = there(request), str(request.path_params["file_id"])
+        if request.method == "DELETE":
+            open_(request)
+            return JSONResponse({"files": take.leave(daemon, space_id, file_id)})
+        item, data = take.bytes_of(daemon, space_id, file_id)
+        headers = {"X-Content-Type-Options": "nosniff", "Cache-Control": "no-store"}
+        return Response(data, media_type=item["mime"], headers=headers)
 
     def filling(request: Request) -> Response:
         if request.method == "GET":
@@ -199,6 +226,8 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         at("space_page_write", write, "POST"),
         at("space_page_stop", stop, "POST"),
         at("space_page_say", say, "POST"),
+        at("space_page_mode", mode, "POST"),
+        at("space_page_proposal", taken_or_left, "POST"),
         at("space_page_act", act, "POST"),
         at("space_page_carry", carried, "POST"),
         at("space_page_says", said, "POST"),
@@ -210,7 +239,10 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         at("space_page_checked", checked, "POST"),
         at("space_page_show", ticket, "POST"),
         at("page_shown", shown, "GET"),
+        at("pages_at_work", at_work, "POST"),
         at("space_page_take", taken, "POST"),
+        at("space_page_taken", taken_all, "GET"),
+        at("space_page_taken_one", taken_one, "GET", "DELETE"),
         at("space_fill", filling, "GET", "POST"),
         at("space_fill_stop", fill_stop, "POST"),
         at("space_fill_sure", fill_sure, "POST"),

@@ -6,11 +6,12 @@
 import { useEffect, useState } from "react";
 import { HoldButton } from "../shell/parts";
 import * as api from "../../lib/api";
-import { EPISODE_DAYS_MAX, type ExportBundle, type SpaceSummary } from "../../lib/contract";
+import { EPISODE_DAYS_MAX, TIDY_CALLS_A_DAY, type ExportBundle, type SpaceSummary } from "../../lib/contract";
 import { isClosed, useMain } from "../../main/store";
 import { ErasedLeft, useFound } from "../places/parts";
 import { t, wordsDir } from "../locale/t";
-import { Field, Glance, Options, Refused, Section, saveFile } from "./parts";
+import { useLabSettings } from "./lab";
+import { Field, Glance, Options, Refused, Section, Switch, saveFile } from "./parts";
 import { createRead, useWrites } from "./reads";
 import type { ItemDef } from "./types";
 
@@ -60,6 +61,7 @@ function DataDetail() {
       </Section>
       <Export />
       <Retention />
+      <Tidying />
       <ProjectsMax />
       <Section title={t("settings.data.erase")} hint={t("settings.data.erase.hint")}>
         <ErasedLeft />
@@ -166,6 +168,23 @@ function Retention() {
         </button>
       </form>
       <Refused reason={writes.refused.days} what={t("settings.data.memory")} />
+    </Section>
+  );
+}
+
+/** Whether she goes over what was said once a day and tidies her memory (ADR 0180), and what it costs at most. */
+function Tidying() {
+  const settings = useLabSettings();
+  const { load } = settings;
+  useEffect(() => void load(), [load]);
+  const writes = useWrites();
+  const on = settings.value?.find((s) => s.key === "memory_tidy")?.value;
+  if (on === undefined) return null;
+  const turn = (next: boolean) => void writes.run("tidy", async () => settings.put(await api.setUsageSetting("memory_tidy", next)));
+  return (
+    <Section title={t("settings.data.tidy")} hint={t("settings.data.tidy.hint", { n: TIDY_CALLS_A_DAY })}>
+      <Switch label={t("settings.data.tidy.on")} on={on === true} busy={writes.busy === "tidy"} onChange={turn} />
+      <Refused reason={writes.refused.tidy} what={t("settings.data.tidy")} />
     </Section>
   );
 }

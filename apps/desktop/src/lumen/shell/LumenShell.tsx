@@ -36,6 +36,7 @@ import type { Phase, PlaceKey, StageKey, StageProps } from "./types";
 import { useTalking } from "../interview/here";
 import { Bubble } from "./Voice";
 import { Files, FilesChip } from "../pages/Files";
+import { Making } from "../pages/Making";
 import { usePaged } from "../pages/here";
 import { LookChip } from "./Look";
 import { leaveStage, setHere, useVoice } from "./words";
@@ -370,6 +371,8 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
           <div className="lm-grid" />
           <div className="lm-vignette" />
         </div>
+        {/* a page that is being written is tried here, unseen, wherever the person is */}
+        <Making />
         {/* A part keyed on the locale reads its words again, memoized ones too, when the language changes. */}
         <Bar
           key={`bar:${locale}`}

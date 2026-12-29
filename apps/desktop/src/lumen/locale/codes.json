@@ -2795,6 +2795,30 @@
       "name"
     ]
   },
+  "own.say.busy": {
+    "en": "Athena is still reading what came before. Your words stay here.",
+    "slots": []
+  },
+  "own.say.moved": {
+    "en": "The page changed while Athena was reading. Nothing was changed; send it again.",
+    "slots": []
+  },
+  "own.say.over": {
+    "en": "This does not wait any more.",
+    "slots": []
+  },
+  "own.say.trying": {
+    "en": "A change to the page is still being tried. Send this when it is there.",
+    "slots": []
+  },
+  "own.say.unread": {
+    "en": "Athena could not put her answer into the page. Nothing was changed.",
+    "slots": []
+  },
+  "own.take.gone": {
+    "en": "That file is not there any more.",
+    "slots": []
+  },
   "own.undo.after": {
     "en": "Something changed the same after it. Take that back first.",
     "slots": []
@@ -2842,6 +2866,32 @@
     "slots": [
       "what"
     ]
+  },
+  "pages.run.broken": {
+    "en": "The page Athena wrote did not open as it should, so it is not shown.",
+    "slots": []
+  },
+  "pages.run.engine": {
+    "en": "The page is not finished: {reason}",
+    "slots": [
+      "reason"
+    ]
+  },
+  "pages.run.failed": {
+    "en": "The page is not finished: something went wrong on the way.",
+    "slots": []
+  },
+  "pages.run.untried": {
+    "en": "The page could not be tried on this computer just now, so it is not shown yet.",
+    "slots": []
+  },
+  "pages.run.wish": {
+    "en": "The changed page did not open as it should, so the page stays as it was.",
+    "slots": []
+  },
+  "pages.run.wish_kept": {
+    "en": "The changed page did not open as it should, so it stays as it was. What you told is in it.",
+    "slots": []
   },
   "partner.focus.closed": {
     "en": "That project is closed to this conversation.",

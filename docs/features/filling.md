@@ -58,7 +58,7 @@ says "paid" in a fifth language is then asked about once more than needed, and n
 
 `lumen/pages/Filling.tsx` says how many lines are in and how many hold a draft, then puts one question at a time: whether something others rely on is so (with
 the person's own sentence), which of two days is right (with the file), or a value a signed answer waits for. `lumen/pages/Whence.tsx` is what a press on a line
-opens: each field with the sentence, the file and place, or that it is a draft. Nothing shows them until the page does (W1.3). To look at them by night, by day and in
+opens: each field with the sentence, the file and place, or that it is a draft. The project shows both ([A page of her own](page-of-her-own.md)). To look at them by night, by day and in
 Arabic: `pnpm -C apps/desktop exec vite`, then `/bench/fill.html`.
 
 ## How well it does

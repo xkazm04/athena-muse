@@ -61,6 +61,7 @@ from athena.store import (
     REPLAY_TABLES,
     RUN_TABLES,
     SPEND_TABLES,
+    TIDY_TABLES,
     TWIN_TABLES,
     Store,
 )
@@ -724,6 +725,7 @@ class Spaces:
                 *LAB_TABLES,  # ADR 0101: its design and every round of it
                 *CONSULT_TABLES,  # ADR 0135: what others said to its questions
                 *READ_TABLES,  # ADR 0139: what she may read in it
+                *TIDY_TABLES,  # ADR 0180: what she tidied by herself in it
                 *PAGE_TABLES,  # its own page: kinds, versions, changes and what was put in
                 "people_projects",  # ADR 0066: the link to its share, once the share's rows are gone
             )

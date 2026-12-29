@@ -42,3 +42,18 @@ describe("projects open at once", () => {
     expect(screen.getByText("2 open now, 20 at most.")).toBeTruthy();
   });
 });
+
+describe("tidying her memory", () => {
+  it("says how often she asks at most, and is switched off here", async () => {
+    vi.mocked(api.usageSettings).mockResolvedValue([{ key: "memory_tidy", label: "", kind: "flag", value: true }]);
+    vi.mocked(api.setUsageSetting).mockResolvedValue([{ key: "memory_tidy", label: "", kind: "flag", value: false }]);
+    useMain.setState({ settings: view(100), spaces: [] });
+    await act(async () => void render(<Detail />));
+    expect(screen.getByText(/at most 6 times a day/)).toBeTruthy();
+    const on = screen.getByRole("switch", { name: "Go over what I said once a day" });
+    expect(on.getAttribute("aria-checked")).toBe("true");
+    await act(async () => void fireEvent.click(on));
+    expect(api.setUsageSetting).toHaveBeenCalledWith("memory_tidy", false);
+    expect(on.getAttribute("aria-checked")).toBe("false");
+  });
+});

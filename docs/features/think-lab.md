@@ -70,7 +70,7 @@ every change, and still reads.
   written for the later design are gone. In an undo's round `changed` says what moved on the canvas: `new` is
   back, `out` is gone, `clash` is open again; a point or an idea the round had added is `out` and in no list any
   more.
-- **Two ways** ([ADR NEXT-W](../adr/NEXT-W-ask-first-or-directly.md)). `Lab.way` is left out for `do`: what she makes
+- **Two ways** ([ADR 0186](../adr/0186-ask-first-or-directly.md)). `Lab.way` is left out for `do`: what she makes
   of the person's words, and what she adds herself, is made at once. With `ask` the design stays as it is to the
   letter and that waits as `Lab.offer`. What the person changes by hand, an option they pick, a draft they keep and an
   idea they take where it stands are the same in both. Only the route changes the way; words that arrive while it is

@@ -73,6 +73,7 @@ beforeEach(() => {
   // the memory place, which "Open its memory" opens
   vi.mocked(api.memory).mockResolvedValue({ rows: [], showing: 0, total: 0 });
   vi.mocked(api.forgotten).mockResolvedValue([]);
+  vi.mocked(api.tidied).mockResolvedValue({ on: true, days: [] });
   vi.mocked(api.memoryConflicts).mockResolvedValue({ conflicts: [], total: 0 } as never);
 });
 

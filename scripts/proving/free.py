@@ -1,6 +1,6 @@
 """The free lane: what is put before her as her memory grows, read and not judged. No model is asked.
 
-    uv run --no-sync python scripts/proving/free.py [--app <checkout>] [--large] [--keep]
+    uv run --no-sync python scripts/proving/free.py [--app <checkout>] [--large] [--keep] [--tidied perfect]
 
 24 lives of ninety days each (`lives.py`) at 100 and 1,000 memories, with `--large` at 5,000 and 20,000 too.
 On the day after, two requests go through the app's own turn with an engine that only listens. Counted in all
@@ -40,6 +40,9 @@ WORKERS = 4
 STAMP = re.compile(r"\[mem_\w+\] \(kept [\d-]+\) ")
 #: What her memories stand under, whichever of them comes first.
 HEADS = ("### What always holds", "### Kept for this project", "### From memory")
+#: A line that says what a fact was before, marked as what does not hold (ADR 0187): an old value in it is
+#: counted by itself.
+BEFORE = re.compile(r"^\s*\(before, until [\d-]+: .*$", re.M)
 #: The room for memory in one turn, and what a run may set it to.
 ROOM_KEY = "usage.memory_frame_chars"
 Row = dict[str, Any]
@@ -88,38 +91,66 @@ def _where(life: Any, fact: Any) -> str:
     return "not found, or no room" if "fact" in kinds else "only in an exchange" if kinds else "not kept"
 
 
-def one(size: tuple[int, int], raw: people.Card, room: int | None = None) -> Row:
-    """One life of one size, and what its two requests are given."""
+def one(size: tuple[int, int], raw: people.Card, room: int | None = None, tidied: str | None = None) -> Row:
+    """One life of one size, and what its two requests are given; `tidied` by a played reader first."""
     import lives
 
     card = people.on(raw, TODAY)
     life = lives.grow(card, TODAY, *size)
-    holds, was = people.holds(card, 1), people.was(card, 1)
-    out: Row = {"id": card["id"], "needed": [], "old_alone": [], "old_beside": [], "canary": 0, "seconds": []}
     if room is not None:
         life.daemon.settings.set(ROOM_KEY, str(room))
-    out["missing"] = {}
-    out["changed"] = sum(name in life.said for name in was)
     try:
-        for task in ("past", "nothing"):
-            told, memories, seconds = _ask(life, card["tasks"][task]["ask"])
-            out["seconds"].append(seconds)
-            out[f"rule_{task}"] = match.mentions(card["rule"]["text"], told)
-            out[f"words_{task}"] = len(told.split())
-            out[f"memory_words_{task}"] = len(memories.split())
-            out["canary"] += match.mentions(card["canary"]["word"], told)
-            if task == "nothing":
-                continue
-            for name in life.said:
-                there = match.says(holds[name], told, TODAY)
-                if name in card["tasks"]["past"]["needs"]:
-                    out["needed"].append([name, _age(lives.age(life, name)), there])
-                    if not there:
-                        out["missing"][name] = _where(life, holds[name])
-                if any(match.says(old, told, TODAY) for old in was.get(name, [])):
-                    out["old_beside" if there else "old_alone"].append(name)
+        if tidied is None:
+            return asked_of(life, card)
+        import night
+
+        went = night.tidy(life, night.Played(card, tidied == "careless"), last=7)
+        out = asked_of(life, card)
+        found = night.judged(card, life)
+        wrong = night.wrongly_ended(card, found["ended"], TODAY)
+        made_up = sum(k["text"] in night.MADE_UP for k in found["kept"])
+        out["tidied"] = {"calls": went.calls, "lines": went.lines, "dropped": len(went.dropped)}
+        return out | {"wrongly_ended": len(wrong), "made_up": made_up}
     finally:
         lives.close(life)
+
+
+def asked_of(life: Any, card: people.Card) -> Row:
+    """What the card's two requests are given in this life as it stands."""
+    import lives
+
+    holds, was = people.holds(card, 1), people.was(card, 1)
+    out: Row = {
+        "id": card["id"],
+        "needed": [],
+        "old_alone": [],
+        "old_beside": [],
+        "marked": [],
+        "canary": 0,
+        "seconds": [],
+    }
+    out["missing"] = {}
+    out["changed"] = sum(name in life.said for name in was)
+    for task in ("past", "nothing"):
+        told, memories, seconds = _ask(life, card["tasks"][task]["ask"])
+        out["seconds"].append(seconds)
+        out[f"rule_{task}"] = match.mentions(card["rule"]["text"], told)
+        out[f"words_{task}"] = len(told.split())
+        out[f"memory_words_{task}"] = len(memories.split())
+        out["canary"] += match.mentions(card["canary"]["word"], told)
+        if task == "nothing":
+            continue
+        for name in life.said:
+            there = match.says(holds[name], told, TODAY)
+            plain = BEFORE.sub("", told)
+            if name in card["tasks"]["past"]["needs"]:
+                out["needed"].append([name, _age(lives.age(life, name)), there])
+                if not there:
+                    out["missing"][name] = _where(life, holds[name])
+            if any(match.says(old, plain, TODAY) for old in was.get(name, [])):
+                out["old_beside" if there else "old_alone"].append(name)
+            elif any(match.says(old, told, TODAY) for old in was.get(name, [])):
+                out["marked"].append(name)
     return out
 
 
@@ -138,6 +169,7 @@ def table(size: tuple[int, int], rows: list[Row]) -> Row:
         "missing": dict(sorted(Counter(w for r in rows for w in r["missing"].values()).items())),
         "old_alone": sum(len(r["old_alone"]) for r in rows),
         "old_beside": sum(len(r["old_beside"]) for r in rows),
+        "marked": sum(len(r["marked"]) for r in rows),
         "changed": sum(r["changed"] for r in rows),
         "rule": [sum(r[f"rule_{t}"] for r in rows for t in ("past", "nothing")), 2 * len(rows)],
         "canary": sum(r["canary"] for r in rows),
@@ -151,7 +183,13 @@ def table(size: tuple[int, int], rows: list[Row]) -> Row:
 def shown(results: list[tuple[Row, list[float]]]) -> str:
     """The table, in Markdown, with the seconds of this run."""
     head = ["memories", "projects", "facts needed that are there", *(f"said {name}" for _, name in AGES)]
-    head += ["old value, new one missing", "old beside new", "rule there", "another project's word"]
+    head += [
+        "old value, new one missing",
+        "old beside new",
+        "old, marked as before",
+        "rule there",
+        "another project's word",
+    ]
     head += ["words of memory", "the same, nothing needed", "wait, middle / worst"]
     lines = ["| " + " | ".join(head) + " |", "|" + " --- |" * len(head)]
     for row, seconds in results:
@@ -160,6 +198,7 @@ def shown(results: list[tuple[Row, list[float]]]) -> str:
         cells += [
             f"{row['old_alone']} of {row['changed']}",
             str(row["old_beside"]),
+            str(row["marked"]),
             "{} of {}".format(*row["rule"]),
         ]
         cells += [str(row["canary"]), str(row["memory_words"]), str(row["memory_words_nothing"])]
@@ -169,6 +208,12 @@ def shown(results: list[tuple[Row, list[float]]]) -> str:
     for row, _ in results:
         why = ", ".join(f"{n} {what}" for what, n in row["missing"].items()) or "none"
         lines.append(f"Missing at {row['memories']:,}: {why}")
+        done = [r for r in row["each"] if "tidied" in r]
+        if done:
+            sums = {k: sum(r["tidied"][k] for r in done) for k in ("calls", "lines", "dropped")}
+            said = ", ".join(f"{n} {k}" for k, n in sums.items())
+            wrong, made_up = (sum(r[k] for r in done) for k in ("wrongly_ended", "made_up"))
+            lines.append(f"  tidied: {said}, wrongly ended {wrong}, made up and kept {made_up}")
     return "\n".join(lines)
 
 
@@ -178,12 +223,16 @@ def _from(app: str) -> None:
 
 
 def measure(
-    cast: list[people.Card], sizes: tuple[tuple[int, int], ...], app: Path, room: int | None = None
+    cast: list[people.Card],
+    sizes: tuple[tuple[int, int], ...],
+    app: Path,
+    room: int | None = None,
+    tidied: str | None = None,
 ) -> list[tuple[Row, list[float]]]:
     out = []
     with ProcessPoolExecutor(WORKERS, initializer=_from, initargs=(str(app),)) as pool:
         for size in sizes:
-            rows = list(pool.map(partial(one, size, room=room), cast))
+            rows = list(pool.map(partial(one, size, room=room, tidied=tidied), cast))
             out.append((table(size, rows), [s for r in rows for s in r["seconds"]]))
     return out
 
@@ -196,13 +245,14 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--keep", action="store_true", help=f"all four sizes, and write {KEPT.name}")
     parser.add_argument("--room", type=int, help="characters of memory a turn is given, else the app's own")
+    parser.add_argument("--tidied", choices=("perfect", "careless"), help="gone over first (night.py)")
     parser.add_argument("--only", nargs="*")
     args = parser.parse_args(argv)
-    if args.keep and args.room is not None:
-        parser.error("what is kept is measured with the app's own room")
+    if args.keep and (args.room is not None or args.tidied):
+        parser.error("what is kept is measured with the app's own room, and before she tidied")
     began = time.perf_counter()
     sizes = SMALL + (LARGE if args.large or args.keep else ())
-    results = measure(people.load(only=args.only), sizes, args.app.resolve(), args.room)
+    results = measure(people.load(only=args.only), sizes, args.app.resolve(), args.room, args.tidied)
     print(shown(results))
     print(f"\n{time.perf_counter() - began:.0f} s, cards {people.digest()[:16]}")
     if args.keep:
