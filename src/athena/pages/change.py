@@ -170,6 +170,14 @@ class _Sentence:
         parts = [write.told(said_, now.own, now.promise, rows, day, missing, SHOWN)]
         if self.html:
             parts.append(f"The page's code as it stands:\n```html\n{self.html}\n```")
+            kept = versions.every(self.daemon, self.space)
+            seen = next((v["found"] for v in kept if v["n"] == now.page), [])
+            if room := next((f.get("line", "") for f in seen if f["check"] == "room"), ""):
+                parts.append(
+                    "What stands in the first view of the overview, from which px to which from the top:\n"
+                    f"<<<\n{shut(room)}\n>>>\nWhat you add there takes this room from something. Where it "
+                    "does not fit, it stands in a view of its own, and `say` says where."
+                )
         else:
             parts.append(
                 "There is no page of yours yet: they see every record in a plain view. Give no changes to "

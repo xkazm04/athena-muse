@@ -17,3 +17,10 @@ it("says the number where a figure has no sentence, and what is not known", () =
   expect(words("{in_words:spare}.", figure("spare", { value: 3 }))).toBe("3.");
   expect(words("{in_words:spare}.", figure("spare", { in_words: "Nobody has said how much" }))).toBe("Nobody has said how much.");
 });
+
+it("says a figure that comes out of a division as the page does, and the word for about once", () => {
+  const weeks = figure("spare", { value: 13.571, said: { n: 14, about: "about " }, in_words: "About {n} garage weeks left" });
+  expect(words("{in_words:spare}.", weeks)).toBe("About 14 garage weeks left.");
+  expect(words("That leaves {spare} weeks.", weeks)).toBe("That leaves about 14 weeks.");
+  expect(words("That leaves about {spare} weeks.", weeks)).toBe("That leaves about 14 weeks.");
+});

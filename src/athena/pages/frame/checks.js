@@ -286,7 +286,7 @@
     const times = [1, 100, 0.001, 60, 1 / 60, 1 / 24, 1 / 7]; // per cent, thousands, minutes and hours, days and weeks
     return got.some((g) => times.some((k) => Math.abs(Math.abs(num(g)) - Math.abs(v * k)) <= 0.5 * 10 ** -digits(g) + 1e-9)) || got.length > 1;
   };
-  const figures = () => one([...document.querySelectorAll("[data-figure]")].filter(seen).flatMap((e) => { const id = e.dataset.figure, f = In.now().get(id), key = id.split(":")[0], spec = In.set.figures.find((x) => x.key === key), text = sq(e.innerText ?? e.textContent) || e.getAttribute("aria-label") || ""; if (!spec) return [`"${id}" is on the page as a signed figure, and there is none of that name`]; if (!f) return []; if (f.value === undefined) return /^\W*\d+([.,]\d+)?\W*$/.test(text) ? [`"${spec.label ?? key}" is not known, and the page says "${short(text, 40)}"`] : []; return stands(text, f.value) || In.inWords(spec.states, f.value) === text ? [] : [`"${spec.label ?? key}" is ${typeof f.value === "number" ? Math.round(f.value * 100) / 100 : f.value}, and the page says "${short(text, 40)}"`]; }));
+  const figures = () => one([...document.querySelectorAll("[data-figure]")].filter(seen).flatMap((e) => { const id = e.dataset.figure, f = In.now().get(id), key = id.split(":")[0], spec = In.set.figures.find((x) => x.key === key), text = sq(e.innerText ?? e.textContent) || e.getAttribute("aria-label") || ""; if (!spec) return [`"${id}" is on the page as a signed figure, and there is none of that name`]; if (!f) return []; if (f.value === undefined) return /^\W*\d+([.,]\d+)?\W*$/.test(text) ? [`"${spec.label ?? key}" is not known, and the page says "${short(text, 40)}"`] : []; return stands(text, f.value) || stands(text, In.rounded(key, f.value)) || In.inWords(key, f.value) === text ? [] : [`"${spec.label ?? key}" is ${typeof f.value === "number" ? Math.round(f.value * 100) / 100 : f.value}, and the page says "${short(text, 40)}"`]; }));
 
   // ---- what is drafted and does not show it ------------------------------------------------------------------------------------------
   const LOOKS = ["backgroundColor", "backgroundImage", "color", "boxShadow", "opacity", "fontStyle", "fontWeight", "fill", "stroke", "strokeDasharray", "filter"];
@@ -343,6 +343,44 @@
     async go({ path }) { while (In.views().at !== "home") In.up(); for (const id of path) In.open(id); await drawn(); return { at: In.views().at }; },
     /** Which of these names stand there, outside of what can be pressed. */
     async says({ names }) { await drawn(); const t = texts().filter((x) => !x.p.closest(CONTROLS)).map((x) => x.t); return { stand: names.filter((w) => t.some((x) => holds(x, w))) }; },
+    /** What stands in the first view, from where to where, and what is only seen after scrolling. A list that scrolls within
+     *  the page is none of it: only what moves most of the page counts. */
+    async fits() {
+      await drawn(); settled();
+      const root = document.scrollingElement, wide = (p) => p.clientWidth >= innerWidth * 0.6 && p.scrollHeight - p.clientHeight > 4 && /auto|scroll/.test(getComputedStyle(p).overflowY);
+      const floor = (e) => { let at = innerHeight; for (let p = e.parentElement; p; p = p.parentElement) if (p !== root && wide(p)) at = Math.min(at, p.getBoundingClientRect().top + p.clientHeight); return at; };
+      const boxes = [...document.querySelectorAll("h1,h2,h3,[data-record],[data-figure],[data-list]")].filter(seen).filter((e) => !e.parentElement.closest("[data-record]"));
+      const nameOf_ = (e) => { const h = /^H[1-3]$/.test(e.tagName) ? e : e.closest("section,article,aside,nav")?.querySelector("h1,h2,h3"); return short(h?.innerText ?? titleOf(In.rows().get(e.dataset.record) ?? { fields: {} }) ?? "", 40) || short(e.innerText, 40); };
+      const at = boxes.map((e) => { const r = e.getBoundingClientRect(); return { name: nameOf_(e), top: Math.round(r.top + scrollY), foot: Math.round(r.bottom + scrollY), under: r.top + Math.min(r.height, 24) > floor(e) + 2 }; }).filter((x) => x.name);
+      const parts = new Map(); for (const { name, top, foot } of at) { const p = parts.get(name); parts.set(name, p ? [Math.min(p[0], top), Math.max(p[1], foot)] : [top, foot]); }
+      const moves = [root, ...document.querySelectorAll("body *")].filter((p) => p === root ? root.scrollHeight - innerHeight > 4 && getComputedStyle(root).overflowY !== "hidden" : wide(p)).reduce((n, p) => Math.max(n, p.scrollHeight - (p === root ? innerHeight : p.clientHeight)), 0);
+      const below = one(at.filter((x) => x.under).map((x) => x.name));
+      return { below: moves ? (below.length || moves < 64 ? below : [`the last ${moves} px`]).slice(0, 8) : [], room: `(the page has ${innerHeight} px of height there${moves ? ` and scrolls by ${moves} px` : ""}): ${[...parts].slice(0, 12).map(([name, [top, foot]]) => `${name} ${top}-${foot}`).join(", ")}` };
+    },
+    /** Every value nobody has told is told once: a question that stays under the heading of the open ones, with its answer in it,
+     *  is named. Where what is told already stands under that heading too, it is a list of everything, and that is all right. */
+    async answered() {
+      const heads = () => [...document.querySelectorAll("h1,h2,h3,h4,[data-opens]:not([data-record])")].filter((h) => seen(h) && !/[?؟]/.test(h.innerText)); // a heading that opens its view is a button
+      const asked = (hs = heads()) => new Map([...document.querySelectorAll("b,strong,h3,h4,h5,span,p,label,legend,button,a,li,td,th,dt")].filter(seen).flatMap((e) => {
+        const says = sq([...e.childNodes].filter((n) => n.nodeType === 3).map((n) => n.data).join(" ")); if (!/[?؟]$/.test(says)) return [];
+        const head = hs.findLast((h) => !h.contains(e) && !e.contains(h) && h.compareDocumentPosition(e) & 4); if (!head) return [];
+        const row = e.closest("button,a,[data-opens],[data-record],li,tr,label") ?? e.parentElement, under = sq(head.innerText);
+        return [[`${under.replace(/\d+/g, "#")}|${says}`, { says, under, now: sq(row.innerText) }]];
+      }));
+      await drawn(); const before = asked(), moves = new Set(), stays = new Set();
+      if (!before.size) return { left: [] };
+      const some = (f) => ({ day: shifted(In.today(), 9), month: shifted(In.today(), 40).slice(0, 7), number: 5, money: 500, yes_no: true, choice: f.choices?.[0], rhythm: "every week", words: "Told just now" })[f.type];
+      for (const f of In.set.values) {
+        if (In.rows().get(`value:${f.key}`)?.fields.value !== undefined || some(f) === undefined) continue;
+        try { In.spare.hand = 1; window.athena.set(f.key, some(f)); } catch { In.spare.hand = 0; continue; } // the page does not say that it changes it
+        await drawn(); await wait(30);
+        const after = asked();
+        for (const [k, r] of before) { const now = after.get(k); if (!now) moves.add(k); else if (now.now !== r.now) { moves.add(k); stays.add(k); } }
+        In.back(); await drawn();
+      }
+      const all = (under) => { const l = [...before].filter(([, r]) => r.under === under); return l.length > 1 && l.every(([k]) => moves.has(k)); }; // one alone is a fact in its place
+      return { left: one([...stays].map((k) => before.get(k)).filter((r) => all(r.under)).map((r) => `"${short(r.says, 60)}" under "${short(r.under, 40)}"`)).slice(0, 6) };
+    },
     async turn({ dir }) { document.documentElement.dir = dir; await drawn(); return {}; },
     async list() { await drawn(); return { controls: sig().map(({ e, ...c }) => { const [x, y] = middle(e), t = document.elementFromPoint(x, y); return { ...c, free: !!t && (e === t || e.contains(t) || (t.contains(e) && !!t.closest("label"))) }; }).filter((c) => c.free) }; },
     /** Presses, twice when `again` (ms), and says what was written, whether Undo brings all of it back, and what stands then. */

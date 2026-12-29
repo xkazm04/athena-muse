@@ -7,7 +7,7 @@ from __future__ import annotations
 import json
 from collections.abc import Callable, Iterator
 from datetime import timedelta
-from typing import Any
+from typing import Any, cast
 
 import pytest
 from starlette.testclient import TestClient
@@ -693,3 +693,36 @@ def test_what_they_told_is_in_the_brief_whole_and_never_half() -> None:
     brief = brief_of(plan, told)
     assert brief.endswith("Told in the first talk:\n- Price: 32 euros")
     assert brief.startswith(brief_of(plan))
+
+
+class _Told:
+    """A call that answers one text."""
+
+    def __init__(self, said: dict[str, Any]) -> None:
+        self.engine = Live()
+        self.said = said
+
+    def ask(self, *_: Any) -> Any:
+        return type("Said", (), {"text": json.dumps(self.said)})()
+
+
+def test_what_somebody_forgot_to_say_takes_the_place_of_a_question_and_adds_none(
+    client: TestClient, real: list[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A notary's hour lay on the table, and nobody asked for it."""
+    ask = "Which appointments are fixed already, and what do you have to bring?"
+    forgot = {"about": "appointment", "what": "Fixed appointments", "changes": "A day", "ask": ask}
+    read = cast(Any, _Told({"forgot": forgot, "missing": MISSING}))
+    found = trade.missing(read, "talk", "2026-12-14")
+    assert [m["what"] for m in found] == ["Fixed appointments", *(m["what"] for m in MISSING)]
+    for wrong in ({**forgot, "about": "hobby"}, {**forgot, "ask": ""}, "a notary", None):
+        said = cast(Any, _Told({"forgot": wrong, "missing": MISSING}))
+        assert trade.missing(said, "talk", "2026-12-14") == MISSING
+
+    monkeypatch.setattr(behind, "TALK_MAX", 6)  # room for one
+    monkeypatch.setattr(trade, "missing", lambda *_: found)
+    b = to_the_end(client, started(client))
+    more = [q["ask"] for q in b["plan"]["questions"] if q["id"].startswith("trade")]
+    assert more == [ask]
+    # the question that had to give way is not lost: the paper says that it is not counted
+    assert "Court fee. The sum you ask for is too low" in b["signature"]["uncounted"]

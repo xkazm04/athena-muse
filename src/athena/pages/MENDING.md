@@ -7,6 +7,7 @@ These are pictures of your page, and what the trial found. Look at the overview 
 4. Are the views behind it good for finding and doing? A view that is only a long list of equal rows, a heading over nothing, a form nobody finds, an empty right half.
 5. In nine days and in two months, with nothing noted in between (two of the pictures): is every sentence still true, also those the trial did not name?
 6. Is a figure or a sentence wrong against the records? Work out two of them again.
+7. Does the overview fit at 1280 x 720 without scrolling? After a wish it is what was added last that gives way: one line instead of a part, or a view of its own with a word on the overview that opens it. What stood there before stays where it was.
 What the frame's own checks found counts like a fault you saw yourself. Then mend all of it. Answer with edits only, each one like this, as many as you need, the old text copied exactly and long enough to occur once in its block:
 <<<<<<< html
 old

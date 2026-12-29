@@ -10,6 +10,12 @@ The page itself and how it comes about: [A page of her own](page-of-her-own.md).
 - **The frame** (`lumen/pages/frame/Frame.tsx`): no origin, no network, no camera, no clipboard. One private line, read by its shape
   (`line.ts`). A press is good for one act and one wish within 60 seconds, and counts only while the keyboard is at the page
   (`Keyboard.hers`): a press on Athena's own box is none of the page's. The window itself says which careful fields an act touches.
+- **How a figure is said** (`pages/frame/spoken.js`, in the daemon `pages/spoken.py`, both held to `tests/pages/spoken.json`): what
+  comes out of a division, was signed without `round` and counts whole things (weeks, evenings, people, a kind of the project) is
+  said with as few digits as leave it within a tenth: time that is left shorter (13.57 weeks are 13), what is needed in it as more,
+  anything else as "about 14". What was entered (a half in a sum too), hours, shares, rates, money and what keeps somebody safe
+  stands as it is, and so does a number that would change sides with another of its unit. The exact one is the figure's title.
+  In the 105 kept sets of the study (simulated) 8 of 1292 figures read differently by it.
 - **The bridge** (`pages/frame/bridge.js`) is all a page knows of Athena. Its head lists what a page may call. It is version 1: a
   change of a name costs every page ever written. What comes over the line is looked at after its event, never within it: until
   then `window.event` holds the line itself. It is strict code, so no stack hands her code its inner functions.

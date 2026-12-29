@@ -7,7 +7,7 @@ import { valueWords } from "./saying";
 const NAMED = /\{([^{}\s]+)\}/g;
 
 export function herWords(own: OwnSet, said: Pick<PageSaid, "say" | "figures" | "values">): string {
-  return said.say.replace(NAMED, (all, id: string) => {
+  return said.say.replace(NAMED, (all, id: string, at: number) => {
     if (id.startsWith("value:")) {
       const spec = own.values.find((v) => `value:${v.key}` === id);
       if (!spec) return all;
@@ -22,9 +22,11 @@ export function herWords(own: OwnSet, said: Pick<PageSaid, "say" | "figures" | "
     // she writes any unit but a currency herself
     if (as.type !== "money") delete as.unit;
     // the figure's own sentence, the one the person signed: for less than none it says so without a minus
-    const whole = named !== id && worked.in_words, value = whole && typeof worked.value === "number" ? Math.abs(worked.value) : worked.value;
+    const whole = named !== id && worked.in_words, rough = worked.said, n = rough?.n ?? worked.value, value = whole && typeof n === "number" ? Math.abs(n) : n;
     const number = value === undefined ? t("say.unknown") : valueWords(as, value);
-    return whole ? whole.replace("{n}", () => number) : number;
+    if (whole) return whole.replaceAll("{n}", () => number);
+    // the word for "about" is said once: she may have written it herself
+    return rough?.about && !said.say.slice(0, at).toLowerCase().trimEnd().endsWith(rough.about.trim()) ? rough.about + number : number;
   });
 }
 

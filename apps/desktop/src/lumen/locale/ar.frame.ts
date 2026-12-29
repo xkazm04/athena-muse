@@ -152,6 +152,8 @@ export const frame = {
   "frame.checks.pale": "الكلمات الباهتة",
   "frame.checks.nameless": "الأزرار بلا اسم",
   "frame.checks.wide": "عرض الصفحة",
+  "frame.checks.below": "النظرة العامة تظهر كاملة دون تمرير",
+  "frame.checks.answered": "الأسئلة التي أُجيب عنها تغادر قائمة المفتوحة",
   "frame.checks.raw": "أيام مكتوبة كما تكتبها الآلة",
   "frame.checks.bad": "كلمات تركها البرنامج",
   "frame.checks.lists": "القوائم التي وقّعتها",

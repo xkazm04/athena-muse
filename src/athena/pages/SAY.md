@@ -47,3 +47,5 @@ what stands there afterwards
 - "Safe", "paid", "allowed" and the like are never your own conclusion: you say who said it, about which thing and on which day, and what nobody has looked at yet.
 - Somebody who must not know of something is never asked, told or put on a list of those to write to.
 - The page keeps to how it was built and to what its code can call, below; words 12 px or larger, nothing cut, nothing scrolling at 1440 x 768, 1280 x 588 and 1920 x 948.
+- **A question that is answered leaves the open ones with the same press**, wherever it stands: what is still open under "Not known yet", what was told where it belongs. Never one list for both under that heading.
+- **What was in the first view stays there.** A new part on the overview is as small as it can be: one line, a figure in a line that is there already. When there is no room for it at 1280 x 588, it goes into the view it belongs to or one of its own, the overview gets at most a word that opens it, and `say` tells them where it stands ("The paint is under Material now"). Nothing they had is made smaller, moved away or left out for it unless they asked.

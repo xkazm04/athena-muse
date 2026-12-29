@@ -418,6 +418,22 @@ test("on a trial everything is tried on a copy, Undo included, and nothing is to
   assert.equal(await w.inside(`A.list("patient")[0].seen`), "2027-01-10");
 });
 
+test("what comes out of a division is said for a person, the exact number behind it, and what was entered as it was entered", async () => {
+  const own = { ...CASE.own, values: [...CASE.own.values, { key: "start", label: "start", type: "day" }, { key: "half", label: "tablets", type: "number" }], figures: [...CASE.own.figures,
+    { key: "weeks", label: "weeks", unit: "weeks", says: "", states: { known: "{n} garage weeks left" }, rule: { divide: [{ days_to: { value: "start" } }, 7] } },
+    { key: "trips", label: "trips", unit: "pieces", says: "", states: { known: "It takes {n} trips" }, rule: { divide: [{ sum: "patient", of: ["weight"] }, 16] } },
+    { key: "tablets", label: "tablets", says: "", states: { known: "{n} tablets" }, rule: { value: "half" } }] };
+  const promise = { ...CASE.promise, figures: ["room", "kilos", "weeks", "trips", "tablets"] };
+  const page = (language) => ({ case: { ...CASE, own: { ...own, language, figures: own.figures.map((f) => (f.key === "trips" && language === "ar" ? { ...f, unit: "قطع" } : f)) }, promise, records: [...CASE.records, row("value", "start", { value: "2027-04-16" }), row("value", "half", { value: 0.5 })], says: { day: DAY, turn: 1, words: [{ text: "{trips} trips in {weeks} weeks.", about: [] }] } }, html: PAGE.replace("const paint = () => {", `const paint = () => { for (const k of ["weeks", "trips", "tablets"]) { let e = $("f-" + k); if (!e) document.body.prepend((e = A.el("p", { id: "f-" + k, "data-figure": k }))); e.textContent = A.figure(k).in_words; }`) });
+  await show({}, page("en"));
+  const said = () => w.inside(`["weeks", "trips", "tablets"].map((k) => [$("f-" + k).textContent, $("f-" + k).title])`);
+  assert.deepEqual(await said(), [["13 garage weeks left", "13.57"], ["It takes about 13 trips", "13.13. Rests on 1 drafted by Athena"], ["0.5 tablets", ""]]);
+  assert.equal(await w.inside(`A.figure("weeks").value.toFixed(3)`), "13.571");
+  assert.equal(await w.inside(`document.querySelector("[data-said]").textContent`), "About 13 trips in 13 weeks.");
+  await show({}, page("ar"));
+  assert.equal((await said())[1][0], "It takes نحو 13 trips");
+});
+
 test("no page can speak on the private line, or take the marks and the walls down", async () => {
   await show();
   const tried = await w.inside(`(() => { const out = []; const t = (n, f) => { try { out.push([n, f()]); } catch (e) { out.push([n, e.name]); } };

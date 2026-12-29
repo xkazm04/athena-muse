@@ -255,7 +255,17 @@ def page(
         "paper": _part("paper.css"),
     }
     # strict, all of it: otherwise a stack or `caller` hands her code the functions in here
-    ours = "\n".join(('"use strict";', first, _part("rules.js"), _part("pen.js"), _part("bridge.js"), beside))
+    ours = "\n".join(
+        (
+            '"use strict";',
+            first,
+            _part("rules.js"),
+            _part("spoken.js"),
+            _part("pen.js"),
+            _part("bridge.js"),
+            beside,
+        )
+    )
     drawn = drawing_scripts(drawings or {})
     turned = "rtl" if language in ("ar", "fa", "he", "ur") else "ltr"
     light = "light" if look == "light" else "dark"

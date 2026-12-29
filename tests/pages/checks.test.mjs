@@ -44,6 +44,7 @@ const SEEN = {
   pale: ["#news{", "h1{color:#444}#news{"],
   nameless: ['"aria-label": "Done of " + e.name,', ""],
   wide: ["max-width:900px", "width:1500px"],
+  below: ["#news{", "#list{margin-bottom:600px}#news{"],
   raw: ["day(e.date)), el(", "e.date), el("],
   bad: ['e.tries ? e.tries + " tries" : "tries not told"', 'e.tries + " tries"'],
   lists: ['const list = () => athena.shown("exams");', 'const list = () => athena.shown("exams").slice(1);'],
@@ -201,6 +202,26 @@ test("a new thing that is written twice, and words that a choice or a refused pr
     if (check_) assert.match(found.find((f) => f.check === check_).line ?? "", line, check_);
     else assert.deepEqual(found.filter((f) => ["double", "typing"].includes(f.check)).map((f) => f.ok), ["yes", "yes"]);
   }
+});
+test("what stands below the first view is named with its size, and a list that scrolls in its own box is not", async () => {
+  const find = async (from, to) => { lay([from, to]); const { found } = await tried("look"); return Object.fromEntries(found.map((f) => [f.check, f])); };
+  const long = await find('<p id="news"', '<section style="margin-top:560px"><h2>What the paint costs</h2><p>Nothing yet</p></section><p id="news"');
+  assert.match(long.below.line, /What the paint costs \[/);
+  assert.match(long.room.line, /1440 x 900 \(the page has 768 px of height there and scrolls by \d+ px\): Which exam comes first\? \d+-\d+.* \| 1280 x 720 \(the page has 588 px/);
+  const own = await find('<p id="news"', '<div style="height:90px;width:300px;overflow:auto"><h2>Far down</h2><p style="margin-top:900px" data-record="exam:law">Law</p></div><p id="news"');
+  assert.equal(own.below.ok, "yes", own.below.line);
+});
+test("a question that is answered and stays under the open ones is found, and a list of everything is not", async () => {
+  const page = (rows) => ['athena.on(draw); draw();', `athena.on(draw); draw(); { const s = el("section"), ASK = { a: "How many hours a week?", b: "When is the first one?", c: "Who helps?" }, has = (k) => athena.value(k) !== undefined;
+    const row = (k) => el("p", el("b", ASK[k]), " ", el("span", has(k) ? "Told: " + athena.value(k) : "Nobody has said")); const paint = () => athena.draw(s, [el("h2", "Not known yet"), ...(${rows}).map(row)]); document.body.append(s); athena.on(paint); paint(); }`];
+  const CASE = example().case, own = CASE.own, values = [["a", "number"], ["b", "day"], ["c", "words"]].map(([key, type]) => ({ key, label: key, type }));
+  const told = { ...CASE, own: { ...own, values: [...own.values, ...values] }, promise: { ...CASE.promise, changes: { ...CASE.promise.changes, value: ["a", "b", "c"] } } };
+  const find = async (rows, records = []) => { const [from, to] = page(rows); assert.ok(HTML.includes(from)); d.lay({ case: { ...told, records: [...told.records, ...records] }, html: HTML.replace(from, to) }); return fault("look", "answered"); };
+  const kept = await find(`Object.keys(ASK)`);
+  assert.match(kept.line ?? "", /"Who helps\?" under "Not known yet"/);
+  assert.equal((await find(`Object.keys(ASK).filter((k) => !has(k))`)).ok, "yes");
+  const a = { kind: "value", key: "a", fields: { value: 6 }, source: { origin: "person", day: CASE.day }, changed: CASE.day, turn: 1 };
+  assert.equal((await find(`Object.keys(ASK)`, [a])).ok, "yes");
 });
 test("a choice that only dragging reaches is found, and one that a press reaches too is not", async () => {
   const drag = (buttons) => ['$("more").onclick = () => {', `{ const e = list()[0], to = el("p", "It can be moved"), one = el("p", { "data-record": "exam:" + e.key, draggable: "true", tabindex: "0", ondragstart: (x) => x.dataTransfer.setData("text/plain", e.key) }, "Drag " + e.name, ${buttons});

@@ -13,6 +13,8 @@
   const dataOf = un(Object.getOwnPropertyDescriptor(MessageEvent.prototype, "data").get), portsOf = un(Object.getOwnPropertyDescriptor(MessageEvent.prototype, "ports").get);
   const PromiseOf = Promise, resolveLater = un(Promise.prototype.then), rules = window.athenaRules;
   delete window.athenaRules;
+  const sayer = window.athenaSpoken;
+  delete window.athenaSpoken;
   const pen = window.athenaPen;
   delete window.athenaPen;
   const seat = document.getElementById("athena-boot"), boot = parse(seat.textContent);
@@ -351,7 +353,16 @@
   };
   const number = (v) => (typeof v === "number" ? new Intl.NumberFormat(tag, { maximumFractionDigits: 2 }).format(v) : /^\d{4}-\d\d-\d\d$/.test(String(v)) ? near(v) : String(v));
   /** The sentence for what a figure is now: "one short", never "room for -1 more". */
-  const inWords = (states, value) => { if (!states) return undefined; const s = value === undefined ? states.unknown : value === 0 ? states.zero ?? states.known : typeof value === "number" && value < 0 ? states.under ?? states.known : states.known; return s?.replaceAll("{n}", number(typeof value === "number" && value < 0 && states.under ? -value : value ?? "")); };
+  const inWords = (states, value, shown = { text: number }) => { if (!states) return undefined; const s = value === undefined ? states.unknown : value === 0 ? states.zero ?? states.known : typeof value === "number" && value < 0 ? states.under ?? states.known : states.known; return s && sayer.put(s, "n", shown.text(typeof value === "number" && value < 0 && states.under ? -value : value ?? ""), !!shown.about, set.language); };
+  /** A figure as it is said: what comes out of a division as "13" or "about 14", with the exact number behind it (`spoken.js`). */
+  const LOOSE = new Set(set.figures.filter((f) => sayer.loose(set, f.key)).map((f) => f.key));
+  const saidOf = (key, v, over) => {
+    if (typeof v !== "number" || !LOOSE.has(key)) return { text: number };
+    const held = Object.fromEntries(set.values.map((x) => [x.key, over.rows.get(idOf("value", x.key))?.fields.value])), others = Object.fromEntries(set.figures.map((f) => [f.key, over.now.get(f.key)?.value]));
+    const as = sayer.said(set, key, held, { ...others, [key]: v }); if (!as) return { text: number };
+    const { n: said, digits, about } = as;
+    return { about, n: said, exact: said === v ? "" : number(v), text: (n) => new Intl.NumberFormat(tag, { maximumFractionDigits: Math.max(digits, 2) }).format(n === v ? said : -said) };
+  };
 
   // ---- elements ------------------------------------------------------------------------------------------------------
   // The browser's own append writes nothing as the word "null", and a list as "[object ...]". Here they are left out and opened.
@@ -529,7 +540,9 @@
   // ---- what Athena says, and what is assumed -----------------------------------------------------------------------------
   let spoken = boot.words ?? [];
   /** Her sentence with its numbers in; one whose number is not known today is not said. */
-  const filled = (text) => { let whole = true; const out = text.replace(/\{([^{}]+)\}/g, (_, id) => { const v = now.get(id)?.value; if (v === undefined) whole = false; return v === undefined ? "" : number(v); }); return whole ? out : ""; };
+  const filled = (text) => { let whole = true; const out = text.replace(/\{([^{}]+)\}/g, (_, id) => { const v = now.get(id)?.value; if (v === undefined) whole = false; return v === undefined || LOOSE.has(id.split(":")[0]) ? `{${id}}` : number(v); }); return whole ? [...new Set([...out.matchAll(/\{([^{}]+)\}/g)].map((m) => m[1]))].reduce((s, id) => { const v = now.get(id).value, as = saidOf(id.split(":")[0], v, { rows, now }); return sayer.put(s, id, as.text(v), !!as.about, set.language); }, out) : ""; };
+  /** The exact number stands behind one that is said with fewer digits. */
+  const exactOf = (id) => { const v = now.get(id)?.value; return saidOf(id.split(":")[0], v, { rows, now }).exact ?? ""; };
   const marked = (e, on, words) => {
     if (on !== e.hasAttribute("data-assumed")) e.toggleAttribute("data-assumed", on);
     if (on && !e.title) { e.title = words; e.dataset.told = ""; } else if (!on && "told" in e.dataset) { e.removeAttribute("title"); delete e.dataset.told; }
@@ -541,7 +554,9 @@
       e.dataset.now = key; e.replaceChildren(...l.map((w) => el("p", { "data-said": "" }, w))); e.hidden = !l.length;
     }
     for (const e of document.querySelectorAll("[data-record]")) { const id = e.dataset.record, on = lit.has(id); if (on !== e.hasAttribute("data-carried")) e.toggleAttribute("data-carried", on); marked(e, !!rows.get(id)?.guessed?.length, mark("drafted")); }
-    for (const e of document.querySelectorAll("[data-figure]")) { const n = now.get(e.dataset.figure)?.assumed ?? 0; marked(e, n > 0, mark("rests", { n })); }
+    for (const e of document.querySelectorAll("[data-figure]")) { const n = now.get(e.dataset.figure)?.assumed ?? 0; const words = [exactOf(e.dataset.figure), n ? mark("rests", { n }) : ""].filter(Boolean).join(". ");
+      if ("told" in e.dataset && e.title !== words) { e.removeAttribute("title"); delete e.dataset.told; }
+      marked(e, n > 0, words); if (!n && words && !e.title) { e.title = words; e.dataset.told = ""; } }
     underline(); keepPlace();
   };
   // A draft has a dotted line under the very words that were drafted. They are lit, not wrapped: the page's own elements stay as she
@@ -921,7 +936,7 @@
   const reader = (over) => ({
     value(key) { known(VALUES, key, "value"); return copy(over().rows.get(idOf("value", key))?.fields.value); },
     figure(key, of) {
-      const spec = known(FIGURES, key, "figure"), at = over().now, alone = at.get(key), f = of === undefined || of === null ? alone : at.get(`${key}:${of}`) ?? (alone?.value === undefined ? alone : undefined), words = inWords(spec.states, f?.value);
+      const spec = known(FIGURES, key, "figure"), at = over().now, alone = at.get(key), f = of === undefined || of === null ? alone : at.get(`${key}:${of}`) ?? (alone?.value === undefined ? alone : undefined), words = inWords(spec.states, f?.value, saidOf(key, f?.value, over()));
       return { value: copy(f?.value), says: spec.says, ...(words ? { in_words: words } : {}), ...(f?.told === undefined ? {} : { told: f.told, day: f.day, since: f.since }), missing: f?.missing ?? 0, assumed: f?.assumed ?? 0, why: f ? f.why ?? "" : mark("none"), records: [...(f?.records ?? [])] };
     },
     shown(key, day) { known(LISTS, key, "list"); const { rows, recs } = over(), all = rules.shown(set, recs, today, key, day).map((r) => (typeof r === "string" ? r : shownAs(rows.get(idOf(r.kind, r.key))))), why = rules.unsure(set, recs, today, key, day), words = inWords(LISTS[key].states, why ? undefined : all.length); return Object.defineProperties(all, { drafts: { value: all.filter((r) => r.assumed).length }, ...(words ? { in_words: { value: words } } : {}), ...(why ? { why: { value: why } } : {}) }); },
@@ -1038,5 +1053,5 @@
     },
   };
   Object.defineProperty(window, "athena", { value: Object.freeze(api), writable: false, configurable: false });
-  if (trial) Object.defineProperty(window, "__athenaIn", { value: Object.freeze({ stand: (e) => { stand = e; }, drafted: (e) => drafted_.has(e), rested: () => { last = null; slipped = false; }, send, set, promise, rows: () => rows, recs: () => recs, now: () => now, rules, today: () => today, spare, back: () => back(0), open, up: stepBack, views: () => ({ views: Object.keys(views ?? {}), papers: Object.keys(papers), at: hereNow() }), standing, inWords, number, hear: (f) => { trying = f; } }), configurable: true });
+  if (trial) Object.defineProperty(window, "__athenaIn", { value: Object.freeze({ stand: (e) => { stand = e; }, drafted: (e) => drafted_.has(e), rested: () => { last = null; slipped = false; }, send, set, promise, rows: () => rows, recs: () => recs, now: () => now, rules, today: () => today, spare, back: () => back(0), open, up: stepBack, views: () => ({ views: Object.keys(views ?? {}), papers: Object.keys(papers), at: hereNow() }), standing, inWords: (key, value) => inWords(FIGURES[key]?.states, value, saidOf(key, value, { rows, now })), rounded: (key, value) => saidOf(key, value, { rows, now }).n ?? value, number, hear: (f) => { trying = f; } }), configurable: true });
 })();

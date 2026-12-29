@@ -276,7 +276,7 @@ def test_the_faces_are_the_windows_own_files() -> None:
     assert "Noto Kufi" in page.decode().split("</style>")[0]
 
 
-@pytest.mark.parametrize("name", ["bridge.js", "checks.js", "walls.js", "rules.js"])
+@pytest.mark.parametrize("name", ["bridge.js", "checks.js", "walls.js", "rules.js", "spoken.js"])
 def test_what_stands_before_her_code_can_stand_inside_a_script(name: str) -> None:
     text = resources.files("athena").joinpath("pages", "frame", name).read_text(encoding="utf-8").lower()
     assert "</script" not in text and "<!--" not in text and "<script" not in text

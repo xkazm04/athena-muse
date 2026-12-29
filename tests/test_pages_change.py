@@ -546,6 +546,31 @@ def test_a_wish_is_mended_only_where_it_is_worse_than_the_page_before(daemon: Da
     assert surfaces(daemon) == ["page_say"]
 
 
+def test_what_a_wish_pushed_out_of_the_first_view_is_mended_and_she_is_given_the_room(
+    daemon: Daemon, says: Says
+) -> None:
+    room: Any = {"check": "room", "ok": "yes", "line": "1280 x 720 (588 px): What comes next 96-520"}
+    space = shown(daemon, [*yes("opens", "below"), room])
+    code = WORN % 'athena.el("p", { figure: "left" }, \'Two\')'
+    out = say(daemon, space, says, wishes({}, code), "Say two")
+    assert "What comes next 96-520" in says.sent[0][1] and "`say` says where" in says.sent[0][1]
+    opens(daemon, space, out["page"])
+    run.use(daemon, space, out["page"])
+    after = tried(daemon, space, out["page"], no("below", "What comes next [1280 x 720]"))
+    assert after["run"]["step"] == "mending"
+
+
+def test_a_page_whose_first_view_nobody_measured_is_no_reason_to_blame_a_wish(
+    daemon: Daemon, says: Says
+) -> None:
+    space = shown(daemon)
+    code = WORN % 'athena.el("p", { figure: "left" }, \'Two\')'
+    out = say(daemon, space, says, wishes({}, code), "Say two")
+    opens(daemon, space, out["page"])
+    run.use(daemon, space, out["page"])
+    assert tried(daemon, space, out["page"], no("below", "What comes next"))["run"]["step"] == "done"
+
+
 def test_changes_that_do_not_fit_or_do_what_no_page_may_go_back_to_her(daemon: Daemon, says: Says) -> None:
     space = shown(daemon)
     gone = WORN.replace("'One'", "'Nine'") % "x"

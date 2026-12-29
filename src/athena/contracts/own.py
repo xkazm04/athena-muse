@@ -184,6 +184,12 @@ class OwnSet(TypedDict):
     readings: NotRequired[list[OwnReading]]
 
 
+#: The number of a figure as a sentence says it; the exact one stays in `value`.
+class OwnFigureSaid(TypedDict):
+    n: float
+    about: str  # what goes before it when it is not exact ("about "); `in_words` has it already
+
+
 class OwnFigureValue(TypedDict):
     id: str  # the key, or "key:record" where the rule makes one for each record
     key: str
@@ -194,6 +200,7 @@ class OwnFigureValue(TypedDict):
     in_words: NotRequired[
         str
     ]  # the sentence of `states` for what it is now, {n} still in it; `says` is the signed one
+    said: NotRequired[OwnFigureSaid]  # when it is said with fewer digits than it has (`pages/spoken.py`)
     told: NotRequired[float]  # a total as it was told, on `day`; `since` is what came to it in single entries
     day: NotRequired[str]
     since: NotRequired[float]
