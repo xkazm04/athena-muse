@@ -153,7 +153,10 @@ its turn, and what a hand is on goes first:
 - A colour that is tried on goes past React, straight to the frame (`avatar/tried.ts`). A choice draws the frame and what
   shows it; the page on the stage, the bar and the dock are drawn again only for what is theirs.
 - Her films are unpacked in a worker, three at a time, the one under the hand first (`meeting/seats/unpack.ts`), and what she is
-  painted with goes to the graphics card one piece with each picture. On home she is made once the page is in.
+  painted with goes to the graphics card one piece with each picture. A file is decoded once, for the moment she rests at
+  and for the small film she comes with, and both stay for the next row (`meeting/seats/shelf.ts`): of one light the
+  files and those moments, 7 MB; the small films, 40 MB, until none of them has run for half a minute. On home she is made
+  once the page is in.
 
 Measured on 27 December 2026 in Chromium at 1920 × 1080 on the showcase, the processor slowed to a quarter; the time
 is what the switch lost to late pictures, the median of three runs, taken in turns before and after:
@@ -664,10 +667,12 @@ one costs as much as a seen one. So:
   her eleven forms.
 - `lumen/avatar/avatar.test.tsx`, `door.test.tsx`: the three questions and their addresses, what is sent, a form that
   cannot be had, a refusal, a colour tried and let go, everything given back, and she herself to the window; the page without her; the way to it from the bar. What
-  comes after what: her words once she stands there, the last light that was touched, the question without her.
+  comes after what: her words once she stands there, the last light that was touched, its card at once,
+  the light a hand rests on, the question without her. `lumen/stages.test.tsx`: the page is there when its code was brought.
 - `lumen/avatar/tried.test.tsx`, `motion/shell.test.tsx`: a colour that is tried on draws nothing again, and another light or
-  form leaves the page as it is. `motion/light.test.ts`: one fade for the window. `meeting/seats/unpack.test.ts`: three films at
-  a time. `settings/reads.test.ts`: a read that brings no news tells nobody.
+  form leaves the page as it is. `motion/light.test.ts`: one fade for the window. `meeting/seats/unpack.test.ts`, `reel.test.ts`: three films at
+  a time, each decoded once for two rows, and no more kept than one light's. `her/written.test.ts`: her words are measured
+  while they move, and not at rest. `settings/reads.test.ts`: a read that brings no news tells nobody.
 - `lumen/shell/window.test.tsx`: no controls where the system draws a frame, what each does, what the strip moves.
 - `lumen/gates/sheets.test.ts` and `lumen/gates/literals.test.ts`: every sheet's tokens, floor, colours,
   layers, scope, reduced motion and logical properties, and no class drawn by two parts of the app; no English typed into Lumen's JSX.
