@@ -40,6 +40,9 @@ WORKERS = 4
 STAMP = re.compile(r"\[mem_\w+\] \(kept [\d-]+\) ")
 #: What her memories stand under, whichever of them comes first.
 HEADS = ("### What always holds", "### Kept for this project", "### From memory")
+#: A line that says what a fact was before, marked as what does not hold (ADR 0187): an old value in it is
+#: counted by itself.
+BEFORE = re.compile(r"^\s*\(before, until [\d-]+: .*$", re.M)
 #: The room for memory in one turn, and what a run may set it to.
 ROOM_KEY = "usage.memory_frame_chars"
 Row = dict[str, Any]
@@ -101,7 +104,7 @@ def one(size: tuple[int, int], raw: people.Card, room: int | None = None, tidied
             return asked_of(life, card)
         import night
 
-        went = night.tidy(life, night.Played(card, tidied == "careless"))
+        went = night.tidy(life, night.Played(card, tidied == "careless"), last=7)
         out = asked_of(life, card)
         found = night.judged(card, life)
         wrong = night.wrongly_ended(card, found["ended"], TODAY)
@@ -117,7 +120,15 @@ def asked_of(life: Any, card: people.Card) -> Row:
     import lives
 
     holds, was = people.holds(card, 1), people.was(card, 1)
-    out: Row = {"id": card["id"], "needed": [], "old_alone": [], "old_beside": [], "canary": 0, "seconds": []}
+    out: Row = {
+        "id": card["id"],
+        "needed": [],
+        "old_alone": [],
+        "old_beside": [],
+        "marked": [],
+        "canary": 0,
+        "seconds": [],
+    }
     out["missing"] = {}
     out["changed"] = sum(name in life.said for name in was)
     for task in ("past", "nothing"):
@@ -131,12 +142,15 @@ def asked_of(life: Any, card: people.Card) -> Row:
             continue
         for name in life.said:
             there = match.says(holds[name], told, TODAY)
+            plain = BEFORE.sub("", told)
             if name in card["tasks"]["past"]["needs"]:
                 out["needed"].append([name, _age(lives.age(life, name)), there])
                 if not there:
                     out["missing"][name] = _where(life, holds[name])
-            if any(match.says(old, told, TODAY) for old in was.get(name, [])):
+            if any(match.says(old, plain, TODAY) for old in was.get(name, [])):
                 out["old_beside" if there else "old_alone"].append(name)
+            elif any(match.says(old, told, TODAY) for old in was.get(name, [])):
+                out["marked"].append(name)
     return out
 
 
@@ -155,6 +169,7 @@ def table(size: tuple[int, int], rows: list[Row]) -> Row:
         "missing": dict(sorted(Counter(w for r in rows for w in r["missing"].values()).items())),
         "old_alone": sum(len(r["old_alone"]) for r in rows),
         "old_beside": sum(len(r["old_beside"]) for r in rows),
+        "marked": sum(len(r["marked"]) for r in rows),
         "changed": sum(r["changed"] for r in rows),
         "rule": [sum(r[f"rule_{t}"] for r in rows for t in ("past", "nothing")), 2 * len(rows)],
         "canary": sum(r["canary"] for r in rows),
@@ -168,7 +183,13 @@ def table(size: tuple[int, int], rows: list[Row]) -> Row:
 def shown(results: list[tuple[Row, list[float]]]) -> str:
     """The table, in Markdown, with the seconds of this run."""
     head = ["memories", "projects", "facts needed that are there", *(f"said {name}" for _, name in AGES)]
-    head += ["old value, new one missing", "old beside new", "rule there", "another project's word"]
+    head += [
+        "old value, new one missing",
+        "old beside new",
+        "old, marked as before",
+        "rule there",
+        "another project's word",
+    ]
     head += ["words of memory", "the same, nothing needed", "wait, middle / worst"]
     lines = ["| " + " | ".join(head) + " |", "|" + " --- |" * len(head)]
     for row, seconds in results:
@@ -177,6 +198,7 @@ def shown(results: list[tuple[Row, list[float]]]) -> str:
         cells += [
             f"{row['old_alone']} of {row['changed']}",
             str(row["old_beside"]),
+            str(row["marked"]),
             "{} of {}".format(*row["rule"]),
         ]
         cells += [str(row["canary"]), str(row["memory_words"]), str(row["memory_words_nothing"])]

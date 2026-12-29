@@ -39,7 +39,7 @@ _LIKE_PAST = 0.5
 FROM = "tidy_from"  # settings: since when she goes over what is said; older exchanges are caught up
 UNREAD = "m.kind = 'episode' AND m.tidied IS NULL"
 #: Where nothing is kept any more: a closed project, or talk about one.
-_OPEN = (
+OPEN = (
     "NOT EXISTS (SELECT 1 FROM spaces s WHERE s.id IN (m.space_id, m.about)"
     " AND COALESCE(s.phase, '') = 'closed')"
 )
@@ -95,6 +95,8 @@ class Part:
     past: list[tuple[str, str]]  # (what held once, until when)
     #: Every exchange this part settles, those with nothing of the person's in them too.
     ids: list[str] = field(default_factory=list)
+    #: Said since she began; else it was said before, and is caught up.
+    fresh: bool = True
 
 
 def _words(daemon: Daemon, row: sqlite3.Row) -> str:
@@ -122,7 +124,7 @@ def _next_place(daemon: Daemon, since: str, skip: Collection[Place]) -> tuple[Pl
     then what is older, the newest of it first."""
     for fresh, when, order in ((True, ">=", "MIN(m.created)"), (False, "<", "MAX(m.created) DESC")):
         rows = daemon.store.query(
-            f"SELECT m.space_id, m.about FROM memory m WHERE {UNREAD} AND m.created {when} ? AND {_OPEN}"
+            f"SELECT m.space_id, m.about FROM memory m WHERE {UNREAD} AND m.created {when} ? AND {OPEN}"
             f" GROUP BY m.space_id, m.about ORDER BY {order}, m.space_id",
             (since,),
         )
@@ -144,7 +146,7 @@ def take(daemon: Daemon, since: str, skip: Collection[Place] = ()) -> Part | Non
         f" ORDER BY {order} LIMIT ?",
         (place.space_id, place.about, since, EXCHANGES),
     )
-    part, room = Part(place, [], [], []), CHARS
+    part, room = Part(place, [], [], [], fresh=fresh), CHARS
     for row in rows:
         words = _words(daemon, row)[:ONE]
         if part.said and len(words) > room:
@@ -194,8 +196,9 @@ def _known(daemon: Daemon, part: Part) -> list[Fact]:
             rows.setdefault(one["id"], one)
             rows.setdefault(other["id"], other)
     if len(rows) < KNOWN:  # what no word found, the newest first: a small memory is shown whole
-        for r in daemon.store.query(
-            f"SELECT * FROM memory WHERE {where} AND kind = 'fact' ORDER BY created DESC, rowid DESC LIMIT ?",
+        for r in daemon.store.query(  # one nobody would ask for (ADR 0187) comes behind the others
+            f"SELECT * FROM memory WHERE {where} AND kind = 'fact' ORDER BY"
+            " id IN (SELECT id FROM memory_words WHERE words = ''), created DESC, rowid DESC LIMIT ?",
             (*bound, KNOWN),
         ):
             if len(rows) < KNOWN:

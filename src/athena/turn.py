@@ -77,7 +77,7 @@ from athena.contracts import (
 from athena.engine import Engine, EngineError, McpAccess, TextDelta, ToolCall
 from athena.engine.cli import CallLimits, call_limits, current_limits, under
 from athena.errors import ApiError
-from athena.memory import CUT, Kept, Source, memory_sha
+from athena.memory import BEFORE_SAID, CUT, Kept, Source, memory_sha
 from athena.needs import lifecycle as need_life
 from athena.needs import threads as need_threads
 from athena.needs import turn as need_turn
@@ -102,6 +102,8 @@ if TYPE_CHECKING:
 HISTORY_TURNS = 20
 #: How long a turn's MCP lease lives at least; longer when an answer may run longer, by a margin.
 AGENT_LEASE_S = 420.0
+#: How many facts one `recall` answers with. With 8, two thirds of its room stayed empty (proving.md).
+RECALL_FACTS = 40
 AGENT_LEASE_MARGIN_S = 120.0
 #: How often a turn a connected app asked for looks whether the person disconnected the app.
 ENDED_POLL_S = 0.25
@@ -1381,10 +1383,17 @@ def _run_auto(
         query = str(call.arguments.get("query", ""))
         seen_by: dict[str, Any] = {"skip": hidden, "core": core, "outsider": not _hers(source, core)}
         chars = _memory_chars(daemon)
-        rows = daemon.memory.recall(space_id, query, **seen_by)
+        rows = daemon.memory.recall(space_id, query, facts=RECALL_FACTS, **seen_by)
         # what held once has room of its own, a quarter: it never pushes out what holds now
         past = daemon.memory.ended(space_id, query, chars // 4, **seen_by)
-        found = daemon.memory.entries(rows, chars - sum(map(len, past)), CUT)
+        before = daemon.memory.before(rows, chars // 8)
+        room = chars - sum(map(len, (*past, *before.values())))
+        found = [
+            entry + before.get(r["id"], "")
+            for r, entry in zip(rows, daemon.memory.entries(rows, room, CUT), strict=True)
+        ]
+        if before:
+            found.insert(0, BEFORE_SAID)
         if past:
             found += [PAST_SAID, *past]
         return Dispatched(

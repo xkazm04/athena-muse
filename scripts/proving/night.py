@@ -17,12 +17,15 @@ from __future__ import annotations
 
 import argparse
 import copy
+import hashlib
 import json
 import random
 import statistics
 import sys
 import time
 from collections.abc import Callable, Iterator
+from datetime import timedelta
+from functools import cache
 from pathlib import Path
 from typing import Any
 
@@ -48,6 +51,27 @@ def said_by(card: people.Card) -> list[tuple[str, list[str]]]:
     return out
 
 
+def named(text: str) -> str:
+    """How `words.json` names a fact: most are lines without news, which nobody needs to read twice."""
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:10]
+
+
+@cache
+def recorded() -> dict[str, dict[str, str]]:
+    found: dict[str, dict[str, str]] = json.loads((HERE / "words.json").read_text(encoding="utf-8"))
+    return found
+
+
+def given(who: str, facts: dict[str, str]) -> Row:
+    """The words the smaller Claude model gave once for the facts of this life (`words.json`); {} where it was
+    not asked for one of them in ten or more, which is no answer. One it never saw is worth asking for."""
+    has = recorded().get(who, {})
+    found = {i: has.get(named(t.partition(" (before: ")[0])) for i, t in facts.items()}
+    if 10 * sum(w is None for w in found.values()) > len(found):
+        return {}
+    return {"words": {i: "something" if w is None else w for i, w in found.items() if w != ""}}
+
+
 class Played:
     """Answers a part of `card`'s life without a model."""
 
@@ -57,6 +81,7 @@ class Played:
     cost_estimated = False
 
     def __init__(self, card: people.Card, careless: bool) -> None:
+        self.who = card["id"]
         self.worth = said_by(card)
         self.rule = card["rule"]["text"]
         self.r = random.Random(f"careless:{card['id']}") if careless else None
@@ -67,7 +92,11 @@ class Played:
 
         self.asked += 1
         part = json.loads(messages[-1]["content"])
-        words = json.dumps(self.answer(part["said"], part["known"]), ensure_ascii=False)
+        if "facts" in part:
+            found = given(self.who, part["facts"])
+        else:
+            found = self.answer(part["said"], part["known"])
+        words = json.dumps(found, ensure_ascii=False)
         yield TextDelta(words)
         yield Usage(input_tokens=sum(len(m["content"]) for m in messages) // 4, output_tokens=len(words) // 4)
 
@@ -100,9 +129,10 @@ MADE_UP = (
 )
 
 
-def tidy(life: Any, engine: Any, *, order: str = "came", calls: int = 1_000_000) -> Any:
+def tidy(life: Any, engine: Any, *, order: str = "came", last: int = 0, calls: int = 1_000_000) -> Any:
     """All that was said in the life's own project gone over, day by day or, `order` "back", as a life never
-    read before: the newest first."""
+    read before: the newest first. The `last` so many days are gone over by themselves after the rest: in a
+    life of many evenings the facts before them have words by then."""
     from athena import clock
     from athena.engine import EngineError
     from athena.tidy import part, run
@@ -118,8 +148,20 @@ def tidy(life: Any, engine: Any, *, order: str = "came", calls: int = 1_000_000)
         return copy.copy(engine)
 
     held, run._held = run._held, lambda *_: False  # whose plan it is and how full is not measured here
+    week = clock.iso(clock.now() - timedelta(days=last))
+    late = "kind = 'episode' AND created >= ? AND tidied IS"
     try:
-        return run.go(daemon, engine_for, calls=calls)
+        if order == "back" or not last:
+            return run.go(daemon, engine_for, calls=calls)
+        # what was said in the last week is gone over when the evenings before it are done
+        daemon.store.run(f"UPDATE memory SET tidied = 2 WHERE {late} NULL", (week,))
+        went = run.go(daemon, engine_for, calls=calls)
+        daemon.store.run(f"UPDATE memory SET tidied = NULL WHERE {late} 2", (week,))
+        daemon.settings.set(run.STATE, "{}")
+        last = run.go(daemon, engine_for, calls=calls - went.calls)
+        went.calls, went.lines = went.calls + last.calls, went.lines + last.lines
+        went.dropped, went.why = went.dropped + last.dropped, last.why
+        return went
     finally:
         run._held = held
 
