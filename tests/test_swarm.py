@@ -205,6 +205,16 @@ def test_a_file_nobody_holds_widens_the_area_and_that_is_told(made: World) -> No
     assert decided(world) == ["widen"]
 
 
+def test_many_files_beyond_the_area_are_no_part_it_lacked(
+    made: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(judge, "BEYOND_MAX", 0)
+    world = made(*RED, GIVE, "b1 1 ends: needs more", LOOK)
+    (one,) = of(world, "b1")["tries"]
+    assert one["status"] == "failed" and one["reason_code"]["code"] == "swarms.try.outside"
+    assert "src/b1.more" not in of(world, "b1")["area"]
+
+
 def test_a_change_too_large_to_be_read_is_not_accepted_in_part(
     made: World, monkeypatch: pytest.MonkeyPatch
 ) -> None:

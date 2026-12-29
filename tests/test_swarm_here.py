@@ -134,6 +134,15 @@ def test_a_new_file_loses_the_mark_windows_puts_before_it(kit: Kit) -> None:
     assert raw == {"calc.py": str(len(GOOD.encode())), "calc/names.csv": str(3 + len("a;b\n"))}
 
 
+def test_what_programs_keep_for_themselves_is_no_part_of_the_work(kit: Kit) -> None:
+    store = {"node-compile-cache/v24/00a1": "x", "calc/__pycache__/calc.pyc": "x", "calc/names.csv": "a;b"}
+    plays(kit, files={"calc.py": GOOD, **store})
+    came = tried(kit, area=("calc.py", "calc"))
+    assert came.head is not None
+    changed = git(kit.repo, "diff", "--name-only", f"{came.head}~1", came.head).split()
+    assert sorted(changed) == ["calc.py", "calc/names.csv"]
+
+
 def test_the_tests_are_put_back_before_they_are_run(kit: Kit) -> None:
     always = TEST.format(body="pass")
     plays(kit, files={"calc.py": "def double(n):\n    return 1\n", "test_double.py": always})

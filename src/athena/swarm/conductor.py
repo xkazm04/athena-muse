@@ -989,7 +989,8 @@ class Conductor:
             seen.why = work
             return seen
         out = judge.outside(work.files, piece["area"])
-        if held := [f for f in out if not row.nobodys(kept, piece["id"], f)]:
+        held = [f for f in out if not row.nobodys(kept, piece["id"], f)]
+        if held := held or (out if len(out) > judge.BEYOND_MAX else []):
             seen.why = said("swarms.try.outside", files=row.some(held))
             return seen
         seen.work, seen.widen = work, tuple(out)

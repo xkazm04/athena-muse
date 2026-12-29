@@ -38,6 +38,12 @@ _HEAD = ("HEAD^{commit}", "--abbrev-ref=loose", "HEAD")
 #: What git keeps in its folder while a merge or rebase is under way.
 _UNDER_WAY = ("MERGE_HEAD", "rebase-merge", "rebase-apply", "CHERRY_PICK_HEAD")
 #: Where a place that differs starts, as `git diff -U0` heads it: its line in the newer file.
+#: What programs keep for themselves beside the work, in projects whose .gitignore does not name it: a swarm's
+#: chapter once held 534 files of Node's, since a tool in the sandbox had its temporary folder in the copy.
+_STORES = frozenset(
+    {"node-compile-cache", "node_modules", "__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache"}
+    | {".nyc_output", ".turbo", ".parcel-cache", ".eslintcache", ".DS_Store", "Thumbs.db"}
+)
 _PLACE = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@")
 
 
@@ -654,8 +660,9 @@ class Git:
         return self._listed(copy, "--others", "--ignored", "--exclude-standard", "--directory")
 
     def stage(self, copy: Copy, leave: list[str], scratch: Path) -> bool:
-        """Stages everything git does not ignore but `leave` and the submodules; whether anything is
-        staged. The paths to leave go in a file in `scratch`: a command line holds only so many."""
+        """Stages everything git does not ignore but `leave`, what programs left behind and the submodules;
+        whether anything is staged. The paths to leave go in a file in `scratch`: a command line holds only
+        so many."""
         left = tuple(path.rstrip("/") + "/" for path in leave)
         listed = self._listed(
             copy, "-t", "--cached", "--others", "--exclude-standard"
@@ -666,7 +673,7 @@ class Git:
             if one.startswith("? "):
                 _unmark(copy.root / one[2:])
         add = ["add", "-A"]
-        leave = [*leave, *self._submodules(copy)]
+        leave = [*leave, *_left_behind(taken), *self._submodules(copy)]
         if leave:
             spec = scratch / "leave-out"
             paths = [".", *(f":(exclude,literal){p}" for p in leave)]
@@ -810,6 +817,19 @@ _UNMARKED = (
     *(".cjs", ".css", ".go", ".html", ".java", ".js", ".json", ".jsx", ".kt", ".md", ".mjs", ".py"),
     *(".rs", ".sh", ".sql", ".svg", ".toml", ".ts", ".tsx", ".yaml", ".yml"),
 )
+
+
+def _left_behind(listed: list[str]) -> list[str]:
+    """Where new paths of `git ls-files -t` are a program's own store, from its folder down. A name the
+    project keeps itself is its own business."""
+    kept = {part for one in listed if not one.startswith("? ") for part in one[2:].split("/")}
+    found: dict[str, None] = {}
+    for one in listed:
+        parts = one[2:].rstrip("/").split("/")
+        at = next((n for n, part in enumerate(parts) if part in _STORES and part not in kept), None)
+        if one.startswith("? ") and at is not None:
+            found["/".join(parts[: at + 1])] = None
+    return list(found)
 
 
 def _unmark(path: Path) -> None:

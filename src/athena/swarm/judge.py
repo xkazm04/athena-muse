@@ -28,6 +28,9 @@ SENT_BACK_MAX = 2
 #: Tests go back once. Everything waits for them, the work they are for is read too, and a wrong one is met by
 #: who builds, and corrected then. In a real swarm the second round asked for the opposite of the first.
 TESTS_BACK_MAX = 1
+#: So many files beyond its area a piece may bring that no other piece holds. More is no part it lacked: it is
+#: something that was made there, and somebody has to look.
+BEYOND_MAX = 20
 #: Lines beside a change to tests: the whole file, since what they do not look at is judged too.
 WHOLE = 100_000
 #: What of each candidate is read when several passed and one is picked.

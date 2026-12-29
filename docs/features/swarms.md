@@ -55,7 +55,7 @@ sent back, as far as they lie in its area; on a paired one, after another plan, 
 it begins anew.
 
 **What goes in.** A piece starts when the ones it follows are in and no agent works where it may write. What comes
-back is judged without the agent's words: is every file in its area (one that nobody holds widens it), are the
+back is judged without the agent's words: is every file in its area (up to 20 that nobody holds widen it; a program's own store, such as `node-compile-cache`, is no part of any work), are the
 tests as they were written, do they pass on the joined tree, and what does a reader say who sees the goal and the
 change. Tests of a piece must load and fail first. Of several good attempts a reader picks one, shown in an order
 by chance.
