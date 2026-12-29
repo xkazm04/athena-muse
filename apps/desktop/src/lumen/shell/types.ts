@@ -227,6 +227,8 @@ export interface StageStep {
 }
 
 /** Who draws a phase's stage. The shell keeps the bar, the dock, the lens, the replies and the sheet. */
+export type HerPlace = "seat" | "corner" | "none";
+
 export interface StageOwner {
   key: StageKey;
   Component: ComponentType<StageProps>;
@@ -234,6 +236,9 @@ export interface StageOwner {
   whole?: boolean;
   /** Has the window for itself as Home has: Home's ground, bar and sizes hold there too, and no head is drawn. */
   open?: boolean;
+  /** Where she is: on the page itself, which has a `<Seat>` for her (`seat`), in the dock's corner (`corner`, and where
+   *  nothing is said), or nowhere (`none`). It may follow the place in the address and the version that is chosen. */
+  her?: HerPlace | ((at: { step: string | null; version: string }) => HerPlace);
   /** Its own steps for the stepper, in place of Build-up, Use and Develop (the setup's). */
   steps?: (props: StageProps) => readonly StageStep[];
   /** What the Blueprint chip does: show how each panel was made (`panels`), hand B to the stage (`key`), or nothing. */

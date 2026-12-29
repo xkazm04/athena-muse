@@ -26,6 +26,7 @@ import { Dock, type AskHandle } from "./Dock";
 import { defaultPhase, Head, phaseLabel, projectSteps, type StepperProps } from "./Head";
 import { PageGuard } from "./PageGuard";
 import { useKeyboardOwner, type KeyboardOwner } from "./keys";
+import { whereSheIs } from "./pages";
 import { useStageOwner } from "./registry";
 import { Sheet } from "./Sheet";
 import { ClosingAsk } from "../standing/Closing";
@@ -257,12 +258,12 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
   // a page whose prototypes stand side by side: a new one has the window for itself, as a home has (proto/kind.ts)
   const protos = isProtoPage(stage) ? stage : null;
   const version = useProto((s) => (protos ? s.kinds[protos] : "now"));
-  const seated = useProto((s) => s.seated > 0);
   const fresh = version !== "now";
-  // a page with the window for itself seats her from its first moment: a corner drawn beside it would take her on the way
-  // there, and then be gone with her
-  const cornered = useProto((s) => s.cornered > 0);
-  const seats = !!owner?.open && !cornered && !(stage === "athena" && step === "days");
+  // where she is follows from the address (shell/pages.ts): a corner drawn beside a page that seats her would take her on
+  // the way there. A part of such a page may send her there, and a page that says nothing may still seat her.
+  const where = whereSheIs(owner, { step, version: stage === "home" ? homeKind : version });
+  const moved = useProto((s) => (where === "seat" ? s.cornered > 0 : where === "corner" && s.seated > 0));
+  const her = where === "none" ? undefined : (where === "seat") !== moved ? "home" : "corner";
   // what stands around her opened over one home, not over the next
   useEffect(() => void closePop(), [home]);
   // A page that shows her words itself has no floating reply over it: that one rests in the corner there. At home they
@@ -428,7 +429,7 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
         {/* where her words are the page's own the dock's corner keeps no second copy of them (UI night: her
             words twice) */}
         {/* on her own page the window is hers from edge to edge: what hangs from her line stands where the dock is */}
-        {stage === "avatar" || talking ? null : <Dock key={`dock:${locale}`} ref={askRef} project={project} reply={ownWords && reply === "corner" ? "float" : reply} her={setup ? undefined : home || seated || seats ? "home" : "corner"} />}
+        {stage === "avatar" || talking ? null : <Dock key={`dock:${locale}`} ref={askRef} project={project} reply={ownWords && reply === "corner" ? "float" : reply} her={her} />}
         <Files key={`files:${locale}`} project={project} />
         <Sheet key={`sheet:${locale}`} project={project} />
         <ClosingAsk key={`closing:${locale}`} />

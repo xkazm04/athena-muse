@@ -2,6 +2,7 @@
 // code only when somebody goes there.
 
 import { lazy, Suspense } from "react";
+import { PAGES } from "../shell/pages";
 import { registerStage } from "../shell/registry";
 import type { StageProps } from "../shell/types";
 
@@ -14,5 +15,5 @@ const AvatarStage = (props: StageProps) => (
 );
 
 export function registerAvatar(): void {
-  registerStage({ key: "avatar", Component: AvatarStage, whole: true, blueprint: "none" });
+  registerStage({ key: "avatar", ...PAGES.avatar, Component: AvatarStage, whole: true });
 }

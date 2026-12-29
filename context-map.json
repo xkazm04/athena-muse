@@ -2943,6 +2943,8 @@
         "apps/desktop/src/lumen/shell/lines.ts",
         "apps/desktop/src/lumen/shell/look.css",
         "apps/desktop/src/lumen/shell/look.test.tsx",
+        "apps/desktop/src/lumen/shell/pages.test.tsx",
+        "apps/desktop/src/lumen/shell/pages.ts",
         "apps/desktop/src/lumen/shell/palette.test.tsx",
         "apps/desktop/src/lumen/shell/panel.test.tsx",
         "apps/desktop/src/lumen/shell/parts.tsx",

@@ -32,19 +32,26 @@ project's own page, Athena's; ADR 0099). The design is the prototype in
 ## A stage
 
 ```tsx
+import { PAGES } from "./shell/pages";
 import { registerStage } from "./shell/registry";
 import type { StageProps } from "./shell/types";
 
 function SetupStage({ step }: StageProps) { /* ... */ }
 
 registerStage({
-  key: "setup",               // "build" | "use" | "develop" | "setup" | "settings" | "twins", or a place: "home" | "projects" | "project" | "memory" | "book" | "chores"
+  key: "setup",               // `StageKey` (shell/types.ts)
+  ...PAGES.setup,             // what the window knows of it before it is there: open, her, blueprint
   Component: SetupStage,
   steps: () => [{ id: "engine", label: t("setup.engine"), sub: t("setup.required") }, /* ... */],
-  blueprint: "key",           // the Blueprint chip: "panels" toggles each panel's blueprint, "key" hands B to you, "none" disables it
   whole: false,               // true: you draw the whole stage, head and stepper included (export Stepper from Head.tsx)
 });
 ```
+
+`shell/pages.ts` has an entry for each stage. `her` says where she is: on the page itself (`"seat"`, and the page has a
+`<Seat id="home">`), in the dock's corner (`"corner"`, also when nothing is said) or nowhere (`"none"`); a function of the
+step and the chosen version where that decides. `blueprint` is what the chip does: `"panels"` toggles each panel's
+blueprint, `"key"` hands B to you, `"none"` disables it. `shell/pages.test.tsx` walks from every page to every other and
+holds each entry against the page that comes.
 
 `StageProps` is `{ project, phase, step }`: the open project (`SpaceSummary`, null on the setup), its
 phase, and the setup's step from `#setup/<step>`. On a place, `project` is the project the address
