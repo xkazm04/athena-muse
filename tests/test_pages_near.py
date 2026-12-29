@@ -69,9 +69,12 @@ def test_a_day_she_drafted_is_never_called_due(daemon: Daemon) -> None:
 def test_what_comes_again_is_near_on_its_day_and_many_are_counted(daemon: Daemon) -> None:
     own = _own()
     space = made(daemon, own)
-    put(daemon, space, "visit:walk", {"name": "Walk the dog", "often": "mon"})
+    own["kinds"][-1]["fields"].append({"key": "of", "label": "whose", "type": "link", "kind": "glaze"})
+    kinds.put_set(daemon, space, own, by="athena", words="")
+    put(daemon, space, "glaze:ruth", {"name": "Ruth"})
+    put(daemon, space, "visit:walk", {"name": "Walk the dog", "often": "mon", "of": "ruth"})
     for n in range(4):
         put(daemon, space, f"task:t{n}", {"name": f"Task {n}", "due": NEXT})
     got = near(own, kinds.records(daemon, space), DAY)
     assert got is not None and got["more"] == 2
-    assert _said(got)[0] == ("Walk the dog", DAY)
+    assert got["rows"][0] == {"of": "visit:walk", "title": "Walk the dog", "day": DAY, "who": "Ruth"}

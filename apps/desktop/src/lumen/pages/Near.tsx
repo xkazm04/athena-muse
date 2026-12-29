@@ -27,7 +27,7 @@ export const Near: FC<NearProps> = ({ space, near, onOpen, onFold }) => (
       {near.rows.map((r) => (
         <li key={r.of}>
           <button type="button" onClick={() => onOpen(r.of)}>
-            <small data-late={r.day < near.day ? "" : undefined}>{when(r, near.day)}</small> <span dir="auto">{r.title}</span>
+            <small data-late={r.day < near.day ? "" : undefined}>{when(r, near.day)}</small> <span dir="auto">{r.title}</span>{r.who ? <> <small dir="auto">{r.who}</small></> : null}
           </button>
         </li>
       ))}

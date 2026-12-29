@@ -31,6 +31,8 @@ def near(own: OwnSet, records: list[PageRecord], day: str, began: str = "") -> P
         title = str(r["fields"].get(kinds[r["kind"]]["title"]) or "")
         if title and (ref not in rows or on < rows[ref]["day"]):
             rows[ref] = {"of": ref, "title": title, "day": on}
+            if who := _who(kinds, by, r):
+                rows[ref]["who"] = who
     if not rows:
         return None
     # today, tomorrow, and then what was missed, the latest first: that is the one still worth doing
@@ -86,6 +88,15 @@ def _open(own: OwnSet, by: dict[str, PageRecord], day: str) -> Iterator[tuple[st
     for ref, key in plain:
         if by[ref]["kind"] not in owes and not _done(own, by[ref], key):
             yield ref, key, on(ref, key), False
+
+
+def _who(kinds: dict[str, OwnKind], by: dict[str, PageRecord], r: PageRecord) -> str:
+    """The name of what its first filled link leads to, where the person gave it."""
+    for f in kinds[r["kind"]]["fields"]:
+        to = by.get(f"{f.get('kind')}:{r['fields'].get(f['key'])}") if f["type"] == "link" else None
+        if to and f["key"] not in r.get("guessed", []):
+            return str(to["fields"].get(kinds[to["kind"]]["title"]) or "")
+    return ""
 
 
 def _day(own: OwnSet, kind: str, key: str) -> bool:

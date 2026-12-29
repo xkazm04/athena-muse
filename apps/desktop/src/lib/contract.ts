@@ -626,6 +626,8 @@ export interface PageNearRow {
   of: string;
   title: string;
   day: string;
+  /** the name of what it is linked to first: whose turn it is, which exam */
+  who?: string;
 }
 /**
  * What is due today and tomorrow, then what was missed and is still open, the latest first. Worked out from

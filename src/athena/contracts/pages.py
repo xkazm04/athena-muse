@@ -231,6 +231,7 @@ class PageNearRow(TypedDict):
     of: str  # "kind:key"
     title: str
     day: str
+    who: NotRequired[str]  # the name of what it is linked to first: whose turn it is, which exam
 
 
 #: What is due today and tomorrow, then what was missed and is still open, the latest first. Worked out from
