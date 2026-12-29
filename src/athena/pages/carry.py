@@ -105,7 +105,7 @@ def _read(
             bad = e.reason.splitlines()
         else:
             bad = [f"`say` names {{{x}}}, which is no figure" for x in change.wrong_names(sentence, after)]
-            sentence = own_words.filled(sentence, after.figures, after.records)
+            sentence = own_words.filled(sentence, after.figures, after.records, after.own)
     return plan, sentence, bad
 
 

@@ -227,7 +227,9 @@ class _Sentence:
 
     def _done(self, what: str, sentence: str, plan: Plan, after: Laid) -> PageSaid:
         if not plan.empty and self.box.mode == "ask":
-            told = own_words.filled(sentence, after.figures, after.records)  # as it is once all is taken
+            told = own_words.filled(
+                sentence, after.figures, after.records, after.own
+            )  # as it is once all is taken
             shown = offered.lay_out(self.daemon, self.space, self.base, plan, after, self.words, told)
             out = self._told(laying.unmoved(self.base), what, sentence, plan)
             if shown is not None:
@@ -240,13 +242,13 @@ class _Sentence:
                 out["page"] = page
         else:
             out = self._told(laying.unmoved(self.base), what, sentence, plan)
-        self._remember(sentence, out["figures"], after.records)
+        self._remember(sentence, out["figures"], after)
         return out
 
-    def _remember(self, sentence: str, figures: list[OwnFigureValue], records: list[PageRecord]) -> None:
+    def _remember(self, sentence: str, figures: list[OwnFigureValue], after: Laid) -> None:
         with self.daemon.store.tx():
             now = box.get(self.daemon, self.space)
-            answer = own_words.filled(sentence, figures, records)
+            answer = own_words.filled(sentence, figures, after.records, after.own)
             now.body.pop("back", None)
             now.body["talk"].append({"said": self.words, "answer": answer})
             box.put(self.daemon, self.space, now)

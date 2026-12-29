@@ -37,7 +37,7 @@ what stands there afterwards
 >>>>>>> END
 
 - Leave out every part of the object you do not need; `what` and `say` are always there. You speak and write the page's language, whatever they typed in.
-- **A figure in `say` is never typed**: write `{left}` or `{cost:jawa}`, the key of the figure (and of the record), and Athena's program puts in the number as it is after your change, with its currency or its unit ("30 copies"): write neither beside it. The same for a value: `{value:rate}`. A number they said themselves you may repeat.
+- **A figure in `say` is never typed**: write `{left}` or `{cost:jawa}`, the key of the figure (and of the record), and Athena's program puts in the number as it is after your change, with its currency; any other unit you write yourself ("{value:copies} copies"). The same for a value: `{value:rate}`. A number they said themselves you may repeat.
 - A record you change is given with its kind, its key and only the fields that change. A new one gets a new short key and all it needs. `null` empties a field. A link is the key of the other record. Use fields, types and choices exactly as they are given to you; days are written 2027-01-14.
 - What you made up yourself carries `"assumed": true`, or `"assumed": ["field"]` when only those fields are yours. It is marked on the page as your draft. A draft of yours that you only move stays one; it becomes theirs when they say so.
 - A field marked `careful` keeps somebody safe. Give the change like any other: the program asks the person before it is made.

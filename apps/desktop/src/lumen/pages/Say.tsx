@@ -94,9 +94,11 @@ export const Say: FC<SayProps> = ({ space, view, onView, about = [], onChanged, 
       if (told.proposal) wait(told.proposal);
       gone = !!(told.change || told.page);
       if (gone) onChanged(told);
+      // what the page keeps may be new with these words, down to the currency
+      const { own } = told.stands.length && gone ? await api.spacePage(space).catch(() => last.current) : last.current;
       // what waits for a yes stands with its parts, and says itself that nothing changed yet
       const laid = !!told.proposal && !gone;
-      setNow(laid && !told.offers.length ? null : { what: "said", words: laid ? "" : herWords(last.current.own, told), line: told.change, page: told.page, offers: told.offers });
+      setNow(laid && !told.offers.length ? null : { what: "said", words: laid ? "" : herWords(own, told), line: told.change, page: told.page, offers: told.offers });
       // the same words go to her conversation; what the page cannot do stands in the box again
       return told.what === "elsewhere" ? false : told.what === "not_done" ? "back" : true;
     } catch (e) {

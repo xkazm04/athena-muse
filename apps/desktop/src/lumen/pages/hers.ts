@@ -12,7 +12,7 @@ export function herWords(own: OwnSet, said: Pick<PageSaid, "say" | "figures" | "
       const spec = own.values.find((v) => `value:${v.key}` === id);
       if (!spec) return all;
       const v = said.values?.[spec.key];
-      return v === undefined || v === null ? t("say.unknown") : valueWords(spec, v);
+      return v === undefined || v === null ? t("say.unknown") : valueWords(spec.type === "money" ? spec : { ...spec, unit: undefined }, v);
     }
     const worked = said.figures.find((f) => f.id === id);
     if (!worked) return all;

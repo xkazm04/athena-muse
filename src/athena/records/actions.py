@@ -483,7 +483,9 @@ def _said(daemon: Daemon, space_id: str, sentence: str) -> tuple[bool, str]:
     from athena.pages import change
 
     done = change.typed(daemon, space_id, sentence, [])
-    told = words.filled(done["say"], done["figures"], kinds.records(daemon, space_id))
+    told = words.filled(
+        done["say"], done["figures"], kinds.records(daemon, space_id), kinds.of(daemon, space_id)
+    )
     if "proposal" in done:  # they want to be asked first
         waits = "What you would change waits on the page for the person's yes."
         return False, f"{waits} {told}"

@@ -61,6 +61,13 @@ describe("a sentence under the page", () => {
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     expect(onUndo).toHaveBeenCalledWith(9);
   });
+  it("says a sum in the currency it has from now on", async () => {
+    vi.spyOn(api, "sayOnPage").mockResolvedValue(said({ say: "At most {value:price}.", change: 9, stands: ["price"], values: { price: 40 } }));
+    vi.spyOn(api, "spacePage").mockResolvedValue({ ...view, own: { ...own, values: [{ key: "price", label: "price", type: "money", unit: "GBP" }] } });
+    render(draw({ view: { ...view, own } }));
+    await type("In pounds");
+    expect(screen.getAllByRole("status").some((s) => s.textContent === "At most £40.")).toBe(true);
+  });
   it("goes to her conversation with the same words when it belongs there, and back into the box when it cannot be done", async () => {
     const answers = vi.spyOn(api, "sayOnPage").mockResolvedValueOnce(said({ what: "elsewhere", say: "That is for our conversation." }));
     render(draw());
