@@ -25,12 +25,13 @@ const CASE = {
   figures: [], lists: [], passed: [], says: { day: DAY, turn: 0, words: [] },
   promise: { bridge: 1, question: "What comes?", answer: "orders", reads: { order: ["what", "from", "cost", "came", "whole"], shop: ["name", "street"], note: ["text", "day", "who"] }, figures: [], lists: ["orders", "dear"], changes: { order: ["cost", "+", "-"], note: ["text", "day", "who", "+"], value: ["most"] }, leaves: [], open: [] },
 };
-const PAGE = `<style>.art{width:640px;height:230px;padding:0;border-radius:0}</style><script>
+// the drawings leave the list its place in the first view
+const PAGE = `<style>.art{width:640px;height:230px;padding:0;border-radius:0}.tiny{width:150px;height:100px}</style><script>
 const { el } = athena; window.A = athena;
 const line = (o) => el("button", { class: "line", "data-opens": "record:order:" + o.key, "data-record": "order:" + o.key }, el("b", o.what));
 athena.notes({ kind: "note", text: "text", day: "day", who: "who", writers: ["Front desk", "Workshop"], asks: "What comes to mind?" });
 athena.views({
-  home: () => el("main", el("h1", "What comes"), el("div", { class: "art" }, athena.scene("scene")), athena.scene("small"), el("section", { "data-list": "orders" }, athena.shown("orders").slice(0, 1).map(line)), el("p", athena.shown("orders").in_words)),
+  home: () => el("main", el("h1", "What comes"), el("div", { class: "art" }, athena.scene("scene")), el("div", { class: "tiny" }, athena.scene("small")), el("section", { "data-list": "orders" }, athena.shown("orders").slice(0, 1).map(line)), el("p", athena.shown("orders").in_words)),
   orders: () => el("section", el("h1", "Orders"), athena.shown("orders").map(line)),
   notes: () => el("section", el("h1", "Notes"), athena.list("note").map((n) => el("p", { "data-record": "note:" + n.key }, n.text))),
   record: (kind, key) => (kind === "note" ? el("section", el("h1", "A note by hand"), el("p", athena.get(kind, key).text)) : null),

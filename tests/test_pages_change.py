@@ -571,6 +571,25 @@ def test_a_page_whose_first_view_nobody_measured_is_no_reason_to_blame_a_wish(
     assert tried(daemon, space, out["page"], no("below", "What comes next"))["run"]["step"] == "done"
 
 
+def test_what_a_wish_pushes_down_in_a_list_is_told_and_a_list_that_only_goes_on_is_not(
+    daemon: Daemon, says: Says
+) -> None:
+    def look(check: str, line: str) -> Any:
+        return {"check": check, "ok": "yes", "line": line}
+
+    for goes, step in (("Phone contract [1280 x 720]", "mending"), ("Gas [1280 x 720]", "done")):
+        space = shown(
+            daemon,
+            [*yes("opens", "below"), look("stands", "Rent [1280 x 720] | Phone contract [1280 x 720]")],
+        )
+        code = WORN % 'athena.el("p", { figure: "left" }, \'Two\')'
+        out = say(daemon, space, says, wishes({}, code), "Say two")
+        opens(daemon, space, out["page"])
+        run.use(daemon, space, out["page"])
+        after = tried(daemon, space, out["page"], *yes("below"), look("goes", goes))
+        assert after["run"]["step"] == step, goes
+
+
 def test_changes_that_do_not_fit_or_do_what_no_page_may_go_back_to_her(daemon: Daemon, says: Says) -> None:
     space = shown(daemon)
     gone = WORN.replace("'One'", "'Nine'") % "x"

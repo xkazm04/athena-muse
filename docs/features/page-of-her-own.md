@@ -99,6 +99,7 @@ text (`LOOK.md`), its sheet (`look.css`), one page with its words as the example
 - **What a wish adds does not push out what was there.** The trial measures the overview at 1440 x 900 and 1280 x 720 (`fits` in
   `frame/checks.js`): what stands where, and what nobody sees without scrolling. She is given this room with the next sentence, and
   what a wish pushed below the first view goes back to her like any fault. A page nobody measured yet is not held against a wish.
+  A list with two of its kind in view may go on further down; what a wish pushed there is told all the same.
 - **An answered question leaves the open ones.** The trial tells every value that nobody has told, one at a time, and names a
   question that stays under the heading of the open ones with its answer beside it (`answered`).
 - What a page gives away (`athena.papers`, `athena.out`, a message kept from its card) becomes a file in the project's own

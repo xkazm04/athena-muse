@@ -144,6 +144,7 @@ def begin(daemon: Daemon, space_id: str, new: Changed, words: str, line: int) ->
         "words": words,
         "line": line,
         "faults": {} if going else _had(versions.version(daemon, space_id, new.n)["found"]),
+        "stood": [] if going else _names(versions.version(daemon, space_id, new.n)["found"], "stands"),
         "was": [old.state, old.body, old.started, old.ended] if old else None,
     }
     runs.put(daemon.store, space_id, runs.Row("running", body, clock.now_iso()))
@@ -157,6 +158,28 @@ def _had(found: Sequence[PageFinding]) -> dict[str, int]:
     if not any(f["check"] == "below" and f["ok"] != "not_tried" for f in found):
         had["below"] = UNKNOWN
     return had
+
+
+def _names(found: Iterable[PageFinding], check: str) -> list[str]:
+    line = next((f.get("line", "") for f in found if f["check"] == check), "")
+    return line.split(" | ") if line else []
+
+
+def pushed(body: Mapping[str, Any], found: list[PageFinding]) -> list[PageFinding]:
+    """A list that goes on further down is no fault. But what stood in the first view before a wish
+    and goes on below it now was pushed there, and is told as such."""
+    stood = set(body.get("wish", {}).get("stood", []))
+    lost = [name for name in _names(found, "goes") if name in stood]
+    if not lost:
+        return found
+    below = next((f for f in found if f["check"] == "below"), None)
+    had = below.get("line", "") if below and below["ok"] == "no" else ""
+    names = [name for name in lost if name not in had]
+    if not names:
+        return found
+    line = " | ".join([had or f"Seen before the wish, now only after scrolling: {names.pop(0)}", *names])
+    told: PageFinding = {"check": "below", "ok": "no", "line": line}
+    return [*(f for f in found if f["check"] != "below"), told]
 
 
 def left(body: Mapping[str, Any], faults: dict[str, int]) -> dict[str, int]:
