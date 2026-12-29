@@ -1617,7 +1617,7 @@ class Conductor:
 
     def _sight(self, kept: Kept, stop: threading.Event) -> judge.Sight:
         git, top = self._git(kept)
-        plain = judge.Sight(git, top, self._hands().bench, kept.space_id, stop)
+        plain = judge.Sight(git, top, self._hands().bench, kept.space_id, stop, kept.body["test_with"])
 
         def whole(commit: str) -> tuple[list[RunCheck], list[str]]:
             with self._one_whole:  # they are heavy, and several tries are looked at at once

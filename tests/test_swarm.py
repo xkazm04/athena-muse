@@ -871,6 +871,18 @@ def test_tests_the_command_does_not_look_at_are_held_by_the_whole_projects_check
     assert all(c["ok"] for chapter in kept.place["checked"].values() for c in chapter["checks"])
 
 
+def test_another_way_of_the_plan_is_tried_for_tests_the_first_does_not_find(made: World) -> None:
+    world = made(plan=OWN)
+    world.bench.elsewhere, world.bench.counts = "tests/", True
+    other = "python -m pytest -q {files}"
+    with world.daemon.swarms._change(world.id) as kept:
+        kept.body["test_with"] = [WAY, other]
+    kept = finish(world).swarm()
+    assert kept.status == "handed_over"
+    ran = [c["command"] for p in kept.pieces for t in p["tries"] for c in t["checks"]]
+    assert ran and all(command.startswith("python -m pytest -q tests/") for command in ran)
+
+
 @pytest.mark.parametrize(("counts", "reason"), [(False, "not_found"), (True, "tests_fail")])
 def test_the_whole_projects_checks_have_to_run_tests_and_to_hold(
     made: World, counts: bool, reason: str

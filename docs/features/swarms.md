@@ -83,7 +83,8 @@ The whole is checked while agents still work. When it names at most eight files 
 more by themselves; what passes then breaks nothing, and the check goes on with `second`.
 
 **Looked for in the wrong place.** The command that runs single files may not reach all of them: a folder with a set-up of its own is
-left out by the one at the top. Vitest and Jest then say that they found no test file (`runs/output.found_none`). That says nothing about the work, so
+left out by the one at the top. Vitest and Jest then say that they found no test file (`runs/output.found_none`). That says nothing about the work. The plan's other ways are tried:
+a check of the roadmap that runs a part's tests (`npm run check:part`, by the script it names) gives one by rule. Else
 the checks agreed for the whole project stand for it, one try at a time, and at least one has to run a test. Tests that no agreed command reaches
 come back with that reason. A measured swarm lost twenty tries, and with them itself, to this: name such a folder's own check in the roadmap.
 

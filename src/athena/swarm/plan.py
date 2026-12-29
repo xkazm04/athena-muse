@@ -101,6 +101,19 @@ def command(way: str, files: Iterable[str]) -> str:
     return way.replace(FILES, " ".join(files))
 
 
+def others(test_with: Sequence[str], asked: str) -> list[str]:
+    """The files of a command that one of the signed ways made, run by each other way that can run them."""
+    for way in test_with:
+        head, _, tail = way.partition(FILES)
+        if asked.startswith(head) and asked.endswith(tail):
+            files = asked[len(head) : len(asked) - len(tail)].split()
+            if files and all(map(runnable, files)) and command(way, files) == asked:
+                wanted = {PurePosixPath(path).suffix.lower() for path in files}
+                runs = [(other, _endings(other)) for other in test_with if other != way]
+                return [command(other, files) for other, ends in runs if ends is None or wanted <= ends]
+    return []
+
+
 # --- the rules ---------------------------------------------------------------------------------------
 
 

@@ -178,6 +178,16 @@ def test_a_test_script_that_is_more_than_one_command_is_not_guessed_at(tmp_path:
         assert ways_for(cast("Roadmap", {"checks": ["npm test"], "setup": []}), tmp_path, ["a.test.ts"]) == ()
 
 
+def test_a_check_of_a_part_gives_a_way_to_run_that_parts_files(tmp_path: Path) -> None:
+    scripts = {"check:part": "tsc -p part && vitest run --config part/vitest.config.ts", "lint": "eslint ."}
+    scripts |= {"sly": 'vitest run --config "$(x)"', "test": "vitest run"}
+    (tmp_path / "package.json").write_text(json.dumps({"scripts": scripts}), encoding="utf-8")
+    checks = ["npm run lint", "npm run sly", "npm test", "npm run check:part", "npm run not-there"]
+    road = cast("Roadmap", {"checks": checks, "setup": []})
+    part = "npx vitest run --config part/vitest.config.ts {files}"
+    assert ways_for(road, tmp_path, []) == ("npm test -- {files}", part)
+
+
 def test_two_histories_with_one_beginning_are_one_repository(pair: Pair) -> None:
     """A repository is known by its first commit, whatever its folder or its remote is called."""
     git(pair.laptop_repo, "remote", "set-url", "origin", "https://elsewhere.example/x.git")

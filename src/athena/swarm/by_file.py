@@ -40,7 +40,10 @@ def _one(words: list[str], root: Path | None) -> tuple[str, frozenset[str]] | No
     if words[:2] == ["node", "--test"]:
         return " ".join([*before, "node", "--test", FILES]), _JS - {".jsx", ".tsx"}
     if words[:2] == ["vitest", "run"] or words[0] == "jest":
-        return " ".join([*before, *words[: 2 if words[0] == "vitest" else 1], FILES]), _JS
+        n = 2 if words[0] == "vitest" else 1
+        # which files it looks at stands in its set-up, so another one than the folder's is kept
+        at = next((i for i in range(n, len(words) - 1) if words[i] == "--config"), None)
+        return " ".join([*before, *words[:n], *(words[at : at + 2] if at else []), FILES]), _JS
     if not before and root is not None:
         for script in _SCRIPTS:
             if tuple(words) == script:
@@ -50,10 +53,7 @@ def _one(words: list[str], root: Path | None) -> tuple[str, frozenset[str]] | No
 
 def _script(root: Path, script: tuple[str, ...]) -> tuple[str, frozenset[str]] | None:
     """`npm test`, when the folder's test script is itself a command known by name."""
-    try:
-        says = str((json.loads(text_of(root, "package.json") or "{}").get("scripts") or {}).get("test") or "")
-    except (ValueError, AttributeError):
-        return None
+    says = _says(root, "test")
     if _SHELL.search(says):
         return None
     found = _one(says.split(), None)
@@ -61,6 +61,23 @@ def _script(root: Path, script: tuple[str, ...]) -> tuple[str, frozenset[str]] |
         return None
     passed_on = ["--"] if script[0] == "npm" else []
     return " ".join([*script, *passed_on, FILES]), found[1]
+
+
+def _says(root: Path, script: str) -> str:
+    try:
+        scripts = json.loads(text_of(root, "package.json") or "{}").get("scripts") or {}
+        return str(scripts.get(script) or "")
+    except (ValueError, AttributeError):
+        return ""
+
+
+def _within(root: Path, words: list[str]) -> list[list[str]]:
+    """The commands that a script with a name of its own (`npm run check:parts`) is made of, each as it can be
+    run from outside: a package's program through `npx`."""
+    if len(words) != 3 or words[:2] != ["npm", "run"] or words[2] == "test":
+        return []
+    parts = [part.split() for part in _says(root, words[2]).split("&&")]
+    return [["npx", *part] if part[0] in ("vitest", "jest") else part for part in parts if part]
 
 
 def ways(road: Roadmap, folder: Path) -> list[tuple[str, frozenset[str]]]:
@@ -71,6 +88,7 @@ def ways(road: Roadmap, folder: Path) -> list[tuple[str, frozenset[str]]]:
     out: dict[str, frozenset[str]] = {}
     for command in checks:
         parts = [part.split() for part in command.split("&&")]
+        parts += [one for part in parts for one in _within(folder, part)]
         if any(not part or part[0] in ("cd", "pushd", "popd") for part in parts):
             continue  # it runs somewhere else than the files are named from
         for part in parts:

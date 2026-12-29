@@ -20,9 +20,9 @@ from athena.openwork.reader import redact
 from athena.runs.git import Git
 from athena.runs.output import failed_tests
 from athena.runs.reading import HOW, PARTS_MAX, REVIEW, Ask, parts_of, verdict
+from athena.swarm import plan
 from athena.swarm.areas import within
 from athena.swarm.hands import Bench
-from athena.swarm.plan import runnable
 
 #: So often the reader may send a piece back. The next version goes in if its tests hold, and what the reader
 #: still has against it is written down with it, for the person: it finds a finer fault every round, and the
@@ -68,6 +68,8 @@ class Sight:
     bench: Bench
     space_id: str
     stop: threading.Event
+    #: The plan's ways to run single test files.
+    ways: Sequence[str] = ()
     #: The checks agreed for the whole project on a commit, and those that fail for what the swarm did.
     whole: Callable[[str], tuple[list[RunCheck], list[str]]] | None = None
 
@@ -118,11 +120,17 @@ def outside(files: Iterable[str], area: Iterable[str]) -> list[str]:
 
 def passes(sight: Sight, commit: str, commands: Sequence[str]) -> tuple[list[RunCheck], Said | None]:
     """Runs the tests a piece must pass. A command that passed and does not say that a test ran is no pass.
-    One that finds none of the files, since its program looks elsewhere, says nothing of the work: the checks
-    agreed for the whole project then stand for it. No other try could have made it find them."""
+    One that finds none of the files, since its program looks elsewhere, says nothing of the work: another of
+    the plan's ways may find them, and else the checks agreed for the whole project stand for it."""
     checks, broke = sight.run(commit, commands)
     if broke is not None:
         return checks, broke
+    for at, check in enumerate(checks):
+        for command in plan.others(sight.ways, check["command"]) if finds_none(check) else ():
+            found, _ = sight.run(commit, [command])
+            if not finds_none(found[0]):
+                checks[at] = found[0]
+                break
     if lost := [c for c in checks if finds_none(c)]:
         more, broken = sight.whole(commit) if sight.whole is not None else ([], [])
         if failed := next((c for c in more if c["command"] in broken), None):
@@ -130,8 +138,8 @@ def passes(sight: Sight, commit: str, commands: Sequence[str]) -> tuple[list[Run
         if not any(c.get("tests") or failed_tests(c.get("tail", "")) for c in more):
             return lost, said("swarms.try.not_found", command=lost[0]["command"])
         checks = [c for c in checks if c not in lost]
-        found, why = _all_pass(checks)
-        return [*found, *more], why
+        held, why = _all_pass(checks)
+        return [*held, *more], why
     return _all_pass(checks)
 
 
@@ -141,7 +149,7 @@ def files_of(names: Sequence[str], there: Container[str]) -> list[str]:
     files: set[str] = set()
     for name in names:
         found = _IN_FILE.search(name)
-        if found is None or found[1] not in there or not is_test(found[1]) or not runnable(found[1]):
+        if found is None or found[1] not in there or not is_test(found[1]) or not plan.runnable(found[1]):
             return []
         files.add(found[1])
     return sorted(files) if len(files) <= ALONE_MAX else []
