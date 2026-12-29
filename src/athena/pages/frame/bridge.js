@@ -265,7 +265,8 @@
   const typing = () => { const a = document.activeElement; return !!a && (a.isContentEditable || a.tagName === "TEXTAREA" || a.tagName === "SELECT" || (a.tagName === "INPUT" && !/^(checkbox|radio|button|submit|range)$/.test(a.type))); };
   const into = (given, gone) => { const m = new Map(base); for (const r of given ?? []) m.set(idOf(r.kind, r.key), r); for (const id of gone ?? []) m.delete(id); base = m; };
   const carry = () => { const all = carried; carried = []; if (!all.length) return; lit = new Set(all.flatMap((c) => (c.rows ?? []).map((r) => idOf(r.kind, r.key)))); for (const c of all) { into(c.rows, c.removed); for (const r of c.rows ?? []) own_.add(r.turn); } const mine = lit; later(() => { if (lit === mine) { lit = new Set(); soon(); } }, 8000); changed(); };
-  /** A place for the window's answer: near what was lit and never over it, where the fewest words and controls stand. */
+  /** A place for the window's answer: near what was lit and never over it, where the fewest words and controls stand; only there when
+   *  nothing of it can be seen in this view. */
   const spot = (there, until, [wide, high]) => {
     const box = (r) => [Math.max(0, r.left), Math.max(0, r.top), Math.min(innerWidth, r.right), Math.min(until, r.bottom)], real_ = ([a, b, c, d]) => c - a > 1 && d - b > 1;
     const taken = [...document.querySelectorAll("input,textarea,select,canvas,svg,img")].filter((e) => e.checkVisibility()).map((e) => box(e.getBoundingClientRect())), lits = there.map((e) => box(e.getBoundingClientRect()));
@@ -277,7 +278,7 @@
     for (const [w, h] of shapes) for (let y = 8; y + h <= until; y += 12) for (let x = 12; x + w <= innerWidth - 12; x += 24) {
       const at = [x, y, x + w, y + h], wider = [x - 8, y - 8, x + w + 8, y + h + 8];
       if (lits.some((l) => over(wider, l))) continue;
-      let cost = Math.min(...lits.map((l) => away(at, l))) * 25;
+      let cost = lits.length ? Math.min(...lits.map((l) => away(at, l))) * 60 : until - y; // a step away counts as much as a word covered
       for (const t of stands_) { if (cost >= least) break; cost += over(at, t); }
       if (cost < least) { least = cost; best = [x, y, w, h]; }
     }
@@ -294,7 +295,7 @@
       if (over > 0) for (let p = e.parentElement; p; p = p.parentElement) { const was = p.scrollTop; p.scrollTop += over; if (p.scrollTop !== was) break; }
     }
     const there = all.filter(seen);
-    send("lit", { here: all.length > 0, seen: there.length > 0, ...(there.length && size ? { at: spot(there, until, size) } : {}), of: mine.find((id) => rows.has(id)) ?? "" });
+    send("lit", { here: all.length > 0, seen: there.length > 0, ...(size ? { at: spot(there, until, size) } : {}), of: mine.find((id) => rows.has(id)) ?? "" });
   };
   /** Which of the records the window names can be seen now without scrolling, and whether any words of the page stand in that
    *  place. Yes or no for what the window named: it learns nothing else of the page. */
