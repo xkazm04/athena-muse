@@ -504,7 +504,10 @@ The way says where the page lies, read from the two addresses:
 meanwhile, so nothing behind it moves up. From one open panel to its neighbour (Settings' items) the words slide on or
 back. A panel that waited comes up when it is ready, in its place; one that joins or leaves makes its neighbours glide.
 An answered question goes up as the next one rises, in the setup and in a build-up, and the other way round when an
-answer is opened again. A title that changes fades over into the new one. What goes here is a copy that takes no click,
+answer is opened again. A title that changes fades over into the new one. On her own page one place gives way to
+another where it stands: the old one fades and the new one comes from 80 ms on, all of it on one clock; she, the line
+and the river of days stay, and the lines to her face come last, when she is nearly there
+(`places/athena/Passes.tsx`). What goes here is a copy that takes no click,
 no key and no word of a screen reader.
 
 **With less movement** (`calm` in Settings, or the system's wish) a page is changed in the same moment and nothing

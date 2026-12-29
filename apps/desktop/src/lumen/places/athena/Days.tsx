@@ -2,7 +2,7 @@
 // each project, and each line opens its things with why, what came of it and how it is taken back; what the two of them
 // said and decided there stands with it. The river of days is a quiet strip beneath, and drawn wide the overview.
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, type RefObject, useState } from "react";
 import type { MemoryRow, Turn } from "../../../lib/contract";
 import { useMain } from "../../../main/store";
 import { motionStilled } from "../../../ui/look";
@@ -14,6 +14,7 @@ import { Facts } from "./facts";
 import { DidRow, goTo, openPlace, PageDeeds, PageWords, turnTo, useEscape, usePlaceName, usePlaces, useVisit, Waiting } from "./kit";
 import { came, type Day, dayAfter, dayKey, type Group, groupsOf, opensOn, PAGE_HOURS, spanOf } from "./model";
 import { byPage, dayOfPage, followDay, moreOf, NO_DAY, readDay, useAthena, useDays } from "./store";
+import { Passes } from "./Passes";
 import { River } from "./River";
 import { Talk } from "./Talk";
 import { TidiedOn } from "./Tidy";
@@ -25,16 +26,20 @@ const LINES = 7;
 const TELLING = 3;
 /** Before the project of a line that came later in the evening, which may be in the day too. */
 const LATE = "late:";
+/** What is another one with the day: the river stays. */
+const DAY = [".lm-ath-day", ".lm-ath-top", ".lm-ath-over"];
+const FIRST = [...DAY, ".lm-ath-field"];
 const IS_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 interface DaysProps {
+  root: RefObject<HTMLElement>;
   days: ReadonlyMap<string, Day>;
   now: number;
   /** What the address names: a day, or a page of her book ("p3"), or what waits there. */
   asked: string | undefined;
   turn: string | undefined;
 }
-export function Days({ days, now, asked, turn }: DaysProps) {
+export function Days({ root, days, now, asked, turn }: DaysProps) {
   const today = dayKey(now);
   const ready = useAthena((s) => (s.pages.data || s.pages.problem) && (s.sums.data || s.sums.problem));
   const active = useMain((s) => s.active);
@@ -68,9 +73,22 @@ export function Days({ days, now, asked, turn }: DaysProps) {
     setWhole(false);
     if (key !== at.current.day || at.current.turn) turnTo({ in: "days", id: key });
   }, []);
-  if (!day) return <div className="lm-ath-day"><Waiting part={{ data: null, problem: "" }} /></div>;
+  // the river comes with the first day there is
+  const stood = useRef(false);
+  useEffect(() => void (stood.current = !!day), [day]);
+  const passes = <Passes root={root} now={whole ? "weeks" : (day ?? "")} of={stood.current ? DAY : FIRST} />;
+  if (!day)
+    return (
+      <>
+        {passes}
+        <div className="lm-ath-day">
+          <Waiting part={{ data: null, problem: "" }} />
+        </div>
+      </>
+    );
   return (
     <>
+      {passes}
       {whole ? (
         <nav className="lm-ath-top" aria-label={t("athena.days")}>
           <button type="button" className="lm-ath-do" onClick={() => setWhole(false)}>
