@@ -100,6 +100,8 @@ text (`LOOK.md`), its sheet (`look.css`), one page with its words as the example
   in which view. The trial tells what each view really shows (`shown` in `frame/checks.js`: a figure by its mark with its number in it, or its
   number beside the name), and `wish.kept_word` compares the two. What is not there is a fault (`promised`) and is mended; if it is still
   missing when she is through, the window says so under her answer and over the page (`PageRun.absent`). A view the trial did not open is not judged.
+- **A day she drafted falls with what it stood on** (`laying._fallen`): a record goes or its day is emptied, it named that day, the two are
+  linked, and nothing that stays names it. A day the person told, or that she gives anew in the same answer, stands.
 - **A letter they ask for is written here** (`PageSaid.letter`), ready to copy. A day in it that nobody told and the page does not keep is sent
   back to her (`_letter` in `pages/change.py`): it is a gap that says what is missing, and the window names every gap under the letter.
 - Arabic months follow the country the project is in (`OwnSet.region`): the page and the window say "كانون الثاني" for Jordan and "يناير" for Egypt.

@@ -121,6 +121,31 @@ def test_a_sentence_goes_everywhere_it_belongs_in_one_call_and_one_undo_takes_it
     assert held(daemon, space) == before
 
 
+def test_a_drafted_day_falls_with_the_one_who_named_it_and_no_other_day_does(
+    daemon: Daemon, says: Says
+) -> None:
+    def after(day_of: str = "model", more: Any = None, fields: Any = None) -> Any:
+        space = made(daemon)
+        put(daemon, space, "person:firm", {"name": "The firm, on the 11th of January"})
+        put(daemon, space, "step:clear", {"what": "Clear the flat", "who": "firm"})
+        put(daemon, space, "step:clear", {"on": "2027-01-11"}, origin=day_of)
+        put(daemon, space, "step:keys", {"what": "Keys", "on": "2027-01-15"}, origin="model")
+        if more:
+            put(daemon, space, "step:other", more)
+        rows = [{"kind": "step", "key": "clear", **fields}] if fields else []
+        cancels = {"what": "told", "say": "It is off.", "records": rows, "remove": ["person:firm"]}
+        say(daemon, space, says, cancels, "The firm cancelled")
+        now = held(daemon, space)
+        assert now["step:keys"]["on"] == "2027-01-15"
+        return now["step:clear"].get("on")
+
+    assert after() is None
+    assert after(fields={"cost": 100}) is None  # she changed it, and forgot the day
+    assert after(fields={"on": "2027-01-18"}) == "2027-01-18"
+    assert after(day_of="person") == "2027-01-11"
+    assert after(more={"what": "Jana comes on 11 January"}) == "2027-01-11"
+
+
 def test_what_keeps_somebody_safe_and_what_came_from_outside_is_offered_and_not_changed(
     daemon: Daemon, says: Says
 ) -> None:
