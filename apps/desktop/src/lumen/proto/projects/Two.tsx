@@ -82,8 +82,7 @@ function Her({ board: { w, h, opened, line } }: { board: Board }) {
   return <Seat id="home" stand={stand} />;
 }
 
-/** The night is there before the first project is, and behind the talk about one. Its horizon is the line the road of
- *  that one lies on: it rises there, and what was under it goes. */
+/** The night is there before the first project is, and behind the talk about one: one canvas, and the horizon. */
 const Night = memo(function Night({ sky, w, h }: { sky: MutableRefObject<Painter | null>; w: number; h: number }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const ground = useMemo(() => groundOf(w, h), [w, h]);
@@ -127,10 +126,12 @@ function measured(probe: HTMLElement | null): { wide: Wide; as: string } {
     return Math.ceil(c.measureText(text).width + spaced * text.length) + 1;
   };
   let other = false;
-  for (const [key, was] of WIDTHS) {
+  for (const [key, was] of [...WIDTHS]) {
     const [font, spaced, text] = key.split("\n") as [string, string, string];
     const is = width(font, Number(spaced), text);
-    if (is !== was) [other] = [true, WIDTHS.set(key, is)];
+    if (is === was) continue;
+    WIDTHS.set(key, is);
+    other = true;
   }
   if (other) faces++;
   const of = (n: number) => (text: string) => {
@@ -233,7 +234,8 @@ function Sky({ board, near, onNear, sky }: { board: Board; near: string | null; 
     const part = at === null || close ? undefined : whose.get(at);
     const star = part?.stars.find((s) => s.id === at);
     const item = at === null ? undefined : items.get(at);
-    return part && star && item && !star.words ? said.beside(part, star, item, { rows: false }) : null;
+    // beside its star where that is free, and beside it all the same where it is not: it stands on a ground of its own
+    return part && star && item && !star.words ? (said.beside(part, star, item, { rows: false, leads: false }) ?? said.anyway(part, star, item)) : null;
   }, [at, close, whose, items, said]);
 
   // ---------- the light ----------
@@ -248,7 +250,7 @@ function Sky({ board, near, onNear, sky }: { board: Board; near: string | null; 
     const part = opened === null ? undefined : whose.get(opened);
     const star = part?.stars.find((s) => s.id === opened);
     if (!part || !star) return painter.view({ cam, near: close?.name ?? null, ring: close?.ring ?? 0, leaders, talk: null });
-    // the talk about one: its star goes to the place of its road that is now, and the horizon to that road
+    // the talk about one: its star goes to the place of its road that is now
     const group = life.current.groups.find((g) => g.name === part.name);
     const from = close && close.name === part.name ? close : group ? nearOf(group, part, w, h, mirror) : null;
     if (from) painter.view({ cam: talkCam(from.cam, star, nowOn(w, h, board.line)), near: part.name, ring: from.ring, leaders: NONE, talk: star.id });
@@ -276,7 +278,23 @@ function Sky({ board, near, onNear, sky }: { board: Board; near: string | null; 
     sky.current?.leans(0.5 - e.clientX / w, 0.5 - e.clientY / h);
     her?.look(over !== null || at !== null ? [e.clientX, e.clientY] : "you");
   };
-  const nearer = useCallback((name: string) => onNear(name), [onNear]);
+  // who came near with the keyboard goes on with it there: on the first star of the constellation that waits, or its first
+  const byKeys = useRef(false);
+  const nearer = useCallback(
+    (name: string, from: HTMLElement) => {
+      byKeys.current = from.matches(":focus-visible");
+      onNear(name);
+    },
+    [onNear],
+  );
+  const nearName = close?.name;
+  useEffect(() => {
+    if (nearName === undefined || !byKeys.current) return;
+    byKeys.current = false;
+    const stars = [...(field.ref.current?.querySelectorAll<HTMLElement>("[data-near] > [data-project]") ?? [])];
+    (stars.find((el) => el.dataset.life === "waits") ?? stars[0])?.focus({ preventScroll: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the field is one element
+  }, [nearName]);
   return (
     <div
       {...field}
@@ -368,7 +386,7 @@ interface ConstellationProps {
   lit: ReadonlySet<string> | null;
   mirror: boolean;
   now: number;
-  onNear: (name: string) => void;
+  onNear: (name: string, from: HTMLElement) => void;
 }
 
 const Constellation = memo(function Constellation({ group, part, near, cam, gone, back, at, pointed, lit, mirror, now, onNear }: ConstellationProps) {
@@ -380,7 +398,7 @@ const Constellation = memo(function Constellation({ group, part, near, cam, gone
   return (
     <section className="lm-pp-projects-two__group" data-near={near ? "" : undefined} data-gone={gone ? "" : undefined} data-back={back ? "" : undefined} aria-label={name}>
       {near ? null : <span className="lm-pp-projects-two__part" data-group={group.name || undefined} style={{ transform: `translate(${cx}px, ${cy}px)`, inlineSize: part.cell.w, blockSize: part.cell.h }} />}
-      <button type="button" className="lm-pp-projects-two__name" data-group={group.name} disabled={gone || !!near} aria-expanded={!!near} aria-label={t("pp.projects.sky.near", { name, n: group.items.length })} style={{ transform: `translate(${tx}px, ${ty}px) translate(-50%, -50%)` }} onClick={() => onNear(group.name)}>
+      <button type="button" className="lm-pp-projects-two__name" data-group={group.name} disabled={gone || !!near} aria-expanded={!!near} aria-label={t("pp.projects.sky.near", { name, n: group.items.length })} style={{ transform: `translate(${tx}px, ${ty}px) translate(-50%, -50%)` }} onClick={(e) => onNear(group.name, e.currentTarget)}>
         <b className="lm-pp-projects-two__kind" dir="auto">
           {name}
         </b>
@@ -445,11 +463,12 @@ const Project = memo(function Project({ item, x, y, sx, sy, words, named, says, 
           <span dir={mirror ? "rtl" : "ltr"}>
             <span className="lm-pp-projects-two__head">
               <Name item={item} flies />
-              {says && item.waits ? <em>{waitWord(item)}</em> : null}
+              {says === "name" && item.waits ? <em>{waitWord(item)}</em> : null}
             </span>
             {says && says !== "name" ? (
-              <span className="lm-pp-projects-two__stand" dir={item.stand ? "auto" : undefined}>
-                {standWord(item)}
+              <span className="lm-pp-projects-two__stand">
+                {item.waits ? <em>{waitWord(item)}</em> : null}
+                <span dir={item.stand ? "auto" : undefined}>{standWord(item)}</span>
               </span>
             ) : null}
           </span>

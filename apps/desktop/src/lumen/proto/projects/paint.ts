@@ -565,7 +565,9 @@ export class Painter {
         moves = true;
       }
     }
-    const light = 1 - Math.exp(-dt / LIGHT_MS);
+    // where motion is not wanted, a light is there or it is not: nothing comes slowly
+    const still = motionStilled();
+    const light = still ? 1 : 1 - Math.exp(-dt / LIGHT_MS);
     for (const p of this.parts) {
       if (p.seen.step(light)) moves = true;
       if (p.lit.step(light)) moves = true;
@@ -580,7 +582,7 @@ export class Painter {
         else s.greeted = 0;
       }
     }
-    if (this.dusty.step(1 - Math.exp(-dt / DUST_MS))) moves = true;
+    if (this.dusty.step(still ? 1 : 1 - Math.exp(-dt / DUST_MS))) moves = true;
     const leans = 1 - Math.exp(-dt / LEAN_MS);
     for (const l of this.lean) if (l.step(leans, 0.012)) moves = true;
 
@@ -624,10 +626,10 @@ export class Painter {
       if (!there || !p.lines || !p.breath) continue;
       const seen = Math.max(p.seen.v, p.near.v * 0.5);
       c.fillStyle = c.strokeStyle = inks.cool;
-      c.lineWidth = px;
-      c.globalAlpha = there * (0.07 + 0.26 * p.seen.v);
-      c.stroke(p.breath);
       const traced = p.traced ? clamp01((now - p.traced) / TRACE_MS) : 1;
+      c.lineWidth = px;
+      c.globalAlpha = there * (0.07 + 0.26 * p.seen.v) * traced;
+      c.stroke(p.breath);
       if (traced < 1) c.setLineDash([p.long * smooth(traced), p.long]);
       c.lineWidth = px * 1.1;
       c.globalAlpha = there * (0.4 + 0.5 * seen);
@@ -693,7 +695,8 @@ export class Painter {
     for (const p of this.parts) {
       const [there] = field(p);
       if (!there || !p.breath) continue;
-      c.globalAlpha = there * (0.03 + 0.15 * p.seen.v + 0.05 * p.near.v);
+      // the thing itself comes with its lines, where those are drawn for the first time
+      c.globalAlpha = there * (0.03 + 0.15 * p.seen.v + 0.05 * p.near.v) * (p.traced ? clamp01((now - p.traced) / TRACE_MS) : 1);
       c.fill(p.breath, "evenodd");
     }
     for (let i = this.ground.length - 1; i >= 0; i--) {
@@ -702,7 +705,6 @@ export class Painter {
       const [lx, ly] = [this.lean[0].v * LEANS[i]!, this.lean[1].v * LEANS[i]!];
       c.setTransform(dpr * m[0], dpr * m[1], dpr * m[2], dpr * m[3], dpr * (m[4] + lx), dpr * (m[5] + ly));
       if (i === 0) {
-        c.globalAlpha = quiet;
         c.globalAlpha = quiet * this.dusty.v;
         if (this.dust && this.dusty.v > 0) c.drawImage(this.dust, -BEYOND * w, -BEYOND * h, w * (1 + BEYOND * 2), h * (1 + BEYOND * 2));
         continue;

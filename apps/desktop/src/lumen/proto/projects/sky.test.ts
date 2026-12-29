@@ -6,7 +6,7 @@ import { aProject } from "../../../testing/made";
 import { at, NOW } from "../../home/testing/homes";
 import type { Group } from "./model";
 import { itemOf } from "./model";
-import { type Box, byAge, camAt, camTo, cellsFor, fitsOf, groundOf, keptFree, lightOf, lineOf, lookOf, mix, nearOf, type Place, placesFor, rollOf, saidBox, shapeOf, skyOf, spread, talkCam, through, titleBox, topOf, WHOLE, zoomOf } from "./sky";
+import { type Box, byAge, camAt, camTo, cellsFor, fitsOf, groundOf, keptFree, lightOf, lineOf, lookOf, mix, nearOf, type Place, placesFor, rollOf, saidBox, shapeOf, skyOf, spread, talkCam, through, titleBox, topOf, WHOLE, wordsIn, zoomOf } from "./sky";
 import { crosses, grown } from "./shape";
 
 const WINDOWS = [[1280, 720], [1440, 900], [1920, 1080]] as const;
@@ -101,6 +101,25 @@ describe("the whole sky", () => {
       // only behind the name of its own kind may it go: no line is drawn there
       expect(parts.filter((q) => q !== p && crosses(line, titleBox(q))).map((q) => q.name)).toEqual([]);
     }
+  });
+
+  it("has a place for the name of any star that is pointed at, in the window, among the names that stand", () => {
+    const parts = all(1280, 720);
+    const said = wordsIn(parts, 1280, 720, false);
+    const stood = parts.flatMap((p) => p.stars.flatMap((s) => s.words ?? []));
+    for (const p of parts)
+      for (const s of p.stars) {
+        if (s.words) continue;
+        const item = { name: `Project ${s.id}`, mark: "(simulated)" };
+        const free = said.beside(p, s, item, { rows: false, leads: false });
+        // beside its star where nothing stands, and on none of the names that are there
+        if (free) expect(stood.some((b) => over(free, b, 0))).toBe(false);
+        const words = free ?? said.anyway(p, s, item);
+        expect(words.lead).toBeNull();
+        expect(words.x).toBeGreaterThanOrEqual(0);
+        expect(words.x + words.w).toBeLessThanOrEqual(1280);
+        expect(Math.hypot(Math.max(words.x - s.x, 0, s.x - words.x - words.w), Math.max(words.y - s.y, 0, s.y - words.y - words.h))).toBeLessThan(30);
+      }
   });
 
   it("gives a name two rows where one is too wide for its place: what stands in brackets goes under it", () => {

@@ -1536,11 +1536,19 @@
   max-inline-size: 100%;
 }
 
-[data-lumen] .lm-pp-projects-two__head em {
+/* that it waits is said in words, in the person's colour: before what she says of it, or behind its name where only
+   the names have room */
+[data-lumen] .lm-pp-projects-two__words em {
   flex: none;
-  font-size: var(--lm-fs-body);
+  font-size: var(--lm-fs-pp-star);
   font-style: normal;
+  font-weight: 540;
   color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-pp-projects-two__stand em::after {
+  content: " · ";
+  color: var(--lm-mt-dim);
 }
 
 [data-lumen] .lm-pp-projects-two__words[data-side="left"] .lm-pp-projects-two__head {

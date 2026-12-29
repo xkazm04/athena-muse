@@ -245,16 +245,16 @@ export function cellsFor(n: number, w: number, h: number, mirror = false): Cell[
 const FILLS = { w: 0.7, h: 1.12 };
 /** A kind with so many projects or more is drawn so large. In steps: a sky does not stir with every project. */
 const SIZES = [
-  [10, 1.3],
-  [6, 1.06],
-  [3, 0.86],
-  [0, 0.68],
+  [10, 1.5],
+  [6, 1.08],
+  [3, 0.84],
+  [0, 0.64],
 ] as const;
 /** Every other column hangs so much of a row lower, and each figure leans so much of its place to one side and is turned
  *  by so many degrees at most: nothing in a sky stands in rows or upright. */
 const HANGS = 0.3;
 const LEAN = 0.24;
-const TILT = 11;
+const TILT = 13;
 /** So much stays free between two constellations; and those that find no room are drawn so much smaller, and with them those that have fewer projects. */
 const BETWEEN_PX = 18;
 const LESS = 0.96;
@@ -501,6 +501,9 @@ const over = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y
 export interface Said {
   beside(part: Part, star: Star, item: Pick<Item, "name" | "mark">, how?: { leads?: boolean; rows?: boolean }): Words | null;
   keep(words: Words | null): Words | null;
+  /** A place for a name that is asked for at this moment, whatever stands there: beside its star, on a side with room,
+   *  and off the kinds' names where that can be. */
+  anyway(part: Part, star: Star, item: Pick<Item, "name" | "mark">): Words;
 }
 
 /** The names that stand on the sky, each beside its star where it lies on nothing: no star and no road round one, no
@@ -529,6 +532,14 @@ export function wordsIn(parts: readonly Part[], w: number, h: number, mirror: bo
     keep(words) {
       if (words) taken.push(grown(words, apart));
       return words;
+    },
+    anyway(part, star, item) {
+      const fit = fitsOf(item, wide)[0]!;
+      const r = Math.max(part.ring, 6) + off;
+      const at = (side: Words["side"], x: number, y: number): Words => ({ side, x, y, w: fit.w, h: fit.h, rows: 1, lead: null });
+      const all = [at(first, first === "right" ? star.x + r : star.x - r - fit.w, star.y - fit.h / 2), at(first === "right" ? "left" : "right", first === "right" ? star.x - r - fit.w : star.x + r, star.y - fit.h / 2), at("under", star.x - fit.w / 2, star.y + r), at("over", star.x - fit.w / 2, star.y - r - fit.h)];
+      const inside = all.filter((b) => b.x >= wall.x && b.x + b.w <= wall.r && b.y >= wall.y && b.y + b.h <= wall.b);
+      return inside.find((b) => ![...titles.values()].some((name) => over(b, name))) ?? inside[0] ?? all[0]!;
     },
     beside(part, star, item, { leads = true, rows = true } = {}) {
       const r = Math.max(part.ring, 6) + off;
