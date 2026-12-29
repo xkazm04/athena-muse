@@ -2,7 +2,8 @@
 // is full again; a key's month grows from nothing to what it cost. What was read is drawn, what lies ahead is dotted
 // (est.), and the time without room is hatched in the person's colour. The same as a list for who wants figures.
 
-import { type PointerEvent, type RefObject, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { memo, type PointerEvent, type RefObject, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createStore, type StoreApi, useStore } from "zustand";
 import { soonWord, whenWord } from "../../around/words";
 import { dateFormat } from "../../locale/format";
 import { t } from "../../locale/t";
@@ -46,8 +47,8 @@ export function Patterns({ id }: { id: string }) {
   );
 }
 
-/** One window of a limit. */
-export function HillShape({ span, scale, id }: { span: Span; scale: Scale; id: string }) {
+/** One window of a limit. It is worked out again only when it, or its place, is another. */
+export const HillShape = memo(function HillShape({ span, scale, id }: { span: Span; scale: Scale; id: string }) {
   const hill = hillOf(span, scale);
   return (
     <g className="lm-monitoring__hill" data-now={span.now ? "" : undefined}>
@@ -58,7 +59,7 @@ export function HillShape({ span, scale, id }: { span: Span; scale: Scale; id: s
       {hill.ahead ? <path className="lm-monitoring__ahead" d={hill.ahead} /> : null}
     </g>
   );
-}
+});
 
 const TOP = 34;
 /** What a label over a window that is over needs, px, and how far under the top it ends. */
@@ -120,11 +121,32 @@ function ticksOf(from: number, to: number, w: number): { at: number; words: stri
   return out;
 }
 
+/** The moment the pointer is over; only what is said of it listens, and the picture under it stays as it is. */
+type Over = StoreApi<{ at: number | null }>;
+
+function Hair({ over, scale, h }: { over: Over; scale: Scale; h: number }) {
+  const at = useStore(over, (s) => s.at);
+  return at === null ? null : <line className="lm-monitoring__hair" x1={scale.x(at)} x2={scale.x(at)} y1={TOP} y2={h} />;
+}
+
+function Tip({ over, spans, scale, w, mirror, half, whole }: Pick<ChartProps, "spans" | "mirror" | "half" | "whole"> & { over: Over; scale: Scale; w: number }) {
+  const at = useStore(over, (s) => s.at);
+  const there = at === null ? null : usedAt(spans, at);
+  if (at === null || !there) return null;
+  const px = mirror ? w - scale.x(at) : scale.x(at);
+  return (
+    <span className="lm-monitoring__tip" data-end={px > w / 2 ? "" : undefined} style={{ insetInlineStart: px, insetBlockStart: Math.max(TOP, scale.y(there.used) - 24) }}>
+      <b>{atWord({ half, whole }, there.used, there.est ? "est" : "now")}</b>
+      <span>{dateFormat({ weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(at)}</span>
+    </span>
+  );
+}
+
 function Drawn({ spans, now, mirror, half, whole, label, top, out }: ChartProps) {
   const box = useRef<HTMLDivElement>(null);
   const { w, h } = useSize(box);
   const id = useId().replace(/[^\w-]/g, "");
-  const [over, setOver] = useState<number | null>(null);
+  const [over] = useState<Over>(() => createStore(() => ({ at: null })));
   const [from, to] = [spans[0]?.from ?? 0, spans[spans.length - 1]?.to ?? 1];
   const scale = useMemo<Scale>(() => {
     const x = (at: number) => ((at - from) / (to - from)) * w;
@@ -134,11 +156,10 @@ function Drawn({ spans, now, mirror, half, whole, label, top, out }: ChartProps)
   const last = running?.read[running.read.length - 1];
   const without = !running ? null : out ? now : running.full;
   const ahead = running?.ahead[running.ahead.length - 1];
-  const at = over === null ? null : usedAt(spans, over);
   const move = (e: PointerEvent) => {
     const r = box.current!.getBoundingClientRect();
     const part = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
-    setOver(from + (mirror ? 1 - part : part) * (to - from));
+    over.setState({ at: from + (mirror ? 1 - part : part) * (to - from) });
   };
   const start = (px: number) => (mirror ? w - px : px);
   // what is said at now: beside its point; near the end over it, and where there is no room for that, in one line
@@ -156,7 +177,7 @@ function Drawn({ spans, now, mirror, half, whole, label, top, out }: ChartProps)
   const beyond = last && side === "start" && ahead && half === "key" ? usedAt(spans, Math.min(running!.to, last.at + (REACH / w) * (to - from))) : null;
   const high = !last || side === "top" ? 0 : Math.max(low ? TOP - 4 : TOP + 6, scale.y(beyond?.used ?? (side === "over" ? near : last.used)) - (side === "start" ? (beyond || half === "plan" ? tall + 8 : tall / 2) : tall + OFF));
   return (
-    <div ref={box} className="lm-monitoring__plot" role="img" aria-label={label} onPointerMove={move} onPointerLeave={() => setOver(null)}>
+    <div ref={box} className="lm-monitoring__plot" role="img" aria-label={label} onPointerMove={move} onPointerLeave={() => over.setState({ at: null })}>
       {w && h ? (
         <>
           <svg viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
@@ -171,7 +192,7 @@ function Drawn({ spans, now, mirror, half, whole, label, top, out }: ChartProps)
             {spans.map((s) => (
               <line key={s.to} className="lm-monitoring__reset" x1={scale.x(s.to)} x2={scale.x(s.to)} y1={TOP} y2={h} />
             ))}
-            {over !== null ? <line className="lm-monitoring__hair" x1={scale.x(over)} x2={scale.x(over)} y1={TOP} y2={h} /> : null}
+            <Hair over={over} scale={scale} h={h} />
             {last ? (
               <g className="lm-monitoring__here">
                 <line x1={scale.x(last.at)} x2={scale.x(last.at)} y1={scale.y(last.used)} y2={h} />
@@ -216,12 +237,7 @@ function Drawn({ spans, now, mirror, half, whole, label, top, out }: ChartProps)
               </time>
             ) : null}
           </span>
-          {over !== null && at ? (
-            <span className="lm-monitoring__tip" data-end={start(scale.x(over)) > w / 2 ? "" : undefined} style={{ insetInlineStart: start(scale.x(over)), insetBlockStart: Math.max(TOP, scale.y(at.used) - 24) }}>
-              <b>{atWord({ half, whole }, at.used, at.est ? "est" : "now")}</b>
-              <span>{dateFormat({ weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(over)}</span>
-            </span>
-          ) : null}
+          <Tip over={over} spans={spans} scale={scale} w={w} mirror={mirror} half={half} whole={whole} />
         </>
       ) : null}
     </div>

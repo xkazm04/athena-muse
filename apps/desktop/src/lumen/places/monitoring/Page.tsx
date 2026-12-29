@@ -4,7 +4,7 @@
 // stands in the middle of each. The page says little by itself: a name, a figure, the devices at work, and what the
 // person has to know. The rest is told of the lane that is pointed at or reached with the keys.
 
-import { type CSSProperties, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { create } from "zustand";
 import type { UsageWay } from "../../../lib/contract";
 import { firstOf, hereOn, shareOf } from "../../around/model";
@@ -16,12 +16,13 @@ import { comma, dateFormat } from "../../locale/format";
 import { t, useLocale } from "../../locale/t";
 import { useFromCorner, useSeated } from "../../proto/Switch";
 import { HillShape, Patterns } from "./Chart";
+import { useMoment } from "./clock";
 import { heightOf } from "./hill";
-import { type Axis, axisOf, BESIDE, highsOf, LEAST, limitFor, marksOf, namedOf, SCALES, type ScaleKey, standAt, TALL, TWO_LINES } from "./lanes";
-import { accountsOf, billOf, type HalfKey, halfOf, idle, lit, monthKey, needs, sourceOf } from "./model";
-import { Door, Foot, type FaceProps, HeadLine, Monitoring, useGoing, useHeight, useWindow, WayMark } from "./parts";
-import { useSpans } from "./spans";
-import { loadReadings, useWatch } from "./store";
+import { type Axis, axisOf, BESIDE, highsOf, hoursBack, LEAST, limitFor, marksOf, namedOf, SCALES, type ScaleKey, standAt, STEP, TALL, TWO_LINES } from "./lanes";
+import { accountsOf, billOf, type HalfKey, halfOf, idle, lit, monthKey, needs } from "./model";
+import { Door, Foot, type FaceProps, Goes, HeadLine, Monitoring, useHeight, useWindow, WayMark } from "./parts";
+import { readLane, useSpans } from "./spans";
+import { loadCalled, showCalled, useWatch } from "./store";
 import { useViews } from "./view";
 import { billWord, calledOf, figureOf, needWord, shareWord, tellOf, worthWord } from "./words";
 
@@ -69,10 +70,13 @@ function Her() {
 
 const weightOf = (way: UsageWay, now: number) => (needs(way) ? "needs" : idle(way, now) ? "idle" : "calm");
 
-function Lanes({ across, now, w, h, grown, bottom: foot, mirror }: FaceProps) {
+const Lanes = memo(function Lanes({ across, atOnce, w, h, grown, bottom: foot, mirror }: FaceProps) {
   const [scale, setScale] = useState<ScaleKey>("week");
+  const now = useMoment(STEP[scale], across);
   const [saying, setSaying] = useState(0);
   const [need, setNeed] = useState<Record<HalfKey, number>>({ plan: 0, key: 0 });
+  const onNeed = useCallback((half: HalfKey, px: number) => setNeed((n) => (n[half] === px ? n : { ...n, [half]: px })), []);
+  useEffect(() => showCalled(hoursBack(scale)), [scale]);
   const halves = useMemo(() => HALVES.map((half) => ({ half, ways: halfOf(across.ways, half, now) })), [across, now]);
   const { bar } = frameOf(h);
   const edge = Math.max(28, w * 0.05);
@@ -94,20 +98,24 @@ function Lanes({ across, now, w, h, grown, bottom: foot, mirror }: FaceProps) {
   const names = Math.max(wide * NAMES.least, Math.min(Math.max(need.plan, need.key), wide * NAMES.most));
   const long = wide - names - OFF;
   const starts = { plan: edge, key: w - edge - long };
-  const going = useGoing();
+  // what a scale shows of the past is asked for while it is being pressed
+  const soon = (next: ScaleKey) => {
+    void loadCalled(hoursBack(next));
+    across.ways.forEach((way) => readLane(way, next));
+  };
 
   return (
     <div className="lm-monitoring__lanes" style={{ "--lm-ly": `${ly}px` } as CSSProperties}>
-      <Says wide={beside} onHigh={setSaying}>
+      <Says wide={beside} high={saying} ly={ly} onHigh={setSaying}>
         <HeadLine across={across} now={now} />
       </Says>
       <i className="lm-monitoring__line" aria-hidden="true" />
       <div className="lm-monitoring__when" style={mirror ? { insetInlineEnd: edge - 10 } : { insetInlineStart: edge - 10 }}>
-        {going ? <p className="lm-monitoring__goes">{going}</p> : null}
+        <Goes />
         {none ? null : (
           <div className="lm-monitoring__scale" role="group" aria-label={t("monitoring.scale")}>
             {SCALES.map((s) => (
-              <button key={s} type="button" className="lm-monitoring__pick" aria-pressed={s === scale} onClick={() => setScale(s)}>
+              <button key={s} type="button" className="lm-monitoring__pick" aria-pressed={s === scale} onPointerDown={() => soon(s)} onClick={() => setScale(s)}>
                 {t(`monitoring.scale.${s}`)}
               </button>
             ))}
@@ -119,6 +127,7 @@ function Lanes({ across, now, w, h, grown, bottom: foot, mirror }: FaceProps) {
           key={half}
           half={half}
           ways={ways}
+          atOnce={atOnce}
           scale={scale}
           now={now}
           mirror={mirror}
@@ -128,15 +137,17 @@ function Lanes({ across, now, w, h, grown, bottom: foot, mirror }: FaceProps) {
           ly={ly}
           top={top}
           bottom={bottom}
-          axis={axisOf(scale, now, starts[half], starts[half] + long / 2, starts[half] + long)}
-          names={{ from: half === "plan" ? starts.plan + long + OFF : starts.key - OFF - names, wide: names }}
-          onNeed={(px) => setNeed((n) => (n[half] === px ? n : { ...n, [half]: px }))}
+          left={starts[half]}
+          long={long}
+          nameAt={half === "plan" ? starts.plan + long + OFF : starts.key - OFF - names}
+          nameWide={names}
+          onNeed={onNeed}
         />
       ))}
-      <Foot across={across} now={now} />
+      <Foot across={across} />
     </div>
   );
-}
+});
 
 /** Goes up when letters came that were not there: what was measured before is not so wide any more. */
 function useFonts(): number {
@@ -152,6 +163,7 @@ function useFonts(): number {
 interface HalfProps {
   half: HalfKey;
   ways: UsageWay[];
+  atOnce: boolean;
   scale: ScaleKey;
   now: number;
   mirror: boolean;
@@ -161,59 +173,46 @@ interface HalfProps {
   ly: number;
   top: number;
   bottom: number;
-  axis: Axis;
-  names: { from: number; wide: number };
+  /** Where its lanes begin and how long they are, and where its names stand, px. */
+  left: number;
+  long: number;
+  nameAt: number;
+  nameWide: number;
   /** So much its names would like to have, px. */
-  onNeed(px: number): void;
+  onNeed(half: HalfKey, px: number): void;
 }
 
-function Half({ half, ways, scale, now, mirror, w, h, grown, ly, top, bottom, axis, names, onNeed }: HalfProps) {
+const Half = memo(function Half({ half, ways, atOnce, scale, now, mirror, w, h, grown, ly, top, bottom, left, long, nameAt, nameWide, onNeed }: HalfProps) {
+  const axis = useMemo(() => axisOf(scale, now, left, left + long / 2, left + long), [scale, now, left, long]);
   const id = useId().replace(/[^\w-]/g, "");
   const [first, setFirst] = useState(0);
-  const ledger = useWatch((s) => s.ledger);
   const list = useRef<HTMLUListElement>(null);
+  const withPage = useRef(atOnce);
+  useEffect(() => void (withPage.current = false), []);
   const from = first < ways.length ? first : 0;
   const highs = highsOf(ways.slice(from).map((way) => weightOf(way, now)), bottom - top, grown);
-  const shown = ways.slice(from, from + highs.length);
+  const n = highs.length;
+  const shown = useMemo(() => ways.slice(from, from + n), [ways, from, n]);
   const tops = highs.map((_, i) => top + highs.slice(0, i).reduce((a, b) => a + b, 0));
   const under = shown.length ? tops[shown.length - 1]! + highs[shown.length - 1]! : top;
   const tight = highs.map((high) => high < TWO_LINES * grown);
   const said = shown.map((way, i) => `${way.id}${way.room}${tight[i]}`).join();
   const called = ways.map(calledOf);
   const fonts = useFonts();
-  const tell = useRef(onNeed);
-  tell.current = onNeed;
   useLayoutEffect(() => {
-    let widest = 0;
-    for (const row of list.current?.querySelectorAll<HTMLElement>(".lm-monitoring__lanename > span") ?? []) {
-      row.style.inlineSize = "max-content";
-      widest = Math.max(widest, row.offsetWidth);
-      row.style.inlineSize = "";
-    }
-    tell.current(widest + 2);
-  }, [said, scale, now, w, grown, fonts]);
+    // all of them are let go first and read then, or the page would be laid out twice for each
+    const rows = [...(list.current?.querySelectorAll<HTMLElement>(".lm-monitoring__lanename > span") ?? [])];
+    for (const row of rows) row.style.inlineSize = "max-content";
+    const widest = Math.max(0, ...rows.map((row) => row.offsetWidth));
+    for (const row of rows) row.style.inlineSize = "";
+    onNeed(half, widest + 2);
+  }, [said, scale, now, w, grown, fonts, half, onNeed]);
 
-  const asked = shown
-    .flatMap((way) => {
-      const [source, limit] = [sourceOf(way), limitFor(way, scale)];
-      return source && limit ? [`${source}|${limit.id}|${limit.read_at}`] : [];
-    })
-    .join();
-  useEffect(() => {
-    for (const a of asked ? asked.split(",") : []) {
-      const [source, window] = a.split("|") as [string, string];
-      void loadReadings(source, window);
-    }
-  }, [asked]);
+  useEffect(() => shown.forEach((way) => readLane(way, scale)), [shown, scale]);
 
-  const px = (x: number) => (mirror ? w - x : x);
-  // what this computer did stands under the line of its half, each call where it was
-  const calls = useMemo(() => {
-    const engines = new Set(ways.map((way) => way.engine));
-    return (ledger?.rows ?? []).filter((r) => engines.has(r.engine)).map((r) => Date.parse(r.ts)).filter((at) => at > axis.from && at <= now);
-  }, [ledger, ways, axis.from, now]);
-  const start = Math.min(axis.left, names.from);
-  const across = Math.max(axis.right, names.from + names.wide) - start;
+  const px = useCallback((x: number) => (mirror ? w - x : x), [mirror, w]);
+  const start = Math.min(left, nameAt);
+  const across = Math.max(left + long, nameAt + nameWide) - start;
   return (
     <section className="lm-monitoring__half" data-half={half} aria-labelledby={`${id}-title`}>
       <HalfName id={`${id}-title`} half={half} ways={ways} now={now} fit={`${across} ${grown} ${fonts}`} style={{ insetInlineStart: start, inlineSize: across, insetBlockStart: ly + CALLS }} />
@@ -224,7 +223,7 @@ function Half({ half, ways, scale, now, mirror, w, h, grown, ly, top, bottom, ax
             {marksOf(scale, axis).map((at) => (
               <line key={at} className="lm-monitoring__daymark" x1={px(axis.x(at))} x2={px(axis.x(at))} y1={top} y2={under} />
             ))}
-            <path className="lm-monitoring__called-at" d={calls.map((at) => `M${px(axis.x(at)).toFixed(1)} ${ly + 2}v8`).join("")} />
+            <Called ways={ways} scale={scale} axis={axis} px={px} now={now} y={ly + 2} />
             <line className="lm-monitoring__nowline" x1={px(axis.now)} x2={px(axis.now)} y1={top} y2={under} />
             {shown.map((way, i) => (
               <Lane key={way.id} way={way} scale={scale} base={tops[i]! + highs[i]! * 0.88} room={highs[i]! * 0.76} axis={axis} px={px} now={now} id={id} />
@@ -232,12 +231,12 @@ function Half({ half, ways, scale, now, mirror, w, h, grown, ly, top, bottom, ax
           </svg>
           <ul ref={list} className="lm-monitoring__lanelist" aria-label={t(`monitoring.half.${half}`)}>
             {shown.map((way, i) => (
-              <Row key={way.id} way={way} scale={scale} now={now} i={i} last={i > 0 && i === shown.length - 1} tight={tight[i]!} shared={called.indexOf(calledOf(way)) !== called.lastIndexOf(calledOf(way))} style={{ insetInlineStart: start - 12, inlineSize: across + 24, insetBlockStart: tops[i]!, blockSize: highs[i]! }} names={{ from: names.from - start + 12, wide: names.wide }} />
+              <Row key={way.id} way={way} scale={scale} now={now} i={i} last={i > 0 && i === shown.length - 1} tight={tight[i]!} withPage={withPage.current} shared={called.indexOf(calledOf(way)) !== called.lastIndexOf(calledOf(way))} style={{ insetInlineStart: start - 12, inlineSize: across + 24, insetBlockStart: tops[i]!, blockSize: highs[i]! }} names={{ from: nameAt - start + 12, wide: nameWide }} />
             ))}
           </ul>
           <Days scale={scale} axis={axis} grown={grown} under={under + 6} />
           {ways.length > shown.length ? (
-            <button type="button" className="lm-monitoring__link lm-monitoring__turn" style={{ insetInlineStart: names.from, insetBlockStart: under + 2 }} onClick={() => setFirst(from + shown.length >= ways.length ? 0 : from + shown.length)}>
+            <button type="button" className="lm-monitoring__link lm-monitoring__turn" style={{ insetInlineStart: nameAt, insetBlockStart: under + 2 }} onClick={() => setFirst(from + shown.length >= ways.length ? 0 : from + shown.length)}>
               {t("monitoring.more", { n: ways.length - shown.length })}
             </button>
           ) : null}
@@ -252,6 +251,17 @@ function Half({ half, ways, scale, now, mirror, w, h, grown, ly, top, bottom, ax
       )}
     </section>
   );
+});
+
+/** What this computer did, under the line of its half: each call where it was, as far back as the axis reaches. */
+function Called({ ways, scale, axis, px, now, y }: { ways: UsageWay[]; scale: ScaleKey; axis: Axis; px(x: number): number; now: number; y: number }) {
+  const called = useWatch((s) => s.called[hoursBack(scale)]);
+  const d = useMemo(() => {
+    const engines = new Set(ways.map((way) => way.engine));
+    const at = (called ?? []).flatMap((c) => (engines.has(c.engine) ? c.at.map((s) => s * 1000) : []));
+    return at.filter((x) => x > axis.from && x <= now).map((x) => `M${px(axis.x(x)).toFixed(1)} ${y}v8`).join("");
+  }, [called, ways, axis, px, now, y]);
+  return <path className="lm-monitoring__called-at" d={d} />;
 }
 
 /** What a half is called, and its one sum. Where there is no room for all of that, the sum leaves out what the month will
@@ -275,17 +285,18 @@ function HalfName({ id, half, ways, now, fit, style }: { id: string; half: HalfK
 
 /** The one sum of a half; it leads to where the money went. */
 function Sum({ half, ways, now, brief }: { half: HalfKey; ways: UsageWay[]; now: number; brief: boolean }) {
-  const ledger = useWatch((s) => s.ledger);
+  // null while it is not known
+  const worth = useWatch((s) => s.ledger && (s.ledger.months?.find((m) => m.month === monthKey(now))?.plan_usd ?? 0));
   if (half === "key")
     return (
       <Door to={{ kind: "went", of: "billed" }} door="went:key" className="lm-monitoring__link">
         {billWord({ ...billOf(ways), ...(brief ? { ahead: null } : {}) })}
       </Door>
     );
-  if (!ledger) return null;
+  if (worth === null) return null;
   return (
     <Door to={{ kind: "went", of: "plan" }} door="went:plan" className="lm-monitoring__link">
-      {worthWord(ledger.months?.find((m) => m.month === monthKey(now))?.plan_usd ?? 0)}
+      {worthWord(worth)}
     </Door>
   );
 }
@@ -299,12 +310,15 @@ interface RowProps {
   tight: boolean;
   /** Another in its half is called the same: it says on which computer it is. */
   shared: boolean;
+  /** It stood there when the page came in, and came in with it. */
+  withPage: boolean;
   style: CSSProperties;
   names: { from: number; wide: number };
 }
 
 /** What a lane is called, its figure and where it is used now; and what it keeps to itself until it is pointed at. */
-function Row({ way, scale, now, i, last, tight, shared, style, names }: RowProps) {
+function Row({ way, scale, now, i, last, tight, shared, withPage, style, names }: RowProps) {
+  const [still] = useState(withPage);
   const limit = limitFor(way, scale);
   const share = way.kind === "plan" && way.state === "ok" && limit && limit !== firstOf(way) ? shareOf(limit) : null;
   // the figure is of the limit that is drawn, which is not always the one that ends first
@@ -313,7 +327,7 @@ function Row({ way, scale, now, i, last, tight, shared, style, names }: RowProps
   const tells = <Devices way={way} shared={shared} tight={tight} />;
   const needed = need ? <span className="lm-monitoring__need">{need}</span> : null;
   return (
-    <li data-room={way.room} data-lit={lit(way) ? "" : undefined} data-idle={idle(way, now) ? "" : undefined} style={{ ...style, "--lm-i": i } as CSSProperties}>
+    <li data-room={way.room} data-lit={lit(way) ? "" : undefined} data-idle={idle(way, now) ? "" : undefined} data-with-page={still ? "" : undefined} style={{ ...style, "--lm-i": i } as CSSProperties}>
       <Door to={{ kind: "way", id: way.id }} door={`way:${way.id}`} className="lm-monitoring__lane" label={t("monitoring.open", { way: nameOf(way), how: [`${figure} ${of}`.trim(), need, ...tell].filter(Boolean).join(comma()) })}>
         <span className="lm-monitoring__lanename" data-tight={tight ? "" : undefined} style={{ insetInlineStart: names.from, inlineSize: names.wide }}>
           <span>
@@ -384,8 +398,16 @@ function Days({ scale, axis, grown, under }: { scale: ScaleKey; axis: Axis; grow
   );
 }
 
-/** What is said over the line, in the room beside her. She steps back behind it, if a word still reaches her. */
-function Says({ wide, onHigh, children }: { wide: number; onHigh(px: number): void; children: React.ReactNode }) {
+/** Where an element stands when nothing moves it, px of the window: a page that comes in is not there yet. */
+function placeOf(el: HTMLElement) {
+  let [left, top] = [0, 0];
+  for (let e: Element | null = el; e instanceof HTMLElement; e = e.offsetParent) [left, top] = [left + e.offsetLeft, top + e.offsetTop];
+  return { left, top, right: left + el.offsetWidth, bottom: top + el.offsetHeight };
+}
+
+/** What is said over the line, in the room beside her. She steps back behind it, if a word still reaches her. `high` and
+ *  `ly`: how high that is, and where the line lies. */
+function Says({ wide, high, ly, onHigh, children }: { wide: number; high: number; ly: number; onHigh(px: number): void; children: React.ReactNode }) {
   const ref = useHeight(onHigh);
   const her = useHer((s) => s.her);
   const there = useHer((s) => s.seen === "home");
@@ -393,10 +415,10 @@ function Says({ wide, onHigh, children }: { wide: number; onHigh(px: number): vo
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el || !her || !there) return;
-    const { left, top, right, bottom } = el.getBoundingClientRect();
-    if (right > left) her.words({ left, top, right, bottom });
+    const box = placeOf(el);
+    if (box.right > box.left) her.words(box);
     return () => her.words(null);
-  }, [ref, her, there, w, h, wide, children]);
+  }, [ref, her, there, w, h, wide, high, ly]);
   return (
     <div ref={ref} className="lm-monitoring__lanesay" style={{ inlineSize: wide }}>
       {children}
@@ -415,12 +437,12 @@ interface LaneProps {
   id: string;
 }
 
-function Lane({ way, scale, base, room, axis, px, now, id }: LaneProps) {
+const Lane = memo(function Lane({ way, scale, base, room, axis, px, now, id }: LaneProps) {
   const limit = limitFor(way, scale);
   const spans = useSpans(way, limit, now);
   // beyond the ends of the axis a shape goes on, and is cut there
-  const y = heightOf(way.kind === "key" ? "key" : "plan", base, room);
-  const scaled = { x: (at: number) => px(axis.now + (at - now) * axis.per), y, floor: base };
+  const scaled = useMemo(() => ({ x: (at: number) => px(axis.now + (at - now) * axis.per), y: heightOf(way.kind === "key" ? "key" : "plan", base, room), floor: base }), [axis, px, now, way.kind, base, room]);
+  const { y } = scaled;
   const seen = spans.filter((s) => s.to > axis.from && s.from < axis.to);
   const running = spans.find((s) => s.now);
   const last = running?.read[running.read.length - 1];
@@ -456,4 +478,4 @@ function Lane({ way, scale, base, room, axis, px, now, id }: LaneProps) {
       ) : null}
     </g>
   );
-}
+});
