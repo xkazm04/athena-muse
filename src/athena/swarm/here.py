@@ -32,9 +32,9 @@ from athena.contracts import RunCheck, RunUsed, TryStatus
 from athena.errors import ApiError
 from athena.openwork import store as openwork
 from athena.openwork.facts import is_test
-from athena.runs import box, output
+from athena.runs import box, output, packages
 from athena.runs.agents import Agent, Job, Result, Session, run_env
-from athena.runs.git import Copy, Git, GitError, LinkedFolder, delete_tree
+from athena.runs.git import Copy, Git, GitError, LinkedFolder
 from athena.runs.process import Program, watched
 from athena.runs.service import SLEPT_S, _came_to, _inside, _model, _place, _Ran
 from athena.swarm import brief as words
@@ -105,12 +105,18 @@ class _Standing(_Seat):
 
     def set_up(self, own: str | None, commit: str) -> None:
         """The roadmap's setup: with the network on `own`, the person's commit under this one, then without
-        it on `commit` itself. Raises _SetupFailed."""
+        it on `commit` itself. When setup only installs packages and nothing that names them changed in
+        between, the second would make the same again, and is left out. Raises _SetupFailed."""
         if own is not None:
             self._setup(network=True)
         if own != commit:
             self.git.stand_on(self.copy, commit)
-            self._setup(network=False)
+            if own is None or not self._same_packages(own, commit):
+                self._setup(network=False)
+
+    def _same_packages(self, own: str, commit: str) -> bool:
+        changed = [one.path for one in self.git.differing(self.copy.root, own, commit)]
+        return packages.only_installs(self.job.setup, self.copy.root) and not packages.named_in(changed)
 
     def _setup(self, *, network: bool) -> None:
         for number, command in enumerate(self.job.setup):
@@ -254,10 +260,9 @@ class _Desk:
             at.job = replace(job, cwd=_inside(copy, repo, folder))  # the commit may have the folder by now
             yield at
         finally:
-            delete_tree(root)
+            box.clear(slot, data)
             if repo.is_dir():
                 git.forget_copy(repo, root)
-            box.free(slot, data)
 
     # --- one try ----------------------------------------------------------------------------------------
 
@@ -366,8 +371,7 @@ class _Desk:
                 return Outcome("stopped")
             return Outcome("passed" if why is None else "failed", answer=result.answer, why=why)
         finally:
-            delete_tree(folder)
-            box.free(slot, data)
+            box.clear(slot, data)
 
     def _agent(self, at: _Seat, result: Result, minutes: int) -> Said | None:
         """The agent's turn; why the try fails of it."""

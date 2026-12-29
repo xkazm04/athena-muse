@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import random
+import threading
 from collections.abc import Callable, Iterator, Sequence
 from contextlib import AbstractContextManager
 from datetime import timedelta
@@ -13,13 +14,16 @@ from typing import Any
 import pytest
 
 from athena import clock
+from athena.codes import said
 from athena.contracts import Swarm
 from athena.errors import ApiError
 from athena.openwork import store as openwork
 from athena.runs.service import PlanUse
 from athena.standing import awake
-from athena.swarm import conductor, judge, replan, row
+from athena.swarm import ahead, conductor, judge, replan, row
+from athena.swarm.conductor import Conductor
 from athena.swarm.hands import Outcome
+from runs_kit import until
 from runs_orders_kit import BOTH
 from shape_kit import conforms
 from swarm_kit import CLASH, PLAN, WAY, SwarmWorld, after, brief, holds, piece, planned, swarm_world
@@ -740,3 +744,70 @@ def test_the_tests_of_the_kit_say_what_pytest_says() -> None:
     """The kit's yardsticks: held, not held, and not loaded are three things."""
     files = {"a": "needs f done\n", "b": "import what is not there\n", "f": "done f\n"}
     assert holds("a", files) is True and holds("b", files) is None and holds("a", {"a": files["a"]}) is False
+
+
+# --- several looks at once ----------------------------------------------------------------------------------
+
+
+def _ahead(world: SwarmWorld) -> ahead.Ahead:
+    looks = ahead.Ahead(lambda: 3)
+    world.daemon.swarms._ahead = looks
+    return looks
+
+
+def test_tries_are_read_side_by_side_and_go_in_one_after_another(
+    made: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    world = made(GIVE, GIVE)
+    _ahead(world)
+    both, real = threading.Barrier(2, timeout=10), Conductor._look
+
+    def meets(self: Conductor, kept: Any, piece: Any, one: Any, sight: Any) -> row.Seen:
+        both.wait()  # neither ends before the other has begun
+        return real(self, kept, piece, one, sight)
+
+    monkeypatch.setattr(Conductor, "_look", meets)
+    after(world, "t1 1 ends: well", "t2 1 ends: well")
+    until(lambda: world.daemon.swarms.settle_next() and of(world, "t1")["status"] == "joined")
+    until(lambda: world.daemon.swarms.settle_next() and of(world, "t2")["status"] == "joined")
+    assert len(world.git.files(world.swarm().place["head"])) > 0
+
+
+def test_a_look_is_made_once_and_what_breaks_it_reaches_the_desk(
+    made: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    world = made(GIVE, GIVE)
+    _ahead(world)
+    calls: list[str] = []
+    real = Conductor._look
+
+    def breaks_first(self: Conductor, kept: Any, piece: Any, one: Any, sight: Any) -> row.Seen:
+        calls.append(one["id"])
+        if len(calls) == 1:
+            raise judge.Unable(said("swarms.bench_broke"))
+        return real(self, kept, piece, one, sight)
+
+    monkeypatch.setattr(Conductor, "_look", breaks_first)
+    after(world, "t1 1 ends: well")
+    until(lambda: not world.daemon.swarms.settle_next())  # it rests, and says why
+    assert world.swarm().place.get("resting") and len(calls) == 1
+    world.time += conductor.RETRY_S + 1
+    until(lambda: world.daemon.swarms.settle_next() and of(world, "t1")["status"] == "joined")
+    assert len(calls) == 2
+
+
+def test_looks_beyond_the_most_wait_and_a_forgotten_one_does_not_begin() -> None:
+    looks, open_, ran = ahead.Ahead(lambda: 1), threading.Event(), []
+
+    def look(name: str) -> str:
+        ran.append(name)
+        open_.wait(10)
+        return name
+
+    for name in ("a", "b", "c"):
+        looks.begin(name, "", lambda name=name: look(name))  # type: ignore[misc]
+    looks.begin("a", "", lambda: "never")
+    looks.only({"a", "c"})
+    open_.set()
+    until(lambda: looks.done(["a", "c"]))
+    assert [looks.take("a"), looks.take("c"), ran] == ["a", "c", ["a", "c"]] and not looks.done(["b"])

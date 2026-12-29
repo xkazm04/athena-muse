@@ -18,6 +18,7 @@ TEMP names another one."""
 from __future__ import annotations
 
 import contextlib
+import ctypes
 import functools
 import json
 import os
@@ -44,6 +45,8 @@ if TYPE_CHECKING:
 
 #: Under Athena's data folder: the numbered places contained copies stand in, and the package store.
 FOLDER, STORE = "box", "store"
+#: Beside the places: copies nobody needs any more, until they are deleted (`clear`).
+GONE = "gone"
 #: Every place there can be, so that one is closed to the others before it is used.
 PLACES = tuple(f"{n:02}" for n in range(1, 61))
 #: A probe's good answer is believed this long, for one version of the program.
@@ -54,6 +57,8 @@ PROBE_S, KNOCK_S = 60.0, 1.0
 OUTSIDE = ("1.1.1.1", 443)
 #: The package managers' folders that are the store's during setup and the place's own afterwards (`env`).
 _CACHES = ("uv", "pip", "npm", "yarn")
+#: THREAD_MODE_BACKGROUND_BEGIN
+_IN_BACKGROUND = 0x00010000
 #: What one command line may hold on Windows, with room left for the command itself.
 _LINE_MAX = 28_000
 #: A folder on the way with more in it than this is closed as a whole: the way through it still opens.
@@ -295,10 +300,46 @@ def free(slot: Path, data: Path) -> None:
         _delete(slot)
 
 
+def clear(slot: Path, data: Path) -> bool:
+    """Gives a place back at once with all that stands in it. A copy with its packages takes longer to delete
+    than to make, so it is moved aside and deleted behind everything else. False when something in it is still
+    held: then what can be deleted is, and the place is taken until the next start."""
+    if not is_place(slot, data) or not slot.is_dir():
+        return True
+    aside = slot.parent / GONE
+    with contextlib.suppress(OSError):
+        aside.mkdir(exist_ok=True)
+        slot.rename(aside / secrets.token_hex(8))
+        _delete_behind(aside)
+        return True
+    return _delete(slot)
+
+
+_clearing = threading.Lock()
+
+
+def _delete_behind(aside: Path) -> None:
+    """Deletes what was moved aside, one folder after another, giving way to all other work."""
+
+    def go() -> None:
+        with _clearing:
+            if sys.platform == "win32":  # its reads and writes too, not only the processor
+                kernel32 = ctypes.WinDLL("kernel32")
+                kernel32.GetCurrentThread.restype = ctypes.c_void_p
+                kernel32.SetThreadPriority(ctypes.c_void_p(kernel32.GetCurrentThread()), _IN_BACKGROUND)
+            with contextlib.suppress(OSError):
+                for one in list(aside.iterdir()):
+                    _delete(one)
+
+    threading.Thread(target=go, name="box-clear", daemon=True).start()
+
+
 def sweep(git: Git, data: Path, keep: Collection[Path]) -> None:
     """At a start, when nothing works yet: removes every place but those that hold one of `keep`, and what a
     guard has still to put back (`*.kept.json`)."""
     root = data.resolve() / FOLDER
+    if (root / GONE).is_dir():
+        _delete_behind(root / GONE)
     for slot in [root / name for name in PLACES if (root / name).is_dir()]:
         if any(one.is_relative_to(slot) for one in keep) or any(slot.glob("*.kept.json")):
             continue
@@ -390,7 +431,7 @@ def rules(place: Place, cwd: Path, *, setup: bool = False) -> dict[str, str]:
     opened = {str(at): "read" for at in [*_on_path(home, shut), *(home / name for name in OPENED)]}
     shut += [one for name in OWN for one in _around(data / name, ways)]
     shut += [one for one in _around(data, ways) if one.parent != data / FOLDER]
-    shut += [data / FOLDER / name for name in PLACES if data / FOLDER / name != place.slot]
+    shut += [data / FOLDER / name for name in (*PLACES, GONE) if data / FOLDER / name != place.slot]
     with contextlib.suppress(OSError):  # beside the copy: its scratch stays readable, a guard's notes do not
         shut += [one for one in place.slot.iterdir() if one.name.endswith(".json")]
     out = {str(one): "deny" for one in shut} | opened

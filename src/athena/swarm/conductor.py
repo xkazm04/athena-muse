@@ -4,6 +4,7 @@ judging, joining and changing the plan inside what was signed.
 A swarm is a row, and the row is the one truth. Whatever happens (an end heard, a Stop, an hour gone) only
 changes it, and the two loops ask it anew what is to be done: `start_next` gives work out, `settle_next` is
 the desk, which judges, joins, checks chapters and hands over, one thing at a time, so only one hand joins.
+Only the reading of what came in goes on side by side (`ahead.py`).
 Neither remembers why it was woken. What is to happen is written down before it is done, so after a crash it
 is done once more or not at all, never twice.
 
@@ -12,6 +13,7 @@ Locks, always in this order: `Runs.at_folder`, `_lock`, the store's."""
 from __future__ import annotations
 
 import contextlib
+import json
 import logging
 import threading
 from collections.abc import Callable, Collection, Iterator, Mapping, Sequence
@@ -49,7 +51,7 @@ from athena.runs.brief import branch_name
 from athena.runs.git import Git, GitError
 from athena.runs.service import COMMIT_CHARS, PlanUse
 from athena.runs.store import Run, RunTable
-from athena.swarm import away, by_file, here, join, judge, plan, replan, row
+from athena.swarm import ahead, away, by_file, here, join, judge, plan, replan, row
 from athena.swarm.hands import Bench, Hands, Order, Outcome, Room
 from athena.swarm.join import Join
 from athena.swarm.moves import HERE, Move, State, next_moves
@@ -72,6 +74,8 @@ ABLE_S = 300.0
 OVERDUE = 2
 #: The seconds a swarm works before its time is written down when nothing else is.
 WRITE_S = 60.0
+#: How long the desk waits for a look before it asks the row again.
+LOOK_S = 5.0
 #: How long closing waits for the loops.
 CLOSE_WAIT_S = 30.0
 
@@ -130,6 +134,7 @@ class Conductor:
         self._loops: list[threading.Thread] = []
         self._closing = False
         self._research = Research(self)
+        self._ahead = None if alone else ahead.Ahead(lambda: self._number("swarm_workers"))
 
     # --- the daemon's life ----------------------------------------------------------------------------
 
@@ -886,6 +891,10 @@ class Conductor:
         if kept.status == "finishing":
             return way.hand_over(kept, stop)
         judging = next((p for p in kept.pieces if p["status"] == "judging"), None)
+        if judging is not None and way is self and self._ahead is not None:
+            judging = self._looked_at(self._ahead, kept, stop)
+            if judging is None:
+                return True
         if judging is not None:
             unread = any(row.to_judge(kept, t) for t in judging["tries"])  # a lost one was heard after all
             if kept.about(judging["id"]).get("think") and not unread:
@@ -914,7 +923,13 @@ class Conductor:
     def settle_piece(self, kept: Kept, piece: SwarmPiece, stop: threading.Event) -> None:
         sight = self._sight(kept, stop)
         tries = [t for t in piece["tries"] if row.to_judge(kept, t)]
-        seen = [self._look(kept, piece, one, sight) for one in tries]
+        if self._ahead is None:
+            seen = [self._look(kept, piece, one, sight) for one in tries]
+        else:
+            seen = [self._ahead.take(one["id"]) for one in tries]
+            for at, one in enumerate(seen):  # what went in since may have taken a file it also changed
+                if one.why is None and not all(row.nobodys(kept, piece["id"], f) for f in one.widen):
+                    seen[at] = self._look(kept, piece, tries[at], sight)
         good = [one for one in seen if one.why is None]
         if len(good) > 1:
             ask = self.asking(kept)
@@ -930,6 +945,28 @@ class Conductor:
             row.goes_on(self._goes(now), kept, piece["id"])
             row.write_down(now, seen)
             row.went_wrong(now, piece["id"], seen)
+
+    def _looked_at(self, looks: ahead.Ahead, kept: Kept, stop: threading.Event) -> SwarmPiece | None:
+        """Has every try that came in looked at, several at once, and answers a piece whose looks are done, or
+        that is to be thought over. None when all are still under way."""
+        due = [p for p in kept.pieces if p["status"] == "judging"]
+        tries = {p["id"]: [t for t in p["tries"] if row.to_judge(kept, t)] for p in due}
+        looks.only([t["id"] for one in tries.values() for t in one])
+        sight = self._sight(kept, stop)
+        for piece in due:
+            for one in tries[piece["id"]]:
+                known = [piece, row.tests_for(kept, piece), row.asked_before(kept, piece, one["id"])]
+                known.append(kept.about(piece["id"]))
+                looks.begin(
+                    one["id"],
+                    json.dumps(known, sort_keys=True, default=str),
+                    lambda piece=piece, one=one: self._look(kept, piece, one, sight),  # type: ignore[misc]
+                )
+        for piece in due:
+            if looks.done([t["id"] for t in tries[piece["id"]]]):  # none left: it is to be thought over
+                return piece
+        looks.wait(LOOK_S)
+        return None
 
     def _look(self, kept: Kept, piece: SwarmPiece, one: SwarmTry, sight: judge.Sight) -> row.Seen:
         """What one try is worth, by the rules first and then by the other reader."""

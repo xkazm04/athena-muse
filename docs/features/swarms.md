@@ -58,6 +58,9 @@ tests as they were written, do they pass on the joined tree, and what does a rea
 change. Tests of a piece must load and fail first. Of several good attempts a reader picks one, shown in an order
 by chance.
 
+**Read side by side.** As many tries as there may be agents are read at once (`swarm/ahead.py`), so no agent waits for
+the review of another's work. What comes of a reading is written down and joined by the one desk, a piece at a time.
+
 **Red before it began.** While the first agents work, she runs the project's checks on the commit the swarm starts from. The window
 names those that fail there (`red_before`): in the sandbox that can be a test that makes a link or talks to another program.
 Such a check says nothing about the swarm's work, so it holds nothing up; leave those tests out of the command, and it says something again.
@@ -96,7 +99,8 @@ instrument), `src/athena/swarm/brief.py` (what an agent is told). Decision: ADR 
 **One try.** An order becomes a working copy in a place of its own (`<data>/box/01` to `60`), on no branch, at
 the commit it builds on. The roadmap's setup runs, then a contained Codex works. Its test files are put back
 as the order's base has them, Athena commits what is left as one commit on that base, and the order's tests run
-in a new contained process without network. The copy is then deleted; the commit stays. What came of it is kept
+in a new contained process without network. The copy is then moved aside (`box/gone`) and
+deleted behind all other work; the commit stays. What came of it is kept
 14 days under the project's folder (`swarm/<order>.json`), so a conductor that was cut off hears it later. What it
 used goes to the ledger as a run's does.
 
@@ -121,6 +125,9 @@ other drives, and the parts of AppData that `CLOSED` does not name.
 computer can be reached then too: Codex gives the two together. An agent's commit is set up without the network and
 with the store closed for writing, so a new package has to be in the person's version first. When that setup fails, it is given a copy
 of the stored packages and tried once more: a changed `pyproject.toml` needs that.
+Where the setup only installs packages and the agent changed nothing that names them, this second setup is left out
+(`runs/packages.py`): it would make the same again, and a package that is built on this computer cannot be installed
+without the network at all. A setup command that is not known as an install is always run again.
 
 uv looks for settings in every folder above a project and gives up at one the sandbox closed, so each place holds an
 empty `uv.toml`. Node cannot start where a folder above the copy is closed as a whole, which happens when Athena's data

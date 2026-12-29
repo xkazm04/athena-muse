@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import subprocess
 import sys
 import threading
 from pathlib import Path
@@ -17,6 +18,7 @@ from athena.contracts import PieceKind, TryStatus
 from athena.errors import ApiError
 from athena.runs import box
 from athena.runs.git import Git
+from athena.swarm import here
 from athena.swarm.brief import brief
 from athena.swarm.hands import Order, Outcome
 from athena.swarm.here import HereBench, HereHands
@@ -91,7 +93,7 @@ def why(outcome: Outcome) -> str:
 
 
 def places(kit: Kit) -> list[str]:
-    return sorted(p.name for p in (kit.data / box.FOLDER).iterdir() if p.name != box.STORE)
+    return sorted(p.name for p in (kit.data / box.FOLDER).iterdir() if p.name not in (box.STORE, box.GONE))
 
 
 def checkout(kit: Kit) -> tuple[str, ...]:
@@ -310,6 +312,42 @@ def test_only_the_persons_own_commit_is_set_up_with_the_network(kit: Kit) -> Non
     assert [c["ok"] for c in came] == [False] and network() == [True, False]
     HereBench(kit.daemon).check(kit.space, kit.repo, agents, ("python check.py",), threading.Event())
     assert network() == [True, False, True, False, False]
+
+
+def test_packages_are_installed_once_unless_what_names_them_changed(
+    kit: Kit, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ran: list[str] = []
+    real = here._Standing.run
+
+    def counts(self: here._Standing, command: str, number: int, *, network: bool = False) -> here._Ran:
+        ran.append(command)
+        return here._Ran(ok=True) if command == "npm ci" else real(self, command, number, network=network)
+
+    monkeypatch.setattr(here._Standing, "run", counts)
+    (kit.repo / "package.json").write_text("{}", encoding="utf-8")
+    git(kit.repo, "add", "package.json")
+    git(kit.repo, "commit", "-qm", "packages")
+    kit.road["setup"] = ["npm ci"]
+
+    def installs(path: str) -> int:
+        """How often, for an agent's commit that changes `path`."""
+        blob = git(kit.repo, "hash-object", "-w", "check.py")
+        held = [
+            line for line in git(kit.repo, "ls-tree", "HEAD").splitlines() if not line.endswith(f"\t{path}")
+        ]
+        listed = "\n".join([*held, f"100644 blob {blob}\t{path}"]) + "\n"
+        made = subprocess.run(
+            ["git", "mktree"], cwd=kit.repo, input=listed.encode(), capture_output=True, check=True
+        )
+        tree = made.stdout.decode().strip()
+        agents = git(kit.repo, "commit-tree", tree, "-p", "HEAD", "-m", "work")
+        ran.clear()
+        HereBench(kit.daemon).check(kit.space, kit.repo, agents, ("python --version",), threading.Event())
+        return ran.count("npm ci")
+
+    assert installs("more.py") == 1
+    assert installs("package.json") == 2
 
 
 def test_a_setup_without_the_network_gets_a_copy_of_the_packages(kit: Kit) -> None:
