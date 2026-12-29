@@ -13,10 +13,12 @@ import { Canvas } from "./Canvas";
 import type { Room } from "./fit";
 import { Foot } from "./Foot";
 import { useWalking, walk } from "./mind/walk";
+import { PageButton } from "./HerTurn";
 import { LooksPage } from "./LooksPage";
-import { ALL, OUT, areaOf, ideaOf, intoFrom, levelKey, marksOf, outOf, pictured, standing, type Level } from "./model";
+import { ALL, OUT, SHEET, areaOf, ideaOf, intoFrom, levelKey, marksOf, outOf, pictured, standing, type Level } from "./model";
 import type { PictureLoader } from "./Picture";
 import { IdeaPage, OutPage, PointPage } from "./PointPage";
+import { SheetPage } from "./SheetPage";
 import { useAgain } from "./views/again";
 import { Beginning } from "./views/Beginning";
 import { Guard } from "./views/Guard";
@@ -50,8 +52,8 @@ export interface LabStageProps {
   lab: Lab;
   /** The question's panel and the pill that stands for it while it is small. Without them the canvas has the
    *  whole width. Until the person opens or closes it, it closes by itself where the names need its room.
-   *  `looks` opens the page of a question's pictures. */
-  panel?: (fold: () => void, looks: () => void) => ReactNode;
+   *  `looks` opens the page of a question's pictures, `page` the one she writes. */
+  panel?: (fold: () => void, looks: () => void, page: () => void) => ReactNode;
   pill?: (open: () => void) => ReactNode;
   /** The panel as the person last left it, open or small; null (the default) while they never chose. */
   start?: boolean | null;
@@ -251,6 +253,7 @@ export function LabStage({ lab, panel, pill, start = null, stays = false, talks 
     }
     wasLarge.current = large;
   }, [large, root]);
+  const page = useCallback(() => onward(SHEET), [onward]);
   // Escape comes through the shell's layers: a page to its card here, a card to the canvas as the layer closes
   useBackHandler((id) => {
     if (id !== LAYER || from_.at === "all") return false;
@@ -479,6 +482,8 @@ export function LabStage({ lab, panel, pill, start = null, stays = false, talks 
           <IdeaPage key={levelKey(at)} lab={lab} floor={size.floor} id={at.id} room={paged} turn={turn} onOut={out} outWords={outWords} onIdea={onIdea} onAbout={onAbout} />
         ) : at.at === "out" ? (
           <OutPage key={levelKey(at)} lab={lab} room={room} turn={turn} onOut={out} onBack={onBack} />
+        ) : at.at === "sheet" ? (
+          <SheetPage lab={lab} room={room} turn={turn} floor={size.floor} onOut={out} outWords={outWords} />
         ) : at.at === "looks" && picture ? (
           <LooksPage key={levelKey(at)} lab={lab} ask={ask!} room={room} turn={turn} asks={!docked} calm={from.current === null} over={over} onOver={onOver ?? NOBODY} onPick={onPick} picked={picked} waits={waits} onOut={out} picture={picture} />
         ) : null}
@@ -506,10 +511,17 @@ export function LabStage({ lab, panel, pill, start = null, stays = false, talks 
           }}
           onOut={at.at === "out" ? undefined : () => go(OUT)}
           said={brief?.(docked)}
-          pill={panel && !docked ? pill?.(unfold) : null}
+          pill={
+            panel && !docked ? (
+              <>
+                <PageButton lab={lab} onPage={page} />
+                {pill?.(unfold)}
+              </>
+            ) : null
+          }
         />
       </div>
-      {docked && panel ? <aside className="lm-lab-dock">{panel(fold, looks)}</aside> : null}
+      {docked && panel ? <aside className="lm-lab-dock">{panel(fold, looks, page)}</aside> : null}
       {voices?.(docked, unfold)}
       <p className="lm-lab-sr" role="status">
         {heard}

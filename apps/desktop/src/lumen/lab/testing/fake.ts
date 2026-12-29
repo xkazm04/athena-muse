@@ -5,7 +5,7 @@
 import { LAB_LOOSE } from "../../../lib/contract";
 import type { Mock } from "vitest";
 import * as api from "../../../lib/api";
-import type { AppEvent, ChangeWay, Lab, LabChange, LabChanged, LabMoved, LabOffer, LabOfferBody, LabPlaces, LabPoint, LabRound } from "../../../lib/contract";
+import type { AppEvent, ChangeWay, Lab, LabChange, LabChanged, LabMoved, LabOffer, LabOfferBody, LabPlaces, LabPoint, LabRound, LabSheet } from "../../../lib/contract";
 import { DaemonError } from "../../../lib/daemon";
 
 type Refusal = { status: number; error: DaemonError["error"]; reason: string };
@@ -53,6 +53,11 @@ export class FakeLab {
     on(api.lab, route("read", () => this.lab));
     on(api.thinkLab, route("think", () => this.lab));
     on(api.labRounds, route("rounds", () => this.rounds));
+    on(api.sheetInLab, route("sheet", () => {
+      this.lab.doing = [{ id: "d_sheet", what: "sheet", since: "2026-12-26T10:00:00Z" }];
+      delete this.lab.trouble;
+      return this.lab;
+    }));
     on(api.stopLab, route("stop", () => ((this.lab.doing = []), this.lab)));
     on(api.answerLab, route("answer", (_id: string, b: { ask_id: string; option_id?: string; skip?: boolean }) => this.answer(b)));
     on(api.keepInLab, route("keep", (_id: string, b: { ids: string[]; keep: boolean }) => this.keep(b.ids, b.keep)));
@@ -111,6 +116,10 @@ export class FakeLab {
   put(changes: LabChange[], over: Partial<LabRound> = {}, also: (lab: Lab) => void = () => undefined): void {
     this.commit("put", changes, over, undefined, (lab) => (also(lab), (lab.doing = []), []));
     this.move(() => undefined);
+  }
+  /** The page is written: it comes with the lab, and the design does not move. */
+  written(sheet: LabSheet): void {
+    this.move((lab) => void ((lab.sheet = sheet), (lab.doing = [])));
   }
   /** She speaks by herself, after a pick or an idea. */
   speak(reply: string, wants: string[] = []): void {

@@ -77,6 +77,8 @@ interface LabState {
   spoke: LabRound | null;
   /** What stands in the box under her turn. */
   tell: string;
+  /** The page they asked for is on its way: `was` is when the one they have was written, `seen` whether she was on it. */
+  paging: { was: string; seen: boolean; since: number } | null;
   saying: Saying | null;
   /** The offer they are answering, part by part, until their next step of another kind. */
   offered: Offered | null;
@@ -99,7 +101,7 @@ export const panels = new Map<string, boolean>();
 /** The questions whose pictures have stood large once by themselves. */
 export const looked = new Set<string>();
 
-const NONE: LabState = { id: null, lab: null, problem: "", ask: null, swapped: false, behind: [], came: 0, since: 0, aside: {}, move: null, refused: "", told: null, found: null, put: null, talks: false, turn: null, over: 0, spoke: null, tell: "", saying: null, offered: null, own: null, unsaid: null, resting: false, entered: 0, older: null };
+const NONE: LabState = { id: null, lab: null, problem: "", ask: null, swapped: false, behind: [], came: 0, since: 0, aside: {}, move: null, refused: "", told: null, found: null, put: null, talks: false, turn: null, over: 0, spoke: null, tell: "", paging: null, saying: null, offered: null, own: null, unsaid: null, resting: false, entered: 0, older: null };
 
 export const useLab = create<LabState>()(() => ({ ...NONE }));
 
@@ -126,13 +128,18 @@ function opens({ round, before }: Told, lab: Lab, ask: LabAsk): boolean {
 /** Whether the person is at their own words to the question on show: in its box, or waiting for her to read them. */
 const writes = (s: LabState): boolean => s.ask !== null && ((!!s.own?.open && s.own.ask === s.ask) || s.saying?.ask === s.ask);
 
-/** What a lab that came says of her: whether she talks here, and her turn. */
+/** What a lab that came says of her: whether she talks here, her turn, and the page that was asked for. */
 function hers(s: LabState, lab: Lab): Partial<LabState> {
   // a step taken back may have been the answer to her turn: then it stands again
   const back = (lab.last?.n ?? 0) < (s.lab?.last?.n ?? 0);
   const { turn, over } = turnIn(lab, back ? null : s.turn, back ? 0 : s.over);
   const spoke = s.lab && turn && turn.n > s.lab.rounds && turn.source !== "page" ? turn : s.spoke;
-  return { talks: s.talks || talksIn(lab), turn, over, spoke: spoke && spoke.id === turn?.id ? spoke : null };
+  // a newer step of the person's, taken in another window, is what goes back next
+  const put = s.lab && lab.last?.id !== s.lab.last?.id ? null : s.put;
+  const writes = lab.doing.some((d) => d.what === "sheet");
+  const { paging } = s;
+  const came = !paging || (lab.sheet?.at ?? "") !== paging.was || lab.trouble?.what === "sheet" || (paging.seen && !writes);
+  return { talks: s.talks || talksIn(lab), turn, over, put, spoke: spoke && spoke.id === turn?.id ? spoke : null, paging: came ? null : { ...paging, seen: writes || paging.seen } };
 }
 
 /** What a lab that came changes on screen. `on`: the person moved past the question on show, so the next one
@@ -280,7 +287,7 @@ export async function stop(): Promise<void> {
   const { id } = useLab.getState();
   if (!id) return;
   const turn = opened;
-  useLab.setState({ resting: true });
+  useLab.setState({ resting: true, paging: null });
   try {
     const lab = await api.stopLab(id);
     if (turn === opened) useLab.setState((s) => drawn(s, lab, ++asked, false));
@@ -433,6 +440,20 @@ export async function say(text: string, about: readonly string[] = [], ask?: str
 export const tellHer = (text: string): void => useLab.setState({ tell: text });
 /** All of it goes in one go; the box is empty once she has it. */
 export const sendTold = (): Promise<boolean> => say(useLab.getState().tell.trim(), [], undefined, false, true);
+
+/** Has her write the design on one page. The one that is there stays until the new one comes. */
+export async function writePage(): Promise<void> {
+  const { id, lab: now, paging } = useLab.getState();
+  if (!id || !now || paging) return;
+  const turn = opened;
+  useLab.setState({ paging: { was: now.sheet?.at ?? "", seen: false, since: Date.now() }, refused: "" });
+  try {
+    const lab = await api.sheetInLab(id);
+    if (turn === opened) useLab.setState((s) => ({ ...drawn(s, lab, ++asked, false), resting: false }));
+  } catch (e) {
+    if (turn === opened) useLab.setState({ paging: null, refused: reasonOf(e, t("lab.refused")) });
+  }
+}
 
 /** The person writes their own answer to a question, or opens the box for it. */
 export const write = (ask: string, text?: string): void =>

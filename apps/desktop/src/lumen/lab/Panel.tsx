@@ -19,7 +19,7 @@ import { Picture } from "./Picture";
 import { leftNames } from "./offers";
 import { useAside, wasRead } from "./mind/settled";
 import { answer, askOf, leaveOwn, openTools, putAway, redo, say, stepBack, think, type Told, undo, useLab, write } from "./store";
-import { Behind, BEHIND, HerTurn, Tell } from "./HerTurn";
+import { Behind, BEHIND, HerTurn, PageButton, Tell } from "./HerTurn";
 import { useAttention } from "./views/attention";
 import { BACK } from "./views/names.words";
 import { didWords, doingWords, heldWords, lookedWords, namesOf, offWords, putWords, roundWords, shortened, stepName, troubleWords } from "./words";
@@ -32,7 +32,9 @@ import "../needs/decision.css";
 const SETTLES_MS = 400;
 
 /** What the panel shows whole or not at all where it runs past its foot. */
-const WHOLE = ".lm-lab-told, .lm-lab-turn > *, .lm-lab-turn li, .lm-offer, .lm-lab-now, .lm-lab-swap, .lm-dc-q__head, .lm-lab-why, .lm-dc-opts > *, .lm-lab-off, .lm-lab-ways";
+const PARTS = ".lm-lab-turn > *, .lm-lab-turn li, .lm-offer, .lm-lab-now, .lm-lab-swap, .lm-dc-q__head, .lm-lab-why, .lm-dc-opts > *, .lm-lab-off, .lm-lab-ways";
+/** Over her turn the line of what the person did is no end to stop at: her words, longer than the room, would be cut away whole. */
+const WHOLE = `.lm-lab-told, ${PARTS}`;
 
 export interface LabPanelProps {
   onClose: () => void;
@@ -43,10 +45,14 @@ export interface LabPanelProps {
   onOffer: OfferProps["onOffer"];
   /** Opens the page where the pictures of a question about looks stand large. */
   onLooks?: () => void;
+  /** Opens the page she writes when the person asks for it. */
+  onPage?: () => void;
   picture?: PictureLoader;
 }
 
-export function LabPanel({ onClose, over, onOver, onOffer, onLooks, picture }: LabPanelProps): ReactNode {
+const NOWHERE = () => undefined;
+
+export function LabPanel({ onClose, over, onOver, onOffer, onLooks, onPage = NOWHERE, picture }: LabPanelProps): ReactNode {
   const lab = useLab((s) => s.lab);
   const shown = useLab((s) => s.ask);
   const told = useLab((s) => s.told);
@@ -72,7 +78,7 @@ export function LabPanel({ onClose, over, onOver, onOffer, onLooks, picture }: L
   // measured again with everything that changes its height
   const now = useLab((s) => [s.lab?.rev, s.ask, s.told?.round.id, s.found?.id, s.refused, s.swapped, s.behind.length, !!s.saying, s.unsaid?.why, s.own?.open, Math.ceil((s.own?.text.length ?? 0) / 24), s.resting, s.lab?.doing.map((d) => d.id).join(), s.lab?.trouble?.reason, s.lab?.held?.reason, s.lab?.offer?.parts.map((p) => p.id).join(), s.offered?.at, s.turn?.id, !!s.put, Math.ceil(s.tell.length / 24), opened].join("|")) + others;
   // under her turn the question may scroll: nothing above it is made shorter for it, so nothing one reads moves
-  useWholeEnd(body, now, WHOLE, turn ? staysWhole : giveWay);
+  useWholeEnd(body, now, turn ? PARTS : WHOLE, turn ? staysWhole : giveWay);
 
   // after a move made in the panel the keyboard goes on from the question that stands there now, never on one
   // of its answers: a key still held would pick it
@@ -131,6 +137,7 @@ export function LabPanel({ onClose, over, onOver, onOffer, onLooks, picture }: L
     <section ref={ref} className="lm-dc lm-lab-panel" data-place="dock" data-asks={ask ? "" : undefined} aria-label={t("lab.panel")} tabIndex={-1} onKeyDown={onKey}>
       <header className="lm-dc__head">
         <h2 className="lm-dc__title">{t("lab.panel")}</h2>
+        <PageButton lab={lab} onPage={onPage} />
         <button type="button" className="lm-dc__small" title={t("lab.panel.small.title")} aria-label={t("decision.small")} onClick={onClose}>
           <span aria-hidden="true">–</span>
         </button>
@@ -152,7 +159,7 @@ export function LabPanel({ onClose, over, onOver, onOffer, onLooks, picture }: L
         {turn ? <Offer lab={lab} onOffer={onOffer} /> : null}
       </div>
       {ask && writes ? <OwnWords key={ask.id} ask={ask} /> : turn ? <Tell turn={turn} /> : null}
-      {talks ? <Behind lab={lab} asks={!!turn && !!ask} /> : null}
+      {talks ? <Behind lab={lab} asks={!!turn && !!ask} onPage={onPage} /> : null}
     </section>
   );
 }

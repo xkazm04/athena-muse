@@ -44,7 +44,7 @@ export interface PageProps {
   label: string;
   /** The area's colour; none for an idea of no area. */
   hue?: number;
-  kind: "area" | "point" | "idea" | "out" | "looks" | "list";
+  kind: "area" | "point" | "idea" | "out" | "looks" | "list" | "sheet";
   steps: readonly PageStep[];
   room: Room | null;
   /** Changes with what the page says and with the letters under it: then it measures itself again. */

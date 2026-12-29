@@ -176,7 +176,7 @@ function Design({ space }: { space: SpaceSummary }) {
         picture={picture}
         start={panels.get(id) ?? null}
         onPanel={onPanel}
-        panel={has ? (fold, looks) => <LabPanel onClose={fold} over={over} onOver={point} onOffer={setPart} onLooks={looks} picture={picture} /> : undefined}
+        panel={has ? (fold, looks, page) => <LabPanel onClose={fold} over={over} onOver={point} onOffer={setPart} onLooks={looks} onPage={page} picture={picture} /> : undefined}
         pill={(open) => <LabPill onOpen={open} />}
         begin={has ? null : <Now lab={lab} />}
         brief={(panel) => (wished ? <Wished /> : leads ? <Leading /> : <LabNote panel={panel} drawn={has} />)}
@@ -216,6 +216,7 @@ function useHeard(lab: Lab | null): string {
   const shown = useLab((s) => s.ask);
   const found = useLab((s) => s.found);
   const spoke = useLab((s) => s.spoke);
+  const writes = useLab((s) => !!s.paging);
   const [heard, setHeard] = useState("");
   const had = useRef<string | null | undefined>(undefined);
   useEffect(() => {
@@ -239,6 +240,16 @@ function useHeard(lab: Lab | null): string {
     if (own && (id !== was || Number(n) > Number(had))) setHeard(t("lab.offer.ready", { n: parts }));
     knew.current = own;
   }, [lab, own, parts]);
+  // the page may come while they are at something else
+  const page = lab?.sheet?.at;
+  const waited = useRef<string | null>(null);
+  useEffect(() => {
+    if (writes) waited.current ??= page ?? "";
+    else if (waited.current !== null) {
+      if ((page ?? "") !== waited.current) setHeard(t("lab.page.ready"));
+      waited.current = null;
+    }
+  }, [writes, page]);
   // she spoke by herself: whoever has the keyboard nowhere can answer at once
   useEffect(() => {
     if (!spoke) return;

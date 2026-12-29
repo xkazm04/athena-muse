@@ -1,6 +1,7 @@
 // What Think lab's canvas reads from a lab, as pure functions: the cards in the order the canvas shows them,
 // what is marked and why, and what belongs to a point. Nothing here draws or measures (fit.ts does).
 
+import { hasPage } from "./sheet";
 import { listKey, type ListOf } from "./views/names";
 import type { Lab, LabArea, LabAsk, LabChanged, LabIdea, LabLink, LabOption, LabPoint } from "../../lib/contract";
 
@@ -163,10 +164,12 @@ export function belongs(lab: Lab, id: string): Set<string> {
   return out;
 }
 
-/** Where the person stands: the whole canvas, one card, one page, the names behind a number, or the pictures of a question. */
-export type Level = { at: "all" | "out" } | { at: "area" | "point" | "idea" | "looks"; id: string } | { at: "list"; of: ListOf };
+/** Where the person stands: the whole canvas, one card, one page, the page she writes, the names behind a number, or the
+ *  pictures of a question. */
+export type Level = { at: "all" | "out" | "sheet" } | { at: "area" | "point" | "idea" | "looks"; id: string } | { at: "list"; of: ListOf };
 export const ALL: Level = { at: "all" };
 export const OUT: Level = { at: "out" };
+export const SHEET: Level = { at: "sheet" };
 export const levelKey = (l: Level): string => ("id" in l ? `${l.at}:${l.id}` : l.at === "list" ? `list:${listKey(l.of)}` : l.at);
 
 /** The level the lab can still show: one whose thing is gone steps out by itself. */
@@ -176,6 +179,7 @@ export function standing(lab: Lab, level: Level): Level {
   if (level.at === "idea" && !ideaOf(lab, level.id)) return ALL;
   if (level.at === "looks" && !pictured(lab.asks.find((a) => a.id === level.id) ?? null).length) return ALL;
   if (level.at === "out" && !lab.out.length) return ALL;
+  if (level.at === "sheet" && !hasPage(lab)) return ALL;
   return level;
 }
 

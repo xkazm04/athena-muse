@@ -285,6 +285,13 @@ While she talks (ADR 0190) her panel stays open beside the map until the person 
   step, while "Take it back" goes on naming the person's words and takes both.
 - **A clash that ended** is said in the words of the round that ended it, with what settled it.
 
+- **The page** (`lab/SheetPage.tsx`, `lab/sheet.ts`). "Write it on one page" stands in the panel's head once the design has an
+  area, and in the line under the map while the panel is small. It opens as a page over the canvas and says that it is being
+  written; one can go back meanwhile. A part is set as its kind: steps with their day in a column (read off the start of the
+  line; without one the line stays whole), sums ruled with their figures marked, what nobody has checked with a box, and what
+  would show that it is wrong set apart. "Copy" gives plain Markdown. "Read the page" opens the one that was kept and asks
+  nothing of her. When the design has moved on it says so, and the old page stays until "Write it again" has brought the new one.
+
 ## The two ways in the window
 
 Two buttons in the question box (`lab/Way.tsx`): "Change it directly" and "Ask me first", there also while she thinks.

@@ -963,6 +963,8 @@ export const thinkLab = (id: string) => request<Lab>("POST", path(ROUTES.lab_thi
 export const wayInLab = (id: string, body: LabWayBody) => request<Lab>("POST", path(ROUTES.lab_way, { id }), body);
 /** Takes and leaves parts of `Lab.offer` in one round: with what a part needs, and with what needs it. */
 export const offerInLab = (id: string, body: LabOfferBody) => request<LabMoved>("POST", path(ROUTES.lab_offer, { id }), body);
+/** Has her write the design on one page: it comes with the lab, as `sheet`, once everything said is on the map. */
+export const sheetInLab = (id: string) => request<Lab>("POST", path(ROUTES.lab_sheet, { id }));
 export const stopLab = (id: string) => request<Lab>("POST", path(ROUTES.lab_stop, { id }));
 export const labRounds = async (id: string) =>
   (await request<LabRounds>("GET", path(ROUTES.lab_rounds, { id }))).rounds;

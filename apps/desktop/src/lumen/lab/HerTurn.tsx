@@ -5,7 +5,8 @@
 import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { LAB_WORDS_MAX, type Lab, type LabDoingWhat, type LabRound } from "../../lib/contract";
 import { t } from "../locale/t";
-import { sendTold, tellHer, think, useLab } from "./store";
+import { sendTold, tellHer, think, useLab, writePage } from "./store";
+import { hasPage } from "./sheet";
 import { herWords } from "./turn";
 import { Wait } from "./Wait";
 import { doingWords, heldWords, putWords, troubleWords } from "./words";
@@ -105,6 +106,28 @@ export function Tell({ turn }: { turn: LabRound }): ReactNode {
   );
 }
 
+/** The way to the page: to ask for it, or to the one there is. */
+export function PageButton({ lab, onPage }: { lab: Lab; onPage: () => void }): ReactNode {
+  const talks = useLab((s) => s.talks);
+  const writes = useLab((s) => !!s.paging) || lab.doing.some((d) => d.what === "sheet");
+  if (!hasPage(lab) || !(talks || lab.sheet || writes)) return null;
+  return (
+    <button
+      type="button"
+      className="lm-link lm-lab-paged"
+      title={t(lab.sheet ? "lab.page.read.title" : "lab.page.write.title")}
+      onClick={() => {
+        // opened again it is the page that was kept, and nothing is asked of her
+        if (!lab.sheet && !writes) void writePage();
+        onPage();
+      }}
+    >
+      {writes ? <i className="lm-lab-wait__dot" aria-hidden="true" /> : null}
+      {t(writes ? "lab.page.coming" : lab.sheet ? "lab.page.read" : "lab.page.write")}
+    </button>
+  );
+}
+
 /** What goes on behind her answer and is said there whatever stands above. */
 export const BEHIND: ReadonlySet<LabDoingWhat> = new Set(["map", "sheet"]);
 
@@ -116,12 +139,16 @@ export function toQuestion(): void {
 }
 
 /** What goes on behind her answer: what did not work, what she is on, or what their words brought to the map. */
-export function Behind({ lab, asks }: { lab: Lab; /** A question stands under her words. */ asks: boolean }): ReactNode {
+export function Behind({ lab, asks, onPage }: { lab: Lab; onPage: () => void; /** A question stands under her words. */ asks: boolean }): ReactNode {
   const put = useLab((s) => s.put);
   const turn = useLab((s) => s.turn);
   // her answer is said where it is waited for, and the page at its own button
   const doing = lab.doing.find((d) => d.what === "map") ?? lab.doing.find((d) => d.what !== "words" && d.what !== "sheet" && (turn || d.what !== "asks"));
-  const again = () => void think();
+  const again = () => {
+    if (trouble?.what !== "sheet") return void think();
+    void writePage();
+    onPage();
+  };
   const trouble = lab.trouble && (turn || BEHIND.has(lab.trouble.what)) ? lab.trouble : undefined;
   const says = doing ? "" : turn && lab.held ? heldWords(lab.held) : put ? putWords(lab, put.round, put.before) : "";
   // what has no room in the two lines is one press away: it never pushes at what stands above by itself

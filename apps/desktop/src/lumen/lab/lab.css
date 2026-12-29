@@ -870,6 +870,150 @@
   color: var(--lm-ink2);
 }
 
+/* ---------- the page she writes (SheetPage.tsx) ---------- */
+
+/* it is read from top to bottom: one measure for all of its words, and its headings beside them where there is room */
+[data-lumen] .lm-lab-sheet {
+  display: grid;
+  gap: 2.4em;
+  padding-block: 0.4em 2em;
+}
+
+[data-lumen] .lm-lab-sheet__part {
+  display: grid;
+  gap: 0.6em;
+}
+[data-lumen] .lm-lab-sheet[data-beside] .lm-lab-sheet__part {
+  grid-template-columns: 10.5em minmax(0, 40em);
+  gap: 0 2.6em;
+}
+
+[data-lumen] .lm-lab-sheet__part > h3 {
+  font: 600 var(--lm-fs-lab) / 1.42 var(--lm-sans);
+  color: var(--lm-ink);
+  text-wrap: balance;
+}
+
+[data-lumen] .lm-lab-sheet__at {
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-ink3);
+}
+/* on the line of the name's last letters */
+[data-lumen] .lm-lab-sheet[data-beside] .lm-lab-sheet__at {
+  padding-block-start: 1.05em;
+}
+
+[data-lumen] .lm-lab-sheet__first {
+  margin-block-start: 0.7em;
+  font: 400 calc(var(--lm-fs-lab) * 1.28) / 1.46 var(--lm-sans);
+  text-wrap: pretty;
+}
+
+[data-lumen] .lm-lab-sheet__news {
+  display: grid;
+  gap: 0.6em;
+  justify-items: start;
+  margin-block-start: 1em;
+  padding: 0.8em 1em;
+  border-radius: var(--lm-r-xs);
+  background: var(--lm-wash);
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-lab-sheet__news > .lm-lab-wait {
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-lab-sheet :is(ul, ol) {
+  display: grid;
+  gap: 0.75em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-lumen] .lm-lab-sheet li {
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+/* the sums: an account, line under line, its figures marked */
+[data-lumen] .lm-lab-sheet [data-kind="sums"] > ul {
+  gap: 0;
+  border-block-start: 1px solid var(--lm-line2);
+}
+[data-lumen] .lm-lab-sheet [data-kind="sums"] li {
+  padding-block: 0.6em;
+  border-block-end: 1px solid var(--lm-line2);
+  font-variant-numeric: tabular-nums;
+  color: var(--lm-ink2);
+}
+[data-lumen] .lm-lab-sheet [data-kind="sums"] b {
+  font-weight: 600;
+  color: var(--lm-ink);
+}
+
+/* what nobody has looked at: a box to tick on paper */
+[data-lumen] .lm-lab-sheet [data-kind="checks"] li {
+  position: relative;
+  padding-inline-start: 1.7em;
+}
+[data-lumen] .lm-lab-sheet [data-kind="checks"] li::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 0.27em;
+  inset-inline-start: 0;
+  inline-size: 0.84em;
+  block-size: 0.84em;
+  border: 1.5px solid var(--lm-ink3);
+  border-radius: 3px;
+}
+
+/* the steps: their days in a column of their own */
+[data-lumen] .lm-lab-sheet [data-kind="steps"] li {
+  display: grid;
+  gap: 0 1.4em;
+}
+[data-lumen] .lm-lab-sheet[data-beside] [data-kind="steps"] > ol[data-days] li {
+  grid-template-columns: 8.6em minmax(0, 1fr);
+}
+[data-lumen] .lm-lab-sheet [data-kind="steps"] b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+[data-lumen] .lm-lab-sheet [data-kind="steps"] > ol[data-days] li + li {
+  padding-block-start: 0.75em;
+  border-block-start: 1px solid var(--lm-line2);
+}
+
+/* what would show that this way is wrong, in the mark of what cannot stay */
+[data-lumen] .lm-lab-sheet [data-kind="wrong"] > ul {
+  padding-inline-start: 1.1em;
+  border-inline-start: 2px solid var(--lm-bad);
+}
+
+[data-lumen] .lm-lab-sheet [data-kind="open"] li,
+[data-lumen] .lm-lab-sheet [data-kind="more"] li {
+  color: var(--lm-ink2);
+}
+
+/* the way to it, in the panel's head and at the end of the line under the map */
+[data-lumen] .lm-lab-panel .lm-dc__head > .lm-lab-paged {
+  margin-inline: auto 4px;
+}
+[data-lumen] .lm-lab-panel .lm-dc__head > .lm-lab-paged + .lm-dc__small {
+  margin-inline-start: 0;
+}
+[data-lumen] .lm-lab-paged > .lm-lab-wait__dot {
+  display: inline-block;
+  margin-inline-end: 8px;
+}
+[data-lumen] .lm-lab-foot__pill {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
 /* ---------- the line under the canvas ---------- */
 
 [data-lumen] .lm-lab-foot {
@@ -1579,6 +1723,12 @@
 
 [data-lumen] .lm-lab-panel .lm-dc__body[data-turn] .lm-lab-told__did {
   -webkit-line-clamp: 1;
+}
+
+/* one line, however long the question beside it */
+[data-lumen] .lm-lab-panel .lm-dc-q__head > .lm-say-where {
+  flex: none;
+  white-space: nowrap;
 }
 
 /* what goes on behind her answer: two lines are kept for it, so nothing over it moves when it changes */

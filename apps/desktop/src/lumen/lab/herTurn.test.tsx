@@ -3,7 +3,7 @@
 import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
-import type { AppEvent, Lab, SpaceSummary } from "../../lib/contract";
+import type { AppEvent, Lab, LabSheet, SpaceSummary } from "../../lib/contract";
 import * as daemon from "../../lib/daemon";
 import { openShell } from "../../testing/shell";
 import { setLocale } from "../locale/t";
@@ -158,6 +158,64 @@ describe("her turn", () => {
     await open();
     await act(async () => void setLocale("ar"));
     expect(document.querySelector(".lm-lab-turn__head")!.textContent).toBe("ما أحتاج إلى معرفته");
+  });
+});
+
+describe("the page", () => {
+  const sheet = (first: string, at: string): LabSheet => ({ at, first, behind: false, parts: [{ kind: "steps", name: "What happens next", lines: ["4 January 2027: You ask the office."] }, { kind: "wrong", name: "When to stop", lines: ["Nobody has signed by then."] }] });
+  const page = () => screen.getByRole("region", { name: "The design on one page" });
+  const at = (name: string) => act(async () => void fireEvent.click(within(page()).getByRole("button", { name })));
+
+  it("is asked for once, says that it is being written, and is read again without asking", async () => {
+    await open();
+    d.asked = [];
+    await press("Write it on one page");
+    expect(within(page()).getByText("Athena is writing the page")).not.toBeNull();
+    expect(within(page()).queryByRole("button", { name: "Copy" })).toBeNull();
+    await does(() => d.written(sheet("You begin in May.", "2026-12-29T10:00:00Z")));
+    expect(within(page()).getByText("You begin in May.")).not.toBeNull();
+    expect(within(page()).getByText("4 January 2027").tagName).toBe("B");
+    expect(within(page()).getByRole("region", { name: "When to stop" })).not.toBeNull();
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    await act(async () => undefined);
+    await press("Read the page");
+    expect(within(page()).getByText("You begin in May.")).not.toBeNull();
+    expect(d.asked.filter((a) => a !== "read")).toEqual(["sheet"]);
+  });
+
+  it("says when the design has moved on, and stays until it is written again", async () => {
+    await open({ ...first, sheet: { ...sheet("Old.", "2026-12-29T10:00:00Z"), behind: true } });
+    await press("Read the page");
+    expect(within(page()).getByText("The design has moved on since this was written.")).not.toBeNull();
+    await at("Write it again");
+    expect(within(page()).getByText("Athena is writing the page again")).not.toBeNull();
+    expect(within(page()).getByText("Old.")).not.toBeNull();
+    await does(() => d.written(sheet("New.", "2026-12-29T10:05:00Z")));
+    expect([within(page()).queryByText("Old."), within(page()).getByText("New.").tagName]).toEqual([null, "P"]);
+    expect(within(page()).queryByRole("button", { name: "Write it again" })).toBeNull();
+  });
+
+  it("says when it could not be written, there and in the panel, and tries it again", async () => {
+    await open();
+    await press("Write it on one page");
+    await does(() => d.move((lab) => ((lab.doing = []), (lab.trouble = { what: "sheet", reason: "Athena could not write the page." }))));
+    expect([within(page()).getByRole("alert").textContent, within(panel()).getByRole("alert").textContent]).toEqual(["Athena could not write the page.Try again", "Athena could not write the page."]);
+    d.asked = [];
+    await at("Try again");
+    expect([d.asked, within(page()).queryByRole("alert")]).toEqual([["sheet"], null]);
+  });
+
+  it("goes to the clipboard as Markdown, and says so, or that it could not", async () => {
+    const writeText = vi.fn<(text: string) => Promise<void>>().mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error("no"));
+    vi.stubGlobal("navigator", Object.assign(Object.create(navigator), { clipboard: { writeText } }));
+    await open({ ...first, sheet: sheet("You begin.", "2026-12-29T10:00:00Z") });
+    await press("Read the page");
+    await at("Copy");
+    expect(writeText.mock.calls[0]![0]).toContain("## What happens next\n\n1. 4 January 2027: You ask the office.");
+    expect(within(page()).getByText("Copied")).not.toBeNull();
+    await at("Copy");
+    expect(within(page()).getByText("It could not be copied")).not.toBeNull();
+    vi.unstubAllGlobals();
   });
 });
 
