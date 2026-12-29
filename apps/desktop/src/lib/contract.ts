@@ -620,6 +620,24 @@ export interface PageBack {
   why: string;
   why_code?: Phrase;
 }
+/** Something with a day that is due or was missed. */
+export interface PageNearRow {
+  /** "kind:key" */
+  of: string;
+  title: string;
+  day: string;
+}
+/**
+ * What is due today and tomorrow, then what was missed and is still open, the latest first. Worked out from
+ * the records on every page of hers; a day that she only drafted is not in it.
+ */
+export interface PageNear {
+  /** today */
+  day: string;
+  rows: PageNearRow[];
+  /** so many are not named */
+  more: number;
+}
 
 export interface PageView {
   space_id: string;
@@ -638,6 +656,8 @@ export interface PageView {
   new?: PageVersion;
   run?: PageRun;
   says?: PageSays;
+  /** beside a page of hers, on a day that has something */
+  near?: PageNear;
   /** left out: `do`, she changes it at once */
   change_mode?: ChangeWay;
   proposal?: PageProposal;

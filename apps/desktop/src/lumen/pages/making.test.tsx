@@ -144,7 +144,7 @@ describe("the line over it", () => {
   it("says what they wished for when the page changed with their wish, the last mend of it too", () => {
     const wish = `Can you show ${"what each of us gets, ".repeat(8)}at the top?`;
     line({ ...plain, version: { ...version, n: 3, asked: wish, found: [{ check: "walk", ok: "no" }] }, run: run({ step: "done", line: 7 }) });
-    expect(screen.getByRole("status").textContent).toMatch(/^The page is changed as you wished: “Can you show what each of us gets, .{20,90}…”$/);
+    expect(screen.getByRole("status").textContent).toMatch(/^The page changed with what you said: “Can you show what each of us gets, .{20,90}…”$/);
   });
   it("frightens nobody at the end, and says what to mind before a message goes out", () => {
     line({ ...plain, version: { ...version, found: [{ check: "walk", ok: "no" }] }, run: run({ step: "done" }) });

@@ -119,6 +119,11 @@ text (`LOOK.md`), its sheet (`look.css`), one page with its words as the example
   repeats their wish; what was found and not tried stands with the version under "Versions", and is never called checked. Without a
   page it is a slim line. Over a page of hers it takes no room: one word beside "Versions" ("At work", "Ready", "News"), which unfolds
   for 14 seconds by itself, once for each thing it says, and by a press.
+- What is due stands in the same corner of every page, worked out by code (`pages/near.py`, `PageView.near`, `Near.tsx`): what is
+  due today and tomorrow, then what was missed and is still open, at most three and the number of the rest. It reads what the person
+  signed: the kinds that ask once their day has passed, what comes again, and lists in the order of a day. A day she only drafted is
+  never called due. Once a day it unfolds by itself, before any news of the page, and a row opens its record. An end that was told
+  on an earlier visit is no news again.
 - What the window says over the box stands in one column (`.lm-own__over`): what was done last, then her answer. After a change the page
   brings what was lit into sight above that column (`sight` and `lit` over the line, `bridge.js`); where it cannot be moved up the column
   goes to the top, and where it stands in another view the answer offers "Go there".

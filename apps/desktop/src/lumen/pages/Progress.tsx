@@ -1,11 +1,12 @@
 // The line over a project's page while Athena writes it and goes through it: what is happening, how long it still takes,
 // Stop, and at the end what the person should know, in a few plain sentences.
 
-import { useEffect, useId, useRef, useState, type FC, type ReactNode } from "react";
+import { useState, type FC, type ReactNode } from "react";
 import type { PageFinding, PageView } from "../../lib/contract";
 import { andList } from "../locale/format";
 import { refusal, said as inWords } from "../locale/said";
 import { t, type MessageKey } from "../locale/t";
+import { Folded, keep, kept, wasUnfolded } from "./Folded";
 import { untried } from "./frame/checks/Checking";
 
 export interface ProgressProps {
@@ -14,6 +15,8 @@ export interface ProgressProps {
   filling?: boolean;
   /** A page of hers stands there: the line takes no room from it. It is one word in the corner, and unfolds under that. */
   over?: boolean;
+  /** Something else has the corner just now. */
+  waits?: boolean;
   onStop: () => Promise<void>;
   /** Goes on where it stopped, or begins. */
   onGo: () => Promise<void>;
@@ -52,51 +55,12 @@ export function toKnow(found: readonly PageFinding[]): string[] {
 const atEnd = (found: readonly PageFinding[]): string =>
   t(found.some((f) => f.ok === "no" && (KNOW[0][1] as readonly string[]).includes(f.check)) ? "pages.making.use.leaves" : toKnow(found).length ? "pages.making.use" : "pages.making.tried");
 
-/** The ends the person has read, here on this computer, and those that unfolded by themselves once. */
-const READ = "athena.pages.read", UNFOLDED = "athena.pages.unfolded";
-const kept = (name: string): string[] => {
-  try {
-    const all: unknown = JSON.parse(localStorage.getItem(name) ?? "[]");
-    return Array.isArray(all) ? all.filter((x): x is string => typeof x === "string") : [];
-  } catch {
-    return [];
-  }
-};
-const keep = (name: string, all: string[]) => {
-  try {
-    localStorage.setItem(name, JSON.stringify(all.slice(-40)));
-  } catch {
-    // it is said once more the next time
-  }
-};
-/** So long it stands unfolded by itself. */
-const UNFOLDS_MS = 14_000;
+/** The ends the person has read, here on this computer. */
+const READ = "athena.pages.read";
 
 const WORD = { none: "pages.making.word.work", ready: "pages.making.word.ready", done: "pages.making.word.news", failed: "pages.making.word.news", stopped: "pages.making.word.news" } as const satisfies Record<string, MessageKey>;
 
-/** Over a page of hers: the word in the corner, and what it says under it, for a while by itself or when it is pressed. */
-function Folded({ id, step, children }: { id: string; step: string; children: ReactNode }) {
-  const [open, setOpen] = useState(() => !kept(UNFOLDED).includes(id)), box = useRef<HTMLDivElement>(null), says = useId();
-  useEffect(() => {
-    if (kept(UNFOLDED).includes(id)) return;
-    setOpen(true);
-    const fold = setInterval(() => {
-      if (box.current?.matches(":hover") || box.current?.contains(document.activeElement)) return;
-      clearInterval(fold);
-      keep(UNFOLDED, [...kept(UNFOLDED), id]);
-      setOpen(false);
-    }, UNFOLDS_MS);
-    return () => clearInterval(fold);
-  }, [id]);
-  return (
-    <div ref={box} className="lm-making-over" data-step={step}>
-      <button type="button" aria-expanded={open} aria-controls={says} onClick={() => setOpen(!open)}>{t(step in WORD ? WORD[step as keyof typeof WORD] : WORD.none)}</button>
-      <div id={says} hidden={!open}>{children}</div>
-    </div>
-  );
-}
-
-export const Progress: FC<ProgressProps> = ({ view, filling, over, onStop, onGo, onReady, onUndo }) => {
+export const Progress: FC<ProgressProps> = ({ view, filling, over, waits, onStop, onGo, onReady, onUndo }) => {
   const { run, version } = view;
   const [busy, setBusy] = useState(false), [why, setWhy] = useState(""), [read, setRead] = useState(() => kept(READ));
   const press = (work: () => Promise<void>) => {
@@ -108,6 +72,9 @@ export const Progress: FC<ProgressProps> = ({ view, filling, over, onStop, onGo,
   const button = (words: string, work: () => Promise<void>, main = false) => (
     <button type="button" className="lm-btn" data-primary={main ? "" : undefined} disabled={busy} onClick={() => press(work)}>{words}</button>
   );
+  const idOf = (step: string) => `${run?.id} ${step} ${run?.ready ?? run?.line ?? 0}`;
+  // an end that was told on another visit is no news any more: it stands under Versions
+  const [old] = useState(() => !!over && run?.step === "done" && !run.ready && wasUnfolded(idOf("done")) ? idOf("done") : "");
   const line = (step: string, words: ReactNode, does: ReactNode) => {
     const says = (
       <div className="lm-making" data-step={step}>
@@ -117,7 +84,7 @@ export const Progress: FC<ProgressProps> = ({ view, filling, over, onStop, onGo,
       </div>
     );
     const now = run?.ready ? "ready" : step;
-    return over ? <Folded id={`${run?.id} ${now} ${run?.ready ?? run?.line ?? 0}`} step={now}>{says}</Folded> : says;
+    return over ? <Folded id={idOf(now)} step={now} word={t(now in WORD ? WORD[now as keyof typeof WORD] : WORD.none)} waits={waits}>{says}</Folded> : says;
   };
   if (!run) return version ? null : line("none", t("pages.making.none"), button(t("pages.making.write"), onGo, true));
 
@@ -131,7 +98,7 @@ export const Progress: FC<ProgressProps> = ({ view, filling, over, onStop, onGo,
   if (run.step === "done") {
     const mine = version && run.line && version.by !== "back" ? run.line : 0, id = `${run.id} ${run.line ?? 0}`;
     if (ready) return line("done", t(version ? "pages.making.better" : "pages.making.ready"), ready);
-    if (!version || version.by === "back" || read.includes(id)) return null;
+    if (!version || version.by === "back" || read.includes(id) || old === idOf("done")) return null;
     // what they wished for says itself, and what she found on the way in the words they know it by
     const said = mine && version.asked ? <span dir="auto">{t("pages.making.wished", { what: short(version.asked) })}</span> : [mine ? t("pages.making.changed") : "", mine && !toKnow(version.found).length ? "" : atEnd(version.found)].filter(Boolean).join(" ");
     return line("done", said, <>{mine ? button(t("frame.own.undo"), () => onUndo(mine)) : null}{close(id)}</>);

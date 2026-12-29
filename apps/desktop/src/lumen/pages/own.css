@@ -59,6 +59,53 @@
   white-space: normal;
 }
 
+/* what is due, in the same place */
+[data-lumen] .lm-nears {
+  display: grid;
+  margin: 0;
+  padding: 8px 6px;
+  border: 1px solid var(--lm-line3);
+  border-radius: var(--lm-r-sm);
+  background: linear-gradient(var(--lm-pop), var(--lm-pop)), var(--lm-bg2);
+  box-shadow: var(--lm-shadow-pop);
+  font-size: var(--lm-fs-ui);
+  line-height: 1.4;
+  list-style: none;
+}
+
+[data-lumen] .lm-nears :is(button, li > small) {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  inline-size: 100%;
+  min-block-size: 28px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: var(--lm-r-sm);
+  background: none;
+  color: var(--lm-ink);
+  font: inherit;
+  text-align: start;
+}
+
+[data-lumen] .lm-nears button {
+  cursor: pointer;
+}
+
+[data-lumen] .lm-nears button:hover {
+  background: var(--lm-raised);
+}
+
+[data-lumen] .lm-nears small {
+  flex: none;
+  color: var(--lm-ink2);
+  font-size: inherit;
+}
+
+[data-lumen] .lm-nears small[data-late] {
+  color: var(--lm-warn);
+}
+
 [data-lumen] .lm-making p {
   max-inline-size: 108ch;
   margin: 0;

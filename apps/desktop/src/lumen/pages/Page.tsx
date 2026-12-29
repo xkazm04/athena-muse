@@ -15,6 +15,7 @@ import { Filling } from "./Filling";
 import { Find } from "./Find";
 import { Frame } from "./frame/Frame";
 import { usePageHere } from "./here";
+import { Near, tellsNear } from "./Near";
 import { rests, useAnswersFor } from "./quiet";
 import { Plain } from "./Plain";
 import { Progress } from "./Progress";
@@ -88,6 +89,7 @@ export const Page: FC<PageProps> = ({ space, name, view, onView, onAsk, beat = 0
   const [stands, setStands] = useState<{ places: boolean } | null>(null);
   /** What the person had pointed at when a page put words into the box, and the lines before the last one. */
   const [about, setAbout] = useState<string[]>([]), [entered, setEntered] = useState(0), [undone, setUndone] = useState(0), before_ = useRef<number[]>([]);
+  const [nearFirst, setNearFirst] = useState(() => tellsNear(space, view.near));
   const [over, setOver] = useState<"versions" | "settle" | null>(null), [every, setEvery] = useState<PageVersion[]>([]);
   /** Where what changed last stands: the answer over the box makes room for it, or leads there. */
   const [lit, setLit] = useState<{ here: boolean; seen: boolean; of: string } | null>(null), sight = useRef<((until: number) => void) | null>(null), under = useRef<HTMLDivElement>(null);
@@ -126,6 +128,17 @@ export const Page: FC<PageProps> = ({ space, name, view, onView, onAsk, beat = 0
   }, [n, version?.drawn]);
 
   const reread = useCallback(async () => onView(await api.spacePage(space)), [space, onView]);
+  /** What was paid is due no more, and what was told may be due tomorrow: the corner is read again after each change. */
+  const shows = useRef(view);
+  shows.current = view;
+  const dues = async () => {
+    const got = await api.spacePage(space).catch(() => null);
+    if (got && JSON.stringify(got.near) !== JSON.stringify(shows.current.near)) onView({ ...shows.current, near: got.near });
+  };
+  // on another day other things are due
+  useEffect(() => {
+    if (day) void reread().catch(() => undefined);
+  }, [day, reread]);
   /** Rules or the page itself changed: it is read and opened again. */
   const anew = useCallback(async () => {
     await reread();
@@ -158,6 +171,7 @@ export const Page: FC<PageProps> = ({ space, name, view, onView, onAsk, beat = 0
     // a press on what stood here before is laid into the page that has taken its place
     if (body.n !== now.current) setFresh({ rows: acted.rows, removed: acted.removed });
     if (!body.n) await reread();
+    else if (acted.change) void dues();
     return acted;
   };
   const undo = async (line = last.current) => {
@@ -168,8 +182,10 @@ export const Page: FC<PageProps> = ({ space, name, view, onView, onAsk, beat = 0
       if (last.current === line) last.current = before_.current.pop() ?? 0;
       setSaid({ words: t("frame.own.undone") });
       if (acted.anew) await anew();
-      else if (version) setFresh({ rows: acted.rows, removed: acted.removed });
-      else await reread();
+      else if (version) {
+        setFresh({ rows: acted.rows, removed: acted.removed });
+        void dues();
+      } else await reread();
     } catch (e) {
       setSaid({ words: refusal(e, t("frame.not_kept.other")) });
     }
@@ -182,10 +198,14 @@ export const Page: FC<PageProps> = ({ space, name, view, onView, onAsk, beat = 0
       if (last.current) before_.current.push(last.current);
       last.current = what.change;
     }
-    if ("page" in what && what.page) await reread(), (wished.current = what.page); // it is tried first; until then the page stays
+    if ("page" in what && what.page) {
+      await reread(); // it is tried first; until then the page stays
+      wished.current = what.page;
+    }
     if ("stands" in what && what.stands.length) await anew();
-    if (version) setFresh({ rows: what.rows, removed: what.removed });
-    else await reread();
+    if (!version) return reread();
+    setFresh({ rows: what.rows, removed: what.removed });
+    void dues();
   };
   // once it is laid in and the answer stands: what changed is brought into sight, clear of the answer
   useEffect(() => {
@@ -234,7 +254,7 @@ export const Page: FC<PageProps> = ({ space, name, view, onView, onAsk, beat = 0
     />
   ) : null;
 
-  const progress = <Progress view={view} filling={fills} onStop={stop} onGo={goOn} onReady={(ready) => how(api.usePageVersion(space, ready))} onUndo={(line) => undo(line)} over={!!version} />;
+  const progress = <Progress view={view} filling={fills} onStop={stop} onGo={goOn} onReady={(ready) => how(api.usePageVersion(space, ready))} onUndo={(line) => undo(line)} over={!!version} waits={nearFirst && !!view.near} />;
 
   return (
     <div ref={box} className="lm-own" data-plain={version ? undefined : ""} data-places={stands?.places ? "" : undefined} onPointerDownCapture={() => void (touched.current = Date.now())} onKeyDownCapture={() => void (touched.current = Date.now())}>
@@ -246,6 +266,7 @@ export const Page: FC<PageProps> = ({ space, name, view, onView, onAsk, beat = 0
         </button>
       </div>
       <div className="lm-own__more">
+        {version && view.near ? <Near space={space} near={view.near} onFold={() => setNearFirst(false)} onOpen={(of) => stands && setGo({ to: `record:${of}` })} /> : null}
         {version ? progress : null}
         {version && open ? <button type="button" onClick={() => setOver("settle")}>{t("pages.settle", { n: open })}</button> : null}
         {version ? <button type="button" onClick={() => void versions()}>{t("pages.versions.name")}</button> : null}

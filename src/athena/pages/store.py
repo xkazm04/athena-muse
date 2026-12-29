@@ -23,7 +23,7 @@ from athena.contracts import (
 )
 from athena.errors import ApiError
 from athena.own import figures, kinds, past, rules
-from athena.pages import box, compose, plain, runs, versions, visits, wish
+from athena.pages import box, compose, near, plain, runs, versions, visits, wish
 from athena.pages.stand import spared
 
 if TYPE_CHECKING:
@@ -67,6 +67,8 @@ def view(daemon: Daemon, space_id: str) -> PageView:
     }
     if used:
         out["version"] = used
+        if soon := near.near(own, records, past.day_of(clock.now_iso()), began or ""):
+            out["near"] = soon
     else:
         out["records"] = records
     if every and not every[0]["used"] and (used is None or every[0]["n"] > used["n"]):

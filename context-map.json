@@ -1111,6 +1111,7 @@
         "src/athena/pages/frame/walls.js",
         "src/athena/pages/kept.py",
         "src/athena/pages/live.py",
+        "src/athena/pages/near.py",
         "src/athena/pages/plain.py",
         "src/athena/pages/promise.py",
         "src/athena/pages/read.py",

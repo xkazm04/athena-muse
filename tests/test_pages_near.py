@@ -1,0 +1,77 @@
+"""What is due today and tomorrow is said on every page, by code (`pages/near.py`)."""
+
+from __future__ import annotations
+
+from typing import Any, cast
+
+from athena.app import Daemon
+from athena.contracts import OwnSet, PageNear
+from athena.own import kinds
+from athena.pages.near import near
+from own_kit import DAY, made, pottery, put
+
+NEXT = "2027-01-12"
+
+
+def _own() -> OwnSet:
+    own = cast(Any, pottery())
+    day = {"type": "day"}
+    name = {"key": "name", "label": "what", "type": "words"}
+    done = {"key": "done", "label": "done on", **day}
+    own["kinds"] += [
+        {"key": "task", "name": "task", "plural": "tasks", "title": "name"}
+        | {"fields": [name, {"key": "due", "label": "by when", **day}, done]},
+        {"key": "stop", "name": "stop", "plural": "stops", "title": "name"}
+        | {"fields": [name, {"key": "day", "label": "day", **day}, done]},
+        {"key": "visit", "name": "visit", "plural": "visits", "title": "name"}
+        | {"fields": [name, {"key": "often", "label": "how often", "type": "rhythm"}]},
+    ]
+    own["lists"] += [
+        {"key": "todo", "label": "To do", "kind": "task", "order": [{"by": "due"}]}
+        | {"where": [{"field": "done", "filled": False}]},
+        {"key": "did", "label": "Done", "kind": "task", "order": [{"by": "done"}]}
+        | {"where": [{"field": "done", "filled": True}]},
+        {"key": "way", "label": "The way", "kind": "stop", "order": [{"by": "day"}]},
+    ]
+    return cast(OwnSet, own)
+
+
+def _said(n: PageNear | None) -> list[tuple[str, str]]:
+    return [(r["title"], r["day"]) for r in n["rows"]] if n else []
+
+
+def test_what_is_due_comes_first_and_then_what_was_missed(daemon: Daemon) -> None:
+    own = _own()
+    space = made(daemon, own)
+    put(daemon, space, "kiln:big", {"name": "Big firing", "on": NEXT})  # its passed day asks: still open
+    put(daemon, space, "kiln:gone", {"name": "Fired already", "on": NEXT, "state": "fired"})
+    put(daemon, space, "task:form", {"name": "Send the form", "due": "2027-01-08"})
+    put(daemon, space, "task:sent", {"name": "Sent already", "due": DAY, "done": DAY})
+    put(daemon, space, "stop:doctor", {"name": "The doctor", "day": DAY})
+    put(daemon, space, "stop:past", {"name": "Long ago", "day": "2027-01-02"})  # was there, or not: unknown
+    put(daemon, space, "stop:later", {"name": "In a while", "day": "2027-01-14"})
+    rows = kinds.records(daemon, space)
+    got = near(own, rows, DAY)
+    assert _said(got) == [("The doctor", DAY), ("Big firing", NEXT), ("Send the form", "2027-01-08")]
+    # what lay before her first page is not late, and a day without anything says nothing
+    assert _said(near(own, rows, DAY, "2027-01-10T09:00")) == [("The doctor", DAY), ("Big firing", NEXT)]
+    assert near(own, rows, "2027-03-01", "2027-02-28") is None
+
+
+def test_a_day_she_drafted_is_never_called_due(daemon: Daemon) -> None:
+    own = _own()
+    space = made(daemon, own)
+    draft: Any = {"kind": "task", "key": "ask", "fields": {"name": "Ask around", "due": DAY}}
+    kinds.put_own(daemon, space, [draft], by="athena", origin="model", change=1)
+    assert near(own, kinds.records(daemon, space), DAY) is None
+
+
+def test_what_comes_again_is_near_on_its_day_and_many_are_counted(daemon: Daemon) -> None:
+    own = _own()
+    space = made(daemon, own)
+    put(daemon, space, "visit:walk", {"name": "Walk the dog", "often": "mon"})
+    for n in range(4):
+        put(daemon, space, f"task:t{n}", {"name": f"Task {n}", "due": NEXT})
+    got = near(own, kinds.records(daemon, space), DAY)
+    assert got is not None and got["more"] == 2
+    assert _said(got)[0] == ("Walk the dog", DAY)
