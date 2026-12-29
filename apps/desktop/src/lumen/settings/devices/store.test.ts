@@ -7,6 +7,7 @@ import {
   devicesHandler,
   grantsOf,
   isArmed,
+  keptView,
   resetDevicesForTests,
   sentenceOf,
   setDevicesDeps,
@@ -184,6 +185,49 @@ describe("the acts", () => {
     first(view()); // the stale one lands last
     await Promise.all([slow, revoking]);
     expect(useDevices.getState().view?.pending).toEqual([]);
+  });
+});
+
+describe("a list read again", () => {
+  const again = <T>(of: T): T => JSON.parse(JSON.stringify(of)) as T;
+
+  it("that says what it said draws nothing again", async () => {
+    wire(() => again(view()));
+    await useDevices.getState().load();
+    const before = useDevices.getState();
+    const drawn = vi.fn();
+    const stop = useDevices.subscribe(drawn);
+    await useDevices.getState().load();
+    stop();
+    expect(calls).toEqual(["devices", "devices"]);
+    expect(drawn).not.toHaveBeenCalled();
+    expect(useDevices.getState()).toBe(before);
+  });
+
+  it("takes a problem back though the list is the same", async () => {
+    let down = false;
+    wire(() => {
+      if (down) throw new Error("gone");
+      return again(view());
+    });
+    await useDevices.getState().load();
+    down = true;
+    await useDevices.getState().load();
+    expect(useDevices.getState().problem).toBe("gone");
+    down = false;
+    await useDevices.getState().load();
+    expect(useDevices.getState().problem).toBeNull();
+  });
+
+  it("changes only what changed", () => {
+    const before: DevicesView = { ...VIEW, pending: [PENDING] };
+    const now = again(before);
+    now.peers[0]!.name = "Another name";
+    const next = keptView(before, now);
+    expect(next).not.toBe(before);
+    expect(next.peers[0]!.name).toBe("Another name");
+    expect(next.peers[1]).toBe(before.peers[1]);
+    expect(next.pending).toBe(before.pending);
   });
 });
 
