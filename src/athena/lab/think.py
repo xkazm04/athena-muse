@@ -148,7 +148,11 @@ def say(
         raise ApiError("unknown_ref", said("lab.about_gone"))
     ask = next((a for a in now.kept["asks"] if a["id"] == ask_id), None)
     if ask_id is not None and ask is None:
-        raise ApiError("unknown_ref", said("lab.ask_gone"))
+        # it left while they wrote, settled by what they had said before: these words count all the same
+        ask = session.asked_lately(daemon, space_id, ask_id) if option_id is None else None
+        if ask is None:
+            raise ApiError("unknown_ref", said("lab.ask_gone"))
+        ask_id = None
     daemon.lab.moved(space_id)
     call = daemon.lab.begin(space_id, "words")
     if call is None:

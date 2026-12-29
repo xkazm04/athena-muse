@@ -69,6 +69,7 @@ ROUND_PREFIX = "r_"
 ASK_PREFIX = "q_"
 LOOKUP_PREFIX = "l_"
 WISH_PREFIX = "w_"
+ASKED_LATELY = 6  # steps in which a question that left is still known to the words said to it
 COUNTS_KEPT = 40  # what she named as counted on, remembered: the newest
 LEFT_MAX = 40  # parts of her offers that the person did not want, remembered: the newest
 #: What a closed project refuses here (`refusals.doing.lab`).
@@ -210,6 +211,14 @@ def rounds(daemon: Daemon, space_id: str) -> list[LabRound]:
     labs = Labs(daemon.store)
     labs.get(space_id)  # unknown_ref first
     return labs.rounds(space_id)
+
+
+def asked_lately(daemon: Daemon, space_id: str, ask_id: str) -> Ask | None:
+    """A question that left the queue in one of the last steps, as it was: they may still be reading it."""
+    labs = Labs(daemon.store)
+    bodies = labs.standing_since(space_id, labs.next_n(space_id) - ASKED_LATELY)
+    asks = (a for _, body in bodies for a in body["left"])
+    return next((a for a in asks if a["id"] == ask_id), None)
 
 
 def stand(daemon: Daemon, space_id: str) -> Stand:

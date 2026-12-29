@@ -456,6 +456,9 @@ class LabWalk:
             self.talk.add("person", turn, typed, way="own", told=took["told"])
         body: Row = {"ask_id": ask["id"]} if ask else {}
         body |= {"option_id": option["id"]} if option else {}
+        if option and ask["id"] not in {a["id"] for a in self._get()["asks"]}:
+            # it left while they read it: they say what they would have picked
+            typed, body = f"{option['label']}. {typed}".strip(), {}
         began = time.monotonic()
         if typed:
             moved = self._post("lab_say", {"text": typed[:1900], **body})

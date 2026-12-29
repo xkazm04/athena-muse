@@ -1178,6 +1178,23 @@ def test_the_page_is_written_when_they_ask_and_says_when_the_design_has_moved_on
     assert see(daemon, space)["sheet"]["behind"] is False
 
 
+def test_words_said_to_a_question_that_left_meanwhile_count_all_the_same(
+    daemon: Daemon, model: Model
+) -> None:
+    space = talking(daemon)
+    session.hand(daemon, space, [area("a_oven", "The oven"), point("p_rolls", "Rolls")])
+    (one,) = bring(daemon, space, ask("Which oven?", option("old"), option("new", out("p_rolls"))))
+    model.next["onto"] = [{"changes": [out("p_rolls")]}]  # what they said before settles it as it lands
+    think.say(daemon, space, "No rolls.", [], None)
+    assert one not in {a["id"] for a in see(daemon, space)["asks"]}
+    model.next["talk"] = [{"said": "The old one it is."}]
+    moved = think.say(daemon, space, "The old one will do.", [], one)
+    assert moved["round"]["reply"] == "The old one it is."
+    assert 'They answer your question "Which oven?"' in model.told("talk")[-1]
+    with pytest.raises(ApiError):  # a pick needs the option, and that is gone
+        think.say(daemon, space, "Yes.", [], one, "new")
+
+
 def test_she_is_told_what_she_named_as_counted_on_and_not_what_was_taken_back(
     daemon: Daemon, model: Model
 ) -> None:
