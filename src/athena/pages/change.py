@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Mapping, Sequence
+from dataclasses import replace
 from functools import cache
 from typing import TYPE_CHECKING, Any
 
@@ -247,8 +248,11 @@ class _Sentence:
             after = laying.tried(self.daemon, self.space, plan, self.base.promise)
         except ApiError as e:
             return None, e.reason.splitlines()
-        if plan.page is not None and (wrong := self._wrong_code(plan.page, after)):
-            return None, wrong
+        if plan.page is not None:
+            shows, wrong = wish.claims(answer, plan.page.html, after.own, after.records, after.figures)
+            if wrong := [*wrong, *self._wrong_code(plan.page, after)]:
+                return None, wrong
+            plan.page = replace(plan.page, shows=shows)
         if wrong := wrong_names(sentence, after):
             return None, [f"`say` names {{{w}}}, and there is no such figure or value" for w in wrong]
         if plan.empty and what in ("told", "wished"):

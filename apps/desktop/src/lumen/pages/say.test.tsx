@@ -61,6 +61,14 @@ describe("a sentence under the page", () => {
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     expect(onUndo).toHaveBeenCalledWith(9);
   });
+  it("puts its answer right when the page does not show what it said", async () => {
+    vi.spyOn(api, "sayOnPage").mockResolvedValue(said({ what: "wished", say: "Every wage stands at the top.", page: 2 }));
+    const { rerender } = render(draw({ view: { ...view, own } }));
+    await type("The wages, please");
+    const there = { ...view, own, version: { n: 2 }, run: { id: "r", step: "done", absent: ["Still owed: Hana"] } } as unknown as PageView;
+    rerender(draw({ view: there }));
+    expect(screen.getAllByRole("status").some((s) => s.textContent === "Every wage stands at the top. I said this stands on the page, and it does not: Still owed: Hana.")).toBe(true);
+  });
   it("lays out the letter that was asked for, with a gap that says what is missing", async () => {
     vi.spyOn(api, "sayOnPage").mockResolvedValue(said({ what: "asked", say: "The day is missing.", letter: { to: "Dana", words: "Dear Dana,\ncome on [[the day of the fitting]], please." } }));
     render(draw({ view: { ...view, own } }));

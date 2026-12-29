@@ -127,6 +127,8 @@ export const Say: FC<SayProps> = ({ space, view, onView, about = [], onChanged, 
       setNow({ what: "why", words: refusal(e, t("say.refused")) });
     }
   };
+  // what she said of the page and the page does not show, once she is through with it
+  const absent = there && view.run?.step === "done" ? view.run.absent : undefined, untrue = absent?.length ? t("say.absent", { what: andList(absent) }) : "";
   const line = now?.what !== "said" ? undefined : there ? (view.run?.line ?? now.line) : now.line;
   const { back } = view;
   useEffect(() => {
@@ -179,7 +181,7 @@ export const Say: FC<SayProps> = ({ space, view, onView, about = [], onChanged, 
       {now ? (
         <div className="lm-say__now">
           <p role="status" dir="auto" data-what={now.what}>
-            {now.what === "reads" ? t("say.reads") : [now.words, ready ? t("say.ready") : tries ? t("say.tries") : ""].filter(Boolean).join(" ")}
+            {now.what === "reads" ? t("say.reads") : [now.words, ready ? t("say.ready") : tries ? t("say.tries") : "", untrue].filter(Boolean).join(" ")}
           </p>
           {ready ? <button type="button" className="lm-btn" onClick={() => void show(ready)}>{t("say.show")}</button> : null}
           {away && line ? <button type="button" className="lm-link" onClick={away}>{t("say.away")}</button> : null}

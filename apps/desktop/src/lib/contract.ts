@@ -571,6 +571,8 @@ export interface PageRun {
   waits?: true;
   /** the change under which a mended page took the place last, for its Undo */
   line?: number;
+  /** what her answer said is on the page, and is not: done, and told so */
+  absent?: string[];
   simulated?: true;
 }
 /** A page that is being written, whichever project the person looks at. */

@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, cast
 
 from athena import clock
@@ -36,6 +36,8 @@ class Changed:
     html: str
     promise: PagePromise
     n: int  # the version it was made from
+    #: What her answer says the page shows then: {"at": view, "of": "figure" or "record", "id", "name"}.
+    shows: list[dict[str, str]] = field(default_factory=list)
 
 
 def changed(
@@ -114,6 +116,94 @@ def counts(found: Iterable[PageFinding]) -> dict[str, int]:
     return run._faults(found)
 
 
+# --- what the answer says of it ---------------------------------------------------------------------------
+
+
+def claims(
+    answer: Mapping[str, Any], html: str, own: OwnSet, records: Sequence[PageRecord], figures: Sequence[Any]
+) -> tuple[list[dict[str, str]], list[str]]:
+    """What the answer says the changed page shows and where, one by one, or what in it is no such thing.
+    A figure named without its record stands for every record it is known of."""
+    from athena.pages import laying
+
+    given = answer.get("shows")
+    if not isinstance(given, list):
+        return [], [
+            "`shows` says what your answer says of the changed page: the figures and records and the view "
+            "where they stand; `[]` when it says of none that it is there"
+        ]
+    names, labels = laying._names(own, records), {f["key"]: f["label"] for f in own["figures"]}
+    each = {f["key"]: f["rule"].get("each") for f in cast(Any, own["figures"])}
+    held, out, bad = {f["id"]: f for f in figures}, list[dict[str, str]](), list[str]()
+
+    def put(at: str, of: str, id_: str, name: str) -> None:
+        if (one := {"at": at, "of": of, "id": id_, "name": name}) not in out:
+            out.append(one)
+
+    for part in given:
+        if not isinstance(part, dict):
+            bad.append("each part of `shows` is an object with `at`, `figures` and `records`")
+            continue
+        at = str(part.get("at") or "home")
+        if at != "home" and not re.search(rf"(?<![\w-]){re.escape(at.split(':')[0])}(?![\w-])", html):
+            bad.append(f'`shows` names the view "{at}", and the page has none')
+        for id_ in map(str, part.get("figures") or []):
+            key, _, of = id_.partition(":")
+            if id_ in held:
+                who = names.get(f"{each.get(key) or ''}:{of}", of) if of else ""
+                put(at, "figure", id_, ": ".join(x for x in (labels.get(key, key), who) if x))
+            elif key in labels and not of:
+                for f in figures:
+                    if f["key"] == key and f.get("value") is not None:
+                        who = names.get(f"{each.get(key) or ''}:{f['id'].partition(':')[2]}", "")
+                        put(at, "figure", f["id"], f"{labels[key]}: {who}")
+            else:
+                bad.append(f"`shows` names the figure {id_}, and there is no such figure")
+        for ref in map(str, part.get("records") or []):
+            if ref in names:
+                put(at, "record", ref, names[ref])
+            else:
+                bad.append(f"`shows` names {ref}, and there is no such record")
+    return out, bad
+
+
+def missing(body: Mapping[str, Any], found: Iterable[PageFinding]) -> list[dict[str, str]] | None:
+    """What the answer said and the trial did not see in that view; None while no trial has looked. A view
+    the trial did not open is not held against her."""
+    said_ = body.get("wish", {}).get("shows") or []
+    line = next((f.get("line", "") for f in found if f["check"] == "shown"), "")
+    if not line:
+        return None if said_ else []
+    seen: dict[str, list[str]] = json.loads(line)
+    return [c for c in said_ if c["at"] in seen and f"{c['of']} {c['id']}" not in seen[c["at"]]]
+
+
+def kept_word(body: Mapping[str, Any], found: list[PageFinding]) -> list[PageFinding]:
+    """The findings with whether the page shows what her answer says of it."""
+    if not body.get("wish", {}).get("shows"):
+        return found
+    lost = missing(body, found)
+    told: PageFinding = {"check": "promised", "ok": "not_tried" if lost is None else "yes"}
+    if lost:
+        what = " | ".join(f"{c['id']} ({c['name']}) in {c['at']}" for c in lost)
+        told = {"check": "promised", "ok": "no", "line": f"Your answer says it stands there, and no: {what}"}
+    return [*(f for f in found if f["check"] != "promised"), told]
+
+
+def corrected(daemon: Daemon, space_id: str, body: dict[str, Any], found: Sequence[PageFinding]) -> None:
+    """She is through, and something she said is still not there: the person is told so, and she knows it."""
+    lost = missing(body, found)
+    if not lost:
+        return
+    body["absent"] = list(dict.fromkeys(c["name"] for c in lost))
+    held = box.get(daemon, space_id)
+    for x in reversed(held.body["talk"]):
+        if x["said"] == body["wish"]["words"]:
+            x["answer"] += f" (They were told since: this is not on the page: {'; '.join(body['absent'])}.)"
+            box.put(daemon, space_id, held)
+            break
+
+
 # --- its way through the run -----------------------------------------------------------------------------
 
 
@@ -147,6 +237,7 @@ def begin(daemon: Daemon, space_id: str, new: Changed, words: str, line: int) ->
         "line": line,
         "faults": {} if going else _had(versions.version(daemon, space_id, new.n)["found"]),
         "stood": [] if going else _names(versions.version(daemon, space_id, new.n)["found"], "stands"),
+        "shows": new.shows,
         "was": [old.state, old.body, old.started, old.ended] if old else None,
     }
     runs.put(daemon.store, space_id, runs.Row("running", body, clock.now_iso()))

@@ -102,7 +102,8 @@ export const Progress: FC<ProgressProps> = ({ view, filling, over, waits, onVers
     if (ready) return line("done", t(version ? "pages.making.better" : "pages.making.ready"), ready);
     if (!version || version.by === "back" || read.includes(id) || old === idOf("done")) return null;
     // what they wished for says itself, and what she found on the way in the words they know it by
-    const said = mine && version.asked ? <span dir="auto">{t("pages.making.wished", { what: short(version.asked) })}</span> : [mine ? t("pages.making.changed") : "", mine && !toKnow(version.found).length ? "" : atEnd(version.found)].filter(Boolean).join(" ");
+    const untrue = mine && run.absent?.length ? ` ${t("pages.making.absent", { what: andList(run.absent) })}` : "";
+    const said = mine && version.asked ? <span dir="auto">{t("pages.making.wished", { what: short(version.asked) })}{untrue}</span> : [mine ? t("pages.making.changed") : "", mine && !toKnow(version.found).length ? "" : atEnd(version.found)].filter(Boolean).join(" ");
     return line("done", said, <>{mine ? button(t("frame.own.undo"), () => onUndo(mine)) : null}{close(id)}</>);
   }
   const mended = version && run.line && version.by !== "back" ? run.line : 0;

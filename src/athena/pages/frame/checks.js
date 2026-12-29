@@ -286,7 +286,25 @@
     const times = [1, 100, 0.001, 60, 1 / 60, 1 / 24, 1 / 7]; // per cent, thousands, minutes and hours, days and weeks
     return got.some((g) => times.some((k) => Math.abs(Math.abs(num(g)) - Math.abs(v * k)) <= 0.5 * 10 ** -digits(g) + 1e-9)) || got.length > 1;
   };
-  const figures = () => one([...document.querySelectorAll("[data-figure]")].filter(seen).flatMap((e) => { const id = e.dataset.figure, f = In.now().get(id), key = id.split(":")[0], spec = In.set.figures.find((x) => x.key === key), text = sq(e.innerText ?? e.textContent) || e.getAttribute("aria-label") || ""; if (!spec) return [`"${id}" is on the page as a signed figure, and there is none of that name`]; if (!f) return []; if (f.value === undefined) return /^\W*\d+([.,]\d+)?\W*$/.test(text) ? [`"${spec.label ?? key}" is not known, and the page says "${short(text, 40)}"`] : []; return stands(text, f.value) || stands(text, In.rounded(key, f.value)) || In.inWords(key, f.value) === text ? [] : [`"${spec.label ?? key}" is ${typeof f.value === "number" ? Math.round(f.value * 100) / 100 : f.value}, and the page says "${short(text, 40)}"`]; }));
+  /** The words say this figure, in one of the ways the frame reads. */
+  const says = (key, v, text) => stands(text, v) || stands(text, In.rounded(key, v)) || In.inWords(key, v) === text;
+  /** Which figures and records stand in this view, by their mark, or by their name with their number beside it. */
+  const shown = () => {
+    const wordsOf = (e) => sq(e.innerText ?? e.textContent) || e.getAttribute("aria-label") || "", out = new Set(), all = texts().filter((x) => !x.paper);
+    for (const e of [...document.querySelectorAll("[data-figure]")].filter(seen)) { const id = e.dataset.figure, f = In.now().get(id), text = wordsOf(e); if (f && text && (f.value === undefined || says(id.split(":")[0], f.value, text))) out.add(`figure ${id}`); }
+    for (const e of [...document.querySelectorAll("[data-record]")].filter(seen)) out.add(`record ${e.dataset.record}`);
+    const at = (name) => (name.length > 1 ? all.filter((x) => holds(x.t, name)) : []);
+    for (const [id, r] of In.rows()) if (!out.has(`record ${id}`) && at(titleOf(r)).length) out.add(`record ${id}`);
+    for (const [id, f] of In.now()) {
+      const [key, ...of] = id.split(":"), each = In.set.figures.find((x) => x.key === key)?.rule.each, r = each && In.rows().get(`${each}:${of.join(":")}`);
+      if (out.has(`figure ${id}`) || f.value === undefined || !r) continue;
+      // beside its name: within the smallest box around it that says a number at all, and no other of its kind
+      const others = [...In.rows()].filter(([, o]) => o.kind === each && o !== r).map(([, o]) => titleOf(o)).filter(Boolean);
+      if (at(titleOf(r)).some((x) => { for (let e = x.p; e && e !== document.body; e = e.parentElement) { const text = wordsOf(e); if (others.some((o) => holds(text, o))) return false; if (/\d/.test(text.replace(titleOf(r), ""))) return says(key, f.value, text.replace(titleOf(r), "")); } return false; })) out.add(`figure ${id}`);
+    }
+    return [...out].slice(0, 600);
+  };
+  const figures = () => one([...document.querySelectorAll("[data-figure]")].filter(seen).flatMap((e) => { const id = e.dataset.figure, f = In.now().get(id), key = id.split(":")[0], spec = In.set.figures.find((x) => x.key === key), text = sq(e.innerText ?? e.textContent) || e.getAttribute("aria-label") || ""; if (!spec) return [`"${id}" is on the page as a signed figure, and there is none of that name`]; if (!f) return []; if (f.value === undefined) return /^\W*\d+([.,]\d+)?\W*$/.test(text) ? [`"${spec.label ?? key}" is not known, and the page says "${short(text, 40)}"`] : []; return says(key, f.value, text) ? [] : [`"${spec.label ?? key}" is ${typeof f.value === "number" ? Math.round(f.value * 100) / 100 : f.value}, and the page says "${short(text, 40)}"`]; }));
 
   // ---- what is drafted and does not show it ------------------------------------------------------------------------------------------
   const LOOKS = ["backgroundColor", "backgroundImage", "color", "boxShadow", "opacity", "fontStyle", "fontWeight", "fill", "stroke", "strokeDasharray", "filter"];
@@ -384,6 +402,8 @@
       const all = (under) => { const l = [...before].filter(([, r]) => r.under === under); return l.length > 1 && l.every(([k]) => moves.has(k)); }; // one alone is a fact in its place
       return { left: one([...stays].map((k) => before.get(k)).filter((r) => all(r.under)).map((r) => `"${short(r.says, 60)}" under "${short(r.under, 40)}"`)).slice(0, 6) };
     },
+    /** What this view shows of the figures and records; the answer to a wish is held against it (`wish.py`). */
+    async shown() { await drawn(); settled(); return { shown: shown() }; },
     async turn({ dir }) { document.documentElement.dir = dir; await drawn(); return {}; },
     async list() { await drawn(); return { controls: sig().map(({ e, ...c }) => { const [x, y] = middle(e), t = document.elementFromPoint(x, y); return { ...c, free: !!t && (e === t || e.contains(t) || (t.contains(e) && !!t.closest("label"))) }; }).filter((c) => c.free) }; },
     /** Presses, twice when `again` (ms), and says what was written, whether Undo brings all of it back, and what stands then. */

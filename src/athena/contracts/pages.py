@@ -169,6 +169,7 @@ class PageRun(TypedDict):
     ]  # until it can be used, then until she is through; none: longer than it took so far
     waits: NotRequired[Literal[True]]  # no window has tried it for a while: it goes on once one is open
     line: NotRequired[int]  # the change under which a mended page took the place last, for its Undo
+    absent: NotRequired[list[str]]  # what her answer said is on the page, and is not: done, and told so
     simulated: NotRequired[Literal[True]]
 
 

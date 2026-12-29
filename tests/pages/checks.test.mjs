@@ -218,6 +218,13 @@ test("what stands below the first view is named with its size, and a list that s
   assert.match(goes.stands.line, /Exam 0 \[1280 x 720\]/);
   assert.match((await find(...many(900))).below.line, /Exam 0/);
 });
+test("the figures and records a view shows are told, and a mark over other words is no figure", async () => {
+  const at = async (...change) => { lay(change); return JSON.parse((await tried("look")).found.find((f) => f.check === "shown").line).home; };
+  const all = await at('<p id="news"', '<p id="news"');
+  assert.ok(all.includes("figure unsized") && all.includes("record exam:law"), all.join());
+  const none = await at('$("unsized").textContent = athena.figure("unsized").value + " exams"', '$("unsized").removeAttribute("data-figure"); $("unsized").textContent = "Some, on a page of their own,"');
+  assert.ok(!none.includes("figure unsized") && none.includes("record exam:law"), none.join());
+});
 test("a question that is answered and stays under the open ones is found, and a list of everything is not", async () => {
   const page = (rows) => ['athena.on(draw); draw();', `athena.on(draw); draw(); { const s = el("section"), ASK = { a: "How many hours a week?", b: "When is the first one?", c: "Who helps?" }, has = (k) => athena.value(k) !== undefined;
     const row = (k) => el("p", el("b", ASK[k]), " ", el("span", has(k) ? "Told: " + athena.value(k) : "Nobody has said")); const paint = () => athena.draw(s, [el("h2", "Not known yet"), ...(${rows}).map(row)]); document.body.append(s); athena.on(paint); paint(); }`];

@@ -24,6 +24,7 @@ export const say = {
   "say.letter.copied": "نُسخت",
   "say.letter.not_copied": "تعذّر النسخ. حدِّد الكلمات وانسخها بنفسك.",
   "say.letter.gaps": "ما زال ناقصًا فيها: {what}. أكمله قبل إرسالها.",
+  "say.absent": "قلتُ إن هذا على الصفحة، وهو ليس عليها: {what}.",
   "say.offers": "ما تقترحه Athena، بضغطة واحدة لكل اقتراح",
   "say.sure": "نعم، غيّره",
   "say.not_sure": "اتركه كما هو",

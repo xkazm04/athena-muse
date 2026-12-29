@@ -23,6 +23,7 @@ export const say = {
   "say.letter.copied": "Copied",
   "say.letter.not_copied": "It could not be copied. Mark the words and copy them yourself.",
   "say.letter.gaps": "Still missing in it: {what}. Fill it in before you send it.",
+  "say.absent": "I said this stands on the page, and it does not: {what}.",
   "say.offers": "What Athena suggests, one press each",
   "say.sure": "Yes, change it",
   "say.not_sure": "Leave it as it is",

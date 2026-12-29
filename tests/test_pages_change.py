@@ -474,7 +474,11 @@ def shown(daemon: Daemon, found: list[Any] | None = None) -> str:
 
 
 def wishes(answer: dict[str, Any], code: str = "") -> str:
-    return json.dumps({"what": "wished", "say": "The meals stand there now.", **answer}) + "\n" + code
+    return (
+        json.dumps({"what": "wished", "say": "The meals stand there now.", "shows": [], **answer})
+        + "\n"
+        + code
+    )
 
 
 def html(daemon: Daemon, space: str) -> str:
@@ -615,6 +619,57 @@ def test_what_a_wish_pushed_out_is_mended_though_something_else_lay_below_before
     opens(daemon, space, out["page"])
     run.use(daemon, space, out["page"])
     assert tried(daemon, space, out["page"], *yes("below"), goes)["run"]["step"] == "mending"
+
+
+def test_an_answer_that_says_more_than_the_page_shows_is_mended_and_then_corrected(
+    daemon: Daemon, says: Says, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    code = WORN % 'athena.el("p", { figure: "left" }, \'Two\')'
+    shows = [{"at": "home", "figures": ["left"], "records": ["person:anna"]}]
+
+    def seen(*what: str) -> Any:
+        return {"check": "shown", "ok": "yes", "line": json.dumps({"home": what})}
+
+    monkeypatch.setattr(run, "RUNNER", lambda work: None)
+    space = shown(daemon)
+    no_word = json.dumps({"what": "wished", "say": "It stands there."}) + code
+    unknown = wishes({"shows": [{"at": "nowhere", "figures": ["x"], "records": ["person:zoe"]}]}, code)
+    says.answers = [no_word, unknown]
+    with pytest.raises(ApiError):
+        change.say(daemon, space, "Say two", [])
+    assert "`shows` says what your answer says" in says.sent[1][1]
+    out = say(daemon, space, says, wishes({"shows": shows}, code), "Say two")
+    opens(daemon, space, out["page"])
+    run.use(daemon, space, out["page"])
+    after = tried(daemon, space, out["page"], seen("figure left", "record person:ben"))
+    assert after["run"]["step"] == "mending"  # Anna is not there
+    [fault] = [f for f in after["version"]["found"] if f["check"] == "promised"]
+    assert fault["ok"] == "no" and "person:anna (Anna) in home" in fault["line"]
+    Params(daemon.settings).set("page_mends", 0)  # nothing helped: the answer is put right
+    space = shown(daemon)
+    out = say(daemon, space, says, wishes({"shows": shows}, code), "Say two")
+    opens(daemon, space, out["page"])
+    run.use(daemon, space, out["page"])
+    after = tried(daemon, space, out["page"], seen("figure left"))
+    assert after["run"]["step"] == "done" and after["run"]["absent"] == ["Anna"]
+    say(daemon, space, says, {"what": "asked", "say": "No."}, "Is she there?")
+    assert "this is not on the page: Anna" in says.sent[-1][1]
+
+
+def test_an_answer_whose_page_shows_it_all_stays_as_it_is(
+    daemon: Daemon, says: Says, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(run, "RUNNER", lambda work: None)
+    space = shown(daemon)
+    code = WORN % 'athena.el("p", { figure: "left" }, \'Two\')'
+    # a view the trial never came to is not held against her
+    shows = [{"at": "home", "figures": ["left"]}, {"at": "athena", "records": ["person:ben"]}]
+    out = say(daemon, space, says, wishes({"shows": shows}, code), "Say two")
+    opens(daemon, space, out["page"])
+    run.use(daemon, space, out["page"])
+    line = json.dumps({"home": ["figure left"]})
+    after = tried(daemon, space, out["page"], {"check": "shown", "ok": "yes", "line": line})
+    assert after["run"]["step"] == "done" and "absent" not in after["run"]
 
 
 def test_a_letter_whose_day_nobody_told_is_written_with_a_gap(daemon: Daemon, says: Says) -> None:

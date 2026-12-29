@@ -155,7 +155,7 @@ def _parts(now: Base, plan: Plan, after: Laid) -> tuple[list[PagePart], dict[str
         new, part = plan.page, cast(PagePart, {"id": "", "does": "page", "name": ""})
         if base:
             part["needs"] = [base]
-        add(part, {"page": {"html": new.html, "promise": new.promise, "n": new.n}})
+        add(part, {"page": {"html": new.html, "promise": new.promise, "n": new.n, "shows": new.shows}})
     for ref in plan.remove:
         add(
             {"id": "", "does": "out", "of": ref, "name": names.get(ref, "")},
