@@ -14,8 +14,10 @@ export function numberFormat(opts?: Intl.NumberFormatOptions, locale?: Locale): 
 }
 
 /** A date and time formatter for the reader's locale. */
-export function dateFormat(opts?: Intl.DateTimeFormatOptions, locale?: Locale): Intl.DateTimeFormat {
-  return kept(Intl.DateTimeFormat, intlLocale(locale), opts);
+export function dateFormat(opts?: Intl.DateTimeFormatOptions, locale?: Locale, region?: string): Intl.DateTimeFormat {
+  const tag = intlLocale(locale);
+  // the months of the Levant are not those of Egypt; English and the rest keep the reader's own way
+  return kept(Intl.DateTimeFormat, region && tag.startsWith("ar-u") ? tag.replace("ar", `ar-${region.slice(0, 2)}`) : tag, opts);
 }
 
 /** A relative-time formatter for the reader's locale ("3 hours ago", "قبل 3 ساعات"). */

@@ -96,6 +96,17 @@ text (`LOOK.md`), its sheet (`look.css`), one page with its words as the example
   once, and one Undo takes both. A page that does not open is put away and the words stand in the box again
   (`PageView.back`). A second wish waits until the first is there; a wish while the first draft is still mended goes on
   with that mending. While something on the page looks half done, the box says that the changed page is ready and offers "Show it".
+- **An answer never says more than the page shows.** With every change to the code her answer says in `shows` which figures and records stand
+  in which view. The trial tells what each view really shows (`shown` in `frame/checks.js`: a figure by its mark with its number in it, or its
+  number beside the name), and `wish.kept_word` compares the two. What is not there is a fault (`promised`) and is mended; if it is still
+  missing when she is through, the window says so under her answer and over the page (`PageRun.absent`). A view the trial did not open is not judged.
+- **A day she drafted falls with what it stood on** (`laying._fallen`): a record goes or its day is emptied, it named that day, the two are
+  linked, and nothing that stays names it. A day the person told, or that she gives anew in the same answer, stands.
+- **No word stands over the drawing**: the trial measures how much of the ground behind each word is painted (`overArt` in
+  `frame/checks.js`), at every size. Of 45 kept pages it names three, all of them the third amount in "€1,679" three times in a row.
+- **A letter they ask for is written here** (`PageSaid.letter`), ready to copy. A day in it that nobody told and the page does not keep is sent
+  back to her (`_letter` in `pages/change.py`): it is a gap that says what is missing, and the window names every gap under the letter.
+- Arabic months follow the country the project is in (`OwnSet.region`): the page and the window say "كانون الثاني" for Jordan and "يناير" for Egypt.
 - **What a wish adds does not push out what was there.** The trial measures the overview at 1440 x 900 and 1280 x 720 (`fits` in
   `frame/checks.js`): what stands where, and what nobody sees without scrolling. She is given this room with the next sentence, and
   what a wish pushed below the first view goes back to her like any fault. A page nobody measured yet is not held against a wish.
@@ -169,9 +180,10 @@ Whether they would have opened it again was judged by the one who built it, from
 - Walked again the same day after a second round of mends, read by the same one: the father's flat whole, and a new person in Arabic, who pays
   four women by the piece. Both would have opened the page on all five days. Vera was asked about her fixed appointment by herself, and what
   she wished for stood at the top at 1280 x 720 with nothing pushed out.
-- What still stands: the workshop's fitting day was not asked for; there the last dress stood below the first view from day 1 until day 8; a
-  wish can be answered with more than the page then shows (every wage read "on her page"); the page and the window call a month by two
-  Arabic names; a letter whose day is not known is sent to the conversation.
+- Days 0, 1 and 8 of both walked once more on 29 December 2026 (42 calls): every wish was on the page as she said, no "No day yet" on an
+  overview or in a list, no word over the drawing.
+- What still stands: in the workshop the wages she wished for stood under each other and pushed the dresses below the first view, for a week,
+  because none of her five mends was taken: each made the list of open pieces differ from its rule (`lists`), and a page that does not open is dropped.
 - `scripts/whole_way/kept/` holds her answers of these walks, so that the days can be walked again without a model.
 
 ## How long it takes

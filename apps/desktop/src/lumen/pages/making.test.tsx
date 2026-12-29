@@ -146,6 +146,10 @@ describe("the line over it", () => {
     line({ ...plain, version: { ...version, n: 3, asked: wish, found: [{ check: "walk", ok: "no" }] }, run: run({ step: "done", line: 7 }) });
     expect(screen.getByRole("status").textContent).toMatch(/^The page changed with what you said: “Can you show what each of us gets, .{20,90}…”$/);
   });
+  it("takes back what she said of the page and the page does not show", () => {
+    line({ ...plain, version: { ...version, n: 3, asked: "Each wage at the top" }, run: run({ step: "done", line: 7, absent: ["Still owed: Hana"] }) });
+    expect(screen.getByRole("status").textContent).toBe("The page changed with what you said: “Each wage at the top” She said that this stands there, and it does not: Still owed: Hana.");
+  });
   it("frightens nobody at the end, and says what to mind before a message goes out", () => {
     line({ ...plain, version: { ...version, found: [{ check: "walk", ok: "no" }] }, run: run({ step: "done" }) });
     expect(screen.getByRole("status").textContent).not.toMatch(/error|stop/i);
