@@ -260,3 +260,23 @@ def test_a_habit_is_not_told_the_evening_before_and_the_rare_thing_stands_first(
     # what she only had in mind stands behind all of it
     drafts = {"exam:a": ["on"]}
     assert [c.of for c in calls(set_, some, DAY, ("me",), "", drafts)][-1] == "exam:a"
+
+
+def test_a_habit_she_drafted_is_quiet_after_three_turns_nobody_touched() -> None:
+    walks = own(kind("walk", field("often", "rhythm", last="done"), field("done", "day")))
+    one = rec("walk:a", written="2027-01-04", often="mon")  # a Monday
+
+    def said(record: dict[str, Any], *fields: str, began: str = "") -> list[str]:
+        """The Mondays of six weeks on which it calls, in January and February."""
+        drafts = {"walk:a": fields}
+        days = ("2027-01-11", "2027-01-18", "2027-01-25", "2027-02-01", "2027-02-08", "2027-02-15")
+        found = {d: calls(walks, [record], d, ("me",), began, drafts) for d in days}
+        return [d[5:] for d, cs in found.items() if any(c.how == "today" for c in cs)]
+
+    assert said(one, "often") == ["01-11", "01-18", "01-25"]
+    assert len(said(one)) == 6  # theirs goes on
+    assert said({**one, "often": "every day"}, "often") == []
+    # it counts from the day there was a page to see it on
+    assert said(one, "often", began="2027-01-20")[-1] == "02-08"
+    fortnight = {**one, "often": "every 2 weeks", "done": "2027-01-04"}
+    assert said(fortnight, "often") == ["01-18", "02-01", "02-15"]

@@ -624,14 +624,18 @@ export interface PageBack {
 export interface PageNearRow {
   /** "kind:key" */
   of: string;
+  /** what it is called; of one whose day has passed and that asks, the question */
   title: string;
   day: string;
+  how: "today" | "tomorrow" | "near" | "late" | "asks";
+  /** she put that day there, and the person has not touched it since */
+  drafted?: true;
   /** the name of what it is linked to first: whose turn it is, which exam */
   who?: string;
 }
 /**
- * What is due today and tomorrow, then what was missed and is still open, the latest first. Worked out from
- * the records on every page of hers; a day that she only drafted is not in it.
+ * What is due today and tomorrow, then what is behind and still open, the latest first: the same days that
+ * call on Home. One that she only drafted is told as hers and is never behind.
  */
 export interface PageNear {
   /** today */

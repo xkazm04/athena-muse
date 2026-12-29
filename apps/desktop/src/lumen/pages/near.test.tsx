@@ -16,7 +16,7 @@ vi.mock("../shell/api", () => ({ useLumen: () => ({ palette: "nocturne" }) }));
 
 const kept = JSON.parse(readFileSync(resolve("../../src/athena/pages/example/exam.json"), "utf8")) as { own: OwnSet; promise: PageVersion["promise"] };
 const version: PageVersion = { n: 1, kind: "picture", day: "2027-01-11", by: "athena", asked: "", code: "x", bytes: 1, promise: kept.promise, found: [], read: [], used: true };
-const near: PageNear = { day: "2027-01-11", rows: [{ of: "exam:law", title: "Law", day: "2027-01-12", who: "Ruth" }, { of: "exam:art", title: "Art", day: "2027-01-08" }], more: 2 };
+const near: PageNear = { day: "2027-01-11", rows: [{ of: "exam:law", title: "Law", day: "2027-01-12", how: "tomorrow", who: "Ruth" }, { of: "exam:art", title: "Art", day: "2027-01-08", how: "late" }], more: 2 };
 const view: PageView = { space_id: "sp_1", state: "in_use", own: kept.own, figures: [], lists: [], passed: [], version, near, run: { id: "run_1", step: "done", line: 4 } };
 const draw = (more: Partial<PageView> = {}) => render(<Page space="sp_1" name="Exams" view={{ ...view, ...more }} onView={vi.fn()} onAsk={vi.fn()} />);
 const pass = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
@@ -50,6 +50,17 @@ it("says what is due before any news, once a day, and opens it", async () => {
   draw({ near: { ...near, day: "2027-01-12" } });
   await pass(10);
   expect(open("Due")).toBe("true");
+});
+it("tells a day of hers as her idea, and one that asks without a word of being late", async () => {
+  draw({ near: { day: near.day, more: 0, rows: [{ of: "exam:law", title: "Law", day: near.day, how: "today", drafted: true }] } });
+  await pass(10);
+  expect(open("My idea")).toBe("true");
+  expect(screen.getAllByRole("listitem").map((l) => l.textContent)).toEqual(["My idea for today Law"]);
+  cleanup();
+  localStorage.clear();
+  draw({ near: { day: near.day, more: 0, rows: [{ of: "exam:art", title: "Did Art go well?", day: "2027-01-08", how: "asks" }] } });
+  await pass(10);
+  expect(screen.getByRole("listitem").textContent).toBe("Jan 8 Did Art go well?");
 });
 it("lets go of what was settled with a press", async () => {
   const onView = vi.fn(), left = { ...near, rows: near.rows.slice(1) };

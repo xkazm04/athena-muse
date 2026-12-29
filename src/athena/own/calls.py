@@ -13,6 +13,7 @@ lists and figures, in what is asked once it has passed, and in the day it was wr
 - **A day she only drafted is nobody's word.** It calls on that day and the evening before, as hers, and is
   never late, never asked about and never the beginning of a run-up. Once the person moved it or did anything
   in its row, it is theirs (`drafted`).
+- **A habit she drafted** is quiet once three of its turns went by and the person did nothing in its row.
 - **What comes again** calls where it can be noted as done. A timetable calls nobody, but for the person's own
   turns among several people's."""
 
@@ -35,6 +36,9 @@ from athena.own.rules import Rec
 RUN_UP_MAX = 60
 #: So many days it is told that a run-up has begun, for whoever was not here on the first of them.
 RUN_UP_STAYS = 3
+#: So many turns of a habit she drafted may pass without the person doing anything in it. Then she has asked
+#: often enough, and it stands on the page alone until they touch it.
+UNTOUCHED_MAX = 3
 _LOOKS = ("before", "after", "within_days", "falls_on", "on")
 _UNITS = {"days": 1, "weeks": 7, "months": 30}
 
@@ -99,11 +103,14 @@ def _wheres(rule: Any) -> Iterator[tuple[str, Any]]:
                 yield from _wheres(x)
 
 
-def _opens(fields: Mapping[str, Any], c: Mapping[str, Any]) -> bool:
-    """Whether a condition keeps what is still open: a yes not said, or the state a new one begins in."""
+def _opens(fields: Mapping[str, Any], c: Mapping[str, Any], dated: Collection[str]) -> bool:
+    """Whether a condition keeps what is still open: a yes not said, the state a new one begins in, or the day
+    it was done on, still empty, in a list that goes by another day (`dated`)."""
     f = fields.get(str(c.get("field")))
     if f is None:
         return False
+    if f["type"] == "day" and c.get("filled") is False:
+        return bool(set(dated) - {f["key"]}) and not f["key"].endswith("_by")
     if f["type"] == "yes_no":
         return ("is" in c and c["is"] in (False, "no")) or ("is_not" in c and c["is_not"] in (True, "yes"))
     if f["type"] != "choice" or not f.get("choices"):
@@ -148,7 +155,8 @@ def _read(own: Mapping[str, Any]) -> dict[str, _Kind]:
         elif len(first) > 1 and any("any" in c for c in where):
             ends[kind] |= set(first[1:])
         comes = any(c.get("after") in ("today", "tomorrow") or _ahead(c) for c in _flat(where))
-        if any(_opens(mine, c) for c in where if "any" not in c):
+        dated = {p for p, _ in asked} | set(by)
+        if any(_opens(mine, c, dated) for c in where if "any" not in c):
             k.open.append(x)
             shut[kind].append(comes)
         elif comes and not _stateful(x)["where"]:
@@ -392,6 +400,30 @@ class _Page:
             turn = _moved(since, n * beat.days) if beat.days else rules.later(since, n * beat.months)
         return turn if turn >= begin else ""
 
+    def _untouched(self, beat: rules.Beat, r: Rec, f: str, turn: str) -> int:
+        """How many turns went by since she drafted it, or since there is a page, before the one on `turn`."""
+        since = max(_set_on(r, f), self.began)
+        if beat.once or not since or since >= turn:
+            return 0
+        n, day = 0, since
+        while n < UNTOUCHED_MAX:
+            if beat.on or beat.days == 1:
+                day = _moved(day, 1)
+                falls = beat.days == 1 or rules._weekday(rules._n(day)) in beat.on
+            else:  # counted back from the turn that is there now
+                day = (
+                    _moved(turn, -(n + 1) * beat.days)
+                    if beat.days
+                    else rules.later(turn, -(n + 1) * beat.months)
+                )
+                if day <= since:
+                    break
+                falls = True
+            if day >= turn:
+                break
+            n += falls
+        return n
+
     def _rhythms(self, k: _Kind, r: Rec) -> Iterator[Call]:
         ref, today, tomorrow = f"{r['kind']}:{r['key']}", self.day, _moved(self.day, 1)
         for f in k.rhythms:
@@ -401,7 +433,8 @@ class _Page:
             if not f.get("last") and not beat.once and self.whose(k, r, f["key"]) is not True:
                 continue
             # a thing for one day has no rhythm: its day is the one beside it
-            hers = self.hers(r, f["key"] if f["key"] in r else f.get("next", ""))
+            drafted_in = f["key"] if f["key"] in r else f.get("next", "")
+            hers = self.hers(r, drafted_in)
             stands = rules.stands(f, r, today)
             state = stands["state"]
             if state == "late" and (beat.on or beat.days == 1):
@@ -413,6 +446,10 @@ class _Page:
             if state == "late" and hers:  # a turn nobody took is over, and the next one is there on its day
                 turn = self._turn(beat, since, today)
                 state = "today" if turn == today else "moved"
+            if hers and state != "late":
+                turn_on = today if state == "today" else tomorrow
+                if self._untouched(beat, r, drafted_in, turn_on) >= UNTOUCHED_MAX:
+                    continue
             if state == "late" and since < self.began:
                 since = self._turn(beat, since, self.began)
                 state = "late" if since and since < today else "today" if since == today else "moved"

@@ -110,7 +110,8 @@ A person can forget about a project's page and still not miss what stands on it.
 - **A day she only drafted is told as hers:** "I had this in mind for today: Go through the Jawa". It stands there on that
   day, and the evening before when it is the only one of hers. It steps aside while something of the person's own has its
   day in that project, and it is never late, never asked about and never counted among what lies behind. Once the person
-  moved it, or did anything in its row, it is theirs.
+  moved it, or did anything in its row, it is theirs. A habit she drafted is quiet once three of its turns went by
+  and nobody touched it.
 - **How much:** one thing for a project and a day, the first by its name: "3 things for today. The first:". At most
   three for a project: today, tomorrow, behind. What happens once stands before what comes again. Tomorrow waits from five in the afternoon; before that it stands with
   what comes.
@@ -123,10 +124,11 @@ A person can forget about a project's page and still not miss what stands on it.
 - **After weeks away** today's things stand first, then one: "60 things have passed their day, in 5 projects. Shall we
   go through them together?" They come one after the other, the latest first, each with its answers and "Next one".
   What lies behind for more than 28 days is left to its page.
+- **The corner over the page says the same** ([Due](page-of-her-own.md)), by the same rule (`called.things`).
 
 Read over the 105 kept sets of the study on their own day and 1, 7 and 21 days later, without anything being done
-(420 days, by `own/calls.py`, 29 December 2026): on 246 Home says nothing of the project; on the other 174 it has 229
-lines (114 for today, 71 for tomorrow, 44 behind), never more than three for one project. 110 of them are told as hers,
+(420 days, by `own/calls.py`, 29 December 2026): on 250 Home says nothing of the project; on the other 170 it has 225
+lines (110 for today, 71 for tomorrow, 44 behind), never more than three for one project. 106 of them are told as hers,
 none of those behind. Before a day she drafted was told apart there were 295 lines; 176 of them, and 262 of the 403
 things that lay behind, were hers alone.
 
