@@ -7,7 +7,7 @@
 import "./sheets"; // first: before anything here brings a sheet of its own
 import { useLayoutEffect, useState } from "react";
 import { create } from "zustand";
-import { registerAvatar } from "./avatar/register";
+import { bringAvatar, registerAvatar } from "./avatar/register";
 import { registerCard, registerStage, useRegistry } from "./shell/registry";
 import type { StageKey, StageOwner } from "./shell/types";
 import { registerRuns } from "./runs/register";
@@ -31,6 +31,7 @@ const LATER: readonly Later[] = [
   },
   { stages: { use: "panels" }, bring: () => import("./use/register").then((m) => m.registerUse()) },
   { stages: { settings: "none" }, open: ["settings"], bring: () => import("./settings/ask/Ask").then((m) => registerStage({ key: "settings", Component: m.Ask, blueprint: "none", open: true })) },
+  { stages: { avatar: "none" }, bring: bringAvatar },
   { stages: { build: "key" }, bring: () => import("./journey/register").then((m) => m.registerBuildStage()) },
   { stages: { develop: "none" }, bring: () => import("./develop/DevelopStage").then((m) => registerStage({ key: "develop", Component: m.DevelopStage, blueprint: "none" })) },
   { stages: { twins: "none" }, bring: () => import("./twins/register").then((m) => m.registerTwins()) },
@@ -89,7 +90,7 @@ function OnItsWay({ of }: { of: Later }) {
 }
 
 export function registerShellStages(): void {
-  registerAvatar(); // it brings its own page, and only when somebody goes there
+  registerAvatar(); // it holds its place itself: it has the whole window before its page is there
   registerRuns();
   registerStanding();
   registerCard("twin_send", describeTwinCard);

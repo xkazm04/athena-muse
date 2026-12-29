@@ -141,6 +141,7 @@ its turn, and what a hand is on goes first:
 
 - A hand that only passes over a colour shows nothing: it has to rest there for 90 ms. One that rests on a form for a
   quarter of a second has her made ready before she is called.
+- The page's code is read while the window is quiet, like every other stage's, so the page is there with the first picture.
 - The page asks its question once she stands there, or after 0.9 s without her. What she would have said about a form is
   left out when another question is on the page by then.
 - Where this computer cannot draw her she says so, once, and that what is chosen here is kept.
