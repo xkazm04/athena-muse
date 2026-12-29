@@ -180,6 +180,10 @@ def test_what_comes_again_calls_where_it_can_be_noted_as_done() -> None:
     weekly = rec("walk:b", often="every 7 days", last_done="2027-01-04")
     assert told(set_, weekly, day="2027-01-13") == {"walk:b": "late"}
     assert told(set_, {**monday, "last_done": DAY}) == {}
+    # nobody said which day it counts from: it calls by itself once it was noted
+    shopping = rec("walk:c", often="every 7 days")
+    assert [told(set_, shopping, day=f"2027-01-{d:02}") for d in range(2, 31)] == [{}] * 29
+    assert told(set_, {**shopping, "last_done": "2027-01-04"}) == {"walk:c": "today"}
     classes = own(kind("class", field("often", "rhythm")))
     assert told(classes, rec("class:a", often="mon")) == {}
 

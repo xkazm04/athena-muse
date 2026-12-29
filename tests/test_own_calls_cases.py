@@ -16,13 +16,14 @@ from athena.own.calls import calls
 CASES = sorted((Path(__file__).parent / "pages" / "cases").glob("*.json"))
 #: What the invented person of a theme is called on their page, where it is not "me".
 NAMES = {"flat": "tereza", "gym": "lea", "table": "yasmin"}
-#: Days that were still to come, are nobody else's and are not done, and call nobody. Two are missed: a second
-#: offer that should have come. The others are no day to act on.
+#: Days that were still to come, are nobody else's and are not done, and call nobody. One is no day to act on.
+#: A second offer is missed: that it is left out of the total stood there when its day was set, and five tasks
+#: of these sets that are done (`flat.s3-sit`, `flat.s3w1`, `gym.s3-sit`, `knee.s3-sit`) look just the same.
 SILENT = {
     "bikes.s2w2 bike.rest_until": "how long a bike rests",
-    "gym.mo cost.expected_from": "MISSED: `spare` reads as done",
-    "gym.mo cost.expected_by": "MISSED: `spare` reads as done",
-    "gym.s5 cost.expected": "MISSED: `spare` reads as done",
+    "gym.mo cost.expected_from": "MISSED: `spare` reads as `done` does",
+    "gym.mo cost.expected_by": "MISSED: `spare` reads as `done` does",
+    "gym.s5 cost.expected": "MISSED: `spare` reads as `done` does",
 }
 #: A day beside another one: the last day of something, what a rhythm was moved to, a drafted day beside it.
 BESIDE = {"last_day", "to", "moved_to", "next_day", "day_draft", "for_op"}

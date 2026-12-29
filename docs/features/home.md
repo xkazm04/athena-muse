@@ -128,8 +128,17 @@ Read over the 105 kept sets of the study on their own day and 1, 7 and 21 days l
 (420 days, by `own/calls.py`, 29 December 2026): on 246 Home says nothing of the project; on the other 174 it has 229
 lines (114 for today, 71 for tomorrow, 44 behind), never more than three for one project. 110 of them are told as hers,
 none of those behind. Before a day she drafted was told apart there were 295 lines; 176 of them, and 262 of the 403
-things that lay behind, were hers alone. Missed: a second offer in two sets
-(`gym.mo`, `gym.s5`), and whatever comes again with no day to count from, as weekly shopping.
+things that lay behind, were hers alone.
+
+Two things stay silent, for one reason: the signed set does not hold what would have to be known.
+
+- **What comes again with no day to count from,** as "weekly shopping, every 7 days": 18 of the 112 in the kept sets. From
+  the first time it is noted as done it calls by itself. Counted from the page's first day instead, those 18 would call 60
+  times on the four days read, 36 of them as late, for a day nobody ever named: four night shifts of a week on one
+  Monday, a patient's visit every second day, perhaps on the wrong one.
+- **What stood at yes when its day was set,** as the second offer in `gym.mo` and `gym.s5` ("not added to the total: yes",
+  expected on the 18th). A list of what is open leaves it out, just as it leaves out what is done. In the kept sets five
+  tasks that are done look the same to the last field, and to call for what is done is worse.
 
 ### What the bar says
 

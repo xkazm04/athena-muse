@@ -43,7 +43,9 @@ are days too, and the set has no word for the difference. Home must stay short: 
 
 ## Consequences
 
-- What the rule cannot see stays silent: a rhythm with no day to count from, an offer whose state reads as settled.
+- What the set does not hold stays silent: which day a rhythm counts from while nobody noted it once, and whether a
+  yes that stood there when the day was set means "done" or only "left out of the total". A guess would call for days
+  nobody named and for what is done (figures in `docs/features/home.md`).
   `tests/test_own_calls_cases.py` pins which days of the kept sets call and which are known to be missed.
 - What is behind in several projects is one thing on Home and counts once for each project, so that the rows still
   add up to the number she says.
