@@ -51,8 +51,9 @@ export function useShownRoute(): Route {
   return useContext(ShownRoute) ?? asked;
 }
 
-/** The page to show, when `asked` is wanted: the one before it until its picture is taken. */
-export function usePassage<R extends Route>(asked: R, stage: RefObject<HTMLElement>): R {
+/** The page to show, when `asked` is wanted: the one before it until its picture is taken. `seats` says of an address
+ *  whether she is large on its page: then she stays, else she is in the old page's picture and goes with it. */
+export function usePassage<R extends Route>(asked: R, stage: RefObject<HTMLElement>, seats: (route: R) => boolean = () => true): R {
   const [shown, show] = useState(asked);
   const waits = shown !== asked && !samePage(shown, asked) && canPicture(stage.current);
   if (shown !== asked && !waits) show(asked);
@@ -67,6 +68,7 @@ export function usePassage<R extends Route>(asked: R, stage: RefObject<HTMLEleme
     const { to } = offsets(courseOf(shown, asked) ?? "across", getComputedStyle(el).direction === "rtl");
     el.style.setProperty("--lm-away-x", `${to[0]}px`);
     el.style.setProperty("--lm-away-y", `${to[1]}px`);
+    el.toggleAttribute("data-her-goes", !seats(asked));
     el.dataset.leaving = "";
     const steps = () => !!el.querySelector(".lm-stepper");
     const change = (over?: Promise<unknown>) => {
@@ -88,7 +90,7 @@ export function usePassage<R extends Route>(asked: R, stage: RefObject<HTMLEleme
       el.style.setProperty("--lm-was-x", `${was.left - is.left}px`);
       el.style.setProperty("--lm-was-y", `${was.top - is.top}px`);
       el.toggleAttribute("data-steps-stay", had && steps());
-      // she sits on the new page already: her picture must not lie over her. Where she does not, it goes with the page
+      // she sits on the new page already: her picture must not lie over her
       el.toggleAttribute("data-her-stays", !!el.querySelector(".lm-her__stage"));
     };
     const picture = el.startViewTransition(() => change(fades(picture)));

@@ -26,7 +26,7 @@ import { Dock, type AskHandle } from "./Dock";
 import { defaultPhase, Head, phaseLabel, projectSteps, type StepperProps } from "./Head";
 import { PageGuard } from "./PageGuard";
 import { useKeyboardOwner, type KeyboardOwner } from "./keys";
-import { whereSheIs, whoBringsIn } from "./pages";
+import { PAGES, whereSheIs, whoBringsIn } from "./pages";
 import { useStageOwner } from "./registry";
 import { Sheet } from "./Sheet";
 import { ClosingAsk } from "../standing/Closing";
@@ -93,6 +93,14 @@ export type LumenRouteT =
 export const isLumenRoute = (r: Route): r is LumenRouteT =>
   r.view === "lumen" || r.view === "setup" || r.view === "buildup" || r.view === "settings" || isTwinRoute(r) || isPlaceRoute(r);
 
+/** She is large on the page of that address. Only places and Settings have her so. */
+function seatsHer(route: Route): boolean {
+  const key = route.view === "settings" ? route.view : placeOf(route);
+  if (!key) return false;
+  const version = key === "home" ? useHomeKind.getState().kind : isProtoPage(key) ? useProto.getState().kinds[key] : "now";
+  return whereSheIs(PAGES[key], { step: isPlaceRoute(route) ? placeStep(route) : null, version }) === "seat";
+}
+
 /** A place's own part of the address: which of the places of Athena's page. */
 function placeStep(route: PlaceRoute): string | null {
   switch (route.view) {
@@ -123,7 +131,7 @@ const placeProject = (route: PlaceRoute): string | null => (route.view === "proj
 export function LumenShell({ route: asked }: { route: LumenRouteT }) {
   // The page that is shown: the one asked for, once the one before it has been taken leave of (lumen/motion).
   const stageRef = useRef<HTMLElement>(null);
-  const route = usePassage(asked, stageRef);
+  const route = usePassage(asked, stageRef, seatsHer);
   const spacesLoad = useMain((s) => s.spacesLoad);
   const noProjects = useMain((s) => s.spacesLoad === "ready" && !s.spaces.length);
   const navigate = useMain((s) => s.navigate);

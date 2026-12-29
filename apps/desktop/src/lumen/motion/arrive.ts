@@ -31,13 +31,16 @@ const shown = (el: Element): el is HTMLElement =>
   getComputedStyle(el).clipPath !== "inset(50%)" &&
   (el.hasChildNodes() || (el.offsetWidth > 0 && el.offsetHeight > 0));
 
+/** What she stands in is no part: with it she would fade away and come again. What stands beside her there is. */
+const besideHer = (el: HTMLElement): HTMLElement[] => (el.querySelector("[data-seat]") ? [...el.children].filter(shown).flatMap(besideHer) : [el]);
+
 /** The parts of a page: a grid's panels, or what stands side by side in a stage that draws itself. */
 export function partsOf(body: Element): HTMLElement[] {
   const parts = [...body.children].filter(shown).flatMap((el) => {
     const inside = [...el.children].filter(shown);
     return el.classList.contains("lm-canvas") || (inside.length > 1 && inside.length <= MOST) ? inside : [el];
   });
-  return parts.length > MOST ? [...body.children].filter(shown) : parts;
+  return (parts.length > MOST ? [...body.children].filter(shown) : parts).flatMap(besideHer);
 }
 
 function headOf(stage: Element, stepsStay: boolean): HTMLElement[] {

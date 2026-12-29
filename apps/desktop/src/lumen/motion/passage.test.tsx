@@ -39,7 +39,7 @@ function Page() {
 
 function Window({ asked }: { asked: Route }) {
   const stage = useRef<HTMLElement>(null);
-  const shown = usePassage(asked, stage);
+  const shown = usePassage(asked, stage, (r) => r.view !== "lab");
   return (
     <main ref={stage} className="lm-stage" data-entrance={entrance}>
       <div className="lm-head">
@@ -124,6 +124,30 @@ describe("from one page to the next", () => {
     await go("#home");
     await pictures[1]!.take();
     expect(stage().hasAttribute("data-her-stays")).toBe(false);
+  });
+
+  it("leaves her standing in whatever she stands in, and moves what is beside her", async () => {
+    beside = (
+      <div key="face">
+        <i data-seat="home" />
+        <p>beside her</p>
+      </div>
+    );
+    const go = await open("#home");
+    await go("#monitoring");
+    await pictures[0]!.take();
+    await written();
+    expect(plays.map((p) => p.el.textContent)).toEqual(["#monitoring", "#monitoring", "more", "beside her"]);
+    expect(plays.some((p) => p.el.querySelector("[data-seat]"))).toBe(false);
+  });
+
+  it("takes her along in the old page's picture where the next page has her small", async () => {
+    const go = await open("#home");
+    await go("#projects");
+    expect(stage().hasAttribute("data-her-goes")).toBe(false);
+    await pictures[0]!.take();
+    await go("#lab");
+    expect(stage().hasAttribute("data-her-goes")).toBe(true);
   });
 
   it("leaves the parts to a page that brings them in itself, and brings its head", async () => {

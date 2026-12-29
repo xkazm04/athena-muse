@@ -128,6 +128,7 @@ describe("her seat", () => {
     her.leave(home);
     her.sit("home", next, { line: 0.5, her: { eyeX: 0.7 } });
     expect([stage.goals.eyeX, stage.goals.lineY]).toEqual([0.7, 0.5]);
+    expect(next.style.transition).toBe("none"); // nor does she come up again
     expect([jumps.mock.calls.length, line.y]).toEqual([0, 400.5]); // the line of the page is there already
     expect(stage.size).not.toHaveBeenCalled();
     // out of the corner, and after a while without a seat, she is there at once

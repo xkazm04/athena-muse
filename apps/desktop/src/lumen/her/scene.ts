@@ -293,6 +293,8 @@ export function createHer(how: HerHow): Her {
       else string.append(thread);
       stage.through = id === "corner";
       const goes = rose && id !== "corner" && id !== "avatar";
+      // she was there a moment ago: she does not come up again (her.css)
+      if (rose && id !== "corner") el.style.transition = "none";
       rose = false;
       hurries = goes ? performance.now() + HURRY_MS : 0;
       if (goes) stage.to(AT_HOME, HURRY);

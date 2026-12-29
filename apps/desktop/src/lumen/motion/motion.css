@@ -53,9 +53,10 @@
   display: none;
 }
 
-/* She has a picture of her own, so the page that goes keeps her until the new one stands; where that one has her too
- * she is simply there, with nothing over her, and where it has not she goes with the page. Her line is the page's. */
-[data-lumen] .lm-stage[data-leaving] .lm-her__stage {
+/* Where the page that comes has her too, she has a picture of her own, so that she is in none of the old page's; it is
+ * not shown, for she is there herself. Where it has not, she is in the old page's and goes with it: Chromium (159)
+ * leaves the words out of the first frame in which a picture of her own is shown. Her line is the page's. */
+[data-lumen] .lm-stage[data-leaving]:not([data-her-goes]) .lm-her__stage {
   view-transition-name: lm-leave-her;
 }
 
