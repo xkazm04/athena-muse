@@ -108,11 +108,16 @@ cards one after another. The middle is the design, its areas stand on two sides,
 decision hangs on the one of its own area that most others rest on (of two alike on the older one); what else it rests on is
 drawn as a dashed line while it is read. The map reaches from side to side of the window, on one ground with the bar and the dock.
 
-**What is unfolded** (`mind/folds.ts`). "What carries it" shows of each area the two that carry it, "Main decisions" all that
-hang right on it, "Everything" the rest. A number at a branch says how many more there are, and unfolds it; the others make
+**What is unfolded** (`mind/folds.ts`). "What carries it" shows of each area the two most rests on, "Main decisions" all that
+hang right on it, "Everything" the rest. "5 more" at a branch says how many are folded away, and unfolds it; the others make
 room in 460 ms while the pressed one stays where it is. It opens at 80 % or nearer. "Whole map" is the view from afar: the
 areas' names keep their size on the screen, the decisions leave. The small map shows where one is, and is gone when all is in sight,
 and on a low window while words lie under it.
+
+**What much rests on** (`carries` in `mind/tree.ts`, from `views/reach.ts`). What rests on a decision is counted near and far
+together, in whatever area it hangs. The three of the whole design that carry most say so under their name ("carries 26"), never two
+of one area and none that carries fewer than three; every card says it whole ("26 rest on it in the end, 12 of them directly").
+The branches of one stand in that order, so what is folded away never carries more than what stands there.
 
 **Places** (`lab/ground.ts`). An area keeps its side, a dragged branch its distance from what it hangs on, and folds stay as they
 were left. "Tidy up" takes sides and distances back. It is kept beside the design (`places.py`), is no round, and is not told to her.
@@ -124,7 +129,7 @@ such end. The row lives as long as the window shows the design.
 | By hand | |
 |---|---|
 | Press a decision's name | it is read where it stands, with what it rests on and what one can do with it; in a low window its words scroll and the buttons stay |
-| Press an area's name, or a number | its branch unfolds, or folds |
+| Press an area's name, or "5 more" | its branch unfolds, or folds |
 | Drag a name | the branch goes there with all that hangs on it; let go on another area's name it belongs there |
 | Alt, and let go on another decision | it rests on that one |
 | "Add to it", or Insert | a new thought on that branch; from the middle a new area |

@@ -425,6 +425,11 @@
   margin: 0;
   text-wrap: pretty;
 }
+[data-lumen] .lm-mind-rolls > .lm-mind-carries {
+  margin-block-start: 10px;
+  font-size: var(--lm-fs-lead);
+  color: var(--lm-mt-dim);
+}
 [data-lumen] .lm-mind-note h4 {
   margin: 13px 0 0;
   font: 430 var(--lm-fs-lead) / 1.4 var(--lm-sans);

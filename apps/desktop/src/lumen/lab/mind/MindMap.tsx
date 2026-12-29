@@ -18,7 +18,7 @@ import { useAttention } from "../views/attention";
 import { besides } from "../views/before";
 import type { ListOf } from "../views/names";
 import type { Would } from "../views/would";
-import { BADGE, arrange, boundsOf, type Laid, type Placed } from "./arrange";
+import { arrange, badgeOf, boundsOf, type Laid, type Placed } from "./arrange";
 import { clearOf, inWindow, isLow } from "./clear";
 import { Bars, Finder, Said, Small, TAKEN, type Steps } from "./Bars";
 import { atDepth, canFold, hidden, openTo, press, sameFolds, shown, withOpen, worn, type Depth, type Folds } from "./folds";
@@ -162,7 +162,7 @@ export function MindMap(props: MindMapProps) {
     if (own.areas.some((id) => sides.get(id) !== own.twigs.get(id)!.side)) onSides(sidesIn(own));
   }, [own, sides, onSides]);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- measured again when the letters under the page change
-  const words = useMemo(() => sizesOf(tree, measureIn(face), { draft: t("lab.is.draft"), idea: t("lab.is.idea") }, letters, !flip), [tree, face, turn, letters, flip]);
+  const words = useMemo(() => sizesOf(tree, measureIn(face), { draft: t("lab.is.draft"), idea: t("lab.is.idea"), more: (n) => t("lab.mind.more", { n }), carries: (n) => t("lab.mind.carries", { n }) }, letters, !flip), [tree, face, turn, letters, flip]);
   const [opened, setOpen] = useState<Open | null>(null);
   const open = opened && tree.twigs.has(opened.id) ? opened : null;
   /** How large what hangs under the open one is, once it was drawn. */
@@ -221,10 +221,12 @@ export function MindMap(props: MindMapProps) {
         const [b, air] = [e.getBoundingClientRect(), e.tagName === "CANVAS" ? SOFT : 0];
         return b.width ? [{ x: b.x - r.x - air, y: b.y - r.y - air, w: b.width + 2 * air, h: b.height + 2 * air }] : [];
       });
-    const { tree } = now.current;
+    const { tree, folds } = now.current;
     const words = [...at.at].map(([id, p]) => {
       const twig = tree.twigs.get(id)!;
-      return id !== HEART && canFold(tree, id) ? { ...p, x: twig.side < 0 ? p.x - BADGE : p.x, w: p.w + BADGE } : p;
+      if (id === HEART || !canFold(tree, id)) return p;
+      const more = badgeOf(p, hidden(tree, folds, id) > 0);
+      return { ...p, x: twig.side < 0 ? p.x - more : p.x, w: p.w + more };
     });
     // what is read comes before all the names round it
     if (first) words.push(...Array.from({ length: READ_FIRST }, () => first));
@@ -836,7 +838,7 @@ export function MindMap(props: MindMapProps) {
     if (open?.id !== id) return undefined;
     const twig = tree.twigs.get(id)!;
     if (twig.kind === "ask" && ask) return <Options key={key} ask={ask} about={asksOf(lab.space_id, ask.id)} ground={ground} picked={picked} meant={meant} waits={busy} onOver={onOver} onPick={onPick} onOwn={onOwn} onLater={onLater} />;
-    if (open.as === "read") return <Note key={key} stop={stop_?.points.includes(id) ? stopped(stop_) : undefined} name={twig.name} text={twig.text} on={tied(id, "from")} by={tied(id, "to")} acts={actsOf(id).map((a) => ownAct(id, a))} onGo={goTo} />;
+    if (open.as === "read") return <Note key={key} stop={stop_?.points.includes(id) ? stopped(stop_) : undefined} name={twig.name} text={twig.text} carries={twig.kind === "one" || twig.kind === "sub" ? { all: twig.carries, near: twig.near } : undefined} on={tied(id, "from")} by={tied(id, "to")} acts={actsOf(id).map((a) => ownAct(id, a))} onGo={goTo} />;
     return (
       <Pen
         key={key}

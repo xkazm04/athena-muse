@@ -4,7 +4,7 @@
 // All in px at 100 %. Pure.
 
 import type { Box, Spot } from "../../canvas/types";
-import { canFold, shown, type Folds } from "./folds";
+import { canFold, hidden, shown, type Folds } from "./folds";
 import { HEART, wayIn, type Side, type Tree, type TwigKind } from "./tree";
 
 export interface WordsSize {
@@ -13,6 +13,8 @@ export interface WordsSize {
   /** Of its name alone: how high, and how wide its words are. Its line runs under the name. */
   th: number;
   tw: number;
+  /** Px beyond its words that "5 more" takes at most; not given where nothing hangs on it. */
+  more?: number;
 }
 export type Sizes = ReadonlyMap<string, WordsSize>;
 /** How an area's branch leaves the middle. */
@@ -36,9 +38,11 @@ export interface Laid {
 /** Between the branches of one, by what they hang on, and once more beside one that branches itself. */
 const GAP: Record<TwigKind, number> = { heart: 0, area: 30, one: 20, sub: 18, ask: 18, idea: 18 };
 const FORK = 14;
-/** From the end of its words to where the next ones begin; more where its number stands. */
+/** From the end of its words to where the next ones begin; more where it says how many more there are. */
 const STEP: Record<TwigKind, number> = { heart: 0, area: 58, one: 62, sub: 58, ask: 60, idea: 58 };
-export const BADGE = 38;
+const BADGE = 38;
+/** Px beside a branch for the word at its end: what folds it, or how many more there are. */
+export const badgeOf = (size: Pick<WordsSize, "more">, folded: boolean): number => (folded ? Math.max(BADGE, size.more ?? 0) : BADGE);
 /** From the name to its line, and what a branch keeps free under its words. */
 export const LINE = 4;
 const FOOT = 8;
@@ -82,7 +86,7 @@ export function arrange(tree: Tree, folds: Folds, sizes: Sizes, offs: ReadonlyMa
     const own = first ? (first.y + first.line + last!.y + last!.line) / 2 - line : 0;
     const shift = Math.max(0, -own);
     const top = Math.max(0, own);
-    const reach = size(id).w + STEP[kind] + (canFold(tree, id) ? BADGE : 0);
+    const reach = size(id).w + STEP[kind] + (canFold(tree, id) ? badgeOf(size(id), hidden(tree, folds, id) > 0) : 0);
     return {
       at: [{ id, x: 0, y: top }, ...rows.flatMap((r) => r.at.map((p) => ({ id: p.id, x: p.x + reach, y: p.y + r.y + shift })))],
       h: Math.max(top + size(id).h + FOOT, y + shift),

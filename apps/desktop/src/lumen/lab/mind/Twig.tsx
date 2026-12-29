@@ -4,7 +4,7 @@
 import { memo, type CSSProperties, type ReactNode } from "react";
 import { t } from "../../locale/t";
 import type { WordsSize } from "./arrange";
-import { ABOUT, ASKS, DRAFT, SMALL, TYPE, spacingOf, wordOf, type Type } from "./size";
+import { ABOUT, ASKS, DRAFT, MORE, SMALL, TYPE, spacingOf, wordOf, type Type } from "./size";
 import type { Twig as Leaf } from "./tree";
 
 export interface Hand {
@@ -22,7 +22,7 @@ interface TwigProps {
   flip: boolean;
   /** It stands on the map now, and is not folded away. */
   there: boolean;
-  /** Px from its top to where the number at its end stands; null when nothing hangs on it. */
+  /** How many more hang on it and are folded away; null when nothing hangs on it. */
   hidden: number | null;
   forks: boolean;
   /** An area whose branch leaves the middle upwards or downwards. */
@@ -51,7 +51,7 @@ export const Twig = memo(function Twig({ twig, size, letters, flip, there, hidde
   // an idea is a thought of hers and waits for nobody
   const waits = !!sign || draft;
   const out = side > 0 !== flip ? "right" : "left";
-  const at = { [out === "right" ? "left" : "right"]: size.w + 7 } as CSSProperties;
+  const at = { [out === "right" ? "left" : "right"]: size.w + MORE.from } as CSSProperties;
   return (
     <div
       className="lm-mind-n"
@@ -77,6 +77,7 @@ export const Twig = memo(function Twig({ twig, size, letters, flip, there, hidde
         aria-level={level}
         aria-expanded={hidden === null ? undefined : hidden === 0 || forks}
         aria-selected={open}
+        aria-description={twig.most ? t("lab.mind.carries", { n: twig.carries }) : undefined}
         tabIndex={stop ? 0 : -1}
         dir="auto"
         data-hold=""
@@ -99,6 +100,12 @@ export const Twig = memo(function Twig({ twig, size, letters, flip, there, hidde
           {text}
         </p>
       )}
+      {/* on the card it is said whole */}
+      {twig.most && !open && (
+        <p className="lm-mind-about" aria-hidden="true" style={lettersOf(ABOUT, "", letters, !flip)}>
+          {t("lab.mind.carries", { n: twig.carries })}
+        </p>
+      )}
       {sign?.part && (
         <div className="lm-mind-takes" data-panel="">
           {([true, false] as const).map((take) => (
@@ -109,12 +116,12 @@ export const Twig = memo(function Twig({ twig, size, letters, flip, there, hidde
         </div>
       )}
       {hidden !== null && kind !== "heart" && (
-        <button type="button" dir="ltr" className="lm-mind-more" data-less={hidden ? undefined : ""} tabIndex={-1} aria-hidden="true" style={{ ...at, top: size.th - (forks ? 22 : 9) }} onClick={() => hand.unfold(id)}>
+        <button type="button" className="lm-mind-more" data-less={hidden ? undefined : ""} tabIndex={-1} aria-hidden="true" style={{ ...at, top: size.th - (forks ? 22 : 9) }} onClick={() => hand.unfold(id)}>
           {hidden ? t("lab.mind.more", { n: hidden }) : t("lab.mind.less")}
         </button>
       )}
       {may && !open && !sign?.part && sign?.how !== "comes" && (kind === "heart" || kind === "area" || kind === "one" || kind === "sub") && (
-        <button type="button" className="lm-mind-more" data-less="" tabIndex={-1} aria-hidden="true" style={{ ...at, top: size.th + 8 }} onClick={() => hand.add(id)}>
+        <button type="button" className="lm-mind-more" data-less="" tabIndex={-1} aria-hidden="true" style={{ ...at, top: size.th + (hidden && !forks ? 22 : 8) }} onClick={() => hand.add(id)}>
           {t("lab.mind.add")}
         </button>
       )}

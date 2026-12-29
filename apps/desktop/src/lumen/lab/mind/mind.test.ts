@@ -8,10 +8,11 @@ import { DESIGNS, aLab, aPoint, anyLab, between, chance } from "./testing/design
 import { piecesOf } from "../text";
 import { arrange, type Sizes } from "./arrange";
 import { CARRY, atDepth, canFold, hidden, openTo, press, shown, there, worn, type Depth, type Folds, sameFolds, withOpen } from "./folds";
-import { evenly, sizesOf } from "./size";
-import { HEART, askTwig, sidesIn, treeOf, wayIn, type Tree } from "./tree";
+import { MORE, SMALL, evenly, sizesOf } from "./size";
+import { reachOf } from "../views/reach";
+import { HEART, MOST, askTwig, sidesIn, treeOf, wayIn, type Tree } from "./tree";
 
-const SAY = { draft: "draft", idea: "idea" };
+const SAY = { draft: "draft", idea: "idea", more: (n: number) => `${n} more`, carries: (n: number) => `carries ${n}` };
 const half = (text: string) => text.length / 2;
 const ALL = Object.entries(DESIGNS);
 const link = (point: string, on: string) => ({ point, on, why: "" });
@@ -113,6 +114,43 @@ describe("what is unfolded", () => {
   });
 });
 
+describe("what most of a design rests on", () => {
+  /** By the ties of the design itself, however the map hangs them: near and far together. */
+  const heaviest = (lab: Lab) => {
+    const { weight } = reachOf(lab);
+    return [...weight].sort((a, b) => b[1] - a[1]).slice(0, MOST);
+  };
+  it.each(ALL)("the three that carry most of %s stand on the map at What carries it, and each says how much", (_, lab) => {
+    const tree = treeOf(lab, lab.asks[0]);
+    const seen = there(tree, atDepth(1));
+    const sizes = sizesOf(tree, half, SAY);
+    const bare = sizesOf(tree, half, { draft: SAY.draft, idea: SAY.idea });
+    const says = [...tree.twigs.values()].filter((t) => t.most);
+    expect(says.map((t) => [t.id, t.carries]).sort()).toEqual(heaviest(lab).sort());
+    for (const t of says) {
+      expect(seen).toContain(t.id);
+      // the words have room of their own
+      expect(sizes.get(t.id)!.h).toBeGreaterThan(bare.get(t.id)!.h + SMALL);
+    }
+    expect(new Set(says.map((t) => t.area)).size).toBe(says.length);
+  });
+  it.each(ALL)("nothing of an area of %s that is folded away carries more than what stands there", (_, lab) => {
+    const tree = treeOf(lab);
+    for (const a of tree.areas) {
+      const row = shown(tree, atDepth(1), a);
+      const least = Math.min(...row.map((id) => tree.twigs.get(id)!.carries));
+      for (const id of tree.twigs.get(a)!.kids) if (!row.includes(id)) expect(tree.twigs.get(id)!.carries).toBeLessThanOrEqual(least);
+    }
+  });
+  it("counts what rests on it in other areas, and says nothing where nothing much does", () => {
+    const lab = aLab({ points: [aPoint("x", "a"), aPoint("y", "a"), aPoint("z", "a"), ...["p", "q", "r"].map((id) => aPoint(id, "b"))], links: [link("p", "z"), link("q", "p"), link("r", "q"), link("y", "x"), link("x", "z")] });
+    const tree = treeOf(lab);
+    const z = tree.twigs.get("z")!;
+    expect([z.carries, z.near, z.below, z.most]).toEqual([5, 2, 2, true]);
+    expect([...tree.twigs.values()].filter((t) => t.most).map((t) => t.id)).toEqual(["z"]);
+  });
+});
+
 describe("the size of words", () => {
   it("breaks a name into lines of about one length, and never into more", () => {
     const text = piecesOf("Offline only two desks book Hallam", 500, half);
@@ -127,11 +165,14 @@ describe("the size of words", () => {
   });
 });
 
-/** Px beside a name where its number stands, as it is drawn. */
-const badge = (b: Box & { th: number }, side: number): Box => ({ x: side > 0 ? b.x + b.w + 7 : b.x - 7 - 26, y: b.y + b.th - 22, w: 26, h: 24 });
+/** Px beside a name where it says how many more there are, as it is drawn: or the word that folds them, which stands there under a hand. */
+const badge = (b: Box & { th: number }, side: number, n: number): Box => {
+  const w = n ? Math.ceil(half(SAY.more(n)) * SMALL) + 2 * MORE.pad : 26;
+  return { x: side > 0 ? b.x + b.w + MORE.from : b.x - MORE.from - w, y: b.y + b.th - 22, w, h: 24 };
+};
 function overlaps(tree: Tree, folds: Folds, sizes: Sizes): string[] {
   const { at } = arrange(tree, folds, sizes);
-  const boxes = [...at].flatMap(([id, b]) => [{ id, own: id, ...b }, ...(canFold(tree, id) ? [{ id: `+ of ${id}`, own: id, ...badge(b, tree.twigs.get(id)!.side) }] : [])]);
+  const boxes = [...at].flatMap(([id, b]) => [{ id, own: id, ...b }, ...(canFold(tree, id) ? [{ id: `+ of ${id}`, own: id, ...badge(b, tree.twigs.get(id)!.side, hidden(tree, folds, id)) }] : [])]);
   const out: string[] = [];
   boxes.forEach((a, i) => {
     for (const b of boxes.slice(i + 1)) if (a.own !== b.own && a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h) out.push(`${a.id} | ${b.id}`);

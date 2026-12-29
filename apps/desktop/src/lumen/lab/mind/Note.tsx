@@ -58,6 +58,8 @@ interface NoteProps {
   stop?: Stopped;
   name: string;
   text: string;
+  /** How many decisions rest on it in the end, and how many of them right on it. */
+  carries?: { all: number; near: number };
   on: readonly Tied[];
   by: readonly Tied[];
   acts: readonly Act[];
@@ -79,7 +81,7 @@ const tiedList = (word: string, of: readonly Tied[], go: (id: string) => void) =
     </>
   );
 
-export function Note({ name, text, on, by, acts, onGo, stop }: NoteProps) {
+export function Note({ name, text, carries, on, by, acts, onGo, stop }: NoteProps) {
   const [list, setList] = useState<Act | null>(null);
   // what slid under a hand that lay still takes no press of it
   const meant = useSettled(name);
@@ -114,6 +116,7 @@ export function Note({ name, text, on, by, acts, onGo, stop }: NoteProps) {
           </div>
         )}
         {text && <p dir="auto">{text}</p>}
+        {carries && <p className="lm-mind-carries">{t(!carries.all ? "lab.mind.carries.none" : carries.all > carries.near ? "lab.mind.carries.far" : "lab.mind.carries.all", { n: carries.all, near: carries.near })}</p>}
         {tiedList(t("lab.mind.on"), on, onGo)}
         {tiedList(t("lab.mind.by"), by, onGo)}
       </Rolls>
