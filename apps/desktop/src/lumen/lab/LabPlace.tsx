@@ -62,7 +62,9 @@ function Design({ space }: { space: SpaceSummary }) {
   const problem = useLab((s) => s.problem);
   const shown = useLab((s) => s.ask);
   const told = useLab((s) => s.told);
-  const talks = useLab((s) => !!(s.told || s.saying || s.unsaid || s.refused));
+  const said = useLab((s) => !!(s.told || s.saying || s.unsaid || s.refused));
+  const talks = useLab((s) => s.talks);
+  const put = useLab((s) => s.put);
   const move = useLab((s) => s.move);
   const saying = useLab((s) => s.saying);
   const offered = useLab((s) => s.offered);
@@ -150,16 +152,18 @@ function Design({ space }: { space: SpaceSummary }) {
   const picked = move?.kind === "answer" && move.ask === shown ? (move.option ?? null) : null;
   const waits = !!move || (!!saying?.ask && saying.ask === shown);
   // before the first question nothing stands beside the sentence, unless the person has said something
-  const has = !!ask || lab.areas.length > 0 || talks || !!lab.offer;
+  const has = !!ask || lab.areas.length > 0 || said || talks || !!lab.offer;
   return (
     <>
       <LabStage
         lab={lab}
         ask={ask}
-        last={told?.round ?? null}
-        before={told?.before}
+        // what their words brought came after her answer: that is what is new on the map then
+        last={put?.round ?? told?.round ?? null}
+        before={put?.before ?? told?.before}
         offer={part ?? ask?.options.find((o) => o.id === over)?.touches ?? null}
         stays={!!(lab.offer || offered)}
+        talks={talks}
         over={over}
         onOver={point}
         onPick={(e, option) => ask && choose(e, ask, option)}
@@ -211,6 +215,7 @@ function Design({ space }: { space: SpaceSummary }) {
 function useHeard(lab: Lab | null): string {
   const shown = useLab((s) => s.ask);
   const found = useLab((s) => s.found);
+  const spoke = useLab((s) => s.spoke);
   const [heard, setHeard] = useState("");
   const had = useRef<string | null | undefined>(undefined);
   useEffect(() => {
@@ -234,6 +239,12 @@ function useHeard(lab: Lab | null): string {
     if (own && (id !== was || Number(n) > Number(had))) setHeard(t("lab.offer.ready", { n: parts }));
     knew.current = own;
   }, [lab, own, parts]);
+  // she spoke by herself: whoever has the keyboard nowhere can answer at once
+  useEffect(() => {
+    if (!spoke) return;
+    setHeard(spoke.reply ?? "");
+    if (document.activeElement === document.body) document.querySelector<HTMLElement>(".lm-lab-tell textarea")?.focus({ preventScroll: true });
+  }, [spoke]);
   useEffect(() => {
     if (found) setHeard([lookedWords(found), found.reply].join(" "));
   }, [found]);

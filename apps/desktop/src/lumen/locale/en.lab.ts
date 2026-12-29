@@ -52,6 +52,7 @@ export const lab = {
   "lab.doing.drafts": "Athena is drafting points",
   "lab.doing.drafts.about": "Athena is drafting {about}",
   "lab.doing.words": "Athena is reading what you said",
+  "lab.doing.answer": "Athena is writing her answer",
   "lab.doing.map": "Athena is putting what you said on the map",
   "lab.doing.sheet": "Athena is writing the page",
   "lab.doing.lookup": "Athena is looking something up",
@@ -194,6 +195,15 @@ export const lab = {
   "lab.rests": "You stopped her. She goes on when you want.",
   "lab.idle": "No question waits. Say something about the design, or let her look for the next one.",
   "lab.goon": "Prepare the next question",
+  "lab.idle.turn": "Nothing waits for you. Say something about the design, or let her go on.",
+  "lab.goon.turn": "Go on",
+  "lab.turn.hers": "What Athena says",
+  "lab.turn.wants": "What I need to know",
+  "lab.turn.hint": "Tell me all of it here",
+  "lab.turn.label": "Your answer to Athena",
+  "lab.turn.keys": "Shift and Enter begin a new line",
+  "lab.put": "Now on the map. {what}",
+  "lab.put.offer": "This is how I would put it on the map.",
 
   // the panel made small
   "lab.pill": "Athena",
@@ -201,6 +211,8 @@ export const lab = {
   "lab.pill.ask": "A question for you",
   "lab.pill.doing": "Athena is at work",
   "lab.pill.reading": "Athena is reading",
+  "lab.pill.writing": "Athena is writing",
+  "lab.pill.turn": "Athena asks you something",
   "lab.pill.unsaid": "Your words were not taken",
   "lab.pill.trouble": "Something did not work",
 

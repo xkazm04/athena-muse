@@ -4,7 +4,7 @@
 // nothing is pushed around while they read. It wears the decision panel's own rules (needs/decision.css).
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
-import { LAB_WORDS_MAX, type Lab, type LabAsk, type LabOption, type LabRound } from "../../lib/contract";
+import { LAB_WORDS_MAX, type Lab, type LabAsk, type LabDoingWhat, type LabOption, type LabRound } from "../../lib/contract";
 import { ConsultButton } from "../consult/ConsultButton";
 import { latest, useConsult } from "../consult/store";
 import { PickedBy, Proposed, Verdict } from "../consult/Voices";
@@ -12,28 +12,27 @@ import type { PictureLoader } from "../needs/Decision";
 import { useWholeEnd } from "../needs/wholeEnd";
 import { useMain } from "../../main/store";
 import { t } from "../locale/t";
-import { giveWay, type Opened } from "./gives";
+import { giveWay, staysWhole, type Opened } from "./gives";
 import { asksOf, drawing } from "./model";
 import { Offer, type OfferProps } from "./Offer";
 import { Picture } from "./Picture";
 import { leftNames } from "./offers";
 import { useAside, wasRead } from "./mind/settled";
-import { answer, askOf, leaveOwn, openTools, putAway, redo, say, stepBack, stop, think, type Told, undo, useLab, write } from "./store";
+import { answer, askOf, leaveOwn, openTools, putAway, redo, say, stepBack, think, type Told, undo, useLab, write } from "./store";
+import { Behind, BEHIND, HerTurn, Tell } from "./HerTurn";
 import { useAttention } from "./views/attention";
 import { BACK } from "./views/names.words";
-import { didWords, doingWords, heldWords, lookedWords, namesOf, offWords, roundWords, shortened, stepName, troubleWords } from "./words";
+import { didWords, doingWords, heldWords, lookedWords, namesOf, offWords, putWords, roundWords, shortened, stepName, troubleWords } from "./words";
 import { Said } from "./Foot";
+import { Wait } from "./Wait";
 import "../needs/decision.css";
-
-/** Seconds on one wait after which it is said that this one takes longer: real engines need 6 to 26. */
-const LONG_S = 40;
 
 /** After her words came above a question, or another question in its place, a click this soon was meant for what
  *  stood there before. */
 const SETTLES_MS = 400;
 
 /** What the panel shows whole or not at all where it runs past its foot. */
-const WHOLE = ".lm-lab-told, .lm-offer, .lm-lab-now, .lm-lab-swap, .lm-dc-q__head, .lm-lab-why, .lm-dc-opts > *, .lm-lab-off, .lm-lab-ways";
+const WHOLE = ".lm-lab-told, .lm-lab-turn > *, .lm-lab-turn li, .lm-offer, .lm-lab-now, .lm-lab-swap, .lm-dc-q__head, .lm-lab-why, .lm-dc-opts > *, .lm-lab-off, .lm-lab-ways";
 
 export interface LabPanelProps {
   onClose: () => void;
@@ -55,6 +54,11 @@ export function LabPanel({ onClose, over, onOver, onOffer, onLooks, picture }: L
   const behind = useLab((s) => s.behind);
   const refused = useLab((s) => s.refused);
   const own = useLab((s) => s.own);
+  const talks = useLab((s) => s.talks);
+  const waiting = useLab((s) => s.turn);
+  // words from the other box are on their way: what she said before is answered by them
+  const elsewhere = useLab((s) => !!s.saying && !s.saying.tells);
+  const turn = talks && !elsewhere ? waiting : null;
   const ref = useRef<HTMLElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const question = useRef<HTMLHeadingElement>(null);
@@ -66,8 +70,9 @@ export function LabPanel({ onClose, over, onOver, onOffer, onLooks, picture }: L
   const others = useConsult((s) => [latest(s)?.id, ...(latest(s)?.said.map((x) => x.state) ?? []), s.problem].join());
   const onMore = (of: Opened) => setMore(opened === of ? null : { of, at });
   // measured again with everything that changes its height
-  const now = useLab((s) => [s.lab?.rev, s.ask, s.told?.round.id, s.found?.id, s.refused, s.swapped, s.behind.length, !!s.saying, s.unsaid?.why, s.own?.open, Math.ceil((s.own?.text.length ?? 0) / 24), s.resting, s.lab?.doing.map((d) => d.id).join(), s.lab?.trouble?.reason, s.lab?.held?.reason, s.lab?.offer?.parts.map((p) => p.id).join(), s.offered?.at, opened].join("|")) + others;
-  useWholeEnd(body, now, WHOLE, giveWay);
+  const now = useLab((s) => [s.lab?.rev, s.ask, s.told?.round.id, s.found?.id, s.refused, s.swapped, s.behind.length, !!s.saying, s.unsaid?.why, s.own?.open, Math.ceil((s.own?.text.length ?? 0) / 24), s.resting, s.lab?.doing.map((d) => d.id).join(), s.lab?.trouble?.reason, s.lab?.held?.reason, s.lab?.offer?.parts.map((p) => p.id).join(), s.offered?.at, s.turn?.id, !!s.put, Math.ceil(s.tell.length / 24), opened].join("|")) + others;
+  // under her turn the question may scroll: nothing above it is made shorter for it, so nothing one reads moves
+  useWholeEnd(body, now, WHOLE, turn ? staysWhole : giveWay);
 
   // after a move made in the panel the keyboard goes on from the question that stands there now, never on one
   // of its answers: a key still held would pick it
@@ -86,6 +91,8 @@ export function LabPanel({ onClose, over, onOver, onOffer, onLooks, picture }: L
     was.current = round;
     if (body.current) body.current.scrollTop = 0;
     const on = document.activeElement;
+    // whoever told her something goes on in the same box
+    if (on instanceof HTMLTextAreaElement && on.closest(".lm-lab-tell")) return;
     if (inside.current && (!on || on === document.body || ref.current?.contains(on))) {
       // while parts of an offer wait it goes on with the next of them, in the list's own scroll
       const part = answering ? ref.current?.querySelector<HTMLElement>("[data-offer-next]") : null;
@@ -128,9 +135,10 @@ export function LabPanel({ onClose, over, onOver, onOffer, onLooks, picture }: L
           <span aria-hidden="true">–</span>
         </button>
       </header>
-      <div ref={body} className="lm-dc__body" data-opened={opened}>
-        <Last lab={lab} opened={opened === "told"} onMore={() => onMore("told")} />
-        <Offer lab={lab} onOffer={onOffer} />
+      <div ref={body} className="lm-dc__body" data-turn={turn ? "" : undefined} data-opened={opened}>
+        <Last lab={lab} opened={opened === "told"} onMore={() => onMore("told")} turn={turn} />
+        {turn ? <HerTurn turn={turn} /> : null}
+        {turn ? null : <Offer lab={lab} onOffer={onOffer} />}
         <Reading />
         {refused ? (
           <p className="lm-dc__problem lm-lab-now" role="alert" dir="auto">
@@ -140,8 +148,11 @@ export function LabPanel({ onClose, over, onOver, onOffer, onLooks, picture }: L
         {swapped ? <p className="lm-lab-swap">{t(ask ? "lab.swapped" : "lab.swapped.none")}</p> : null}
         {ask && !swapped && waits && waits.id !== ask.id ? <p className="lm-lab-swap">{BACK.waits(shortened(waits.ask))}</p> : null}
         {ask ? <Question key={ask.id} lab={lab} ask={ask} heading={question} opened={opened === "ask"} onMore={() => onMore("ask")} over={over} onOver={onOver} onLooks={onLooks} picture={picture} /> : <Now lab={lab} />}
+        {/* it comes after her words, so it stands after them and moves nothing */}
+        {turn ? <Offer lab={lab} onOffer={onOffer} /> : null}
       </div>
-      {ask && writes ? <OwnWords key={ask.id} ask={ask} /> : null}
+      {ask && writes ? <OwnWords key={ask.id} ask={ask} /> : turn ? <Tell turn={turn} /> : null}
+      {talks ? <Behind lab={lab} asks={!!turn && !!ask} /> : null}
     </section>
   );
 }
@@ -188,7 +199,7 @@ function Found({ lab, round }: { lab: Lab; round: LabRound }) {
   );
 }
 
-function Last({ lab, opened, onMore }: { lab: Lab; opened: boolean; onMore: () => void }) {
+function Last({ lab, opened, onMore, turn }: { lab: Lab; opened: boolean; onMore: () => void; /** Her turn, where it stands by itself under this. */ turn: LabRound | null }) {
   const found = useLab((s) => s.found);
   const said = useLast(lab);
   const offered = useLab((s) => s.offered);
@@ -199,10 +210,10 @@ function Last({ lab, opened, onMore }: { lab: Lab; opened: boolean; onMore: () =
   const did = left.length ? [round.took ? t("lab.told.took", { n: round.took }) : "", t("lab.says.left", { names: namesOf(left) })].filter(Boolean).join(" ") : didWords(lab, round, back, before);
   const undone = round.source === "undo";
   // a question put away, or an idea refused, changes nothing, and that is what was wanted
-  const quiet = !round.changed.length && (round.source !== "words" || !!round.reply) && !round.answer;
+  const quiet = !round.changed.length && (round.source !== "words" || !!round.reply) && !round.answer && !round.ended?.length;
   const what = quiet ? "" : roundWords(lab, round, before);
   // her sentence stands over the parts it is about
-  const reply = round.reply === lab.offer?.reply ? "" : round.reply;
+  const reply = round.reply === lab.offer?.reply || round.id === turn?.id ? "" : round.reply;
   return (
     <section className="lm-lab-told" aria-label={t("lab.told")}>
       <div className="lm-lab-told__line">
@@ -280,15 +291,16 @@ function Reading() {
   const saying = useLab((s) => s.saying);
   const unsaid = useLab((s) => s.unsaid);
   const shown = useLab((s) => s.ask);
+  const talks = useLab((s) => s.talks);
   // words for the question on show stand in its own box, and so does what becomes of them
-  if ((saying ?? unsaid)?.ask && (saying ?? unsaid)?.ask === shown) return null;
+  if ((saying ?? unsaid)?.tells || ((saying ?? unsaid)?.ask && (saying ?? unsaid)?.ask === shown)) return null;
   if (saying)
     return (
       <div className="lm-lab-now" data-live="">
         <p className="lm-lab-now__said" title={saying.text} dir="auto">
           {t("lab.told.words", { said: saying.text })}
         </p>
-        <Wait words={t("lab.doing.words")} since={saying.since} />
+        <Wait words={t(talks ? "lab.doing.answer" : "lab.doing.words")} since={saying.since} />
         {unsaid ? (
           <p className="lm-dc__problem" role="alert" dir="auto">
             {unsaid.why}
@@ -309,38 +321,13 @@ function Reading() {
   );
 }
 
-/** What she is on, for how long, and a way to end it. The seconds are seen, not heard: they change. */
-function Wait({ words, since, end = true }: { words: string; since: string | number; end?: boolean }) {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(id);
-  }, []);
-  const from = typeof since === "number" ? since : Date.parse(since);
-  const n = Math.max(0, Math.floor((now - from) / 1000));
-  return (
-    <div className="lm-lab-wait">
-      <p className="lm-lab-wait__words" role="status">
-        <i className="lm-lab-wait__dot" aria-hidden="true" />
-        {words}
-      </p>
-      <p className="lm-lab-wait__since">
-        {n ? <span aria-hidden="true">{t("lab.since", { n })}</span> : null}
-        {end ? (
-          <button type="button" className="lm-link" onClick={() => void stop()}>
-            {t("lab.stop")}
-          </button>
-        ) : null}
-      </p>
-      {n >= LONG_S ? <p className="lm-lab-wait__long">{t("lab.long")}</p> : null}
-    </div>
-  );
-}
-
 /** No question stands ready: what she is on, why nothing comes, or how it goes on. */
 export function Now({ lab }: { lab: Lab }) {
   const resting = useLab((s) => s.resting);
   const saying = useLab((s) => s.saying);
+  const talks = useLab((s) => s.talks);
+  const turn = useLab((s) => s.turn);
+  if (talks) return turn ? null : <Due lab={lab} />;
   const doing = lab.doing.find((d) => d.what === "asks") ?? lab.doing.find((d) => d.what !== "words" || !saying);
   // one Stop ends all of it
   if (doing) return <Wait words={doingWords(lab, doing)} since={doing.since} end={!saying} />;
@@ -367,6 +354,40 @@ export function Now({ lab }: { lab: Lab }) {
     <div className="lm-lab-now">
       <p className="lm-dc__wait">{t(resting ? "lab.rests" : "lab.idle")}</p>
       <Again label={t("lab.goon")} />
+    </div>
+  );
+}
+
+/** She talks, and the person has answered: she writes, or it is said why she does not. What else she is on stands under it. */
+function Due({ lab }: { lab: Lab }) {
+  const resting = useLab((s) => s.resting);
+  const saying = useLab((s) => s.saying);
+  const writes = lab.doing.find((d) => d.what === "asks");
+  if (saying) return null;
+  if (writes) return <Wait words={doingWords(lab, writes, true)} since={writes.since} />;
+  if (lab.trouble && !BEHIND.has(lab.trouble.what))
+    return (
+      <div className="lm-lab-now" role="alert">
+        <p className="lm-dc__problem" dir="auto">
+          {troubleWords(lab.trouble)}
+        </p>
+        <Again label={t("decision.retry")} />
+      </div>
+    );
+  if (lab.held)
+    return (
+      <div className="lm-lab-now">
+        <p className="lm-dc__wait" dir="auto">
+          {heldWords(lab.held)}
+        </p>
+        <Limits />
+      </div>
+    );
+  if (lab.doing.length) return null;
+  return (
+    <div className="lm-lab-now">
+      <p className="lm-dc__wait">{t(resting ? "lab.rests" : "lab.idle.turn")}</p>
+      <Again label={t("lab.goon.turn")} />
     </div>
   );
 }
@@ -632,11 +653,13 @@ export function LabPill({ onOpen }: { onOpen: () => void }) {
   const shown = useLab((s) => s.ask);
   const unsaid = useLab((s) => s.unsaid);
   const saying = useLab((s) => s.saying);
+  const talks = useLab((s) => s.talks);
+  const turn = useLab((s) => (s.talks ? s.turn : null));
   if (!lab) return null;
   const ask = askOf(lab, shown);
-  const words = unsaid ? "lab.pill.unsaid" : saying ? "lab.pill.reading" : lab.offer ? "lab.pill.offer" : ask ? "lab.pill.ask" : lab.trouble ? "lab.pill.trouble" : lab.doing.length ? "lab.pill.doing" : "lab.pill";
+  const words = unsaid ? "lab.pill.unsaid" : saying ? (talks ? "lab.pill.writing" : "lab.pill.reading") : lab.offer ? "lab.pill.offer" : ask ? "lab.pill.ask" : turn?.wants?.length ? "lab.pill.turn" : lab.trouble ? "lab.pill.trouble" : lab.doing.length ? "lab.pill.doing" : "lab.pill";
   return (
-    <button type="button" className="lm-dc-pill" data-open={ask || unsaid || lab.offer ? "" : undefined} title={ask && !unsaid && !lab.offer ? ask.ask : t("lab.pill.title")} onClick={onOpen}>
+    <button type="button" className="lm-dc-pill" data-open={ask || unsaid || lab.offer || turn?.wants?.length ? "" : undefined} title={ask && !unsaid && !lab.offer ? ask.ask : t("lab.pill.title")} onClick={onOpen}>
       <span className="lm-dc-pill__dot" aria-hidden="true" />
       {t(words)}
     </button>
@@ -650,20 +673,25 @@ export function LabNote({ panel, drawn }: { panel: boolean; drawn: boolean }): R
   const told = useLab((s) => s.told);
   const found = useLab((s) => s.found);
   const refused = useLab((s) => s.refused);
-  const asks = useLab((s) => s.ask !== null);
+  const ask = useLab((s) => s.ask !== null);
   const older = useLab((s) => s.older);
+  const talks = useLab((s) => s.talks);
+  const put = useLab((s) => s.put);
   // a beginning, and a panel without a question, say all of it themselves
-  if (!lab || !drawn || (panel && !asks)) return null;
+  if (!lab || !drawn || (panel && !ask)) return null;
   if (!panel && refused)
     return (
       <span className="lm-lab-note" role="alert">
         <Said text={refused} />
       </span>
     );
-  if (!panel && told)
+  const behind = (what: LabDoingWhat) => talks && BEHIND.has(what);
+  // what their words bring to the map is said here while the panel is small
+  const maps = talks && !panel ? lab.doing.find((d) => d.what === "map") : undefined;
+  if (!panel && told && !(lab.trouble && behind(lab.trouble.what)))
     return (
       <span className="lm-lab-note">
-        <Said text={found?.reply ?? didWords(lab, told.round, backOf(told, lab), told.before)} />
+        <Said text={maps ? doingWords(lab, maps) : (put && putWords(lab, put.round, put.before)) || (found?.reply ?? didWords(lab, told.round, backOf(told, lab), told.before))} />
         {told.round.source === "undo" ? <Redo lab={lab} round={told.round} /> : null}
         <TakeBack lab={lab} more={told.round.source === "undo"} />
       </span>
@@ -676,8 +704,8 @@ export function LabNote({ panel, drawn }: { panel: boolean; drawn: boolean }): R
       </span>
     );
   // the panel tells whose words she is reading
-  const doing = lab.doing.find((d) => !(panel && d.what === "words"));
-  if (doing) return <Said text={doingWords(lab, doing)} />;
+  const doing = lab.doing.find((d) => !(panel && (d.what === "words" || behind(d.what))));
+  if (doing) return <Said text={doingWords(lab, doing, talks && !ask)} />;
   if (lab.held)
     return (
       <span className="lm-lab-note">
@@ -685,7 +713,7 @@ export function LabNote({ panel, drawn }: { panel: boolean; drawn: boolean }): R
         <Limits />
       </span>
     );
-  if (lab.trouble)
+  if (lab.trouble && !(panel && behind(lab.trouble.what)))
     return (
       <span className="lm-lab-note">
         <Said text={troubleWords(lab.trouble)} />

@@ -1524,6 +1524,105 @@
   resize: none;
 }
 
+/* ---------- her turn (HerTurn.tsx) ---------- */
+
+/* her words are what is read here, so they are as large as a question's reason; what she needs to know hangs under them */
+[data-lumen] .lm-lab-turn {
+  display: grid;
+  gap: 12px;
+  font-size: var(--lm-fs-body);
+  line-height: 1.5;
+}
+
+[data-lumen] .lm-lab-turn__says {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+  text-wrap: pretty;
+}
+
+[data-lumen] .lm-lab-turn__head {
+  font: 500 var(--lm-fs-meta) / 1.4 var(--lm-sans);
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-lab-turn__wants {
+  display: grid;
+  gap: 8px;
+  margin-block-start: -6px;
+}
+
+[data-lumen] .lm-lab-turn__wants > li {
+  padding-inline-start: 12px;
+  border-inline-start: 2px solid var(--lm-a1);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+[data-lumen] .lm-lab-tell__keys {
+  margin-inline-start: auto;
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink3);
+}
+
+/* its box keeps its place whatever comes under her words, and the bar that then stands beside them moves none of them */
+[data-lumen] .lm-lab-panel:has(> .lm-lab-behind) {
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+}
+[data-lumen] .lm-lab-panel:has(> .lm-lab-behind):not(:has(> .lm-lab-own)) {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+[data-lumen] .lm-lab-panel .lm-dc__body[data-turn] {
+  scrollbar-gutter: stable;
+  padding-inline-end: calc(var(--lm-pad-x) - 10px);
+}
+
+[data-lumen] .lm-lab-panel .lm-dc__body[data-turn] .lm-lab-told__did {
+  -webkit-line-clamp: 1;
+}
+
+/* what goes on behind her answer: two lines are kept for it, so nothing over it moves when it changes */
+[data-lumen] .lm-lab-behind {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-block-size: calc(2 * 1.45em + 21px);
+  padding: 10px var(--lm-pad-x);
+  border-block-start: 1px solid var(--lm-rule);
+  font-size: var(--lm-fs-meta);
+  line-height: 1.45;
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-lab-behind__said {
+  flex: 1;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+[data-lumen] .lm-lab-behind__said:not([data-whole], [data-trouble]) {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+[data-lumen] .lm-lab-behind__said[data-trouble] {
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-lab-behind__said > .lm-lab-wait__dot {
+  display: inline-block;
+  margin-inline-end: 10px;
+}
+
+[data-lumen] .lm-lab-behind__ways {
+  display: grid;
+  flex: none;
+  justify-items: end;
+  margin-block: -6px;
+}
+
 /* what she is on: a light that breathes, the words, and the seconds under them */
 [data-lumen] .lm-lab-wait {
   display: grid;

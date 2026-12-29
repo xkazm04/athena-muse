@@ -66,6 +66,8 @@ export interface LabStageProps {
   offer?: readonly string[] | null;
   /** The person is answering part by part: the panel does not make itself small for the cards' names meanwhile. */
   stays?: boolean;
+  /** She talks in her panel: it stays open on the map too, until the person makes it small. */
+  talks?: boolean;
   /** The option pointed at, in the panel or among its pictures. */
   over?: string | null;
   onOver?: (option: string | null, focused?: boolean) => void;
@@ -132,7 +134,7 @@ function useSizes() {
   return { root, foot, em, face, size };
 }
 
-export function LabStage({ lab, panel, pill, start = null, stays = false, onPanel, ask = lab.asks[0] ?? null, last: made = lab.last ?? null, before, offer = null, over = null, onOver, onPick, picked = null, waits = false, looked, picture, onKeep, onIdea, onAbout, onPlaces, onChange, onOwn, onLater, onPart, onUndo, onRedo, onBack, begin, brief, answer, voices }: LabStageProps) {
+export function LabStage({ lab, panel, pill, start = null, stays = false, talks = false, onPanel, ask = lab.asks[0] ?? null, last: made = lab.last ?? null, before, offer = null, over = null, onOver, onPick, picked = null, waits = false, looked, picture, onKeep, onIdea, onAbout, onPlaces, onChange, onOwn, onLater, onPart, onUndo, onRedo, onBack, begin, brief, answer, voices }: LabStageProps) {
   const locale = useLocale();
   const { root, foot, em, face, size } = useSizes();
   const turn = `${locale}:${size.floor}:${size.face}:${size.fonts}`;
@@ -144,7 +146,7 @@ export function LabStage({ lab, panel, pill, start = null, stays = false, onPane
   // Before anything is drawn there is no such branch, and she asks in her panel
   const view = useView((s) => s.view);
   const cards = view === "cards";
-  const docked = !!panel && (open ?? (lab.areas.length ? cards && (besideFits || stays) : true));
+  const docked = !!panel && (open ?? (lab.areas.length && !talks ? cards && (besideFits || stays) : true));
   const roomOf = (width: number): Room | null => (size.width && size.height > 0 && width > 0 ? { width, height: size.height } : null);
   const beside = roomOf(size.width - DOCK - size.gap);
   const room = docked ? beside : roomOf(size.width);
@@ -394,7 +396,7 @@ export function LabStage({ lab, panel, pill, start = null, stays = false, onPane
       </i>
       <div className="lm-lab-place" data-under={under ? "" : undefined} style={{ inlineSize: place > 0 ? `${place}px` : undefined }}>
         {empty ? (
-          <Beginning on={view} lab={lab} width={panel ? undefined : beside?.width} now={begin} asked={!!ask} />
+          <Beginning on={view} lab={lab} width={panel ? undefined : beside?.width} now={begin} asked={!!ask || talks} />
         ) : !cards ? (
           <Guard key={view} onBroken={() => show("cards")}>
             <Suspense fallback={null}>

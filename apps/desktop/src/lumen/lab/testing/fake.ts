@@ -11,6 +11,8 @@ import { DaemonError } from "../../../lib/daemon";
 type Refusal = { status: number; error: DaemonError["error"]; reason: string };
 const gone = (reason: string) => new DaemonError(404, "unknown_ref", reason);
 
+const turnOf = (reply: string, wants: string[]): Partial<LabRound> => ({ reply: [reply, ...wants].join("\n"), ...(wants.length ? { wants } : {}) });
+
 export class FakeLab {
   lab: Lab;
   asked: string[] = [];
@@ -19,7 +21,7 @@ export class FakeLab {
   /** The next call of a route is refused with this. */
   refuse: Partial<Record<string, Refusal>> = {};
   /** Words waiting to be read: what the reading would change, or why it could not. */
-  reading: { read: (changes?: LabChange[], reply?: string, offer?: LabOffer) => void; fail: (status: number, reason: string) => void } | null = null;
+  reading: { read: (changes?: LabChange[], reply?: string, offer?: LabOffer) => void; fail: (status: number, reason: string) => void; /** While she talks: her answer comes, and what was said is still to be put on the map. */ tell: (reply: string, wants?: string[]) => void } | null = null;
   /** Every round, newest first. */
   rounds: LabRound[] = [];
   private before: { lab: Lab; round: LabRound }[] = [];
@@ -75,6 +77,12 @@ export class FakeLab {
       const over = () => (this.reading = null);
       this.reading = {
         read: (changes = [], reply, offer) => (over(), ok(this.commit("words", changes, { said: b.text, ...(reply ? { reply } : {}) }, undefined, (lab) => (offer && (lab.offer = offer), [])))),
+        tell: (reply, wants = []) => {
+          over();
+          const made = this.commit("words", [], { said: b.text, ...turnOf(reply, wants) }, undefined, (lab) => ((lab.doing = [{ id: "d_map", what: "map", since: "2026-12-26T10:00:00Z" }]), []));
+          this.lab.turn = made.round;
+          ok(made);
+        },
         fail: (status, reason) => (over(), no(new DaemonError(status, status === 409 ? "space_busy" : "engine_unavailable", reason))),
       };
     })));
@@ -98,6 +106,16 @@ export class FakeLab {
       lab.rounds = n;
       if (finds) lab.points = [...lab.points, finds];
     }, !!finds);
+  }
+  /** What they said is on the map: a round of its own, which goes back with their words. */
+  put(changes: LabChange[], over: Partial<LabRound> = {}, also: (lab: Lab) => void = () => undefined): void {
+    this.commit("put", changes, over, undefined, (lab) => (also(lab), (lab.doing = []), []));
+    this.move(() => undefined);
+  }
+  /** She speaks by herself, after a pick or an idea. */
+  speak(reply: string, wants: string[] = []): void {
+    const { round } = this.commit("draft", [], turnOf(reply, wants), undefined, (lab) => ((lab.doing = []), []));
+    this.move((lab) => void (lab.turn = round));
   }
   emit(e: AppEvent): void {
     for (const fn of this.listeners) fn(e);
@@ -214,8 +232,10 @@ export class FakeLab {
     lab.rev += 1;
     lab.rounds += 1;
     const round: LabRound = { id: `r_${lab.rounds}`, n: lab.rounds, at: "2026-12-26T10:00:00Z", source, changed, ...over };
-    lab.last = round;
     this.rounds = [round, ...this.rounds];
+    // what comes by itself goes with the person's step before it
+    if (source === "put" || source === "draft") return { lab, round };
+    lab.last = round;
     this.before.push({ lab: was, round });
     return { lab, round };
   }

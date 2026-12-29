@@ -7,7 +7,7 @@ import { resetMain, useMain } from "../../main/store";
 import { answer, closeLab, decide, keep, onLabEvent, openLab, putAway, redo, resetLab, say, stop, think, undo, useLab, write } from "./store";
 import { askFor, FakeLab } from "./testing/fake";
 import { LABS } from "./testing/variants";
-import { didWords, roundWords } from "./words";
+import { didWords, putWords, roundWords, stepName } from "./words";
 
 vi.mock("../../lib/api");
 
@@ -170,6 +170,10 @@ describe("a move", () => {
     const before = { ...d.lab, clashes: [{ id: "c_1", a: a!.id, b: b!.id, why: "One counter." }] };
     const round = { ...d.lab.last!, source: "answer" as const, changed: [] };
     expect(roundWords(d.lab, round, before)).toBe(`“${a!.name}” and “${b!.name}” no longer clash.`);
+    // with what settled it, once
+    const ended = [{ a: a!.id, b: b!.id, why: "The second counter came." }];
+    expect(roundWords(d.lab, { ...round, ended }, before)).toBe(`“${a!.name}” and “${b!.name}” no longer clash. The second counter came.`);
+    expect(putWords(d.lab, { ...round, source: "put", ended }, before)).toBe(`Now on the map. “${a!.name}” and “${b!.name}” no longer clash. The second counter came.`);
   });
 
   it("is made once, however often it is pressed", async () => {
@@ -324,6 +328,34 @@ describe("the person's own words", () => {
     await going;
     expect(d.asked).toEqual(["say"]);
     expect(now().unsaid).toBeNull();
+  });
+});
+
+describe("what their words brought after her answer", () => {
+  it("is told by the step that brought it, and goes with the person's next move", async () => {
+    await opened();
+    const going = say("At most 300 euros; until May");
+    await settle();
+    d.reading!.tell("Then it holds.", ["Who does the work?"]);
+    await going;
+    expect([now().talks, now().turn?.wants, now().put]).toEqual([true, ["Who does the work?"], null]);
+    d.put([{ do: "point_add", id: "p_cost", area: first.areas[0]!.id, name: "At most 300 euros", text: "Told." }]);
+    await settle();
+    expect(putWords(now().lab!, now().put!.round, now().put!.before)).toBe("Now on the map. New: At most 300 euros.");
+    // what can be taken back is still what the person did, by its own name
+    expect(stepName(now().lab!, now().lab!.last!)).toBe("“At most 300 euros; until May”");
+    await undo();
+    expect([now().put, now().lab!.points.some((p) => p.id === "p_cost")]).toEqual([null, false]);
+    await redo();
+    expect([now().lab!.points.some((p) => p.id === "p_cost"), now().turn?.wants]).toEqual([true, ["Who does the work?"]]);
+  });
+
+  it("is an offer that waits while they want to be asked first", async () => {
+    await opened();
+    const offer = { id: "o_1", why: "words", parts: [{ id: "o_1_1", changes: [], changed: [] }] } as unknown as Lab["offer"];
+    d.put([], {}, (lab) => (lab.offer = offer));
+    await settle();
+    expect(putWords(d.lab, d.rounds[0]!)).toBe("There is 1 thing I would change.");
   });
 });
 

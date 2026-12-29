@@ -267,6 +267,24 @@ Code: `lab/reading.py` (a step for each sentence), `lab/session.py` (`_shown`: o
 engine leads for "tell me about" and "walk me through". `scripts/lab_steps.py` asks 24 questions and prints each sentence with what
 the map would show, for a person to judge.
 
+## Her turn in the window
+
+While she talks (ADR 0190) her panel stays open beside the map until the person makes it small (`lab/HerTurn.tsx`,
+`lab/turn.ts`). A lab does not say that she talks: the window takes it from a turn with `wants`, a turn she took by herself, or
+`map` among what she is on, and keeps to it while the design is open.
+
+- **Her words** stand as her answer, and what she needs to know as a list under them, each said once. Under it is one box to tell
+  all of it: Enter sends, Shift and Enter begin a new line, and what was written and not sent is there again on the way back. Her
+  turn stays while something is changed by hand and goes with new words, a pick, an idea or an answered offer. What she looks up
+  meanwhile is said for itself and does not take the turn away.
+- **Behind her answer.** Two lines at the panel's foot are kept for what goes on: the map being drawn, then what the words brought
+  to it ("Now on the map. New: ..."), or what did not work with "Try again". The box and her words keep their place throughout; a
+  question or an offer that comes later stands under them, and the foot has the way to it. With the panel small the line under the
+  map says the same.
+- **One step.** What the words brought is a round of its own (`put`): it is lit on the map and read to a screen reader as that
+  step, while "Take it back" goes on naming the person's words and takes both.
+- **A clash that ended** is said in the words of the round that ended it, with what settled it.
+
 ## The two ways in the window
 
 Two buttons in the question box (`lab/Way.tsx`): "Change it directly" and "Ask me first", there also while she thinks.

@@ -37,10 +37,12 @@ export interface OfferProps {
 export function Offer({ lab, onOffer }: OfferProps): ReactNode {
   const offered = useLab((s) => s.offered);
   const busy = useLab((s) => !!s.move);
+  const talks = useLab((s) => s.talks);
   const lines = linesOf(lab, offered);
   if (!lines.length) return null;
   const open = lines.filter((l) => !l.done);
-  const says = lab.offer ? (lab.offer.reply ?? t("lab.offer.own")) : (offered?.offer.reply ?? t("lab.offer.own"));
+  // while she talks her answer stands by itself, and is not said over them again
+  const says = talks && (lab.offer ?? offered?.offer)?.why === "words" ? t("lab.put.offer") : lab.offer ? (lab.offer.reply ?? t("lab.offer.own")) : (offered?.offer.reply ?? t("lab.offer.own"));
   // the line after the one just answered, or the first that waits still
   const from = lines.findIndex((l) => l.part.id === offered?.at);
   const next = lines.slice(from + 1).find((l) => !l.done) ?? open[0];
