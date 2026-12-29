@@ -564,7 +564,7 @@ def plan_of(
                 _option(
                     "sandbox",
                     "In a sandbox",
-                    detail="On Windows Codex has one, not yet tried here; Claude Code has none",
+                    detail="On Windows Codex has one; Claude Code has none",
                     adds=["sandbox"],
                 ),
             ],

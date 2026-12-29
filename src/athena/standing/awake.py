@@ -73,7 +73,7 @@ class Look:
 def wanted(daemon: Daemon) -> bool:
     """Whether she has something to stay awake for: work that is going, or a night, under way or coming,
     in which something can still start."""
-    if daemon.runs.working():
+    if daemon.runs.working() or daemon.swarms.working():
         return True
     params = daemon.usage.params
     coming = nights.coming(

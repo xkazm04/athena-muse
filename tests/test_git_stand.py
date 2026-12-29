@@ -28,6 +28,8 @@ SEEDS = "3"
 #: What one script does, and how many scripts are played at a time: starting git is all their time.
 STEPS, AT_ONCE = 12, 4
 GONE = "1" * 40
+#: More lines beside a change than any file here has.
+WHOLE = 1000
 BOTH = "both.txt"
 
 _clock = threading.local()
@@ -37,6 +39,17 @@ def seeds() -> list[int]:
     asked = os.environ.get("ATHENA_GIT_STAND_SEEDS", SEEDS)
     first, dash, last = asked.partition("-")
     return list(range(int(first), int(last) + 1)) if dash else list(range(int(first)))
+
+
+def _sides(patch: str) -> dict[str, tuple[list[str], list[str]]]:
+    """Of each file in a patch with the whole file beside it: its lines before and after."""
+    out: dict[str, tuple[list[str], list[str]]] = {}
+    for part in patch.split("diff --git ")[1:]:
+        head, *rest = part.splitlines()
+        first = next((n for n, line in enumerate(rest) if line.startswith("@@")), len(rest))
+        told = [line for line in rest[first + 1 :] if line[:1] in ("+", "-", " ")]
+        out[head] = [t[1:] for t in told if t[0] != "+"], [t[1:] for t in told if t[0] != "-"]
+    return out
 
 
 @dataclass
@@ -418,6 +431,29 @@ class Pair:
         for _, sha, _ in there.values():
             self.same("what a file holds", self.real.blob(self.top, sha), self.stand.blob(self.at, sha))
 
+    def asks_as_text(self) -> None:
+        """What changed as a reader sees it. Which of two equal lines stayed is told in more ways than one, so
+        what is compared is each file as it was and as it is, read out of the text."""
+        one, other = self.dice.choice(self.known), self.dice.choice(self.known)
+        self.same(
+            "what changed, as text",
+            _sides(self.real.patch(self.top, one.real, other.real, WHOLE)),
+            _sides(self.stand.patch(self.at, one.stand, other.stand, WHOLE)),
+        )
+
+    def asks_a_tree_made(self) -> None:
+        """Files of one commit put into another, and one taken out."""
+        one, other = self.dice.choice(self.known), self.dice.choice(self.known)
+        made = []
+        path = self.dice.choice([BOTH, "a.txt", "README.md"])
+        for git, top, onto, of in (
+            (self.real, self.top, one.real, other.real),
+            (self.stand, self.at, one.stand, other.stand),
+        ):
+            files: dict[str, tuple[str, str] | None] = {p: at[:2] for p, at in git.held(top, of).items()}
+            made.append(git.tree_with(top, onto, {**files, path: None}))
+        self.same("a tree made of two", made[0], made[1])
+
     def asks_how_much(self) -> None:
         one, other = self.dice.choice(self.known), self.dice.choice(self.known)
         self.same(
@@ -446,6 +482,7 @@ class Pair:
         moves = [self.commits_more, self.commits_anew, self.starts, self.starts, self.works_on, self.signs]
         moves += [self.signs, self.by_hand, self.by_hand, self.takes_off, self.checks, self.drops]
         asks = [self.asks_what_both_hold, self.asks_if_inside, self.asks_if_merged, self.asks_together]
+        asks += [self.asks_as_text, self.asks_a_tree_made]
         asks += [self.asks_together, self.asks_what_differs, self.asks_how_much, self.asks_a_copy]
         for _ in range(STEPS):
             move = self.dice.choice(moves)

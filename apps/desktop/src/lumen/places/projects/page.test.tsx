@@ -79,6 +79,14 @@ describe("all of them", () => {
     expect(api.pending).not.toHaveBeenCalled();
   });
 
+  it("leaves out an Athena that is being made, from the count too", async () => {
+    await page([...FEW, one("spc_mira", "Mira", { making: true, reading: reading({ category: "Athenas" }) })]);
+    expect(document.querySelectorAll("[data-project]")).toHaveLength(FEW.length);
+    const sky = document.querySelector(".lm-portfolio")!.textContent;
+    expect(sky).toContain("3 projects are open");
+    expect(sky).not.toMatch(/Mira|Athenas/);
+  });
+
   it("opens the talk about one, and Escape goes back to the same place", async () => {
     await page();
     await click(project("spc_flat"));

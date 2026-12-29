@@ -7,10 +7,10 @@ import type { Block, BlockValue, Card, SpaceSummary } from "../../lib/contract";
 export type Phase = "build" | "use" | "develop";
 
 /** A place in Lumen that is not a project's phase (ADR 0099): home, every project, all that lie in one folder, a project's own page,
- *  Athena's own, Think lab (a design stands on that stage too, at its project's address) and
- *  the page where she is chosen. */
-export type PlaceKey = "home" | "projects" | "many" | "project" | "athena" | "lab" | "avatar" | "devices" | "monitoring";
-export const PLACE_KEYS: readonly PlaceKey[] = ["home", "projects", "many", "project", "athena", "lab", "avatar", "devices", "monitoring"];
+ *  Athena's own, Think lab (a design stands on that stage too, at its project's address),
+ *  the page where she is chosen, and the one where an Athena of one's own is made (the same as a design). */
+export type PlaceKey = "home" | "projects" | "many" | "project" | "athena" | "lab" | "avatar" | "making" | "devices" | "monitoring";
+export const PLACE_KEYS: readonly PlaceKey[] = ["home", "projects", "many", "project", "athena", "lab", "avatar", "making", "devices", "monitoring"];
 
 /** What can own the stage: one of a project's phases, the first-run setup, Settings, the twins (no project), or a place. */
 export type StageKey = Phase | "setup" | "settings" | "twins" | PlaceKey;

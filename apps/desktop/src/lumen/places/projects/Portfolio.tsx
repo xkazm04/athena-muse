@@ -73,7 +73,9 @@ export interface PortfolioProps {
 }
 
 export function Portfolio({ children, ground, back, lengths }: PortfolioProps) {
-  const spaces = useMain((s) => s.spaces);
+  const kept = useMain((s) => s.spaces);
+  // an Athena that is being made is no project before she is finished (ADR 0192)
+  const spaces = useMemo(() => kept.filter((s) => !s.making), [kept]);
   const load = useMain((s) => s.spacesLoad);
   const view = useHome((s) => s.view);
   const now = useNow();

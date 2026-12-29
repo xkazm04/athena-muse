@@ -63,7 +63,7 @@ describe("the row of her forms", () => {
   });
 
   it("says in which light it hangs: by night she is laid over the ground as light, by day as ink", () => {
-    const light = () => screen.getByRole("radiogroup").dataset.light;
+    const light = () => screen.getByRole("radiogroup").parentElement!.dataset.light;
     const { rerender } = render(row());
     expect(light()).toBe("night");
     rerender(row({ light: "day" }));
@@ -224,7 +224,7 @@ describe("the row of her forms", () => {
       await pass(50);
       expect(hung()).toEqual([]);
       // as far as they have to go up, until the last name is behind the line
-      expect(screen.getByRole("radiogroup").style.getPropertyValue("--lm-seats-height")).toBe("245px");
+      expect(screen.getByRole("radiogroup").parentElement!.style.getPropertyValue("--lm-seats-height")).toBe("245px");
     });
 
     it("is there at once for whoever asked for less movement", async () => {
@@ -282,5 +282,66 @@ describe("the row of her forms", () => {
     expect(told.near).not.toHaveBeenCalled();
     expect(told.hang).not.toHaveBeenCalled();
     expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+describe("those beside the eleven", () => {
+  const EVIL = '<img src=x onerror="document.title=1">';
+  const OWN = [
+    { id: "x-000000000001", name: EVIL },
+    { id: "x-000000000002", name: "W".repeat(40) },
+  ];
+  const more = [
+    { id: "shelf", name: "More Athenas", mark: "…", onOpen: vi.fn() },
+    { id: "make", name: "Make your own", mark: "+", onOpen: vi.fn() },
+  ];
+  const lead = (name: string) => screen.getByRole("button", { name });
+  beforeEach(() => more.forEach((m) => m.onOpen.mockReset()));
+
+  it("have a stranger's name as text and as nothing else", () => {
+    render(row({ forms: [...FORMS, ...OWN] }));
+    const [evil, wide] = OWN.map((o) => screen.getByRole("radio", { name: o.name }));
+    expect(document.querySelector("img")).toBeNull();
+    expect(evil!.querySelector("bdi")!.textContent).toBe(EVIL);
+    // what is cut in the row can be read under the hand
+    expect(wide!.title).toBe("W".repeat(40));
+    expect(seat("Glass").title).toBe("");
+  });
+
+  it("are chosen like the others", () => {
+    render(row({ forms: [...FORMS, ...OWN] }));
+    fireEvent.click(screen.getByRole("radio", { name: OWN[1]!.name }));
+    expect(told.tried).toHaveBeenCalledWith(OWN[1]!.id);
+  });
+
+  it("are followed by seats that lead elsewhere: no part of the choice, each a stop for the Tab key", async () => {
+    render(row({ forms: [...FORMS, ...OWN], more }));
+    const group = screen.getByRole("radiogroup");
+    expect(screen.getAllByRole("radio")).toHaveLength(FORMS.length + OWN.length);
+    for (const m of more) {
+      expect(group.contains(lead(m.name))).toBe(false);
+      expect(lead(m.name).tabIndex).toBe(0);
+    }
+    fireEvent.click(lead("Make your own"));
+    expect(more[1]!.onOpen).toHaveBeenCalledOnce();
+    expect(told.tried).not.toHaveBeenCalled();
+  });
+
+  it("let the arrows go round among those who can be chosen, and not into the seats after them", () => {
+    render(row({ forms: [...FORMS, ...OWN], more }));
+    act(() => screen.getByRole("radio", { name: OWN[1]!.name }).focus());
+    press("ArrowRight");
+    expect(document.activeElement).toBe(seat("Flock"));
+    press("End");
+    expect((document.activeElement as HTMLElement).dataset.card).toBe(OWN[1]!.id);
+  });
+
+  it("nobody's files are fetched for a hand on a seat that leads elsewhere", async () => {
+    render(row({ more }));
+    const event = new MouseEvent("pointermove", { bubbles: true, clientX: 9, clientY: 5 });
+    act(() => void lead("More Athenas").dispatchEvent(event));
+    await pass(400);
+    expect(lead("More Athenas").hasAttribute("data-near")).toBe(true);
+    expect(told.near).not.toHaveBeenCalled();
   });
 });

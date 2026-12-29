@@ -15,7 +15,7 @@ export const TOPICS = {
   mind: ["own", "plans", "budgets", "forecast", "others", "answers"],
   manner: ["own", "first", "tells", "asks"],
   reach: ["own", "web", "folder"],
-  work: ["portfolio", "night", "runs", "schedules", "pages", "pictures", "lab", "roadmap", "new"],
+  work: ["portfolio", "night", "runs", "swarms", "schedules", "pages", "pictures", "lab", "roadmap", "new"],
   look: ["own"],
   keeps: ["own", "memory", "version"],
 } as const satisfies Record<Group, readonly string[]>;
@@ -64,9 +64,10 @@ const PLACED: { [G in Group]?: { [T in (typeof TOPICS)[G][number]]?: readonly st
     portfolio: ["portfolio_on", "portfolio_quiet_min", "portfolio_per_day", "portfolio_categories_max", "journal_on", "journal_hour"],
     night: ["night_from_hour", "night_until_hour", "night_max_runs", "keep_awake", "awake_before_h"],
     runs: ["run_max_minutes", "run_tail_lines"],
+    swarms: ["swarm_workers", "swarm_tries", "swarm_attempts_max", "swarm_tokens_max", "swarm_try_tokens", "swarm_minutes_max", "swarm_lost_minutes", "swarm_bundle_mb"],
     schedules: ["schedules_max", "fetch_max_items", "fetch_retry_minutes", "page_read_chars"],
     pages: ["page_read", "page_says", "page_reread", "page_carry", "page_carry_quiet_ms", "fill_read", "page_model", "page_mender", "page_mends", "page_call_s", "page_letters_goal", "overview_thread", "listings_max", "since_lines"],
-    pictures: ["pictures_generator", "pictures_generate", "pictures_site", "pictures_generated_max", "pictures_generated_bytes_max"],
+    pictures: ["pictures_generator", "pictures_openai_month_max", "pictures_openai_quality", "pictures_at_once", "making_pictures_round", "making_pictures_max", "pictures_generate", "pictures_site", "pictures_generated_max", "pictures_generated_bytes_max"],
     lab: ["lab_ahead", "lab_drafts_max", "lab_asks_ready", "lab_lookups_max", "lab_pictures", "lab_pictures_max"],
     roadmap: ["roadmap_draft_priorities", "roadmap_draft_goals", "roadmap_draft_kb"],
   },
@@ -199,6 +200,6 @@ export function typed(text: string, { min = -Infinity, max = Infinity, unit }: P
   const plain = text.replace(/[%\s\u00a0]/g, "").replace(",", ".");
   if (!/^\d+(\.\d+)?$/.test(plain)) return null;
   const n = isShare(unit) ? Number(plain) / 100 : Number(plain);
-  if (unit !== "USD" && !isShare(unit) && !Number.isInteger(n)) return null;
+  if (unit !== "USD" && unit !== "million tokens" && !isShare(unit) && !Number.isInteger(n)) return null;
   return n >= min && n <= max ? n : null;
 }

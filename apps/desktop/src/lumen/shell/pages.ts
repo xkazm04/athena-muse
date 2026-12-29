@@ -20,6 +20,7 @@ export const PAGES: Record<StageKey, Known> = {
   devices: { blueprint: "none", open: true, her: "seat", entrance: "own" },
   settings: { blueprint: "none", open: true, her: "seat", entrance: "parts" },
   avatar: { blueprint: "none", her: "seat", entrance: "own" },
+  making: { blueprint: "none", her: "seat", entrance: "own" },
   lab: { blueprint: "none", her: "corner", entrance: "parts" },
   twins: { blueprint: "none", her: "corner", entrance: "parts" },
   build: { blueprint: "key", her: "corner", entrance: "parts" },

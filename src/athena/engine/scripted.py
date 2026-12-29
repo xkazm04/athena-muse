@@ -482,6 +482,13 @@ def _lab_json(system: str, user: str) -> str | None:
     return answer(system, user)
 
 
+def _making_json(system: str, user: str) -> str | None:
+    """What a person says while an Athena is made, and the look at it before a round (ADR 0192)."""
+    from athena.makings.scripted import answer  # imported here, as the build-up's
+
+    return answer(system, user)
+
+
 def _showcase_json(system: str, user: str) -> str | None:
     """A showcase project's report, arranged as the prototype has it (ADR 0098)."""
     return showcase.report(system, user)
@@ -579,6 +586,7 @@ class ScriptedEngine:
                 _twin_json(system, person)
                 or _buildup_json(system, person)
                 or _lab_json(system, person)
+                or _making_json(system, person)
                 or _showcase_json(system, person)
                 or _fetch_json(system, person)
                 or many_ask.scripted(system, person)

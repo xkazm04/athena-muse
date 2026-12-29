@@ -157,7 +157,7 @@ class Reading:
     most: int
     started: float = field(default_factory=time.monotonic)
     fetched: int = 0
-    pages: dict[str, Page | None] = field(default_factory=dict)
+    pages: dict[str, Page | Refused] = field(default_factory=dict)
     lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
 
 
@@ -203,6 +203,14 @@ def reading_on(daemon: Daemon) -> bool:
 class Refused(Exception):
     """Why an address was not read, in plain words for the activity."""
 
+    def __init__(self, why: Said) -> None:
+        super().__init__(why.text)
+        self.why = why
+
+
+class NotPublic(Refused):
+    """It, or what it leads to, is no public address: it is not asked."""
+
 
 def _client() -> httpx.Client:
     # a client of its own for every request: no cookie an answer sets is sent with the next
@@ -216,11 +224,11 @@ def _headers(accept: str) -> dict[str, str]:
 def _checked(url: str) -> str:
     parts = urlsplit(url.strip())
     if parts.scheme not in ("http", "https"):
-        raise Refused("only http and https addresses are read")
+        raise NotPublic(said("pages.scheme"))
     if parts.username or parts.password:
-        raise Refused("an address that signs in is not read")
+        raise NotPublic(said("pages.signs_in"))
     if not parts.hostname or not public(parts.hostname):
-        raise Refused("its host is not a public address")
+        raise NotPublic(said("pages.not_public"))
     return urlunsplit((parts.scheme, parts.netloc, parts.path or "/", parts.query, ""))
 
 
@@ -262,24 +270,24 @@ def fetch(url: str, accept: str, most: int) -> tuple[str, str, bytes]:
     at = _checked(url)
     for _ in range(REDIRECTS_MAX + 1):
         if not allowed(at):
-            raise Refused("its robots.txt does not let this app read it")
+            raise Refused(said("pages.robots"))
         try:
             with _client() as client, client.stream("GET", at, headers=_headers(accept)) as resp:
                 if resp.is_redirect and resp.headers.get("location"):
                     at = _checked(urljoin(at, resp.headers["location"]))
                     continue
                 if resp.status_code >= 400:
-                    raise Refused(f"the site answered {resp.status_code}")
+                    raise Refused(said("pages.answered", status=str(resp.status_code)))
                 body = bytearray()
                 for chunk in resp.iter_bytes():
                     body += chunk
                     if len(body) > most:
-                        raise Refused(f"it is larger than {most} bytes")
+                        raise Refused(said("pages.large", most=str(most)))
                 kind = resp.headers.get("content-type", "").split(";")[0].strip().lower()
                 return at, kind, bytes(body)
         except httpx.HTTPError as e:
-            raise Refused(f"it could not be reached ({type(e).__name__})") from e
-    raise Refused("it redirected too many times")
+            raise Refused(said("pages.unreached", why=type(e).__name__)) from e
+    raise Refused(said("pages.redirects"))
 
 
 class _Words(HTMLParser):
@@ -289,6 +297,7 @@ class _Words(HTMLParser):
     BREAKS = frozenset(
         {"p", "div", "li", "br", "tr", "h1", "h2", "h3", "h4", "h5", "h6", "section", "article"}
     )
+    CELLS = frozenset({"td", "th", "dt", "dd"})  # words in two of them are two words
     OG = frozenset({"og:image", "og:image:url", "og:image:secure_url", "twitter:image"})
 
     def __init__(self, base: str) -> None:
@@ -321,6 +330,8 @@ class _Words(HTMLParser):
             self._hidden += 1
         if tag in self.BREAKS:
             self.words.append("\n")
+        elif tag in self.CELLS:
+            self.words.append(" ")
 
     def handle_endtag(self, tag: str) -> None:
         if tag == "title":
@@ -400,10 +411,17 @@ def read(daemon: Daemon, space_id: str, url: str) -> Page | None:
     """One public page: a GET with no cookies, robots.txt honoured, counted against `pages_read_max` for
     the turn and listed in the space's activity with its address. None when it may not or could not be
     read, or while `read_sites` is off."""
+    found = look(daemon, space_id, url)
+    return None if isinstance(found, Refused) else found
+
+
+def look(daemon: Daemon, space_id: str, url: str, *, text_max: int | None = None) -> Page | Refused:
+    """`read`, and why when there is no page. `text_max`: how much of its words is kept, in place of the
+    setting `page_text_max`, for a caller that looks for something in them and hands them to no model."""
     if not isinstance(url, str) or not url.strip():
-        return None
-    if admission.may_read(daemon, space_id, admission.Source("web")) is not None:
-        return None
+        return Refused(said("pages.no_address"))
+    if (unsigned := admission.may_read(daemon, space_id, admission.Source("web"))) is not None:
+        return Refused(unsigned)
     key = normal(url)
     reading = _reading(daemon, space_id)
     with reading.lock:
@@ -411,19 +429,20 @@ def read(daemon: Daemon, space_id: str, url: str) -> Page | None:
             return reading.pages[key]  # the same address in one turn: the copy read
         if reading.fetched >= reading.most:
             log.info("web: %s not read, the turn read its %d pages", url, reading.most)
-            return None
+            return Refused(said("pages.enough", most=reading.most))
         reading.fetched += 1
-    page: Page | None = None
+    page: Page | Refused
     try:
         at, kind, body = fetch(url, "text/html,application/xhtml+xml;q=0.9,*/*;q=0.1", PAGE_BYTES_MAX)
         if kind not in HTML_TYPES:
-            raise Refused(f"it is not a page ({kind or 'no type'})")
-        most = int(Params(daemon.settings).number("page_text_max"))
+            raise Refused(said("pages.no_page", kind=kind or "no type"))
+        most = int(Params(daemon.settings).number("page_text_max")) if text_max is None else text_max
         page = parse(at, body.decode("utf-8", "replace"), most)
         told(daemon, space_id, at, f"Read {page['title']}", ok=True)
     except Refused as e:
         told(daemon, space_id, url, "Not read", ok=False, reason=str(e))
         log.info("web: %s not read: %s", url, e)
+        page = e
     with reading.lock:
         reading.pages[key] = page
     return page

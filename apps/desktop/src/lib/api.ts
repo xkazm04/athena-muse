@@ -298,6 +298,15 @@ import {
   type Roadmap,
   type RoadmapBody,
   type AgentRuns,
+  type Helping,
+  type HelpingBody,
+  type SwarmAnswer,
+  type SwarmAnswerBody,
+  type SwarmBody,
+  type SwarmPlanBody,
+  type Swarms,
+  type SwarmSignBody,
+  type SwarmStopBody,
   type RunStartBody,
   type RunAnswer,
   type TurnStopped,
@@ -352,7 +361,7 @@ export interface SpaceDraft {
 export type { SpacePatch };
 
 /** Fills `{name}` slots in a ROUTES template. A core space is addressed as "core", never "". */
-function path(template: string, params: Record<string, string> = {}): string {
+export function path(template: string, params: Record<string, string> = {}): string {
   return template.replace(/\{(\w+)\}/g, (_, k: string) => encodeURIComponent(params[k] ?? ""));
 }
 
@@ -1137,6 +1146,22 @@ export const versionFile = (spaceId: string, version: string, file: string) =>
 export const runWay = (runId: string, way: RunWay) =>
   request<Told>("POST", path(ROUTES.run_way, { id: runId }), { way } satisfies RunWayBody);
 export const stopRun = (runId: string) => request<RunAnswer>("POST", path(ROUTES.run_stop, { id: runId }), {});
+// Swarms (docs/concepts/swarms): several contained agents on one signed plan, and the paired computers this
+// one works for.
+export const swarms = (spaceId: string) => request<Swarms>("GET", path(ROUTES.space_swarms, { id: spaceId }));
+export const draftSwarm = (spaceId: string, body: SwarmBody) =>
+  request<SwarmAnswer>("POST", path(ROUTES.space_swarms, { id: spaceId }), body);
+export const changeSwarm = (swarmId: string, body: SwarmPlanBody) =>
+  request<SwarmAnswer>("POST", path(ROUTES.swarm, { id: swarmId }), body);
+export const signSwarm = (swarmId: string, body: SwarmSignBody) =>
+  request<SwarmAnswer>("POST", path(ROUTES.swarm_sign, { id: swarmId }), body);
+export const stopSwarm = (swarmId: string, body: SwarmStopBody) =>
+  request<SwarmAnswer>("POST", path(ROUTES.swarm_stop, { id: swarmId }), body);
+export const answerSwarm = (swarmId: string, body: SwarmAnswerBody) =>
+  request<SwarmAnswer>("POST", path(ROUTES.swarm_answer, { id: swarmId }), body);
+export const helping = (spaceId: string) => request<Helping>("GET", path(ROUTES.space_helping, { id: spaceId }));
+export const changeHelping = (spaceId: string, body: HelpingBody) =>
+  request<Helping>("POST", path(ROUTES.space_helping, { id: spaceId }), body);
 /** Stop on a chat turn: a turn whose window left runs to its end and is kept (ADR NEXT-f); this ends it. */
 export const stopTurn = (turnId: string) => request<TurnStopped>("POST", path(ROUTES.turn_stop, { id: turnId }), {});
 

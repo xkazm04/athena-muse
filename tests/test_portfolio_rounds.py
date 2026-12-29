@@ -66,6 +66,13 @@ def test_one_look_reads_one_project_the_last_used_first(
     assert not rounds.tick(daemon) and len(engine.sent) == 2
 
 
+def test_an_athena_being_made_is_not_read(hands: Hands, daemon: Daemon, engine: Model) -> None:
+    being_made = _used(daemon, "Mira", 40)
+    daemon.store.run("UPDATE spaces SET making = 1 WHERE id = ?", (being_made,))
+    _used(daemon, "Flat", 500)
+    assert _all(daemon) == 1 and _read(daemon) == ["Flat"] and len(engine.sent) == 1
+
+
 def test_a_project_is_left_alone_until_it_is_quiet(hands: Hands, daemon: Daemon, engine: Model) -> None:
     space_id = _used(daemon, "Flat", 29)
     assert not rounds.tick(daemon)

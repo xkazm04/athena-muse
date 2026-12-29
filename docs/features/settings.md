@@ -200,10 +200,11 @@ and the stored choice is shown again.
   - A design turn and an engine that runs its own tools end as they did.
   - When she says nothing, she still says what she filed ("I filed 3 cards for you to sign.").
 - **Stop and the time limit** (`engine/cli.py` `CallLimits`, `engine/wire.py`, ADR NEXT-p). Stop reaches
-  every engine: a CLI's process tree is killed, and an HTTP engine's read is made in 0.1 s slices with the
-  limits looked at between them, so it ends within a second while waiting for the first byte, between
-  words or in a retry's wait, and its connection is closed. Connecting and the TLS handshake are bounded by
-  the 10 s connect timeout only.
+  every engine: a CLI's process tree is killed (on Windows the program is put in its job before its first
+  step, `cli.start`, so a child it starts at any moment ends with it), and an HTTP engine's read is made in
+  0.1 s slices with the limits looked at between them, so it ends within a second while waiting for the
+  first byte, between words or in a retry's wait, and its connection is closed. Connecting and the TLS
+  handshake are bounded by the 10 s connect timeout only.
   - A turn the person stopped is kept: their question, the words that had come (or none), the line "You
     stopped it here." as the window said it, with its code (`Turn.stopped_code`), and what its calls cost; `turn_done` is published as for any
     ended turn. A design turn stores nothing. Like any stopped turn, the reply is not

@@ -5,6 +5,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { useMain } from "../../../main/store";
 import { motionStilled } from "../../../ui/look";
+import { standOf } from "../../athenas/known";
 import { applyLocale, getLocale, setLocale, t } from "../../locale/t";
 import { resolvePrefs, useLocalPrefs } from "../../prefs";
 import { firstPicture } from "../../service/first";
@@ -48,7 +49,7 @@ function known(): Start {
   const form: unknown = settings?.look?.form;
   return {
     light: LIGHT_OF[resolvePrefs(settings, local, session).palette],
-    form: isForm(form) ? form : DEFAULT_FORM,
+    form: standOf(isForm(form) ? form : DEFAULT_FORM).who,
     engine: engineInForce(settings),
     kept: keptToGoOn(),
   };

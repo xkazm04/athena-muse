@@ -102,7 +102,7 @@ export const isLit = (d: Device): boolean => d.standing === "self" || d.standing
 export function mayOf(d: Device): { grant: Grant; may: boolean }[] | null {
   if (!d.peer) return null;
   // apps and memory are between computers
-  const all: Grant[] = d.kind === "pc" ? ["chat", "approve", "memory", "apps"] : ["chat", "approve"];
+  const all: Grant[] = d.kind === "pc" ? ["chat", "approve", "memory", "apps", "work"] : ["chat", "approve"];
   return all.map((grant) => ({ grant, may: d.peer!.grants.includes(grant) }));
 }
 

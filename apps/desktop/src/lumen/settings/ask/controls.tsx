@@ -8,12 +8,12 @@ import { TIDY_CALLS_A_DAY, type Connection, type Look, type UsageSetting } from 
 import { openExternal, toggleAthena } from "../../../lib/windows";
 import { isClosed, useMain } from "../../../main/store";
 import { applyLook, DEFAULT_LOOK, EFFECTS_CHOICES, MOTION_CHOICES, THEME_CHOICES, TYPE_SCALES } from "../../../ui/look";
+import { useEveryone, useStand, whyNot } from "../../athenas/known";
 import { useByClock, useKept } from "../../avatar/now";
 import { WhoElse } from "../../consult/WhoElse";
 import { andList, clockOf, dateFormat, numberFormat, wholeUsdOf } from "../../locale/format";
 import { en, type MessageKey } from "../../locale/en";
 import { t, type Locale } from "../../locale/t";
-import { FORMS } from "../../meeting/forms";
 import { inOtherLight } from "../../motion/light";
 import { readBehind } from "../../motion/turns";
 import { choosePref, letGo, REPLY_PLACEMENTS, useLocalPrefs, type ReplyPlacement } from "../../prefs";
@@ -59,6 +59,9 @@ export function valueWords(s: UsageSetting, value: Value | undefined): string {
   return unit ? numberFormat({ style: "unit", unit, unitDisplay: "long" }).format(value) : numberFormat().format(value);
 }
 
+/** Said only while pictures are drawn on the person's own key: they cost money there and nowhere else. */
+const ON_KEY: ReadonlySet<string> = new Set(["pictures_openai_month_max", "pictures_openai_quality"]);
+
 async function keep(key: string, value: Value | null): Promise<void> {
   await setLimit(key, value);
   if (key === "update_check") await readUpdates(); // whether she looks is what the version says
@@ -102,6 +105,8 @@ function useLook(): Control[] {
   const view = useMain((s) => s.settings);
   const prefs = useKept();
   const byClock = useByClock();
+  const forms = useEveryone();
+  const { who, why } = useStand(prefs.form);
   return useMemo(() => {
     const look = view?.look ?? DEFAULT_LOOK;
     const known = view !== null;
@@ -175,14 +180,14 @@ function useLook(): Control[] {
         topic: "own",
         item: "look",
         title: t("settings.t.form"),
-        hint: t("settings.h.form"),
+        hint: (why && whyNot(prefs.form, { who, why })) || t("settings.h.form"),
         words: everyday("form"),
-        value: t(FORMS[prefs.form].name),
+        value: forms.find((f) => f.id === who)?.name ?? null,
         raw: prefs.form,
         way: { kind: "away", go: () => useMain.getState().navigate({ view: "avatar", step: null }) },
       },
     ];
-  }, [view, prefs, byClock]);
+  }, [view, prefs, byClock, forms, who, why]);
 }
 
 // ---------- the items ----------
@@ -224,6 +229,7 @@ export function useSettings(): Settings {
   const chosen = useMemo(
     () =>
       (list ?? [])
+        .filter((s) => !ON_KEY.has(s.key) || list!.some((x) => x.key === "pictures_generator" && x.value === "openai"))
         .map(catalogued)
         .map((c) => (c.id === "projects_max" ? { ...c, hint: t("settings.h.projects_max", { n: open }) } : c.id === "memory_tidy" ? { ...c, hint: t("settings.h.memory_tidy", { n: TIDY_CALLS_A_DAY }) } : c))
         .sort((a, b) => orderOf(a.id) - orderOf(b.id)),

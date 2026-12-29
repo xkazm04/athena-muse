@@ -2,7 +2,7 @@
 // other one stands there on the way, not even for the commit in which a page mounts. A new stage is walked by itself; it
 // needs an address here.
 import { act, waitFor } from "@testing-library/react";
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
 import { useMain } from "../../main/store";
 import { go } from "../../testing/hands";
@@ -13,6 +13,7 @@ import { herIn } from "../her/testing/quiet";
 import { type HomeKind, HOMES, useHomeKind } from "../home/kind";
 import { resetHome } from "../home/store";
 import { aHome, homeIs } from "../home/testing/homes";
+import { openMaking } from "../making/open";
 import { PAGES, whereSheIs } from "./pages";
 import { useRegistry } from "./registry";
 import { resetShell } from "./state";
@@ -26,7 +27,7 @@ tidy();
 
 const one = aProject({ id: "spc_a", name: "Café on Linden Street" });
 const AT: Record<StageKey, string> = {
-  home: "#home", projects: "#projects", many: "#projects/all", project: "#projects/spc_a", athena: "#athena", lab: "#lab", avatar: "#avatar",
+  home: "#home", projects: "#projects", many: "#projects/all", project: "#projects/spc_a", athena: "#athena", lab: "#lab", avatar: "#avatar", making: "#make",
   devices: "#devices", monitoring: "#monitoring", settings: "#settings", twins: "#twins", setup: "#setup", build: "#start",
   use: "#p/spc_a/use", develop: "#p/spc_a/develop",
 };
@@ -50,7 +51,7 @@ function wrong(to: HerPlace, came: string[]): string {
   const places = document.querySelectorAll(".lm-her").length;
   const { seat } = quiet.her;
   if (places > 1) return `${places} places for her`;
-  if (seat && !document.querySelector(`.lm-her[data-seat="${seat}"]`) && seat !== "avatar") return `she is in ${seat}, which is not there`;
+  if (seat && !document.querySelector(`.lm-her[data-seat="${seat}"]`) && seat !== "avatar" && seat !== "making") return `she is in ${seat}, which is not there`;
   // a talk that begins a project has her on it: only a talk knows that it is one (interview/here.ts)
   if ((seat === "corner" ? "corner" : seat ? "seat" : "none") !== to && seat !== "talk") return `she is in ${seat}, and pages.ts says ${to}`;
   if (to === "seat" && came.includes("corner")) return "the corner was drawn on the way";
@@ -76,7 +77,11 @@ beforeEach(() => {
 });
 
 describe("her place", () => {
-  beforeAll(async () => void (await import("../avatar/AvatarPlace")));
+  beforeAll(async () => {
+    openMaking(true); // the way there is closed until it is released (ADR 0192)
+    await Promise.all([import("../avatar/AvatarPlace"), import("../making/MakingPlace")]);
+  });
+  afterAll(() => openMaking(false));
 
   it("is one, and where the page says, from every page to every other", async () => {
     expect(stages().filter((key) => !AT[key])).toEqual([]);

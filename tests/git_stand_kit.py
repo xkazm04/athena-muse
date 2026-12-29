@@ -529,6 +529,22 @@ class StandGit(Git):
             )  # where only lines went git names the one before
         return replace(one, parts=tuple(parts))
 
+    def patch(self, top: Path, old: str, new: str, around: int = 8) -> str:
+        was, now = self.files(old), self.files(new)
+        out = []
+        for path in self.paths(top, old, new):
+            a, b = (held.get(path, "").splitlines(keepends=True) for held in (was, now))
+            out.append(f"diff --git a/{path} b/{path}\n")
+            out += difflib.unified_diff(a, b, f"a/{path}", f"b/{path}", n=around)
+        return "".join(out).strip()
+
+    def tree_with(self, top: Path, ref: str, files: dict[str, tuple[str, str] | None]) -> str:
+        now = _with(
+            self._files(ref), {p: self.blobs[at[1]].decode() if at else None for p, at in files.items()}
+        )
+        self.trees[tree_id(now)] = now
+        return tree_id(now)
+
     def commit_of(self, top: Path, tree: str, parents: list[str], message: str) -> str:
         return self._new(self._files(tree), tuple(dict.fromkeys(self._sha(p) for p in parents)))
 

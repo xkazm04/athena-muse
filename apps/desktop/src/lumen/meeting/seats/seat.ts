@@ -2,6 +2,7 @@
 // and how she swings on the line while the others make room. The row (hung.ts) says where she stands and
 // when time goes on; a seat asks for a picture only when there is something new to see.
 
+import { cardOf, useShelf } from "../../athenas/shelf";
 import { clamp, move, put, smooth, spring, type Spring } from "../stage/springs";
 import type { AthenaForm, Light } from "../types";
 import { type Doing, Play } from "./play";
@@ -30,6 +31,12 @@ const SWING = 0.00022;
 const SWING_MOST = 0.045;
 const SWING_SPEED = 9;
 
+/** Of a package: her version, which films there are, and whether she can be had. The eleven never change. */
+const versionOf = (form: AthenaForm): string => {
+  const card = cardOf(form);
+  return card ? `${card.digest ?? ""} ${card.films?.join() ?? ""} ${useShelf.getState().trouble[form] ?? ""}` : "";
+};
+
 export class Seat {
   readonly width = spring(0, SPEED);
   /** 1 under the hand. */
@@ -45,7 +52,8 @@ export class Seat {
   private carried = "";
   /** Her film is there, or it is known that it cannot be had. */
   private known = false;
-  private light: Light | null = null;
+  /** What she was brought in: a light, and of a package the version and the films there were. */
+  private brought = "";
   private reel: Reel | null = null;
   /** The light before this one, until it has given way. */
   private was: Reel | null = null;
@@ -59,7 +67,11 @@ export class Seat {
     private readonly changed: () => void,
     /** Everybody in the row shares it. */
     private readonly unpacker: Unpacker,
-  ) {}
+    /** A seat that is nobody's: only its words hang there. */
+    private readonly plain = false,
+  ) {
+    this.known = plain;
+  }
 
   /** The line carries her, or the mark she left behind. */
   get hangs(): boolean {
@@ -68,8 +80,9 @@ export class Seat {
 
   /** Brings her film for a light. Answers whether she can be had; null when it no longer matters. */
   async bring(light: Light): Promise<boolean | null> {
-    if (light === this.light) return null;
-    this.light = light;
+    const what = `${light} ${versionOf(this.form)}`;
+    if (this.plain || what === this.brought) return null;
+    this.brought = what;
     this.coming?.dispose();
     const reel = (this.coming = new Reel(this.form, light, this.unpacker));
     const there = await reel.load(() => this.sizeFor(reel));
@@ -116,7 +129,7 @@ export class Seat {
   }
 
   dispose(): void {
-    this.light = null;
+    this.brought = "";
     this.coming?.dispose();
     this.coming = null;
     this.reel?.dispose();

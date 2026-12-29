@@ -1,6 +1,7 @@
 // Who draws each stage: each stage's owner registers it here (setup, build-up, use with its block
 // renderers, develop, settings, the twins, and the places: home, projects, a project's page,
-// Athena's, and the page where she is chosen). See shell/README.md. A stage comes when it is first shown, and the others while
+// Athena's, the page where she is chosen, and the one where an
+// Athena of one's own is made). See shell/README.md. A stage comes when it is first shown, and the others while
 // the window has nothing else to do; how a card reads on the sheet comes with the window, since a card can be opened
 // anywhere.
 
@@ -8,6 +9,7 @@ import "./sheets"; // first: before anything here brings a sheet of its own
 import { useLayoutEffect, useState } from "react";
 import { create } from "zustand";
 import { bringAvatar, registerAvatar } from "./avatar/register";
+import { registerMaking } from "./making/register";
 import { PAGES } from "./shell/pages";
 import { registerCard, registerStage, useRegistry } from "./shell/registry";
 import type { StageKey } from "./shell/types";
@@ -89,6 +91,7 @@ function OnItsWay({ of }: { of: Later }) {
 
 export function registerShellStages(): void {
   registerAvatar(); // it holds its place itself: it has the whole window before its page is there
+  registerMaking(); // it brings its own page, and only when somebody goes there
   registerRuns();
   registerStanding();
   registerCard("twin_send", describeTwinCard);

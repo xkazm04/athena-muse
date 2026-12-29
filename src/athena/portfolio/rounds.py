@@ -144,6 +144,8 @@ def _due(daemon: Daemon, now: datetime, quiet: timedelta) -> list[tuple[SpaceSum
     readings = store.read_at(daemon.store)
     due: list[tuple[SpaceSummary, str]] = []
     for project in projects:
+        if project.get("making"):  # an Athena being made is no project yet (ADR 0192)
+            continue
         read = readings.get(project["id"], store.ReadAt())
         if read.owed:
             due.append((project, FORGOTTEN))

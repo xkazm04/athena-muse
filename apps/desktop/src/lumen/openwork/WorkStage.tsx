@@ -19,6 +19,7 @@ import { keptRuns, mayRun, undropped, waitingRuns } from "./model";
 import { HowControls, HowSummary, LastNight, NightControls, PlansBody, RunsBody, RunsOff, TonightBody } from "./panels";
 import { OwnWork } from "./own";
 import { RoadmapBody } from "./roadmap";
+import { useSwarmPanel } from "./swarm";
 import { VERSIONS, VersionList } from "./versions";
 import "./openwork.css";
 
@@ -102,6 +103,7 @@ function Work({ project }: { project: SpaceSummary }) {
   const built = runsLoad.state === "ready" && runsLoad.data.built;
   const canRun = built && !closed && !!plan && mayRun(plan) && !!plan.folder;
   const waiting = runsLoad.state === "ready" ? waitingRuns(runsLoad.data.runs) : null;
+  const swarm = useSwarmPanel({ project, plan, closed, settings, runs: runsLoad.state === "ready" ? runsLoad.data.runs : null });
 
   const roadmapState = (): Pick<PanelDef, "state" | "problem" | "retry" | "wait" | "empty"> => {
     if (handle.load.state === "reading") return { state: "loading", wait: t("openwork.roadmap.reading") };
@@ -118,7 +120,7 @@ function Work({ project }: { project: SpaceSummary }) {
     span: 6,
     rows: 2,
     ...roadmapState(),
-    body: plan ? <RoadmapBody plan={plan} handle={handle} closed={closed} canRun={canRun} onRun={onRun} waiting={waiting} kept={runsLoad.state === "ready" ? keptRuns(runsLoad.data.runs) : undefined} /> : undefined,
+    body: plan ? <RoadmapBody plan={plan} handle={handle} closed={closed} canRun={canRun} onRun={onRun} waiting={waiting} kept={runsLoad.state === "ready" ? keptRuns(runsLoad.data.runs) : undefined} swarm={swarm.ofGoal} /> : undefined,
     more: plan
       ? () => (
           <div className="ow-stack">
@@ -172,12 +174,13 @@ function Work({ project }: { project: SpaceSummary }) {
       ? { state: "loading", wait: t("openwork.runs.reading") }
       : runsLoad.state === "problem"
         ? { state: "error", problem: runsLoad.reason, retry: reloadRuns }
-        : runs.length || note || lastNight
+        : runs.length || note || lastNight || swarm.line || swarm.questions
           ? { state: "ready" }
           : { state: "empty", empty: runsLoad.data.built ? t("openwork.runs.none") : t("openwork.runs.notBuilt") }),
     body:
-      runs.length || note || lastNight ? (
+      runs.length || note || lastNight || swarm.line || swarm.questions ? (
         <div className="ow-stack">
+          {swarm.questions ? swarm.questions.body : swarm.line}
           {lastNight ? <LastNight report={lastNight} runs={runs} /> : null}
           {note}
           {runs.length ? <RunsBody runs={runs} plan={plan} onStop={onStop} /> : <p className="ow-none">{t("openwork.runs.none")}</p>}
@@ -221,13 +224,13 @@ function Work({ project }: { project: SpaceSummary }) {
     span: 3,
     ...fromPlan(),
     body: plan ? <HowSummary plan={plan} plans={plansLoad.state === "ready" && plansLoad.data.plans.length > 0} /> : undefined,
-    more: plan ? () => <HowControls plan={plan} handle={handle} closed={closed} /> : undefined,
+    more: plan ? () => <HowControls space={project.id} plan={plan} handle={handle} closed={closed} settings={settings} /> : undefined,
   };
 
   return (
     <>
       {closed ? null : <NightOffers />}
-      <PanelGrid panels={[roadmap, tonightPanel, versionsPanel, runsPanel, how, plansPanel]} label={t("openwork.panels")} rows={2} />
+      <PanelGrid panels={[roadmap, tonightPanel, versionsPanel, runsPanel, how, plansPanel, swarm.panel]} label={t("openwork.panels")} rows={2} />
     </>
   );
 }

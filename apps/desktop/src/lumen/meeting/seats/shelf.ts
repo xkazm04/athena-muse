@@ -12,7 +12,11 @@ export const KEEPS_MS = 30_000;
 export interface Kept {
   readonly key: string;
   readonly light: Light;
-  readonly file: Blob;
+  /** Which picture of her it is (reel.ts, `versionOf`). */
+  readonly version: string;
+  /** Null: there is only a still of her. */
+  readonly file: Blob | null;
+  readonly rest: number;
   /** The moment at which she rests, as large as the film has it. */
   readonly still: ImageBitmap;
   /** Every moment, small. */
@@ -28,21 +32,26 @@ export class Shelf {
   private light: Light | null = null;
   private timer: ReturnType<typeof setTimeout> | undefined;
 
-  /** Whoever takes it gives it back. */
-  take(form: AthenaForm, light: Light): Kept | null {
+  /** Whoever takes it gives it back. One of another version is not hers any more: it goes when no seat has it. */
+  take(form: AthenaForm, light: Light, version = ""): Kept | null {
     if (light !== this.light) {
       this.light = light;
       this.tidy();
     }
     const kept = this.all.get(`${form}-${light}`);
     if (!kept) return null;
+    if (kept.version !== version) {
+      this.all.delete(kept.key);
+      if (!kept.users) free(kept);
+      return null;
+    }
     kept.users++;
     return kept;
   }
 
   /** Lays down what was just unpacked, and takes it for whoever did it. */
-  put(form: AthenaForm, light: Light, one: Pick<Kept, "file" | "still" | "small">): Kept {
-    const kept: Kept = { ...one, key: `${form}-${light}`, light, users: 1, runs: 0 };
+  put(form: AthenaForm, light: Light, version: string, one: Pick<Kept, "file" | "rest" | "still" | "small">): Kept {
+    const kept: Kept = { ...one, key: `${form}-${light}`, light, version, users: 1, runs: 0 };
     // two rows at once unpacked the same: the last one stays, and the other goes when no seat has it
     const other = this.all.get(kept.key);
     this.all.set(kept.key, kept);

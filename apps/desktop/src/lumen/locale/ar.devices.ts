@@ -44,6 +44,7 @@ export const devices = {
   "devices.may.approve": "الإجابة عمّا ينتظرك",
   "devices.may.memory": "مشاركة ما تتذكره",
   "devices.may.apps": "استعمال تطبيقات هذا الحاسوب",
+  "devices.may.work": "العمل على مشاريعك",
   "devices.may.yes": "مسموح:",
   "devices.may.no": "غير مسموح:",
   "devices.reach": "هاتفك وهذا الحاسوب",

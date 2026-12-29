@@ -42,6 +42,11 @@ The rules, each a pure function here:
    call is a turn of its own: a draft's step, the report's composition, a twin's line, a routine's
    read.
 
+6. **A kind of call may have a monthly limit of its own** (`OwnLimit`: the pictures drawn on the person's
+   OpenAI key, ADR 0192), over every project and beside the caps. Its calls bring their own estimate
+   (`guessed`), since a picture is not priced by its words. Several made side by side are held together
+   before the first (`reserve`): the round passes every cap or none of it is made.
+
 The caps are the project's (`spaces.spend_month_usd`, `spaces.spend_turn_usd`; absent means no cap),
 and one over every project, the core included (the `settings` row `GLOBAL_CAP_KEY`; absent means none).
 The core has no cap of its own.
@@ -54,20 +59,22 @@ import math
 import threading
 import time
 import typing
-from collections.abc import Callable, Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from contextlib import contextmanager
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any, TypeVar
 
 from athena import clock
 from athena.clock import mint, parse_iso
+from athena.codes import Said
 from athena.contracts import (
     SPEND_CAP_MAX,
     EngineBilling,
     EngineId,
     GlobalSpend,
     LedgerRow,
+    Phrase,
     SpendCaps,
     SpendView,
     Surface,
@@ -117,11 +124,13 @@ _T = TypeVar("_T")
 
 
 class SpendRefused(Exception):
-    """A model call that was not made, because of a spending limit. `reason` is plain words."""
+    """A model call that was not made, because of a spending limit. `reason` is plain words; `code` says
+    them to a window, for a limit whose words have one."""
 
-    def __init__(self, reason: str) -> None:
+    def __init__(self, reason: str, code: Phrase | None = None) -> None:
         super().__init__(reason)
         self.reason = reason
+        self.code = code
 
 
 @dataclass(frozen=True)
@@ -134,6 +143,17 @@ class Guess:
     output_tokens: int
     cost_usd: float | None
     metered: bool
+
+
+@dataclass(frozen=True)
+class OwnLimit:
+    """A monthly limit of its own for the calls on these models, in every project together. By the model and
+    not by the tag, which an erased project's rows lose. `refuse` words it, from what the call would cost at
+    most and what the month spent and holds on such."""
+
+    usd: float
+    models: tuple[str, ...]
+    refuse: Callable[[float, float], Said]
 
 
 @dataclass
@@ -185,10 +205,11 @@ def refusal(
     turn_spent: float,
     every_cap: float | None = None,
     every_spent: float = 0.0,
+    what: str = "The next call",
 ) -> str | None:
     """Why the call may not be made, in plain words, or None when it may. Pure. `month_spent` is what
     the project spent and holds this month, `every_cap` the monthly cap over every project (None for
-    none) and `every_spent` what every project spent and holds this month."""
+    none) and `every_spent` what every project spent and holds this month. `what` begins the sentence."""
     if not guessed.metered or (not caps and every_cap is None):
         return None
     cost = guessed.cost_usd
@@ -204,7 +225,7 @@ def refusal(
         passed.append(
             (
                 month - month_spent,
-                f"The next call would cost up to {money(cost)} (est.) and pass this project's monthly "
+                f"{what} would cost up to {money(cost)} (est.) and pass this project's monthly "
                 f"limit of {money(month)}: {money(month_spent)} is spent this month (est.). Nothing was "
                 "called.",
             )
@@ -213,7 +234,7 @@ def refusal(
         passed.append(
             (
                 every_cap - every_spent,
-                f"The next call would cost up to {money(cost)} (est.) and pass the monthly limit over "
+                f"{what} would cost up to {money(cost)} (est.) and pass the monthly limit over "
                 f"every project of {money(every_cap)}: {money(every_spent)} is spent this month across "
                 "every project (est.). Nothing was called.",
             )
@@ -224,7 +245,7 @@ def refusal(
     if turn is not None and turn_spent + cost > turn + _EPS:
         spent = f": this turn has spent {money(turn_spent)} (est.)" if turn_spent else ""
         return (
-            f"The next call would cost up to {money(cost)} (est.) and pass this project's limit of "
+            f"{what} would cost up to {money(cost)} (est.) and pass this project's limit of "
             f"{money(turn)} a turn{spent}. Nothing was called."
         )
     return None
@@ -304,6 +325,11 @@ class Hold:
         """A provider's count before the call ended: it reached the provider."""
         self.see(None)
         self.partial = usage
+
+    def turned_away(self) -> None:
+        """The provider answered that it did nothing, or was never reached: the call is not paid for,
+        unless it is sent again (`see`)."""
+        self.reached = False
 
     def failed(self, reason: str) -> None:
         """The call ended in an error that was not raised (an agent run reports it as a value)."""
@@ -404,20 +430,33 @@ class Spend:
             )
         return self.global_view()
 
-    def spent_everywhere(self, month: str) -> float:
-        """Every project's metered spend in `month` (est.): the core's and the erased projects' rows too.
+    def spent_everywhere(
+        self, month: str, engines: tuple[EngineId, ...] = tuple(METERED), models: tuple[str, ...] = ()
+    ) -> float:
+        """Every project's metered spend in `month` (est.): the core's and the erased projects' rows too;
+        of these `engines`, and of these `models` alone when some are named.
         Read one project at a time through the ledger's `(space_id, ts)` index: the projects are walked
         on the index (each the least id after the last), then each one's month is a range on it."""
-        metered = tuple(METERED)
         rows = self._store.query(
             "WITH RECURSIVE ids(id) AS (SELECT MIN(space_id) FROM ledger UNION ALL"
             " SELECT (SELECT MIN(space_id) FROM ledger WHERE space_id > ids.id) FROM ids"
             " WHERE ids.id IS NOT NULL)"
             " SELECT COALESCE(SUM(l.cost_usd), 0) AS s FROM ids JOIN ledger AS l ON l.space_id = ids.id"
-            f" WHERE l.ts >= ? AND l.ts < ? AND l.engine IN ({','.join('?' * len(metered))})",
-            (*month_range(month), *metered),
+            f" WHERE l.ts >= ? AND l.ts < ? AND l.engine IN ({','.join('?' * len(engines))})"
+            + (f" AND l.model IN ({','.join('?' * len(models))})" if models else ""),
+            (*month_range(month), *engines, *models),
         )
         return float(rows[0]["s"])
+
+    def on_own(self, engine: EngineId, models: tuple[str, ...], month: str) -> float:
+        """What the month spent and holds (est.) on these models of this engine's, in any project: what an
+        `OwnLimit` is held against."""
+        rows = self._store.query(
+            "SELECT COALESCE(SUM(usd), 0) AS s FROM spend_holds WHERE engine = ?"
+            f" AND model IN ({','.join('?' * len(models))})",
+            (engine, *models),
+        )
+        return self.spent_everywhere(month, (engine,), models) + float(rows[0]["s"])
 
     def holding_everywhere(self) -> float:
         """What every call running now holds (est.), in any project."""
@@ -481,6 +520,86 @@ class Spend:
 
     # --- before and after a call --------------------------------------------------------------------
 
+    def _may(
+        self,
+        engine: EngineId,
+        space_id: str,
+        guessed: Guess,
+        turn: Budget | None,
+        limit: OwnLimit | None,
+        what: str,
+    ) -> None:
+        """Raises SpendRefused when a cap says no to what `guessed` would cost. Asked inside the
+        transaction that writes the hold."""
+        month = month_of(clock.now())
+        caps = self.caps(space_id)
+        every = self.global_cap()
+        reason = refusal(
+            caps,
+            guessed,
+            month_spent=self.spent(space_id, month) + self.holding(space_id) if "month_usd" in caps else 0.0,
+            turn_spent=turn.spent_usd if turn is not None else 0.0,
+            every_cap=every,
+            every_spent=self.spent_everywhere(month) + self.holding_everywhere()
+            if every is not None
+            else 0.0,
+            what=what,
+        )
+        if reason is not None:
+            raise SpendRefused(reason)
+        if limit is not None:
+            cost, spent = guessed.cost_usd or 0.0, self.on_own(engine, limit.models, month)
+            if spent + cost > limit.usd + _EPS:
+                why = limit.refuse(cost, spent)
+                raise SpendRefused(why.text, why.code)
+
+    def _take(
+        self,
+        db: sqlite3.Connection,
+        engine: Engine,
+        space_id: str,
+        usd: float,
+        surface: Surface,
+        tag: str | None,
+    ) -> str:
+        """One call's hold, written: its id."""
+        hold_id = mint("hold_")
+        db.execute(
+            "INSERT INTO spend_holds(id, space_id, usd, surface, engine, model, tag, created)"
+            " VALUES (?,?,?,?,?,?,?,?)",
+            (hold_id, space_id, usd, surface, engine.id, engine.model, tag, clock.iso(clock.now())),
+        )
+        return hold_id
+
+    @contextmanager
+    def reserve(
+        self,
+        engine: Engine,
+        space_id: str,
+        guesses: Sequence[Guess],
+        *,
+        surface: Surface,
+        tag: str | None = None,
+        limit: OwnLimit | None = None,
+        what: str = "The next call",
+    ) -> Iterator[list[str | None]]:
+        """Holds a round of calls together before the first is made, or raises SpendRefused and holds none.
+        Each call then takes its own (`held(reserved=...)`), and its end settles it as any other. One that
+        was never made leaves no row. Every call of the round has ended before this block does."""
+        ids: list[str | None] = [None] * len(guesses)
+        if guesses and guesses[0].metered:
+            costs = [g.cost_usd for g in guesses]
+            known = [c for c in costs if c is not None]
+            whole = replace(guesses[0], cost_usd=sum(known) if len(known) == len(costs) else None)
+            with self._store.tx() as db:
+                self._may(engine.id, space_id, whole, None, limit, what)
+                ids = [self._take(db, engine, space_id, c, surface, tag) if c else None for c in costs]
+        try:
+            yield ids
+        finally:
+            for left in (i for i in ids if i is not None):
+                self._store.run("DELETE FROM spend_holds WHERE id = ?", (left,))
+
     @contextmanager
     def held(
         self,
@@ -493,51 +612,28 @@ class Spend:
         surface: Surface,
         tag: str | None = None,
         pictures: int = 0,
+        guessed: Guess | None = None,
+        limit: OwnLimit | None = None,
+        reserved: str | None = None,
+        what: str = "The next call",
     ) -> Iterator[Hold]:
         """Checks the call against the project's caps and the one over every project and holds its
         estimate while it runs, or raises
         SpendRefused before anything is called. Leaving the block writes the call's ledger row on
-        `surface` (with `tag`, what it was for) and releases the hold, together (the module's rules)."""
-        guessed = guess(engine, messages, tools, pictures)
-        month = month_of(clock.now())
+        `surface` (with `tag`, what it was for) and releases the hold, together (the module's rules).
+        `guessed`: the call's own estimate, when its words do not tell it. `reserved`: the hold a round
+        took for it, which passed the caps already."""
+        guessed = guessed or guess(engine, messages, tools, pictures)
         amount = guessed.cost_usd or 0.0
-        hold_id = mint("hold_") if amount else None
-        if guessed.metered:
+        hold_id = reserved
+        if guessed.metered and reserved is None:
             # The check and the hold are one transaction, so two calls at once (from this process or
             # another on the same file) cannot both take the last of a limit, the project's or the one
             # over every project. Nothing is held open across the call itself.
             with self._store.tx() as db:
-                caps = self.caps(space_id)
-                every = self.global_cap()
-                reason = refusal(
-                    caps,
-                    guessed,
-                    month_spent=(
-                        self.spent(space_id, month) + self.holding(space_id) if "month_usd" in caps else 0.0
-                    ),
-                    turn_spent=turn.spent_usd if turn is not None else 0.0,
-                    every_cap=every,
-                    every_spent=(
-                        self.spent_everywhere(month) + self.holding_everywhere() if every is not None else 0.0
-                    ),
-                )
-                if reason is not None:
-                    raise SpendRefused(reason)
-                if hold_id is not None:
-                    db.execute(
-                        "INSERT INTO spend_holds(id, space_id, usd, surface, engine, model, tag, created)"
-                        " VALUES (?,?,?,?,?,?,?,?)",
-                        (
-                            hold_id,
-                            space_id,
-                            amount,
-                            surface,
-                            engine.id,
-                            engine.model,
-                            tag,
-                            clock.iso(clock.now()),
-                        ),
-                    )
+                self._may(engine.id, space_id, guessed, turn, limit, what)
+                if amount:
+                    hold_id = self._take(db, engine, space_id, amount, surface, tag)
         from athena.usage.accounts import account_of  # the usage service reads what this one wrote
 
         hold = Hold(

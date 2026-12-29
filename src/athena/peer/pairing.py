@@ -55,7 +55,7 @@ from urllib.parse import urlsplit
 
 from athena.peer import ids
 from athena.peer.identity import clean_name, now_iso
-from athena.peer.registry import KINDS, mint_token, ordered_grants
+from athena.peer.registry import KINDS, grants_for, mint_token, ordered_grants
 
 __all__ = [
     "CODE_ALPHABET",
@@ -261,7 +261,7 @@ class PairingBook:
             record.state = PENDING
             record.name = clean_name(name, "A device")
             record.device_id = device_id
-            record.requested_grants = grants
+            record.requested_grants = grants_for(record.kind, grants)
             record.address = address
             return record, secret
 

@@ -24,6 +24,7 @@ import { SetupSection } from "./SetupSection";
 import { startDevices, useDevices } from "./store";
 import { HeldLine, VitalsFacts, roomWord, useVitalsReread, withRoom } from "./vitals";
 import { KIND_WORD, STANDING, ago, clock, grantsWords, joinWords, overlayWords, presenceCaption, standingOf } from "./words";
+import { MayWorkOn } from "./work";
 import "./devices.css";
 
 export { ARM_MS } from "./store";
@@ -413,6 +414,7 @@ function PeerDetails({ model, peer }: { model: DevicesModel; peer: PeerView }) {
         </Fact>
         <Fact label={t("settings.devices.f.lastSeen")}>{ago(peer.last_seen, model.now)}</Fact>
         <Fact label={t("settings.devices.f.may")}>{grantsWords(peer.grants)}</Fact>
+        {peer.grants.includes("work") ? <MayWorkOn peer={peer} /> : null}
         {memory ? <Fact label={t("settings.devices.f.memory")}>{memory}</Fact> : null}
         {peer.kind === "pc" ? <VitalsFacts vitals={peer.vitals} presence={peer.presence ?? null} /> : null}
       </Facts>

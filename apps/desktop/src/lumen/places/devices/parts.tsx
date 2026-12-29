@@ -13,6 +13,7 @@ import { groupCode, isLive, joinPicks, msLeft, WINDOW_MS } from "../../settings/
 import { QrSvg, qrPicture } from "../../settings/devices/QrSvg";
 import { isArmed, startDevices, useDevices } from "../../settings/devices/store";
 import { joinWords } from "../../settings/devices/words";
+import { MayWorkOn } from "../../settings/devices/work";
 import { useAskHandler, useBackHandler, useStageHead } from "../../shell/api";
 import { inLetters, onLetters } from "../../theme/letters";
 import { focusPanel, openSheet, unfocus, useLayers } from "../../shell/state";
@@ -278,6 +279,7 @@ export function Facts({ of, now }: { of: Device; now: number }) {
               </li>
             ))}
           </ul>
+          {of.peer?.grants.includes("work") ? <MayWorkOn peer={of.peer} /> : null}
         </section>
       ) : (
         <Reach />

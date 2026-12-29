@@ -72,6 +72,7 @@ describe("a number", () => {
     expect(typed("20", { min: 50, max: 100 })).toBeNull();
     expect(typed("2.5", { min: 1, max: 10 })).toBeNull();
     expect(typed("12,50", { min: 0, max: 100, unit: "USD" })).toBe(12.5);
+    expect(typed("0.5", { min: 0.1, max: 50, unit: "million tokens" })).toBe(0.5);
     expect(typed("80", { min: 0.3, max: 1, unit: "of words" })).toBe(0.8);
     expect(typed("many", {})).toBeNull();
   });

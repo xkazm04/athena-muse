@@ -10,29 +10,31 @@ and kept only when its bytes are a JPEG, a PNG or a WebP of at most PICTURE_BYTE
 site claimed: never an SVG, which can carry script. It keeps the page's address, which the window shows
 on it as its host. A picture is never shown as a supplier's unless it came from that supplier's page.
 
-**Generated.** The provider `pictures_generator` names draws, one picture a call. `codex` is the one built:
-Codex's own image tool on the person's plan, half a minute a picture (engine/codex.py `draw`), each call on
-the ledger tagged `picture`. `none` is the default, and `openai` finds no provider (no image key is set and
-nothing may be spent on one). `draw_one` answers one picture or raises why not (`CannotDraw`); `generate` is
-for a caller that goes on without. Tests and a scripted play install `scripted`, which writes a small
-labelled PNG. Each is kept as generated, with the words it was asked to draw, up to
-`pictures_generated_bytes_max`: a page's pictures keep the smaller limit.
+**Generated.** The provider `pictures_generator` names draws, one picture a call (`providers.py`): `codex`,
+Codex's own image tool on the person's plan (engine/codex.py `draw`), or `openai`, OpenAI's image models on
+their own key, held against the limits before each and settled after (`openai.py`). Each call is on the ledger
+tagged `picture`. `none` is the default. `draw_one` answers one picture, wide or tall, new or begun from one
+kept in the project, or raises why not (`CannotDraw`); `draw_many` a round of them side by side, each as it
+comes; `price_of` what a round may cost; `generate` is for a caller that goes on without. Tests and a scripted
+play install `scripted`, which writes a small labelled PNG. Each is kept as generated, with the words it was
+asked to draw, up to `pictures_generated_bytes_max`: a page's pictures keep the smaller limit.
 
-**Where.** `<data>/spaces/<id>/files/pictures/<picture_id>` and its `.json` beside it, inside the
+**Stopping.** Whoever asks sets a Stop around it (`with call_limits(CallLimits(cancel=stop))`,
+engine/cli.py) and presses it from anywhere: what is being drawn ends within a moment, what waits is not
+begun, nothing is kept, and each one's `CannotDraw` has `stopped`.
+
+**Where.** `<data>/spaces/<id>/files/pictures/<picture_id>` and its `.json` beside it (`kept.py`), inside the
 project's files folder, so erasing the project takes them. A daemon with no data folder keeps none.
 """
 
 from __future__ import annotations
 
-import hashlib
-import json
 import logging
-import re
-import struct
-import zlib
-from collections.abc import Callable, Iterator
-from pathlib import Path
-from typing import TYPE_CHECKING, Any, cast
+from collections.abc import Iterator, Sequence
+from contextlib import nullcontext
+from dataclasses import dataclass
+from functools import partial
+from typing import TYPE_CHECKING
 
 from starlette.requests import Request
 from starlette.responses import Response
@@ -40,12 +42,27 @@ from starlette.routing import BaseRoute, Route
 
 from athena import admission, web
 from athena import engine as engine_mod
-from athena.browser.files import space_dir
 from athena.codes import Said, said, sentence
 from athena.contracts import ROUTES, PictureRef, Surface
-from athena.engine import LABELS, CannotRun, EngineError, Usage
+from athena.engine import KEYED, LABELS, NO_KEYS, CannotRun, EngineError
+from athena.engine.cli import STOPPED, Ended, check_stopped
+from athena.engine.codex import GIVEN_NAMES, Given, Shape
 from athena.errors import ApiError
 from athena.keys import KeyStore
+from athena.pictures.kept import (
+    KINDS,
+    PICTURE_BYTES_MAX,
+    began_from,
+    keep,
+    kept_at,
+    kind_of,
+    path_of,
+    picture,
+    read_label,
+    size_of,
+)
+from athena.pictures.providers import PROVIDERS, SLOW, Drawer, Provider, Wish, png, scripted
+from athena.pictures.rounds import side_by_side
 from athena.spend import SpendRefused
 from athena.usage.params import Params
 
@@ -54,125 +71,64 @@ if TYPE_CHECKING:
 
 log = logging.getLogger(__name__)
 
-PICTURE_PREFIX = "pic_"
-PICTURE_BYTES_MAX = 2_000_000  # of a page's own picture
-ALT_MAX = 200
-PROMPT_MAX = 1_200  # characters one picture is asked for in
-_ID = re.compile(r"pic_[0-9a-f]{16}\Z")
+__all__ = [
+    "KINDS",
+    "PICTURE_BYTES_MAX",
+    "PROMPT_MAX",
+    "PROMPT_MAX_MAKING",
+    "PROVIDERS",
+    "SLOW",
+    "Ask",
+    "CannotDraw",
+    "Drawer",
+    "Provider",
+    "Shape",
+    "began_from",
+    "draw_many",
+    "draw_one",
+    "from_page",
+    "from_site",
+    "generate",
+    "generator",
+    "keep",
+    "kind_of",
+    "path_of",
+    "picture",
+    "png",
+    "price_of",
+    "routes",
+    "scripted",
+    "size_of",
+    "why_none",
+]
 
-#: Draws `n` pictures for a prompt: each one's bytes. What a test or a scripted play installs.
-Drawer = Callable[[str, int], list[bytes]]
-#: Draws one picture for a prompt, for a project, on the ledger as that surface's: its bytes.
-Provider = Callable[["Daemon", str, str, Surface], bytes]
+PROMPT_MAX = 1_200  # characters one picture is asked for in
+#: The same for an Athena being made, whose words name her matter to the last thread: at most 2,176 characters
+#: with every choice at its longest (words.js, 16,200 ways, 2026-12-28), up to 300 of who she is
+#: (MAKING_WHO_MAX) and up to 1,000 of what is to be different (MAKING_WORDS_MAX).
+PROMPT_MAX_MAKING = 4_000
+DRAW: Drawer | None = None  # a test or the scripted play installs `scripted`
+
+
+@dataclass(frozen=True)
+class Ask:
+    """One picture of a round (`draw_many`), asked for as in `draw_one`."""
+
+    prompt: str
+    alt: str = ""
+    shape: Shape = "wide"
+    like: str | None = None
 
 
 class CannotDraw(Exception):
-    """No picture was drawn: `said` is why. `stands`: until somebody changes something."""
+    """No picture was drawn: `said` is why. `stands`: until somebody changes something. `stopped`: somebody
+    pressed Stop, which is no failure."""
 
-    def __init__(self, why: Said, *, stands: bool) -> None:
+    def __init__(self, why: Said, *, stands: bool, stopped: bool = False) -> None:
         super().__init__(why.text)
         self.said = why
         self.stands = stands
-
-
-def kind_of(data: bytes) -> str | None:
-    """The media type a picture's first bytes say it is, of the kinds kept; None for any other."""
-    if data.startswith(b"\xff\xd8\xff"):
-        return "image/jpeg"
-    if data.startswith(b"\x89PNG\r\n\x1a\n"):
-        return "image/png"
-    if len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WEBP":
-        return "image/webp"
-    return None
-
-
-def _jpeg_size(data: bytes) -> tuple[int, int] | None:
-    at = 2
-    while at + 9 <= len(data) and data[at] == 0xFF:
-        marker = data[at + 1]
-        if marker == 0xFF:  # a fill byte
-            at += 1
-            continue
-        if 0xC0 <= marker <= 0xCF and marker not in (0xC4, 0xC8, 0xCC):  # a frame's start: its size
-            height, width = struct.unpack(">HH", data[at + 5 : at + 9])
-            return width, height
-        at += 2 + int.from_bytes(data[at + 2 : at + 4], "big")
-    return None
-
-
-def _webp_size(data: bytes) -> tuple[int, int] | None:
-    if len(data) < 30:
-        return None
-    chunk = data[12:16]
-    if chunk == b"VP8X":
-        return 1 + int.from_bytes(data[24:27], "little"), 1 + int.from_bytes(data[27:30], "little")
-    if chunk == b"VP8 " and data[23:26] == b"\x9d\x01\x2a":
-        return int.from_bytes(data[26:28], "little") & 0x3FFF, int.from_bytes(data[28:30], "little") & 0x3FFF
-    if chunk == b"VP8L" and data[20] == 0x2F:
-        bits = int.from_bytes(data[21:25], "little")
-        return (bits & 0x3FFF) + 1, ((bits >> 14) & 0x3FFF) + 1
-    return None
-
-
-def size_of(data: bytes) -> tuple[int, int] | None:
-    """A picture's width and height in pixels, as its own header says them; None when it does not, so the
-    window keeps a box of the picture's ratio while it loads only when it is known."""
-    kind = kind_of(data)
-    size: tuple[int, int] | None = None
-    if kind == "image/png" and len(data) >= 24 and data[12:16] == b"IHDR":
-        size = struct.unpack(">II", data[16:24])
-    elif kind == "image/jpeg":
-        size = _jpeg_size(data)
-    elif kind == "image/webp":
-        size = _webp_size(data)
-    return size if size and size[0] > 0 and size[1] > 0 else None
-
-
-def _folder(daemon: Daemon, space_id: str) -> Path | None:
-    files = space_dir(daemon.data_dir, space_id)
-    return None if files is None else files / "pictures"
-
-
-def keep(
-    daemon: Daemon, space_id: str, data: bytes, ref: dict[str, Any], *, most: int = PICTURE_BYTES_MAX
-) -> PictureRef | None:
-    """Bytes kept as one of the space's pictures, labelled with where they came from (`ref`: alt, origin,
-    and its site or its prompt); the same bytes again are the same picture. None when they are not a
-    picture of a kind kept, are more than `most`, or there is no folder to keep them in."""
-    folder = _folder(daemon, space_id)
-    kind = kind_of(data)
-    if folder is None or kind is None or len(data) > most:
-        return None
-    picture_id = PICTURE_PREFIX + hashlib.sha256(data).hexdigest()[:16]
-    out: dict[str, Any] = {
-        "src": ROUTES["space_picture"].format(id=space_id, picture_id=picture_id),
-        "alt": " ".join(str(ref.get("alt") or "").split())[:ALT_MAX],
-        "origin": ref["origin"],
-    }
-    for field in ("site", "prompt"):
-        if isinstance(ref.get(field), str) and ref[field]:
-            out[field] = ref[field]
-    size = size_of(data)
-    if size:
-        out["width"], out["height"] = size
-    folder.mkdir(parents=True, exist_ok=True)
-    (folder / picture_id).write_bytes(data)
-    (folder / f"{picture_id}.json").write_text(json.dumps({**out, "mime": kind}, ensure_ascii=False), "utf-8")
-    return out  # type: ignore[return-value]
-
-
-def _kept(daemon: Daemon, space_id: str, picture_id: str) -> dict[str, Any] | None:
-    folder = _folder(daemon, space_id)
-    if folder is None or not _ID.match(picture_id):
-        return None
-    meta = folder / f"{picture_id}.json"
-    if not meta.is_file() or not (folder / picture_id).is_file():
-        return None
-    try:
-        found = json.loads(meta.read_text("utf-8"))
-    except ValueError:
-        return None
-    return found if isinstance(found, dict) else None
+        self.stopped = stopped
 
 
 def from_page(daemon: Daemon, space_id: str, page: web.Page, shown: web.PagePicture) -> PictureRef | None:
@@ -199,7 +155,7 @@ def from_site(daemon: Daemon, space_id: str, url: str, *, limit: int) -> list[Pi
     """At most `limit` of the pictures on a site's page, read through `web.read` (so robots.txt and
     `pages_read_max` hold), each kept and labelled with the page's address. None while `read_sites` or
     `pictures_site` is off."""
-    if limit < 1 or not Params(daemon.settings).on("pictures_site") or _folder(daemon, space_id) is None:
+    if limit < 1 or not Params(daemon.settings).on("pictures_site") or kept_at(daemon, space_id) is None:
         return []
     page = web.read(daemon, space_id, url)
     if page is None:
@@ -217,54 +173,6 @@ def from_site(daemon: Daemon, space_id: str, url: str, *, limit: int) -> list[Pi
 # --- generated -----------------------------------------------------------------------------------------
 
 
-def scripted(prompt: str, n: int) -> list[bytes]:
-    """The scripted provider: `n` small PNGs, each a flat colour of its own, labelled in the file
-    `Generated (scripted)` with what it was asked to draw. Never a photograph."""
-    out = []
-    for k in range(n):
-        shade = hashlib.sha256(f"{prompt}/{k}".encode()).digest()[:3]
-        out.append(png(48, 32, shade, f"Generated (scripted): {prompt}"))
-    return out
-
-
-def png(width: int, height: int, rgb: bytes, label: str) -> bytes:
-    """A flat PNG with a text chunk naming it."""
-
-    def chunk(kind: bytes, body: bytes) -> bytes:
-        return struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
-
-    rows = b"".join(b"\x00" + rgb * width for _ in range(height))
-    return (
-        b"\x89PNG\r\n\x1a\n"
-        + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0))
-        + chunk(b"tEXt", b"Comment\x00" + label.encode("latin-1", "replace")[:200])
-        + chunk(b"IDAT", zlib.compress(rows))
-        + chunk(b"IEND", b"")
-    )
-
-
-def _codex(daemon: Daemon, space_id: str, prompt: str, surface: Surface) -> bytes:
-    """One picture by Codex's own image tool, whatever engine the project runs on."""
-    engine = engine_mod.one_of(daemon, KeyStore(daemon.data_dir), "codex")
-    draw = cast("Callable[[str], Iterator[bytes | Usage]]", engine.draw)  # type: ignore[attr-defined]
-    messages = [{"role": "user", "content": prompt}]
-    drawn = b""
-    with daemon.spend.held(engine, space_id, messages, [], surface=surface, tag="picture") as hold:
-        for item in hold.watch(draw(prompt)):
-            if isinstance(item, bytes):
-                drawn = item
-    return drawn
-
-
-#: The providers by the setting's name. None is built for `openai`: no image key is set, and nothing may
-#: be spent on one. A test or the scripted play installs `scripted` in `DRAW`.
-PROVIDERS: dict[str, Provider] = {"codex": _codex}
-#: Those that take about half a minute a picture (28 and 38 s, measured 2026-12-25 and 26). `generate` never
-#: asks one: what it draws goes into an answer a person waits for, several pictures at a time.
-SLOW = frozenset({"codex"})
-DRAW: Drawer | None = None
-
-
 def generator(daemon: Daemon) -> str:
     """The generator the setting names; `scripted` while one is installed for a test or a play."""
     return "scripted" if DRAW is not None else str(Params(daemon.settings).get("pictures_generator"))
@@ -277,40 +185,140 @@ def why_none(daemon: Daemon) -> Said | None:
         return said("pictures.generate.off")
     if DRAW is not None:
         return None
-    name = generator(daemon)
-    if name not in PROVIDERS:
+    provider = PROVIDERS.get(generator(daemon))
+    if provider is None:
         return said("pictures.generate.none")
-    if engine_mod.why_not(daemon, KeyStore(daemon.data_dir), "codex") is None:
-        return None
+    why = engine_mod.why_not(daemon, KeyStore(daemon.data_dir), provider.engine)
+    if why is None:
+        return provider.why_not(daemon)
+    name = LABELS[provider.engine]
     if daemon.settings.local_only():
-        return said("pictures.generate.local_only", engine=LABELS["codex"])
-    return said("pictures.generate.not_installed", engine=LABELS["codex"])
+        return said("pictures.generate.local_only", engine=name)
+    if provider.engine not in KEYED:
+        return said("pictures.generate.not_installed", engine=name)
+    if why == NO_KEYS[provider.engine]:
+        return said("pictures.generate.no_key")
+    return said("pictures.generate.failed", why=sentence(why) or why)  # a key that is locked, an address
 
 
 def draw_one(
-    daemon: Daemon, space_id: str, prompt: str, *, alt: str = "", surface: Surface = "turn"
+    daemon: Daemon,
+    space_id: str,
+    prompt: str,
+    *,
+    alt: str = "",
+    surface: Surface = "turn",
+    shape: Shape = "wide",
+    like: str | None = None,
+    prompt_max: int = PROMPT_MAX,
 ) -> PictureRef:
-    """One picture for `prompt`, drawn, checked and kept as generated. Raises CannotDraw with the reason."""
-    words = " ".join(str(prompt).split())[:PROMPT_MAX]
+    """One picture for `prompt`, drawn, checked and kept as generated. With `like`, the id of a picture kept
+    in this project, that one is changed, and `prompt` says what is to be different. Raises CannotDraw with
+    the reason."""
+    ask = Ask(prompt, alt, shape, like)
+    return _draw(daemon, space_id, ask, _wish(daemon, space_id, ask, prompt_max), surface)
+
+
+def draw_many(
+    daemon: Daemon,
+    space_id: str,
+    asks: Sequence[Ask],
+    *,
+    surface: Surface = "turn",
+    prompt_max: int = PROMPT_MAX,
+) -> Iterator[tuple[int, PictureRef | CannotDraw]]:
+    """A round, at most `pictures_at_once` at a time: each picture as it comes, with its place in `asks`; one
+    that was not drawn is its CannotDraw, and the others go on. Raises CannotDraw before the first when
+    nothing can be drawn, or when the whole round may pass a limit. A reader that goes away in the middle
+    closes it (`contextlib.closing`), which ends what is still being drawn."""
+    if not asks:
+        return
+    wishes = [_wish(daemon, space_id, ask, prompt_max) for ask in asks]
+    at_once = int(Params(daemon.settings).number("pictures_at_once"))
+
+    def one(ask: Ask, wish: Wish, reserved: str | None) -> PictureRef | CannotDraw:
+        try:
+            return _draw(daemon, space_id, ask, wish, surface, reserved)
+        except CannotDraw as e:
+            return e
+
+    try:
+        if DRAW is None:
+            round_ = PROVIDERS[generator(daemon)].reserve(daemon, space_id, wishes, surface)
+        else:
+            round_ = nullcontext([None] * len(asks))
+        with round_ as reserved:
+            jobs = [partial(one, a, w, r) for a, w, r in zip(asks, wishes, reserved, strict=True)]
+            yield from side_by_side(jobs, at_once)
+    except (EngineError, SpendRefused) as e:
+        raise _why(e) from e
+
+
+def price_of(
+    daemon: Daemon,
+    n: int,
+    *,
+    shape: Shape = "wide",
+    like: str | None = None,
+    prompt_max: int = PROMPT_MAX_MAKING,
+) -> float | None:
+    """The most a round of `n` pictures may cost on the person's key, in US dollars (est.), asked before it
+    is drawn: words of `prompt_max` characters each, begun from a picture when `like` names one. Both shapes
+    cost the same. None when nothing is billed: on a plan, or with nobody to draw."""
+    provider = PROVIDERS.get(generator(daemon))
+    return None if provider is None else provider.price(daemon, n, prompt_max, like is not None)
+
+
+def _wish(daemon: Daemon, space_id: str, ask: Ask, prompt_max: int) -> Wish:
+    """What is asked of whoever draws, once something can be drawn here; raises CannotDraw when not."""
     if (why := why_none(daemon)) is not None:
         raise CannotDraw(why, stands=True)
-    if _folder(daemon, space_id) is None:
+    if kept_at(daemon, space_id) is None:
         raise CannotDraw(said("pictures.nowhere"), stands=True)
+    words = " ".join(str(ask.prompt).split())[:prompt_max]
+    if ask.like is None:
+        return Wish(words, ask.shape)
+    where = path_of(daemon, space_id, ask.like)
+    data = where.read_bytes() if where is not None else b""
+    kind = kind_of(data)
+    if kind not in GIVEN_NAMES:
+        raise CannotDraw(said("pictures.unknown"), stands=False)
+    return Wish(words, ask.shape, Given(data, kind))
+
+
+def _why(e: EngineError | SpendRefused) -> CannotDraw:
+    """The refusal a failed drawing is told as."""
+    code = getattr(e, "code", None)
+    if isinstance(e, Ended) and code is None and e.reason == STOPPED:
+        return CannotDraw(said("pictures.generate.stopped"), stands=False, stopped=True)
+    if isinstance(e, SpendRefused) and code is not None:  # a whole sentence of its own
+        return CannotDraw(Said(e.reason, code), stands=True)
+    failed = said("pictures.generate.failed", why=code or sentence(e.reason) or e.reason)
+    return CannotDraw(failed, stands=isinstance(e, CannotRun))
+
+
+def _draw(
+    daemon: Daemon, space_id: str, ask: Ask, wish: Wish, surface: Surface, reserved: str | None = None
+) -> PictureRef:
+    """The picture drawn, checked and kept. Raises CannotDraw with the reason."""
     try:
         if DRAW is not None:
-            data = next(iter(DRAW(words, 1)), b"")
+            drawer = partial(scripted, shape=wish.shape) if DRAW is scripted else DRAW
+            data = next(iter(drawer(wish.words, 1)), b"")
         else:
-            data = PROVIDERS[generator(daemon)](daemon, space_id, words, surface)
+            check_stopped()  # one that waited its turn in a round is not begun, nor put on the ledger
+            data = PROVIDERS[generator(daemon)].draw(daemon, space_id, wish, surface, reserved)
     except (EngineError, SpendRefused) as e:
-        failed = said("pictures.generate.failed", why=sentence(e.reason) or e.reason)
-        raise CannotDraw(failed, stands=isinstance(e, CannotRun)) from e
+        raise _why(e) from e
     most = Params(daemon.settings).number("pictures_generated_bytes_max")
     if not admission.admitted(daemon, space_id):  # erased while it was drawn: its folder stays gone
         raise CannotDraw(said("pictures.unknown"), stands=False)
-    ref = {"alt": alt or words, "origin": "generated", "prompt": words}
-    kept = keep(daemon, space_id, data, ref, most=int(most * 1_000_000))
-    if kept is None:
+    ref = {"alt": ask.alt or wish.words, "origin": "generated", "prompt": wish.words, "like": ask.like}
+    if len(data) > (limit := int(most * 1_000_000)):
         raise CannotDraw(said("pictures.generate.not_kept", most=most), stands=False)
+    kept = keep(daemon, space_id, data, ref, most=limit)
+    if kept is None:
+        raise CannotDraw(said("pictures.generate.nothing"), stands=False)
     return kept
 
 
@@ -322,7 +330,7 @@ def generate(daemon: Daemon, space_id: str, prompt: str, *, n: int) -> list[Pict
     provider that writes a small labelled picture."""
     most = min(n, int(Params(daemon.settings).number("pictures_generated_max")))
     words = " ".join(str(prompt).split())[:300]
-    if most < 1 or not words or why_none(daemon) is not None or _folder(daemon, space_id) is None:
+    if most < 1 or not words or why_none(daemon) is not None or kept_at(daemon, space_id) is None:
         return []
     if (name := generator(daemon)) in SLOW:
         log.info("pictures: %s draws too slowly for an answer somebody waits for", name)
@@ -344,14 +352,6 @@ def generate(daemon: Daemon, space_id: str, prompt: str, *, n: int) -> list[Pict
     return out
 
 
-def path_of(daemon: Daemon, space_id: str, picture_id: str) -> Path | None:
-    """Where a kept picture of this space is on disk; None when it is not one of its pictures."""
-    folder = _folder(daemon, space_id)
-    if folder is None or _kept(daemon, space_id, picture_id) is None:
-        return None
-    return folder / picture_id
-
-
 def routes(daemon: Daemon) -> list[BaseRoute]:
     """GET /spaces/{id}/pictures/{picture_id}: its bytes with their media type."""
 
@@ -359,7 +359,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         space_id, picture_id = str(request.path_params["id"]), str(request.path_params["picture_id"])
         if not daemon.spaces.exists(space_id):
             raise ApiError("unknown_ref", "no such project")
-        found = _kept(daemon, space_id, picture_id)
+        found = read_label(daemon, space_id, picture_id)
         where = path_of(daemon, space_id, picture_id)
         if found is None or where is None:
             raise ApiError("unknown_ref", said("pictures.unknown"))

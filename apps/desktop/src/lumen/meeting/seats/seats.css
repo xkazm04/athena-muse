@@ -37,6 +37,13 @@
   }
 }
 
+/* Hers, and after them the seats that are nobody's: both are counted from the same corner. */
+[data-lumen] .lm-seats__hers {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
 [data-lumen] .lm-seats__row {
   position: absolute;
   inset: 0;
@@ -65,6 +72,7 @@
   container-type: inline-size;
   transform-origin: 50% 0;
   cursor: pointer;
+  pointer-events: auto;
 }
 
 /* ---------- her name ---------- */
@@ -178,6 +186,64 @@
 
 [data-lumen] .lm-seat[data-empty]:not([data-away]) .lm-seat__mark ellipse {
   stroke: var(--lm-line3);
+}
+
+/* ---------- somebody of the person's own: a name can be forty letters without a space ---------- */
+
+[data-lumen] .lm-seat[data-own] .lm-seat__name bdi {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* under the hand it is a third larger, and still no wider than she is */
+[data-lumen] .lm-seat[data-own][data-near] .lm-seat__name {
+  max-inline-size: 76%;
+}
+
+/* ---------- more than fit side by side with their names (crowd.ts) ---------- */
+
+[data-lumen] .lm-seats[data-crowd] .lm-seat__name {
+  transition:
+    color 0.3s var(--lm-ease),
+    opacity 0.16s;
+}
+
+[data-lumen] .lm-seats[data-crowd] .lm-seat:not([data-near], [data-called], [data-away], [data-more]) .lm-seat__name {
+  opacity: 0;
+}
+
+/* wider than its room: what lies beyond an end fades there, and the row goes along with the hand */
+[data-lumen] .lm-seats[data-glides] {
+  overflow-x: clip;
+}
+
+[data-lumen] .lm-seats[data-glides] .lm-seats__row {
+  mask-image: linear-gradient(to right, transparent, var(--lm-mask) var(--lm-seats-from), var(--lm-mask) calc(100% - var(--lm-seats-to)), transparent);
+}
+
+/* ---------- a seat that leads somewhere else ---------- */
+
+[data-lumen] .lm-seat[data-more] .lm-seat__mark svg {
+  opacity: 1;
+}
+
+[data-lumen] .lm-seat[data-more] .lm-seat__mark > svg ellipse {
+  stroke: var(--lm-line3);
+  stroke-dasharray: 0.03 0.022;
+  transition: stroke 0.3s var(--lm-ease);
+}
+
+[data-lumen] .lm-seat[data-more][data-near] .lm-seat__mark > svg ellipse {
+  stroke: var(--lm-ink2);
+}
+
+[data-lumen] .lm-seat__sign {
+  display: grid;
+  place-items: center;
+  font-size: var(--lm-fs-lead);
+  color: var(--lm-ink2);
 }
 
 /* ---------- on the way ---------- */

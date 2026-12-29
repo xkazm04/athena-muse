@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import films from "../films.json";
 import { ALL_FORMS } from "../forms";
-import type { AthenaForm, Light } from "../types";
+import type { AthenaForm, BuiltInForm, Light } from "../types";
 import { Reel, SMALL, WHOLE } from "./reel";
 import { KEEPS_MS, shelf } from "./shelf";
 import { fakeFilms } from "./testing/films";
@@ -21,7 +21,7 @@ afterEach(() => {
 describe("her films", () => {
   it("are there for every form the meeting offers, in every light", () => {
     const missing = ALL_FORMS.flatMap((form) => LIGHTS.map((light) => `${form}-${light}`)).filter((name) => {
-      const [form, light] = name.split("-") as [AthenaForm, Light];
+      const [form, light] = name.split("-") as [BuiltInForm, Light];
       return !films.rest[form]?.[light] || !existsSync(new URL(`../../../../public/athenas/films/${name}.webp`, import.meta.url));
     });
     expect(missing).toEqual([]);

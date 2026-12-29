@@ -28,8 +28,13 @@ def main() -> int:
 
     if args[:1] == ["sandbox"]:  # a check inside Codex's sandbox: what it was asked to run
         script = Path(args[-1])
-        seen["script"] = script.read_text(encoding="utf-8") if script.is_file() else ""
+        if not script.is_file() and "probe.py" in " ".join(args):  # what a real one answered
+            print((FIXTURES / spec.get("probe", "runs_box_probe.txt")).read_text(encoding="utf-8"))
+            return 0
+        seen["command"] = os.environ.get("ATHENA_COMMAND", "")
         note()
+        if spec.get("runs"):  # the command itself, for a test of what it comes to; nothing contains it here
+            return subprocess.run(args[args.index("--") + 1 :], check=False).returncode
         return int(spec.get("sandbox_exit", 0))
 
     seen["brief"] = sys.stdin.read()

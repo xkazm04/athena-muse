@@ -45,6 +45,7 @@ export const devices = {
   "devices.may.approve": "Answer what waits for you",
   "devices.may.memory": "Share what she remembers",
   "devices.may.apps": "Use this computer’s apps",
+  "devices.may.work": "Work on your projects",
   "devices.may.yes": "It may:",
   "devices.may.no": "It may not:",
   "devices.reach": "Your phone and this computer",

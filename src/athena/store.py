@@ -317,6 +317,15 @@ CREATE INDEX IF NOT EXISTS lab_rounds_worked ON lab_rounds (space_id, created)
   WHERE source NOT IN ('draft', 'page');
 CREATE UNIQUE INDEX IF NOT EXISTS lab_rounds_n ON lab_rounds (space_id, n);
 CREATE INDEX IF NOT EXISTS lab_rounds_created ON lab_rounds (created, space_id, source);
+CREATE TABLE IF NOT EXISTS swarms (
+  id TEXT PRIMARY KEY, space_id TEXT NOT NULL, status TEXT NOT NULL, created TEXT NOT NULL,
+  body TEXT NOT NULL, place TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS swarms_space ON swarms (space_id, created);
+CREATE TABLE IF NOT EXISTS swarm_jobs (
+  job TEXT NOT NULL, peer_id TEXT NOT NULL, space_id TEXT NOT NULL, status TEXT NOT NULL,
+  created TEXT NOT NULL, body TEXT NOT NULL, place TEXT NOT NULL, PRIMARY KEY (peer_id, job));
+CREATE INDEX IF NOT EXISTS swarm_jobs_space ON swarm_jobs (space_id);
+CREATE TABLE IF NOT EXISTS swarm_helping (space_id TEXT PRIMARY KEY, body TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS consults (
   id TEXT PRIMARY KEY, space_id TEXT NOT NULL, surface TEXT NOT NULL, ref TEXT NOT NULL,
   body TEXT NOT NULL, state TEXT NOT NULL, started TEXT NOT NULL);
@@ -351,6 +360,13 @@ CREATE TABLE IF NOT EXISTS page_boxes (
 CREATE TABLE IF NOT EXISTS fills (
   space_id TEXT PRIMARY KEY, state TEXT NOT NULL, body TEXT NOT NULL, change INTEGER, started TEXT NOT NULL,
   ended TEXT);
+CREATE TABLE IF NOT EXISTS makings (
+  space_id TEXT PRIMARY KEY, rev INTEGER NOT NULL, body TEXT NOT NULL, created TEXT NOT NULL,
+  updated TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS making_steps (
+  id TEXT PRIMARY KEY, space_id TEXT NOT NULL, n INTEGER NOT NULL, rev INTEGER NOT NULL,
+  who TEXT NOT NULL, what TEXT NOT NULL, body TEXT NOT NULL, created TEXT NOT NULL);
+CREATE UNIQUE INDEX IF NOT EXISTS making_steps_n ON making_steps (space_id, n);
 """ + "".join(
     # A twin's parts, one table each: `owner` is the twin (a turn's is its mission), `body` the row's JSON;
     # a preview's id is the hash of the voice it was written for.
@@ -461,7 +477,8 @@ BUILDUP_TABLES = ("buildups", "workspaces")
 DEVELOP_TABLES = ("develop_state",)
 #: What coding agents did in a project (LIFECYCLE.md, 6): each run's report, and in `place` the folders and
 #: commits on this computer; `night` is the night it was started by itself. Erased with the space.
-RUN_TABLES = ("agent_runs",)
+#: So are its swarms, what this computer did in it for a paired one, and which of them may ask.
+RUN_TABLES = ("agent_runs", "swarms", "swarm_jobs", "swarm_helping")
 #: A design worked on in Think lab and every round of it (ADR 0101), by `space_id`: erased with the space.
 LAB_TABLES = ("labs", "lab_rounds")
 #: How a project stands in her reading, and the person's word on it (ADR 0197): erased with the space.
@@ -499,6 +516,8 @@ COUNTED = (
     " MAX(m.rev) FROM records m WHERE m.space_id = r.space_id AND m.kind = 'own' AND m.key = r.key)"
     " AND json_extract(r.body, '$.gone'))))"
 )
+#: An Athena being made and every step of it (ADR 0192), by `space_id`: erased with the space.
+MAKING_TABLES = ("makings", "making_steps")
 
 #: Every table a twin keeps, each with `space_id`: erasing a space empties them (spaces.erase).
 TWIN_TABLES = (
@@ -619,6 +638,7 @@ _ADDED = (
     ("project_readings", "given", "TEXT NOT NULL DEFAULT '[]'"),
     ("project_readings", "lost", "TEXT"),  # when her half went with one of them; NULL once she read it again
     ("turns", "untold", "INTEGER"),  # 1: a memory of it was forgotten, so she writes nothing out of it
+    ("spaces", "making", "INTEGER NOT NULL DEFAULT 0"),  # ADR 0192: 1 for an Athena being made
 )
 
 #: Indexes over columns `_ADDED` brings: what a shared project has not considered yet, in order written; and

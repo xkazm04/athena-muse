@@ -2,13 +2,17 @@
 
 from __future__ import annotations
 
+import ctypes
 import json
+import subprocess
 import sys
 import threading
 import time
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
+from unittest.mock import Mock
 
 import pytest
 
@@ -16,6 +20,12 @@ from athena.engine import EngineError, TextDelta, ToolCall, Usage, cli
 from athena.engine.claude_code import ClaudeCodeEngine
 from athena.engine.cli import CliCall, CliResult
 from athena.engine.muse_code import MuseCodeEngine
+from athena.runs.process import Program
+from athena.usage import readers
+from athena.voice.children import ChildFailure, Children
+from athena.voice.codex_realtime import AppServer, VoiceFailure
+from quick import PYTHON
+from runs_kit import alive, until
 
 #: The lookup itself: conftest puts no program on the path in its place.
 REAL_WHICH = cli.which
@@ -260,6 +270,157 @@ def test_a_stop_ends_a_child_the_program_was_just_starting(tmp_path: Path) -> No
     with ThreadPoolExecutor(12) as pool:
         took = list(pool.map(stopped_after, range(1, 25)))
     assert max(took) < 7, took
+
+
+# --- a program is in its job before its first step --------------------------------------------------
+
+on_windows = pytest.mark.skipif(sys.platform != "win32", reason="the job object is Windows'")
+#: How long the job is held back, unless the program's child is there sooner.
+LATE_S = 0.8
+#: A program whose child holds the pipe for 8 s, and says in a file that it is there.
+CHILD = "import os, time; open('child', 'w').write(str(os.getpid())); time.sleep(8)"
+PROGRAM = [PYTHON, "-I", "-c", f"import subprocess, sys; subprocess.run([sys.executable, '-c', {CHILD!r}])"]
+
+
+def stopped_with_its_child(way: str, folder: Path) -> float:
+    """Runs PROGRAM one of the ways Athena does, stops it once its child is there, and answers how long the
+    call lasted after the Stop."""
+    stop, pressed, children = threading.Event(), [0.0], Children()
+    child = folder / "child"
+
+    def press() -> None:
+        until(lambda: child.exists() and child.read_text())
+        pressed[0] = time.monotonic()
+        stop.set()
+        children.stop("hear")
+
+    presser = threading.Thread(target=press)
+    presser.start()
+    call = CliCall(PROGRAM, None, cli.child_env(), folder)
+    with cli.call_limits(cli.CallLimits(None, stop)), pytest.raises((EngineError, ChildFailure)):
+        if way == "run":
+            cli.run_cli(call)
+        elif way == "stream":
+            list(cli.stream_cli(call))
+        elif way == "codex server":
+            readers._converse(call)
+        else:
+            children.run("hear", PROGRAM, folder, 20)
+    took = time.monotonic() - pressed[0]
+    presser.join()
+    until(lambda: not alive(int(child.read_text())), 3)
+    return took
+
+
+@on_windows
+@pytest.mark.parametrize("way", ["run", "stream", "codex server", "voice"])
+def test_a_job_that_comes_late_still_holds_the_programs_child(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, way: str
+) -> None:
+    """On a busy computer the job came after the program's first child, which a Stop then did not reach: the
+    call lasted as long as that child did."""
+    plain, early = cli._Job.__init__, []
+
+    def late(job: cli._Job, proc: Any) -> None:
+        ends = time.monotonic() + LATE_S
+        while not (tmp_path / "child").exists() and time.monotonic() < ends:
+            time.sleep(0.01)
+        early.append((tmp_path / "child").exists())
+        plain(job, proc)
+
+    monkeypatch.setattr(cli._Job, "__init__", late)
+    took = stopped_with_its_child(way, tmp_path)
+    assert took < 4 and early == [False], (took, early)
+
+
+def refuse(monkeypatch: pytest.MonkeyPatch, name: str = "") -> dict[str, list[int]]:
+    """Windows answers `name` with 0. The job handles made and closed meanwhile are kept."""
+    real = ctypes.WinDLL
+    handles: dict[str, list[int]] = {"made": [], "closed": []}
+
+    def load(dll: str, **named: Any) -> Any:
+        library = real(dll, **named)
+        if dll != "kernel32":
+            return library
+        make, close = library.CreateJobObjectW, library.CloseHandle
+        make.restype, close.argtypes = ctypes.c_void_p, [ctypes.c_void_p]
+
+        def made(*asked: Any) -> int:
+            handles["made"].append(make(*asked))
+            return handles["made"][-1]
+
+        def closed(handle: int) -> int:
+            handles["closed"].append(handle)
+            return int(close(handle))
+
+        library.CreateJobObjectW, library.CloseHandle = Mock(side_effect=made), Mock(side_effect=closed)
+        if name:
+            setattr(library, name, Mock(return_value=0))
+        return library
+
+    monkeypatch.setattr(ctypes, "WinDLL", load)
+    return handles
+
+
+@on_windows
+@pytest.mark.parametrize("refused", ["CreateJobObjectW", "AssignProcessToJobObject"])
+def test_a_program_that_gets_no_job_runs_and_is_stopped_all_the_same(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, refused: str
+) -> None:
+    handles = refuse(monkeypatch, refused)
+    done = cli.run_cli(CliCall([PYTHON, "-I", "-c", "print('hello')"], None, cli.child_env(), tmp_path))
+    assert (done.stdout, done.code) == (["hello"], 0)
+    assert stopped_with_its_child("stream", tmp_path) < 4
+    assert len(handles["made"]) == (0 if refused == "CreateJobObjectW" else 2)
+    assert handles["closed"] == handles["made"]
+
+
+@on_windows
+@pytest.mark.parametrize("way", ["run", "stream", "codex server", "voice", "voice server", "a run's program"])
+def test_a_program_that_cannot_be_let_run_is_ended_and_says_so(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, way: str
+) -> None:
+    held: list[Any] = []
+    handles = refuse(monkeypatch)
+    monkeypatch.setattr(cli, "let_run", lambda proc: held.append(proc))
+    argv = [PYTHON, "-I", "-c", "open('ran', 'w')"]
+    call = CliCall(argv, "words", cli.child_env(), tmp_path)
+    ways: dict[str, tuple[Callable[[], object], type[Exception], str]] = {
+        "run": (lambda: cli.run_cli(call), EngineError, "Windows did not let python.* run"),
+        "stream": (lambda: list(cli.stream_cli(call)), EngineError, "Windows did not let python.* run"),
+        "codex server": (lambda: readers._converse(call), OSError, "could not be let run"),
+        "voice": (lambda: Children().run("hear", argv, tmp_path, 20), ChildFailure, "could not be started"),
+        "voice server": (lambda: AppServer(PYTHON, tmp_path, Mock(), Mock()), VoiceFailure, "did not start"),
+        "a run's program": (
+            lambda: Program(argv, cwd=tmp_path, env=call.env),
+            OSError,
+            "could not be let run",
+        ),
+    }
+    begin, error, words = ways[way]
+    with pytest.raises(error, match=words):
+        begin()
+    (proc,) = held
+    assert proc.poll() is not None and not (tmp_path / "ran").exists()
+    assert all(pipe is None or pipe.closed for pipe in (proc.stdin, proc.stdout, proc.stderr))
+    assert len(handles["made"]) == 1 and handles["closed"] == handles["made"]
+
+
+@on_windows
+def test_a_program_windows_does_not_resume_is_told_from_one_it_does(monkeypatch: pytest.MonkeyPatch) -> None:
+    for ntdll in (Mock(NtResumeProcess=Mock(return_value=-1073741790)), Mock(spec=[])):
+        with monkeypatch.context() as patch:
+            patch.setattr(ctypes, "WinDLL", lambda _, ntdll=ntdll: ntdll)
+            assert cli.let_run(Mock(_handle=1)) is False
+    proc = subprocess.Popen([PYTHON, "-I", "-c", ""], creationflags=cli.CREATE_SUSPENDED)
+    assert cli.let_run(proc) is True and proc.wait(20) == 0
+
+
+def test_a_program_that_is_not_there_is_named(tmp_path: Path) -> None:
+    call = CliCall([str(tmp_path / "gone.exe")], None, cli.child_env(), tmp_path)
+    for begin in (cli.run_cli, lambda c: list(cli.stream_cli(c))):
+        with pytest.raises(EngineError, match=r"Could not start gone\.exe; is it installed"):
+            begin(call)
 
 
 # --- where a program is -----------------------------------------------------------------------------

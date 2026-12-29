@@ -30,7 +30,6 @@ WATCH_S = 0.1
 #: How long after the program ended what it left running may still write before the tree is ended.
 LINGER_S = 2.0
 _CHUNK = 65536
-_CREATE_SUSPENDED = 0x00000004
 _KILL_ON_JOB_CLOSE = 0x00002000
 _PROCESS_MEMORY = 0x00000100
 _EXTENDED_LIMITS = 9  # JobObjectExtendedLimitInformation
@@ -83,7 +82,7 @@ class Program:
         started."""
         flags = 0
         if sys.platform == "win32":
-            flags = subprocess.CREATE_NO_WINDOW | _CREATE_SUSPENDED
+            flags = subprocess.CREATE_NO_WINDOW | cli.CREATE_SUSPENDED
         sink = errors.open("wb") if errors is not None else None
         try:
             self._proc = subprocess.Popen(
@@ -156,10 +155,8 @@ class Program:
             kernel32.SetInformationJobObject(
                 self._job._handle, _EXTENDED_LIMITS, ctypes.byref(limits), ctypes.sizeof(limits)
             )
-        ntdll = ctypes.WinDLL("ntdll")
-        ntdll.NtResumeProcess.argtypes = [ctypes.c_void_p]
-        if ntdll.NtResumeProcess(int(self._proc._handle)) != 0:  # type: ignore[attr-defined]
-            self.kill()
+        if not cli.let_run(self._proc):
+            self.close()
             raise OSError("the program could not be let run")
 
     @property

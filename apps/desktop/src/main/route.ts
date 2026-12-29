@@ -5,6 +5,7 @@
 // from before the build-up, lands on its first question, and `#chores/...` on the list of projects.
 
 import { CORE, CORE_ITEM } from "../lib/contract";
+import { isMakingOpen } from "../lumen/making/open";
 import type { Phase } from "../lumen/shell/types";
 
 export type Route =
@@ -29,6 +30,9 @@ export type Route =
   | { view: "devices" }
   /** What her plans and keys have left, and what they were used for. */
   | { view: "monitoring" }
+  /** The door to an Athena of one's own (ADR 0192; home while it is switched off, making/open.ts), `#make`: her first question, before there is a project;
+   *  `like`: one whose answers it begins with. Whoever is being made opens at her project's address. */
+  | { view: "making"; like: string | null }
   /** The twins page (Passport): the stat strip, the wallet and the ledger. */
   | { view: "twins" }
   /** One twin: its setup while it is being issued (`null` for `#twin/new`), else its open document. */
@@ -92,6 +96,7 @@ export function parseHash(hash: string): Route {
   if (parts[0] === "avatar") return { view: "avatar", step: parts[1] ?? null };
   if (parts[0] === "devices") return { view: "devices" };
   if (parts[0] === "monitoring") return { view: "monitoring" };
+  if (parts[0] === "make") return isMakingOpen() ? { view: "making", like: parts[1] ?? null } : { view: "home" };
   if (parts[0] === "twins") return { view: "twins" };
   if (parts[0] === "settings") return { view: "settings", item: parts[1] ?? null };
   if (parts[0] === "lumen") return { view: "lumen", id: null, phase: null };
@@ -138,6 +143,8 @@ export function toHash(route: Route): string {
       return "#lab";
     case "avatar":
       return route.step ? `#avatar/${encodeURIComponent(route.step)}` : "#avatar";
+    case "making":
+      return route.like ? `#make/${encodeURIComponent(route.like)}` : "#make";
     case "twins":
       return "#twins";
     case "devices":

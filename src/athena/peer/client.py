@@ -18,12 +18,14 @@ socket of its own.
 
 from __future__ import annotations
 
+import io
 import json
+import select
 import threading
 from collections.abc import Callable
 from contextlib import suppress
 from dataclasses import dataclass
-from http.client import HTTPConnection
+from http.client import HTTPConnection, HTTPException
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
@@ -31,13 +33,28 @@ from urllib.parse import urlsplit
 from athena.connectors.seal import SealPort, SealUnavailable
 from athena.peer.identity import write_whole
 
-__all__ = ["CALL_TIMEOUT_S", "REACH_FILENAME", "CallResult", "PeerKeys", "call"]
+__all__ = [
+    "CALL_TIMEOUT_S",
+    "CUT_SHORT",
+    "REACH_FILENAME",
+    "TOO_LARGE",
+    "CallResult",
+    "PeerKeys",
+    "call",
+    "fetch_file",
+    "send_file",
+]
 
 CALL_TIMEOUT_S = 5.0
 REACH_FILENAME = "reach.json"
 #: The largest answer a peer call reads. A peer's JSON is a few kilobytes; this is a cap on a
 #: broken or hostile peer, not on an honest one.
 MAX_ANSWER_BYTES = 1_048_576
+#: How long one block of a file may stall on its way before it is given up, and how large a block is.
+FILE_WAIT_S = 30.0
+FILE_BLOCK = 1 << 20
+#: Why a file that began to come is not there (:func:`fetch_file`).
+TOO_LARGE, CUT_SHORT = "too large", "cut short"
 
 
 @dataclass(frozen=True)
@@ -91,11 +108,105 @@ def call(
         connection.close()
     if len(raw) > max_answer:
         return CallResult(reply.status, {}, "answer too large")
+    return CallResult(reply.status, _object(raw))
+
+
+def send_file(
+    base_url: str,
+    path: str,
+    head: bytes,
+    file: Path | None,
+    *,
+    token: str,
+    answer_s: float,
+    given_up: Callable[[], bool] = lambda: False,
+) -> CallResult:
+    """A POST whose body is ``head`` and then a file, sent as it is read, never held in memory. The peer may
+    answer before it has all of it (a refusal): then the rest is not sent. ``answer_s``: how long it may take
+    to answer once it has. ``given_up`` ends it between two blocks."""
+    parts = urlsplit(base_url)
+    if parts.scheme != "http" or not parts.hostname:
+        return CallResult(0, {}, "not an http peer url")
+    connection = HTTPConnection(parts.hostname, parts.port or 80, timeout=FILE_WAIT_S)
+    try:
+        with file.open("rb") if file is not None else io.BytesIO() as source:
+            size = file.stat().st_size if file is not None else 0
+            connection.putrequest("POST", path)
+            connection.putheader("Authorization", f"Bearer {token}")
+            connection.putheader("Content-Type", "application/octet-stream")
+            connection.putheader("Content-Length", str(len(head) + size))
+            connection.putheader("Connection", "close")
+            connection.endheaders()
+            connection.send(head)
+            while block := source.read(FILE_BLOCK):
+                if given_up():
+                    return CallResult(0, {}, "given up")
+                if select.select([connection.sock], [], [], 0)[0]:
+                    break
+                connection.send(block)
+        connection.sock.settimeout(answer_s)
+        reply = connection.getresponse()
+        raw = reply.read(MAX_ANSWER_BYTES + 1)
+    except (OSError, ValueError, HTTPException) as exc:
+        return CallResult(0, {}, type(exc).__name__)
+    finally:
+        connection.close()
+    return CallResult(reply.status, _object(raw))
+
+
+def fetch_file(base_url: str, path: str, dest: Path, *, token: str, cap: int) -> CallResult:
+    """A GET whose answer is a file, written to ``dest`` as it comes. ``failure`` is empty when it is there
+    whole; with status 200 it is :data:`TOO_LARGE` (over ``cap`` bytes) or :data:`CUT_SHORT`. Nothing is left
+    at ``dest`` otherwise."""
+    parts = urlsplit(base_url)
+    if parts.scheme != "http" or not parts.hostname:
+        return CallResult(0, {}, "not an http peer url")
+    connection = HTTPConnection(parts.hostname, parts.port or 80, timeout=FILE_WAIT_S)
+    whole = False
+    try:
+        try:
+            connection.request(
+                "GET", path, headers={"Authorization": f"Bearer {token}", "Connection": "close"}
+            )
+            reply = connection.getresponse()
+            if reply.status != 200:
+                return CallResult(reply.status, _object(reply.read(MAX_ANSWER_BYTES)), "refused")
+        except (OSError, ValueError, HTTPException) as exc:
+            return CallResult(0, {}, type(exc).__name__)
+        try:
+            length = int(reply.getheader("Content-Length") or "-1")
+        except ValueError:
+            length = -1
+        if length > cap:
+            return CallResult(200, {}, TOO_LARGE)
+        written = 0
+        try:
+            with dest.open("wb") as out:
+                while block := reply.read(FILE_BLOCK):
+                    written += len(block)
+                    if written > cap:
+                        return CallResult(200, {}, TOO_LARGE)
+                    out.write(block)
+        except (OSError, HTTPException):
+            return CallResult(200, {}, CUT_SHORT)
+        if length >= 0 and written != length:
+            return CallResult(200, {}, CUT_SHORT)
+        whole = True
+        return CallResult(200, {})
+    finally:
+        connection.close()
+        if not whole:
+            with suppress(OSError):
+                dest.unlink(missing_ok=True)
+
+
+def _object(raw: bytes) -> dict[str, Any]:
+    """An answer's JSON object; an empty one when it is none."""
     try:
         decoded = json.loads(raw) if raw else {}
     except (json.JSONDecodeError, UnicodeDecodeError):
-        decoded = {}
-    return CallResult(reply.status, decoded if isinstance(decoded, dict) else {})
+        return {}
+    return decoded if isinstance(decoded, dict) else {}
 
 
 class PeerKeys:

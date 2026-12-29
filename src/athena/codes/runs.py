@@ -143,6 +143,8 @@ CODES: dict[str, Entry] = {
     "runs.merged_before": "It is in already.",
     # How a piece goes on that something of the person's stood in the way of (ADR 0173).
     "runs.way_checking": "It is being tried with your version now. Stop that first, or wait for it.",
+    "runs.way_chapter": "Several agents built this together, so none can build it again alone. Leave it out.",
+    "runs.swarm_works": "A swarm works on this computer now. Wait for it, or stop it.",
     "runs.way_clear": "Nothing of yours is in its way any more. Sign again.",
     "runs.kept_both": "Both stay: yours is called {files} now.",
     "runs.took_piece": "Yours is kept in a version of its own, and the piece's {files} takes its place.",
