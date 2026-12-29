@@ -111,25 +111,26 @@ Measured 2026-12-29, the 24 simulated people of the free lane:
 | Memories | Facts needed that are there: not tidied | perfect | careless | the smaller Claude model | Old beside new: not tidied | perfect | careless | the smaller Claude model |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 100 | 40 of 46 | 46 | 44 | not run | 24 | 20 | 20 | not run |
-| 1,000 | 36 of 46 | 46 | 42 | 45 | 23 | 11 | 15 | 15 |
+| 1,000 | 36 of 46 | 46 | 42 | 46 | 23 | 11 | 15 | 17 |
 | 5,000 | 19 of 46 | 42 | 38 | not run | 10 | 11 | 14 | not run |
 | 20,000 | 15 of 46 | 26 | 23 | not run | 6 | 9 | 7 | not run |
 
 - Nothing the careless reader made up was kept, at any size. The old values that still stand beside new ones are in exchanges, with their day.
 - At 20,000 the 20 that are missing are kept as facts. The words of the request do not find them among about 500 others, and they are older than the
   newest that fit.
-- **The real run:** 24 people, 174 calls, one answer each; 20 people read as it came, 4 as a life never read before, the newest first. 241 facts kept, 24 ended or joined.
-  All of them were read by hand. Invented: 0. From her own replies: 0, she is not shown them. Another project's word in a request: 0 of 48.
-- **Wrongly ended: 2 of 24,** both an exception taken for a change ("this week they call on Saturday", "switched the geyser off last night"). The instruction got
-  a sentence for that, and both people were run again: 0 of 2. The other 22 were not, so the figure for all is not known.
-- **Changed after that run,** and seen since only in the traps and the free lane: a small memory is shown her whole, and a change she cannot say in the person's words is kept in
-  theirs beside the old fact. Two of the 24 people were read before the check let a replacement have the old fact's names.
-- **What an end takes along:** twice a detail of the old fact is not in the new one ("and does not wait", "with Dr. Osei"). It stands under "was".
+- **The real run,** on the code as it stands: 24 people, 168 calls, one answer each; 20 people read as it came, 4 as a life never read before, the newest
+  first. 227 facts kept, 22 ended or joined. All of them were read by hand, by the author of the checks. Invented: 0. From her own replies: 0, she is
+  not shown them. Another project's word in a request: 0 of 48.
+- **Wrongly ended: 0 of 22.** In an earlier run it was 2 of 24, both an exception taken for a change ("this week they call on Saturday", "switched the geyser
+  off last night"); the instruction then got a sentence for that. That run had 45 of 46 and 15 old values beside new ones.
+- **What an end takes along: 4 of 22** lost a detail of the old fact that still holds, because the person said only what is new: "in the morning, in liver
+  paste", "after seven in the evening", "with Dr. Osei", and once whom it is about ("The carrier picks up at 14:30, every day, and does not wait" became
+  "from today they come at 13:15"; the program that counts calls that one wrongly ended). The old line stands under "was" and Undo brings it back.
 - About half of what was kept is the lives' own chatter ("Put the shelf before the lamp"), which a person would not miss.
 - **Traps** (`traps.json`, three short talks in English, German and Arabic, written by hand by the author of the checks): what is easily got wrong. Four runs;
   what the first three got wrong was mended in the checks or the instruction, and the fourth had nothing wrong. So it shows that those gaps are closed, no rate.
-- **What it costs:** a call takes 6 s in the middle and 18 s at most, with about 4,500 tokens in and 930 out. A day of ordinary use is one call for each place that
-  was talked in, 6 at most: about 6 to 37 s and 5,400 to 33,000 tokens.
+- **What it costs:** a call takes 6 s in the middle and 17 s at most, with about 4,600 tokens in and 950 out. A day of ordinary use is one call for each place that
+  was talked in, 6 at most: about 6 to 38 s and 5,500 to 33,000 tokens.
 
 **A short overview of the older facts, tried and left out.** 1,500 of the 6,000 characters went to it, on lives the perfect reader had tidied, written by
 code in three ways:
