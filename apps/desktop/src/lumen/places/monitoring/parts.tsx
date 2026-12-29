@@ -1,7 +1,7 @@
 // What stands around the lanes of Monitoring (ADR NEXT-sp): the frame with its states, the one sentence about now and what
 // can be done, the quiet row at the foot, and the way into the whole views.
 
-import { type ComponentType, type CSSProperties, type ReactNode, type RefObject, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type ComponentType, type CSSProperties, type ReactNode, type RefObject, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { create } from "zustand";
 import * as api from "../../../lib/api";
 import type { UsageAcross, UsageWay } from "../../../lib/contract";
@@ -32,7 +32,6 @@ export interface FaceProps {
   across: UsageAcross;
   /** The ways were known when the page came: it stands there from its first picture on. */
   atOnce: boolean;
-  now: number;
   /** Px of the window. */
   w: number;
   h: number;
@@ -149,7 +148,6 @@ export function Monitoring({ Face, seat }: { Face: ComponentType<FaceProps>; sea
   const [atOnce] = useState(ways !== null);
   const stack = useViews((s) => s.stack);
   const back = useViews((s) => s.back);
-  const now = useNow();
   const { w, h } = useWindow();
   const page = useRef<HTMLDivElement>(null);
   const grown = useGrown(page, w, h);
@@ -171,14 +169,14 @@ export function Monitoring({ Face, seat }: { Face: ComponentType<FaceProps>; sea
       <h1 className="lm-monitoring__title">{t("monitoring.title")}</h1>
       <div className="lm-monitoring__face">
         {seat}
-        {ways ? <Face across={ways} atOnce={atOnce} now={now} w={w} h={h} grown={grown} bottom={h - dock - FOOT_AT - foot} mirror={mirror} /> : old ? <Refused /> : <Reading />}
+        {ways ? <Face across={ways} atOnce={atOnce} w={w} h={h} grown={grown} bottom={h - dock - FOOT_AT - foot} mirror={mirror} /> : old ? <Refused /> : <Reading />}
       </div>
       {open && ways ? (
         <div key={stack.length} className="lm-monitoring__deep" style={open.from ? ({ transformOrigin: `${open.from[0]}px ${open.from[1]}px` } as CSSProperties) : undefined}>
           {open.view.kind === "way" ? (
-            <Whole id={open.view.id} across={ways} now={now} mirror={mirror} />
+            <Whole id={open.view.id} across={ways} mirror={mirror} />
           ) : open.view.kind === "went" ? (
-            <Went now={now} of={open.view.of} />
+            <Went of={open.view.of} />
           ) : (
             <Waits />
           )}
@@ -230,7 +228,7 @@ export function Told({ deed }: { deed: Deed }) {
   );
 }
 
-export function HeadLine({ across, now }: { across: UsageAcross; now: number }) {
+export const HeadLine = memo(function HeadLine({ across, now }: { across: UsageAcross; now: number }) {
   const head = useMemo(() => headOf(across, now), [across, now]);
   const deed = useDeed();
   return (
@@ -239,7 +237,7 @@ export function HeadLine({ across, now }: { across: UsageAcross; now: number }) 
       {deed.told || deed.refused ? <Told deed={deed} /> : <Act head={head} deed={deed} />}
     </div>
   );
-}
+});
 
 function Act({ head: { act }, deed }: { head: Head; deed: Deed }) {
   if (!act) return null;
@@ -286,7 +284,8 @@ export function ReadAgain({ ways, now }: { ways: readonly UsageWay[]; now: numbe
 }
 
 /** What is paid for and would be left over, which devices need no account, and when it was read. */
-export function Foot({ across, now }: { across: UsageAcross; now: number }) {
+export const Foot = memo(function Foot({ across }: { across: UsageAcross }) {
+  const now = useNow();
   const settings = useWatch((s) => s.settings);
   const lost = useWatch((s) => s.failed);
   const calledFailed = useWatch((s) => s.calledFailed);
@@ -313,7 +312,7 @@ export function Foot({ across, now }: { across: UsageAcross; now: number }) {
       {failed.length ? <span className="lm-monitoring__failed">{failedWord(failed)}</span> : null}
     </div>
   );
-}
+});
 
 const failedWord = (failed: readonly string[]): string => t("monitoring.part.failed", { list: andList(failed.map((f) => t(`monitoring.part.${f}` as MessageKey))) });
 
@@ -326,14 +325,14 @@ export function Failed({ of }: { of: readonly PartKey[] }) {
 
 // ---------- what runs now ----------
 
-/** What runs now on this computer, in a few words; "" when nothing does. */
-export function useGoing(): string {
+/** What runs now on this computer, in a few words; nothing when nothing does. */
+export function Goes() {
   const going = useHome((s) => s.view?.going);
   const spaces = useMain((s) => s.spaces);
-  if (!going?.length) return "";
+  if (!going?.length) return null;
   const names = [...new Set(going.map((g) => spaces.find((s) => s.id === g.space_id)?.name ?? g.title).filter(Boolean))];
   const n = names.length || going.length;
-  return n === 1 && names[0] ? t("monitoring.going", { what: names[0] }) : t("monitoring.going.many", { n });
+  return <p className="lm-monitoring__goes">{n === 1 && names[0] ? t("monitoring.going", { what: names[0] }) : t("monitoring.going.many", { n })}</p>;
 }
 
 // ---------- nothing to show ----------

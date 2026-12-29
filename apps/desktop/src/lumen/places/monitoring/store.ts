@@ -148,7 +148,8 @@ export async function loadReadings(source: string, window: string, days: number,
       });
   }
 }
-export const readingsOf = (all: Watch["readings"], source: string | null, window: string | undefined): UsageReading[] | null | undefined => (source && window ? all[keyOf(source, window)] : []);
+const NOTHING: UsageReading[] = [];
+export const readingsOf = (all: Watch["readings"], source: string | null, window: string | undefined): UsageReading[] | null | undefined => (source && window ? all[keyOf(source, window)] : NOTHING);
 
 /** So many hours back the page shows calls now. */
 let shownBack = 0;

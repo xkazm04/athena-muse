@@ -15,6 +15,9 @@ export const SCALES: readonly ScaleKey[] = ["day", "week", "month"];
 const AHEAD: Record<ScaleKey, number> = { day: 26 * HOUR, week: 7.3 * DAY, month: 32 * DAY };
 const TICK: Record<ScaleKey, number> = { day: 6 * HOUR, week: DAY, month: 7 * DAY };
 
+/** So long is less than half a px of an axis, also in a wide window. */
+export const STEP: Record<ScaleKey, number> = { day: 2 * 60_000, week: 10 * 60_000, month: 30 * 60_000 };
+
 export interface Axis {
   from: number;
   to: number;

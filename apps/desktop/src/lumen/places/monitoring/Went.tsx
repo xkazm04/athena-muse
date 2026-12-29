@@ -7,7 +7,8 @@ import type { LedgerBy, LedgerMonth } from "../../../lib/contract";
 import { useMain } from "../../../main/store";
 import { t } from "../../locale/t";
 import { onLetters } from "../../theme/letters";
-import { amount, type Measure, monthsOf } from "./model";
+import { useMoment } from "./clock";
+import { amount, HOUR, type Measure, monthsOf } from "./model";
 import { Failed } from "./parts";
 import { Cap } from "./sets";
 import { loadParted, MONTHS, type PartKey, useWatch } from "./store";
@@ -22,8 +23,10 @@ const LEAST = 12;
 const ERASED = "erased";
 const CAP: readonly PartKey[] = ["spend"];
 
-export function Went({ now, of: asked }: { now: number; of?: Measure }) {
-  const { ledger, failed } = useWatch();
+export function Went({ of: asked }: { of?: Measure }) {
+  const ledger = useWatch((s) => s.ledger);
+  const failed = useWatch((s) => s.failed.includes("ledger"));
+  const now = useMoment(HOUR, ledger);
   const months = useMemo(() => monthsOf(ledger?.months ?? [], now, MONTHS, LEAST), [ledger, now]);
   const has = (m: Measure) => months.some((x) => amount(x, m) > 0);
   const [picked, setMeasure] = useState<Measure | null>(asked ?? null);
@@ -38,7 +41,7 @@ export function Went({ now, of: asked }: { now: number; of?: Measure }) {
         <Back />
         <div className="lm-monitoring__name">
           <h2>{t("monitoring.went")}</h2>
-          <p>{t(failed.includes("ledger") ? "monitoring.foot.failed" : "monitoring.went.here")}</p>
+          <p>{t(failed ? "monitoring.foot.failed" : "monitoring.went.here")}</p>
         </div>
         <p className="lm-monitoring__state">{ledger && !amount(ledger.totals, "calls") ? t("monitoring.went.empty") : monthWords(month, of)}</p>
         <div className="lm-monitoring__limits" role="group" aria-label={t("monitoring.went.by")}>
@@ -118,10 +121,11 @@ function Months({ months, of, chosen, onPick }: { months: LedgerMonth[]; of: Mea
 
 /** A month in its projects or in its kinds of work, the most first. */
 function Parted({ by, title, month, of }: { by: LedgerBy; title: string; month: LedgerMonth; of: Measure }) {
-  const { parted, partedFailed } = useWatch();
+  const parts = useWatch((s) => s.parted?.[by]);
+  const partedFailed = useWatch((s) => s.partedFailed);
   const spaces = useMain((s) => s.spaces);
   const name = (key: string) => (by === "surface" ? surfaceWord(key) : !key ? t("monitoring.went.core") : key === ERASED ? t("monitoring.went.gone") : (spaces.find((s) => s.id === key)?.name ?? t("settings.costs.noProject")));
-  const rows = (parted?.[by] ?? [])
+  const rows = (parts ?? [])
     .filter((p) => p.month === month.month)
     .map((p) => ({ key: p.key, name: name(p.key), n: amount(p, of) }))
     .filter((r) => r.n > 0)
@@ -130,7 +134,7 @@ function Parted({ by, title, month, of }: { by: LedgerBy; title: string; month: 
   const rest = rows.slice(shown.length);
   const all = [...shown, ...(rest.length ? [{ key: "rest", name: t(`monitoring.went.rest.${by}`, { n: rest.length }), n: rest.reduce((a, r) => a + r.n, 0) }] : [])];
   return (
-    <Group title={title} note={partedFailed ? t("monitoring.foot.failed") : !parted ? t("monitoring.went.asking") : all.length ? undefined : t("monitoring.went.none", { month: monthLong(month.month) })}>
+    <Group title={title} note={partedFailed ? t("monitoring.foot.failed") : !parts ? t("monitoring.went.asking") : all.length ? undefined : t("monitoring.went.none", { month: monthLong(month.month) })}>
       <Shares rows={all.map((r) => ({ ...r, words: measured(r.n, of) }))} whole={Math.max(...all.map((r) => r.n), 0)} />
     </Group>
   );

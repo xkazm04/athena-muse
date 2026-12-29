@@ -24,8 +24,8 @@ export function readWhole(way: UsageWay, limit: UsageWindow | undefined): void {
 
 /** The windows of what is drawn of an account: those of one limit, or a key's month. */
 export function useSpans(way: UsageWay, limit: UsageWindow | undefined, now: number): Span[] {
-  const { readings, ledger } = useWatch();
-  const known = readingsOf(readings, sourceOf(way), limit?.id);
+  const known = useWatch((s) => readingsOf(s.readings, sourceOf(way), limit?.id));
+  const ledger = useWatch((s) => (way.kind === "key" ? s.ledger : null));
   return useMemo<Span[]>(() => {
     if (way.kind === "plan") return limit ? spansOf(limit, known ?? [], now) : [];
     const { from } = monthOf(way.spent!.month);
