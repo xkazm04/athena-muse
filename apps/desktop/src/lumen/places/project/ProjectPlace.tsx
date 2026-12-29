@@ -227,7 +227,7 @@ function useMemoryPanel(project: SpaceSummary): PanelDef {
             {" · "}
             <span className="lm-pl-fig">{project.counts.episodes}</span> {t("places.memory.episodes.word", { n: project.counts.episodes })}
           </p>
-          <Go to={{ view: "memory", id: project.id }} label={t("places.memory.open")} />
+          <Go to={{ view: "athena", in: "projects", id: project.id }} label={t("places.memory.open")} />
         </div>
         <Switch on={on} busy={recall.busy} label={t("places.recall")} sub={on ? t("places.recall.on") : t("places.recall.off")} onToggle={() => recall.turn(!on)} />
         <Refusal text={recall.refusal} />

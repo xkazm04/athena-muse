@@ -375,8 +375,7 @@ function Pages() {
   const navigate = useMain((s) => s.navigate);
   const pages: [MessageKey, Route][] = [
     ["places.projects", { view: "projects" }],
-    ["places.book", { view: "athena" }],
-    ["places.memory", { view: "core" }],
+    ["brand.name", { view: "athena" }],
     ["lab.title", { view: "lab" }],
     ["pages.twins", { view: "twins" }],
     ["pages.devices", { view: "devices" }],

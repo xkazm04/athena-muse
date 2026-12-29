@@ -1,5 +1,5 @@
 // What she kept while she answered (ADR 0137), under her words: the fact, what held before it, and one press
-// that takes both back. The same line in the thread on Home, under her voice in a project and in her book; what
+// that takes both back. The same line in the thread on Home, under her voice in a project and in a day on her page; what
 // was taken back on one of them reads so on all of them.
 
 import { create } from "zustand";

@@ -114,6 +114,13 @@ def test_conversation_cards_decisions_ledger(client: TestClient, daemon: Daemon)
         assert again.status_code == 400 and again.json()["reason"] == "already decided"
     assert client.post("/decisions/card_nope", json={"verdict": "approve"}).status_code == 404
     assert len(client.get("/cards?state=resolved").json()["cards"]) == 2
+    # those of a day, however long ago it was
+    day = "/cards?state=resolved&since=2020-01-01T00:00:00Z&until="
+    told = client.get(f"{day}2999-01-01T00:00:00Z").json()["cards"]
+    assert [c["id"] for c in told] == [c2["id"], c1["id"]]
+    assert client.get(f"{day}2999-01-01T00:00:00Z&space_id=core").json()["cards"] == []
+    assert client.get(f"{day}2020-01-02T00:00:00Z").json()["cards"] == []
+    assert client.get(f"{day}soon").status_code == 400
     assert client.get("/cards?state=waiting").json()["cards"] == []
 
     daemon.ledger.record(

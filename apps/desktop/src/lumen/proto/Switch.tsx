@@ -7,7 +7,6 @@ import { KINDS, type New, type ProtoPage, useProto } from "./kind";
 
 const NEW: Record<ProtoPage, Record<New, LazyExoticComponent<ComponentType<StageProps>>>> = {
   projects: { one: lazy(() => import("./projects/One")), two: lazy(() => import("./projects/Two")), three: lazy(() => import("./projects/Two")) },
-  book: { one: lazy(() => import("./book/One")), two: lazy(() => import("./book/Two")), three: lazy(() => import("./book/Three")) },
 };
 
 /** The stage of a page with prototypes; `Now` is the page there was. */

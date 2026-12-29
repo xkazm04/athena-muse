@@ -56,7 +56,7 @@ tidy();
 
 describe("her corner", () => {
   it("says how she is and how much waits, the same number as at home, and a click goes home", async () => {
-    await open("#athena");
+    await open("#lab");
     await waitFor(() => expect(name()).toBe("Athena: Here. 7 things wait for you. Go to her"));
     expect(corner()!.querySelector(".lm-hc__n")!.textContent).toBe("7");
     await act(async () => void fireEvent.click(her()));
@@ -67,12 +67,12 @@ describe("her corner", () => {
 
   it("goes by what is known here until home could be read", async () => {
     vi.mocked(api.home).mockRejectedValue(new Error("gone"));
-    await open("#athena", { waiting: ["crd_1", "crd_2"].map((id) => ({ id, kind: "card", title: "Send the offer", space_id: "", state: "waiting" })) as never });
+    await open("#lab", { waiting: ["crd_1", "crd_2"].map((id) => ({ id, kind: "card", title: "Send the offer", space_id: "", state: "waiting" })) as never });
     expect(name()).toBe("Athena: Here. 2 things wait for you. Go to her");
   });
 
   it("says what she does, and where, in a word beside her", async () => {
-    await open("#athena");
+    await open("#lab");
     act(() => useComing.setState({ turns: { spc_flat: { turnId: "t1", stopping: false } } }));
     await waitFor(() => expect(corner()!.getAttribute("data-doing")).toBe("working"));
     expect(corner()!.querySelector(".lm-hc__how")!.textContent).toBe(`Working in ${flat.name}`);
@@ -87,7 +87,7 @@ describe("her corner", () => {
     await act(async () => undefined);
     expect(document.querySelectorAll(".lm-her")).toHaveLength(1);
     const seat = document.querySelector(".lm-her");
-    await go("#athena");
+    await go("#lab");
     expect(corner()).toBeTruthy();
     expect(document.querySelector(".lm-her")).toBe(seat); // she stays where she is while the pages change
     expect(quiet.her.seat).toBe("corner");
@@ -107,7 +107,7 @@ describe("her corner", () => {
   });
 
   it("is still a way home where she cannot be drawn", async () => {
-    await open("#athena");
+    await open("#lab");
     useHer.setState({ her: null, missing: "flock" });
     await act(async () => void fireEvent.click(her()));
     expect(useMain.getState().route).toEqual({ view: "home" });
@@ -116,7 +116,7 @@ describe("her corner", () => {
   it("keeps her words beside her when the person wants them in the corner", async () => {
     localStorage.setItem(PREF_KEYS.reply, "corner");
     useLocalPrefs.getState().reread();
-    await open("#athena");
+    await open("#lab");
     await act(async () => say("Two offers came in."));
     expect(corner()!.querySelector(".lm-hc__words")!.textContent).toContain("Two offers came in.");
   });
@@ -133,7 +133,7 @@ describe("held", () => {
       return take();
     });
     vi.mocked(api.hear).mockResolvedValue({ text: "What waits on me?", heard: true });
-    await open("#athena");
+    await open("#lab");
     canHear();
     await press("pointerDown");
     expect(useHear.getState().phase).toBe("idle"); // it may still be a click
@@ -145,14 +145,14 @@ describe("held", () => {
     await press("pointerUp");
     await act(async () => void fireEvent.click(her()));
     expect(useHear.getState().phase).toBe("idle");
-    expect(useMain.getState().route).toEqual({ view: "athena" });
+    expect(useMain.getState().route).toEqual({ view: "lab" });
     // what was said waits in the question box: speaking sends nothing
     expect((screen.getByRole("textbox", { name: "Ask Athena" }) as HTMLInputElement).value).toBe("What waits on me?");
     setMicForTest(null);
   });
 
   it("for a moment only is a click", async () => {
-    await open("#athena");
+    await open("#lab");
     canHear();
     await press("pointerDown");
     await press("pointerUp");

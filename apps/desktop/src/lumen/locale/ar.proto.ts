@@ -9,7 +9,4 @@ export const proto = {
   "proto.projects.one": "مسارات",
   "proto.projects.two": "سماء",
   "proto.projects.three": "سماء",
-  "proto.book.one": "يوميات",
-  "proto.book.two": "صورتها",
-  "proto.book.three": "نهر",
 } as const satisfies Partial<Record<keyof typeof en, ArEntry>>;

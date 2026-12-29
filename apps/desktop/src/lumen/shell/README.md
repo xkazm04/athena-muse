@@ -4,7 +4,7 @@ Lumen is the main window's view of a project once the app has booted (ADR 0085).
 frame: the bar, the stage's head and panel grid, the dock, Athena's voice in its three places, the lens
 and threads, the signature sheet, the keyboard and the routes. A track owns a **stage**: the setup, a
 project's build-up, its Use workspace or Develop, or one of the **places** (home, every project, a
-project's own page, memory, her book; ADR 0099). The design is the prototype in
+project's own page, Athena's; ADR 0099). The design is the prototype in
 `docs/concepts/next-gen-ui/` (`DESIGN.md`, `lumen/`); the port plan is `PORT.md` beside it.
 
 ## Where things are

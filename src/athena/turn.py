@@ -1479,7 +1479,8 @@ def _remembered(
 #: Said when what was to hold always found no room.
 NO_ROOM = (
     f"There was no room for it among what always holds there ({ALWAYS_ROOM} characters), so it is kept as "
-    "a plain fact. Tell the person so in one sentence: under Memory they can take the pin off another one."
+    "a plain fact. Tell the person so in one sentence: on your own page, under The two of us, they can say "
+    "that another one need not hold always."
 )
 NO_ROOM_SIGNED = "There was no room for it among what always holds, so it is a plain fact."
 ALIKE_SAID = (

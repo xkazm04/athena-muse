@@ -336,6 +336,10 @@ class MemoryConflicts(TypedDict):
 
 
 class MemoryPage(TypedDict):
+    """GET /spaces/{id}/memory?kind&limit, newest first, narrowed by `q` (every word is in it), `since` and
+    `until` (when it was kept), `before` (a row's id, for the next page) and `everywhere=1` (core and every
+    project). `total` counts all that is asked for, whatever `before` says."""
+
     rows: list[MemoryRow]
     showing: int
     total: int

@@ -69,12 +69,4 @@ export const partner = {
   "partner.sight.local": "مغلق: يعمل هذا المشروع على نموذج في هذا الحاسوب بخلاف تلك المحادثة، فكانت كلماته ستغادر الحاسوب",
   "partner.sight.problem": "تعذّر التغيير.",
 
-  "partner.mem.personal": "بينكما",
-  "partner.mem.personal.who": "لا يجدها أي مشروع أو وكيل أو تطبيق",
-  "partner.mem.about": "عن {name}",
-  "partner.mem.about.who": "لا يجدها أي مشروع آخر",
-  "partner.mem.f.who": "من يجدها غيركما",
-  "partner.mem.personal.whole": "لا أحد. لا يجدها أي مشروع أو وكيل أو تطبيق، وتبقى على هذا الحاسوب.",
-  "partner.mem.about.whole": "{name} وحده، ما دامت معلومات المساحة الأساسية تصل إليه.",
-  "partner.mem.project": "أحد مشاريعك",
 } satisfies Partial<Record<keyof typeof en, ArEntry>>;

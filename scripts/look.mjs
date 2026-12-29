@@ -7,7 +7,7 @@
 //   node scripts/look.mjs use-relay --palette pearl --tier light   Lumen's palette, and how much is drawn (full, light, plain)
 //   node scripts/look.mjs use-relay --letters largest              the text size (standard, large, largest)
 //   node scripts/look.mjs her                       her small window
-//   node scripts/look.mjs '#projects/{relay}/memory'  any address; {relay} is that project's id
+//   node scripts/look.mjs '#athena/projects/{relay}'  any address; {relay} is that project's id
 //   node scripts/look.mjs home --css '.lm-bar { opacity: .5 }'   a rule, or a file of them, tried on the page
 //   node scripts/look.mjs home --out FILE.png       else runs/look/<place>-<size>-<theme>-<locale>.png
 //   node scripts/look.mjs '#projects' --life years   in a made-up life (evening, month, years, many) in place of the showcase
@@ -17,7 +17,7 @@
 //                                                   use it and skip the start, and an edit shows at the next look
 //   node scripts/look.mjs --stop                    ends that one
 //
-// Places: home, lab, use-relay, use-forma, use-vinohrady, develop, project, memory, book, projects, twins, settings, avatar, avatar-light, avatar-colour,
+// Places: home, lab, use-relay, use-forma, use-vinohrady, develop, project, athena, athena-days, athena-project, projects, twins, settings, avatar, avatar-light, avatar-colour,
 // her.
 // Exit 1 when the page threw or logged an error, or was still reading something after 30 s: the picture is of an
 // unread page then, and it says which part. What is started, and that it touches nothing of the person's
@@ -144,7 +144,7 @@ async function dress(d, { theme, locale, palette, tier, letters }) {
 
 async function look(browser, d, [name, hash], { css, size, theme, locale, out, proto, press, named }) {
   const page = await Page.open(browser, { css, size });
-  if (proto) await page.send("Page.addScriptToEvaluateOnNewDocument", { source: `for (const p of ["projects", "book"]) localStorage.setItem("athena.lumen.proto." + p, ${JSON.stringify(proto)})` });
+  if (proto) await page.send("Page.addScriptToEvaluateOnNewDocument", { source: `localStorage.setItem("athena.lumen.proto.projects", ${JSON.stringify(proto)})` });
   const said = [];
   const off = browser.on((m) => {
     if (m.sessionId !== page.sessionId) return;

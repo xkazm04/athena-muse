@@ -373,8 +373,17 @@ export const updateSpace = (id: string, patch: SpacePatch) =>
   request<SpaceSummary>("POST", path(ROUTES.space, { id }), patch);
 export const eraseSpace = (id: string) => request<SpaceErased>("DELETE", path(ROUTES.space, { id }));
 
-export const memory = (spaceIdOrCore: string, kind?: MemoryKind, limit?: number) =>
-  request<MemoryPage>("GET", path(ROUTES.space_memory, { id: spaceRef(spaceIdOrCore) }) + query({ kind, limit }));
+/** What a page of memory is narrowed to: words that are all in it, when it was kept (ISO 8601), the row it goes on
+ *  after, and core and every project at once. */
+export interface MemoryLook {
+  words?: string;
+  since?: string;
+  until?: string;
+  before?: string;
+  everywhere?: boolean;
+}
+export const memory = (spaceIdOrCore: string, kind?: MemoryKind, limit?: number, { words, since, until, before, everywhere }: MemoryLook = {}) =>
+  request<MemoryPage>("GET", path(ROUTES.space_memory, { id: spaceRef(spaceIdOrCore) }) + query({ kind, limit, q: words || undefined, since, until, before, everywhere: everywhere ? 1 : undefined }));
 export const makeCore = (spaceId: string, memId: string) =>
   request<Pick<MemoryRow, "id" | "kind" | "always">>("POST", path(ROUTES.memory_core, { id: spaceRef(spaceId), mem_id: memId }));
 // Memory the person can correct (ADR 0039): a fact in their words, new words, the trash and back.
@@ -500,10 +509,13 @@ export const conversation = async (spaceId: string) =>
 /** The last turns, or the last before the turn `before`; `earlier` counts the questions before them. */
 export const conversationPage = (spaceId: string, before?: string) =>
   request<TurnList>("GET", ROUTES.conversation + query({ space_id: spaceId, before }));
-/** `resolved` = approved or declined, the last decided first, `limit` of them; omitted = every card. */
+/** What was asked in a stretch of time (ISO 8601), in core and every project, each with its answer. */
+export const conversationBetween = (since: string, until: string) => request<TurnList>("GET", ROUTES.conversation + query({ since, until, everywhere: 1 }));
+/** `resolved` = approved or declined, the last decided first, `limit` of them, or all of a stretch of time (ISO 8601);
+ *  omitted = every card. */
 export type CardFilter = "waiting" | "resolved";
-export const cards = async (state?: CardFilter, of: { spaceId?: string; limit?: number } = {}) =>
-  (await request<CardList>("GET", ROUTES.cards + query({ state, space_id: of.spaceId, limit: of.limit }))).cards;
+export const cards = async (state?: CardFilter, of: { spaceId?: string; limit?: number; since?: string; until?: string } = {}) =>
+  (await request<CardList>("GET", ROUTES.cards + query({ state, space_id: of.spaceId, limit: of.limit, since: of.since, until: of.until }))).cards;
 /** `edited` is the person's words for a twin's draft, sent only when they changed it (ADR 0009). */
 export const decide = (cardId: string, verdict: Verdict, edited?: DecisionEdit) =>
   request<Card>("POST", path(ROUTES.decision, { card_id: cardId }), edited ? { verdict, edited } : { verdict });

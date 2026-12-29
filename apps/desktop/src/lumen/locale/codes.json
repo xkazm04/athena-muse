@@ -415,7 +415,7 @@
     "slots": []
   },
   "cards.forget.done": {
-    "en": "Forgotten. You can restore it for a day, under Memory.",
+    "en": "Forgotten. You can restore it for a day, on Athena's page.",
     "slots": []
   },
   "cards.forget.filed": {
@@ -2724,7 +2724,7 @@
     ]
   },
   "memory.undo.changed": {
-    "en": "This changed since she kept it, so nothing was taken back. You can change it under Memory.",
+    "en": "This changed since she kept it, so nothing was taken back. You can change it on Athena's page.",
     "slots": []
   },
   "needs.not_one": {

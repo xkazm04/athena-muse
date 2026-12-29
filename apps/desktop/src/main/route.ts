@@ -1,7 +1,7 @@
 // Hash routes of the main window. `core` stands for the core space in a path (the wire's "").
 // A leading slash is accepted (`#/projects`) and written without one, like every other route. Every address
 // but the twins' and Settings' lands in Lumen (ADR 0099): a project's phases, the setup, a build-up, and the
-// places (home, the projects, a project's own page, memory, her book, Think lab). `#stage/...`, kept
+// places (home, the projects, a project's own page, Athena's, Think lab). `#stage/...`, kept
 // from before the build-up, lands on its first question, and `#chores/...` on the list of projects.
 
 import { CORE, CORE_ITEM } from "../lib/contract";
@@ -14,12 +14,9 @@ export type Route =
   | { view: "projects" }
   /** A project's own page: its name and brief, routines, sites, apps, agents, memory and erase. */
   | { view: "project"; id: string }
-  /** Core memory, what Athena knows in every project (`#projects/core`). */
-  | { view: "core" }
-  /** What Athena keeps in a project or in core (`#projects/<id>/memory`). */
-  | { view: "memory"; id: string }
-  /** Her book (ADR 0024, ADR 0099): the conversation; `page` opens one page by its key ("p3", "costs", ...). */
-  | { view: "athena"; page?: string }
+  /** Athena's own page (ADR NEXT-sp): her portrait, or one of the four places it leads to. `id` is a day there
+   *  (2026-12-28), an address kept from her book ("p3", "waiting"), or a project; `turn` one exchange of the day. */
+  | AthenaRoute
   /** Think lab's door (ADR 0101): begin a design, and the designs there are. A design itself opens at its
    *  project's address. */
   | { view: "lab" }
@@ -53,18 +50,40 @@ export type Route =
   /** A build-up (ADR 0092): `#start` asks for the sentence (`null`), `#build/<id>` is one before its project. */
   | { view: "buildup"; id: string | null };
 
+export type AthenaIn = "days" | "you" | "projects" | "us";
+export interface AthenaRoute {
+  view: "athena";
+  in?: AthenaIn;
+  id?: string;
+  turn?: string;
+}
+const ATHENA_IN: readonly string[] = ["days", "you", "projects", "us"];
+
+/** Her page's addresses, and the ones her book had: a page of the conversation is found among the days, what it
+ *  cost stands in Settings, and a project's report on its own page. */
+function athenaRoute([where, id, turn]: string[]): Route {
+  if (where === "costs") return { view: "settings", item: "costs" };
+  if (where === "report") return { view: "lumen", id: null, phase: null };
+  if (where === "waiting" || (where && /^p\d+$/.test(where))) return { view: "athena", in: "days", id: where };
+  if (!where || !ATHENA_IN.includes(where)) return { view: "athena" };
+  const route: AthenaRoute = { view: "athena", in: where as AthenaIn };
+  if (id && (where === "days" || where === "projects")) route.id = id;
+  if (turn && where === "days") route.turn = turn;
+  return route;
+}
+
 const LUMEN_PHASES: readonly string[] = ["build", "use", "develop"];
 const isPhase = (v: string | undefined): v is Phase => v !== undefined && LUMEN_PHASES.includes(v);
 
 /** An address kept from an older shell that now names another place: the window writes the new one in its
- *  stead (`#stage/new` becomes `#start`, `#chores` becomes `#projects`). */
-export const isRedirected = (hash: string): boolean => /^#\/?(stage|chores)(\/|$)/.test(hash);
+ *  stead (`#stage/new` becomes `#start`, `#chores` becomes `#projects`, `#projects/core` becomes `#athena/you`). */
+export const isRedirected = (hash: string): boolean => /^#\/?(stage|chores|projects\/core|projects\/[^/]+\/memory|athena\/(p\d+|costs|waiting|report))(\/|$)/.test(hash);
 
 /** `id` is a space id or CORE (""). */
 export function parseHash(hash: string): Route {
   const parts = hash.replace(/^#\/?/, "").split("/").filter(Boolean).map(decodeURIComponent);
   if (parts.length === 0 || parts[0] === "home") return { view: "home" };
-  if (parts[0] === "athena") return parts[1] ? { view: "athena", page: parts[1] } : { view: "athena" };
+  if (parts[0] === "athena") return athenaRoute(parts.slice(1));
   // `#stage/...` set a project up before the build-up did: every one of its addresses starts a build-up
   if (parts[0] === "stage") return { view: "buildup", id: null };
   if (parts[0] === "lab") return { view: "lab" };
@@ -82,10 +101,10 @@ export function parseHash(hash: string): Route {
   if (parts[0] === "twin") return twinRoute(parts.slice(1));
   if (parts[0] !== "projects" || parts.length === 1) return { view: "projects" };
   const ref = parts[1] ?? "";
-  const id = ref === CORE_ITEM ? CORE : ref;
-  if (parts[2] === "memory") return { view: "memory", id };
-  if (id === CORE) return { view: "core" };
-  return { view: "project", id };
+  // what she keeps stands on her own page
+  if (ref === CORE_ITEM) return { view: "athena", in: "you" };
+  if (parts[2] === "memory") return { view: "athena", in: "projects", id: ref };
+  return { view: "project", id: ref };
 }
 
 /** `#twin/new`: a twin's describe step, before there is a twin. */
@@ -111,7 +130,7 @@ export function toHash(route: Route): string {
     case "home":
       return "#home";
     case "athena":
-      return route.page ? `#athena/${encodeURIComponent(route.page)}` : "#athena";
+      return ["#athena", ...[route.in, route.id, route.turn].flatMap((p) => (p ? [encodeURIComponent(p)] : []))].join("/");
     case "lab":
       return "#lab";
     case "avatar":
@@ -134,12 +153,8 @@ export function toHash(route: Route): string {
       return `#twin/${encodeURIComponent(route.id)}/mission/${encodeURIComponent(route.mission)}`;
     case "twin_draft":
       return `#twin/${encodeURIComponent(route.id)}/draft/${encodeURIComponent(route.draft)}`;
-    case "core":
-      return "#projects/core";
     case "project":
       return `#projects/${ref(route.id)}`;
-    case "memory":
-      return `#projects/${ref(route.id)}/memory`;
     case "lumen":
       if (route.id === null) return "#lumen";
       return `#p/${encodeURIComponent(route.id)}${route.phase ? `/${route.phase}` : ""}`;
@@ -156,7 +171,8 @@ export function toHash(route: Route): string {
 
 /** The space a route is about, when it is about one project (not core). */
 export function routeSpace(route: Route): string | undefined {
-  if ((route.view === "project" || route.view === "memory") && route.id !== CORE) return route.id;
+  if (route.view === "project" && route.id !== CORE) return route.id;
+  if (route.view === "athena" && route.in === "projects") return route.id;
   if (route.view === "lumen" && route.id) return route.id;
   return undefined;
 }

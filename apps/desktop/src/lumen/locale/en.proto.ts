@@ -5,7 +5,4 @@ export const proto = {
   "proto.projects.one": "Paths",
   "proto.projects.two": "Sky",
   "proto.projects.three": "Sky",
-  "proto.book.one": "Journal",
-  "proto.book.two": "Portrait",
-  "proto.book.three": "River",
 } as const;

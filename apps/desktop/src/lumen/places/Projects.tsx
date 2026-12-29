@@ -2,7 +2,7 @@
 // first, then the last used, with its life, what waits in it, what it keeps and its brief; open, one takes
 // the stage with its facts and the doors to its phase, its own page and its memory. With more than Home
 // lists, a box finds one by name or brief. Closed projects are folded into one group. A panel starts
-// another (the build-up, or a name alone), and one opens core memory. Of hundreds, those near the screen are
+// another (the build-up, or a name alone), and one opens what she knows of the person. Of hundreds, those near the screen are
 // drawn and the rest as the page is scrolled to them; what stood after them all then stands before them.
 
 import { useDeferredValue, useMemo, useState } from "react";
@@ -121,7 +121,7 @@ export function ProjectsPlace() {
           {coreCounts ? t("places.home.memory.line", { facts: coreCounts.facts, episodes: coreCounts.episodes }) : t("places.home.memory.unknown")}
         </p>
         <div className="lm-pl-actions">
-          <Go to={{ view: "core" }} label={t("places.home.memory.open")} />
+          <Go to={{ view: "athena", in: "you" }} label={t("places.home.memory.open")} />
         </div>
       </div>
     ),
@@ -243,7 +243,7 @@ function ProjectColumn({ project, active }: { project: SpaceSummary; active: boo
           {t("places.projects.open")}
         </button>
         <Go to={{ view: "project", id: project.id }} label={t("places.page.step")} />
-        <Go to={{ view: "memory", id: project.id }} label={t("places.memory")} />
+        <Go to={{ view: "athena", in: "projects", id: project.id }} label={t("places.memory.open")} />
         {active ? (
           <span className="lm-pl-meta">{t("places.active.long")}</span>
         ) : (

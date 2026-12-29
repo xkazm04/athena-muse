@@ -68,12 +68,4 @@ export const partner = {
   "partner.sight.problem": "It could not be changed.",
 
   // who else finds a memory
-  "partner.mem.personal": "Between you two",
-  "partner.mem.personal.who": "no project, agent or app finds it",
-  "partner.mem.about": "About {name}",
-  "partner.mem.about.who": "no other project finds it",
-  "partner.mem.f.who": "Who else finds it",
-  "partner.mem.personal.whole": "Nobody. No project, agent or app does, and it stays on this computer.",
-  "partner.mem.about.whole": "Only {name} does, and only while core's facts reach it.",
-  "partner.mem.project": "a project of yours",
 } satisfies Record<string, Entry>;
