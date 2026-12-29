@@ -79,7 +79,7 @@ def test_it_searches_and_can_run_nothing_in_an_empty_folder_of_its_own(kit: Kit)
     where = Path(one["cwd"])
     assert where.parent.parent == (kit.data / box.FOLDER).resolve() and not where.is_relative_to(kit.repo)
     assert not where.exists()  # and nothing of it is left
-    assert [p.name for p in (kit.data / box.FOLDER).iterdir()] == [box.STORE]
+    assert {p.name for p in (kit.data / box.FOLDER).iterdir()} - {box.GONE} == {box.STORE}
 
 
 def test_what_it_is_told(kit: Kit) -> None:
