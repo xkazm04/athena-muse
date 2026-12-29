@@ -282,7 +282,7 @@ export function MindMap(props: MindMapProps) {
   const begins = useCallback((at: Laid, depth: Depth): Camera => {
     const view = canvas.current!.view();
     const all = boundsOf(at.at.values());
-    const c = fit(all, view, { most: 1.1, pad: PAD });
+    const c = wholeAt(at, 1.1);
     if (c.z < READABLE && depth !== 1) return clear(middleOf(at.at.get(HEART)!, READABLE), at, [nameBox(at.at.get(HEART)!)]);
     if (c.z >= READABLE) return clear(c, at);
     // not all of it finds room: the middle stands in the middle, and her question is whole
@@ -298,7 +298,7 @@ export function MindMap(props: MindMapProps) {
     const seen = asks ? bring(to, view, asks, PAD) : to;
     const both = !!asks && inside(seen, view, heart, 0);
     return clear(both ? seen : to, at, both ? [heart, asks] : [heart], ASIDE);
-  }, [clear]);
+  }, [clear, wholeAt]);
   useLayoutEffect(() => {
     if (!ready || !untouched.current) return;
     canvas.current!.fly(begins(laid, folds.depth), { jump: true });

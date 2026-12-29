@@ -78,10 +78,12 @@ describe("the drafts behind the number", () => {
     expect(screen.getByRole("button", { name: "Canvas" }).getAttribute("aria-pressed")).toBe("true");
   });
 
-  it("Escape closes the list also when it was asked for twice, and another count shows its own list", async () => {
+  it("Escape closes the list also when it was asked for twice", async () => {
     await press(/drafts wait for you/);
+    await act(async () => void (await new Promise((r) => setTimeout(r, 300))));
     expect(listed()).toHaveLength(5);
-    await press("Back", page());
+    // the key goes where the keyboard is: on the old map that was a card under the list, and the list stayed
+    await act(async () => void fireEvent.keyDown(document.activeElement!, { key: "Escape" }));
     expect(page()).toBeNull();
   });
 

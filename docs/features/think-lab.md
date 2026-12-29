@@ -112,7 +112,7 @@ drawn as a dashed line while it is read. The map reaches from side to side of th
 hang right on it, "Everything" the rest. "5 more" at a branch says how many are folded away, and unfolds it; the others make
 room in 460 ms while the pressed one stays where it is. It opens at 80 % or nearer. "Whole map" is the view from afar: the
 areas' names keep their size on the screen, the decisions leave. The small map shows where one is, and is gone when all is in sight,
-and on a low window while words lie under it.
+and while words lie under it.
 
 **What much rests on** (`carries` in `mind/tree.ts`, from `views/reach.ts`). What rests on a decision is counted near and far
 together, in whatever area it hangs. The three of the whole design that carry most say so under their name ("carries 26"), never two
@@ -399,6 +399,9 @@ them are each a change of its own, and "without" with a point's name takes that 
   the map to looking again (`--size`, `--theme`, `--lang ar`, `--large`). `node scripts/lab_mind_look.mjs OUT` counts on four
   invented designs, at each depth, while reading and with each answer pointed at: words on each other, too wide, under 13 px or
   under a bar; `--pace` counts the pictures a second.
+- **The map tells the truth** (2026-12-29, simulated designs and engine, a real window over a real daemon): the 38 draft cards of the
+  clinic at 1440x900 and the train at 1280x720 were gone through with the keyboard, none cut and none of the focus out of sight; "Whole
+  map" at "What carries it" stands at 60 % and 52 % there. Tying, adding, rewording and taking back were done by keys in all four.
 - To let somebody try it: `node scripts/lab_table.mjs <clinic|bakery|train|school> <port> [mouse|keys]` puts one of the four
   invented designs on a table, over a real daemon on a throwaway folder and the scripted engine. Every act is one line of `curl`
   and answers with a picture of the window; `/end` writes how many acts each job took and ends what the table started. Each design

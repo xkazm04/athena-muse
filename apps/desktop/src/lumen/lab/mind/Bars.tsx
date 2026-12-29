@@ -10,7 +10,7 @@ import type { Box, Insets } from "../../canvas/types";
 import { comma } from "../../locale/format";
 import { t } from "../../locale/t";
 import { useAttention } from "../views/attention";
-import { inWindow, isLow } from "./clear";
+import { inWindow } from "./clear";
 import type { Depth } from "./folds";
 import type { Act } from "./Note";
 import type { Way, Words } from "./says";
@@ -204,7 +204,7 @@ function onWords(small: HTMLElement, root: HTMLElement, canvas: CanvasApi, at: R
   }
   return false;
 }
-/** Where one is; gone while all of it is in sight, and on a low window while words stand under it: "Whole map" is in the bar.
+/** Where one is; gone while all of it is in sight, and while words stand under it: "Whole map" is in the bar.
  *  `standing`: where everything stands at this moment. */
 export function Small({ root, canvas, insets, tree, standing, watch, flip }: { root: RefObject<HTMLElement>; canvas: RefObject<CanvasApi>; insets: Insets; tree: Tree; standing: () => ReadonlyMap<string, Placed>; watch: (heard: () => void) => () => void; flip: boolean }) {
   const el = useRef<HTMLCanvasElement>(null);
@@ -219,7 +219,7 @@ export function Small({ root, canvas, insets, tree, standing, watch, flip }: { r
       if (!c || !on || !at.size) return;
       const [box, view, camera] = [boundsOf(at.values()), c.view(), c.camera()];
       // while it is held it stays under the hand
-      const all = inWindow(camera, view, box, insets) || (!held.current && !!root.current && isLow(view) && onWords(on, root.current, c, at));
+      const all = inWindow(camera, view, box, insets) || (!held.current && !!root.current && onWords(on, root.current, c, at));
       on.toggleAttribute("data-idle", all);
       if (all || !pen) return;
       const ratio = window.devicePixelRatio || 1;
