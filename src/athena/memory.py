@@ -792,7 +792,7 @@ class Memory:
             marked: list[str] = []
             if any(recall_terms.is_arabic(t.word) for t in terms):
                 rows = self._marked(within, held, terms, set())
-                marked = [r["id"] for *_, r in rows if recall_terms.score(r["text"], terms) == len(terms)]
+                marked = [r["id"] for r in rows if recall_terms.score(r["text"], terms) == len(terms)]
             where.append(f"({found} OR m.id IN (SELECT value FROM json_each(?)))")
             params += [*words, json.dumps(marked)]
         return " AND ".join(where), params
