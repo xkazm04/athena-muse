@@ -60,3 +60,6 @@ be general while the facts are missing. And a map of many true lines did not say
 - The second check, with all of that: level with the chat and no win. 93 minutes against 94, 18 facts told against 17, no
   line against another, a page of about 950 words. Of four readings none would rather have the page as it is now, two
   the chat's, two were ties. She names fewer things that are taken for granted (2 of 10, the chat 4 to 5).
+- The third check, since each answer names one more thing all of it counts on: ahead or level in what is counted but for one
+  fact told and two more minutes of waiting (assumptions 6 of 10, the chat 4 to 5). Of four readings none would rather have her page, two the chat's, two
+  were ties. The change was made for these very two problems.

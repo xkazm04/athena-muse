@@ -596,3 +596,30 @@ one page at the end (`--kept split`), and the same walk with that page written o
 - The bakery stopped on turn 8 on a mistake of the lab (an idea taken in words whose point no longer fitted) and went on
   from there once that was mended.
 - The four sealed problems are still sealed: the plan opens them after a win.
+
+**The check after she names what all of it counts on,** same day, **simulated**: one more new walk of the two (`--kept counts`),
+against the same papers of the chat. Marks as the first reader / the second gave them.
+
+| Bakery and train together | The page written again | Now | Chat |
+| --- | --- | --- | --- |
+| Facts told, of 22 | 18 | 16 | 17 |
+| - that stand in the paper | 16 | 17 | 17 |
+| Minutes on the way, est. | 93 | 95 | 94 |
+| - of them waiting, seconds | 413 | 547 | 421 |
+| Words of the papers | 1,902 | 1,921 | 2,382 |
+| Contradictions noticed, of 6 | 5 / 5 | 6 / 6 | 5 / 5 |
+| Lines left over after the turn | 0 / 0 | 0 / 0 | 1 / 0 |
+| Pairs of lines that cannot both hold | 0 / 0 | 0 / 0 | 0 / 0 |
+| Assumptions named, of 10 | 2 / 2 | 6 / 6 | 5 / 4 |
+| The expert's points, of 20, partly = 0.5 | 7.5 / 9 | 8.5 / 8 | 7 / 7 |
+| A day, a sum with its limit, what would prove it wrong, of 6 | 6 / 6 | 6 / 6 | 5 / 6 |
+| Pairs: sees what they have not seen, of 4 readings | 0, chat 3, 1 tie | 2, chat 2 | |
+| Pairs: easier to act on, of 4 readings | 0, chat 2, 2 ties | 0, chat 4 | |
+| Pairs: would rather have, of 4 readings | 0, chat 2, 2 ties | 0, chat 2, 2 ties | |
+
+- **Ahead or level in what is counted, but for one fact told and two more minutes of waiting, and still not the paper a reader would rather have.** All four
+  readings find the chat's easier to act on, though each step, sum and stop is there in hers.
+- The instruction was changed with these two problems in view. That more assumptions are named here is what it was made to do and
+  proves nothing for others.
+- Both readers are models. No person has read a pair.
+- The bakery stopped on turn 7: words said to a question that had left meanwhile were refused. It went on once that was mended.

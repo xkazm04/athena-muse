@@ -251,6 +251,6 @@ def test_the_kept_round_gives_its_table_again_without_a_model(
     assert exam.main(["--kept", "talk"]) == 0  # its chat is the first round's
     said = capsys.readouterr().out
     assert "| - told in full | 9 | 8 | 10 | 9 | 19 | 17 |" in said and "written out [claude_code]" in said
-    for name, stand in (("split", "6 | 8 | 6 | 9 | 12 | 17"), ("page", "6 | 8 | 10 | 9 | 16 | 17")):
-        assert exam.main(["--kept", name]) == 0  # one walk, and its page written once more
+    for name, stand in (("split", "6 | 8 | 6 | 9 | 12 | 17"), ("page", "6 | 8 | 10 | 9 | 16 | 17"), ("counts", "8 | 8 | 9 | 9 | 17 | 17")):
+        assert exam.main(["--kept", name]) == 0  # "page" is the walk of "split", its page written again
         assert f"| - that stand in the paper | {stand} |" in capsys.readouterr().out
