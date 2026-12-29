@@ -90,6 +90,7 @@ def nearest(own: OwnSet, records: list[PageRecord], words: str, about: Sequence[
 def wrong_names(sentence: str, now: Laid) -> list[str]:
     """What stands between braces in a sentence of hers and is no figure or value of the project."""
     there = {f["id"] for f in now.figures} | {f"value:{v['key']}" for v in now.own["values"]}
+    there |= {f"in_words:{f['id']}" for f in now.figures}
     return [m for m in _PUT_IN.findall(sentence) if m not in there]
 
 
