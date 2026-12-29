@@ -880,6 +880,13 @@ async function writing() {
       writeFileSync(join(OUT, `writing-${name}-${width}.png`), Buffer.from((await w.send("Page.captureScreenshot", { format: "png" })).result.data, "base64"));
     }
   };
+  const arabic = async (name, back) => {
+    await d.ask("/settings/locale", { locale: "ar" });
+    await w.until(`document.documentElement.dir === "rtl" || document.querySelector('[dir="rtl"]')`, 10_000);
+    await shot(name);
+    await d.ask("/settings/locale", { locale: "en" });
+    await w.until(back, 10_000);
+  };
   const line = () => w.run(`document.querySelector(".lm-making")?.innerText ?? ""`);
   await size(1440, 900);
   writeFileSync(join(data, "page", "sign"), "");
@@ -906,6 +913,7 @@ async function writing() {
   await w.until(`document.querySelector(".lm-plain")`, 30_000);
   ok("the plain view stands at once, under one line", (await line()).length > 20, { line: await line() });
   await shot("plain");
+  if (scripted) await arabic("plain-arabic", `/writing/.test(document.querySelector(".lm-making")?.innerText)`);
   const typed = "Ask the caretaker";
   if (scripted) {
     // somebody begins a line and leaves it half typed: the draft may not come up under their hands
@@ -959,11 +967,7 @@ async function writing() {
   await sleep(2000);
   await shot("end-day");
   if (scripted) {
-    await d.ask("/settings/look", { locale: "ar" });
-    await w.until(`document.documentElement.dir === "rtl" || document.querySelector('[dir="rtl"]')`, 10_000);
-    await shot("arabic");
-    await d.ask("/settings/look", { locale: "en" });
-    await w.until(`[...document.querySelectorAll(".lm-making button")].some((b) => b.innerText === "Undo")`, 10_000);
+    await arabic("arabic", `[...document.querySelectorAll(".lm-making button")].some((b) => b.innerText === "Undo")`);
     await w.run(`[...document.querySelectorAll(".lm-making button")].find((b) => b.innerText === "Undo")?.click(), 1`);
     await sleep(1500);
     await till((v) => v.version.by === "back", `the page before (${await w.run(`document.querySelector(".lm-own__said")?.textContent`)})`, 20_000);
