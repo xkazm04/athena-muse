@@ -1,0 +1,1166 @@
+/* Devices (ADR NEXT-sp): the page on Home's ground, the devices as drawn, the words and the answers, then how they stand
+ * on her line and what is laid beside one of them. Hers is cool, what waits for the person is amber. */
+
+[data-lumen] .lm-devices {
+  position: absolute;
+  inset: 0;
+  z-index: var(--lm-z-in);
+  overflow: hidden;
+  color: var(--lm-mt-ink);
+  --dl-l: var(--lm-mt-cool);
+  /* the light in a screen, from its middle outwards, and the metal around it */
+  --dl-s1: var(--lm-mt-hot);
+  --dl-deep: var(--lm-mt-to-night-far);
+  --dl-s2: color-mix(in srgb, var(--dl-deep) 55%, var(--lm-mt-cool));
+  --dl-s3: color-mix(in srgb, var(--dl-deep) 66%, var(--lm-mt-bg));
+  --dl-s4: color-mix(in srgb, var(--dl-deep) 32%, var(--lm-mt-bg));
+  --dl-m1: color-mix(in srgb, var(--lm-mt-cool) 42%, var(--lm-mt-bg));
+  --dl-m2: color-mix(in srgb, var(--dl-deep) 15%, var(--lm-mt-bg));
+  --dl-m3: color-mix(in srgb, var(--dl-deep) 30%, var(--lm-mt-bg));
+  --dl-off: color-mix(in srgb, var(--lm-mt-cool) 6%, var(--lm-mt-bg));
+  --dl-bird: var(--lm-mt-hot);
+  --dl-edge: var(--lm-mt-hot);
+  --dl-edge: var(--lm-mt-hot);
+  --dl-halo: 0 0 26px var(--lm-mt-bg), 0 0 10px var(--lm-mt-bg), 0 0 3px var(--lm-mt-bg);
+}
+
+/* her teal, as deep as it is by day */
+[data-lumen][data-palette="dune"] .lm-devices {
+  --dl-deep: color-mix(in srgb, var(--lm-mt-day-line) 78%, var(--lm-mt-cool));
+}
+
+[data-lumen][data-palette="pearl"] .lm-devices {
+  --dl-s1: var(--lm-mt-glass2);
+  --dl-s2: color-mix(in srgb, var(--lm-mt-cool) 13%, var(--lm-mt-bg));
+  --dl-s3: color-mix(in srgb, var(--lm-mt-cool) 27%, var(--lm-mt-bg));
+  --dl-s4: color-mix(in srgb, var(--lm-mt-cool) 40%, var(--lm-mt-bg));
+  --dl-m1: var(--lm-mt-glass2);
+  --dl-m2: color-mix(in srgb, var(--lm-mt-cool) 17%, var(--lm-mt-bg));
+  --dl-m3: color-mix(in srgb, var(--lm-mt-cool) 27%, var(--lm-mt-bg));
+  --dl-off: color-mix(in srgb, var(--lm-mt-cool) 24%, var(--lm-mt-bg));
+  --dl-bird: var(--lm-mt-cool);
+  --dl-edge: var(--lm-mt-glass2);
+  --dl-edge: var(--lm-mt-glass2);
+}
+
+/* for who hears the page */
+[data-lumen] .lm-dl-hear {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- a device as drawn ---------- */
+
+[data-lumen] .lm-dl-dev {
+  position: relative;
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+}
+
+[data-lumen] .lm-dl-dev :is(path, rect) {
+  vector-effect: non-scaling-stroke;
+}
+
+[data-lumen] .lm-dl-dev :is(.lm-dl-dark, .lm-dl-light, .lm-dl-glass, .lm-dl-eye, .lm-dl-waits, .lm-dl-pad, .lm-dl-flock path, .lm-dl-passes path) {
+  stroke: none;
+}
+
+[data-lumen] .lm-dl-m1 {
+  stop-color: var(--dl-m1);
+}
+
+[data-lumen] .lm-dl-m2 {
+  stop-color: var(--dl-m2);
+}
+
+[data-lumen] .lm-dl-m3 {
+  stop-color: var(--dl-m3);
+}
+
+[data-lumen] .lm-dl-e1 {
+  stop-color: var(--dl-edge);
+}
+
+[data-lumen] .lm-dl-e2 {
+  stop-color: var(--dl-edge);
+  stop-opacity: 0;
+}
+
+/* the light over the line in a screen, and the night around it */
+[data-lumen] .lm-dl-s1 {
+  stop-color: var(--dl-s1);
+}
+
+[data-lumen] .lm-dl-s2 {
+  stop-color: var(--dl-s2);
+  stop-opacity: 0.8;
+}
+
+[data-lumen] .lm-dl-s0 {
+  stop-color: var(--dl-s3);
+  stop-opacity: 0;
+}
+
+[data-lumen] .lm-dl-s3 {
+  stop-color: var(--dl-s3);
+}
+
+[data-lumen] .lm-dl-s4 {
+  stop-color: var(--dl-s4);
+}
+
+[data-lumen] .lm-dl-g1 {
+  stop-color: var(--lm-mt-hot);
+  stop-opacity: 0.13;
+}
+
+[data-lumen] .lm-dl-g2 {
+  stop-color: var(--lm-mt-hot);
+  stop-opacity: 0;
+}
+
+[data-lumen][data-palette="pearl"] .lm-dl-g1 {
+  stop-color: var(--lm-mt-glass2);
+  stop-opacity: 0.55;
+}
+
+[data-lumen] :is(.lm-dl-body, .lm-dl-foot, .lm-dl-lip) {
+  stroke: color-mix(in srgb, var(--dl-l) 52%, transparent);
+  stroke-width: calc(1px / var(--dl-k, 1));
+}
+
+[data-lumen] :is(.lm-dl-side, .lm-dl-back, .lm-dl-deck) {
+  stroke: color-mix(in srgb, var(--dl-l) 26%, transparent);
+  stroke-width: calc(1px / var(--dl-k, 1));
+}
+
+/* light falls on it from above, where she is */
+[data-lumen] .lm-dl-rim {
+  fill: none;
+  stroke-width: calc(1.5px / var(--dl-k, 1));
+}
+
+[data-lumen] .lm-dl-edge {
+  fill: none;
+  stroke: color-mix(in srgb, var(--dl-edge) 62%, transparent);
+  stroke-width: calc(1px / var(--dl-k, 1));
+}
+
+[data-lumen] .lm-dl-keys {
+  fill: none;
+  stroke: color-mix(in srgb, var(--lm-mt-bg) 72%, transparent);
+  stroke-width: calc(1.6px / var(--dl-k, 1));
+  stroke-dasharray: 5 1.6;
+}
+
+[data-lumen] .lm-dl-dev[data-look="lit"] .lm-dl-keys {
+  stroke: color-mix(in srgb, var(--dl-s2) 78%, transparent);
+}
+
+[data-lumen] .lm-dl-pad {
+  fill: color-mix(in srgb, var(--lm-mt-bg) 46%, transparent);
+}
+
+[data-lumen] .lm-dl-seam {
+  fill: none;
+  stroke: color-mix(in srgb, var(--lm-mt-bg) 80%, transparent);
+  stroke-width: calc(1.2px / var(--dl-k, 1));
+}
+
+[data-lumen] .lm-dl-dark {
+  fill: var(--dl-off);
+}
+
+[data-lumen] .lm-dl-light {
+  opacity: 0;
+  transition: opacity 0.6s;
+}
+
+[data-lumen] .lm-dl-dev:is([data-look="lit"], [data-look="coming"], [data-look="asking"]) .lm-dl-light {
+  opacity: 1;
+}
+
+[data-lumen] .lm-dl-world {
+  transition: clip-path 1.1s var(--lm-home-ease);
+}
+
+[data-lumen] .lm-dl-horizon {
+  fill: none;
+  stroke: var(--dl-bird);
+  stroke-width: calc(1.2px / var(--dl-k, 1));
+  opacity: 0.85;
+}
+
+[data-lumen] .lm-dl-dev[data-look="dim"] .lm-dl-horizon {
+  opacity: 0.22;
+}
+
+[data-lumen] .lm-dl-dev[data-look="needs"] .lm-dl-horizon {
+  opacity: 0;
+}
+
+[data-lumen] .lm-dl-water {
+  fill: none;
+  stroke: var(--dl-bird);
+  stroke-width: calc(1px / var(--dl-k, 1));
+  opacity: 0.34;
+}
+
+[data-lumen] .lm-dl-dev[data-look="asking"] {
+  --dl-l: var(--lm-mt-you);
+  --dl-bird: var(--lm-mt-you);
+  --dl-s1: color-mix(in srgb, var(--lm-mt-you) 92%, var(--lm-mt-hot));
+  --dl-s2: color-mix(in srgb, var(--lm-mt-you) 58%, var(--lm-mt-bg));
+  --dl-s3: color-mix(in srgb, var(--lm-mt-you) 17%, var(--lm-mt-bg));
+  --dl-s4: color-mix(in srgb, var(--lm-mt-you) 7%, var(--lm-mt-bg));
+}
+
+[data-lumen] .lm-dl-waits {
+  fill: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-dl-dev:is([data-look="needs"], [data-look="stopped"]) {
+  --dl-l: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-dl-broken {
+  fill: none;
+  stroke: var(--lm-mt-you);
+  stroke-width: calc(3px / var(--dl-k, 1));
+  stroke-linecap: round;
+}
+
+[data-lumen] :is(.lm-dl-flock, .lm-dl-passes) {
+  fill: var(--dl-bird);
+}
+
+[data-lumen] .lm-dl-flock path {
+  animation: lm-dl-comes 0.5s ease-out backwards;
+}
+
+/* it is seen only while it flies through (DevicesPlace.tsx) */
+[data-lumen] .lm-dl-passes {
+  opacity: 0;
+}
+
+[data-lumen] .lm-dl-rise {
+  fill: none;
+  stroke: var(--lm-mt-hot);
+  stroke-width: calc(1.6px / var(--dl-k, 1));
+  transition: transform 1.1s var(--lm-home-ease);
+}
+
+[data-lumen] .lm-dl-eye {
+  fill: color-mix(in srgb, var(--dl-l) 40%, var(--lm-mt-bg));
+}
+
+[data-lumen] .lm-dl-out :is(rect, path) {
+  fill: none;
+  stroke: var(--dl-l);
+  stroke-width: calc(1.3px / var(--dl-k, 1));
+  stroke-dasharray: 5 5;
+  opacity: 0.6;
+}
+
+[data-lumen] .lm-dl-dev[data-look="outline"] .lm-dl-dark {
+  opacity: 0.4;
+}
+
+[data-lumen] .lm-dl-plus {
+  fill: none;
+  stroke: var(--lm-mt-ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+[data-lumen] .lm-dl-dev[data-look="dim"] {
+  opacity: 0.72;
+}
+
+[data-lumen] .lm-dl-knocks {
+  position: absolute;
+  inset-block-start: calc(-30px * var(--dl-knock, 1));
+  inset-inline-start: calc(-34px * var(--dl-knock, 1));
+  inline-size: calc(52px * var(--dl-knock, 1));
+  block-size: calc(52px * var(--dl-knock, 1));
+  overflow: visible;
+}
+
+[data-lumen] .lm-dl-knocks:dir(rtl) {
+  scale: -1 1;
+}
+
+[data-lumen] .lm-dl-knocks path {
+  fill: none;
+  stroke: var(--lm-mt-you);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  animation: lm-dl-knock 0.9s ease-out 0.5s 3 both;
+}
+
+[data-lumen] .lm-dl-knocks path:nth-child(2) {
+  opacity: 0.7;
+  animation-delay: 0.62s;
+}
+
+[data-lumen] .lm-dl-knocks path:nth-child(3) {
+  opacity: 0.42;
+  animation-delay: 0.74s;
+}
+
+@keyframes lm-dl-knock {
+  from {
+    opacity: 0;
+    transform: translate(7px, 7px);
+  }
+
+  35% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes lm-dl-comes {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes lm-dl-rises {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+/* ---------- words and acts ---------- */
+
+[data-lumen] .lm-devices :is(h2, h3, p, ul, ol) {
+  margin: 0;
+}
+
+[data-lumen] .lm-dl-deeds {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+}
+
+[data-lumen] .lm-dl-deed {
+  text-decoration: none;
+  min-block-size: 2.7em;
+  padding: 0.5em 1.35em;
+  border: 1px solid var(--lm-mt-edge);
+  border-radius: 999px;
+  background: var(--lm-mt-glass2);
+  font-size: var(--lm-fs-home-value);
+  line-height: 1.25;
+  color: var(--lm-mt-ink);
+  transition:
+    border-color 0.2s,
+    background-color 0.2s;
+}
+
+[data-lumen] .lm-dl-deed:hover:not(:disabled) {
+  border-color: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-dl-deed[data-main] {
+  border-color: transparent;
+  background: var(--lm-mt-ink);
+  color: var(--lm-mt-bg);
+}
+
+[data-lumen] .lm-dl-deed[aria-pressed="true"] {
+  border-color: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-dl-deed:disabled {
+  opacity: 0.5;
+}
+
+[data-lumen] .lm-dl-quiet {
+  padding: 0.35em 0;
+  font-size: var(--lm-fs-home-text);
+  text-align: start;
+  color: var(--lm-mt-cool);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentcolor 40%, transparent);
+  text-underline-offset: 0.28em;
+}
+
+[data-lumen] .lm-dl-quiet:hover {
+  text-decoration-color: currentcolor;
+}
+
+[data-lumen] .lm-dl-note {
+  font-size: var(--lm-fs-home-text);
+  line-height: 1.45;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-dl-note[data-wrong] {
+  color: var(--lm-mt-bad);
+}
+
+[data-lumen] .lm-dl-yours {
+  font-size: var(--lm-fs-home-value);
+  line-height: 1.45;
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-dl-mark {
+  flex: none;
+  inline-size: 1.35em;
+  block-size: 1.35em;
+  fill: none;
+  stroke: var(--lm-mt-dim);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+[data-lumen] .lm-dl-mark circle {
+  opacity: 0.5;
+}
+
+[data-lumen] .lm-dl-mark[data-on] {
+  stroke: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-dl-answer {
+  display: grid;
+  justify-items: start;
+  gap: 18px;
+}
+
+[data-lumen] .lm-dl-ticks {
+  display: grid;
+  gap: 4px;
+}
+
+[data-lumen] .lm-dl-ticks button {
+  display: flex;
+  align-items: center;
+  gap: 0.65em;
+  padding-block: 0.3em;
+  font-size: var(--lm-fs-home-value);
+  text-align: start;
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-dl-ticks button[aria-checked="false"] {
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-dl-back {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 0.5em;
+  padding-block: 0.45em;
+  padding-inline: 0.6em 0.9em;
+  margin-inline-start: -0.6em;
+  border-radius: 999px;
+  font-size: var(--lm-fs-home-text);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-dl-back:hover {
+  background: var(--lm-mt-glass2);
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-dl-back svg {
+  inline-size: 1.15em;
+  block-size: 1.15em;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+[data-lumen] .lm-dl-back:dir(rtl) svg {
+  scale: -1 1;
+}
+
+/* what one device may do, its room, what is shared */
+[data-lumen] .lm-dl-fact {
+  display: grid;
+  justify-items: start;
+  gap: 5px;
+  font-size: var(--lm-fs-home-value);
+  line-height: 1.45;
+}
+
+[data-lumen] .lm-dl-fact h3 {
+  font-family: inherit;
+  font-size: var(--lm-fs-home-text);
+  font-weight: 450;
+  color: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-dl-may {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15em, 1fr));
+  gap: 5px 20px;
+  justify-self: stretch;
+  padding: 0;
+  list-style: none;
+}
+
+[data-lumen] .lm-dl-may li {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-dl-may li[data-on] {
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-dl-acts {
+  display: grid;
+  gap: 10px;
+}
+
+[data-lumen] .lm-dl-acts > .lm-dl-deeds {
+  gap: 10px 20px;
+}
+
+[data-lumen] .lm-dl-form {
+  display: grid;
+  gap: 14px;
+}
+
+[data-lumen] .lm-dl-form label {
+  display: grid;
+  gap: 5px;
+  font-size: var(--lm-fs-home-text);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-dl-form input {
+  inline-size: min(22em, 100%);
+  padding-block: 0.2em 0.3em;
+  padding-inline: 0.1em;
+  border: 0;
+  border-block-end: 1px solid var(--lm-mt-faint);
+  background: transparent;
+  font-size: var(--lm-fs-home-say);
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-dl-form input:focus {
+  border-block-end-color: var(--lm-mt-cool);
+  outline: none;
+}
+
+[data-lumen] .lm-dl-form .lm-dl-codebox {
+  letter-spacing: 0.16em;
+}
+
+/* ---------- adding one, with her ---------- */
+
+[data-lumen] .lm-dl-adding {
+  display: grid;
+  align-content: start;
+  gap: 18px;
+  min-block-size: 0;
+}
+
+[data-lumen] .lm-dl-adding:focus {
+  outline: none;
+}
+
+[data-lumen] .lm-dl-talk {
+  display: grid;
+  gap: 12px;
+  max-block-size: 34vh;
+  padding-block-start: 18px;
+  margin-block-start: -18px;
+  overflow-y: auto;
+  mask-image: linear-gradient(transparent, var(--lm-mt-ink) 18px);
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+[data-lumen] .lm-dl-talk p {
+  font-size: var(--lm-fs-home-text);
+  line-height: 1.5;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-dl-talk p[data-who="you"] {
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] :is(.lm-dl-adding, .lm-dl-talk) .lm-dl-says {
+  font-size: var(--lm-fs-home-say);
+  font-weight: 430;
+  line-height: 1.36;
+  letter-spacing: -0.012em;
+  color: var(--lm-mt-hot);
+  text-wrap: pretty;
+}
+
+[data-lumen] .lm-dl-why {
+  font-size: var(--lm-fs-home-value);
+  line-height: 1.5;
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-dl-adding footer {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+}
+
+[data-lumen] .lm-dl-step {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+  padding: 16px 20px 18px;
+  border: 1px solid color-mix(in srgb, var(--lm-mt-you) 40%, transparent);
+  border-radius: 16px;
+  background: var(--lm-mt-glass);
+  text-align: start;
+  animation: lm-dl-rises 0.5s var(--lm-home-ease) both;
+  transition: border-color 0.2s;
+}
+
+[data-lumen] .lm-dl-step:hover {
+  border-color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-dl-step small {
+  font-size: var(--lm-fs-home-text);
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-dl-step b {
+  font-size: var(--lm-fs-home-value);
+  font-weight: 560;
+  line-height: 1.35;
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-dl-step span {
+  margin-block-start: 8px;
+  padding: 0.5em 1.35em;
+  border-radius: 999px;
+  background: var(--lm-mt-you);
+  font-size: var(--lm-fs-home-value);
+  color: var(--lm-mt-on-you);
+}
+
+[data-lumen] .lm-dl-code {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 24px;
+}
+
+[data-lumen] .lm-dl-code > div {
+  display: grid;
+  flex: 1 1 11em;
+  gap: 8px;
+  font-size: var(--lm-fs-home-value);
+  line-height: 1.45;
+}
+
+[data-lumen] .lm-dl-code strong {
+  font-size: var(--lm-fs-answer);
+  font-weight: 560;
+  letter-spacing: 0.1em;
+  font-variant-numeric: tabular-nums;
+  text-align: start;
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-dl-qr {
+  display: block;
+  inline-size: clamp(150px, 25vh, 250px);
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 14px;
+}
+
+/* a line around its squares would close the code */
+[data-lumen] .lm-dl-qr svg {
+  stroke: none;
+}
+
+[data-lumen] .lm-dl-left {
+  position: relative;
+  padding-block-start: 9px;
+  font-size: var(--lm-fs-home-text);
+  font-variant-numeric: tabular-nums;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-dl-left i {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  block-size: 2px;
+  border-radius: 2px;
+  background: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-dl-miles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+  padding: 0;
+  list-style: none;
+  font-size: var(--lm-fs-home-text);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-dl-miles li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+[data-lumen] .lm-dl-miles i {
+  inline-size: 9px;
+  block-size: 9px;
+  border: 1.5px solid var(--lm-mt-cool);
+  border-radius: 50%;
+}
+
+[data-lumen] .lm-dl-miles [data-at="was"] i {
+  background: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-dl-miles [data-at="is"] {
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-dl-miles [data-at="is"] i {
+  box-shadow: 0 0 0 3px var(--lm-mt-bg), 0 0 0 4.5px var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-dl-miles [data-at="comes"] i {
+  opacity: 0.5;
+}
+
+/* ================= on the line ================= */
+
+[data-lumen] .lm-dl-line {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: var(--dl-ly);
+  block-size: 1.5px;
+  translate: 0 -50%;
+  background: linear-gradient(90deg, transparent, var(--lm-mt-cool) 10% 90%, transparent);
+  opacity: 0.8;
+  transition: opacity 0.5s;
+}
+
+[data-lumen] .lm-devices[data-there] .lm-dl-line {
+  opacity: 0;
+}
+
+[data-lumen] .lm-dl-threads {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  pointer-events: none;
+}
+
+[data-lumen] .lm-dl-threads path {
+  fill: none;
+  stroke: var(--lm-mt-cool);
+  stroke-width: 1.3;
+  opacity: 0.6;
+  animation: lm-dl-comes 0.8s 0.3s backwards;
+}
+
+[data-lumen] .lm-dl-threads circle {
+  stroke: none;
+  fill: var(--lm-mt-hot);
+  animation: lm-dl-comes 0.5s 0.7s backwards;
+}
+
+[data-lumen] .lm-dl-threads [data-look="dim"] path {
+  stroke-width: 1;
+  stroke-dasharray: 0.35 1.1;
+  opacity: 0.36;
+}
+
+[data-lumen] .lm-dl-threads :is([data-look="asking"], [data-look="needs"]) path {
+  stroke: var(--lm-mt-you);
+  opacity: 0.85;
+}
+
+[data-lumen] .lm-dl-threads [data-look="needs"] path {
+  stroke-dasharray: 1.4 1.4;
+}
+
+[data-lumen] .lm-dl-threads [data-look="coming"] path {
+  stroke: var(--lm-mt-hot);
+  stroke-width: 2.2;
+  opacity: 0.95;
+  transition: stroke-dasharray 1.1s var(--lm-home-ease);
+}
+
+[data-lumen] .lm-dl-threads [data-look="coming"] .lm-dl-ahead {
+  stroke: var(--lm-mt-cool);
+  stroke-width: 1;
+  stroke-dasharray: 2 6;
+  opacity: 0.5;
+}
+
+/* the ones that are away: one breath of light for each, so that ten are not a net */
+[data-lumen] .lm-dl-threads [data-small] path {
+  opacity: 0.2;
+}
+
+[data-lumen] .lm-dl-row {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: none;
+}
+
+[data-lumen] .lm-dl-row li {
+  position: absolute;
+  animation: lm-dl-comes 0.6s var(--lm-home-ease) calc(var(--dl-i) * 45ms + 80ms) backwards;
+}
+
+[data-lumen] .lm-dl-row button {
+  display: grid;
+  justify-items: center;
+  inline-size: 100%;
+  pointer-events: auto;
+  transition: opacity 0.3s;
+}
+
+[data-lumen] .lm-dl-row button:focus-visible {
+  outline: none;
+}
+
+[data-lumen] .lm-dl-row button:focus-visible .lm-dl-pic {
+  border-radius: 6px;
+  outline: 2px solid var(--lm-mt-cool);
+  outline-offset: 5px;
+}
+
+[data-lumen] .lm-dl-pic {
+  position: relative;
+  display: block;
+  transform-origin: 50% 100%;
+  transition:
+    transform 0.7s var(--lm-home-ease),
+    translate 0.35s var(--lm-home-ease);
+}
+
+/* what is lit lights the air behind it, and the line gives a little of it back */
+[data-lumen] .lm-dl-row [data-look="lit"] .lm-dl-pic::before {
+  content: "";
+  position: absolute;
+  inset: -16% -14% 0;
+  background: radial-gradient(ellipse 50% 50% at 50% 56%, color-mix(in srgb, var(--dl-deep) 34%, transparent), transparent);
+}
+
+[data-lumen] .lm-dl-pic::after {
+  content: "";
+  position: absolute;
+  inset-inline: -4%;
+  inset-block-start: 100%;
+  block-size: 11px;
+  background: radial-gradient(ellipse 50% 100% at 50% 0, color-mix(in srgb, var(--lm-mt-cool) 50%, transparent), transparent);
+  opacity: 0.22;
+}
+
+[data-lumen] .lm-dl-row [data-look="lit"] .lm-dl-pic::after {
+  opacity: 0.9;
+}
+
+[data-lumen] .lm-dl-row [data-look="asking"] .lm-dl-pic::after {
+  background: radial-gradient(ellipse 50% 100% at 50% 0, color-mix(in srgb, var(--lm-mt-you) 60%, transparent), transparent);
+  opacity: 1;
+}
+
+[data-lumen] .lm-dl-row button:is(:hover, :focus-visible) .lm-dl-pic {
+  translate: 0 -5px;
+}
+
+[data-lumen] .lm-dl-row button:is(:hover, :focus-visible) .lm-dl-dev[data-look="dim"] {
+  opacity: 1;
+}
+
+[data-lumen] .lm-dl-name {
+  position: absolute;
+  display: grid;
+  gap: 2px;
+  padding-block-start: 15px;
+  padding-inline: 5px;
+  text-align: center;
+  line-height: 1.28;
+}
+
+[data-lumen] .lm-dl-name b {
+  font-size: var(--lm-fs-home-value);
+  font-weight: 560;
+  color: var(--lm-mt-ink);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+/* what stands in the middle stays there, whichever way its own words run */
+[data-lumen] .lm-dl-row .lm-dl-name b[dir="auto"]:is(:dir(ltr), :dir(rtl)) {
+  text-align: center;
+}
+
+[data-lumen] .lm-dl-name small {
+  font-size: var(--lm-fs-body);
+  color: var(--lm-mt-dim);
+  text-wrap: balance;
+}
+
+[data-lumen] .lm-dl-row :is([data-look="asking"], [data-look="needs"]) small {
+  color: var(--lm-mt-you);
+}
+
+/* how one is, is said to who points at it; that one needs the person says itself */
+[data-lumen] .lm-dl-row :is(small, .lm-dl-name[data-shared]) {
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+[data-lumen] .lm-dl-row button:is([data-look="asking"], [data-look="needs"]) .lm-dl-name:not([data-shared]) small,
+[data-lumen] .lm-dl-row button:hover :is(small, .lm-dl-name[data-shared]),
+[data-lumen] .lm-dl-row:not(:has(button:hover)) button:focus-visible :is(small, .lm-dl-name[data-shared]) {
+  opacity: 1;
+}
+
+[data-lumen] .lm-dl-together {
+  position: absolute;
+  inset-block-start: calc(var(--dl-ly) + 15px);
+  font-size: var(--lm-fs-home-value);
+  line-height: 1.28;
+  text-align: center;
+  color: var(--lm-mt-dim);
+  transition: opacity 0.2s;
+  pointer-events: none;
+}
+
+[data-lumen] .lm-dl-row:has([data-in="near"] button:is(:hover, :focus-visible)) ~ [data-of="near"],
+[data-lumen] .lm-dl-row:has([data-in="far"] button:is(:hover, :focus-visible)) ~ [data-of="far"],
+[data-lumen] .lm-dl-row:has([data-in="adds"] button:is(:hover, :focus-visible)) ~ [data-of="adds"] {
+  opacity: 0;
+}
+
+/* one that was being added and came to nothing: the corner under it is free down to the window's end */
+[data-lumen] .lm-dl-stop {
+  position: absolute;
+  inset-block: calc(var(--dl-ly) + 12px) 5px;
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  overflow-y: auto;
+  font-size: var(--lm-fs-home-text);
+  line-height: 1.34;
+  scrollbar-width: none;
+}
+
+[data-lumen] .lm-dl-stop b {
+  font-size: var(--lm-fs-home-value);
+  font-weight: 560;
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-dl-stop .lm-dl-deeds {
+  gap: 2px 20px;
+}
+
+[data-lumen] .lm-dl-row:has(~ .lm-dl-stop) [data-in="adds"] .lm-dl-name {
+  display: none;
+}
+
+[data-lumen] .lm-devices[data-at] .lm-dl-row li:not([data-on]) button,
+[data-lumen] .lm-devices[data-at] .lm-dl-row .lm-dl-name {
+  opacity: 0;
+  pointer-events: none;
+}
+
+[data-lumen] .lm-devices[data-at] .lm-dl-row li button {
+  pointer-events: none;
+}
+
+[data-lumen] .lm-dl-head {
+  position: absolute;
+  inset-block-start: calc(var(--dl-top) + 4.4vh);
+  display: grid;
+  justify-items: start;
+  gap: 18px;
+  inline-size: min(38%, 34em);
+  text-shadow: var(--dl-halo);
+  animation: lm-dl-rises 0.55s var(--lm-home-ease) 0.12s backwards;
+}
+
+/* she stands to the left, whichever way the page is read, so what is said stands to the right of her */
+[data-lumen] .lm-dl-head:dir(ltr) {
+  inset-inline-start: 56%;
+}
+
+[data-lumen] .lm-dl-head:dir(rtl) {
+  inset-inline-start: 6%;
+}
+
+/* in a low window what it may do stands in one row, so the devices keep their height */
+@media (max-height: 800px) {
+  [data-lumen] .lm-dl-head .lm-dl-ticks {
+    grid-auto-flow: column;
+    gap: 4px 20px;
+  }
+}
+
+[data-lumen] .lm-dl-head h2 {
+  font-family: inherit;
+  font-size: var(--lm-fs-home-thing);
+  font-weight: 460;
+  line-height: 1.2;
+  letter-spacing: -0.018em;
+  color: var(--lm-mt-hot);
+  text-wrap: balance;
+}
+
+[data-lumen] .lm-dl-head > p {
+  font-size: var(--lm-fs-home-value);
+  line-height: 1.45;
+}
+
+[data-lumen] .lm-dl-whole {
+  position: absolute;
+  inset-block: calc(var(--dl-top) + 8px) calc(100% - var(--dl-ly) + 20px);
+  inset-inline-start: 55%;
+  inline-size: 40%;
+  display: grid;
+  align-content: end;
+  gap: 2.4vh;
+  animation: lm-dl-rises 0.55s var(--lm-home-ease) 0.18s backwards;
+}
+
+[data-lumen] .lm-devices[data-at="add"] .lm-dl-whole {
+  inline-size: 34%;
+}
+
+[data-lumen] .lm-devices[data-at="add"] .lm-dl-whole:dir(ltr) {
+  inset-inline-start: 62%;
+}
+
+[data-lumen] .lm-devices[data-at="add"] .lm-dl-whole:dir(rtl) {
+  inset-inline-start: 4%;
+}
+
+/* what can be done with it lies under the line */
+[data-lumen] .lm-dl-under {
+  position: absolute;
+  inset-block-start: calc(100% + 38px);
+  inset-inline: 0;
+}
+
+[data-lumen] .lm-dl-whole > h2 {
+  margin-block-start: -0.4vh;
+  font-family: inherit;
+  font-size: var(--lm-fs-answer);
+  font-weight: 470;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-dl-is {
+  margin-block-start: -1.6vh;
+  font-size: var(--lm-fs-home-value);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-dl-is[data-yours] {
+  color: var(--lm-mt-you);
+}
+
+/* in a low window what is short stands side by side, so the way back stays clear of the bar at every text size */
+@media (max-height: 800px) {
+  [data-lumen] .lm-dl-whole {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  [data-lumen] .lm-dl-whole > * {
+    grid-column: 1 / -1;
+  }
+
+  [data-lumen] .lm-dl-whole > section.lm-dl-fact ~ section.lm-dl-fact {
+    grid-column: auto;
+  }
+
+  [data-lumen] .lm-dl-whole .lm-dl-may {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  [data-lumen] .lm-dl-whole {
+    gap: 1.5vh 24px;
+  }
+
+  [data-lumen] .lm-dl-whole > .lm-dl-is {
+    margin-block-start: -0.8vh;
+  }
+
+  [data-lumen] .lm-dl-qr {
+    inline-size: clamp(150px, 22vh, 250px);
+  }
+
+  [data-lumen] .lm-dl-adding .lm-dl-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 24px;
+  }
+
+  [data-lumen] .lm-dl-adding:has(.lm-dl-codebox) {
+    gap: 8px;
+  }
+
+  [data-lumen] .lm-dl-adding .lm-dl-form > :not(label) {
+    grid-column: 1 / -1;
+  }
+
+  [data-lumen] .lm-dl-form input {
+    min-block-size: 0;
+  }
+
+  /* beside the code only what she said last */
+  [data-lumen] .lm-dl-talk:has(~ .lm-dl-code) p:not(.lm-dl-says) {
+    display: none;
+  }
+
+  [data-lumen] .lm-dl-adding {
+    gap: 14px;
+  }
+
+  [data-lumen] :is(.lm-dl-adding, .lm-dl-talk) .lm-dl-says {
+    font-size: var(--lm-fs-home-value);
+    font-weight: 500;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] .lm-devices :is(*, *::before, *::after) {
+    animation: none;
+    transition: none;
+  }
+}

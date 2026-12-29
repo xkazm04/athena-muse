@@ -20,6 +20,19 @@ describe("turn_done", () => {
   });
 });
 
+describe("setting up a device", () => {
+  it("is a conversation and no project: what happens in it asks for no project of that name", async () => {
+    vi.clearAllMocks();
+    vi.mocked(api.cards).mockResolvedValue([]);
+    useMain.setState({ spacesLoad: "ready" });
+    useMain.getState().handleEvent({ type: "turn_done", space_id: "setup", turn_id: "turn_1" });
+    useMain.getState().handleEvent({ type: "card_filed", card: { id: "c1", space_id: "setup" } as never });
+    await vi.waitFor(() => expect(api.cards).toHaveBeenCalled());
+    expect(api.space).not.toHaveBeenCalled();
+    expect(api.spaces).not.toHaveBeenCalled();
+  });
+});
+
 describe("partner", () => {
   it("counts each line added to the conversation outside any project, and has the notifier look at it", () => {
     const e = { type: "partner" as const };

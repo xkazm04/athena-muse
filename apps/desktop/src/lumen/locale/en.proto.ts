@@ -8,7 +8,4 @@ export const proto = {
   "proto.book.one": "Journal",
   "proto.book.two": "Portrait",
   "proto.book.three": "River",
-  "proto.devices.one": "On the line",
-  "proto.devices.two": "Cards",
-  "proto.devices.three": "Painted",
 } as const;

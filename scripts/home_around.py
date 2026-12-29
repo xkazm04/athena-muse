@@ -13,8 +13,9 @@ were used before now is in `home_readings.py`."""
 from __future__ import annotations
 
 import json
+import os
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from hashlib import sha256
 from pathlib import Path
@@ -436,10 +437,27 @@ def _friends(daemon: Daemon, around: Around, ids: dict[str, str], filled: dateti
     )
 
 
+#: So many devices in all, so that the page of the devices can be looked at with more than a life has.
+DEVICES = int(os.environ.get("ATHENA_MADE_UP_DEVICES") or 0)
+MORE = (
+    Computer("Workshop PC"),
+    Computer("Old laptop", on=False, seen=timedelta(days=40)),
+    Computer("Travel phone", kind="phone", seen=timedelta(days=9)),
+    Computer("Kitchen PC"),
+    Computer("Garage PC", on=False, seen=timedelta(days=120)),
+    Computer("Work phone", kind="phone"),
+    Computer("Drawing tablet", kind="phone", seen=timedelta(days=5)),
+    Computer("Cottage laptop", on=False, seen=timedelta(days=16)),
+    *(Computer(f"Reading room {n}") for n in range(1, 13)),
+)
+
+
 def put(daemon: Daemon, life: str, ids: dict[str, str], folder: Path) -> None:
     """Puts a life's surroundings into a daemon that is about to be served."""
     filled = clock.now().replace(microsecond=0)
     around = LIVES[life](filled)
+    more = DEVICES - 1 - len(around.computers) - bool(around.asking)
+    around = replace(around, computers=around.computers + MORE[: max(0, more)])
     _plans(daemon, around, filled)
     _computers(daemon, around, folder, filled)
     if around.friends:

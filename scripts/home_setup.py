@@ -146,6 +146,8 @@ class Played(ScriptedEngine):
             kind = "phone"
         cards = self.daemon.gate.list(space_id=setup.SETUP_SPACE)
         signed = {c["args"].get("tool") for c in cards[:1] if c["state"] == "approved"}
+        if (setup.of(self.daemon).state.view() or {}).get("phase") == "failed":
+            signed = set()  # that step came to nothing: she asks for it once more
         if self.host.network == "absent":
             return ("wait", None) if "install_overlay" in signed else ("install", ("install_overlay", {}))
         if self.host.network == "logged_out":

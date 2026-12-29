@@ -3,10 +3,12 @@
 // did. It decides nothing: every step is signed in the trusted sheet, and the daemon says what came of it. Doing it by
 // hand is offered once `failed` is set, and never before.
 
+import { useMemo } from "react";
 import { create } from "zustand";
 import type { Card, TurnEvent } from "../../../lib/contract";
 import type { DeviceKind, DevicesView, OverlayState } from "../../../lib/fleet";
 import { openSetup, streamSetup } from "../../../lib/setup";
+import { localKey } from "../../../lib/local";
 import { useMain } from "../../../main/store";
 import { sentenceOf, useDevices } from "../../settings/devices/store";
 import { said as wordsFor } from "../../locale/said";
@@ -59,8 +61,16 @@ const LIVE: AddingDeps = {
 };
 let deps = LIVE;
 
+/** A device that was being added and came to nothing. `kind` null: the set-up was opened where nobody says for which. */
+export interface Stopped {
+  kind: DeviceKind | null;
+  failure: Failure;
+}
+
 interface Adding {
   kind: DeviceKind | null;
+  /** How the one before ended, when it came to nothing and the page was left: told until another one begins. */
+  left: Stopped | null;
   said: readonly Said[];
   /** She is at it. */
   busy: boolean;
@@ -76,6 +86,8 @@ interface Adding {
   /** The devices there were when it began: one more of the kind is the end of it. */
   known: readonly string[];
   begin(kind: DeviceKind): Promise<void>;
+  /** Without her from the start: her way came to nothing before. */
+  byHandNow(kind: DeviceKind): void;
   say(text: string): Promise<void>;
   /** The step was signed: once it did its work, she goes on. */
   signed(): Promise<void>;
@@ -91,6 +103,24 @@ interface Adding {
 }
 
 const NOTHING = { kind: null, said: [], busy: false, step: null, underway: null, failed: null, byHand: false, knownFailure: false, known: [] } as const;
+
+/** Which device was being set up last, kept on this computer: the daemon tells that a step failed, and not for which. */
+const KIND_KEY = "athena.lumen.devices.adding";
+function keepKind(kind: DeviceKind): void {
+  try {
+    window.localStorage.setItem(localKey(KIND_KEY), kind);
+  } catch {
+    // a set-up that fails then says so without the device's name
+  }
+}
+function keptKind(): DeviceKind | null {
+  try {
+    const kind = window.localStorage.getItem(localKey(KIND_KEY));
+    return kind === "phone" || kind === "pc" ? kind : null;
+  } catch {
+    return null;
+  }
+}
 
 /** One way at a time: what an older one still brings is dropped. */
 let way = 0;
@@ -129,7 +159,7 @@ export const useAdding = create<Adding>()((set, get) => {
     // the simulated engine has words and no hands
     else if (simulated && !step && kind && !deps.door(kind)) {
       set({ said: [] });
-      get().fail({ by: "engine", words: t("pp.devices.add.noEngine") });
+      get().fail({ by: "engine", words: t("devices.add.noEngine") });
     }
   }
 
@@ -145,7 +175,7 @@ export const useAdding = create<Adding>()((set, get) => {
       return;
     }
     // what they pressed says which device it is; she has no other way to know
-    if (mine === way) await turn({ text: t(kind === "phone" ? "pp.devices.add.phone.tells" : "pp.devices.add.pc.tells") }, mine);
+    if (mine === way) await turn({ text: t(kind === "phone" ? "devices.add.phone.tells" : "devices.add.pc.tells") }, mine);
   }
 
   const fresh = () => {
@@ -156,15 +186,23 @@ export const useAdding = create<Adding>()((set, get) => {
 
   return {
     ...NOTHING,
+    left: null,
     async begin(kind) {
       const mine = fresh();
-      set({ ...NOTHING, kind, known: (useDevices.getState().view?.peers ?? []).map((p) => p.peer_id) });
+      keepKind(kind);
+      set({ ...NOTHING, left: null, kind, known: (useDevices.getState().view?.peers ?? []).map((p) => p.peer_id) });
       const there = deps.there();
       if (there) {
         set({ failed: there });
         return;
       }
       return open(kind, mine);
+    },
+    byHandNow(kind) {
+      const failure = get().left?.failure ?? deps.there();
+      fresh();
+      keepKind(kind);
+      set({ ...NOTHING, left: null, kind, known: (useDevices.getState().view?.peers ?? []).map((p) => p.peer_id), failed: failure ?? { by: "you", words: "" }, byHand: true });
     },
     async say(text) {
       if (get().busy || !get().kind) return;
@@ -209,7 +247,9 @@ export const useAdding = create<Adding>()((set, get) => {
     stuck: () => set({ failed: { by: "you", words: "" }, byHand: true }),
     end() {
       fresh();
-      set(NOTHING);
+      const { kind, failed } = get();
+      // what the daemon keeps telling needs no note, and what the person ended is no failure
+      set({ ...NOTHING, ...(kind ? { left: failed && (failed.by === "refused" || failed.by === "engine") ? { kind, failure: failed } : null } : {}) });
     },
   };
 });
@@ -222,7 +262,16 @@ export function setAddingDeps(next: Partial<AddingDeps>): void {
 export function failedThere(view: DevicesView | null): Failure | null {
   const setup = view?.setup;
   if (setup?.phase !== "failed") return null;
-  return { by: "her", words: setup.why ? wordsFor(setup.why, setup.why_code) : t("pp.devices.add.failed") };
+  return { by: "her", words: setup.why ? wordsFor(setup.why, setup.why_code) : t("devices.add.failed") };
+}
+
+/** The device that came to nothing, for the first view: what the daemon says of the step, or how the last one here ended. */
+export function useStopped(view: DevicesView | null): Stopped | null {
+  const left = useAdding((s) => s.left);
+  return useMemo(() => {
+    const failure = failedThere(view);
+    return failure ? { kind: left?.kind ?? keptKind(), failure } : left;
+  }, [view, left]);
 }
 
 /** Where the way is: the road between the two, the door here, and it is let in. */

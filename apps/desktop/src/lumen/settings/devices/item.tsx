@@ -11,6 +11,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { JoinView, PeerView } from "../../../lib/fleet";
 import { t } from "../../locale/t";
+import { useMain } from "../../../main/store";
 import { useLayers } from "../../shell/state";
 import { Glance, Refused, Section, Switch } from "../parts";
 import type { ItemDef, Standing } from "../types";
@@ -167,6 +168,13 @@ export function DevicesDetail({ model: given, opening = {}, live = false }: { mo
   const alone = peers.length === 0 && view.joining.length === 0;
   return (
     <>
+      <Section title={t("settings.devices.page")} hint={t("settings.devices.page.hint")}>
+        <div className="lm-st-acts">
+          <button type="button" className="lm-btn lm-st-mini" onClick={() => useMain.getState().navigate({ view: "devices" })}>
+            {t("settings.devices.page.open")}
+          </button>
+        </div>
+      </Section>
       {pending.length ? (
         <Section title={t("settings.devices.sec.waiting")} hint={t("settings.devices.sec.waiting.hint")}>
           <ul className="lm-st-list">

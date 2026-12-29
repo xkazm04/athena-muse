@@ -45,18 +45,18 @@ import { say } from "./en.say";
 import { interview } from "./en.interview";
 import { fill } from "./en.fill";
 import { monitoring } from "./en.monitoring";
+import { devices } from "./en.devices";
 // the prototypes of the pages (lumen/proto)
 import { proto } from "./en.proto";
 import { protoProjects } from "./en.proto.projects";
 import { protoBook } from "./en.proto.book";
-import { protoDevices } from "./en.proto.devices";
 import { translate, type MessageKey } from "./t";
 
 const FILES: Record<string, Record<string, unknown>> = { shell, setup, journey, use, develop, voice, settings, settingsAsk, settingsDevices, settingsPeople, twins, places, golden, locale, figures, standing, once, runs, openwork, threads, character, gaps, decision, detail, overview, service, lab, meeting, home, around, partner, codes, avatar,
   // a page of her own (wave 1)
-  frame, bring, pages, say, interview, fill, consult, talk, monitoring,
+  frame, bring, pages, say, interview, fill, consult, talk, monitoring, devices,
   // the prototypes of the pages
-  proto, protoProjects, protoBook, protoDevices };
+  proto, protoProjects, protoBook };
 
 describe("the English catalog's files", () => {
   it("never define one key twice, so no file silently overrides another", () => {
