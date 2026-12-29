@@ -19,7 +19,7 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
   the keyboard and is labelled with it all along, and "N more" beyond five, ending with All projects; with none, Start a project. Chips:
   Simulated whenever the engine is scripted, Setup, Blueprint, Replies (where her replies appear), Look
   (only on the setup) and Pages: every place that is not one project (projects, Athena, monitoring, devices, theming,
-  Think lab, the twins, devices, Settings); beside Setup, [her own page](#her-page). On [Home](home.md) the kinds of Home stand in the middle instead, with
+  Think lab, the twins, Settings); beside Setup, [her own page](#her-page). On [Home](home.md) the kinds of Home stand in the middle instead, with
   [what is left, the devices and the friends](home.md#what-the-bar-says) beside them.
 - **The window's frame (ADR 0129).** The main window has no title bar of the system's. Minimise, fill the screen and close
   stand at the end of the bar, of the first meeting's top strip and of the page shown while the service starts; the strip
