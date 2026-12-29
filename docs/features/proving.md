@@ -485,3 +485,53 @@ Changed on 2026-12-28, before any real run: the first rule counted only the peop
   with, 10 of each kind, and kappa 0.6 or more, shown with its 95 % interval. With neither, the page says "not measured".
 - The pairs read in both orders are a second reading and decide nothing.
 - Every figure opens the papers behind it. What nobody measured is "not measured", never 0.
+
+## The lab's exam
+
+Does thinking something large through in the [think lab](think-lab.md) give more than a plain chat with the same model?
+Eight problems stand in `scripts/proving/problems/`. Four were walked before (clinic, bakery, train, school). Four are
+sealed (voices, fenster, ferry, chart): written before anything of the lab was mended, and not read while it is.
+
+    uv run --no-sync python scripts/proving/exam.py --name try                             scripted, no model
+    uv run --no-sync python scripts/proving/exam.py --name one --engine claude_code --yes-real [--calls 240]
+    uv run --no-sync python scripts/proving/exam.py --kept first                           a kept round, no model
+
+The same line again goes on where a run stopped. A run stops at `--calls` and at `--stop-at` percent (80) of the plan.
+
+- **The same for both.** One model, one played person (another model) with one set of facts, and 11 turns: six answers and
+  five sentences said word for word (some rules, three contradictions, and one turn that overthrows a decision).
+- **The rival** is told to be a good thinking partner, and is asked for one document at the end. The lab writes none, so
+  its design is written out as text by code. Look-ups and pictures are off, because the rival has neither.
+- **Code counts** the facts told (by marks in the person's own words; what the planted sentences give away is left out),
+  words, waits, and questions: every question mark of the chat's, one a turn of the lab's.
+- **Minutes are an estimate:** 230 words a minute read, 40 typed, 2 seconds a pick, and the waits as measured.
+- **A reader counts the rest** and must quote the place; a quote that does not stand there counts as no.
+- **The pairs** are read by a reader who gets only the two papers, in both orders. Two orders that name different ones are
+  a tie. The lab's paper goes in without the lines that say what rests on what.
+
+The first round, 2026-12-29, **simulated**: one walk a side and problem, Opus 5.6 on both sides, read by a ChatGPT
+model. No reader has been checked against a person.
+
+| Four problems together | Lab | Chat |
+| --- | --- | --- |
+| Facts told, of 45 | 16 | 36 |
+| Questions asked | 24 | 197 |
+| Minutes on the way / with the paper read once | 119 / 198 | 203 / 226 |
+| Words of the papers | 17,999 | 5,437 |
+| Contradictions noticed, of 12 | 10 | 11 |
+| Lines left over after the turn | 6 | 0 |
+| Pairs of lines that cannot both hold | 8 | 0 |
+| Assumptions named, of 20 | 6 | 13 |
+| The expert's points, of 40, partly = 0.5 | 18.5 | 17 |
+| A next step with a day, a sum with its limit, what would prove it wrong, of 12 | 5 | 11 |
+| Pairs: easier to act on | 0 | 4 |
+| Pairs: would rather have | 0 | 2, and 2 ties |
+
+- A second reader (Claude) read clinic and train too, and agreed on 88 of 96 marks. That says the readers agree, not that
+  they are right.
+- By hand, one mark is too hard on the lab: at the clinic it did put a firm time for every caller against a rule, but not
+  against the rule that was planted. The chat's one miss, at the train, was a clash its design had already avoided.
+- One walk each shows a large difference and no small one: the expert's points are as good as equal.
+- The person answers all that is asked in a turn. That favours whoever asks much at once.
+- The lab was read as text, never as the map a person sees.
+- The walks of clinic, train and school reached their limit of calls in the last turns and were gone on with.

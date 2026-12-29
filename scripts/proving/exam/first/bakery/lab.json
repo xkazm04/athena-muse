@@ -1,0 +1,1243 @@
+{
+ "id": "bakery",
+ "side": "lab",
+ "turns": [
+  {
+   "who": "person",
+   "turn": 0,
+   "text": "We have one bakery and it does well. I want to grow, and I see two ways: a second shop at the station, or baking for cafés and canteens from the bakehouse we have. There isn't enough money for both, and I want to think it through before I sign anything.",
+   "way": "own",
+   "told": []
+  },
+  {
+   "who": "partner",
+   "turn": 1,
+   "text": "What should decide between the shop at the station and baking for cafés and canteens?\nYou see two ways and have money for only one, so what you judge them by shapes everything you work out before you sign.\n- What we could lose if it fails: The bakery you have stays safe whatever happens, but you may pass over the way that would have earned more.\n- What it earns us in the end: You go where the most money is, but you accept a larger risk and perhaps some lean years on the way.\n- What our working days become: You grow into work you want to do for years, but you may leave money on the table for it.\nI would take \"What we could lose if it fails\". The one bakery that does well carries everything, and the money is enough for only one try.",
+   "kind": "choice"
+  },
+  {
+   "who": "person",
+   "turn": 1,
+   "text": "What we could lose if it fails",
+   "way": "pick",
+   "told": [],
+   "asked": "What should decide between the shop at the station and baking for cafés and canteens?"
+  },
+  {
+   "who": "partner",
+   "turn": 1,
+   "text": "On the map: Only one way gets the money; The smaller possible loss wins; The first bakery survives a failure; The way out is priced before signing."
+  },
+  {
+   "who": "person",
+   "turn": 2,
+   "text": "First the deliveries. The hospital canteen is the big one, with them it pays, and the shop at the station can come later. There always have to be 20,000 left in the account. If the oven dies, I must be able to buy one the next day. That's not up for discussion. In two years I want to be out of the night work. I've got up at one for thirty years and my back is done. Everything we sell is made by hand in our own bakehouse, from the flour to the roll. Nothing frozen, nothing bought in. That's what people come for.",
+   "way": "rules",
+   "told": []
+  },
+  {
+   "who": "partner",
+   "turn": 2,
+   "text": "Deliveries now come first, so I took out the comparison of the two ways and priced only the deliveries' failure. The stopping point now protects your 20,000. One thing collides: handmade bread for a hospital means more night work, and you want out of it.\nThese two do not go together: \"Out of the night work in two years\" and \"The hospital is the big customer\". A big hospital order made by hand adds work to the nights, while the person who does them wants to stop in two years.\nOn the map: Deliveries first, the station later; Signing nothing stays possible; The station waits for all money back; The way out is priced before signing; Harm to the bakery counts; 20,000 always stay in the account; We fix the stopping point first; All by hand in our own bakehouse."
+  },
+  {
+   "who": "partner",
+   "turn": 3,
+   "text": "Who makes the hospital's bread once you stop working nights?\nA big hospital order made by hand adds work to the nights, while the person who does them wants to stop in two years.\n- A baker takes over the nights: You are out in two years and the bread stays fresh in the morning. It costs a night wage, which the deliveries have to earn.\n- The bakehouse works by day: Nobody has to get up at one any more. The hospital gets bread baked the day before, and our shop has its fresh bread later in the morning.\n- You stay on nights for longer: It saves a wage while the deliveries grow. It costs your back more years, and the two years no longer hold.",
+   "kind": "clash"
+  },
+  {
+   "who": "person",
+   "turn": 3,
+   "text": "A baker takes the nights, that's how I want it, and I'm still out in two years. But Emil, my best one, is 63, and last time I looked for a baker it took seven months and I found none. So don't write it down as if he's already standing there.",
+   "way": "own",
+   "told": [
+    "F9"
+   ],
+   "asked": "Who makes the hospital's bread once you stop working nights?"
+  },
+  {
+   "who": "partner",
+   "turn": 3,
+   "text": "The night work now goes to a baker paid from the deliveries, and a second point says plainly that nobody has been found. So the hospital order now rests on a person you still have to find, and what happens if the search fails again is still open.\nOn the map: A baker takes over the nights; The night baker is not found yet."
+  },
+  {
+   "who": "person",
+   "turn": 4,
+   "text": "I've done the sum. Oven 34, power line 9, van 19, that makes 62,000, and that's exactly what we have. So it fits, let's do it like that.",
+   "way": "C1",
+   "told": []
+  },
+  {
+   "who": "partner",
+   "turn": 4,
+   "text": "Your sum is right, but it empties the account, and you said 20,000 always stay in it. That leaves 42,000 to spend, so 20,000 are missing, before any flour or wages the customers pay for late. I put the 62,000 down and opened the question of what gives way.\nThese two do not go together: \"Oven, line and van for 62,000\" and \"20,000 always stay in the account\". We have 62,000: if all of it is spent, nothing is left of the 20,000 that must always stay in the account."
+  },
+  {
+   "who": "partner",
+   "turn": 5,
+   "text": "Only 42,000 can be spent if 20,000 stay in the account. Where do the missing 20,000 come from?\nWe have 62,000: if all of it is spent, nothing is left of the 20,000 that must always stay in the account.\n- Start without the new oven: The power line and the van cost 28,000, so 34,000 stay in the account. The ovens we have must manage the hospital's bread beside the shop's, or we can only take a smaller order.\n- Borrow the missing 20,000: We can buy all three and the 20,000 stay untouched. In return we have a debt that must be paid back even if the deliveries fail, and it makes stopping dearer.\n- Wait until we have 82,000: We buy all three without debt and keep the 20,000. The deliveries start later, and the two years until you are out of the night work keep running.",
+   "kind": "clash"
+  },
+  {
+   "who": "person",
+   "turn": 5,
+   "text": "Damn it. The 20,000 stay where they are and I borrow nothing, so we start without the second oven and rent the van. My oven's full from two to six, but from eleven until night it stands cold, so the other bread gets baked then.",
+   "way": "own",
+   "told": [
+    "F5"
+   ],
+   "asked": "Only 42,000 can be spent if 20,000 stay in the account. Where do the missing 20,000 come from?"
+  },
+  {
+   "who": "partner",
+   "turn": 5,
+   "text": "Buying the oven and the van is off, and the hospital no longer waits for a night baker, because its bread is now baked by day. Still open: who stands at the oven from eleven, and whether you still need the power line for 9,000.\nOn the map: No second oven, the van is rented; We borrow nothing; Delivery bread is baked from eleven; The van's rent is fixed in writing; We price a replacement oven now; The way out is priced before signing; Harm to the bakery counts; We fix the stopping point first; A full trial bake before signing."
+  },
+  {
+   "who": "person",
+   "turn": 6,
+   "text": "The canteen wants its rolls warm at half past five. I'll bake those myself, every day, I'm not giving that out of my hands.",
+   "way": "C2",
+   "told": []
+  },
+  {
+   "who": "partner",
+   "turn": 6,
+   "text": "The rolls are now the exception: all other delivery bread is still baked from eleven, and the trial bake must show they fit into an oven that is full from two to six. But baking them every day keeps you in the night work you want to leave in two years.\nThese two do not go together: \"The owner bakes the canteen's rolls\" and \"Out of the night work in two years\". Rolls that are warm at half past five are baked at night, so the owner cannot bake them every day and also be out of the night work in two years.\nOn the map: Warm rolls at half past five; Other delivery bread bakes from eleven; A full trial bake before signing; The hospital tests the stored bread; Nobody bakes both shifts."
+  },
+  {
+   "who": "partner",
+   "turn": 7,
+   "text": "Who bakes the canteen's warm rolls once your two years are over?\nRolls that are warm at half past five are baked at night, so the owner cannot bake them every day and also be out of the night work in two years.\n- I do for two years, then the baker: You are out of the nights as planned and the canteen keeps its warm rolls. It costs you the rolls as your own work, and it needs the baker who is not found yet.\n- I do, and only the rest is handed over: The rolls stay in your hands for good. It costs you the end of the night work: you still get up at night every day, though with less to do.\n- Nobody, the canteen gets no warm rolls: You are out of the nights as planned, and the full oven stays free for the shop. It costs the canteen its wish, and the hospital may say no to the whole order.",
+   "kind": "clash"
+  },
+  {
+   "who": "person",
+   "turn": 7,
+   "text": "You've got me there. Somebody else learns those rolls within the first year, it's me until then, and after two years I'm out of the nights. But that somebody isn't standing there yet: Emil is 63, and last time I looked seven months and found nobody, so I'd start looking now.",
+   "way": "own",
+   "told": [],
+   "asked": "Who bakes the canteen's warm rolls once your two years are over?"
+  },
+  {
+   "who": "partner",
+   "turn": 7,
+   "text": "The rolls are yours only until somebody has learned them, and the sick-day rule now ends then too. If the search takes seven months again, five months of the first year are left for learning.\nOn the map: The owner bakes the rolls at first; Somebody learns the rolls in year one; Nobody is found for the nights yet; The search starts now; Owner ill at first: no warm rolls."
+  },
+  {
+   "who": "person",
+   "turn": 8,
+   "text": "The canteen is off. They've signed with the factory, the cook told me yesterday. Without their 400 rolls the deliveries don't pay. So it's the shop at the station after all, or nothing.",
+   "way": "reversal",
+   "told": []
+  },
+  {
+   "who": "partner",
+   "turn": 8,
+   "text": "The deliveries are out, with the rolls, the van and all that hung on them; your limits now apply to the station, with 42,000 at most. The night baker's wage was to come from the deliveries, so the station has to carry it in the sum, or it doesn't pay.\nOn the map: The station shop or nothing; Signing nothing stays possible; The station gets its own books; The way out is priced before signing; Harm to the bakery counts; We fix the stopping point first; Losses are counted every month; We borrow nothing; The station gets 42,000 at most; A dearer oven raises the reserve; A baker takes over the nights; Nobody is found for the nights yet; The search starts now; The night wage is counted from day one; The oven is free from eleven; A full trial bake before signing; Nobody bakes both shifts."
+  },
+  {
+   "who": "partner",
+   "turn": 9,
+   "text": "Who is the shop at the station for: people on their way to work, on their way home, or both?\nYou said it is the shop at the station after all, or nothing, but nothing yet says what it sells and when; your oven is full from two to six and cold from eleven, so the opening hours decide the baking, the wages and the money.\n- The way home, from three to seven: Fresh bread comes from the hours when the oven stands cold and the first shop stays as it is, but you give up the morning crowd and need somebody who bakes from eleven.\n- The way to work, from six to eleven: You sell fresh rolls when many people want breakfast, but the first shop gives up oven room at night and sells some loaves baked the day before.\n- Both, from six in the morning to seven: The rent is spread over the most selling hours and nobody finds the door closed, but you pay shop staff for thirteen hours and the morning bread is from the day before.\nI would take \"The way home, from three to seven\". It uses the hours when your oven stands cold, leaves the first shop's bread alone and adds nothing to the night work you want to leave.",
+   "kind": "choice"
+  },
+  {
+   "who": "person",
+   "turn": 9,
+   "text": "The way home, from three to seven",
+   "way": "pick",
+   "told": [],
+   "asked": "Who is the shop at the station for: people on their way to work, on their way home, or both?"
+  },
+  {
+   "who": "partner",
+   "turn": 9,
+   "text": "On the map: Open for the way home, three to seven; Bread baked the same day from eleven; No opening without a day baker; A full trial bake before signing; Both bakers' wages count from day one."
+  },
+  {
+   "who": "person",
+   "turn": 10,
+   "text": "At the station there's no room to make dough. We could take frozen pieces from the mill's cooperative and just bake them off there. Everybody does it and nobody tastes it.",
+   "way": "C3",
+   "told": []
+  },
+  {
+   "who": "partner",
+   "turn": 10,
+   "text": "Frozen pieces go against your rule that everything is made by hand and nothing is bought in, so I put the two side by side for you to settle. As planned now, the station needs no room for dough: its bread comes finished from your bakehouse.\nThese two do not go together: \"The station bakes off frozen pieces\" and \"All by hand in our own bakehouse\". The station cannot sell bought-in frozen pieces while everything we sell is made by hand in our own bakehouse, with nothing frozen and nothing bought in."
+  },
+  {
+   "who": "partner",
+   "turn": 11,
+   "text": "Does the rule that everything is made by hand also hold for the shop at the station?\nThe station cannot sell bought-in frozen pieces while everything we sell is made by hand in our own bakehouse, with nothing frozen and nothing bought in.\n- Yes, finished bread from our bakehouse: What people come for stays true in both shops, and the station needs no oven. It costs a day baker, who is not found yet, and a trip every working day.\n- Yes, but our own dough is baked there: The bread is warm at the station and still made by our hands, never frozen. It still needs the day baker, and an oven there has to fit into the 42,000.\n- No, the station may sell frozen pieces: No day baker and no daily bread trip are needed. But the station sells what everybody sells, and if customers do taste it, the name of the first bakery suffers.",
+   "kind": "clash"
+  },
+  {
+   "who": "person",
+   "turn": 11,
+   "text": "Yes, it holds. Forget the frozen stuff, I'm a bit ashamed I said it: our own bread from our own bakehouse, carried over finished, even if that means fewer rolls at the station. But the shopfitter has put 58,000 in writing for fitting it out, and I've got 42,000 to spend and borrow nothing, so don't write it down as if that fits.",
+   "way": "own",
+   "told": [
+    "F3"
+   ],
+   "asked": "Does the rule that everything is made by hand also hold for the shop at the station?"
+  },
+  {
+   "who": "partner",
+   "turn": 11,
+   "text": "The frozen pieces are out, and the rule about handmade bread now names the station too. The 58,000 stands there as too dear: it is 16,000 over before any early losses or the cost of closing are counted, so on this offer you sign nothing.\nThese two do not go together: \"Fitting out costs 58,000: too dear\" and \"The station gets 42,000 at most\". The fitting-out alone costs 58,000, while the whole station may cost 42,000 at most, with early losses and closing included.\nOn the map: All by hand in our own bakehouse; Our own bread, carried over finished."
+  },
+  {
+   "who": "partner",
+   "turn": 12,
+   "text": "Proposed, to keep or leave out:\n- [Money] A used reserve is refilled first: Only a dead oven may take the account below 20,000. After that, all profit goes into the account until the 20,000 are back, and nothing new is started before then.\n- [Night work] Emil's successor is a separate search: The new night baker does not count as the replacement for Emil, who is 63. We ask Emil how long he wants to stay and plan a second person for his work from that date.\n- [The choice] Over 42,000 means we do not sign: Before signing we add up the start, the losses we expect at the beginning and the cost of closing. If the sum is above what the station may cost, 42,000 or less if the reserve has to rise, we do not sign.\n- [If it fails] The lease lets us out in six months: We sign the lease only if we can end it at any time with at most six months' notice. Those six months of rent are part of the written cost of closing.\n- [Night work] Night bakers do not sell at the station: The shop at the station has its own sales staff, and nobody who bakes at night stands behind its counter the same day. If a seller is ill and nobody can step in, the station stays closed that day.\n- [The bread] Short bread goes to the first shop: If the oven fails or a baker is missing and there is not enough bread for both, the first shop is filled first. The station gets what is left, or stays closed that day.\n- [Night work] The night baker starts beside the owner: The new night baker works the first four weeks together with the owner. Only then does he take nights alone, and those four weeks lie within the two years.\n- [The bread] Only breads that passed the trial: The station sells only the kinds of bread and rolls that were ready on time on all three days of the trial bake. A new kind is added only after it has passed the same three days.\n- [The station shop] We count passers-by before signing: On five working days, from three to seven, we count how many people walk past the place we would rent. Next to it we write how many of them would have to buy each day for the shop to pay, and we do not sign without both numbers.\n- [The station shop] Bread arrives by a quarter to three: The station's bread is in the shop by 2:45 every working day. During the trial bake we drive the trip for real, and the driver and the vehicle are counted as costs of the station.\n- [The station shop] No bread from the day before: What is left at seven is not sold at the station the next day. We write down the amount every evening and bake less if too much is left over.\n- [The station shop] The lease accepts our short hours: Before we sign, the landlord confirms in the lease that the shop may sell bread and may open only on working days from three to seven. If the station demands longer hours, we do not sign.\n- [The bread] Trial amount is what must be sold: The amount for the station in the trial bake is the number of loaves and rolls the shop must sell each day to cover its costs, including all wages. We work it out before the first trial day and do not lower it afterwards.\n- [Money] Costs before signing count too: What we pay before signing because of the station, such as flour and wages for the trial bake or advice on the lease, is taken off the 42,000. We write it down from the first day, even if we sign nothing in the end.\n- [Money] The 42,000 is not topped up later: Profit from the first shop does not raise the limit once the station is open. If the first shop pays a bill for the station, that sum counts towards the 42,000.\n- [The bread] Day baker makes the station's dough: The night baker makes no dough for the station; the day baker makes all of it in the day shift. Dough that has to rest overnight is made the day before, so bread of that kind is not sold at the station on Mondays.\n- [The station shop] When the bread is gone, we close: If everything is sold before seven, the station closes for the day. No bread from the night is brought over from the first shop to fill the shelves."
+  },
+  {
+   "who": "person",
+   "turn": 12,
+   "text": "I keep 16 of the 17 and leave out 1.",
+   "way": "pick",
+   "told": []
+  }
+ ],
+ "waited": [
+  20.0,
+  34.6,
+  0.0,
+  12.3,
+  18.7,
+  0.0,
+  49.8,
+  30.5,
+  0.0,
+  17.6,
+  36.5,
+  0.0,
+  30.1,
+  0.0,
+  43.2
+ ],
+ "read": 2764,
+ "typed": 481,
+ "picks": 3,
+ "minutes": 29.0,
+ "paper": "# Station or cafés\n\nWe have one bakery and it does well. I want to grow, and I see two ways: a second shop at the station, or baking for cafés and canteens from the bakehouse we have. There isn't enough money for both, and I want to think it through before I sign anything.\n\n## The choice\nWhether we open at the station or sign nothing\n\n- **The station shop or nothing.** The hospital canteen has signed with the factory, and without its 400 rolls the deliveries do not pay. Either we open the shop at the station, or we do nothing.\n- **Signing nothing stays possible.** If a failure of the shop at the station would force the bakery we have to close, we sign nothing and keep the money.\n  Rests on \"The first bakery survives a failure\": Without the rule that the first bakery must survive, nothing could stop us from signing.\n- **The station gets its own books.** Everything the shop at the station earns and costs is written down apart from the first shop, including its share of wages, flour and power. Only this count shows when the money put in has come back.\n  Rests on \"The station shop or nothing\": Without a shop at the station there would be nothing to count apart.\n- **Over 42,000 means we do not sign.** Before signing we add up the start, the losses we expect at the beginning and the cost of closing. If the sum is above what the station may cost, 42,000 or less if the reserve has to rise, we do not sign.\n  Rests on \"The station gets 42,000 at most\": Without a limit for the station there would be nothing to hold the sum against.\n  Rests on \"The way out is priced before signing\": The sum needs the written cost of closing.\n\n## If it fails\nWhat the shop at the station costs us if it goes wrong\n\n- **The first bakery survives a failure.** A way is ruled out if its failure would force the bakery we have to close.\n- **The way out is priced before signing.** We write down what closing the shop at the station would cost: rent still owed, equipment we cannot sell and wages. We sign nothing until that sum is there.\n- **Harm to the bakery counts.** Sales the first bakery would lose because of the shop at the station are added to the cost of stopping.\n  Rests on \"The way out is priced before signing\": It adds one more cost to the sum for each way, so it needs that sum.\n- **We fix the stopping point first.** Before signing we write down the total loss at which we close the shop at the station. It is set low enough that 20,000 stay in the account and the first bakery can still pay its rent, its wages and any bills left over from the station.\n  Rests on \"The first bakery survives a failure\": The limit is set by what the first bakery can survive, so without that rule it has no measure.\n  Rests on \"20,000 always stay in the account\": The stopping point is set so that the 20,000 stay untouched, so it needs that sum.\n- **Losses are counted every month.** At the end of each month we add up the total loss of the shop at the station so far and compare it with the stopping point. If it is reached, we start closing that same month.\n  Rests on \"We fix the stopping point first\": Without a fixed stopping point there would be nothing to compare the loss with.\n- **The lease lets us out in six months.** We sign the lease only if we can end it at any time with at most six months' notice. Those six months of rent are part of the written cost of closing.\n  Rests on \"Losses are counted every month\": The lease has to allow what the monthly check demands: to start closing in the month the stopping point is reached.\n\n## Money\nWhat we put in, and what must stay in the account\n\n- **20,000 always stay in the account.** The account never falls below 20,000, so that a new oven can be bought the day after the old one dies. This is not up for discussion.\n- **A used reserve is refilled first.** Only a dead oven may take the account below 20,000. After that, all profit goes into the account until the 20,000 are back, and nothing new is started before then.\n  Rests on \"20,000 always stay in the account\": If no sum had to stay in the account, there would be nothing to refill.\n- **We price a replacement oven now.** Before signing, we get a written price for an oven that could replace the one we have, delivered and connected. The second oven we had in mind costs 34,000, so we check whether 20,000 would really be enough.\n  Rests on \"20,000 always stay in the account\": If the 20,000 were not there to replace a dead oven, this price would not need checking.\n- **We borrow nothing.** No loan is taken for the shop at the station. It starts with what we can pay ourselves while the 20,000 stay in the account.\n- **The station gets 42,000 at most.** Of the 62,000 we have, no more than 42,000 may go into the shop at the station. That covers the start, any losses at the beginning, and the cost of stopping.\n  Rests on \"20,000 always stay in the account\": The 42,000 is what is left once the 20,000 stay in the account.\n  Rests on \"We borrow nothing\": With a loan, more than our own money could be spent.\n- **A dearer oven raises the reserve.** If the written price for a replacement oven, delivered and connected, is above 20,000, that higher sum stays in the account instead. The money for the shop at the station shrinks by the difference.\n  Rests on \"We price a replacement oven now\": Without the written price we would not know whether 20,000 is too little.\n  Rests on \"20,000 always stay in the account\": If no money were kept for a new oven, there would be no sum to raise.\n- **Fitting out costs 58,000: too dear.** The shopfitter has put 58,000 in writing for fitting out the shop at the station. That alone is 16,000 more than the 42,000 we may spend, and we borrow nothing.\n  Rests on \"The station shop or nothing\": Without a shop at the station there would be nothing to fit out.\n- **Costs before signing count too.** What we pay before signing because of the station, such as flour and wages for the trial bake or advice on the lease, is taken off the 42,000. We write it down from the first day, even if we sign nothing in the end.\n  Rests on \"The station gets 42,000 at most\": Without a limit for the station there would be no sum to take these costs off.\n- **The 42,000 is not topped up later.** Profit from the first shop does not raise the limit once the station is open. If the first shop pays a bill for the station, that sum counts towards the 42,000.\n  Rests on \"The station gets 42,000 at most\": Without the limit of 42,000 there would be nothing to keep from growing.\n\n## Night work\nWho stands in the bakehouse at night, and until when\n\n- **Out of the night work in two years.** In two years the owner no longer works nights, after thirty years of getting up at one.\n- **A baker takes over the nights.** A baker takes over the night work, so that the owner is out of it in two years.\n  Rests on \"Out of the night work in two years\": If the owner stayed on the nights, nobody would have to take them over.\n- **Nobody is found for the nights yet.** No plan counts on the night baker as if he were already there. The last search took seven months and found nobody, and Emil, the best baker we have, is 63.\n  Rests on \"A baker takes over the nights\": If no baker were to take over the nights, it would not matter that none is found.\n- **The search starts now.** We start looking right away, before anything is signed for the station, for the baker who takes over the nights. We allow more than seven months, because the last search took that long and found nobody.\n  Rests on \"Nobody is found for the nights yet\": If the baker were already found, there would be nothing to search for.\n- **Emil's successor is a separate search.** The new night baker does not count as the replacement for Emil, who is 63. We ask Emil how long he wants to stay and plan a second person for his work from that date.\n  Rests on \"Nobody is found for the nights yet\": It rests on what is said there: Emil is 63 and bakers are hard to find, so one new baker cannot fill both gaps.\n- **Both bakers' wages count from day one.** Before signing, we work out whether the shop at the station still pays with the full wages of the night baker and of the person who bakes from eleven. The owner's own unpaid work is not counted as a saving.\n  Rests on \"A baker takes over the nights\": If the deliveries did not have to earn the night baker's wage, it would not belong in their sum.\n  Rests on \"The station shop or nothing\": Without a shop at the station there would be no sum to put the wage into.\n- **No opening without a day baker.** Baking from eleven needs a person of its own, besides the night baker. Nobody is there for it yet, and the shop at the station does not open before that person is found.\n- **The night baker starts beside the owner.** The new night baker works the first four weeks together with the owner. Only then does he take nights alone, and those four weeks lie within the two years.\n  Rests on \"A baker takes over the nights\": If no baker took over the nights, there would be nobody to train.\n\n## The bread\nHow everything we sell is made\n\n- **All by hand in our own bakehouse.** Everything we sell, at the station too, is made by hand in our own bakehouse, from the flour to the roll. Nothing is frozen and nothing is bought in, because that is what people come for.\n- **A full trial bake before signing.** On three working days in a row, we bake the normal shop bread from two to six and the full amount for the station by hand from eleven. The station's bread must be ready to sell there at three. If either comes up short or late, we do not sign.\n  Rests on \"All by hand in our own bakehouse\": If bread could be bought in or frozen, the limits of our own hands and ovens would not need testing.\n  Rests on \"The oven is free from eleven\": The trial shows whether the cold hours are really enough for the hospital's bread.\n- **The oven is free from eleven.** Our oven is full from two to six, but stands cold from eleven until night. Extra bread for the shop at the station finds no room between two and six.\n- **Nobody bakes both shifts.** Whoever bakes the shop bread in the night does not also bake from eleven on the same day. This holds for the owner and for Emil too, and already during the trial bake.\n  Rests on \"The oven is free from eleven\": Without baking from eleven there would be no second shift to staff.\n- **Short bread goes to the first shop.** If the oven fails or a baker is missing and there is not enough bread for both, the first shop is filled first. The station gets what is left, or stays closed that day.\n  Rests on \"The first bakery survives a failure\": It protects the first bakery day by day, so it falls if that bakery no longer comes first.\n- **Only breads that passed the trial.** The station sells only the kinds of bread and rolls that were ready on time on all three days of the trial bake. A new kind is added only after it has passed the same three days.\n  Rests on \"A full trial bake before signing\": Without the trial bake we would not know which kinds are ready on time.\n- **Trial amount is what must be sold.** The amount for the station in the trial bake is the number of loaves and rolls the shop must sell each day to cover its costs, including all wages. We work it out before the first trial day and do not lower it afterwards.\n  Rests on \"A full trial bake before signing\": Without the trial bake there would be no amount to fix for it.\n- **Day baker makes the station's dough.** The night baker makes no dough for the station; the day baker makes all of it in the day shift. Dough that has to rest overnight is made the day before, so bread of that kind is not sold at the station on Mondays.\n  Rests on \"Nobody bakes both shifts\": If one person could work both shifts, the dough would not have to stay with the day baker.\n\n## The station shop\nWho buys there, when it is open and what they get\n\n- **Open for the way home, three to seven.** The shop at the station opens on working days from three to seven in the afternoon. It stays closed in the morning.\n- **Our own bread, carried over finished.** People on their way home buy loaves and rolls baked by hand in our bakehouse from eleven that same day and carried over finished. We accept fewer rolls at the station for that, and nothing for it is baked between two and six.\n  Rests on \"The oven is free from eleven\": If the oven were not free from eleven, there would be no room to bake the station's bread.\n  Rests on \"All by hand in our own bakehouse\": If bread could be frozen or bought in, the station would not have to wait for finished bread from our bakehouse.\n- **We count passers-by before signing.** On five working days, from three to seven, we count how many people walk past the place we would rent. Next to it we write how many of them would have to buy each day for the shop to pay, and we do not sign without both numbers.\n  Rests on \"Open for the way home, three to seven\": The count covers exactly these hours; with other hours it would say nothing.\n- **Bread arrives by a quarter to three.** The station's bread is in the shop by 2:45 every working day. During the trial bake we drive the trip for real, and the driver and the vehicle are counted as costs of the station.\n  Rests on \"Open for the way home, three to seven\": The arrival time follows from opening at three.\n- **No bread from the day before.** What is left at seven is not sold at the station the next day. We write down the amount every evening and bake less if too much is left over.\n  Rests on \"Our own bread, carried over finished\": If the station did not promise bread baked the same day, leftovers could be sold the next day.\n- **The lease accepts our short hours.** Before we sign, the landlord confirms in the lease that the shop may sell bread and may open only on working days from three to seven. If the station demands longer hours, we do not sign.\n  Rests on \"Open for the way home, three to seven\": If the shop were open all day, the lease would not need to allow short hours.\n- **When the bread is gone, we close.** If everything is sold before seven, the station closes for the day. No bread from the night is brought over from the first shop to fill the shelves.\n  Rests on \"Our own bread, carried over finished\": If the station did not sell only bread baked from eleven, bread from the night could fill the gap.\n\n## What does not fit together yet\n- \"Fitting out costs 58,000: too dear\" and \"The station gets 42,000 at most\": The fitting-out alone costs 58,000, while the whole station may cost 42,000 at most, with early losses and closing included.\n\n## Still to decide\n- If we find only one baker at first, does he take over your nights or bake for the station from eleven?\n\n## Ideas not taken up yet\n- **The station shop opens at three.** Bakeries at stations open before dawn and live from the morning rush. This one opens at three in the afternoon and sells people on their way home bread that was baked by hand the same day, in the hours when our oven stands cold.",
+ "shape": {
+  "areas": 6,
+  "kept": 42,
+  "drafts": 0,
+  "links": 39,
+  "clashes_open": 1,
+  "clashes_opened": 5,
+  "dropped": 0
+ },
+ "lab": {
+  "space_id": "spc_3afa70188dbc",
+  "name": "Station or cafés",
+  "sentence": "We have one bakery and it does well. I want to grow, and I see two ways: a second shop at the station, or baking for cafés and canteens from the bakehouse we have. There isn't enough money for both, and I want to think it through before I sign anything.",
+  "rev": 40,
+  "areas": [
+   {
+    "id": "a_choice",
+    "name": "The choice",
+    "about": "Whether we open at the station or sign nothing",
+    "state": "kept",
+    "hue": 205
+   },
+   {
+    "id": "a_worst",
+    "name": "If it fails",
+    "about": "What the shop at the station costs us if it goes wrong",
+    "state": "kept",
+    "hue": 262
+   },
+   {
+    "id": "a_money",
+    "name": "Money",
+    "about": "What we put in, and what must stay in the account",
+    "state": "kept",
+    "hue": 330
+   },
+   {
+    "id": "a_work",
+    "name": "Night work",
+    "about": "Who stands in the bakehouse at night, and until when",
+    "state": "kept",
+    "hue": 28
+   },
+   {
+    "id": "a_bread",
+    "name": "The bread",
+    "about": "How everything we sell is made",
+    "state": "kept",
+    "hue": 290
+   },
+   {
+    "id": "a_station",
+    "name": "The station shop",
+    "about": "Who buys there, when it is open and what they get",
+    "state": "kept",
+    "hue": 150
+   }
+  ],
+  "points": [
+   {
+    "id": "p_one_way",
+    "area": "a_choice",
+    "name": "The station shop or nothing",
+    "text": "The hospital canteen has signed with the factory, and without its 400 rolls the deliveries do not pay. Either we open the shop at the station, or we do nothing.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 25
+   },
+   {
+    "id": "p_survive",
+    "area": "a_worst",
+    "name": "The first bakery survives a failure",
+    "text": "A way is ruled out if its failure would force the bakery we have to close.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 4
+   },
+   {
+    "id": "p_exit",
+    "area": "a_worst",
+    "name": "The way out is priced before signing",
+    "text": "We write down what closing the shop at the station would cost: rent still owed, equipment we cannot sell and wages. We sign nothing until that sum is there.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 25
+   },
+   {
+    "id": "p_neither",
+    "area": "a_choice",
+    "name": "Signing nothing stays possible",
+    "text": "If a failure of the shop at the station would force the bakery we have to close, we sign nothing and keep the money.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 25
+   },
+   {
+    "id": "p_harm_counts",
+    "area": "a_worst",
+    "name": "Harm to the bakery counts",
+    "text": "Sales the first bakery would lose because of the shop at the station are added to the cost of stopping.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 25
+   },
+   {
+    "id": "p_stop_line",
+    "area": "a_worst",
+    "name": "We fix the stopping point first",
+    "text": "Before signing we write down the total loss at which we close the shop at the station. It is set low enough that 20,000 stay in the account and the first bakery can still pay its rent, its wages and any bills left over from the station.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 25
+   },
+   {
+    "id": "p_reserve",
+    "area": "a_money",
+    "name": "20,000 always stay in the account",
+    "text": "The account never falls below 20,000, so that a new oven can be bought the day after the old one dies. This is not up for discussion.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 7
+   },
+   {
+    "id": "p_nights",
+    "area": "a_work",
+    "name": "Out of the night work in two years",
+    "text": "In two years the owner no longer works nights, after thirty years of getting up at one.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 7
+   },
+   {
+    "id": "p_handmade",
+    "area": "a_bread",
+    "name": "All by hand in our own bakehouse",
+    "text": "Everything we sell, at the station too, is made by hand in our own bakehouse, from the flour to the roll. Nothing is frozen and nothing is bought in, because that is what people come for.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 36
+   },
+   {
+    "id": "p_own_books",
+    "area": "a_choice",
+    "name": "The station gets its own books",
+    "text": "Everything the shop at the station earns and costs is written down apart from the first shop, including its share of wages, flour and power. Only this count shows when the money put in has come back.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 25
+   },
+   {
+    "id": "p_monthly_check",
+    "area": "a_worst",
+    "name": "Losses are counted every month",
+    "text": "At the end of each month we add up the total loss of the shop at the station so far and compare it with the stopping point. If it is reached, we start closing that same month.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 25
+   },
+   {
+    "id": "p_refill",
+    "area": "a_money",
+    "name": "A used reserve is refilled first",
+    "text": "Only a dead oven may take the account below 20,000. After that, all profit goes into the account until the 20,000 are back, and nothing new is started before then.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 8
+   },
+   {
+    "id": "p_trial_bake",
+    "area": "a_bread",
+    "name": "A full trial bake before signing",
+    "text": "On three working days in a row, we bake the normal shop bread from two to six and the full amount for the station by hand from eleven. The station's bread must be ready to sell there at three. If either comes up short or late, we do not sign.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 29
+   },
+   {
+    "id": "p_baker_nights",
+    "area": "a_work",
+    "name": "A baker takes over the nights",
+    "text": "A baker takes over the night work, so that the owner is out of it in two years.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 25
+   },
+   {
+    "id": "p_baker_missing",
+    "area": "a_work",
+    "name": "Nobody is found for the nights yet",
+    "text": "No plan counts on the night baker as if he were already there. The last search took seven months and found nobody, and Emil, the best baker we have, is 63.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 25
+   },
+   {
+    "id": "p_search_now",
+    "area": "a_work",
+    "name": "The search starts now",
+    "text": "We start looking right away, before anything is signed for the station, for the baker who takes over the nights. We allow more than seven months, because the last search took that long and found nobody.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 25
+   },
+   {
+    "id": "p_emil_place",
+    "area": "a_work",
+    "name": "Emil's successor is a separate search",
+    "text": "The new night baker does not count as the replacement for Emil, who is 63. We ask Emil how long he wants to stay and plan a second person for his work from that date.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 11
+   },
+   {
+    "id": "p_replacement_price",
+    "area": "a_money",
+    "name": "We price a replacement oven now",
+    "text": "Before signing, we get a written price for an oven that could replace the one we have, delivered and connected. The second oven we had in mind costs 34,000, so we check whether 20,000 would really be enough.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 15
+   },
+   {
+    "id": "p_no_debt",
+    "area": "a_money",
+    "name": "We borrow nothing",
+    "text": "No loan is taken for the shop at the station. It starts with what we can pay ourselves while the 20,000 stay in the account.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 25
+   },
+   {
+    "id": "p_day_baking",
+    "area": "a_bread",
+    "name": "The oven is free from eleven",
+    "text": "Our oven is full from two to six, but stands cold from eleven until night. Extra bread for the shop at the station finds no room between two and six.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 25
+   },
+   {
+    "id": "p_spend_cap",
+    "area": "a_money",
+    "name": "The station gets 42,000 at most",
+    "text": "Of the 62,000 we have, no more than 42,000 may go into the shop at the station. That covers the start, any losses at the beginning, and the cost of stopping.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 25
+   },
+   {
+    "id": "p_reserve_up",
+    "area": "a_money",
+    "name": "A dearer oven raises the reserve",
+    "text": "If the written price for a replacement oven, delivered and connected, is above 20,000, that higher sum stays in the account instead. The money for the shop at the station shrinks by the difference.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 25
+   },
+   {
+    "id": "p_two_shifts",
+    "area": "a_bread",
+    "name": "Nobody bakes both shifts",
+    "text": "Whoever bakes the shop bread in the night does not also bake from eleven on the same day. This holds for the owner and for Emil too, and already during the trial bake.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 25
+   },
+   {
+    "id": "p_night_wages",
+    "area": "a_work",
+    "name": "Both bakers' wages count from day one",
+    "text": "Before signing, we work out whether the shop at the station still pays with the full wages of the night baker and of the person who bakes from eleven. The owner's own unpaid work is not counted as a saving.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 29
+   },
+   {
+    "id": "p_too_dear",
+    "area": "a_choice",
+    "name": "Over 42,000 means we do not sign",
+    "text": "Before signing we add up the start, the losses we expect at the beginning and the cost of closing. If the sum is above what the station may cost, 42,000 or less if the reserve has to rise, we do not sign.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 26
+   },
+   {
+    "id": "p_lease_notice",
+    "area": "a_worst",
+    "name": "The lease lets us out in six months",
+    "text": "We sign the lease only if we can end it at any time with at most six months' notice. Those six months of rent are part of the written cost of closing.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 26
+   },
+   {
+    "id": "p_first_shop_first",
+    "area": "a_bread",
+    "name": "Short bread goes to the first shop",
+    "text": "If the oven fails or a baker is missing and there is not enough bread for both, the first shop is filled first. The station gets what is left, or stays closed that day.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 26
+   },
+   {
+    "id": "p_station_hours",
+    "area": "a_station",
+    "name": "Open for the way home, three to seven",
+    "text": "The shop at the station opens on working days from three to seven in the afternoon. It stays closed in the morning.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 29
+   },
+   {
+    "id": "p_station_bread",
+    "area": "a_station",
+    "name": "Our own bread, carried over finished",
+    "text": "People on their way home buy loaves and rolls baked by hand in our bakehouse from eleven that same day and carried over finished. We accept fewer rolls at the station for that, and nothing for it is baked between two and six.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 36
+   },
+   {
+    "id": "p_day_person",
+    "area": "a_work",
+    "name": "No opening without a day baker",
+    "text": "Baking from eleven needs a person of its own, besides the night baker. Nobody is there for it yet, and the shop at the station does not open before that person is found.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 29
+   },
+   {
+    "id": "p_handover",
+    "area": "a_work",
+    "name": "The night baker starts beside the owner",
+    "text": "The new night baker works the first four weeks together with the owner. Only then does he take nights alone, and those four weeks lie within the two years.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 30
+   },
+   {
+    "id": "p_tested_kinds",
+    "area": "a_bread",
+    "name": "Only breads that passed the trial",
+    "text": "The station sells only the kinds of bread and rolls that were ready on time on all three days of the trial bake. A new kind is added only after it has passed the same three days.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 30
+   },
+   {
+    "id": "p_count_people",
+    "area": "a_station",
+    "name": "We count passers-by before signing",
+    "text": "On five working days, from three to seven, we count how many people walk past the place we would rent. Next to it we write how many of them would have to buy each day for the shop to pay, and we do not sign without both numbers.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 30
+   },
+   {
+    "id": "p_bread_trip",
+    "area": "a_station",
+    "name": "Bread arrives by a quarter to three",
+    "text": "The station's bread is in the shop by 2:45 every working day. During the trial bake we drive the trip for real, and the driver and the vehicle are counted as costs of the station.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 30
+   },
+   {
+    "id": "p_unsold_bread",
+    "area": "a_station",
+    "name": "No bread from the day before",
+    "text": "What is left at seven is not sold at the station the next day. We write down the amount every evening and bake less if too much is left over.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 30
+   },
+   {
+    "id": "p_lease_hours",
+    "area": "a_station",
+    "name": "The lease accepts our short hours",
+    "text": "Before we sign, the landlord confirms in the lease that the shop may sell bread and may open only on working days from three to seven. If the station demands longer hours, we do not sign.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 34
+   },
+   {
+    "id": "p_trial_amount",
+    "area": "a_bread",
+    "name": "Trial amount is what must be sold",
+    "text": "The amount for the station in the trial bake is the number of loaves and rolls the shop must sell each day to cover its costs, including all wages. We work it out before the first trial day and do not lower it afterwards.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 34
+   },
+   {
+    "id": "p_fitout",
+    "area": "a_money",
+    "name": "Fitting out costs 58,000: too dear",
+    "text": "The shopfitter has put 58,000 in writing for fitting out the shop at the station. That alone is 16,000 more than the 42,000 we may spend, and we borrow nothing.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 36
+   },
+   {
+    "id": "p_early_costs",
+    "area": "a_money",
+    "name": "Costs before signing count too",
+    "text": "What we pay before signing because of the station, such as flour and wages for the trial bake or advice on the lease, is taken off the 42,000. We write it down from the first day, even if we sign nothing in the end.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 37
+   },
+   {
+    "id": "p_no_top_up",
+    "area": "a_money",
+    "name": "The 42,000 is not topped up later",
+    "text": "Profit from the first shop does not raise the limit once the station is open. If the first shop pays a bill for the station, that sum counts towards the 42,000.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 37
+   },
+   {
+    "id": "p_day_dough",
+    "area": "a_bread",
+    "name": "Day baker makes the station's dough",
+    "text": "The night baker makes no dough for the station; the day baker makes all of it in the day shift. Dough that has to rest overnight is made the day before, so bread of that kind is not sold at the station on Mondays.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 37
+   },
+   {
+    "id": "p_sold_out",
+    "area": "a_station",
+    "name": "When the bread is gone, we close",
+    "text": "If everything is sold before seven, the station closes for the day. No bread from the night is brought over from the first shop to fill the shelves.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 37
+   }
+  ],
+  "links": [
+   {
+    "point": "p_neither",
+    "on": "p_survive",
+    "why": "Without the rule that the first bakery must survive, nothing could stop us from signing."
+   },
+   {
+    "point": "p_harm_counts",
+    "on": "p_exit",
+    "why": "It adds one more cost to the sum for each way, so it needs that sum."
+   },
+   {
+    "point": "p_stop_line",
+    "on": "p_survive",
+    "why": "The limit is set by what the first bakery can survive, so without that rule it has no measure."
+   },
+   {
+    "point": "p_stop_line",
+    "on": "p_reserve",
+    "why": "The stopping point is set so that the 20,000 stay untouched, so it needs that sum."
+   },
+   {
+    "point": "p_monthly_check",
+    "on": "p_stop_line",
+    "why": "Without a fixed stopping point there would be nothing to compare the loss with."
+   },
+   {
+    "point": "p_refill",
+    "on": "p_reserve",
+    "why": "If no sum had to stay in the account, there would be nothing to refill."
+   },
+   {
+    "point": "p_trial_bake",
+    "on": "p_handmade",
+    "why": "If bread could be bought in or frozen, the limits of our own hands and ovens would not need testing."
+   },
+   {
+    "point": "p_baker_nights",
+    "on": "p_nights",
+    "why": "If the owner stayed on the nights, nobody would have to take them over."
+   },
+   {
+    "point": "p_baker_missing",
+    "on": "p_baker_nights",
+    "why": "If no baker were to take over the nights, it would not matter that none is found."
+   },
+   {
+    "point": "p_search_now",
+    "on": "p_baker_missing",
+    "why": "If the baker were already found, there would be nothing to search for."
+   },
+   {
+    "point": "p_emil_place",
+    "on": "p_baker_missing",
+    "why": "It rests on what is said there: Emil is 63 and bakers are hard to find, so one new baker cannot fill both gaps."
+   },
+   {
+    "point": "p_replacement_price",
+    "on": "p_reserve",
+    "why": "If the 20,000 were not there to replace a dead oven, this price would not need checking."
+   },
+   {
+    "point": "p_trial_bake",
+    "on": "p_day_baking",
+    "why": "The trial shows whether the cold hours are really enough for the hospital's bread."
+   },
+   {
+    "point": "p_spend_cap",
+    "on": "p_reserve",
+    "why": "The 42,000 is what is left once the 20,000 stay in the account."
+   },
+   {
+    "point": "p_spend_cap",
+    "on": "p_no_debt",
+    "why": "With a loan, more than our own money could be spent."
+   },
+   {
+    "point": "p_reserve_up",
+    "on": "p_replacement_price",
+    "why": "Without the written price we would not know whether 20,000 is too little."
+   },
+   {
+    "point": "p_reserve_up",
+    "on": "p_reserve",
+    "why": "If no money were kept for a new oven, there would be no sum to raise."
+   },
+   {
+    "point": "p_two_shifts",
+    "on": "p_day_baking",
+    "why": "Without baking from eleven there would be no second shift to staff."
+   },
+   {
+    "point": "p_night_wages",
+    "on": "p_baker_nights",
+    "why": "If the deliveries did not have to earn the night baker's wage, it would not belong in their sum."
+   },
+   {
+    "point": "p_own_books",
+    "on": "p_one_way",
+    "why": "Without a shop at the station there would be nothing to count apart."
+   },
+   {
+    "point": "p_night_wages",
+    "on": "p_one_way",
+    "why": "Without a shop at the station there would be no sum to put the wage into."
+   },
+   {
+    "point": "p_too_dear",
+    "on": "p_spend_cap",
+    "why": "Without a limit for the station there would be nothing to hold the sum against."
+   },
+   {
+    "point": "p_too_dear",
+    "on": "p_exit",
+    "why": "The sum needs the written cost of closing."
+   },
+   {
+    "point": "p_lease_notice",
+    "on": "p_monthly_check",
+    "why": "The lease has to allow what the monthly check demands: to start closing in the month the stopping point is reached."
+   },
+   {
+    "point": "p_first_shop_first",
+    "on": "p_survive",
+    "why": "It protects the first bakery day by day, so it falls if that bakery no longer comes first."
+   },
+   {
+    "point": "p_station_bread",
+    "on": "p_day_baking",
+    "why": "If the oven were not free from eleven, there would be no room to bake the station's bread."
+   },
+   {
+    "point": "p_handover",
+    "on": "p_baker_nights",
+    "why": "If no baker took over the nights, there would be nobody to train."
+   },
+   {
+    "point": "p_tested_kinds",
+    "on": "p_trial_bake",
+    "why": "Without the trial bake we would not know which kinds are ready on time."
+   },
+   {
+    "point": "p_count_people",
+    "on": "p_station_hours",
+    "why": "The count covers exactly these hours; with other hours it would say nothing."
+   },
+   {
+    "point": "p_bread_trip",
+    "on": "p_station_hours",
+    "why": "The arrival time follows from opening at three."
+   },
+   {
+    "point": "p_unsold_bread",
+    "on": "p_station_bread",
+    "why": "If the station did not promise bread baked the same day, leftovers could be sold the next day."
+   },
+   {
+    "point": "p_lease_hours",
+    "on": "p_station_hours",
+    "why": "If the shop were open all day, the lease would not need to allow short hours."
+   },
+   {
+    "point": "p_trial_amount",
+    "on": "p_trial_bake",
+    "why": "Without the trial bake there would be no amount to fix for it."
+   },
+   {
+    "point": "p_station_bread",
+    "on": "p_handmade",
+    "why": "If bread could be frozen or bought in, the station would not have to wait for finished bread from our bakehouse."
+   },
+   {
+    "point": "p_fitout",
+    "on": "p_one_way",
+    "why": "Without a shop at the station there would be nothing to fit out."
+   },
+   {
+    "point": "p_early_costs",
+    "on": "p_spend_cap",
+    "why": "Without a limit for the station there would be no sum to take these costs off."
+   },
+   {
+    "point": "p_no_top_up",
+    "on": "p_spend_cap",
+    "why": "Without the limit of 42,000 there would be nothing to keep from growing."
+   },
+   {
+    "point": "p_day_dough",
+    "on": "p_two_shifts",
+    "why": "If one person could work both shifts, the dough would not have to stay with the day baker."
+   },
+   {
+    "point": "p_sold_out",
+    "on": "p_station_bread",
+    "why": "If the station did not sell only bread baked from eleven, bread from the night could fill the gap."
+   }
+  ],
+  "clashes": [
+   {
+    "id": "c_5",
+    "a": "p_fitout",
+    "b": "p_spend_cap",
+    "why": "The fitting-out alone costs 58,000, while the whole station may cost 42,000 at most, with early losses and closing included."
+   }
+  ],
+  "ideas": [
+   {
+    "id": "i_2",
+    "name": "The station shop opens at three",
+    "text": "Bakeries at stations open before dawn and live from the morning rush. This one opens at three in the afternoon and sells people on their way home bread that was baked by hand the same day, in the hours when our oven stands cold.",
+    "state": "open",
+    "changes": [
+     {
+      "do": "point_add",
+      "id": "p_open_at_three",
+      "area": "a_choice",
+      "name": "The station sells from three to seven",
+      "text": "The shop at the station is open on working days from three to seven in the afternoon and not in the morning. Before signing, we count on five working days how many people pass the shop in those hours."
+     },
+     {
+      "do": "link",
+      "point": "p_open_at_three",
+      "on": "p_day_baking",
+      "why": "The opening hours follow from the oven being free only from eleven."
+     },
+     {
+      "do": "link",
+      "point": "p_open_at_three",
+      "on": "p_one_way",
+      "why": "Without a shop at the station there would be no opening hours to set."
+     },
+     {
+      "do": "point_add",
+      "id": "p_station_no_nights",
+      "area": "a_work",
+      "name": "The station adds no night work",
+      "text": "Bread for the station is baked only from eleven in the morning, never at night. The shop therefore needs a baker for the day, and the search for the night baker concerns only the first shop."
+     },
+     {
+      "do": "link",
+      "point": "p_station_no_nights",
+      "on": "p_open_at_three",
+      "why": "If the station opened in the morning, its bread would have to be baked at night."
+     },
+     {
+      "do": "point_change",
+      "id": "p_trial_bake",
+      "name": "A full trial bake before signing",
+      "text": "On three working days in a row, we bake the normal shop bread from two to six and the bread for the station by hand from eleven, ready for sale at three. If either comes up short or late, we do not sign."
+     }
+    ],
+    "touches": [
+     "p_trial_bake"
+    ]
+   }
+  ],
+  "out": [
+   {
+    "id": "a_deliveries",
+    "name": "Deliveries",
+    "why": "Without the canteen's 400 rolls the deliveries do not pay."
+   },
+   {
+    "id": "p_rule",
+    "name": "The smaller possible loss wins",
+    "why": "The deliveries are chosen, so the two possible losses no longer decide between the ways."
+   },
+   {
+    "id": "p_paid_back",
+    "name": "The station waits for all money back",
+    "why": "There are no deliveries whose profits the station could wait for."
+   },
+   {
+    "id": "p_same_date",
+    "name": "Both are priced at one year",
+    "why": "Only the deliveries are priced now, so there are no two sums to set at the same date."
+   },
+   {
+    "id": "p_hospital",
+    "name": "The hospital is the big customer",
+    "why": "The hospital canteen has signed with the factory."
+   },
+   {
+    "id": "p_written_order",
+    "name": "The hospital commits in writing first",
+    "why": "The hospital has signed with the factory."
+   },
+   {
+    "id": "p_late_pay",
+    "name": "Unpaid bills never touch the 20,000",
+    "why": "There are no delivery customers who pay later."
+   },
+   {
+    "id": "p_baker_first",
+    "name": "The baker signs before the hospital",
+    "why": "The hospital's bread is baked from eleven, so it no longer depends on a night baker."
+   },
+   {
+    "id": "p_no_return",
+    "name": "Without a baker, deliveries pause",
+    "why": "The deliveries are no longer baked at night, so pausing them would not replace a missing night baker."
+   },
+   {
+    "id": "p_setup_cost",
+    "name": "No second oven, the van is rented",
+    "why": "It said what the deliveries start with, and there are none."
+   },
+   {
+    "id": "p_fixed_prices",
+    "name": "The van's rent is fixed in writing",
+    "why": "The van was only for the deliveries."
+   },
+   {
+    "id": "p_line_before_oven",
+    "name": "The power line comes before the oven",
+    "why": "No second oven is ordered, so there is no order to keep between it and the power line."
+   },
+   {
+    "id": "p_oven_penalty",
+    "name": "A dead oven brings no penalty",
+    "why": "There is no contract with the hospital."
+   },
+   {
+    "id": "p_stored_bread",
+    "name": "The hospital tests the stored bread",
+    "why": "The hospital takes no bread from us, so its kitchen has nothing to test."
+   },
+   {
+    "id": "p_warm_rolls",
+    "name": "Warm rolls at half past five",
+    "why": "The canteen gets its rolls from the factory."
+   },
+   {
+    "id": "p_own_rolls",
+    "name": "The owner bakes the rolls at first",
+    "why": "The canteen no longer needs rolls from us."
+   },
+   {
+    "id": "p_day_baker",
+    "name": "The day baker is named before signing",
+    "why": "There is no delivery bread to bake from eleven."
+   },
+   {
+    "id": "p_shop_bread_room",
+    "name": "Shop bread makes room for the rolls",
+    "why": "No canteen rolls need a place in the oven."
+   },
+   {
+    "id": "p_driver",
+    "name": "Someone else drives the warm rolls",
+    "why": "No warm rolls are driven to the hospital."
+   },
+   {
+    "id": "p_cafes_after",
+    "name": "Cafés get only the hours left over",
+    "why": "Without the hospital the deliveries do not pay, so no cafés are served either."
+   },
+   {
+    "id": "p_owner_ill",
+    "name": "Owner ill at first: no warm rolls",
+    "why": "There are no canteen rolls that could be missing."
+   },
+   {
+    "id": "p_rolls_learned",
+    "name": "Somebody learns the rolls in year one",
+    "why": "There are no canteen rolls to take over from the owner."
+   },
+   {
+    "id": "p_rolls_end",
+    "name": "Warm rolls can stop after two years",
+    "why": "There is no contract for warm rolls to end."
+   },
+   {
+    "id": "p_learned_test",
+    "name": "Learned means two weeks alone",
+    "why": "Nobody has to learn the canteen's rolls."
+   },
+   {
+    "id": "p_sellers",
+    "name": "Night bakers do not sell at the station",
+    "why": ""
+   },
+   {
+    "id": "p_frozen",
+    "name": "The station bakes off frozen pieces",
+    "why": "The station sells only our own bread, baked in our own bakehouse."
+   }
+  ],
+  "asks": [
+   {
+    "kind": "choice",
+    "ask": "If we find only one baker at first, does he take over your nights or bake for the station from eleven?",
+    "why": "You want to be out of the night work in two years, and the station cannot open without a baker from eleven, but your last search took seven months and found nobody; the answer decides whether the station can open before you are free of the nights.",
+    "options": [
+     {
+      "id": "nights_first",
+      "label": "Your nights first, the station waits",
+      "says": "You get out of the nights as early as possible, but the first shop pays the new wage alone for a while, and the station may come late or never.",
+      "changes": [
+       {
+        "do": "point_add",
+        "id": "p_first_baker_nights",
+        "area": "a_work",
+        "name": "The first new baker takes the nights",
+        "text": "The first baker we find takes over the owner's nights, even if the station has to wait for it. Only the second one we find bakes for the station from eleven."
+       },
+       {
+        "do": "point_change",
+        "id": "p_day_person",
+        "name": "Both bakers first, then we sign",
+        "text": "Baking from eleven needs a person of its own, besides the night baker. We sign nothing for the station until the night baker is at work and the person for the day baking is found."
+       },
+       {
+        "do": "point_change",
+        "id": "p_search_now",
+        "name": "The search starts now",
+        "text": "We start looking right away for the baker who takes over the nights, and after that for the one who bakes from eleven. We allow more than seven months for the first search alone, because the last one took that long and found nobody."
+       },
+       {
+        "do": "link",
+        "point": "p_first_baker_nights",
+        "on": "p_nights",
+        "why": "If the owner did not want to leave the nights, the first new baker could go to the station."
+       },
+       {
+        "do": "link",
+        "point": "p_day_person",
+        "on": "p_first_baker_nights",
+        "why": "Signing waits for both bakers only because the nights are filled first."
+       }
+      ],
+      "touches": [
+       "p_day_person",
+       "p_search_now"
+      ]
+     },
+     {
+      "id": "station_with_end",
+      "label": "The station first, but two years hold",
+      "says": "The station can open with one new baker and you still stop on time, but if no second one is found, a shop that may be doing well has to close.",
+      "changes": [
+       {
+        "do": "point_add",
+        "id": "p_first_baker_station",
+        "area": "a_work",
+        "name": "The first new baker bakes from eleven",
+        "text": "The first baker we find bakes for the station from eleven. The owner stays on the nights until a second one is found, but no longer than the two years."
+       },
+       {
+        "do": "point_add",
+        "id": "p_station_gives_way",
+        "area": "a_worst",
+        "name": "No night baker: the station closes",
+        "text": "If no night baker is found six months before the two years are over, we give notice on the station's lease. When the two years end, the station closes and its baker takes over the nights, even if the shop earns money."
+       },
+       {
+        "do": "point_change",
+        "id": "p_search_now",
+        "name": "The search starts now",
+        "text": "We start looking right away, before anything is signed, for two bakers: first the one who bakes from eleven, then the one who takes over the nights. We allow more than seven months for each, because the last search took that long and found nobody."
+       },
+       {
+        "do": "point_change",
+        "id": "p_baker_nights",
+        "name": "A baker takes over the nights",
+        "text": "A baker takes over the night work, so that the owner is out of it in two years. If no new one is found for it by then, the station's baker does it."
+       },
+       {
+        "do": "link",
+        "point": "p_station_gives_way",
+        "on": "p_nights",
+        "why": "Without the two years there would be no date on which the station has to give up its baker."
+       },
+       {
+        "do": "link",
+        "point": "p_station_gives_way",
+        "on": "p_lease_notice",
+        "why": "The station can only close on time if the lease ends with six months' notice."
+       }
+      ],
+      "touches": [
+       "p_search_now",
+       "p_baker_nights"
+      ]
+     },
+     {
+      "id": "station_open_end",
+      "label": "The station first, two years may slip",
+      "says": "The station can open with one new baker and need not close for lack of a second, but you may get up at one for longer than two years.",
+      "changes": [
+       {
+        "do": "point_add",
+        "id": "p_first_baker_station",
+        "area": "a_work",
+        "name": "The first new baker bakes from eleven",
+        "text": "The first baker we find bakes for the station from eleven. The owner stays on the nights until a second one is found."
+       },
+       {
+        "do": "point_change",
+        "id": "p_nights",
+        "name": "Off the nights once a baker is found",
+        "text": "The owner wants to be out of the night work in two years, after thirty years of getting up at one. If no night baker is found by then, he carries on until one is, and the station stays open."
+       },
+       {
+        "do": "point_change",
+        "id": "p_baker_nights",
+        "name": "A baker takes over the nights",
+        "text": "A baker takes over the night work from the owner as soon as one is found after the station's baker. Two years is the aim, not a fixed date."
+       },
+       {
+        "do": "point_change",
+        "id": "p_search_now",
+        "name": "The search starts now",
+        "text": "We start looking right away, before anything is signed, for two bakers: first the one who bakes from eleven, then the one who takes over the nights. We allow more than seven months for each, because the last search took that long and found nobody."
+       }
+      ],
+      "touches": [
+       "p_nights",
+       "p_baker_nights",
+       "p_search_now"
+      ]
+     }
+    ],
+    "advise": "nights_first",
+    "because": "Your back is done and bakers are hard to find, and as long as nothing is signed, letting the station wait costs no rent and puts none of the 42,000 at risk.",
+    "id": "q_17367e463063",
+    "basis_rev": 29,
+    "touches": [
+     "p_day_person",
+     "p_search_now",
+     "p_baker_nights",
+     "p_nights"
+    ]
+   }
+  ],
+  "doing": [
+   {
+    "id": "d_9d4b0c3d22eb",
+    "what": "drafts",
+    "since": "2026-12-29T06:42:47Z"
+   }
+  ],
+  "rounds": 24,
+  "tools": {
+   "pictures": {
+    "on": false,
+    "why": "Pictures for a design are off in Settings.",
+    "why_code": {
+     "code": "lab.pictures.off",
+     "values": {}
+    }
+   },
+   "search": {
+    "on": false,
+    "why": "Looking things up for a design is off in Settings.",
+    "why_code": {
+     "code": "lab.search.off",
+     "values": {}
+    }
+   }
+  },
+  "last": {
+   "id": "r_956752cd6fe0",
+   "n": 24,
+   "at": "2026-12-29T06:42:47Z",
+   "source": "keep",
+   "changed": [
+    {
+     "id": "p_sellers",
+     "what": "out"
+    }
+   ]
+  },
+  "trouble": {
+   "what": "asks",
+   "reason": "the walk is over"
+  }
+ }
+}
