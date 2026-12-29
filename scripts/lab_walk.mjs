@@ -71,10 +71,10 @@ function walker(app) {
     },
     count: (sel) => page.eval(`document.querySelectorAll(${JSON.stringify(sel)}).length`),
     words: (sel) => page.eval(`document.querySelector(${JSON.stringify(sel)})?.textContent ?? null`),
-    /** Presses the button in `scope` that has exactly these words of the catalog. */
+    /** Presses the button in `scope` that has exactly these words of the catalog, on the screen or for a screen reader. */
     press: async (key, scope = "", vars) => {
       const words = await w.t(key, vars);
-      const find = `(() => { const e = [...document.querySelectorAll(${JSON.stringify(`${scope} button`)})].find((x) => x.checkVisibility() && x.innerText.trim() === ${JSON.stringify(words)}); const b = e?.getBoundingClientRect(); return b && [b.x + b.width / 2, b.y + b.height / 2]; })()`;
+      const find = `(() => { const e = [...document.querySelectorAll(${JSON.stringify(`${scope} button`)})].find((x) => x.checkVisibility() && [x.innerText, ...[...x.children].map((y) => y.textContent)].some((y) => y.trim() === ${JSON.stringify(words)})); const b = e?.getBoundingClientRect(); return b && [b.x + b.width / 2, b.y + b.height / 2]; })()`;
       if (!(await w.until(() => page.eval(find)))) throw new Error(`no button says ${words}`);
       await page.click(...(await page.eval(find)));
     },
@@ -472,7 +472,7 @@ export const STEPS = [
       await w.press("lab.map.again", ".lm-lab-foot", { n: rests.length });
       await w.page.until(`document.querySelector(".lm-mind-why")`);
       await w.rest();
-      const line = await w.page.eval(`(() => { const all = [...document.querySelectorAll(".lm-lab-foot__now button, .lm-lab-foot__now .lm-lab-foot__words, .lm-lab-foot__mind button")].filter((e) => e.checkVisibility()).map((e) => [e.textContent, e.getBoundingClientRect()]).filter(([, b]) => b.width > 1); return all.flatMap(([x, a], i) => all.slice(i + 1).filter(([, b]) => a.left < b.right - 1 && b.left < a.right - 1).map(([y]) => x + " / " + y)); })()`);
+      const line = await w.page.eval(`(() => { const all = [...document.querySelectorAll(".lm-lab-foot__now button, .lm-lab-foot__now .lm-lab-foot__words, .lm-lab-foot__mind button")].filter((e) => e.checkVisibility()).map((e) => [e.textContent, e.getBoundingClientRect()]).filter(([, b]) => b.width > 1); return all.flatMap(([x, a], i) => all.slice(i + 1).filter(([, b]) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1).map(([y]) => x + " / " + y)); })()`);
       w.holds("nothing in the line under the map lies on anything", !line.length, line);
       const why = await w.words(".lm-mind-why");
       w.holds("the reason names what changed", why.includes("Quite another beginning"), why);

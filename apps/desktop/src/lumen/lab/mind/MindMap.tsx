@@ -539,8 +539,8 @@ export function MindMap(props: MindMapProps) {
   const [walk, setWalk] = useState<{ passed: ReadonlySet<string>; now: Stop | null; since: number }>({ passed: new Set(), now: null, since: 0 });
   const [ended, setEnded] = useState("");
   const endedAt = useRef(0);
-  const rev = useRef(lab.rev);
-  rev.current = lab.rev;
+  const lastStep = useRef(lab.last?.n ?? 0);
+  lastStep.current = lab.last?.n ?? 0;
   const stops = useMemo(() => (which ? stopsOf(which, lab, again) : null), [which, lab, again]);
   const stop_ = which ? walk.now : null;
   const caused = useRef(new Set<string>());
@@ -554,7 +554,7 @@ export function MindMap(props: MindMapProps) {
   const endOf = useCallback((words: string) => {
     setWalk({ passed: new Set(), now: null, since: 0 });
     setEnded(words);
-    endedAt.current = rev.current;
+    endedAt.current = lastStep.current;
     endWalk();
     const id = now.current.open?.id;
     if (turnTo(null, true) && id) wants.current = id;
@@ -582,11 +582,11 @@ export function MindMap(props: MindMapProps) {
   }, [which, nth, stops, walk, lab, ready, endOf, goTo]);
   useEffect(() => {
     if (!ended) return;
-    // no longer true once the design changed again
-    if (endedAt.current !== lab.rev) return setEnded("");
+    // no longer true once another step was made
+    if (endedAt.current !== (lab.last?.n ?? 0)) return setEnded("");
     const id = setTimeout(() => setEnded(""), SAYS);
     return () => clearTimeout(id);
-  }, [ended, lab.rev]);
+  }, [ended, lab.last?.n]);
   const pass = () => stop_ && setWalk((w) => ({ ...w, passed: new Set([...w.passed, stop_.id]) }));
   const stopped = (s: Stop): Stopped => ({ head: t(HEAD[which!]), left: stops!.filter((x) => x.id !== s.id && !walk.passed.has(x.id)).length, why: whyOf(which!, s, lab), besides: which === "again" ? besides(lab, was, s.about) : [] });
   const stopActs = (s: Stop, id: string): Act[] => {
