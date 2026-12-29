@@ -19,7 +19,7 @@
 //   { "settle": [{ "hear": "deposit", "yes": true, "value": "..." }] }   what the app asks them after the signature
 //   { "undo": true }     takes the last thing back
 
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import { parseArgs } from "node:util";
@@ -42,6 +42,16 @@ const BIG = [1440, 900], SMALL = [1280, 720];
 /** Where one writes to Athena. */
 const BOX = '.lm-dock input[type="text"]';
 mkdirSync(AT, { recursive: true });
+/** What stands on the window's buttons, in the language of the person (`locale` in their file). */
+const KEYS = { start: "partner.begin.project", coming: "partner.writing" };
+const shown = (key) => {
+  const at = join(ROOT, "apps/desktop/src/lumen/locale"), rx = new RegExp(`"${key.replaceAll(".", "\\.")}": "([^"]*)"`);
+  for (const f of readdirSync(at).filter((x) => x.startsWith(`${person.locale ?? "en"}.`))) {
+    const [, words] = rx.exec(readFileSync(join(at, f), "utf8")) ?? [];
+    if (words) return words.replace(/[….]+$/, "");
+  }
+  throw new Error(`no words for ${key}`);
+};
 
 const dayOf = (n) => {
   const at = new Date(`${person.monday}T12:00:00Z`);
@@ -181,12 +191,12 @@ async function begins(w) {
     await page.type(person.opening);
     await page.key("Enter");
     w.tell("says on Home", { words: person.opening });
-    await w.until(() => page.eval(`!!document.querySelector(".lm-hreply .lm-tk__list") && !document.querySelector(".lm-hreply")?.innerText.includes("Her reply is coming")`), "her reply on Home", 5 * 60_000).catch(() => null);
-    await w.until(() => page.named("Start this project"), "a way to begin", 90_000).catch(() => null);
+    await w.until(() => page.eval(`!!document.querySelector(".lm-hreply .lm-tk__list") && !document.querySelector(".lm-hreply")?.innerText.includes(${JSON.stringify(shown(KEYS.coming))})`), "her reply on Home", 5 * 60_000).catch(() => null);
+    await w.until(() => page.named(shown(KEYS.start)), "a way to begin", 90_000).catch(() => null);
     await sleep(1500);
     await w.shot("home-reply", true);
     w.tell("reads", { reply: await page.eval(`document.querySelector(".lm-hreply")?.innerText ?? ""`) });
-    const go = await page.named("Start this project");
+    const go = await page.named(shown(KEYS.start));
     if (go) await page.click(...go);
     else w.tell("NO PROJECT IS OFFERED ON HOME");
     await sleep(3000);
@@ -446,6 +456,7 @@ async function main() {
     console.log(`day ${day}, ${dayOf(day)}`);
     const d = (door = await service(day));
     if (day === 0 || opt.look) await d.ask("/settings/look", { palette: opt.theme });
+    if (day === 0 && person.locale) await d.ask("/settings/locale", { locale: person.locale });
     const w = await open(browser, d, day);
     try {
       await (day ? lives(w, day) : begins(w));

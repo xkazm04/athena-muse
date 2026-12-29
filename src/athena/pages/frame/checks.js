@@ -262,7 +262,7 @@
       const less = want.filter((id) => !there(id)), more = ids.filter((id) => !want.includes(id)), said = texts().filter((x) => box.contains(x.p) && !x.p.closest("[data-record]")).flatMap((x) => x.t.match(/\d+/g) ?? []).map(Number);
       if (more.length) out.push(`"${says}" shows ${more.slice(0, 3).map(name).join(", ")}, which its rule does not give`);
       // a list may show its first ones and say how many more there are
-      const whole_ = In.inWords(spec.states, want.length); // the list's own sentence, in its box or right beside it
+      const whole_ = In.listWords(key, want.length); // the list's own sentence, in its box or right beside it
       if (less.length && !(whole_ && sq((box.parentElement ?? box).innerText ?? "").includes(sq(whole_))) && !(said.includes(less.length) || (want.length > 12 && said.includes(want.length)))) out.push(`"${says}" leaves out ${less.slice(0, 3).map(name).join(", ")}${less.length > 3 ? ` and ${less.length - 3} more` : ""}, and says nothing of it`);
       const have = ids.filter((id) => want.includes(id)), right = want.filter((id) => have.includes(id));
       if (!more.length && have.length > 2 && have.join() !== right.join()) { const tops = have.map((id) => box.querySelector(`[data-record="${CSS.escape(id)}"]`)?.getBoundingClientRect().top ?? 0); if (tops.every((t, i) => !i || t >= tops[i - 1] - 1)) out.push(`"${says}" stands in another order than its rule: ${have.slice(0, 3).map(name).join(", ")} instead of ${right.slice(0, 3).map(name).join(", ")}`); }
@@ -351,11 +351,14 @@
       const floor = (e) => { let at = innerHeight; for (let p = e.parentElement; p; p = p.parentElement) if (p !== root && wide(p)) at = Math.min(at, p.getBoundingClientRect().top + p.clientHeight); return at; };
       const boxes = [...document.querySelectorAll("h1,h2,h3,[data-record],[data-figure],[data-list]")].filter(seen).filter((e) => !e.parentElement.closest("[data-record]"));
       const nameOf_ = (e) => { const h = /^H[1-3]$/.test(e.tagName) ? e : e.closest("section,article,aside,nav")?.querySelector("h1,h2,h3"); return short(h?.innerText ?? titleOf(In.rows().get(e.dataset.record) ?? { fields: {} }) ?? "", 40) || short(e.innerText, 40); };
-      const at = boxes.map((e) => { const r = e.getBoundingClientRect(); return { name: nameOf_(e), top: Math.round(r.top + scrollY), foot: Math.round(r.bottom + scrollY), under: r.top + Math.min(r.height, 24) > floor(e) + 2 }; }).filter((x) => x.name);
+      const at = boxes.map((e) => { const r = e.getBoundingClientRect(); return { e, name: nameOf_(e), top: Math.round(r.top + scrollY), foot: Math.round(r.bottom + scrollY), under: r.top + Math.min(r.height, 24) > floor(e) + 2 }; }).filter((x) => x.name);
       const parts = new Map(); for (const { name, top, foot } of at) { const p = parts.get(name); parts.set(name, p ? [Math.min(p[0], top), Math.max(p[1], foot)] : [top, foot]); }
       const moves = [root, ...document.querySelectorAll("body *")].filter((p) => p === root ? root.scrollHeight - innerHeight > 4 && getComputedStyle(root).overflowY !== "hidden" : wide(p)).reduce((n, p) => Math.max(n, p.scrollHeight - (p === root ? innerHeight : p.clientHeight)), 0);
-      const below = one(at.filter((x) => x.under).map((x) => x.name));
-      return { below: moves ? (below.length || moves < 64 ? below : [`the last ${moves} px`]).slice(0, 8) : [], room: `(the page has ${innerHeight} px of height there${moves ? ` and scrolls by ${moves} px` : ""}): ${[...parts].slice(0, 12).map(([name, [top, foot]]) => `${name} ${top}-${foot}`).join(", ")}` };
+      // a list with two of its kind in view and more of them further down goes on there, and everybody sees that it does
+      const listOf = (e) => e.closest("[data-list],ul,ol,tbody") ?? e.parentElement, kind = (e) => e.dataset.record?.split(":")[0];
+      const goes = at.filter((x) => x.under && kind(x.e) && at.filter((y) => !y.under && kind(y.e) === kind(x.e) && listOf(y.e) === listOf(x.e)).length > 1), names = (l) => one(l.map((x) => x.name)).slice(0, 40);
+      const below = names(at.filter((x) => x.under && !goes.includes(x)));
+      return { below: moves ? (below.length || goes.length || moves < 64 ? below : [`the last ${moves} px`]).slice(0, 8) : [], goes: moves ? names(goes) : [], stands: names(at.filter((x) => !x.under)), room: `(the page has ${innerHeight} px of height there${moves ? ` and scrolls by ${moves} px` : ""}): ${[...parts].slice(0, 12).map(([name, [top, foot]]) => `${name} ${top}-${foot}`).join(", ")}` };
     },
     /** Every value nobody has told is told once: a question that stays under the heading of the open ones, with its answer in it,
      *  is named. Where what is told already stands under that heading too, it is a list of everything, and that is all right. */

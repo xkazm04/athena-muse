@@ -51,7 +51,8 @@ athena.after([["order", "kiln-3", { state: "fired" }], ...])   // { figure, show
                                    // written, so it needs no press: "take this band: 886 over"
 athena.since()                     // { day, changes: [{ kind, key, what, day }] }: what is new since they were last here, the newest first, without what they do now. day is "" on the first visit
 athena.says("card:task:first-list")   // { name, line, rests_on }: your words about a card, a "month:2026-09" or a "fact:where", or null when something they rest on has changed or there are none: then the
-                                   // record's own words stand there, and a month without a word has its name alone
+                                   // record's own words stand there ("Ibuprofen, because of her stomach"), never a heading
+                                   // that names nothing ("Something to watch"), and a month without a word has its name alone
 athena.kept_from                   // [{ who, what, until, kind, key }]: who must not know of something today. Leave them out of whatever asks, tells or thanks; never write their name into the code
 athena.ask("words", "about what")  // puts a question to Athena, in her own box
 athena.propose({ what, to, words, checks: ["..."], done: [kind, key, fields] })   // a message to somebody: the person reads it, copies it and sends it; done is written then

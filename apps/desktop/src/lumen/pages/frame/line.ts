@@ -45,8 +45,9 @@ export type Heard =
   | { type: "view"; id: number; at: string; places?: true }
   /** The answer to `quiet`: somebody is at the page, or something on it is not kept yet. `held`: it would be so on its first view too. */
   | { type: "quiet"; id: number; busy: boolean; held: boolean }
-  /** What was laid in last: whether it is in this view, whether it can be seen there, and one record of it. */
-  | { type: "lit"; id: number; here: boolean; seen: boolean; of: string }
+  /** What was laid in last: whether it is in this view, whether it can be seen there, and one record of it. `at`: a place for
+   *  the answer beside it, in the page's px, and nothing of what stands there. */
+  | { type: "lit"; id: number; here: boolean; seen: boolean; of: string; at?: Rect }
   /** The answer to `there`: of each record the window named whether it can be seen, and whether no words stand in that place. */
   | { type: "there"; id: number; seen: boolean[]; clear: boolean }
   | { type: "tried"; id: number; said: Record<string, unknown> };
@@ -72,7 +73,7 @@ export type Told =
   | { type: "back" }
   | { type: "quiet" }
   /** Bring what was laid in last into the first `until` px, where nothing of the window lies over it. */
-  | { type: "sight"; until: number }
+  | { type: "sight"; until: number; answer?: readonly [wide: number, high: number] }
   /** Which of these records can be seen without scrolling, and whether the place `at`, in the page's px, has no words of it. */
   | { type: "there"; of: string[]; at: Place }
   | { type: "yours"; yours: boolean }
@@ -129,6 +130,9 @@ function leaving(m: Raw): Leaving | null {
   return null;
 }
 
+export type Rect = readonly [x: number, y: number, wide: number, high: number];
+const rect = (at: unknown): { at?: Rect } => (Array.isArray(at) && at.length === 4 && at.every((n) => typeof n === "number" && Math.abs(n) < 1e5) && at[2] > 0 && at[3] > 0 ? { at: at.map(Math.round) as unknown as Rect } : {});
+
 /** One message as what it is, or null for anything else. */
 export function read(m: unknown): Heard | null {
   if (!isRaw(m) || typeof m.id !== "number" || !Number.isSafeInteger(m.id)) return null;
@@ -176,7 +180,7 @@ export function read(m: unknown): Heard | null {
     case "quiet":
       return { type: "quiet", id, busy: m.busy !== false, held: m.held !== false };
     case "lit":
-      return { type: "lit", id, here: m.here === true, seen: m.seen === true, of: REF.test(String(m.of)) ? String(m.of) : "" };
+      return { type: "lit", id, here: m.here === true, seen: m.seen === true, of: REF.test(String(m.of)) ? String(m.of) : "", ...rect(m.at) };
     case "there":
       return { type: "there", id, seen: list(m.seen, 200).map((s) => s === true), clear: m.clear === true };
     case "tried":
