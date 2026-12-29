@@ -1,0 +1,38 @@
+{
+  "note": "Invented and simulated. Money and dates: a flat to give back after a death.",
+  "name": "Vera, 47",
+  "monday": "2026-12-14",
+  "opening": "My father died in November and I have to give his rented flat back by the end of January. Bills keep coming that I don't know what to do with, and my brother and sister want to know what will be left for each of us.",
+  "knows": [
+    { "hear": "bill|owe|pay|cost|expens|invoice", "say": "The funeral home wants 3,480 euros by the 23rd of December, and electricity 212 by the 18th. The rent is 780 a month and still goes off on the 1st. His phone contract is 29.90 a month, I have to cancel it in writing before New Year." },
+    { "hear": "account|money|bank|left|worth|balance|saving", "say": "There are 9,240 euros on his account as of today. The deposit for the flat is 1,560, the landlord pays it back after the handover if nothing is broken. Everything is split equally between the three of us, me, Petr and Jana." },
+    { "hear": "flat|landlord|handover|keys|clear|empty|furniture|deadline|date|when", "say": "The keys go back on Sunday the 31st of January, the landlord is Mr Hollan. Before that the flat has to be cleared and painted white. A clearing firm offers 1,150 euros and can come on the 11th of January." },
+    { "hear": "official|notary|inherit|legal|office|paper|document|certificate", "say": "The notary has us all on the 12th of January at 10. I still have to bring the death certificate and his last bank statement there." },
+    { "hear": "brother|sister|petr|jana|family|who |share|help|any of you|yourselves", "say": "Petr lives far away and only wants the numbers, Jana helps me on weekends. Neither of them has paid anything so far." }
+  ],
+  "else": "I don't know that yet. Decide it for me and we will see.",
+  "days": {
+    "1": [
+      { "say": "I paid the electricity today, 212 euros from his account.", "why": "wants to know what has to be paid first, and gets one thing off the list" },
+      { "press": ["Can his account pay bills?", "Yes, it can pay"] },
+      { "say": "Can you show what each of the three of us gets, large, at the top?" }
+    ],
+    "2": [
+      { "press": ["To do", "/Mark as done: Cancel his phone/"], "why": "ticks off the letter that went out today" },
+      { "say": "The notary has us all on the 12th of January at 10. Jana paid the flowers herself, 140 euros, she gets that back from the account." }
+    ],
+    "4": [
+      { "say": "The landlord called. The new tenants want in earlier, I have to hand the keys back on the 15th of January already.", "why": "the date that carries everything has moved" },
+      { "press": ["Overview", "Is there a will?", "There is none"] },
+      { "say": "What do I have to do before Christmas?" }
+    ],
+    "8": [
+      { "say": "The clearing firm has just cancelled, they can't come before February.", "why": "something went wrong" },
+      { "press": ["Bills", "/^Funeral/", "From his account"] }
+    ],
+    "14": [
+      { "say": "A heating bill came, 391 euros, due on the 8th of January.", "why": "two weeks later: what is left, and is it still right" },
+      { "say": "Petr is asking how much he will get. What can I tell him?" }
+    ]
+  }
+}

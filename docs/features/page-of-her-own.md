@@ -129,6 +129,8 @@ text (`LOOK.md`), its sheet (`look.css`), one page with its words as the example
   goes to the top, and where it stands in another view the answer offers "Go there".
 - `Page.tsx` shows the plain view and what `Filling.tsx` asks until there is a page. After that the questions stand behind
   "2 questions" and the versions behind "Versions" (`Versions.tsx`), with a way back to each. Going back ends the run.
+- To live with it: `node scripts/whole_way.mjs <person> [--real]` walks an invented person from the first sentence to day 14 in the
+  built window, with the records' clock set on, and keeps a picture and the words of every step. `--days 8 --look` opens one day only.
 - To watch it: `node scripts/frame.mjs writing` walks through all of it on the scripted engine while somebody types, and says how long
   each step took; `--page <folder>` takes other answers.
 
