@@ -108,7 +108,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
     def pages(request: Request) -> Response:
         before = request.query_params.get("before")
         return JSONResponse(
-            store.pages(daemon.store, _day(before) if before else None, _limit(request, store.JOURNAL_LISTED))
+            journal.pages(daemon, _day(before) if before else None, _limit(request, store.JOURNAL_LISTED))
         )
 
     def page(request: Request) -> Response:

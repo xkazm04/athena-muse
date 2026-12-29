@@ -65,6 +65,8 @@ export const resetAthena = (): void => {
 /** Several things that changed at once are read once. */
 const SOON_MS = 250;
 const AGAIN_MS = 60_000;
+/** So many days are looked at again only because time goes by: what is further back changes by what is told. */
+const LATELY = 14;
 
 const idOf = (row: object): string => ("id" in row ? String(row.id) : "day" in row ? String(row.day) : JSON.stringify(row));
 const same = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b);
@@ -107,16 +109,22 @@ export const readPages = () =>
   read("pages", async () => {
     const had = useAthena.getState().pages.data?.rows ?? [];
     const oldest = had[had.length - 1]?.day;
-    let { days, more } = await api.journal();
+    const first = await api.journal();
+    let { days, more } = first;
+    // set first: what is read of a day is read by them
+    const { data } = useAthena.getState().hours;
+    const now = keep(data, first.hours);
+    if (now !== data) useAthena.setState({ hours: { data: now, problem: "" } });
     while (more && oldest && days.length && days[days.length - 1]!.day > oldest) {
       const next = await api.journal(days[days.length - 1]!.day);
       [days, more] = [[...days, ...next.days], next.more];
     }
     return { rows: days, more };
   });
-const readSums = () =>
+/** `last`: so many days with something on them; without it, as many as one reading gives. */
+const readSums = (last?: number) =>
   read("sums", async () => {
-    const { days, more } = await api.aloneDays();
+    const { days, more } = await api.aloneDays(undefined, last);
     const had = useAthena.getState().sums.data;
     const rows = joined(days, had?.rows ?? [], !more);
     return { rows, more: rows.length > days.length ? had!.more : more };
@@ -166,17 +174,6 @@ export const readBackTo = (day: string): Promise<unknown> =>
 export function byPage(hours: PageHours | null = useAthena.getState().hours.data): (at: number) => string {
   return (at) => pageDayOf(at, hours ?? PAGE_HOURS);
 }
-const readHours = () =>
-  read("hours", async () => {
-    const all = await api.usageSettings();
-    const of = (key: string, or: number) => {
-      const row = all.find((s) => s.key === key);
-      const value = row?.value ?? row?.default;
-      return typeof value === "number" ? value : or;
-    };
-    const ends = of("partner_quiet_to", PAGE_HOURS.starts);
-    return { hour: of("journal_hour", PAGE_HOURS.hour), starts: ends < 12 ? ends : 0 };
-  });
 
 /** So many of the newest facts are looked through for one that was kept for a project. */
 const NEWEST = 60;
@@ -194,7 +191,7 @@ const readFacts = () =>
 /** How the two of them work together. */
 export const readUs = () => Promise.all([read("ways", api.reusePlaybooks), read("rules", async () => (await api.spaceRules(CORE)).rules)]);
 
-export const loadAthena = () => void Promise.all([readPages(), readSums(), readFacts(), readHours(), ...[...open].map(readDay)]);
+export const loadAthena = () => void Promise.all([readPages(), readSums(), readFacts(), ...[...open].map(readDay)]);
 
 // ---------- one day ----------
 
@@ -312,7 +309,7 @@ export function followAthena(): () => void {
     else if (s.memoryRev !== was.memoryRev) again(false);
   });
   const today = () => dayKey(Date.now());
-  const minute = setInterval(() => !document.hidden && void Promise.all([readPages(), readSums(), ...[...open].filter((d) => d >= today()).map(readDay)]), AGAIN_MS);
+  const minute = setInterval(() => !document.hidden && void Promise.all([readPages(), readSums(LATELY), ...[...open].filter((d) => d >= today()).map(readDay)]), AGAIN_MS);
   return () => {
     stop();
     heard();

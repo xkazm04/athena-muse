@@ -12,7 +12,7 @@ from starlette.testclient import TestClient
 
 from athena import clock
 from athena.app import Daemon
-from athena.contracts import JournalDay
+from athena.contracts import JournalDay, JournalPages
 from athena.engine import EngineError
 from athena.errors import ApiError
 from athena.memory import Source
@@ -50,7 +50,7 @@ def _why(daemon: Daemon, engine: Model, day: str = TODAY) -> str:
 
 
 def _days(daemon: Daemon) -> list[str]:
-    return [d["day"] for d in store.pages(daemon.store)["days"]]
+    return [d["day"] for d in journal.pages(daemon)["days"]]
 
 
 def _decided(
@@ -459,7 +459,7 @@ def test_what_is_no_page_leaves_the_one_there_was(
     flat(daemon)
     before = _write(daemon, engine)
     assert _why(daemon, Model(answer)) == "unreadable"
-    assert store.pages(daemon.store)["days"] == [before]
+    assert journal.pages(daemon)["days"] == [before]
 
 
 def test_with_no_model_a_page_is_made_up_and_says_so(
@@ -655,3 +655,15 @@ def test_a_day_with_nothing_to_tell_is_looked_at_once(
     monkeypatch.setattr(journal, "things", None)
     hands.later(hours=6)
     assert not rounds.tick(daemon)
+
+
+def test_her_pages_say_by_which_hours_they_tell(daemon: Daemon, client: TestClient) -> None:
+    def hours() -> Any:
+        answer = client.get("/journal").json()
+        conforms(answer, JournalPages)
+        return answer["hours"]
+
+    assert hours() == {"hour": 21, "starts": 8}
+    Params(daemon.settings).set("journal_hour", 23)
+    Params(daemon.settings).set("partner_quiet_to", 14)  # a day never begins after noon
+    assert hours() == {"hour": 23, "starts": 0}

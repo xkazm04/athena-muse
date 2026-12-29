@@ -5,7 +5,7 @@ reading does not say which."""
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from datetime import date, timedelta
 from typing import TYPE_CHECKING
 
@@ -20,6 +20,9 @@ if TYPE_CHECKING:
     from athena.app import Daemon
 
 DAYS_LISTED = 366  # days one read answers, at most
+#: How far back it is looked at first, in days at least; then so many times as far each time, and after the
+#: last of them all there is. Years of what she did are not read for the days asked for.
+_FIRST, _FARTHER, _TIMES = 32, 4, 3
 
 
 def counted(daemon: Daemon, before: str | None = None, limit: int = DAYS_LISTED) -> AloneDays:
@@ -31,7 +34,7 @@ def counted(daemon: Daemon, before: str | None = None, limit: int = DAYS_LISTED)
     found: list[AloneDay] = []
     since = alone.EVER[1]  # when the day at hand began; the things come the newest first
     here: dict[str, AloneCount] = {}
-    for one in alone.between(daemon, "", until):
+    for one in _back(daemon, until, limit):
         if one.outcome == "nothing":
             continue
         if not found or one.at < since:
@@ -47,6 +50,21 @@ def counted(daemon: Daemon, before: str | None = None, limit: int = DAYS_LISTED)
         count = here[one.space_id]
         count[one.outcome] = count.get(one.outcome, 0) + 1
     return {"days": found, "more": False}
+
+
+def _back(daemon: Daemon, until: str, limit: int) -> Iterator[alone.Done]:
+    """Everything before `until`, the newest first, read in stretches as it is asked for. `limit` days with
+    something on them reach at least as many days back, so the first stretch is no shorter."""
+    end = clock.parse_iso(until) or clock.now()
+    far = max(_FIRST, limit)
+    for _ in range(_TIMES):
+        try:
+            since = clock.iso(end - timedelta(days=far))
+        except OverflowError:
+            break
+        yield from alone.between(daemon, since, until)
+        until, far = since, far * _FARTHER
+    yield from alone.between(daemon, "", until)
 
 
 def _beside(day: str, by: int) -> str:

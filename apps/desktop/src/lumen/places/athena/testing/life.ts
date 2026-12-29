@@ -113,13 +113,12 @@ export function begin(): void {
   vi.mocked(api.conversationPage).mockResolvedValue({ turns: [], earlier: 0 });
   vi.mocked(api.spaces).mockImplementation(async () => life.spaces);
   vi.mocked(api.listAgents).mockResolvedValue([]);
-  vi.mocked(api.usageSettings).mockResolvedValue([]);
   vi.mocked(api.reusePlaybooks).mockResolvedValue([]);
   vi.mocked(api.spaceRules).mockResolvedValue({ rules: [{ id: "r", covers: "Changing the project's brief", source: "catalog" }] } as never);
   vi.mocked(api.memoryConflicts).mockResolvedValue({ conflicts: [], total: 0 });
   vi.mocked(api.journal).mockImplementation(async (before, limit = 60) => {
     const all = life.pages.filter((p) => !before || p.day < before);
-    return { days: all.slice(0, limit), more: all.length > limit };
+    return { days: all.slice(0, limit), more: all.length > limit, hours: PAGE_HOURS };
   });
   vi.mocked(api.alone).mockImplementation(async (_before, _limit, day) => ({ items: life.did.filter((i) => dayOf(i.at) === day), more: false }));
   vi.mocked(api.aloneDays).mockImplementation(async (before, limit = 60) => {

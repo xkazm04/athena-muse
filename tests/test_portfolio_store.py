@@ -7,7 +7,7 @@ import pytest
 from athena.app import Daemon
 from athena.contracts import JournalPages, ProjectReading
 from athena.errors import ApiError
-from athena.portfolio import routes, store
+from athena.portfolio import journal, routes, store
 from shape_kit import conforms
 
 ROAD: list[store.ReadingStep] = [
@@ -97,9 +97,9 @@ def test_her_journal_is_read_by_pages_and_loses_those_about_an_erased_project(da
     flat, japan = (daemon.spaces.create({"name": n})["id"] for n in ("Flat", "Japan"))
     for day, about in (("2026-12-01", [flat]), ("2026-12-02", [flat, japan]), ("2026-12-03", [japan])):
         store.put_page(daemon.store, day, f"On {day}.", about)
-    first = store.pages(daemon.store, limit=2)
+    first = journal.pages(daemon, limit=2)
     conforms(first, JournalPages)
     assert ([d["day"] for d in first["days"]], first["more"]) == (["2026-12-03", "2026-12-02"], True)
-    assert [d["day"] for d in store.pages(daemon.store, "2026-12-02")["days"]] == ["2026-12-01"]
+    assert [d["day"] for d in journal.pages(daemon, "2026-12-02")["days"]] == ["2026-12-01"]
     daemon.spaces.erase(flat)
-    assert [d["day"] for d in store.pages(daemon.store)["days"]] == ["2026-12-03"]
+    assert [d["day"] for d in journal.pages(daemon)["days"]] == ["2026-12-03"]

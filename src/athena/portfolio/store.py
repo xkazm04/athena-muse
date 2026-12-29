@@ -21,7 +21,6 @@ from athena.contracts import (
     Category,
     CategoryList,
     JournalDay,
-    JournalPages,
     ProjectReading,
     ReadingBody,
     ReadingStep,
@@ -252,8 +251,10 @@ def drop_page(store: Store, day: str) -> bool:
         return there
 
 
-def pages(store: Store, before: str | None = None, limit: int = JOURNAL_LISTED) -> JournalPages:
-    """Her pages, the newest first, those before the day `before` when it is given."""
+def pages(
+    store: Store, before: str | None = None, limit: int = JOURNAL_LISTED
+) -> tuple[list[JournalDay], bool]:
+    """Her pages, the newest first, those before the day `before` when it is given; whether there are more."""
     limit = max(1, min(limit, JOURNAL_LISTED))
     rows = store.query(
         "SELECT day, page, projects, at FROM journal WHERE day < ?"
@@ -265,4 +266,4 @@ def pages(store: Store, before: str | None = None, limit: int = JOURNAL_LISTED) 
         about = _read(r["projects"])
         projects = [str(p) for p in about] if isinstance(about, list) else []
         days.append({"day": r["day"], "page": r["page"], "projects": projects, "at": r["at"]})
-    return {"days": days, "more": len(rows) > limit}
+    return days, len(rows) > limit

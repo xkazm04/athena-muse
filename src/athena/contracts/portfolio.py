@@ -69,11 +69,19 @@ class JournalDay(TypedDict):
     projects: list[str]  # the ids of the projects it speaks of
 
 
+class JournalHours(TypedDict):
+    """When a page is written, and so what it tells of: from the hour of the page before it to its own."""
+
+    hour: int  # the setting `journal_hour`
+    starts: int  # the hour the person's day begins at: until then it is the day before
+
+
 class JournalPages(TypedDict):
     """GET /journal?before=<day>&limit=: the newest first. A day without a page is not listed."""
 
     days: list[JournalDay]
     more: bool
+    hours: JournalHours
 
 
 class JournalRemoved(TypedDict):

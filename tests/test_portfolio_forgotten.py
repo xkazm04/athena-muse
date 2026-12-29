@@ -49,7 +49,7 @@ def _page(daemon: Daemon, engine: Model | None = None) -> str:
 
 
 def _shown(daemon: Daemon) -> bool:
-    return bool(store.pages(daemon.store)["days"])
+    return bool(journal.pages(daemon)["days"])
 
 
 def _kept(daemon: Daemon) -> int:
@@ -187,7 +187,7 @@ def test_an_erased_project_takes_a_page_that_told_a_fact_before_it_was_in_it(
     daemon.store.run("DELETE FROM turns")
     daemon.store.run("DELETE FROM memory WHERE space_id = ?", (space_id,))
     _page(daemon)
-    assert store.pages(daemon.store)["days"][0]["projects"] == []
+    assert journal.pages(daemon)["days"][0]["projects"] == []
     daemon.memory.move("", fact["id"], space_id)
     daemon.spaces.erase(space_id)
     assert _kept(daemon) == 0 and heard == [("journal_changed", None)] * 2

@@ -3205,10 +3205,19 @@ export interface JournalDay {
   projects: string[];
 }
 
+/** When a page is written, and so what it tells of: from the hour of the page before it to its own. */
+export interface JournalHours {
+  /** the setting `journal_hour` */
+  hour: number;
+  /** the hour the person's day begins at: until then it is the day before */
+  starts: number;
+}
+
 /** GET /journal?before=<day>&limit=: the newest first. A day without a page is not listed. */
 export interface JournalPages {
   days: JournalDay[];
   more: boolean;
+  hours: JournalHours;
 }
 
 /** DELETE /journal/{day} */

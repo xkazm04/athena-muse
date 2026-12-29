@@ -11,7 +11,7 @@ import { useMain } from "../../../main/store";
 import { tidy } from "../../../testing/tidy";
 import { useStill } from "./kit";
 import { useAthena, useDays } from "./store";
-import { begin, button, click, life, open, read, site, tells } from "./testing/life";
+import { at, begin, button, click, did, life, open, read, site, tells } from "./testing/life";
 
 vi.mock("../../../lib/api");
 vi.mock("../../../lib/windows");
@@ -34,6 +34,30 @@ describe("what is asked for", () => {
     await waitFor(() => expect(document.querySelector(".lm-ath-day")).toBeTruthy());
     await read();
     expect(times()).toBe(2);
+  });
+
+  it("is not the settings for two hours, which come with her pages and say when a day ends", async () => {
+    vi.mocked(api.journal).mockImplementation(async () => ({ days: life.pages, more: false, hours: { hour: 10, starts: 0 } }));
+    await open("#athena/days/2026-12-28");
+    expect(api.usageSettings).not.toHaveBeenCalled();
+    const until = new Date(2026, 11, 28, 10).toISOString();
+    await waitFor(() => expect(vi.mocked(api.conversationBetween).mock.calls).toContainEqual([at(27, 10), until]));
+  });
+
+  it("is only the last days once a minute, and the ones before them stay", async () => {
+    life.did.push(...Array.from({ length: 20 }, (_, i) => did(`old${i}`, { at: at(28 - i) })));
+    const every = vi.spyOn(window, "setInterval");
+    await open("#athena/days/2026-12-28");
+    const had = useAthena.getState().sums.data!;
+    expect(had.rows.length).toBe(20);
+    vi.mocked(api.aloneDays).mockClear();
+    life.did.push(did("new"));
+    await act(async () => every.mock.calls.filter(([, ms]) => ms === 60_000).forEach(([minute]) => (minute as () => void)()));
+    expect(vi.mocked(api.aloneDays).mock.calls).toEqual([[undefined, 14]]);
+    const now = useAthena.getState().sums.data!;
+    expect(now.rows.length).toBe(20);
+    expect(now.rows[0]).not.toEqual(had.rows[0]);
+    expect(now.rows.slice(1).every((row, i) => row === had.rows[i + 1])).toBe(true);
   });
 
   it("is each list once after something was done, also when the daemon's word of it was here first", async () => {

@@ -29,7 +29,7 @@ from typing import TYPE_CHECKING, Literal
 from athena import clock, language, manner, memory_told
 from athena.codes import said
 from athena.connectors._fence import wrap_untrusted
-from athena.contracts import Card, JournalDay
+from athena.contracts import Card, JournalDay, JournalHours, JournalPages
 from athena.errors import ApiError
 from athena.memory import line
 from athena.partner import day as days
@@ -112,6 +112,14 @@ def span(daemon: Daemon, day: str) -> tuple[str, str]:
         return ends((date.fromisoformat(day) - timedelta(days=1)).isoformat()), ends(day)
     except (ValueError, OverflowError):
         raise ApiError("bad_request", "a day is YYYY-MM-DD") from None
+
+
+def pages(daemon: Daemon, before: str | None = None, limit: int = store.JOURNAL_LISTED) -> JournalPages:
+    """Her pages as the window reads them (`store.pages`), with the hours that say what each of them tells."""
+    params = Params(daemon.settings)
+    listed, more = store.pages(daemon.store, before, limit)
+    hours: JournalHours = {"hour": int(params.number("journal_hour")), "starts": days.hours(params).starts}
+    return {"days": listed, "more": more, "hours": hours}
 
 
 def evenings(daemon: Daemon) -> Callable[[str], str]:
