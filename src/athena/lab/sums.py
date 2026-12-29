@@ -51,7 +51,7 @@ _MONTHS = [
     "November",
     "December",
 ]
-#: How a sum stands to its limit: no figure is called so.
+#: How a sum stands to its limit.
 STANDS = ("over", "short", "left")
 
 
@@ -240,8 +240,11 @@ def grouping(texts: Iterable[str]) -> str:
 
 
 def number(n: float, sep: str = ",") -> str:
-    """A number as a person reads it: whole from a hundred on, else to two places."""
+    """A number as a person reads it: whole from a hundred on, else to two places; to one from ten on when
+    it has more, since nobody planned to the hundredth of a week."""
     near = round(n) if abs(n) >= 100 else round(n, 2)
+    if 10 <= abs(n) < 100 and abs(near - n) > 1e-9:
+        near = round(n, 1)
     whole, _, part = f"{near:,}".partition(".")
     part = part.rstrip("0")
     return whole.replace(",", sep) + (("." if sep == "," else ",") + part if part else "")
@@ -254,7 +257,7 @@ def day(iso: str, sep: str = ",") -> str:
 
 def _said(design: Design, now: dict[str, LabWorked], point: str, key: str, sep: str) -> str | None:
     row: dict[str, Any] = design["points"].get(point) or {}
-    if key in STANDS:
+    if _stands(row, key):
         gap = now.get(point, {}).get("gap")
         return None if gap is None else number(gap, sep)
     found: Any = now.get(point, {})
@@ -270,28 +273,32 @@ def filled(text: str, design: Design, now: dict[str, LabWorked], sep: str) -> st
     return _BRACED.sub(lambda m: _said(design, now, m[1], m[2] or "", sep) or "...", text)
 
 
+def _stands(row: dict[str, Any], key: str) -> bool:
+    """Whether `key` is how the point's sum stands to its limit, and no figure of that name."""
+    return key in STANDS and all(f["key"] != key for f in row.get("figures", []))
+
+
+def speaks_of_limit(text: str, design: Design) -> bool:
+    return any(_stands(design["points"].get(p) or {}, k) for p, k in braced(text))
+
+
 def untrue(text: str, design: Design, now: dict[str, LabWorked]) -> list[str]:
     """Why the braces of a text cannot be said as they are, in words she can mend them by."""
     out: list[str] = []
     for point, key in braced(text):
         row, brace = design["points"].get(point) or {}, f"{{{point}{'.' + key if key else ''}}}"
-        there = key in STANDS or not key or any(f["key"] == key for f in row.get("figures", []))
-        if (
-            row.get("state") in (None, "out")
-            or not there
-            or ("sum" not in row and (not key or key in STANDS))
-        ):
+        limit = _stands(row, key)
+        there = "sum" in row if limit or not key else any(f["key"] == key for f in row.get("figures", []))
+        if row.get("state") in (None, "out") or not there:
             out.append(f"nothing stands for {brace}")
-        elif key in STANDS:
+        elif limit:
             is_, true = now[point], None
             if "gap" in is_:
-                limit = "over" if "most" in row["sum"] else "short"
-                true = limit if is_.get("breaks") else "left"
+                true = ("over" if "most" in row["sum"] else "short") if is_.get("breaks") else "left"
             if key != true:
                 stands = f"it is {{{point}.{true}}}" if true else "it has no limit, or that is not known yet"
-                out.append(
-                    f"{brace} is not so: the sum comes to {_said(design, now, point, '', ',')}, {stands}"
-                )
+                comes = _said(design, now, point, "", ",")
+                out.append(f"{brace} is not so: the sum comes to {comes}, {stands}")
     return out
 
 

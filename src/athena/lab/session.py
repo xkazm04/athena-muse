@@ -572,7 +572,7 @@ def words(
         offer: offers.Offer | None = None
         first = taken(kept["design"], yes, kept["rev"])
         would = followed(first, changes, kept["rev"], basis_rev=basis.rev, settles=settles)
-        reply = _whole(reply, would, kept["sentence"], wants)
+        reply, wants = _whole(reply, would, kept["sentence"], wants)
         if asking:
             made = lab.apply(kept["design"], [], "words", kept["rev"])
             parts, made.dropped = offers.made(
@@ -596,7 +596,7 @@ def words(
         if shown := _shown(made.design, steps):
             more["steps"] = shown
         if wants:
-            more["wants"] = list(wants)
+            more["wants"] = wants
         told = _round(
             labs, space_id, kept, "words", made,
             changes=[] if asking else [*(c for row in yes for c in row["changes"]), *changes],
@@ -614,12 +614,12 @@ def words(
     return _moved(daemon, space_id, told)
 
 
-def _whole(reply: str, made: Applied, sentence: str, wants: Iterable[str]) -> str:
+def _whole(reply: str, made: Applied, sentence: str, wants: Iterable[str]) -> tuple[str, list[str]]:
     """Her turn as they read it: every number worked out from the design it speaks of, and at its end what she
-    wants to know."""
-    design = made.design
-    text = sums.filled(lab.given(reply, made.ids), design, sums.worked(design), sums.style(design, sentence))
-    return "\n".join([text, *wants])
+    wants to know; and that by itself."""
+    now, sep = sums.worked(made.design), sums.style(made.design, sentence)
+    lines = [sums.filled(lab.given(x, made.ids), made.design, now, sep) for x in (reply, *wants)]
+    return "\n".join(lines), lines[1:]
 
 
 def _to_decide(kept: Kept, fork: str) -> None:
@@ -898,8 +898,8 @@ def spoke(
             if _late(labs, space_id, basis.undone) or last is None or last["n"] != step:
                 raise _Nothing
             made = lab.apply(kept["design"], [], "draft", kept["rev"])
-            more: dict[str, Any] = {"wants": list(wants)} if wants else {}
-            whole = _whole(reply, made, kept["sentence"], wants)
+            whole, wants = _whole(reply, made, kept["sentence"], wants)
+            more: dict[str, Any] = {"wants": wants} if wants else {}
             told = _round(labs, space_id, kept, "draft", made, reply=whole, **more)
             _to_decide(kept, fork)
             kept["spoken"] = step

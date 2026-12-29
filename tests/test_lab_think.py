@@ -986,8 +986,8 @@ def test_a_sum_is_said_with_its_number_and_a_wrong_word_for_it_goes_back_once(
     total = {**point("p_all", "All of it"), "sum": {"rule": "40000 + 8200", "most": "45000", "unit": "EUR"}}
     model.next["words"] = [
         {"said": "You have {p_all.left} left.", "changes": [total]},
-        {"said": "It is {p_all}, {p_all.over} too much.", "changes": [total]},
+        {"said": "It is {p_all}, {p_all.over} too much.", "wants": ["Is {p_all} so?"], "changes": [total]},
     ]
     think.say(daemon, space, "I have 45,000.", [], None)
-    assert last_words(daemon, space) == "It is 48,200, 3,200 too much."
+    assert last_words(daemon, space) == "It is 48,200, 3,200 too much.\nIs 48,200 so?"
     assert "it is {p_all.over}" in model.told("words")[-1]

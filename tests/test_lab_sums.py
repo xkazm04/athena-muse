@@ -130,6 +130,12 @@ def test_her_word_for_a_limit_has_to_be_the_true_one() -> None:
     assert sums.filled("Over by {p_year.over}.", design, worked, ".") == "Over by 2.000."
 
 
+def test_a_figure_may_be_called_as_the_word_for_a_limit() -> None:
+    roll = {**LEASE, "text": "Of each {p_lease.left} cents stay.", "figures": [{"key": "left", "n": 6}]}
+    design = made(roll)
+    assert sums.filled(design["points"]["p_lease"]["text"], design, {}, ",") == "Of each 6 cents stay."
+
+
 @pytest.mark.parametrize(
     ("text", "written"),
     [("", "1,234,567"), ("Es sind 12.500 Euro.", "1.234.567"), ("12 500 kr", "1 234 567")],
@@ -138,14 +144,9 @@ def test_numbers_are_written_as_the_person_writes_them(text: str, written: str) 
     assert sums.number(1234567, sums.grouping([text])) == written
 
 
-def test_small_numbers_keep_their_places() -> None:
-    assert [sums.number(n) for n in (0.5, 12.25, 1234.5, -3000, 7)] == [
-        "0.5",
-        "12.25",
-        "1,234",
-        "-3,000",
-        "7",
-    ]
+def test_small_numbers_keep_their_places_and_none_is_finer_than_it_can_be() -> None:
+    written = {0.5: "0.5", 12.25: "12.25", 74 / 3: "24.7", 1234.5: "1,234", -3000: "-3,000", 7: "7"}
+    assert {n: sums.number(n) for n in written} == written
     assert sums.number(0.5, ".") == "0,5"
 
 

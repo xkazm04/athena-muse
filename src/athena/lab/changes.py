@@ -426,7 +426,7 @@ class _Work:
             row["sum"] = self.sum_of(sum_, there)
         if text is not None and sums.braced(text):
             row["text"] = sums.renamed(text, there)
-            if any(k in sums.STANDS for _, k in sums.braced(row["text"])):
+            if sums.speaks_of_limit(row["text"], self.design):
                 raise Unfit("how far a sum is from its limit is shown beside it, and never stands in a text")
             if why := sums.untrue(row["text"], self.design, sums.worked(self.design)):
                 raise Unfit(why[0])
@@ -688,7 +688,7 @@ def _figures(raw: Any) -> list[dict[str, Any]]:
     out: dict[str, dict[str, Any]] = {}
     for f in raw if isinstance(raw, list) else []:
         key = f.get("key") if isinstance(f, dict) else None
-        if not isinstance(key, str) or not sums.KEY.fullmatch(key) or key in sums.STANDS:
+        if not isinstance(key, str) or not sums.KEY.fullmatch(key):
             raise Unfit("a figure needs a key of small letters, such as rent")
         one: dict[str, Any] = {"key": key}
         n, day = f.get("n"), f.get("day")

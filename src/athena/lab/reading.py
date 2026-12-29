@@ -455,7 +455,7 @@ def words(text: str, design: Design, rev: int) -> Read:
     out.usable = bool(out.changes) or offers or not asked_for
     # they tell several things in one go, so only she can say whether the question was among them
     out.still_open = raw.get("still_open") is True or (offers and not out.changes)
-    if wrong := sums.untrue(out.reply, made, sums.worked(made)):
+    if wrong := sums.untrue(" ".join([out.reply, *out.wants]), made, sums.worked(made)):
         out.problems += [f'"said": {why}' for why in wrong]
         out.short = True
     out.steps = _steps(raw.get("steps"), out.reply)
