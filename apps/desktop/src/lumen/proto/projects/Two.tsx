@@ -14,7 +14,6 @@ import { Seat } from "../../her/Seat";
 import { useHer } from "../../her/store";
 import { t } from "../../locale/t";
 import { onLetters } from "../../theme/letters";
-import { useHome } from "../../home/store";
 import { useSeated } from "../Switch";
 import { useHand } from "./hand";
 import type { Group, Item } from "./model";
@@ -67,9 +66,9 @@ export default function Two() {
       <Night sky={sky} w={board.w} h={board.h} />
     </>
   );
-  const lengths = ({ w, h, opened, line }: Board): CSSProperties => {
-    const [ly, said] = [lineOf(h), saidBox(w, h)];
-    return { "--lm-pp-sky-line": `${ly}px`, "--lm-pp-rises": `${opened !== null && line ? line - ly : 0}px`, "--lm-pp-said-x": `${said.x}px`, "--lm-pp-said-w": `${said.w}px` } as CSSProperties;
+  const lengths = ({ w, h }: Board): CSSProperties => {
+    const said = saidBox(w, h);
+    return { "--lm-pp-sky-line": `${lineOf(h)}px`, "--lm-pp-said-x": `${said.x}px`, "--lm-pp-said-w": `${said.w}px` } as CSSProperties;
   };
   return (
     <Portfolio version="two" follows ground={ground} lengths={lengths} back={() => setNear(null)}>
@@ -109,7 +108,11 @@ const Night = memo(function Night({ sky, w, h }: { sky: MutableRefObject<Painter
   );
 });
 
-const SAMPLE = "Hamburgefonstiv 0123 مشروع";
+/** The words that were measured, each in its face, and how wide they were found. When a face comes that was not there
+ *  yet, the same words are measured again: only where one of them is of another width now is the sky laid out anew. */
+const WIDTHS = new Map<string, number>();
+let faces = 0;
+
 /** How wide the words of the sky are, measured in the letters they are set in; counted where nothing can be measured. */
 function measured(probe: HTMLElement | null): { wide: Wide; as: string } {
   const c = draws() ? document.createElement("canvas").getContext("2d") : null;
@@ -119,22 +122,27 @@ function measured(probe: HTMLElement | null): { wide: Wide; as: string } {
     return { font: css.fontSize ? `${css.fontStyle} ${css.fontWeight} ${css.fontSize} ${css.fontFamily}` : "", spaced: parseFloat(css.letterSpacing) || 0, row: Math.ceil(parseFloat(css.lineHeight) || parseFloat(css.fontSize) * 1.25) };
   });
   if (!c || fonts.length < 3 || !fonts[0]!.font) return { wide: COUNTED, as: "counted" };
-  const kept = new Map<string, number>();
+  const width = (font: string, spaced: number, text: string) => {
+    c.font = font;
+    return Math.ceil(c.measureText(text).width + spaced * text.length) + 1;
+  };
+  let other = false;
+  for (const [key, was] of WIDTHS) {
+    const [font, spaced, text] = key.split("\n") as [string, string, string];
+    const is = width(font, Number(spaced), text);
+    if (is !== was) [other] = [true, WIDTHS.set(key, is)];
+  }
+  if (other) faces++;
   const of = (n: number) => (text: string) => {
-    const key = `${n} ${text}`;
-    let is = kept.get(key);
-    if (is === undefined) {
-      c.font = fonts[n]!.font;
-      is = Math.ceil(c.measureText(text).width + fonts[n]!.spaced * text.length) + 1;
-      kept.set(key, is);
-    }
+    const key = `${fonts[n]!.font}\n${fonts[n]!.spaced}\n${text}`;
+    let is = WIDTHS.get(key);
+    if (is === undefined) WIDTHS.set(key, (is = width(fonts[n]!.font, fonts[n]!.spaced, text)));
     return is;
   };
-  // the same letters in the same faces are as wide as before: nothing is laid out again for them
-  return { wide: { kind: of(0), name: of(1), mark: of(2), rows: { kind: fonts[0]!.row, name: fonts[1]!.row, mark: fonts[2]!.row } }, as: fonts.map((f, n) => `${f.font} ${f.spaced} ${f.row} ${of(n)(SAMPLE)}`).join("|") };
+  return { wide: { kind: of(0), name: of(1), mark: of(2), rows: { kind: fonts[0]!.row, name: fonts[1]!.row, mark: fonts[2]!.row } }, as: `${fonts.map((f) => `${f.font} ${f.spaced} ${f.row}`).join("|")} ${faces}` };
 }
 
-function useWide(probe: RefObject<HTMLElement>, again: unknown): Wide | null {
+function useWide(probe: RefObject<HTMLElement>, again: unknown): { wide: Wide; as: string } | null {
   const [is, setIs] = useState<{ wide: Wide; as: string } | null>(null);
   const [came, come] = useReducer((n: number) => n + 1, 0);
   // letters that come later are as wide as they are, not as the ones that stood in for them
@@ -147,44 +155,51 @@ function useWide(probe: RefObject<HTMLElement>, again: unknown): Wide | null {
     const now = measured(probe.current);
     setIs((was) => (was?.as === now.as ? was : now));
   }, [probe, again, came]);
-  return is?.wide ?? null;
+  return is;
 }
+
+/** The sky as it was laid out, kept while the window is open: coming back to the page lays nothing out again. */
+const LAID = new Map<string, Part[]>();
+const LAID_MOST = 4;
 
 function Sky({ board, near, onNear, sky }: { board: Board; near: string | null; onNear: (name: string | null) => void; sky: MutableRefObject<Painter | null> }) {
   const { groups, w, h, mirror, lit, now, opened } = board;
   const [letters, grew] = useReducer((n: number) => n + 1, 0);
   useEffect(() => onLetters(grew), []);
   const probe = useRef<HTMLSpanElement>(null);
-  const wide = useWide(probe, `${letters} ${w} ${h}`);
+  const letter = useWide(probe, `${letters} ${w} ${h}`);
+  const wide = letter?.wide ?? null;
   const { places, first } = usePlaces(groups);
   const items = useMemo(() => new Map(groups.flatMap((g) => g.items.map((i) => [i.id, i] as const))), [groups]);
 
-  // who waits, in Home's order: these say their names, the first one choosing its place first
-  const waits = useHome((s) => s.view?.waits);
+  // who waits says its name. The oldest chooses its place first: that does not change from day to day, so a name
+  // stays where one has seen it as long as the same ones wait
   const says = useMemo(() => {
     const said = new Map<string, number>();
     if (lit) {
       for (const g of groups) for (const i of g.items) if (lit.has(i.id) && said.size < NAMES_MOST) said.set(i.id, 0);
       return said;
     }
-    const at = new Map<string, number>();
-    for (const { space_id } of waits ?? []) if (!at.has(space_id)) at.set(space_id, at.size);
-    const all = groups.flatMap((g) => g.items.filter((i) => i.life === "waits"));
-    all.sort((a, b) => (at.get(a.id) ?? at.size) - (at.get(b.id) ?? at.size) || b.used - a.used);
-    for (const [n, i] of all.entries()) said.set(i.id, n);
+    for (const [n, i] of inTime(groups.flatMap((g) => g.items.filter((x) => x.life === "waits"))).entries()) said.set(i.id, n);
     return said;
-  }, [waits, groups, lit]);
+  }, [groups, lit]);
 
   // where everything stands is worked out when a project comes, goes or waits, and not with every minute that passes
   const shape = [w, h, mirror, places.map((p) => `${p.name}:${p.figure}`).join(), groups.map((g) => `${g.name}=${inTime(g.items).map((i) => (says.has(i.id) ? `${i.id}/${says.get(i.id)}/${i.name}${i.mark}` : i.id)).join()}`).join("|")].join("\n");
   const life = useRef({ groups, says });
   life.current = { groups, says };
   const parts = useMemo(() => {
-    if (!wide) return [];
+    if (!letter) return [];
+    const key = `${shape}\n${letter.as}`;
+    const kept = LAID.get(key);
+    if (kept) return kept;
     const { groups: all, says: said } = life.current;
-    return skyOf(all, places, w, h, mirror, (i) => said.get(i.id) ?? null, wide);
+    const is = skyOf(all, places, w, h, mirror, (i) => said.get(i.id) ?? null, letter.wide);
+    if (LAID.size >= LAID_MOST) LAID.delete(LAID.keys().next().value!);
+    LAID.set(key, is);
+    return is;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `shape` says all of it
-  }, [shape, wide]);
+  }, [shape, letter]);
   // a star looks another way when its project does: not with every minute that passes
   const looks = useMemo(() => new Map([...items].map(([id, item]) => [id, lookOf(item, now)] as const)), [items, now]);
   const looked = [...looks].map(([id, l]) => `${id}${l.tone}${l.light.toFixed(2)}${l.rays}${l.steps}${l.done}${l.now}${l.going ? 1 : 0}`).join();

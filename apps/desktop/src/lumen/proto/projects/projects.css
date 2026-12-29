@@ -1186,18 +1186,15 @@
   color: var(--lm-pp-night);
 }
 
-/* the horizon is there before she is, and the sky is a little lighter over it; when one project is talked about it
-   rises to where the road of that one lies, and is that road from then on */
+/* the horizon is there before she is, and the sky is a little lighter over it. While one project is talked about the
+   sky is all round, and the line she stands on is the road of that project: this one goes, and comes back after it. */
 [data-lumen] .lm-pp-projects-two__horizon {
   position: absolute;
   inset-inline: 0;
   inset-block-start: var(--lm-pp-sky-line);
   block-size: 1px;
   background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--lm-mt-cool) 50%, transparent) 16% 84%, transparent);
-  transform: translateY(var(--lm-pp-rises, 0px));
-  transition:
-    transform var(--lm-pp-fly) var(--lm-pp-pace),
-    opacity 0.3s;
+  transition: opacity 0.3s 0.4s;
 }
 
 [data-lumen] .lm-pp-projects-two__horizon::before {
@@ -1213,6 +1210,7 @@
 
 [data-lumen] [data-talks] > .lm-pp-projects-two__ground .lm-pp-projects-two__horizon {
   opacity: 0;
+  transition: opacity 0.15s;
 }
 
 /* ---------- what she says, beside her on the horizon; what can be done to all of them, in the upper corner ---------- */
@@ -1326,9 +1324,17 @@
   pointer-events: none;
 }
 
-/* while a project is carried, the whole part of a kind takes it */
+/* while a project is carried, the whole part of a kind takes it, and no name is in the way or comes up under it */
 [data-lumen] [data-carries] .lm-pp-projects-two__part {
   pointer-events: auto;
+}
+
+[data-lumen] [data-carries] :is(.lm-pp-projects-two__words, .lm-pp-projects-two__name) {
+  pointer-events: none;
+}
+
+[data-lumen] [data-carries] .lm-pp-projects-two__project:not([data-named], [data-says]) .lm-pp-projects-two__words {
+  display: none;
 }
 
 [data-lumen] .lm-pp-projects-two__part[data-takes] {
@@ -1497,6 +1503,10 @@
 
 [data-lumen] .lm-pp-projects-two__project[data-dim] .lm-pp-projects-two__words {
   opacity: 0.2;
+}
+
+[data-lumen] .lm-pp-projects-two__project[data-dim] .lm-pp-projects-two__lives {
+  display: none;
 }
 
 /* one that has no name of its own gets it while it is pointed at, on a ground of its own: nothing it says there is new */

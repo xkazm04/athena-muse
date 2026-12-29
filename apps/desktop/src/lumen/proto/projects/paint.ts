@@ -50,13 +50,14 @@ export const FLY_MS = 680;
 const PACE = [0.3, 0.2, 0.1, 1] as const;
 /** How fast a light follows the hand, and the ground the hand's place, in ms. */
 const LIGHT_MS = 90;
+const DUST_MS = 160;
 const LEAN_MS = 300;
 /** The depths of the ground go so many px with the hand, the nearer the further. */
 const LEANS = [2, 4, 8, 15];
 /** A star comes in so many ms; the constellations come one after the other, so far apart; and a new one is greeted
  *  by a ring that goes out from it for so long. */
-const COMES_MS = 340;
-const AFTER_MS = 26;
+const COMES_MS = 280;
+const AFTER_MS = 15;
 const GREET_MS = 900;
 /** A figure nobody has seen yet is drawn line by line, for so long. */
 const TRACE_MS = 1100;
@@ -154,6 +155,10 @@ interface Sprites {
   rays: Record<Tone, HTMLCanvasElement>;
 }
 
+/** When the window has a moment, and soon in any case. */
+const later = (does: () => void): number => (typeof requestIdleCallback === "function" ? requestIdleCallback(does, { timeout: 120 }) : window.setTimeout(does, 30));
+const cancelLater = (id: number): void => (typeof cancelIdleCallback === "function" ? cancelIdleCallback(id) : window.clearTimeout(id));
+
 /** A window that can draw: a test's has no canvas to draw on, and says so loudly when asked. */
 export const draws = (): boolean => typeof CanvasRenderingContext2D !== "undefined";
 
@@ -165,20 +170,43 @@ const made = (w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2
   return c ? [canvas, c] : null;
 };
 
-/** A colour of the sheets as red, green and blue. */
+/** A colour of the sheets as red, green and blue: asked of a canvas once, and kept. */
+const RGB = new Map<string, [number, number, number]>();
 function rgbOf(colour: string): [number, number, number] {
-  const one = made(1, 1);
-  if (!one) return [255, 255, 255];
-  one[1].fillStyle = colour;
-  one[1].fillRect(0, 0, 1, 1);
-  const [r, g, b] = one[1].getImageData(0, 0, 1, 1).data;
-  return [r ?? 255, g ?? 255, b ?? 255];
+  const kept = RGB.get(colour);
+  if (kept) return kept;
+  const hex = /^#([0-9a-f]{6})$/i.exec(colour);
+  if (hex) {
+    const n = parseInt(hex[1]!, 16);
+    const is: [number, number, number] = [n >> 16, (n >> 8) & 255, n & 255];
+    RGB.set(colour, is);
+    return is;
+  }
+  // any other way a sheet writes a colour: a canvas knows it. It is one that is read, so it is kept off the graphics card.
+  const c = draws() ? document.createElement("canvas").getContext("2d", { willReadFrequently: true }) : null;
+  if (!c) return [255, 255, 255];
+  c.fillStyle = colour;
+  c.fillRect(0, 0, 1, 1);
+  const [r, g, b] = c.getImageData(0, 0, 1, 1).data;
+  const is: [number, number, number] = [r ?? 255, g ?? 255, b ?? 255];
+  RGB.set(colour, is);
+  return is;
 }
+
+/** The vault of the sky: where its lines meet, of the window's size; how many rings go round that place down to the
+ *  horizon and how many lines to either side, how far apart at most, in radians; and how light they are. */
+const VAULT = { x: 0.5, y: -0.34, rings: 5, rays: 6, wide: 1.25, light: 0.2 };
 
 const GLOW_PX = 64;
 const RAYS_PX = 96;
-/** The light round a star and its rays, drawn once in each colour. */
+/** The light round a star and its rays, drawn once in each colour, and kept from one visit of the page to the next. */
+let spritesKept: { key: string; sprites: Sprites | null } | null = null;
 function spritesOf(inks: Inks): Sprites | null {
+  const key = `${inks.you} ${inks.cool} ${inks.hot}`;
+  if (spritesKept?.key !== key) spritesKept = { key, sprites: drawSprites(inks) };
+  return spritesKept.sprites;
+}
+function drawSprites(inks: Inks): Sprites | null {
   const one = (colour: string, kind: "glow" | "rays"): HTMLCanvasElement | null => {
     const size = kind === "glow" ? GLOW_PX : RAYS_PX;
     const got = made(size, size);
@@ -219,11 +247,14 @@ function spritesOf(inks: Inks): Sprites | null {
 
 /** The dust of the milky way is many, and its light is wide: both are drawn once, on a sheet of their own, and laid
  *  under every picture. Kept from one visit of the page to the next. */
-let dustKept: { key: string; sheet: HTMLCanvasElement } | null = null;
-function dustOf(ground: Ground | undefined, w: number, h: number, inks: Inks): HTMLCanvasElement | null {
+let dusted: { key: string; sheet: HTMLCanvasElement } | null = null;
+const dustKey = (w: number, h: number, horizon: number, inks: Inks) => `${w} ${h} ${horizon} ${inks.cool} ${inks.night}`;
+/** The sheet of an earlier visit, if it is of this window and these colours. */
+const dustKept = (w: number, h: number, horizon: number, inks: Inks) => (dusted?.key === dustKey(w, h, horizon, inks) ? dusted.sheet : null);
+function dustOf(ground: Ground | undefined, w: number, h: number, horizon: number, inks: Inks): HTMLCanvasElement | null {
   if (!ground || !w || !h) return null;
-  const key = `${w} ${h} ${inks.cool} ${inks.night} ${ground.at.length}`;
-  if (dustKept?.key === key) return dustKept.sheet;
+  const key = dustKey(w, h, horizon, inks);
+  if (dusted?.key === key) return dusted.sheet;
   const got = made(w * (1 + BEYOND * 2), h * (1 + BEYOND * 2));
   if (!got) return null;
   const [sheet, c] = got;
@@ -249,11 +280,32 @@ function dustOf(ground: Ground | undefined, w: number, h: number, inks: Inks): H
   for (const [at, a] of [[0.36, 0], [0.46, 0.16], [0.53, 0.16], [0.65, 0]] as const) band.addColorStop(at, of(a));
   c.fillStyle = band;
   c.fillRect(0, 0, sheet.width, sheet.height);
+  // the vault: lines that meet over the window, and rings round that place. One looks up into it.
+  const [zx, zy, foot] = [ox + w * VAULT.x, oy + h * VAULT.y, horizon - h * VAULT.y];
+  c.strokeStyle = inks.cool;
+  c.lineWidth = 1;
+  c.globalAlpha = VAULT.light * (inks.day ? 1.6 : 1);
+  c.setLineDash([1.2, 5.6]);
+  for (let k = 1; k <= VAULT.rings; k++) {
+    c.beginPath();
+    c.arc(zx, zy, (foot * k) / VAULT.rings, 0, Math.PI);
+    c.stroke();
+  }
+  c.setLineDash([]);
+  c.globalAlpha = VAULT.light * 0.38 * (inks.day ? 1.6 : 1);
+  for (let k = -VAULT.rays; k <= VAULT.rays; k++) {
+    const a = Math.PI / 2 + (k * VAULT.wide) / VAULT.rays;
+    c.beginPath();
+    c.moveTo(zx + foot * 0.18 * Math.cos(a), zy + foot * 0.18 * Math.sin(a));
+    c.lineTo(zx + foot * 1.6 * Math.cos(a), zy + foot * 1.6 * Math.sin(a));
+    c.stroke();
+  }
+  c.globalAlpha = 1;
   c.fillStyle = inks.cool;
   c.globalAlpha = ground.light;
   const half = ground.px / 2;
   for (let i = 0; i < ground.at.length; i += 2) c.fillRect(ground.at[i]! + ox - half, ground.at[i + 1]! + oy - half, ground.px, ground.px);
-  dustKept = { key, sheet };
+  dusted = { key, sheet };
   return sheet;
 }
 
@@ -268,6 +320,9 @@ export class Painter {
   private sprites: Sprites | null = null;
   private ground: Ground[] = [];
   private dust: HTMLCanvasElement | null = null;
+  /** How much of the dust is there: it comes in softly when it comes after the first picture. */
+  private readonly dusty = new Light(0);
+  private strews = 0;
   private parts: PartNow[] = [];
   private stars = new Map<string, StarNow>();
   private leaders: readonly Leader[] = [];
@@ -319,7 +374,20 @@ export class Painter {
     // the canvas has the light of the milky way as its own colour (projects.css): the sheets mix it, and it is read mixed
     this.inks = { bg, ink: of("--lm-mt-ink", "#eff4ff"), cool: of("--lm-mt-cool", "#aac4ff"), hot: of("--lm-mt-hot", "#f3f7ff"), you: of("--lm-mt-you", "#ffbe7a"), night: css.color || "#5a6fb0", day: r + g + b > 380, tier: document.documentElement.getAttribute("data-tier") ?? "full" };
     this.sprites = this.c ? spritesOf(this.inks) : null;
-    this.dust = this.c && this.inks.tier !== "plain" ? dustOf(this.ground[0], this.w, this.h, this.inks) : null;
+    // the dust of the milky way is many: where it is not kept from an earlier visit, it comes after the first picture
+    this.dust = this.c && this.inks.tier !== "plain" ? dustKept(this.w, this.h, this.horizon, this.inks) : null;
+    this.dusty.v = this.dusty.to = this.dust ? 1 : 0;
+    if (this.strews) cancelLater(this.strews);
+    this.strews = 0;
+    if (this.c && !this.dust && this.inks.tier !== "plain")
+      this.strews = later(() => {
+        this.strews = 0;
+        if (this.gone || !this.inks) return;
+        this.dust = dustOf(this.ground[0], this.w, this.h, this.horizon, this.inks);
+        this.dusty.to = 1;
+        if (motionStilled()) this.dusty.v = 1;
+        this.ask();
+      });
     this.ask();
   }
 
@@ -357,7 +425,7 @@ export class Painter {
           at: old?.at ?? new Light(0),
           lit: old?.lit ?? new Light(1),
           // what waits is there with the first picture; the rest comes after it, one constellation after the other
-          comes: old ? old.comes : still ? 0 : begins ? (waits ? 0 : now + 70 + n * AFTER_MS) : this.shown ? now : 0,
+          comes: old ? old.comes : still ? 0 : begins ? (waits ? 0 : now + 50 + n * AFTER_MS) : this.shown ? now : 0,
           greeted: old ? (old.star.look.tone !== "over" && star.look.tone === "over" && !still ? now : old.greeted) : this.shown && !still ? now : 0,
         };
         this.stars.set(star.id, one);
@@ -448,6 +516,7 @@ export class Painter {
   /** The page goes: no picture after this one. */
   end(): void {
     this.gone = true;
+    if (this.strews) cancelLater(this.strews);
     if (this.raf) cancelAnimationFrame(this.raf);
     this.raf = 0;
   }
@@ -511,6 +580,7 @@ export class Painter {
         else s.greeted = 0;
       }
     }
+    if (this.dusty.step(1 - Math.exp(-dt / DUST_MS))) moves = true;
     const leans = 1 - Math.exp(-dt / LEAN_MS);
     for (const l of this.lean) if (l.step(leans, 0.012)) moves = true;
 
@@ -534,11 +604,12 @@ export class Painter {
     c.rect(0, 0, w, this.horizon + (h - this.horizon) * smooth(this.talk.v));
     c.clip();
 
-    // the figures: thin lines, and behind them the breath of the thing, stronger in the one that is pointed at
+    // the figures: thin lines, and the outline of the thing, stronger in the one that is pointed at
     const figures = 1 - this.talk.v * 0.7;
-    for (const p of this.parts) {
+    /** A figure's own field under the pen; how much of it is there, and a px of the window in it. */
+    const field = (p: PartNow): [there: number, px: number] => {
       const there = p.there.v * figures * p.lit.v;
-      if (there < 0.01 || !p.lines || !p.breath) continue;
+      if (there < 0.01 || !p.lines || !p.breath) return [0, 0];
       const { box, tilt } = p.part;
       const k = box.w / FIELD.w;
       c.setTransform(dpr * cam[0], dpr * cam[1], dpr * cam[2], dpr * cam[3], dpr * cam[4], dpr * cam[5]);
@@ -546,11 +617,13 @@ export class Painter {
       c.rotate((tilt * Math.PI) / 180);
       c.scale(k, k);
       c.translate(-FIELD.w / 2, -FIELD.h / 2);
-      const px = 1 / (zoom * k);
+      return [there, 1 / (zoom * k)];
+    };
+    for (const p of this.parts) {
+      const [there, px] = field(p);
+      if (!there || !p.lines || !p.breath) continue;
       const seen = Math.max(p.seen.v, p.near.v * 0.5);
       c.fillStyle = c.strokeStyle = inks.cool;
-      c.globalAlpha = there * (0.03 + 0.15 * p.seen.v + 0.05 * p.near.v);
-      c.fill(p.breath, "evenodd");
       c.lineWidth = px;
       c.globalAlpha = there * (0.07 + 0.26 * p.seen.v);
       c.stroke(p.breath);
@@ -613,10 +686,16 @@ export class Painter {
       c.globalAlpha = this.far.v;
       for (const p of this.parts) for (const b of p.part.words) c.fillRect(b.x - 2, b.y, b.w + 4, b.h);
     }
-    c.globalCompositeOperation = "source-over";
-
-    // the ground lies behind all of that: it is drawn last, the nearest of it first, each depth only where nothing is yet
+    // behind the lines is the breath of the thing itself, which no word and no star takes a piece out of; and behind
+    // all of that the ground. Both are drawn last, the nearest first, each only where nothing is yet.
     c.globalCompositeOperation = "destination-over";
+    c.fillStyle = inks.cool;
+    for (const p of this.parts) {
+      const [there] = field(p);
+      if (!there || !p.breath) continue;
+      c.globalAlpha = there * (0.03 + 0.15 * p.seen.v + 0.05 * p.near.v);
+      c.fill(p.breath, "evenodd");
+    }
     for (let i = this.ground.length - 1; i >= 0; i--) {
       const ground = this.ground[i]!;
       const m = deep(cam, ground.depth);
@@ -624,7 +703,8 @@ export class Painter {
       c.setTransform(dpr * m[0], dpr * m[1], dpr * m[2], dpr * m[3], dpr * (m[4] + lx), dpr * (m[5] + ly));
       if (i === 0) {
         c.globalAlpha = quiet;
-        if (this.dust) c.drawImage(this.dust, -BEYOND * w, -BEYOND * h, w * (1 + BEYOND * 2), h * (1 + BEYOND * 2));
+        c.globalAlpha = quiet * this.dusty.v;
+        if (this.dust && this.dusty.v > 0) c.drawImage(this.dust, -BEYOND * w, -BEYOND * h, w * (1 + BEYOND * 2), h * (1 + BEYOND * 2));
         continue;
       }
       c.globalAlpha = ground.light * quiet;

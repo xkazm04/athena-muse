@@ -10,6 +10,7 @@ interface Call {
 }
 let calls: Call[] = [];
 let frames: ((ts: number) => void)[] = [];
+let idle: (() => void)[] = [];
 let clock = 0;
 
 /** A pen that draws nothing; `kept`: it writes down what it was asked. */
@@ -30,7 +31,10 @@ function canvasOf(): HTMLCanvasElement {
 /** The pictures that are asked for, drawn one after the other at the screen's own beat; how many there were. */
 function run(most = 2000): number {
   let n = 0;
-  while (frames.length && n < most) {
+  while ((frames.length || idle.length) && n < most) {
+    // what waits for a free moment has it between two pictures
+    for (const does of idle.splice(0)) does();
+    if (!frames.length) continue;
     const next = frames.shift()!;
     clock += 1000 / 60;
     next(clock);
@@ -41,15 +45,20 @@ function run(most = 2000): number {
 const look = (more: Partial<Look> = {}): Look => ({ tone: "hers", light: 0.8, core: 3, rays: 0, steps: 4, done: 2, now: 2, going: false, ...more });
 const part = (name: string, x: number, more: Partial<Look> = {}): PaintPart => ({ name, figure: "house", box: { x, y: 100, w: 120, h: 100 }, tilt: 5, ring: 9, words: [], stars: [{ id: `${name}-a`, x: x + 20, y: 130, look: look(more), lead: null }, { id: `${name}-b`, x: x + 90, y: 180, look: look(), lead: null }] });
 const view = (more: Partial<View> = {}): View => ({ cam: WHOLE, near: null, ring: 0, leaders: [], talk: null, ...more });
-/** How many lights and rays were laid on the sky since the last look: the dust is one, a star with rays two or three. */
-const laid = () => calls.filter((c) => c.name === "drawImage").length;
+/** How many lights and rays were laid on the sky since the last look: a star with rays is two or three. The sheet of the
+ *  dust is as large as the window and more. */
+const laid = () => calls.filter((c) => c.name === "drawImage" && c.args[3]! < 400).length;
+const dust = () => calls.filter((c) => c.name === "drawImage" && c.args[3]! > 900).length;
 const near = (a: readonly number[], b: readonly number[]) => a.every((v, i) => Math.abs(v - b[i]!) < 1e-6);
 const still = (yes: boolean) => document.documentElement.setAttribute("data-motion", yes ? "calm" : "system");
 
 beforeEach(() => {
   calls = [];
   frames = [];
+  idle = [];
   clock = 1000;
+  vi.stubGlobal("requestIdleCallback", (does: () => void) => idle.push(does));
+  vi.stubGlobal("cancelIdleCallback", () => (idle = []));
   vi.stubGlobal("CanvasRenderingContext2D", class {});
   vi.stubGlobal("Path2D", class {});
   vi.stubGlobal("requestAnimationFrame", (f: (ts: number) => void) => frames.push(f));
@@ -89,8 +98,8 @@ describe("the painter of the sky", () => {
     still(false);
     sky([part("Home", 200, { tone: "you", rays: 8 }), part("Work", 600)]);
     frames.shift()!((clock += 16));
-    // with the first picture only what waits is there: the dust, its light, and its rays twice
-    expect(laid()).toBe(4);
+    // with the first picture only what waits is there: its light, and its rays twice
+    expect(laid()).toBe(3);
     const n = run();
     expect(n).toBeGreaterThan(10);
     expect(n).toBeLessThan(90);
@@ -102,7 +111,28 @@ describe("the painter of the sky", () => {
     calls = [];
     painter.press("Work-a");
     run(1);
-    expect(laid()).toBe(7);
+    expect(laid()).toBe(6);
+    expect(dust()).toBe(1);
+  });
+
+  it("strews the dust of the milky way after the first picture, once: the next visit has it at once", () => {
+    still(true);
+    // another window than the other tests have: nothing is kept for it
+    const first = new Painter(canvasOf());
+    first.size(1000, 700, 610, groundOf(1000, 700));
+    frames.shift()!((clock += 16));
+    expect(dust()).toBe(0);
+    expect(idle).toHaveLength(1);
+    run();
+    expect(dust()).toBeGreaterThan(0);
+    first.end();
+    calls = [];
+    const next = new Painter(canvasOf());
+    next.size(1000, 700, 610, groundOf(1000, 700));
+    expect(idle).toHaveLength(0);
+    frames.shift()!((clock += 16));
+    expect(dust()).toBe(1);
+    next.end();
   });
 
   it("goes to a constellation in its time and stops there", () => {
@@ -116,11 +146,11 @@ describe("the painter of the sky", () => {
     expect(n).toBeGreaterThanOrEqual(Math.floor((FLY_MS / 1000) * 60));
     expect(n).toBeLessThan((FLY_MS / 1000) * 60 + 30);
     expect(near(painter.seen(), cam)).toBe(true);
-    // the other constellation is not drawn any more: the dust, and the lights of the two stars that are near
+    // the other constellation is not drawn any more: only the lights of the two stars that are near
     calls = [];
     painter.press("Home-a");
     run(1);
-    expect(laid()).toBe(3);
+    expect(laid()).toBe(2);
   });
 
   it("goes on from where it is when it is asked for another view in the middle of a way", () => {

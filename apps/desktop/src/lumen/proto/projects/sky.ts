@@ -9,7 +9,7 @@ import { frameOf } from "../../home/poses";
 import { inLetters } from "../../theme/letters";
 import { FIELD, FIGURE_NAMES, type FigureName, figureOf, isFigure, meant, type Point, starsIn } from "./figures";
 import type { Group, Item } from "./model";
-import { crosses, grown, type Piece, type Spot, under } from "./shape";
+import { crosses, grown, type Piece, piecesOf, type Spot, within } from "./shape";
 
 export interface Box {
   x: number;
@@ -327,7 +327,8 @@ export const COUNTED: Wide = {
   name: (name) => inLetters(name.length * LETTER_PX),
   mark: (mark) => inLetters(mark.length * MARK_PX),
   get rows() {
-    return { kind: inLetters(ROWS_PX.kind), name: inLetters(ROWS_PX.name), mark: inLetters(ROWS_PX.mark) };
+    const by = inLetters(1);
+    return { kind: ROWS_PX.kind * by, name: ROWS_PX.name * by, mark: ROWS_PX.mark * by };
   },
 };
 
@@ -486,11 +487,12 @@ export interface Fit {
   rows: 1 | 2;
 }
 export function fitsOf(item: Pick<Item, "name" | "mark">, wide: Wide = COUNTED): Fit[] {
-  const [name, mark, row, most] = [wide.name(item.name), item.mark ? wide.mark(item.mark) : 0, wide.rows.name, inLetters(NAME_PX)];
+  const [by, rows] = [inLetters(1), wide.rows];
+  const [name, mark, row, most] = [wide.name(item.name), item.mark ? wide.mark(item.mark) : 0, rows.name, NAME_PX * by];
   const one: Fit = { w: Math.min(most + mark, name + (mark ? mark + 6 : 0)), h: row, rows: 1 };
   // in two rows what stands in brackets goes under the name; a long name without any is broken in its middle
-  if (mark) return [one, { w: Math.min(most, Math.max(name, mark)), h: row + wide.rows.mark, rows: 2 }];
-  return item.name.includes(" ") && name > inLetters(130) ? [one, { w: Math.min(most, name * 0.62 + inLetters(14)), h: row * 2, rows: 2 }] : [one];
+  if (mark) return [one, { w: Math.min(most, Math.max(name, mark)), h: row + rows.mark, rows: 2 }];
+  return item.name.includes(" ") && name > 130 * by ? [one, { w: Math.min(most, name * 0.62 + 14 * by), h: row * 2, rows: 2 }] : [one];
 }
 
 const over = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
@@ -505,8 +507,17 @@ export interface Said {
  *  other name, no constellation's name, not her and not her words. A line of a figure may go behind a name, which
  *  costs it; where no place beside the star is free, the name stands a little apart and a thin line leads to it. */
 export function wordsIn(parts: readonly Part[], w: number, h: number, mirror: boolean, wide: Wide = COUNTED): Said {
-  const [off, apart] = [inLetters(OFF_PX), inLetters(APART_PX)];
-  const things = parts.map((part) => ({ part, ...shapeOf(part), room: grown(part.cell, 40), field: grown(part.box, -part.box.w * 0.08) }));
+  const by = inLetters(1);
+  const [off, apart] = [OFF_PX * by, APART_PX * by];
+  // each figure once: its lines, the edge of the thing piece by piece, and the box all of it lies in
+  const things = parts.map((part) => {
+    const { rings, lines } = shapeOf(part);
+    const edge = rings.flatMap(piecesOf);
+    const spots = [...rings.flat(), ...lines.flat()];
+    const [xs, ys] = [spots.map((p) => p[0]), spots.map((p) => p[1])];
+    const [x, y] = [Math.min(...xs), Math.min(...ys)];
+    return { part, rings, lines, edge, room: { x: x - 4, y: y - 4, w: Math.max(...xs) - x + 8, h: Math.max(...ys) - y + 8 }, field: grown(part.box, -part.box.w * 0.08) };
+  });
   // what stands there already keeps its place: her, the kinds' names, and the names that were given theirs before
   const titles = new Map(parts.map((p) => [p, grown(titleBox(p, wide), apart)] as const));
   const taken: Box[] = [...keptFree(w, h, mirror), ...titles.values(), ...parts.flatMap((p) => p.stars.flatMap((s) => (s.words ? [grown(s.words, apart)] : [])))];
@@ -542,10 +553,11 @@ export function wordsIn(parts: readonly Part[], w: number, h: number, mirror: bo
           if (is >= (best?.cost ?? Infinity)) return;
           if (!over(lies, thing.room)) continue;
           const own = thing.part === part;
-          const lines = thing.lines.filter((l) => crosses(l, lies)).length;
+          let lines = 0;
+          for (const l of thing.lines) if (crosses(l, lies)) lines++;
           is += lines * (own ? COSTS.own : COSTS.other);
           if (own) continue;
-          if (thing.part.figure && under(thing.rings, lies)) is += COSTS.other;
+          if (thing.part.figure && (thing.edge.some((l) => crosses(l, lies)) || thing.rings.some((r) => within(r, [x + fit.w / 2, y + fit.h / 2])))) is += COSTS.other;
           // in the field of another figure one would take it for one of that kind
           if (over(lies, thing.field)) is += COSTS.theirs;
         }
@@ -558,7 +570,8 @@ export function wordsIn(parts: readonly Part[], w: number, h: number, mirror: bo
         }
         if (!best || is < best.cost) best = { cost: is, words };
       };
-      for (const fit of rows ? fitsOf(item, wide) : fitsOf(item, wide).slice(0, 1)) {
+      const fits = fitsOf(item, wide);
+      for (const fit of rows ? fits : fits.slice(0, 1)) {
         const base = fit.rows === 2 ? COSTS.rows : 0;
         for (const [n, dy] of [0, -0.34, 0.34, -0.68, 0.68].entries()) {
           for (const side of ["right", "left"] as const) tries(fit, side, side === "right" ? star.x + r : star.x - r - fit.w, star.y - fit.h / 2 + dy * fit.h, base + n * 0.6 + (side === first ? 0 : 0.3));
@@ -569,7 +582,7 @@ export function wordsIn(parts: readonly Part[], w: number, h: number, mirror: bo
         }
         if (!leads) continue;
         for (const far of LEADS) {
-          const d = inLetters(far) + r;
+          const d = far * by + r;
           for (let k = 0; k < 24; k++) {
             const a = ((k + 0.5) * Math.PI) / 12;
             const [ax, ay] = [star.x + d * Math.cos(a), star.y + d * Math.sin(a)];
@@ -737,28 +750,44 @@ export interface Ground {
   px: number;
   light: number;
   depth: number;
-  /** Its stars, x and y of each in turn. */
-  at: number[];
+  /** Its stars, x and y of each in turn. Thrown when they are asked for: the dust is many, and is not needed at once. */
+  readonly at: number[];
 }
-/** Always the same stars for a window. */
+/** Always the same stars for a window: the last window's are kept, so they are not thrown again for every visit. */
+let thrown: { w: number; h: number; ground: Ground[] } | null = null;
 export function groundOf(w: number, h: number): Ground[] {
-  return DEPTHS.map(({ many, px, light, milk, depth }, i) => {
-    const next = dice(i + 1);
-    const n = Math.round((many * w * h * (1 + BEYOND * 2) ** 2) / 1e6);
-    const at: number[] = [];
-    for (let k = 0; k < n; k++) {
-      const a = next() * (1 + BEYOND * 2) - BEYOND;
-      let y = next() * (1 + BEYOND * 2) - BEYOND;
-      if (next() < milk) {
-        const off = (next() + next() + next() - 1.5) * MILK * (1 + 0.35 * Math.sin(a * 7 + 1));
-        const cloud = 0.03 * Math.sin(a * 9) - 0.012;
-        if (Math.abs(off - cloud) < CLOUD * (1 + Math.sin(a * 23)) || next() > 0.62 + 0.38 * Math.sin(a * 13 + off * 20)) continue;
-        y = 0.94 - a * 0.88 + off;
-      }
-      at.push(Math.round(a * w * 10) / 10, Math.round(y * h * 10) / 10);
-    }
-    return { px, light, depth, at };
+  if (thrown?.w !== w || thrown.h !== h) thrown = { w, h, ground: throwGround(w, h) };
+  return thrown.ground;
+}
+function throwGround(w: number, h: number): Ground[] {
+  return DEPTHS.map((how, i) => {
+    let at: number[] | null = null;
+    return {
+      px: how.px,
+      light: how.light,
+      depth: how.depth,
+      get at() {
+        return (at ??= throwDepth(how, i, w, h));
+      },
+    };
   });
+}
+function throwDepth({ many, milk }: (typeof DEPTHS)[number], i: number, w: number, h: number): number[] {
+  const next = dice(i + 1);
+  const n = Math.round((many * w * h * (1 + BEYOND * 2) ** 2) / 1e6);
+  const at: number[] = [];
+  for (let k = 0; k < n; k++) {
+    const a = next() * (1 + BEYOND * 2) - BEYOND;
+    let y = next() * (1 + BEYOND * 2) - BEYOND;
+    if (next() < milk) {
+      const off = (next() + next() + next() - 1.5) * MILK * (1 + 0.35 * Math.sin(a * 7 + 1));
+      const cloud = 0.03 * Math.sin(a * 9) - 0.012;
+      if (Math.abs(off - cloud) < CLOUD * (1 + Math.sin(a * 23)) || next() > 0.62 + 0.38 * Math.sin(a * 13 + off * 20)) continue;
+      y = 0.94 - a * 0.88 + off;
+    }
+    at.push(Math.round(a * w * 10) / 10, Math.round(y * h * 10) / 10);
+  }
+  return at;
 }
 /** Always the same row of numbers from 0 to 1. */
 function dice(seed: number): () => number {
