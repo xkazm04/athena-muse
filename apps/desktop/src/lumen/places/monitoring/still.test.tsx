@@ -79,3 +79,15 @@ it("begins a new day with the day", async () => {
   await minutes(0.5);
   expect(hillOf).toHaveBeenCalled();
 });
+
+it("lets every name go before it reads how wide one is: the page is laid out once for all of them", async () => {
+  const free: number[] = [];
+  const width = vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(function (this: HTMLElement) {
+    if (this.style.inlineSize === "max-content") free.push([...this.closest("ul")!.querySelectorAll<HTMLElement>("li > button > .lm-monitoring__lanename > span")].filter((row) => row.style.inlineSize !== "max-content").length);
+    return 100;
+  });
+  await monitoring();
+  width.mockRestore();
+  expect(free.length).toBeGreaterThan(3);
+  expect(Math.max(...free)).toBe(0);
+});

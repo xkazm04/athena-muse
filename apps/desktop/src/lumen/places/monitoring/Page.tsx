@@ -200,12 +200,11 @@ const Half = memo(function Half({ half, ways, atOnce, scale, now, mirror, w, h, 
   const called = ways.map(calledOf);
   const fonts = useFonts();
   useLayoutEffect(() => {
-    let widest = 0;
-    for (const row of list.current?.querySelectorAll<HTMLElement>(".lm-monitoring__lanename > span") ?? []) {
-      row.style.inlineSize = "max-content";
-      widest = Math.max(widest, row.offsetWidth);
-      row.style.inlineSize = "";
-    }
+    // all of them are let go first and read then, or the page would be laid out twice for each
+    const rows = [...(list.current?.querySelectorAll<HTMLElement>(".lm-monitoring__lanename > span") ?? [])];
+    for (const row of rows) row.style.inlineSize = "max-content";
+    const widest = Math.max(0, ...rows.map((row) => row.offsetWidth));
+    for (const row of rows) row.style.inlineSize = "";
     onNeed(half, widest + 2);
   }, [said, scale, now, w, grown, fonts, half, onNeed]);
 
