@@ -19,6 +19,30 @@ OPEN = "none yet; it stays open"
 
 _SENTENCE = re.compile(r"(?<=[.!?؟。])[\"”»']?\s+(?=\S)")
 _WORD = re.compile(r"[^\W_]+")
+_DIGITS = {ord(c): str(i % 10) for i, c in enumerate("٠١٢٣٤٥٦٧٨٩")}
+#: The names of the months as a sentence says them, whole or cut short: English, German, Czech, French,
+#: Spanish, Italian, Dutch and Arabic. "3 marathons" is no day of March.
+_MONTHS = (
+    r"jan(?:\.|u?ar[iy]?|uary|vier)?|jän(?:ner)?|led(?:en|na|nu)|enero|gennaio|يناير|كانون الثاني",
+    r"feb(?:\.|ruary|ruar[iy]?|brero|braio)?|février|únor[au]?|فبراير|شباط",
+    r"mar(?:\.|ch|s|zo)|märz|maart|březn?a?|březen|آذار|مارس",
+    r"apr(?:\.|il[el]?)?|avril|abril|dub(?:en|na|nu)|[أا]بريل|نيسان",
+    r"may|mai|mayo|mei|maggio|květ(?:en|na|nu)|مايو|أيار",
+    r"june?|juni|juin|junio|giugno|červ(?:en|na|nu)|يونيو|حزيران",
+    r"july?|juli|juillet|julio|luglio|červen(?:ec|ce|ci)|يوليو|تموز",
+    r"aug(?:\.|ust|ustus)?|août|agosto|srp(?:en|na|nu)|أغسطس|آب",
+    r"sept?(?:\.|ember|tembre|iembre)?|settembre|září|سبتمبر|أيلول",
+    r"o[ck]t(?:\.|ober|obre|ubre)?|ottobre|říj(?:en|na|nu)|أكتوبر|تشرين الأول",
+    r"nov(?:\.|ember|embre|iembre)?|listopadu?|نوفمبر|تشرين الثاني",
+    r"de[cz](?:\.|ember|embre)?|décembre|dic(?:iembre|embre)|prosin(?:ec|ce|ci)|ديسمبر|كانون الأول",
+)
+_ANY = "|".join(f"(?P<m{i}>{names})" for i, names in enumerate(_MONTHS, 1))
+_DAY_MONTH = re.compile(
+    rf"(?<![\d.,:])(?P<day>\d{{1,2}})(?:st|nd|rd|th|er|\.)?\s+(?:of\s+|de\s+)?(?:{_ANY})(?!\w)", re.I
+)
+_MONTH_DAY = re.compile(rf"(?<!\w)(?:{_ANY})\s+(?P<day>\d{{1,2}})(?:st|nd|rd|th)?(?![\d.,:]*\d)", re.I)
+_ISO_DAY = re.compile(r"(?<!\d)\d{4}-(\d\d)-(\d\d)(?!\d)")
+_DOTTED = re.compile(r"(?<![\d.])(\d{1,2})\.\s?(\d{1,2})\.(?:\s?(?:\d{4}|\d\d)(?!\d)|(?!\d))")
 #: Fewer letters than this name nothing.
 NAME_MIN = 3
 
@@ -75,6 +99,23 @@ def tokens(text: str) -> set[str]:
     """The words of a text as two texts are compared: small letters, no article written together with it."""
     found = {w.casefold() for w in _WORD.findall(text)}
     return {w[2:] if w.startswith("ال") and len(w) > 4 else w for w in found}
+
+
+def days(text: str) -> dict[tuple[int, int], str]:
+    """Every day the text names by its number and its month, as (month, day), with the words it stands in."""
+    out: dict[tuple[int, int], str] = {}
+    text = text.translate(_DIGITS)
+    for m in _ISO_DAY.finditer(text):
+        out.setdefault((int(m[1]), int(m[2])), m[0])
+    for m in _DOTTED.finditer(text):
+        out.setdefault((int(m[2]), int(m[1])), m[0])
+    for found in (_DAY_MONTH, _MONTH_DAY):
+        for m in found.finditer(text):
+            if found is _MONTH_DAY and m[0].startswith("may"):
+                continue  # "I may 3 times"
+            month = next(i for i in range(1, 13) if m[f"m{i}"])
+            out.setdefault((month, int(m["day"])), m[0])
+    return {(month, day): said for (month, day), said in out.items() if month <= 12 and 1 <= day <= 31}
 
 
 def names(name: str, text: str) -> bool:

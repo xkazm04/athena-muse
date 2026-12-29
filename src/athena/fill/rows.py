@@ -144,7 +144,19 @@ class _Reading:
         keys = {f"{kind}:{key}" for kind, key in there if shape.fields(self.own, kind, key)}
         for (kind, key), (held, says) in there.items():
             self._record(kind, key, held, says, keys)
+        self._unheard(raw)
         return self
+
+    def _unheard(self, raw: dict[str, Any]) -> None:
+        """A day they named that stands in nothing she put in: a rhythm without its last day stays silent."""
+        there = talks.days(json.dumps([raw.get("values"), raw.get("records")], ensure_ascii=False))
+        for at, line in self.theirs.items():
+            for day, said in talks.days(line.words).items():
+                if day not in there:
+                    self.wrong.append(
+                        f'they named the day "{said}" ({at}), and it stands nowhere: put it into the record '
+                        "it belongs to; when none can hold it, leave it"
+                    )
 
     def _record(
         self, kind: str, key: str, held: dict[str, Any], says: dict[str, Any], keys: set[str]
