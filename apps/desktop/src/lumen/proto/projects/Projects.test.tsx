@@ -335,6 +335,16 @@ describe("a sky", () => {
     expect(project(later[0]!).dataset.hushed).toBeUndefined();
   });
 
+  it("has one night: before the first project, over all of them and behind the talk about one", async () => {
+    await page("two", []);
+    const night = document.querySelector(".lm-pp-projects-two__ground");
+    expect(night).not.toBeNull();
+    await act(async () => useMain.setState({ spaces: FEW }));
+    await click(project("spc_flat"));
+    expect(talk()).not.toBeNull();
+    expect(document.querySelector("[data-talks] > .lm-pp-projects-two__ground")).toBe(night);
+  });
+
   it("keeps the place of a kind when others come and go", async () => {
     await page("two");
     const was = spot(project("spc_garden"));

@@ -140,8 +140,8 @@ export function standFor(talks: boolean, w: number, h: number, ly = lineOf(h)): 
       rel: 0,
       cutA: line - 0.004,
       cutB: line - 0.075,
-      // the ground of lines she has at Home is no night: under the sky there is none
-      field: talks ? 1 : 0,
+      // the ground of lines she has at Home is no night: here there is none
+      field: 0,
       below: 0.35,
       turn: talks ? 0.2 : 0,
     },
