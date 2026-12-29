@@ -449,3 +449,27 @@ def test_the_remarks_are_quoted_and_the_tests_named(kit: Kit) -> None:
     assert "- test_double.py" in told and "- calc.py" in told and "- python -m unittest x" in told
     yard = brief(order(kit, kind="yardstick"), (), ())
     assert "must run now and fail now" in yard and RUN in yard and "Make them pass" not in yard
+
+
+def test_what_was_put_away_is_deleted_faster_when_it_piles_up(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Giving way to agents at work it never came to its turn, and 40 GB of finished copies stood there."""
+    aside = tmp_path / box.GONE
+    for n in range(box.WAITING_MAX + 2):
+        (aside / f"{n}").mkdir(parents=True)
+    done: list[str | bool] = []
+    monkeypatch.setattr(box, "_give_way", done.append)
+
+    def delete(path: Path) -> bool:
+        done.append(path.name)
+        if path.name != "1":  # a program holds something in it
+            path.rmdir()
+        return path.name != "1"
+
+    monkeypatch.setattr(box, "_delete", delete)
+    box._delete_behind(aside)
+    until(lambda: len(done) == box.WAITING_MAX + 3)
+    with box._clearing:
+        assert done == ["0", "1", True, "2", "3", "4"]
+    assert [p.name for p in aside.iterdir()] == ["1"]

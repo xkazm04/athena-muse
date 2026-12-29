@@ -132,7 +132,7 @@ instrument), `src/athena/swarm/brief.py` (what an agent is told). Decision: ADR 
 the commit it builds on. The roadmap's setup runs, then a contained Codex works. Its test files are put back
 as the order's base has them, Athena commits what is left as one commit on that base, and the order's tests run
 in a new contained process without network. The copy is then moved aside (`box/gone`) and
-deleted behind all other work; the commit stays. What came of it is kept
+deleted behind all other work, or like any other work once more than three wait (`box.WAITING_MAX`); the commit stays. What came of it is kept
 14 days under the project's folder (`swarm/<order>.json`), so a conductor that was cut off hears it later. What it
 used goes to the ledger as a run's does.
 

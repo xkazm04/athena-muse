@@ -59,8 +59,11 @@ PROBE_S, KNOCK_S = 60.0, 1.0
 OUTSIDE = ("1.1.1.1", 443)
 #: The package managers' folders that are the store's during setup and the place's own afterwards (`env`).
 _CACHES = ("uv", "pip", "npm", "yarn")
-#: THREAD_MODE_BACKGROUND_BEGIN
-_IN_BACKGROUND = 0x00010000
+#: THREAD_MODE_BACKGROUND_BEGIN and _END
+_IN_BACKGROUND, _AS_OTHERS = 0x00010000, 0x00020000
+#: With more copies than this waiting to be deleted, that gives way to nothing any more: beside four agents
+#: at work it never came to its turn, and 33 copies of 1.2 GB stood there after an hour and a half.
+WAITING_MAX = 3
 #: What one command line may hold on Windows, with room left for the command itself.
 _LINE_MAX = 28_000
 #: A folder on the way with more in it than this is closed as a whole: the way through it still opens.
@@ -329,19 +332,30 @@ _clearing = threading.Lock()
 
 
 def _delete_behind(aside: Path) -> None:
-    """Deletes what was moved aside, one folder after another, giving way to all other work."""
+    """Deletes what was moved aside, one folder after another, giving way to all other work while they are
+    few."""
 
     def go() -> None:
-        with _clearing:
-            if sys.platform == "win32":  # its reads and writes too, not only the processor
-                kernel32 = ctypes.WinDLL("kernel32")
-                kernel32.GetCurrentThread.restype = ctypes.c_void_p
-                kernel32.SetThreadPriority(ctypes.c_void_p(kernel32.GetCurrentThread()), _IN_BACKGROUND)
-            with contextlib.suppress(OSError):
-                for one in list(aside.iterdir()):
-                    _delete(one)
+        stay: set[Path] = set()  # a program still holds something in them
+        polite = False
+        with _clearing, contextlib.suppress(OSError):
+            while waiting := sorted(set(aside.iterdir()) - stay):
+                if polite is not (few := len(waiting) <= WAITING_MAX):
+                    polite = few
+                    _give_way(polite)
+                if not _delete(waiting[0]):
+                    stay.add(waiting[0])
 
     threading.Thread(target=go, name="box-clear", daemon=True).start()
+
+
+def _give_way(on: bool) -> None:
+    """Whether this thread lets all others go first, its reads and writes too and not only the processor."""
+    if sys.platform == "win32":
+        kernel32 = ctypes.WinDLL("kernel32")
+        kernel32.GetCurrentThread.restype = ctypes.c_void_p
+        thread = ctypes.c_void_p(kernel32.GetCurrentThread())
+        kernel32.SetThreadPriority(thread, _IN_BACKGROUND if on else _AS_OTHERS)
 
 
 def sweep(git: Git, data: Path, keep: Collection[Path]) -> None:
