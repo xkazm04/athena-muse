@@ -125,6 +125,15 @@ def test_a_try_is_one_commit_on_its_base_and_leaves_the_checkout_alone(kit: Kit)
     assert tuple(row) == ("run", "codex", 1, 118167)
 
 
+def test_a_new_file_loses_the_mark_windows_puts_before_it(kit: Kit) -> None:
+    mark = "\ufeff"
+    plays(kit, files={"calc.py": mark + GOOD, "calc/names.csv": mark + "a;b\n"})
+    came = tried(kit, area=("calc.py", "calc"))
+    assert came.head is not None
+    raw = {f: git(kit.repo, "cat-file", "-s", f"{came.head}:{f}") for f in ("calc.py", "calc/names.csv")}
+    assert raw == {"calc.py": str(len(GOOD.encode())), "calc/names.csv": str(3 + len("a;b\n"))}
+
+
 def test_the_tests_are_put_back_before_they_are_run(kit: Kit) -> None:
     always = TEST.format(body="pass")
     plays(kit, files={"calc.py": "def double(n):\n    return 1\n", "test_double.py": always})

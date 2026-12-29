@@ -9,6 +9,7 @@ named outright (`--git-dir`), so a `.git` file the agent rewrote points git nowh
 
 from __future__ import annotations
 
+import codecs
 import contextlib
 import os
 import re
@@ -650,21 +651,20 @@ class Git:
 
     def left_ignored(self, copy: Copy) -> list[str]:
         """What stands in the copy that git ignores, a whole folder as one path."""
-        listed = self._run(
-            ["ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--directory"],
-            cwd=copy.root,
-            copy=copy,
-        )
-        if listed.returncode != 0:
-            raise GitError("git ls-files")
-        return [path for path in listed.stdout.split("\0") if path]
+        return self._listed(copy, "--others", "--ignored", "--exclude-standard", "--directory")
 
     def stage(self, copy: Copy, leave: list[str], scratch: Path) -> bool:
         """Stages everything git does not ignore but `leave` and the submodules; whether anything is
         staged. The paths to leave go in a file in `scratch`: a command line holds only so many."""
         left = tuple(path.rstrip("/") + "/" for path in leave)
-        taken = self._listed(copy, "--cached", "--others", "--exclude-standard")
-        self._unlinked(copy, [path for path in taken if not path.startswith(left)])
+        listed = self._listed(
+            copy, "-t", "--cached", "--others", "--exclude-standard"
+        )  # "? " before a new one
+        taken = [one for one in listed if not one[2:].startswith(left)]
+        self._unlinked(copy, [one[2:] for one in taken])
+        for one in taken:
+            if one.startswith("? "):
+                _unmark(copy.root / one[2:])
         add = ["add", "-A"]
         leave = [*leave, *self._submodules(copy)]
         if leave:
@@ -802,6 +802,25 @@ class Git:
 def _is_link(path: Path) -> bool:
     """A symbolic link, or a Windows junction."""
     return path.is_symlink() or os.path.isjunction(path)
+
+
+#: Files that no tool wants to begin with a byte order mark. Windows' own shell writes one, and so do agents
+#: that write their files through it.
+_UNMARKED = (
+    *(".cjs", ".css", ".go", ".html", ".java", ".js", ".json", ".jsx", ".kt", ".md", ".mjs", ".py"),
+    *(".rs", ".sh", ".sql", ".svg", ".toml", ".ts", ".tsx", ".yaml", ".yml"),
+)
+
+
+def _unmark(path: Path) -> None:
+    """Takes the mark off a new file of such a kind; any other file stays as it is."""
+    if path.suffix.lower() not in _UNMARKED or path.is_symlink():
+        return
+    with contextlib.suppress(OSError):
+        with path.open("rb") as file:
+            if file.read(3) != codecs.BOM_UTF8:
+                return
+        path.write_bytes(path.read_bytes().removeprefix(codecs.BOM_UTF8))
 
 
 def delete_tree(path: Path) -> bool:
