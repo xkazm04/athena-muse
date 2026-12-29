@@ -54,6 +54,9 @@ KEPT = "swarm"
 KEPT_DAYS = 14
 #: Where the names of the test files go in the signed way to run them.
 FILES = "{files}"
+#: A check that failed within so many seconds is run once more. Others work beside it, and a test that
+#: measures its own time failed for that alone.
+AGAIN_S = 180.0
 #: An order's id is the name of its copy.
 _ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}")
 #: A file's name that goes into a command as it is written: nothing a shell reads as more, no option.
@@ -177,10 +180,16 @@ class _Standing(_Seat):
     def checks(self, commands: tuple[str, ...]) -> tuple[RunCheck, ...]:
         out: list[RunCheck] = []
         for number, command in enumerate(commands):
-            ran = self.run(command, number)
-            if ran.why == "stopped":
+            began = clock.awake_s()
+            ran = again = self.run(command, number)
+            if not ran.ok and ran.started and ran.why is None and clock.awake_s() - began <= AGAIN_S:
+                again = self.run(command, number)
+            if again.why == "stopped":
                 break
-            out.append(_came_to(command, ran, "checks"))
+            came = _came_to(command, again, "checks")
+            if again.ok and not ran.ok:
+                came["second"] = True
+            out.append(came)
         return tuple(out)
 
 

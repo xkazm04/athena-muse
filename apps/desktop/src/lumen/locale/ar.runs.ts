@@ -21,6 +21,7 @@ export const runs = {
   "runs.card.paths": "الملفات",
   "runs.card.check": "الفحص",
   "runs.card.passed": "نجح: {command}",
+  "runs.card.second": "نجح في المرة الثانية فقط: {command}",
   "runs.card.failed": "لم ينجح: {command}",
   "runs.card.noTest": "لم يجرِ أي اختبار: {command}",
   "runs.card.unsandboxed": "عمل الوكيل دون بيئة معزولة، باسمك: كان يمكنه أن يفعل على هذا الحاسوب كل ما تستطيع فعله، ومنه الموافقة على هذا الجزء.",

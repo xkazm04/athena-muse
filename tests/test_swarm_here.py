@@ -318,9 +318,9 @@ def test_only_the_persons_own_commit_is_set_up_with_the_network(kit: Kit) -> Non
         return ["network={enabled=true}" in profile for profile in given]
 
     came = HereBench(kit.daemon).check(kit.space, kit.repo, person, ("python check.py",), threading.Event())
-    assert [c["ok"] for c in came] == [False] and network() == [True, False]
+    assert [c["ok"] for c in came] == [False] and network() == [True, False, False]  # what fails is run twice
     HereBench(kit.daemon).check(kit.space, kit.repo, agents, ("python check.py",), threading.Event())
-    assert network() == [True, False, True, False, False]
+    assert network() == [True, False, False, True, False, False, False]
 
 
 def test_packages_are_installed_once_unless_what_names_them_changed(
@@ -376,6 +376,18 @@ def test_a_setup_that_fails_is_answered_in_place_of_the_checks(kit: Kit) -> None
     [only] = HereBench(kit.daemon).check(kit.space, kit.repo, "HEAD", ("python check.py",), threading.Event())
     assert only["command"] == kit.road["setup"][0] and only["ok"] is False
     assert why(tried(kit)) == "runs.setup_failed" and places(kit) == []
+
+
+def test_a_check_that_fails_is_run_once_more_and_says_so(kit: Kit) -> None:
+    once = "import os; there = os.path.exists('seen'); open('seen', 'w'); raise SystemExit(not there)"
+    (kit.repo / "chance.py").write_text(once, encoding="utf-8")
+    (kit.repo / "never.py").write_text("raise SystemExit(1)", encoding="utf-8")
+    git(kit.repo, "add", "chance.py", "never.py")
+    git(kit.repo, "commit", "-qm", "chance")
+    came = HereBench(kit.daemon).check(
+        kit.space, kit.repo, "HEAD", ("python chance.py", "python never.py"), threading.Event()
+    )
+    assert [(c["ok"], c.get("second")) for c in came] == [(True, True), (False, None)]
 
 
 def test_a_stopped_check_leaves_the_rest_out(kit: Kit) -> None:

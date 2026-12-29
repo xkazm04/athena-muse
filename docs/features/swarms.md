@@ -65,6 +65,9 @@ the review of another's work. What comes of a reading is written down and joined
 names those that fail there (`red_before`): in the sandbox that can be a test that makes a link or talks to another program.
 Such a check says nothing about the swarm's work, so it holds nothing up; leave those tests out of the command, and it says something again.
 
+**Once more.** A check that failed within three minutes is run again at once (`here.AGAIN_S`), and what passes then goes on with
+`second`, which the card says: a sound version went back because its test measured time while others worked.
+
 **Nobody has looked.** A contained agent cannot open a page. When such work changes files that make the screen, the card says
 so before the signature (`lumen/runs/card.tsx`): in a measured run every test passed on pages that looked unfinished.
 

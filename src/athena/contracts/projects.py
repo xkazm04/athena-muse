@@ -407,6 +407,9 @@ class RunCheck(TypedDict):
     #: Of a command that passed, by its own words: whether a test ran. With false it tested nothing. Omitted
     #: when it says neither.
     tests: NotRequired[bool]
+    #: It failed at first and passed when it was run again at once, in a copy of a swarm's: a test that leans on
+    #: time or on chance.
+    second: NotRequired[bool]
 
 
 class RunChanged(TypedDict):

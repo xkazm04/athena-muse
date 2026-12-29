@@ -4078,6 +4078,11 @@ export interface RunCheck {
    * when it says neither.
    */
   tests?: boolean;
+  /**
+   * It failed at first and passed when it was run again at once, in a copy of a swarm's: a test that leans on
+   * time or on chance.
+   */
+  second?: boolean;
 }
 
 export interface RunChanged {
