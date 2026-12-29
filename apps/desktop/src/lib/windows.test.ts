@@ -19,7 +19,7 @@ vi.mock("@tauri-apps/api/event", () => ({
 vi.mock("@tauri-apps/api/window", () => ({ getCurrentWindow: () => ({ listen: (event: string, fn: Heard) => listen(event, fn) }) }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke: async (command: string, args?: { url?: string }) => (bus.sent.push(`invoke ${command}${args?.url ? ` ${args.url}` : ""}`), bus.made()) }));
 
-import { SETUP_EVENT, onSetupStart, openExternal, startSetupInAthena } from "./windows";
+import { DROPPED_EVENT, droppedFolder, pickFolder, SETUP_EVENT, onSetupStart, openExternal, startSetupInAthena } from "./windows";
 
 const settled = () => new Promise((done) => setTimeout(done, 0));
 
@@ -71,5 +71,23 @@ describe("a page for the person's own browser", () => {
   it("is asked of the shell, which keeps the browser from being its child", async () => {
     await openExternal("https://example.org/a");
     expect(bus.sent).toEqual(["invoke open_link https://example.org/a"]);
+  });
+});
+
+describe("the folder the person means", () => {
+  it("is told by the shell, which hears what was dropped", async () => {
+    const posted = vi.fn(() => bus.listeners.filter((l) => l.event === DROPPED_EVENT).forEach((l) => l.fn({ payload: "D:\\Work" })));
+    Object.assign(window, { chrome: { webview: { postMessageWithAdditionalObjects: posted } } });
+    const files = [] as unknown as FileList;
+    expect(await droppedFolder(files)).toBe("D:\\Work");
+    expect(posted).toHaveBeenCalledWith("athena-folder", files);
+    expect(bus.listeners).toHaveLength(0);
+    delete (window as { chrome?: unknown }).chrome;
+    expect(await droppedFolder(files)).toBeNull();
+  });
+
+  it("is asked for in the system's dialog", async () => {
+    await pickFolder("Where?");
+    expect(bus.sent).toContain("invoke pick_folder");
   });
 });

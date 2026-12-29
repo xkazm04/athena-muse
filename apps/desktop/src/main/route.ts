@@ -12,6 +12,8 @@ export type Route =
   | { view: "home" }
   /** Every project (the bar's "N more"). */
   | { view: "projects" }
+  /** Every project that lies in one folder of the person's, in one list to check (ADR 0189, `#projects/all`). */
+  | { view: "many" }
   /** A project's own page: its name and brief, routines, sites, apps, agents, memory and erase. */
   | { view: "project"; id: string }
   /** Core memory, what Athena knows in every project (`#projects/core`). */
@@ -75,6 +77,7 @@ export function parseHash(hash: string): Route {
   if (parts[0] === "build") return { view: "buildup", id: parts[1] ?? null };
   if (parts[0] === "twin") return twinRoute(parts.slice(1));
   if (parts[0] !== "projects" || parts.length === 1) return { view: "projects" };
+  if (parts[1] === "all") return { view: "many" };
   const ref = parts[1] ?? "";
   const id = ref === CORE_ITEM ? CORE : ref;
   if (parts[2] === "memory") return { view: "memory", id };
@@ -124,6 +127,8 @@ export function toHash(route: Route): string {
       return `#twin/${encodeURIComponent(route.id)}/mission/${encodeURIComponent(route.mission)}`;
     case "twin_draft":
       return `#twin/${encodeURIComponent(route.id)}/draft/${encodeURIComponent(route.draft)}`;
+    case "many":
+      return "#projects/all";
     case "core":
       return "#projects/core";
     case "project":

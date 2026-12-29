@@ -9,6 +9,7 @@ import type { ReportView, SpaceSummary, WorkspaceSpec } from "../../lib/contract
 import { REPORT_IDLE, useMain } from "../../main/store";
 import { worded } from "../locale/said";
 import { t } from "../locale/t";
+import { lookedPanel } from "../many/panel";
 import { useKeptPanel } from "../needs/kept";
 import { withTheWay } from "../openwork/view";
 import { keptOrder, keptParts, keptRows, linesOf } from "../needs/slots";
@@ -305,6 +306,7 @@ export function UseStage({ project }: StageProps) {
       return [[...placed([...head, ...drawn, ...extra], fit, at), ...open], fit.rows];
     }
     if (!keeps) {
+      if (project.looked && !project.onboarding) return [[lookedPanel(project), ...(finds ? [finds] : []), ...turnPanels], undefined];
       if (kept) return [[{ ...kept, span: finds ? 8 : 12 }, ...(finds ? [finds] : []), ...turnPanels], undefined];
       return [[{ id: "no-records", title: t("use.none.title"), span: 12, state: "empty", empty: t("use.none"), focusable: false }], undefined];
     }

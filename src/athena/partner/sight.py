@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING, Any
 from athena import clock, pending, told
 from athena.buildup import decided as decisions
 from athena.contracts import NAME_MAX, Focus, PendingCounts, SightClosed, SpaceSummary
+from athena.many.tell import GROUP
 from athena.memory import CUT, fit
 from athena.openwork import store as roadmaps
 from athena.receipts import cut
@@ -106,10 +107,10 @@ def section(daemon: Daemon, before: Focus | None) -> str:
     kind = before["kind"] if before is not None else None
     if kind == "projects":
         shown = projects[: _shown(daemon)]
-        lines = [f"- {line}" for line in _lines(daemon, shown)]
+        rows = [f"- {line}" for line in lines(daemon, shown)]
         if more := len(projects) - len(shown):
-            lines.append(f"- and {more} more, used longer ago")
-        return "\n".join([HEADING, *lines])
+            rows.append(f"- and {more} more, used longer ago")
+        return "\n".join([HEADING, *rows, *_over(projects)])
     about = before.get("space_id") if before is not None and kind == "project" else None
     found = next((p for p in projects if p["id"] == about), None)
     if found is None:
@@ -118,6 +119,13 @@ def section(daemon: Daemon, before: Focus | None) -> str:
     if "partner_sight" in found:  # its name stands first among the others', and nothing more of it
         return _names(daemon, [found, *others])
     return "\n\n".join([state(daemon, found), *([_names(daemon, others)] if others else [])])
+
+
+def _over(projects: list[SpaceSummary]) -> list[str]:
+    """Where those she looks after stand was said by a model that read their folders, so it is asked for."""
+    if not any("looked" in p for p in projects):
+        return []
+    return ["all_projects says where each stands and what is next, and what was done there lately."]
 
 
 def _shown(daemon: Daemon) -> int:
@@ -129,13 +137,16 @@ def _names(daemon: Daemon, projects: list[SpaceSummary]) -> str:
     shown = projects[: _shown(daemon)]
     more = f" and {len(projects) - len(shown)} more" if len(projects) > len(shown) else ""
     names = ", ".join(name_of(p) for p in shown)
-    return f"{HEADING}\n{names}{more}. look_into reads one, search_projects searches them all."
+    return (
+        f"{HEADING}\n{names}{more}. look_into reads one, search_projects searches them all, "
+        "all_projects says how each stands."
+    )
 
 
 # --- level 1 --------------------------------------------------------------------------------------------
 
 
-def _lines(daemon: Daemon, projects: list[SpaceSummary]) -> list[str]:
+def lines(daemon: Daemon, projects: list[SpaceSummary]) -> list[str]:
     """Level 1: each project on one line, from grouped reads whose number does not grow with the projects."""
     now = clock.now()
     waiting = pending.counts_all(daemon, now)
@@ -166,6 +177,8 @@ def _stands(p: SpaceSummary) -> str:
         return "delivered"
     if p.get("onboarding"):
         return "not set up yet"
+    if looked := p.get("looked"):
+        return GROUP[looked["group"]]
     if p.get("life") == "open":
         goals = p.get("goals")
         return f"{goals['done']} of {goals['of']} goals done" if goals else "no goals yet"
@@ -212,7 +225,7 @@ def state(daemon: Daemon, project: SpaceSummary) -> str:
     """Level 2: one open project as it stands, in at most `partner_look_chars` characters. A part that is long
     gives way to the short ones (`memory.fit`), so a huge brief never hides what waits."""
     space_id = project["id"]
-    head = f"## {_lines(daemon, [project])[0]}"
+    head = f"## {lines(daemon, [project])[0]}"
     parts: list[str] = []
     if brief := project["brief"].strip():
         parts.append("### Its brief\n" + "\n".join(f"> {line}" for line in brief.splitlines()))

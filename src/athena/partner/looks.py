@@ -1,10 +1,12 @@
-"""`look_into` and `search_projects`: what she reads of a project from outside it, when she asks for it.
+"""`look_into`, `all_projects` and `search_projects`: what she reads of projects from outside them, when she
+asks for it.
 
 A look at how a project stands (`state`) is the daemon's own words and the person's. Its memory is too, but
 for a row whose turn had read something from outside. Its conversation, its records and its report may hold a
-page's, an app's or another person's words, so they taint the turn that reads them (ADR 0064): each names
-itself as what was read, and a fact kept after it waits for the person's card. Every answer is at most
-`partner_look_chars`. Nothing here writes: no look marks a project as seen or used."""
+page's, an app's or another person's words, and what she says of the projects she looks after comes from their
+folders, so these taint the turn that reads them (ADR 0064): each names itself as what was read, and a fact
+kept after it waits for the person's card. Every answer is at most `partner_look_chars`, the one over all
+projects twice that. Nothing here writes: no look marks a project as seen or used."""
 
 from __future__ import annotations
 
@@ -13,10 +15,13 @@ from typing import TYPE_CHECKING, Any
 
 from athena import admission, mcp_views, memory_find, recall_terms, taint
 from athena.browser.actions import Dispatched
-from athena.contracts import SpaceSummary, tool_event
+from athena.connectors._fence import wrap_untrusted
+from athena.contracts import NAME_MAX, SpaceSummary, tool_event
+from athena.many import tell
 from athena.memory import CUT, LINE_MAX, line
 from athena.own import sets
 from athena.partner import sight
+from athena.receipts import cut
 from athena.records import actions as records
 from athena.usage.params import Params
 
@@ -24,7 +29,7 @@ if TYPE_CHECKING:
     from athena.app import Daemon
     from athena.memory import Source
 
-NAMES: frozenset[str] = frozenset({"look_into", "search_projects"})
+NAMES: frozenset[str] = frozenset({"look_into", "all_projects", "search_projects"})
 AT = ("state", "memory", "talk", "records", "report")
 
 TOOLS: list[dict[str, Any]] = [
@@ -46,6 +51,24 @@ TOOLS: list[dict[str, Any]] = [
                     "words": {"type": "string", "description": "With `memory`: what to look for"},
                 },
                 "required": ["project", "at"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "all_projects",
+            "description": "Read how all of the person's projects stand, in one list: which are going on, "
+            "asleep or finished, what is next, what waits. For any question over them all: which is closest "
+            "to being finished, where they were, what to do next. With `days`, also what was done in them in "
+            "that many last days. It holds words of their folders: after it a fact you keep waits for the "
+            "person's signature. In your answer write each project's name in bold, exactly as here: the "
+            "person can then press it.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "days": {"type": "integer", "description": "What was done in so many last days"}
+                },
             },
         },
     },
@@ -75,6 +98,8 @@ def act(daemon: Daemon, name: str, args: dict[str, Any], source: Source) -> Disp
     words = " ".join(words.split()) if isinstance(words, str) else ""
     if name == "search_projects":
         return _search(daemon, words)
+    if name == "all_projects":
+        return _all(daemon, args.get("days"))
     found = sight.named(daemon, args.get("project"))
     if isinstance(found, str):
         return Dispatched(found, refused=True)
@@ -176,6 +201,48 @@ def _report(daemon: Daemon, project: SpaceSummary) -> Dispatched:
 
 
 # --- every project at once ------------------------------------------------------------------------------
+
+
+def _all(daemon: Daemon, days: Any) -> Dispatched:
+    """Every open project on a line, the liveliest first; of those she looks after, where it stands and what
+    is next while there is room, and with `days` what was done there."""
+    label = [tool_event("all_projects", "Looked over your projects")]
+    projects = sight.visible(daemon)
+    if not projects:
+        return Dispatched("There is no project yet.", label)
+    held = tell.rows(daemon)
+    open_ = {p["id"] for p in projects if "partner_sight" not in p}
+    ours = {k: v for k, v in held.items() if k in open_}
+    span = (
+        min(days, tell.DAYS_MAX) if isinstance(days, int) and not isinstance(days, bool) and days > 0 else 0
+    )
+    done = tell.lately(ours, span) if span else {}
+    room = 2 * sight.look_chars(daemon)
+    theirs = iter(sight.lines(daemon, [p for p in projects if p["id"] not in ours]))
+    own: list[str] = []
+    looked: list[str] = []
+    left = 0
+    for p in projects:
+        if p["id"] not in ours:
+            entry, to = f"- {next(theirs)}", own
+        else:
+            body = ours[p["id"]][1]
+            rest = tell.line(body, full=body["group"] == "going")
+            lines = [f"- {cut(p['name'], NAME_MAX)}: {rest}", *(f"  done {x}" for x in done.get(p["id"], []))]
+            entry, to = "\n".join(lines), looked
+        if len(entry) + 1 > room:
+            left += 1
+            continue
+        room -= len(entry) + 1
+        to.append(entry)
+    parts = ["\n".join(own)] if own else []
+    if looked:
+        parts.append(wrap_untrusted("\n".join(looked), "folders"))
+    if span and not done:
+        parts.append(f"Nothing was done in the folders she looks after in the last {span} days.")
+    if left:
+        parts.append(f"And {left} more, for which there was no room here.")
+    return Dispatched("\n\n".join(parts), label, read=taint.FOLDERS if looked else None)
 
 
 def _search(daemon: Daemon, words: str) -> Dispatched:

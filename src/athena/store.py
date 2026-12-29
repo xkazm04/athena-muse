@@ -285,6 +285,12 @@ CREATE TABLE IF NOT EXISTS develop_state (
 CREATE TABLE IF NOT EXISTS open_projects (
   space_id TEXT PRIMARY KEY, folder TEXT NOT NULL, body TEXT NOT NULL, created TEXT NOT NULL,
   updated TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS many (
+  id INTEGER PRIMARY KEY CHECK (id = 1), body TEXT NOT NULL, updated TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS many_round (
+  id INTEGER PRIMARY KEY CHECK (id = 1), body TEXT NOT NULL, updated TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS many_projects (
+  space_id TEXT PRIMARY KEY, folder TEXT NOT NULL, body TEXT NOT NULL, updated TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS reuse_playbooks (
   id TEXT PRIMARY KEY, title TEXT NOT NULL, made TEXT NOT NULL, body TEXT NOT NULL,
   runs INTEGER NOT NULL DEFAULT 0);
@@ -432,6 +438,9 @@ PEOPLE_TABLES = (
 #: An open-ended project's folder, roadmap and how it is worked (LIFECYCLE.md, 6), by `space_id`: erased
 #: with the space, its readable copy with it.
 OPEN_TABLES = ("open_projects",)
+
+#: The folder a project stands for that she looks after and works nothing in, and how it stands (ADR 0189).
+MANY_TABLES = ("many_projects",)
 
 #: A project's build-ups (ADR 0080, 0091): the one that grows it or made it, and the workspace spec its
 #: signature built. A build-up not yet signed for a new project has no `space_id` until it is.

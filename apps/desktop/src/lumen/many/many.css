@@ -1,0 +1,631 @@
+/* All the person's projects at once (ADR 0189): three groups side by side, a calm row for each project. What can
+ * be done with one stands where its day was, once it is pointed at. */
+
+[data-lumen] .lm-mn-page {
+  display: grid;
+  grid-column: 1 / -1;
+  align-self: start;
+  block-size: max-content; /* its whole length, not its row's: what stays in place stays to the end */
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) minmax(0, 1fr);
+  grid-auto-rows: auto;
+  align-content: start;
+  gap: 0 36px;
+  padding-block-end: 32px;
+  padding-inline: 6px;
+}
+
+[data-lumen] .lm-mn-page > .lm-pl-meta,
+[data-lumen] .lm-mn-page > .lm-pl-refusal {
+  grid-column: 1 / -1;
+}
+
+/* where they lie: one question, and one large place to answer it */
+[data-lumen] .lm-mn-first {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  grid-column: 1 / -1;
+  inline-size: 100%;
+  max-inline-size: 720px;
+  margin-inline: auto;
+  padding-block-start: clamp(8px, 4vh, 48px);
+  text-align: center;
+}
+
+[data-lumen] .lm-mn-first > .lm-pl-line {
+  max-inline-size: none;
+  font-size: var(--lm-fs-lead);
+}
+
+[data-lumen] .lm-mn-place {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 6px;
+  inline-size: 100%;
+  min-block-size: clamp(190px, 34vh, 340px);
+  margin-block: 8px 2px;
+  border: 1.5px dashed var(--lm-line3);
+  border-radius: var(--lm-r-md);
+  color: var(--lm-ink2);
+  transition:
+    background var(--lm-t-leave) var(--lm-ease),
+    border-color var(--lm-t-leave) var(--lm-ease);
+}
+
+[data-lumen] .lm-mn-place:is(:hover, [data-over]) {
+  border-color: var(--lm-ink3);
+  background: var(--lm-hover);
+}
+
+[data-lumen] .lm-mn-place[data-over] {
+  border-style: solid;
+}
+
+[data-lumen] .lm-mn-place > svg {
+  inline-size: 40px;
+  block-size: 40px;
+  margin-block-end: 4px;
+  stroke-width: 1.1;
+}
+
+[data-lumen] .lm-mn-place > b {
+  font-weight: 500;
+  font-size: var(--lm-fs-lead);
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-mn-place > span {
+  font-size: var(--lm-fs-ui);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-mn-near {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 10px;
+  margin: 0;
+  font-size: var(--lm-fs-ui);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-mn-first > .lm-mn-form {
+  text-align: start;
+}
+
+[data-lumen] .lm-mn-away {
+  margin: 0;
+  font-size: var(--lm-fs-ui);
+  color: var(--lm-ink2);
+}
+
+/* the wait */
+[data-lumen] .lm-mn-ask {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: 16px;
+  grid-column: 1 / -1;
+  max-inline-size: 640px;
+  padding-block-start: 12px;
+}
+
+[data-lumen] .lm-mn-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+[data-lumen] .lm-mn-field {
+  display: flex;
+  gap: 8px;
+}
+
+[data-lumen] .lm-mn-field > .lm-pl-input {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+[data-lumen] .lm-mn-bar {
+  appearance: none;
+  inline-size: 100%;
+  block-size: 4px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 4px;
+  background: var(--lm-raised);
+}
+
+[data-lumen] .lm-mn-bar::-webkit-progress-bar {
+  background: transparent;
+}
+
+[data-lumen] .lm-mn-bar::-webkit-progress-value {
+  border-radius: 4px;
+  background: var(--lm-a1);
+  transition: inline-size var(--lm-t-settle) var(--lm-ease);
+}
+
+/* what is asked, and the one thing to press; it stays while the list moves under it */
+[data-lumen] .lm-mn-lead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: var(--lm-z-in);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+  grid-column: 1 / -1;
+  min-block-size: 48px;
+  margin-block-end: 14px;
+  margin-inline: -6px;
+  padding-block: 7px;
+  padding-inline: 16px 8px;
+  border: 1px solid var(--lm-line);
+  border-radius: var(--lm-r-sm);
+  /* whole, so that no row shows through it on its way under */
+  background: linear-gradient(var(--lm-pop), var(--lm-pop)), var(--lm-bg);
+}
+
+[data-lumen] .lm-mn-lead[data-asks] {
+  border-color: var(--lm-a1);
+}
+
+[data-lumen] .lm-mn-lead > .lm-pl-line {
+  flex: 1;
+}
+
+/* a group */
+[data-lumen] .lm-mn-group {
+  min-inline-size: 0;
+}
+
+[data-lumen] .lm-mn-group > header {
+  padding-block-end: 8px;
+  border-block-end: 1px solid var(--lm-line);
+}
+
+[data-lumen] .lm-mn-group h2 {
+  margin: 0;
+  font-weight: 500;
+  font-size: var(--lm-fs-lead);
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-mn-group h2 > span {
+  margin-inline-start: 4px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-mn-group > .lm-pl-meta {
+  padding-block: 12px;
+}
+
+[data-lumen] .lm-mn-rows {
+  margin: 0;
+  padding: 4px 0 0;
+  list-style: none;
+}
+
+/* what is asleep or over stands a step back from what is going on, in size alone */
+[data-lumen] .lm-mn-group:not([data-group="going"]) :is(h2, .lm-mn-title > b) {
+  font-size: var(--lm-fs-ui);
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-mn-group[data-group="going"] .lm-mn-title > b {
+  font-size: var(--lm-fs-lead);
+}
+
+/* a project */
+[data-lumen] .lm-mn-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  align-items: start;
+  margin-inline: -6px;
+  padding: 2px 6px;
+  border-radius: var(--lm-r-xs);
+}
+
+[data-lumen] .lm-mn-row:is(:hover, :has(:focus-visible), [data-open]) {
+  background: var(--lm-hover);
+}
+
+[data-lumen] .lm-mn-row[data-joining] {
+  box-shadow: inset 0 0 0 1px var(--lm-a1);
+}
+
+[data-lumen] .lm-mn-tick {
+  display: grid;
+  place-items: center;
+  inline-size: 24px;
+  block-size: 30px;
+  cursor: pointer;
+}
+
+[data-lumen] .lm-mn-tick > input {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  inline-size: 16px;
+  block-size: 16px;
+  margin: 0;
+  border: 1px solid var(--lm-ink4);
+  border-radius: 5px;
+  color: var(--lm-primary-ink);
+  cursor: inherit;
+}
+
+[data-lumen] .lm-mn-tick > input:checked {
+  border-color: transparent;
+  background: var(--lm-primary-bg); /* not the accent: by day that is amber, which says that something waits */
+}
+
+/* the hook is drawn, in the ink that reads on its ground */
+[data-lumen] .lm-mn-tick > input:checked::before {
+  content: "";
+  inline-size: 4px;
+  block-size: 8px;
+  margin-block-end: 2px;
+  border-block-end: 1.6px solid currentColor;
+  border-inline-end: 1.6px solid currentColor;
+  direction: ltr; /* a hook is not mirrored */
+  rotate: 42deg;
+}
+
+[data-lumen] .lm-mn-tick > input:disabled {
+  opacity: 0.55;
+}
+
+[data-lumen] .lm-mn-name {
+  display: block;
+  min-inline-size: 0;
+  padding-block: 5px;
+  border-radius: 4px;
+  text-align: start;
+}
+
+[data-lumen] .lm-mn-title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-inline-size: 0;
+}
+
+[data-lumen] .lm-mn-title > b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+  font-size: var(--lm-fs-body);
+  line-height: 1.45;
+  color: var(--lm-ink);
+}
+
+[data-lumen] :is(.lm-mn-title > i, .lm-mn-group h2 > i) {
+  flex: none;
+  padding-inline: 6px;
+  border: 1px solid var(--lm-line2);
+  border-radius: 6px;
+  font-style: normal;
+  font-size: var(--lm-fs-label);
+  line-height: 1.4;
+  color: var(--lm-ink3);
+}
+
+/* what she guessed has a broken edge, what is known a whole one */
+[data-lumen] :is(.lm-mn-title > i[data-guess], .lm-mn-group h2 > i) {
+  border-style: dashed;
+  border-color: var(--lm-line3);
+}
+
+/* words that run the other way are cut at their own end, and stand where the others do */
+[data-lumen] .lm-mn-second {
+  display: block;
+  text-align: match-parent;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--lm-fs-meta);
+  line-height: 1.45;
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-mn-group h2 > i {
+  margin-inline-start: 8px;
+  font-weight: 400;
+}
+
+[data-lumen] .lm-mn-row[data-open] .lm-mn-second {
+  overflow: visible;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+[data-lumen] .lm-mn-when {
+  display: grid;
+  justify-items: end;
+  padding-block-start: 6px;
+  padding-inline-start: 12px;
+  font-size: var(--lm-fs-meta);
+  line-height: 1.5;
+  white-space: nowrap;
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-mn-when > small {
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-mn-naming {
+  inline-size: 100%;
+  block-size: 32px;
+  margin-block: 4px;
+}
+
+/* what one press does lies over both lines of the day, and is there for the keyboard as for the hand */
+[data-lumen] .lm-mn-acts {
+  position: absolute;
+  inset-block-start: 4px;
+  inset-inline-end: 4px;
+  display: flex;
+  align-items: center;
+  block-size: 44px;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--lm-line2);
+  border-radius: var(--lm-r-xs);
+  background: var(--lm-pop);
+  opacity: 0;
+}
+
+[data-lumen] .lm-mn-row:is(:hover, :has(:focus-visible)) > .lm-mn-acts {
+  opacity: 1;
+}
+
+[data-lumen] .lm-mn-acts > button {
+  display: grid;
+  place-items: center;
+  inline-size: 28px;
+  block-size: 28px;
+  border-radius: 6px;
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-mn-acts > button:hover {
+  background: var(--lm-raised);
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-mn-acts svg {
+  inline-size: 16px;
+  block-size: 16px;
+}
+
+[data-lumen] .lm-mn-more {
+  grid-column: 2 / -1;
+  padding-block: 2px 10px;
+  font-size: var(--lm-fs-ui);
+  line-height: 1.5;
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-mn-more > :is(p, ul) {
+  text-align: match-parent;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+[data-lumen] .lm-mn-more > ul {
+  padding-block: 4px 8px;
+  color: var(--lm-ink3);
+}
+
+/* the paper */
+[data-lumen] .lm-mn-paper {
+  display: grid;
+  gap: 18px;
+  grid-column: 1 / -1;
+  inline-size: 100%;
+  max-inline-size: 720px;
+  margin-inline: auto;
+  padding-block-start: 8px;
+}
+
+[data-lumen] .lm-mn-paper > ul {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--lm-fs-lead);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-mn-paper > section {
+  padding-block-start: 14px;
+  border-block-start: 1px solid var(--lm-line);
+  font-size: var(--lm-fs-body);
+  line-height: 1.55;
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-mn-paper h2 {
+  margin: 0 0 4px;
+  font-weight: 500;
+  font-size: var(--lm-fs-body);
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-mn-paper p {
+  margin: 0;
+}
+
+[data-lumen] .lm-mn-hold > .lm-hold {
+  inline-size: auto;
+  padding-inline: 22px;
+}
+
+[data-lumen] .lm-mn-page .lm-link {
+  min-block-size: 24px;
+}
+
+[data-lumen] .lm-mn-hold {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+/* where each stands */
+[data-lumen] .lm-mn-stand {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+[data-lumen] .lm-mn-next {
+  display: block;
+  overflow: hidden;
+  text-align: match-parent;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--lm-fs-ui);
+  line-height: 1.5;
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-mn-title > i[data-waits] {
+  padding-inline: 0;
+  border: 0;
+  color: var(--lm-warn);
+}
+
+[data-lumen] .lm-mn-looked {
+  display: grid;
+  gap: 12px;
+  max-inline-size: 760px;
+}
+
+[data-lumen] .lm-mn-looked > p {
+  margin: 0;
+}
+
+[data-lumen] .lm-mn-stands {
+  font-size: var(--lm-fs-title);
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-mn-step {
+  display: grid;
+  gap: 2px;
+  font-size: var(--lm-fs-lead);
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-mn-step > small {
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink3);
+}
+
+/* what is not in the list */
+[data-lumen] .lm-mn-left {
+  margin-block-start: 28px;
+  font-size: var(--lm-fs-ui);
+  line-height: 1.5;
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-mn-left > h3 {
+  margin: 0 0 4px;
+  font-weight: 500;
+  font-size: var(--lm-fs-body);
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-mn-left :is(summary, details + p, h3 + p) {
+  margin: 0;
+  padding-block: 3px;
+  min-block-size: 26px;
+}
+
+[data-lumen] .lm-mn-left summary {
+  cursor: pointer;
+}
+
+[data-lumen] .lm-mn-left summary:hover {
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-mn-left details > ul {
+  margin: 0;
+  padding: 0 0 6px;
+  padding-inline-start: 16px;
+  list-style: none;
+}
+
+[data-lumen] .lm-mn-left li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-block-size: 26px;
+}
+
+[data-lumen] .lm-mn-left li > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-mn-left li small {
+  margin-inline-start: 6px;
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-mn-left li > .lm-link {
+  flex: none;
+}
+
+[data-lumen] .lm-mn-ends {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  margin-block-start: 12px;
+}
+
+[data-lumen] .lm-mn-left .lm-link {
+  flex: none;
+  min-block-size: 24px;
+  margin-inline-start: -4px;
+  color: var(--lm-ink2); /* the accent is amber by day, and amber says that something waits */
+}
+
+@container lm-canvas (max-width: 860px) {
+  [data-lumen] .lm-mn-group,
+  [data-lumen] .lm-mn-group + .lm-mn-group {
+    grid-column: 1 / -1;
+    margin-block-end: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] .lm-mn-bar::-webkit-progress-value {
+    transition: none;
+  }
+}
