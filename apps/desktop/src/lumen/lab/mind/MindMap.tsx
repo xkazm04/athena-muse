@@ -176,6 +176,11 @@ export function MindMap(props: MindMapProps) {
   const words = useMemo(() => sizesOf(tree, measureIn(face), { draft: t("lab.is.draft"), idea: t("lab.is.idea"), more: (n) => t("lab.mind.more", { n }), carries: (n) => t("lab.mind.carries", { n }) }, letters, !flip), [tree, face, turn, letters, flip]);
   const [opened, setOpen] = useState<Open | null>(null);
   const open = opened && tree.twigs.has(opened.id) ? opened : null;
+  // a question that was answered is closed for good: taken back, it stands there again and does not open by itself
+  const answered = !!opened?.id.startsWith("ask:") && !open;
+  useEffect(() => {
+    if (answered) setOpen(null);
+  }, [answered]);
   /** How large what hangs under the open one is, once it was drawn. */
   const [note, setNote] = useState<{ key: string; h: number } | null>(null);
   const key = open && `${open.id}:${open.as}`;
@@ -704,7 +709,7 @@ export function MindMap(props: MindMapProps) {
   }, [docked, askId, insets]);
 
   // ---------- what she did ----------
-  const goesTo = useRef<{ ids: readonly string[]; all: boolean } | null>(null);
+  const goesTo = useRef<{ ids: readonly string[]; all: boolean; flown?: boolean } | null>(null);
   const aims = useRef(0);
   useEffect(() => () => window.clearTimeout(aims.current), []);
   const sees = useCallback((id: string) => {
@@ -756,12 +761,14 @@ export function MindMap(props: MindMapProps) {
     if (to_?.all && c) {
       const here = to_.ids.filter((id) => now.current.laid.at.has(id));
       if (!here.length) return;
-      if (here.every(sees)) {
+      // seen on the way there is not seen once more has unfolded
+      if (!to_.flown && here.every(sees)) {
         const [at, to] = [c.camera(), clear(c.camera(), now.current.laid, here.map((id) => nameBox(now.current.laid.at.get(id)!)))];
         return to === at ? undefined : c.fly(to);
       }
       leaves();
       map.take();
+      to_.flown = true;
       return c.fly(sight(now.current.laid, here, "near"));
     }
     const ids = to_?.ids;

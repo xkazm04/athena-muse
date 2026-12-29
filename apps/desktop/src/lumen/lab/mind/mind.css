@@ -728,7 +728,8 @@
 }
 /* what she says about the whole of it stands beside the zoom, in the row nothing is brought under */
 [data-lumen] .lm-mind-said {
-  max-inline-size: min(40em, calc(100% - 420px));
+  /* as wide as the row leaves beside the zoom: few lines lie over less of the map */
+  max-inline-size: min(62em, calc(100% - 330px));
   margin-inline: 0 auto;
   min-block-size: 34px;
   gap: 0 14px;
