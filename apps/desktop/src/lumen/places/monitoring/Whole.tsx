@@ -13,8 +13,8 @@ import { Chart } from "./Chart";
 import { accountOf, callsOf, holdable, paidRows, sourceOf, tally, wholeOf } from "./model";
 import { Door, signIn, switchTo, Told, useDeed, WayMark } from "./parts";
 import { Budget, Flag, Row, Stepper, Watched } from "./sets";
-import { useSpans } from "./spans";
-import { loadReadings, useWatch } from "./store";
+import { chosenOf, readWhole, useSpans } from "./spans";
+import { useWatch } from "./store";
 import { useViews } from "./view";
 import { heardWord, readWord, shareWord, stateWords, surfaceWord } from "./words";
 
@@ -55,14 +55,11 @@ export function Whole({ id, across, now, mirror }: { id: string; across: UsageAc
 
 function Way({ way, now, mirror }: { way: UsageWay; now: number; mirror: boolean }) {
   const deed = useDeed();
-  const [chosen, setChosen] = useState(way.first ?? way.windows[way.windows.length - 1]?.id);
+  const [chosen, setChosen] = useState(chosenOf(way));
   const { accounts, usage } = useWatch();
   const source = sourceOf(way);
   const limit = way.windows.find((w) => w.id === chosen) ?? way.windows[0];
-  const [asked, read] = [limit?.id, limit?.read_at];
-  useEffect(() => {
-    if (source && asked) void loadReadings(source, asked);
-  }, [source, asked, read]);
+  useEffect(() => readWhole(way, limit), [way, limit]);
   const every = useSpans(way, limit, now);
   const spans = useMemo(() => every.slice(-WINDOWS), [every]);
 

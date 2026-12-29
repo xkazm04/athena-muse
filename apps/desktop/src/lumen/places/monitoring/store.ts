@@ -15,7 +15,7 @@ import { DAY } from "./model";
 export const ROWS = 500;
 export const MONTHS = 24;
 /** A limit's readings are kept this long unless the person says otherwise (`history_days`). */
-const HISTORY_DAYS = 90;
+export const HISTORY_DAYS = 90;
 const MINUTE_MS = 60_000;
 
 export interface Parts {
@@ -87,16 +87,32 @@ export const readParts = (): Promise<void> => parts.refresh();
 
 const keyOf = (source: string, window: string) => `${source}|${window}`;
 
-/** The kept readings of one limit. A plan nobody has read here has none. */
-export async function loadReadings(source: string, window: string): Promise<void> {
+/** How far back the readings of a limit were asked for, and up to which one of them. */
+interface Asked {
+  days: number;
+  read: string | undefined;
+}
+const askedFor = new Map<string, Asked>();
+
+/** The kept readings of one limit, so many days back. `read`: when it was read last. What was asked for already is not
+ *  asked for again until it was read once more, and what reaches further back is never given up for less. A plan nobody
+ *  has read here has none. */
+export async function loadReadings(source: string, window: string, days: number, read?: string): Promise<void> {
   const key = keyOf(source, window);
+  const before = askedFor.get(key);
+  if (before && before.days >= days && before.read === read) return;
+  const mine: Asked = { days: Math.max(days, before?.days ?? 0), read };
+  askedFor.set(key, mine);
   if (!(key in useWatch.getState().readings)) useWatch.setState((s) => ({ readings: { ...s.readings, [key]: null } }));
   try {
-    const { readings } = await api.usageHistory(source, window, HISTORY_DAYS);
-    useWatch.setState((s) => ({ readings: { ...s.readings, [key]: readings } }));
+    const { readings } = await api.usageHistory(source, window, mine.days);
+    if (askedFor.get(key) === mine) useWatch.setState((s) => ({ readings: { ...s.readings, [key]: readings } }));
   } catch (e) {
-    if (e instanceof DaemonError && String(e.error) === "unknown_ref") useWatch.setState((s) => ({ readings: { ...s.readings, [key]: [] } }));
-    else
+    if (askedFor.get(key) !== mine) return;
+    if (e instanceof DaemonError && String(e.error) === "unknown_ref") return useWatch.setState((s) => ({ readings: { ...s.readings, [key]: [] } }));
+    askedFor.delete(key);
+    // what was read of it before is still so
+    if (!useWatch.getState().readings[key])
       useWatch.setState((s) => {
         const readings = { ...s.readings };
         delete readings[key]; // not known, which is not the same as none
@@ -126,5 +142,6 @@ export function reaches({ rows }: LedgerPage, at: number): boolean {
 /** For tests: as at the start of the window. */
 export function resetWatch(): void {
   parts.reset();
+  askedFor.clear();
   useWatch.setState({ ...NONE });
 }

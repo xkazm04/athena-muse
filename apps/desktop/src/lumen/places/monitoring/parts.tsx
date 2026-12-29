@@ -19,6 +19,7 @@ import { usePrompts, useStageHead } from "../../shell/api";
 import type { HeadSpec } from "../../shell/state";
 import { onLetters } from "../../theme/letters";
 import { accountsOf, halfOf, type Head, headOf, numberOf, unusedOf, withoutAccount } from "./model";
+import { chosenOf, readWhole } from "./spans";
 import { followWatch, readParts, useWatch } from "./store";
 import { useViews, useWayBack, type View } from "./view";
 import { Waits } from "./Waits";
@@ -122,11 +123,17 @@ export function WayMark({ way }: { way: UsageWay }) {
   );
 }
 
+/** What a whole view needs is asked for while its door is being pressed: it is there when the view is. */
+function readSoon(to: View): void {
+  const way = to.kind === "way" ? useAround.getState().ways?.ways.find((w) => w.id === to.id) : undefined;
+  if (way) readWhole(way, way.windows.find((w) => w.id === chosenOf(way)));
+}
+
 /** Opens a whole view from what was pressed. `door`: its own name on the page, for the way back. */
 export function Door({ to, door, className, label, style, children, ...rest }: { to: View; door: string; className?: string; label?: string; style?: CSSProperties; children?: ReactNode } & Record<`data-${string}`, string | undefined>) {
   const open = useViews((s) => s.open);
   return (
-    <button type="button" {...rest} data-door={door} className={className} aria-label={label} style={style} onClick={(e) => open(to, e.currentTarget)}>
+    <button type="button" {...rest} data-door={door} className={className} aria-label={label} style={style} onPointerDown={() => readSoon(to)} onClick={(e) => open(to, e.currentTarget)}>
       {children}
     </button>
   );

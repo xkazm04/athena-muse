@@ -3,78 +3,18 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../../lib/api";
-import type { LedgerPage, Routine, UsageAccount, UsageAcross, UsageSetting } from "../../../lib/contract";
-import { resetMain } from "../../../main/store";
 import { openShell } from "../../../testing/shell";
 import { tidy } from "../../../testing/tidy";
-import { resetAround } from "../../around/store";
-import { across, gpt, HERE, inHours, key, local, plan, there, week } from "../../around/testing/around";
-import { herIn } from "../../her/testing/quiet";
-import { aHome, cafe, NOW } from "../../home/testing/homes";
+import { across, inHours, key, plan, there, week } from "../../around/testing/around";
+import { cafe } from "../../home/testing/homes";
 import { setLocale } from "../../locale/t";
-import { resetNeeds } from "../../needs/store";
-import { resetShell } from "../../shell/state";
-import { resetWatch } from "./store";
-import { useViews } from "./view";
+import { ACCOUNTS, begin, click, door, LEDGER, monitoring, out, page, routine, SETTINGS, studio, WAY } from "./testing/page";
 
 vi.mock("../../../lib/api");
 vi.mock("../../../lib/windows");
 vi.mock("../../../lib/daemon", async (real) => (await import("../../../testing/quiet")).quietDaemon(await real()));
 
-const used = { ...HERE, in_use: true, model: "claude-opus-5-5" };
-const out = plan({ on: [used], room: "out", until: week().resets_at, windows: [week({ used_pct: 97 })] });
-const studio = plan({ id: "plan:claude_code:acc_studio", name: "Studio", on: [HERE], windows: [week({ used_pct: 10, unused_pct: 60 })] });
-const LIFE = across([out, studio, key(), gpt(), local({ on: [there("Studio PC", { in_use: true, model: "qwen3" })] })], [there("Attic PC", { online: false })]);
-const setting = (k: string, value: UsageSetting["value"], over: Partial<UsageSetting> = {}): UsageSetting => ({ key: k, label: k, kind: "number", value, ...over }) as UsageSetting;
-const SETTINGS = [setting("hold_at_pct", 95, { min: 50, max: 100, unit: "percent" }), setting("auto_switch", false), setting("notify_unused_pct", 30), setting("notify_budget_pct", 80, { min: 10, max: 100, unit: "percent" }), setting("budget_usd.anthropic", 20, { unit: "USD" })];
-const LEDGER = {
-  rows: [{ id: 1, ts: inHours(-2), surface: "chat", space_id: cafe.id, engine: "claude_code", model: "m", cost_estimated: true, latency_ms: 1, ok: true }],
-  totals: { calls: 1 },
-  months: [{ month: "2026-12", calls: 1, cost_usd: 0, cost_estimated: true, plan_calls: 1, plan_usd: 1.25 }],
-} as unknown as LedgerPage;
-const routine = (id: string, name: string, can_wait = false) => ({ id, name, can_wait, space_id: cafe.id, state: "on" }) as unknown as Routine;
-const ACCOUNTS = [
-  { id: "acc_default", label: "Default", active: true },
-  { id: "acc_studio", label: "Studio", active: false },
-] as UsageAccount[];
-
-async function monitoring(ways: UsageAcross = LIFE) {
-  vi.mocked(api.usageAcross).mockResolvedValue(ways);
-  await openShell("#monitoring", { spaces: [cafe] });
-  await waitFor(() => expect(document.querySelector('[data-page="monitoring"][aria-busy="false"]')).not.toBeNull());
-}
-const page = () => document.querySelector<HTMLElement>('[data-page="monitoring"]')!;
-const door = (name: string) => page().querySelector<HTMLElement>(`[data-door="${name}"]`)!;
-const click = (el: Element) => act(async () => void fireEvent.click(el));
-const WAY = "way:plan:claude_code:acc_default";
-
-beforeEach(() => {
-  localStorage.clear();
-  document.documentElement.setAttribute("data-motion", "calm");
-  Object.assign(window, { innerWidth: 1440, innerHeight: 900 });
-  vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
-  resetShell();
-  resetNeeds();
-  resetMain();
-  resetAround();
-  resetWatch();
-  useViews.setState({ stack: [] });
-  herIn("home");
-  vi.mocked(api.home).mockResolvedValue(aHome());
-  vi.mocked(api.needs).mockResolvedValue({ needs: [] });
-  vi.mocked(api.spaces).mockResolvedValue([cafe]);
-  vi.mocked(api.cards).mockResolvedValue([]);
-  vi.mocked(api.conversation).mockResolvedValue([]);
-  vi.mocked(api.usage).mockResolvedValue({ plans: [], keys: [], holding: [] });
-  vi.mocked(api.usageSettings).mockResolvedValue(SETTINGS);
-  vi.mocked(api.usageAccounts).mockResolvedValue(ACCOUNTS);
-  vi.mocked(api.globalSpend).mockResolvedValue({} as never);
-  vi.mocked(api.ledger).mockResolvedValue(LEDGER);
-  vi.mocked(api.everyRoutine).mockResolvedValue([routine("rt_1", "Letters"), routine("twin:x", "A twin")]);
-  vi.mocked(api.usageHistory).mockResolvedValue({ source: "", window: "", readings: [] } as never);
-  vi.mocked(api.refreshUsage).mockResolvedValue(undefined as never);
-});
-
+beforeEach(begin);
 tidy();
 
 const half = (of: "plan" | "key") => page().querySelector<HTMLElement>(`[data-half="${of}"]`)!;

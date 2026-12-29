@@ -18,10 +18,10 @@ import { useFromCorner, useSeated } from "../../proto/Switch";
 import { HillShape, Patterns } from "./Chart";
 import { heightOf } from "./hill";
 import { type Axis, axisOf, BESIDE, highsOf, LEAST, limitFor, marksOf, namedOf, SCALES, type ScaleKey, standAt, TALL, TWO_LINES } from "./lanes";
-import { accountsOf, billOf, type HalfKey, halfOf, idle, lit, monthKey, needs, sourceOf } from "./model";
+import { accountsOf, billOf, type HalfKey, halfOf, idle, lit, monthKey, needs } from "./model";
 import { Door, Foot, type FaceProps, HeadLine, Monitoring, useGoing, useHeight, useWindow, WayMark } from "./parts";
-import { useSpans } from "./spans";
-import { loadReadings, useWatch } from "./store";
+import { readLane, useSpans } from "./spans";
+import { useWatch } from "./store";
 import { useViews } from "./view";
 import { billWord, calledOf, figureOf, needWord, shareWord, tellOf, worthWord } from "./words";
 
@@ -106,8 +106,9 @@ function Lanes({ across, now, w, h, grown, bottom: foot, mirror }: FaceProps) {
         {going ? <p className="lm-monitoring__goes">{going}</p> : null}
         {none ? null : (
           <div className="lm-monitoring__scale" role="group" aria-label={t("monitoring.scale")}>
+            {/* what a scale shows of the past is asked for while it is being pressed */}
             {SCALES.map((s) => (
-              <button key={s} type="button" className="lm-monitoring__pick" aria-pressed={s === scale} onClick={() => setScale(s)}>
+              <button key={s} type="button" className="lm-monitoring__pick" aria-pressed={s === scale} onPointerDown={() => across.ways.forEach((way) => readLane(way, s))} onClick={() => setScale(s)}>
                 {t(`monitoring.scale.${s}`)}
               </button>
             ))}
@@ -174,7 +175,8 @@ function Half({ half, ways, scale, now, mirror, w, h, grown, ly, top, bottom, ax
   const list = useRef<HTMLUListElement>(null);
   const from = first < ways.length ? first : 0;
   const highs = highsOf(ways.slice(from).map((way) => weightOf(way, now)), bottom - top, grown);
-  const shown = ways.slice(from, from + highs.length);
+  const n = highs.length;
+  const shown = useMemo(() => ways.slice(from, from + n), [ways, from, n]);
   const tops = highs.map((_, i) => top + highs.slice(0, i).reduce((a, b) => a + b, 0));
   const under = shown.length ? tops[shown.length - 1]! + highs[shown.length - 1]! : top;
   const tight = highs.map((high) => high < TWO_LINES * grown);
@@ -193,18 +195,7 @@ function Half({ half, ways, scale, now, mirror, w, h, grown, ly, top, bottom, ax
     tell.current(widest + 2);
   }, [said, scale, now, w, grown, fonts]);
 
-  const asked = shown
-    .flatMap((way) => {
-      const [source, limit] = [sourceOf(way), limitFor(way, scale)];
-      return source && limit ? [`${source}|${limit.id}|${limit.read_at}`] : [];
-    })
-    .join();
-  useEffect(() => {
-    for (const a of asked ? asked.split(",") : []) {
-      const [source, window] = a.split("|") as [string, string];
-      void loadReadings(source, window);
-    }
-  }, [asked]);
+  useEffect(() => shown.forEach((way) => readLane(way, scale)), [shown, scale]);
 
   const px = (x: number) => (mirror ? w - x : x);
   // what this computer did stands under the line of its half, each call where it was
