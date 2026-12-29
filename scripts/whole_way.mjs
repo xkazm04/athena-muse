@@ -37,6 +37,7 @@ const AT = resolve(opt.at ?? join(ROOT, "runs", "whole-way", who));
 const DATA = join(AT, "data"), CALLS = join(AT, "calls.jsonl"), KEPT = resolve(opt.kept ?? join(HERE, "kept", `${who}.jsonl`));
 const COUNT = resolve(opt.count ?? join(ROOT, "runs", "whole-way", "asked.jsonl"));
 const [PORT, DAEMON] = [Number(opt.port), Number(opt.daemon)];
+const MIND = join(AT, "window.json");
 const BIG = [1440, 900], SMALL = [1280, 720];
 /** Where one writes to Athena. */
 const BOX = '.lm-dock input[type="text"]';
@@ -96,6 +97,8 @@ async function open(browser, d, day, n) {
   // the window's own days are those of the records too
   const by = new Date(`${dayOf(day)}T${person.hour ?? "18:30"}:00`).getTime() - Date.now();
   await page.send("Page.addScriptToEvaluateOnNewDocument", { source: `(() => { const D = Date, by = ${by}; window.Date = class extends D { constructor(...a) { a.length ? super(...a) : super(D.now() + by); } static now() { return D.now() + by; } }; })();` });
+  // a day has a window of its own, but what the window keeps on this computer (what it told already) outlives the day
+  if (existsSync(MIND) && day) await page.send("Page.addScriptToEvaluateOnNewDocument", { source: `try { if (top === window) for (const [k, v] of Object.entries(${readFileSync(MIND, "utf8")})) if (localStorage.getItem(k) === null) localStorage.setItem(k, v); } catch {}` });
   const w = {
     page, d, did, wrong, n: 0,
     /** Runs in the page of hers that is shown. */
@@ -453,6 +456,8 @@ async function main() {
       mkdirSync(join(AT, `day-${day}`), { recursive: true });
       writeFileSync(join(AT, `day-${day}`, "did.json"), JSON.stringify({ day, date: dayOf(day), did: w.did, wrong: w.wrong }, null, 1));
       if (w.wrong.length) console.log(`  the window said: ${[...new Set(w.wrong)].join(" | ").slice(0, 600)}`);
+      const mind = await w.page.eval(`JSON.stringify(Object.fromEntries(Object.entries(localStorage).filter(([k]) => k.startsWith("athena."))))`).catch(() => null);
+      if (mind) writeFileSync(MIND, mind);
       await w.page.close().catch(() => null);
       await d.end();
     }
