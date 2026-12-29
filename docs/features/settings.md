@@ -91,8 +91,12 @@ and the stored choice is shown again.
   OpenAI key is kept like the others (`provider: "openai"`, `OPENAI_API_KEY`). Engines that sign
   in through their program carry `sign_in` (`signed_in`, `signed_out`, `unknown`) and, when it is not
   `signed_in`, `sign_in_reason` with the fix: Claude Code is asked `claude auth status --json` on this
-  computer (no network, no token read; kept 15 s), Codex's `codex login status` is read the same way
-  once it is built, and Muse Code reads `unknown` (`src/athena/engine/sign_in.py`, ADR 0095). `GET /ledger?months=N`
+  computer (no network, no token read), Codex's `codex login status` is read the same way
+  once it is built, and Muse Code reads `unknown` (`src/athena/engine/sign_in.py`, ADR 0095). `GET /settings`
+  and every write that answers the same view say what is kept, and wait for a program only the first time;
+  the read asks again behind an answer older than 5 s, and an `engine` event tells the windows when it is
+  another. A sign-in that ends in a window Athena opened is kept and told (`usage`) as it ends; for one made in a
+  terminal, an open Settings page reads again as its window comes back to the front. `GET /ledger?months=N`
   adds each calendar month's totals. `GET /export` answers the person's data as
   one bundle with no secret in it ([Leave with your data](export.md)).
 - **Athena's manner (ADR 0040).** `src/athena/manner.py` turns the four preferences into a "How to

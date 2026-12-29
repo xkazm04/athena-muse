@@ -399,7 +399,13 @@ export function useSettings(): Settings {
   }, [said, catalogue.problem]);
 
   const loadSettings = useMain((s) => s.loadSettings);
-  useEffect(() => void loadSettings(), [loadSettings]);
+  useEffect(() => {
+    const read = () => void loadSettings();
+    read();
+    // back from a terminal, where a program may have been signed in or out: the daemon asks it behind this read
+    window.addEventListener("focus", read);
+    return () => window.removeEventListener("focus", read);
+  }, [loadSettings]);
   return { controls, items, problems, reading: !view || (list === null && catalogue.state !== "error") };
 }
 

@@ -315,6 +315,19 @@ describe("the address", () => {
   });
 });
 
+describe("a sign-in made in a terminal", () => {
+  it("is asked about again as the person comes back to the window, and only while Settings is open", async () => {
+    await open();
+    const read = vi.mocked(api.settings);
+    read.mockClear();
+    await act(async () => void window.dispatchEvent(new Event("focus")));
+    expect(read).toHaveBeenCalledTimes(1);
+    cleanup();
+    window.dispatchEvent(new Event("focus"));
+    expect(read).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("while nothing can be read", () => {
   it("says why and offers to try again, and never shows a zero", async () => {
     vi.mocked(api.usageSettings).mockRejectedValue(new DaemonError(500, "bad_request", "The settings are locked."));
