@@ -200,7 +200,7 @@ class OwnFigureValue(TypedDict):
     in_words: NotRequired[
         str
     ]  # the sentence of `states` for what it is now, {n} still in it; `says` is the signed one
-    said: NotRequired[OwnFigureSaid]  # when it is said with fewer digits than it has (`pages/spoken.py`)
+    said: NotRequired[OwnFigureSaid]  # when it is said with fewer digits than it has (`own/spoken.py`)
     told: NotRequired[float]  # a total as it was told, on `day`; `since` is what came to it in single entries
     day: NotRequired[str]
     since: NotRequired[float]
