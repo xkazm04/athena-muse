@@ -55,6 +55,7 @@ from athena.store import (
     ERASED_SPACE,
     LAB_TABLES,
     LINK_TABLES,
+    MAKING_TABLES,
     MANY_TABLES,
     OPEN_TABLES,
     PAGE_TABLES,
@@ -412,6 +413,8 @@ class Spaces:
             summary["built_up"] = True
         if r["id"] in marks.labs:  # omitted for every other project
             summary["lab"] = True
+        if r["making"]:  # ADR 0192: the same
+            summary["making"] = True
         if r["life"] == "open":
             if r["id"] in marks.goals:
                 summary["goals"] = marks.goals[r["id"]]
@@ -419,7 +422,7 @@ class Spaces:
             summary["onboarding"] = True
         elif r["id"] in marks.looked:  # what it is about lies in its folder: it is not empty
             pass
-        elif r["life"] is None and r["kept_turn"] is None and r["id"] not in marks.labs:
+        elif r["life"] is None and r["kept_turn"] is None and r["id"] not in marks.labs and not r["making"]:
             holds = counts.get("records") or summary["apps"] or r["id"] in marks.holds
             words = counts["facts"] or counts["episodes"]  # what a build-up promised is more than words
             if not holds and (r["id"] in marks.built or not words):
@@ -493,15 +496,18 @@ class Spaces:
             raise ApiError("bad_request", why)
 
     def stamp_used(self, summaries: builtins.list[SpaceSummary], space_id: str | None = None) -> None:
-        """Sets `used` on each summary, its last turn, the person's last step in its lab (ADR 0101) or
-        `updated`, the latest of them, in one read: of one project, or of every one (ADR NEXT-ag)."""
+        """Sets `used` on each summary, its last turn, the person's last step in its lab (ADR 0101) or in
+        making an Athena there (ADR 0192), or `updated`, the latest of them, in one read: of one project,
+        or of every one (ADR NEXT-ag)."""
         which, params = ("id = ?", (space_id,)) if space_id is not None else (PROJECT, ())
         last = {  # each looked up at the end of its index, so a long talk costs what a short one does
             r["id"]: r["last"]
             for r in self._store.query(
                 "SELECT s.id, MAX(COALESCE((SELECT MAX(created) FROM turns WHERE space_id = s.id), ''),"
                 " COALESCE((SELECT MAX(created) FROM lab_rounds WHERE space_id = s.id"
-                f" AND source NOT IN ('draft', 'page')), '')) AS last FROM spaces s WHERE {which}",
+                " AND source NOT IN ('draft', 'page')), ''),"
+                " COALESCE((SELECT MAX(created) FROM making_steps WHERE space_id = s.id"
+                f" AND who = 'you'), '')) AS last FROM spaces s WHERE {which}",
                 params,
             )
         }
@@ -743,6 +749,7 @@ class Spaces:
                 *READ_TABLES,  # ADR 0139: what she may read in it
                 *TIDY_TABLES,  # ADR 0180: what she tidied by herself in it
                 *PAGE_TABLES,  # its own page: kinds, versions, changes and what was put in
+                *MAKING_TABLES,  # ADR 0192: the Athena made in it and every step; she stays on the shelf
                 "people_projects",  # ADR 0066: the link to its share, once the share's rows are gone
             )
             for table in (*kept, *erased):

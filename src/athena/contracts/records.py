@@ -110,7 +110,7 @@ VARIANTS: dict[BlockKind, tuple[PartVariant, ...]] = {
 }
 ITEM_GROUP_MAX = 40  # a checklist line's group head (ItemBody.group)
 #: Where a picture came from: a site's page it was read from, or drawn by a generator. The window labels each.
-PictureOrigin = Literal["site", "generated"]
+PictureOrigin = Literal["site", "generated", "own"]  # own: the person brought it
 
 
 class PictureRef(TypedDict):

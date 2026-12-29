@@ -74,6 +74,8 @@ class Held:
     lab: int = 0
     lab_rounds: int = 0
     consults: int = 0
+    making: int = 0
+    making_steps: int = 0
     episode_days: int | None = None
     withdraws: int = 0  # waiting cards a close would withdraw; 0 once closed
 
@@ -182,6 +184,8 @@ def gather(daemon: Daemon, space_id: str) -> Held:
         lab=rows("labs"),
         lab_rounds=rows("lab_rounds"),
         consults=rows("consults"),
+        making=rows("makings"),
+        making_steps=rows("making_steps"),
         episode_days=daemon.settings.episode_days(),
         withdraws=0 if daemon.spaces.phase(space_id) == "closed" else len(_withdrawable(daemon, space_id)),
     )
@@ -226,6 +230,8 @@ def build(space_id: str, held: Held, stopped: list[Said]) -> Retention:
         _line("lab", held.lab, erased),
         _line("lab_rounds", held.lab_rounds, erased),
         _line("consults", held.consults, erased),
+        _line("making", held.making, erased),
+        _line("making_steps", held.making_steps, erased),
     ]
     return {
         "space_id": space_id,

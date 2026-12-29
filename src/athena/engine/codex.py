@@ -26,7 +26,14 @@ Two calls have one tool of Codex's own on, and nothing else, no MCP server eithe
 - `draw()`: the feature `image_generation`. No event says a picture was made: it lies under
   `CODEX_HOME/generated_images/<thread>/`, one folder for each run, named by the thread the run reports
   (28 to 38 s, a PNG of 1672 by 941 pixels and 2.5 MB). It is taken from this run's own folder and removed
-  there; nothing else in that folder of the person's is touched.
+  there; nothing else in that folder of the person's is touched. Asked for a tall one, it draws 1024 by 1536.
+  It may begin from an earlier picture (`-i <file>`, which changes that picture and keeps the face): the file
+  lies in the run's own folder and goes with it. 24 to 83 s for 38 tall pictures, 19 of them begun from an
+  earlier one; eight times several ran side by side, up to seven at once, and none was slower for it
+  (2026-12-27 and 28, ADR 0192).
+
+A Stop (`cli.call_limits`) reaches both, as it does every other run: the process tree is ended, and what the
+run was given and what it had drawn are gone before the reason is said.
 """
 
 from __future__ import annotations
@@ -35,12 +42,14 @@ import json
 import logging
 import os
 import re
+import shutil
 import tempfile
 import time
-from collections.abc import Generator, Iterator
+from collections.abc import Callable, Generator, Iterator
 from contextlib import closing
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from athena.contracts import EngineId
 from athena.engine import CannotRun, EngineError, McpAccess, TextDelta, Usage
@@ -120,16 +129,56 @@ SEARCH_SYSTEM = (
     "You find public web pages for one search. Search the web once, with exactly the query you are given "
     "and nothing added to it. Open no page. Then answer with the single word done."
 )
-DRAW_SYSTEM = (
-    "You draw exactly one picture with your image tool, from the words you are given, clearly wider than it "
-    "is high. There is no writing in it: no letters, numbers, signs, labels or logos. It shows no real "
-    "person and no known character or product. Then answer with the single word done."
+#: How a picture stands. What it is asked for in, in the words the image tool is given.
+Shape = Literal["wide", "tall"]
+SHAPES: dict[Shape, str] = {
+    "wide": "clearly wider than it is high",
+    "tall": "in portrait format, clearly higher than it is wide (two to three)",
+}
+#: Said to whatever draws, with every picture.
+NEVER = (
+    "There is no writing in it: no letters, numbers, signs, labels or logos. It shows no real person and no "
+    "known character or product."
 )
+#: Said with a picture that is to be changed.
+KEEPS = (
+    "Everything the words do not name stays exactly as it is: the same being, the same face, the same place "
+    "and size in the picture, the same light."
+)
+_DONE = "Then answer with the single word done."
+#: A picture the next one begins from: its file as it is named in the run's folder, by its media type.
+GIVEN_NAMES = {"image/png": "given.png", "image/jpeg": "given.jpg", "image/webp": "given.webp"}
+
+
+@dataclass(frozen=True)
+class Given:
+    """An earlier picture: its bytes, and the media type they are (one of GIVEN_NAMES)."""
+
+    data: bytes
+    kind: str
+
+
+def draw_system(shape: Shape, given: bool = False) -> str:
+    """What a drawing run is told: to draw one picture of this shape, or to change the one it is given."""
+    if given:
+        return (
+            "You are given one picture and words that say what is to be different in it. With your image "
+            f"tool, change that very picture: edit it, do not draw a new one. {KEEPS} It is "
+            f"{SHAPES[shape]}. {NEVER} {_DONE}"
+        )
+    return (
+        "You draw exactly one picture with your image tool, from the words you are given, "
+        f"{SHAPES[shape]}. {NEVER} {_DONE}"
+    )
+
+
 #: Where Codex leaves what it drew, and how it names a run's folder there.
 DRAWN_FOLDER = "generated_images"
 _THREAD = re.compile(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\Z")
 #: A file's time may be rounded down by the disk: how much older than the run it may read.
 CLOCK_SLACK_S = 2.0
+#: How long a file or folder a run held is tried again: Windows lets go of an ended program's a moment late.
+LET_GO_S = 3.0
 #: The catalog fields that hand a model tools of Codex's own, and what Athena sets each to. Each must be
 #: there to be set: a renamed one stops the run.
 CATALOG_TOOLS: dict[str, Any] = {
@@ -165,13 +214,20 @@ def codex_env(token: str | None = None) -> dict[str, str]:
 
 
 def argv(
-    program: str, model: str, url: str | None = None, tool: str | None = None, effort: str = ""
+    program: str,
+    model: str,
+    url: str | None = None,
+    tool: str | None = None,
+    effort: str = "",
+    given: str | None = None,
 ) -> list[str]:
     """One run in the folder it starts in. `url` is Athena's MCP server, the only one it is told of; `tool`
-    the one tool of Codex's own that is on (SEARCHING or DRAWING)."""
+    the one tool of Codex's own that is on (SEARCHING or DRAWING); `given` the picture it is handed, a file
+    in that folder."""
     out = [
         program,
         "exec",
+        *(["-i", given] if given is not None else []),  # it takes several files: another option ends it
         "--ephemeral",
         "--ignore-user-config",
         "--ignore-rules",
@@ -303,6 +359,29 @@ def _made(folder: Path, since: float) -> list[Path]:
     return [p for _, p in sorted(new, key=lambda x: (x[0], x[1].name))]
 
 
+def _let_go(remove: Callable[[], object]) -> None:
+    """Removes what an ended program may still hold for a moment (LET_GO_S). Any other fault is raised."""
+    until = time.monotonic() + LET_GO_S
+    while True:
+        try:
+            remove()
+            return
+        except PermissionError:
+            if time.monotonic() >= until:
+                raise
+            time.sleep(0.05)
+
+
+def _swept(folder: Path) -> None:
+    """A run's own folder, gone with all that is in it: the picture it was given too."""
+    try:
+        _let_go(lambda: shutil.rmtree(folder))
+    except FileNotFoundError:
+        pass
+    except OSError as e:
+        log.warning("a drawing's own folder could not be removed: %s", e.strerror)
+
+
 def take_drawn(thread: str, since: float) -> bytes | None:
     """The picture this run made, and Codex's folder as it was before: only files in this run's own folder
     go, and the folder with them once it is empty."""
@@ -314,8 +393,8 @@ def take_drawn(thread: str, since: float) -> bytes | None:
         for path in _made(folder, since):
             if taken is None:
                 taken = path.read_bytes()
-            path.unlink()
-        folder.rmdir()  # refuses when anything else is in it
+            _let_go(path.unlink)
+        _let_go(folder.rmdir)  # refuses when anything else is in it
     except OSError as e:
         log.info("what Codex drew was left where it was: %s", e.strerror)
     return taken
@@ -378,14 +457,16 @@ class CodexEngine(OpLineEngine):
         workdir: Path,
         access: McpAccess | None = None,
         tool: str | None = None,
+        given: str | None = None,
     ) -> Generator[dict[str, Any] | Usage]:
         """What one run reports, each event as it comes, then its usage. A breach ends the process tree
-        first, then the run, so nothing Codex started goes on behind the reason."""
+        first, then the run, so nothing Codex started goes on behind the reason. `given`: a picture in
+        `workdir` that goes along with the words."""
         (workdir / CATALOG_FILE).write_text(self._ready(workdir), encoding="utf-8")
         (workdir / SYSTEM_FILE).write_text(system or "You are Athena.", encoding="utf-8")
         errors = workdir / ERRORS_FILE
         call = CliCall(
-            argv(self.program, self.model, access.url if access else None, tool, self.effort),
+            argv(self.program, self.model, access.url if access else None, tool, self.effort, given),
             prompt,
             codex_env(access.token if access else None),
             workdir,
@@ -452,20 +533,31 @@ class CodexEngine(OpLineEngine):
                         if not is_document(page["url"]):
                             pages.setdefault(page["url"], page)
 
-    def draw(self, words: str) -> Iterator[bytes | Usage]:
+    def draw(
+        self, words: str, *, shape: Shape = "wide", like: Given | None = None
+    ) -> Iterator[bytes | Usage]:
         """One picture of `words`, drawn with Codex's image tool and nothing else: its bytes as Codex left
-        them, then the call's usage. Whatever way the run ends, what it drew does not stay behind in
-        Codex's folder."""
+        them, then the call's usage. With `like` it is that picture changed, and `words` say what is to be
+        different. Whatever way the run ends, a Stop too, neither what it drew nor what it was given stays
+        behind."""
         thread, since = "", time.time()
         usage: Usage | None = None
         drawn: bytes | None = None
+        given = GIVEN_NAMES[like.kind] if like is not None else None
+        asked = f"The picture: {words}" if like is None else f"What is to be different: {words}"
         try:
             with tempfile.TemporaryDirectory(prefix="athena-draw-", ignore_cleanup_errors=True) as tmp:
-                for event in self._events(DRAW_SYSTEM, f"The picture: {words}", Path(tmp), tool=DRAWING):
-                    if isinstance(event, Usage):
-                        usage = event
-                    elif event.get("type") == "thread.started":
-                        thread = str(event.get("thread_id") or "")
+                try:
+                    if like is not None and given is not None:
+                        (Path(tmp) / given).write_bytes(like.data)
+                    system = draw_system(shape, like is not None)
+                    for event in self._events(system, asked, Path(tmp), tool=DRAWING, given=given):
+                        if isinstance(event, Usage):
+                            usage = event
+                        elif event.get("type") == "thread.started":
+                            thread = str(event.get("thread_id") or "")
+                finally:
+                    _swept(Path(tmp))
         finally:
             drawn = take_drawn(thread, since)
         if usage is not None and drawn is None:

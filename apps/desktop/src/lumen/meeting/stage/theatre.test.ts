@@ -6,6 +6,10 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { runInThisContext } from "node:vm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { forgetPictures } from "../../athenas/files";
+import { readShelf, resetShelf, standOf, wears } from "../../athenas/shelf";
+import { frameOf } from "../../athenas/place";
+import { cardFor, fakeDaemon, ID, placesOf } from "../../athenas/testing/packages";
 import type { AthenaForm, VoiceNow } from "../types";
 import type { Vector } from "./signals";
 import { createStage, type DrawnStage } from "./stage";
@@ -64,7 +68,7 @@ function pretend(): WebGL2RenderingContext {
   return new Proxy(own, { get: (t, k) => answer(t, String(k)) }) as unknown as WebGL2RenderingContext;
 }
 
-const page = window as unknown as { AVATAR: Record<string, unknown>; Kit: unknown };
+const page = window as unknown as { AVATAR: Record<string, unknown>; Kit: unknown; Matter: unknown };
 page.AVATAR = {};
 page.Kit = { mine: () => ({ ready: async () => {} }) };
 runInThisContext(SIGNAL);
@@ -200,6 +204,109 @@ describe("a form that breaks", () => {
     expect(stage.turning).toBe(false);
     await on("breath");
     expect(stage.form).toBe("breath");
+  });
+});
+
+describe("somebody who was given back", () => {
+  it("is not drawn any more in the last picture of the change", async () => {
+    await on("breath");
+    await stage.have("stone");
+    stage.wear("stone");
+    go(0.1);
+    stage.keep("stone");
+    // hardly to be seen any more, nobody waits for the other one to be awake: the change is over in the same picture
+    // in which the first one goes
+    stage.jump({ show: 0.2 });
+    go(4);
+    const [first] = made.breath!.free.mock.invocationCallOrder;
+    expect(first).toBeDefined();
+    for (const does of [made.breath!.step, made.breath!.draw]) expect(Math.max(...does.mock.invocationCallOrder)).toBeLessThan(first!);
+  });
+});
+
+describe("an Athena out of a package", () => {
+  const being = vi.fn();
+  beforeEach(() => {
+    window.localStorage.clear();
+    resetShelf();
+    forgetPictures();
+    being.mockReset();
+    being.mockImplementation(() => definition(ID));
+    page.Matter = { files: [], being };
+  });
+  const chosen = async (daemon = fakeDaemon()) => {
+    wears(ID);
+    await readShelf();
+    return daemon;
+  };
+
+  it("stands there like any other, drawn from her numbers and the bytes of her picture", async () => {
+    const daemon = await chosen();
+    await on(ID);
+    expect(stage.form).toBe(ID);
+    expect(made[ID]!.draw).toHaveBeenCalled();
+    expect(daemon.asked).toEqual([`${ID}/manifest.json`, `${ID}/look.webp`]);
+    const [manifest, picture] = being.mock.lastCall as [{ id: string }, unknown];
+    expect(manifest.id).toBe(ID);
+    expect(ArrayBuffer.isView(picture)).toBe(true);
+  });
+
+  it("fills the small round window with her face, wherever that is in her picture", async () => {
+    await chosen();
+    stage.size(72, 84, 1);
+    stage.through = true;
+    await on(ID);
+    const [x, y, half] = frameOf(placesOf());
+    const [left, top, k] = (made[ID]!.draw.mock.lastCall as [unknown, { to: [number, number, number] }])[1].to;
+    expect(left + x * k).toBeCloseTo(36, 0);
+    expect(Math.abs(top + y * k - 42)).toBeLessThan(1.5); // she breathes
+    expect(2 * half * k).toBeGreaterThan(65);
+    expect(2 * half * k).toBeLessThanOrEqual(72.01);
+  });
+
+  it.each([
+    ["is not on this computer", () => fakeDaemon([])],
+    ["is broken", () => fakeDaemon([cardFor(undefined, { broken: "no" })])],
+    ["has no picture", () => fakeDaemon([cardFor()], { [ID]: {} })],
+    ["brings a program of her own", () => fakeDaemon([cardFor(undefined, { trust: "signed", matter: undefined })])],
+    ["is made of something this version cannot draw", () => fakeDaemon([cardFor(undefined, { matter: "glass" as never })])],
+  ])("gives an empty stage to the default when she %s", async (_, daemon) => {
+    await chosen(daemon());
+    await on(ID);
+    expect(stage.form).toBe("flock");
+    expect(standOf(ID).who).toBe("flock");
+    expect(made[ID]).toBeUndefined();
+  });
+
+  it("does not send away whoever stands there when she cannot come", async () => {
+    await chosen(fakeDaemon([]));
+    await on("stone");
+    await expect(stage.have(ID)).rejects.toThrow();
+    go(1);
+    expect(stage.form).toBe("stone");
+  });
+
+  it("is followed by the default when she breaks while she stands there, and the page goes on", async () => {
+    await chosen();
+    await on(ID);
+    made[ID]!.draw.mockImplementation(() => {
+      throw new Error("she broke");
+    });
+    expect(() => go(0.1)).not.toThrow();
+    await settled();
+    go(3);
+    expect(stage.form).toBe("flock");
+    expect(standOf(ID)).toEqual({ who: "flock", why: "broken" });
+  });
+
+  it("stands there herself again once she can be had", async () => {
+    const daemon = await chosen(fakeDaemon([]));
+    await on(ID);
+    expect(stage.form).toBe("flock");
+    daemon.cards = [cardFor()];
+    await readShelf();
+    await on(ID);
+    expect(stage.form).toBe(ID);
   });
 });
 

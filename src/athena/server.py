@@ -36,6 +36,7 @@ from athena import pictures, routes_mcp, routes_planned, routes_state, routes_tu
 from athena.agents import routes as routes_agents
 from athena.app import Daemon
 from athena.apps import routes as routes_apps
+from athena.athenas import routes as routes_athenas
 from athena.browser import routes as routes_browser
 from athena.buildup import routes as routes_buildup
 from athena.connectors import routes as routes_connectors
@@ -50,6 +51,7 @@ from athena.intake import routes as routes_intake
 from athena.keys import KeyStore
 from athena.lab import routes as routes_lab
 from athena.links import routes as routes_links
+from athena.makings import routes as routes_makings
 from athena.many import routes as routes_many
 from athena.many.checklist import Checklist
 from athena.needs import asks as need_asks
@@ -159,6 +161,8 @@ def create_app(daemon: Daemon, token: str, origins: tuple[str, ...] = APP_ORIGIN
         *routes_buildup.routes(daemon),  # ADR 0080, 0091: a project from one sentence
         *routes_lab.routes(daemon),  # ADR 0101: Think lab, a large design from one sentence
         *routes_consult.routes(daemon),  # ADR 0135: a question put to other makers' models
+        *routes_athenas.routes(daemon),  # ADR 0192: Athenas beside the eleven, and the catalogue
+        *routes_makings.routes(daemon),  # ADR 0192: an Athena of one's own, by a recipe
         *routes_develop.routes(daemon),  # ADR 0081, ADR 0094: after delivery, and the Reuse playbooks
         # How a page comes together (COMPOSITION.md): each package serves its own, none until it does.
         *need_asks.routes(daemon),  # panel: a question's own thread
@@ -251,6 +255,8 @@ def create_app(daemon: Daemon, token: str, origins: tuple[str, ...] = APP_ORIGIN
                 await asyncio.to_thread(fill.shutdown, daemon)  # what is in stays, and goes on when asked
             with contextlib.suppress(Exception):
                 await asyncio.to_thread(pages.shutdown, daemon)  # the writing of a page goes on next time
+            with contextlib.suppress(Exception):
+                await asyncio.to_thread(daemon.athenas.close)  # those taken away go for good
             with contextlib.suppress(Exception):
                 await asyncio.to_thread(daemon.runs.shutdown)  # no agent outlives her
             daemon.awake.close()  # the computer sleeps again as it always did

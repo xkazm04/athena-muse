@@ -1,0 +1,28 @@
+{
+  "format": "athena-recipe/1",
+  "id": "athena",
+  "kind": "athena",
+  "version": 1,
+  "steps": [
+    {
+      "step": "talk",
+      "most": 2,
+      "asks": [
+        { "id": "who" },
+        {
+          "id": "colour",
+          "options": ["ember", "gold", "rose", "red", "violet", "blue", "cyan", "green", "silver", "white"]
+        },
+        { "id": "face", "options": ["plane", "lines", "matter"] },
+        { "id": "crop", "options": ["face", "bust", "half"] },
+        { "id": "eyes", "options": ["iris", "glow", "slit", "lids"] },
+        { "id": "heart", "options": ["throat", "chest", "none"] },
+        { "id": "pose", "options": ["front", "turned_left", "turned_right", "looking_down", "looking_up"] }
+      ]
+    },
+    { "step": "rounds", "asks": [{ "id": "round" }] },
+    { "step": "alive", "asks": [] },
+    { "step": "day", "asks": [{ "id": "day" }] },
+    { "step": "finish", "asks": [{ "id": "name" }] }
+  ]
+}

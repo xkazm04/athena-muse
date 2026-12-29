@@ -85,6 +85,21 @@ LONG_CACHE: dict[str, tuple[float, float]] = {
     "grok-4.7": (4.00, 1.00),
 }
 
+#: Pictures, USD per 1M tokens: (the words asked with, a picture given along, the picture drawn). OpenAI's
+#: Standard tier (developers.openai.com/api/docs/pricing, "Image generation", read 2026-12-28; ADR 0192).
+#: Its cached rates hold for the Responses API alone, which Athena does not draw with. A model drawn with once
+#: stays listed: the month's limit for pictures counts the calls on these.
+PICTURES: dict[str, tuple[float, float, float]] = {"gpt-image-2.6-sunburst": (5.00, 8.00, 30.00)}
+
+
+def picture(model: str, words: int, given: int, drawn: int) -> float | None:
+    """What one picture cost, from its tokens: the words', the given picture's and its own. None when the
+    model is unlisted."""
+    row = PICTURES.get(model)
+    if row is None:
+        return None
+    return round((words * row[0] + given * row[1] + drawn * row[2]) / 1_000_000, 8)
+
 
 def estimate(
     model: str, input_tokens: int, output_tokens: int, *, cache_read: int = 0, cache_write: int = 0

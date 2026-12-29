@@ -1,6 +1,7 @@
 // The page scripts/athenas/row.mjs opens: the row of her forms, hanging from the line of the meeting. No daemon,
 // no sound, no words of hers. In the address: `light`, `count` (so many of the forms), `chosen`, `tried`, `near`,
-// `at`, `calm`, `lang`, `line` and `foot` (where the row begins, as a share of the height, and where it ends, in
+// `at`, `calm`, `lang`, `own` (whoever is on this computer beside the eleven stands there too: then `daemon` and `token`
+// say where), `more` (so many seats at the end that are nobody's), `line` and `foot` (where the row begins, as a share of the height, and where it ends, in
 // px from below), and `stage` (she stands there herself, above the row). `window.rowPage` changes the same
 // things in place and says what the row told.
 
@@ -9,9 +10,10 @@ import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import "../../../../main/main.css";
 import { applyLook, DEFAULT_LOOK } from "../../../../ui/look";
+import { everyone, nameOf, readShelf } from "../../../athenas/known";
 import { applyLocale, dirOf, isLocale, type Locale, setLocale, t } from "../../../locale/t";
 import "../../../theme/palette";
-import { ALL_FORMS, FORMS, isForm } from "../../forms";
+import { ALL_FORMS, isForm } from "../../forms";
 import { PALETTE_OF } from "../../lights";
 import { createScene } from "../../stage/scene";
 import type { AthenaForm, Light, Scene, Sound, StageGoals, VoiceNow } from "../../types";
@@ -25,6 +27,8 @@ const STANDS: Partial<StageGoals> = { eyeX: 0.5, eyeY: 0.25, zoom: 57.5, cutA: 0
 const GROUND: Partial<StageGoals> = { field: 1, below: 0.35 };
 /** The strip at the foot of the page is this high, in a window of this size. */
 const FOOT = 62 * Math.min(1.7, Math.max(0.92, Math.min(innerHeight / 790, innerWidth / 1240)));
+/** They stand for the two that lead to a page: what they are called there is not decided here. */
+const MORE = ["More Athenas", "Make your own"].map((name, i) => ({ id: String(i), name, mark: i ? "+" : "…", onOpen: () => void told.push(`open ${name}`) }));
 /** Seconds from the touch until she is on the stage, when there is no stage to say so. */
 const TURNS_S = 1.1;
 
@@ -40,6 +44,7 @@ interface Show {
   line: number;
   foot: number;
   stage: boolean;
+  more: number;
 }
 
 const q = new URLSearchParams(window.location.search);
@@ -57,6 +62,7 @@ let show: Show = {
   line: number("line", LINE),
   foot: number("foot", FOOT),
   stage: q.has("stage"),
+  more: number("more", 0),
 };
 
 let redraw: (s: Show) => void = () => undefined;
@@ -125,7 +131,7 @@ function Page() {
       <canvas data-of="line" style={layer} />
       <div style={{ position: "absolute", insetInline: 0, insetBlockStart: `${s.line * 100}%`, insetBlockEnd: s.foot }}>
         <Seats
-          forms={s.forms.map((id) => ({ id, name: t(FORMS[id].name) }))}
+          forms={s.forms.map((id) => ({ id, name: nameOf(id) }))}
           light={s.light}
           chosen={s.chosen}
           tried={s.tried}
@@ -134,6 +140,7 @@ function Page() {
           calm={s.calm}
           label={t("meet.form.group")}
           use={t("meet.form.use")}
+          more={MORE.slice(0, s.more)}
           onNear={(form) => void told.push(`near ${form}`)}
           onTry={(form) => void call(form)}
           onHang={(all) => {
@@ -177,4 +184,10 @@ function speak(lang: Locale) {
 
 applyLook(DEFAULT_LOOK);
 speak(show.lang);
-createRoot(document.getElementById("root")!).render(<Page />);
+const begin = () => createRoot(document.getElementById("root")!).render(<Page />);
+if (q.has("own"))
+  void readShelf().then(() => {
+    show = { ...show, forms: everyone().slice(0, number("count", 30)) };
+    begin();
+  });
+else begin();

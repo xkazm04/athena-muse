@@ -1,7 +1,7 @@
 // Where the seats of the row stand, and who makes room when one of them grows (ADR 0109). Arithmetic in
 // CSS pixels and nothing else, so it can be tried without a window. The rules it keeps: the row never leaves
 // the window, its ends hardly move when a hand comes near, and a hand that stands still never makes two seats
-// take turns.
+// take turns. More than eleven can be too many for it: then crowd.ts says where they stand.
 
 import films from "../films.json";
 
@@ -55,7 +55,7 @@ export const lettersOf = (room: Room): number => Math.min(LETTERS_MOST, Math.max
 /** Px from the line to the foot of a name, for a seat of this width. */
 export const heightOf = (width: number, letters: number): number => width * TALL * NAME_AT + NAME * letters;
 /** How wide a seat is that takes the whole height. */
-const widthFor = (room: Room): number => (room.height - NAME * lettersOf(room)) / (TALL * NAME_AT);
+export const widthFor = (room: Room): number => (room.height - NAME * lettersOf(room)) / (TALL * NAME_AT);
 
 /** How wide every seat is while no hand is near. */
 export function restWidth(count: number, room: Room): number {

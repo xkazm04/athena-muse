@@ -25,6 +25,7 @@ import { kept } from "../lib/kept";
 import { refusal } from "../lumen/locale/said";
 import { t } from "../lumen/locale/t";
 import { notifyFinds, notifyNudge, notifyPaper, notifyUsage } from "../lib/notify";
+import { readShelf } from "../lumen/athenas/shelf";
 import { voiceEvent } from "../lumen/voice/status";
 import { applyLook } from "../ui/look";
 import { parseHash, routeSpace, toHash, type Route } from "./route";
@@ -364,6 +365,7 @@ export const useMain = create<MainState>()((set, get) => ({
         void s.loadCoreCounts();
         void s.loadSettings();
         void s.loadEngine().catch(gone);
+        void readShelf();
         for (const id of Object.keys(s.sites)) void s.loadSites(id).catch(gone);
         const held = Object.keys(s.routines);
         if (held.length > ONE_BY_ONE) void s.loadEveryRoutine().catch(gone);
@@ -485,6 +487,9 @@ export const useMain = create<MainState>()((set, get) => ({
       case "voice_session":
         // The voice's state and a ChatGPT session's moments (ADR 0069), for Lumen's voice (ADR 0096).
         voiceEvent(e);
+        break;
+      case "athenas_changed":
+        void readShelf();
         break;
       case "app":
         set({ appsChanged: { space: e.space_id ?? "", n: s.appsChanged.n + 1 } });

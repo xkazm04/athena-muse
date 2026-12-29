@@ -3,10 +3,14 @@
 // docs/features/arabic.md. A key left out reads the English, but said.test.ts fails on a code without
 // its Arabic.
 
+import { athenasaid } from "./ar.athenasaid";
+import { makingsaid } from "./ar.makingsaid";
 import type { codes as en } from "./en.codes";
 import type { ArEntry } from "./entry";
 
 export const codes = {
+  ...athenasaid,
+  ...makingsaid,
   "codes.common.sentences": "{sentences}",
   "codes.common.list": "{items}",
   "codes.common.day": "{day}",
@@ -645,6 +649,8 @@ export const codes = {
   "codes.retention.what.lab": "تصميم في مختبر التفكير، بنقاطه وأفكاره",
   "codes.retention.what.lab_rounds": "خطوات ذلك التصميم",
   "codes.retention.what.consults": "أسئلة طُرحت على نماذج أخرى، مع إجاباتها",
+  "codes.retention.what.making": "Athena قيد الصنع، مع ما تقرر بشأنها",
+  "codes.retention.what.making_steps": "خطوات ذلك الصنع",
   "codes.retention.kept.deleted": "حتى تحذفها أو تحذف المشروع",
   "codes.retention.kept.swept": {
     zero: "تُزال فورًا بعد قولها",
@@ -1103,7 +1109,21 @@ export const codes = {
   "codes.pictures.generate.local_only": "وضع «هذا الحاسوب فقط» مفعّل في الإعدادات، و{engine} يرسم خارج هذا الحاسوب.",
   "codes.pictures.generate.failed": "لم تُرسم الصورة: {why}",
   "codes.pictures.nowhere": "ليس لدى Athena هنا مجلد تحفظ فيه الصور.",
-  "codes.pictures.generate.not_kept": "كانت الصورة أكبر من {most} ميغابايت، أو لم تكن صورة أصلًا، فلم تُحفظ. الحد في الإعدادات.",
+  "codes.pictures.generate.not_kept": "كانت الصورة أكبر من {most} ميغابايت، فلم تُحفظ. الحد في الإعدادات.",
+  "codes.pictures.generate.nothing": "لم تصل أي صورة. قد ينجح الأمر عند المحاولة مرة أخرى.",
+  "codes.pictures.generate.no_key": "تُرسم الصور بمفتاحك من OpenAI، لكن لا يوجد مفتاح هنا. أضف واحدًا في الإعدادات، أو اختر منها من يرسم.",
+  "codes.pictures.generate.stopped": "أوقفت الرسم، فلم تُرسم هذه الصورة.",
+  "codes.pictures.openai.never": "لا يُسمح للصور بمفتاحك من OpenAI أن تكلّف شيئًا هذا الشهر، لذلك لا يُرسم شيء. الحد في الإعدادات.",
+  "codes.pictures.openai.limit": "قد يكلّف هذا حتى {up_to_usd} (تقديرًا) فيتجاوز {limit_usd} التي تسمح بها في الشهر للصور بمفتاحك من OpenAI؛ استُهلك منها {spent_usd} (تقديرًا). لم يُرسم شيء. الحد في الإعدادات.",
+  "codes.pictures.openai.key_refused": "لم تقبل OpenAI مفتاحك. ضع مفتاحًا آخر في الإعدادات.",
+  "codes.pictures.openai.not_allowed": "لا تسمح OpenAI لهذا المفتاح بالرسم. قد يلزم صاحب الحساب أن يؤكد هويته لدى OpenAI أولًا.",
+  "codes.pictures.openai.no_credit": "لم يبقَ رصيد في حساب OpenAI الذي يتبعه مفتاحك، أو بلغ حدًا وُضع هناك.",
+  "codes.pictures.openai.busy": "OpenAI مشغولة جدًا الآن ولا تستطيع الرسم. حاول مرة أخرى بعد دقيقة.",
+  "codes.pictures.openai.turned_down": "لم تقبل OpenAI رسم هذا. قله بكلمات أخرى وحاول من جديد.",
+  "codes.pictures.openai.not_taken": "لم تقبل OpenAI ما طُلب منها ({kind}).",
+  "codes.pictures.openai.unreachable": "تعذّر الوصول إلى OpenAI. تحقق من اتصالك بالإنترنت.",
+  "codes.pictures.openai.broke": "انقطع الاتصال بـ OpenAI قبل وصول الصورة. قد تكون دُفعت تكلفتها مع ذلك.",
+  "codes.pictures.openai.nothing": "أجابت OpenAI من دون صورة.",
   "codes.partner.opening.calm": "لا شيء بانتظارك اليوم.",
   "codes.partner.opening.waiting": { zero: "{name}: لا شيء بانتظار توقيعك.", one: "{name}: أمر واحد بانتظار توقيعك.", two: "{name}: أمران بانتظار توقيعك.", few: "{name}: {n} أمور بانتظار توقيعك.", many: "{name}: {n} أمرًا بانتظار توقيعك.", other: "{name}: {n} أمر بانتظار توقيعك." },
   "codes.partner.opening.day": "{name}: في صفحته شيء موعده اليوم.",

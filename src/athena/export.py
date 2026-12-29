@@ -31,6 +31,7 @@ from typing import Any, cast
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from athena import memory_past, person
+from athena.athenas.manifest import is_id
 from athena.contracts import (
     EPISODE_DAYS_MAX,
     EXPORT_SCHEMA,
@@ -51,6 +52,7 @@ from athena.settings import (
     ENGINE_KEY,
     ENGINE_MODEL_KEY,
     EPISODE_DAYS_KEY,
+    FORM_KEY,
     LOOK_ROWS,
     MANNER_ROWS,
     PERSON_NAME_KEY,
@@ -128,6 +130,9 @@ TABLES: dict[str, dict[str, str]] = {
     "page_runs": {},
     "page_boxes": {},
     "fills": {},
+    # An Athena being made and every step of it (ADR 0192): what the person said, decided and had drawn.
+    "makings": {},
+    "making_steps": {},
 }
 
 #: The rows of a table that are taken along, where that is not all of them: the past of a deleted memory is
@@ -285,6 +290,8 @@ def _settings(db: sqlite3.Connection, left_out: list[ExportLeftOut]) -> ExportSe
         "memory": _memory(raw.get(EPISODE_DAYS_KEY, "")),
         "active_space_id": raw.get(ACTIVE_SPACE_KEY, ""),
     }
+    if is_id(raw.get(FORM_KEY)):  # a package (ADR 0192): her id, as Settings reads it
+        out["look"]["form"] = raw[FORM_KEY]
     if raw.get(ENGINE_KEY) in ENGINE_IDS:
         out["engine"] = cast("EngineId", raw[ENGINE_KEY])
         if raw.get(ENGINE_MODEL_KEY, "").strip():

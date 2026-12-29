@@ -585,6 +585,23 @@
   --lm-mt-shine: 0 -1px rgba(5, 47, 53, 0.3), 0 1px rgba(5, 47, 53, 0.3), 0 0 0 2px rgba(13, 93, 100, 0.1); /* paper has no glow */
 }
 
+/* ---------- the ten colours an Athena can glow in (lumen/making, ADR 0192) ----------
+ * An ember of each, as bright as the others, and what is nearly white in the middle of all of them. They are the
+ * same in every palette: they are the light of whoever is made, not the page's. */
+[data-lumen] {
+  --lm-glow-ember: oklch(0.74 0.17 45);
+  --lm-glow-gold: oklch(0.74 0.14 82);
+  --lm-glow-rose: oklch(0.74 0.1 20);
+  --lm-glow-red: oklch(0.74 0.21 24);
+  --lm-glow-violet: oklch(0.74 0.16 300);
+  --lm-glow-blue: oklch(0.74 0.16 262);
+  --lm-glow-cyan: oklch(0.74 0.1 220);
+  --lm-glow-green: oklch(0.74 0.17 135);
+  --lm-glow-silver: oklch(0.74 0.015 250);
+  --lm-glow-snow: oklch(0.74 0.02 80);
+  --lm-glow-heart: oklch(0.98 0.01 85);
+}
+
 /* On a project's own stages (its phases, its page, its memory) the frame wears its tint: the accents are
  * the project's, in whichever palette is on. The sheet keeps its warm dark; Pearl's primary stays sea teal
  * and Dune's gold, Lumen's is its accent. */

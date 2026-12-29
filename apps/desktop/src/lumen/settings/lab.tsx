@@ -14,14 +14,21 @@ import type { ItemDef } from "./types";
 export const useLabSettings = createRead(() => api.usageSettings());
 
 const KEYS = {
-  pictures: ["pictures_generator", "lab_pictures", "lab_pictures_max", "pictures_generated_bytes_max"],
+  pictures: ["pictures_generator", "pictures_openai_month_max", "pictures_openai_quality", "lab_pictures", "lab_pictures_max", "making_pictures_round", "making_pictures_max", "pictures_at_once", "pictures_generated_bytes_max"],
   search: ["search_with", "lab_lookups_max"],
   ahead: ["lab_ahead", "lab_drafts_max", "lab_asks_ready"],
 } as const;
 type Key = (typeof KEYS)[keyof typeof KEYS][number];
+/** Said only while pictures are drawn on the person's own key: they cost money there and nowhere else. */
+const ON_KEY: ReadonlySet<Key> = new Set<Key>(["pictures_openai_month_max", "pictures_openai_quality"]);
 
 const LABEL: Record<Key, MessageKey> = {
   pictures_generator: "settings.lab.pictures_generator",
+  pictures_openai_month_max: "settings.lab.pictures_openai_month_max",
+  pictures_openai_quality: "settings.lab.pictures_openai_quality",
+  pictures_at_once: "settings.lab.pictures_at_once",
+  making_pictures_round: "settings.lab.making_pictures_round",
+  making_pictures_max: "settings.lab.making_pictures_max",
   lab_pictures: "settings.lab.lab_pictures",
   lab_pictures_max: "settings.lab.lab_pictures_max",
   pictures_generated_bytes_max: "settings.lab.pictures_generated_bytes_max",
@@ -37,6 +44,11 @@ const CHOICE: Record<string, MessageKey> = {
   claude_code: "settings.lab.choice.claude_code",
   codex: "settings.lab.choice.codex",
   openai: "settings.lab.choice.openai",
+  low: "settings.lab.choice.low",
+  medium: "settings.lab.choice.medium",
+  high: "settings.lab.choice.high",
+  xhigh: "settings.lab.choice.xhigh",
+  max: "settings.lab.choice.max",
 };
 
 /** What a tool stands at: on, off, or not known because this daemon has no setting for it. */
@@ -80,8 +92,10 @@ export function useLabItem(): ItemDef {
 
 function Detail({ all }: { all: readonly UsageSetting[] }) {
   const writes = useWrites();
+  const onKey = all.find((s) => s.key === "pictures_generator")?.value === "openai";
   const part = (keys: readonly Key[]) =>
     keys.flatMap((key) => {
+      if (ON_KEY.has(key) && !onKey) return [];
       const s = all.find((x) => x.key === key);
       return s ? [<One key={key} name={key} setting={s} writes={writes} />] : [];
     });

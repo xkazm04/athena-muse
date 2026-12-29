@@ -4,8 +4,10 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../../lib/api";
-import type { SettingsView } from "../../../lib/contract";
+import type { AthenaCard, SettingsView } from "../../../lib/contract";
 import { resetMain, useMain } from "../../../main/store";
+import { resetShelf, useShelf } from "../../athenas/shelf";
+import { cardFor, ID } from "../../athenas/testing/packages";
 import { translate } from "../../locale/t";
 import { FRESH, readKept, writeKept, type Kept } from "../kept";
 import type { LineId } from "../talk/meet";
@@ -71,6 +73,7 @@ beforeEach(() => {
   made.length = 0;
   resetMain();
   localStorage.clear();
+  resetShelf();
   window.location.hash = "#meet";
   vi.mocked(api.globalSpend).mockRejectedValue(new Error("none"));
   vi.mocked(api.liveStatus).mockRejectedValue(new Error("none"));
@@ -94,6 +97,19 @@ describe("the first meeting", () => {
     await shows("Touch the line", hint);
     expect(say()).toBe("");
     expect(document.querySelectorAll("canvas")).toHaveLength(3);
+  });
+
+  it.each<[string, AthenaCard[]]>([
+    ["is not on this computer", []],
+    ["is broken", [cardFor(undefined, { broken: "Something about her can't be shown." })]],
+  ])("has the one she starts with on the stage when the one who was chosen %s, and keeps the choice", async (_, cards) => {
+    useShelf.setState({ reading: "here", cards });
+    await open({ ...settings(), look: { ...settings().look, form: ID } });
+    expect(made[0]!.scene.stage.form).toBe("flock");
+    expect(useMain.getState().settings?.look.form).toBe(ID);
+    touch();
+    await pass(3000);
+    expect(vi.mocked(api.setLook)).not.toHaveBeenCalled();
   });
 
   it("begins with a touch on the ground, and with a key", async () => {

@@ -82,6 +82,8 @@ class SpaceSummary(TypedDict):
     built_up: NotRequired[bool]
     #: A design worked on in Think lab (GET /labs/{id}, ADR 0101); omitted for every other project.
     lab: NotRequired[bool]
+    #: An Athena is made in it (GET /makings/{id}, ADR 0192); omitted for every other project.
+    making: NotRequired[bool]
     #: Nothing is in it yet (ADR 0106): no record, file, site, app or twin, and, where no build-up made it, no
     #: word said or kept. Omitted otherwise, for an open-ended project, whose `goals` say how it stands, and
     #: beside `onboarding`.
