@@ -64,7 +64,9 @@ def later(daemon: Daemon, routine: str, **delta: float) -> bool:
 
 
 def test_a_page_that_is_down_fails_and_is_tried_once_more(daemon: Daemon, pages: Pages) -> None:
-    space, routine = made(daemon, pages, at="09:00")
+    # half a day away, so that its usual time never falls into the half hour looked at here
+    at = (clock.now() + timedelta(hours=12)).astimezone().strftime("%H:%M")
+    space, routine = made(daemon, pages, at=at)
     with Flaky(daemon.relay) as shell:
         shell.down = True
         first = Host(daemon, Lister).run_now(routine)
@@ -80,7 +82,7 @@ def test_a_page_that_is_down_fails_and_is_tried_once_more(daemon: Daemon, pages:
         assert retry["outcome"] == "failed"
         usual = clock.parse_iso(daemon.routines.get(routine)["next_at"])
         assert usual is not None
-        assert usual.astimezone().strftime("%H:%M") == "09:00"  # its usual time, not another half hour
+        assert usual.astimezone().strftime("%H:%M") == at  # its usual time, not another half hour
         # the next miss at its usual time is a miss of its own
         Host(daemon, Lister).run_now(routine)
         assert later(daemon, routine, minutes=31)
