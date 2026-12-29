@@ -96,9 +96,14 @@ CODES: dict[str, Entry] = {
     # what she decided, and why
     "swarms.why.widen": "It needed {files} too, which no other piece holds.",
     "swarms.why.mend": "The chapter's checks did not pass: {command}",
+    "swarms.why.mend_work": 'A reader found something to mend in "{piece}", which is in already.',
     "swarms.why.unsaid": "She gave no reason.",
     "swarms.mend.title": "Make the checks pass: {chapter}",
     "swarms.mend.done": "These commands pass: {commands}",
+    "swarms.mend_work.title": "Mend: {piece}",
+    "swarms.mend_work.done": "This work is in already. Each remark of its reader that is truly a fault is "
+    "mended, with a test that fails without the mend, and nothing else is changed. "
+    "What the work was asked for: {done}",
     # a piece that did not come
     "swarms.piece.left_out": "You left it out.",
     "swarms.piece.with_it": "It needed a piece that was dropped.",

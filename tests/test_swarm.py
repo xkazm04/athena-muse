@@ -840,6 +840,41 @@ def test_a_build_without_a_test_of_its_own_does_not_go_in(made: World) -> None:
     assert why(world.swarm().pieces[0]["tries"][0]) == "swarms.try.wrote_none"
 
 
+SIDE = planned(piece("b1", 1, area=["tests/test_b1.py"]), piece("b2", 2, "b1", area=["tests/test_b2.py"]))
+
+
+def test_what_a_reader_finds_goes_in_and_is_mended_beside_what_follows(made: World) -> None:
+    """Nothing waits for a second version: b2 starts at once, and a piece of its own mends b1."""
+    world = made(GIVE, "b1 1 ends: sloppy", LOOK, plan=SIDE)
+    kept = world.swarm()
+    assert [(p["title"], p["status"]) for p in kept.pieces] == [
+        ("b1", "joined"), ("b2", "waiting"), ("Mend: b1", "waiting")
+    ]  # fmt: skip
+    assert row.objections(kept, [kept.pieces[0]["chapter"]]) == ["b1: Tidy it up."]
+    finish(world)
+    kept, mend = world.swarm(), world.here.orders[-1]
+    assert kept.status == "handed_over" and mend.title == "Mend: b1" and mend.remarks == ("Tidy it up.",)
+    assert row.objections(kept, [c["id"] for c in kept.body["chapters"]]) == []
+    assert "Tidy it up." in world.model.told(judge.REVIEW)[-1]  # whether that was done is looked at first
+
+
+@pytest.mark.parametrize("how", ["nothing", "sloppy", "wrong"])
+def test_a_mend_that_does_not_come_leaves_the_work_and_what_is_held_against_it(made: World, how: str) -> None:
+    world = made(GIVE, "b1 1 ends: sloppy", LOOK, plan=SIDE)
+    for _ in range(40):
+        quiet(world)
+        live = {o.id: o.title for o in world.here.live.values()}
+        if not live:
+            break
+        for key, title in live.items():
+            tries = len(next(p for p in world.swarm().pieces if p["title"] == title)["tries"])
+            world.here.end(key, how if title.startswith("Mend") else "well", f"{title} {tries}")
+    kept = world.swarm()
+    assert kept.status == "handed_over" and kept.pieces[0]["status"] == "joined"
+    (held,) = row.objections(kept, [c["id"] for c in kept.body["chapters"]])
+    assert held.endswith("Tidy it up.")
+
+
 def test_a_piece_cut_smaller_stays_one_whose_builder_writes_its_tests(made: World) -> None:
     kept = made(plan=OWN).swarm()
     part = {"title": "p", "done_when": "it is", "area": ["src/b1.txt"], "tests": "tests/test_p.py"}

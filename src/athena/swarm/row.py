@@ -199,6 +199,8 @@ def went_wrong(kept: Kept, piece_id: str, seen: Sequence[Seen]) -> None:
     about["remarks"] = [*about.get("told", []), *dict.fromkeys(remarks)]
     about["begun"] = seen[0].id if len(seen) == 1 else None  # of several nobody says which to go on with
     about["rounds"] = about.get("rounds", 0) + 1
+    if "mends_of" in about and (about["rounds"] >= kept.place["rounds"] or not begun(kept, piece)):
+        return drop(kept, piece_id, seen[-1].why or said("swarms.try.nothing"))  # what it was to mend stands
     if about["rounds"] < kept.place["rounds"]:
         piece["status"] = "waiting"
         last = next((one.why for one in reversed(seen) if one.why is not None), None)
@@ -396,6 +398,26 @@ def mend(kept: Kept, chapter: str, broke: list[str]) -> bool:
     return True
 
 
+def mend_work(kept: Kept, piece: SwarmPiece, remarks: str) -> None:
+    """A piece that went in with something held against it gets one that mends that, beside whatever comes
+    next. It has the same places, so no two write there at once."""
+    if kept.status == "finishing" or kept.used()["tries"] >= kept.body["limits"]["tries_max"]:
+        return
+    made = plan.piece(
+        plan.new_id(),
+        "build",
+        cut(said("swarms.mend_work.title", piece=piece["title"]).text, openwork.TITLE_MAX),
+        cut(said("swarms.mend_work.done", done=piece["done_when"]).text, plan.DONE_MAX),
+        piece["area"],
+        [],
+        1,
+        piece["chapter"],
+    )
+    kept.pieces.append(made)
+    kept.about(made["id"]).update(mends_of=piece["id"], remarks=[remarks], told=[remarks])
+    decide(kept, "add", made["id"], said("swarms.why.mend_work", piece=piece["title"]))
+
+
 # --- questions to a row -------------------------------------------------------------------------------
 
 
@@ -533,15 +555,18 @@ def asked_before(kept: Kept, piece: SwarmPiece, try_id: str) -> list[str]:
             break
         if one.get("review", {}).get("remarks"):
             out.setdefault(kept.held[one["id"]]["round"], []).append(one["review"]["remarks"])
-    return ["\n".join(reversed(words)) for words in out.values()]
+    first = kept.about(piece["id"]).get("told", []) if "mends_of" in kept.about(piece["id"]) else []
+    return [*("\n".join(reversed(words)) for words in out.values()), *first]
 
 
 def objections(kept: Kept, chapters: Collection[str]) -> list[str]:
-    """What the reader still holds against what was built for these chapters, each after its piece's name."""
+    """What the reader still holds against what was built for these chapters, each after its piece's name.
+    What another piece mended since is not among it."""
+    mended = {kept.about(p["id"]).get("mends_of") for p in kept.pieces if p["status"] == "joined"}
     return [
         f"{piece['title']}: {one['review']['remarks']}"
         for piece in kept.pieces
-        if piece["kind"] == "build" and piece["chapter"] in chapters
+        if piece["kind"] == "build" and piece["chapter"] in chapters and piece["id"] not in mended
         for one in piece["tries"]
         if one.get("joined") and one.get("review", {}).get("open")
     ]

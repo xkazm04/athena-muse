@@ -4797,6 +4797,18 @@
       "chapter"
     ]
   },
+  "swarms.mend_work.done": {
+    "en": "This work is in already. Each remark of its reader that is truly a fault is mended, with a test that fails without the mend, and nothing else is changed. What the work was asked for: {done}",
+    "slots": [
+      "done"
+    ]
+  },
+  "swarms.mend_work.title": {
+    "en": "Mend: {piece}",
+    "slots": [
+      "piece"
+    ]
+  },
   "swarms.no_question": {
     "en": "That question is settled already.",
     "slots": []
@@ -5139,6 +5151,12 @@
     "en": "The chapter's checks did not pass: {command}",
     "slots": [
       "command"
+    ]
+  },
+  "swarms.why.mend_work": {
+    "en": "A reader found something to mend in \"{piece}\", which is in already.",
+    "slots": [
+      "piece"
     ]
   },
   "swarms.why.unsaid": {

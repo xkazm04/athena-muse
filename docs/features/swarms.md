@@ -60,7 +60,9 @@ by chance.
 
 **Who writes the tests.** With `swarm_tests_apart` (on) another agent writes a piece's tests before it is built. Off, each
 piece is a build whose agent writes its tests with it: it must bring a test file, its tests run on the joined tree and with
-all that comes after, and the reader is told whose they are. A plan is one or the other (`plan.apart`), also when a piece is
+all that comes after, and the reader is told whose they are. Such a piece is never sent back by the reader: it goes in, what
+follows starts at once, and a piece of its own mends what was found (`row.mend_work`, once). A mend that does not come is
+left out, and what is held against the work stands on the chapter's card. A plan is one or the other (`plan.apart`), also when a piece is
 cut smaller. What each way cost is in `docs/concepts/swarms/EXERCISES.md`.
 
 **Read side by side.** As many tries as there may be agents are read at once (`swarm/ahead.py`), so no agent waits for

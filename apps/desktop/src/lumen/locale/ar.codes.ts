@@ -1313,9 +1313,13 @@ export const codes = {
   },
   "codes.swarms.why.widen": "احتاج أيضًا إلى {files}، ولا تملكها قطعة أخرى.",
   "codes.swarms.why.mend": "لم تنجح فحوص الفصل: {command}",
+  "codes.swarms.why.mend_work": "وجد قارئ ما يحتاج إلى إصلاح في «{piece}»، وهي مضمومة بالفعل.",
   "codes.swarms.why.unsaid": "لم تذكر سببًا.",
   "codes.swarms.mend.title": "اجعل الفحوص تنجح: {chapter}",
   "codes.swarms.mend.done": "تنجح هذه الأوامر: {commands}",
+  "codes.swarms.mend_work.title": "إصلاح: {piece}",
+  "codes.swarms.mend_work.done":
+    "هذا العمل مضموم بالفعل. تُصلَح كل ملاحظة من ملاحظات قارئه إن كانت خطأً حقًا، مع اختبار يفشل من دون الإصلاح، ولا يتغير شيء آخر. ما طُلب من العمل: {done}",
   "codes.swarms.piece.left_out": "تركتَها أنت.",
   "codes.swarms.piece.with_it": "كانت تحتاج إلى قطعة أُسقطت.",
   "codes.swarms.piece.narrower": "حلّت محلها أسئلة أضيق.",

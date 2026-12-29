@@ -1139,6 +1139,8 @@ class Conductor:
                     row.decide(now, "yardstick", mine["id"], why, lines)
             elif row.writes_own(now, mine):
                 about["files"] = [f for f in one.work.files if is_test(f) and f in there]
+                if one.review is not None and one.review.get("open") and "mends_of" not in about:
+                    row.mend_work(now, mine, one.review["remarks"])
             row.unchecked(now, mine["chapter"])
         self._ref(sight.git, sight.top, self.get(kept.id))
 

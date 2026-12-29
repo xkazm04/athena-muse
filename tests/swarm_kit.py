@@ -151,7 +151,7 @@ def made(order: Order, how: str, mark: str, files: dict[str, str]) -> dict[str, 
     out: dict[str, str | None] = {
         "wrong": {own: lines(f"half {name}", f"by {mark}", *was)},
         "changes its test": {own: lines(f"half {name}", f"by {mark}"), **dict.fromkeys(order.tests, "ok\n")},
-        "sloppy": {own: lines(f"done {name}", f"by {mark}", "sloppy", *was)},
+        "sloppy": {**done, own: lines(f"done {name}", f"by {mark}", "sloppy", *was)},
         "goes outside": {**done, "src/b2.txt" if name != "b2" else "src/b1.txt": "mine now\n"},
         "needs more": {**done, f"src/{name}.more": lines(f"by {mark}")},
         "clashes": {own: lines(f"done {name}", f"by {mark}", CLASH, *was)},
@@ -698,7 +698,8 @@ class SwarmWorld(RunsWorld):
     def _built(self, kept: Kept, run: Run) -> list[SwarmPiece]:
         mine = {c["id"] for c in kept.body["chapters"] if c.get("run") == run.id}
         built = [p for p in kept.pieces if p["chapter"] in mine and p["kind"] == "build"]
-        return [p for p in built if p["status"] == "joined" and not p["title"].startswith(MENDING)]
+        mends = (MENDING, "Mend: ")  # the second writes into the file of the piece it mends
+        return [p for p in built if p["status"] == "joined" and not p["title"].startswith(mends)]
 
     def _check_handed(self, kept: Kept) -> None:
         """At the moment of handing over."""
