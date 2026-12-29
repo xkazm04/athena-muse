@@ -43,6 +43,11 @@ export function Ask({ step }: StageProps) {
   const kind = over ? "deep" : "page";
   const place = useMemo(() => standSmall(w, h, kind === "page" && low ? LINE.low : LINE[kind], mirror ? 1 - HER_X[kind] : HER_X[kind]), [w, h, low, kind, mirror]);
   const one = s.controls.find((c) => c.id === deep.at.id);
+  // back from a part the page comes by itself; the first time the entrance of the page brings it (motion/arrive.ts)
+  const back = useRef(false);
+  useEffect(() => {
+    if (over) back.current = true;
+  }, [over]);
 
   return (
     <div className="lm-set" data-there={there || undefined} data-deep={over ? "" : undefined} data-low={low || undefined} style={{ "--ly": `${place.ly}px` } as CSSProperties}>
@@ -53,19 +58,21 @@ export function Ask({ step }: StageProps) {
       ) : deep.at.group ? (
         <Part group={deep.at.group} controls={s.controls} items={s.items} lately={lately} deep={deep} />
       ) : (
-        <Page s={s} lately={lately} deep={deep} question={question} ask={setQuestion} />
+        <Page s={s} lately={lately} deep={deep} question={question} ask={setQuestion} back={back.current} />
       )}
     </div>
   );
 }
 
-function Page({ s, lately, deep, question, ask }: { s: ReturnType<typeof useSettings>; lately: readonly Change[]; deep: Deep; question: string; ask: (q: string) => void }) {
+function Page({ s, lately, deep, question, ask, back }: { s: ReturnType<typeof useSettings>; lately: readonly Change[]; deep: Deep; question: string; ask: (q: string) => void; back: boolean }) {
   const { controls } = s;
   const field = useRef<HTMLInputElement>(null);
   const answer = useRef<HTMLDivElement>(null);
   const index = useMemo(() => indexOf(controls, (c) => groupName(c.group)), [controls]);
-  const asked = useDeferredValue(question.trim());
-  const hits = useMemo(() => find(asked, index).map((x) => x.control), [asked, index]);
+  const words = useDeferredValue(question.trim());
+  const hits = useMemo(() => find(words, index).map((x) => x.control), [words, index]);
+  // one letter that names nothing is the beginning of a word: what stood there stays until the next
+  const asked = hits.length || [...words].length > 1 ? words : "";
   const [picked, pick] = useState<string | null>(null);
   useEffect(() => pick(null), [asked]);
   useEffect(() => field.current?.focus({ preventScroll: true }), []);
@@ -84,13 +91,13 @@ function Page({ s, lately, deep, question, ask }: { s: ReturnType<typeof useSett
 
   const state = s.reading ? t("settings.readingAll") : deep.unknown ? t("settings.unnamed", { name: deep.unknown }) : needs.length ? t("settings.ask.need", { n: needs.length }) : t("settings.ask.calm", { n: controls.length });
   return (
-    <div className="lm-set-ask" data-asking={asked ? "" : undefined}>
+    <div className="lm-set-ask" data-asking={asked ? "" : undefined} data-back={back || undefined}>
       <form
         role="search"
         onSubmit={(e) => {
           e.preventDefault();
           if (best) answer.current?.querySelector<HTMLElement>("[role=radio][aria-checked=true], button, input, select, textarea")?.focus();
-          else if (question.trim()) send();
+          else if (asked) send();
         }}
       >
         <p aria-live="polite">{asked ? (hits.length ? t("settings.ask.found", { n: hits.length }) : t("settings.ask.nothing")) : state}</p>

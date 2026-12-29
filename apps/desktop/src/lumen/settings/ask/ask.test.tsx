@@ -136,6 +136,28 @@ describe("the question", () => {
     expect(screen.getByRole("switch", { name: "Tell you about limits and budgets" }).getAttribute("aria-checked")).toBe("true");
   });
 
+  it("keeps the map for the first letter of a word, which names nothing yet", async () => {
+    await open();
+    await type(field(), "k");
+    expect(screen.queryByText("No setting is called that.")).toBeNull();
+    expect(screen.getByRole("button", { name: /^Nights/ })).toBeTruthy();
+    await act(async () => void fireEvent.submit(field().closest("form")!));
+    expect(screen.queryByRole("button", { name: "Ask Athena" })).toBeNull();
+    await type(field(), "ke");
+    await waitFor(() => expect(document.querySelector(".lm-set-found, .lm-set-none")).toBeTruthy());
+  });
+
+  it("comes in the entrance of the page alone, and by itself on the way back from a part", async () => {
+    await open();
+    const page = () => document.querySelector<HTMLElement>(".lm-set-ask")!;
+    expect(page().dataset.back).toBeUndefined();
+    await press(screen.getByRole("button", { name: /^Nights/ }));
+    await escape();
+    expect(page().dataset.back).toBe("true");
+    const css = readFileSync(join(process.cwd(), "src/lumen/settings/ask/ask.css"), "utf8");
+    expect(css).not.toMatch(/\n\[data-lumen\] \.lm-set-ask__under \{[^}]*animation:/);
+  });
+
   it("offers to ask her when nothing is called that", async () => {
     await open();
     await type(field(), "elephants");
