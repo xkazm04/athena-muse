@@ -460,7 +460,7 @@ export function skyOf(groups: readonly Group[], places: readonly Place[], w: num
 /** So often the names choose their places in one sky; and so often the figures are drawn smaller for them, each time by
  *  so much. */
 const AGAIN = 3;
-const SMALLER = { times: 3, by: 0.92 };
+const SMALLER = { times: 6, by: 0.92 };
 /** A sky of this many px, counted in letters of the standard size, has room for the figures as they are; a smaller one,
  *  or one with larger letters, draws them smaller from the start, but never under so much: the names need the room
  *  between them. It goes by the window and the letters alone, so nothing stirs when a project begins to wait. */
