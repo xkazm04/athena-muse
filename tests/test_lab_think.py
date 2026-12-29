@@ -1178,6 +1178,29 @@ def test_the_page_is_written_when_they_ask_and_says_when_the_design_has_moved_on
     assert see(daemon, space)["sheet"]["behind"] is False
 
 
+def test_she_is_told_what_she_named_as_counted_on_and_not_what_was_taken_back(
+    daemon: Daemon, model: Model
+) -> None:
+    space = talking(daemon)
+    think.think(daemon, space)
+    for n, what in enumerate(("That they come at noon", "That flour costs the same", "")):
+        model.next["talk"] = [{"said": f"Well {n}.", "counts_on": what}]
+        think.say(daemon, space, f"Number {n}.", [], None)
+    model.next["talk"] = [{"said": "Good."}]
+    think.say(daemon, space, "And now?", [], None)
+    head = "YOU NAMED THIS AS COUNTED ON"
+    first, second, _, last = model.told("talk")[-4:]
+    assert head not in first and "- That they come at noon" in second
+    assert "- That they come at noon\n- That flour costs the same\n" in last
+    think.sheet(daemon, space)
+    assert "- That flour costs the same" in model.told("sheet")[0]
+    for _ in range(3):  # back to before the second was named
+        session.undo(daemon, space)
+    think.say(daemon, space, "Again.", [], None)
+    assert "- That they come at noon" in model.told("talk")[-1]
+    assert "That flour costs the same" not in model.told("talk")[-1]
+
+
 def test_the_page_waits_for_what_was_said_to_be_on_the_map(daemon: Daemon, model: Model) -> None:
     space = talking(daemon)
     think.think(daemon, space)

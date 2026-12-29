@@ -267,6 +267,13 @@ Code: `lab/reading.py` (a step for each sentence), `lab/session.py` (`_shown`: o
 engine leads for "tell me about" and "walk me through". `scripts/lab_steps.py` asks 24 questions and prints each sentence with what
 the map would show, for a person to judge.
 
+## What all of it counts on
+
+In each answer she names one thing the design counts on and nobody has looked at, what follows when it is otherwise, and how
+they find out within days: whether people will do what it needs of them, whether what carries it today goes on by itself. She
+says it to herself in a line too (`counts_on`, kept with its round, gone with a step back). The next call is told all she named, so
+it takes another; the page is told too, and what is still open of it stands under what nobody has checked.
+
 ## Her turn in the window
 
 While she talks (ADR 0190) her panel stays open beside the map until the person makes it small (`lab/HerTurn.tsx`,

@@ -46,7 +46,7 @@ SAID_SHOWN = 12  # what the person said in their own words before those, kept lo
 LONG_SAID = 2_000  # her own last turn, whole
 SAID_CHARS = 700  # of one thing they said, when it is not what the call is about
 SHEET_WORDS = (450, 800)  # of the page she writes, as she is told
-TALK_CHARS = 950  # her answer in the talk, as she is told
+TALK_CHARS = 1050  # her answer in the talk, as she is told
 NOWHERE_STEPS = 3  # things they said last that are searched for what stands nowhere
 GONE_SHOWN = 40  # what was taken out or refused, the newest
 SCENES_ASKED = 8  # areas without a scene that one call is asked for
@@ -246,7 +246,11 @@ they want that or answer your question about it. How the thing looks is {LOOK}."
 #: What her answer is made of, beside the figures.
 LEAN = """- What does not go together: with what they said before, with a day, with what somebody else must \
 agree to. When they change their mind, what else falls with it.
-- What they take for granted and what would follow if it is otherwise: name it as that, once.
+- One thing all of it counts on and nobody has looked at, and what follows when it is otherwise: name it as \
+that, once, and how they find out within days. Their figures and rules are seldom it. Look at what has to \
+go on by itself: whether those it is meant for will do what it needs of them, at that hour and again the \
+time after; whether what carries it today holds while their hands are elsewhere; whether what they were \
+told is so; whether the people, the prices and the time it needs will be there.
 - Where you lean, why, and what would turn you. Take a side. Do not flatter, and do not agree to be kind.
 - Question the frame when it does not hold. When both ways are bad, name a third. "No, not as it is \
 offered" is an answer; so is what would have to be true for a yes, a small trial with a day on which it is \
@@ -328,7 +332,7 @@ answer. What they told and decided is put on the canvas right after your answer,
 design below may not have it yet. Take all they said as said, and never say that something was put there.
 
 Your answer, "said"
-It is an answer before it is a question: 50 to 140 words, at most {TALK_CHARS} characters, as you would say \
+It is an answer before it is a question: 60 to 160 words, at most {TALK_CHARS} characters, as you would say \
 it across a table. Never hand them their own words back. Say what is new for them, the weightiest first, and \
 leave out what is not there:
 - How you see it now: what it turns on, and the sum or the day that decides it. You never work a sum out: \
@@ -363,9 +367,11 @@ read a point, "area" for an area with all in it, "whole" for several things from
 when there is nothing to show.
 "nothing":true when nothing they said belongs on the canvas: they only asked something, or only said that \
 you should go on.
+"counts_on": the thing nobody has looked at that "said" names, in at most 15 words, so that you go on to \
+another one next time. "" only when "said" names none, because every one that matters was named.
 
-Answer with one JSON object and nothing else: {{"said":"...","wants":["..."],"fork":"","steps":[...],\
-"over":[],"nothing":false}}"""
+Answer with one JSON object and nothing else: {{"said":"...","counts_on":"...","wants":["..."],"fork":"",\
+"steps":[...],"over":[],"nothing":false}}"""
 
 ONTO = f"""{ONTO_HEADING}
 {VOICE}
@@ -825,6 +831,12 @@ def _said_last(rounds: list[LabRound]) -> list[str]:
     return [_quoted(turns[0]["reply"], LONG_SAID), *(before if asked else [])]
 
 
+def _counted_on(kept: Kept, rounds: list[LabRound]) -> list[str]:
+    """What she named as counted on and looked at by nobody, but for what a step back took away."""
+    gone = {r["id"] for r in rounds if r.get("taken_back")}
+    return [f"- {x['what']}" for x in kept.get("counts_on", []) if x["round"] not in gone]
+
+
 def _nowhere(kept: Kept, rounds: list[LabRound]) -> list[str]:
     """What they told lately with a number in it that no point has."""
     said = [r["said"] for r in rounds if "said" in r and not r.get("taken_back")][:NOWHERE_STEPS]
@@ -1126,6 +1138,7 @@ def talk(
         ("LOOKING THINGS UP", look_up),
         ("YOUR IDEAS THAT WAIT FOR THEM", _by_key(design)),
         ("SAID, AND NOT ON THE CANVAS YET", [_quoted(x["said"], LONG_SAID) for x in kept.get("unput", [])]),
+        ("YOU NAMED THIS AS COUNTED ON, so now it is another one", _counted_on(kept, rounds)),
         ("NOW", now),
     ]
     close = near(design, rounds) | {rows[k].get("area", k) for k in about}
@@ -1175,7 +1188,8 @@ def sheet(kept: Kept, rounds: list[LabRound]) -> list[dict[str, Any]]:
     design = kept["design"]
     whole = [k for k, a in design["areas"].items() if alive(a)]
     now = ["Write the page now, in the language of their sentence."]
-    sections = [("THE WHOLE TALK", talked), ("NOW", now)]
+    counted = 'YOU NAMED THIS AS COUNTED ON: what is still open of it belongs into "checks"'
+    sections = [("THE WHOLE TALK", talked), (counted, _counted_on(kept, rounds)), ("NOW", now)]
     return _messages(SHEET, _user(kept, rounds, whole, sections, by_name=_found_by_name(kept)))
 
 

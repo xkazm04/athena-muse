@@ -31,7 +31,8 @@ from athena.store import Store
 #: which she last took a turn by herself), `unput` (what they said and is not on the map yet: `round`, `rev`,
 #: `said`, `reply`, `about`, `way`, `ideas`, `ask`, the question it answered, and `failed`), `sheet` (the
 #: design on one page, with `of`, the mark of the design it was written from) and `sheet_due` (they asked for
-#: it).
+#: it),
+#: `counts_on` (what she named as counted on and looked at by nobody: `what`, `round`).
 #: A wish with `hers` is a fork she named, not one they asked for.
 Kept = dict[str, Any]
 #: What a round keeps: `round` as the wire carries it, `changes` as they were asked for, `before` (what each

@@ -69,6 +69,7 @@ ROUND_PREFIX = "r_"
 ASK_PREFIX = "q_"
 LOOKUP_PREFIX = "l_"
 WISH_PREFIX = "w_"
+COUNTS_KEPT = 40  # what she named as counted on, remembered: the newest
 LEFT_MAX = 40  # parts of her offers that the person did not want, remembered: the newest
 #: What a closed project refuses here (`refusals.doing.lab`).
 DOING = "its design no longer changes"
@@ -569,6 +570,7 @@ def words(
     steps: Iterable[LabStep] = (),
     wants: Collection[str] = (),
     fork: str = "",
+    counts_on: str = "",
     name: str = "",
     way: ChangeWay = "do",
     later: dict[str, Any] | None = None,
@@ -580,7 +582,8 @@ def words(
     win. `ideas`: what they asked for to choose from, as in `add`. `decide`: what they want to decide next,
     and `settled`: the earlier such wishes that these words answer. `look_up`: what they asked to have looked
     up. `steps`: where the map goes with each sentence of her reply, among what stands after this round.
-    `wants` and `fork`: what she asked for, and what she said is ripe to decide. `name`: as in `ready`.
+    `wants` and `fork`: what she asked for, and what she said is ripe to decide. `counts_on`: what she named
+    as looked at by nobody. `name`: as in `ready`.
     Everything here goes with this round when it is taken back.
     `later`: she only answered, and what they said is put on the map by a call of its own (`put`), which is
     told what is in here: `about`, `ideas`, how many they asked for, and `ask`, the question they answered.
@@ -636,6 +639,7 @@ def words(
         if decide:
             wish = {"id": mint(WISH_PREFIX), "what": decide, "rev": kept["rev"]}
             kept["wishes"] = [*kept.get("wishes", []), wish]
+        _counts(kept, told, counts_on)
         _to_decide(kept, "" if decide else fork)
         if look_up:
             _to_look_up(kept, [(look_up, "")], kept["rev"])
@@ -717,6 +721,12 @@ def _whole(reply: str, made: Applied, sentence: str, wants: Iterable[str]) -> tu
     now, sep = sums.worked(made.design), sums.style(made.design, sentence)
     lines = [sums.filled(lab.given(x, made.ids), made.design, now, sep) for x in (reply, *wants)]
     return "\n".join(lines), lines[1:]
+
+
+def _counts(kept: Kept, told: LabRound, what: str) -> None:
+    """What she named goes with its round: taken back it does not count as named (lab/prompts.py)."""
+    if what:
+        kept["counts_on"] = [*kept.get("counts_on", []), {"what": what, "round": told["id"]}][-COUNTS_KEPT:]
 
 
 def _to_decide(kept: Kept, fork: str) -> None:
@@ -988,7 +998,14 @@ def _between(was: Design, now: Design) -> list[LabChanged]:
 
 
 def spoke(
-    daemon: Daemon, space_id: str, step: int, reply: str, wants: Collection[str], fork: str, basis: Basis
+    daemon: Daemon,
+    space_id: str,
+    step: int,
+    reply: str,
+    wants: Collection[str],
+    fork: str,
+    basis: Basis,
+    counts_on: str = "",
 ) -> LabRound | None:
     """The turn she took by herself after the person's step number `step`: a round that changes nothing. None
     when they have gone on meanwhile."""
@@ -1001,6 +1018,7 @@ def spoke(
             whole, wants = _whole(reply, made, kept["sentence"], wants)
             more: dict[str, Any] = {"wants": wants} if wants else {}
             told = _round(labs, space_id, kept, "draft", made, reply=whole, **more)
+            _counts(kept, told, counts_on)
             _to_decide(kept, fork)
             kept["spoken"] = step
     except _Nothing:

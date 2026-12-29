@@ -192,7 +192,7 @@ def say(
             daemon, space_id, words, got.reply, got.changes, now.basis, answers,
             stay if moves or got.refused else None, took=got.took, refused=got.refused, ideas=got.ideas,
             decide=got.decide, settled=settled, steps=got.steps, look_up=wanted[0] if wanted else "",
-            wants=got.wants, fork=got.fork,
+            wants=got.wants, fork=got.fork, counts_on=got.counts_on,
             way="ask" if first or session.asks_first(now.kept) else "do", later=later,
         )  # fmt: skip
     except EngineError as e:
@@ -453,12 +453,15 @@ def _turn(daemon: Daemon, space_id: str, call: Call, now: session.Stand) -> bool
         calls.failed(daemon, space_id, "asks", _could_not("asks"))
         return False
     if step:
-        landed = session.spoke(daemon, space_id, step, got.reply, got.wants, got.fork, now.basis)
+        landed = session.spoke(
+            daemon, space_id, step, got.reply, got.wants, got.fork, now.basis, got.counts_on
+        )
         return landed is not None or session.stand(daemon, space_id).basis.rev != now.basis.rev
     try:
         session.words(
             daemon, space_id, now.kept["sentence"], got.reply, [], now.basis,
-            wants=got.wants, fork=got.fork, name=got.name, later={"about": [], "ideas": 0},
+            wants=got.wants, fork=got.fork, counts_on=got.counts_on, name=got.name,
+            later={"about": [], "ideas": 0},
         )  # fmt: skip
     except ApiError:  # they took a step back or closed it meanwhile
         return True

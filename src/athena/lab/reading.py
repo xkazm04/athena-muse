@@ -44,6 +44,7 @@ IDEAS_ASKED_MAX = 4  # ideas taken from one answer when the person asked for som
 REPLY_MAX = 320  # two full sentences; a longer reply ends after the last one that fits
 TALK_MAX = 1200  # her turn in the talk: about a minute to read
 WANT_MAX = 220
+COUNTS_MAX = 160  # what all of it counts on, as she names it to herself
 DECIDE_MAX = 100  # what the person wants to decide next, named in a line
 NAME_MAX = 40  # a project's name, from her
 SHEET_PARTS_MAX = 10
@@ -68,6 +69,8 @@ class Read:
     #: What she wants to know, each a plain question, and what she says is ripe to decide.
     wants: list[str] = field(default_factory=list)
     fork: str = ""
+    #: What her answer names as counted on and looked at by nobody.
+    counts_on: str = ""
     #: Where the map goes with each sentence of it. Whether the ids are there is the session's to check.
     steps: list[LabStep] = field(default_factory=list)
     name: str = ""
@@ -537,6 +540,7 @@ def talk(text: str, design: Design, rev: int) -> Read:
     out.steps = _steps(raw.get("steps"), out.reply)
     out.over = _numbers(raw.get("over"))
     out.look_up = _query(raw.get("look_up"))
+    out.counts_on = _maybe(raw.get("counts_on"), COUNTS_MAX)
     return out
 
 
