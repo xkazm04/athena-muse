@@ -249,6 +249,20 @@ answers were read by hand.
   asked were seen as asked, and the four that were not as not asked.
 - **The answer** ("Friday is right.") ended the other fact in 3 of 3. The German one was kept in slightly other words, so the private line still stands beside it, saying the same.
 
+**What holds always.** Read over every run so far, what her evening kept to hold always was no wish in 9 of 9 different lines ("Put the holds before the month", "The bathroom
+should be done every Saturday"); the lives' real wishes hold always from the start, so there was none left to find. The check (`tidy/wish.py`) stops all 9. `wishes.json` holds what
+it was measured on, 2026-12-29, no model:
+
+| Lines | Let through |
+| --- | --- |
+| right: the 24 wishes on the cards and 46 lines `remember` kept from them | 70 of 70 |
+| wrong: 9 from an evening | 0 |
+| wrong: 4 from `remember`, which the check does not guard | 2 |
+| 24 wishes in English, Czech and Arabic, written before the check by its author | 22 (lost: "Keep the jokes out of it.", "Každý návrh napiš nanejvýš na půl stránky.") |
+| 20 lines that are none, written the same way | 0 |
+
+What is lost is kept all the same, as a plain fact.
+
 ## What she keeps
 
     uv run --no-sync python scripts/proving/keeps.py --name try          a script plays her; no model

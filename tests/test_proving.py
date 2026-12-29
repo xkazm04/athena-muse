@@ -216,6 +216,23 @@ def test_what_was_said_long_ago_is_found_in_other_words() -> None:
     assert missing[False] == 0 and missing[True] > 5
 
 
+def test_what_holds_always_is_a_wish() -> None:
+    """Every line kept to hold always in the runs with real models, and lines of our own (`wishes.json`)."""
+    from athena.tidy import wish
+
+    lines = json.loads((PROVING / "wishes.json").read_text(encoding="utf-8"))
+    passed = {k: sum(wish.may_be(x["fact"], x["said"]) for x in lines[k]) for k in ("right", "wrong")}
+    assert passed == {
+        "right": len(lines["right"]),
+        "wrong": 2,
+    }  # both are from `remember`, not from an evening
+    assert all(
+        wish.may_be(x, x) for x in ("Sag bitte immer du zu mir.", "أريد دائمًا أن تكتب لي الأرقام بالكيلوغرام")
+    )
+    ours = {k: sum(wish.may_be(x, x) for x in lines[k]) for k in ("own_right", "own_wrong")}
+    assert ours == {"own_right": 22, "own_wrong": 0}
+
+
 def test_the_kept_line_is_of_these_people() -> None:
     kept = json.loads((PROVING / "free.json").read_text(encoding="utf-8"))
     assert kept["cards"] == people.digest(), "the people changed: run free.py --large --keep again"

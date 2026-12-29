@@ -93,6 +93,9 @@ Once a day at a quiet moment she goes over what was said since the last time, an
   the exchange it names is not there; when a number, day, name or address of it does not stand in those words, or more than a third of its
   other words do not; when the person forgot, corrected or took back the same; when the old fact is younger than what is said
   to end it. Two facts are joined only with the same numbers and names.
+- **What may hold always** (`tidy/wish.py`). Her model says which line is a wish for every time; code asks for a sign of it: that something
+  is never to be, that it is for every time, that she is spoken to, or that it is about how she writes. Else it is kept as a fact like any other. The
+  signs are English, Czech and Arabic; in another language the model's word stands.
 - **Where.** One place in a call: a project, the talk outside projects about one of them, or the talk between the two of them. A fact stays in
   the place of its exchange. Closed projects are left alone. Correcting what an exchange was about moves the fact kept from it too; what was
   between the two of them is not let out by that.
