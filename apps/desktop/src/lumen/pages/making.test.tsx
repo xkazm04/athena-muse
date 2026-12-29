@@ -20,6 +20,7 @@ vi.mock("./frame/Frame", async () => {
   const { useEffect } = await import("react");
   return { Frame: ({ quiet }: { quiet: { current: unknown } }) => (useEffect(() => ((inside.opened++, (quiet.current = () => Promise.resolve(!inside.busy))), () => void (quiet.current = null)), [quiet]), <div data-testid="hers" />) };
 });
+vi.mock("./Say", () => ({ Say: () => null }));
 vi.mock("../shell/api", () => ({ useLumen: () => ({ palette: "nocturne" }) }));
 vi.mock("../../ui", async (real) => {
   const { useEffect, useRef } = await import("react");
