@@ -330,6 +330,12 @@ export interface OwnSet {
   lists: (OwnList | OwnFreeDays)[];
   readings?: OwnReading[];
 }
+/** The number of a figure as a sentence says it; the exact one stays in `value`. */
+export interface OwnFigureSaid {
+  n: number;
+  /** what goes before it when it is not exact ("about "); `in_words` has it already */
+  about: string;
+}
 
 export interface OwnFigureValue {
   /** the key, or "key:record" where the rule makes one for each record */
@@ -344,6 +350,8 @@ export interface OwnFigureValue {
   why_code?: Phrase;
   /** the sentence of `states` for what it is now, {n} still in it; `says` is the signed one */
   in_words?: string;
+  /** when it is said with fewer digits than it has (`pages/spoken.py`) */
+  said?: OwnFigureSaid;
   /** a total as it was told, on `day`; `since` is what came to it in single entries */
   told?: number;
   day?: string;
