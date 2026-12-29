@@ -35,6 +35,7 @@ _ASKED = re.compile(
 
 #: A reason to look at again: by rule every one still holds.
 _DOUBTED = re.compile(r"^(p_\S+>p_\S+): ", re.M)
+_LOOK_AGAIN = re.compile(r"^(c_\d+): .* AGAINST ", re.M)
 _FOR = re.compile(r"for the area (a_\S+)")
 _BARE = re.compile(r"^These have no scene yet: (a_\S+)", re.M)
 _WISH = re.compile(r"^The person asked to decide this next: (\".*?\")\. ", re.M)
@@ -164,7 +165,7 @@ def drafts(user: str) -> dict[str, Any]:
         if _IDEA_DUE in user
         else {}
     )
-    due["holds"] = _DOUBTED.findall(user)
+    due["holds"] = [*_DOUBTED.findall(user), *_LOOK_AGAIN.findall(user)]
     if not areas or not kept or any(state == "draft" for _, state, _ in points):
         return {"changes": [], **due}
     named = re.search(r"Draft for these areas: (\S+)", user, re.M)

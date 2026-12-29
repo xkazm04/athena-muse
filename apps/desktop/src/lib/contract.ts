@@ -9269,6 +9269,14 @@ export interface LabClashAdd {
   ways?: LabWay[];
 }
 
+/** An open clash that was settled without its question: the two hold together as they are now. */
+export interface LabClashOver {
+  do: "clash_over";
+  id: string;
+  /** one sentence: what settled it */
+  why: string;
+}
+
 /** A part of the project's sentence, the head of a column of areas. */
 export interface LabPart {
   words: string;
@@ -9288,7 +9296,7 @@ export interface LabLookSet {
   words: string;
 }
 
-export type LabChange = LabAreaAdd | LabAreaChange | LabAreaOut | LabPointAdd | LabPointChange | LabPointMove | LabPointOut | LabHold | LabLinkAdd | LabLinkOut | LabClashAdd | LabOrderSet | LabLookSet;
+export type LabChange = LabAreaAdd | LabAreaChange | LabAreaOut | LabPointAdd | LabPointChange | LabPointMove | LabPointOut | LabHold | LabLinkAdd | LabLinkOut | LabClashAdd | LabClashOver | LabOrderSet | LabLookSet;
 
 export interface LabArea {
   id: string;
@@ -9451,6 +9459,14 @@ export interface LabReworked {
   now: LabWorked;
 }
 
+/** Two points that did not fit together and do now. */
+export interface LabEnded {
+  a: string;
+  b: string;
+  /** what settled it */
+  why: string;
+}
+
 /** One step of the design. Rounds are only ever added; taking one back is a round too. */
 export interface LabRound {
   id: string;
@@ -9477,6 +9493,8 @@ export interface LabRound {
   steps?: LabStep[];
   /** the sums it made come out otherwise */
   worked?: LabReworked[];
+  /** the clashes she found settled */
+  ended?: LabEnded[];
   /** of a `page` round: what was searched for */
   looked_up?: string;
   /** changes that did not fit and were left out; omitted when none */

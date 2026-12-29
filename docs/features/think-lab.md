@@ -58,7 +58,9 @@ every change, and still reads.
   change (`touches`) are counted at every read.
 - **A clash** that opens with two or more ways out that stand puts its question first, in its own words when
   it has some, else in its reason (`why` is then empty). Answering it settles the clash. Without ways it is
-  shown on the canvas and she is asked for its question, before any other.
+  shown on the canvas and she is asked for its question, before any other. When she goes over what a step left
+  behind she reads both points of every open clash as they are now, and says of each that it holds or what settled it
+  (`clash_over`); the round names that in `ended`.
 - **Ideas** are numbered `i_1`, `i_2` and a number is never given twice. The round that brings them, hers or that of
   the person's words, tells each in `changed` as `new`, by its number. Taking one applies its changes as they
   still fit, never over newer words. That round has the idea's name in `idea`, and `taken` says whether it was

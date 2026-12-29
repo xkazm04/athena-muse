@@ -131,6 +131,9 @@ def _need(design: Design, had: list[Part], parts: list[Part]) -> None:
             needs += [brings[k] for k in sorted(_refs(c)) if k in brings]
             if c["do"] == "clash":
                 needs += [rewords[k] for k in (c["a"], c["b"]) if k in rewords]
+            if c["do"] == "clash_over":  # what settled it, when that is offered too
+                ends = design["clashes"].get(c["id"], {})
+                needs += [rewords[k] for k in (ends.get("a"), ends.get("b")) if k in rewords]
             if c["do"] == "area_out":
                 needs += leaves.get(c["id"], [])
         _set_needs(part, needs)
@@ -333,6 +336,8 @@ def would(design: Design, part: Part) -> str:
                 said.append(f"{name(c['point'])} would no longer rest on {name(c['on'])}")
             case "clash":
                 said.append(f"{name(c['a'])} and {name(c['b'])} would clash: {c['why']}")
+            case "clash_over":
+                said.append(f"a clash would be over: {c['why']}")
             case "order":
                 said.append(f"the cards would stand under: {' '.join(p['words'] for p in c['sentence'])}")
             case "look":

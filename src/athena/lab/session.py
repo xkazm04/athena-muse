@@ -36,6 +36,7 @@ from athena.contracts import (
     Lab,
     LabAsk,
     LabChanged,
+    LabEnded,
     LabHeld,
     LabMoved,
     LabOffer,
@@ -328,6 +329,8 @@ def _round(
     told = _told(labs, space_id, source, _told_before(was, made, kept["sentence"]), **more)
     if anew := _reworked(was, made.design):
         told["worked"] = anew
+    if ended := _ended(was, made.design):
+        told["ended"] = ended
     waited = kept.get("offer")
     if offer is not None or made.before:
         now_ = offer or waited
@@ -383,6 +386,15 @@ def _reworked(was: Design, now: Design) -> list[LabReworked]:
     """The sums that were there and come out otherwise."""
     before, after = sums.worked(was), sums.worked(now)
     return [{"id": k, "was": before[k], "now": v} for k, v in after.items() if k in before and before[k] != v]
+
+
+def _ended(was: Design, now: Design) -> list[LabEnded]:
+    """The clashes that were open and that she said are settled, with what settled them."""
+    return [
+        {"a": x["a"], "b": x["b"], "why": x["over"]}
+        for k, x in now["clashes"].items()
+        if "over" in x and was["clashes"].get(k, {}).get("state") == "open"
+    ]
 
 
 def _asked_again(kept: Kept, offer: offers.Offer) -> None:

@@ -193,6 +193,14 @@ class LabClashAdd(TypedDict):
     ways: NotRequired[list[LabWay]]
 
 
+class LabClashOver(TypedDict):
+    """An open clash that was settled without its question: the two hold together as they are now."""
+
+    do: Literal["clash_over"]
+    id: str
+    why: str  # one sentence: what settled it
+
+
 class LabPart(TypedDict):
     """A part of the project's sentence, the head of a column of areas."""
 
@@ -225,6 +233,7 @@ LabChange = (
     | LabLinkAdd
     | LabLinkOut
     | LabClashAdd
+    | LabClashOver
     | LabOrderSet
     | LabLookSet
 )
@@ -370,6 +379,14 @@ class LabReworked(TypedDict):
     now: LabWorked
 
 
+class LabEnded(TypedDict):
+    """Two points that did not fit together and do now."""
+
+    a: str
+    b: str
+    why: str  # what settled it
+
+
 class LabRound(TypedDict):
     """One step of the design. Rounds are only ever added; taking one back is a round too."""
 
@@ -387,6 +404,7 @@ class LabRound(TypedDict):
     wants: NotRequired[list[str]]  # what she asked for, at most LAB_WANTS_MAX; `reply` ends with them
     steps: NotRequired[list[LabStep]]  # with `reply`, at most LAB_STEPS_MAX; omitted when it shows nothing
     worked: NotRequired[list[LabReworked]]  # the sums it made come out otherwise
+    ended: NotRequired[list[LabEnded]]  # the clashes she found settled
     looked_up: NotRequired[str]  # of a `page` round: what was searched for
     dropped: NotRequired[int]  # changes that did not fit and were left out; omitted when none
     took: NotRequired[int]  # of an `offer` round: how many parts they took, and how many they left

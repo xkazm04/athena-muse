@@ -91,6 +91,7 @@ const SIGNS: Record<LabChange["do"], OfferSign> = {
   link: "tied",
   unlink: "tied",
   clash: "clash",
+  clash_over: "changed",
   order: "order",
   look: "look",
 };
@@ -139,6 +140,7 @@ export function partDid(lab: Lab, parts: readonly LabOfferPart[], part: LabOffer
         loose.push(name(c.on));
         break;
       case "clash":
+      case "clash_over":
         says.push({ now: c.why });
         break;
       case "order":

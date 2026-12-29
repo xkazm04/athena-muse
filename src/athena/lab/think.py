@@ -512,11 +512,14 @@ def _drafts(daemon: Daemon, space_id: str, call: Call, _told: set[Any]) -> bool:
     have = tools.have(daemon, space_id, now.name, now.kept)
     idea, bare = bool(areas) and _idea_due(now.kept, now.rounds), pictured.bare(now.kept)
     moved = now.kept.get("moved", {})
-    messages = prompts.drafts(now.kept, now.rounds, areas, have=have, bare=bare, idea=idea, doubted=doubted)
+    clashes = lab.open_clashes(design) if left else []  # what they changed may have settled one
+    messages = prompts.drafts(
+        now.kept, now.rounds, areas, have=have, bare=bare, idea=idea, doubted=doubted, clashes=clashes
+    )
     got = calls.read(
         daemon, space_id, call, "drafts", messages,
         lambda answer: reading.drafts(
-            answer, design, now.basis.rev, idea=idea, moved=moved, doubted=doubted
+            answer, design, now.basis.rev, idea=idea, moved=moved, doubted=doubted, clashes=clashes
         ),
     )  # fmt: skip
     if not daemon.lab.on(space_id, call):

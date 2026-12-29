@@ -81,7 +81,7 @@ MAY: dict[LabSourceOf, frozenset[str]] = {
     "hand": frozenset(_KINDS),
     "offer": _ALL,
     "idea": _ALL,
-    "draft": _ADDS | {"point_change", "point_out"},
+    "draft": _ADDS | {"point_change", "point_out", "clash_over"},
     "page": _ADDS,
     "keep": frozenset(),
     "undo": frozenset(),
@@ -567,6 +567,14 @@ class _Work:
         self.mark(a, "clash")
         self.mark(b, "clash")
 
+    def clash_over(self, c: dict[str, Any]) -> None:
+        """Settled by what was said or changed since, and not by an answer to its question."""
+        row = self.design["clashes"].get(str(c["id"]))
+        if row is None or row["state"] != "open":
+            raise Unfit(f"no clash {str(c['id'])[:20]} is open")
+        why = _text(c["why"], LAB_TEXT_MAX, "the why")
+        self.put("clashes", row["id"], {**row, "state": "settled", "over": why})
+
     def order(self, c: dict[str, Any]) -> None:
         placed: set[str] = set()
 
@@ -891,6 +899,10 @@ def rows_of(was: Design, now: Design) -> Before:
         if was[name] != now[name]:
             out[name] = copy.deepcopy(was[name])
     return out
+
+
+def open_clashes(design: Design) -> list[str]:
+    return [k for k, x in design["clashes"].items() if x["state"] == "open"]
 
 
 def doubted(design: Design) -> list[str]:

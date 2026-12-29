@@ -38,6 +38,7 @@ from lab_kit import (
     at_once,
     bring,
     choice,
+    clashing,
     grown,
     lab_of,
     model,
@@ -863,6 +864,38 @@ def test_a_reason_she_says_nothing_of_is_asked_for_once_more_and_not_for_ever(
         False,
         False,
     ]  # again, then drafts
+
+
+def test_a_clash_later_words_settled_is_over_with_what_settled_it(daemon: Daemon, model: Model) -> None:
+    space = grown(daemon)
+    session.hand(daemon, space, [clashing(ways=[])])
+    think.after(daemon, space)
+    session.hand(daemon, space, [reword("p_rolls", "Rolls at noon, when the oven is free.")])
+    over = {"do": "clash_over", "id": "c_1", "why": "The rolls wait until noon."}
+    model.next["drafts"] = [{"changes": []}, {"changes": [over]}]
+    think.after(daemon, space)
+    now = see(daemon, space)
+    assert now["clashes"] == [] and [a for a in now["asks"] if a.get("clash")] == []
+    told = model.told("drafts")
+    assert any('AGAINST Rolls at six: "Rolls at noon, when the oven is free."' in t for t in told)
+    assert any("nothing is said of the clashes c_1" in t for t in told)
+    (ended,) = next(r["ended"] for r in session.rounds(daemon, space) if "ended" in r)
+    assert ended == {"a": "p_bread", "b": "p_rolls", "why": "The rolls wait until noon."}
+    session.undo(daemon, space)
+    assert [c["id"] for c in see(daemon, space)["clashes"]] == ["c_1"]
+
+
+def test_a_clash_that_still_holds_stays_and_one_that_is_not_open_cannot_end(
+    daemon: Daemon, model: Model
+) -> None:
+    space = grown(daemon)
+    session.hand(daemon, space, [clashing(ways=[])])
+    session.hand(daemon, space, [reword("p_rolls", "Rolls at five past five.")])
+    model.next["drafts"] = [
+        {"changes": [{"do": "clash_over", "id": "c_9", "why": "It was never there."}], "holds": ["c_1"]}
+    ]
+    think.after(daemon, space)
+    assert len(see(daemon, space)["clashes"]) == 1
 
 
 def test_a_kept_point_that_only_served_what_they_took_out_goes_with_it(daemon: Daemon, model: Model) -> None:

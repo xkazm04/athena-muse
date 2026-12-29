@@ -28,7 +28,7 @@ from athena.contracts import (
     LabWorked,
 )
 from athena.lab import offers, sums
-from athena.lab.changes import ABOUT_MAX, Design, alive
+from athena.lab.changes import ABOUT_MAX, Design, alive, open_clashes
 from athena.lab.store import Kept
 
 ASKS_HEADING = "## Think lab: the next question of a design"
@@ -100,7 +100,10 @@ reason"}}   \
 {{"do":"unlink","point":"p_x","on":"p_y"}}
 {{"do":"clash","a":"p_x","b":"p_y","why":"one sentence: what cannot both hold","ask":"the question that \
 settles it","ways":[{{"id":"short","label":"at most 40 characters","says":"what it gives and what it \
-costs","changes":[...]}}, 2 or 3 of them]}}
+costs","changes":[...]}}, 2 or 3 of them]}}   Only for two that cannot both be true. A hard choice, a limit \
+that is kept, a reason for a no, or an exception that one of the two names is no clash
+{{"do":"clash_over","id":"c_1","why":"one sentence: what settled it"}}   for an open clash whose two points \
+hold together as they are now
 Name only ids that are in the design, or that an earlier change of the same list adds. A new name must not \
 be there already.
 Before you add an area, look whether one that is there holds it."""
@@ -191,6 +194,9 @@ new words. In a kept point only what follows from the person's own last steps, n
 itself: such a "point_change" also has "follows", the id of the point they changed, added or took out. A \
 kept point that was only there for one they took out goes too: "point_out" with that one in "follows".
 - Your own drafts: change one that was overtaken, or take it out and say why.
+- The open clashes, when some are named at the end. Read both points as they are now, and what the person \
+said since: later words often settled it. Then end it with "clash_over". When both still cannot be true and \
+only the person can say which gives way, put its id into "holds". Every one of them gets its answer.
 - Two lines that cannot both hold. When one is only an exception from the other, the other names it in its \
 words. When the person has to say which gives way, open the clash with its ways out.
 Only then add. Never write a second point that says what a kept point or a draft already says.
@@ -202,8 +208,8 @@ out at a glance.
 - It rests on kept points, never on another draft, and is linked to the one it would fall with.
 - It is no matter of taste, aim or money, and never an answer to a question that waits: those are the \
 person's.
-- Of the changes above you use area_add, point_add, link and clash, and point_change and point_out on your \
-own drafts. What is kept you never move, and change or take out only as said above.
+- Of the changes above you use area_add, point_add, link, clash and clash_over, and point_change and \
+point_out on your own drafts. What is kept you never move, and change or take out only as said above.
 - Usually two to six for all areas together. None is a right answer when nothing is missing: then \
 "changes" is [].
 
@@ -234,6 +240,8 @@ the last day something can begin), one point holds that sum, with its limit when
 decision of theirs until they take it.
 - Where their words set two kept things against each other and they did not say which gives way, open the \
 clash with its ways out. When one is only an exception from the other, the other names it in its words.
+- An open clash that their words settle, whatever they were an answer to: its points get their words, and \
+"clash_over" ends it.
 - When it answers a question of the canvas, do what the answer means for the whole design, as one of its \
 options would have.
 - How the cards stand is no part of the project, and never a point or an area: {ORDER} orders them, when \
@@ -536,10 +544,17 @@ def design_text(
 
 def _open_clashes(design: Design) -> list[str]:
     return [
-        f"{x['id']}: {x['a']} against {x['b']}: {x['why']}"
-        for x in design["clashes"].values()
-        if x["state"] == "open"
+        f"{k}: {x['a']} against {x['b']}: {x['why']}"
+        for k in open_clashes(design)
+        if (x := design["clashes"][k])
     ]
+
+
+def _against(design: Design, key: str) -> str:
+    """The two points of a clash side by side, as they say it now."""
+    x, points = design["clashes"][key], design["points"]
+    a, b = (f"{points[p]['name']}: {_quoted(points[p]['text'])}" for p in (x["a"], x["b"]))
+    return f"{key}: {a} AGAINST {b}. When it was opened: {x['why']}"
 
 
 def _gone(design: Design) -> list[str]:
@@ -814,9 +829,11 @@ def drafts(
     bare: list[str] | None = None,
     idea: bool = False,
     doubted: Collection[str] = (),
+    clashes: Collection[str] = (),
 ) -> list[dict[str, Any]]:
     """`bare`: the areas nobody said a scene for. `idea`: one is due, and only then does she hear of any.
-    `doubted`: the reasons to look at again; every reason is told, so she finds others left behind."""
+    `doubted`: the reasons to look at again; every reason is told, so she finds others left behind.
+    `clashes`: the open ones to look at again."""
     design = kept["design"]
     named = [f'{k} "{design["areas"][k]["name"]}"' for k in areas]
     asked = [*kept.get("looked", []), *(x["query"] for x in kept.get("lookups", []))]
@@ -832,6 +849,7 @@ def drafts(
         ("LOOKING THINGS UP", look_up),
         ("YOUR IDEAS THAT WAIT FOR THEM", _ideas(design, False) if idea else []),
         ("REASONS TO LOOK AT AGAIN", [f"{k}: {design['links'][k]['why']}" for k in doubted]),
+        ("CLASHES TO LOOK AT AGAIN", [_against(design, k) for k in clashes]),
         ("THE PERSON'S LAST STEPS CHANGED", _moved(kept)),
         ("NOW", now),
     ]

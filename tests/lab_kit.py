@@ -145,7 +145,7 @@ class Model:
         if kind == "scenes":
             return {"draw": {}}
         if kind == "drafts":  # every reason it is asked about still holds
-            return {**NOTHING, "holds": re.findall(r"^(p_\S+>p_\S+): ", told, re.M)}
+            return {**NOTHING, "holds": re.findall(r"^(p_\S+>p_\S+|c_\d+(?=: .* AGAINST )): ", told, re.M)}
         if "This is the beginning" in told:
             return {"said": "A bakery at night.", "wants": ["What does it cost?"], "changes": OVEN}
         return {"said": "I see.", "changes": []}
@@ -240,6 +240,7 @@ class Restless(Model):
                 {"do": "link", "point": key, "on": other, "why": "It needs it."},
                 clash,
                 {**clash, "ways": ways},
+                {"do": "clash_over", "id": f"c_{self.dice.randrange(1, 9)}", "why": "It was settled."},
             ]
         )
 

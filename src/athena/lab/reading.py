@@ -379,10 +379,11 @@ def drafts(
     idea: bool = False,
     moved: Collection[str] = (),
     doubted: Collection[str] = (),
+    clashes: Collection[str] = (),
 ) -> Read:
     """What she drafted, and `idea` when one was due. An empty answer is a right answer, but for the reasons
-    she was to look at again (`doubted`): each gets new words, goes, or is said to hold. `moved`: as in
-    `lab.apply`."""
+    she was to look at again (`doubted`): each gets new words, goes, or is said to hold; and the open clashes
+    she was told of (`clashes`): each is over or said to hold. `moved`: as in `lab.apply`."""
     out = Read()
     raw = _object(text, "changes", out)
     if raw is None:
@@ -392,6 +393,9 @@ def drafts(
     holds = {str(k).replace(" ", "") for k in _listed(raw.get("holds"))}
     if left := [k for k in lab.doubted(made) if k in doubted and k not in holds]:
         out.problems.append(f"nothing is said of the reasons {', '.join(left)}")
+        out.short = True
+    if left := [k for k in lab.open_clashes(made) if k in clashes and k not in holds]:
+        out.problems.append(f"nothing is said of the clashes {', '.join(left)}")
         out.short = True
     out.scenes = _scenes(raw.get("draw"), design)
     listed = raw.get("look_up")
