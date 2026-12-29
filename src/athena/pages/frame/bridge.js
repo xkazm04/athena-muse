@@ -255,9 +255,27 @@
   const typing = () => { const a = document.activeElement; return !!a && (a.isContentEditable || a.tagName === "TEXTAREA" || a.tagName === "SELECT" || (a.tagName === "INPUT" && !/^(checkbox|radio|button|submit|range)$/.test(a.type))); };
   const into = (given, gone) => { const m = new Map(base); for (const r of given ?? []) m.set(idOf(r.kind, r.key), r); for (const id of gone ?? []) m.delete(id); base = m; };
   const carry = () => { const all = carried; carried = []; if (!all.length) return; lit = new Set(all.flatMap((c) => (c.rows ?? []).map((r) => idOf(r.kind, r.key)))); for (const c of all) { into(c.rows, c.removed); for (const r of c.rows ?? []) own_.add(r.turn); } const mine = lit; later(() => { if (lit === mine) { lit = new Set(); soon(); } }, 8000); changed(); };
+  /** A place for the window's answer: near what was lit and never over it, where the fewest words and controls stand. */
+  const spot = (there, until, [wide, high]) => {
+    const box = (r) => [Math.max(0, r.left), Math.max(0, r.top), Math.min(innerWidth, r.right), Math.min(until, r.bottom)], real_ = ([a, b, c, d]) => c - a > 1 && d - b > 1;
+    const taken = [...document.querySelectorAll("input,textarea,select,canvas,svg,img")].filter((e) => e.checkVisibility()).map((e) => box(e.getBoundingClientRect())), lits = there.map((e) => box(e.getBoundingClientRect()));
+    const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), range = document.createRange();
+    for (let n = walk.nextNode(), i = 0; n && i < 1500; n = walk.nextNode(), i++) if (n.data.trim() && n.parentElement?.checkVisibility()) { range.selectNodeContents(n); for (const r of range.getClientRects()) taken.push(box(r)); }
+    const over = ([a, b, c, d], [e, f, g, h]) => Math.max(0, Math.min(c, g) - Math.max(a, e)) * Math.max(0, Math.min(d, h) - Math.max(b, f)), away = ([a, b, c, d], [e, f, g, h]) => Math.hypot(Math.max(0, e - c, a - g), Math.max(0, f - d, b - h));
+    const stands_ = taken.filter(real_), shapes = [[wide, high], [wide * 0.6, high * 1.8]].filter(([w]) => w >= 280 || w === wide).map(([w, h]) => [Math.min(w, innerWidth - 24), h]);
+    let best = null, least = Infinity;
+    for (const [w, h] of shapes) for (let y = 8; y + h <= until; y += 12) for (let x = 12; x + w <= innerWidth - 12; x += 24) {
+      const at = [x, y, x + w, y + h], wider = [x - 8, y - 8, x + w + 8, y + h + 8];
+      if (lits.some((l) => over(wider, l))) continue;
+      let cost = Math.min(...lits.map((l) => away(at, l))) * 25;
+      for (const t of stands_) { if (cost >= least) break; cost += over(at, t); }
+      if (cost < least) { least = cost; best = [x, y, w, h]; }
+    }
+    return best;
+  };
   /** Brings what was lit into sight: into the first `until` px of the page, where nothing of the window lies over it. The answer:
    *  whether it is in this view at all, whether it can be seen there, and what it is. */
-  const inSight = (until) => {
+  const inSight = (until, size) => {
     const mine = [...lit], all = [...document.querySelectorAll("[data-record]")].filter((e) => lit.has(e.dataset.record) && e.checkVisibility() && e.getBoundingClientRect().height > 0);
     const seen = (e) => { const r = e.getBoundingClientRect(), y = r.top + Math.min(r.height, 80) / 2; return y > 0 && y < until && r.left < innerWidth && r.right > 0 && e.contains(document.elementFromPoint(Math.max(1, Math.min(innerWidth - 1, r.left + r.width / 2)), y)); };
     if (all.length && !all.some(seen)) {
@@ -265,7 +283,8 @@
       const over = e.getBoundingClientRect().bottom + 12 - until;
       if (over > 0) for (let p = e.parentElement; p; p = p.parentElement) { const was = p.scrollTop; p.scrollTop += over; if (p.scrollTop !== was) break; }
     }
-    send("lit", { here: all.length > 0, seen: all.some(seen), of: mine.find((id) => rows.has(id)) ?? "" });
+    const there = all.filter(seen);
+    send("lit", { here: all.length > 0, seen: there.length > 0, ...(there.length && size ? { at: spot(there, until, size) } : {}), of: mine.find((id) => rows.has(id)) ?? "" });
   };
   addEventListener("focusout", () => later(() => { if (!typing()) carry(); }, 60));
   const answers = new Map();
@@ -286,7 +305,7 @@
     case "open": open(text(m.to)); return;
     case "back": stepBack(); return;
     case "quiet": send("quiet", { busy: busy(), held: busy(false) }); return;
-    case "sight": if (lit.size) frame(() => inSight(+m.until || innerHeight)); return;
+    case "sight": if (lit.size) frame(() => inSight(+m.until || innerHeight, m.answer?.map?.(Number))); return;
     case "try": trying?.(m);
   } };
   // Another version may take this page's place only while nobody is at it: no press just now, no words that are not given

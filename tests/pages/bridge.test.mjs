@@ -271,6 +271,20 @@ test("what changed is brought into sight, clear of what the window lays over the
   assert.deepEqual(await asks([row("street", "long-lane", { name: "Longer Lane" })], 400), [false, false, "street:long-lane"]);
 });
 
+test("the window's answer is given a place beside what changed, over the least, and learns nothing else of the page", async () => {
+  const html = '<style>body{margin:0}#jan{position:absolute;inset:200px auto auto 40px;width:300px;height:60px}#words{position:absolute;inset:200px auto auto 360px;width:700px;font-size:20px;height:200px;overflow:hidden}</style><p id="jan" data-record="patient:jan">Jan</p><p id="words">' + "Many words stand here. ".repeat(40) + "</p>";
+  await show({}, { case: CASE, html });
+  await w.tell({ type: "carried", rows: [row("patient", "jan", { name: "Jan", often: "every day", weight: 10 })], removed: [] });
+  await w.tell({ type: "sight", until: 600, answer: [500, 80] });
+  for (let i = 0; i < 100 && !(await last("lit")); i++) await sleep(50);
+  const { type, id, ...told } = await last("lit");
+  assert.deepEqual([type, typeof id, Object.keys(told).sort()], ["lit", "number", ["at", "here", "of", "seen"]]);
+  const [x, y, wide, high] = told.at;
+  assert.ok(y + high <= 200 || y >= 260, String(told.at)); // not over it
+  assert.ok(y + high <= 200 || y >= 400 || x + wide <= 360, String(told.at)); // nor over the words
+  assert.ok(Math.min(Math.abs(y - 260), Math.abs(200 - y - high)) < 40, String(told.at)); // and close by
+});
+
 test("what is assumed is marked, whatever the page does", async () => {
   await show();
   // the line is under the very words that were drafted, and no box stands around the record
