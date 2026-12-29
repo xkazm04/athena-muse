@@ -27,7 +27,7 @@ from athena.swarm.hands import Outcome
 from runs_kit import until
 from runs_orders_kit import BOTH
 from shape_kit import conforms
-from swarm_kit import CLASH, PLAN, WAY, SwarmWorld, after, brief, holds, piece, planned, swarm_world
+from swarm_kit import CLASH, PLAN, WAY, SwarmWorld, after, brief, clean, holds, piece, planned, swarm_world
 
 GIVE, LOOK = "she gives work out", "she looks at work"
 FIRST = (GIVE, GIVE, "t1 1 ends: well", LOOK)
@@ -902,3 +902,90 @@ def test_a_piece_cut_smaller_stays_one_whose_builder_writes_its_tests(made: Worl
     found = replan.with_parts(kept, kept.pieces[0], [part], 3)
     assert found is not None and [p["kind"] for p in found[1]] == ["build"] * 3
     assert found[1][0]["area"] == ["src/b1.txt", "tests/test_p.py"]
+
+
+# --- the whole ----------------------------------------------------------------------------------------------
+
+#: Two that need nothing of each other.
+TWO = planned(piece("b1", 1, area=["tests/test_b1.py"]), piece("b2", 2, area=["tests/test_b2.py"]))
+
+
+def test_the_projects_checks_run_once_on_everything_and_not_on_each_chapter(made: World) -> None:
+    world = finish(made(plan=TWO))
+    ran = [commit for commit, command in world.bench.asked if command == "check"]
+    one, two = world.runs()
+    assert world.swarm().status == "handed_over"
+    assert ran == [world.swarm().place["base"], world.swarm().place["head"]]
+    (first,), (last,) = ([c for c in r.body["checks"] if c["command"] == "check"] for r in (one, two))
+    assert first["ok"] and first["whole"] is True and "whole" not in last
+
+
+def test_what_had_to_be_mended_on_the_whole_is_run_on_each_chapter(made: World) -> None:
+    world = made(GIVE, GIVE, "b1 1 ends: clashes", "b2 1 ends: well", plan=TWO)
+    finish(world)
+    (group,) = world.runs()  # the first cannot stand without what mended it, which is in the last
+    assert decided(world) == ["add"] and len(group.wire()["summary"].splitlines()) == 2
+
+
+def test_a_chapter_not_checked_alone_is_checked_when_it_is_signed(made: World) -> None:
+    world = finish(made(plan=TWO))
+    assert [r.place.get("unchecked") for r in world.runs()] == ["1", None]
+
+
+def test_new_faults_in_a_check_that_was_red_are_mended_by_name(made: World) -> None:
+    world = made(plan=TWO)
+    world.bench.others["check"] = lambda files: False
+    world.bench.names = lambda files: ["old", *(["new"] if not clean(files) else [])]
+    after(world, GIVE, GIVE, "b1 1 ends: clashes", "b2 1 ends: well")
+    finish(world)
+    kept = world.swarm()
+    mending = kept.pieces[-1]
+    assert mending["title"].startswith("Make the checks pass") and kept.status == "handed_over"
+    # quoted to who mends it, and in nothing the reader goes by: an agent wrote that name
+    assert world.here.orders[-1].remarks == (f"{row.FAILS}\nnew",)
+    last = next(c for c in world.runs()[-1].body["checks"] if c["command"] == "check")
+    assert last["already"] is True and "anew" not in last
+
+
+def test_one_tidies_up_after_everything_is_in(made: World) -> None:
+    world = finish(made(plan=TWO, tidies=True))
+    kept, order = world.swarm(), world.here.orders[-1]
+    assert [r.wire()["title"] for r in world.runs()] == ["Chapter 1", "Chapter 2", "Tidy up"]
+    assert decided(world) == ["add"] and kept.pieces[-1]["title"] == "Tidy up"
+    assert set(order.area) >= {"src/b1.txt", "src/b2.txt"} and not order.writes_tests and order.tests == ()
+    # its reader is told what tidying is, and holds it to that
+    assert "every name that a document gives" in world.model.told(judge.REVIEW)[-1]
+    assert "tidied" not in world.git.files(world.runs()[1].place["head"])["src/b1.txt"]
+    assert "tidied" in world.git.files(world.runs()[2].place["head"])["src/b1.txt"]
+
+
+def test_who_tidies_mends_what_is_red_on_the_whole(made: World) -> None:
+    world = made(GIVE, GIVE, "b1 1 ends: clashes", "b2 1 ends: well", plan=TWO, tidies=True)
+    finish(world)
+    assert decided(world) == ["add"] and "check" in world.here.orders[-1].done_when
+    assert world.swarm().status == "handed_over" and len(world.runs()) == 1
+
+
+@pytest.mark.parametrize("how", ["wrong", "nothing", "lost"])
+def test_tidying_that_does_not_come_leaves_everything_as_it_was(made: World, how: str) -> None:
+    world = made(GIVE, GIVE, "b1 1 ends: well", "b2 1 ends: well", plan=TWO, tidies=True)
+    for _ in range(12):
+        quiet(world)
+        for key in list(world.here.live):
+            world.here.end(key, how)
+        if world.swarm().status == "handed_over":
+            break
+    kept = world.swarm()
+    assert kept.status == "handed_over" and kept.pieces[-1]["status"] == "dropped"
+    assert [r.wire()["title"] for r in world.runs()] == ["Chapter 1", "Chapter 2"]
+    assert len(kept.body["chapters"]) == 2
+
+
+def test_nothing_is_tidied_past_what_was_signed(made: World) -> None:
+    full = finish(made(plan=TWO, tidies=True, limits={"tries_max": 2}, rounds=1))
+    assert decided(full) == [] and full.swarm().status == "handed_over"
+
+
+def test_an_agent_is_told_how_the_whole_is_checked(made: World) -> None:
+    order = made(GIVE, plan=TWO).here.orders[0]
+    assert "- check" in order.done_when and order.writes_tests

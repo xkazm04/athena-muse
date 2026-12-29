@@ -227,6 +227,7 @@ export function FailedCommand({ check, told }: { check: RunCheck; told: boolean 
   return (
     <div className="ow-failed">
       {check.already && !told ? <p className="ow-warn">{t("openwork.runs.already", { command: isolated(check.command) })}</p> : null}
+      {check.anew?.length ? <p className="ow-warn">{t("openwork.runs.anew", { names: check.anew.map(isolated).join(comma()) })}</p> : null}
       {check.tail ? (
         // opened at its end, where a program says what went wrong
         <details
@@ -361,7 +362,7 @@ export function RunsBody({ runs, plan, onStop }: { runs: AgentRun[]; plan: Roadm
             {run.merging ? (
               <>
                 <p className="ow-warn" role="status">
-                  {t("openwork.runs.merging", { commands: [...(plan?.setup ?? []), ...(plan?.checks ?? [])].map(isolated).join(comma()) })}
+                  {t(run.checks.some((c) => c.whole) ? "openwork.runs.merging.whole" : "openwork.runs.merging", { commands: [...(plan?.setup ?? []), ...(plan?.checks ?? [])].map(isolated).join(comma()) })}
                 </p>
                 <button type="button" className="ow-mini" onClick={() => onStop(run)}>
                   {t("openwork.runs.stop")}

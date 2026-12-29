@@ -4561,6 +4561,12 @@ export interface RunCheck {
   tests?: boolean;
   /** It failed at first and passed when it was run again at once: a test that leans on time or on chance. */
   second?: boolean;
+  /** What a failed command says has failed, by name, outside words. Omitted when it names none, or not all. */
+  failed?: string[];
+  /** Of `failed`: what did not fail before the agent started, in a check that failed there as well. */
+  anew?: string[];
+  /** Of a swarm's chapter: it passed on all the chapters together, and was not run on this one alone. */
+  whole?: boolean;
 }
 
 export interface RunChanged {

@@ -128,7 +128,7 @@ def with_parts(
     changed: SwarmPiece = {**piece, "after": [*piece["after"], *(p["id"] for p in builds)]}
     out = [*pieces[:at], *new, changed, *pieces[at + 1 :]]
     open_ = [p for p in out if p["status"] != "dropped"]
-    mending = {p["id"] for p in out if kept.about(p["id"]).get("mends")}
+    mending = {p["id"] for p in out if kept.about(p["id"]).get("mends") or kept.about(p["id"]).get("tidies")}
     if plan.faults(open_, kept.body["chapters"], attempts_max, mending):
         return None
     inside = all(areas.within(a, piece["area"]) for p in builds for a in p["area"])

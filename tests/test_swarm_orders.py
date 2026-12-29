@@ -449,6 +449,7 @@ def test_swarms_by_chance(made: World, n: int) -> None:
         workers=dice.randint(1, 3),
         rounds=dice.randint(1, 3),
         away=dice.random() < 0.4,
+        tidies=dice.random() < 0.5,
         ends=tuple(dict.fromkeys(ENDS)),
         limits={
             "tries_max": dice.randint(agents, agents * 3),

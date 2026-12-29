@@ -72,6 +72,41 @@ def failed_tests(text: str) -> int:
     return max(0, max(counts) - len(_NOT_LOADED.findall(text)))
 
 
+#: How test programs, and compilers, name what failed: Vitest and Jest (`FAIL  file > test`, or after a dot),
+#: Node (after a cross), pytest, unittest, Go, cargo, and a compiler's `file(12,3): error TS2307: ...`.
+_NAMED = re.compile(
+    r"^\s*(?:FAIL(?:ED|:)?\s+(?P<a>(?!\([fe])\S.*)"
+    r"|\u25cf\s+(?P<b>\S.*)|\u2716\s+(?P<g>\S.*)|--- FAIL:\s+(?P<c>\S+)"
+    r"|test (?P<d>\S+) \.\.\. FAILED|not ok \d+ - (?P<e>\S.*)"
+    r"|(?P<f>\S.*?[(:]\d+[,:]\d+\)?:? (?:- )?error\b.*))$",
+    re.M,
+)
+#: What differs from one run to the next: how long it took, and in which line it stands.
+_VARIES = re.compile(r"\s*\(?\b\d+(?:\.\d+)?\s?m?s\)?$|(?<=[(:])\d+[,:]\d+\)?")
+#: So many are kept, and so much of each.
+NAMES_MAX, NAME_CHARS = 60, 240
+
+
+def failures(raw: bytes) -> list[str] | None:
+    """The names of what a command that failed says has failed; None when it names none, or not all."""
+    text = _ESCAPES.sub("", raw.decode("utf-8", errors="replace"))
+    lines = "\n".join(_printed(line) for line in text.split("\n"))
+    found: dict[str, bool] = {}  # by name, whether it is a test
+    for one in _NAMED.finditer(lines):
+        name = next(part for part in one.groups() if part is not None)
+        name = name.partition(" - ")[0] if one["a"] is not None and "::" in name else name
+        found[redact(_VARIES.sub("", name.strip()))[:NAME_CHARS]] = one["f"] is None
+    tests = sum(found.values())
+    if not found or len(found) > NAMES_MAX or tests < failed_tests(lines):
+        return None
+    return list(found)
+
+
+def anew(now: list[str] | None, before: list[str] | None) -> list[str]:
+    """What fails now and did not before; nothing where either did not say what failed."""
+    return [name for name in now if name not in before] if now and before else []
+
+
 def _printed(line: str) -> str:
     """A line as a terminal would have left it: what a carriage return wrote over is gone."""
     line = line.rstrip("\r").rsplit("\r", 1)[-1]

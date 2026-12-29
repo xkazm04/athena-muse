@@ -108,6 +108,27 @@ row, both times. Layers of one feature are always a row. So Athena now says it f
 **What follows for exercise 5.** The largest goal is work for one agent. What is left to try for a swarm is several goals that do not
 touch: four pages, each with its own folder, on a ground that was laid first.
 
+## 4. Cleaning after a swarm
+
+One agent, after the four pages of section 5 were in: make the whole of one piece, with nothing added.
+
+| | |
+|---|---|
+| Time, tokens | 24 min and 5 min of checks, 7.3 M |
+| Lines, without the file map | 173 added, 266 removed |
+| Checks of the repository | all green, two were red before |
+| Pages | headings, switches and focus alike on all four; the rule that guards the pages now covers them |
+| Lost | **a function that a document names, and a comment that explained why a thing is so** |
+| Seen only in the browser | two blemishes: a table with words cut on a phone, a row off its edge |
+
+- **Cleaning pays.** It is what nobody in a swarm does by itself, and it took away a hundred lines more than it added.
+- **It needs a reader more than building does.** The two losses came from a limit of 400 lines to a file: the agent met it by taking out
+  what no test missed. Every check was green.
+
+**What was built from sections 4 and 5:** who tidies is now the last piece of a swarm, with a reader who is told what tidying may not
+do, and a chapter that can be left out. The whole checks run once, on everything. A fault that is new in a check that was
+red already is known by its name, and mended. The plan lays the ground first where parts share something. (`docs/features/swarms.md`.)
+
 ## 5. Four goals that do not touch
 
 Four pages for a game that grows: the design as one book, loose ends, the balance of its numbers, and what changed since. The ground was laid first,

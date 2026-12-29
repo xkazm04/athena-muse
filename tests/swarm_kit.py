@@ -45,6 +45,7 @@ USED = {"input_tokens": 100, "output_tokens": 10}
 PEER = "peer_1"
 #: A line the project's own check does not take, and the start of the title of a piece that takes it out.
 CLASH, MENDING = "clash", "Make the checks pass"
+TIDY = "Tidy up"
 
 
 def printed(name: str) -> bytes:
@@ -72,6 +73,8 @@ class Bench:
         self.why: Said | None = None  # why nothing can be contained here
         #: The project's own checks, by their command.
         self.others: dict[str, Callable[[dict[str, str]], bool]] = {"check": clean}
+        #: What fails in one of them, by name, where it says so.
+        self.names: Callable[[dict[str, str]], list[str]] | None = None
         self.middle: Callable[[], None] | None = None  # called once, at the next look
         self.breaks = False  # it answers nothing, as an instrument that is gone
         self.asked: list[tuple[str, str]] = []
@@ -83,7 +86,12 @@ class Bench:
         head, _, named = command.partition(WAY.partition("{")[0])
         if head or not named:
             ok = self.others.get(command, lambda _: True)(files)
-            return {"command": command, "ok": ok} if ok else {"command": command, "ok": ok, "tail": "wrong"}
+            check: RunCheck = {"command": command, "ok": ok}
+            if not ok:
+                check["tail"] = "wrong"
+                if self.names is not None:
+                    check["failed"] = self.names(files)
+            return check
         came = [holds(test, files) for test in named.split()]
         raw = printed("pytest_import" if None in came else "pytest_pass" if all(came) else "pytest_fail")
         if not all(came):
@@ -134,6 +142,8 @@ def made(order: Order, how: str, mark: str, files: dict[str, str]) -> dict[str, 
     own = order.area[0]
     if how == "nothing":
         return {}
+    if order.title == TIDY:
+        return tidied(order, how, mark, files)
     if order.title.startswith(MENDING):
         clean = {
             p: lines(ln for ln in files[p].splitlines() if ln != CLASH) for p in order.area if p in files
@@ -154,12 +164,22 @@ def made(order: Order, how: str, mark: str, files: dict[str, str]) -> dict[str, 
         "sloppy": {**done, own: lines(f"done {name}", f"by {mark}", "sloppy", *was)},
         "goes outside": {**done, "src/b2.txt" if name != "b2" else "src/b1.txt": "mine now\n"},
         "needs more": {**done, f"src/{name}.more": lines(f"by {mark}")},
-        "clashes": {own: lines(f"done {name}", f"by {mark}", CLASH, *was)},
+        "clashes": {**done, own: lines(f"done {name}", f"by {mark}", CLASH, *was)},
     }.get(how, dict(done))
     if how == "well" and BOTH in order.area:
         top, *rest = files[BOTH].splitlines()
         out[BOTH] = lines(top, f"both {mark}", *rest)
     return out
+
+
+def tidied(order: Order, how: str, mark: str, files: dict[str, str]) -> dict[str, str | None]:
+    """What one leaves that looks after the whole: the clashes gone, and a line in each file it may touch."""
+    if how == "wrong":  # it spoils what was built
+        return {p: None for p in order.area if p.startswith("src/") and p in files}
+    if how != "well":
+        return {order.area[0]: lines(*files[order.area[0]].splitlines(), how)}
+    mine = [p for p in order.area if p in files and not p.startswith("tests/")]
+    return {p: lines(*(ln for ln in files[p].splitlines() if ln != CLASH), f"tidied {mark}") for p in mine}
 
 
 class Agents:
@@ -369,6 +389,7 @@ class SwarmWorld(RunsWorld):
         stops: bool = True,
         closes: bool = True,
         deaths: bool = False,
+        tidies: bool = False,
     ) -> None:
         self.away_too, self.looks, self.answers, self.late = away, looks, answers, late
         self.chapters = chapters
@@ -381,7 +402,7 @@ class SwarmWorld(RunsWorld):
         super().__init__(
             folder, patch, goals=("g1", "g2"), ends=ends, person=(), stops=stops, closes=closes, deaths=deaths
         )
-        self._params(swarm_workers=workers, swarm_tries=3)
+        self._params(swarm_workers=workers, swarm_tries=3, swarm_tidy=tidies)
         swarms = self.daemon.swarms
         asked = self.asks()
         self.id = swarms.draft(self.space, asked)["id"]
@@ -653,7 +674,7 @@ class SwarmWorld(RunsWorld):
             if into and p["kind"] == "build" and p["status"] != "joined":
                 raise Broken(SETTLED, f"{p['title']} is in and is {p['status']} again")
             if p["kind"] == "build":
-                if p["title"].startswith(MENDING):
+                if p["title"].startswith((MENDING, TIDY)):
                     continue
                 there = re.findall(rf"^by ({p['title']} \d+)$", head.get(p["area"][0], ""), re.M)
                 if there != taken:
@@ -698,7 +719,7 @@ class SwarmWorld(RunsWorld):
     def _built(self, kept: Kept, run: Run) -> list[SwarmPiece]:
         mine = {c["id"] for c in kept.body["chapters"] if c.get("run") == run.id}
         built = [p for p in kept.pieces if p["chapter"] in mine and p["kind"] == "build"]
-        mends = (MENDING, "Mend: ")  # the second writes into the file of the piece it mends
+        mends = (MENDING, TIDY, "Mend: ")  # the last writes into the file of the piece it mends
         return [p for p in built if p["status"] == "joined" and not p["title"].startswith(mends)]
 
     def _check_handed(self, kept: Kept) -> None:

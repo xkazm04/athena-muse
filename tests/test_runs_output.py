@@ -149,6 +149,21 @@ def test_a_check_that_already_failed_says_so(kit: Kit, tmp_path: Path) -> None:
     assert git(kit.repo, "show", f"{run['branch']}:README.md").startswith("# Tiny\nA tiny")
 
 
+#: Fails from the start for one reason, and once the README is longer for one more.
+ONE_MORE = (
+    "import sys\n"
+    "red = ['old'] + (['new'] if len(open('README.md').read().split()) > 3 else [])\n"
+    "[print(f'FAILED tests/{name}.py::it - no') for name in red]\n"
+    "sys.exit(1)\n"
+)
+
+
+def test_what_is_new_in_a_check_that_already_failed_is_the_agents(kit: Kit, tmp_path: Path) -> None:
+    run, check = one_check(kit, script(kit, tmp_path, "one_more", ONE_MORE))
+    assert check["already"] is False and check["anew"] == ["tests/new.py::it"]
+    assert code(run) == "runs.check_failed"
+
+
 def test_a_check_the_agent_broke_says_it_passed_before(kit: Kit, tmp_path: Path) -> None:
     run, check = one_check(kit, script(kit, tmp_path, "short", STAYS_SHORT))
     assert check["already"] is False

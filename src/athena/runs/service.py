@@ -158,6 +158,7 @@ class _Ran:
     printed: str = ""
     started: bool = True
     tests: bool | None = None
+    failed: list[str] | None = None  # what it says has failed, by name
 
 
 @dataclass
@@ -1703,7 +1704,8 @@ class Runs:
         if watch.why is None and code == 0:
             return _Ran(ok=True, tests=output.ran_tests(program.printed()))
         lines = int(self._need().usage.params.number("run_tail_lines"))
-        return _Ran(ok=False, why=watch.why, printed=output.tail(program.printed(), lines))
+        raw = program.printed()
+        return _Ran(ok=False, why=watch.why, printed=output.tail(raw, lines), failed=output.failures(raw))
 
     def _look_before(
         self,
@@ -1784,7 +1786,9 @@ class Runs:
                 if ran.why is not None or not ran.started:
                     return
                 if not check["ok"]:
-                    check["already"] = not ran.ok
+                    if new := output.anew(check.get("failed"), ran.failed):
+                        check["anew"] = new
+                    check["already"] = not ran.ok and not new
         finally:
             try:
                 self._back(run, held)  # before git takes the copy away
@@ -2355,6 +2359,8 @@ def _came_to(command: str, ran: _Ran, part: _Part) -> RunCheck:
     done: RunCheck = {"command": command, "ok": ran.ok}
     if not ran.ok and ran.printed:
         done["tail"] = ran.printed
+    if not ran.ok and ran.failed:
+        done["failed"] = ran.failed
     if ran.tests is not None and part == "checks":
         done["tests"] = ran.tests
     return done

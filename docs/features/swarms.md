@@ -72,7 +72,9 @@ the review of another's work. What comes of a reading is written down and joined
 
 **Red before it began.** While the first agents work, she runs the project's checks on the commit the swarm starts from. The window
 names those that fail there (`red_before`): in the sandbox that can be a test that makes a link or talks to another program.
-Such a check says nothing about the swarm's work, so it holds nothing up; leave those tests out of the command, and it says something again.
+Such a check holds nothing up. What it says has failed is kept by name (`runs/output.failures`), and a name that was not there
+before is the swarm's: it is mended like any other fault, and an ordinary run's card names it (`anew`). Where a program names
+nothing, or not all, the check says nothing about the swarm's work; leave those tests out of the command, and it says something again.
 
 **Once more.** A check that failed within three minutes is run again at once (`here.AGAIN_S`), and what passes then goes on with
 `second`, which the card says: a sound version went back because its test measured time while others worked.
@@ -84,9 +86,16 @@ so before the signature (`lumen/runs/card.tsx`): in a measured run every test pa
 anew by another try; each is a decision in the report, with before and after for tests. Otherwise she asks, with
 three answers: try again, leave it out, hand over what is in. She thinks once about a piece, then she asks.
 
+**One tidies up.** Who built saw only their own part. When all is in, one more agent looks after the whole (`row.tidy`, `swarm_tidy`,
+on): it makes the project's checks pass, puts what is written twice in one place and takes out what nobody uses. Behaviour, names
+that a document gives, limits and explanations stay, and its reader is told so. It is a chapter of its own that can be left out. There
+is none after a single piece, or where the signed limits hold no room for it; one that does not come leaves everything as it was.
+
 **The end.** The joined work is laid out in chapters: ordinary finished runs, each on the one before, each with its
-own card. The full checks run on each; what fails gets a mending piece, at most two for a chapter. Chapters that
-do not stand alone become one with the next. Stop hands over what is in, or drops it.
+own card. The full checks run once, on everything; what fails goes to who tidies, or gets a mending piece, at most two for a
+chapter. On the chapters before the last only their own tests run, and each check that had to be mended; a check known only from the
+whole says so (`whole`), and the signature runs it on that chapter before it goes in. A chapter that something open stands on
+is checked in full at once. Chapters that do not stand alone become one with the next. Stop hands over what is in, or drops it.
 
 **In the way.** An app that closes, a computer that sleeps or an agent that falls silent loses the try, never the
 swarm. Where nothing can work, the swarm says why and tries again by itself.

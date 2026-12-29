@@ -5208,6 +5208,24 @@
     "en": "This project has a swarm already. Finish it, stop it or drop its plan first.",
     "slots": []
   },
+  "swarms.tidy.broke": {
+    "en": "These commands fail on the whole, and pass when you are done: {commands}",
+    "slots": [
+      "commands"
+    ]
+  },
+  "swarms.tidy.done": {
+    "en": "Everything is built, by several agents who each saw only their own part. Look after the whole, and add nothing new. What two parts do alike stands once, where that makes it shorter. Nothing is left that nobody uses. What a person sees looks and speaks alike in every part. Lists and maps of files that the project keeps are up to date. It takes away more lines than it adds. What the parts do stays exactly as it is, with every name that a document gives. No rule, limit or test is loosened, and no explanation is taken out to come under a limit.",
+    "slots": []
+  },
+  "swarms.tidy.title": {
+    "en": "Tidy up",
+    "slots": []
+  },
+  "swarms.tidy.what": {
+    "en": "What several agents built side by side is of one piece.",
+    "slots": []
+  },
   "swarms.try.conflict": {
     "en": "It does not go together with what came in meanwhile.",
     "slots": []
@@ -5321,6 +5339,10 @@
     "slots": [
       "piece"
     ]
+  },
+  "swarms.why.tidy": {
+    "en": "Each agent saw only its own part. One looks after the whole.",
+    "slots": []
   },
   "swarms.why.unsaid": {
     "en": "She gave no reason.",

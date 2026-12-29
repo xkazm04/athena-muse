@@ -50,6 +50,7 @@ from athena.openwork.facts import cut, is_test, own_tests
 from athena.runs import reading
 from athena.runs.brief import branch_name
 from athena.runs.git import Git, GitError
+from athena.runs.output import anew
 from athena.runs.service import COMMIT_CHARS, PlanUse
 from athena.runs.store import Run, RunTable
 from athena.swarm import ahead, away, by_file, here, join, judge, plan, replan, row
@@ -374,6 +375,7 @@ class Conductor:
                 "own_tokens": kept.place.get("own_tokens", 0),
                 **ground,
                 **more,
+                "named": self._named(kept),  # as the agents are told them
                 "joins": [],
                 "rounds": tries,
                 "tries": {},
@@ -745,6 +747,8 @@ class Conductor:
                     "remarks": about.get("remarks", []),
                     "minutes": self._number("run_max_minutes"),
                 }
+                if row.tidies(kept, piece):
+                    told["writes_tests"] = False
                 if device == HERE and len(move.devices) == 1 and (work := row.begun(kept, piece)):
                     told["begun"] = list(work)
                 kept.held[try_id] = {
@@ -1021,7 +1025,7 @@ class Conductor:
                 row.asked_before(kept, piece, one["id"]),
                 reading.named_at(sight.git, sight.top, kept.place["base"], kept.goal_words()),
                 row.tests_for(kept, piece),
-                own=row.writes_own(kept, piece),
+                own=row.writes_own(kept, piece) or row.tidies(kept, piece),
                 last=kept.used()["tries"] >= kept.body["limits"]["tries_max"],
             )
             if isinstance(found, Said):
@@ -1042,6 +1046,8 @@ class Conductor:
             return row.commands(kept, row.own_yardsticks(kept, piece))
         there = sight.git.held(sight.top, commit)
         run = [f for f in files if is_test(f) and f in there]
+        if not run and kept.about(piece["id"]).get("mends_of") == kept.place.get("tidied", ""):
+            return row.commands(kept, None)  # what was wrong with the tidying may be nothing a test can hold
         if not run:
             return said("swarms.try.wrote_none")
         if odd := next((f for f in run if not plan.runnable(f)), None):
@@ -1054,6 +1060,8 @@ class Conductor:
     ) -> tuple[list[RunCheck], Said | None]:
         """A build's own tests, or for one that mends a chapter what its checks had found."""
         mends = kept.about(piece["id"]).get("mends")
+        if row.tidies(kept, piece):  # it may have put two test files into one
+            return judge.passes(sight, commit, row.commands(kept, None, sight.git.held(sight.top, commit)))
         own = row.commands(kept, None) if mends else self._own(sight, kept, piece, commit, files)
         if isinstance(own, Said):
             return [], own
@@ -1061,7 +1069,7 @@ class Conductor:
         if why is None and mends:
             more, why = sight.run(commit, mends)
             checks += more
-            if why is None and (broke := next((c for c in more if not c["ok"]), None)) is not None:
+            if why is None and (broke := next((c for c in more if self._broke(kept, c)), None)) is not None:
                 why = said("swarms.try.tests_fail", command=broke["command"])
         return checks, why
 
@@ -1076,6 +1084,8 @@ class Conductor:
             one.why = said("swarms.try.conflict")
             return None
         others = row.commands(kept, [pid for pid, p in row.builders(kept).items() if p["status"] == "joined"])
+        if row.tidies(kept, piece) and head == base:  # its own look ran all of them on these very files
+            return commit
         if piece["kind"] == "build":
             own = self._own(sight, kept, piece, commit, one.work.files)
             assert not isinstance(own, Said)  # its own look found them
@@ -1141,6 +1151,12 @@ class Conductor:
                 about["files"] = [f for f in dict.fromkeys([*had, *one.work.files]) if f in there]
                 if (why := about.pop("correcting", None)) is not None:
                     row.decide(now, "yardstick", mine["id"], why, lines)
+            elif row.tidies(now, mine):
+                for p in now.pieces:
+                    if p["kind"] == "build" and (had := now.about(p["id"]).get("files")):
+                        now.about(p["id"])["files"] = [f for f in had if f in there]
+                if one.review is not None and one.review.get("open"):
+                    row.mend_work(now, mine, one.review["remarks"])
             elif row.writes_own(now, mine):
                 about["files"] = [f for f in one.work.files if is_test(f) and f in there]
                 if one.review is not None and one.review.get("open") and "mends_of" not in about:
@@ -1166,7 +1182,8 @@ class Conductor:
 
     def settle_chapter(self, kept: Kept, chapter: str, stop: threading.Event, *, last: bool = False) -> None:
         """The project's whole checks on what a chapter comes to, with those before it and nothing after.
-        What they find that was not so before the swarm gets a piece that mends it."""
+        What they find that was not so before the swarm gets a piece that mends it: who tidies, when they
+        were run on everything, and one of its own after that."""
         sight = self._sight(kept, stop)
         if self._take_out(kept, sight):
             return
@@ -1187,15 +1204,72 @@ class Conductor:
             else:
                 checks, broke = self._whole(kept, sight, state, upto)
                 result |= {"ok": not broke, "checks": checks}
+        names = [n for c in result.get("checks", []) if c["command"] in broke for n in self._names(c)]
+        share = self._state(kept, {}).share
         with self._change(kept.id) as now:
             self._goes(now)
             if now.place["joins"] != joins:
                 raise row.Moved
             whole = state is not None and git.tree(top, state) == git.tree(top, now.place["head"])
             goes_on = now.status != "finishing"
-            if broke and whole and goes_on and not last and row.mend(now, chapter, broke):
+            over = whole and goes_on and not last
+            all_in = all(p["status"] in ("joined", "dropped") for p in now.pieces)
+            if over and all_in and self._tidies() and row.tidy(now, broke, names, share):
+                if not broke:
+                    now.place["checked"][chapter] = result
+                return
+            if broke and over and row.mend(now, chapter, broke, names):
+                if all_in:
+                    now.place["leans"] = [*now.place.get("leans", []), *broke]
                 return
             now.place["checked"][chapter] = result
+
+    def _tidies(self) -> bool:
+        return self._need().usage.params.on("swarm_tidy")
+
+    @staticmethod
+    def _names(check: RunCheck) -> list[str]:
+        return check.get("anew") or check.get("failed") or []
+
+    @staticmethod
+    def _broke(kept: Kept, check: RunCheck) -> bool:
+        """Whether a check fails for what the swarm did. One that failed before counts for what is new."""
+        if check["ok"]:
+            return False
+        before = kept.place.get("ground_failed", {}).get(check["command"])
+        if check["command"] in kept.place.get("ground", ()):
+            if new := anew(check.get("failed"), before):
+                check["anew"] = new
+            return bool(new)
+        return True
+
+    def _settle_rest(self, kept: Kept, last: str, stop: threading.Event) -> None:
+        """The chapters before the last, once that holds. What was tried on all of them is not run on each:
+        its own tests are, and signing a chapter runs all checks on it before it goes in. A check that had to
+        be mended on the whole is run on each, for a chapter may need the mend."""
+        sight, named = self._sight(kept, stop), self._named(kept)
+        git, top = sight.git, sight.top
+        again = [c for c in named if c in kept.place.get("leans", ())]
+        once = {*named} - {*again}
+        held = [c for c in kept.place["checked"][last]["checks"] if c["command"] in once]
+        chapters, found = [c["id"] for c in kept.body["chapters"]], {}
+        for chapter in row.with_work(kept):
+            if chapter in kept.place["checked"]:
+                continue
+            upto = chapters[: chapters.index(chapter) + 1]
+            state = join.upto(git, top, kept.place["base"], kept.place["joins"], upto)
+            result: dict[str, Any] = {"ok": False}
+            if state is not None:
+                checks, broke = self._whole(kept, sight, state, upto, again)
+                with_all = [{**c, "whole": True} for c in held]
+                result = {"commit": state, "tree": git.tree(top, state), "ok": not broke}
+                result["checks"] = [*checks, *with_all]
+            found[chapter] = result
+        with self._change(kept.id) as now:
+            self._goes(now)
+            if now.place["joins"] != kept.place["joins"]:
+                raise row.Moved
+            now.place["checked"] |= found
 
     def _look_first(self, kept: Kept, stop: threading.Event) -> None:
         """The project's checks where the swarm begins, while its first agents work: one that is red there can
@@ -1206,6 +1280,7 @@ class Conductor:
         with self._change(kept.id) as now:
             self._goes(now)
             now.place["ground"] = red
+            now.place["ground_failed"] = {c["command"]: c.get("failed") for c in before if not c["ok"]}
             if red:
                 now.body["red_before"] = red
 
@@ -1217,11 +1292,16 @@ class Conductor:
         return list(road["checks"]) or (own_tests(folder) if road.get("own_tests") and folder else [])
 
     def _whole(
-        self, kept: Kept, sight: judge.Sight, state: str, chapters: Collection[str]
+        self,
+        kept: Kept,
+        sight: judge.Sight,
+        state: str,
+        chapters: Collection[str],
+        named: list[str] | None = None,
     ) -> tuple[list[RunCheck], list[str]]:
         """What the tests of what is in, and the roadmap's checks, come to; and those that fail and did not
-        before the swarm."""
-        named = self._named(kept)
+        before the swarm. `named`: only these of the roadmap's."""
+        named = self._named(kept) if named is None else named
         built = [
             pid
             for pid, p in row.builders(kept).items()
@@ -1233,13 +1313,15 @@ class Conductor:
         failed = [c for c in checks if not c["ok"]]
         for check in failed:
             if check["command"] in kept.place.get("ground", ()):
-                check["already"] = True
-        if ask := [c["command"] for c in failed if c["command"] in named and not c.get("already")]:
+                check["already"] = not self._broke(kept, check)
+        if ask := [c["command"] for c in failed if c["command"] in named and "already" not in c]:
             before, unset = sight.run(kept.place["base"], ask)
             for check in failed:
                 was = next((b for b in before if b["command"] == check["command"]), None)
-                if was is not None and unset is None:
-                    check["already"] = not was["ok"]
+                if was is not None and unset is None and "already" not in check:
+                    if new := anew(check.get("failed"), was.get("failed")):
+                        check["anew"] = new
+                    check["already"] = not was["ok"] and not new
         return checks, [c["command"] for c in failed if not c.get("already")]
 
     def _take_out(self, kept: Kept, sight: judge.Sight) -> bool:
@@ -1273,11 +1355,16 @@ class Conductor:
 
     def hand_over(self, kept: Kept, stop: threading.Event) -> bool:
         """Lays what is joined out in chapters, each checked by itself, and files them as finished runs."""
-        with_work = row.with_work(kept)
-        if (due := next((c for c in with_work if c not in kept.place["checked"]), None)) is not None:
-            self.settle_chapter(kept, due, stop, last=True)
-            return True
         if self._take_out(kept, self._sight(kept, stop)):
+            return True
+        with_work = row.with_work(kept)
+        if left_over := [c for c in with_work if c not in kept.place["checked"]]:
+            if with_work[-1] in left_over:  # it holds all of them
+                self.settle_chapter(kept, with_work[-1], stop, last=True)
+            elif kept.place["checked"][with_work[-1]].get("ok"):
+                self._settle_rest(kept, with_work[-1], stop)
+            else:
+                self.settle_chapter(kept, left_over[0], stop, last=True)
             return True
         git, top = self._git(kept)
         groups, left = row.laid_out(kept, git.tree(top, kept.place["base"]))
@@ -1357,6 +1444,8 @@ class Conductor:
                 "was": place["was"],
                 "head": commit,
             }
+            if any(c.get("whole") for c in group.checks):  # so its signature runs them on this one
+                run_place["unchecked"] = "1"
             out.append(Run(run_id, kept.space_id, "review", body["signed"], None, run_body, run_place))
             base, on = commit, [run_id, *on]
         return out

@@ -31,6 +31,7 @@ class Order:
     #: The commit of the try that was sent back, and the base that one had: its files stand in the copy from
     #: the start. On this computer alone; a paired one begins anew.
     begun: tuple[str, str] | None = None
+    writes_tests: bool = True  # whether it is taken only with tests of its own; not said to a paired one
 
 
 @dataclass(frozen=True)

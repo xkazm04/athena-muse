@@ -16,6 +16,7 @@ from athena.contracts import (
     RunCheck,
     RunUsed,
     SwarmChange,
+    SwarmChapter,
     SwarmPiece,
     SwarmReview,
     SwarmStatus,
@@ -30,6 +31,10 @@ from athena.swarm.store import GOES, Kept
 
 #: How often one chapter may get a piece that mends what its checks found.
 MENDS_MAX = 2
+#: How often the one that tidies is sent back before it is left as it was.
+TIDIES_MAX = 2
+#: How many names of what failed stand in one remark, and what is said before them.
+NAMES_EACH, FAILS = 5, "This fails on everything together:"
 #: The end of what a failed command printed, as the next agent gets it.
 TAIL_CHARS = 1500
 #: What an agent that writes tests is told beside its own words: a file that does not load tests nothing.
@@ -199,6 +204,8 @@ def went_wrong(kept: Kept, piece_id: str, seen: Sequence[Seen]) -> None:
     about["remarks"] = [*about.get("told", []), *dict.fromkeys(remarks)]
     about["begun"] = seen[0].id if len(seen) == 1 else None  # of several nobody says which to go on with
     about["rounds"] = about.get("rounds", 0) + 1
+    if tidies(kept, piece) and (about["rounds"] >= TIDIES_MAX or not begun(kept, piece)):
+        return drop(kept, piece_id, seen[-1].why or said("swarms.try.nothing"))
     if "mends_of" in about and (about["rounds"] >= kept.place["rounds"] or not begun(kept, piece)):
         return drop(kept, piece_id, seen[-1].why or said("swarms.try.nothing"))  # what it was to mend stands
     if about["rounds"] < kept.place["rounds"]:
@@ -281,8 +288,9 @@ def drop(kept: Kept, piece_id: str, why: Said | str) -> None:
             p["reason_code"] = told.code
         else:
             p.pop("reason_code", None)
-    for chapter in kept.body["chapters"]:
-        kept.place["checked"].pop(chapter["id"], None)
+    if not not_tidied(kept):  # else the whole stays as it was, with what was known of it
+        for chapter in kept.body["chapters"]:
+            kept.place["checked"].pop(chapter["id"], None)
     unask(kept, gone)
 
 
@@ -342,6 +350,7 @@ def finish(kept: Kept, why: Said | None) -> None:
             p.setdefault("reason", left.text)
             if p["reason"] == left.text:
                 p["reason_code"] = left.code
+    not_tidied(kept)
 
 
 def tell_why(kept: Kept, why: Mapping[str, Any] | None) -> None:
@@ -373,13 +382,15 @@ def over_empty(kept: Kept, own: Said) -> bool:
     return stopped
 
 
-def mend(kept: Kept, chapter: str, broke: list[str]) -> bool:
+def mend(kept: Kept, chapter: str, broke: list[str], names: Sequence[str] = ()) -> bool:
     """A piece that makes a chapter's checks pass again, after everything that is in; False when there were
-    enough of them, and the chapter stays as it is."""
+    enough of them, and the chapter stays as it is. `names`: what they say has failed."""
     had = [p for p in kept.pieces if kept.about(p["id"]).get("mends") and p["chapter"] == chapter]
     if len(had) >= MENDS_MAX or any(p["status"] == "dropped" for p in had):
         return False
-    area = [a for p in kept.pieces if p["chapter"] == chapter and p["kind"] == "build" for a in p["area"]]
+    ids = [c["id"] for c in kept.body["chapters"]]
+    upto = ids[: ids.index(chapter) + 1]  # what broke may lie in any of them
+    area = [a for p in kept.pieces if p["chapter"] in upto and p["kind"] == "build" for a in p["area"]]
     title = next(c["title"] for c in kept.body["chapters"] if c["id"] == chapter)
     words = said("swarms.why.mend", command=broke[0])
     made = plan.piece(
@@ -393,9 +404,60 @@ def mend(kept: Kept, chapter: str, broke: list[str]) -> bool:
         chapter,
     )
     kept.pieces.append(made)
-    kept.about(made["id"])["mends"] = broke
+    kept.about(made["id"]).update(mends=broke, **quoted(names))
     decide(kept, "add", made["id"], words)
     return True
+
+
+def quoted(names: Sequence[str]) -> dict[str, list[str]]:
+    """The names of what failed, as remarks: they are the words of whoever wrote those tests, so they are
+    quoted to the one that mends it, and stand in nothing that its reader goes by."""
+    parts = [names[at : at + NAMES_EACH] for at in range(0, len(names), NAMES_EACH)]
+    told = ["\n".join([FAILS, *part]) for part in parts]
+    return {"remarks": told, "told": told} if told else {}
+
+
+def tidies(kept: Kept, piece: SwarmPiece) -> bool:
+    return bool(kept.about(piece["id"]).get("tidies"))
+
+
+def tidy(kept: Kept, broke: list[str], names: Sequence[str], share: int) -> bool:
+    """One piece after everything that is in: who built saw only their own part, and somebody minds the whole.
+    It is a chapter of its own, so the person can leave it out. `broke`: the project's checks that fail on the
+    whole. False when there is nothing to tidy between, or no room for it in what was signed."""
+    limits, used = kept.body["limits"], kept.used()
+    built = [p for p in kept.pieces if p["kind"] == "build" and p["status"] == "joined"]
+    parts = [p for p in built if "mends_of" not in kept.about(p["id"])]
+    room = used["tries"] < limits["tries_max"] and used["minutes"] < limits["minutes_max"]
+    if "tidied" in kept.place or len(parts) < 2 or not room:
+        return False
+    if used["tokens"] + used["held"] + share > limits["tokens_max"]:
+        return False
+    title, what = said("swarms.tidy.title"), said("swarms.tidy.what")
+    chapter: SwarmChapter = {"id": plan.new_chapter(), "title": title.text, "what": what.text}
+    done = said("swarms.tidy.done").text
+    if broke:
+        done += "\n" + said("swarms.tidy.broke", commands=", ".join(broke)).text
+    area = [a for p in built for a in p["area"]]
+    made = plan.piece(
+        plan.new_id(), "build", title.text, cut(done, plan.DONE_MAX), area, [], 1, chapter["id"]
+    )
+    kept.body["chapters"].append(chapter)
+    kept.pieces.append(made)
+    kept.about(made["id"]).update(tidies=True, **quoted(names))
+    kept.place["tidied"] = made["id"]
+    if broke:
+        kept.place["leans"] = list(broke)
+    decide(kept, "add", made["id"], said("swarms.why.tidy"))
+    return True
+
+
+def not_tidied(kept: Kept) -> bool:
+    """Whether the one that tidies was given up just now. Its chapter goes, for nobody would miss it."""
+    gone = [p["chapter"] for p in kept.pieces if p["status"] == "dropped" and tidies(kept, p)]
+    before = kept.body["chapters"]
+    kept.body["chapters"] = [c for c in before if c["id"] not in gone]
+    return len(before) > len(kept.body["chapters"])
 
 
 def mend_work(kept: Kept, piece: SwarmPiece, remarks: str) -> None:
@@ -440,26 +502,30 @@ def yardsticks(kept: Kept) -> dict[str, list[str]]:
 
 def writes_own(kept: Kept, piece: SwarmPiece) -> bool:
     """Whether who builds this writes its tests with it."""
-    mends = kept.about(piece["id"]).get("mends")
+    mends = kept.about(piece["id"]).get("mends") or tidies(kept, piece)
     return piece["kind"] == "build" and not mends and not plan.apart(kept.pieces)
 
 
 def tests_for(kept: Kept, piece: SwarmPiece) -> list[str]:
     if piece["kind"] == "yardstick":
         return []
+    if tidies(kept, piece):  # it may move those that who built a part wrote with it
+        apart = [p["id"] for p in kept.pieces if p["kind"] == "yardstick" and p["status"] == "joined"]
+        return [f for pid in apart for f in yardsticks(kept).get(pid, [])]
     own = own_yardsticks(kept, piece)
     mends = kept.about(piece["id"]).get("mends")
     built = [pid for pid, p in builders(kept).items() if p["status"] == "joined"]
     return [f for pid in (built if mends else own) for f in yardsticks(kept).get(pid, [])]
 
 
-def commands(kept: Kept, of: Collection[str] | None) -> list[str]:
-    """How the tests of these yardsticks run, each kind in one command; None: of all whose work is in."""
+def commands(kept: Kept, of: Collection[str] | None, there: Collection[str] | None = None) -> list[str]:
+    """How the tests of these yardsticks run, each kind in one command; None: of all whose work is in.
+    `there`: only those among these files."""
     if of is None:
         of = [pid for pid, p in builders(kept).items() if p["status"] == "joined"]
     by_way: dict[str, list[str]] = {}
     for pid in of:
-        run = [f for f in yardsticks(kept).get(pid, []) if is_test(f)]
+        run = [f for f in yardsticks(kept).get(pid, []) if is_test(f) and (there is None or f in there)]
         way = plan.fitting(kept.body["test_with"], run) if run else None
         if way is not None:
             by_way.setdefault(way, []).extend(run)
@@ -477,8 +543,18 @@ def nobodys(kept: Kept, piece_id: str, path: str) -> bool:
 
 
 def due(kept: Kept) -> str | None:
-    """The first chapter that is whole, with those before it, and not checked since."""
+    """The chapter that is checked next. While something is still built, the first that is whole, with those
+    before it, and that something open stands on: a fault in it would go on into that. Once everything is in,
+    the last, which holds all of them; the others are looked at when it is known what that came to."""
+    open_ = [p for p in kept.pieces if p["status"] not in ("joined", "dropped")]
+    if not open_:
+        last = with_work(kept)[-1:]
+        return next((c for c in last if c not in kept.place["checked"]), None)
+    under = {a for p in open_ for a in stands_on(kept, p)}
+    leant_on = {p["chapter"] for p in kept.pieces if p["id"] in under and p["status"] == "joined"}
     for chapter in kept.body["chapters"]:
+        if chapter["id"] not in leant_on and chapter["id"] not in kept.place["checked"]:
+            continue
         if any(
             p["chapter"] == chapter["id"] and p["status"] not in ("joined", "dropped") for p in kept.pieces
         ):
@@ -486,6 +562,19 @@ def due(kept: Kept) -> str | None:
         if chapter["id"] not in kept.place["checked"]:
             return str(chapter["id"])
     return None
+
+
+def stands_on(kept: Kept, piece: SwarmPiece) -> set[str]:
+    """Every piece it needs, and those that these need."""
+    by_id = {p["id"]: p for p in kept.pieces}
+    out: set[str] = set()
+    ask = list(piece["after"])
+    while ask:
+        one = ask.pop()
+        if one not in out and one in by_id:
+            out.add(one)
+            ask += by_id[one]["after"]
+    return out
 
 
 def unchecked(kept: Kept, chapter: str) -> None:
@@ -528,6 +617,14 @@ def done_words(kept: Kept, piece: SwarmPiece) -> str:
     """What an agent is told of its piece. Whoever writes tests has to know what the build will be asked for:
     else the two choose different names, and nothing can pass."""
     out = [piece["done_when"]]
+    if piece["kind"] == "build" and (checks := kept.place.get("named")):
+        out += [
+            "",
+            "At the end the project is checked as a whole by the commands below. Run those your part can "
+            "break, and mend what it breaks in them. A list or map of files that a command brings up to date "
+            "is somebody else's to do at the end, unless this piece names it.",
+            *[f"- {command}" for command in checks],
+        ]
     if (build := built_after(kept, piece)) is not None:
         out += [
             "",
@@ -590,6 +687,7 @@ def order(kept: Kept, try_id: str) -> Order:
         remarks=tuple(told["remarks"]),
         minutes=told["minutes"],
         begun=(told["begun"][0], told["begun"][1]) if told.get("begun") else None,
+        writes_tests=told.get("writes_tests", True),
     )
 
 

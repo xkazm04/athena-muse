@@ -318,6 +318,10 @@ def test_with_from(raw: Any) -> list[str]:
     return list(dict.fromkeys(out))
 
 
+def new_chapter() -> str:
+    return mint(CHAPTER)
+
+
 def new_id() -> str:
     return mint(PIECE)
 
@@ -404,6 +408,9 @@ Rules:
 {_APART if others else _OWN}
 - `after`: the keys of pieces it needs, in the same or an earlier chapter; nothing else, so that as much as
   can works side by side.
+- Where several parts lean on the same thing (a form of data, a frame of a page, a set of words), that thing
+  is a piece of its own, first and small, with nothing in it that only one part needs, and the parts name it
+  in `after`. Parts that would have to agree with each other on more than that are one piece.
 - `attempts` is 1; up to {attempts_max} agents try the same piece only where several good answers are likely.
 - `done_when` can be checked by a test. It says what holds, not how to build it.
 - Where a file the goal names holds the details, `done_when` names that file and the part of it that counts

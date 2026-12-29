@@ -12,6 +12,7 @@ export const runs = {
   "runs.card.paths": "Files",
   "runs.card.check": "Check",
   "runs.card.passed": "Passed: {command}",
+  "runs.card.whole": "Passed on all parts together, and runs on this one alone when you sign it: {command}",
   "runs.card.second": "Passed only the second time: {command}",
   "runs.card.failed": "Failed: {command}",
   "runs.card.noTest": "No test ran: {command}",

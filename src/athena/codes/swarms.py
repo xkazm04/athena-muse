@@ -100,6 +100,7 @@ CODES: dict[str, Entry] = {
     "swarms.why.widen": "It needed {files} too, which no other piece holds.",
     "swarms.why.mend": "The chapter's checks did not pass: {command}",
     "swarms.why.mend_work": 'A reader found something to mend in "{piece}", which is in already.',
+    "swarms.why.tidy": "Each agent saw only its own part. One looks after the whole.",
     "swarms.why.unsaid": "She gave no reason.",
     "swarms.mend.title": "Make the checks pass: {chapter}",
     "swarms.mend.done": "These commands pass: {commands}",
@@ -107,6 +108,15 @@ CODES: dict[str, Entry] = {
     "swarms.mend_work.done": "This work is in already. Each remark of its reader that is truly a fault is "
     "mended, with a test that fails without the mend, and nothing else is changed. "
     "What the work was asked for: {done}",
+    "swarms.tidy.title": "Tidy up",
+    "swarms.tidy.what": "What several agents built side by side is of one piece.",
+    "swarms.tidy.done": "Everything is built, by several agents who each saw only their own part. Look "
+    "after the whole, and add nothing new. What two parts do alike stands once, where that makes it "
+    "shorter. Nothing is left that nobody uses. What a person sees looks and speaks alike in every part. "
+    "Lists and maps of files that the project keeps are up to date. It takes away more lines than it adds. "
+    "What the parts do stays exactly as it is, with every name that a document gives. No rule, "
+    "limit or test is loosened, and no explanation is taken out to come under a limit.",
+    "swarms.tidy.broke": "These commands fail on the whole, and pass when you are done: {commands}",
     # a piece that did not come
     "swarms.piece.left_out": "You left it out.",
     "swarms.piece.with_it": "It needed a piece that was dropped.",

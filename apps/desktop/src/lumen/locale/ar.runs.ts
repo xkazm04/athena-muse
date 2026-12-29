@@ -21,6 +21,7 @@ export const runs = {
   "runs.card.paths": "الملفات",
   "runs.card.check": "الفحص",
   "runs.card.passed": "نجح: {command}",
+  "runs.card.whole": "نجح على كل الأجزاء معًا، ويُجرَّب على هذا الجزء وحده حين توقّعه: {command}",
   "runs.card.second": "نجح في المرة الثانية فقط: {command}",
   "runs.card.failed": "لم ينجح: {command}",
   "runs.card.noTest": "لم يجرِ أي اختبار: {command}",

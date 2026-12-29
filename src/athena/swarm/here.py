@@ -175,7 +175,9 @@ class _Standing(_Seat):
             code = program.wait()
         if watch.why is None and code == 0:
             return _Ran(ok=True, tests=output.ran_tests(program.printed()))
-        return _Ran(ok=False, why=watch.why, printed=output.tail(program.printed(), self.tail_lines))
+        raw = program.printed()
+        printed, failed = output.tail(raw, self.tail_lines), output.failures(raw)
+        return _Ran(ok=False, why=watch.why, printed=printed, failed=failed)
 
     def checks(self, commands: tuple[str, ...]) -> tuple[RunCheck, ...]:
         out: list[RunCheck] = []

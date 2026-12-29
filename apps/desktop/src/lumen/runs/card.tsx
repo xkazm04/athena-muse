@@ -27,7 +27,7 @@ export function describeRunCard(card: Card, waiting: readonly Card[] = []): Card
   const agent = a.agent === "codex" ? "codex" : "claude_code";
   const words = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
   const untested = run.filter((c) => c.tests === false);
-  const tried = run.map((c) => t(untested.includes(c) ? "runs.card.noTest" : c.second ? "runs.card.second" : c.ok ? "runs.card.passed" : "runs.card.failed", { command: c.command }));
+  const tried = run.map((c) => t(untested.includes(c) ? "runs.card.noTest" : c.whole ? "runs.card.whole" : c.second ? "runs.card.second" : c.ok ? "runs.card.passed" : "runs.card.failed", { command: c.command }));
   const fields: CardView["fields"] = [
     [t("runs.card.becomes"), <Becomes key="becomes" space={card.space_id} />],
     [t("runs.card.new"), str(a.summary) || t("runs.card.new.none")],

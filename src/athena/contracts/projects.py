@@ -415,6 +415,12 @@ class RunCheck(TypedDict):
     tests: NotRequired[bool]
     #: It failed at first and passed when it was run again at once: a test that leans on time or on chance.
     second: NotRequired[bool]
+    #: What a failed command says has failed, by name, outside words. Omitted when it names none, or not all.
+    failed: NotRequired[list[str]]
+    #: Of `failed`: what did not fail before the agent started, in a check that failed there as well.
+    anew: NotRequired[list[str]]
+    #: Of a swarm's chapter: it passed on all the chapters together, and was not run on this one alone.
+    whole: NotRequired[bool]
 
 
 class RunChanged(TypedDict):

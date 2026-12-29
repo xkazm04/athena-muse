@@ -46,6 +46,12 @@ def _build(order: Order, commands: Sequence[str]) -> list[str]:
             "test. You may not change them: they are put back before they are run.",
             *_listed(order.tests),
         ]
+    elif not order.writes_tests:
+        out += [
+            "",
+            "The tests that are there must pass when you finish. A test that proves something stays; change "
+            "one only where what it tests has moved.",
+        ]
     else:
         out += [
             "",
