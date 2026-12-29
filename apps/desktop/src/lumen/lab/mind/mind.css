@@ -131,7 +131,7 @@
 [data-lumen] .lm-mind-name {
   outline: none;
   cursor: pointer;
-  transition: color 0.2s;
+  transition: color 0.2s, opacity 0.2s;
 }
 /* what hangs to the left ends at the line's inner end; its own words may be of either way of reading */
 [data-lumen] .lm-mind-n[data-out="left"] > *:dir(ltr) {
@@ -158,7 +158,7 @@
 [data-lumen] .lm-mind-n[data-kind="heart"] > .lm-mind-name {
   color: var(--lm-mt-hot);
   text-align: center;
-  transform: scale(var(--lm-mind-heart, 1));
+  transform: scale(var(--lm-mind-lift, 1));
 }
 [data-lumen] .lm-mind-n[data-kind="heart"]::before,
 [data-lumen] .lm-mind-n[data-kind="heart"]::after {
@@ -182,7 +182,8 @@
   transform: scale(var(--lm-mind-lift, 1));
   transform-origin: 0 100%;
 }
-[data-lumen] .lm-mind-n[data-kind="area"]:is([data-out="right"][data-rises], [data-out="left"]:not([data-rises])) > .lm-mind-name {
+[data-lumen] .lm-mind-n[data-kind="area"]:is([data-out="right"][data-rises], [data-out="left"]:not([data-rises])):not([data-turned]) > .lm-mind-name,
+[data-lumen] .lm-mind-n[data-kind="area"]:is([data-out="left"][data-rises], [data-out="right"]:not([data-rises]))[data-turned] > .lm-mind-name {
   transform-origin: 100% 100%;
 }
 [data-lumen] .lm-mind-n[data-kind="sub"] > .lm-mind-name {
@@ -556,6 +557,10 @@
   opacity: 0;
   pointer-events: none;
 }
+/* from very far an area whose name found no room beside heavier ones: its branch says where it is */
+[data-lumen] .lm-mind-n[data-lost]:not(:focus-within) > .lm-mind-name {
+  opacity: 0;
+}
 /* the keyboard does not go through what nobody can see */
 [data-lumen] .lm-mind[data-far="far"] .lm-mind-note {
   visibility: hidden;
@@ -749,6 +754,10 @@
 }
 [data-lumen] .lm-mind-said > span {
   line-height: 1.25;
+}
+[data-lumen] .lm-mind-said > .lm-mind-nth {
+  white-space: nowrap;
+  color: var(--lm-mt-dim);
 }
 [data-lumen] .lm-mind-said:has(> .lm-mind-news:is(:empty, [hidden])):has(> span:empty):not(:has(> button)) {
   display: none;

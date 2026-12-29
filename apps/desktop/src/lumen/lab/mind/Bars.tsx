@@ -12,7 +12,7 @@ import { t } from "../../locale/t";
 import { useAttention } from "../views/attention";
 import { inWindow } from "./clear";
 import type { Depth } from "./folds";
-import type { Act } from "./Note";
+import { hinted, type Act } from "./Note";
 import type { Way, Words } from "./says";
 import type { Tree } from "./tree";
 
@@ -88,6 +88,8 @@ export function Bars({ canvas, insets, depth, onDepth, onWhole, onFind, steps }:
 interface SaidProps {
   insets: Insets;
   words: Words;
+  /** Which of the places of an answer one sees. */
+  nth?: string;
   acts: readonly Act[];
   onGo: (id: string) => void;
   /** The words are about what the person just did: what that was stands before them, with its Undo. */
@@ -98,7 +100,7 @@ interface SaidProps {
   onHold: (held: boolean) => void;
 }
 /** What an answer would do or did, with the ways there and the ways on; else what happened last (Foot.tsx puts it here). */
-export function Said({ insets, words, acts, after, idle, onGo, onHold }: SaidProps) {
+export function Said({ insets, words, nth, acts, after, idle, onGo, onHold }: SaidProps) {
   const says = words.map((w) => (typeof w === "string" ? w : "id" in w ? w.id : w.more.length)).join("|");
   /** The sentence whose names are all asked for. */
   const [all, setAll] = useState("");
@@ -131,8 +133,13 @@ export function Said({ insets, words, acts, after, idle, onGo, onHold }: SaidPro
           ),
         )}
       </span>
+      {nth && (
+        <span className="lm-mind-nth" role="status">
+          {nth}
+        </span>
+      )}
       {acts.map((a) => (
-        <button key={a.word} type="button" onClick={a.act}>
+        <button key={a.key ?? a.word} type="button" {...hinted(a.word, a.key)} onClick={a.act}>
           {a.word}
         </button>
       ))}
