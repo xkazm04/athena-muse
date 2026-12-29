@@ -275,6 +275,17 @@
     }
     send("lit", { here: all.length > 0, seen: all.some(seen), of: mine.find((id) => rows.has(id)) ?? "" });
   };
+  /** Which of the records the window names can be seen now without scrolling, and whether any words of the page stand in that
+   *  place. Yes or no for what the window named: it learns nothing else of the page. */
+  const thereNow = (of, at) => {
+    const seen = (e) => { if (!e.checkVisibility()) return false; const r = e.getBoundingClientRect(), y = r.top + Math.min(r.height, 80) / 2, x = r.left + Math.min(r.width, 80) / 2; return r.height > 0 && y > 0 && y < innerHeight && x > 0 && x < innerWidth && e.contains(document.elementFromPoint(x, y)); };
+    const words = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), range = document.createRange(); let clear = true;
+    for (let n = words.nextNode(); n && clear; n = words.nextNode()) {
+      if (!n.data.trim() || !n.parentElement?.checkVisibility({ visibilityProperty: true })) continue;
+      range.selectNodeContents(n); clear = ![...range.getClientRects()].some((r) => r.left < at.right && r.right > at.left && r.top < at.bottom && r.bottom > at.top);
+    }
+    send("there", { seen: of.map((id) => [...document.querySelectorAll(`[data-record="${CSS.escape(id)}"],[data-opens="${CSS.escape(`record:${id}`)}"]`)].some(seen)), clear });
+  };
   addEventListener("focusout", () => later(() => { if (!typing()) carry(); }, 60));
   const answers = new Map();
   let trying = null;
@@ -295,6 +306,7 @@
     case "back": stepBack(); return;
     case "quiet": send("quiet", { busy: busy(), held: busy(false) }); return;
     case "sight": if (lit.size) frame(() => inSight(+m.until || innerHeight)); return;
+    case "there": { const of = (m.of ?? []).map(String), at = m.at ?? {}; frame(() => thereNow(of, at)); return; }
     case "try": trying?.(m);
   } };
   // Another version may take this page's place only while nobody is at it: no press just now, no words that are not given
