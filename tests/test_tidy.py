@@ -581,6 +581,19 @@ def test_what_takes_the_place_of_a_fact_may_have_its_words_and_names_and_no_old_
     assert ground.why_not("Tom drives twelve kids on Wednesday", said, old) == "a day"
 
 
+@pytest.mark.parametrize(
+    "fact, source",
+    [
+        ("Tom takes the kids on Wednesday", "someone else takes the kids on Wednesday"),
+        ("On Wednesday Tom takes the kids", "on Wednesday I take the kids, or someone takes them"),
+        ("Jen is vegan since March", "she is vegan since March"),
+    ],
+)
+def test_a_name_that_is_a_common_word_elsewhere_was_not_said_either(fact: str, source: str) -> None:
+    """ "Tom" and "Jen" are common words in Czech: that is no reason to let them through."""
+    assert ground.why_not(fact, source) == "a name"
+
+
 def test_two_numbers_are_never_the_same_fact() -> None:
     assert not ground.same("The rent is 1250", "The rent is 1350")
     assert not ground.joinable("Ben is allergic to nuts", "Mira is allergic to nuts")

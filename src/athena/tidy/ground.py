@@ -75,11 +75,12 @@ def _names(text: str) -> tuple[set[str], set[str]]:
     A script without capitals has none, and there the share of other words decides alone."""
     out: set[str] = set()
     first: set[str] = set()
+    common = recall_terms.common(text)
     for found in _WORD.finditer(text):
         before = text[: found.start()].rstrip(_OPENS)
         begins = not before or before[-1] in ".!?:\n"
         word = found.group()
-        if word[0].isupper() and recall_terms.bare(word) not in recall_terms.STOP:
+        if word[0].isupper() and recall_terms.bare(word) not in common:
             (first if begins else out).add(recall_terms.bare(word))
     return out, first
 

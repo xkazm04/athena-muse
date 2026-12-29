@@ -129,6 +129,13 @@ No model call, no dependency, no table of its own (`recall_terms.py`, `Memory.re
 
 - Common words of English, Czech and Arabic are left out, so they use none of a question's twelve
   places; a question of nothing but those searches nothing.
+- A name does not fall to a common word (`recall_terms._names`). A word of one language's list is a word like any other
+  in a text of another, told by the text's own common words: "Tom also takes them on Wednesdays" searches "tom", which
+  only Czech leaves out; so do Tim, Jim, Jen, Ty and Ani. In a text of its own language a word written with a capital
+  inside a sentence is a name ("kdo je Tom"), unless it is a Czech politeness ("Vám"). Not told apart: a name typed
+  small in Czech ("kdo je tom"), and "لي" in Arabic, Lee and "to me". The check of what she keeps by herself reads the
+  names the same way, so a "Tom" nobody said is not let through. The free lane of the proving ground gives the same
+  counts before and after at all four sizes (2026-12-29).
 - An inflected word also searches its start, one or two letters cut; the word found whole counts
   beside it, so a name beats a common start. An Arabic word searches with and without its article,
   joined particles, attached pronoun and hamza, and a memory written with vowel marks is read
