@@ -547,8 +547,9 @@ def test_a_wish_is_mended_only_where_it_is_worse_than_the_page_before(daemon: Da
 
 
 def test_what_a_wish_pushed_out_of_the_first_view_is_mended_and_she_is_given_the_room(
-    daemon: Daemon, says: Says
+    daemon: Daemon, says: Says, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    monkeypatch.setattr(run, "RUNNER", lambda work: None)  # she never gets to it
     room: Any = {"check": "room", "ok": "yes", "line": "1280 x 720 (588 px): What comes next 96-520"}
     space = shown(daemon, [*yes("opens", "below"), room])
     code = WORN % 'athena.el("p", { figure: "left" }, \'Two\')'
