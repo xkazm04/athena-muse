@@ -69,9 +69,13 @@ describe("the drafts behind the number", () => {
   });
 
   it("open one after the other, and Back leads to the list, then to the view", async () => {
-    await act(async () => void fireEvent.click(page().querySelectorAll<HTMLElement>("[data-rove]")[2]!));
-    expect(page().dataset.kind).toBe("point");
-    await press("Back to the list");
+    const third = page().querySelectorAll<HTMLElement>("[data-rove]")[2]!;
+    const id = third.dataset.rove;
+    await act(async () => void fireEvent.click(third));
+    expect(page()).toBeNull();
+    // the same card as on the map, and the one way back of the map
+    expect(document.querySelector<HTMLElement>(".lm-mind-n[data-open]")!.dataset.twig).toBe(id);
+    await press("Back");
     expect(listed()).toHaveLength(5);
     await press("Back", page());
     expect(page()).toBeNull();

@@ -746,6 +746,18 @@ export function MindMap(props: MindMapProps) {
     return () => window.removeEventListener("keydown", key);
   }, []);
 
+  useEffect(() => {
+    const card = (id: string, list: ListOf) => {
+      if (!now.current.tree.twigs.has(id)) return false;
+      const here = stand();
+      if (here) push({ ...here, list });
+      goTo(id);
+      return true;
+    };
+    useWalking.setState({ card });
+    return () => useWalking.setState({ card: null });
+  }, [stand, push, goTo]);
+
   // ---------- what waits, one after the other ----------
   const walking = useWalking();
   const { which, nth } = walking;
@@ -808,6 +820,7 @@ export function MindMap(props: MindMapProps) {
     const next: Act = { word: t("lab.says.walk.next"), act: pass };
     if (which === "drafts") return [{ word: t("lab.says.walk.keep"), first: true, act: () => onKeep(s.id, true) }, { word: t("lab.says.walk.leave"), act: () => onKeep(s.id, false) }, change(id, t("lab.map.rewrite")), next];
     if (which === "again") return [{ word: t("lab.says.walk.holds"), first: true, act: () => onHolds([s.id]) }, change(id, t("lab.says.walk.change")), next];
+    if (which === "ideas") return [{ word: t("lab.idea.take"), first: true, act: () => onIdea(id, true) }, { word: t("lab.idea.refuse"), act: () => onIdea(id, false) }, { word: t("lab.map.about"), act: () => onAbout(id) }, next];
     if (which === "loose") return [{ word: t("lab.mind.tie"), first: true, act: () => tie(id) }, change(id, t("lab.map.rewrite")), { word: t("lab.mind.addOn"), key: "Insert", act: () => turnTo({ id, as: "new" }) }, { word: outWord(id), act: () => onOut(id) }, next];
     const other = s.points.find((p) => p !== id)!;
     const askHer = () => {
@@ -856,6 +869,7 @@ export function MindMap(props: MindMapProps) {
     setTrail((had) => had.slice(0, -1));
     if (to.journey === WALK && useWalking.getState().which) endOf("");
     goBack(to);
+    if (to.list) list.current(to.list);
   }, [goBack, endOf]);
   const askId = ask?.id;
   useEffect(() => {
@@ -1262,7 +1276,8 @@ export function MindMap(props: MindMapProps) {
         { word: t("lab.map.about"), act: () => onAbout(id) },
       ];
     return [
-      ...(twig.draft ? [{ word: t("lab.map.keepIt"), first: true, act: () => onKeep(id, true) }, { word: t("lab.map.leaveIt"), act: () => onKeep(id, false) }] : []),
+      ...(again.has(id) ? [{ word: t("lab.says.walk.holds"), first: true, act: () => onHolds([id]) }] : []),
+      ...(twig.draft ? [{ word: t("lab.map.keepIt"), first: !again.has(id), act: () => onKeep(id, true) }, { word: t("lab.map.leaveIt"), act: () => onKeep(id, false) }] : []),
       { word: t("lab.map.about"), act: () => onAbout(id) },
       { word: t("lab.map.rewrite"), key: "F2", act: () => goTo(id, "words") },
       { word: t("lab.mind.addOn"), key: "Insert", act: () => turnTo({ id, as: "new" }) },
@@ -1284,11 +1299,16 @@ export function MindMap(props: MindMapProps) {
     const to = would && offers && would.changes.has(id) ? turnsOf(lab, would).find((x) => x.id === id) : undefined;
     return to && { head: t("lab.offer.changes"), why: [], besides: [{ of: id, is: "still", words: to.was }, { of: id, is: "then", words: to.now }] };
   };
+  /** Why one has to look at it again stands on its card, whichever way one came to it. */
+  const againOf = (id: string): Stopped | undefined => {
+    const about = again.get(id);
+    return about && { head: t(HEAD.again), why: whyOf("again", { about, why: "" }, lab), besides: besides(lab, was, about) };
+  };
   const noteOf = (id: string) => {
     if (open?.id !== id) return undefined;
     const twig = tree.twigs.get(id)!;
     if (twig.kind === "ask" && ask) return <Options key={key} ask={ask} about={asksOf(lab.space_id, ask.id)} ground={ground} picked={picked} meant={meant} waits={busy} onOver={onOver} onPick={onPick} onOwn={onOwn} onLater={onLater} />;
-    if (open.as === "read") return <Note key={key} stop={stop_?.points.includes(id) ? stopped(stop_) : wouldSayOf(id)} name={twig.name} text={twig.text} carries={twig.kind === "one" || twig.kind === "sub" ? { all: twig.carries, near: twig.near } : undefined} on={tied(id, "point")} by={tied(id, "on")} against={against(id)} acts={actsOf(id).map((a) => ownAct(id, a))} onGo={visit} />;
+    if (open.as === "read") return <Note key={key} stop={stop_?.points.includes(id) ? stopped(stop_) : (wouldSayOf(id) ?? againOf(id))} name={twig.name} text={twig.text} carries={twig.kind === "one" || twig.kind === "sub" ? { all: twig.carries, near: twig.near } : undefined} on={tied(id, "point")} by={tied(id, "on")} against={against(id)} acts={actsOf(id).map((a) => ownAct(id, a))} onGo={visit} />;
     if (open.as === "tie") return <Picker key={key} name={twig.name} find={fitsFor(id)} onPick={(on) => restsOn(id, on)} onLeave={() => leave()} />;
     if (open.as === "drop") return <RestsOn key={key} name={tree.twigs.get(open.of)?.name ?? ""} onYes={areTied(open.of, id) ? undefined : () => restsOn(open.of, id)} onNo={() => leave()} />;
     return (

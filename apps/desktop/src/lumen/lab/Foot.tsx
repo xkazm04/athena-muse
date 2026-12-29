@@ -2,7 +2,7 @@
 // right now, each said in its own mark, or what belongs to the point pointed at. Nothing is said when
 // nothing is marked. A line too long for its place gives way to a shorter one, never to dots.
 
-import { useCallback, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import type { Lab } from "../../lib/contract";
 import { t } from "../locale/t";
@@ -54,7 +54,7 @@ export interface FootProps {
   /** How many are tied to nothing: they rest on nothing, and nothing rests on them. */
   loose?: number;
   /** Goes to them instead of holding them on the canvas; then what waits otherwise is a button too. */
-  onList?: (which: "drafts" | "again" | "clash" | "loose") => void;
+  onList?: (which: "drafts" | "again" | "clash" | "loose" | "ideas") => void;
   /** Shows what was taken out. */
   onOut?: () => void;
   /** What she is on, or what the person just did, in place of its bare words; null says nothing. */
@@ -67,8 +67,12 @@ export interface FootProps {
   plain?: boolean;
 }
 
+/** Px between the parts of the line under the map. */
+const PARTS = 18;
+
 export function Foot({ lab, marks, offered, pointed, empty, quiet, onDrafts, held, onHold, again = 0, loose = 0, onList, onOut, said, pill, view, plain }: FootProps) {
   const drafts = marks.drafts.size;
+  const ideas = lab.ideas.filter((i) => i.state === "open").length;
   const above = useAttention((s) => s.news);
   const news = said !== undefined ? said : lab.doing.length && !empty ? <Said text={doingWords(lab, lab.doing[0]!)} /> : null;
   const place = useCallback((foot: HTMLElement | null) => useAttention.setState({ foot }), []);
@@ -87,8 +91,23 @@ export function Foot({ lab, marks, offered, pointed, empty, quiet, onDrafts, hel
     const few = short(true).filter((s) => s.key !== "draft");
     return now.length ? [now, short(false), short(true), ...few.map((_, i) => few.slice(0, few.length - i)), []] : [];
   }, [lab, marks, offered, pointed, quiet, plain, onList]);
+  // what waits, the words of the map and her question on one line where they fit there; else what waits and her question first
+  const el = useRef<HTMLDivElement>(null);
+  const [two, setTwo] = useState(false);
+  useLayoutEffect(() => {
+    const foot = plain ? el.current : null;
+    if (!foot) return;
+    const look = () => {
+      const wide = [...foot.children].flatMap((part) => [...part.children]).reduce((sum, e) => sum + e.scrollWidth + 4, 0);
+      setTwo(wide + 2 * PARTS > foot.clientWidth);
+    };
+    look();
+    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(look);
+    for (const e of [foot, ...foot.children]) ro?.observe(e);
+    return () => ro?.disconnect();
+  }, [plain, drafts, again, loose, ideas, lab.clashes.length, lab.out.length, pill, onList]);
   return (
-    <div className={`lm-lab-foot${plain ? " lm-mind-words" : ""}`} data-plain={plain || undefined}>
+    <div ref={el} data-two={two || undefined} className={`lm-lab-foot${plain ? " lm-mind-words" : ""}`} data-plain={plain || undefined}>
       <div className="lm-lab-foot__now">
         {view}
         {/* the map has a place of its own for it, so that neither this line nor what waits is cut for it */}
@@ -111,6 +130,11 @@ export function Foot({ lab, marks, offered, pointed, empty, quiet, onDrafts, hel
         {onList && loose ? (
           <button type="button" className="lm-lab-foot__drafts" onClick={() => onList("loose")}>
             <Waits plain={plain} full={t("lab.loose", { n: loose })} />
+          </button>
+        ) : null}
+        {onList && ideas ? (
+          <button type="button" className="lm-lab-foot__drafts" onClick={() => onList("ideas")}>
+            <Waits plain={plain} full={t("lab.ideas.n", { n: ideas })} />
           </button>
         ) : null}
         {lab.out.length && onOut ? (

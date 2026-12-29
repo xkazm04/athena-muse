@@ -2,6 +2,7 @@
 // with the same card. Pure.
 
 import type { Camera, Spot } from "../../canvas/types";
+import type { ListOf } from "../views/names";
 import type { Laid } from "./arrange";
 import type { Folds } from "./folds";
 
@@ -21,6 +22,8 @@ export interface Stand<Open> {
   own?: boolean;
   /** Going on from place to place is one journey: Back leads to where it began. */
   journey?: string;
+  /** They came out of a list, which lay over the map: it opens again. */
+  list?: ListOf;
 }
 
 export function standAt(camera: Camera, laid: Laid): Stand<never>["by"] {
@@ -41,6 +44,6 @@ const near = (a: Camera, b: Camera) => Math.abs(a.x - b.x) * a.z < 2 && Math.abs
 export function pushed<Open>(trail: readonly Stand<Open>[], to: Stand<Open>, same: (a: Open | null, b: Open | null) => boolean): readonly Stand<Open>[] {
   if (to.journey && trail.some((s) => s.journey === to.journey)) return trail;
   const top = trail[trail.length - 1];
-  if (top && near(top.camera, to.camera) && same(top.open, to.open)) return to.journey ? [...trail.slice(0, -1), { ...top, journey: to.journey }] : trail;
+  if (top && !to.list && !top.list && near(top.camera, to.camera) && same(top.open, to.open)) return to.journey ? [...trail.slice(0, -1), { ...top, journey: to.journey }] : trail;
   return [...trail, to].slice(-STEPS_BACK);
 }

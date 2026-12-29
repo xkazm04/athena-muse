@@ -54,6 +54,8 @@ export const Twig = memo(function Twig({ twig, size, letters, flip, there, hidde
   const word = wordOf(twig, { draft: t("lab.is.draft"), idea: t("lab.is.idea") });
   // an idea is a thought of hers and waits for nobody
   const waits = !!sign || draft;
+  // said where one points at it, and not at every name
+  const none = (kind === "one" || kind === "sub") && !twig.carries && sign?.how !== "comes";
   const out = side > 0 !== flip ? "right" : "left";
   const at = { [out === "right" ? "left" : "right"]: size.w + MORE.from } as CSSProperties;
   return (
@@ -82,7 +84,7 @@ export const Twig = memo(function Twig({ twig, size, letters, flip, there, hidde
         aria-level={level}
         aria-expanded={hidden === null ? undefined : hidden === 0 || forks}
         aria-selected={open}
-        aria-description={twig.most ? t("lab.mind.carries", { n: twig.carries }) : undefined}
+        aria-description={twig.most ? t("lab.mind.carries", { n: twig.carries }) : none ? t("lab.mind.carries.zero") : undefined}
         tabIndex={stop ? 0 : -1}
         dir="auto"
         data-hold=""
@@ -114,6 +116,11 @@ export const Twig = memo(function Twig({ twig, size, letters, flip, there, hidde
       {twig.most && !open && (
         <p className="lm-mind-about" aria-hidden="true" style={lettersOf(ABOUT, "", letters, !flip)}>
           {t("lab.mind.carries", { n: twig.carries })}
+        </p>
+      )}
+      {none && !open && !sign?.part && (
+        <p className="lm-mind-about lm-mind-none" aria-hidden="true" style={{ ...lettersOf(ABOUT, "", letters, !flip), top: size.th }}>
+          {t("lab.mind.carries.zero")}
         </p>
       )}
       {sign?.part && (

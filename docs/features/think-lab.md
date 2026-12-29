@@ -193,6 +193,10 @@ so sides and distances are the same in every language, and words are turned back
   resting hand is not pointed at until the hand moves.
 - **What happened** is said over the map in whole words, one thing at a time, with its own Undo. The line under the map only counts
   what waits, short and never cut; a screen reader is told the whole sentence.
+- **One card for a decision, however one came to it**: pressed on the map, out of a list, from a count or a name in a sentence. Where
+  something under it changed the card says why with the old and new words, and has "It still holds" first; the page the list view opens
+  says and does the same. That nothing rests on a decision stands on its card, and at a name for as long as one points at it. The ideas
+  are counted under the map with the rest and gone through in the same way.
 - **"Take out"** says beforehand how many rest on it, right on it and in the end.
 - **Before one answers: the new words.** While an answer is meant, what each decision says now stands beside what it would say, with
   what would be new and why something goes (`turnsOf` in `views/before.ts`), under the line over the map. It stays while the pointer is on

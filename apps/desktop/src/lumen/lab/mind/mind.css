@@ -193,6 +193,20 @@
   margin: 10px 0 0;
   color: var(--lm-mt-dim);
 }
+/* over whatever lies under it, for as long as its name is pointed at */
+[data-lumen] .lm-mind-about.lm-mind-none {
+  position: absolute;
+  inset-inline: 0;
+  z-index: var(--lm-z-in);
+  margin: 0;
+  padding: 7px 0 4px;
+  background: color-mix(in srgb, var(--lm-mt-bg) 86%, transparent);
+  opacity: 0;
+  pointer-events: none;
+}
+[data-lumen] .lm-mind-name:is(:hover, :focus-visible) ~ .lm-mind-none {
+  opacity: 1;
+}
 [data-lumen] .lm-mind-name i {
   display: inline-block;
   inline-size: 7px;
@@ -706,14 +720,10 @@
 [data-lumen] .lm-lab-foot[data-plain] > .lm-lab-foot__pill {
   margin-inline-start: auto;
 }
-[data-lumen] .lm-lab-under:has(> .lm-lab-foot[data-plain]) {
-  container-type: inline-size;
-}
 /* where it takes two lines, what waits and her question have the first, and the map's words the second */
-@container (width < 1300px) {
-  [data-lumen] .lm-lab-foot[data-plain] > .lm-lab-foot__mind {
-    order: 1;
-  }
+[data-lumen] .lm-lab-foot[data-plain][data-two] > .lm-lab-foot__mind {
+  order: 1;
+  flex-basis: 100%;
 }
 [data-lumen] .lm-lab-foot[data-plain] .lm-lab-switch {
   gap: 0;

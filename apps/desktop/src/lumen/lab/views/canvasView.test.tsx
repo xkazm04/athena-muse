@@ -17,7 +17,7 @@ import { useLead } from "../mind/lead";
 import { useWalking } from "../mind/walk";
 import { HEART, askTwig } from "../mind/tree";
 import { atDepth } from "../mind/folds";
-import { resetLab } from "../store";
+import { hand, resetLab } from "../store";
 import { askFor, FakeLab } from "../testing/fake";
 import { LABS } from "../testing/variants";
 import { useAttention } from "./attention";
@@ -460,6 +460,52 @@ describe("what is tied to nothing", () => {
     expect(seen.size).toBe(n);
     expect([...seen]).toEqual(expect.arrayContaining(["p_l1", "p_l2"]));
   });
+  it("one card has the reason and \"It still holds\", pressed on the map or in the list", { timeout: 20_000 }, async () => {
+    const link = design.links.find((l) => l.point !== l.on && !design.clashes.some((c) => c.a === l.point || c.b === l.point))!;
+    await opened();
+    await press("Everything");
+    await act(async () => void (await hand([{ do: "point_change", id: link.on, text: "Quite other words." }])));
+    await settled();
+    const card = () => twig(link.point).querySelector(".lm-mind-note")!;
+    await click(name(link.point));
+    const says = card().textContent;
+    expect(says).toContain("Look at this again");
+    expect(says).toContain("which says something else now");
+    expect(within(card() as HTMLElement).getByRole("button", { name: "It still holds" })).toBeTruthy();
+    // the page the list view opens has the same, and changes it
+    await press("List");
+    const page = () => document.querySelector<HTMLElement>(".lm-lab-page")!;
+    await click(document.querySelector(`.lm-lab-canvas [data-rove="${link.point}"]`)!);
+    if (page().dataset.kind !== "point") await click(page().querySelector(`[data-rove="${link.point}"]`)!);
+    await waitFor(() => expect(page().textContent).toContain("Look at this again"));
+    for (const act of ["It still holds", "Change its words", /^Take out/]) expect(within(page()).getByRole("button", { name: act })).toBeTruthy();
+    for (let i = 0; i < 3 && page(); i++) await key("Escape");
+    await press("Canvas");
+    await settled();
+    await click(document.querySelectorAll(".lm-lab-foot__drafts")[[...document.querySelectorAll(".lm-lab-foot__drafts")].findIndex((b) => /to look at again/.test(b.textContent!))]!);
+    await press("All of them");
+    await click(document.querySelector(`.lm-names [data-rove="${link.point}"]`)!);
+    expect(document.querySelector(".lm-names")).toBeNull();
+    expect(card().textContent).toContain("Look at this again");
+    await click(within(card() as HTMLElement).getByRole("button", { name: "It still holds" }));
+    expect(vi.mocked(api.handInLab).mock.calls.at(-1)![1].changes).toEqual([{ do: "hold", id: link.point }]);
+  });
+
+  it("the ideas are counted with what waits and gone through, and a name that carries nothing says so when it is pointed at", async () => {
+    const idea = { id: "i_boat", name: "A second boat", text: "For storms.", state: "open" as const, changes: [], touches: [one] };
+    d = new FakeLab({ ...design, ideas: [idea] });
+    await opened();
+    await press("1 idea");
+    await settled();
+    expect(twig(idea.id).textContent).toContain("An idea, not part of the design");
+    await click(within(twig(idea.id)).getByRole("button", { name: "No, thank you" }));
+    expect(d.asked).toContain("idea");
+    await press("Everything");
+    const bare = design.points.find((p) => !design.links.some((l) => l.on === p.id && l.point !== p.id))!.id;
+    const has = design.links.find((l) => l.on !== l.point)!.on;
+    expect([twig(bare), twig(has)].map((e) => !!e.querySelector(".lm-mind-none"))).toEqual([true, false]);
+  });
+
   it("is not said where everything is tied", async () => {
     const ids = design.points.map((p) => p.id);
     d = new FakeLab({ ...design, links: ids.slice(1).map((point) => ({ point, on: ids[0]!, why: "" })) });
