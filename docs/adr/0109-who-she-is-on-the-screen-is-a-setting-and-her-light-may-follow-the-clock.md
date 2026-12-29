@@ -2,6 +2,10 @@
 
 Status: accepted
 Date: 2026-12-27
+Amended 2026-12-29, point 4: what is unpacked of her films outlives the row, because people go to and fro between her form
+and her light. A file is decoded once. Of one light the eleven files and the moments she rests at stay as long as the
+window, 7 MB; the small films she comes into her seat with stay until none of them has run for 30 seconds, 40 MB; a film
+as large as it was made is never kept (`lumen/meeting/seats/shelf.ts`).
 
 ## Context
 
