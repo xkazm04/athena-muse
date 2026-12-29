@@ -1,12 +1,13 @@
-// The sky has a place for every constellation and keeps it, and no name lies over another one, over a star or over her.
+// The sky has a place for every constellation and keeps it; every project that waits says its name, and no name lies over
+// another one, over a star, over a kind's name or over her. From near and in a talk it is the same sky through a camera.
 import { afterEach, describe, expect, it } from "vitest";
 import type { SpaceSummary } from "../../../lib/contract";
 import { aProject } from "../../../testing/made";
 import { at, NOW } from "../../home/testing/homes";
 import type { Group } from "./model";
 import { itemOf } from "./model";
-import { type Box, byAge, cellsFor, groundOf, lightOf, lineOf, nearOf, type Place, placesFor, shapeOf, skyOf, spread, titleBox, topOf } from "./sky";
-import { crosses, under } from "./shape";
+import { type Box, byAge, camAt, camTo, cellsFor, fitsOf, groundOf, keptFree, lightOf, lineOf, lookOf, mix, nearOf, type Place, placesFor, rollOf, saidBox, shapeOf, skyOf, spread, talkCam, through, titleBox, topOf, WHOLE, wordsIn, zoomOf } from "./sky";
+import { crosses, grown } from "./shape";
 
 const WINDOWS = [[1280, 720], [1440, 900], [1920, 1080]] as const;
 const over = (a: Box, b: Box, by = 1) => a.x < b.x + b.w - by && b.x < a.x + a.w - by && a.y < b.y + b.h - by && b.y < a.y + a.h - by;
@@ -18,8 +19,7 @@ const LIFE = KINDS.map((name, i) => group(name, i ? 1 + (i % 6) : 14, i % 3));
 const places = (kinds: readonly string[]) => placesFor([], kinds);
 
 describe("the places", () => {
-  it.each(WINDOWS)("are there for one to forty kinds at %i by %i, apart, above the line and beside her", (w, h) => {
-    const hers: Box = { x: w / 2 - h * 0.13, y: lineOf(h) - h * 0.17, w: h * 0.2, h: h * 0.16 };
+  it.each(WINDOWS)("are there for one to forty kinds at %i by %i, apart, above the horizon and not over what she says", (w, h) => {
     for (const mirror of [false, true])
       for (const n of [1, 3, 8, 13, 20, 40]) {
         const cells = cellsFor(n, w, h, mirror).slice(0, n);
@@ -30,9 +30,17 @@ describe("the places", () => {
           expect(c.y).toBeGreaterThanOrEqual(topOf(h) - 1);
           expect(c.y + c.h).toBeLessThanOrEqual(lineOf(h) + 1);
           expect(cells.slice(i + 1).some((q) => over(c, q))).toBe(false);
-          if (n > 3) expect(over(c, hers)).toBe(false);
+          // a column that stands over her words ends above them
+          if (n > 3 && c.x + c.w / 2 < saidBox(w, h).x + saidBox(w, h).w) expect(c.y + c.h).toBeLessThanOrEqual(saidBox(w, h).y);
         }
       }
+  });
+
+  it("are the same whichever way the page is read, in the other order: she stands at the left either way", () => {
+    const [ltr, rtl] = [cellsFor(13, 1440, 900), cellsFor(13, 1440, 900, true)];
+    const boxes = (cells: Box[]) => cells.map((c) => [c.x, c.y, c.w, c.h].map(Math.round).join()).sort();
+    expect(boxes(rtl)).toEqual(boxes(ltr));
+    expect(rtl[1]!.x).toBeGreaterThan(ltr[1]!.x);
   });
 
   it("are given by age, and whoever has one keeps it with its figure", () => {
@@ -55,44 +63,71 @@ describe("the places", () => {
 });
 
 describe("the whole sky", () => {
-  const all = (w: number, h: number, mirror = false, says = LIFE.length * 14) => skyOf(LIFE, places(KINDS), w, h, mirror, (i) => (i.life === "waits" && says ? 0 : null));
+  const all = (w: number, h: number, mirror = false) => skyOf(LIFE, places(KINDS), w, h, mirror, (i) => (i.life === "waits" ? 0 : null));
+  const WAITS = LIFE.flatMap((g) => g.items).filter((i) => i.life === "waits").length;
 
-  it.each(WINDOWS)("has every star of every kind at %i by %i, each in its own part, and its names on nothing else", (w, h) => {
+  it.each(WINDOWS)("has every star of every kind at %i by %i, each in its own part, and a name for every one that waits", (w, h) => {
     for (const mirror of [false, true]) {
       const parts = all(w, h, mirror);
       expect(parts.map((p) => p.stars.length)).toEqual(LIFE.map((g) => g.items.length));
-      const stars = parts.flatMap((p) => p.stars);
       for (const p of parts) for (const s of p.stars) expect(over({ x: s.x, y: s.y, w: 1, h: 1 }, { x: p.cell.x - 8, y: p.cell.y - 14, w: p.cell.w + 16, h: p.cell.h + 14 }, 0)).toBe(true);
+      expect(parts.flatMap((p) => p.stars).filter((s) => s.words)).toHaveLength(WAITS);
+    }
+  });
+
+  it.each(WINDOWS)("says a name on no other name, on no star, on no kind's name and not on her at %i by %i", (w, h) => {
+    for (const mirror of [false, true]) {
+      const parts = all(w, h, mirror);
+      const stars = parts.flatMap((p) => p.stars);
       const said = stars.filter((s) => s.words);
-      expect(said.length).toBeGreaterThan(2);
       for (const [i, s] of said.entries()) {
-        expect(said.slice(i + 1).some((t) => over(s.words!, t.words!, 3))).toBe(false);
-        expect(stars.some((t) => t !== s && over({ x: t.x, y: t.y, w: 0, h: 0 }, s.words!, -1))).toBe(false);
+        const words = s.words!;
+        expect(said.slice(i + 1).some((t) => over(words, t.words!, 0))).toBe(false);
+        expect(stars.filter((t) => t !== s && over({ x: t.x, y: t.y, w: 0, h: 0 }, grown(words, 6), 0)).map((t) => t.id)).toEqual([]);
+        for (const p of parts) expect(over(words, titleBox(p), 0), `${s.id} on the name of ${p.name}`).toBe(false);
+        for (const free of keptFree(w, h, mirror)) expect(over(words, free, 0)).toBe(false);
+        expect(words.y + words.h).toBeLessThanOrEqual(lineOf(h));
       }
     }
   });
 
-  it.each(WINDOWS)("says a name only where it lies on no figure, on no line and on no kind's name at %i by %i", (w, h) => {
-    for (const mirror of [false, true]) {
-      const parts = all(w, h, mirror);
-      for (const own of parts)
-        for (const { words } of own.stars) {
-          if (!words) continue;
-          for (const p of parts) {
-            const { rings, lines } = shapeOf(p);
-            expect(lines.some((l) => crosses(l, words)), `${own.name} on the lines of ${p.name}`).toBe(false);
-            expect(over(words, titleBox(p)), `${own.name} on the name of ${p.name}`).toBe(false);
-            if (p !== own) expect(under(rings, words), `${own.name} on ${p.name}`).toBe(false);
-          }
-        }
+  it("leads a thin line to a name that stands apart, through no other name", () => {
+    const parts = all(1280, 720);
+    const said = parts.flatMap((p) => p.stars.flatMap((s) => (s.words ? [{ s, p }] : [])));
+    const apart = said.filter(({ s }) => s.words!.lead);
+    for (const { s, p } of apart) {
+      const line = [[s.x, s.y], s.words!.lead!] as const;
+      expect(said.filter((t) => t.s !== s && crosses(line, t.s.words!)).map((t) => t.s.id)).toEqual([]);
+      // only behind the name of its own kind may it go: no line is drawn there
+      expect(parts.filter((q) => q !== p && crosses(line, titleBox(q))).map((q) => q.name)).toEqual([]);
     }
   });
 
-  it("has a star with no free side say nothing, until it is looked for", () => {
-    const said = (asked: boolean) => skyOf(LIFE, places(KINDS), 1280, 720, false, (i) => (i.life === "waits" ? 0 : null), asked).flatMap((p) => p.stars).filter((s) => s.words).length;
-    const waits = LIFE.flatMap((g) => g.items).filter((i) => i.life === "waits").length;
-    expect(said(false)).toBeLessThan(waits);
-    expect(said(true)).toBeGreaterThan(said(false));
+  it("has a place for the name of any star that is pointed at, in the window, among the names that stand", () => {
+    const parts = all(1280, 720);
+    const said = wordsIn(parts, 1280, 720, false);
+    const stood = parts.flatMap((p) => p.stars.flatMap((s) => s.words ?? []));
+    for (const p of parts)
+      for (const s of p.stars) {
+        if (s.words) continue;
+        const item = { name: `Project ${s.id}`, mark: "(simulated)" };
+        const free = said.beside(p, s, item, { rows: false, leads: false });
+        // beside its star where nothing stands, and on none of the names that are there
+        if (free) expect(stood.some((b) => over(free, b, 0))).toBe(false);
+        const words = free ?? said.anyway(p, s, item);
+        expect(words.lead).toBeNull();
+        expect(words.x).toBeGreaterThanOrEqual(0);
+        expect(words.x + words.w).toBeLessThanOrEqual(1280);
+        expect(Math.hypot(Math.max(words.x - s.x, 0, s.x - words.x - words.w), Math.max(words.y - s.y, 0, s.y - words.y - words.h))).toBeLessThan(30);
+      }
+  });
+
+  it("gives a name two rows where one is too wide for its place: what stands in brackets goes under it", () => {
+    const fits = fitsOf({ name: "Invoices that write themselves", mark: "(simulated)" });
+    expect(fits.map((f) => f.rows)).toEqual([1, 2]);
+    expect(fits[1]!.w).toBeLessThan(fits[0]!.w);
+    expect(fits[1]!.h).toBeGreaterThan(fits[0]!.h);
+    expect(fitsOf({ name: "Tax", mark: "" })).toHaveLength(1);
   });
 
   it("leaves a star where it is when another project is begun", () => {
@@ -108,16 +143,18 @@ describe("the whole sky", () => {
 
 describe("the figures", () => {
   const bare = (life: readonly Group[], w: number, h: number, mirror = false) => skyOf(life, places(KINDS), w, h, mirror, () => null);
+  const free = (w: number, h: number, mirror: boolean) => keptFree(w, h, mirror);
   const letters = (px: number | null) => (px ? document.documentElement.style.setProperty("--fs-md", `${px}px`) : document.documentElement.style.removeProperty("--fs-md"));
   afterEach(() => letters(null));
 
-  it.each([null, 19])("lie on no other one, not on her and in the window, each with its name (letters %s)", (px) => {
+  it.each([null, 19])("lie on no other one, not on her or her words and in the window, each with its name (letters %s)", (px) => {
     letters(px);
     for (const [w, h] of WINDOWS)
       for (const mirror of [false, true]) {
         const parts = bare(LIFE, w, h, mirror);
         for (const [i, p] of parts.entries()) {
           expect(parts.slice(i + 1).filter((q) => over(p.cell, q.cell)).map((q) => `${p.name} ${q.name}`)).toEqual([]);
+          expect(free(w, h, mirror).some((b) => over(p.cell, b))).toBe(false);
           expect(p.cell.x).toBeGreaterThanOrEqual(0);
           expect(p.cell.x + p.cell.w).toBeLessThanOrEqual(w);
           expect(p.cell.y).toBeGreaterThanOrEqual(topOf(h));
@@ -152,28 +189,99 @@ describe("a constellation from near", () => {
   const near = (n: number, w: number, h: number) => {
     const home = group("Home", n, 4);
     const [part] = skyOf([home], places(["Home"]), w, h, false, () => null);
-    return nearOf(home, part!, w, h);
+    return { far: part!, near: nearOf(home, part!, w, h) };
   };
-  it.each(WINDOWS)("says something of each of sixteen at %i by %i, none on another", (w, h) => {
-    const part = near(16, w, h);
+  it.each(WINDOWS)("says something of each of sixteen at %i by %i, none on another, and on her side above her", (w, h) => {
+    const part = near(16, w, h).near;
     const said = part.stars.map((s) => s.words!);
     expect(said.every((s) => s.y >= topOf(h) - 1 && s.y + s.h <= lineOf(h))).toBe(true);
     for (const [i, a] of said.entries()) expect(said.slice(i + 1).some((b) => over(a, b))).toBe(false);
+    for (const free of keptFree(w, h, false)) expect(said.some((b) => over(b, free))).toBe(false);
   });
 
   it("says less of each when there are many", () => {
-    expect([near(5, 1440, 900).loud, near(5, 1440, 900).quiet]).toEqual(["all", "all"]);
-    expect(near(30, 1440, 900).quiet).toBe("name");
+    expect([near(5, 1440, 900).near.loud, near(5, 1440, 900).near.quiet]).toEqual(["all", "all"]);
+    expect(near(30, 1440, 900).near.quiet).toBe("name");
+  });
+
+  it("is the same sky through a camera: every star where the camera sees it, the figure upright and larger", () => {
+    const { far, near: is } = near(9, 1440, 900);
+    for (const [i, s] of far.stars.entries()) {
+      const [x, y] = through(is.cam, s.x, s.y);
+      expect(is.stars[i]!.x).toBeCloseTo(x, 6);
+      expect(is.stars[i]!.y).toBeCloseTo(y, 6);
+    }
+    expect(zoomOf(is.cam)).toBeGreaterThan(1.5);
+    expect(rollOf(is.cam)).toBeCloseTo((-far.tilt * Math.PI) / 180, 9);
+    expect(is.ring).toBeGreaterThan(far.ring);
+    // the roads round its stars do not lie on each other
+    for (const [i, a] of is.stars.entries()) for (const b of is.stars.slice(i + 1)) expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(is.ring * 2);
+  });
+});
+
+describe("the camera", () => {
+  it("brings a box of the sky upright into a box of the window", () => {
+    const cam = camTo({ x: 100, y: 200, w: 120, h: 100 }, 10, { x: 500, y: 300, w: 360, h: 300 });
+    expect(through(cam, 160, 250).map(Math.round)).toEqual([680, 450]);
+    expect(zoomOf(cam)).toBeCloseTo(3);
+    expect(rollOf(cam)).toBeCloseTo((-10 * Math.PI) / 180);
+    expect(through(WHOLE, 7, 9)).toEqual([7, 9]);
+  });
+
+  it("goes from one view to another with every place in a straight line", () => {
+    const [a, b] = [WHOLE, camAt(300, 300, 720, 400, 3, 0.1)];
+    const [from, to, half] = [through(a, 350, 280), through(b, 350, 280), through(mix(a, b, 0.5), 350, 280)];
+    expect(half[0]).toBeCloseTo((from[0] + to[0]) / 2);
+    expect(half[1]).toBeCloseTo((from[1] + to[1]) / 2);
+    expect(mix(a, b, 0)).toEqual([...a]);
+    expect(mix(a, b, 1)).toEqual([...b]);
+  });
+
+  it("puts the star of a talk where its road has the place that is now, nearer than from near", () => {
+    const near = camAt(400, 300, 720, 430, 2.5, -0.1);
+    const cam = talkCam(near, { x: 420, y: 310 }, [668, 342]);
+    expect(through(cam, 420, 310).map(Math.round)).toEqual([668, 342]);
+    expect(zoomOf(cam)).toBeGreaterThan(zoomOf(near));
+    expect(rollOf(cam)).toBeCloseTo(rollOf(near));
   });
 });
 
 describe("with the largest letters", () => {
   afterEach(() => document.documentElement.style.removeProperty("--fs-md"));
-  it("begins lower and still has a place for every kind", () => {
-    const small = topOf(720);
+  it("draws the figures smaller, and every one that waits still says its name", () => {
+    const wide = (parts: ReturnType<typeof skyOf>) => parts.reduce((all, p) => all + p.box.w, 0);
+    const says = (i: { life: string }) => (i.life === "waits" ? 0 : null);
+    const was = wide(skyOf(LIFE, places(KINDS), 1280, 720, false, says));
     document.documentElement.style.setProperty("--fs-md", "19px");
-    expect(topOf(720)).toBeGreaterThan(small);
-    expect(skyOf(LIFE, places(KINDS), 1280, 720, false, () => null)).toHaveLength(LIFE.length);
+    const parts = skyOf(LIFE, places(KINDS), 1280, 720, false, says);
+    expect(parts).toHaveLength(LIFE.length);
+    expect(wide(parts)).toBeLessThan(was);
+    expect(parts.flatMap((p) => p.stars).filter((s) => s.words)).toHaveLength(LIFE.flatMap((g) => g.items).filter((i) => i.life === "waits").length);
+  });
+});
+
+describe("a star", () => {
+  const road = [{ text: "a", state: "done" as const }, { text: "b", state: "now" as const }, { text: "c", state: "ahead" as const }];
+  const star = (more: Partial<SpaceSummary>, reading = true) => lookOf(itemOf(aProject({ id: "s", name: "S", used: at(9), updated: at(9), created: at(9, 100), ...(reading ? { reading: { category: "Home", stand: "", steps: road, at: at(9), by: "scripted", stale: false } as unknown as SpaceSummary["reading"] } : {}), ...more }), NOW), NOW);
+
+  it("is amber with eight rays when it waits for the person, whatever else is true of it", () => {
+    expect(star({ pending: { total: 2, cards: 2, drafts: 0, unknown: 0, overdue: 0, days: 0, routines: 0 }, used: at(9, 200), updated: at(9, 200) })).toMatchObject({ tone: "you", rays: 8, light: 1 });
+  });
+
+  it("has rays when it moved this week, is faint when it sleeps, and small with a closed road when it is over", () => {
+    const [fresh, month, asleep, done] = [star({}), star({ used: at(9, 20), updated: at(9, 20) }), star({ used: at(9, 90), updated: at(9, 90) }), star({ phase: "closed", used: at(9, 3), updated: at(9, 3) })];
+    expect(fresh).toMatchObject({ tone: "hers", rays: 4 });
+    expect(month).toMatchObject({ tone: "hers", rays: 0 });
+    expect(month.light).toBeLessThan(fresh.light);
+    expect(asleep.light).toBeLessThan(month.light);
+    expect(asleep.core).toBeLessThan(month.core);
+    expect(done).toMatchObject({ tone: "over", rays: 0 });
+  });
+
+  it("has its road round it as far as it is walked, and none where she has read none", () => {
+    expect(star({})).toMatchObject({ steps: 3, done: 1, now: 1 });
+    // nothing is known of it: that is not a road of which nothing is walked
+    expect(star({}, false)).toMatchObject({ steps: 0, done: 0, now: -1 });
   });
 });
 

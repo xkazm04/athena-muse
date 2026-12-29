@@ -2,7 +2,8 @@
 // something new, a project's name and its road, how one is carried to another group, and the talk that opens over it.
 // How the projects stand on the page is each version's own.
 
-import { createContext, type MutableRefObject, type ReactNode, useCallback, useContext, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createContext, type CSSProperties, type MutableRefObject, type ReactNode, useCallback, useContext, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { create } from "zustand";
 import { finder } from "../../../lib/find";
 import type { ReadingStep } from "../../../lib/contract";
 import { useMain } from "../../../main/store";
@@ -71,9 +72,11 @@ export interface PortfolioProps {
   back?: () => void;
   /** She stands on the page, so the corner that reads Home's day is not there. */
   follows?: boolean;
+  /** Lengths of the version's own that its sheet needs on the whole page. */
+  lengths?: (board: Board) => CSSProperties;
 }
 
-export function Portfolio({ version, children, ground, back, follows }: PortfolioProps) {
+export function Portfolio({ version, children, ground, back, follows, lengths }: PortfolioProps) {
   const spaces = useMain((s) => s.spaces);
   const load = useMain((s) => s.spacesLoad);
   const view = useHome((s) => s.view);
@@ -167,7 +170,7 @@ export function Portfolio({ version, children, ground, back, follows }: Portfoli
 
   const { carried, carry } = useCarry();
   return (
-    <div ref={page} className="lm-pp" data-lm-pp="projects" data-version={version} data-carries={carried ? "" : undefined} data-talks={item ? "" : undefined}>
+    <div ref={page} className="lm-pp" data-lm-pp="projects" data-version={version} data-carries={carried ? "" : undefined} data-talks={item ? "" : undefined} style={lengths?.(board)}>
       {ground?.(board)}
       <h1 className="lm-pp-projects__name-of-page">{t("pp.projects.title")}</h1>
       {all.length ? (
@@ -219,8 +222,22 @@ export function Portfolio({ version, children, ground, back, follows }: Portfoli
   );
 }
 
+/** What she says of the one thing a version of the page points at, in place of what she says of all of them: a kind or
+ *  a project by its name, something small behind it, and a row under it, of which `hers` is her own judgement. */
+export interface Told {
+  name: string;
+  mark?: string;
+  count?: string;
+  note: string;
+  /** The note is the person's to do. */
+  yours?: boolean;
+  hers?: string;
+}
+export const useTold = create<{ told: Told | null }>()(() => ({ told: null }));
+
 /** What she says of all of them, and the one thing that matters now. */
 function Say({ board, found, onClear }: { board: Board; found: number | null; onClear: () => void }) {
+  const told = useTold((s) => (found === null ? s.told : null));
   const view = useHome((s) => s.view);
   const spaces = useMain((s) => s.spaces);
   const moved = useFixing((s) => s.moved);
@@ -229,12 +246,25 @@ function Say({ board, found, onClear }: { board: Board; found: number | null; on
   const first = useMemo(() => (view ? thingsOf(view, placesOf(spaces, [])).find((x) => x.where) : undefined), [view, spaces]);
   const of = first && board.all.find((i) => i.id === first.space_id);
   const went = moved && board.all.find((i) => i.id === moved.id);
+  const tells = told && !(problem && !board.opened) && !went ? told : null;
   return (
     <div className="lm-pp-projects__say">
-      <p className="lm-pp-projects__sum" role="status">
-        {found === null ? sumWord(board.sum) : found ? t("pp.projects.find.found", { n: found }) : t("pp.projects.find.none")}
-      </p>
-      {problem && !board.opened ? (
+      {tells ? (
+        // who hears the page has all of this from the thing itself, which the keyboard is on
+        <p className="lm-pp-projects__sum" aria-hidden="true">
+          <bdi>{tells.name}</bdi> {tells.mark ? <small dir="auto">{tells.mark}</small> : null} {tells.count ? <small>{tells.count}</small> : null}
+        </p>
+      ) : (
+        <p className="lm-pp-projects__sum" role="status">
+          {found === null ? sumWord(board.sum) : found ? t("pp.projects.find.found", { n: found }) : t("pp.projects.find.none")}
+        </p>
+      )}
+      {tells ? (
+        <p className="lm-pp-projects__told" aria-hidden="true">
+          <span data-yours={tells.yours ? "" : undefined}>{tells.note}</span>
+          {tells.hers ? <q dir="auto">{tells.hers}</q> : null}
+        </p>
+      ) : problem && !board.opened ? (
         <p className="lm-pp-projects__refused" role="alert">
           {problem.text}
           {problem.why ? <small dir="auto"> {problem.why}</small> : null}

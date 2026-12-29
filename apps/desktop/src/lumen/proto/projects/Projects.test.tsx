@@ -300,15 +300,19 @@ describe("the roads", () => {
   });
 });
 
+/** What she says beside her, as it is read. */
+const said = () => document.querySelector(".lm-pp-projects__say")!.textContent!.replace(/\s+/g, " ").trim();
+
 describe("a sky", () => {
   it("goes nearer to a constellation, on to the next, and back out", async () => {
     await page("two");
     await click(screen.getByRole("button", { name: "Home, 1 project. Go nearer" }));
     expect(project("spc_flat").dataset.says).toBe("all");
-    expect((project("spc_garden") as HTMLButtonElement).disabled).toBe(true);
+    // what is left behind can be neither pressed nor reached
+    expect(project("spc_garden").closest("section")!.hasAttribute("inert")).toBe(true);
     await press("Escape");
     expect(project("spc_flat").dataset.says).toBeUndefined();
-    expect((project("spc_garden") as HTMLButtonElement).disabled).toBe(false);
+    expect(project("spc_garden").closest("section")!.hasAttribute("inert")).toBe(false);
   });
 
   it("names a star when the hand comes near to it, and opens it there", async () => {
@@ -321,18 +325,52 @@ describe("a sky", () => {
     expect(talk()!.getAttribute("aria-label")).toBe("Allotment");
   });
 
-  it("says six of the names that wait, the first of Home that lie on nothing; the others when their constellation is pointed at", async () => {
+  it("names by itself every one that waits, whatever Home's order; she says what the hand is on, a kind or a project", async () => {
     const waiting = Array.from({ length: 9 }, (_, i) => one(`spc_w${i}`, `Wait ${i}`, { reading: reading({ category: `Kind ${i}` }), pending: pending(1) }));
     vi.mocked(api.home).mockResolvedValue(aHome({ waits: waiting.map((s) => wait({ kind: "card", space_id: s.id, ref: `crd_${s.id}`, title: "x" })).reverse() }));
-    await page("two", waiting);
-    const ids = (sel: string) => [...document.querySelectorAll<HTMLElement>(sel)].map((x) => x.dataset.project!).sort();
-    // Home's first is the last one here
-    await waitFor(() => expect(ids("[data-named]:not([data-hushed])")).toHaveLength(6));
-    const [said, later] = [ids("[data-named]:not([data-hushed])"), ids("[data-hushed]")];
-    expect(later.length).toBeGreaterThan(0);
-    for (const id of later) expect(id < said[0]!).toBe(true);
-    await act(async () => void fireEvent.pointerMove(screen.getByRole("button", { name: `Kind ${later[0]!.slice(-1)}, 1 project. Go nearer` })));
-    expect(project(later[0]!).dataset.hushed).toBeUndefined();
+    await page("two", [...waiting, garden]);
+    await waitFor(() => expect(document.querySelectorAll("[data-named]")).toHaveLength(9));
+    for (const s of waiting) expect(project(s.id).textContent).toContain(s.name);
+    expect(said()).toContain("10 projects are open. 9 of them wait for you.");
+    await act(async () => void fireEvent.pointerMove(screen.getByRole("button", { name: "Kind 3, 1 project. Go nearer" })));
+    expect(said()).toBe("Kind 3 1 project1 of them waits for you.");
+    // one that does not wait says its name beside it while it is pointed at, and the rest of it she says
+    const at = spot(project("spc_garden"));
+    expect(project("spc_garden").textContent).toBe("");
+    await mouse("pointermove", [at[0] + 5, at[1] + 4]);
+    expect(project("spc_garden").textContent).toBe("Allotment ");
+    expect(said()).toBe("Allotment Used todayThe beds sleep.");
+    await act(async () => void fireEvent.pointerLeave(document.querySelector(".lm-pp-projects-two")!));
+    expect(said()).toContain("10 projects are open.");
+  });
+
+  it("is one sky from near: the stars of a constellation stand where the camera sees them, the others leave with it", async () => {
+    await page("two");
+    const [flatWas, gardenWas] = [spot(project("spc_flat")), spot(project("spc_garden"))];
+    await click(screen.getByRole("button", { name: "Home, 1 project. Go nearer" }));
+    const flatIs = spot(project("spc_flat"));
+    expect(flatIs).not.toEqual(flatWas);
+    // what is left behind goes with the camera as a whole: one mark is moved, and no star of it is asked anything
+    expect(spot(project("spc_garden"))).toEqual(gardenWas);
+    const cam = /matrix\(([^)]+)\)/.exec(project("spc_garden").closest("section")!.style.transform)![1]!.split(",").map(Number);
+    expect(Math.hypot(cam[0]!, cam[1]!)).toBeGreaterThan(1.5);
+    // and the camera sees the star that is near where its mark stands
+    expect(cam[0]! * flatWas[0] + cam[2]! * flatWas[1] + cam[4]!).toBeCloseTo(flatIs[0], 0);
+    expect(cam[1]! * flatWas[0] + cam[3]! * flatWas[1] + cam[5]!).toBeCloseTo(flatIs[1], 0);
+    expect(said()).toBe("Home 1 project1 of them waits for you.");
+    expect(project("spc_flat").textContent).toContain("1 waits for you");
+    expect(project("spc_flat").textContent).toContain("Two flats are left to see.");
+  });
+
+  it("keeps the keyboard's place when it goes nearer: on the star of the constellation that waits", async () => {
+    await page("two", [flat, one("spc_cellar", "The cellar", { reading: reading() }), garden]);
+    const name = screen.getByRole("button", { name: "Home, 2 projects. Go nearer" });
+    await act(async () => name.focus());
+    await click(name);
+    expect(document.activeElement).toBe(project("spc_flat"));
+    await press("Escape");
+    expect(document.querySelector(".lm-pp-projects-two[data-near]")).toBeNull();
+    expect(document.activeElement).toBe(project("spc_flat"));
   });
 
   it("has one night: before the first project, over all of them and behind the talk about one", async () => {
