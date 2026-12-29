@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { LabChange } from "../../../lib/contract";
 import { reachOf } from "../views/reach";
 import { wouldOf } from "../views/would";
-import { didSay, wouldSay, type Words } from "./says";
+import { didSay, shakenBy, wouldSay, type Words } from "./says";
 import { aLab, aPoint } from "./testing/designs";
 
 const lab = aLab({ points: ["w", "x", "y", "z"].map((id) => aPoint(id, "a", { name: `Point ${id}` })) });
@@ -33,6 +33,10 @@ describe("what an answer would do", () => {
   });
   it("an answer that was given says what it brought, what it took out by the name it had", () => {
     expect(read(didSay([{ id: "y", what: "shaken" }, { id: "gone", what: "out" }, { id: "x", what: "changed" }], (id) => (id === "gone" ? "The cloud" : `Point ${id}`)))).toBe("Changed: [Point x]. Left out: [The cloud]. Look at these again: [Point y].");
+  });
+  it("and what rests on it is to be looked at again, once and only for this answer", () => {
+    const again = new Map([["y", ["x"]], ["z", ["else"]], ["w", ["x"]]]);
+    expect(shakenBy([{ id: "x", what: "changed" }, { id: "w", what: "shaken" }], again).map((c) => `${c.what} ${c.id}`)).toEqual(["changed x", "shaken w", "shaken y"]);
   });
   it("says so when nothing follows from it", () => {
     expect(read(say([]))).toBe("Nothing in the design changes.");

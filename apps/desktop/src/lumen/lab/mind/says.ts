@@ -40,6 +40,12 @@ const DID: readonly (readonly [LabWhat, MessageKey])[] = [
   ["clash", "lab.round.clash"],
   ["shaken", "lab.round.shaken"],
 ];
+/** With what rests on something it changed or took out and was not looked at since. */
+export const shakenBy = (changed: readonly LabChanged[], again: ReadonlyMap<string, readonly string[]>): LabChanged[] => {
+  const by = new Set(changed.filter((c) => c.what === "changed" || c.what === "out").map((c) => c.id));
+  const said = new Set(changed.filter((c) => c.what === "shaken").map((c) => c.id));
+  return [...changed, ...[...again].filter(([id, about]) => !said.has(id) && about.some((x) => by.has(x))).map(([id]) => ({ id, what: "shaken" as const }))];
+};
 /** What a step did. `nameOf` also knows what it took out. */
 export function didSay(changed: readonly LabChanged[], nameOf: NameOf): Words {
   const { out, says } = saying(nameOf);
