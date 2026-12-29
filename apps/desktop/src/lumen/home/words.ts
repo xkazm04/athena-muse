@@ -35,8 +35,9 @@ export function sinceOf(thing: Thing, now: number): string {
   return thing.kind === "found" || thing.kind === "day" || (thing.kind === "behind" && !isMany(thing)) ? when : t(thing.kind === "overdue" ? "home.was.due" : "home.since", { when });
 }
 
-/** Which of the days a page tells of it is. */
+/** Which of the days a page tells of it is; a day she only drafted is told as hers. */
 const dayOf = (thing: Thing) => (thing.kind === "behind" ? "behind" : (thing.when ?? "today"));
+const hersOf = (thing: Thing) => (thing.drafted ? (thing.when === "tomorrow" ? "hers.tomorrow" : "hers.today") : dayOf(thing));
 
 /** Its own words: what was written, asked or promised. */
 export function nameOf(thing: Thing): string {
@@ -67,7 +68,7 @@ export function owedOf({ owed }: Pick<Thing, "owed">): string {
 export const kindOf = (thing: Wait): string => {
   if (isMany(thing)) return t("home.behind.ask");
   if (thing.kind !== "day" && thing.kind !== "behind") return owedOf(thing) || t(`home.kind.${thing.kind}`);
-  const kind = t(`home.kind.day.${dayOf(thing)}`), n = thing.n ?? 1;
+  const kind = t(`home.kind.day.${hersOf(thing)}`), n = thing.n ?? 1;
   return n > 1 && !thing.sealed ? t("home.kind.day.first", { kind, n }) : kind;
 };
 
@@ -78,7 +79,7 @@ export function leadOf(thing: Thing): string {
   if (thing.tried) return t("home.wait.tried");
   if (isMany(thing)) return t("home.behind.ask");
   if (thing.sealed) return t("home.sealed.lead");
-  if (thing.kind === "day" || thing.kind === "behind") return t(`home.wait.${dayOf(thing)}`, { n: thing.n ?? 1 });
+  if (thing.kind === "day" || thing.kind === "behind") return t(`home.wait.${hersOf(thing)}`, { n: thing.n ?? 1 });
   if (thing.kind === "ask") return t("home.wait.ask", { n: thing.n ?? 1 });
   return t((thing.reason && HELD[thing.reason]) || (`home.wait.${thing.kind}` as MessageKey));
 }
@@ -128,6 +129,7 @@ export function deedOf(m: Moment, now: number): string {
 export function titleOf(m: Moment): string {
   if (m.kind !== "day") return m.came ?? said(m.title, m.title_code);
   if (m.sealed) return t("home.mark.day.sealed");
+  if (m.drafted) return t("home.mark.day.hers", { name: m.title });
   return (m.n ?? 1) > 1 ? t("home.mark.day", { name: m.title, n: m.n! - 1 }) : m.title;
 }
 

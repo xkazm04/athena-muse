@@ -130,6 +130,8 @@ export const home = {
   // what stands on a project's page and has its day (ADR 0188)
   "home.wait.today": { one: "This has its day today.", other: "{n} things for today. The first:" },
   "home.wait.tomorrow": { one: "This is tomorrow.", other: "{n} things for tomorrow. The first:" },
+  "home.wait.hers.today": { one: "I had this in mind for today:", other: "I had {n} things in mind for today. The first:" },
+  "home.wait.hers.tomorrow": { one: "I have this in mind for tomorrow:", other: "I have {n} things in mind for tomorrow. The first:" },
   "home.wait.near": { one: "This is coming up.", other: "{n} things are coming up. The first:" },
   "home.wait.behind": { one: "Its day has passed.", other: "{n} things have passed their day. The first:" },
   "home.sealed.today": "Something in {name} has its day today",
@@ -139,6 +141,8 @@ export const home = {
   "home.sealed.lead": "What it is stands only on its page.",
   "home.kind.day.today": "Today",
   "home.kind.day.tomorrow": "Tomorrow",
+  "home.kind.day.hers.today": "My idea for today",
+  "home.kind.day.hers.tomorrow": "My idea for tomorrow",
   "home.kind.day.near": "Coming up",
   "home.kind.day.behind": "Its day has passed",
   "home.kind.day.first": "{kind}, the first of {n}",
@@ -155,5 +159,6 @@ export const home = {
   "home.do.through": "Go through them",
   "home.do.next": "Next one",
   "home.mark.day": { one: "{name} and {n} more", other: "{name} and {n} more" },
+  "home.mark.day.hers": "My idea: {name}",
   "home.mark.day.sealed": "Something on its page",
 } as const;

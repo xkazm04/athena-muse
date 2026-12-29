@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from athena.own.calls import answers, calls
+from athena.own.calls import answers, calls, drafted
 
 DAY = "2027-01-11"
 NEXT = "2027-01-12"
@@ -82,6 +82,68 @@ def test_what_was_written_down_after_its_day_is_a_note() -> None:
 def test_a_day_that_was_moved_counts_from_when_it_was_moved() -> None:
     was = [{"day": "2027-01-02", "fields": {"name": "a", "due": "2027-01-05"}}]
     assert told(TASKS, {**rec("task:a", written="2027-01-06", due=DAY), "was": was}) == {"task:a": "today"}
+
+
+def test_a_day_she_only_drafted_calls_as_hers_and_is_never_late() -> None:
+    def hers(set_: dict[str, Any], record: dict[str, Any], *fields: str) -> list[list[tuple[str, bool]]]:
+        drafts = {f"{record['kind']}:{record['key']}": fields}
+        days = ("2027-01-10", DAY, NEXT, "2027-01-18", "2027-01-19")
+        return [[(c.how, c.hers) for c in calls(set_, [record], d, ("me",), "", drafts)] for d in days]
+
+    set_, one = TASKS, rec("task:a", due=DAY)
+    assert hers(set_, one, "due") == [[("tomorrow", True)], [("today", True)], [], [], []]
+    assert hers(set_, one, "name")[2] == [("late", False)]  # the day itself is the person's
+    trips = own(
+        kind("trip", field("on", "day"), field("came", "yes_no"), passed={"day": "on", "field": "came"})
+    )
+    assert hers(trips, rec("trip:a", on=DAY), "on")[2:] == [[], [], []]
+    # a turn nobody took is over, and the next one stands on its own day
+    often = field("often", "rhythm", last="last_done")
+    walks = own(kind("walk", often, field("last_done", "day")))
+    walk = rec("walk:a", often="every 7 days", last_done="2027-01-04")
+    today, tomorrow = [("today", True)], [("tomorrow", True)]
+    assert hers(walks, walk, "often") == [tomorrow, today, [], today, []]
+    assert hers(walks, walk)[2] == [("late", False)]
+
+
+def test_a_name_she_guessed_takes_no_day_from_the_person() -> None:
+    who = field("who", "choice", choices=["Me", "Ines"])
+    visits = own(kind("visit", field("day", "day"), who))
+    mine, other = rec("visit:mine", day=DAY, who="Me"), rec("visit:a", day=DAY, who="Ines")
+
+    def found(*fields: str) -> list[str]:
+        return [c.of for c in calls(visits, [mine, other], DAY, ("me",), "", {"visit:a": fields})]
+
+    assert found() == ["visit:mine"]
+    assert found("who") == ["visit:mine", "visit:a"]
+    assert found("who", "day") == ["visit:mine"]  # a plan of hers for somebody else
+
+
+def test_what_she_drafted_is_theirs_once_they_did_something_in_its_row() -> None:
+    def row(origin: str, was: dict[str, Any], **now: Any) -> dict[str, frozenset[str]]:
+        fields = {"name": "a", "due": DAY, **now}
+        said: Any = {"origin": origin, "day": DAY}
+        one: Any = {
+            "kind": "task",
+            "key": "a",
+            "fields": fields,
+            "guessed": ["due"],
+            "source": {"origin": "model", "day": DAY},
+            "sources": {"done": said, "name": said},
+            "changed": DAY,
+            "turn": 2,
+            "was": [{"day": DAY, "turn": 1, "fields": was}],
+        }
+        return drafted([one])
+
+    still = {"task:a": frozenset({"due"})}
+    before = {"name": "a", "due": DAY}
+    assert row("person", before, done=True) == {}
+    assert row("model", before, done=True) == still
+    # they named it, and the day she drafted came after that
+    assert row("person", {"name": "a"}) == still
+    # she moved the day after they had ticked it
+    assert row("person", {"name": "a", "due": NEXT}, done=True) == still
 
 
 def test_only_a_day_somebody_signed_a_rule_about_calls_where_there_is_one() -> None:
@@ -191,3 +253,6 @@ def test_a_habit_is_not_told_the_evening_before_and_the_rare_thing_stands_first(
     assert told(set_, habit, weekly, day="2027-01-10") == {"walk:b": "tomorrow"}
     some = [habit, rec("task:a", due=DAY), rec("task:b", due=DAY), rec("exam:a", on=DAY)]
     assert list(told(set_, *some)) == ["exam:a", "task:a", "task:b", "walk:a"]
+    # what she only had in mind stands behind all of it
+    drafts = {"exam:a": ["on"]}
+    assert [c.of for c in calls(set_, some, DAY, ("me",), "", drafts)][-1] == "exam:a"

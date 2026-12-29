@@ -100,6 +100,20 @@ describe("a day of a page", () => {
     expect(lead()).toBe("This is tomorrow.");
     expect(deeds()).toEqual(["Open", "Not now"]);
   });
+  it("says of what she only drafted that it was her idea", async () => {
+    await home("near", exam({ drafted: true }), exam({ drafted: true, when: "tomorrow", ref: "exam:tax", title: "Exam in tax", answers: undefined }));
+    expect([lead(), name()]).toEqual(["I had this in mind for today:", "Exam in law"]);
+    expect(deeds()).toEqual(["Done", "Not today", "Open"]);
+    await act(async () => void fireEvent.keyDown(document.body, { key: "ArrowRight" }));
+    expect(lead()).toBe("I have this in mind for tomorrow:");
+  });
+  it("says so on the dial too, and of what comes", async () => {
+    vi.mocked(api.home).mockResolvedValue(aHome({ waits: [exam({ drafted: true, n: 4 })], next: [mark({ kind: "day", space_id: "spc_flat", at: at(24), day: "2026-12-28", title: "Exam in tax", ref: "exam:tax", n: 1, drafted: true })] }));
+    homeIs("day");
+    await openShell("#home", { spaces: [cafe, flat, shed] });
+    expect((await screen.findByRole("button", { name: /Exam in law/ })).textContent).toContain("My idea for today, the first of 4");
+    expect(document.body.textContent).toContain("My idea: Exam in tax");
+  });
   it("goes on in the same project when the first of several is done, not back to the most urgent of all", async () => {
     const bank = exam({ space_id: "spc_cafe", ref: "task:bank", title: "Tell the bank" });
     await home("near", bank, exam({ n: 2 }));

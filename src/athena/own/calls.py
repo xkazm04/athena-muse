@@ -10,6 +10,9 @@ lists and figures, in what is asked once it has passed, and in the day it was wr
   only while such a list, a list of what is late, or the question once asked (`passed`) still holds it.
 - **It is the person's**, where the page says whose: what another one does is theirs.
 - **What lay before the page's first day** is neither late nor missed.
+- **A day she only drafted is nobody's word.** It calls on that day and the evening before, as hers, and is
+  never late, never asked about and never the beginning of a run-up. Once the person moved it or did anything
+  in its row, it is theirs (`drafted`).
 - **What comes again** calls where it can be noted as done. A timetable calls nobody, but for the person's own
   turns among several people's."""
 
@@ -20,8 +23,10 @@ from collections import Counter
 from collections.abc import Collection, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date, timedelta
+from types import MappingProxyType
 from typing import Any, Literal, NamedTuple
 
+from athena.contracts import PageRecord
 from athena.own import rules
 from athena.own.rules import Rec
 
@@ -47,6 +52,12 @@ class Call(NamedTuple):
     how: How
     day: str  # its day; of what was missed the first
     field: str
+    hers: bool = False  # she put that day there, and the person has not touched it since
+    again: bool = False  # it comes again: what is there once is told before it
+
+
+#: Of each record ("kind:key") the fields that hold what she only drafted.
+Drafts = Mapping[str, Collection[str]]
 
 
 @dataclass
@@ -218,9 +229,16 @@ def _set_on(r: Rec, f: str) -> str:
 
 class _Page:
     def __init__(
-        self, own: Mapping[str, Any], records: Sequence[Rec], day: str, me: Collection[str], began: str
+        self,
+        own: Mapping[str, Any],
+        records: Sequence[Rec],
+        day: str,
+        me: Collection[str],
+        began: str,
+        drafts: Drafts,
     ) -> None:
         self.own, self.records, self.day, self.began = own, records, day, began
+        self.drafts = drafts
         self.me = {name.casefold() for name in me if name}
         self.kinds = _read(own)
         self.titles = {k["key"]: k["title"] for k in own["kinds"]}
@@ -272,12 +290,17 @@ class _Page:
         # nobody said yet how it stands: then it is not done either
         return all(rules.empty(r.get(str(c.get("field")))) for x in lists for c in _flat(x["where"]))
 
-    def whose(self, k: _Kind, r: Rec) -> bool | None:
+    def hers(self, r: Rec, f: str) -> bool:
+        return f in self.drafts.get(f"{r['kind']}:{r['key']}", ())
+
+    def whose(self, k: _Kind, r: Rec, day_field: str) -> bool | None:
         """True: the person's own by name. False: another's by name. None: the page does not say. A field says
         whose a thing is only where it is the person's at least once: one that never is says who eats, not
-        who cooks."""
+        who cooks. A name she only guessed takes no day from the person that is their own."""
         said: bool | None = None
         for f in k.spec["fields"]:
+            if self.hers(r, f["key"]) and not self.hers(r, day_field):
+                continue
             if f["type"] not in ("choice", "link") or not self._says_whose(f):
                 continue
             value = self._name(f, r)
@@ -318,8 +341,9 @@ class _Page:
             if k is None or not (k.days or k.rhythms):
                 continue
             found = [*self._days(k, r, asks), *self._rhythms(k, r)]
-            if found and self.whose(k, r) is not False:
-                yield min(found, key=lambda c: (ORDER.index(c.how), c.day))
+            found = [c for c in found if self.whose(k, r, c.field) is not False]
+            if found:
+                yield min(found, key=lambda c: (c.hers, ORDER.index(c.how), c.day))
 
     def _days(self, k: _Kind, r: Rec, asks: Collection[str]) -> Iterator[Call]:
         ref, today, tomorrow = f"{r['kind']}:{r['key']}", self.day, _moved(self.day, 1)
@@ -328,13 +352,15 @@ class _Page:
             d = r.get(f)
             if f in self.echoes or not isinstance(d, str) or not rules.is_day(d):
                 continue
-            by_hand, late = _set_on(r, f), k.late.get(f, [])
+            by_hand, late, hers = _set_on(r, f), k.late.get(f, []), self.hers(r, f)
             answers = bool(k.open or late or passed)
             if by_hand > d or (by_hand == d and not answers and not self._planned(k, r, f)):
                 continue
             if d in (today, tomorrow):
                 if self.is_open(k, r, d, f):
-                    yield Call(ref, "today" if d == today else "tomorrow", d, f)
+                    yield Call(ref, "today" if d == today else "tomorrow", d, f, hers)
+            elif hers:
+                continue
             elif self.began <= d < today:
                 if passed and passed["day"] == f:
                     if ref in asks:
@@ -347,9 +373,9 @@ class _Page:
                     yield Call(ref, "near", d, f)
 
     def _planned(self, k: _Kind, r: Rec, f: str) -> bool:
-        """Written down on its own day by Athena, in a kind that also holds days to come: the first day of a
-        plan. What the person wrote themselves today they know."""
-        if str((r.get("source") or {}).get("from")) not in ("model", "drafted by Athena"):
+        """Drafted by her on its own day, in a kind that also holds days to come: the first day of a plan.
+        What the person wrote themselves today they know."""
+        if not self.hers(r, f):
             return False
         same = (x for x in self.records if x["kind"] == r["kind"])
         return any(rules.is_day(x.get(f)) and _set_on(x, f) < x[f] for x in same)
@@ -358,13 +384,13 @@ class _Page:
         """Once a week or less: nobody has to hear the evening before of what they do every other day."""
         return not rules.days(f, r, _moved(self.day, 2), _moved(self.day, 7), self.day)
 
-    def _turn(self, beat: rules.Beat, since: str) -> str:
-        """The first of its turns from the page's first day on; "" of what comes once."""
+    def _turn(self, beat: rules.Beat, since: str, begin: str) -> str:
+        """The first of its turns from the day `begin` on; "" of what comes once."""
         n, turn = 0, since
-        while (beat.days or beat.months) and turn < self.began:
+        while (beat.days or beat.months) and turn < begin:
             n += 1
             turn = _moved(since, n * beat.days) if beat.days else rules.later(since, n * beat.months)
-        return turn if turn >= self.began else ""
+        return turn if turn >= begin else ""
 
     def _rhythms(self, k: _Kind, r: Rec) -> Iterator[Call]:
         ref, today, tomorrow = f"{r['kind']}:{r['key']}", self.day, _moved(self.day, 1)
@@ -372,8 +398,10 @@ class _Page:
             beat = rules._parts(f, r).b
             if beat is None:
                 continue
-            if not f.get("last") and not beat.once and self.whose(k, r) is not True:
+            if not f.get("last") and not beat.once and self.whose(k, r, f["key"]) is not True:
                 continue
+            # a thing for one day has no rhythm: its day is the one beside it
+            hers = self.hers(r, f["key"] if f["key"] in r else f.get("next", ""))
             stands = rules.stands(f, r, today)
             state = stands["state"]
             if state == "late" and (beat.on or beat.days == 1):
@@ -381,37 +409,69 @@ class _Page:
                 falls = beat.days == 1 or rules._weekday(rules._n(today)) in beat.on
                 state = "today" if falls else "moved"
             since = str(stands.get("since", ""))
+            turn = ""
+            if state == "late" and hers:  # a turn nobody took is over, and the next one is there on its day
+                turn = self._turn(beat, since, today)
+                state = "today" if turn == today else "moved"
             if state == "late" and since < self.began:
-                since = self._turn(beat, since)
+                since = self._turn(beat, since, self.began)
                 state = "late" if since and since < today else "today" if since == today else "moved"
             if state == "late":
-                yield Call(ref, "late", since, f["key"])
+                yield Call(ref, "late", since, f["key"], again=True)
             elif state == "today" and self.is_open(k, r, today, f["key"]):
-                yield Call(ref, "today", today, f["key"])
+                yield Call(ref, "today", today, f["key"], hers, True)
             elif (
                 self._seldom(f, r)
-                and rules.days(f, r, tomorrow, tomorrow, today)
+                and (turn == tomorrow or rules.days(f, r, tomorrow, tomorrow, today))
                 and self.is_open(k, r, tomorrow, f["key"])
             ):
-                yield Call(ref, "tomorrow", tomorrow, f["key"])
+                yield Call(ref, "tomorrow", tomorrow, f["key"], hers, True)
+
+
+def drafted(records: Sequence[PageRecord]) -> dict[str, frozenset[str]]:
+    """Of each record the fields that are still hers alone. A field she guessed is the person's from when they
+    did something in that row while it stood there: who ticks one thing of it has seen the rest."""
+    out: dict[str, frozenset[str]] = {}
+    for r in records:
+        if not r.get("guessed"):
+            continue
+        now, sources = r["fields"], r.get("sources", {})
+        theirs = [g for g in now if sources.get(g, r["source"])["origin"] == "person"]
+        left = frozenset(
+            f
+            for f in r["guessed"]
+            if f in now
+            and not any(
+                was["fields"].get(f) == now[f] and was["fields"].get(g) != now[g]
+                for was in r.get("was", [])
+                for g in theirs
+            )
+        )
+        if left:
+            out[f"{r['kind']}:{r['key']}"] = left
+    return out
 
 
 def calls(
-    own: Mapping[str, Any], records: Sequence[Rec], day: str, me: Collection[str] = (), began: str = ""
+    own: Mapping[str, Any],
+    records: Sequence[Rec],
+    day: str,
+    me: Collection[str] = (),
+    began: str = "",
+    drafts: Drafts = MappingProxyType({}),
 ) -> list[Call]:
     """What calls the person on that day, each record once, what is told first in front. `me`: what the person
-    is called on their page. `began`: the day of its first page."""
+    is called on their page. `began`: the day of its first page. `drafts`: what is hers alone (`drafted`)."""
     many = Counter(r["kind"] for r in records)
-    rhythms = {(k["key"], f["key"]) for k in own["kinds"] for f in k["fields"] if f["type"] == "rhythm"}
 
-    def first(call: Call) -> tuple[int, int, bool, int]:
+    def first(call: Call) -> tuple[int, int, bool, bool, int]:
         kind = call.of.partition(":")[0]
         # of what is behind its day the newest: it is the likeliest to matter still
         late = -_ordinal(call.day) if call.how == "late" else 0
         # of one day what is there once before what comes again, and the one exam before its forty hours
-        return ORDER.index(call.how), late, (kind, call.field) in rhythms, many[kind]
+        return ORDER.index(call.how), late, call.hers, call.again, many[kind]
 
-    return sorted(_Page(own, records, day, me, began).calls(), key=first)
+    return sorted(_Page(own, records, day, me, began, drafts).calls(), key=first)
 
 
 def answers(own: Mapping[str, Any], r: Rec, call: Call, day: str, next_: str) -> list[tuple[Says, str, Any]]:

@@ -142,6 +142,54 @@ def test_after_weeks_away_what_is_behind_is_one_thing(
     assert look(daemon)["waits"] == []
 
 
+def drafts(daemon: Daemon, space: str, **due: str) -> None:
+    for key, day in due.items():
+        fields = {"name": key.title(), "due": day}
+        put(daemon, space, f"task:{key}", fields, by="athena", origin="model")
+
+
+def test_what_she_only_drafted_is_told_as_hers_and_never_as_behind(
+    daemon: Daemon, client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    space = project(daemon)
+    drafts(daemon, space, plan=DAY)
+    on(monkeypatch, "2027-01-10")
+    assert [(m["title"], m["drafted"]) for m in look(daemon)["next"]] == [("Plan", True)]
+    on(monkeypatch, "2027-01-10", hour=called.EVENING_FROM)
+    assert (look(daemon)["waits"][0]["when"], look(daemon)["waits"][0]["drafted"]) == ("tomorrow", True)
+    on(monkeypatch, DAY)
+    [wait] = look(daemon)["waits"]
+    assert (wait["when"], wait["title"], wait["drafted"]) == ("today", "Plan", True)
+    [item] = pending.view(daemon, space, clock.now())["items"]
+    assert item["line"] == "On its page, drafted by Athena for today: Plan."
+    on(monkeypatch, "2027-01-12")
+    assert look(daemon)["waits"] == []
+    # one thing done in that row, and its day is theirs
+    acted = pages.act(
+        daemon,
+        space,
+        {"n": 0, "put": [{"kind": "task", "key": "plan", "fields": {"name": "Our plan"}}], "says": "x"},
+    )
+    [wait] = look(daemon)["waits"]
+    assert (wait["kind"], wait["title"]) == ("behind", "Our plan")
+    pages.undo(daemon, space, acted["change"])
+    assert look(daemon)["waits"] == []
+
+
+def test_what_she_drafted_steps_aside_for_what_is_theirs(
+    daemon: Daemon, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    space = project(daemon, law=DAY)
+    drafts(daemon, space, plan=DAY, more=DAY)
+    drafts(daemon, project(daemon, "Garden"), hedge=DAY, lawn=DAY)
+    on(monkeypatch, "2027-01-10", hour=called.EVENING_FROM)
+    assert [(w["title"], w["n"]) for w in look(daemon)["waits"]] == [("Law", 1)]
+    on(monkeypatch, DAY)
+    first, second = look(daemon)["waits"]
+    assert (first["title"], first["n"], "drafted" in first) == ("Law", 1, False)
+    assert (second["title"], second["n"], second["drafted"]) == ("Hedge", 2, True)
+
+
 def test_what_is_behind_stands_after_every_day_that_is_there(
     daemon: Daemon, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -221,3 +269,18 @@ def test_her_first_word_names_the_project_and_nothing_on_its_page(
     on(monkeypatch, DAY, hour=21)
     nudges.tick(daemon)
     assert len(spoken()) == 1
+
+
+def test_she_does_not_speak_up_for_a_day_that_is_only_her_idea(
+    daemon: Daemon, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    space = project(daemon, far="2027-05-01")
+    drafts(daemon, space, plan=DAY, next="2027-01-12")
+    daemon.settings.set_manner({"checkins": "often"})
+    on(monkeypatch, DAY, hour=9)
+    assert "on its page" not in opening.open_day(daemon)["turn"]["text"]
+    for hour in (15, 18, 21):
+        on(monkeypatch, DAY, hour=hour)
+        nudges.tick(daemon)
+    told = [r["text"] for r in daemon.store.query("SELECT text FROM turns WHERE space_id = ''")]
+    assert not any("on its page" in text for text in told)

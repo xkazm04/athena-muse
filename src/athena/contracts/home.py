@@ -114,6 +114,8 @@ class HomeWait(TypedDict):
     #: Of a day on a page: it is today, it is tomorrow (told from the evening on), or it comes later and what
     #: it needs begins now.
     when: NotRequired[Literal["today", "tomorrow", "near"]]
+    #: She put that day there herself and the person has not touched it: it is told as hers, never as due.
+    drafted: NotRequired[bool]
     #: The page keeps something from somebody: there is something, and what it is stands on the page alone.
     sealed: NotRequired[bool]
     answers: NotRequired[list[HomeAnswer]]  # of the thing in `title`
@@ -156,6 +158,7 @@ class HomeMark(TypedDict):
     owed: NotRequired[HomeOwed]  # of what comes due
     ref: NotRequired[str]  # of a day on a page: the first record, "kind:key"
     sealed: NotRequired[bool]  # as HomeWait's: `title` is then ""
+    drafted: NotRequired[bool]  # as HomeWait's
     title_code: NotRequired[Phrase]
     n: NotRequired[int]
     how: NotRequired[HomeHow]

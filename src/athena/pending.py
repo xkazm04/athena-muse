@@ -228,11 +228,12 @@ _WHEN = {"today": "today", "tomorrow": "tomorrow", "near": "coming near", "behin
 
 def _called(line: called.Line) -> PendingItem:
     first, n = line.things[0], len(line.things)
+    when = f"drafted by Athena for {line.when}" if first.hers else _WHEN[line.when]
     if line.sealed:
-        text = f"On its page, {_WHEN[line.when]}: open it to see what."
+        text = f"On its page, {when}: open it to see what."
     else:
         more = f" and {n - 1} more" if n > 1 else ""
-        text = f"On its page, {_WHEN[line.when]}: {_title(first.title)}{more}."
+        text = f"On its page, {when}: {_title(first.title)}{more}."
     return {
         "kind": "behind" if line.when == "behind" else "day",
         "ref": "" if line.sealed else first.ref,

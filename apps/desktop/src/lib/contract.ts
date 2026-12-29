@@ -8552,6 +8552,8 @@ export interface HomeWait {
    * it needs begins now.
    */
   when?: "today" | "tomorrow" | "near";
+  /** She put that day there herself and the person has not touched it: it is told as hers, never as due. */
+  drafted?: boolean;
   /** The page keeps something from somebody: there is something, and what it is stands on the page alone. */
   sealed?: boolean;
   /** of the thing in `title` */
@@ -8613,6 +8615,8 @@ export interface HomeMark {
   ref?: string;
   /** as HomeWait's: `title` is then "" */
   sealed?: boolean;
+  /** as HomeWait's */
+  drafted?: boolean;
   title_code?: Phrase;
   n?: number;
   how?: HomeHow;

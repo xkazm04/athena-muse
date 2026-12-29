@@ -36,6 +36,11 @@ def _case(path: Path) -> tuple[dict[str, Any], list[dict[str, Any]], str, set[st
     return own, kept["records"], kept["today"], {"me", "you", NAMES.get(theme, "me")}
 
 
+def _drafts(records: list[dict[str, Any]]) -> dict[str, set[str]]:
+    """What she only drafted there: a kept record is hers whole, or it is the person's."""
+    return {f"{r['kind']}:{r['key']}": set(r) for r in records if r.get("assumed")}
+
+
 def _after(day: str, days: int) -> str:
     return (date.fromisoformat(day) + timedelta(days=days)).isoformat()
 
@@ -59,6 +64,21 @@ def test_every_day_to_come_calls_on_its_day_or_is_named_here() -> None:
                         silent[f"{path.stem} {k['key']}.{f['key']}"] += 1
     assert set(silent) == set(SILENT)
     assert called == 835
+
+
+def test_nothing_she_only_drafted_is_ever_behind_its_day() -> None:
+    behind = Counter[bool]()
+    for path in CASES:
+        own, records, today, me = _case(path)
+        drafts = _drafts(records)
+        for days in (0, 1, 7, 21):
+            day = _after(today, days)
+            late = {c.of for c in calls(own, records, day, me) if c.how in ("late", "asks")}
+            for of in late:
+                behind[of in drafts] += 1
+            left = {c.of for c in calls(own, records, day, me, "", drafts) if c.how in ("late", "asks")}
+            assert left == late - drafts.keys()
+    assert behind == {True: 262, False: 141}
 
 
 def _settled(r: dict[str, Any], me: set[str]) -> bool:

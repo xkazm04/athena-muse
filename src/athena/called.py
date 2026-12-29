@@ -17,7 +17,7 @@ from weakref import WeakKeyDictionary
 from athena import clock
 from athena.contracts import HomeAnswer, OwnSet, PageRecord, PageRow
 from athena.own import kinds, rules, words
-from athena.own.calls import Call, answers, calls
+from athena.own.calls import Call, answers, calls, drafted
 from athena.report import compute
 from athena.store import Store, readable
 
@@ -71,6 +71,8 @@ class Thing:
     title: str  # what it is called, or what is asked of it once its day has passed
     day: str
     how: str
+    hers: bool  # she put that day there, and the person has not touched it since
+    again: bool  # it comes again
     answers: tuple[HomeAnswer, ...] = ()  # what one press can answer
 
 
@@ -109,11 +111,12 @@ WHERE x.phase IS NOT 'closed' AND COALESCE(x.life, '') != 'once' AND (? IS NULL 
 
 def lines(daemon: Daemon, now: datetime, only: str | None = None) -> list[Line]:
     """Everything that calls at `now`, of every project or of `only`: of each at most what is there today,
-    what comes tomorrow and what is behind. A need and a closed project call nobody."""
+    what comes tomorrow and what is behind. A need and a closed project call nobody. What the person set
+    themselves stands first, then what comes again, then what she only had in mind."""
     out: list[Line] = []
     evening = _hour(now) >= EVENING_FROM
     for space_id, found in _all(daemon, now, only).items():
-        today = tuple(t for t in found.things if t.how in ("today", "near"))
+        today = _said(found, "today", "near")
         if today:
             when: When = "today" if today[0].how == "today" else "near"
             out.append(Line(space_id, when, today, found.sealed))
@@ -123,7 +126,7 @@ def lines(daemon: Daemon, now: datetime, only: str | None = None) -> list[Line]:
         oldest = (compute.local_day(now) - timedelta(days=BEHIND_DAYS)).isoformat()
         if behind and max(t.day for t in behind) >= oldest:
             out.append(Line(space_id, "behind", behind, found.sealed))
-    return out
+    return sorted(out, key=lambda line: (line.things[0].hers, line.things[0].again))
 
 
 def tomorrow(daemon: Daemon, now: datetime) -> list[Line]:
@@ -147,7 +150,15 @@ def there(daemon: Daemon, space_id: str, ref: str) -> bool:
 
 
 def _tomorrow(found: _Found) -> tuple[Thing, ...]:
-    return tuple(t for t in found.things if t.how == "tomorrow")
+    things = _said(found, "tomorrow")
+    return things if len(things) == 1 or not (things and things[0].hers) else ()
+
+
+def _said(found: _Found, *how: str) -> tuple[Thing, ...]:
+    """The things of one day. What she only drafted steps aside while something of the person's own is there,
+    so that no number counts both; several of hers are not told the evening before."""
+    things = tuple(t for t in found.things if t.how in how)
+    return tuple(t for t in things if not t.hers) or things
 
 
 def _hour(now: datetime) -> int:
@@ -200,7 +211,7 @@ def _sealed(promise: str, day: str) -> bool:
 
 def _things(own: OwnSet, records: list[PageRecord], day: str, me: Iterable[str], began: str) -> list[Thing]:
     recs = [rules.of_row(r) for r in records]
-    found = calls(own, recs, day, frozenset(me), began)
+    found = calls(own, recs, day, frozenset(me), began, drafted(records))
     if not found:
         return []
     names = words._named(own, records)
@@ -215,7 +226,8 @@ def _things(own: OwnSet, records: list[PageRecord], day: str, me: Iterable[str],
         title = kind_of[kind]["name"] if rules.empty(said) or rules.is_day(said) else names[call.of]
         if call.how == "asks":
             title = asks[kind].replace("{title}", title)
-        out.append(Thing(call.of, title, call.day, call.how, _answers(own, by[call.of], call, day)))
+        press = _answers(own, by[call.of], call, day)
+        out.append(Thing(call.of, title, call.day, call.how, call.hers, call.again, press))
     return out
 
 

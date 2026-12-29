@@ -214,6 +214,8 @@ def _called(line: called.Line) -> HomeWait:
         wait["rest"] = [_rest(line, thing) for thing in line.things]
     else:
         wait["when"] = line.when
+        if first.hers:
+            wait["drafted"] = True
     if line.sealed:
         wait["sealed"], wait["ref"], wait["title"] = True, "", ""
     elif first.answers:
@@ -540,6 +542,8 @@ def _tomorrow(line: called.Line) -> HomeMark:
     at = clock.iso(compute.day_begins(date.fromisoformat(first.day)))
     mark = _mark("day", line.space_id, at, "" if line.sealed else first.title)
     mark["day"], mark["n"] = first.day, len(line.things)
+    if first.hers:
+        mark["drafted"] = True
     if line.sealed:
         mark["sealed"] = True
     else:

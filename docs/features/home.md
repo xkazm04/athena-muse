@@ -107,8 +107,12 @@ A person can forget about a project's page and still not miss what stands on it.
 
 - **What calls** is worked out from the rules they signed: a day set ahead that is theirs and not done, what a passed day
   asks about, what comes again and is due. "Born on" calls nobody. Neither does what lay before the page's first day.
+- **A day she only drafted is told as hers:** "I had this in mind for today: Go through the Jawa". It stands there on that
+  day, and the evening before when it is the only one of hers. It steps aside while something of the person's own has its
+  day in that project, and it is never late, never asked about and never counted among what lies behind. Once the person
+  moved it, or did anything in its row, it is theirs.
 - **How much:** one thing for a project and a day, the first by its name: "3 things for today. The first:". At most
-  three for a project: today, tomorrow, behind. Tomorrow waits from five in the afternoon; before that it stands with
+  three for a project: today, tomorrow, behind. What happens once stands before what comes again. Tomorrow waits from five in the afternoon; before that it stands with
   what comes.
 - **What one press answers on the page it answers here:** Done, Not today, Yes, No, or one of up to three choices. It
   is the page's own act, so its Undo stands here for twelve seconds and on the page after that. Done here is gone
@@ -121,9 +125,10 @@ A person can forget about a project's page and still not miss what stands on it.
   What lies behind for more than 28 days is left to its page.
 
 Read over the 105 kept sets of the study on their own day and 1, 7 and 21 days later, without anything being done
-(420 days, by `own/calls.py`, 29 December 2026): on 220 Home says nothing of the project; on the other 200 it has 295
-lines (114 for today, 96 for tomorrow, 85 behind), never more than three for one project. Read one by one, 2 were
-without need, and 9 more if a walk three times a week needs no word. Missed: a second offer in two sets
+(420 days, by `own/calls.py`, 29 December 2026): on 246 Home says nothing of the project; on the other 174 it has 229
+lines (114 for today, 71 for tomorrow, 44 behind), never more than three for one project. 110 of them are told as hers,
+none of those behind. Before a day she drafted was told apart there were 295 lines; 176 of them, and 262 of the 403
+things that lay behind, were hers alone. Missed: a second offer in two sets
 (`gym.mo`, `gym.s5`), and whatever comes again with no day to count from, as weekly shopping.
 
 ### What the bar says

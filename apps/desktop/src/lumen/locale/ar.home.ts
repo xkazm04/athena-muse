@@ -245,6 +245,8 @@ export const home = {
   // ما في صفحة المشروع وحان يومه
   "home.wait.today": { zero: "لا شيء لهذا اليوم.", one: "هذا موعده اليوم.", two: "أمران لهذا اليوم. أولهما:", few: "{n} أمور لهذا اليوم. أولها:", many: "{n} أمرًا لهذا اليوم. أولها:", other: "{n} أمر لهذا اليوم. أولها:" },
   "home.wait.tomorrow": { zero: "لا شيء للغد.", one: "هذا موعده غدًا.", two: "أمران للغد. أولهما:", few: "{n} أمور للغد. أولها:", many: "{n} أمرًا للغد. أولها:", other: "{n} أمر للغد. أولها:" },
+  "home.wait.hers.today": { zero: "لم يكن في بالي شيء لهذا اليوم.", one: "كان هذا في بالي لهذا اليوم:", two: "كان في بالي أمران لهذا اليوم. أولهما:", few: "كان في بالي {n} أمور لهذا اليوم. أولها:", many: "كان في بالي {n} أمرًا لهذا اليوم. أولها:", other: "كان في بالي {n} أمر لهذا اليوم. أولها:" },
+  "home.wait.hers.tomorrow": { zero: "ليس في بالي شيء للغد.", one: "هذا في بالي للغد:", two: "في بالي أمران للغد. أولهما:", few: "في بالي {n} أمور للغد. أولها:", many: "في بالي {n} أمرًا للغد. أولها:", other: "في بالي {n} أمر للغد. أولها:" },
   "home.wait.near": { zero: "لا شيء قريب.", one: "هذا موعده يقترب.", two: "أمران موعدهما يقترب. أولهما:", few: "{n} أمور موعدها يقترب. أولها:", many: "{n} أمرًا موعدها يقترب. أولها:", other: "{n} أمر موعدها يقترب. أولها:" },
   "home.wait.behind": { zero: "لم يمضِ يوم شيء.", one: "مضى يوم هذا.", two: "أمران مضى يومهما. أولهما:", few: "{n} أمور مضى يومها. أولها:", many: "{n} أمرًا مضى يومها. أولها:", other: "{n} أمر مضى يومها. أولها:" },
   "home.sealed.today": "شيء في {name} موعده اليوم",
@@ -254,6 +256,8 @@ export const home = {
   "home.sealed.lead": "ما هو لا يُذكر إلا في صفحته.",
   "home.kind.day.today": "اليوم",
   "home.kind.day.tomorrow": "غدًا",
+  "home.kind.day.hers.today": "فكرتي لهذا اليوم",
+  "home.kind.day.hers.tomorrow": "فكرتي للغد",
   "home.kind.day.near": "موعده يقترب",
   "home.kind.day.behind": "مضى يومه",
   "home.kind.day.first": "{kind}، الأول من {n}",
@@ -270,5 +274,6 @@ export const home = {
   "home.do.through": "لنمر عليها",
   "home.do.next": "التالي",
   "home.mark.day": { zero: "{name}", one: "{name} وأمر آخر", two: "{name} وأمران آخران", few: "{name} و{n} أمور أخرى", many: "{name} و{n} أمرًا آخر", other: "{name} و{n} أمر آخر" },
+  "home.mark.day.hers": "فكرتي: {name}",
   "home.mark.day.sealed": "شيء في صفحته",
 } as const satisfies Partial<Record<keyof typeof en, ArEntry>>;

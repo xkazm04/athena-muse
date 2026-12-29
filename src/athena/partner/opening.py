@@ -100,7 +100,8 @@ def _lines(daemon: Daemon, projects: list[SpaceSummary]) -> list[OpeningLine]:
             add(p["id"], "partner.opening.waiting", n=n)
     # A project closed to her is told by what waits there alone.
     seen = [p for p in projects if sight.closed(daemon, p["id"]) is None]
-    today = {line.space_id for line in called.lines(daemon, clock.now()) if line.when == "today"}
+    calls = called.lines(daemon, clock.now())
+    today = {line.space_id for line in calls if line.when == "today" and not line.things[0].hers}
     for p in seen:
         if p["id"] in today:
             add(p["id"], "partner.opening.day")

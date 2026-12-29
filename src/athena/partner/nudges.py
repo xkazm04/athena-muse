@@ -159,8 +159,8 @@ def _day(
     Her sentence names the project and nothing on its page; each day is spoken of once."""
     names = {p["id"]: p["name"] for p in projects if sight.closed(daemon, p["id"]) is None}
     for line in called.lines(daemon, now):
-        if line.space_id not in names or line.when not in ("today", "tomorrow"):
-            continue
+        if line.space_id not in names or line.when not in ("today", "tomorrow") or line.things[0].hers:
+            continue  # she does not speak up for a day that is only her own idea
         its, had = line.things[0].day, told.get(line.space_id, {}).get("day", "")
         if had >= its or (line.when == "today" and today.get("named", {}).get(line.space_id) == "day"):
             continue

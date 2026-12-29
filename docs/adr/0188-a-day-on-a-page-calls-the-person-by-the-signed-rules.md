@@ -15,6 +15,8 @@ are days too, and the set has no word for the difference. Home must stay short: 
    and the set looks at it as a day (a list, a figure or what a passed day asks), when what comes again is due, and
    only what is the person's. What is done, retired, answered or somebody else's does not. No model is asked, and
    projects signed before today call too.
+   A day that only Athena put there, and in whose row the person did nothing since, is nobody's word: it is told as
+   hers on that day, and is never late, never asked about and never behind.
 2. **One thing for a project and a day:** today, tomorrow, behind, so at most three. The first is named, the rest
    counted. Tomorrow is told from five in the afternoon; until then it stands with what comes.
 3. **What is behind stands after every day that is there.** Up to three projects and five things stand by themselves;
@@ -33,6 +35,8 @@ are days too, and the set has no word for the difference. Home must stay short: 
 - **A mark Athena puts on a field when the set is built.** It needs calls to a model and a new signature, and every
   project there is would stay silent until then.
 - **Every day field calls.** Over the 105 kept sets birthdays, days bought and days noted would call.
+- **Saying nothing of what she drafted.** A plan is worth a word on its day. What may not be is that her own plan
+  comes back as the person's debt: of 403 things behind in the kept sets, 262 were hers alone.
 - **A line for each record.** The kept exam project alone would hang twenty red lines after two weeks away.
 - **Sealing only the record that is the secret.** A wrong guess tells it, and that cannot be taken back.
 - **A notification of its own.** The check-ins setting already says how often she may speak first.

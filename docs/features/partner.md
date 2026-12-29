@@ -124,7 +124,7 @@ says nothing first.** `sometimes`: the opening, and one nudge a day. `often`: th
   signature, new finds, the project quiet longest, the next goal of the one used last, and where she would start. A day
   begins when the quiet hours end; two openings are at least four hours apart.
 - **A nudge** (`nudges.py`): something on a project's page that has its day today, or from five in the afternoon tomorrow
-  (the project is named, never what it is; ADR 0188), a card that waited `partner_waiting_hours`, or a project quiet for `partner_silent_days`. Not in
+  (the project is named, never what it is, and no day she only drafted; ADR 0188), a card that waited `partner_waiting_hours`, or a project quiet for `partner_silent_days`. Not in
   quiet hours, not before the opening, not within `partner_nudge_gap_minutes` of the last thing she said first, not while
   the two are talking. Each card and each silence once, and nothing the opening already told that day.
 - **How long the day has been** (`balance.py`): after `partner_balance_hours` of being here, or in the quiet hours after an
