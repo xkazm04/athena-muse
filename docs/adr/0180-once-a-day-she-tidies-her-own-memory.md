@@ -30,8 +30,9 @@ worse with how much there is, and she tidies by herself, with Undo.
    over, and a digest of its words is kept.
 7. **A fact carries the day it was said,** not the day it was kept, and the newest are the last said. Else a year caught up
    in a week would push out what was said this week.
-8. **At rest means:** five minutes without a request that writes, no turn, run or model call. The first such request
-   stops the call that is under way. Nothing is kept awake for it.
+8. **At rest means:** five minutes without a key, a press or a scroll in a window or another request that writes, no turn, run or model call. The first such request
+   stops the call that is under way. Nothing is kept awake for it. What an open window sends by itself, with nobody
+   there, does not count, and is named in one place (`tidy/quiet.py`, `BY_ITSELF`).
 
 ## Rejected
 

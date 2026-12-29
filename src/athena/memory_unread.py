@@ -31,7 +31,7 @@ def persons_words(text: str) -> str:
 
 def words_of(text: str) -> list[recall_terms.Term]:
     """Every word of a text that says something, however many, without its marks (`held_in`)."""
-    return recall_terms.terms(recall_terms.bare(text), _ALL)
+    return recall_terms.terms(recall_terms.plain(text), _ALL)
 
 
 def held_in(words: list[recall_terms.Term], text: str) -> float:

@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from athena import turn
+from athena import recall_terms, turn
 from athena.app import Daemon
 from athena.engine import ToolCall
 from memory_kit import branch
@@ -72,6 +72,40 @@ def test_common_words_use_up_none_of_the_places(daemon: Daemon, branch: str) -> 
     question = "can you please tell me what you know about all of that and if there is something of a heron"
     assert _ids(daemon, question) == [row["id"]]
     assert _ids(daemon, "can you tell me how to do it") == []
+
+
+@pytest.mark.parametrize(
+    ("text", "searched"),
+    [
+        # a common word of another language than the text's
+        ("Tom also takes them on Wednesdays", "tom takes wednesdays"),
+        ("ask jen and tom when they are coming", "ask jen tom coming"),
+        ("who is tim", "tim"),
+        ("I've seen Tom's garden", "seen tom garden"),
+        ("Jim?", "jim"),
+        # of the same language: the capital inside the sentence
+        ("does Can play on Sunday", "can play sunday"),
+        ("kdo je Tom", "tom"),
+        ("Tom má ve středu trénink", "tom středu trénink"),
+        ("متى تأتي آن", "تأتي آن"),
+        # and none of these is a name
+        ("Can you tell me how", ""),
+        ("v tom je ten problém", "problém"),
+        ("Tím to končí", "končí"),
+        ("Jen si říkám, že Vám děkuju", "říkám děkuju"),
+        ("A co Ty?", ""),
+        ("What Is My Plan For Today", "plan today"),
+        ("I've done it", ""),
+    ],
+)
+def test_a_name_does_not_fall_to_a_common_word(text: str, searched: str) -> None:
+    assert [t.word for t in recall_terms.terms(text)] == searched.split()
+
+
+def test_tom_is_found(daemon: Daemon) -> None:
+    daemon.memory.write_fact("", "Pepper goes to the vet on Monday")
+    row = daemon.memory.write_fact("", "Tom takes the drops at eight")
+    assert _ids(daemon, "what did I say about Tom") == [row["id"]]
 
 
 def test_a_name_beats_a_common_stem(daemon: Daemon) -> None:

@@ -72,6 +72,7 @@ from athena.runs import routes as routes_runs
 from athena.standing import routes as routes_standing
 from athena.tidy import routes as routes_tidy
 from athena.tidy import run as tidy
+from athena.tidy.quiet import by_a_person
 from athena.twins import poller
 from athena.twins import routes as routes_twins
 from athena.usage import routes as routes_usage
@@ -176,7 +177,7 @@ def create_app(daemon: Daemon, token: str, origins: tuple[str, ...] = APP_ORIGIN
             given = request.query_params.get("token", "")
         if not given or not hmac.compare_digest(given, token):
             return ApiError("unauthorized", "missing or wrong token").response()
-        if request.method != "GET":  # the person is there: what she does by herself ends
+        if by_a_person(request.method, request.url.path):  # what she does by herself ends
             daemon.quiet.stir()
         try:
             return await call_next(request)
