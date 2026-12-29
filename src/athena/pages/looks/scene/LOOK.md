@@ -8,6 +8,7 @@ At the top a drawn place that belongs to this project alone stands on a lit line
 1. **The line of places** (the frame draws it from the `places` you name): four to seven words for where things are kept in this project, in this person's words.
 2. **The scene** (`athena.scene("scene")`, drawn before you came) stands on the lit line. Beside it, in the largest type, **the one or two things this project is about**: what they protect, where it is going, what they are glad of. "Move-in target 29 May"
    and "€1,600 over". Or only one: "Dad bought his own paper." Over each a short line that places it, under each a line that says what stands behind it. Each opens.
+   No word stands over the drawing. Beside a drawing in the middle a fact has under a third of the width: "€1,679 for each of you", not the same amount three times in a row. A fact that needs more is `.fact.wide` alone, with the drawing at the right (`.art.right`) and no `.fact.end`.
 3. **The way so far, on the line**: the months (or weeks, rounds, chapters: whatever this project counts in), each with **two or three words for what it led to**, not what was busy in it: "Rot found", "New roof", "Cables in". What is to come is there too when
    there is an end; without one the way ends today. Today is warm and has the bird, and its words say something true about today, never "You are here". Each opens.
 4. **A board of two or three parts** under it, unlike in width and in form, each with a heading that opens the whole of it:
