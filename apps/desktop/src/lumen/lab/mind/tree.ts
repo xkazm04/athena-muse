@@ -169,8 +169,9 @@ export function sorted(tree: Tree, name: (n: number) => string, places: string):
   const twig = tree.twigs.get(LAB_LOOSE);
   return twig ? { ...tree, twigs: new Map(tree.twigs).set(LAB_LOOSE, { ...twig, name: name(twig.kids.length), text: places }) } : tree;
 }
-/** Written on empty ground, it stands where it was written, whatever else comes to stand on the map. */
-export const isFree = (tree: Pick<Tree, "twigs">, offs: ReadonlyMap<string, unknown>, id: string): boolean => tree.twigs.get(id)?.up === LAB_LOOSE && offs.has(id);
+/** Written on empty ground, it stands where it was written, whatever else comes to stand on the map; while she offers it a
+ *  place it stands in the row with the others, where there is room for what she says of it. */
+export const isFree = (tree: Pick<Tree, "twigs">, offs: ReadonlyMap<string, unknown>, id: string): boolean => tree.twigs.get(id)?.up === LAB_LOOSE && !tree.twigs.get(id)!.sign && offs.has(id);
 
 /** Right down one side and up the other, the sentence goes round: the first half of what there is stands at the right. */
 function sidesOf(areas: readonly string[], below: ReadonlyMap<string, number>, was?: ReadonlyMap<string, Side>): Map<string, Side> {

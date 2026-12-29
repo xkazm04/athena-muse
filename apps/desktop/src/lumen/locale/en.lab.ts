@@ -257,6 +257,7 @@ export const lab = {
 
   // what she says on the ground the design stands on
   "lab.says.where": "Show me where",
+  "lab.back.hint": "Back to where you were",
   "lab.says.back": "Back",
   "lab.says.more": { one: "and {n} more", other: "and {n} more" },
   "lab.says.left": "You left {names}.",

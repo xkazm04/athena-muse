@@ -293,6 +293,7 @@ export const lab = {
   "lab.pill.offer": "شيء تأخذه أو تتركه",
 
   "lab.says.where": "أرني أين",
+  "lab.back.hint": "عد إلى حيث كنت",
   "lab.says.back": "رجوع",
   "lab.says.more": { zero: "ولا شيء غيرها", one: "وواحدة أخرى", two: "واثنتان أخريان", few: "و{n} أخرى", many: "و{n} أخرى", other: "و{n} أخرى" },
   "lab.says.left": "تركت {names}.",

@@ -20,6 +20,7 @@ import { atDepth } from "../mind/folds";
 import { resetLab } from "../store";
 import { askFor, FakeLab } from "../testing/fake";
 import { LABS } from "../testing/variants";
+import { useAttention } from "./attention";
 import { show, useView } from "./Switch";
 
 vi.mock("../../../lib/api");
@@ -209,6 +210,71 @@ describe("the map in the lab", () => {
     await key("Escape");
     expect(document.querySelector(".lm-names")).toBeNull();
     expect(document.activeElement).toBe(name(one));
+  });
+
+  const tied = design.links.find((l) => l.point !== l.on && l.point !== design.points.at(-1)!.id)!.point;
+  it.each<[string, () => Promise<void>]>([
+    ["reading another", async () => click(name(design.points.at(-1)!.id))],
+    ["a name in a card", async () => click(twig(tied).querySelector(".lm-mind-note li > button")!)],
+    ["all of the map", async () => press("Whole map")],
+    ["a counter", async () => void (await act(async () => useWalking.getState().list && document.querySelector<HTMLElement>(".lm-lab-foot__drafts")!.click()))],
+    ["the way to her question", async () => void (await act(async () => useAttention.getState().where!()))],
+    ["what Find brought", async () => {
+      await press("Find");
+      fireEvent.change(document.activeElement!, { target: { value: design.points.at(-1)!.name } });
+      await key("Enter");
+      await press("Stay here");
+    }],
+  ])("one Back leads from %s to where one was: the same view, the same card", { timeout: 20_000 }, async (_what, goes) => {
+    await all();
+    await click(name(tied));
+    await settled();
+    const at = (id: string) => {
+      const [x, y, z] = plane() as [number, number, number];
+      return [z, ...spot(id).map((v, i) => Math.round(v * z + (i ? y : x)))];
+    };
+    const was = at(tied);
+    for (const by of ["button", "key", "Escape"]) {
+      await goes();
+      await settled();
+      if (by === "button") await press("Back");
+      else if (by === "key") await key("ArrowLeft", { altKey: true });
+      else {
+        // it closes what is open first, and that moves nothing
+        for (let i = 0; i < 3 && (!i || !twig(tied).hasAttribute("data-open")); i++) await key("Escape");
+      }
+      await settled();
+      expect([twig(tied).hasAttribute("data-open"), at(tied)], by).toEqual([true, was]);
+    }
+  });
+
+  it("the title shows all of the map, and Back is the view one had, with the keyboard on the title", async () => {
+    await all();
+    const was = plane();
+    act(() => name(HEART).focus());
+    await click(name(HEART));
+    expect(plane()[2]).toBeLessThan(was[2]!);
+    await press("Back");
+    await settled();
+    expect([plane(), document.activeElement]).toEqual([was, name(HEART)]);
+  });
+
+  it("after a hand moved the map away the keyboard comes to where one looks, and does nothing there unseen", async () => {
+    await all();
+    await click(name(tied));
+    act(() => twig(tied).querySelector<HTMLElement>(".lm-mind-note li > button")!.focus());
+    await drag(document.querySelector(".lm-cv")!, 0, -6000);
+    await settled();
+    // the ground, and no button nobody sees
+    await key("Escape");
+    expect(document.querySelector(".lm-mind-note")).toBeNull();
+    await drag(document.querySelector(".lm-cv")!, 0, 6000);
+    const was = plane();
+    act(() => name(one).focus());
+    await drag(document.querySelector(".lm-cv")!, 0, -6000);
+    await key("Enter");
+    expect(document.querySelector(".lm-mind-note")).toBeNull();
+    expect(plane()[2]).toBe(was[2]);
   });
 
   it("adds a thought to a branch, which stands there while the next one is written", async () => {

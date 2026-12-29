@@ -139,10 +139,13 @@ export function arrange(tree: Tree, folds: Folds, sizes: Sizes, offs: ReadonlyMa
     if (!isFree(tree, offs, twig.id) || !shown(tree, folds, twig.up!).includes(twig.id)) continue;
     const [spot, b] = [offs.get(twig.id)!, block(twig.id)];
     const top = b.at[0]!.y;
-    for (const p of b.at) {
+    const its = b.at.map((p): [string, Placed] => {
       const off = offOf(p.id);
-      at.set(p.id, { ...size(p.id), x: spot.x + (twig.side > 0 ? p.x : size(twig.id).w - p.x - size(p.id).w) + off.x, y: spot.y + p.y - top + off.y });
-    }
+      return [p.id, { ...size(p.id), x: spot.x + (twig.side > 0 ? p.x : size(twig.id).w - p.x - size(p.id).w) + off.x, y: spot.y + p.y - top + off.y }];
+    });
+    // where a branch came to stand since, it stands beside that
+    const aside = besideThem(its.map(([, p]) => p), [...at.values()], { x: 0, y: 0 });
+    for (const [id, p] of its) at.set(id, { ...p, x: p.x + aside.x, y: p.y + aside.y });
   }
   return { at, roots };
 }

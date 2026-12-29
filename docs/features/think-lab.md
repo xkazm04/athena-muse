@@ -138,6 +138,7 @@ such end. The row lives as long as the window shows the design.
 | "Add to it", or Insert | a new thought on that branch; from the middle a new area. Enter keeps it and opens the next one beside it, Tab one under it, Shift+Tab one level out; Enter with nothing written ends it |
 | "Write a thought", or W; double click on empty ground | a thought that belongs nowhere yet |
 | "Find", or Ctrl+F | what fits stays lit; Enter unfolds the way to the next one and goes there, "Stay here" ends the search on it, Escape gives the view back; whoever is taken elsewhere has ended it, so nothing they came for is dim |
+| "Back", or Alt+Left (where one reads from right to left Alt+Right), or Escape with nothing open | to where one was before one was taken elsewhere: the same place at the same size with the same card |
 | Arrows, Enter, Space, F2, Escape | along the branches as they lie on the screen, read, unfold, other words, close; Shift with an arrow moves |
 
 **A thought is one text.** The daemon keeps a name of at most 44 letters and a text; a longer thought is kept whole as the text, with
@@ -146,6 +147,11 @@ letters. "Change its words" opens its name and what else it says in a field each
 is written the same way (F2): its name has at most 30 letters, and a sentence below it, or what was too long for the name, is what
 the area is about. What the person writes may be 2,000 letters long (`LAB_OWN_TEXT_MAX`); more is said beside the field, and nothing
 is cut. A name that is there already gets a number. The daemon holds to it too: new words for a name that its text only repeated or lengthened replace both.
+
+**One way back** (`mind/trail.ts`). Every way elsewhere (a card, a name in one, Find, a counter, her question, a place of an answer,
+"Whole map", her leading) leaves behind where one stood; the last twenty are kept. Going from place to place is one journey and one
+step back. What the person folded or unfolded themselves since stays. Escape closes what is open and moves nothing. Once a hand has
+moved the map, the keyboard is on nothing out of sight: the next key brings it to the name nearest to the middle and does no more.
 
 **Not sorted yet** (`LAB_LOOSE`, `a_loose`). A thought that belongs nowhere yet is a point in an area the first of them brings and
 the last of them takes along: only the person's hand puts anything in, she is told what it is, drafts and draws nothing for it, and

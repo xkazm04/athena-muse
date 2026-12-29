@@ -8,7 +8,7 @@ import { boundsOf, type Placed } from "./arrange";
 import { boxToScreen, seen } from "../../canvas/camera";
 import type { Box, Insets } from "../../canvas/types";
 import { comma } from "../../locale/format";
-import { t } from "../../locale/t";
+import { isolated, t } from "../../locale/t";
 import { useAttention } from "../views/attention";
 import { inWindow } from "./clear";
 import type { Depth } from "./folds";
@@ -31,7 +31,7 @@ const DEPTHS = [
   [3, "lab.mind.depth.3"],
 ] as const;
 
-export function Bars({ canvas, insets, depth, onDepth, onWhole, onFind, onWrite, steps }: { canvas: RefObject<CanvasApi>; insets: Insets; depth: Depth; onDepth: (d: Depth) => void; onWhole: () => void; onFind: () => void; onWrite: () => void; steps: Steps }) {
+export function Bars({ canvas, insets, depth, onDepth, onWhole, onBack, onFind, onWrite, steps, flip }: { flip: boolean; canvas: RefObject<CanvasApi>; insets: Insets; depth: Depth; onDepth: (d: Depth) => void; onWhole: () => void; onBack: (() => void) | null; onFind: () => void; onWrite: () => void; steps: Steps }) {
   const near = useRef<HTMLOutputElement>(null);
   // written at each step by itself: React hears of the camera only now and then
   useLayoutEffect(() => {
@@ -46,6 +46,10 @@ export function Bars({ canvas, insets, depth, onDepth, onWhole, onFind, onWrite,
   return (
     <>
       <div className="lm-mind-words lm-mind-bar" data-panel="" role="toolbar" aria-label={t("lab.map.zoom")} style={{ insetBlockStart: EDGE, ...free }}>
+        {/* always there, so that nothing beside it moves when there is a way back */}
+        <button type="button" data-back="" title={`${t("lab.back.hint")} (${isolated(flip ? "Alt+→" : "Alt+←")})`} aria-keyshortcuts={flip ? "Alt+ArrowRight" : "Alt+ArrowLeft"} aria-disabled={!onBack || undefined} onClick={() => onBack?.()}>
+          {t("lab.says.back")}
+        </button>
         <button type="button" aria-label={t("lab.map.farther")} onClick={() => canvas.current?.zoom(-1)}>
           −
         </button>
