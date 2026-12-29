@@ -86,7 +86,9 @@ text (`LOOK.md`), its sheet (`look.css`), one page with its words as the example
 - What the person enters by hand is carried on (`pages/carry.py`, `CARRY.md`, surface `page_carry`): 2.5 seconds after the last
   entry (`page_carry_quiet_ms`) one short call says what else it changes, as a line of its own that names the entries it came
   from. Undo takes hers first, then the entry; taking the entry back takes hers too. What they took back from her she leaves
-  alone until they had it in hand again. A sentence waits for this call; an entry waits for a sentence. With `ask first` it is laid out in
+  alone until they had it in hand again. A sentence waits for this call; an entry waits for a sentence. What was carried on
+  while she reads the next sentence stands beside it, never as the answer to it. Their own words and presses of a visit are no
+  news to them in it (`visits.py`, `mine`). With `ask first` it is laid out in
   parts. The switch is `page_carry`.
 - A wish about the page itself (`pages/wish.py`) is a list of changes to its code (`edits`), kept as a version of its own. The
   window tries it like any other and shows it as soon as it opens; only what is worse than on the page before is mended. The
@@ -109,7 +111,8 @@ text (`LOOK.md`), its sheet (`look.css`), one page with its words as the example
   every signed figure and list is right. Everything else (`look`, then `use`) is gone through behind the page that is shown.
 - **When it takes the place.** Only while nobody is at it (`quiet.ts`): nothing half typed and nothing open in the window, and the page
   answers the question `quiet` with no (a press in the last 3 seconds, words not given, an act on its way, another place than the
-  first, an open dialog). Until then the line offers "Open it now". A press that was on its way to the version before counts
+  first, an open dialog). One they wished for themselves comes up from any place of it (`held` in the same answer): it waited behind
+  the place they stood in while the answer said it was ready. Until then the line offers "Open it now". A press that was on its way to the version before counts
   where both promise the same (`store.act`).
 - `Progress.tsx` says what happens and about how many minutes are left, with one Stop that names what it stops: while the filling
   runs it ends that too, and "Go on" goes on with both. At the end one calm sentence says what a person can do with the page, or

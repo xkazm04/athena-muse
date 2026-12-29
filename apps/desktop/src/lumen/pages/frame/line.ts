@@ -42,8 +42,8 @@ export type Heard =
   | { type: "past"; id: number; press: number; of: string; title: string; x: number; y: number; last?: { field: string; day: string } }
   /** Where the page stands: "home", "view:key" or "take:paper". */
   | { type: "view"; id: number; at: string; places?: true }
-  /** The answer to `quiet`: somebody is at the page, or something on it is not kept yet. */
-  | { type: "quiet"; id: number; busy: boolean }
+  /** The answer to `quiet`: somebody is at the page, or something on it is not kept yet. `held`: it would be so on its first view too. */
+  | { type: "quiet"; id: number; busy: boolean; held: boolean }
   /** What was laid in last: whether it is in this view, whether it can be seen there, and one record of it. */
   | { type: "lit"; id: number; here: boolean; seen: boolean; of: string }
   | { type: "tried"; id: number; said: Record<string, unknown> };
@@ -161,7 +161,7 @@ export function read(m: unknown): Heard | null {
       return { type: "past", id, press, of: String(m.of), title: words(m.title, 200), x, y, ...l };
     }
     case "quiet":
-      return { type: "quiet", id, busy: m.busy !== false };
+      return { type: "quiet", id, busy: m.busy !== false, held: m.held !== false };
     case "lit":
       return { type: "lit", id, here: m.here === true, seen: m.seen === true, of: REF.test(String(m.of)) ? String(m.of) : "" };
     case "tried":

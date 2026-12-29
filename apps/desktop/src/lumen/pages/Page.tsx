@@ -91,12 +91,12 @@ export const Page: FC<PageProps> = ({ space, name, view, onView, onAsk, beat = 0
   const [over, setOver] = useState<"versions" | "settle" | null>(null), [every, setEvery] = useState<PageVersion[]>([]);
   /** Where what changed last stands: the answer over the box makes room for it, or leads there. */
   const [lit, setLit] = useState<{ here: boolean; seen: boolean; of: string } | null>(null), sight = useRef<((until: number) => void) | null>(null), under = useRef<HTMLDivElement>(null);
-  const last = useRef<number>(0), touched = useRef(0), acting = useRef(0), inside = useRef<(() => Promise<boolean>) | null>(null), box = useRef<HTMLDivElement>(null), day = useLaterDay();
+  const last = useRef<number>(0), touched = useRef(0), acting = useRef(0), wished = useRef(0), inside = useRef<((wished?: boolean) => Promise<boolean>) | null>(null), box = useRef<HTMLDivElement>(null), day = useLaterDay();
   const { version } = view, fill = useFill(space), open = settles(fill);
   usePageHere();
   const quiet = async () => {
     if (takes || finds || over || acting.current || !rests(box.current, touched.current)) return false;
-    return !version || stuck || !inside.current || inside.current();
+    return !version || stuck || !inside.current || inside.current(!!wished.current && (view.run?.ready ?? 0) >= wished.current);
   };
   useAnswersFor(space, quiet);
   useEffect(() => {
@@ -175,14 +175,14 @@ export const Page: FC<PageProps> = ({ space, name, view, onView, onAsk, beat = 0
     }
   };
   /** What she changed, with a sentence or behind an entry: it lights up on the open page, and Undo takes it back first. */
-  const changed = async (what: PageSaid | PageCarried) => {
-    setSaid(null);
+  const changed = async (what: PageSaid | PageCarried, beside?: string) => {
+    setSaid(beside ? { words: beside, undo: what.change } : null);
     setAbout([]);
     if (what.change) {
       if (last.current) before_.current.push(last.current);
       last.current = what.change;
     }
-    if ("page" in what && what.page) await reread(); // it is tried first; until then the page stays
+    if ("page" in what && what.page) await reread(), (wished.current = what.page); // it is tried first; until then the page stays
     if ("stands" in what && what.stands.length) await anew();
     if (version) setFresh({ rows: what.rows, removed: what.removed });
     else await reread();
@@ -295,7 +295,7 @@ export const Page: FC<PageProps> = ({ space, name, view, onView, onAsk, beat = 0
           {said ? <span dir="auto">{said.words}</span> : null}
           {said?.undo ? <button type="button" onClick={() => void undo(said.undo)}>{t("frame.own.undo")}</button> : null}
         </p>
-        <Say space={space} view={view} onView={onView} about={about} entered={entered} undone={undone} onChanged={(what) => void changed(what)} away={stands && lit && !lit.here && lit.of && !lit.of.startsWith("value:") ? () => (setGo({ to: `record:${lit.of}` }), setLit(null)) : undefined} onUndo={(line) => void undo(line)} onTake={async (offer, sure) => setFresh(await act({ n: 0, says: offer.label, put: offer.rows, ...(sure ? { sure } : {}) }))} />
+        <Say space={space} view={view} onView={onView} about={about} entered={entered} undone={undone} onChanged={(what, beside) => void changed(what, beside)} away={stands && lit && !lit.here && lit.of && !lit.of.startsWith("value:") ? () => (setGo({ to: `record:${lit.of}` }), setLit(null)) : undefined} onUndo={(line) => void undo(line)} onTake={async (offer, sure) => setFresh(await act({ n: 0, says: offer.label, put: offer.rows, ...(sure ? { sure } : {}) }))} />
       </div>
       </div>
     </div>

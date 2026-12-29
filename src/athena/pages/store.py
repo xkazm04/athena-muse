@@ -177,7 +177,7 @@ def act(daemon: Daemon, space_id: str, body: PageActBody) -> PageActed:
         if line not in versions.touched(daemon, space_id):
             daemon.store.run("DELETE FROM page_changes WHERE space_id = ? AND n = ?", (space_id, line))
             line = 0
-        visits.seen(daemon, space_id)
+        visits.seen(daemon, space_id, line)
         refs = {f"{r['kind']}:{r['key']}" for r in some}
     return _acted(daemon, space_id, shows, line, refs, list(remove))
 

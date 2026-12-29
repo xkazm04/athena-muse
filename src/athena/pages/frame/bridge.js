@@ -248,7 +248,7 @@
   let carried = [], lit = new Set();
   const typing = () => { const a = document.activeElement; return !!a && (a.isContentEditable || a.tagName === "TEXTAREA" || a.tagName === "SELECT" || (a.tagName === "INPUT" && !/^(checkbox|radio|button|submit|range)$/.test(a.type))); };
   const into = (given, gone) => { const m = new Map(base); for (const r of given ?? []) m.set(idOf(r.kind, r.key), r); for (const id of gone ?? []) m.delete(id); base = m; };
-  const carry = () => { const all = carried; carried = []; if (!all.length) return; lit = new Set(all.flatMap((c) => (c.rows ?? []).map((r) => idOf(r.kind, r.key)))); for (const c of all) into(c.rows, c.removed); const mine = lit; later(() => { if (lit === mine) { lit = new Set(); soon(); } }, 8000); changed(); };
+  const carry = () => { const all = carried; carried = []; if (!all.length) return; lit = new Set(all.flatMap((c) => (c.rows ?? []).map((r) => idOf(r.kind, r.key)))); for (const c of all) { into(c.rows, c.removed); for (const r of c.rows ?? []) own_.add(r.turn); } const mine = lit; later(() => { if (lit === mine) { lit = new Set(); soon(); } }, 8000); changed(); };
   /** Brings what was lit into sight: into the first `until` px of the page, where nothing of the window lies over it. The answer:
    *  whether it is in this view at all, whether it can be seen there, and what it is. */
   const inSight = (until) => {
@@ -279,16 +279,16 @@
     case "yours": invited = m.yours === true || !framed || trial !== ""; return;
     case "open": open(text(m.to)); return;
     case "back": stepBack(); return;
-    case "quiet": send("quiet", { busy: busy() }); return;
+    case "quiet": send("quiet", { busy: busy(), held: busy(false) }); return;
     case "sight": if (lit.size) frame(() => inSight(+m.until || innerHeight)); return;
     case "try": trying?.(m);
   } };
   // Another version may take this page's place only while nobody is at it: no press just now, no words that are not given
   // yet, here or in a view that was left, no act on its way, nothing open over the page. An empty field that only has the
   // keyboard is let go after a while.
-  const busy = () => {
+  const busy = (home = true) => { // `home`: standing in another place of the page counts too
     const rest = nowMs() - lastSign, a = document.activeElement;
-    if (rest < 3000 || held || waiting.length || jot.trim() || hereNow() !== "home" || document.querySelector("dialog[open]")) return true;
+    if (rest < 3000 || held || waiting.length || jot.trim() || (home && hereNow() !== "home") || document.querySelector("dialog[open]")) return true;
     if (here() && typing() && (rest < 20000 || a.isContentEditable || a.value)) return true;
     return fieldsOf(document).some(([, e]) => typedIn(e)) || [...left.values()].some((v) => Object.keys(v.typed).length > 0);
   };
@@ -908,7 +908,7 @@
     return Object.freeze(reader(() => ({ rows: rows_, recs: recs_, now: now_ })));
   };
   // ---- since they were last here ----------------------------------------------------------------------------------------------
-  const visit = boot.since ?? null, own_ = new Set(); // the changes they make themselves while they are here are no news
+  const visit = boot.since ?? null, own_ = new Set(boot.since?.mine ?? []); // the changes they make themselves while they are here are no news
   const since = () => {
     if (!visit) return { day: "", changes: [] };
     const changes = [];

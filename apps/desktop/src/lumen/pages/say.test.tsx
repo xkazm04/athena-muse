@@ -150,6 +150,23 @@ describe("an entry", () => {
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     expect(onUndo).toHaveBeenCalledWith(6);
   });
+  it("carried on while she reads the next words is no answer to them: it stands beside", async () => {
+    let carries: (c: PageCarried) => void = () => {}, answers: (s: PageSaid) => void = () => {};
+    vi.spyOn(api, "carryOnPage").mockReturnValue(new Promise((done) => void (carries = done)));
+    vi.spyOn(api, "sayOnPage").mockReturnValue(new Promise((done) => void (answers = done)));
+    const at = { view: { ...view, carry_ms: 2500 } };
+    const { rerender } = render(draw(at));
+    rerender(draw({ ...at, entered: 4 }));
+    await later(2600);
+    const asks = useStageHooks.getState().ask!("What is left before Friday?", []);
+    await later(10);
+    const more = carried({ change: 6, say: "I also moved the advice day." });
+    await act(async () => carries(more));
+    expect(onChanged).toHaveBeenLastCalledWith(more, "I also moved the advice day.");
+    expect(screen.queryByText("I also moved the advice day.")).toBeNull();
+    await act(async () => (answers(said({ what: "asked", say: "The form is left." })), void (await asks)));
+    expect(screen.getByText("The form is left.")).toBeTruthy();
+  });
   it("that was taken back, or switched off, is not carried on, and what fails says nothing", async () => {
     const carry = vi.spyOn(api, "carryOnPage").mockRejectedValue(new DaemonError(503, "engine_unavailable", "No internet."));
     const at = { view: { ...view, carry_ms: 2500 } };

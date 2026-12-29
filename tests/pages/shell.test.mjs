@@ -265,12 +265,14 @@ test("a page without places, notes and scene stands as it always did", async () 
 });
 test("another version may come only while nobody is at the page: no press, no word that is not given, no other place", async () => {
   await show();
+  let held;
   const busy = async () => {
     const before = (await w.heard("quiet")).length;
     await w.tell({ type: "quiet" });
     await sleep(120);
     const all = await w.heard("quiet");
     assert.equal(all.length, before + 1);
+    held = all.at(-1).held;
     return all.at(-1).busy;
   };
   assert.equal(await busy(), false);
@@ -278,6 +280,7 @@ test("another version may come only while nobody is at the page: no press, no wo
   assert.equal(await busy(), true); // just now
   await sleep(3000);
   assert.equal(await busy(), true); // another place
+  assert.equal(held, false); // which holds nothing back that they wished for themselves
   await w.inside(`A.back(), 1`);
   await sleep(700);
   assert.equal(await busy(), false);
@@ -286,6 +289,7 @@ test("another version may come only while nobody is at the page: no press, no wo
   await w.inside(`document.activeElement.blur(), 1`);
   await sleep(3200);
   assert.equal(await busy(), true); // half a line
+  assert.equal(held, true);
   await w.pressOn("#p-text", 60);
   await w.key("Enter");
   await sleep(3200);
