@@ -14,7 +14,9 @@ window says why.
 **When to use one.** Not for a goal that one agent can hold. Measured on this repository
 ([numbers](../concepts/swarms/README.md#a-real-swarm-against-one-agent)), one agent wrote five modules whole in 8
 minutes for 1 million tokens; two swarms took 26 and 37 minutes and 8 to 9 million, and neither finished. The plan says
-when one agent would do (`Swarm.alone`), and it can be signed all the same.
+when one agent would do (`Swarm.alone`), and it can be signed all the same. Code says it from the plan's shape
+(`plan.one_would_do`): fewer than two parts at once on the average means that most wait for another one, and then a swarm
+is one agent after the other. Otherwise the planner's own word counts.
 
 ## The plan and what becomes of it
 

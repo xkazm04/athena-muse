@@ -1271,6 +1271,8 @@ export const codes = {
   "codes.swarms.plan.after_later": "تنتظر «{piece}» القطعة «{other}»، وهي في فصل لاحق.",
   "codes.swarms.plan.no_tests": "لا أحد يكتب اختبارات لـ«{piece}» قبل بنائها.",
   "codes.swarms.plan.whose_tests": "يجب أن تكون الاختبارات «{piece}» لقطعة واحدة تُبنى، لا أكثر.",
+  "codes.swarms.alone.one_part": "في الخطة جزء واحد فقط للبناء.",
+  "codes.swarms.alone.in_a_row": "من بين {parts} أجزاء، على {row} منها أن ينتظر بعضها بعضًا، فلا يكاد يُعمل على شيء منها في الوقت نفسه.",
   "codes.swarms.plan.round": "تنتظر بعض القطع بعضها بعضًا، فلا يمكن لأي منها أن تبدأ.",
   "codes.swarms.plan.kind": "القطعة إما أن تكتب اختبارات وإما أن تبني.",
   "codes.swarms.plan.files": "تحتاج طريقة تشغيل ملف الاختبار إلى {slot} مكان أسماء الملفات.",

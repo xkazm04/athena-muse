@@ -130,6 +130,22 @@ def test_why_one_agent_would_do_is_kept_only_where_the_planner_says_so() -> None
         assert read({**PLAN, **other}).alone == ""
 
 
+def test_the_plans_shape_says_when_one_agent_would_do() -> None:
+    """The four rows are plans of real swarms, and what each of them needs before it."""
+    for after, words in (
+        ({"a": ""}, "swarms.alone.one_part"),
+        ({"core": "", "store": "core", "tools": "store", "pages": "store"}, "swarms.alone.in_a_row"),
+        ({"a": "", "b": "a", "c": "b", "d": "c", "e": "d", "f": "d"}, "swarms.alone.in_a_row"),
+        ({"a": "", "b": "", "c": "a", "d": "b"}, None),
+    ):
+        pieces = [
+            {**plan.piece(key, "build", key, "x", ["src"], [n for n in needs.split() if n], 1, "c1")}
+            for key, needs in after.items()
+        ]
+        said = plan.one_would_do(plan.Plan("t", pieces, []))  # type: ignore[arg-type]
+        assert (said.code["code"] if words else said) == (words or "")  # type: ignore[union-attr,index]
+
+
 def test_a_long_listing_is_cut_by_folders_and_names_no_secret() -> None:
     files = [f"src/part{n}/file{m}.py" for n in range(20) for m in range(20)] + [".env", "README.md"]
     told = plan.listing(files, 50)

@@ -39,6 +39,9 @@ CHAPTERS_MIN, CHAPTERS_MAX = 2, 6
 AREA_MAX = 12
 #: How long a piece may say when it is done: longer than a goal, since names and forms stand in it.
 DONE_MAX = 800
+#: So many parts have to be worked on at once, on the average of the longest row of them, for a swarm to be of
+#: use. Real plans whose parts wait for each other gave one agent's work back later and for far more tokens.
+AT_ONCE_MIN = 2
 #: Ways to run a test file that one plan may name.
 TEST_WITH_MAX = 4
 #: Lines of the repository's listing that the draft gets: past it the deeper folders are counted.
@@ -170,6 +173,23 @@ def needs(pieces: Iterable[SwarmPiece], piece_id: str) -> set[str]:
     while more := {p["id"] for p in pieces if p["id"] not in out and not out.isdisjoint(p["after"])}:
         out |= more
     return out
+
+
+def one_would_do(found: Plan) -> Said | str:
+    """Why one agent would do the goal as well: the plan's shape says it, or else the planner; "" when not.
+    Where most parts wait for another one, a swarm is one agent after the other, each reading it all anew."""
+    builds = {p["id"]: p for p in found.pieces if p["kind"] == "build"}
+
+    def row(pid: str, seen: frozenset[str] = frozenset()) -> int:
+        before = {a for a in builds[pid]["after"] if a in builds} - seen
+        return 1 + max((row(a, seen | {pid}) for a in before), default=0)
+
+    longest = max((row(pid) for pid in builds), default=0)
+    if len(builds) == 1:
+        return said("swarms.alone.one_part")
+    if len(builds) < AT_ONCE_MIN * longest:
+        return said("swarms.alone.in_a_row", parts=len(builds), row=longest)
+    return found.alone
 
 
 # --- the limits --------------------------------------------------------------------------------------

@@ -4693,6 +4693,17 @@
       "n"
     ]
   },
+  "swarms.alone.in_a_row": {
+    "en": "Of the {parts} parts, {row} have to wait for each other, so hardly any are worked on at the same time.",
+    "slots": [
+      "parts",
+      "row"
+    ]
+  },
+  "swarms.alone.one_part": {
+    "en": "The plan has only one part to build.",
+    "slots": []
+  },
   "swarms.answer.again": {
     "en": "Try it again",
     "slots": []

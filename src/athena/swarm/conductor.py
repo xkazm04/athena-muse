@@ -498,8 +498,10 @@ class Conductor:
                 row.over(kept, "failed", why)
                 return
             kept.status = "to_sign"
-            if found.alone:
-                kept.body["alone"] = found.alone
+            if isinstance(alone := plan.one_would_do(found), Said):
+                kept.body |= {"alone": alone.text, "alone_code": alone.code}
+            elif alone:
+                kept.body["alone"] = alone
             kept.body |= {
                 "title": found.title,
                 "pieces": found.pieces,

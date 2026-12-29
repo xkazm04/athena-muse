@@ -764,6 +764,8 @@ export const codes = {
   "codes.swarms.plan.no_tests": "Nobody writes tests for \"{piece}\" before it is built.",
   "codes.swarms.plan.whose_tests": "The tests \"{piece}\" have to be for exactly one piece that is built.",
   "codes.swarms.plan.round": "Some pieces wait for each other, so none of them could start.",
+  "codes.swarms.alone.one_part": "The plan has only one part to build.",
+  "codes.swarms.alone.in_a_row": "Of the {parts} parts, {row} have to wait for each other, so hardly any are worked on at the same time.",
   "codes.swarms.plan.kind": "A piece either writes tests or builds.",
   "codes.swarms.plan.files": "The way to run a test file needs {slot} where the names of the files go.",
   "codes.swarms.limit.workers": "Between {low} and {high} agents can work at once.",

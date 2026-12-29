@@ -406,7 +406,7 @@ function Beside({
       ) : null}
       {s.status === "to_sign" ? (
         <>
-          {s.alone ? <p className="ow-warn">{t("swarm.alone", { why: isolated(s.alone) })}</p> : null}
+          {s.alone ? <p className="ow-warn">{t("swarm.alone", { why: isolated(said(s.alone, s.alone_code)) })}</p> : null}
           <Limits swarm={s} settings={settings} fixed={closed} busy={busy} change={change} />
           <TestWays swarm={s} fixed={closed} busy={busy} change={change} />
           <Computers swarm={s} fixed={closed} busy={busy} change={change} />

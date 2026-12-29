@@ -9976,8 +9976,12 @@ export interface Swarm {
   /** why it paused, stopped or failed */
   reason?: string;
   reason_code?: Phrase;
-  /** Why one agent would do the whole goal as well, in the planner's words; omitted when several are of use. */
+  /**
+   * Why one agent would do the whole goal as well: by the plan's shape, with a code, or in the planner's
+   * words. Omitted when several are of use.
+   */
   alone?: string;
+  alone_code?: Phrase;
   /** The checks that failed before the swarm did anything: what they come to says nothing of its work. */
   red_before?: string[];
 }
