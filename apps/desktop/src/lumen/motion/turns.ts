@@ -3,6 +3,7 @@
 // already, and whatever nobody waits for. So nothing takes the window's time from what moves.
 //
 //   afterStanding(run)   does `run` once no page is on its way; at once when none is. Answers how it is called off.
+//   readBehind(there, read)   a read a page begins with: at once when nothing of it is there to show, else after standing.
 //   <Later order={2}>    a dear piece of a page that comes: not in the page's first picture, but in one of its own just
 //                        after, the lowest order first. On a page that stands already it is there at once. For pieces
 //                        whose room is kept without them (or by `room`), and never for words.
@@ -61,6 +62,13 @@ export function afterStanding(run: Run): () => void {
   const mine = { run };
   waiting.add(mine);
   return () => void waiting.delete(mine);
+}
+
+/** In an effect: `useEffect(() => readBehind(useX.getState().value !== null, load), [])`. */
+export function readBehind(there: boolean, read: Run): () => void {
+  if (there) return afterStanding(read);
+  read();
+  return () => undefined;
 }
 
 function next(): void {

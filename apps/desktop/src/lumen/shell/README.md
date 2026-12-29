@@ -72,7 +72,7 @@ store, or your page changes under the picture taken of it; and give what moves i
 `<CardLeaves>`.
 
 What your page reads is best held (`lib/held.ts`): a page that comes back is drawn from what is there, and reads again
-only what may have changed, once it stands. Whatever else nobody waits for goes through `afterStanding`
+only what may have changed, once it stands; a store of your own does it with `readBehind`. Whatever else nobody waits for goes through `afterStanding`
 (`motion/turns.ts`), called in an effect that returns its answer. A piece that is dear to draw and whose room is kept
 without it (a drawing, a chart; never words) stands in a `<Later order={i}>`: the page's first picture comes sooner.
 

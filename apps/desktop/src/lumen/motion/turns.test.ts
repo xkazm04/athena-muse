@@ -1,7 +1,7 @@
 import { act, render } from "@testing-library/react";
 import { createElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { afterStanding, Later, pageComes, pageGoes, resetTurns } from "./turns";
+import { afterStanding, Later, pageComes, pageGoes, readBehind, resetTurns } from "./turns";
 
 let done: string[] = [];
 const does = (name: string) => afterStanding(() => done.push(name));
@@ -34,6 +34,17 @@ describe("what waits until a page stands", () => {
     expect(done).toEqual(["ways", "friends"]);
     await pictures(3);
     expect(done).toEqual(["ways", "friends", "devices", "asked while they go"]);
+  });
+
+  it("is not a read of what the page has nothing of yet", async () => {
+    pageComes(0.8);
+    readBehind(false, () => done.push("new"));
+    readBehind(true, () => done.push("renewed"));
+    const off = readBehind(true, () => done.push("left"));
+    off();
+    expect(done).toEqual(["new"]);
+    await vi.advanceTimersByTimeAsync(800);
+    expect(done).toEqual(["new", "renewed"]);
   });
 
   it("counts from when the page before begins to fade", async () => {
