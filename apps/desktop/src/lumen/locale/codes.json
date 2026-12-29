@@ -2948,6 +2948,12 @@
       "name"
     ]
   },
+  "partner.nudge.day": {
+    "en": "{name}: something on its page has its day today.",
+    "slots": [
+      "name"
+    ]
+  },
   "partner.nudge.silent": {
     "en": {
       "one": "{name} has been quiet for {n} day. Shall we look at it?",
@@ -2955,6 +2961,12 @@
     },
     "slots": [
       "n",
+      "name"
+    ]
+  },
+  "partner.nudge.tomorrow": {
+    "en": "{name}: something on its page has its day tomorrow.",
+    "slots": [
       "name"
     ]
   },
@@ -2971,6 +2983,12 @@
   "partner.opening.calm": {
     "en": "Nothing waits for you today.",
     "slots": []
+  },
+  "partner.opening.day": {
+    "en": "{name}: something on its page has its day today.",
+    "slots": [
+      "name"
+    ]
   },
   "partner.opening.finds": {
     "en": {

@@ -6,7 +6,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING
 
-from athena import clock, pending
+from athena import called, clock, pending
 from athena.codes import said
 from athena.contracts import NudgeWhy, OpeningAnswer, OpeningLine, OpeningPart, PhraseValue, SpaceSummary
 from athena.partner import day, sight
@@ -21,7 +21,11 @@ LINES_MAX = 6  # the last one, where she would start, included
 #: after; when a day begins is the person's own setting (partner_quiet_to).
 APART = timedelta(hours=4)
 #: The lines a nudge could repeat, by what it would say.
-TOLD: dict[str, NudgeWhy] = {"partner.opening.waiting": "waiting", "partner.opening.silent": "silent"}
+TOLD: dict[str, NudgeWhy] = {
+    "partner.opening.waiting": "waiting",
+    "partner.opening.day": "day",
+    "partner.opening.silent": "silent",
+}
 
 
 def said_today(daemon: Daemon) -> bool:
@@ -96,6 +100,11 @@ def _lines(daemon: Daemon, projects: list[SpaceSummary]) -> list[OpeningLine]:
             add(p["id"], "partner.opening.waiting", n=n)
     # A project closed to her is told by what waits there alone.
     seen = [p for p in projects if sight.closed(daemon, p["id"]) is None]
+    calls = called.lines(daemon, clock.now())
+    today = {line.space_id for line in calls if line.when == "today" and not line.things[0].hers}
+    for p in seen:
+        if p["id"] in today:
+            add(p["id"], "partner.opening.day")
     finds = since.new_finds(daemon)
     for p in sorted(seen, key=lambda p: -finds.get(p["id"], 0)):
         if n := finds.get(p["id"], 0):

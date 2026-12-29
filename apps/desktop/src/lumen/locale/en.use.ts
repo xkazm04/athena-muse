@@ -335,6 +335,8 @@ export const use = {
   "use.pending.unknown": "Not confirmed",
   "use.pending.overdue_request": "An overdue request",
   "use.pending.overdue_commitment": "An overdue promise",
+  "use.pending.day": "On its page",
+  "use.pending.behind": "Its day has passed",
   "use.pending.routine_failing": "A routine failing",
   "use.pending.routine_blocked": "A routine waiting for you",
   "use.pending.routine_missed": "A routine missed its run",

@@ -145,7 +145,10 @@ full or not: each one moves the record on by what it ran.
 - **A new worktree** goes by the record of the others: a full run leaves it in the repository's shared git folder.
 - **What runs everything.** A changed `conftest.py`, `hermetic.py`, `quick.py`, `pyproject.toml` or `uv.lock`, or a module's bare
   statement. A test that starts a Python of its own on our code runs at any change of it, since that one is not seen into.
-- **The desktop.** `vitest related` follows the imports; the tests that read files run at any desktop change.
+- **The desktop.** `vitest related` follows the imports; the tests that read files run at any desktop change,
+  and at a change of what they name of `src/athena`, `src-tauri`, `docs` or `tests`.
+- **What was green a moment ago is not run again.** It goes by the last run, not by what is committed: after a run in which
+  only a Python test failed, the desktop's gates are left out, and it says that nothing of theirs changed since.
 - **Why not imports for Python.** The shared `client` fixture imports the whole daemon: by imports a typical changed
   file would pick 96% of the test seconds.
 

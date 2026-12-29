@@ -60,6 +60,7 @@ export const places = {
     many: "{n} أمرًا تنتظر توقيعك",
     other: "{n} أمر تنتظر توقيعك",
   },
+  "places.home.title.all": { zero: "لا شيء بانتظارك", one: "أمر واحد بانتظارك", two: "أمران بانتظارك", few: "{n} أمور بانتظارك", many: "{n} أمرًا بانتظارك", other: "{n} أمر بانتظارك" },
   "places.home.title.calm": "لا شيء ينتظرك",
   "places.home.panels": "الرئيسية",
   "places.home.projects": "مشاريعك",

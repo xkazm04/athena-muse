@@ -172,6 +172,35 @@
   margin-block-start: 18px;
 }
 
+/* what was answered with one press stands over the dock with its Undo, wherever the next thing is */
+[data-lumen] .lm-near__kept {
+  position: absolute;
+  inset-block-end: calc(var(--lm-dock) + 18px);
+  inset-inline: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  font-size: var(--lm-fs-ui);
+  line-height: 24px;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-near__kept span {
+  max-inline-size: var(--lm-near-w);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-lumen] .lm-near__kept button {
+  min-block-size: 24px;
+  color: var(--lm-mt-you);
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+}
+
 /* she was told: it stands there as the person's, until the next thing comes */
 [data-lumen] .lm-near__told {
   margin-block: 18px 0;

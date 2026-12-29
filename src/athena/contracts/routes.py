@@ -38,6 +38,8 @@ ROUTES = {
     "present": "/present",
     # everything at one moment, for the page the window opens on
     "home": "/home",
+    # ADR 0188: whether a project's page still holds a record Home named, asked before it is opened at it
+    "home_there": "/home/there",
     "engine": "/engine",
     "engine_key": "/engine/key",
     "engine_probe": "/engine/probe",

@@ -343,6 +343,8 @@ const DRAWN: Readonly<Record<Emblem, () => DrawPoint>> = {
   unknown: () => drawDoor,
   ask: () => drawQuestion("?"),
   overdue: () => drawHourglass,
+  day: () => drawHourglass,
+  behind: () => drawHourglass,
   blocked: () => drawKey,
   failing: () => drawBroken,
   found: () => drawShell,

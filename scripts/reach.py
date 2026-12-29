@@ -437,7 +437,9 @@ def reached(was: dict[str, Any], now: dict[str, Any]) -> Reached:
     only: dict[str, list[str]] = {}
     # what the tests say in their code is read only when something changed that could be said there
     spoken = bool(parts - functions)
-    helpers = _helpers(now["files"]) if spoken or any(f.startswith(("tests/", "scripts/")) for f in changed) else {}
+    helpers = (
+        _helpers(now["files"]) if spoken or any(f.startswith(("tests/", "scripts/")) for f in changed) else {}
+    )
     for t in tests:
         ran, read = was["ran"].get(t), set(was["read"].get(t, ()))
         each: dict[str, list[str]] | None = was["each"].get(t)
@@ -627,7 +629,10 @@ def keep(shards: list[str], failed: list[str], onto: dict[str, Any] | None = Non
             whole["failed"].setdefault(file, []).append(test)
         else:
             whole["gates"].append(file)
-    if onto and DESKTOP & set(whole["gates"]):  # its files still count as changed, so the same is run again
+    # The desktop's files still count as changed, so the same is run again. Where none of them did, one of its
+    # tests failed over a file of ours it reads: then the gate itself stays on the record.
+    side = [f for f in (differing(onto, noted["files"]) if onto else []) if f.startswith("apps/desktop/")]
+    if onto and side and DESKTOP & set(whole["gates"]):
         whole["files"] = {f: h for f, h in noted["files"].items() if not f.startswith("apps/desktop/")}
         whole["files"] |= {f: h for f, h in onto["files"].items() if f.startswith("apps/desktop/")}
         whole["gates"] = [g for g in whole["gates"] if g not in DESKTOP or g in onto["gates"]]

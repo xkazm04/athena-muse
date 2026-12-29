@@ -191,7 +191,15 @@ def test_each_kind_is_listed_in_order_with_a_plain_line_and_its_reference() -> N
     assert lines["rtn_slept"] == "Routine rtn_slept missed 3 runs while Athena was asleep; it caught up once."
     assert not any("secret" in line for line in lines.values())  # never a message's body
     # a missed run is told and in no count
-    assert got["counts"] == {"total": 10, "cards": 1, "drafts": 3, "unknown": 2, "overdue": 3, "routines": 1}
+    assert got["counts"] == {
+        "total": 10,
+        "cards": 1,
+        "drafts": 3,
+        "unknown": 2,
+        "overdue": 3,
+        "days": 0,
+        "routines": 1,
+    }
     assert got["at"] == iso(NOW)
 
 

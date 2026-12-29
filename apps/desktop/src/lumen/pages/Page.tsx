@@ -34,7 +34,12 @@ export interface PageProps {
   onAsk: (words: string) => void;
   /** Goes up when something outside the page put records into the project. */
   beat?: number;
+  /** Pressed outside the page: a record to open it at ("record:kind:key"), or "" for one that is not on it any more. */
+  opens?: { to: string };
 }
+
+/** Each press is gone to once, also when the page is left and opened again. */
+const gone = new WeakSet<object>();
 
 /** So long the last thing done stands with its Undo. */
 const DONE_MS = 12_000;
@@ -76,7 +81,7 @@ const settles = (fill: Fill | null) => (fill?.sure?.length ?? 0) + (fill?.asks.l
 
 type Said = { words: string; undo?: number };
 
-export const Page: FC<PageProps> = ({ space, name, view, onView, onAsk, beat = 0 }) => {
+export const Page: FC<PageProps> = ({ space, name, view, onView, onAsk, beat = 0, opens }) => {
   const { palette } = useLumen();
   const navigate = useMain((s) => s.navigate);
   const [said, setSaid] = useState<Said | null>(null);
@@ -126,6 +131,23 @@ export const Page: FC<PageProps> = ({ space, name, view, onView, onAsk, beat = 0
     }), SCENE_MS);
     return () => ((gone = true), clearInterval(look));
   }, [n, version?.drawn]);
+
+  // What was pressed outside is opened once the page stands and nobody is at it, and never again by itself.
+  const [led, setLed] = useState<{ to: string }>();
+  useEffect(() => setLed(undefined), [led]);
+  useEffect(() => {
+    if (!opens || gone.has(opens) || (version && !stands)) return;
+    const look = () => void ask.current().then((free) => {
+      if (!free || over || gone.has(opens)) return;
+      gone.add(opens);
+      if (opens.to) setLed({ to: opens.to });
+      else setSaid({ words: t("frame.own.left") });
+    });
+    let over = false;
+    const again = setInterval(look, SCENE_MS);
+    look();
+    return () => ((over = true), clearInterval(again));
+  }, [opens, version, stands]);
 
   const reread = useCallback(async () => onView(await api.spacePage(space)), [space, onView]);
   /** What was paid is due no more, and what was told may be due tomorrow: the corner is read again after each change. */
@@ -276,7 +298,7 @@ export const Page: FC<PageProps> = ({ space, name, view, onView, onAsk, beat = 0
       {!version ? (
         <div className="lm-own__plain">
           {fill?.started && (fill.state !== "done" || open || fill.reason_code) ? filling : null}
-          <Plain view={view} onAct={(body) => act({ ...body, n: 0 })} />
+          <Plain view={view} at={led?.to} onAct={(body) => act({ ...body, n: 0 })} />
         </div>
       ) : stuck ? (
         <div className="lm-own__stuck" role="alert">
@@ -287,7 +309,7 @@ export const Page: FC<PageProps> = ({ space, name, view, onView, onAsk, beat = 0
       ) : (
         <Frame
           key={`${n}:${round}`} space={space} version={version} own={view.own} show={{ look: palette === "pearl" ? "light" : "dark" }}
-          fresh={fresh} day={day} go={go} quiet={inside} sight={sight} onLit={setLit} says={view.says?.words}
+          fresh={fresh} day={day} go={led ?? go} quiet={inside} sight={sight} onLit={setLit} says={view.says?.words}
           onAct={act} onUndo={() => void undo()} onAsk={(words, of) => (setAbout(of), onAsk(words))} onStuck={() => setStuck(true)} onView={(_, places) => setStands((was) => (was?.places === places ? was : { places }))}
           onPropose={async (p) => (await taking.keep({ name: p.what, kind: "text", body: t("say.take.message", { to: p.to, words: p.words }) }), "kept")} onOut={taking.keep}
         />
