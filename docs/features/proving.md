@@ -55,7 +55,7 @@ paid:
 
 What is put before her as her memory grows, read and not judged; no model is asked.
 
-    uv run --no-sync python scripts/proving/free.py [--app <checkout>] [--large] [--keep] [--room <characters>]
+    uv run --no-sync python scripts/proving/free.py [--app <checkout>] [--large] [--keep] [--room <characters>] [--tidied perfect]
 
 `lives.py` writes ninety days of each person's life through the app's own functions, each day on its own date with
 the nightly sweep after it, among four other projects (among forty with `--large`). On the day after, two requests
@@ -93,6 +93,56 @@ The waits were taken with other work on the computer. All four sizes take about 
 - An old value beside the new one is more frequent because more facts stand there. The lives here never end an old fact; whether
   she does is again for `keeps.py`.
 - 0 leaks in 48 requests at each size still allows a true rate of about 6 %.
+
+## What she tidies by herself
+
+    uv run --no-sync python scripts/proving/free.py --large --tidied perfect       no model
+    uv run --no-sync python scripts/proving/free.py --large --tidied careless      no model
+    uv run --no-sync python scripts/proving/night.py --name now --calls 170 --yes-real
+    uv run --no-sync python scripts/proving/night.py --name traps --traps --calls 3 --yes-real
+
+Whether she has more of what a request needs once she has gone over what was said ([ADR 0180](../adr/0180-once-a-day-she-tidies-her-own-memory.md)).
+The parts, the checks and the writing are the app's own; only who reads differs. `perfect` keeps and ends all a card knows of. `careless` misses
+one thing in four, makes things up, repeats her own replies and ends what still holds. `night.py` asks the smaller Claude model and writes
+every part and answer to `runs/night/<name>/`. Only the card's own project is gone over, all of it in one go.
+
+Measured 2026-12-29, the 24 simulated people of the free lane:
+
+| Memories | Facts needed that are there: not tidied | perfect | careless | the smaller Claude model | Old beside new: not tidied | perfect | careless | the smaller Claude model |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 100 | 40 of 46 | 46 | 44 | not run | 24 | 20 | 20 | not run |
+| 1,000 | 36 of 46 | 46 | 42 | 45 | 23 | 11 | 15 | 15 |
+| 5,000 | 19 of 46 | 42 | 38 | not run | 10 | 11 | 14 | not run |
+| 20,000 | 15 of 46 | 26 | 23 | not run | 6 | 9 | 7 | not run |
+
+- Nothing the careless reader made up was kept, at any size. The old values that still stand beside new ones are in exchanges, with their day.
+- At 20,000 the 20 that are missing are kept as facts. The words of the request do not find them among about 500 others, and they are older than the
+  newest that fit.
+- **The real run:** 24 people, 174 calls, one answer each; 20 people read as it came, 4 as a life never read before, the newest first. 241 facts kept, 24 ended or joined.
+  All of them were read by hand. Invented: 0. From her own replies: 0, she is not shown them. Another project's word in a request: 0 of 48.
+- **Wrongly ended: 2 of 24,** both an exception taken for a change ("this week they call on Saturday", "switched the geyser off last night"). The instruction got
+  a sentence for that, and both people were run again: 0 of 2. The other 22 were not, so the figure for all is not known.
+- **Changed after that run,** and seen since only in the traps and the free lane: a small memory is shown her whole, and a change she cannot say in the person's words is kept in
+  theirs beside the old fact. Two of the 24 people were read before the check let a replacement have the old fact's names.
+- **What an end takes along:** twice a detail of the old fact is not in the new one ("and does not wait", "with Dr. Osei"). It stands under "was".
+- About half of what was kept is the lives' own chatter ("Put the shelf before the lamp"), which a person would not miss.
+- **Traps** (`traps.json`, three short talks in English, German and Arabic, written by hand by the author of the checks): what is easily got wrong. Four runs;
+  what the first three got wrong was mended in the checks or the instruction, and the fourth had nothing wrong. So it shows that those gaps are closed, no rate.
+- **What it costs:** a call takes 6 s in the middle and 18 s at most, with about 4,500 tokens in and 930 out. A day of ordinary use is one call for each place that
+  was talked in, 6 at most: about 6 to 37 s and 5,400 to 33,000 tokens.
+
+**A short overview of the older facts, tried and left out.** 1,500 of the 6,000 characters went to it, on lives the perfect reader had tidied, written by
+code in three ways:
+
+| | Needed, 5,000 | Old beside new | Needed, 20,000 | Old beside new |
+| --- | --- | --- | --- | --- |
+| none | 42 of 46 | 11 | 26 of 46 | 9 |
+| what they are about, with counts and ids | 39 | 11 | 25 | 8 |
+| the newest of them, cut to 60 characters | 42 | 12 | 26 | 8 |
+| those with a number first, cut to 60 characters | 45 | 12 | 36 | 16 |
+
+Only the last finds more, and it puts more old values beside new ones. It also gains from how the lives are made: their chatter has no numbers, so a number marks a card's
+fact. One written by a model was not tried.
 
 ## What she keeps
 
