@@ -135,11 +135,13 @@ export const Plain: FC<PlainProps> = ({ view, onAct, at }) => {
           {own.figures.map((f) => {
             const now = figures.find((x) => x.id === f.key);
             if (!now) return null;
+            const says = (v: unknown) => valueWords({ key: f.key, label: f.label, type: typeof v === "number" ? (f.unit && /^[A-Z]{3}$/.test(f.unit) ? "money" : "number") : "words", ...(f.unit ? { unit: f.unit } : {}) }, v), rough = now.said;
             return (
               <div key={f.key}>
                 <dt dir="auto">{f.label}</dt>
-                <dd dir="auto">{now.value === undefined ? now.why ?? t("frame.plain.unknown") : valueWords({ key: f.key, label: f.label, type: typeof now.value === "number" ? (f.unit && /^[A-Z]{3}$/.test(f.unit) ? "money" : "number") : "words", ...(f.unit ? { unit: f.unit } : {}) }, now.value)}</dd>
+                <dd dir="auto">{now.value === undefined ? now.why ?? t("frame.plain.unknown") : rough ? rough.about + says(rough.n) : says(now.value)}</dd>
                 <dd dir="auto"><small>{f.says}</small></dd>
+                {rough ? <dd dir="auto"><small>{t("frame.plain.exact", { n: says(now.value) })}</small></dd> : null}
               </div>
             );
           })}

@@ -66,6 +66,7 @@ export const frame = {
   "frame.plain.add": "Add",
   "frame.plain.remove": "Take it out",
   "frame.plain.sure": "I am sure: what keeps somebody safe may change",
+  "frame.plain.exact": "Exactly {n}.",
   "frame.plain.unknown": "not known yet",
   "frame.find.name": "Find",
   "frame.find.ask": "Find anything in this project",

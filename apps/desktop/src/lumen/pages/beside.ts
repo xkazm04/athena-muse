@@ -24,7 +24,7 @@ const heights = (e: HTMLElement) => [...e.children].map((c) => c.getBoundingClie
 /** Asks the page for a place whenever something was laid in (`fresh`), the answer gets longer or the window another size, and
  *  puts the box there. */
 export function useBeside(box: RefObject<HTMLDivElement | null>, sight: RefObject<((until: number, answer?: Size) => void) | null>, fresh: { rows: readonly unknown[] } | undefined, lit: Lit | null): void {
-  const at = lit?.seen ? lit.at : undefined, laid = useRef<Place | undefined>(undefined);
+  const at = lit?.at, laid = useRef<Place | undefined>(undefined);
   const lay = useCallback(() => {
     const e = box.current, within = e?.parentElement?.getBoundingClientRect(), to = laid.current;
     if (!e || !within) return;

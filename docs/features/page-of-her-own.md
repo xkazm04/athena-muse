@@ -166,8 +166,12 @@ Whether they would have opened it again was judged by the one who built it, from
   the page was there 281 to 448 seconds after the signature, and she was done with it after 514 to 586.
 - What was put right for every page, by code: what is due stands in the corner; a weekly turn nobody ticks stands on its own days; a figure below nought is said in
   its signed sentence; news is told once. What was put right in the instructions helps new pages only.
-- What still stands: a day she made up herself reads "was due" on the page she wrote; people who help or pay are asked about in the talk, their fixed
-  days and the money not always; at 1280 x 720 what a wish adds at the top pushes the rest out of sight.
+- Walked again the same day after a second round of mends, read by the same one: the father's flat whole, and a new person in Arabic, who pays
+  four women by the piece. Both would have opened the page on all five days. Vera was asked about her fixed appointment by herself, and what
+  she wished for stood at the top at 1280 x 720 with nothing pushed out.
+- What still stands: the workshop's fitting day was not asked for; there the last dress stood below the first view from day 1 until day 8; a
+  wish can be answered with more than the page then shows (every wage read "on her page"); the page and the window call a month by two
+  Arabic names; a letter whose day is not known is sent to the conversation.
 - `scripts/whole_way/kept/` holds her answers of these walks, so that the days can be walked again without a model.
 
 ## How long it takes
