@@ -30,6 +30,9 @@ PART_CHARS, PARTS_MAX = 60_000, 4
 #: still has against it is written down with it, for the person: it finds a finer fault every round, and the
 #: first real swarm lost its best part at the limit that way, with every test passing.
 SENT_BACK_MAX = 2
+#: Tests go back once. Everything waits for them, the work they are for is read too, and a wrong one is met by
+#: who builds, and corrected then. In a real swarm the second round asked for the opposite of the first.
+TESTS_BACK_MAX = 1
 #: Lines beside a change to tests: the whole file, since what they do not look at is judged too.
 WHOLE = 100_000
 #: What of each candidate is read when several passed and one is picked.
@@ -172,10 +175,6 @@ is read as well once it is there. That a cleverly wrong one could slip through i
 {_HOW}"""
 
 
-_MENDED = """
-This time the object has one key more, "mended": true when everything asked for before is done, else false."""
-
-
 def _parts(patch: str) -> list[str]:
     """A change cut between files, and inside one that is larger than a part."""
     out: list[str] = []
@@ -249,15 +248,12 @@ def review(
         told += wrap_untrusted(", ".join(there), "files")
     tests = piece["kind"] == "yardstick"
     system = _TESTS if tests else _BUILD
-    if before:
-        system += _MENDED
     found: list[SwarmReview] = []
     for n, part in enumerate(parts, 1):
         of = f"\nThis is part {n} of {len(parts)} of the change; judge this part." if len(parts) > 1 else ""
         user = f"{told}{of}\n{wrap_untrusted(part, 'change')}"
-        one, raw = verdict(ask, system, user)
-        # tests that were mended are done sooner: the build meets a wrong one, and she has it corrected then
-        ends = len(before) >= SENT_BACK_MAX or (tests and bool(before) and raw.get("mended") is True)
+        one, _ = verdict(ask, system, user)
+        ends = len(before) >= (TESTS_BACK_MAX if tests else SENT_BACK_MAX)
         if one["verdict"] == "again" and ends:
             one = {**one, "verdict": "accept", "open": True}
         found.append(one)

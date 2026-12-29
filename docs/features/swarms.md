@@ -44,8 +44,8 @@ and build had chosen different names and nothing could pass, and a reader withou
 a guess.
 
 **Sent back.** The reader sends work back only for a fault that must be mended before anybody relies on it, and names
-all of them at once; a wish is said and accepted. The next version is read first for what was asked before. Tests on
-which that is done are accepted, since the build meets a wrong one. Any piece is sent back twice at most
+all of them at once; a wish is said and accepted. The next version is read first for what was asked before. Tests go
+back once (`judge.TESTS_BACK_MAX`): everything waits for them, and the build meets a wrong one. A build goes back twice at most
 (`judge.SENT_BACK_MAX`; several agents at once are one time): the third version goes in when its tests hold. What the
 reader still says against it is kept (`review.open`); of a build it stands on the chapter's run and on its card, as a
 warning before the signature (`AgentRun.objections`). On this computer the next agent goes on with the files that were

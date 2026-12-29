@@ -235,30 +235,24 @@ def test_the_next_try_goes_on_with_what_was_sent_back(made: World) -> None:
 
 
 @pytest.mark.parametrize(
-    ("kind", "before", "mended", "verdict"),
+    ("kind", "before", "verdict"),
     [
-        ("yardstick", ["Name the file."], True, "accept"),  # a finer wish on tests that were mended ends here
-        ("yardstick", ["Name the file."], False, "again"),
-        ("yardstick", ["And the folder.", "Name the file."], False, "accept"),  # twice is enough
-        ("yardstick", ["Name the file."], "true", "again"),
-        ("yardstick", [], True, "again"),  # the first reading is never cut short
-        ("build", ["One."], True, "again"),  # a build that was mended may still hold another fault
-        ("build", ["Two.", "One."], False, "accept"),
+        ("yardstick", [], "again"),
+        ("yardstick", ["Name the file."], "accept"),  # everything waits for tests: once is enough
+        ("build", ["One."], "again"),
+        ("build", ["Two.", "One."], "accept"),
     ],
 )
-def test_nothing_is_sent_back_without_end(kind: str, before: list[str], mended: Any, verdict: str) -> None:
-    said = json.dumps({"verdict": "again", "remarks": "One more wish.", "mended": mended})
-    asked: list[str] = []
+def test_nothing_is_sent_back_without_end(kind: str, before: list[str], verdict: str) -> None:
+    said = json.dumps({"verdict": "again", "remarks": "One more wish."})
 
-    def ask(messages: Any, _purpose: str) -> str:
-        asked.append(messages[0]["content"])
+    def ask(_messages: Any, _purpose: str) -> str:
         return said
 
     one: Any = {**piece("t1", 1), "kind": kind, "id": "t1", "tries": [], "status": "judging"}
     found = judge.review(ask, "The goal", one, "diff --git a/x b/x\n+x\n", before=before)
     still = {"open": True} if verdict == "accept" else {}  # and what it still says is kept, for the person
     assert found == {"verdict": verdict, "remarks": "One more wish.", **still}
-    assert ('"mended"' in asked[0]) == bool(before)
 
 
 def test_work_that_passes_goes_in_the_third_time_with_what_the_reader_still_says(made: World) -> None:
