@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import sqlite3
 import threading
 from datetime import timedelta
 from pathlib import Path
@@ -20,10 +21,12 @@ from athena.engine import EngineError
 from athena.engine.cli import current_limits
 from athena.errors import ApiError
 from athena.memory import Source
+from athena.server import create_app
 from athena.tidy import ground, part, run, write
 from athena.tidy.quiet import REST_S
 from crash_kit import Crash, die, reopen
 from memory_kit import holders, word
+from old_data_kit import old_database
 from partner_kit import T0, Script, pin, project, say
 from tidy_kit import Reader, Rest, ends, facts, id_of, keeps, night, rest, told
 
@@ -592,6 +595,52 @@ def test_what_takes_the_place_of_a_fact_may_have_its_words_and_names_and_no_old_
 def test_a_name_that_is_a_common_word_elsewhere_was_not_said_either(fact: str, source: str) -> None:
     """ "Tom" and "Jen" are common words in Czech: that is no reason to let them through."""
     assert ground.why_not(fact, source) == "a name"
+
+
+# --- a data folder from before ----------------------------------------------------------------------------
+
+
+def test_an_old_folder_opens_and_she_begins_with_the_newest(tmp_path: Path, rest: Rest) -> None:
+    """Its memory has no word of this yet. Everything in it waits to be gone over, and the last month's talk
+    comes before what is years old."""
+    data = old_database(tmp_path / "data")
+    garden = "spc_3e454800065c"
+    with contextlib.closing(sqlite3.connect(data / "athena.db")) as db, db:
+        assert "tidied" not in [r[1] for r in db.execute("PRAGMA table_info(memory)")]
+        db.executemany(
+            "INSERT INTO memory(id, kind, text, space_id, created, by) VALUES (?,'episode',?,?,?,'athena')",
+            [
+                (f"mem_{n:012x}", f"Person: On day {n} I sowed bed {n}.\nAthena: Good.", garden, day)
+                for n in range(1, 31)
+                for day in [f"2026-11-{n:02d}T08:00:00Z"]
+            ],
+        )
+        before = db.execute("SELECT id, text, created FROM memory ORDER BY rowid").fetchall()
+    daemon = Daemon.open(data)
+    try:
+        kept = daemon.store.query("SELECT id, text, created FROM memory ORDER BY rowid")
+        assert [tuple(r) for r in kept] == before
+        rest.quiet()
+        reader = Reader(keeps(("On day 30 ", "I sowed bed 30 on day 30"), ("On day 2 ", "I sowed bed 2")))
+        assert run.go(daemon, lambda _space: reader).calls == 4  # the garden twice, the choir, no project
+
+        parts = [words for words in reader.words if any("bed" in w for w in words)]
+        assert parts[0][-1] == "The beans go in the east bed." and "On day 8 I sowed bed 8." in parts[0]
+        assert parts[1] == [f"On day {n} I sowed bed {n}." for n in range(1, 8)]
+        rows = daemon.store.query("SELECT text, created FROM memory WHERE text LIKE 'I sowed%'")
+        assert {r["text"]: r["created"] for r in rows} == {
+            "I sowed bed 30 on day 30": "2026-11-30T08:00:00Z",
+            "I sowed bed 2": "2026-11-02T08:00:00Z",
+        }
+        assert run.go(daemon, lambda _space: reader).calls == 0
+        with TestClient(create_app(daemon, token="t"), headers={"Authorization": "Bearer t"}) as window:
+            (day,) = window.get(f"/spaces/{garden}/tidied").json()["days"]
+            line = next(x for x in day["lines"] if x["line"] == "I sowed bed 2")
+            assert "On day 2 " in line["said"]["line"]
+            assert window.post(f"/spaces/{garden}/tidied/{line['id']}/undo").status_code == 200
+        assert facts(daemon, garden) == ["The tap is behind the shed", "I sowed bed 30 on day 30"]
+    finally:
+        daemon.store.close()
 
 
 def test_two_numbers_are_never_the_same_fact() -> None:

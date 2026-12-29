@@ -92,7 +92,8 @@ Once a day at a quiet moment she goes over what was said since the last time, an
   person does ends the call under way, and the part is read at the next quiet moment. At most 6 calls a day (`TIDY_CALLS_A_DAY`), each with up
   to 24 exchanges, on the place's own engine and its smaller model, within plan limits and budget, and never on a simulated one. A place whose
   engine may not be asked now waits an hour and holds up no other.
-- **A long life never read** is caught up over days, the newest first, after what is new; the page says "48 of 300 so far".
+- **A long life never read** is caught up over days, the newest first, after what is new; the page says "48 of 300 so far". So is a
+  data folder from before this: it opens with every memory as it was, all of its talk waits, and the newest is read first.
 - **Undo** for a line and for a day. What changed since stays as it is, and the page says so. What was taken back is not done again.
 
 `GET /spaces/{id}/tidied` answers the last 14 days with something in them; `POST .../tidied/{line_id}/undo` and
