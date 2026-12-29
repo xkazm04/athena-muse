@@ -73,6 +73,18 @@
   const painted = (e) => { const s = getComputedStyle(e); return s.backgroundImage !== "none" || colour(s.backgroundColor)[3] > 0.05 || ["Left", "Right"].every((w) => parseFloat(s[`border${w}Width`]) > 0 && s[`border${w}Style`] !== "none" && colour(s[`border${w}Color`])[3] > 0.05); };
   const spills = (x) => { for (let e = x.p, i = 0; e && e !== document.body && i < 5; e = e.parentElement, i++) { const s = getComputedStyle(e); if (rolls(s.overflowX) || rolls(s.overflowY) || s.overflowX !== "visible") return false; if (!/^(inline|contents)$/.test(s.display) && painted(e)) { const b = e.getBoundingClientRect(); return Math.max(x.r.right - b.right, b.left - x.r.left) > 3 || Math.max(x.r.bottom - b.bottom, b.top - x.r.top) > x.size * 0.5; } if (/^(absolute|fixed)$/.test(s.position)) return false; } return false; };
   const block = (e) => { while (e.parentElement && /^(inline|contents)$/.test(getComputedStyle(e).display)) e = e.parentElement; return e; };
+  /** Words that stand on the strokes of a drawing: how much of the box behind the letters is painted. The empty part of a
+   *  drawing, and the light around a lamp, are no strokes. On the pages kept so far it was 0.15 and more, or under 0.01. */
+  const overArt = (boxes) => [...document.querySelectorAll("canvas[data-art]")].filter(seen).flatMap((c) => {
+    const at = c.getBoundingClientRect(), kx = c.width / at.width, ky = c.height / at.height, brush = c.getContext("2d");
+    return boxes.flatMap(({ x, q }) => {
+      const l = Math.max(q.l, at.left), t = Math.max(q.t, at.top), w = Math.min(q.r, at.right) - l, h = Math.min(q.b, at.bottom) - t;
+      if (w < 4 || h < 4) return [];
+      const { data } = brush.getImageData((l - at.left) * kx, (t - at.top) * ky, Math.max(1, w * kx), Math.max(1, h * ky));
+      let n = 0; for (let i = 3; i < data.length; i += 4) if (data[i] > 90) n++;
+      return n / (data.length / 4) > 0.05 ? [x] : [];
+    });
+  });
   const words = (all) => {
     boxes_ = new Map();
     const small = [], marks = [], cut = [], broken = [], lying = [], pale = [], bad = [], raw = [];
@@ -110,6 +122,7 @@
       // two labels on one line with nothing between them are read as one word
       else if (h > 0.6 * Math.min(a.q.b - a.q.t, b.q.b - b.q.t) && w > -0.2 * Math.min(a.x.size, b.x.size) && w <= 14 && [a, b].every((y) => /\p{L}{3}/u.test(y.x.t)) && block(a.x.p) !== block(b.x.p) && !afloat(a.x, b.x) && !afloat(b.x, a.x) && !covered(a.x, a.q) && !covered(b.x, b.q)) lying.push(`${short(a.x.t, 30)} runs into ${short(b.x.t, 30)}`);
     }
+    for (const x of overArt(boxes)) lying.push(`${short(x.t, 30)} stands over the drawing`);
     return { small, marks, cut, broken, lying, pale, bad, raw };
   };
 
