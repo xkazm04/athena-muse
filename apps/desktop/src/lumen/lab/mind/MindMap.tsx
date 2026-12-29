@@ -22,7 +22,7 @@ import { besides } from "../views/before";
 import type { ListOf } from "../views/names";
 import type { Would } from "../views/would";
 import { arrange, badgeOf, besideThem, boundsOf, type Laid, type Placed } from "./arrange";
-import { clearOf, inWindow, isLow, wholeOf } from "./clear";
+import { barred, below, clearOf, inWindow, isLow, seenFrom, wholeOf } from "./clear";
 import { Bars, Finder, Said, Small, TAKEN, type Steps } from "./Bars";
 import { atDepth, canFold, hidden, openTo, press, sameFolds, shown, withOpen, worn, type Depth, type Folds } from "./folds";
 import { standsFor, withHers } from "./hers";
@@ -33,22 +33,35 @@ import { useNews } from "./news";
 import { NOTE, Note, Options, Pen, Picker, RestsOn, type Act, type Stopped, type Tied } from "./Note";
 import { didSay, shakenBy, wouldSay, type Words } from "./says";
 import { Lit } from "./Lit";
+import { FAR, drawnAt, sizesFrom } from "./far";
 import { findIn } from "./find";
+import { placesOf } from "./places";
 import { sizesOf } from "./size";
-import { MAKES_ROOM, lifted, useDrawn, type Intent } from "./stage";
-import { HEART, askTwig, sidesIn, treeOf, wayIn, type Tree } from "./tree";
+import { MAKES_ROOM, useDrawn, type Intent } from "./stage";
+import { HEART, askTwig, sidesIn, treeOf, wayIn, type Tree, type TwigKind } from "./tree";
 import { Twig, type Hand } from "./Twig";
 import { DONE, HEAD, endWalk, nextOf, stopsOf, useWalking, whyOf, type Stop } from "./walk";
 import "./mind.css";
 
 /** Nothing the map brings about by itself is drawn smaller than this; at it the smallest letters are 13 px. */
 export const READABLE = 0.8;
+/** What an answer brought is shown no smaller than this: at it the smallest names have letters of 12 px. What does not fit is
+ *  gone through place by place. */
+export const FLOOR = 0.73;
+/** Px of the map's height a line over it leaves at least where the map is placed. */
+const LEFT = 220;
+/** How much nearer one may be brought so that no name lies half under a bar. */
+const NEARER = [1, 1.05, 1.1, 1.15];
 /** How near one stands to read something, and how near one is brought to it. */
 const READS = { stays: 0.9, goes: 1 };
 /** Px on the screen kept free round what was unfolded, and round what is read. */
 const PAD = 14;
 /** Px a note keeps at least, however low the window. */
 const LEAST = 150;
+/** Px "5 more" hangs under the line it stands at. */
+const HANGS = 16;
+/** How many decisions a name counts for where not all find a place free of the bars. */
+const WEIGHS: Partial<Record<TwigKind, number>> = { heart: 8, area: 3 };
 /** Px an arrow with Shift moves a branch. */
 const NUDGE = 16;
 /** Px round the small map in which its ground fades. */
@@ -131,9 +144,17 @@ type Open = { id: string; as: "read" | "words" | "new" | "tie" } | { id: string;
 const AIMS = 900;
 /** How many names that fit are offered at once. */
 const OFFERED = 6;
-const inside = (c: Camera, v: View, box: Box, pad = PAD): boolean => {
+const inside = (c: Camera, v: View, box: Box, pad = PAD, edges: Insets = v.insets): boolean => {
   const s = boxToScreen(c, v, box);
-  return s.x >= v.insets.left + pad && s.y >= v.insets.top + pad && s.x + s.w <= v.size.w - v.insets.right - pad && s.y + s.h <= v.size.h - v.insets.bottom - pad;
+  return s.x >= edges.left + pad && s.y >= edges.top + pad && s.x + s.w <= v.size.w - edges.right - pad && s.y + s.h <= v.size.h - edges.bottom - pad;
+};
+/** The rows over the map as they stand: what is said there goes and comes. */
+const barsOf = (el: HTMLElement): Box[] => {
+  const r = el.getBoundingClientRect();
+  return [...el.querySelectorAll(".lm-mind-bar:not([data-idle])")].flatMap((e) => {
+    const b = e.getBoundingClientRect();
+    return b.width ? [{ x: b.x - r.x, y: b.y - r.y, w: b.width, h: b.height }] : [];
+  });
 };
 /** Of what stands there the name alone: that one is always seen whole. */
 const nameBox = (p: Placed): Box => ({ x: p.x, y: p.y, w: p.w, h: p.th });
@@ -232,9 +253,12 @@ export function MindMap(props: MindMapProps) {
       const twig = tree.twigs.get(id)!;
       if (id === HEART || !canFold(tree, id)) return { id, box: p };
       const more = badgeOf(p, hidden(tree, folds, id) > 0);
-      return { id, box: { ...p, x: twig.side < 0 ? p.x - more : p.x, w: p.w + more } };
+      // the word there stands across the line, and reaches below what stands on it
+      return { id, box: { ...p, x: twig.side < 0 ? p.x - more : p.x, w: p.w + more, h: Math.max(p.h, p.th + HANGS) } };
     });
   }, []);
+  /** The same, the title and the areas as often as they weigh: rather two decisions half under a bar than one of these. */
+  const weighed = useCallback((at: Laid): Placed[] => wordsOf(at).flatMap(({ id, box }) => Array.from({ length: WEIGHS[now.current.tree.twigs.get(id)!.kind] ?? 1 }, () => box)), [wordsOf]);
   /** All of it, as large as it finds room between the words of the bars. */
   const wholeAt = useCallback((at: Laid, most = 1): Camera => {
     const view = canvas.current!.view();
@@ -242,48 +266,53 @@ export function MindMap(props: MindMapProps) {
     const least = fit(box, view, { most, pad: PAD, over: OVER });
     const el = root.current;
     if (!el) return least;
-    const r = el.getBoundingClientRect();
-    // what is said there goes and comes: its row is taken as it stands
-    const bars = [...el.querySelectorAll(".lm-mind-bar:not([data-idle])")].flatMap((e) => {
-      const b = e.getBoundingClientRect();
-      return b.width ? [{ x: b.x - r.x, y: b.y - r.y, w: b.width, h: b.height }] : [];
-    });
+    const bars = barsOf(el);
     const words = wordsOf(at);
     const { tree } = now.current;
-    // from afar the names of the areas are drawn larger, upwards from their line
+    // from afar the names of the areas and the middle are drawn larger, and the others not at all
     const wordsAt = (z: number) => {
-      const lift = lifted(z);
-      return words.map(({ id, box: b }) => {
-        const kind = tree.twigs.get(id)!.kind;
-        const by = kind === "heart" ? lift.heart : kind === "area" ? lift.area : 1;
-        return by > 1 ? { x: tree.twigs.get(id)!.side < 0 ? b.x - b.w * (by - 1) : b.x, y: b.y - b.th * (by - 1), w: b.w * by, h: b.h + b.th * (by - 1) } : b;
+      const by = sizesFrom(z, at, tree);
+      return words.flatMap(({ id, box }) => {
+        const n = by.get(id);
+        return n === undefined ? (z < FAR ? [] : [box]) : n.by > 1 ? [drawnAt(id, at.at.get(id)!, n, at, tree)] : n.by ? [box] : [];
       });
     };
     // where the row over the map is high no size is free of it: then as few words as can be stand under it
     return wholeOf(box, view, wordsAt, bars, insets, least.z, most) ?? clearOf(least, view, wordsAt(least.z), bars, (c) => inWindow(c, view, box, insets), insets);
   }, [insets, wordsOf]);
+  /** What stands over the map as seen from there, the small map too unless it gives way. */
+  const overIt = useCallback((c: Camera, at: Laid): Box[] => {
+    const el = root.current!;
+    const view = canvas.current!.view();
+    const small = el.querySelector(".lm-mind-small");
+    // gone when all of it is in sight; on a low window it gives way itself
+    if (!small || isLow(view) || inWindow(c, view, boundsOf(at.at.values()), insets)) return barsOf(el);
+    const [r, b] = [el.getBoundingClientRect(), small.getBoundingClientRect()];
+    return b.width ? [...barsOf(el), { x: b.x - r.x - SOFT, y: b.y - r.y - SOFT, w: b.width + 2 * SOFT, h: b.height + 2 * SOFT }] : barsOf(el);
+  }, [insets]);
   /** The same place, a little aside where words would stand under a bar. */
-  const clear = useCallback((c: Camera, at: Laid, holds: readonly Box[] = [], most?: number, first?: Placed): Camera => {
+  const clear = useCallback((c: Camera, at: Laid, holds: readonly Box[] = [], most?: number, first?: Placed, edges?: Insets): Camera => {
     const el = root.current;
     const view = canvas.current!.view();
     if (!el) return c;
-    const r = el.getBoundingClientRect();
-    const bars = [...el.querySelectorAll(".lm-mind-bar:not([data-idle]), .lm-mind-small")]
-      // gone when all of it is in sight; on a low window it gives way itself
-      .filter((e) => !(e.classList.contains("lm-mind-small") && (isLow(view) || inWindow(c, view, boundsOf(at.at.values()), insets)))).flatMap((e) => {
-        const [b, air] = [e.getBoundingClientRect(), e.tagName === "CANVAS" ? SOFT : 0];
-        return b.width ? [{ x: b.x - r.x - air, y: b.y - r.y - air, w: b.width + 2 * air, h: b.height + 2 * air }] : [];
-      });
-    const words = wordsOf(at).map((w) => w.box);
+    const bars = overIt(c, at);
+    const words = weighed(at);
     // what is read comes before all the names round it
     if (first) words.push(...Array.from({ length: READ_FIRST }, () => first));
-    return clearOf(c, view, words, bars, (to) => holds.every((box) => inside(to, view, box, 0)), insets, most);
-  }, [insets, wordsOf]);
+    return clearOf(c, view, words, bars, (to) => holds.every((box) => inside(to, view, box, 0, edges)), insets, most);
+  }, [insets, overIt, weighed]);
+  /** The first of these from which no name stands under what lies over the map, or the one with the fewest. */
+  const freest = useCallback((all: readonly Camera[], at: Laid): Camera => {
+    if (!root.current) return all[0]!;
+    const [view, words] = [canvas.current!.view(), weighed(at)];
+    const under = all.map((c) => barred(c, view, words, overIt(c, at)));
+    return all[under.indexOf(Math.min(...under))]!;
+  }, [overIt, weighed]);
   const begins = useCallback((at: Laid, depth: Depth): Camera => {
     const view = canvas.current!.view();
     const all = boundsOf(at.at.values());
     const c = wholeAt(at, 1.1);
-    if (c.z < READABLE && depth !== 1) return clear(middleOf(at.at.get(HEART)!, READABLE), at, [nameBox(at.at.get(HEART)!)]);
+    if (c.z < READABLE && depth !== 1) return freest(NEARER.map((n) => clear(middleOf(at.at.get(HEART)!, READABLE * n), at, [nameBox(at.at.get(HEART)!)])), at);
     if (c.z >= READABLE) return clear(c, at);
     // not all of it finds room: the middle stands in the middle, and her question is whole
     const heart = nameBox(at.at.get(HEART)!);
@@ -298,7 +327,7 @@ export function MindMap(props: MindMapProps) {
     const seen = asks ? bring(to, view, asks, PAD) : to;
     const both = !!asks && inside(seen, view, heart, 0);
     return clear(both ? seen : to, at, both ? [heart, asks] : [heart], ASIDE);
-  }, [clear, wholeAt]);
+  }, [clear, freest, wholeAt]);
   useLayoutEffect(() => {
     if (!ready || !untouched.current) return;
     canvas.current!.fly(begins(laid, folds.depth), { jump: true });
@@ -594,7 +623,7 @@ export function MindMap(props: MindMapProps) {
     const next: Act = { word: t("lab.says.walk.next"), act: pass };
     if (which === "drafts") return [{ word: t("lab.says.walk.keep"), first: true, act: () => onKeep(s.id, true) }, { word: t("lab.says.walk.leave"), act: () => onKeep(s.id, false) }, change(id, t("lab.map.rewrite")), next];
     if (which === "again") return [{ word: t("lab.says.walk.holds"), first: true, act: () => onHolds([s.id]) }, change(id, t("lab.says.walk.change")), next];
-    if (which === "loose") return [{ word: t("lab.mind.tie"), first: true, act: () => tie(id) }, change(id, t("lab.map.rewrite")), { word: t("lab.mind.addOn"), act: () => turnTo({ id, as: "new" }) }, { word: outWord(id), act: () => onOut(id) }, next];
+    if (which === "loose") return [{ word: t("lab.mind.tie"), first: true, act: () => tie(id) }, change(id, t("lab.map.rewrite")), { word: t("lab.mind.addOn"), key: "Insert", act: () => turnTo({ id, as: "new" }) }, { word: outWord(id), act: () => onOut(id) }, next];
     const other = s.points.find((p) => p !== id)!;
     const askHer = () => {
       endOf("");
@@ -709,7 +738,9 @@ export function MindMap(props: MindMapProps) {
   }, [docked, askId, insets]);
 
   // ---------- what she did ----------
-  const goesTo = useRef<{ ids: readonly string[]; all: boolean; flown?: boolean } | null>(null);
+  const goesTo = useRef<{ ids: readonly string[]; all: boolean; fresh?: ReadonlySet<string>; flown?: boolean; laid?: Laid; to?: readonly string[] } | null>(null);
+  /** Where what the last answer brought lies, when one view cannot show it: which one is seen, and which were. */
+  const [places, setPlaces] = useState<{ of: readonly (readonly string[])[]; at: number; seen: ReadonlySet<number> } | null>(null);
   const aims = useRef(0);
   useEffect(() => () => window.clearTimeout(aims.current), []);
   const sees = useCallback((id: string) => {
@@ -736,10 +767,11 @@ export function MindMap(props: MindMapProps) {
       if (taken) {
         setSpoken(new Set(all));
         setBrought(lab.last?.n ?? null);
+        setPlaces(null);
       }
       const to = openTo(tree, props.folds, here);
       if (to.opened.length) onFolds(to.folds);
-      goesTo.current = go ? { ids: here, all: taken } : null;
+      goesTo.current = go ? { ids: here, all: taken, fresh: new Set(fresh) } : null;
       // after an answer first its line stands there, so that no name comes to lie under it
       if (go && !to.opened.length && !taken) goThere();
     },
@@ -762,14 +794,20 @@ export function MindMap(props: MindMapProps) {
       const here = to_.ids.filter((id) => now.current.laid.at.has(id));
       if (!here.length) return;
       // seen on the way there is not seen once more has unfolded
-      if (!to_.flown && here.every(sees)) {
+      if (!to_.flown && c.camera().z >= FLOOR && here.every(sees)) {
         const [at, to] = [c.camera(), clear(c.camera(), now.current.laid, here.map((id) => nameBox(now.current.laid.at.get(id)!)))];
         return to === at ? undefined : c.fly(to);
       }
       leaves();
       map.take();
       to_.flown = true;
-      return c.fly(sight(now.current.laid, here, "near"));
+      const { laid } = now.current;
+      if (to_.laid !== laid) {
+        const of = placesIn(laid, here, to_.fresh);
+        Object.assign(to_, { laid, to: of[0] });
+        setPlaces(of.length > 1 ? { of, at: 0, seen: new Set([0]) } : null);
+      }
+      return c.fly(placeAt(laid, to_.to!));
     }
     const ids = to_?.ids;
     const boxes = (ids ?? []).flatMap((id) => now.current.laid.at.get(id) ?? []);
@@ -781,7 +819,43 @@ export function MindMap(props: MindMapProps) {
   useEffect(() => {
     if (goesTo.current) goThere();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once everything it takes is unfolded
-  }, [laid, brought, free]);
+  }, [laid, brought, free, places]);
+
+  /** What an answer brought, put together as one can see it at a size that can be read. */
+  const placesIn = (at: Laid, ids: readonly string[], fresh?: ReadonlySet<string>): string[][] => {
+    const { size, insets: i } = below(canvas.current!.view(), barsOf(root.current!), LEFT);
+    const came = ids.map((id) => ({ id, ...nameBox(at.at.get(id)!), counts: (fresh?.has(id) ? 1 : 0.3) + tree.twigs.get(id)!.carries / 1000 }));
+    return placesOf(came, (size.w - i.left - i.right - 2 * PAD) / FLOOR, (size.h - i.top - i.bottom - 2 * PAD) / FLOOR);
+  };
+  /** All of these, as near as they fit, with the names of their areas where those still find room. */
+  const placeAt = (at: Laid, ids: readonly string[]): Camera => {
+    const view = canvas.current!.view();
+    const free = below(view, barsOf(root.current!), LEFT);
+    const boxes = ids.flatMap((id) => { const p = at.at.get(id); return p ? [nameBox(p)] : []; });
+    const areas = [...new Set(ids.map((id) => tree.twigs.get(id)?.area))].flatMap((id) => { const p = id && at.at.get(id); return p ? [nameBox(p)] : []; });
+    const aim = (of: readonly Box[]) => fit(boundsOf(of), free, { most: READS.goes, pad: PAD });
+    const wide = aim([...boxes, ...areas]);
+    const near = wide.z >= FLOOR ? wide : aim(boxes);
+    // as near as it goes, and further away where a name would lie half under the line over it
+    const zs = Array.from({ length: 8 }, (_, i) => Math.max(FLOOR, near.z - i * 0.04)).filter((z, i, all) => all.indexOf(z) === i);
+    return freest(zs.map((z) => clear(seenFrom({ ...near, z }, free, view), at, boxes, undefined, undefined, free.insets)), at);
+  };
+  /** To the next of them nobody saw yet. */
+  const nextPlace = () => {
+    if (!places) return;
+    const n = places.of.length;
+    const to = Array.from({ length: n - 1 }, (_, k) => (places.at + k + 1) % n).find((k) => !places.seen.has(k));
+    if (to === undefined) return;
+    const ids = places.of[to]!.filter((id) => laid.at.has(id));
+    setPlaces({ ...places, at: to, seen: new Set([...places.seen, to]) });
+    goesTo.current = null;
+    if (!ids.length) return;
+    setSpoken(new Set(places.of.flat()));
+    setCursor(ids[0]!);
+    leaves();
+    map.take();
+    canvas.current!.fly(placeAt(laid, ids));
+  };
 
   /** The view from which these are seen: one of them near, a branch with what hangs on it, or all there is. */
   const sight = (at: Laid, ids: readonly string[], near: Near): Camera => {
@@ -802,6 +876,9 @@ export function MindMap(props: MindMapProps) {
     leaves();
     onHold("there");
     setSpoken(new Set(here));
+    // gone to by its name, its place is seen
+    const nth = places?.of.findIndex((of) => here.some((id) => of.includes(id))) ?? -1;
+    if (places && nth >= 0) setPlaces({ ...places, at: nth, seen: new Set([...places.seen, nth]) });
     const to = openTo(tree, folds, here);
     if (to.opened.length) {
       // the way to it is unfolded, and folds back in with "Back"
@@ -931,7 +1008,27 @@ export function MindMap(props: MindMapProps) {
   const more = would && lost > 0 ? t(hers.parts ? "lab.says.lost" : "lab.says.list", { n: lost }) : "";
   /** What the last answer brought. A refusal of what came after it is said before it. */
   const did = brought !== null && brought === lab.last?.n && !refused ? didSay(shakenBy(lab.last.changed, again), (id) => own.twigs.get(id)?.name ?? names.current.get(id)) : null;
-  const goOn: Act[] = did && ask && !docked ? [{ word: t("lab.says.next"), act: () => (setBrought(null), setSpoken(new Set()), leaves(), goTo(askTwig(ask))) }] : [];
+  const more_ = did && places && places.seen.size < places.of.length;
+  // first all it brought, then what she asks next: one key goes through both
+  const goOn: Act[] = more_
+    ? [{ word: t("lab.says.place.next"), key: "N", act: nextPlace }]
+    : did && ask && !docked
+      ? [{ word: t("lab.says.next"), key: "N", act: () => (setBrought(null), setSpoken(new Set()), leaves(), goTo(askTwig(ask))) }]
+      : [];
+  const goesOn = useRef<(() => void) | undefined>(undefined);
+  goesOn.current = stop_ ? undefined : goOn[0]?.act;
+  useEffect(() => {
+    const key = (e: globalThis.KeyboardEvent) => {
+      // by its place on the keyboard: letters differ from one way of writing to another
+      if (e.code !== "KeyN" || e.repeat || e.isComposing || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || !goesOn.current) return;
+      const on = document.activeElement;
+      if (on && on !== document.body && (!root.current?.contains(on) || on.closest("input, textarea, [contenteditable]"))) return;
+      e.preventDefault();
+      goesOn.current();
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, []);
   const does_: Words = would ? [...wouldSay(would, (id) => (own.twigs.get(id) ?? tree.twigs.get(id))?.name), ...(more ? [more] : [])] : [];
   const bottom: Words = stop_ ? [] : does_.length ? does_ : ended ? [ended] : (did ?? []);
   const bottomActs: Act[] = stop_
@@ -958,8 +1055,8 @@ export function MindMap(props: MindMapProps) {
     return [
       ...(twig.draft ? [{ word: t("lab.map.keepIt"), first: true, act: () => onKeep(id, true) }, { word: t("lab.map.leaveIt"), act: () => onKeep(id, false) }] : []),
       { word: t("lab.map.about"), act: () => onAbout(id) },
-      { word: t("lab.map.rewrite"), act: () => goTo(id, "words") },
-      { word: t("lab.mind.addOn"), act: () => turnTo({ id, as: "new" }) },
+      { word: t("lab.map.rewrite"), key: "F2", act: () => goTo(id, "words") },
+      { word: t("lab.mind.addOn"), key: "Insert", act: () => turnTo({ id, as: "new" }) },
       { word: t("lab.mind.tie"), act: () => tie(id) },
       ...(others.length ? [{ word: t("lab.map.move"), of: others.map((a) => ({ word: a.name, act: () => movesTo(id, a.id, true) })) }] : []),
       ...(twig.draft ? [] : [{ word: outWord(id), act: () => onOut(id) }]),
@@ -1289,7 +1386,7 @@ export function MindMap(props: MindMapProps) {
               steps={steps}
             />
             {finding && <Finder insets={insets} typed={finding.typed} count={hits.length} nth={finding.at ? hits.indexOf(finding.at) + 1 : 0} onType={(typed) => setFinding({ ...finding, typed, at: null })} onStep={step} onLeave={() => found(false)} onStay={() => found(true)} />}
-            <Said insets={insets} words={bottom} acts={bottomActs} after={!does_.length && !!ended} idle={!!finding} onGo={(id) => goSee([id])} onHold={onHold} />
+            <Said insets={insets} words={bottom} nth={did && places && !stop_ && !does_.length && !ended ? t("lab.says.place", { nth: places.at + 1, n: places.of.length }) : undefined} acts={bottomActs} after={!does_.length && !!ended} idle={!!finding} onGo={(id) => goSee([id])} onHold={onHold} />
           </>
         )}
       </Canvas>

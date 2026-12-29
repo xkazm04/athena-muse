@@ -5,7 +5,7 @@
 //        [--shots] [--pace]
 //
 // At each depth, with one decision read, with her question open and each of its answers pointed at, it counts words that lie on each other, words drawn larger than their place
-// was counted, and letters under 13 px. All of it has to be 0. `--pace` moves the ground and counts pictures a second.
+// was counted, and letters under 13 px. "Whole map" is pressed at each depth too: there only the size does not count. All of it has to be 0. `--pace` moves the ground and counts pictures a second.
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -52,7 +52,7 @@ const COUNT = `(() => {
   const z = document.querySelector(".lm-cv__world").getBoundingClientRect && +/scale\\((?:-[\\d.]+, )?([\\d.]+)\\)/.exec(document.querySelector(".lm-cv__world").style.transform)[1];
   const words = [], wide = [], small = [];
   for (const n of document.querySelectorAll("[data-twig]:not([data-gone])")) {
-    const parts = [n.querySelector(":scope > .lm-mind-name"), n.querySelector(":scope > .lm-mind-about"), n.querySelector(":scope > .lm-mind-takes"), n.querySelector(":scope > .lm-mind-more:not([data-less])"), n.querySelector(":scope > .lm-mind-note")].filter(Boolean);
+    const parts = [n.querySelector(":scope > .lm-mind-name"), n.querySelector(":scope > .lm-mind-about"), n.querySelector(":scope > .lm-mind-takes"), n.querySelector(":scope > .lm-mind-more:not([data-less])"), n.querySelector(":scope > .lm-mind-note")].filter((e) => e && +getComputedStyle(e).opacity > 0.01 && +getComputedStyle(n).opacity > 0.01);
     for (const e of parts) {
       let r;
       if (e.className === "lm-mind-note") r = e.getBoundingClientRect();
@@ -81,6 +81,7 @@ const COUNT = `(() => {
   words.forEach((a, i) => { for (const b of words.slice(i + 1)) if (a.of !== b.of && a.l < b.r - 1 && b.l < a.r - 1 && a.t < b.b - 1 && b.t < a.b - 1) over.push(a.of + " / " + b.of); });
   return { z: +z.toFixed(2), there: new Set(words.map((w) => w.of)).size, over, wide, small, ghosts, barred, cut };
 })()`;
+const WHOLE = `document.querySelector('.lm-mind-bar output ~ button ~ button').click()`;
 const DEPTH = (d) => `document.querySelectorAll(".lm-mind-row button")[${d - 1}].click()`;
 
 let bad = 0;
@@ -100,7 +101,9 @@ for (const size of v.size ?? ["1440x900"]) {
           const look = async (at) => {
             await still();
             const c = await page.eval(COUNT);
-            const wrong = c.over.length + c.wide.length + c.small.length + c.ghosts.length + (/opens|depth/.test(at) ? c.barred.length : 0) + (at === "opens" ? c.cut.length : 0);
+            // by hand it may be small; that the areas and the middle keep 12 px is in far.test.ts
+            if (/whole/.test(at)) c.small = [];
+            const wrong = c.over.length + c.wide.length + c.small.length + c.ghosts.length + (/opens|depth|whole/.test(at) ? c.barred.length : 0) + (at === "opens" ? c.cut.length : 0);
             if (wrong) bad++;
             console.log(name, at, wrong ? JSON.stringify(c) : `${c.there} there at ${c.z}, nothing on anything`);
             if (v.shots) await page.shot(join(out, `${name}-${at}.png`));
@@ -110,6 +113,10 @@ for (const size of v.size ?? ["1440x900"]) {
             await page.eval(DEPTH(d));
             await sleep(650);
             await look(`depth-${d}`);
+            // the smallest it gets by the person's own hand
+            await page.eval(WHOLE);
+            await sleep(900);
+            await look(`whole-${d}`);
           }
           await page.eval(`document.querySelector('[data-kind="one"]:not([data-gone]) > .lm-mind-name').click()`);
           await sleep(650);

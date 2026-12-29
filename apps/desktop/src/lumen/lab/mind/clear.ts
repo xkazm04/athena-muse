@@ -30,6 +30,21 @@ const STEPS = (() => {
   return all.sort((a, b) => a.dx ** 2 + a.dy ** 2 - (b.dx ** 2 + b.dy ** 2));
 })();
 
+/** How many of `words` stand under one of `bars` from there. */
+export const barred = (c: Camera, v: View, words: readonly Box[], bars: readonly Box[]): number => words.filter((b) => bars.some((bar) => over(boxToScreen(c, v, b), bar))).length;
+
+/** The same window with the bars at its top as its edge: nothing is placed under them, however many lines they have. */
+export function below(v: View, bars: readonly Box[], least: number): View {
+  const under = bars.filter((b) => b.y < v.size.h / 2).reduce((y, b) => Math.max(y, b.y + b.h + AIR), v.insets.top);
+  return { ...v, insets: { ...v.insets, top: Math.max(v.insets.top, Math.min(under, v.size.h - v.insets.bottom - least)) } };
+}
+/** What was reckoned for one of two windows with other edges, for the other. */
+export const seenFrom = (c: Camera, from: View, to: View): Camera => {
+  const [a, b] = [boxToScreen(c, from, ONE), boxToScreen(c, to, ONE)];
+  return panBy(c, to, a.x - b.x, a.y - b.y);
+};
+const ONE: Box = { x: 0, y: 0, w: 1, h: 1 };
+
 /** The camera nearest to `c`, at the same zoom, from which none of `words` stands under one of `bars` (px on the screen);
  *  and, where all of them are whole in the window, none is cut at its edge; where there is none, the one with the fewest of both. `holds`: what has to stay as it is for it; `most`: px it may go aside. */
 export function clearOf(c: Camera, v: View, words: Iterable<Box>, bars: readonly Box[], holds: (c: Camera) => boolean = () => true, edges: Insets = NONE, most = ASIDE): Camera {
