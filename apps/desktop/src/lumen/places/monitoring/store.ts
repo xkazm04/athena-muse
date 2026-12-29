@@ -1,12 +1,14 @@
-// What Monitoring reads beside the ways (those are the bar's own store, around/store.ts): the settings, the accounts,
-// what the calls came to and who runs now. Each part is asked for by itself, so one that fails leaves the others, and
-// the page says which. The readings of a limit and the months in their parts are asked for when they are looked at.
+// What Monitoring reads beside the ways (those are the bar's own store, around/store.ts) and what runs now (Home's,
+// home/store.ts). The first view needs the settings and what the calls came to; the plans of this computer, the accounts,
+// the monthly cap and the routines are asked for when a whole view is opened. Each part is asked for by itself, so one
+// that fails leaves the others, and the page says which. The readings of a limit and the months in their parts are asked
+// for when they are looked at.
 
 import { create } from "zustand";
 import * as api from "../../../lib/api";
-import type { GlobalSpend, HomeMark, LedgerBy, LedgerPage, LedgerPart, Routine, UsageAccount, UsageReading, UsageSetting, UsageView } from "../../../lib/contract";
+import type { GlobalSpend, LedgerBy, LedgerPage, LedgerPart, Routine, UsageAccount, UsageReading, UsageSetting, UsageView } from "../../../lib/contract";
 import { DaemonError } from "../../../lib/daemon";
-import { createMirror } from "../../../lib/mirror";
+import { createMirror, type Mirror } from "../../../lib/mirror";
 import { useMain } from "../../../main/store";
 import { followWays } from "../../around/store";
 import { DAY } from "./model";
@@ -17,6 +19,8 @@ export const MONTHS = 24;
 /** A limit's readings are kept this long unless the person says otherwise (`history_days`). */
 export const HISTORY_DAYS = 90;
 const MINUTE_MS = 60_000;
+/** From a door being pressed to its view being there, at the most. */
+const SOON_MS = 3000;
 
 export interface Parts {
   usage: UsageView | null;
@@ -25,15 +29,12 @@ export interface Parts {
   spend: GlobalSpend | null;
   ledger: LedgerPage | null;
   routines: Routine[] | null;
-  going: HomeMark[] | null;
 }
 export type PartKey = keyof Parts;
 
 interface Watch extends Parts {
   /** What could not be read the last time. */
   failed: PartKey[];
-  /** All of it was asked for once. */
-  asked: boolean;
   /** By `source|window`; null while it is asked for. */
   readings: Record<string, UsageReading[] | null>;
   /** Every month in its projects and in its kinds of work; null while they are asked for. */
@@ -41,7 +42,7 @@ interface Watch extends Parts {
   partedFailed: boolean;
 }
 
-const NONE: Watch = { usage: null, settings: null, accounts: null, spend: null, ledger: null, routines: null, going: null, failed: [], asked: false, readings: {}, parted: null, partedFailed: false };
+const NONE: Watch = { usage: null, settings: null, accounts: null, spend: null, ledger: null, routines: null, failed: [], readings: {}, parted: null, partedFailed: false };
 export const useWatch = create<Watch>()(() => ({ ...NONE }));
 
 const READS: { [K in PartKey]: () => Promise<NonNullable<Parts[K]>> } = {
@@ -51,39 +52,60 @@ const READS: { [K in PartKey]: () => Promise<NonNullable<Parts[K]>> } = {
   spend: () => api.globalSpend(),
   ledger: () => api.ledger(ROWS, undefined, MONTHS),
   routines: () => api.everyRoutine(),
-  going: async () => (await api.home()).going,
 };
 
-async function readAll(): Promise<Partial<Watch>> {
-  const keys = Object.keys(READS) as PartKey[];
+async function readThese(keys: readonly PartKey[]): Promise<Partial<Watch>> {
   const answers = await Promise.allSettled(keys.map((k) => READS[k]()));
   const got: Record<string, unknown> = {};
   const failed: PartKey[] = [];
   answers.forEach((a, i) => (a.status === "fulfilled" ? (got[keys[i]!] = a.value) : failed.push(keys[i]!)));
-  return { ...(got as Partial<Parts>), failed, asked: true };
+  return { ...(got as Partial<Parts>), failed };
 }
 
-const parts = createMirror<Partial<Watch>>({
-  read: readAll,
-  apply: (answer) => useWatch.setState(answer),
-  onFail: () => undefined, // each part says for itself that it failed
-  now: () => Date.now(),
-  rereadMinMs: 5000,
-  follow: () => (moved) => useMain.subscribe((s, was) => s.waysRev !== was.waysRev && moved()),
-});
+const mirrorOf = (keys: readonly PartKey[]): Mirror =>
+  createMirror<Partial<Watch>>({
+    read: () => readThese(keys),
+    apply: ({ failed = [], ...got }) => useWatch.setState((s) => ({ ...got, failed: [...s.failed.filter((k) => !keys.includes(k)), ...failed] })),
+    onFail: () => undefined, // each part says for itself that it failed
+    now: () => Date.now(),
+    rereadMinMs: 5000,
+    follow: () => (moved) => useMain.subscribe((s, was) => s.waysRev !== was.waysRev && moved()),
+  });
 
-/** Everything the page shows, until it is let go. The ways are read by the bar's own store. */
-export function followWatch(): () => void {
-  const [ways, rest] = [followWays(), parts.hold()];
-  const tick = setInterval(() => !document.hidden && parts.nudge(), MINUTE_MS);
+/** What the first view shows, and what only a whole view does. */
+export const FIRST: readonly PartKey[] = ["settings", "ledger"];
+const first = mirrorOf(FIRST);
+const whole = mirrorOf(["usage", "accounts", "spend", "routines"]);
+
+/** Holds one of them, and reads it again every minute while somebody could see it. */
+function follow(mirror: Mirror): () => void {
+  const stop = mirror.hold();
+  const tick = setInterval(() => !document.hidden && mirror.nudge(), MINUTE_MS);
   return () => {
-    ways();
-    rest();
+    stop();
     clearInterval(tick);
   };
 }
 
-export const readParts = (): Promise<void> => parts.refresh();
+/** What the page shows, until it is let go. The ways are read by the bar's own store. */
+export function followWatch(): () => void {
+  const [ways, rest] = [followWays(), follow(first)];
+  return () => {
+    ways();
+    rest();
+  };
+}
+
+/** What a whole view shows besides, until it is let go. */
+export const followWhole = (): (() => void) => follow(whole);
+
+/** Somebody presses a door to a whole view: it is read ahead, and held until the view that opens holds it. */
+export function readWholeSoon(): void {
+  setTimeout(whole.hold(), SOON_MS);
+}
+
+/** All that is shown now is read again. */
+export const readParts = async (): Promise<void> => void (await Promise.all([first.refresh(), ...(whole.holders() ? [whole.refresh()] : [])]));
 
 const keyOf = (source: string, window: string) => `${source}|${window}`;
 
@@ -141,7 +163,8 @@ export function reaches({ rows }: LedgerPage, at: number): boolean {
 
 /** For tests: as at the start of the window. */
 export function resetWatch(): void {
-  parts.reset();
+  first.reset();
+  whole.reset();
   askedFor.clear();
   useWatch.setState({ ...NONE });
 }

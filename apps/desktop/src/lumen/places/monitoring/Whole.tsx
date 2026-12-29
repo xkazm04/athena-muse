@@ -11,16 +11,18 @@ import { dateFormat, wholeUsdOf } from "../../locale/format";
 import { t } from "../../locale/t";
 import { Chart } from "./Chart";
 import { accountOf, callsOf, holdable, paidRows, sourceOf, tally, wholeOf } from "./model";
-import { Door, signIn, switchTo, Told, useDeed, WayMark } from "./parts";
+import { Door, Failed, signIn, switchTo, Told, useDeed, WayMark } from "./parts";
 import { Budget, Flag, Row, Stepper, Watched } from "./sets";
 import { chosenOf, readWhole, useSpans } from "./spans";
-import { useWatch } from "./store";
+import { type PartKey, useWatch } from "./store";
 import { useViews } from "./view";
 import { heardWord, readWord, shareWord, stateWords, surfaceWord } from "./words";
 
 /** So many windows back are drawn, and so many projects and kinds of work are named. */
 const WINDOWS = 5;
 const NAMED = 4;
+/** What it shows beside its use. */
+const OF_WAY: readonly PartKey[] = ["usage", "accounts", "routines"];
 
 export function Back() {
   const back = useViews((s) => s.back);
@@ -138,6 +140,7 @@ function Way({ way, now, mirror }: { way: UsageWay; now: number; mirror: boolean
           }
         >
           <Settings way={way} />
+          <Failed of={OF_WAY} />
         </Group>
       </div>
     </article>

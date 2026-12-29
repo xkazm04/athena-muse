@@ -3,12 +3,14 @@
 import { act, fireEvent, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../../lib/api";
-import type { UsageReading } from "../../../lib/contract";
+import type { HomeView, UsageReading } from "../../../lib/contract";
+import { useMain } from "../../../main/store";
 import { tidy } from "../../../testing/tidy";
 import { useAround } from "../../around/store";
 import { across, inHours, plan, week } from "../../around/testing/around";
+import { aHome, cafe } from "../../home/testing/homes";
 import { loadReadings, useWatch } from "./store";
-import { again, begin, click, door, monitoring, WAY } from "./testing/page";
+import { again, begin, click, door, monitoring, page, WAY } from "./testing/page";
 
 vi.mock("../../../lib/api");
 vi.mock("../../../lib/windows");
@@ -66,5 +68,48 @@ describe("the readings of a limit", () => {
     expect(kept()).toBe(far);
     void loadReadings("p", "week", 15, "b"); // it failed: it is asked for again
     expect(api.usageHistory).toHaveBeenCalledTimes(4);
+  });
+});
+
+describe("the parts of the page", () => {
+  const whole = [api.usage, api.usageAccounts, api.globalSpend, api.everyRoutine] as const;
+  const counts = (of: readonly unknown[]) => of.map((f) => vi.mocked(f as () => void).mock.calls.length);
+  const told = () => act(async () => useMain.setState((s) => ({ waysRev: s.waysRev + 1 })));
+
+  it("are asked for when they are shown: those of a whole view while its door is being pressed, and once", async () => {
+    await monitoring();
+    expect(counts([api.usageSettings, api.ledger, api.home])).toEqual([1, 1, 1]);
+    expect(counts(whole)).toEqual([0, 0, 0, 0]);
+    await press(door(WAY));
+    expect(counts(whole)).toEqual([1, 1, 1, 1]);
+    await click(door(WAY));
+    expect(counts(whole)).toEqual([1, 1, 1, 1]);
+    expect(page().querySelector(".lm-monitoring__deep")!.textContent).toContain("can wait");
+  });
+
+  it("are read again when the daemon tells of it, as far as they are shown", async () => {
+    await monitoring();
+    await told();
+    expect(counts([api.usageAcross, api.usageSettings, api.ledger])).toEqual([2, 2, 2]);
+    expect(counts([...whole, api.home])).toEqual([0, 0, 0, 0, 1]);
+    await click(door(WAY)); // with the keyboard nothing is pressed before
+    expect(counts(whole)).toEqual([1, 1, 1, 1]);
+    await told();
+    expect(counts([...whole, api.usageSettings])).toEqual([2, 2, 2, 2, 3]);
+  });
+
+  it("say that they could not be read where they are shown", async () => {
+    vi.mocked(api.usageAccounts).mockRejectedValue(new Error("no"));
+    vi.mocked(api.home).mockRejectedValue(new Error("no"));
+    await monitoring();
+    await click(door(WAY));
+    const failed = () => [".lm-monitoring__deep", ".lm-monitoring__foot"].map((of) => page().querySelector(`${of} .lm-monitoring__failed`)?.textContent);
+    expect(failed()).toEqual(["I could not read the accounts.", "I could not read what runs now."]);
+  });
+
+  it("have what runs now from Home, which has read it", async () => {
+    vi.mocked(api.home).mockResolvedValue(aHome({ going: [{ space_id: cafe.id, title: "" }] as HomeView["going"] }));
+    await monitoring();
+    expect(page().querySelector(".lm-monitoring__goes")!.textContent).toContain(cafe.name);
   });
 });

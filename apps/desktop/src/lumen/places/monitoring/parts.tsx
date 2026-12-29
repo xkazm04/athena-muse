@@ -11,8 +11,9 @@ import { readAgain, useAround } from "../../around/store";
 import { agoOf, nameOf, whenWord } from "../../around/words";
 import { useNow } from "../../home/now";
 import { frameOf } from "../../home/poses";
+import { followHome, useHome } from "../../home/store";
 import { andList } from "../../locale/format";
-import { t, useLocale } from "../../locale/t";
+import { type MessageKey, t, useLocale } from "../../locale/t";
 import { useWrites } from "../../settings/reads";
 import { Mark } from "../../setup/marks";
 import { usePrompts, useStageHead } from "../../shell/api";
@@ -20,7 +21,7 @@ import type { HeadSpec } from "../../shell/state";
 import { onLetters } from "../../theme/letters";
 import { accountsOf, halfOf, type Head, headOf, numberOf, unusedOf, withoutAccount } from "./model";
 import { chosenOf, readWhole } from "./spans";
-import { followWatch, readParts, useWatch } from "./store";
+import { FIRST, followWatch, followWhole, type PartKey, readParts, readWholeSoon, useWatch } from "./store";
 import { useViews, useWayBack, type View } from "./view";
 import { Waits } from "./Waits";
 import { Went } from "./Went";
@@ -128,6 +129,7 @@ export function WayMark({ way }: { way: UsageWay }) {
 /** What a whole view needs is asked for while its door is being pressed: it is there when the view is. */
 function readSoon(to: View): void {
   const way = to.kind === "way" ? useAround.getState().ways?.ways.find((w) => w.id === to.id) : undefined;
+  readWholeSoon();
   if (way) readWhole(way, way.windows.find((w) => w.id === chosenOf(way)));
 }
 
@@ -156,10 +158,13 @@ export function Monitoring({ Face, seat }: { Face: ComponentType<FaceProps>; sea
   useWayBack();
   const mirror = useLocale() === "ar";
   useEffect(followWatch, []);
+  // over a whole view her corner reads Home (her/Corner.tsx), and what runs now is not to be seen
+  const deep = stack.length > 0;
+  useEffect(() => (deep ? followWhole() : followHome()), [deep]);
   useEffect(() => () => useViews.setState({ stack: [] }), []);
   useStageHead(useMemo<HeadSpec>(() => ({ kicker: [t("brand.name"), t("monitoring.title")], title: t("monitoring.title") }), []));
   usePrompts(null);
-  useEscape(stack.length > 0, back);
+  useEscape(deep, back);
   const open = stack[stack.length - 1];
   return (
     <div ref={page} className="lm-monitoring" data-page="monitoring" data-deep={open ? "" : undefined} aria-busy={!ways && !old}>
@@ -282,7 +287,9 @@ export function ReadAgain({ ways, now }: { ways: readonly UsageWay[]; now: numbe
 
 /** What is paid for and would be left over, which devices need no account, and when it was read. */
 export function Foot({ across, now }: { across: UsageAcross; now: number }) {
-  const { settings, failed } = useWatch();
+  const settings = useWatch((s) => s.settings);
+  const lost = useWatch((s) => s.failed);
+  const failed = [...FIRST.filter((k) => lost.includes(k)), ...(useHome((s) => s.load === "problem") ? ["going"] : [])];
   // of this computer the line above says it already
   const apart = withoutAccount(across.ways).filter((o) => o.peer_id !== undefined || headOf(across, now).kind !== "apart");
   const unused = unusedOf(across.ways, numberOf(settings, "notify_unused_pct") ?? UNUSED_PCT, now)[0];
@@ -302,16 +309,25 @@ export function Foot({ across, now }: { across: UsageAcross; now: number }) {
       ) : null}
       {apart.length ? <span>{t("monitoring.foot.apart", { n: apart.length, list: andList(apart.map((o) => o.name)) })}</span> : null}
       {again ? <ReadAgain ways={accountsOf(across.ways)} now={now} /> : null}
-      {failed.length ? <span className="lm-monitoring__failed">{t("monitoring.part.failed", { list: andList(failed.map((f) => t(`monitoring.part.${f}`))) })}</span> : null}
+      {failed.length ? <span className="lm-monitoring__failed">{failedWord(failed)}</span> : null}
     </div>
   );
+}
+
+const failedWord = (failed: readonly string[]): string => t("monitoring.part.failed", { list: andList(failed.map((f) => t(`monitoring.part.${f}` as MessageKey))) });
+
+/** Says which of these could not be read the last time, where a whole view would show them. */
+export function Failed({ of }: { of: readonly PartKey[] }) {
+  const all = useWatch((s) => s.failed);
+  const failed = of.filter((k) => all.includes(k));
+  return failed.length ? <p className="lm-monitoring__note lm-monitoring__failed">{failedWord(failed)}</p> : null;
 }
 
 // ---------- what runs now ----------
 
 /** What runs now on this computer, in a few words; "" when nothing does. */
 export function useGoing(): string {
-  const going = useWatch((s) => s.going);
+  const going = useHome((s) => s.view?.going);
   const spaces = useMain((s) => s.spaces);
   if (!going?.length) return "";
   const names = [...new Set(going.map((g) => spaces.find((s) => s.id === g.space_id)?.name ?? g.title).filter(Boolean))];

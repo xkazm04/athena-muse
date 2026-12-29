@@ -8,8 +8,9 @@ import { useMain } from "../../../main/store";
 import { t } from "../../locale/t";
 import { onLetters } from "../../theme/letters";
 import { amount, type Measure, monthsOf } from "./model";
+import { Failed } from "./parts";
 import { Cap } from "./sets";
-import { loadParted, MONTHS, useWatch } from "./store";
+import { loadParted, MONTHS, type PartKey, useWatch } from "./store";
 import { Back, Group, Shares } from "./Whole";
 import { measured, monthLong, monthShort, monthWords, surfaceWord, yearOf } from "./words";
 
@@ -19,6 +20,7 @@ const NAMED = 5;
 const LEAST = 12;
 /** The daemon's word for the projects that were erased. */
 const ERASED = "erased";
+const CAP: readonly PartKey[] = ["spend"];
 
 export function Went({ now, of: asked }: { now: number; of?: Measure }) {
   const { ledger, failed } = useWatch();
@@ -55,6 +57,7 @@ export function Went({ now, of: asked }: { now: number; of?: Measure }) {
         <Parted by="surface" title={t("monitoring.went.kinds")} month={month} of={of} />
         <Group title={t("monitoring.went.cap")}>
           <Cap />
+          <Failed of={CAP} />
         </Group>
       </div>
     </article>
