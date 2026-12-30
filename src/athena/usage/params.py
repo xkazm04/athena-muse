@@ -114,7 +114,37 @@ CATALOGUE: tuple[Param, ...] = (
     ),
     Param("night_from_hour", "Night work starts at this hour", "number", 22.0, 0, 23, "hour"),
     Param("night_until_hour", "Night work ends at this hour", "number", 7.0, 0, 23, "hour"),
-    Param("night_max_runs", "Agent runs in one night, at most", "number", 3.0, 1, 20, "runs"),
+    Param("night_max_runs", "Agent runs in one night, at most", "number", 3.0, 1, 300, "runs"),
+    # Several projects at once (ADR NEXT-fa), and how hard this computer may work (ADR NEXT-fc).
+    Param(
+        "runs_at_once", "Projects Athena works on at the same time, at most", "number", 1.0, 1, 8, "projects"
+    ),
+    Param("runs_by_day", "Start goals by day too, and not only at night", "flag", False),
+    Param("agents_even", "Use the agent whose plan has more left first", "flag", False),
+    Param("room_ram_pct", "Begin nothing new while memory is this full", "number", 92.0, 40, 97, "%"),
+    Param(
+        "room_cpu_pct", "Begin nothing new while the processors are this busy", "number", 90.0, 20, 99, "%"
+    ),
+    Param(
+        "work_cpu_pct",
+        "Give agents and their tests at most this much of the processors, all together",
+        "number",
+        100.0,
+        10,
+        100,
+        "%",
+    ),
+    # Goals she writes herself (ADR NEXT-fb)
+    Param("refill_below", "Write further goals when fewer than this are left", "number", 3.0, 1, 20, "goals"),
+    Param(
+        "refill_day_max",
+        "Goals she writes herself in one project in a day, at most",
+        "number",
+        12.0,
+        1,
+        100,
+        "goals",
+    ),
     # The computer kept awake for them (ADR 0103): nothing is held while the person has not said.
     Param(
         "keep_awake",

@@ -4323,6 +4323,38 @@ export interface AwakeBody {
   agree: boolean;
 }
 
+/** One minute of this computer. A figure that could not be read is left out. */
+export interface LoadPoint {
+  at: string;
+  /** the mean of the minute, as the next one */
+  ram_pct?: number;
+  cpu_pct?: number;
+  /** agent runs that worked, in all projects */
+  runs: number;
+  /** agent programs, those of a swarm and of a paired computer's work too */
+  agents: number;
+  /** what they and all they started had in memory */
+  agents_mb?: number;
+  /** something was to begin and waited for room */
+  waited?: boolean;
+}
+
+/**
+ * GET /load?hours=24 (1 to 168): how hard this computer worked (ADR NEXT-fc), the oldest minute first. A
+ * longer time than 24 hours answers one point for each ten minutes.
+ */
+export interface LoadView {
+  points: LoadPoint[];
+  /** `room_ram_pct` and `room_cpu_pct` as they are set now */
+  ram_limit: number;
+  cpu_limit: number;
+  /** `runs_at_once` */
+  at_once: number;
+  /** why nothing begins now */
+  held?: string;
+  held_code?: Phrase;
+}
+
 /** DELETE /routines/{id}: a schedule removed (a `fetch` only). What it found stays. */
 export interface RoutineRemoved {
   ok: true;
@@ -4367,6 +4399,8 @@ export interface Goal {
    * omitted when the next run starts over.
    */
   continues?: string;
+  /** she wrote it by herself when few were left (`Roadmap.refills`) */
+  by_her?: boolean;
 }
 
 /**
@@ -4383,6 +4417,8 @@ export interface PutsIn {
   push: boolean;
   /** the address it was given for; another one ends the sending */
   remote?: string;
+  /** It is given for work an agent did without a sandbox too (ADR NEXT-fa); omitted when not. */
+  open?: boolean;
   /** how many pieces went in by it today */
   today: number;
 }
@@ -4405,6 +4441,8 @@ export interface PutsInBody {
   push: boolean;
   /** with `push` */
   remote?: string;
+  /** also for work done without a sandbox: read and ticked by itself */
+  open?: boolean;
 }
 
 /** GET and POST /spaces/{id}/roadmap. Lists are in the person's order, first is most important. */
@@ -4429,6 +4467,14 @@ export interface Roadmap {
   own_tests?: boolean;
   /** the folder it was adopted from; omitted when it has none */
   folder?: string;
+  /**
+   * With containment `sandbox`: an agent that no sandbox on this computer can hold may work without one all
+   * the same; the others stay contained (ADR NEXT-fa). A consent of its own, of this computer. Omitted when
+   * not given.
+   */
+  open_agents?: boolean;
+  /** She writes further goals of the first priority when few are left (ADR NEXT-fb). Omitted when not. */
+  refills?: boolean;
   /** its priorities and goals were written by the scripted engine */
   simulated?: boolean;
   /**
@@ -4452,6 +4498,8 @@ export interface RoadmapBody {
   setup?: string[];
   unsandboxed_agreed?: boolean;
   own_tests?: boolean;
+  open_agents?: boolean;
+  refills?: boolean;
 }
 
 export interface RunCheck {
@@ -11412,6 +11460,8 @@ export const ROUTES = {
   space_seen: "/spaces/{id}/seen",
   space_since: "/spaces/{id}/since",
   standing: "/standing",
+  /** ADR NEXT-fc */
+  load: "/load",
   standing_backstop: "/standing/backstop",
   standing_awake: "/standing/awake",
   adopt: "/adopt",

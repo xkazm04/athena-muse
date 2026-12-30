@@ -329,6 +329,30 @@ class AwakeBody(TypedDict):
     agree: bool
 
 
+class LoadPoint(TypedDict):
+    """One minute of this computer. A figure that could not be read is left out."""
+
+    at: str
+    ram_pct: NotRequired[float]  # the mean of the minute, as the next one
+    cpu_pct: NotRequired[float]
+    runs: int  # agent runs that worked, in all projects
+    agents: int  # agent programs, those of a swarm and of a paired computer's work too
+    agents_mb: NotRequired[int]  # what they and all they started had in memory
+    waited: NotRequired[bool]  # something was to begin and waited for room
+
+
+class LoadView(TypedDict):
+    """GET /load?hours=24 (1 to 168): how hard this computer worked (ADR NEXT-fc), the oldest minute first. A
+    longer time than 24 hours answers one point for each ten minutes."""
+
+    points: list[LoadPoint]
+    ram_limit: float  # `room_ram_pct` and `room_cpu_pct` as they are set now
+    cpu_limit: float
+    at_once: int  # `runs_at_once`
+    held: NotRequired[str]  # why nothing begins now
+    held_code: NotRequired[Phrase]
+
+
 class RoutineRemoved(TypedDict):
     """DELETE /routines/{id}: a schedule removed (a `fetch` only). What it found stays."""
 
@@ -372,6 +396,7 @@ class Goal(TypedDict):
     #: Queued to go on from the work an earlier run of this goal left (an AgentRun id whose `kept` is true);
     #: omitted when the next run starts over.
     continues: NotRequired[str]
+    by_her: NotRequired[bool]  # she wrote it by herself when few were left (`Roadmap.refills`)
 
 
 class PutsIn(TypedDict):
@@ -383,6 +408,8 @@ class PutsIn(TypedDict):
     branch: str  # the one branch it is for, as it was read; checked out on another one, nothing goes in
     push: bool  # what goes in is sent to `remote` first, and stands here once it is there
     remote: NotRequired[str]  # the address it was given for; another one ends the sending
+    #: It is given for work an agent did without a sandbox too (ADR NEXT-fa); omitted when not.
+    open: NotRequired[bool]
     today: int  # how many pieces went in by it today
 
 
@@ -404,6 +431,7 @@ class PutsInBody(TypedDict):
     branch: str
     push: bool
     remote: NotRequired[str]  # with `push`
+    open: NotRequired[bool]  # also for work done without a sandbox: read and ticked by itself
 
 
 class Roadmap(TypedDict):
@@ -422,6 +450,12 @@ class Roadmap(TypedDict):
     #: It stays true beside a command that came there so. Omitted when false.
     own_tests: NotRequired[bool]
     folder: NotRequired[str]  # the folder it was adopted from; omitted when it has none
+    #: With containment `sandbox`: an agent that no sandbox on this computer can hold may work without one all
+    #: the same; the others stay contained (ADR NEXT-fa). A consent of its own, of this computer. Omitted when
+    #: not given.
+    open_agents: NotRequired[bool]
+    #: She writes further goals of the first priority when few are left (ADR NEXT-fb). Omitted when not.
+    refills: NotRequired[bool]
     simulated: NotRequired[bool]  # its priorities and goals were written by the scripted engine
     #: A project kept from a need has no folder: she drafts its first roadmap from what was said in it
     #: (POST /spaces/{id}/roadmap/draft). True while she is; the project changes when she is done.
@@ -442,6 +476,8 @@ class RoadmapBody(TypedDict):
     setup: NotRequired[list[str]]
     unsandboxed_agreed: NotRequired[bool]
     own_tests: NotRequired[bool]
+    open_agents: NotRequired[bool]
+    refills: NotRequired[bool]
 
 
 class RunCheck(TypedDict):

@@ -50,6 +50,7 @@ from athena.tidy.quiet import Quiet
 from athena.trial.part import Trial
 from athena.twins.store import Twins
 from athena.usage.part import Usage
+from athena.vitals.room import Room
 from athena.voice.part import Voice
 
 if TYPE_CHECKING:
@@ -106,6 +107,7 @@ class Daemon:
     helping: Help = field(default_factory=Help)  # work done here for a paired computer (ADR 0193)
     away: Away = field(default_factory=Away)  # work given to a paired computer, being followed
     both: Both = field(default_factory=Both)  # projects on several computers of the person (ADR 0206)
+    room: Room = field(default_factory=Room)  # whether an agent may begin now (ADR NEXT-fc)
     renewal: Renewal = field(default_factory=Renewal)  # she brings herself up to date (ADR 0212)
     trial: Trial = field(init=False)  # the free trial: its pass and how it stands (docs/features/trial.md)
 
