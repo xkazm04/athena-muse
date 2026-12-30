@@ -25,11 +25,11 @@ import hashlib
 import json
 import re
 import sqlite3
-from collections.abc import Callable, Collection, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from itertools import zip_longest
-from typing import Any, cast
+from typing import Any, cast, get_args
 
 from athena import (
     clock,
@@ -73,6 +73,8 @@ _MEM_ID = re.compile(r"^mem_[0-9a-f]{12}$")
 _STAMP = re.compile(r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$")
 RECEIVE_TEXT_MAX = 1_048_576
 _COLUMNS = memory_past.COLUMNS
+#: The columns of a project's memory that are the same on every computer the project is on.
+_CROSSES = ("kind", "text", "created", "by", "turn_id", "edited", "read", "always", "tidied")
 #: What `receive` answers for a row this computer changed on purpose: edited, moved into a project,
 #: deleted (in the trash or for good) or, for an exchange, older than the retention setting.
 LOCAL = "local"
@@ -1036,13 +1038,18 @@ class Memory:
             if row["text"] == clean:
                 return _row(row)
             self._mark(db, row, "corrected")
-            memory_told.tell(self._store, db, row)
-            memory_told.gone(db, [row], _stamp(self._now()))
-            if row["kind"] == "fact":
-                memory_unread.never(db, row, now_iso())
+            self._reworded(db, row)
             db.execute("UPDATE memory SET text = ?, edited = ? WHERE id = ?", (clean, now_iso(), mem_id))
             self._in_room(db, mem_id)
         return self.get(mem_id)
+
+    def _reworded(self, db: sqlite3.Connection, row: sqlite3.Row) -> None:
+        """Before other words take the place of this memory's: what was made of the old ones goes, and she
+        never keeps them by herself again."""
+        memory_told.tell(self._store, db, row)
+        memory_told.gone(db, [row], _stamp(self._now()))
+        if row["kind"] == "fact":
+            memory_unread.never(db, row, now_iso())
 
     def delete(self, space_id: str, mem_id: str, *, exchange: bool = False) -> ForgottenRow:
         """The person deletes a memory kept in `space_id`: into the trash, restorable until its
@@ -1308,6 +1315,101 @@ class Memory:
             )
             self._in_room(db, mem_id)
         return "added"
+
+    # --- a project on several computers of the person (ADR 0206) --------------------------------------
+
+    def bodies(self, space_id: str, mem_id: str | None = None) -> Iterator[tuple[str, dict[str, Any]]]:
+        """The memories kept in exactly this project, or one of them, as another computer of the person keeps
+        them too, the oldest first. The card and the device one came by are this computer's."""
+        which, params = (" AND id = ?", (space_id, mem_id)) if mem_id is not None else ("", (space_id,))
+        for r in self._store.query(f"SELECT * FROM memory WHERE space_id = ?{which} ORDER BY rowid", params):
+            yield r["id"], {c: r[c] for c in _CROSSES if r[c] is not None}
+
+    def take_in(self, space_id: str, mem_id: str, body: Mapping[str, Any]) -> None:
+        """A memory of a project as it stands on another computer of the person. One that lies in the trash
+        here, or that another one took the place of, stands again: it was put back there. One of core's was
+        moved into the project there (`move`). An exchange older than this computer keeps any is not taken.
+        One that is to hold always and has no room here is a plain fact here."""
+        text, created = body.get("text"), body.get("created")
+        if not _MEM_ID.match(mem_id) or body.get("kind") not in REPLICATED_KINDS or not space_id:
+            raise ValueError("that is no memory of a project")
+        if not isinstance(text, str) or not text or len(text) > RECEIVE_TEXT_MAX:
+            raise ValueError("a memory has text")
+        if not isinstance(created, str) or not _STAMP.match(created):
+            raise ValueError("created is a UTC stamp")
+        if not all(isinstance(body.get(c), str | None) for c in ("by", "turn_id", "edited", "read")):
+            raise ValueError("where it came from does not read")
+        if body.get("by") not in (None, *get_args(MemoryBy)):
+            raise ValueError("nobody like that writes a memory")
+        kind = body["kind"]
+        flags = {c: 1 if body.get(c) else None for c in ("always", "tidied")}
+        values = {c: body.get(c) for c in _CROSSES} | flags
+        if kind != "fact":
+            values["always"] = None
+        cutoff = self._cutoff() if kind == "episode" else None
+        with self._store.tx() as db:
+            have = self._held(db, "memory", mem_id)
+            if have is None and cutoff is not None and created < cutoff:
+                return
+            for table in ("memory_trash", "memory_was"):
+                gone = self._held(db, table, mem_id) if have is None else None
+                if gone is not None and gone["space_id"] in ("", space_id):
+                    memory_past.back(db, table, mem_id)
+                    self._stands_again(db, gone)
+                    have = self._held(db, "memory", mem_id)
+            if have is None:
+                names = ", ".join(values)
+                db.execute(
+                    f"INSERT INTO memory(id, space_id, {names}) VALUES ({','.join('?' * (len(values) + 2))})",
+                    (mem_id, space_id, *values.values()),
+                )
+            elif have["space_id"] not in ("", space_id) or have["kind"] != kind:
+                raise ValueError("that id is another memory's here")
+            else:
+                if have["text"] == text:  # naming the text would take the words it is found by (ADR 0187)
+                    del values["text"]
+                else:
+                    self._reworded(db, have)
+                sets = ", ".join(f"{c} = ?" for c in values)
+                db.execute(
+                    f"UPDATE memory SET {sets}, space_id = ?, personal = NULL, about = NULL WHERE id = ?",
+                    (*values.values(), space_id, mem_id),
+                )
+                if have["space_id"] != space_id:
+                    memory_past.follow(db, mem_id)
+            self._in_room(db, mem_id)
+
+    @staticmethod
+    def _held(db: sqlite3.Connection, table: str, mem_id: str) -> sqlite3.Row | None:
+        row: sqlite3.Row | None = db.execute(f"SELECT * FROM {table} WHERE id = ?", (mem_id,)).fetchone()
+        return row
+
+    def take_out(self, space_id: str, mem_id: str) -> None:
+        """A memory of a project went on another computer of the person: into the trash here, as if it was
+        deleted here, so that either computer can bring it back on both."""
+        with self._store.tx() as db:
+            row = self._held(db, "memory", mem_id)
+            if row is not None and row["space_id"] == space_id:
+                self._trash(db, mem_id)
+
+    def swept(self, ids: Iterable[str]) -> list[str]:
+        """Those of these memories, not kept any more, that no person took away: exchanges that ended by this
+        computer's retention setting, or with the delivery of the project here; and those that are core's now,
+        which there stay with the project rather than go."""
+        out = []
+        with self._store.tx() as db:
+            for mem_id in ids:
+                now = self._held(db, "memory", mem_id)
+                if now is not None and now["space_id"] == "":
+                    out.append(mem_id)
+                    continue
+                row = self._held(db, "memory_trash", mem_id)
+                if row is not None:
+                    if row["did"] == memory_told.CLEARED:
+                        out.append(mem_id)
+                elif all(self._held(db, t, mem_id) is None for t in ("memory", "memory_was", "memory_gone")):
+                    out.append(mem_id)
+        return out
 
     # --- deletion markers (ADR 0052) ------------------------------------------------------------------
 

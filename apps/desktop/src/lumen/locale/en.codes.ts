@@ -915,6 +915,7 @@ export const codes = {
   "codes.both.stale": "How runs work there has changed since you read it. Read it again.",
   "codes.both.other_repo": "That folder holds another project: it did not begin with the same first version.",
   "codes.both.no_folder_there": "This project has no folder on {device}, so none can be named here.",
+  "codes.both.no_folder": "This project has no folder on your other computers either, so none can be named here.",
   "codes.both.not_on": "This project is only on this computer.",
   "codes.both.goal_elsewhere": "{device} works on this goal, or its result waits there for your signature.",
   "codes.both.no_people": "This project is on two computers of yours. Such a project cannot be shared with people yet.",

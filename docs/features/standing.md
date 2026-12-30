@@ -75,7 +75,7 @@ simulated listings page served on loopback, its site signed, run twice (3 kept, 
 
 ## Decisions
 
-### ADR NEXT-ba: a moved page moves only with a signature
+### ADR 0206: a moved page moves only with a signature
 
 A redirect is another's word, so it widens nothing: the daemon files a `site_trust` card for the address the page ended on, and only the signature trusts it and moves the schedule. Considered: following a move to `www.` or https by itself, as the same company's; which site is the same company is not something an address says.
 

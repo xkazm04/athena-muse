@@ -110,6 +110,10 @@ interface Data {
   /** Counts each project's `space_changed` events, by project id: what its page read is read again. Its
    *  `updated` alone does not say it: it counts whole seconds, and not all that changes moves it. */
   spaceRevs: Record<string, number>;
+  /** Counts each project's `both_changed` events: how it stands on another computer, or who is in charge, moved. */
+  bothRevs: Record<string, number>;
+  /** Counts the times an offer of another computer of the person came or went. */
+  offersRev: number;
   /** The last `app` event (a project's apps changed; "" for this computer's own), numbered so a repeat is
    *  new: a project's page reads its apps again. */
   appsChanged: { space: string; n: number };
@@ -198,6 +202,8 @@ const initial = (): Data => ({
   updatesRev: 0,
   cardsRev: 0,
   spaceRevs: {},
+  bothRevs: {},
+  offersRev: 0,
   appsChanged: { space: "", n: 0 },
   sites: {},
   wheel: null,
@@ -356,6 +362,7 @@ export const useMain = create<MainState>()((set, get) => ({
           waysRev: s.waysRev + 1,
           updatesRev: s.updatesRev + 1,
           friendsRev: s.friendsRev + 1,
+          offersRev: s.offersRev + 1,
           spaceRevs: counted(s.spaceRevs, s.spaces.map((p) => p.id)),
           memoryRev: s.memoryRev + 1,
           memoryRevs: counted(s.memoryRevs, s.spaces.map((p) => p.id)),
@@ -453,6 +460,10 @@ export const useMain = create<MainState>()((set, get) => ({
         break;
       case "friends":
         set({ friendsRev: s.friendsRev + 1 });
+        break;
+      case "both_changed":
+        if (e.space_id) set({ bothRevs: counted(s.bothRevs, [e.space_id]) });
+        else set({ offersRev: s.offersRev + 1 });
         break;
       case "turn_done":
         if (e.space_id !== CORE) void s.followSpace(e.space_id);

@@ -106,7 +106,16 @@ describe("events were missed", () => {
     for (const read of [api.spaces, api.ledger, api.engine, api.settings]) expect(read).toHaveBeenCalled();
     expect(api.cards).toHaveBeenCalledWith("waiting");
     expect(api.spaceSites).toHaveBeenCalledWith("spc_a");
-    expect(useMain.getState()).toMatchObject({ resynced: 1, cardsRev: 1, waysRev: 1, friendsRev: 1, memoryRev: 1, turnDone: { n: 1 }, appsChanged: { n: 1 } });
+    expect(useMain.getState()).toMatchObject({ offersRev: 1, resynced: 1, cardsRev: 1, waysRev: 1, friendsRev: 1, memoryRev: 1, turnDone: { n: 1 }, appsChanged: { n: 1 } });
+  });
+});
+
+describe("a project on several computers", () => {
+  it("moves that project's number, or the offers' when it is about none", () => {
+    useMain.getState().handleEvent({ type: "both_changed", space_id: "spc_a" });
+    expect(useMain.getState()).toMatchObject({ bothRevs: { spc_a: 1 }, offersRev: 0 });
+    useMain.getState().handleEvent({ type: "both_changed" });
+    expect(useMain.getState()).toMatchObject({ bothRevs: { spc_a: 1 }, offersRev: 1 });
   });
 });
 

@@ -7,6 +7,9 @@ that is on and due: due means a cadence has passed since its last COMPLETED run 
 failed), so the first tick after a start runs each overdue routine once and never back-fills the
 intervals the daemon was closed for.
 
+In a project that is on several computers of the person only the one in charge runs what is due; Run now
+runs on any (ADR 0206).
+
 A closed project's routines never run: a tick passes them by without writing anything, and Run now
 is refused (`space_closed`). `run_now` holds the one admission decision for an open project, each
 refusal recorded as a skipped run by name:
@@ -275,6 +278,8 @@ class Host:
         routines = self._daemon.routines
         routine = routines.get(routine_id)
         run = new_run(routine_id)
+        if quiet and not self._daemon.both.acts(routine["space_id"]):
+            return run, False  # another computer of the person's is in charge there (ADR 0206)
         if self._daemon.spaces.phase(routine["space_id"]) == "closed":
             if quiet:  # a tick passes a closed project by and writes nothing
                 return run, False

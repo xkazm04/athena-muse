@@ -53,7 +53,7 @@ AppEventType = Literal[
     # ADR 0192
     "athenas_changed",
     "making_changed",
-    "both_changed",  # ADR NEXT-ba
+    "both_changed",  # ADR 0206
 ]
 
 

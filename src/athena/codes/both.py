@@ -1,4 +1,4 @@
-"""What a project on several computers of one person says (`athena.both`, ADR NEXT-ba)."""
+"""What a project on several computers of one person says (`athena.both`, ADR 0206)."""
 
 from __future__ import annotations
 
@@ -32,6 +32,7 @@ CODES: dict[str, Entry] = {
     "both.other_repo": "That folder holds another project: it did not begin with the same first version.",
     "both.no_folder_there": "This project has no folder on {device}, so none can be named here.",
     # In a project that is on both.
+    "both.no_folder": "This project has no folder on your other computers either, so none can be named here.",
     "both.not_on": "This project is only on this computer.",
     "both.goal_elsewhere": "{device} works on this goal, or its result waits there for your signature.",
     "both.no_people": (

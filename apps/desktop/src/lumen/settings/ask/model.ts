@@ -56,7 +56,7 @@ const PLACED: { [G in Group]?: { [T in (typeof TOPICS)[G][number]]?: readonly st
     asks: ["questions_first", "asks_max", "options_max", "trade_asks", "fill_asks_at_once"],
   },
   reach: {
-    own: ["friends_ask_min", "setup_wait_min", "devices_findable", "knock_wait_min", "knock_again_min"],
+    own: ["friends_ask_min", "setup_wait_min", "devices_findable", "both_look_s", "knock_wait_min", "knock_again_min"],
     web: ["read_sites", "search_with", "pages_read_max", "page_text_max"],
     folder: ["adopt_read_kb", "adopt_file_kb", "adopt_commits"],
   },

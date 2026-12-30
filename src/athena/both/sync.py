@@ -1,4 +1,4 @@
-"""A project's copies on several computers of one person, kept in step (ADR NEXT-ba).
+"""A project's copies on several computers of one person, kept in step (ADR 0206).
 
 **The yes on both sides.** The person offers a project to a connected computer in this one's window; there it
 waits as an offer until they take it in that computer's window. Nothing of what is in it leaves before the
@@ -120,6 +120,11 @@ class Both:
 
     # --- the daemon's life ----------------------------------------------------------------------------
 
+    def bind(self, daemon: Daemon) -> None:
+        """Without other devices (`--no-peer`) this is all there is: what is on another computer too waits,
+        since nobody can say who is in charge."""
+        self._daemon = daemon
+
     def join(self, host: PeerHost, daemon: Daemon) -> None:
         self._daemon, self._host = daemon, host
         self._versions = Versions(daemon, host.identity.identity.device_id)
@@ -219,6 +224,8 @@ class Both:
             out["others"].append(other)
         if (charge := self.charge_of(space_id)) is not None:
             out["charge"], out["charge_name"] = charge
+        if on and openwork.began(daemon, space_id) and openwork.folder_of(daemon, space_id) is None:
+            out["folder_missing"] = True
         if (not_so := self._cannot(space_id)) is not None:
             out["reason"], out["reason_code"] = not_so.text, not_so.code
         return out
@@ -310,7 +317,7 @@ class Both:
         """The person's yes on this computer."""
         from athena.buildup import adopt  # here: it is built on the daemon
 
-        daemon, _, _ = self._need()
+        daemon, _, versions = self._need()
         with self._pass:
             if isinstance(device, str):
                 self._look_offers(device)
@@ -318,7 +325,7 @@ class Both:
                 offer = self._offers.get((space_id, device))
             if offer is None:
                 raise ApiError("bad_request", said("both.no_offer"))
-            if self.is_on(space_id):
+            if self._shares(space_id, offer["device"]):
                 raise ApiError("bad_request", said("both.here_already"))
             if way is not None and ("way" not in offer or way != offer["digest"]):
                 raise ApiError("bad_request", said("both.stale"))
@@ -326,11 +333,14 @@ class Both:
             if folder is not None and (has := openwork.project_of(daemon, folder)) not in (None, space_id):
                 assert has is not None
                 raise adopt.taken(daemon, has)
+            first = not self._devices(space_id, live=True)  # no other computer has it with this one now
             with daemon.store.tx() as db:
+                if first:
+                    self._forget(space_id)
                 if not daemon.spaces.exists(space_id):  # one that was on both before comes together again
                     daemon.spaces.receive(space_id, offer["name"], offer["brief"], open_ended="way" in offer)
                 db.execute(
-                    "INSERT INTO both_projects(space_id, charge, created) VALUES (?,?,?)",
+                    "INSERT OR IGNORE INTO both_projects(space_id, charge, created) VALUES (?,?,?)",
                     (space_id, device, now_iso()),
                 )
                 self._put_device(db, space_id, device, "catching_up")
@@ -338,6 +348,7 @@ class Both:
                     openwork.point_at(daemon, space_id, folder)
                 if way is not None and "way" in offer:
                     openwork.agree_way(daemon, space_id, offer["way"])
+                versions.scan(space_id, yields=first)
             with self._lock:
                 self._offers.pop((space_id, device), None)
                 self._asked.add((space_id, device))
@@ -364,11 +375,13 @@ class Both:
         daemon, _, _ = self._need()
         if not self.is_on(space_id):
             raise ApiError("bad_request", said("both.not_on"))
+        repo = openwork.began(daemon, space_id)
+        if repo is None:
+            raise ApiError("bad_request", said("both.no_folder"))
         folder = adopt.folder(daemon, path)
         if (has := openwork.project_of(daemon, folder)) is not None and has != space_id:
             raise adopt.taken(daemon, has)
-        repo = openwork.began(daemon, space_id)
-        if repo is not None and first_commit(folder) != repo:
+        if first_commit(folder) != repo:
             raise ApiError("bad_request", said("both.other_repo"))
         openwork.point_at(daemon, space_id, folder)
         self._tell(space_id)
@@ -376,12 +389,14 @@ class Both:
 
     def decline(self, space_id: str, device: Any) -> BothOffers:
         with self._pass, self._lock:
-            known = self._offers.pop((space_id, device), None)
+            known = self._offers.get((space_id, device))
         if known is None:
             raise ApiError("bad_request", said("both.no_offer"))
         answer = self._call(device, "POST", "/peer/both/answer", {"space_id": space_id, "answer": "declined"})
         if answer.status != 200:  # it is offered still, and is shown again
             raise ApiError("bad_request", said("both.not_reached", device=known["device_name"]))
+        with self._lock:
+            self._offers.pop((space_id, device), None)
         self._tell(None)
         return self.offers()
 
@@ -438,6 +453,10 @@ class Both:
         return out
 
     # --- rows -----------------------------------------------------------------------------------------
+
+    def _shares(self, space_id: str, device: str) -> bool:
+        """Whether that computer and this one have the project together now."""
+        return any(r["device"] == device for r in self._devices(space_id, live=True))
 
     def _devices(self, space_id: str, *, live: bool = False) -> list[sqlite3.Row]:
         assert self._daemon is not None
@@ -531,6 +550,9 @@ class Both:
         daemon, _, versions = self._need()
         began = time.monotonic()
         for r in daemon.store.query("SELECT space_id FROM both_projects"):
+            if daemon.spaces.phase(r["space_id"]) == "closed":  # a close that was cut off (`retention.close`)
+                self.stop(r["space_id"])
+                continue
             if versions.scan(r["space_id"]):
                 self._nudge(r["space_id"])
         self._wrote = daemon.store.written()
@@ -566,8 +588,7 @@ class Both:
     def _look_offers(self, device: str) -> None:
         answer = self._call(device, "GET", "/peer/both")
         if answer.status == 404:
-            with self._lock:
-                self._builds[device] = 0
+            self._speaks(device, 0)
             return
         raw = answer.body.get("projects")
         if answer.status != 200 or not isinstance(raw, list):
@@ -577,13 +598,20 @@ class Both:
         found: dict[tuple[str, str], BothOffer] = {}
         for one in raw if speaks == WIRE else ():
             offer = self._offer_of(one, device)
-            if offer is not None and not self.is_on(offer["space_id"]):
+            if offer is not None and not self._shares(offer["space_id"], device):
                 found[(offer["space_id"], device)] = offer
+        self._speaks(device, speaks if isinstance(speaks, int) else 0)
         with self._lock:
-            self._builds[device] = speaks if isinstance(speaks, int) else 0
             before = {k: v for k, v in self._offers.items() if k[1] == device}
             self._offers = {**{k: v for k, v in self._offers.items() if k[1] != device}, **found}
         if before != found:
+            self._tell(None)
+
+    def _speaks(self, device: str, wire: int) -> None:
+        """What another computer's Athena can read; the windows hear when that is news."""
+        with self._lock:
+            before, self._builds[device] = self._builds.get(device), wire
+        if before != wire:
             self._tell(None)
 
     def _offer_of(self, raw: Any, device: str) -> BothOffer | None:
@@ -647,9 +675,6 @@ class Both:
                 body = answer.body
                 if answer.status != 200 or body.get("wire") != WIRE or type(body.get("next")) is not int:
                     return "away"
-                versions.scan(
-                    space_id
-                )  # what was changed here meanwhile is a version, not to be written over
                 for raw in body["items"]:
                     if self._closed.is_set():
                         return "catching_up"
@@ -674,6 +699,7 @@ class Both:
             if changed:
                 daemon.events.publish({"type": "space_changed", "space_id": space_id})
                 daemon.events.publish({"type": "memory_changed", "space_id": space_id})
+        versions.scan(space_id)  # what was changed here meanwhile is a difference
         if versions.digest(space_id) == digest:
             return "in_step"
         # It lacks what is here, which it hears of now; or something was lost on the way, and it is read

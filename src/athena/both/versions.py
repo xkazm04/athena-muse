@@ -1,4 +1,4 @@
-"""Which version of each thing stands (ADR NEXT-ba).
+"""Which version of each thing stands (ADR 0206).
 
 Every thing in a project has one row: when it was last changed and on which computer (`stamp`, `device`), and
 what of each computer's changes that version has seen (`seen`: device -> stamp). Nothing that writes to a
@@ -10,8 +10,14 @@ later one stands, by its stamp and then by the computer's id, the same on every 
 kept to read (`both_kept`). A stamp is the clock's milliseconds, but always later than any this computer has
 seen, so a change made after reading another one is later than it whatever the clocks say.
 
+**After a backup.** A computer put back from one has forgotten changes of its own that the others have. So
+a version also names the one it took the place of (`was`, its stamp), the last one that another computer has
+read: one that says it has seen what is here, and took the place of something earlier, has not, and the
+two are treated as changed at once.
+
 **What to send.** Each row has a place in this computer's own order (`seq`), new with every change to it.
-Another computer remembers how far it read. `digest` says in one word whether two copies hold the same
+Another computer remembers how far it read. Places are the clock's milliseconds too, so that a computer put
+back from a backup gives none a second time. `digest` says in one word whether two copies hold the same
 versions."""
 
 from __future__ import annotations
@@ -22,7 +28,7 @@ import logging
 import sqlite3
 import time
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Any
 
 from athena.both.parts import Body, Part, Unfit, parts
@@ -34,8 +40,9 @@ if TYPE_CHECKING:
 
 log = logging.getLogger(__name__)
 
-#: `gone`: here; removed, and to be removed elsewhere; let go of by this computer alone.
-HERE, GONE, LET_GO = 0, 1, 2
+#: `gone`: here; removed, and to be removed elsewhere; let go of by this computer alone; never here, and known
+#: only from a computer that had let go of it: whoever still has it may bring it.
+HERE, GONE, LET_GO, MISSED = 0, 1, 2, 3
 #: A stamp further ahead than this is a clock that is wrong, not a change.
 AHEAD_MS = 24 * 3600 * 1000
 #: One page of things: how many, and about how many bytes.
@@ -54,8 +61,11 @@ class Item:
     stamp: int
     device: str
     seen: dict[str, int]
+    was: int  # the stamp of the version it took the place of; 0 for a first one
     gone: bool
-    body: Body | None = field(default=None, compare=False)
+    body: Body | None = field(
+        default=None, compare=False
+    )  # with neither, the computer does not have it any more
 
     def wire(self) -> dict[str, Any]:
         out: dict[str, Any] = {
@@ -64,8 +74,11 @@ class Item:
             "stamp": self.stamp,
             "device": self.device,
             "seen": self.seen,
+            "was": self.was,
         }
-        return {**out, "gone": True} if self.gone else {**out, "body": self.body}
+        if self.gone:
+            return {**out, "gone": True}
+        return {**out, "body": self.body} if self.body is not None else {**out, "without": True}
 
 
 def item_of(raw: Any) -> Item:
@@ -81,10 +94,15 @@ def item_of(raw: Any) -> Item:
         raise ValueError("it does not say what it has seen")
     if seen.get(device, 0) < stamp:
         raise ValueError("it has not seen itself")
+    was = raw.get("was")
+    if type(was) is not int or not 0 <= was < stamp:
+        raise ValueError("it does not say what it took the place of")
     gone, body = raw.get("gone") is True, raw.get("body")
-    if not gone and not isinstance(body, dict):
+    if raw.get("without") is True:
+        gone, body = False, None
+    elif not gone and not isinstance(body, dict):
         raise ValueError("it has no body")
-    return Item(kind, key, stamp, device, seen, gone, None if gone else body)
+    return Item(kind, key, stamp, device, seen, was, gone, None if gone else body)
 
 
 def sha_of(body: Body) -> str:
@@ -95,6 +113,26 @@ def sha_of(body: Body) -> str:
 def covers(a: dict[str, int], b: dict[str, int]) -> bool:
     """Whether `a` has seen all that `b` has."""
     return all(a.get(device, 0) >= stamp for device, stamp in b.items())
+
+
+def later(item: Item, row: sqlite3.Row) -> bool:
+    """Which of two that were changed at once stands."""
+    return (item.stamp, item.device) > (row["stamp"], row["device"])
+
+
+def known(row: sqlite3.Row, item: Item) -> bool:
+    """Whether what is here has seen `item`, or is it."""
+    seen = json.loads(row["seen"])
+    same = (item.stamp, item.device) == (row["stamp"], row["device"])
+    return covers(seen, item.seen) and (same or not covers(item.seen, seen))
+
+
+def follows(item: Item, row: sqlite3.Row) -> bool:
+    """Whether `item` was made by somebody who had what is here."""
+    seen = json.loads(row["seen"])
+    if (item.stamp, item.device) == (row["stamp"], row["device"]):
+        return covers(item.seen, seen) and item.seen != seen
+    return covers(item.seen, seen) and not covers(seen, item.seen) and item.was >= row["stamp"]
 
 
 class Versions:
@@ -115,12 +153,11 @@ class Versions:
         ).fetchone()
         return row
 
-    @staticmethod
-    def _keep(db: sqlite3.Connection, space_id: str, item: Item, sha: str, gone: int) -> None:
+    def _keep(self, db: sqlite3.Connection, space_id: str, item: Item, sha: str, gone: int) -> None:
         db.execute(
-            "INSERT OR REPLACE INTO both_items(space_id, kind, key, stamp, device, seen, sha, gone, seq)"
-            " VALUES (?,?,?,?,?,?,?,?,"
-            " (SELECT COALESCE(MAX(seq), 0) + 1 FROM both_items WHERE space_id = ?))",
+            "INSERT OR REPLACE INTO both_items(space_id, kind, key, stamp, device, seen, was, sha, gone, seq)"
+            " VALUES (?,?,?,?,?,?,?,?,?,"
+            " (SELECT MAX(COALESCE(MAX(seq), 0) + 1, ?) FROM both_items WHERE space_id = ?))",
             (
                 space_id,
                 item.kind,
@@ -128,8 +165,10 @@ class Versions:
                 item.stamp,
                 item.device,
                 json.dumps(item.seen, sort_keys=True),
+                item.was,
                 sha,
                 gone,
+                self._now(),
                 space_id,
             ),
         )
@@ -142,13 +181,21 @@ class Versions:
             ).fetchone()[0]
         )
 
+    def _served(self, db: sqlite3.Connection, space_id: str) -> int:
+        """How far in this computer's order any other one said it has read."""
+        row = db.execute("SELECT served FROM both_projects WHERE space_id = ?", (space_id,)).fetchone()
+        return int(row["served"]) if row is not None else 0
+
     # --- what changed here ----------------------------------------------------------------------------
 
-    def scan(self, space_id: str) -> int:
-        """Gives a version to all that was changed on this computer since the last scan; how many."""
+    def scan(self, space_id: str, *, yields: bool = False) -> int:
+        """Gives a version to all that was changed on this computer since the last scan; how many. `yields`:
+        what is here when the project is taken from another computer gives way to what it has there."""
         changed = 0
         with self._daemon.store.tx() as db:
-            stamp = max(self._now(), self._latest(db, space_id) + 1)  # one for all that is found together
+            stamp = (
+                1 if yields else max(self._now(), self._latest(db, space_id) + 1)
+            )  # one for all that is found together
             for part in self.parts.values():
                 known = {} if part.once else self._rows(db, space_id, part.kind)
                 here: set[str] = set()
@@ -184,7 +231,10 @@ class Versions:
         gone: int,
     ) -> None:
         seen = {**(json.loads(row["seen"]) if row is not None else {}), self.me: stamp}
-        self._keep(db, space_id, Item(kind, key, stamp, self.me, seen, gone == GONE), sha, gone)
+        was = row["stamp"] if row is not None else 0
+        if row is not None and row["device"] == self.me and row["seq"] > self._served(db, space_id):
+            was = row["was"]  # nobody else has read the one before
+        self._keep(db, space_id, Item(kind, key, stamp, self.me, seen, was, gone == GONE), sha, gone)
 
     # --- what another computer lacks ------------------------------------------------------------------
 
@@ -200,6 +250,10 @@ class Versions:
             )
             if since > top:  # this copy was put back from a backup: the reader starts over
                 since = 0
+            db.execute(  # who asks for what is past it has read all until there
+                "UPDATE both_projects SET served = ? WHERE space_id = ? AND served < ?",
+                (since, space_id, since),
+            )
             rows = db.execute(
                 "SELECT * FROM both_items WHERE space_id = ? AND seq > ? ORDER BY seq LIMIT ?",
                 (space_id, since, PAGE),
@@ -210,15 +264,15 @@ class Versions:
                 if size >= PAGE_BYTES:
                     break
                 since = int(r["seq"])
-                if r["gone"] == LET_GO:
-                    continue
                 body = None
                 if r["gone"] == HERE:
                     body = self.parts[r["kind"]].read(self._daemon, space_id, r["key"])
                     if body is None:
                         continue
                 seen = json.loads(r["seen"])
-                item = Item(r["kind"], r["key"], r["stamp"], r["device"], seen, r["gone"] == GONE, body)
+                item = Item(
+                    r["kind"], r["key"], r["stamp"], r["device"], seen, r["was"], r["gone"] == GONE, body
+                )
                 out.append(item.wire())
                 size += len(json.dumps(body)) if body is not None else 0
             return {"items": out, "next": since, "more": since < top, "digest": self.digest(space_id)}
@@ -239,13 +293,18 @@ class Versions:
         """Whether `take` would write its body here."""
         with self._daemon.store.tx() as db:
             row = self._row(db, space_id, item.kind, item.key)
-            return row is None or (
-                not covers(json.loads(row["seen"]), item.seen)
-                and (
-                    covers(item.seen, json.loads(row["seen"]))
-                    or (item.stamp, item.device) > (row["stamp"], row["device"])
-                )
-            )
+            if row is None or self._missed(row, item) or follows(item, row):
+                return True
+            return not known(row, item) and later(item, row)
+
+    @staticmethod
+    def _missed(row: sqlite3.Row, item: Item) -> bool:
+        """Whether this is what only a version was known of here."""
+        return (
+            bool(row["gone"] == MISSED)
+            and item.body is not None
+            and covers(item.seen, json.loads(row["seen"]))
+        )
 
     def take(self, space_id: str, item: Item) -> bool:
         """Takes one thing as another computer has it; whether that changed what is here. Changes made here
@@ -257,32 +316,53 @@ class Versions:
             raise WrongClock
         with self._daemon.store.tx() as db:
             row = self._row(db, space_id, item.kind, item.key)
-            if row is None:
+            now = part.read(self._daemon, space_id, item.key)
+            if (sha_of(now) if now is not None else "") != (row["sha"] if row is not None else ""):
+                self.scan(space_id)
+                row = self._row(db, space_id, item.kind, item.key)
+            if item.body is None and not item.gone:
+                self._without(db, space_id, item, row)
+                return False
+            if row is None or self._missed(row, item):
                 self._write(db, part, space_id, item)
                 return True
             seen: dict[str, int] = json.loads(row["seen"])
-            if covers(seen, item.seen):
+            if known(row, item):
                 return False
-            if covers(item.seen, seen):
+            if follows(item, row):
                 self._write(db, part, space_id, item)
                 return True
             both = {d: max(seen.get(d, 0), item.seen.get(d, 0)) for d in seen.keys() | item.seen.keys()}
             mine = part.read(self._daemon, space_id, item.key) if row["gone"] == HERE else None
-            if (item.stamp, item.device) > (row["stamp"], row["device"]):
+            if later(item, row):
                 if mine is not None and mine != item.body:
                     self._aside(db, part, space_id, item.key, mine, row["stamp"], row["device"])
                 self._write(
                     db,
                     part,
                     space_id,
-                    Item(item.kind, item.key, item.stamp, item.device, both, item.gone, item.body),
+                    replace(item, seen=both),
                 )
                 return True
             if item.body is not None and mine != item.body:
                 self._aside(db, part, space_id, item.key, item.body, item.stamp, item.device)
-            stands = Item(item.kind, item.key, row["stamp"], row["device"], both, row["gone"] == GONE)
+            stands = Item(
+                item.kind, item.key, row["stamp"], row["device"], both, row["was"], row["gone"] == GONE
+            )
             self._keep(db, space_id, stands, row["sha"], row["gone"])
             return False
+
+    def _without(self, db: sqlite3.Connection, space_id: str, item: Item, row: sqlite3.Row | None) -> None:
+        """A version whose words the other computer let go of. Was it a later one, what is here is what there
+        is of it."""
+        if row is None:
+            self._keep(db, space_id, item, "", MISSED)
+        elif not covers(seen := json.loads(row["seen"]), item.seen):
+            both = {d: max(seen.get(d, 0), item.seen.get(d, 0)) for d in seen.keys() | item.seen.keys()}
+            stamp, device = max((item.stamp, item.device), (row["stamp"], row["device"]))
+            was = item.was if stamp == item.stamp else row["was"]
+            stands = Item(item.kind, item.key, stamp, device, both, was, row["gone"] == GONE)
+            self._keep(db, space_id, stands, row["sha"], row["gone"])
 
     def _write(self, db: sqlite3.Connection, part: Part, space_id: str, item: Item) -> None:
         if item.gone:
@@ -300,9 +380,8 @@ class Versions:
         now = part.read(
             self._daemon, space_id, item.key
         )  # what is here by now, so that it is no change of ours
-        self._keep(
-            db, space_id, item, sha_of(now) if now is not None else "", HERE if now is not None else LET_GO
-        )
+        sha = sha_of(now) if now is not None else ""
+        self._keep(db, space_id, item, sha, HERE if now is not None else LET_GO)
 
     def _aside(
         self, db: sqlite3.Connection, part: Part, space_id: str, key: str, body: Body, stamp: int, device: str

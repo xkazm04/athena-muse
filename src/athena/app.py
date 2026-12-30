@@ -103,7 +103,7 @@ class Daemon:
     friends: Friends = field(default_factory=Friends)  # whose Athenas are there now (ADR 0118)
     helping: Help = field(default_factory=Help)  # work done here for a paired computer (ADR 0193)
     away: Away = field(default_factory=Away)  # work given to a paired computer, being followed
-    both: Both = field(default_factory=Both)  # projects on several computers of the person (ADR NEXT-ba)
+    both: Both = field(default_factory=Both)  # projects on several computers of the person (ADR 0206)
 
     @classmethod
     def open(
@@ -171,6 +171,7 @@ class Daemon:
         streams.attach(daemon)  # ADR 0066: a shared project's writes go to the people it is shared with
         daemon.spend.recover()  # ADR 0062: a call the app closed in the middle of goes on the ledger
         daemon.helping.bind(daemon)
+        daemon.both.bind(daemon)
         daemon.runs.bind(daemon)  # before the gate, whose checkers ask whether a merge went
         daemon.swarms.bind(daemon)  # the runs ask whether one holds a goal
         daemon.gate.start(checkers(daemon))  # ADR 0056: settles each action the app closed in the middle of

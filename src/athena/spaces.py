@@ -558,7 +558,7 @@ class Spaces:
         return self.get(space_id)
 
     def receive(self, space_id: str, name: str, brief: str, *, open_ended: bool) -> SpaceSummary:
-        """A project another computer of the person has, under the id it has there (ADR NEXT-ba). In the
+        """A project another computer of the person has, under the id it has there (ADR 0206). In the
         caller's transaction."""
         if not SPACE_ID.fullmatch(space_id):
             raise _bad("that is no project's id")
@@ -781,7 +781,7 @@ class Spaces:
                 *BUILDUP_TABLES,  # ADR 0091: the build-ups that made or grow it, and its workspace spec
                 *DEVELOP_TABLES,  # ADR 0094: the path it signed and its outcome as it stood then
                 *RUN_TABLES,  # what agents did here (LIFECYCLE.md, 6); their folders go before this
-                *BOTH_TABLES,  # ADR NEXT-ba: what it knows of its copies elsewhere, which stay
+                *BOTH_TABLES,  # ADR 0206: what it knows of its copies elsewhere, which stay
                 *OPEN_TABLES,  # LIFECYCLE.md: its folder, roadmap and how it is worked
                 *READING_TABLES,  # ADR 0197: how she read it
                 *MANY_TABLES,  # ADR 0189: the folder it stands for, which is not touched

@@ -310,6 +310,7 @@ export const settingsAsk = {
   "settings.s.page_text_max": "الأحرف المقروءة من صفحة واحدة، كحد أقصى",
   "settings.s.friends_ask_min": "أثناء فتح الشاشة الرئيسية، البحث عن الأصدقاء كل",
   "settings.s.devices_findable": "السماح لحواسيبك الأخرى بالعثور على Athena على هذا الحاسوب",
+  "settings.s.both_look_s": "النظر في حواسيبك الأخرى بحثًا عن جديد كل",
   "settings.s.knock_wait_min": "الاستمرار في طلب الاتصال بحاسوب آخر لك لمدة",
   "settings.s.knock_again_min": "بعد رفض حاسوب، عدم إظهار طلبه مجددًا لمدة",
   "settings.s.adopt_read_kb": "ما يُقرأ من المجلد كله، كحد أقصى",

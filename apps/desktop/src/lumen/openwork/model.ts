@@ -1,7 +1,7 @@
 // What the work view computes from a roadmap, with no screen: the person's order, a priority's goals and
 // what may be done with each. What a night holds is the daemon's to say (`AgentRuns.tonight`). Pure.
 
-import type { AgentRun, Goal, GoalStatus, Priority, Roadmap } from "../../lib/contract";
+import type { AgentRun, BothDevice, ElsewhereRun, Goal, GoalStatus, Priority, Roadmap } from "../../lib/contract";
 
 /** `list` with the item at `from` moved to `to`; the same list when it would not move. */
 export function moved<T>(list: readonly T[], from: number, to: number): T[] {
@@ -58,6 +58,26 @@ export const planned = (plan: Roadmap): Goal[] => inOrder(plan).filter((g) => g.
 export function waitingRuns(runs: readonly AgentRun[]): Map<string, string | undefined> {
   const out = new Map<string, string | undefined>();
   for (const run of runs) if (run.status === "review" && !out.has(run.goal)) out.set(run.goal, run.merging ? undefined : run.card);
+  return out;
+}
+
+/** Where another computer's run holds a goal, and whether it still works or waits for the signature there. */
+export interface Held {
+  name: string;
+  status: "running" | "review";
+}
+
+/** The goals a run on another computer holds (its newest one there, `runs` newest first). `devices` are the computers that
+ *  have the project now: one that keeps its copy for itself holds nothing. Undefined while that is not read. */
+export function heldElsewhere(runs: readonly ElsewhereRun[], devices?: readonly BothDevice[]): Map<string, Held> {
+  const out = new Map<string, Held>();
+  const seen = new Set<string>();
+  for (const { device, device_name: name, run } of runs) {
+    const its = `${device} ${run.goal}`;
+    if (seen.has(its) || (devices && !devices.some((d) => d.device === device))) continue;
+    seen.add(its);
+    if ((run.status === "running" || run.status === "review") && !out.has(run.goal)) out.set(run.goal, { name, status: run.status });
+  }
   return out;
 }
 

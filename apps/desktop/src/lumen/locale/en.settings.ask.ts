@@ -310,6 +310,7 @@ export const settingsAsk = {
   "settings.s.page_text_max": "Characters read of one page, at most",
   "settings.s.friends_ask_min": "While Home is open, look for friends every",
   "settings.s.devices_findable": "Let your own other computers find Athena on this one",
+  "settings.s.both_look_s": "Look at your other computers for news every",
   "settings.s.knock_wait_min": "Keep asking another computer of yours to connect for",
   "settings.s.knock_again_min": "After you decline a computer, leave its request out for",
   "settings.s.adopt_read_kb": "Read of the whole folder, at most",

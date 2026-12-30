@@ -30,6 +30,7 @@ from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
 from athena import clock
+from athena.both.road import charged_elsewhere
 from athena.clock import iso, mint, parse_iso
 from athena.contracts import (
     ASLEEP_KEPT,
@@ -181,6 +182,7 @@ def record(daemon: Daemon, since: datetime, until: datetime, why: AsleepWhy) -> 
             routine["state"] != "on"
             or "trust" in routine
             or daemon.spaces.phase(routine["space_id"]) == "closed"
+            or charged_elsewhere(daemon, routine["space_id"])
         ):
             continue
         rows = daemon.store.query("SELECT created FROM routines WHERE id = ?", (routine_id,))

@@ -1,4 +1,4 @@
-"""Group `both`: one project kept on several computers of one person (ADR NEXT-ba)."""
+"""Group `both`: one project kept on several computers of one person (ADR 0206)."""
 
 from __future__ import annotations
 
@@ -44,6 +44,9 @@ class BothView(TypedDict):
     charge: NotRequired[str]  # a device id; this computer's own is `here`
     charge_name: NotRequired[str]
     here: str  # this computer's device id
+    #: It has a folder on another computer and none here yet: one can be named (`/both/folder`). Omitted when
+    #: not.
+    folder_missing: NotRequired[bool]
     kept: int  # how many earlier versions were kept because the same thing was changed on both
     #: Why the project as a whole cannot be put on another computer; omitted when it can.
     reason: NotRequired[str]

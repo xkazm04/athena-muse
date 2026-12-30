@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as api from "../../lib/api";
-import type { AgentRun, NightReport, Roadmap, RoadmapBody, Tonight, UsagePlan, UsageSetting, Versions } from "../../lib/contract";
+import type { AgentRun, ElsewhereRun, NightReport, Roadmap, RoadmapBody, Tonight, UsagePlan, UsageSetting, Versions } from "../../lib/contract";
 import { reasonOf, useMain } from "../../main/store";
 import { t } from "../locale/t";
 import { useRead, type Load } from "../places/load";
@@ -77,6 +77,8 @@ export interface Runs {
   /** False while this version of the daemon cannot run agents (501). */
   built: boolean;
   runs: AgentRun[];
+  /** Those another computer of the person made in this project, newest first: to read, never to act on. */
+  elsewhere: ElsewhereRun[];
   /** What the night host would start, by its own rule; omitted with no folder or roadmap. */
   tonight?: Tonight;
   lastNight?: NightReport;
@@ -86,9 +88,9 @@ export function useRuns(id: string, updated: string): [Load<Runs>, () => void] {
   const [load, reload] = useRead<Runs>(
     () =>
       api.agentRuns(id).then(
-        (r) => ({ built: true, runs: [...r.runs].sort((a, b) => b.started.localeCompare(a.started)), tonight: r.tonight, lastNight: r.last_night }),
+        (r) => ({ built: true, runs: [...r.runs].sort((a, b) => b.started.localeCompare(a.started)), elsewhere: r.elsewhere ?? [], tonight: r.tonight, lastNight: r.last_night }),
         (e: unknown) => {
-          if (api.isNotBuilt(e)) return { built: false, runs: [] };
+          if (api.isNotBuilt(e)) return { built: false, runs: [], elsewhere: [] };
           throw e;
         },
       ),

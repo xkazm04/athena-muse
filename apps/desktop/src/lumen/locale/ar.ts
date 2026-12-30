@@ -19,6 +19,7 @@ import { meeting } from "./ar.meeting";
 import { talk } from "./ar.talk";
 import { partner } from "./ar.partner";
 import { openwork } from "./ar.openwork";
+import { both } from "./ar.both";
 import { swarm } from "./ar.swarm";
 import { setup } from "./ar.setup";
 import { shell } from "./ar.shell";
@@ -60,7 +61,7 @@ import type { ArEntry } from "./entry";
 export const AR_FILES = { shell, setup, journey, use, develop, voice, settings, settingsAsk, settingsDevices, settingsPeople, twins, places, athena, golden, locale, figures, standing, once, runs, openwork, swarm, threads, character, gaps, decision, detail, overview, service, lab, meeting, home, around, partner, codes, avatar, athenas, making,
   // a page of her own (wave 1)
   frame, bring, pages, say, interview, fill, consult, talk, monitoring, devices, many,
-  portfolio } as const;
+  portfolio, both } as const;
 
 export const ar: Partial<Record<MessageKey, ArEntry>> = {
   ...shell,
@@ -82,6 +83,7 @@ export const ar: Partial<Record<MessageKey, ArEntry>> = {
   ...once,
   ...openwork,
   ...swarm,
+  ...both,
   ...runs,
   ...standing,
   ...threads,

@@ -1,4 +1,4 @@
-"""The window's routes over a project on several computers (ADR NEXT-ba). Each reads tables, git or another
+"""The window's routes over a project on several computers (ADR 0206). Each reads tables, git or another
 computer, so each works off the event loop. No app, tool or paired computer reaches them: only a person
 offers, takes, declines and takes over."""
 

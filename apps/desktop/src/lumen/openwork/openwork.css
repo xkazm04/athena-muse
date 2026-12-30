@@ -228,6 +228,10 @@
   text-decoration: line-through;
 }
 
+[data-lumen] .ow-there {
+  padding: 0 6px 4px;
+}
+
 [data-lumen] .ow-goal__body {
   display: flex;
   flex-direction: column;

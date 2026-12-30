@@ -12,6 +12,7 @@ import re
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
+from athena.both.road import charged_elsewhere
 from athena.browser import sites
 from athena.codes import Said, said
 from athena.contracts import CADENCE_MIN_S, NAME_MAX, SITES_MAX, Routine
@@ -150,13 +151,18 @@ def remove(daemon: Daemon, routine_id: str) -> None:
 
 def active(daemon: Daemon) -> list[Routine]:
     """Every schedule that is on, may read its site and is in a project that is not closed: what keeps
-    her running with the window closed. One waiting on a signature reads nothing, so it is not counted."""
+    her running with the window closed. One waiting on a signature reads nothing, so it is not counted, nor
+    is one of a project another computer of the person is in charge of."""
     rows = daemon.store.query(
         "SELECT r.id FROM routines r JOIN spaces s ON s.id = r.space_id"
         " WHERE r.kind = 'fetch' AND r.state = 'on' AND COALESCE(s.phase, '') != 'closed'"
         " ORDER BY r.created, r.rowid"
     )
-    return [routine for routine in (daemon.routines.get(r["id"]) for r in rows) if "trust" not in routine]
+    return [
+        routine
+        for routine in (daemon.routines.get(r["id"]) for r in rows)
+        if "trust" not in routine and not charged_elsewhere(daemon, routine["space_id"])
+    ]
 
 
 def held(daemon: Daemon) -> int:

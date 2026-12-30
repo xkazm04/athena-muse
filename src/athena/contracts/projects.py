@@ -546,7 +546,7 @@ class NightReport(TypedDict):
 
 
 class ElsewhereRun(TypedDict):
-    """A run another computer of the person made in the same project (ADR NEXT-ba): to read, not to act on.
+    """A run another computer of the person made in the same project (ADR 0206): to read, not to act on.
     Its branch, its card and its stop are there."""
 
     device: str

@@ -4442,7 +4442,7 @@ export interface NightReport {
 }
 
 /**
- * A run another computer of the person made in the same project (ADR NEXT-ba): to read, not to act on.
+ * A run another computer of the person made in the same project (ADR 0206): to read, not to act on.
  * Its branch, its card and its stop are there.
  */
 export interface ElsewhereRun {
@@ -4610,7 +4610,7 @@ export interface VersionFileText {
 }
 
 // === src/athena/contracts/both.py
-// Group `both`: one project kept on several computers of one person (ADR NEXT-ba).
+// Group `both`: one project kept on several computers of one person (ADR 0206).
 
 /**
  * Where the copy on another computer stands, as this one knows it. `offered`: nobody has answered there yet;
@@ -4662,6 +4662,11 @@ export interface BothView {
   charge_name?: string;
   /** this computer's device id */
   here: string;
+  /**
+   * It has a folder on another computer and none here yet: one can be named (`/both/folder`). Omitted when
+   * not.
+   */
+  folder_missing?: boolean;
   /** how many earlier versions were kept because the same thing was changed on both */
   kept: number;
   /** Why the project as a whole cannot be put on another computer; omitted when it can. */
@@ -9286,7 +9291,7 @@ export type AppEventType =
   // ADR 0192
   | "athenas_changed"
   | "making_changed"
-  /** ADR NEXT-ba */
+  /** ADR 0206 */
   | "both_changed";
 
 /** One run of a schedule that found something new or saw a figure change: told once, by the run. */
@@ -11154,7 +11159,7 @@ export const ROUTES = {
   swarm_stop: "/swarms/{id}/stop",
   swarm_answer: "/swarms/{id}/answer",
   space_helping: "/spaces/{id}/helping",
-  // ADR NEXT-ba: one project on several computers of one person. GET, POST (offer), DELETE (this computer
+  // ADR 0206: one project on several computers of one person. GET, POST (offer), DELETE (this computer
   // keeps its copy for itself); `charge` POST: this computer is in charge from now on
   space_both: "/spaces/{id}/both",
   space_both_charge: "/spaces/{id}/both/charge",

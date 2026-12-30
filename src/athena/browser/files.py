@@ -16,6 +16,7 @@ import shutil
 import unicodedata
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 from athena.clock import mint, now_iso
 from athena.codes import english
@@ -148,6 +149,52 @@ class Files:
                 log.exception("files.on_ingest failed for %s", file_id)
         return item
 
+    def take_in(self, space_id: str, file_id: str, body: dict[str, Any]) -> None:
+        """A file as another computer of the person has it, under the id it has there (ADR 0206); its bytes
+        are here already. The same bytes may be here under another id, which stays: something names it."""
+        root = space_dir(self.data_dir, space_id)
+        if root is None or not (root / body["sha256"]).is_file():
+            raise ApiError("bad_request", "the bytes of that file are not here")
+        with self._store.tx() as db:
+            had = db.execute("SELECT space_id, sha256 FROM files WHERE id = ?", (file_id,)).fetchone()
+            if had is not None and (had["space_id"], had["sha256"]) != (space_id, body["sha256"]):
+                raise ApiError("bad_request", "that id names another file here")
+            db.execute(
+                "INSERT INTO files(id, space_id, name, mime, size, sha256, origin, created)"
+                " VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET name = excluded.name,"
+                " mime = excluded.mime, origin = excluded.origin, created = excluded.created",
+                (
+                    file_id,
+                    space_id,
+                    _clean_name(body["name"]),
+                    body["mime"],
+                    body["size"],
+                    body["sha256"],
+                    body["origin"],
+                    body["created"],
+                ),
+            )
+
+    def take_out(self, space_id: str, file_id: str) -> None:
+        """One name of a file goes, because it went on another computer; with the last one its bytes, and what
+        was read of it."""
+        root = space_dir(self.data_dir, space_id)
+        with self._store.tx() as db:
+            row = db.execute(
+                "SELECT sha256 FROM files WHERE id = ? AND space_id = ?", (file_id, space_id)
+            ).fetchone()
+            if row is None:
+                return
+            db.execute("DELETE FROM files WHERE id = ?", (file_id,))
+            other = db.execute(
+                "SELECT 1 FROM files WHERE space_id = ? AND sha256 = ?", (space_id, row["sha256"])
+            ).fetchone()
+        if root is None:
+            return
+        (root / "read" / f"{file_id}.jsonl").unlink(missing_ok=True)
+        if other is None:
+            (root / row["sha256"]).unlink(missing_ok=True)
+
     def get(self, space_id: str, file_id: str) -> FileItem:
         rows = self._store.query(_ROWS + "WHERE id = ? AND space_id = ?", (file_id, space_id))
         if not rows:
@@ -169,7 +216,13 @@ class Files:
         return root / item["sha256"]
 
     def list(self, space_id: str) -> list[FileItem]:
-        rows = self._store.query(_ROWS + "WHERE space_id = ? ORDER BY rowid DESC", (space_id,))
+        """The newest first. The same bytes are one file, also where two computers of the person each brought
+        them in and it has two names (`take_in`)."""
+        rows = self._store.query(
+            _ROWS + "WHERE space_id = ? AND rowid IN (SELECT MIN(rowid) FROM files WHERE space_id = ?"
+            " GROUP BY sha256) ORDER BY rowid DESC",
+            (space_id, space_id),
+        )
         return [_item(r) for r in rows]
 
     def remove(self, space_id: str, file_id: str) -> FileItem:

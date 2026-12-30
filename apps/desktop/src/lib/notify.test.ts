@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as plugin from "@tauri-apps/plugin-notification";
 import { usageSettings } from "./api";
 import type { AppEvent, UsageSetting } from "./contract";
-import { notifyAsks, notifyNudge, notifyPaper, notifyUsage, resetNotifyForTests } from "./notify";
+import { notifyAsks, notifyNudge, notifyOffer, notifyPaper, notifyUsage, resetNotifyForTests } from "./notify";
 import { isTauri } from "./windows";
 
 vi.mock("./windows");
@@ -88,6 +88,18 @@ describe("a device that asks to be let in", () => {
     notices(true);
     await notifyAsks("Laptop");
     expect(plugin.sendNotification).toHaveBeenCalledExactlyOnceWith({ title: "Athena", body: "Laptop wants to connect." });
+  });
+
+  it("tells of an offered project by that computer's name, under the same rules", async () => {
+    notices(true);
+    await notifyOffer("Laptop");
+    expect(plugin.sendNotification).toHaveBeenCalledExactlyOnceWith({ title: "Athena", body: "Laptop wants to have a project here too." });
+    focus = true;
+    await notifyOffer("Laptop");
+    focus = false;
+    notices(false);
+    await notifyOffer("Laptop");
+    expect(plugin.sendNotification).toHaveBeenCalledTimes(1);
   });
 
   it("is not told with focus: the card is there", async () => {

@@ -596,6 +596,10 @@
     "en": "That computer is not connected with this one.",
     "slots": []
   },
+  "both.no_folder": {
+    "en": "This project has no folder on your other computers either, so none can be named here.",
+    "slots": []
+  },
   "both.no_folder_there": {
     "en": "This project has no folder on {device}, so none can be named here.",
     "slots": [

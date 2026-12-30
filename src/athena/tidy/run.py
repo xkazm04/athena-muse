@@ -94,6 +94,13 @@ def _engine(daemon: Daemon, engine_for: EngineFor, space_id: str) -> Engine | No
     return None if engine.simulated or _held(daemon, space_id) else engine
 
 
+def _others(daemon: Daemon) -> set[part.Place]:
+    """The projects another computer of the person is in charge of: she goes over them there, and what that
+    leaves to keep comes here (ADR 0206)."""
+    rows = daemon.store.query("SELECT space_id FROM both_projects")
+    return {part.Place(r["space_id"]) for r in rows if not daemon.both.acts(r["space_id"])}
+
+
 def go(daemon: Daemon, engine_for: EngineFor, *, calls: int = TIDY_CALLS_A_DAY) -> Went:
     """Goes over what is left, part after part, until the day's calls are used, nothing is left or the person
     is back. EngineError when her engine cannot be asked: the part stays as it was."""
@@ -113,9 +120,10 @@ def go(daemon: Daemon, engine_for: EngineFor, *, calls: int = TIDY_CALLS_A_DAY) 
             if not Params(daemon.settings).on("memory_tidy"):
                 went.why = "switched off"
                 return went
-            taken = part.take(daemon, since, skip)
+            others = _others(daemon)
+            taken = part.take(daemon, since, skip | others)
             # what was said since she began comes first, then words for what is kept, then what is older
-            wordless = None if taken is not None and taken.fresh else words.due(daemon, skip | named)
+            wordless = None if taken is not None and taken.fresh else words.due(daemon, skip | named | others)
             if wordless is not None:
                 named.add(wordless.place)
                 engine = _engine(daemon, engine_for, wordless.place.space_id)
