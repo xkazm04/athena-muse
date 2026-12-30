@@ -28,6 +28,13 @@ scroll to look closer.
 Three more wait as pictures behind "Not alive yet", and [nine for the Emirates](emirates/README.md) as drawings.
 Battoulah came from there.
 
+## Six more, to be judged
+
+[Paper](notes/paper.md), [Constellation](notes/constellation.md), [Ridge](notes/ridge.md), [Helm](notes/helm.md),
+[City](notes/city.md) and [Storm](notes/storm.md) live since 30 December 2026, by night and at dusk, on a page of their own:
+[six.html](six.html). They are first versions. The app does not offer them, they have no form for the day and no films, and
+the owner has not chosen among them. Their data come from [scripts](../../../scripts/athenas/from-drawings/README.md).
+
 ## How it is built
 
 - **One set of signals for all.** [signal.js](../../../apps/desktop/public/athenas/signal.js) turns time, a line of speech, a listening level and the states

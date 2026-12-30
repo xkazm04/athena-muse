@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Six more Athenas</title>
+<link rel="stylesheet" href="show.css">
+</head>
+<body data-lit="night">
+<canvas id="gl" aria-hidden="true"></canvas>
+<header id="head">
+  <div><h1>Six more Athenas</h1><p>First versions, for the owner to judge. Touch one to wake her up. They have no form for the day yet.</p></div>
+  <nav aria-label="Settings"><button id="more" class="pill" hidden>Not alive yet</button><div id="lights" class="seg" role="group" aria-label="Light"></div><button id="sound" class="pill" aria-pressed="true">Sound on</button></nav>
+</header>
+<ul id="row" aria-label="The living beings"></ul>
+<main id="one" hidden>
+  <section id="about"><p id="no"></p><h2 id="name"></h2><p id="what"></p><p id="verdict"></p><dl id="facts"></dl><div id="small" aria-label="Small sizes, live"></div><p id="numbers"></p><div id="others" hidden><p>Her other drawings</p><div></div></div></section>
+  <figure id="big" hidden><img alt=""><figcaption></figcaption></figure>
+  <div id="cut" role="slider" tabindex="0" aria-label="Border between the picture and the living one" aria-valuemin="0" aria-valuemax="100" hidden><span>Picture</span><i></i><span>Alive</span></div>
+  <p id="says" aria-live="polite"></p>
+  <div id="bar"><button id="back" class="pill">All of them</button><div id="states" class="seg" role="group" aria-label="What she does"></div><button id="compare" class="pill" aria-pressed="false">Compare with the picture</button></div>
+  <p id="hint">Scroll to look closer</p>
+</main>
+<section id="shelf" aria-label="Beings that are only pictures so far" hidden></section>
+<figure id="look" tabindex="-1" hidden><img alt=""></figure>
+<p id="note" role="status"></p>
+<script src="../../../apps/desktop/public/athenas/kit.js"></script>
+<script src="../../../apps/desktop/public/athenas/signal.js"></script>
+<script src="tracks.js"></script>
+<script src="host.js"></script>
+<script src="results.js"></script>
+<script src="six.js"></script>
+<script src="dawn.js"></script>
+<script src="show.js"></script>
+</body>
+</html>

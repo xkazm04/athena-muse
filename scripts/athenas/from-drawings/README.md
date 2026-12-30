@@ -51,3 +51,9 @@ added this page (`git show bd1af1f9:apps/desktop/public/athenas/beings/stitches/
 
 `make.py stitches` (about 6 minutes) begins at `cuts.py`, with the three files above. What comes before them is here to be
 read: the corrections by hand name rows by their number, and another tracing numbers them differently.
+
+## Six of 30 December 2026
+
+`six/` has one script for each of Paper, Constellation, Ridge, Helm, City and Storm, and `common.py` for what they share.
+They need numpy, scipy and Pillow, take up to a minute each and write straight into the being's `data/`. The drawings are the
+owner's and not in the repository: `ATHENA_IDEAS=<folder> python scripts/athenas/from-drawings/six/paper.py`.
