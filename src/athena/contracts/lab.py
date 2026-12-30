@@ -47,8 +47,9 @@ LabAskKind = Literal["choice", "clash", "order", "look", "tool"]
 LabSourceOf = Literal[
     "answer", "words", "put", "hand", "draft", "idea", "keep", "undo", "again", "page", "offer"
 ]
-#: One decision to read, a branch with what hangs on it, or all of it from afar.
-LabNear = Literal["near", "area", "whole"]
+#: One decision to read, a branch with what hangs on it, or all of it from afar. `above`: all of the design at
+#: once, seen from above, with these lit; `into`: the first of them stands in the middle, its parts around it.
+LabNear = Literal["near", "area", "whole", "above", "into"]
 #: `shaken`: kept, and it rested on something that was taken out.
 LabWhat = Literal["new", "changed", "kept", "out", "clash", "shaken"]
 #: `map`: she puts on the map what they said; `sheet`: she writes the design on one page; `beside`: she reads
@@ -428,7 +429,7 @@ class LabOffer(TypedDict):
 
 class LabStep(TypedDict):
     """Where the map goes while one sentence of her reply is read: the first step with the first sentence, and
-    so on. No ids and `whole`: all of it from afar; no ids otherwise: it is about nothing on the map."""
+    so on. No ids and `whole` or `above`: all of it; no ids otherwise: it is about nothing on the map."""
 
     ids: list[str]
     near: LabNear

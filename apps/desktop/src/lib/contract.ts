@@ -9582,8 +9582,11 @@ export type LabSourceOf =
   | "again"
   | "page"
   | "offer";
-/** One decision to read, a branch with what hangs on it, or all of it from afar. */
-export type LabNear = "near" | "area" | "whole";
+/**
+ * One decision to read, a branch with what hangs on it, or all of it from afar. `above`: all of the design at
+ * once, seen from above, with these lit; `into`: the first of them stands in the middle, its parts around it.
+ */
+export type LabNear = "near" | "area" | "whole" | "above" | "into";
 /** `shaken`: kept, and it rested on something that was taken out. */
 export type LabWhat = "new" | "changed" | "kept" | "out" | "clash" | "shaken";
 /**
@@ -10016,7 +10019,7 @@ export interface LabOffer {
 
 /**
  * Where the map goes while one sentence of her reply is read: the first step with the first sentence, and
- * so on. No ids and `whole`: all of it from afar; no ids otherwise: it is about nothing on the map.
+ * so on. No ids and `whole` or `above`: all of it; no ids otherwise: it is about nothing on the map.
  */
 export interface LabStep {
   ids: string[];

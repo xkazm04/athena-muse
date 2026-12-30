@@ -75,8 +75,8 @@ export function AboveView({ lab, again, shown, onShown, onParts, onAbout, free, 
   const say = useRef(onShown);
   say.current = onShown;
   const touched = useMemo(() => new Set(found ? [...found.hits.map((h) => h.id), ...found.added.map((p) => p.id)] : []), [found]);
-  const now = useRef({ touched, found, answer, leave });
-  now.current = { touched, found, answer, leave };
+  const now = useRef({ touched, found, answer, leave, shown });
+  now.current = { touched, found, answer, leave, shown };
   const held = useRef(false);
   useEffect(() => {
     const led = (ids: readonly string[], read = false) => say.current(ids.length ? { of: "led", ids, ...(read ? { read } : {}) } : null);
@@ -95,6 +95,17 @@ export function AboveView({ lab, again, shown, onShown, onParts, onAbout, free, 
         useLead.getState().map?.depth(d);
       },
       zoom: (by) => hands.current?.zoom(by > 0 ? 1.7 : 1 / 1.7),
+      // the tree comes along with what is lit on it
+      walk: (which) => {
+        say.current(which === "open" ? { of: which, nth: 0 } : { of: which });
+        hands.current?.show([], false);
+      },
+      next: (by) => {
+        const { shown } = now.current;
+        if (shown?.of !== "open") return false;
+        say.current({ of: "open", nth: shown.nth + by });
+        return true;
+      },
       read: (id) => {
         // what the new thing touches is read with its reason, at its place
         led(id ? [id] : [], !!id && !now.current.touched.has(id));

@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Lab } from "../../../lib/contract";
 import { leadMap, useLead } from "../mind/lead";
 import { stopsOf } from "../mind/walk";
-import { LABS } from "../testing/variants";
+import { LABS, withOffer } from "../testing/variants";
 import { NOT_READ } from "../views/again";
 import { AboveView } from "./AboveView";
 import { aboveOf } from "./design";
@@ -34,20 +34,8 @@ describe("what is lit", () => {
   });
 });
 
-/** She offers a new place in the first area, one under it, and two hits: one of them by the place under it. */
-const [first, second] = open.points;
-const offered: Lab = {
-  ...open,
-  offer: {
-    id: "f_1", at: "2026-12-30T10:00:00Z", why: "words", said: "We buy a van.", says: "It needs a driver.", ask: "Who drives?", basis_rev: 1,
-    parts: [
-      { id: "t_van", changed: [], changes: [{ do: "point_add", id: "p_van", area: open.areas[0]!.id, name: "A van", text: "White." }] },
-      { id: "t_box", changed: [], needs: ["t_van"], changes: [{ do: "point_add", id: "p_box", area: open.areas[0]!.id, under: "p_van", name: "Boxes", text: "Warm.", open: true }] },
-      { id: "t_one", changed: [], needs: ["t_van"], changes: [{ do: "clash", a: "p_van", b: first!.id, why: "Nobody has time." }], hits: [{ id: first!.id, how: "clash", why: "Nobody has time." }] },
-      { id: "t_two", changed: [], needs: ["t_box"], changes: [{ do: "link", point: second!.id, on: "p_box", why: "It stays warm." }], hits: [{ id: second!.id, how: "helps", why: "It stays warm." }] },
-    ],
-  },
-};
+const [first] = open.points;
+const offered = withOffer(open);
 
 describe("what something new touches", () => {
   it("is read from her offer, and from none she has not gone through", () => {

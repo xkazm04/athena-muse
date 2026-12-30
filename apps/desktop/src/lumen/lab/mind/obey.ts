@@ -3,12 +3,15 @@
 
 import { create } from "zustand";
 import { t, type MessageKey } from "../../locale/t";
+import { calledIn, impactOf } from "../above/impact";
+import { useStanding } from "../above/standing";
 import { nameOf } from "../model";
 import { stepBack, useLab } from "../store";
 import { namesOf } from "../words";
-import { useLead } from "./lead";
-import { stopLeading } from "./leading";
-import { walk } from "./walk";
+import { show, useView } from "../views/Switch";
+import { fromAbove, useLead } from "./lead";
+import { stepInto, stepOut, stopLeading, tour } from "./leading";
+import { useWalking, walk } from "./walk";
 import { wishOf, type Around, type Wish } from "./wish";
 
 interface Line {
@@ -39,7 +42,10 @@ export function obey(text: string): boolean {
   const { lab, ask } = useLab.getState();
   if (!lab) return false;
   const { which, it } = useWished.getState();
-  const wish = wishOf(text, lab, { ask, which, answered: lab.last?.ask ? lab.last.changed.map((c) => c.id).filter((id) => nameOf(lab, id)) : [] });
+  const view = useView.getState().view;
+  const impact = impactOf(lab);
+  const goes = !!useWalking.getState().which || !!useLead.getState().over;
+  const wish = wishOf(text, lab, { ask, which, above: view === "above", impact: !!impact, goes, answered: lab.last?.ask ? lab.last.changed.map((c) => c.id).filter((id) => nameOf(lab, id)) : [] });
   if (!wish) return false;
   // where they want to look is not where she goes on
   stopLeading();
@@ -59,11 +65,59 @@ export function obey(text: string): boolean {
   }
   /** `most`: the line has room for two names beside a question. */
   const named = (ids: readonly string[], most?: number) => namesOf(ids.flatMap((id) => (id.startsWith("ask:") ? t("lab.wish.asked") : (nameOf(lab, id) ?? []))), most);
+  /** Which one of what something new touches it came to, and what is to be done there. */
+  const at = (id: string) => line(t("lab.wish.touches", { what: t(`lab.above.kind.${impact?.hits.find((h) => h.id === id)?.how ?? "new"}`), name: calledIn(lab, id) ?? "" }), { it: id });
   const go = (w: Exclude<Wish, { as: "undo" }>): void => {
     switch (w.as) {
       case "decide":
-        walk(w.which);
+        // on whichever view they look at it
+        lead.begin("theirs");
+        if (lead.walk) lead.walk(w.which);
+        else walk(w.which);
         return line(t(`lab.wish.decide.${w.which}`));
+      case "view":
+        show(w.view);
+        return line(t(`lab.wish.${w.view}`), {}, null);
+      case "into": {
+        if (w.id === null) {
+          const was = useStanding.getState().middle;
+          if (view === "above") show("canvas");
+          return line(t(stepOut(lab) ? "lab.wish.up" : view === "above" ? "lab.wish.canvas" : "lab.wish.whole.is"), was ? { it: was } : {}, null);
+        }
+        lead.begin("theirs");
+        stepInto(lab, w.id, lead);
+        return line(t("lab.wish.into", { name: named([w.id]) }), { it: w.id });
+      }
+      case "move":
+        lead.begin("theirs");
+        lead.move?.(w.x, w.y);
+        return line(t("lab.wish.move"), {}, null);
+      case "next": {
+        const through = lead.through?.();
+        if (!through) return lead.next?.(w.by) ? useWished.setState({ line: null, which: null }) : line(t("lab.wish.next.none"));
+        const to = through.next(w.by);
+        return to ? at(to) : line(t("lab.wish.touches.end"), {}, null);
+      }
+      case "tour":
+        useWished.setState({ line: null, which: null });
+        return void tour();
+      case "touches":
+        return fromAbove((over) => {
+          const to = over.through?.()?.first(w.kind);
+          if (to) at(to);
+          else line(t("lab.wish.touches.none"));
+        });
+      case "out": {
+        const id = lead.through?.()?.leaveOut(w.out);
+        if (!id) return line(t("lab.wish.out.none"));
+        return line(t(w.out ? "lab.wish.leftOut" : "lab.wish.putBack", { name: calledIn(lab, id) ?? "" }), { it: id });
+      }
+      case "take": {
+        const through = lead.through?.();
+        if (!through) return line(t("lab.wish.next.none"));
+        useWished.setState({ line: null, which: null });
+        return w.take ? through.take() : through.leave();
+      }
       case "zoom":
         lead.begin("theirs");
         lead.zoom(w.by);

@@ -26,6 +26,12 @@ games that is PoF, where agents read them. The two drift apart and nobody notice
    Undo. What is right on the map goes to the tool as a proposal in words the person has read; only they confirm
    it there. "Both are fine" is remembered until one of the two changes.
 7. **Only on this computer.** The address has to be a loopback one. What the tool says is data for the model.
+8. **All of it at once is the second view, and there is no list.** From above the design is one round tree. Something
+   new that Athena goes through is light on it: what cannot stay, what has to change, what only needs a look. The
+   list for reading one after another (point 1 of [0175](0175-the-lab-is-a-mind-map.md)) is gone: the owner found it of no use.
+9. **No hand is needed on either view.** What a hand does there can be said, and Athena goes there herself while she
+   speaks. A hand on the view always wins. What changes the design by words alone is done only while the person has
+   all it touches before them; any other time the words go to her.
 
 ## Other ways
 

@@ -22,10 +22,12 @@ export interface Walking {
   list: ((which: ListOf) => void) | null;
   /** Opens the card of one on the canvas that is there, out of this list, to which Back leads; false where it does not stand. */
   card: ((id: string, out: ListOf) => boolean) | null;
+  /** Passes the one that is there and goes on to the next; null while nothing is gone through. */
+  pass: (() => void) | null;
   /** Goes to where one stands, and lights it. */
   see: ((id: string) => void) | null;
 }
-export const useWalking = create<Walking>()(() => ({ which: null, nth: 0, list: null, card: null, see: null }));
+export const useWalking = create<Walking>()(() => ({ which: null, nth: 0, list: null, card: null, pass: null, see: null }));
 
 /** What the line under the design calls on the canvas: a walk, or the list for what has no walk. False when no canvas is
  *  there to walk on. */

@@ -598,6 +598,9 @@ def test_her_steps_hold_only_what_stands_once_their_words_are_in(daemon: Daemon,
     afar = {"ids": [], "near": "whole"}
     assert shown(oven, nothing, afar) == [oven, nothing, afar] and shown(oven, gone) == [oven]
     assert shown(gone, nothing) is None and shown() is None
+    # all of it from above needs no name, a place to step into does
+    above: dict[str, Any] = {"ids": [], "near": "above"}
+    assert shown(oven, above) == [oven, above] and shown(oven, {"ids": [], "near": "into"}) == [oven]
 
 
 def test_words_that_partly_fit_are_read_once_more(daemon: Daemon, model: Model) -> None:

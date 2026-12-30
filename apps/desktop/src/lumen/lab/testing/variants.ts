@@ -32,3 +32,22 @@ export function full(lab: Lab): Lab {
   const points = Array.from({ length: LAB_POINTS_MAX }, (_, i): LabPoint => ({ id: `p_${i}`, area: `a_${i % LAB_AREAS_MAX}`, name: name(i, LAB_POINT_NAME_MAX), text: "Simulated.", state: i % 9 ? "kept" : "draft", origin: "athena", at_rev: 1 }));
   return { ...lab, areas, points, links: [], clashes: [], ideas: [], asks: lab.asks.map((a) => ({ ...a, touches: [] })), last: undefined, order: undefined };
 }
+
+/** She offers a new place in the first area, one under it, and what they touch: the first point clashes with the one, the second
+ *  gets better by the other. */
+export function withOffer(lab: Lab): Lab {
+  const [first, second] = lab.points;
+  const area = lab.areas[0]!.id;
+  return {
+    ...lab,
+    offer: {
+      id: "f_1", at: "2026-12-30T10:00:00Z", why: "words", said: "We buy a van.", says: "It needs a driver.", ask: "Who drives?", basis_rev: 1,
+      parts: [
+        { id: "t_van", changed: [], changes: [{ do: "point_add", id: "p_van", area, name: "A van", text: "White." }] },
+        { id: "t_box", changed: [], needs: ["t_van"], changes: [{ do: "point_add", id: "p_box", area, under: "p_van", name: "Boxes", text: "Warm.", open: true }] },
+        { id: "t_one", changed: [], needs: ["t_van"], changes: [{ do: "clash", a: "p_van", b: first!.id, why: "Nobody has time." }], hits: [{ id: first!.id, how: "clash", why: "Nobody has time." }] },
+        { id: "t_two", changed: [], needs: ["t_box"], changes: [{ do: "link", point: second!.id, on: "p_box", why: "It stays warm." }], hits: [{ id: second!.id, how: "helps", why: "It stays warm." }] },
+      ],
+    },
+  };
+}

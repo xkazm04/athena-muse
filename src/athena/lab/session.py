@@ -795,8 +795,10 @@ def _shown(design: Design, steps: Iterable[LabStep]) -> list[LabStep]:
     for step in steps:
         ids = [k for k in step["ids"] if _stands(design, k)]
         lost = bool(step["ids"]) and not ids
+        # nothing is stepped into without a name
+        lost = lost or (not ids and step["near"] == "into")
         out.append({"ids": ids, "near": "near" if lost else step["near"]})
-    while out and not out[-1]["ids"] and out[-1]["near"] != "whole":
+    while out and not out[-1]["ids"] and out[-1]["near"] not in ("whole", "above"):
         out.pop()
     return out
 

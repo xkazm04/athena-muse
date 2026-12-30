@@ -252,6 +252,8 @@ def test_a_step_goes_with_each_sentence_and_a_bad_one_costs_nothing() -> None:
     assert read(["?", {"ids": "p_bread"}, bread]).steps == [{"ids": [], "near": "near"}] * 2 + [bread]
     both = {"ids": ["p_bread", "p_rolls", 3, "p_bread"], "near": "far"}
     assert read([both]).steps == [{"ids": ["p_bread", "p_rolls"], "near": "whole"}]
+    seen = [{"ids": ["p_bread", "p_rolls"], "near": "above"}, {"ids": ["a_oven"], "near": "into"}]
+    assert read(seen).steps == seen
     for none in (None, "all", {}, []):
         assert read(none).steps == []
 

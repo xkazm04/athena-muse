@@ -119,7 +119,7 @@ areas' names and the title keep their size on the screen as far as they find roo
 decisions gives way. The small map shows where one is, and is gone when all is in sight,
 and while words lie under it. From more than 40 places on it is the round tree below, and leads there.
 
-**From above** (`lab/above`, the third view under the map). All of a design at once, as a round tree: the middle, its areas around
+**From above** (`lab/above`, the second view under the map). All of a design at once, as a round tree: the middle, its areas around
 it, every place further out the deeper it lies, and the ends sharing the circle in the order of the design (`round.ts`, pure). What
 is decided is strong, a draft fainter, what only the person can decide a large amber dot, what nobody wrote an empty one, and a
 ring stands where one is on the map. The wheel, `+` and a drag go nearer, and names come up as they find room; pointing at a place
@@ -262,6 +262,20 @@ the same in Arabic. One line under the map says where it went, also to a screen 
 shown, she asks which, and a name or "the second one" answers. A sentence that holds a thought too goes to her whole; where a
 name was understood, "Say it to Athena" sends her the words after all. Without a map on the screen the line says so.
 
+Nothing on either view needs a hand:
+
+| Said or typed | What happens |
+| --- | --- |
+| "from above", "back to the map" | the round tree opens over the map, and closes |
+| "go into the money", "step out" | the place stands in the middle with its parts around it; one step out again |
+| "a bit to the left", "up", "closer", "further out" | the view that is open moves |
+| "what do I have to decide", "next", "the one before", "later" | what waits, one after the other, on the view that is open |
+| "what does it touch", "show me the clashes", "what has to change", "what gets better", "what is new" | with something new on the table: the view from above opens and goes to the first of that kind |
+| "take me through it" | she says what it comes to and then why at each place, up to 8, and the view goes along (`mind/tour.ts`); in silence at the pace of who reads |
+| "leave this out", "put it back", "take it", "leave it" | the same as its buttons, and only while all of it is seen from above; else the words go to her |
+
+The new ones of these are invented phrases too: nobody was heard saying them yet.
+
 Heard, a wish is done at once, "undo" too. Other heard words stand in the question box, and while her voice is on they go to her
 by themselves after two seconds (`voice/goes.tsx`); Escape, any typing or a press on the box keeps them there.
 
@@ -272,7 +286,7 @@ right when each list was first run. No name, text or question of the four invent
 ## Where she leads
 
 Her answer to the person's words may carry `steps` (`LabRound.steps`, at most `LAB_STEPS_MAX`), one for each sentence: ids and
-`near`, `area` or `whole`. While her voice is on, such an answer is read out to its end and the map goes where each sentence is about as it begins
+`near`, `area`, `whole`, `above` (lit on all of the design, which opens for it) or `into` (it stands in the middle). While her voice is on, such an answer is read out to its end and the map goes where each sentence is about as it begins
 ([ADR 0176](../adr/0176-the-map-is-moved-in-words-by-lists-of-words-and-at-once.md)). Without sound it goes to the first and,
 when one can have read that far, to the last; with reduced motion only to the first. The line under the map names the place, also
 to a screen reader, and holds Stop and Read again. A hand on the map or a wish ends her leading for that answer. While the panel is

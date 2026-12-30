@@ -8,7 +8,7 @@ import { useReading } from "../../voice/readout";
 import { Said } from "../Foot";
 import { useLab } from "../store";
 import { useLead } from "./lead";
-import { closeWords, endAnswer, lead, stopLeading, useLeading } from "./leading";
+import { closeWords, endAnswer, lead, stopLeading, tour, useLeading } from "./leading";
 
 /** Her answer to the person's words is read out and leads, once, until something else happens. */
 export function useHerLead(): void {
@@ -64,6 +64,7 @@ export function useLeads(): boolean {
 export function HerVoice() {
   const seq = useLeading((s) => s.seq);
   const again = () => {
+    if (useLeading.getState().tours) return void tour();
     const { told, spoke } = useLab.getState();
     const round = spoke ?? told?.round;
     if (round) lead(round);

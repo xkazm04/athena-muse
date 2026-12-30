@@ -238,6 +238,12 @@ project. A part that would be the same in any other project is not worth a place
 Answer with one JSON object and nothing else: {{"changes":[...],"holds":[]}}"""
 
 #: What of a person's words the design takes, and how.
+#: How near the canvas goes with a sentence of hers. They need no hand on it: what they ask to see, she shows.
+STEPS = """"near": "near" to read a point, "area" for an area with all in it, "whole" for several things from \
+afar, "into" to put one with parts of its own in the middle, "above" to light them on all of the design at once, \
+such as what one thing reaches. No hand of theirs is needed for it: when they ask to see something, go there \
+with the first sentence."""
+
 ON_CANVAS = f"""What goes on the canvas
 - Their words win over everything that is there, kept or not. Every point they touch gets its new words or \
 goes out, also the ones they did not name: look through the whole design for what is no longer true, in \
@@ -336,8 +342,8 @@ beside all they said, add "still_open":true. One that their words have answered,
 all make sense beside what they said, is over: give its number in "over".
 "steps" moves the canvas while they read "said": one for each of its first sentences, in order, such as \
 {{"ids":["p_x"],"near":"near"}}. "ids": what that sentence is about, by the ids below or of points you add \
-now. "near": "near" to read a point, "area" for an area with all in it, "whole" for several things from \
-afar. A sentence about nothing on the canvas has "ids": []. Leave "steps" out when there is nothing to show.
+now. {STEPS} A sentence about nothing on the canvas has "ids": []. Leave "steps" out when there is \
+nothing to show.
 
 Answer with one JSON object and nothing else: {{"said":"...","wants":["..."],"fork":"","steps":[...],\
 "changes":[...],"over":[]}}"""
@@ -384,9 +390,8 @@ you lean, and name it as "fork". When something new comes in, say first what of 
 it is, by name, then what has to be made anew, then what only needs a look.
 
 "steps" moves the canvas while they read "said": one for each of its first sentences, in order, such as \
-{{"ids":["p_x"],"near":"near"}}. "ids": what that sentence is about, by the ids below. "near": "near" to \
-read a point, "area" for an area with all in it, "whole" for several things from afar. Leave "steps" out \
-when there is nothing to show.
+{{"ids":["p_x"],"near":"near"}}. "ids": what that sentence is about, by the ids below. {STEPS} Leave \
+"steps" out when there is nothing to show.
 "nothing":true when nothing they said belongs on the canvas: they only asked something, or only said that \
 you should go on.
 "counts_on": the thing nobody has looked at that "said" names, in at most 15 words, so that you go on to \

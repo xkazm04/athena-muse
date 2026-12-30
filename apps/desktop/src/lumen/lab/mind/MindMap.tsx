@@ -75,6 +75,8 @@ const READ_FIRST = 20;
 const NONE_OFFERED: readonly string[] = [];
 /** Px the opening view leaves the middle for at first, so that no words stand under a bar. */
 const ASIDE = 90;
+/** Part of the window one step to a side takes. */
+const MOVES = 0.4;
 /** Ms the last word of a walk stays. */
 const SAYS = 7000;
 
@@ -899,6 +901,14 @@ export function MindMap(props: MindMapProps) {
     return () => clearTimeout(id);
   }, [ended, lab.last?.n]);
   const pass = () => stop_ && setWalk((w) => ({ ...w, passed: new Set([...w.passed, stop_.id]) }));
+  const passes = useRef(pass);
+  passes.current = pass;
+  const stops_ = stop_ !== null;
+  useEffect(() => {
+    if (!stops_) return;
+    useWalking.setState({ pass: () => void passes.current() });
+    return () => useWalking.setState({ pass: null });
+  }, [stops_]);
   const stopped = (s: Stop): Stopped => ({ head: t(HEAD[which!]), left: stops!.filter((x) => x.id !== s.id && !walk.passed.has(x.id)).length, why: whyOf(which!, s, lab), besides: which === "again" ? besides(lab, was, s.about) : [] });
   const stopActs = (s: Stop, id: string): Act[] => {
     const change = (id: string, word: string): Act => ({ word, act: () => goTo(id, "words") });
@@ -1288,6 +1298,20 @@ export function MindMap(props: MindMapProps) {
       leaves(LEAD + leadOf.current);
       canvas.current!.zoom(by);
     },
+    move: (x, y) => {
+      untouched.current = false;
+      leaves(LEAD + leadOf.current);
+      const c = canvas.current!;
+      const { size } = c.view();
+      c.fly(panBy(c.camera(), c.view(), -x * size.w * MOVES, -y * size.h * MOVES));
+    },
+    next: (by) => {
+      const { pass } = useWalking.getState();
+      if (!pass) return false;
+      if (by > 0) pass();
+      else back();
+      return true;
+    },
     read: (id) => {
       if (writing()) return;
       if (id === null) return void (open && turnTo(null));
@@ -1320,6 +1344,8 @@ export function MindMap(props: MindMapProps) {
       show: (ids, near) => leading.current.show(ids, near),
       depth: (d) => leading.current.depth(d),
       zoom: (by) => leading.current.zoom(by),
+      move: (x, y) => leading.current.move!(x, y),
+      next: (by) => leading.current.next!(by),
       read: (id) => leading.current.read(id),
       back: () => leading.current.back(),
       held: () => leading.current.held(),

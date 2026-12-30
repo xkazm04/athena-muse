@@ -2,6 +2,8 @@
 
 import { create } from "zustand";
 import type { Lane } from "../above/design";
+import { show } from "../views/Switch";
+import type { WalkOf } from "./walk";
 
 /** Through what something new touches, where one sees it on all of the design. Each answers which place it came to, or null. */
 export interface Through {
@@ -31,6 +33,12 @@ export interface Lead {
   read(id: string | null): void;
   /** Only while something new is on the table there. */
   through?(): Through | null;
+  /** Part of a window to a side: -1 is left or up. */
+  move?(x: number, y: number): void;
+  /** What waits for the person, one after the other. */
+  walk?(which: WalkOf): void;
+  /** The next of what is gone through, or the one before it; false where nothing is. */
+  next?(by: 1 | -1): boolean;
   /** Where the person was before. */
   back(): void;
   /** The person has taken the map since it began, or is writing words nobody kept yet. */
@@ -47,3 +55,25 @@ export const useLead = create<Leads>()(() => ({ lead: null, map: null, over: nul
 export const leadMap = (map: Lead | null): void => useLead.setState((s) => ({ map, lead: s.over ?? map }));
 /** What shows the design in place of the map; null when it closes. */
 export const leadOver = (over: Lead | null): void => useLead.setState((s) => ({ over, lead: over ?? s.map }));
+
+/** Ms in which the view from above comes, also on a slow computer. */
+const COMES = 4000;
+let comes = (): void => undefined;
+/** Does something on all of the design seen from above, which opens for it where it is not open yet. The last one asked for counts. */
+export function fromAbove(then: (lead: Lead) => void): void {
+  comes();
+  const { over } = useLead.getState();
+  if (over) return then(over);
+  const off = useLead.subscribe((s) => {
+    if (!s.over) return;
+    comes();
+    then(s.over);
+  });
+  const late = setTimeout(() => comes(), COMES);
+  comes = () => {
+    off();
+    clearTimeout(late);
+    comes = () => undefined;
+  };
+  show("above");
+}
