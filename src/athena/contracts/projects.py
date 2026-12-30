@@ -370,6 +370,38 @@ class Goal(TypedDict):
     continues: NotRequired[str]
 
 
+class PutsIn(TypedDict):
+    """The person's standing word that Athena puts finished work into the project herself (ADR NEXT-ua). It is
+    of this computer alone, and only the window's own route writes it. Work is always done on a branch of its
+    own."""
+
+    since: str  # when it was given
+    branch: str  # the one branch it is for, as it was read; checked out on another one, nothing goes in
+    push: bool  # what goes in is sent to `remote` first, and stands here once it is there
+    remote: NotRequired[str]  # the address it was given for; another one ends the sending
+    today: int  # how many pieces went in by it today
+
+
+class PutsInView(TypedDict):
+    """GET /spaces/{id}/puts-in, and what POST and DELETE answer."""
+
+    given: NotRequired[PutsIn]
+    #: What a yes would be for, as the folder stands now. Omitted without a folder or a branch checked out.
+    branch: NotRequired[str]
+    remote: NotRequired[str]  # where that branch is sent, without anything secret in it; omitted when nowhere
+    #: Why it cannot be given, or holds everything back at the moment; omitted when neither.
+    reason: NotRequired[str]
+    reason_code: NotRequired[Phrase]
+
+
+class PutsInBody(TypedDict):
+    """POST /spaces/{id}/puts-in: the yes names what was read."""
+
+    branch: str
+    push: bool
+    remote: NotRequired[str]  # with `push`
+
+
 class Roadmap(TypedDict):
     """GET and POST /spaces/{id}/roadmap. Lists are in the person's order, first is most important."""
 
@@ -496,6 +528,11 @@ class AgentRun(TypedDict):
     #: Its merge is signed, and setup and the checks run now on the merged result: its branch had moved on
     #: since the run started. Stopping the run stops that, and the card waits again.
     merging: NotRequired[bool]
+    #: It went in by the person's standing word, not by a signature of its own (ADR NEXT-ua).
+    by_word: NotRequired[bool]
+    #: Although such a word is given, this one waits for a signature, and why.
+    waits: NotRequired[str]
+    waits_code: NotRequired[Phrase]
     #: What they last came to there; `already`: that one fails on the branch alone too.
     merged_checks: NotRequired[list[RunCheck]]
     #: Built again on the person's version: the files whose changes of theirs its agent was told to keep.

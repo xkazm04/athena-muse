@@ -29,6 +29,7 @@ from athena.contracts.portfolio import *
 from athena.contracts.projects import *
 from athena.contracts.reach import *
 from athena.contracts.records import *
+from athena.contracts.renewal import *
 from athena.contracts.replay import *
 from athena.contracts.routes import *
 from athena.contracts.routines import *

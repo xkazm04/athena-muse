@@ -4216,6 +4216,44 @@ export interface Goal {
   continues?: string;
 }
 
+/**
+ * The person's standing word that Athena puts finished work into the project herself (ADR NEXT-ua). It is
+ * of this computer alone, and only the window's own route writes it. Work is always done on a branch of its
+ * own.
+ */
+export interface PutsIn {
+  /** when it was given */
+  since: string;
+  /** the one branch it is for, as it was read; checked out on another one, nothing goes in */
+  branch: string;
+  /** what goes in is sent to `remote` first, and stands here once it is there */
+  push: boolean;
+  /** the address it was given for; another one ends the sending */
+  remote?: string;
+  /** how many pieces went in by it today */
+  today: number;
+}
+
+/** GET /spaces/{id}/puts-in, and what POST and DELETE answer. */
+export interface PutsInView {
+  given?: PutsIn;
+  /** What a yes would be for, as the folder stands now. Omitted without a folder or a branch checked out. */
+  branch?: string;
+  /** where that branch is sent, without anything secret in it; omitted when nowhere */
+  remote?: string;
+  /** Why it cannot be given, or holds everything back at the moment; omitted when neither. */
+  reason?: string;
+  reason_code?: Phrase;
+}
+
+/** POST /spaces/{id}/puts-in: the yes names what was read. */
+export interface PutsInBody {
+  branch: string;
+  push: boolean;
+  /** with `push` */
+  remote?: string;
+}
+
 /** GET and POST /spaces/{id}/roadmap. Lists are in the person's order, first is most important. */
 export interface Roadmap {
   priorities: Priority[];
@@ -4384,6 +4422,11 @@ export interface AgentRun {
    * since the run started. Stopping the run stops that, and the card waits again.
    */
   merging?: boolean;
+  /** It went in by the person's standing word, not by a signature of its own (ADR NEXT-ua). */
+  by_word?: boolean;
+  /** Although such a word is given, this one waits for a signature, and why. */
+  waits?: string;
+  waits_code?: Phrase;
   /** What they last came to there; `already`: that one fails on the branch alone too. */
   merged_checks?: RunCheck[];
   /** Built again on the person's version: the files whose changes of theirs its agent was told to keep. */
@@ -9292,7 +9335,9 @@ export type AppEventType =
   | "athenas_changed"
   | "making_changed"
   /** ADR 0206 */
-  | "both_changed";
+  | "both_changed"
+  /** ADR NEXT-ub */
+  | "renewal";
 
 /** One run of a schedule that found something new or saw a figure change: told once, by the run. */
 export interface FindsNotice {
@@ -9340,13 +9385,16 @@ export interface FindsNotice {
  * athenas_changed: nothing more (one came, went, or has her films now: read `/athenas` again).
  * both_changed: `space_id` when it is about one project (where its copy on another computer stands, or who
  * is in charge: read `/spaces/{id}/both` again), none when an offer came or went (read `/both/offers`
- * again). making_changed: `space_id`, `making_rev` (read that making again unless the revision drawn is
- * newer). partner: `space_id` (always core), `turn_id`, and `nudge` when it is one to tell the person of:
- * she said something first, or a task handed over to a project ended. page_changed: `space_id`,
- * `page_state`, and `page_n` when a version came into use (what she is doing on the project's page moved, or
- * what stands on it did: read `/spaces/{id}/page` again). fill_changed: `space_id`, `fill_state` (what is
- * being put into the page moved: read it again). consult_changed: `consult_id`, `consult_state` (one of
- * those asked answered, failed or was stopped, or the person took or left what it offered: read it again).
+ * again).
+ * renewal: nothing more (where an update of Athena herself stands: read `/renewal` again).
+ * making_changed: `space_id`, `making_rev` (read that making again unless the revision drawn is newer).
+ * partner: `space_id` (always core), `turn_id`, and `nudge` when it is one to tell the person of: she said
+ * something first, or a task handed over to a project ended.
+ * page_changed: `space_id`, `page_state`, and `page_n` when a version came into use (what she is doing on
+ * the project's page moved, or what stands on it did: read `/spaces/{id}/page` again).
+ * fill_changed: `space_id`, `fill_state` (what is being put into the page moved: read it again).
+ * consult_changed: `consult_id`, `consult_state` (one of those asked answered, failed or was stopped, or the
+ * person took or left what it offered: read it again).
  * journal_changed: nothing more (a page of her journal was written or taken away, or is shown no more or
  * again because something it was made of was forgotten or put back: read `/journal` again).
  */
@@ -10827,6 +10875,61 @@ export interface MakingFinishBody {
   wear?: boolean;
 }
 
+// === src/athena/contracts/renewal.py
+// Group `renewal`: Athena brings herself up to date (ADR NEXT-ub).
+
+/**
+ * `off`: nobody said yes. `cannot`: this copy of her is not one she can renew (`reason`). `current`: nothing
+ * newer. `trying`: the newer version is made ready and tried apart, on a copy of the data. `waiting`: it is
+ * ready, and she waits until what works now has ended. `switching`: she ends and starts again. `held`:
+ * something stands in the way (`reason`), and she looks again. `failed`: it did not start or did not pass, the
+ * version from before runs, and that one is not tried again.
+ */
+export type RenewalState =
+  | "off"
+  | "cannot"
+  | "current"
+  | "trying"
+  | "waiting"
+  | "switching"
+  | "held"
+  | "failed";
+
+/** GET /renewal, and what POST answers. */
+export interface RenewalView {
+  state: RenewalState;
+  on: boolean;
+  /** The address new versions come from, without anything secret in it: the yes is for this one alone. */
+  origin?: string;
+  /** the one that runs, as a short commit or a version number */
+  version: string;
+  /** the newest known, while it is another one */
+  newer?: string;
+  /** how many versions lie between */
+  commits?: number;
+  /** their titles, the newest first, at most 20: words of whoever made them */
+  what?: string[];
+  /** when she last looked */
+  looked?: string;
+  /** when this version began to run, once she renewed herself */
+  since?: string;
+  /** the version before it */
+  was?: string;
+  /** `waiting`: when she stops what still works, and goes on with it afterwards */
+  until?: string;
+  reason?: string;
+  reason_code?: Phrase;
+}
+
+/** POST /renewal: one of the two. */
+export interface RenewalBody {
+  on?: boolean;
+  /** with `on` true: the address that was read */
+  origin?: string;
+  /** look now, and do not wait for the usual hours between two */
+  now?: boolean;
+}
+
 // === src/athena/contracts/replay.py
 // Group `engines`: the examples the person judged, and engines set side by side on them.
 
@@ -11150,6 +11253,10 @@ export const ROUTES = {
   // answers the Roadmap with `drafting`. Refused with a folder, with a priority already, or closed.
   space_roadmap_draft: "/spaces/{id}/roadmap/draft",
   space_runs: "/spaces/{id}/runs",
+  /** ADR NEXT-ua: GET, POST, DELETE */
+  space_puts_in: "/spaces/{id}/puts-in",
+  /** ADR NEXT-ub: GET, and POST what the person says about it */
+  renewal: "/renewal",
   run_stop: "/runs/{id}/stop",
   run_way: "/runs/{id}/way",
   // docs/concepts/swarms: several contained agents on one signed plan
