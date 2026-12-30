@@ -1,0 +1,657 @@
+/* The view from above as a sheet, in the mind map's words (--lm-mt-*): one cool light, words on lines and no boxes; amber
+ * is only what waits for the person. Every size is a count of --abf-u, one pixel at the usual text size. */
+
+[data-lumen] .abf {
+  --abf-u: calc(var(--fs-sm) / 13);
+  --abf-line: var(--lm-mt-area, var(--lm-mt-cool));
+  --abf-quiet: color-mix(in srgb, var(--lm-mt-ink) 62%, transparent);
+  --abf-far: color-mix(in srgb, var(--lm-mt-ink) 46%, transparent);
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: calc(10 * var(--abf-u));
+  color: var(--lm-mt-ink);
+  font: 430 var(--fs-sm) / 1.35 var(--lm-sans);
+}
+[data-lumen] .abf :is(button, input) {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  text-align: start;
+}
+[data-lumen] .abf button {
+  cursor: pointer;
+}
+[data-lumen] .abf p {
+  margin: 0;
+}
+[data-lumen] .abf :is(button, input):focus-visible {
+  outline: 1.5px solid var(--lm-mt-cool);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+[data-lumen] .abf-sr {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- the marks: what the new thing does to a place, and where one stands ---------- */
+[data-lumen] .abf-mark {
+  flex: none;
+  display: inline-block;
+  inline-size: calc(9 * var(--abf-u));
+  block-size: calc(9 * var(--abf-u));
+  margin-inline-end: calc(6 * var(--abf-u));
+  background: var(--lm-mt-cool);
+}
+[data-lumen] .abf-mark[data-how="clash"] {
+  background: var(--lm-mt-bad);
+  transform: rotate(45deg) scale(0.9);
+}
+[data-lumen] .abf-mark[data-how="changes"] {
+  border-radius: 50%;
+}
+[data-lumen] .abf-mark[data-how="again"] {
+  border-radius: 50%;
+  background: none;
+  box-shadow: inset 0 0 0 1.6px var(--lm-mt-cool);
+}
+[data-lumen] .abf-mark[data-how="helps"] {
+  background: var(--lm-good);
+  clip-path: polygon(50% 5%, 100% 95%, 0 95%);
+}
+[data-lumen] .abf-mark[data-how="new"] {
+  background: var(--lm-mt-hot);
+  clip-path: polygon(38% 0, 62% 0, 62% 38%, 100% 38%, 100% 62%, 62% 62%, 62% 100%, 38% 100%, 38% 62%, 0 62%, 0 38%, 38% 38%);
+}
+[data-lumen] .abf-mark[data-how="here"] {
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--lm-mt-hot) 0 28%, transparent 34%);
+  box-shadow: inset 0 0 0 1.5px var(--lm-mt-hot);
+  inline-size: calc(11 * var(--abf-u));
+  block-size: calc(11 * var(--abf-u));
+}
+
+/* ---------- the head: where one is, what there is, what was found ---------- */
+[data-lumen] .abf-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: calc(22 * var(--abf-u));
+  row-gap: calc(6 * var(--abf-u));
+  min-block-size: calc(30 * var(--abf-u));
+}
+[data-lumen] .abf-crumbs {
+  display: flex;
+  align-items: baseline;
+  gap: calc(8 * var(--abf-u));
+  font-size: calc(16.5 * var(--abf-u));
+  white-space: nowrap;
+}
+[data-lumen] .abf-crumbs > button {
+  color: var(--abf-quiet);
+}
+[data-lumen] .abf-crumbs > button::after {
+  content: "\203a";
+  margin-inline-start: calc(8 * var(--abf-u));
+  color: var(--abf-far);
+}
+[data-lumen] .abf-crumbs > button:is(:hover, :focus-visible) {
+  color: var(--lm-mt-hot);
+}
+[data-lumen] .abf-crumbs > b {
+  font-weight: 600;
+}
+[data-lumen] .abf-sum,
+[data-lumen] .abf-reach {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: calc(16 * var(--abf-u));
+  color: var(--abf-quiet);
+  min-inline-size: 0;
+}
+[data-lumen] .abf-reach {
+  font-size: calc(15 * var(--abf-u));
+  color: var(--lm-mt-ink);
+  flex-wrap: nowrap;
+  overflow: hidden;
+}
+[data-lumen] .abf-reach > :is(button, .abf-count) {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  font-weight: 560;
+}
+[data-lumen] .abf-reach > button:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+[data-lumen] .abf-reach [data-how="clash"] {
+  color: var(--lm-mt-bad);
+}
+[data-lumen] .abf-key {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(6 * var(--abf-u));
+  white-space: nowrap;
+}
+[data-lumen] .abf-key > i {
+  inline-size: calc(22 * var(--abf-u));
+}
+[data-lumen] .abf-tools {
+  display: flex;
+  align-items: baseline;
+  gap: calc(18 * var(--abf-u));
+  margin-inline-start: auto;
+}
+[data-lumen] .abf .abf-quiet {
+  color: var(--lm-mt-dim);
+  white-space: nowrap;
+  border-block-end: 1px solid var(--lm-mt-faint);
+  padding-block: calc(2 * var(--abf-u));
+}
+[data-lumen] .abf .abf-quiet:is(:hover, :focus-visible, [aria-pressed="true"]) {
+  color: var(--lm-mt-hot);
+  border-block-end-color: var(--lm-mt-cool);
+}
+[data-lumen] .abf .abf-quiet:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+[data-lumen] .abf-find {
+  display: flex;
+  align-items: baseline;
+  gap: calc(8 * var(--abf-u));
+}
+[data-lumen] .abf .abf-find > input,
+[data-lumen] .abf .abf-say > input {
+  border-block-end: 1px solid var(--lm-mt-faint);
+  padding-block: calc(3 * var(--abf-u));
+  font-size: calc(15 * var(--abf-u));
+  outline: none;
+  border-radius: 0;
+}
+[data-lumen] .abf .abf-find > input {
+  inline-size: calc(170 * var(--abf-u));
+}
+[data-lumen] .abf :is(.abf-find, .abf-say) > input:focus {
+  border-block-end-color: var(--lm-mt-cool);
+}
+[data-lumen] .abf :is(.abf-find, .abf-say) > input::placeholder {
+  color: var(--abf-far);
+}
+[data-lumen] .abf-find > span {
+  color: var(--abf-quiet);
+  white-space: nowrap;
+}
+[data-lumen] .abf-new {
+  flex: 0 0 100%;
+  display: flex;
+  align-items: baseline;
+  gap: calc(22 * var(--abf-u));
+}
+[data-lumen] .abf-says {
+  flex: 1 1 0;
+  font-size: calc(16.5 * var(--abf-u));
+  line-height: 1.32;
+  font-weight: 500;
+  color: var(--lm-mt-hot);
+  max-inline-size: 62%;
+}
+[data-lumen] .abf-said {
+  flex: 0 1 36%;
+  min-inline-size: 0;
+  color: var(--abf-quiet);
+}
+[data-lumen] .abf-said > span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+[data-lumen] .abf-said > b {
+  display: block;
+  font-weight: 430;
+  color: var(--lm-mt-dim);
+}
+
+/* ---------- the sheet ---------- */
+[data-lumen] .abf-map {
+  position: relative;
+  min-block-size: 0;
+}
+[data-lumen] .abf-sheet {
+  position: absolute;
+  inset: 0;
+  animation: abf-open var(--lm-t-settle, 0.3s) cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes abf-open {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+[data-lumen] .abf-ties {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  overflow: visible;
+  pointer-events: none;
+  fill: none;
+  stroke: var(--lm-mt-cool);
+  stroke-linecap: round;
+}
+[data-lumen] .abf-ties:dir(rtl) {
+  transform: scaleX(-1);
+}
+[data-lumen] .abf-ties path {
+  stroke-width: 1.6px;
+  stroke-dasharray: 2 6;
+  opacity: 0.9;
+}
+[data-lumen] .abf-ties circle {
+  fill: var(--lm-mt-cool);
+  stroke: none;
+}
+[data-lumen] .abf-ties [data-far="2"] {
+  opacity: 0.42;
+}
+[data-lumen] .abf-ties [data-far="2"] path {
+  stroke-width: 1.1px;
+}
+
+[data-lumen] .abf-head,
+[data-lumen] .abf-row,
+[data-lumen] .abf-more,
+[data-lumen] .abf-ghost,
+[data-lumen] .abf-lens {
+  position: absolute;
+}
+[data-lumen] .abf-head {
+  display: flex;
+  align-items: baseline;
+  gap: calc(10 * var(--abf-u));
+  padding-block-start: calc(4 * var(--abf-u));
+}
+[data-lumen] .abf-head > .abf-name {
+  font-size: calc(21 * var(--abf-u));
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: calc(30 * var(--abf-u));
+  color: var(--lm-mt-area-name, var(--lm-mt-hot));
+}
+[data-lumen] .abf-line {
+  display: flex;
+  align-items: baseline;
+  gap: calc(7 * var(--abf-u));
+}
+[data-lumen] .abf-name {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  display: inline-flex;
+  align-items: baseline;
+  border-radius: 3px;
+}
+[data-lumen] .abf-name > .abf-mark {
+  align-self: center;
+}
+[data-lumen] .abf-nm {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[data-lumen] .abf-row[data-lines="2"] .abf-nm {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+}
+[data-lumen] .abf-row[data-lines="2"][data-rel="1"] .abf-name {
+  line-height: calc(20 * var(--abf-u));
+  padding-block: calc(1.5 * var(--abf-u));
+}
+[data-lumen] .abf-row[data-lines="2"][data-rel="2"] .abf-name {
+  line-height: calc(16.5 * var(--abf-u));
+  padding-block: calc(1 * var(--abf-u));
+}
+[data-lumen] .abf-row[data-rel="1"] .abf-name {
+  font-size: calc(15 * var(--abf-u));
+  font-weight: 540;
+  line-height: calc(25 * var(--abf-u));
+}
+[data-lumen] .abf-row[data-rel="2"] .abf-name {
+  font-size: calc(13 * var(--abf-u));
+  line-height: calc(21 * var(--abf-u));
+  color: var(--lm-mt-dim);
+}
+/* a place's own state is in its name: proposed is lighter, what nobody wrote is faint, what waits is amber */
+[data-lumen] .abf-row[data-state="draft"] .abf-name {
+  color: var(--abf-quiet);
+}
+[data-lumen] .abf-row[data-state="empty"] .abf-name {
+  color: var(--abf-far);
+}
+[data-lumen] .abf:not([data-impact]) .abf-row[data-state="open"] .abf-name {
+  color: var(--lm-mt-you);
+}
+[data-lumen] .abf-row[data-state="new"] .abf-name {
+  color: var(--lm-mt-hot);
+  font-style: italic;
+}
+[data-lumen] .abf-name:hover > .abf-nm {
+  color: var(--lm-mt-hot);
+  text-decoration: underline;
+  text-decoration-color: var(--abf-line);
+  text-underline-offset: 4px;
+}
+/* picked: a light laid under the word, as a marker does, and no outline */
+[data-lumen] :is(.abf-row, .abf-head)[data-picked] > :is(.abf-line, *) > .abf-nm,
+[data-lumen] :is(.abf-row, .abf-head)[data-picked] .abf-nm {
+  color: var(--lm-mt-hot);
+  background: color-mix(in srgb, var(--lm-mt-cool) 17%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--lm-mt-cool) 17%, transparent);
+  border-radius: 2px;
+}
+[data-lumen] .abf-row[data-found] .abf-nm {
+  color: var(--lm-mt-hot);
+  text-decoration: underline;
+  text-decoration-color: var(--lm-mt-cool);
+  text-underline-offset: 4px;
+}
+[data-lumen] .abf-row[data-spoken] .abf-nm,
+[data-lumen] .abf-head[data-spoken] .abf-nm {
+  color: var(--lm-mt-hot);
+  text-shadow: 0 0 12px var(--lm-mt-her);
+}
+
+/* the line after a name */
+[data-lumen] .abf-lead {
+  flex: 1 1 0;
+  display: flex;
+  min-inline-size: 0;
+  overflow: hidden;
+  block-size: calc(7 * var(--abf-u));
+  align-self: baseline;
+  align-items: flex-end;
+}
+[data-lumen] .abf-lead > i,
+[data-lumen] .abf-key > i {
+  display: block;
+  block-size: 2px;
+  min-inline-size: 2px;
+  background: var(--abf-line);
+}
+[data-lumen] .abf-row[data-rel="2"] .abf-lead > i {
+  block-size: 1.5px;
+}
+[data-lumen] :is(.abf-lead, .abf-key) > i[data-s="draft"] {
+  background: repeating-linear-gradient(90deg, var(--abf-line) 0 4px, transparent 4px 7px);
+  opacity: 0.85;
+}
+[data-lumen] :is(.abf-lead, .abf-key) > i[data-s="open"] {
+  background: var(--lm-mt-you);
+  block-size: 3px;
+}
+[data-lumen] :is(.abf-lead, .abf-key) > i[data-s="empty"] {
+  background: repeating-linear-gradient(90deg, var(--abf-far) 0 1.5px, transparent 1.5px 5px);
+}
+[data-lumen] .abf .abf-n {
+  flex: none;
+  font-size: calc(12 * var(--abf-u));
+  font-variant-numeric: tabular-nums;
+  color: var(--abf-quiet);
+}
+[data-lumen] .abf-head > .abf-n {
+  font-size: calc(13 * var(--abf-u));
+}
+[data-lumen] .abf button.abf-n:is(:hover, :focus-visible) {
+  color: var(--lm-mt-hot);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+[data-lumen] .abf-tag {
+  flex: none;
+  font-size: calc(12 * var(--abf-u));
+  color: var(--lm-mt-hot);
+  white-space: nowrap;
+}
+[data-lumen] .abf-tag--her {
+  inline-size: calc(17 * var(--abf-u));
+  block-size: calc(17 * var(--abf-u));
+  border-radius: 50%;
+  text-align: center;
+  line-height: calc(17 * var(--abf-u));
+  color: var(--lm-mt-bg);
+  background: var(--lm-mt-her);
+  align-self: center;
+}
+[data-lumen] .abf .abf-more {
+  font-size: calc(12 * var(--abf-u));
+  line-height: calc(19 * var(--abf-u));
+  color: var(--abf-quiet);
+  white-space: nowrap;
+}
+[data-lumen] .abf .abf-more:is(:hover, :focus-visible) {
+  color: var(--lm-mt-hot);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+[data-lumen] .abf-why,
+[data-lumen] .abf-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+[data-lumen] .abf-why {
+  font-size: calc(15 * var(--abf-u));
+  line-height: calc(21 * var(--abf-u));
+  color: var(--lm-mt-ink);
+  padding-inline-start: calc(15 * var(--abf-u));
+}
+[data-lumen] .abf-why > b,
+[data-lumen] .abf-lens-why > b {
+  font-weight: 600;
+  color: var(--lm-mt-cool);
+}
+[data-lumen] .abf-row[data-how="clash"] .abf-why > b,
+[data-lumen] .abf-lens-why[data-how="clash"] > b {
+  color: var(--lm-mt-bad);
+}
+[data-lumen] :is(.abf-row[data-how="helps"] .abf-why, .abf-lens-why[data-how="helps"]) > b {
+  color: var(--lm-good);
+}
+[data-lumen] .abf-text {
+  font-size: calc(13 * var(--abf-u));
+  line-height: calc(18 * var(--abf-u));
+  color: var(--abf-quiet);
+}
+
+/* something new is on the table: what it touches keeps its light, the rest steps back and can still be read */
+[data-lumen] .abf-row[data-how] .abf-name {
+  color: var(--lm-mt-hot);
+  font-weight: 600;
+}
+[data-lumen] .abf-row[data-how="clash"] .abf-name {
+  color: var(--lm-mt-bad);
+}
+[data-lumen] .abf-row[data-dim] .abf-name {
+  color: var(--abf-far);
+  font-weight: 430;
+}
+[data-lumen] .abf-row[data-dim] :is(.abf-lead, .abf-n),
+[data-lumen] .abf-land[data-untouched] :is(.abf-lead, .abf-n) {
+  opacity: 0.5;
+}
+[data-lumen] .abf-land[data-untouched] .abf-head > .abf-name {
+  color: var(--abf-quiet);
+}
+[data-lumen] .abf-row[data-out] :is(.abf-nm, .abf-why) {
+  text-decoration: line-through;
+  color: var(--abf-far);
+}
+/* under an area's name: a mark for each place the new thing touches there, the worst first */
+[data-lumen] .abf-tally {
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-end: calc(1 * var(--abf-u));
+  display: flex;
+  gap: calc(4 * var(--abf-u));
+}
+[data-lumen] .abf-tally > .abf-mark {
+  margin: 0;
+}
+
+/* what she speaks of and has no line of its own stands under the nearest that has */
+[data-lumen] .abf-ghost {
+  z-index: var(--lm-z-in);
+  display: inline-flex;
+  align-items: center;
+  gap: calc(6 * var(--abf-u));
+  padding: 1px calc(8 * var(--abf-u)) 1px calc(3 * var(--abf-u));
+  border-radius: 999px;
+  background: var(--lm-mt-glass2);
+  color: var(--lm-mt-hot);
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 0 14px -2px var(--lm-mt-her);
+}
+[data-lumen] .abf-ghost > i {
+  inline-size: calc(17 * var(--abf-u));
+  block-size: calc(17 * var(--abf-u));
+  border-radius: 50%;
+  font-style: normal;
+  font-size: calc(12 * var(--abf-u));
+  text-align: center;
+  line-height: calc(17 * var(--abf-u));
+  color: var(--lm-mt-bg);
+  background: var(--lm-mt-her);
+}
+
+/* what is pointed at, read where it stands */
+[data-lumen] .abf-lens {
+  z-index: calc(var(--lm-z-in) + 1);
+  padding: calc(10 * var(--abf-u)) calc(14 * var(--abf-u)) calc(12 * var(--abf-u));
+  border-radius: 10px;
+  background: var(--lm-pop);
+  box-shadow:
+    0 0 0 1px var(--lm-mt-edge),
+    var(--lm-shadow-pop);
+  font-size: calc(15 * var(--abf-u));
+  line-height: 1.4;
+  pointer-events: none;
+  animation: abf-lens 0.12s ease-out both;
+}
+@keyframes abf-lens {
+  from {
+    opacity: 0;
+  }
+}
+[data-lumen] .abf-lens > p + p {
+  margin-block-start: calc(5 * var(--abf-u));
+}
+[data-lumen] .abf-lens-name {
+  font-weight: 600;
+  color: var(--lm-mt-hot);
+}
+[data-lumen] .abf-lens-name > span {
+  margin-inline-start: calc(10 * var(--abf-u));
+  font-weight: 430;
+  font-size: calc(13 * var(--abf-u));
+  color: var(--abf-quiet);
+}
+[data-lumen] .abf-lens-in,
+[data-lumen] .abf-lens-ties {
+  font-size: calc(13 * var(--abf-u));
+  color: var(--lm-mt-dim);
+}
+
+/* ---------- the foot: her question, what one says, what one does with it ---------- */
+[data-lumen] .abf-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: calc(22 * var(--abf-u));
+  row-gap: calc(6 * var(--abf-u));
+}
+[data-lumen] .abf-ask {
+  flex: 0 1 auto;
+  max-inline-size: 52%;
+  font-size: calc(16.5 * var(--abf-u));
+  font-weight: 500;
+  color: var(--lm-mt-you);
+}
+[data-lumen] .abf-ask > span {
+  font-size: calc(13 * var(--abf-u));
+  font-weight: 430;
+  margin-inline-end: calc(6 * var(--abf-u));
+  opacity: 0.85;
+}
+[data-lumen] .abf-say {
+  flex: 1 1 calc(320 * var(--abf-u));
+  display: flex;
+  align-items: baseline;
+  gap: calc(14 * var(--abf-u));
+  min-inline-size: 0;
+}
+[data-lumen] .abf .abf-say > input {
+  flex: 1;
+  min-inline-size: 0;
+}
+[data-lumen] .abf-about {
+  flex: 0 1 auto;
+  color: var(--lm-mt-hot);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-inline-size: 40%;
+}
+[data-lumen] .abf .abf-about > button {
+  margin-inline-start: calc(8 * var(--abf-u));
+  color: var(--abf-quiet);
+  font-size: calc(16 * var(--abf-u));
+}
+[data-lumen] .abf-acts {
+  display: flex;
+  align-items: baseline;
+  gap: calc(18 * var(--abf-u));
+}
+[data-lumen] .abf .abf-main {
+  padding: calc(6 * var(--abf-u)) calc(16 * var(--abf-u));
+  border-radius: 999px;
+  background: var(--lm-mt-cool);
+  color: var(--lm-mt-bg);
+  font-weight: 600;
+  white-space: nowrap;
+}
+[data-lumen] .abf .abf-main:is(:hover, :focus-visible) {
+  background: var(--lm-mt-hot);
+}
+[data-lumen] .abf-keys {
+  font-size: calc(12 * var(--abf-u));
+  color: var(--abf-far);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] .abf-sheet,
+  [data-lumen] .abf-lens {
+    animation: none;
+  }
+}
+:root[data-motion="calm"] [data-lumen] .abf-sheet,
+:root[data-motion="calm"] [data-lumen] .abf-lens,
+[data-lumen][data-motion="calm"] .abf-sheet,
+[data-lumen][data-motion="calm"] .abf-lens {
+  animation: none;
+}
