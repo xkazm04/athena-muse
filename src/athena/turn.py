@@ -1708,6 +1708,10 @@ def execute(daemon: Daemon, card: Card) -> str:
         return briefs.sign(daemon, card)
     if card["action"] == "add_app":
         return _sign_add_app(daemon, space_id, args)
+    if card["action"] == "twin_add":  # imported here, as the twins' setup runs its turn through this module
+        from athena.twins import propose
+
+        return propose.sign(daemon, card)
     if card["action"] == "app_act":
         return apps_tools.execute(daemon, card)
     if card["action"] == "agent_grant":  # an outside agent's unattended calls (spark agent-leases)

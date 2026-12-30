@@ -975,9 +975,10 @@ export const decideForMe = (id: string, question: string) =>
 export const notSureYet = (id: string, question: string) =>
   request<BuildUp>("POST", path(ROUTES.buildup_assume, { id, question }));
 export const decideTheRest = (id: string) => request<BuildUp>("POST", path(ROUTES.buildup_decide_rest, { id }));
-/** The one signature: `rev` is the revision whose signature the person saw (409 `review_stale` if not). */
-export const signBuildUp = (id: string, rev: number) =>
-  request<BuildUpSigned>("POST", path(ROUTES.buildup_sign, { id }), { rev } satisfies BuildUpSignBody);
+/** The one signature: `rev` is the revision whose signature the person saw (409 `review_stale` if not). `twin`: false
+ *  when they took the proposed twin off the paper. */
+export const signBuildUp = (id: string, rev: number, twin?: false) =>
+  request<BuildUpSigned>("POST", path(ROUTES.buildup_sign, { id }), { rev, ...(twin === false ? { twin } : {}) } satisfies BuildUpSignBody);
 // A question put to other makers' models (ADR 0135). Reading and `consultMakers` ask no model.
 /** Who may be asked about a question, what a press would send, and what was said, the newest first. */
 export const consults = (surface: ConsultSurface, ref: string) =>

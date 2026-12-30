@@ -1686,7 +1686,8 @@ export type ActionName =
   | "all_projects"
   | "search_projects"
   | "hand_over"
-  | "begin";
+  | "begin"
+  | "twin_add";
 
 // The closed action catalog. The daemon is its only author; the class decides whether it runs or
 // files a card. A project never changes a class.
@@ -1786,6 +1787,9 @@ export const CATALOG: Record<ActionName, ActionClass> = {
   search_projects: "auto",
   begin: "auto",
   hand_over: "gated",
+  // A twin for this project (a clone that writes to people as the person): offered in a project's own turn,
+  // never to an outside client. Signing makes it, still to be set up; it writes to nobody before it is live.
+  twin_add: "gated",
 };
 
 /** POST /spaces/{id}/core-recall: let core's facts into this project's recall, or keep them out. */
@@ -5702,6 +5706,8 @@ export const BUDGET_MAX = 9;
 export const BUILDUP_SENTENCE_MAX = 600;
 /** a plan's title */
 export const BUILDUP_TITLE_MAX = 40;
+/** why a project calls for a twin, one sentence */
+export const TWIN_WHY_MAX = 240;
 /** a blueprint part's label, read whole at L0 */
 export const PART_LABEL_MAX = 42;
 /** an option's label */
@@ -6022,6 +6028,17 @@ export interface PlanExample {
 }
 
 /**
+ * A twin this project calls for: somebody in it is written to as the person, in their own voice. Athena's
+ * proposal; it stands on the paper as a line of its own, and only the signature makes it.
+ */
+export interface PlanTwin {
+  /** one sentence to the person, at most TWIN_WHY_MAX */
+  why: string;
+  /** where it would write, as she read it; empty when the words did not say */
+  channels: ChannelKind[];
+}
+
+/**
  * What Athena makes of the sentence: the profile and what it sets (the budget, the intake, the
  * archetype), the questions, the parts they choose between, the gates and locks, the develop default
  * and what done means.
@@ -6064,6 +6081,8 @@ export interface BuildUpPlan {
    */
   own?: OwnSet;
   promise?: PagePromise;
+  /** omitted when nothing in it is written as the person, and in a project that has a twin already */
+  twin?: PlanTwin;
 }
 
 export interface Answer {
@@ -6403,6 +6422,8 @@ export interface AnswerBody {
  */
 export interface BuildUpSignBody {
   rev: number;
+  /** false: the person took the twin off the paper. Omitted: as the paper stands (a proposed twin is made) */
+  twin?: boolean;
 }
 
 /**
@@ -6435,6 +6456,8 @@ export interface BuildUpSigned {
   buildup: BuildUp;
   space: SpaceSummary;
   workspace: WorkspaceSpec;
+  /** the id of the twin this signature made, at `setting_up`; the window opens its setup. Omitted when none */
+  twin?: string;
 }
 /** POST /buildups/{id}/say (NDJSON): her narration as she reads, and the build-up after each step. */
 export type BuildUpEvent = TurnStamp &

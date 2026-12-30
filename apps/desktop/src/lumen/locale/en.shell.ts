@@ -235,6 +235,7 @@ export const shell = {
   "sheet.places.all": "All waiting",
   "sheet.places.other": "Not in a project",
   "sheet.does.propose_brief": "Changes the project's brief, which steers every turn here.",
+  "sheet.does.twin_add": "Adds a twin to this project. It writes to nobody until you have set it up together.",
   "sheet.does.add_app": "Adds an app to this project, for her to read and act in.",
   "sheet.does.forget": "Takes this out of her memory.",
   "sheet.does.remember": "Keeps this as something she knows.",

@@ -99,6 +99,10 @@
     "en": "Letting her read a source in a project",
     "slots": []
   },
+  "action.twin_add": {
+    "en": "Adding a twin to the project",
+    "slots": []
+  },
   "action.twin_note": {
     "en": "A twin's Notion note its channel does not let go alone",
     "slots": []
@@ -1010,6 +1014,16 @@
       "words"
     ]
   },
+  "cards.twin.add": {
+    "en": "Add a twin that writes to people as you in this project: {why}",
+    "slots": [
+      "why"
+    ]
+  },
+  "cards.twin.added": {
+    "en": "Your twin is in this project. It writes to nobody until you have set it up together.",
+    "slots": []
+  },
   "cards.twin.copy.first": {
     "en": "Copy a first message to {who} and send it yourself in WhatsApp",
     "slots": [
@@ -1051,6 +1065,10 @@
     "slots": [
       "where"
     ]
+  },
+  "cards.twin.there": {
+    "en": "This project has a twin already, so nothing was added.",
+    "slots": []
   },
   "cards.twin.web.bio": {
     "en": "Message {who} through their bio link",

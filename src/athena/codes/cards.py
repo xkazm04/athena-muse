@@ -46,6 +46,12 @@ CODES: dict[str, Entry] = {
         'Let Athena open and read {site} in this project, so the schedule "{name}" can run? Clicking, '
         "filling in and sending there still wait for your signature."
     ),
+    # A twin for this project (twins/propose.py): signed, it is there and still to be set up.
+    "cards.twin.add": "Add a twin that writes to people as you in this project: {why}",
+    "cards.twin.added": (
+        "Your twin is in this project. It writes to nobody until you have set it up together."
+    ),
+    "cards.twin.there": "This project has a twin already, so nothing was added.",
     "cards.forget": "Forget: {line}",
     # A grant for an outside agent that nobody can use any more (agents/store.py, ADR NEXT-O).
     "cards.agent.left": "That agent is no longer connected, so nothing was allowed.",
@@ -143,6 +149,7 @@ CODES: dict[str, Entry] = {
     # record, a schedule).
     "action.propose_brief": "Changing the project's brief",
     "action.add_app": "Adding an app to the project",
+    "action.twin_add": "Adding a twin to the project",
     "action.forget": "Forgetting something she was told",
     "action.run_merge": "Putting a finished piece into your project",
     "action.schedule_fetch": "Setting a schedule that reads a page",

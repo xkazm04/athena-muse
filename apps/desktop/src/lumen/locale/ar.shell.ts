@@ -252,6 +252,7 @@ export const shell = {
   "sheet.places.all": "كل ما ينتظر",
   "sheet.places.other": "خارج المشاريع",
   "sheet.does.propose_brief": "يغيّر وصف المشروع الذي يوجّه كل محادثة هنا.",
+  "sheet.does.twin_add": "يضيف توأمًا إلى هذا المشروع. ولا يكتب إلى أحد قبل أن تُعدّاه معًا.",
   "sheet.does.add_app": "يضيف تطبيقًا إلى هذا المشروع لتقرأ فيه وتعمل.",
   "sheet.does.forget": "يزيل هذا من ذاكرتها.",
   "sheet.does.remember": "يحفظ هذا ضمن ما تعرفه.",

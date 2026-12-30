@@ -18,6 +18,7 @@ import type { CardView } from "./types";
 const DOES_KEYS: Record<string, MessageKey> = {
   propose_brief: "sheet.does.propose_brief",
   add_app: "sheet.does.add_app",
+  twin_add: "sheet.does.twin_add",
   forget: "sheet.does.forget",
   remember: "sheet.does.remember",
   run_merge: "sheet.does.run_merge",
@@ -242,6 +243,9 @@ const DESCRIBE: Record<string, (card: Card) => CardView> = {
     out.arg("sheet.field.command", "argv");
     return out;
   },
+
+  // its title says why; what a signature does stands under it
+  twin_add: (card) => view(card.args),
 
   link_grant: (card) => {
     const a = card.args;

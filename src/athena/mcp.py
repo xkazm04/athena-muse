@@ -59,6 +59,7 @@ WRITES: dict[ActionName, bool] = {
     "remember": True,
     "propose_brief": True,
     "add_app": True,
+    "twin_add": True,
     "forget": True,
     "run_merge": True,
     "sketch": True,
