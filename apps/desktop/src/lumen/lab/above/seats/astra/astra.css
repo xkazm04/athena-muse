@@ -1,0 +1,238 @@
+[data-lumen] dialog.astra {
+  --ink: var(--lm-mt-ink);
+  --dim: var(--lm-mt-dim);
+  --rule: var(--lm-mt-edge);
+  --light: var(--lm-mt-cool);
+  --sky: var(--lm-mt-bg);
+  --small: var(--lm-fs-ui);
+  --read: var(--fs-md);
+  --g: clamp(22px, 2.45vw, 56px);
+  --violet: color-mix(in oklab, var(--light) 61%, var(--lm-mt-bad));
+  --mint: color-mix(in oklab, var(--lm-good), var(--ink) 24%);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  max-inline-size: none;
+  max-block-size: none;
+  overflow: clip;
+  font: 400 var(--read)/1.35 var(--lm-sans);
+  color: var(--ink);
+  background: radial-gradient(ellipse 66% 80% at 24% 40%,color-mix(in srgb,var(--light) 8%,transparent), transparent),
+    repeating-linear-gradient(color-mix(in srgb,var(--light) 2%,transparent) 0 1px, transparent 1px 5px),var(--sky);
+}
+.astra .as-stage { display:flex; flex-direction:column; block-size:100%; padding-inline:var(--g); outline:none }
+.astra :is(p,h2,h3) { margin:0; font-weight:inherit }
+.astra :is(strong,b) { font-weight:550 }
+.astra small, .astra kbd { font:400 var(--small)/1.3 var(--lm-sans); color:var(--dim) }
+.astra button { display:inline-flex; gap:7px; align-items:center; justify-content:center; min-inline-size:0; text-align:start }
+.astra button:not(:focus-visible) { outline:none }
+.astra button:focus-visible { outline:2px solid var(--light); outline-offset:-1px }
+.astra button:hover:not(:disabled) { color:var(--lm-mt-hot) }
+.astra button:disabled { opacity:.45 }
+.astra :is(input,textarea) { background:none; border:none; inline-size:100%; min-inline-size:0; padding:0; outline:none }
+.astra :is(input,textarea)::placeholder { color:var(--dim) }
+.astra svg { flex:none; vertical-align:middle }
+.astra .as-flip:dir(rtl) { transform:scaleX(-1) }
+.astra [data-tone="clash"] { --tone:var(--lm-mt-bad) }
+.astra [data-tone="changes"] { --tone:var(--light) }
+.astra [data-tone="again"] { --tone:var(--violet) }
+.astra [data-tone="helps"] { --tone:var(--mint) }
+.astra [data-tone="new"] { --tone:var(--lm-mt-hot) }
+.astra [data-tone="here"] { --tone:var(--ink) }
+.astra [data-state="open"] { color:var(--lm-mt-you) }
+.astra :is(.as-header,.as-tools,.as-path,.as-foot,.as-compose,.as-context,.as-summary,.as-said,.as-key,.as-here,.as-counts,.as-focus,.as-annotation,h2,h3) { display:flex; align-items:center; gap:16px; min-inline-size:0 }
+.astra kbd { padding:1px 6px; border:1px solid var(--rule); border-radius:5px }
+.astra h2 { font-size:var(--lm-fs-title); font-weight:525; letter-spacing:-.035em }
+.astra h2 small { letter-spacing:normal }
+.astra p { max-inline-size:88ch; margin-block-start:10px; line-height:1.5 }
+.astra h3 { font-weight:500; color:var(--tone,var(--light)); gap:8px; padding-block:18px 8px; font-size:var(--lm-fs-brand) }
+.astra .as-sr { position:absolute; inline-size:1px; block-size:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap }
+.astra [data-tone="open"], .astra .as-key [data-state="open"] { --tone:var(--lm-mt-you) }
+.astra :is([data-tone="kept"],[data-tone="empty"],[data-tone="draft"]) { --tone:var(--light) }
+
+/* Navigation and the proposal */
+.astra .as-header { min-block-size:clamp(54px,8vh,78px); border-block-end:1px solid var(--rule) }
+.astra .as-header button { min-block-size:36px }
+.astra .as-title { font-size:calc(var(--read) + 6px); letter-spacing:-.04em; font-weight:550; flex:none }
+.astra .as-slash { color:var(--lm-mt-faint); font-size:var(--lm-fs-brand) }
+.astra .as-back { inline-size:28px; color:var(--light); flex:none }
+.astra :is(.as-path,.as-location,.as-tools,.as-slash) { color:var(--dim) }
+.astra :is(.as-tools,.as-key) { margin-inline-start:auto; gap:22px; white-space:nowrap; flex:none }
+.astra .as-tools button { min-block-size:36px; border-block-end:1px solid transparent }
+.astra .as-tools button[aria-pressed=true] { border-color:currentColor; color:var(--light) }
+.astra .as-tools .as-primary { padding:0 18px; border-radius:22px; font-weight:600; color:var(--sky); background:var(--light); min-block-size:40px }
+.astra .as-tools .as-primary:hover:not(:disabled) { background:var(--ink); color:var(--sky) }
+.astra .as-path { gap:8px; overflow:hidden }
+.astra .as-path button:last-child { color:var(--ink) }
+.astra .as-path button:last-child svg { display:none }
+.astra .as-impact { padding-block-start:clamp(9px,1.8vh,22px) }
+.astra .as-said { max-inline-size:100%; font-size:clamp(calc(var(--read) + 2px),1.42vw,26px); font-weight:500; letter-spacing:-.024em }
+.astra .as-said svg { color:var(--light) }
+.astra .as-summary { min-block-size:clamp(42px,6.3vh,70px); gap:28px; color:var(--dim); border-block-end:1px solid var(--rule) }
+.astra .as-summary strong { color:var(--ink) }
+.astra .as-key { margin-inline-start:0; gap:clamp(14px,1.65vw,38px) }
+.astra .as-key button { padding-block:6px; color:var(--tone,var(--dim)); border-block-end:1px solid transparent }
+.astra .as-key button[aria-pressed=true] { color:var(--tone,var(--ink)); border-color:currentColor }
+.astra :is(.as-path,.as-area,.as-label,.as-said,.as-location,.as-blurb,.as-context) bdi { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; display:block }
+.astra .as-label:is(:hover,[data-mark]), .astra .as-path button:hover { color:var(--light); text-decoration:underline; text-underline-offset:5px }
+.astra .as-scroll > .as-key { margin-block-start:16px }
+.astra .as-search { border-block-end:1px solid var(--light); padding-block:6px; max-inline-size:680px }
+.astra .as-summary > strong svg { margin-inline-end:7px; color:var(--light); vertical-align:-3px }
+.astra .as-summary .as-key { border-inline-start:1px solid var(--rule); padding-inline-start:22px }
+.astra .as-states .as-key button[aria-pressed=false]:not([data-state="open"]) { color:var(--dim) }
+.astra .as-stage .as-search:focus { outline:none }
+.astra .as-speaking { color:var(--light); max-inline-size:30% }
+.astra .as-speaking bdi { text-overflow:ellipsis; overflow:hidden; white-space:nowrap }
+.astra .as-speaking small { white-space:nowrap }
+.astra .as-original { color:var(--light); padding-block:6px; margin-inline-start:auto; white-space:nowrap }
+.astra .as-original:hover, .astra .as-pages:hover { text-decoration:underline; text-underline-offset:4px }
+.astra .as-included { margin-inline-start:auto; white-space:nowrap }
+.astra .as-focus .as-tools { gap:16px; max-inline-size:55%; flex-wrap:wrap; justify-content:flex-end }
+
+/* The common spine and its named branches */
+.astra .as-rows { display:grid; margin-inline-start:-25px; padding-inline-start:25px; padding-block:5px }
+.astra .as-row {
+  display:grid; align-items:center; position:relative; gap:1.35vw;
+  grid-template-columns:minmax(185px,15vw) 23vw minmax(0,1fr) auto;
+}
+.astra .as-row::before { content:""; position:absolute; inset-inline:0; inset-block-end:0; block-size:1px; background:linear-gradient(90deg, transparent, var(--rule) 18%, var(--rule) 90%, transparent); opacity:.52; pointer-events:none }
+.astra .as-row:last-child::before { display:none }
+.astra .as-row:hover { background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--light) 5%,transparent),transparent) }
+.astra .as-row[data-muted]:not([data-live]) { opacity:.57 }
+.astra .as-row[data-muted]:is(:focus-within,:hover) { opacity:1 }
+.astra .as-area { flex-direction:column; align-items:flex-start; gap:1px; block-size:100%; color:var(--lm-mt-area-name); font-size:calc(var(--read) + 2px); font-weight:535; letter-spacing:-.023em }
+.astra .as-area > span, .astra .as-area > small { display:flex; align-items:center; gap:6px; max-inline-size:100% }
+.astra .as-area > small { letter-spacing:0; white-space:nowrap; gap:10px; overflow:hidden }
+.astra .as-area em { color:var(--lm-mt-you); font-style:normal }
+.astra .as-branch { position:relative; block-size:min(90%,78px); min-block-size:0; user-select:none }
+.astra .as-tree { inline-size:100%; block-size:100%; overflow:visible; display:block; cursor:crosshair; touch-action:none }
+.astra .as-tree path { vector-effect:non-scaling-stroke; pointer-events:none }
+.astra .as-tree rect { fill:var(--light); opacity:.28; stroke:none }
+.astra .as-wood { stroke:var(--lm-mt-area) }
+.astra .as-wood [data-state="open"] { stroke:currentColor }
+.astra .as-wood [data-state="draft"] { stroke:var(--lm-mt-dim) }
+.astra .as-wood [data-state="empty"] { stroke:var(--lm-mt-faint) }
+.astra .as-row[data-tone] .as-wood { opacity:.44 }
+.astra .as-marker { stroke:var(--tone) }
+.astra .as-tip { position:absolute; z-index:2; inset-block-end:90%; translate:-50% 0; inline-size:max-content; max-inline-size:340px; padding:9px 14px; border-radius:10px; background:var(--ink); color:var(--sky); pointer-events:none }
+.astra .as-tip:dir(rtl) { translate:50% 0 }
+.astra .as-rows[data-fold="2"] .as-row:nth-child(-n+2) .as-tip,
+.astra .as-rows[data-fold="3"] .as-row:nth-child(-n+3) .as-tip,
+.astra .as-rows[data-fold="4"] .as-row:nth-child(-n+4) .as-tip,
+.astra .as-row:first-child .as-tip { inset-block:90% auto }
+.astra .as-names { grid-column:3/-1; display:flex; align-items:center; gap:clamp(14px,1.7vw,34px); min-inline-size:0 }
+.astra .as-label { gap:6px; max-inline-size:58%; min-block-size:35px }
+.astra .as-label small { color:var(--lm-mt-area-name) }
+.astra .as-more { color:var(--dim); white-space:nowrap; flex:none; padding-block:8px }
+.astra .as-blurb { color:var(--dim) }
+.astra .as-thread { stroke:var(--tone,var(--light)); stroke-width:1.2; opacity:.65 }
+.astra .as-hot { stroke:var(--tone,var(--ink)) }
+.astra [data-impact] .as-area { color:var(--ink) }
+.astra [data-impact] .as-row:not([data-live]) .as-wood { stroke:var(--light) }
+.astra [data-impact] .as-row[data-muted]:not(:hover,:focus-within,[data-live]) { opacity:.5 }
+.astra .as-row[data-tone=clash] { background:linear-gradient(90deg,transparent 30%,color-mix(in srgb,var(--tone) 6%,transparent) 46%, transparent 98%) }
+.astra .as-row[data-tone=clash] .as-reason { color:var(--ink) }
+.astra [data-fold] .as-row { grid-template-columns:minmax(0,1fr) 32% }
+.astra [data-fold] .as-names { display:none }
+.astra .as-rows[data-fold] .as-area { font-size:var(--read); line-height:1.15 }
+.astra .as-rows[data-subtitles] .as-row { grid-template-rows:minmax(0,1fr) 1.65em; row-gap:0; padding-block-end:3px }
+.astra .as-rows[data-subtitles] .as-names { display:flex; grid-area:2/1/3/-1; color:var(--dim); gap:15px }
+.astra .as-rows[data-subtitles] .as-names button { min-block-size:0; padding-block:0 }
+.astra .as-rows[data-subtitles] .as-area > span { font-weight:600 }
+.astra .as-rows[data-subtitles] .as-label { max-inline-size:80% }
+.astra .as-row:not(:last-child)::after {
+  content:""; position:absolute; inset-inline-start:-18px; inset-block-start:50%; block-size:100%; inline-size:1px; background:var(--rule);
+}
+.astra .as-area::before {
+  content:""; position:absolute; inset-inline-start:-21px; inset-block-start:calc(50% - 3px); inline-size:7px; block-size:7px; border-radius:50%;
+  background:var(--tone,var(--lm-mt-area)); box-shadow:0 0 11px color-mix(in srgb,var(--tone,var(--lm-mt-area)) 46%, transparent);
+}
+.astra .as-row[data-muted] .as-area::before { background:var(--dim); box-shadow:none }
+.astra .as-row[data-live] .as-area::before { box-shadow:0 0 0 4px var(--sky), 0 0 0 5px var(--light) }
+.astra .as-rows[data-fold="2"] .as-row:nth-last-child(-n+2)::after,
+.astra .as-rows[data-fold="3"] .as-row:nth-last-child(-n+3)::after,
+.astra .as-rows[data-fold="4"] .as-row:nth-last-child(-n+4)::after { display:none }
+.astra .as-row[data-leaf]:not([data-tone]) .as-tree:not(:hover) { opacity:0 }
+.astra .as-row[data-leaf] .as-branch::before {
+  content:""; position:absolute; inset-inline:0; inset-block-start:50%; block-size:1px;
+  pointer-events:none; background:var(--lm-mt-area); opacity:.5;
+}
+.astra .as-blurb bdi { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; white-space:normal }
+.astra .as-rows[data-fold] .as-tip { max-inline-size:220px; inset-inline-start:auto!important; inset-inline-end:0; translate:none }
+
+/* In-place reading and exclusion */
+.astra .as-annotation { gap:8px; justify-content:space-between }
+.astra .as-reason small { color:var(--tone); font-size:var(--read) }
+.astra [data-out] :is(.as-reason,.as-result,div) { text-decoration:line-through; opacity:.62 }
+.astra .as-inclusion { flex:none; inline-size:30px; min-block-size:34px; color:var(--dim) }
+.astra .as-counts button { color:var(--tone,var(--dim)); gap:4px; padding:5px 2px; border-block-end:1px solid transparent }
+.astra .as-entry button:not(.as-inclusion):hover { text-decoration:underline; text-underline-offset:3px }
+.astra .as-reason { display:flex; gap:9px; text-align:start; align-items:baseline; color:var(--dim); line-height:1.42 }
+.astra .as-reason > svg { color:var(--tone); align-self:flex-start; margin-block-start:4px; stroke-width:2 }
+.astra .as-reason > span { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; color:inherit }
+.astra .as-reason strong { font-size:var(--lm-fs-lead); border-inline-end:1px solid var(--lm-mt-faint); padding-inline-end:.65em; display:inline; margin-inline-end:.65em; color:var(--tone); font-weight:600; white-space:normal; letter-spacing:-.02em }
+.astra .as-counts { font-variant-numeric:tabular-nums; gap:0; justify-content:center; inline-size:106px; color:var(--dim); font-size:var(--small) }
+.astra .as-counts span { min-inline-size:50px; text-align:center }
+.astra .as-counts button { color:var(--light); inline-size:28px; min-block-size:34px }
+.astra .as-counts button:hover { background:var(--lm-mt-glass); border-radius:12px }
+.astra .as-reason strong[data-text=false] { border:none }
+.astra .as-reason > span > bdi { overflow-wrap:anywhere }
+.astra .as-counts .as-pages { min-inline-size:50px; white-space:nowrap; color:var(--dim) }
+
+/* Conversation and the decision */
+.astra .as-foot { min-block-size:clamp(60px,9.5vh,94px); border-block-start:1px solid var(--rule); gap:2.4vw }
+.astra .as-context { flex:1; color:var(--light); gap:12px }
+.astra .as-context:empty { display:none }
+.astra .as-ask { color:var(--lm-mt-you); font-size:var(--lm-fs-lead); font-weight:500 }
+.astra .as-hint { color:var(--dim) }
+.astra .as-compose { flex:1.1; max-inline-size:740px; border-radius:26px; border:1px solid var(--lm-mt-faint); background:var(--lm-mt-glass); padding-block:4px; padding-inline:18px 6px; gap:8px }
+.astra .as-compose:focus-within { border-color:var(--light) }
+.astra .as-compose button { background:var(--ink); color:var(--sky); inline-size:32px; block-size:32px; flex:none; border-radius:50% }
+.astra .as-compose button:hover:not(:disabled) { color:var(--sky); background:var(--light) }
+.astra .as-ask bdi { white-space:normal }
+.astra .as-stage .as-context > span bdi { display:inline; white-space:normal }
+.astra .as-context > span { overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical }
+.astra .as-compose textarea { field-sizing:content; resize:none; line-height:1.4; max-block-size:5.6em; overflow-y:auto; scrollbar-width:thin }
+.astra .as-compose textarea:focus { outline:none }
+.astra .as-compose:has(textarea) { margin-block:5px }
+
+/* Places, paths and review */
+.astra .as-main { flex:1; min-block-size:0; display:flex; flex-direction:column }
+.astra .as-scroll { flex:1; overflow:auto; scrollbar-width:thin; scrollbar-color:var(--lm-mt-faint) transparent; overscroll-behavior:contain }
+.astra .as-result > span { display:flex; gap:7px; align-items:center; color:var(--tone,var(--ink)) }
+.astra .as-focus { justify-content:space-between; padding-block:22px; border-block-end:1px solid var(--rule); max-block-size:42%; overflow:auto; align-items:flex-start }
+.astra .as-here { margin-block-start:10px; color:var(--tone); gap:10px }
+.astra .as-entry { display:grid; grid-template-columns:minmax(0,31%) 1fr auto; align-items:center; gap:32px; padding:12px 4px; border-block-end:1px solid var(--rule) }
+.astra .as-result { display:flex; flex-direction:column; align-items:flex-start; gap:3px }
+.astra .as-entry strong { font-size:var(--lm-fs-lead) }
+.astra .as-says { font-size:var(--lm-fs-lead); max-inline-size:100ch; margin-block:18px }
+.astra [data-fold] { column-gap:3vw }
+.astra .as-entry.as-route { grid-template-columns:78px minmax(0,1.9fr) 1fr; min-block-size:56px }
+.astra .as-route > :last-child { color:var(--dim); overflow-wrap:anywhere }
+.astra .as-chain, .astra .as-chain > span { display:flex; flex-wrap:wrap; align-items:center; gap:12px }
+.astra .as-chain > span:last-child .as-result, .astra .as-jump { color:var(--light); font-weight:550 }
+.astra .as-result small { unicode-bidi:plaintext }
+.astra .as-entry, .astra .as-focus { overflow-wrap:anywhere }
+.astra .as-focus h2 bdi { min-inline-size:0 }
+
+@media (max-height:680px) {
+  .astra .as-header { min-block-size:44px }
+  .astra .as-impact { padding-block-start:6px }
+  .astra .as-summary { min-block-size:35px }
+  .astra .as-foot { min-block-size:54px }
+  .astra .as-rows { padding-block:1px }
+  .astra .as-reason { line-height:1.24 }
+}
+@media (min-width:1700px) and (min-height:820px) {
+  .astra .as-rows { --read:calc(var(--fs-md) + 1.5px); --small:var(--lm-fs-body); font-size:var(--read) }
+  .astra .as-reason strong { font-size:var(--lm-fs-brand) }
+}
+@media (max-width:1360px) {
+  .astra .as-summary { gap:16px }
+  .astra .as-summary .as-key { padding-inline-start:14px; gap:16px }
+}
+@media (prefers-reduced-motion:reduce) {
+  .astra * { transition:none }
+}
