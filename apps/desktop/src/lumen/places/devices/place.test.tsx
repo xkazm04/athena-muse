@@ -244,29 +244,27 @@ it("is drawn again when it would say something else, not for every reading of th
   expect(drawn).toHaveBeenCalled();
 });
 
-it("shows what she is made of or she herself, as the switch says, and remembers it", async () => {
+it("has her in the screens that are lit, one picture for all of them, and nowhere else on the page", async () => {
   const films = fakeFilms();
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({ drawImage: () => undefined } as unknown as CanvasRenderingContext2D);
   vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation((done) => done(new Blob()));
   vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => "blob:her", revokeObjectURL: () => undefined }));
   open(VIEW);
-  const looks = within(screen.getByRole("group", { name: "Two looks to try" }));
-  const pressed = () => looks.getAllByRole("button").filter((b) => b.getAttribute("aria-pressed") === "true").map((b) => b.textContent);
-  expect(pressed()).toEqual(["What she is made of"]);
-  expect(document.querySelector(".lm-dl-flock")).toBeTruthy();
-  expect(films.asked).toEqual([]);
-
-  fireEvent.click(looks.getByRole("button", { name: "Athena" }));
   await waitFor(() => expect(document.querySelector('.lm-dl-dev[data-look="lit"] image')?.getAttribute("href")).toBe("blob:her"));
-  expect(document.querySelector(".lm-dl-flock")).toBeNull();
-  expect(films.asked).toHaveLength(1); // one picture for all of them
-  expect(Object.values({ ...localStorage })).toContain("her");
-  // the threads and what waits say the same in both
-  expect(document.querySelectorAll(".lm-dl-threads [data-look]").length).toBeGreaterThan(0);
-
-  fireEvent.click(looks.getByRole("button", { name: "What she is made of" }));
-  expect(document.querySelector("image")).toBeNull();
-  expect(document.querySelector(".lm-dl-flock")).toBeTruthy();
+  expect(films.asked).toHaveLength(1);
+  expect(document.querySelector(".lm-her")).toBeNull();
+  expect(document.querySelectorAll(".lm-material")).toHaveLength(1);
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+});
+
+it("leads a thread from this computer to each of the others, and keeps it there while one is being added", () => {
+  open(VIEW);
+  const threads = () => [...document.querySelectorAll(".lm-dl-threads [data-look] path:last-of-type")].map((p) => p.getAttribute("d")!.split("C")[0]);
+  const others = line().filter((b) => !b.dataset.key!.startsWith("add.")).length - 1;
+  expect(threads()).toHaveLength(others);
+  expect(new Set(threads()).size).toBe(1);
+  fireEvent.click(line().find((b) => b.dataset.key === "add.pc")!);
+  expect(document.querySelectorAll(".lm-dl-row li[data-on]")).toHaveLength(2);
+  expect(threads()).toHaveLength(1);
 });

@@ -10,7 +10,7 @@ import films from "../../meeting/films.json";
 import type { AthenaForm } from "../../meeting/types";
 import { type Device, type Form, SIZE } from "./model";
 import { COMING, type Portrait } from "./portrait";
-import { type Box, LINE, motifOf, type Piece, some } from "./motifs";
+import { type Box, LINE, motifOf, type Piece, some } from "../../her/motifs";
 
 /** `stopped`: it was being set up, and that came to nothing. */
 export type Look = "lit" | "dim" | "asking" | "needs" | "coming" | "outline" | "stopped";

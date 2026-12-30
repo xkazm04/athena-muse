@@ -2,7 +2,7 @@ import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { ALL_FORMS } from "../../meeting/forms";
 import { Drawing, risen, turnsOf } from "./Drawing";
-import { type Bird, flight, LINE, motifOf, outline } from "./motifs";
+import { type Bird, flight, LINE, motifOf, outline } from "../../her/motifs";
 import { COMING } from "./portrait";
 
 afterEach(cleanup);

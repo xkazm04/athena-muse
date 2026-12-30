@@ -88,10 +88,6 @@ export const devices = {
   "devices.add.phone": "Add a phone",
   "devices.add.pc": "Add a computer",
   "devices.add.hint": "Athena sets it up with you",
-  // temporary, with places/devices/trial.tsx
-  "devices.try": "Two looks to try",
-  "devices.try.her": "Athena",
-  "devices.try.made": "What she is made of",
   "devices.add.phone.tells": "Set up my phone",
   "devices.add.pc.tells": "Set up another computer",
   "devices.add.phone.title": "Your phone",

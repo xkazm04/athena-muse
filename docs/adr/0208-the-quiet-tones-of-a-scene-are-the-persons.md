@@ -1,6 +1,6 @@
 # 0208 - The quiet tones of a drawn scene are in the person's hue, or hers
 
-Status: accepted
+Status: accepted; points 6 and 7 amended by [0211](0211-a-page-beside-home-stands-in-what-she-is-made-of.md) on 2026-12-30 (she herself was picked)
 Date: 2026-12-30
 
 ## Context

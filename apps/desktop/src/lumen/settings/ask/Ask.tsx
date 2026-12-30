@@ -3,6 +3,7 @@
 
 import { type CSSProperties, memo, type MutableRefObject, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useHer } from "../../her/store";
+import { Material } from "../../her/Material";
 import { Seat } from "../../her/Seat";
 import { t, useLocale } from "../../locale/t";
 import type { StageProps } from "../../shell/types";
@@ -50,6 +51,7 @@ export function Ask({ step }: StageProps) {
   return (
     <div className="lm-set" data-there={there || undefined} data-deep={over ? "" : undefined} data-low={low || undefined} style={{ "--ly": `${place.ly}px` } as CSSProperties}>
       <Seat id="home" stand={place.stand} />
+      <Material />
       <i className="lm-set-line" aria-hidden="true" />
       {one ? (
         <OneThing c={one} deep={deep} items={s.items} />

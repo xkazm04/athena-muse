@@ -10,7 +10,7 @@ import { Reel, versionOf } from "../../meeting/seats/reel";
 import { Unpacker } from "../../meeting/seats/unpack";
 import type { AthenaForm, Light } from "../../meeting/types";
 
-/** An address; "coming" while she is on her way; null when she is not asked for, or there is no picture of her. */
+/** An address; "coming" while she is on her way; null when there is no picture of her. */
 export type Portrait = string | null;
 export const COMING = "coming";
 
@@ -59,18 +59,17 @@ export function portraitOf(form: AthenaForm, light: Light): Promise<string | nul
   return coming;
 }
 
-/** Who stands there, and her picture when it is wanted (`on`). */
-export function useWorn(on: boolean): { who: AthenaForm; portrait: Portrait } {
+/** Who stands there, and her picture. */
+export function useWorn(): { who: AthenaForm; portrait: Portrait } {
   const { form, palette } = useKept();
   const { who } = standOf(form);
   const light = LIGHT_OF[palette];
   const key = keyOf(who, light);
   const [got, setGot] = useState<{ key: string; url: string | null } | null>(null);
   useEffect(() => {
-    if (!on) return;
     let gone = false;
     void portraitOf(who, light).then((url) => gone || setGot({ key, url }));
     return () => void (gone = true);
-  }, [on, who, light, key]);
-  return { who, portrait: on ? (there.get(key) ?? (got?.key === key ? got.url : COMING)) : null };
+  }, [who, light, key]);
+  return { who, portrait: there.get(key) ?? (got?.key === key ? got.url : COMING) };
 }
