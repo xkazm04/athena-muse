@@ -116,7 +116,7 @@ describe("home", () => {
 });
 
 describe("every project", () => {
-  it("reaches every project from the bar's More, and offers a start when there are none", async () => {
+  it("reaches every project from the bar's More, and has nothing there when there are none", async () => {
     const many = Array.from({ length: 9 }, (_, i) => space({ id: `spc_${i}`, name: `Project ${i}` }));
     await open("#home", { spaces: many });
     await act(async () => void fireEvent.click(screen.getByRole("button", { name: /more/ })));
@@ -126,8 +126,7 @@ describe("every project", () => {
     cleanup();
     await open("#home", { spaces: [] });
     const rail = screen.getByRole("navigation", { name: "Your projects" });
-    await act(async () => void fireEvent.click(within(rail).getByRole("button", { name: "Start a project" })));
-    expect(window.location.hash).toBe("#start");
+    expect(within(rail).queryAllByRole("button")).toEqual([]);
   });
 });
 

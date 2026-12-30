@@ -532,7 +532,9 @@ describe("Lumen in the booted app", () => {
     await open("#p/spc_a/use");
     expect(screen.queryByRole("button", { name: /^Look:/ })).toBeNull();
 
-    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Setup" })));
+    expect(screen.queryByRole("button", { name: "Setup" })).toBeNull(); // no button of its own in the bar
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Pages" })));
+    await act(async () => void fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Setup" })));
     expect(window.location.hash).toBe("#setup");
     await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Look: Lumen" })));
     await act(async () => void fireEvent.click(within(screen.getByRole("dialog", { name: "The look of every page" })).getByRole("button", { name: /Pearl/ })));
@@ -621,7 +623,7 @@ describe("Lumen in the booted app", () => {
     await open("#p/spc_a/use");
     await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Pages" })));
     const pages = screen.getByRole("dialog", { name: "Pages" });
-    expect([...pages.querySelectorAll(".lm-popitem")].map((b) => b.textContent)).toEqual(["Projects", "Athena", "Think lab", "Twins", "Devices", "Monitoring", "Theming", "Settings"]);
+    expect([...pages.querySelectorAll(".lm-popitem")].map((b) => b.textContent)).toEqual(["Projects", "Athena", "Think lab", "Twins", "Devices", "Monitoring", "Theming", "Setup", "Settings"]);
     await act(async () => void fireEvent.click(within(pages).getByRole("button", { name: "Twins" })));
     expect(useMain.getState().route).toEqual({ view: "twins" });
     cleanup();

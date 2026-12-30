@@ -112,7 +112,7 @@ again. A place's blueprint chip says nothing on it was composed for the person.
 
 - `lumen/places/places.test.tsx` (36 tests): every old hash lands on its home with its title;
   home's projects newest first,
-  its waiting title and Start a project; the bar's All projects and the empty rail's Start a project; a missing project;
+  its waiting title and Start a project; the bar's All projects and a rail with nothing in it before the first project; a missing project;
   the name kept when emptied and saved on blur; erasing a busy project refused in plain words; a routine run now, and a
   failed run with its refusal; a fact
   kept, opened and made core; memory's refusal and retry; the book's pages newest first and one opened
