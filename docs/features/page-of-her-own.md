@@ -78,6 +78,9 @@ The trial of a page measures its words against what is really behind them, by da
 could not measure. `node scripts/frame.mjs walk --page <folder>` walks one job through a page in the running app
 by real presses.
 
+Where a wish changes the colours of a look and nothing else, the page's code is the same: what using it found
+before stands, and only what can be seen is tried again. Another size, typeface or shape is tried whole.
+
 ## What she is given and what she answers
 
 - `write.told`: the talk word for word inside a fence, the signed set, the promise, all values, today's figures and lists, what is not

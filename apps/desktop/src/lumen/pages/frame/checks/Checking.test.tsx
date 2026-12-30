@@ -37,6 +37,15 @@ describe("the checks of a page", () => {
     expect([told.mock.calls.length, look.mock.calls.length]).toEqual([2, 0]);
     vi.useRealTimers();
   });
+  it("do not use a page again of which the service has heard enough", async () => {
+    vi.spyOn(looks, "look").mockResolvedValue({ found: [{ check: "pale", ok: "yes" }], seconds: 2 });
+    const use = vi.spyOn(uses, "tryOut"), p = props();
+    vi.spyOn(api, "pageChecked").mockResolvedValue(goes({ step: "done" }));
+    render(<Checking {...p} />);
+    await waitFor(() => expect(p.onView).toHaveBeenCalledTimes(1));
+    await act(async () => {});
+    expect(use).not.toHaveBeenCalled();
+  });
   it("say nothing of a page that was tried while nobody could see the window", async () => {
     let hidden = false;
     vi.spyOn(document, "hidden", "get").mockImplementation(() => hidden);

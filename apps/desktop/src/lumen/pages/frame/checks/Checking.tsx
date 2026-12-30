@@ -78,8 +78,8 @@ export function Checking(props: CheckingProps) {
       }
       const seen = await inSight(() => look(eye), signal);
       if (signal.aborted) return;
-      await tell({ found: seen.found, seconds: seen.seconds });
-      if (signal.aborted) return;
+      const { run: on } = await tell({ found: seen.found, seconds: seen.seconds });
+      if (signal.aborted || on?.step !== "trying" || on.n !== n) return; // colours alone were changed: that was all of it
       const used = await inSight(() => tryOut(eye), signal);
       if (signal.aborted) return;
       await tell({ used: used.found, seconds: used.seconds });
