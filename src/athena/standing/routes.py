@@ -32,12 +32,17 @@ async def _body(request: Request) -> dict[str, Any]:
 
 def routes(daemon: Daemon) -> list[BaseRoute]:
     def view() -> StandingView:
-        return {
+        out: StandingView = {
             "active": len(schedules.active(daemon)),
             "night": night.projects(daemon),
             "backstop": backstop.state(daemon),
             "awake": awake.state(daemon),
         }
+        if daemon.renewal.renews():
+            out["renews"] = True
+        if shared := daemon.both.count():
+            out["both"] = shared
+        return out
 
     def add(space_id: str, body: dict[str, Any]) -> dict[str, Routine]:
         return {"routine": schedules.create(daemon, space_id, schedules.plan(daemon, space_id, body))}

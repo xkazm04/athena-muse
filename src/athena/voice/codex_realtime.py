@@ -488,6 +488,11 @@ class Realtime:
             for session in [s for s in self._sessions.values() if s.side in sides]:
                 self._end(session, reason)
 
+    def talking(self) -> bool:
+        """Whether a voice listens or reads now."""
+        with self._lock:
+            return bool(self._sessions)
+
     def shutdown(self, reason: str | None = None) -> None:
         """Ends every session and the program."""
         with self._lock:

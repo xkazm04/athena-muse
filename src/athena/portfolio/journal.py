@@ -217,6 +217,11 @@ def _signed(daemon: Daemon, since: str, before: str, runs: set[str]) -> Iterable
     """What the person decided on her cards."""
     for card in daemon.gate.decided_between(since, before):
         if card["state"] in ("approved", "declined") and _by_its_card(card, runs):
+            if card["args"].get("by_word"):  # hers, on their standing word; one that went in has its receipt
+                if card["state"] == "declined":
+                    words = f"I left out, to build it again: {line(card['label'])}"
+                    yield Thing(card.get("resolved", since), _about(card), words)
+                continue
             did = "signed" if card["state"] == "approved" else "declined"
             words = f"you {did}: {line(card['label'])}"
             yield Thing(card.get("resolved", since), _about(card), words, theirs=True)

@@ -38,6 +38,14 @@ describe("closing the window", () => {
     expect(answers()).toEqual(["heard", "away", "away"]);
   });
 
+  it("asks, too, where she only renews herself or keeps a project in step with another computer", async () => {
+    vi.mocked(api.standing).mockResolvedValue({ active: 0, night: 0, renews: true, both: 2 } as StandingView);
+    await close();
+    const box = screen.getByRole("alertdialog");
+    expect(box.textContent).toContain("keeping 2 projects in step with your other computers and looking for newer versions of herself");
+    expect(answers()).toEqual(["heard"]);
+  });
+
   it("stops her when that is chosen, says so, and asks again when told to", async () => {
     runs(1, 0);
     await close();

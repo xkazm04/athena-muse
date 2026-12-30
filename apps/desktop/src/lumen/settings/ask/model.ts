@@ -63,7 +63,7 @@ const PLACED: { [G in Group]?: { [T in (typeof TOPICS)[G][number]]?: readonly st
   work: {
     portfolio: ["portfolio_on", "portfolio_quiet_min", "portfolio_per_day", "portfolio_categories_max", "journal_on", "journal_hour"],
     night: ["night_from_hour", "night_until_hour", "night_max_runs", "keep_awake", "awake_before_h"],
-    runs: ["run_max_minutes", "run_hands", "run_tail_lines", "run_sent_back"],
+    runs: ["run_max_minutes", "run_hands", "run_tail_lines", "run_sent_back", "puts_in_day_max"],
     swarms: ["swarm_workers", "swarm_tidy", "swarm_tests_apart", "swarm_tries", "swarm_attempts_max", "swarm_tokens_max", "swarm_try_tokens", "swarm_minutes_max", "swarm_lost_minutes", "swarm_bundle_mb"],
     schedules: ["schedules_max", "fetch_max_items", "fetch_retry_minutes", "page_read_chars"],
     pages: ["page_read", "page_says", "page_own_look", "page_reread", "page_carry", "page_carry_quiet_ms", "fill_read", "page_model", "page_mender", "page_mends", "page_call_s", "page_letters_goal", "overview_thread", "listings_max", "since_lines"],
@@ -73,7 +73,7 @@ const PLACED: { [G in Group]?: { [T in (typeof TOPICS)[G][number]]?: readonly st
   },
   keeps: {
     memory: ["memory_tidy", "need_keep_days", "projects_max", "partner_focus_minutes", "partner_projects_shown", "partner_look_chars", "partner_history_turns", "partner_history_chars", "history_days"],
-    version: ["update_check", "update_check_hours"],
+    version: ["update_check", "update_check_hours", "update_look_min", "update_every_h", "update_wait_min"],
   },
 };
 

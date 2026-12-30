@@ -160,6 +160,14 @@ pub fn run() {
                 data_dir: data_dir.clone(),
                 resources: app.path().resource_dir().ok(),
                 identity: app.config().identifier.clone(),
+                quit: {
+                    let (app, data) = (app.handle().clone(), data_dir.clone());
+                    Box::new(move || {
+                        let main = app.get_webview_window("main");
+                        daemon::note_window(&data, main.is_some_and(|w| !w.is_visible().unwrap_or(true)));
+                        app.exit(0);
+                    })
+                },
             };
             daemon::start(shared.clone(), place);
             let hands = browser::new_shared(data_dir);

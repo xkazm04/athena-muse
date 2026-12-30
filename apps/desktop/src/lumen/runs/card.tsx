@@ -23,6 +23,7 @@ const TESTS = /(^|\/)(__tests__|tests?)\/|\.(test|spec|stories)\./i;
 
 export function describeRunCard(card: Card, waiting: readonly Card[] = []): CardView | null {
   const a = card.args;
+  const sends = str(a.sends); // where a signature sends it too, while the person's word for that stands
   const run = Array.isArray(a.checks) ? a.checks.filter(isCheck) : [];
   const agent = a.agent === "codex" ? "codex" : "claude_code";
   const words = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
@@ -30,6 +31,7 @@ export function describeRunCard(card: Card, waiting: readonly Card[] = []): Card
   const tried = run.map((c) => t(untested.includes(c) ? "runs.card.noTest" : c.whole ? "runs.card.whole" : c.second ? "runs.card.second" : c.ok ? "runs.card.passed" : "runs.card.failed", { command: c.command }));
   const fields: CardView["fields"] = [
     [t("runs.card.becomes"), <Becomes key="becomes" space={card.space_id} />],
+    ...(sends ? [[t("runs.card.sends"), t("runs.card.sends.to", { remote: isolated(sends) })] as [string, string]] : []),
     [t("runs.card.new"), str(a.summary) || t("runs.card.new.none")],
   ];
   if (tried.length) fields.push([t("runs.card.tried"), tried.join("\n")]);
@@ -66,7 +68,7 @@ export function describeRunCard(card: Card, waiting: readonly Card[] = []): Card
   checks.push({ text: a.reading === "clean" ? t("runs.card.read") : a.reading === "mended" ? t("runs.card.mended") : t("runs.card.unread") }, { text: t("runs.card.clean") });
   if (run.length) checks.push({ text: off.length ? t("runs.card.checked.before") : t("runs.card.moved") });
   // the checks' own entries and anything else the card carries stay in the exact details
-  const shown = ["goal", "where", "branch", "agent", "files", "added", "removed", "paths", "summary", "sandboxed", "restored", "tests_gone", "yours", "yours_gone", "committed", "objections", "reading"];
+  const shown = ["goal", "where", "branch", "agent", "files", "added", "removed", "paths", "summary", "sandboxed", "restored", "tests_gone", "yours", "yours_gone", "committed", "objections", "reading", "by_word", "sends"];
   const id = str(a.run);
   return {
     fields,
@@ -75,7 +77,7 @@ export function describeRunCard(card: Card, waiting: readonly Card[] = []): Card
     checks,
     look: id ? <LookAtPiece space={card.space_id} run={id} /> : undefined,
     offers: id ? (ctx) => <Offers {...ctx} space={card.space_id} run={id} /> : undefined,
-    action: t("runs.card.action"),
+    action: t(sends ? "runs.card.action.sends" : "runs.card.action"),
     decline: t("runs.card.decline"),
     working: t("runs.card.working"),
   };

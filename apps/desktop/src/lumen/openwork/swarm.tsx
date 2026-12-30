@@ -356,7 +356,7 @@ function Handed({ space, chapter: c, went, runs }: { space: string; chapter: Swa
   if (!runs) return <p className="ow-warn">{t("swarm.over.notRead")}</p>;
   const run = runs.find((r) => r.id === c.run);
   if (!run) return <p className="ow-meta">{t("swarm.over.gone")}</p>;
-  if (run.status === "done") return <p className="ow-line">{t("swarm.over.done")}</p>;
+  if (run.status === "done") return <p className="ow-line">{t(run.by_word ? "swarm.over.done.word" : "swarm.over.done")}</p>;
   if (run.status !== "review") return <p className="ow-meta">{t("swarm.over.other", { status: t(`openwork.runs.status.${run.status}`) })}</p>;
   if (!run.card || run.merging) return <p className="ow-meta">{t("swarm.over.preparing")}</p>;
   return (

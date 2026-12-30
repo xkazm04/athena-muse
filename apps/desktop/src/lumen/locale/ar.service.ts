@@ -8,6 +8,7 @@ export const service = {
   "service.slow": "يستغرق هذا وقتًا أطول من المعتاد. لا تزال Athena تنتظر خدمتها في الخلفية.",
   "service.retry": "إعادة المحاولة",
   "service.reconnecting": "تجري إعادة الاتصال بـ Athena. قد يكون ما تراه قديمًا.",
+  "service.renewing": "تجدّد Athena نفسها. ستعود بعد لحظات وتواصل عملها.",
   "service.why.folder": "تعذّر على Athena تجهيز مجلد بياناتها.",
   "service.why.runtime": "جزء من Athena جاء مع برنامج التثبيت مفقود أو لا يعمل. ثبّت Athena مرة أخرى، وسيبقى كل ما لديك معها.",
   "service.why.spawn": "تعذّر تشغيل خدمة Athena في الخلفية. هل أداة uv مثبتة ومضافة إلى المسار؟",

@@ -95,12 +95,12 @@ def run_schtasks(args: list[str]) -> Ran:
 RUNNER: Callable[[list[str]], Ran] = run_schtasks
 
 
-def task_name(who: str | None = None) -> str:
-    """The entry's name for this copy of Athena, or for the copy `who`."""
+def task_name(who: str | None = None, name: str = TASK_NAME) -> str:
+    """An entry's name for this copy of Athena, or for the copy `who`."""
     who = who or identity.current()
     if who == identity.DEVELOPMENT:
-        return TASK_NAME
-    return f"{TASK_NAME} {re.sub(r'[^A-Za-z0-9.-]', '-', who)}"
+        return name
+    return f"{name} {re.sub(r'[^A-Za-z0-9.-]', '-', who)}"
 
 
 def app_exe() -> str:
@@ -169,7 +169,7 @@ def task_xml(exe: str, on: list[Routine], night_at: str | None = None) -> str:
     )
 
 
-def _first_line(text: str) -> str:
+def first_line(text: str) -> str:
     for line in text.splitlines():
         if line.strip():
             return line.strip()[:200]
@@ -177,7 +177,7 @@ def _first_line(text: str) -> str:
 
 
 def _fail(daemon: Daemon, code: str, ran: Ran) -> None:
-    daemon.settings.set(PROBLEM_KEY, f"{code}\n{_first_line(ran.err) or f'exit {ran.code}'}")
+    daemon.settings.set(PROBLEM_KEY, f"{code}\n{first_line(ran.err) or f'exit {ran.code}'}")
     log.warning("the Task Scheduler entry could not be changed (%s, exit %s)", code, ran.code)
 
 

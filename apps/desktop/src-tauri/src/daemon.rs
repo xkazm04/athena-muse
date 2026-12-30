@@ -14,7 +14,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 
 use serde::{Deserialize, Serialize};
 
@@ -30,6 +30,8 @@ const WATCH_EVERY: Duration = Duration::from_millis(500);
 const GONE_AFTER: u32 = 6;
 /// How long ending a child may take before it counts as one that cannot be ended.
 const END_WAIT: Duration = Duration::from_secs(10);
+/// A word of a renewal nobody has touched for this long holds nothing any more: whoever wrote it is gone.
+const HOLD_FRESH: Duration = Duration::from_secs(60);
 
 /// What a window needs to talk to the daemon.
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -77,6 +79,16 @@ pub(crate) enum Probe {
     Gone,
 }
 
+/// What Athena bringing herself up to date asks of the shell (ADR 0212).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum Renewal {
+    None,
+    /// The checkout moves: start nothing until it has, and count this end of the service as no failure.
+    Wait,
+    /// The shell itself changes, or the way back needs all of her gone: end as Quit does.
+    Quit,
+}
+
 type Tail = Arc<Mutex<VecDeque<String>>>;
 
 /// A process that is ours to end.
@@ -99,6 +111,10 @@ pub(crate) trait Host: Send + Sync {
     fn spawn(&self, tail: &Tail) -> Result<Box<dyn Process>, Refusal>;
     /// The service that goes on after its launcher ended.
     fn left(&self, info: DaemonInfo, pid: u32) -> Box<dyn Process>;
+    /// What a renewal under way asks now.
+    fn renewal(&self) -> Renewal;
+    /// Ends the app as Quit does.
+    fn quit(&self);
     fn now(&self) -> Duration;
     fn pause(&self, wait: Duration);
 }
@@ -224,6 +240,12 @@ pub fn start(shared: Daemon, place: Place) {
     std::thread::spawn(move || supervise(&shared, &System { place, started: Instant::now() }));
 }
 
+/// Leaves for the renewal that asked the app to end whether her window was out of sight, so she comes back
+/// as she was.
+pub fn note_window(data_dir: &Path, hidden: bool) {
+    let _ = std::fs::write(data_dir.join("renewal").join("window"), if hidden { "hidden" } else { "shown" });
+}
+
 /// Where this copy of Athena is and which one it is.
 pub struct Place {
     pub data_dir: PathBuf,
@@ -232,6 +254,8 @@ pub struct Place {
     /// The app identifier (`ai.athena.meta` in development, `ai.athena.desktop` installed): what the service
     /// keeps outside the data folder is named by it.
     pub identity: String,
+    /// Ends the app as Quit does, for a renewal.
+    pub quit: Box<dyn Fn() + Send + Sync>,
 }
 
 struct Running {
@@ -269,7 +293,7 @@ fn bring_up(shared: &Shared, host: &dyn Host, tail: &Tail) -> Result<Running, Op
     }
     // A slow start is waited for as long as the process lives; the window says it takes long.
     loop {
-        if quitting(shared) {
+        if quitting(shared) || asked_to_end(host) {
             return Err(None);
         }
         if let Some(h) = host.handshake() {
@@ -291,7 +315,7 @@ fn watch(shared: &Shared, host: &dyn Host, run: &Running) -> Option<String> {
     let mut silent = 0;
     loop {
         host.pause(WATCH_EVERY);
-        if quitting(shared) {
+        if quitting(shared) || asked_to_end(host) {
             return None;
         }
         if ours {
@@ -319,16 +343,42 @@ fn watch(shared: &Shared, host: &dyn Host, run: &Running) -> Option<String> {
     }
 }
 
+/// Whether a renewal wants the whole app gone; the app is told to end when it does.
+fn asked_to_end(host: &dyn Host) -> bool {
+    let asked = host.renewal() == Renewal::Quit;
+    if asked {
+        host.quit();
+    }
+    asked
+}
+
+/// Starts nothing while a renewal moves the checkout. False when the app ends instead.
+fn stand_aside(shared: &Shared, host: &dyn Host) -> bool {
+    while !quitting(shared) {
+        if asked_to_end(host) {
+            return false;
+        }
+        if host.renewal() == Renewal::None {
+            return true;
+        }
+        host.pause(LOOK_EVERY);
+    }
+    false
+}
+
 /// Every start and restart, on one thread.
 fn supervise(shared: &Shared, host: &dyn Host) {
     let mut restarts: Vec<Duration> = Vec::new();
-    while !quitting(shared) {
+    while stand_aside(shared, host) {
         let tail: Tail = Arc::new(Mutex::new(VecDeque::new()));
         let failed = match bring_up(shared, host, &tail) {
             Ok(run) => {
                 publish(shared, State::Up(run.info.clone()));
                 let Some(status) = watch(shared, host, &run) else { return };
                 publish(shared, State::Restarting);
+                if host.renewal() != Renewal::None {
+                    continue; // she ended to renew herself: no failure, and none of its restarts
+                }
                 last_words(host, "stopped", &tail, Some(&run.info.token), &status)
             }
             Err(Some(failed)) => failed,
@@ -351,7 +401,12 @@ fn supervise(shared: &Shared, host: &dyn Host) {
         publish(shared, State::Down(Refusal { why, words: failed.words }));
         let mut status = shared.status.lock().unwrap();
         while matches!(status.state, State::Down(_)) && !quitting(shared) {
-            status = shared.changed.wait(status).unwrap();
+            status = shared.changed.wait_timeout(status, WATCH_EVERY).unwrap().0;
+            if host.renewal() == Renewal::Quit {
+                drop(status); // what the app does to end takes it
+                host.quit();
+                return;
+            }
         }
         restarts.clear();
     }
@@ -376,6 +431,21 @@ fn last_words(host: &dyn Host, why: &'static str, tail: &Tail, token: Option<&st
         words = words.replace(t, "***");
     }
     Refusal { why, words }
+}
+
+/// The word a renewal left in the data folder (`renewal/hold`), as far as it is fresh.
+fn held(data_dir: &Path) -> Renewal {
+    let file = data_dir.join("renewal").join("hold");
+    let Ok(touched) = file.metadata().and_then(|m| m.modified()) else { return Renewal::None };
+    // one from the future (a clock set back) is as fresh as its writer says
+    if SystemTime::now().duration_since(touched).is_ok_and(|age| age > HOLD_FRESH) {
+        return Renewal::None;
+    }
+    match std::fs::read_to_string(&file).as_deref().map(str::trim) {
+        Ok("quit") => Renewal::Quit,
+        Ok(_) => Renewal::Wait,
+        Err(_) => Renewal::None,
+    }
 }
 
 /// The system's side of `Host`.
@@ -447,6 +517,12 @@ impl Host for System {
             Ok(exe) if own_data() => cmd.env("ATHENA_SHELL_EXE", exe),
             _ => cmd.env_remove("ATHENA_SHELL_EXE"),
         };
+        // This shell stands aside for a renewal (`Renewal`), which only a checkout on the person's own data has.
+        if own_data() && !own_ground {
+            cmd.env("ATHENA_RENEWS", std::process::id().to_string());
+        } else {
+            cmd.env_remove("ATHENA_RENEWS");
+        }
         #[cfg(windows)]
         {
             use std::os::windows::process::CommandExt;
@@ -473,6 +549,14 @@ impl Host for System {
 
     fn left(&self, info: DaemonInfo, pid: u32) -> Box<dyn Process> {
         Box::new(Left { info, pid })
+    }
+
+    fn renewal(&self) -> Renewal {
+        held(&self.place.data_dir)
+    }
+
+    fn quit(&self) {
+        (self.place.quit)();
     }
 
     fn now(&self) -> Duration {
@@ -748,6 +832,8 @@ mod tests {
         ended: Vec<bool>,
         /// A service somebody else started, and how it answers.
         other: Option<Probe>,
+        /// What a renewal asks from a time on; the last one that has come holds.
+        asks: Vec<(Duration, Renewal)>,
         log: Vec<String>,
     }
 
@@ -833,6 +919,15 @@ mod tests {
             Box::new(FakeChild(Fake(Arc::clone(&self.0)), usize::from(port_of(&info) - 5000)))
         }
 
+        fn renewal(&self) -> Renewal {
+            let w = self.0.lock().unwrap();
+            w.asks.iter().rev().find(|(at, _)| w.clock >= *at).map_or(Renewal::None, |a| a.1)
+        }
+
+        fn quit(&self) {
+            self.0.lock().unwrap().log.push("quit".into());
+        }
+
         fn now(&self) -> Duration {
             self.0.lock().unwrap().clock
         }
@@ -851,11 +946,16 @@ mod tests {
 
     impl Run {
         fn new(lives: &[Life], other: Option<Probe>) -> Run {
+            Run::asked(lives, other, &[])
+        }
+
+        fn asked(lives: &[Life], other: Option<Probe>, asks: &[(Duration, Renewal)]) -> Run {
             let fake = Fake::default();
             {
                 let mut w = fake.0.lock().unwrap();
                 w.lives = lives.to_vec();
                 w.other = other;
+                w.asks = asks.to_vec();
             }
             let shared = new_shared();
             let (s, f) = (Arc::clone(&shared), fake.clone());
@@ -939,6 +1039,51 @@ mod tests {
     }
 
     #[test]
+    fn a_renewal_is_waited_for_and_uses_no_restart() {
+        // she ends after 10 s to renew herself; the checkout has moved 40 s later; then three real failures
+        let lives = [dies_after(10), dies_after(2)];
+        let asks = [(secs(9), Renewal::Wait), (secs(50), Renewal::None)];
+        let mut run = Run::asked(&lives, None, &asks);
+        assert_eq!(run.down().why, "stopped");
+        let w = run.fake.0.lock().unwrap();
+        assert!(w.spawned[1].0 >= secs(50), "nothing starts while the checkout moves: {:?}", w.spawned[1].0);
+        assert_eq!(w.spawned.len(), 5, "the start after it and all three restarts");
+        drop(w);
+        run.quit();
+    }
+
+    #[test]
+    fn asked_for_the_whole_app_it_ends_it_from_wherever_it_is() {
+        let slow = Life { serves: None, ..STAYS };
+        for (what, lives) in [("up", [STAYS]), ("starting", [slow]), ("down", [dies_after(1)])] {
+            let mut run = Run::asked(&lives, None, &[(secs(200), Renewal::Quit)]);
+            if what == "down" {
+                run.down();
+                run.fake.pause(secs(300));
+            }
+            run.until(what, |w, _| w.log.last().is_some_and(|l| l == "quit"));
+            run.quit();
+            assert_eq!(run.log().iter().filter(|l| *l == "quit").count(), 1, "{what}");
+        }
+    }
+
+    #[test]
+    fn a_renewals_word_holds_only_while_somebody_keeps_it_fresh() {
+        let dir = folder("hold");
+        std::fs::create_dir_all(dir.join("renewal")).unwrap();
+        let file = dir.join("renewal").join("hold");
+        assert_eq!(held(&dir), Renewal::None);
+        std::fs::write(&file, "wait\n").unwrap();
+        assert_eq!(held(&dir), Renewal::Wait);
+        std::fs::write(&file, "quit").unwrap();
+        assert_eq!(held(&dir), Renewal::Quit);
+        let old = SystemTime::now() - HOLD_FRESH - secs(5);
+        std::fs::File::options().write(true).open(&file).unwrap().set_modified(old).unwrap();
+        assert_eq!(held(&dir), Renewal::None);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
     fn stops_further_apart_than_ten_minutes_never_use_the_restarts_up() {
         let mut run = Run::new(&[dies_after(700)], None);
         run.until("six starts", |w, _| w.spawned.len() >= 6);
@@ -1016,7 +1161,12 @@ mod tests {
         let data_dir = PathBuf::from(std::env::var_os("ATHENA_DATA_DIR").expect("ATHENA_DATA_DIR names a new folder"));
         assert!(!data_dir.join("athena.db").exists(), "that folder is in use");
         let shared = new_shared();
-        let place = || Place { data_dir: data_dir.clone(), resources: None, identity: "ai.athena.test".into() };
+        let place = || Place {
+            data_dir: data_dir.clone(),
+            resources: None,
+            identity: "ai.athena.test".into(),
+            quit: Box::new(|| ()),
+        };
         start(Arc::clone(&shared), place());
         let first = wait_for_info(&shared).unwrap();
         let system = System { place: place(), started: Instant::now() };

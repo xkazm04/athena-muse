@@ -121,6 +121,21 @@ def redact(text: str) -> str:
     return _URL_USER.sub(lambda m: f"{m.group(1)}{HELD_BACK}@", text)
 
 
+#: An unquoted value of a line of code that could be a key: a name or a call there holds no digit, or a sign
+#: no key has.
+_MADE = re.compile(r"(?=\D*\d)[\w+/=~-]{8,}")
+
+
+def holds_secret(text: str, *, code: bool = False) -> bool:
+    """Whether `text` holds what `redact` would hold back. `code`: it is a program's, where `token = read(x)`
+    and a sentence about passwords are everyday lines and no key."""
+    if any(p.search(text) for p in (*_SECRETS, _HEADER, _URL_USER)):
+        return True
+    if any(not code or " " not in m[0].split(m[2], 1)[1] for m in _QUOTED.finditer(text)):
+        return True
+    return any(not code or m[2] or _MADE.fullmatch(m[3]) for m in _ASSIGNED.finditer(text))
+
+
 @dataclass(frozen=True)
 class Doc:
     path: str  # relative to the folder, with forward slashes

@@ -28,6 +28,7 @@ lead there.
 | People | This person's code to read aloud; invitations they were given (read from a file, say yes with a name, decline); share a project and invite a person (viewer or contributor, up to 7 days), the invitation saved as a file; every shared project and unused invitation, the people of each, removing one saying what they keep, leaving; where each person's copy stands and how much is still to go, files still arriving or left out; a bundle saved and one read in ([people](people.md)) | `GET /people/self`, `GET /people/projects`, `GET /people/invites`, `GET /people/offers`, `POST /people/offers/import`, `POST /people/offers/{id}/accept`, `DELETE /people/offers/{id}`, `POST /people/projects/{space_id}/share`, `POST /people/invites`, `DELETE /people/invites/{id}`, `GET /people/projects/{share_id}/members`, `DELETE .../members/{fp}`, `POST .../leave`, `POST /people/bundles/export`, `POST /people/bundles/import` |
 | Your data | The folder it lives in; an export saved as `athena-export-<day>.json`, with what it left out and why; how long conversations are kept; erasing a project, held to confirm | `GET /export`, `POST /settings/memory`, `DELETE /spaces/{id}` |
 | Version | The version that runs; what the last look for a newer one said and when; Look now; the switch; a newer version's page, opened in the browser. A copy that runs from its source, the switch off and Local-only each say that nobody is asked | `GET /updates`, `POST /updates/check`, `POST /usage/settings` |
+| Athena renews herself | Beside the version, on a page of its own (below). Three limits of it: how often she looks, how seldom she starts again, how long work may go on before | `GET /renewal`, `POST /renewal`, `POST /usage/settings` |
 
 Every setting says when it is reading, when it could not be read (with Try again), when it is shown but a
 later read failed, and when it is empty. A refusal is shown beside the control that made it, in the
@@ -36,6 +37,23 @@ secret is never shown back: only whether one is kept and where it rests.
 
 The overview's prompts: show the welcome again ([the first meeting](first-meeting.md), nothing changed), open her window, and twins
 and channels.
+
+## Athena renews herself
+
+ADR 0212. Off, it says what a yes means in four lines, that it lets code from one address run on this computer as the
+person, and that address. The yes is a hold and sends the address that was read; when another one is read meanwhile the hold
+begins again. On, each state is a sentence, with the daemon's reason where something stands in the way; the version that
+runs, the one before it and what the newer one brings, whose titles are others' words and shown as text alone; **Look now**
+where a look can change something; and the way to end it, one press, in every state. `lumen/renewal/`:
+
+- `RenewalLine.tsx`, in the bar: while she waits, by when the newer one starts, the whole sentence as its name and title and,
+  from 2100 px of bar, on the screen; once after a renewal "Athena renewed herself", gone after 20 seconds in a window that
+  is seen, kept by the start it is about (`since`) so that it does not come again. Neither is announced.
+- `read.ts` holds the one reading, follows the event `renewal`, and knows that she is starting again: she said `switching`,
+  or said that something moved while she waited and was gone before it could be read. The line in the place of
+  "Reconnecting" (`service/ServiceLine.tsx`) then says that she renews herself, for five minutes at most, without Try again,
+  which would start the version from before in her way.
+- A daemon without the route (404) shows none of it.
 
 ## How it works
 

@@ -34,6 +34,7 @@ from athena.people import streams
 from athena.people.friends import Friends
 from athena.receipts import Receipts
 from athena.records.store import Records
+from athena.renewal.part import Renewal
 from athena.retention import finish_closes
 from athena.routines.store import Routines
 from athena.runs.service import Runs
@@ -104,6 +105,7 @@ class Daemon:
     helping: Help = field(default_factory=Help)  # work done here for a paired computer (ADR 0193)
     away: Away = field(default_factory=Away)  # work given to a paired computer, being followed
     both: Both = field(default_factory=Both)  # projects on several computers of the person (ADR 0206)
+    renewal: Renewal = field(default_factory=Renewal)  # she brings herself up to date (ADR 0212)
 
     @classmethod
     def open(
@@ -113,10 +115,13 @@ class Daemon:
         peers: bool = False,
         peer_port: int | None = None,
         reading: bool = False,
+        trying: bool = False,
     ) -> Daemon:
         """The daemon over a data folder (None keeps everything in memory). `reading` opens an existing
         folder only to read it, for a command line beside the app (ADR 0063): the store read-only, the
-        connectors in memory, and nothing recovered, settled, finished or swept."""
+        connectors in memory, and nothing recovered, settled, finished or swept. `trying` opens a copy of the
+        data as it would be opened, upgrade included, and does nothing a start does with it (ADR 0212): the
+        runs, cards and folders it names are the ones of the Athena that works."""
         if reading and data_dir is None:
             raise ValueError("reading needs a data folder")
         if data_dir is not None and not reading:
@@ -162,6 +167,11 @@ class Daemon:
             peers=_peer_host(data_dir, peer_port) if peers and data_dir is not None and not reading else None,
         )
         if reading:
+            daemon.renewal.bind(daemon)
+            return daemon
+        if trying:
+            for part in (daemon.helping, daemon.both, daemon.runs, daemon.swarms, daemon.renewal):
+                part.bind(daemon)
             return daemon
         from athena.openwork import first  # here: it is built on this module
         from athena.partner import handover  # the same
@@ -172,6 +182,7 @@ class Daemon:
         daemon.spend.recover()  # ADR 0062: a call the app closed in the middle of goes on the ledger
         daemon.helping.bind(daemon)
         daemon.both.bind(daemon)
+        daemon.renewal.bind(daemon)  # before the runs, which ask whether a renewal cut them off
         daemon.runs.bind(daemon)  # before the gate, whose checkers ask whether a merge went
         daemon.swarms.bind(daemon)  # the runs ask whether one holds a goal
         daemon.gate.start(checkers(daemon))  # ADR 0056: settles each action the app closed in the middle of

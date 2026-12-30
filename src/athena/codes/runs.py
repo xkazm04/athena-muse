@@ -55,6 +55,9 @@ CODES: dict[str, Entry] = {
     # Why a run failed or was stopped.
     "runs.stopped": "You stopped it.",
     "runs.stopped_closing": "Athena stopped while it ran.",
+    "runs.renewed": (
+        "Athena renewed herself while it ran. The goal is queued again, to go on from where it was."
+    ),
     "runs.stopped_closed": "The project was closed while it ran.",
     "runs.slept": (
         "The computer went to sleep while the agent worked, and the agent could not go on after it. "
@@ -153,4 +156,94 @@ CODES: dict[str, Entry] = {
     "runs.again_later": "It is next to be built, on your version. It did not start yet: {why}",
     "runs.picked_up": '"{goal}" waits for your signature again.',
     "runs.pick_up_moved": "Its goal has moved on since. Set the goal back to proposed first.",
+    # Finished work goes in by the person's standing word (ADR 0211): what it came to.
+    "runs.put_in": "Athena put it in, on your word of {day}.",
+    "runs.put_in_as": "Athena put it in as version {version}, on your word of {day}.",
+    "runs.put_in_sent": "It is at {remote} too.",
+    "runs.put_in_late": "It had been sent to {remote} before you left it out, so it is in.",
+    # Why the word cannot be given, or holds everything back.
+    "runs.word_no_sandbox": (
+        "Agents work without a sandbox here, and only what was built in one goes in by itself."
+    ),
+    "runs.word_no_tests": (
+        "No check is agreed for this project, and only what passed its tests goes in by itself."
+    ),
+    "runs.word_no_reader": (
+        "No second reader looks at finished work: that is off in Settings, and only what one has read goes "
+        "in by itself."
+    ),
+    "runs.word_nowhere": "Finished work here is sent nowhere. Give your word without sending.",
+    "runs.word_changed": "This changed since you read it. Read it again.",
+    "runs.word_branch": (
+        "Your word is for {branch}, and the folder shows {other} now. Nothing goes in meanwhile."
+    ),
+    "runs.word_remote": (
+        "Your word is for {remote}, and this project is sent somewhere else now. Nothing goes in or is sent "
+        "until you give it again."
+    ),
+    "runs.word_day": (
+        "{n} finished piece went in today, the most for one day. The next goes in tomorrow.",
+        "{n} finished pieces went in today, the most for one day. The next go in tomorrow.",
+    ),
+    # Why one piece waits although the word is given.
+    "runs.waits_branch": "It was built for {other}, and your word is for {branch}.",
+    "runs.waits_open": "It was built without a sandbox.",
+    "runs.waits_untested": "No check of it says that a test ran.",
+    "runs.waits_check": "This check did not simply pass: {command}",
+    "runs.waits_unread": "No second reader has read it to the end.",
+    "runs.waits_objections": "The second reader still holds something against it.",
+    "runs.waits_tests_gone": "It takes tests away: {files}",
+    "runs.waits_restored": "Something changed this folder's hidden settings while it was built.",
+    "runs.waits_yours_gone": "Lines you had written are not in it any more.",
+    "runs.waits_by_itself": "It changes what runs by itself, on a computer or where it is sent: {files}",
+    "runs.waits_key": "It would be sent, and something in {file} looks like a key or a password.",
+    "runs.words_beside": "the words that go with it",
+    "runs.waits_home": "It would be sent, and {file} names your own folder on this computer.",
+    "runs.waits_mail": "It would be sent, and {file} holds your e-mail address.",
+    "runs.waits_large": "It would be sent, and it is too large to be looked through for keys first.",
+    "runs.waits_apart": (
+        "It would be sent, and {files} is a large file whose content is kept apart from the versions. Athena "
+        "cannot send that along, so it would be missing there."
+    ),
+    "runs.waits_offline": "Local-only is on, so nothing is fetched or sent.",
+    "runs.waits_away": "{remote} cannot be reached. Athena tries again.",
+    "runs.waits_sign_in": (
+        "{remote} did not let this computer in, and Athena signs in nowhere by herself. Sign in with your "
+        "own program once; she tries again."
+    ),
+    "runs.waits_missing": "{remote} has no {branch} yet. Send it there once yourself.",
+    "runs.waits_refused": "{remote} did not take it: {why}",
+    "runs.waits_refused_unsaid": "{remote} did not take it, and did not say why.",
+    "runs.waits_ahead": (
+        "Your version holds something that is not at {remote} yet. It is yours to send; until then nothing "
+        "goes in or is sent."
+    ),
+    "runs.waits_moving": "{remote} changed each time while this was tried with it. Athena tries again.",
+    "runs.waits_unsure": (
+        "It was sent to {remote} and no answer came, so it may be there. Athena looks again."
+    ),
+    "runs.waits_sent": "It is at {remote}, and does not stand in your folder yet. {why}",
+    # Signed while pieces are sent as well.
+    "runs.card_sends": "Signed, it is sent to {remote} as well.",
+    "runs.sends_now": (
+        "Pieces are sent to {remote} now, and this card did not say so when you read it. Read it again, then "
+        "sign."
+    ),
+    "runs.sends_not": (
+        "Pieces are not sent anywhere now, though this card said so when you read it. Read it again, "
+        "then sign."
+    ),
+    "runs.sign_away": "{remote} cannot be reached, so nothing was sent or put in. Sign again later.",
+    "runs.sign_sign_in": (
+        "{remote} did not let this computer in, so nothing was sent or put in. Sign in with your own program "
+        "once, then sign here again."
+    ),
+    "runs.sign_moving": (
+        "{remote} changed each time while this was tried with it, so nothing was put in. Sign again."
+    ),
+    "runs.waits_unwritten": (
+        "What is new at {remote} could not be written into your folder, which stands as it was."
+    ),
+    "runs.waits_taken_back": "You took your word back before it went in.",
+    "runs.waits_stopped": "You stopped it while Athena tried it, so it waits for you.",
 }

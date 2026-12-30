@@ -258,6 +258,7 @@ export const shell = {
   "sheet.does.remember": "يحفظ هذا ضمن ما تعرفه.",
   "sheet.does.remember.replace": "يحفظ هذا ويزيل المعلومة التي يحلّ محلها.",
   "sheet.does.run_merge": "يُدخل جزءًا مكتملًا في مشروعك، في نسخة جديدة.",
+  "sheet.does.run_merge.sends": "يرسل جزءًا مكتملًا إلى {remote} ويُدخله في مشروعك، في نسخة جديدة.",
   "sheet.does.twin_send": "يرسل هذه الرسالة باسمك.",
   "sheet.does.twin_copy": "لا يرسل شيئًا: تنسخ الكلمات وترسلها بنفسك.",
   "sheet.does.twin_note": "يكتب هذه الملاحظة في صفحتك على Notion.",

@@ -244,6 +244,9 @@ export function streamRun(body: unknown, onEvent: (e: TurnEvent) => void, signal
   return streamNdjson<TurnEvent>("POST", "/run", body, onEvent, signal);
 }
 
+/** A daemon from before a route answers it with a bare 404; one that has it names what it did not find. */
+export const isNoRoute = (e: unknown): boolean => e instanceof DaemonError && e.status === 404 && e.error !== "unknown_ref";
+
 export const RECONNECT_MIN_MS = 1000;
 export const RECONNECT_MAX_MS = 10000;
 

@@ -97,7 +97,7 @@ def _ended(earlier: AgentRun) -> str:
         return f"It ended because this check did not pass: {reason.get('values', {}).get('command', '')}"
     if code == "runs.tests_gone":
         return "It ended because it had deleted tests and no test ran when its work was checked."
-    if code in ("runs.stopped", "runs.stopped_closing"):
+    if code in ("runs.stopped", "runs.stopped_closing", "runs.renewed"):
         return "It was stopped before it finished."
     return "It ran out of time." if code == "runs.too_long" else ""
 

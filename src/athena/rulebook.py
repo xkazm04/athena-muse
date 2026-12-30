@@ -38,6 +38,7 @@ from athena.contracts import (
     TwinState,
 )
 from athena.errors import ApiError
+from athena.openwork import store as openwork
 from athena.records.actions import ROUTINE_FINDS
 from athena.records.kinds import FINDS
 from athena.spend import money
@@ -135,6 +136,7 @@ class Held:
     twin: TwinHeld | None = None
     agents: list[AgentLease] = field(default_factory=list)
     kinds: list[RecordKind] = field(default_factory=list)  # the records it keeps
+    puts_in: str = ""  # since when finished work goes in by the person's standing word (ADR 0211)
 
 
 def gather(daemon: Daemon, space_id: str) -> Held:
@@ -169,6 +171,7 @@ def gather(daemon: Daemon, space_id: str) -> Held:
         twin=twin,
         agents=agents,
         kinds=daemon.records.kinds(space_id),
+        puts_in=(openwork.word(daemon, space_id) or {}).get("since", ""),
     )
 
 
@@ -203,10 +206,20 @@ def _phase(held: Held) -> Iterator[SpaceRule]:
         )
 
 
-def _catalog() -> Iterator[SpaceRule]:
+def _catalog(held: Held) -> Iterator[SpaceRule]:
     for name, kind in CATALOG.items():
         if kind == "gated":
             covers, reason = SIGNED[name]
+            if name == "run_merge" and held.puts_in:
+                yield _rule(
+                    "catalog",
+                    covers,
+                    "Goes in by itself once its tests and a second reader have passed it; anything else "
+                    "waits for your signature.",
+                    f"You gave your standing word on {_when(held.puts_in)}.",
+                    name,
+                )
+                continue
             yield _rule("catalog", covers, "Waits for your signature.", reason + ".", name)
 
 
@@ -401,7 +414,7 @@ def _memory(held: Held) -> Iterator[SpaceRule]:
 
 def build(held: Held) -> list[SpaceRule]:
     """Every rule that holds, from the snapshot alone: pure."""
-    out: list[SpaceRule] = [*_phase(held), *_catalog(), *_records(held.kinds)]
+    out: list[SpaceRule] = [*_phase(held), *_catalog(held), *_records(held.kinds)]
     if held.twin is not None:
         out += _twin(held.twin)
     out += _agents(held.agents)

@@ -187,6 +187,7 @@ export const swarm = {
   "swarm.over.waits": "This chapter waits for your signature.",
   "swarm.over.preparing": "This chapter is being prepared for your signature.",
   "swarm.over.done": "You signed this chapter. It is in your version.",
+  "swarm.over.done.word": "Athena put this chapter in, on your word. It is in your version.",
   "swarm.over.other": "This chapter: {status}",
   "swarm.over.notRead": "Whether this chapter waits for you is not known: the runs are not read.",
   "swarm.over.gone": "The run of this chapter is not in the list any more.",

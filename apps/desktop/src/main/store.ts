@@ -107,6 +107,8 @@ interface Data {
   friendsRev: number;
   /** Moves when what is known of a newer version may be another. */
   updatesRev: number;
+  /** Counts the times an update of Athena herself moved on. */
+  renewalRev: number;
   /** Counts each project's `space_changed` events, by project id: what its page read is read again. Its
    *  `updated` alone does not say it: it counts whole seconds, and not all that changes moves it. */
   spaceRevs: Record<string, number>;
@@ -200,6 +202,7 @@ const initial = (): Data => ({
   waysRev: 0,
   friendsRev: 0,
   updatesRev: 0,
+  renewalRev: 0,
   cardsRev: 0,
   spaceRevs: {},
   bothRevs: {},
@@ -460,6 +463,9 @@ export const useMain = create<MainState>()((set, get) => ({
         break;
       case "friends":
         set({ friendsRev: s.friendsRev + 1 });
+        break;
+      case "renewal":
+        set({ renewalRev: s.renewalRev + 1 });
         break;
       case "both_changed":
         if (e.space_id) set({ bothRevs: counted(s.bothRevs, [e.space_id]) });

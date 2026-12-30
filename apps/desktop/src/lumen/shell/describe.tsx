@@ -9,7 +9,7 @@ import type { Card, LinkTool, Phrase, PhraseValue } from "../../lib/contract";
 import { useMain } from "../../main/store";
 import { comma } from "../locale/format";
 import { said, worded } from "../locale/said";
-import { t, type MessageKey } from "../locale/t";
+import { isolated, t, type MessageKey } from "../locale/t";
 import { byHand, reasonName, sureness } from "../twins/format";
 import { registerCard } from "./registry";
 import { Signed } from "./signed";
@@ -56,6 +56,7 @@ export function doesOf(card: Card): string | undefined {
   const a = card.args;
   // A message on a channel the person sends by hand: signing it sends nothing.
   if (card.action === "twin_send" && typeof a.channel === "string" && byHand(a.channel as never)) return t("sheet.does.twin_copy");
+  if (card.action === "run_merge" && typeof a.sends === "string" && a.sends) return t("sheet.does.run_merge.sends", { remote: isolated(a.sends) });
   if (card.action === "remember" && a.replaces) return t("sheet.does.remember.replace");
   const key = DOES[card.action];
   return key ? t(key) : undefined;

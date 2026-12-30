@@ -11,6 +11,7 @@
 //              seeded by scripts/home_fixture.py and played like the showcase
 //   browser    with showcase, empty or a life: the daemon and the window's dev server in a browser instead of the app
 //   plan       say what would start, and start nothing
+//   --background  starts hidden in the tray, as she was before she renewed herself (scripts/renew.mjs)
 //   --own-data from a linked working copy: open the person's own data all the same. Without it such a copy is
 //              refused them: builders work side by side in copies, and none of them belongs on that data
 // With ATHENA_LIVE_FROM an empty run has her ears and her quick voice from that folder, and downloads neither
@@ -19,16 +20,19 @@
 // `pnpm app:showcase:browser`, `pnpm app:month` and `pnpm app:month:browser` name the common ones.
 import { execFileSync, spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { mkdirSync, readdirSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { launched, readJson, unfinished, working, writeWhole } from "../../../scripts/renew.mjs";
 
 /** The made-up lives of scripts/home_fixture.py. */
 export const LIVES = ["evening", "month", "years", "many"];
 export const WORDS = ["inspect", "empty", "keep-keys", "showcase", ...LIVES, "browser", "plan"];
 /** The one flag: a linked working copy may open the person's own data. */
 export const OWN_DATA = "--own-data";
+/** The other: the app starts hidden in the tray. */
+export const BACKGROUND = "--background";
 
 /** What a first-time person has none of: the shell's engine keys, choices, models and addresses. */
 export const ENGINE_ENV = [
@@ -87,7 +91,7 @@ export function runId(now = new Date()) {
  * copy, which is refused the person's own data. Pure.
  */
 export function plan(given, env, { root, now = new Date(), linked = false } = {}) {
-  const words = given.filter((w) => w !== OWN_DATA);
+  const words = given.filter((w) => w !== OWN_DATA && w !== BACKGROUND);
   const unknown = words.filter((w) => !WORDS.includes(w));
   if (unknown.length) return { error: `Unknown word: ${unknown.join(", ")}. Use any of: ${WORDS.join(", ")}.` };
   const has = (w) => words.includes(w);
@@ -100,6 +104,7 @@ export function plan(given, env, { root, now = new Date(), linked = false } = {}
   if (linked && !fresh.length && !named && !given.includes(OWN_DATA)) return { error: NOT_FROM_A_COPY };
   const args = ["dev"];
   if (has("inspect")) args.push("--config", "src-tauri/tauri.inspect.conf.json");
+  if (given.includes(BACKGROUND)) args.push("--", "--", BACKGROUND); // past the CLI and past cargo
   const out = { args, env: { ...env }, dataDir: null, run: null, left: [], fill: null, seed: null, daemon: null, browser: null };
   if (fresh.length) {
     out.run = runId(now);
@@ -163,6 +168,82 @@ function clearEarlierRuns(root, keep) {
   }
 }
 
+/** The folder the shell keeps the person's own data in, or null when this start names another. */
+export function ownFolder(env, app, platform = process.platform) {
+  if (Object.entries(env).some(([k, v]) => k.toUpperCase() === "ATHENA_DATA_DIR" && v)) return null;
+  const { identifier } = JSON.parse(readFileSync(join(app, "src-tauri", "tauri.conf.json"), "utf8"));
+  if (platform === "win32") return env.APPDATA ? join(env.APPDATA, identifier) : null;
+  if (platform === "darwin") return join(homedir(), "Library", "Application Support", identifier);
+  return join(env.XDG_DATA_HOME || join(homedir(), ".local", "share"), identifier);
+}
+
+/**
+ * Before a start on the person's own data: writes down which process this is, for a renewal of Athena, and has one that
+ * was cut off finished first (ADR 0212). False when the app is not to be started here, because that will start it.
+ */
+export function goesOn(data, repo, env, begin = startHelper) {
+  const folder = join(data, "renewal");
+  if (!existsSync(data)) return true; // the first start ever
+  mkdirSync(folder, { recursive: true });
+  const order = unfinished(folder, repo);
+  if (order && env.RENEW_ORDER !== order.id) {
+    if (working(folder)) {
+      console.log("Athena is renewing herself. She opens by herself when that is done.");
+      return false;
+    }
+    const starts = order.step === "starting" || order.step === "back_starting";
+    if (!starts) {
+      begin(folder);
+      console.log("Athena was cut off while she renewed herself. That is finished first; then she opens by herself.");
+      return false;
+    }
+    begin(folder); // it only looks whether she stands
+  }
+  writeWhole(join(folder, "app.json"), JSON.stringify({ pid: process.pid, at: Date.now() }));
+  return true;
+}
+
+/** Whether an Athena serves this data now, whoever started her. */
+export async function serves(data) {
+  const at = readJson(join(data, "daemon.json"));
+  if (!at) return false;
+  try {
+    return (await fetch(`http://127.0.0.1:${at.port}/health`, { signal: AbortSignal.timeout(5000) })).ok;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Whether she runs already, so that this start is one too many: one by Windows after a sign-in does nothing then, and
+ * a person hears where she is. A start by a renewal comes after everything of hers has ended.
+ */
+export async function runsAlready(data, env, background) {
+  if (env.RENEW_ORDER) return false;
+  if (launched(join(data, "renewal"))) {
+    if (!background) console.log("Athena runs already. If you do not see her, open her from the tray, beside the clock.");
+    return true;
+  }
+  return background && (await serves(data));
+}
+
+/** The helper that carries on, from the copy that wrote the order, outliving this. */
+function startHelper(folder) {
+  const helper = join(folder, "renew.mjs");
+  if (!existsSync(helper)) copyFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "scripts", "renew.mjs"), helper);
+  const child =
+    process.platform === "win32"
+      ? spawn("cmd", ["/d", "/s", "/c", '"start "" /b "%RENEW_NODE%" "%RENEW_HELPER%" "%RENEW_FOLDER%" 1>nul 2>&1"'], {
+          cwd: folder,
+          env: { ...process.env, RENEW_NODE: process.execPath, RENEW_HELPER: helper, RENEW_FOLDER: folder },
+          windowsVerbatimArguments: true,
+          windowsHide: true, // a console of its own: closing this terminal does not end it
+          stdio: "ignore",
+        })
+      : spawn(process.execPath, [helper, folder], { cwd: folder, detached: true, stdio: "ignore" });
+  child.unref();
+}
+
 /** Runs one child to its end; answers its exit code. */
 function run(command, args, options) {
   return new Promise((done) => {
@@ -222,6 +303,9 @@ async function main() {
     const seeded = await run(p.seed.command, p.seed.args, { cwd: repo, env: p.env });
     if (seeded !== 0) process.exit(seeded);
   }
+  const own = p.dataDir ? null : ownFolder(p.env, app);
+  if (own && !isLinked(app) && (await runsAlready(own, process.env, process.argv.includes(BACKGROUND)))) return;
+  if (own && !isLinked(app) && !goesOn(own, repo, process.env)) return;
   const cli = join(app, "node_modules", "@tauri-apps", "cli", "tauri.js");
   const child = spawn(process.execPath, [cli, ...p.args], { cwd: app, env: p.env, stdio: "inherit" });
   child.on("exit", (code, signal) => process.exit(signal ? 1 : (code ?? 0)));

@@ -4156,8 +4156,12 @@ export interface AwakeState {
 export interface StandingView {
   /** schedules that are on, on trusted sites, in projects that are not closed */
   active: number;
-  /** open-ended projects a night run can work; `active` or `night` above 0 keeps the tray */
+  /** open-ended projects a night run can work; any of these above 0 or true keeps the tray */
   night: number;
+  /** She renews herself and comes back after a restart (ADR 0212), so she stays; omitted when not. */
+  renews?: boolean;
+  /** Projects here that are on another computer of the person too: she keeps them in step. Omitted at none. */
+  both?: number;
   backstop: BackstopState;
   awake: AwakeState;
 }
@@ -4217,7 +4221,7 @@ export interface Goal {
 }
 
 /**
- * The person's standing word that Athena puts finished work into the project herself (ADR NEXT-ua). It is
+ * The person's standing word that Athena puts finished work into the project herself (ADR 0211). It is
  * of this computer alone, and only the window's own route writes it. Work is always done on a branch of its
  * own.
  */
@@ -4422,7 +4426,7 @@ export interface AgentRun {
    * since the run started. Stopping the run stops that, and the card waits again.
    */
   merging?: boolean;
-  /** It went in by the person's standing word, not by a signature of its own (ADR NEXT-ua). */
+  /** It went in by the person's standing word, not by a signature of its own (ADR 0211). */
   by_word?: boolean;
   /** Although such a word is given, this one waits for a signature, and why. */
   waits?: string;
@@ -9336,7 +9340,7 @@ export type AppEventType =
   | "making_changed"
   /** ADR 0206 */
   | "both_changed"
-  /** ADR NEXT-ub */
+  /** ADR 0212 */
   | "renewal";
 
 /** One run of a schedule that found something new or saw a figure change: told once, by the run. */
@@ -10876,14 +10880,14 @@ export interface MakingFinishBody {
 }
 
 // === src/athena/contracts/renewal.py
-// Group `renewal`: Athena brings herself up to date (ADR NEXT-ub).
+// Group `renewal`: Athena brings herself up to date (ADR 0212).
 
 /**
  * `off`: nobody said yes. `cannot`: this copy of her is not one she can renew (`reason`). `current`: nothing
  * newer. `trying`: the newer version is made ready and tried apart, on a copy of the data. `waiting`: it is
  * ready, and she waits until what works now has ended. `switching`: she ends and starts again. `held`:
- * something stands in the way (`reason`), and she looks again. `failed`: it did not start or did not pass, the
- * version from before runs, and that one is not tried again.
+ * something stands in the way (`reason`), and she looks again. `failed`: it did not start or did not pass,
+ * the version from before runs, and that one is not tried again.
  */
 export type RenewalState =
   | "off"
@@ -11253,9 +11257,9 @@ export const ROUTES = {
   // answers the Roadmap with `drafting`. Refused with a folder, with a priority already, or closed.
   space_roadmap_draft: "/spaces/{id}/roadmap/draft",
   space_runs: "/spaces/{id}/runs",
-  /** ADR NEXT-ua: GET, POST, DELETE */
+  /** ADR 0211: GET, POST, DELETE */
   space_puts_in: "/spaces/{id}/puts-in",
-  /** ADR NEXT-ub: GET, and POST what the person says about it */
+  /** ADR 0212: GET, and POST what the person says about it */
   renewal: "/renewal",
   run_stop: "/runs/{id}/stop",
   run_way: "/runs/{id}/way",

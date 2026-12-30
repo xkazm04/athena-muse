@@ -312,7 +312,11 @@ class StandingView(TypedDict):
     closed."""
 
     active: int  # schedules that are on, on trusted sites, in projects that are not closed
-    night: int  # open-ended projects a night run can work; `active` or `night` above 0 keeps the tray
+    night: int  # open-ended projects a night run can work; any of these above 0 or true keeps the tray
+    #: She renews herself and comes back after a restart (ADR 0212), so she stays; omitted when not.
+    renews: NotRequired[bool]
+    #: Projects here that are on another computer of the person too: she keeps them in step. Omitted at none.
+    both: NotRequired[int]
     backstop: BackstopState
     awake: AwakeState
 
@@ -371,7 +375,7 @@ class Goal(TypedDict):
 
 
 class PutsIn(TypedDict):
-    """The person's standing word that Athena puts finished work into the project herself (ADR NEXT-ua). It is
+    """The person's standing word that Athena puts finished work into the project herself (ADR 0211). It is
     of this computer alone, and only the window's own route writes it. Work is always done on a branch of its
     own."""
 
@@ -528,7 +532,7 @@ class AgentRun(TypedDict):
     #: Its merge is signed, and setup and the checks run now on the merged result: its branch had moved on
     #: since the run started. Stopping the run stops that, and the card waits again.
     merging: NotRequired[bool]
-    #: It went in by the person's standing word, not by a signature of its own (ADR NEXT-ua).
+    #: It went in by the person's standing word, not by a signature of its own (ADR 0211).
     by_word: NotRequired[bool]
     #: Although such a word is given, this one waits for a signature, and why.
     waits: NotRequired[str]

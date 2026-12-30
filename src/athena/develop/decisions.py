@@ -108,6 +108,7 @@ def listed(daemon: Daemon, space_id: str) -> list[KeepDecision]:
     rows = daemon.store.query(
         "SELECT id, label, state, created, resolved FROM cards WHERE space_id = ?"
         " AND state IN ('approved', 'declined')"
+        " AND CASE WHEN json_valid(args) THEN json_extract(args, '$.by_word') END IS NULL"
         " ORDER BY COALESCE(resolved, created) DESC, rowid DESC LIMIT ?",
         (space_id, REVIEW_CARDS),
     )

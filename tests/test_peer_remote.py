@@ -449,3 +449,10 @@ def test_shape_translates_the_daemons_events_to_the_peer_wire() -> None:
     card = remote.shape({"type": "card", "card": {"id": "card_1", "action": "propose_brief", "label": "L"}})
     assert card is not None and card["kind"] == "decision.requested" and card["id"] == "card_1"
     assert remote.shape({"type": "sketch"}) is None
+
+
+def test_a_card_says_on_the_phone_too_that_a_signature_sends_the_piece() -> None:
+    card: Any = {"id": "c", "action": "run_merge", "label": "A piece.", "created": "", "args": {}}
+    assert remote.card_view(card)["rationale"] == "A piece."
+    card["args"] = {"sends": "github.com/x/y"}
+    assert remote.card_view(card)["rationale"] == "A piece. Signed, it is sent to github.com/x/y as well."

@@ -18,6 +18,10 @@ other side wrote again under a twin's draft) raises `SetAside`: the card ends `s
 sentence as its outcome, and nothing ran. A second signature of a card already signed and run is the
 same request again: it answers the recorded card and runs nothing, while a signature that arrives
 while the first one is still running loses the race ("already decided").
+
+A finished piece may be put in by Athena on the person's standing word (ADR 0211): the same resolution,
+with `word`, the time that word was given. Its card keeps it (`by_word`), its receipt's actor is `athena`, and
+the person's own answer to the card comes before hers: she stops trying and it is decided by them.
 """
 
 from __future__ import annotations
@@ -94,6 +98,10 @@ class SetAside(Exception):
 #: How a signed run leaves its card: approved, set aside, or waiting on the person again.
 End = Literal["approved", "superseded", "waiting"]
 
+#: How long the person's answer waits for her to leave a card she is putting in on their standing word: what
+#: is on its way to another computer is let arrive first.
+GIVE_WAY_S = 180.0
+
 #: The states a card's signature cannot change any more.
 FINAL: frozenset[CardState] = frozenset({"approved", "declined", "superseded"})
 
@@ -152,8 +160,11 @@ class Gate:
         self.receipts = receipts if receipts is not None else Receipts(store)
         self.operations = Operations(store)  # every signed run, recorded before it runs (ADR 0056)
         self._checkers: dict[str, Checker] = {}  # set by `start`: whether a run happened, per action
-        self._running: set[str] = set()  # cards whose signature is being decided now
-        self._guard = threading.Lock()
+        self._running: dict[str, bool] = {}  # cards being decided now, and whether by her on a standing word
+        self._asked: list[str] = []  # those the person answers while she is at them
+        self._guard = threading.Condition()
+        #: Tells her to leave a card: set by `athena.runs.puts_in`.
+        self.give_way: Callable[[str], None] = lambda card_id: None
 
     def set_executor(self, executor: Executor) -> None:
         self._executor = executor
@@ -186,19 +197,23 @@ class Gate:
         self._events.publish({"type": "card_filed", "card": card})
         return card
 
-    def withdraw(self, card_id: str, why: str, *, declined: bool = False) -> bool:
+    def withdraw(self, card_id: str, why: str, *, declined: bool = False, word: str | None = None) -> bool:
         """Ends a waiting card nothing needs any more, with why. Nothing runs. `superseded`, or
         `declined` for a card whose owner keeps what it made only on a no (a run's merge, a person
-        waiting to join). False when it was not waiting: one being signed now is left to its run."""
+        waiting to join); with `word` that no is hers, on the person's standing word. False when it was
+        not waiting: one being signed now is left to its run."""
+        by, given = ("", ()) if word is None else (", args = json_set(args, '$.by_word', ?)", (word,))
         changed = self._store.run(
-            "UPDATE cards SET state = ?, resolved = ?, outcome = ? WHERE id = ? AND state = 'waiting'",
-            ("declined" if declined else "superseded", now_iso(), why, card_id),
+            f"UPDATE cards SET state = ?, resolved = ?, outcome = ?{by} WHERE id = ? AND state = 'waiting'",
+            ("declined" if declined else "superseded", now_iso(), why, *given, card_id),
         )
         if changed:
             self._events.publish({"type": "card_resolved", "card": self.get(card_id)})
         return bool(changed)
 
-    def resolve(self, card_id: str, verdict: Verdict, edited: str | None = None) -> Card:
+    def resolve(
+        self, card_id: str, verdict: Verdict, edited: str | None = None, *, word: str | None = None
+    ) -> Card:
         """One conditional UPDATE (`WHERE state = 'waiting'`), committed with the operation it authorizes
         (ADR 0056). Approve runs the executor once, after the UPDATE won. A signature that arrives
         while another is being decided loses the race: ApiError("bad_request", "already decided").
@@ -210,23 +225,43 @@ class Gate:
         text for a twin's draft: checked for the action, then stored on the card in place of the
         draft's (which stays as `drafted`). A run writes one receipt (ADR 0041), ok or not (a card set
         aside is a run that sent nothing: `failed`, with the reason); a decline runs nothing and writes
-        none. Publishes `card_resolved` when the card changed, also when its run raised."""
-        before = self.get(card_id)  # unknown_ref when absent
-        with self._guard:
-            if card_id in self._running:
-                raise ApiError("bad_request", "already decided")
-            self._running.add(card_id)
+        none. Publishes `card_resolved` when the card changed, also when its run raised. `word`: Athena puts
+        it in on the person's standing word, given at that time; whoever else asks is the person."""
+        self.get(card_id)  # unknown_ref when absent
+        self._take(card_id, hers=word is not None)
         try:
-            return self._resolve(before, verdict, edited)
+            return self._resolve(self.get(card_id), verdict, edited, word)
         finally:
-            with self._guard:
-                self._running.discard(card_id)
+            self._leave(card_id)
 
-    def _resolve(self, before: Card, verdict: Verdict, edited: str | None) -> Card:
+    def _take(self, card_id: str, *, hers: bool) -> None:
+        """Takes a card to be decided. The person's answer waits until she has left it, and she does not
+        take one the person is waiting for."""
+        with self._guard:
+            if not hers and self._running.get(card_id):
+                self._asked.append(card_id)
+                try:
+                    self.give_way(card_id)
+                    self._guard.wait_for(lambda: card_id not in self._running, GIVE_WAY_S)
+                finally:
+                    self._asked.remove(card_id)
+            if card_id in self._running or (hers and card_id in self._asked):
+                raise ApiError("bad_request", "already decided")
+            self._running[card_id] = hers
+
+    def _leave(self, card_id: str) -> None:
+        with self._guard:
+            self._running.pop(card_id, None)
+            self._guard.notify_all()
+
+    def _resolve(self, before: Card, verdict: Verdict, edited: str | None, word: str | None) -> Card:
         card_id = before["id"]
         if before["state"] in FINAL:
             return self._again(before, verdict, edited)
         args = _edit(before, edited) if edited is not None and verdict == "approve" else before["args"]
+        args = {k: v for k, v in args.items() if k != "by_word"}
+        if word is not None:
+            args["by_word"] = word
         runs = verdict == "approve" and self._executor is not None
         with self._store.tx() as db:  # the signature and the run it authorizes commit together (ADR 0056)
             changed = db.execute(
@@ -238,7 +273,7 @@ class Gate:
                     card_id,
                     space_id=before["space_id"],
                     action=before["action"],
-                    actor="person",
+                    actor=_actor(args),
                     card_id=card_id,
                     digest=digest(args),
                     body={"attempt": mint("run_")},  # this run, told apart from any earlier one
@@ -271,7 +306,7 @@ class Gate:
         cut_off: BaseException | None = None
         end: End = "approved"
         with self.receipts.collect(
-            "person",
+            _actor(card["args"]),
             card["space_id"],
             card["action"],
             summary=card["label"],
@@ -374,6 +409,7 @@ class Gate:
                 self.operations.end_open(inner, state)
             if end == "waiting":
                 args = {**self.get(card_id)["args"], **(amend or {})}
+                args.pop("by_word", None)  # nothing was put in by it
                 self._store.run(
                     "UPDATE cards SET state = 'waiting', resolved = NULL, args = ? WHERE id = ?",
                     (json.dumps(args), card_id),
@@ -468,17 +504,17 @@ class Gate:
             raise ApiError("bad_request", "already decided")
         return card
 
-    def settle(self, card_id: str, outcome: str, *, key: str | None = None) -> bool:
+    def settle(self, card_id: str, outcome: str, *, key: str | None = None, word: str | None = None) -> bool:
         """Ends a waiting card approved with `outcome`, running nothing: what it was signed for is known
         to have happened already (ADR 0051: a signed send that went unconfirmed, found in Sent mail when
         the daemon woke). False when the card is not waiting or a signature of it is being decided now.
         The card's end, a resolution receipt (`ok`, with the action's `key`, so the `unknown` one it
         settles leaves the pending list) and its operation's end commit together (ADR 0056); joined to
-        the caller's transaction when there is one. Publishes `card_resolved`."""
+        the caller's transaction when there is one. Publishes `card_resolved`. `word`: as in `resolve`."""
         with self._guard:
             if card_id in self._running:
                 return False
-            self._running.add(card_id)
+            self._running[card_id] = False
         try:
             with self._store.tx():
                 changed = self._store.run(
@@ -487,10 +523,12 @@ class Gate:
                     (now_iso(), outcome[:1000], card_id),
                 )
                 if changed:
+                    if word is not None:
+                        self.amend(card_id, {"by_word": word})
                     card = self.get(card_id)
                     resolved = self.receipts.make(
                         space_id=card["space_id"],
-                        actor="person",
+                        actor=_actor(card["args"]),
                         action=card["action"],
                         target=target_of(card),
                         summary=card["label"],
@@ -502,8 +540,7 @@ class Gate:
                     self.receipts.insert(resolved)
                     self.operations.end(card_id, "confirmed")
         finally:
-            with self._guard:
-                self._running.discard(card_id)
+            self._leave(card_id)
         if changed:
             self._events.publish({"type": "card_resolved", "card": self.get(card_id)})
         return bool(changed)
@@ -616,6 +653,11 @@ class Gate:
         out and logged."""
         rows = self._store.query("SELECT * FROM cards WHERE state = 'waiting' ORDER BY rowid")
         return readable("a waiting card", rows, _card)
+
+
+def _actor(args: Mapping[str, Any]) -> str:
+    """Who a card's run is by: the person who signed it, or Athena on their standing word."""
+    return "athena" if args.get("by_word") else "person"
 
 
 def _edit(card: Card, edited: str) -> dict[str, Any]:

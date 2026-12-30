@@ -28,7 +28,9 @@ import { CHECKINS, Name, Style } from "../manner";
 import { when } from "../parts";
 import { inIt, useProjects } from "../people/item";
 import type { Item, ItemDef } from "../types";
-import { QUIET, says } from "../version";
+import { QUIET, renews, says } from "../version";
+import { Renewal } from "../../renewal/Renewal";
+import { useRenewal } from "../../renewal/read";
 import { sideLine, VoiceSide } from "../voice";
 import { CALM, toneName } from "../../setup/tone";
 import { lookNow, readUpdates, useUpdates } from "../../shell/updates";
@@ -218,6 +220,7 @@ export function useSettings(): Settings {
   const projects = useMain((s) => s.spaces.length);
   const open = useMain((s) => s.spaces.filter((x) => !isClosed(x)).length);
   const update = useUpdates((s) => s.value);
+  const renewal = useRenewal();
   const catalogue = useLabSettings();
   const voice = useVoiceStatus((s) => s.status);
   const accounts = useConnections((s) => s.value);
@@ -362,6 +365,20 @@ export function useSettings(): Settings {
       make("data", { id: "erase", title: t("settings.data.erase"), value: t("settings.data.projects", { n: projects }), way: panel(() => <Erase />) }),
     );
 
+    const herself = renewal.value;
+    if (renewal.state !== "none" && (herself || renewal.state === "error"))
+      out.push(
+        make("version", {
+          id: "renewal",
+          topic: "version",
+          title: t("renewal.title"),
+          hint: t("renewal.hint"),
+          value: herself ? t(`renewal.is.${herself.state}`) : null,
+          raw: herself ? String(herself.on) : null,
+          way: panel(() => <Renewal />),
+        }),
+      );
+
     if (update) {
       const { url } = update;
       const last = update.checked_at ? t("settings.version.when", { when: when(update.checked_at) }) : undefined;
@@ -370,7 +387,7 @@ export function useSettings(): Settings {
           id: "version",
           topic: "version",
           title: t("settings.version.this"),
-          hint: last ? `${says(update)} ${last}.` : says(update),
+          hint: update.state === "development" && renews(herself) ? undefined : last ? `${says(update)} ${last}.` : says(update),
           value: update.version,
           way: update.state === "newer" && url ? { kind: "act", label: t("update.open"), does: () => openExternal(url) } : { kind: "fact" },
         }),
@@ -396,7 +413,7 @@ export function useSettings(): Settings {
       if (detail && !out.some((c) => c.item === i.id)) out.push(make(i.id, { id: i.id, title: i.title, needs: missing(i.id), way: panel(detail) }));
     }
     return out;
-  }, [def, items, view, voice, accounts, links, shared, projects, update, navigate]);
+  }, [def, items, view, voice, accounts, links, shared, projects, update, renewal, navigate]);
 
   const controls = useMemo(() => [...own, ...look, ...chosen], [own, look, chosen]);
   const problems = useMemo(() => {

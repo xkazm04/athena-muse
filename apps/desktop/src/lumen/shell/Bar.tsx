@@ -20,6 +20,7 @@ import { keepRail, readRail, settled } from "./rail";
 import { closePop, setBlueprint, togglePop, useLayers, usePop } from "./state";
 import { PLACE_KEYS, type StageKey } from "./types";
 import { UpdateLine } from "./UpdateLine";
+import { RenewalLine } from "../renewal/RenewalLine";
 import { Island } from "./Voice";
 
 const REPLY_WORDS: Record<ReplyPlacement, [MessageKey, MessageKey]> = {
@@ -73,6 +74,7 @@ export const Bar = memo(function Bar({ project, stage, reply, middle, before, af
         {after}
         <div className="lm-status">
           <UpdateLine />
+          <RenewalLine />
           {engine?.simulated ? (
             <span className="lm-chip" title={t("chip.simulated.title")}>
               <span className="lm-dot" aria-hidden="true" />

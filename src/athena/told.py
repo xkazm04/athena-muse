@@ -95,6 +95,11 @@ def _came_of(card: Card, words: str, clean: frozenset[str]) -> str:
 
 def _decided(card: Card, clean: frozenset[str]) -> str:
     title = _title(card, clean)
+    if card["args"].get("by_word"):  # nobody signed: she did it on the person's standing word
+        if card["state"] == "approved":
+            return f"- put in by you, on the person's standing word: {title}"
+        if card["state"] == "declined":
+            return f"- left out by you, to be built again on the version as it is: {title}"
     if card["state"] == "declined":
         return f"- declined, so nothing was done: {title}"
     said = "set aside, so nothing was done" if card["state"] == "superseded" else "signed and done"

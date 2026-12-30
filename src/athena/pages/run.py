@@ -202,6 +202,12 @@ def at_work(daemon: Daemon) -> PagesAtWork:
     return {"runs": out}
 
 
+def working(daemon: Daemon) -> bool:
+    """Whether a part of a page is being made here now."""
+    with _lock:
+        return any(at == id(daemon.store) for at, _, _ in _live)
+
+
 def shutdown(daemon: Daemon) -> None:
     """Ends every call of this daemon; the runs stay as they are and go on when a window asks for them."""
     with _lock:
@@ -400,6 +406,8 @@ def _anew(
 
 def _go_on(daemon: Daemon, space_id: str) -> None:
     """Starts what is due now and does not run yet."""
+    if daemon.renewal.holds():
+        return  # she is about to start again: the window asks each minute, and it goes on then
     now = runs.get(daemon.store, space_id)
     if now is None or now.state != "running":
         return

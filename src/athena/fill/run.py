@@ -191,6 +191,12 @@ def settle(daemon: Daemon, space_id: str, body: FillSureBody) -> Fill:
     return view(daemon, space_id)
 
 
+def working(daemon: Daemon) -> bool:
+    """Whether a page is being filled here now."""
+    with _lock:
+        return any(store == id(daemon.store) for store, _ in _live)
+
+
 def shutdown(daemon: Daemon) -> None:
     """Ends every run of this daemon: no call outlives it."""
     with _lock:

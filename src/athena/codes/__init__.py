@@ -60,6 +60,7 @@ from athena.codes import (
     portfolio,
     reads,
     refusals,
+    renewal,
     report,
     retention,
     routines,
@@ -113,6 +114,7 @@ AREAS: dict[str, Mapping[str, Entry]] = {
     "devices": devices.CODES,  # why setting up the devices came to a stop
     "athenas": athenas.CODES,  # those beside the eleven, and the catalogue
     "makings": makings.CODES,  # one of the person's own, being made
+    "renewal": renewal.CODES,  # she brings herself up to date
 }
 
 

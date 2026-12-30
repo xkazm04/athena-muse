@@ -45,6 +45,22 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         started: RunAnswer = {"run": runs.begin(space_id, goal)}
         return JSONResponse(started)
 
+    def puts_in(request: Request) -> Response:
+        """The one door to the standing word that finished work goes in (ADR 0211)."""
+        space_id = request.path_params["id"]
+        if request.method == "GET":
+            return JSONResponse(runs.putting.view(space_id))
+        if request.method == "DELETE":
+            return JSONResponse(runs.putting.take_back(space_id))
+        try:
+            body = body_of(request.json)
+        except ValueError:
+            body = None
+        if not isinstance(body, dict):
+            raise ApiError("bad_request", "send a JSON object")
+        given = runs.putting.give(space_id, body.get("branch"), body.get("push"), body.get("remote"))
+        return JSONResponse(given)
+
     def stop(request: Request) -> Response:
         stopped: RunAnswer = {"run": runs.stop(request.path_params["id"])}
         return JSONResponse(stopped)
@@ -63,6 +79,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
 
     return [
         Route(ROUTES["space_runs"], of_space, methods=["GET", "POST"]),
+        Route(ROUTES["space_puts_in"], puts_in, methods=["GET", "POST", "DELETE"]),
         Route(ROUTES["run_stop"], stop, methods=["POST"]),
         Route(ROUTES["run_way"], way, methods=["POST"]),
     ]

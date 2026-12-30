@@ -162,6 +162,18 @@ class Both:
             daemon.store.query("SELECT 1 FROM both_projects WHERE space_id = ?", (space_id,))
         )
 
+    def count(self) -> int:
+        """The projects here that are on another computer too, and not closed: they are kept in step."""
+        daemon = self._daemon
+        if daemon is None or self._host is None:
+            return 0
+        rows = daemon.store.query(
+            "SELECT COUNT(DISTINCT p.space_id) AS n FROM both_projects p JOIN spaces s ON s.id = p.space_id"
+            " JOIN both_devices d ON d.space_id = p.space_id"
+            " WHERE COALESCE(s.phase, '') != 'closed' AND d.state NOT IN ('offered', 'declined', 'ended')"
+        )
+        return int(rows[0]["n"])
+
     def acts(self, space_id: str) -> bool:
         """Whether this computer does what nobody asked for by hand in this project."""
         daemon = self._daemon

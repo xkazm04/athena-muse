@@ -53,6 +53,35 @@ installed copy starts it with the Python that came with it, a development build 
   would put back; `--yes` does it, and what it replaces stays in `copies/`. Then start the older Athena: a newer one
   brings the data up to date again.
 
+## She renews herself
+
+On a yes, given in Settings for the address she was fetched from, a source copy brings itself up to date and goes on with
+its work ([ADR 0212](../adr/0212-athena-brings-herself-up-to-date.md)). `src/athena/renewal/` finds and tries a newer
+version and waits for work to end; `scripts/renew.mjs` moves the folder, starts her again and goes back when she does not stand.
+
+- **What is in the way** is said and looked at again: versions made in her folder, or files changed there that the newer one
+  changes too. What the person changed otherwise stays as it is.
+- **Only the service** starts again for a change of Python or of the window's code (`checkout.WHOLE` names the rest). For the
+  shell, the packages or the dev server's files the app ends too, and comes back in the tray when it was there.
+- **In `renewal/` in the data folder:** `renew.log` (each step), `try.log` (the last try), `app.log` (the app she started),
+  `aside/` (files that were neither version after a cut), `target/` (the app's build, kept for the next try).
+- **Settings:** `update_look_min`, `update_every_h` (another computer of the person's that speaks a newer language, or Look now,
+  does not wait for it), `update_wait_min`. How long each step may take is a constant (`LIMITS` in the script).
+- **After Windows starts again** she comes back by herself: while the yes counts, an entry of her own in the Task Scheduler
+  (`Athena\Start`, `src/athena/renewal/at_sign_in.py`) starts `app.mjs --background` a minute after the person signs in, without a
+  window. It goes with the yes. If Windows does not make it, Settings says so and the rest works as before.
+- **What she cannot do:** run while nobody is signed in to Windows. After a restart by night, such as one for a Windows update,
+  nothing goes on until the person signs in.
+- **She stays in the tray** with nothing scheduled while the yes counts, or while a project here is on another computer of the
+  person's too (`renews` and `both` of `GET /standing`).
+
+`node --test scripts/renew.test.mjs` walks each step with the helper or the whole computer dying at any two points;
+`tests/test_renewal_orders.py` walks the orders of events on her side; `scripts/renewal_seam.py` does it for real on a folder of
+its own, with a stand-in for the shell. One run of it on 2026-12-30 (Windows 11, ARM, other builds beside it): a try took 81 s, she
+was back 32 s after a light change and 31 s after a whole one, 20 s of each being the look whether she stays; a version
+that did not start was undone, its data too, in 209 s. Not tried: the real app starting itself again, and the entry after a
+real sign-in: Windows was only asked whether it reads one.
+
 ## Verified
 
 `tests/test_upgrade.py` runs on the database an Athena of `de0b5e6f` left (`tests/fixtures/data_de0b5e6f.sql`). Measured

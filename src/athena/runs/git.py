@@ -3,9 +3,12 @@ merged only into a clean checkout.
 
 It also starts the repository of an idea's folder (`begin`, ADR 0104).
 
-Nothing here fetches or pushes, and no hook runs: the checks are what a run must pass, and a hook in the
-working copy would run what the agent wrote with the person's rights. In a working copy the repository is
-named outright (`--git-dir`), so a `.git` file the agent rewrote points git nowhere else."""
+No hook runs: the checks are what a run must pass, and a hook in the working copy would run what the agent
+wrote with the person's rights. In a working copy the repository is named outright (`--git-dir`), so a `.git`
+file the agent rewrote points git nowhere else.
+
+Only `fetch` and `push` leave this computer, to the one address a branch is sent to, and only
+`athena.runs.puts_in` calls them (ADR 0211). They ask nobody: a sign-in that is missing is an answer."""
 
 from __future__ import annotations
 
@@ -22,10 +25,12 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Literal, overload
+from urllib.parse import urlsplit
 
 from athena import clock
 from athena.contracts import RunChanged
-from athena.runs.agents import run_env
+from athena.openwork.reader import redact
+from athena.runs.agents import run_env, set_in
 
 GIT_TIMEOUT_S = 120.0
 #: Who commits when this computer's git names nobody.
@@ -44,6 +49,30 @@ _STORES = frozenset(
     {"node-compile-cache", "node_modules", "__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache"}
     | {".nyc_output", ".turbo", ".parcel-cache", ".eslintcache", ".DS_Store", "Thumbs.db"}
 )
+#: Nobody is asked, by git or by a filter of the person's that fetches a large file as it is written (LFS): no
+#: window opens and no line waits to be typed into.
+_ASKS_NOBODY = (
+    ("GIT_TERMINAL_PROMPT", "0"),
+    ("GCM_INTERACTIVE", "never"),
+    ("GIT_ASKPASS", ""),
+    ("SSH_ASKPASS_REQUIRE", "never"),
+)
+#: What git may use on its way to where a branch is sent. `LC_ALL`: its complaints are read by rule.
+_ONLINE = (("GIT_ALLOW_PROTOCOL", "file:https:ssh"), ("LC_ALL", "C"))
+#: The lines of a file that only stands for a large one kept elsewhere (git LFS), new and as it changes.
+_POINTER = re.compile(r"^(?:version https://git-lfs\.github\.com/spec/v1|oid sha256:[0-9a-f]{64})\s*$", re.M)
+_SIGN_IN = re.compile(
+    r"authentication failed|could not read (username|password)|terminal prompts disabled|permission denied"
+    r"|repository not found|host key verification failed|user interactivity|error: 40[13]\b|access denied",
+    re.I,
+)
+#: A refusal that only says somebody else was there first.
+_BEHIND = re.compile(
+    r"\[rejected\]|\[remote rejected\].*(cannot lock ref|failed to update ref|incorrect old value)", re.I
+)
+_REFUSED = re.compile(r"\[remote rejected\](?: \((.*)\))?")
+#: `user@host:path`, as ssh takes an address; one letter before the colon is a drive.
+_SCP = re.compile(r"^(?:[^@/\\]+@)?([^:/\\@]{2,}):(?!//)(.+)$")
 _PLACE = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@")
 
 
@@ -57,6 +86,29 @@ class LinkedFolder(GitError):
     def __init__(self, path: str) -> None:
         super().__init__("a folder of the working copy is a link")
         self.path = path
+
+
+#: Why a branch was not fetched or sent: `behind`, somebody else was there first; `sign_in`, this computer is
+#: not let in; `refused`, the other side says no (`why`, its words); `missing`, it has no such branch; `away`,
+#: it was not reached, or the answer did not come back, so what was sent may have arrived.
+AwayHow = Literal["behind", "sign_in", "refused", "missing", "away"]
+
+
+class NotThere(GitError):
+    """The place a branch is sent to did not do what was asked."""
+
+    def __init__(self, how: AwayHow, why: str = "") -> None:
+        super().__init__(f"the remote branch: {how}")
+        self.how: AwayHow = how
+        self.why = why
+
+
+@dataclass(frozen=True)
+class Remote:
+    """Where a branch is sent: git's name for it, and its address with nothing secret in it."""
+
+    name: str
+    address: str
 
 
 @dataclass(frozen=True)
@@ -90,10 +142,11 @@ class Copy:
 
 
 class Git:
-    def __init__(self, no_hooks: Path, timeout: float = GIT_TIMEOUT_S) -> None:
+    def __init__(self, no_hooks: Path, timeout: float = GIT_TIMEOUT_S, *, online: bool = False) -> None:
         """`no_hooks` is a folder that does not exist: where hooks are looked for."""
         self._no_hooks = no_hooks
         self._timeout = timeout
+        self._online = online
 
     def _run(
         self,
@@ -154,6 +207,8 @@ class Git:
             argv += [f"--git-dir={copy.gitdir}", f"--work-tree={copy.root}"]
             cwd = copy.root
         env = run_env() if index is None else {**run_env(), "GIT_INDEX_FILE": str(index)}
+        for name, value in (*_ASKS_NOBODY, *(_ONLINE if self._online else ())):
+            set_in(env, name, value)
         words: dict[str, Any] = {} if raw else {"text": True, "encoding": "utf-8", "errors": "replace"}
         try:
             git = subprocess.Popen(
@@ -361,10 +416,10 @@ class Git:
             self._out(["merge", "--ff-only", "-q", sha], cwd=top)
         except GitError:
             with contextlib.suppress(GitError):
-                self._put_back(top, sha)
+                self.put_back(top, sha)
             raise
 
-    def _put_back(self, top: Path, sha: str) -> None:
+    def put_back(self, top: Path, sha: str) -> None:
         """After a move to `sha` that broke off (a file another program holds open): what git wrote already is
         as HEAD has it again. A file that holds anything else was written in this very moment by the person or
         a program of theirs, and stays."""
@@ -629,6 +684,126 @@ class Git:
             with contextlib.suppress(GitError):
                 self._out(["branch", "-D", branch], cwd=top)
 
+    # --- where a branch is sent (ADR 0211) ---------------------------------------------------------
+
+    def remote_of(self, top: Path, branch: str) -> Remote | None:
+        """Where the person's git sends a branch, under the same name; None when that is nowhere, or not one
+        place that is read from as well: a second address, a mirror, a way of its own to get there."""
+        done = self._run(["config", "--list", "-z"], cwd=top)
+        if done.returncode != 0:
+            raise GitError("git config")
+        held: dict[str, str] = {}
+        for entry in done.stdout.split("\0"):
+            key, _, value = entry.partition("\n")
+            held[key] = value  # the last one said counts
+        names = self._out(["remote"], cwd=top).splitlines()
+        asked = (f"branch.{branch}.pushremote", "remote.pushdefault", f"branch.{branch}.remote")
+        only = names[0] if len(names) == 1 else ""
+        name = next((held[k] for k in asked if held.get(k)), "origin" if "origin" in names else only)
+        if name not in names or held.get(f"branch.{branch}.merge", f"refs/heads/{branch}") != (
+            f"refs/heads/{branch}"
+        ):
+            return None
+        if held.get(f"remote.{name}.mirror", "false") != "false" or f"remote.{name}.vcs" in held:
+            return None
+        read = self._out(["remote", "get-url", "--all", name], cwd=top).splitlines()
+        sent = self._out(["remote", "get-url", "--all", "--push", name], cwd=top).splitlines()
+        shown = _shown_address(sent[0]) if len(sent) == 1 and read == sent else None
+        return Remote(name, shown) if shown else None
+
+    def there(self, top: Path, remote: Remote, branch: str) -> str | None:
+        """The commit the branch stood at there when it was last asked or sent to."""
+        ref = f"refs/remotes/{remote.name}/{branch}^{{commit}}"
+        done = self._run(["rev-parse", "--verify", "-q", ref], cwd=top)
+        return done.stdout.strip() or None if done.returncode == 0 else None
+
+    def _reach(self, top: Path, args: list[str]) -> subprocess.CompletedProcess[str]:
+        """A command that leaves this computer. ssh is told to ask nothing, unless the person has named a
+        program of their own for it."""
+        git = Git(self._no_hooks, self._timeout, online=True)
+        own = ["-c", "gc.auto=0", "-c", "maintenance.auto=false"]
+        if (
+            "GIT_SSH_COMMAND" not in run_env()
+            and self._run(["config", "core.sshCommand"], cwd=top).returncode
+        ):
+            own += ["-c", "core.sshCommand=ssh -o BatchMode=yes"]
+        try:
+            done = git._run([*own, *args], cwd=top)
+        except GitError as e:  # it took too long: nobody knows how far it came
+            raise NotThere("away") from e
+        if done.returncode == 0:
+            return done
+        said = f"{done.stdout}\n{done.stderr}"
+        if _BEHIND.search(said):
+            raise NotThere("behind")
+        if refused := _REFUSED.search(said):
+            raise NotThere("refused", " ".join(redact(refused[1] or "").split())[:120])
+        if "couldn't find remote ref" in said:
+            raise NotThere("missing")
+        raise NotThere("sign_in" if _SIGN_IN.search(said) else "away")
+
+    def fetch(self, top: Path, remote: Remote, branch: str) -> str:
+        """Asks how the branch stands there; the commit. Nothing of the person's moves."""
+        into = f"+refs/heads/{branch}:refs/remotes/{remote.name}/{branch}"
+        how = ["--quiet", "--no-tags", "--no-prune", "--no-recurse-submodules", "--no-write-fetch-head"]
+        self._reach(top, ["fetch", *how, remote.name, into])
+        found = self.there(top, remote, branch)
+        if found is None:
+            raise NotThere("missing")
+        return found
+
+    def push(self, top: Path, remote: Remote, branch: str, sha: str) -> None:
+        """Sends one commit as the branch's newest, never by force: `behind` when the branch moved."""
+        how = ["--porcelain", "--no-force", "--no-follow-tags", "--recurse-submodules=no", "--no-signed"]
+        self._reach(top, ["push", *how, "--no-verify", remote.name, f"{sha}:refs/heads/{branch}"])
+
+    def weighs(self, top: Path, have: str, want: str) -> int:
+        """How many bytes the commits hold that `want` has and `have` has not."""
+        ask = ["rev-list", "--disk-usage", "--objects", want, "--not", have]
+        return int(self._out(ask, cwd=top) or 0)
+
+    def brought(self, top: Path, have: str, want: str) -> dict[str, str]:
+        """What the commits that `want` has and `have` has not bring to whoever reads them: the lines each
+        adds, by file, one taken out again later included; under "" their messages. A file of any kind is read
+        as text."""
+        how = ["-p", "--cc", "-a", "-U0", "--no-renames", "--no-ext-diff", "--no-textconv", "--no-color"]
+        how += ["--src-prefix=a/", "--dst-prefix=b/", "--format=%x01%n%B%x02"]
+        raw = self._bytes(["log", *how, want, "--not", have], cwd=top).decode("utf-8", "replace")
+        out: dict[str, list[str]] = {"": []}
+        path, columns, told = "", 0, False
+        for text in raw.replace("\0", "").split("\n"):
+            if text == "\x01":
+                path, columns, told = "", 0, True
+            elif told:
+                told = not text.endswith("\x02")
+                out[""].append(text.rstrip("\x02"))
+            elif columns and text[:1] in ("+", "-", " ", "\\"):  # inside a place: one sign for each parent
+                if "+" in text[:columns]:
+                    out.setdefault(path, []).append(text[columns:])
+            elif text.startswith("@@"):
+                columns = len(text) - len(text.lstrip("@")) - 1
+            else:  # git's own lines above a file's places
+                columns = 0
+                if text.startswith("+++ "):
+                    path = text[4:].strip('"\t').removeprefix("b/")
+                    if path != "/dev/null":  # one that goes brings nothing
+                        out.setdefault(path, [])
+        return {name: "\n".join(lines) for name, lines in out.items()}
+
+    def apart(self, top: Path, at: str, brought: dict[str, str]) -> list[str]:
+        """Which files of `brought` are large ones that git keeps apart from its commits (git LFS): by what
+        stands in them, or by the attributes they have at `at`."""
+        names = [name for name in brought if name]
+        if not names:
+            return []
+        ask, feed = ["check-attr", "-z", "--stdin", "filter"], "\0".join(names) + "\0"
+        done = self._run([f"--attr-source={at}", *ask], cwd=top, feed=feed)
+        if done.returncode != 0:  # git before 2.41 knows only the attributes of the folder as it is
+            done = self._run(ask, cwd=top, feed=feed)
+        said = done.stdout.split("\0")
+        by_rule = {path for path, value in zip(said[::3], said[2::3], strict=False) if value == "lfs"}
+        return [name for name in names if name in by_rule or _POINTER.search(brought[name])]
+
     # --- the working copy -----------------------------------------------------------------------------
 
     def on_branch(self, copy: Copy, branch: str, base: str) -> bool:
@@ -804,6 +979,23 @@ class Git:
                 next(fields, "")
                 next(fields, "")
         return {"files": files, "added": added, "removed": removed}, gone
+
+
+def _shown_address(raw: str) -> str | None:
+    """An address without the name, password or token in it; None for a way git is not let go (`_ONLINE`)."""
+    if "::" in raw:  # a program of its own
+        return None
+    if "://" in raw:
+        try:
+            at = urlsplit(raw)
+            host = (at.hostname or "") + (f":{at.port}" if at.port else "")
+        except ValueError:
+            return None
+        if at.scheme not in ("https", "ssh", "file"):
+            return None
+        return redact(f"{at.scheme}://{host}{at.path}")
+    ssh = _SCP.match(raw)
+    return redact(f"{ssh[1]}:{ssh[2]}" if ssh else raw)
 
 
 def _is_link(path: Path) -> bool:

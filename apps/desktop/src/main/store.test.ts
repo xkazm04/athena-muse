@@ -110,6 +110,12 @@ describe("events were missed", () => {
   });
 });
 
+it("moves the renewal's own number, and no other", () => {
+  const { updatesRev } = useMain.getState();
+  useMain.getState().handleEvent({ type: "renewal" });
+  expect(useMain.getState()).toMatchObject({ renewalRev: 1, updatesRev });
+});
+
 describe("a project on several computers", () => {
   it("moves that project's number, or the offers' when it is about none", () => {
     useMain.getState().handleEvent({ type: "both_changed", space_id: "spc_a" });

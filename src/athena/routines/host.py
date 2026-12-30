@@ -180,6 +180,8 @@ class Host:
         """On starting: the span since the last heartbeat, when there is one, and what waking does."""
         found = self.wake.started()
         self._backstop(again=True)
+        if self._daemon.renewal.came_from():
+            return None  # she renewed herself: what is overdue runs once now, and nobody is told of a gap
         return self.woke(*found, "stopped") if found is not None else None
 
     def after_wait(self, mark: Mark, worked_s: float = 0.0) -> AsleepSpan | None:
@@ -248,6 +250,9 @@ class Host:
             except Exception as e:  # one project never stops the others
                 log.warning("the routines of a project were not set up (%s)", type(e).__name__)
         wrote: list[RoutineRun] = []
+        if self._daemon.renewal.holds():
+            self._backstop()
+            return wrote  # she is about to start again: what is due runs then
         first, self._first = self._first, []  # after waking: the twins' checks, due or not
         for routine_id in [*first, *(r for r in routines.on_ids() if r not in first)]:
             try:

@@ -546,6 +546,13 @@ def _desk(daemon: Daemon) -> _Desk:
         return held
 
 
+def working(daemon: Daemon) -> bool:
+    """Whether an agent of a swarm works on this computer, for this one or for a paired one."""
+    with _making:
+        held = _desks.get(daemon.data_dir)
+    return held is not None and held.daemon is daemon and bool(held.live)
+
+
 def close(daemon: Daemon) -> None:
     """The app closes: nothing more is prepared for work that will not come."""
     with _making:

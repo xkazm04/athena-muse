@@ -241,6 +241,7 @@ export const shell = {
   "sheet.does.remember": "Keeps this as something she knows.",
   "sheet.does.remember.replace": "Keeps this and takes away the fact it replaces.",
   "sheet.does.run_merge": "Puts a finished piece into your project, as a new version.",
+  "sheet.does.run_merge.sends": "Sends a finished piece to {remote} and puts it into your project, as a new version.",
   "sheet.does.twin_send": "Sends this message in your name.",
   "sheet.does.twin_copy": "Sends nothing: you copy the words and send them yourself.",
   "sheet.does.twin_note": "Writes this note on your Notion page.",

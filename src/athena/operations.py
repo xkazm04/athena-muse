@@ -266,6 +266,8 @@ def checkers(daemon: Daemon) -> dict[str, Checker]:
 
     def merged(card: Card, _op: Operation) -> Checked | None:
         said = daemon.runs.signed(card)
+        if said is None and (unsure := daemon.runs.putting.unsure(card)) is not None:
+            return Checked("unknown", unsure)
         return Checked("ok", said) if said is not None else None
 
     return {

@@ -1,4 +1,4 @@
-"""Group `renewal`: Athena brings herself up to date (ADR NEXT-ub)."""
+"""Group `renewal`: Athena brings herself up to date (ADR 0212)."""
 
 from __future__ import annotations
 
@@ -9,8 +9,8 @@ from athena.contracts.base import Phrase
 #: `off`: nobody said yes. `cannot`: this copy of her is not one she can renew (`reason`). `current`: nothing
 #: newer. `trying`: the newer version is made ready and tried apart, on a copy of the data. `waiting`: it is
 #: ready, and she waits until what works now has ended. `switching`: she ends and starts again. `held`:
-#: something stands in the way (`reason`), and she looks again. `failed`: it did not start or did not pass, the
-#: version from before runs, and that one is not tried again.
+#: something stands in the way (`reason`), and she looks again. `failed`: it did not start or did not pass,
+#: the version from before runs, and that one is not tried again.
 RenewalState = Literal["off", "cannot", "current", "trying", "waiting", "switching", "held", "failed"]
 
 
