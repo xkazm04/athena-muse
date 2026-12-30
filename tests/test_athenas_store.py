@@ -6,6 +6,7 @@ from __future__ import annotations
 import contextlib
 import json
 import os
+import time
 import typing
 from collections.abc import Callable
 from pathlib import Path
@@ -502,6 +503,8 @@ def test_a_folder_somebody_changed_is_broken_and_can_be_mended(
     path.unlink(missing_ok=True)
     if data is not None:
         path.write_bytes(data)
+        later = time.time() + 5  # nobody changes a file in the same tick of the clock it was written in
+        os.utime(path, (later, later))
     for one in (on, shelf(disk)):
         card = one.card(ID)
         assert card["broken_code"]["code"] == "athenas.broken.changed" and "digest" not in card

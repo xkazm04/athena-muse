@@ -11,7 +11,7 @@ import pytest
 from athena.engine import TextDelta, ToolCall, Usage
 from athena.runs import reading
 from runs_kit import Kit, git, kit, until
-from test_runs_read import Reader
+from runs_reader_kit import Reader
 
 __all__ = ["kit"]
 
