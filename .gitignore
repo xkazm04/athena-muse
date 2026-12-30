@@ -50,3 +50,6 @@ apps/desktop/src-tauri/gen/schemas/
 
 # Documents kept on this machine only (large prototypes with recorded voices)
 docs/local/
+
+# a design of the person, only for looking at a view with it
+*.private.json

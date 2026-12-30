@@ -23,6 +23,8 @@ import { DESIGNS } from "./testing/designs";
 import { standIn, type StandIn } from "./testing/standin";
 
 vi.mock("../../../lib/api");
+// the map stands in for itself by its lead alone (`standIn`)
+vi.mock("../views/CanvasView", () => ({ CanvasView: () => null }));
 vi.mock("../../../lib/windows");
 vi.mock("../../../lib/daemon", async (real) => (await import("../../../testing/quiet")).quietDaemon(await real()));
 vi.mock("../../voice/player", async (real) => ({ ...(await real<typeof import("../../voice/player")>()), playBlob: vi.fn() }));
@@ -61,7 +63,7 @@ const type = (words: string) =>
   });
 
 beforeEach(async () => {
-  show("cards");
+  show("canvas");
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
   localStorage.clear();
   resetShell();

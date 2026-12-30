@@ -56,15 +56,14 @@ export const againOf = (...of: Parameters<typeof readRounds>): Again => readRoun
 
 const NOTHING: { again: Again; was: Was } = { again: NOT_READ, was: new Map() };
 
-/** The marks of a design as it stands, and the words before. `on`: a view shows them; the cards do not, and ask the daemon for nothing. */
-export function useAgain(lab: Lab, reach: Reach, on: boolean): { again: Again; was: Was } {
+/** The marks of a design as it stands, and the words before. */
+export function useAgain(lab: Lab, reach: Reach): { again: Again; was: Was } {
   const [rounds, setRounds] = useState<readonly LabRound[] | null>(null);
   useEffect(() => {
-    if (!on) return;
     let here = true;
     // the next change reads them again when they could not be read now
     api.labRounds(lab.space_id).then((all) => here && setRounds(all)).catch(() => here && setRounds((now) => now ?? []));
     return () => void (here = false);
-  }, [on, lab.space_id, lab.rounds]);
+  }, [lab.space_id, lab.rounds]);
   return useMemo(() => (rounds ? readRounds(lab, reach, rounds) : NOTHING), [lab, reach, rounds]);
 }

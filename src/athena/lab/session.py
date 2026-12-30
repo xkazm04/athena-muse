@@ -36,10 +36,13 @@ from athena.contracts import (
     Lab,
     LabAsk,
     LabChanged,
+    LabEnded,
     LabHeld,
     LabMoved,
     LabOffer,
+    LabReworked,
     LabRound,
+    LabSheet,
     LabSourceOf,
     LabStep,
     LabSummary,
@@ -48,12 +51,12 @@ from athena.contracts import (
 )
 from athena.errors import ApiError
 from athena.lab import changes as lab
-from athena.lab import offers, pictured, tools
+from athena.lab import offers, pictured, sums, tools
 from athena.lab.changes import Applied, Design, alive
-from athena.lab.lists import followed, homed, joined, taken
+from athena.lab.lists import followed, homed, in_numbers, joined, taken
 from athena.lab.plain import shortened
 from athena.lab.reading import NAME_MAX, OPTIONS_MIN
-from athena.lab.store import PERSONS, Body, Kept, Labs
+from athena.lab.store import THEIRS, Body, Kept, Labs
 from athena.lab.view import wire
 
 if TYPE_CHECKING:
@@ -66,6 +69,8 @@ ROUND_PREFIX = "r_"
 ASK_PREFIX = "q_"
 LOOKUP_PREFIX = "l_"
 WISH_PREFIX = "w_"
+ASKED_LATELY = 6  # steps in which a question that left is still known to the words said to it
+COUNTS_KEPT = 40  # what she named as counted on, remembered: the newest
 LEFT_MAX = 40  # parts of her offers that the person did not want, remembered: the newest
 #: What a closed project refuses here (`refusals.doing.lab`).
 DOING = "its design no longer changes"
@@ -126,7 +131,7 @@ def start(daemon: Daemon, sentence: Any) -> Lab:
 
 def view(daemon: Daemon, space_id: str) -> Lab:
     """The lab as a window reads it."""
-    name, kept, rounds, last = Labs(daemon.store).read(space_id)
+    name, kept, rounds, last, turn = Labs(daemon.store).read(space_id)
     design = kept["design"]
     ideas = {k: _idea_shown(design, i) for k, i in design["ideas"].items()}
     areas = {
@@ -144,6 +149,7 @@ def view(daemon: Daemon, space_id: str) -> Lab:
         rounds,
         tools.wire(daemon, space_id, kept),
         last=last,
+        turn=turn,
         trouble=kept.get("trouble"),
     )
     if "held" in kept:
@@ -151,7 +157,15 @@ def view(daemon: Daemon, space_id: str) -> Lab:
     if asks_first(kept):
         shown["way"] = "ask"
     if offer := kept.get("offer"):
-        shown["offer"] = cast("LabOffer", offers.shown(offer))
+        shown["offer"] = cast("LabOffer", offers.shown(design, offer))
+    if "beside" in kept:
+        from athena.lab import beside  # it works through this module
+
+        if now := beside.shown(kept):
+            shown["beside"] = now
+    if sheet := kept.get("sheet"):
+        written = {k: v for k, v in sheet.items() if k != "of"}
+        shown["sheet"] = cast("LabSheet", {**written, "behind": sheet["of"] != lab.mark_of(design)})
     return shown
 
 
@@ -162,7 +176,11 @@ def _pictured(row: dict[str, Any], picture: PictureRef | None) -> dict[str, Any]
 def _ask_shown(kept: Kept, ask: Ask) -> LabAsk:
     design = kept["design"]
     options = [
-        {**_pictured(o, pictured.of_option(kept, o)), "touches": lab.touches(design, o["changes"])}
+        {
+            **_pictured(o, pictured.of_option(kept, o)),
+            "changes": in_numbers(design, o["changes"], kept["sentence"]),
+            "touches": lab.touches(design, o["changes"]),
+        }
         for o in ask["options"]
     ]
     touched = list(dict.fromkeys(p for o in options for p in o["touches"]))
@@ -171,7 +189,11 @@ def _ask_shown(kept: Kept, ask: Ask) -> LabAsk:
 
 def _idea_shown(design: Design, idea: dict[str, Any]) -> dict[str, Any]:
     shown = {k: v for k, v in idea.items() if k != "basis_rev"}  # the daemon's alone
-    return {**shown, "touches": lab.touches(design, idea["changes"])}
+    return {
+        **shown,
+        "changes": in_numbers(design, idea["changes"]),
+        "touches": lab.touches(design, idea["changes"]),
+    }
 
 
 def listed(daemon: Daemon) -> list[LabSummary]:
@@ -196,11 +218,19 @@ def rounds(daemon: Daemon, space_id: str) -> list[LabRound]:
     return labs.rounds(space_id)
 
 
+def asked_lately(daemon: Daemon, space_id: str, ask_id: str) -> Ask | None:
+    """A question that left the queue in one of the last steps, as it was: they may still be reading it."""
+    labs = Labs(daemon.store)
+    bodies = labs.standing_since(space_id, labs.next_n(space_id) - ASKED_LATELY)
+    asks = (a for _, body in bodies for a in body["left"])
+    return next((a for a in asks if a["id"] == ask_id), None)
+
+
 def stand(daemon: Daemon, space_id: str) -> Stand:
     """Everything a call is written from, of one moment."""
     labs = Labs(daemon.store)
     with daemon.store.tx():
-        name, kept, _, _ = labs.read(space_id)
+        name, kept, *_ = labs.read(space_id)
         return Stand(name, kept, labs.rounds(space_id), _basis(labs, space_id, kept["rev"]))
 
 
@@ -260,7 +290,8 @@ def trouble(daemon: Daemon, space_id: str, why: LabTrouble | None) -> None:
 
 def again(kept: Kept, *, retry: bool) -> None:
     """What the person asked to have looked up, or to decide, and did not get is tried once more, or
-    forgotten: they moved on."""
+    forgotten: they moved on. What they said is tried once more either way: it is never forgotten."""
+    kept["unput"] = [{k: v for k, v in x.items() if k != "failed"} for x in kept.get("unput", [])]
     for what in ("lookups", "wishes"):
         rows = kept.get(what, [])
         if retry:
@@ -304,18 +335,23 @@ def _round(
     over: Collection[str] = (),
     settled: Collection[str] = (),
     offer: offers.Offer | None = None,
+    put: Iterable[dict[str, Any]] = (),
     **more: Any,
 ) -> LabRound:
     """The design with what was made of it, the questions that still fit it, and the round appended. `over`:
     waiting questions that leave with this round, though their changes would still fit; `settled`: what the
     person wanted to decide and no question need be written for any more; `offer`: takes the place of the one
-    that waits, which is else weighed again."""
+    that waits, which is else weighed again; `put`: what they said that this round puts on the map."""
     waiting = [a for a in kept["asks"] if asked is None or a["id"] != asked["id"]]
     queue = [a for a in waiting if a["id"] not in over]
     kept["asks"], left = _requeued(kept["design"], made.design, queue, kept["skipped"], kept["rev"])
     left += [a for a in waiting if a["id"] in over]
-    kept["design"] = made.design
-    told = _told(labs, space_id, source, made.changed, **more)
+    was, kept["design"] = kept["design"], made.design
+    told = _told(labs, space_id, source, _told_before(was, made, kept["sentence"]), **more)
+    if anew := _reworked(was, made.design):
+        told["worked"] = anew
+    if ended := _ended(was, made.design):
+        told["ended"] = ended
     waited = kept.get("offer")
     if offer is not None or made.before:
         now_ = offer or waited
@@ -337,15 +373,51 @@ def _round(
         body["offer"] = waited
     if asked is not None:
         body["asked"] = asked
+    if put:
+        body["put"] = put
     if done := [w for w in kept.get("wishes", []) if w["id"] in settled]:
         kept["wishes"], body["settled"] = [w for w in kept["wishes"] if w not in done], done
     if source == "hand":  # what is done by hand is done: she adds nothing to it until the talk comes to it
         opened = [c["id"] for c in made.changed if c["what"] == "new" and c["id"] in made.design["areas"]]
         kept["drafted"] = list(dict.fromkeys([*kept.get("drafted", []), *opened]))
-    elif source in PERSONS:  # she drafts for what the person touched (lab/think.py)
+    elif source in THEIRS:  # she drafts for what the person touched (lab/think.py)
         kept.setdefault("owed", {}).update(dict.fromkeys(_areas(made), kept["rev"]))
+    if source in THEIRS and source != "keep":  # what may leave lines behind that are no longer true
+        moved = kept.setdefault("moved", {})
+        for c in told["changed"]:
+            row = was["points"].get(c["id"])
+            if c["what"] in ("new", "changed", "out"):
+                first = moved.get(c["id"], {}).get("was") or (row and f"{row['name']}: {row['text']}") or ""
+                moved[c["id"]] = {"rev": kept["rev"], "was": first}
     labs.add_round(space_id, kept["rev"], body)
     return told
+
+
+def _told_before(was: Design, made: Applied, sentence: str) -> list[LabChanged]:
+    """What changed, and with it what a text with numbers worked out in it said until then."""
+    out: list[LabChanged] = []
+    now, sep = sums.worked(was), sums.style(was, sentence)
+    for c in made.changed:
+        row = was["points"].get(c["id"]) if c["what"] in ("changed", "out") else None
+        if row and sums.braced(row["text"]):
+            c = {**c, "was": {"name": row["name"], "text": sums.filled(row["text"], was, now, sep)}}
+        out.append(c)
+    return out
+
+
+def _reworked(was: Design, now: Design) -> list[LabReworked]:
+    """The sums that were there and come out otherwise."""
+    before, after = sums.worked(was), sums.worked(now)
+    return [{"id": k, "was": before[k], "now": v} for k, v in after.items() if k in before and before[k] != v]
+
+
+def _ended(was: Design, now: Design) -> list[LabEnded]:
+    """The clashes that were open and that she said are settled, with what settled them."""
+    return [
+        {"a": x["a"], "b": x["b"], "why": x["over"]}
+        for k, x in now["clashes"].items()
+        if "over" in x and was["clashes"].get(k, {}).get("state") == "open"
+    ]
 
 
 def _asked_again(kept: Kept, offer: offers.Offer) -> None:
@@ -510,7 +582,13 @@ def words(
     settled: Collection[str] = (),
     look_up: str = "",
     steps: Iterable[LabStep] = (),
+    wants: Collection[str] = (),
+    fork: str = "",
+    counts_on: str = "",
+    name: str = "",
     way: ChangeWay = "do",
+    later: dict[str, Any] | None = None,
+    wide: bool = False,
 ) -> LabMoved:
     """The person's own words, read by a model as changes; they answer that question when it still waits.
     `stay`: the waiting questions that still make sense beside them, which no rule could tell; the others
@@ -519,21 +597,30 @@ def words(
     win. `ideas`: what they asked for to choose from, as in `add`. `decide`: what they want to decide next,
     and `settled`: the earlier such wishes that these words answer. `look_up`: what they asked to have looked
     up. `steps`: where the map goes with each sentence of her reply, among what stands after this round.
+    `wants` and `fork`: what she asked for, and what she said is ripe to decide. `counts_on`: what she named
+    as looked at by nobody. `name`: as in `ready`.
     Everything here goes with this round when it is taken back.
+    `later`: she only answered, and what they said is put on the map by a call of its own (`put`), which is
+    told what is in here: `about`, `ideas`, how many they asked for, and `ask`, the question they answered.
 
     `way`: how they wanted it when they said it. With `ask`, then or now, what the words would change and the
     ideas they took make an offer, and the design is as it was; an idea they refused is refused, since that
-    changes nothing they decided. A question answered so waits with the offer."""
+    changes nothing they decided. A question answered so waits with the offer. `wide`: they brought something
+    new that much would have to answer for, so it is offered too, and gone through (`put`)."""
     with _changing(daemon, space_id) as (labs, kept):
         if labs.newest(space_id, "undo", "again") != basis.undone:
             raise ApiError("space_busy", said("lab.words.overtaken"))
         ask = next((a for a in kept["asks"] if a["id"] == ask_id), None)
-        asking = way == "ask" or asks_first(kept)
+        wide = wide or _gone_through(kept)
+        asking = wide or way == "ask" or asks_first(kept)
         gone = [] if stay is None else [a["id"] for a in kept["asks"] if a["id"] not in stay]
         had = kept["design"]["ideas"]  # one they took or refused on the canvas meanwhile stays as it is
         yes, no = ([had[k] for k in keys if had[k]["state"] == "open"] for keys in (took, refused))
         settles = ask.get("clash") if ask else None
         offer: offers.Offer | None = None
+        first = taken(kept["design"], yes, kept["rev"])
+        would = followed(first, changes, kept["rev"], basis_rev=basis.rev, settles=settles)
+        reply, wants = _whole(reply, would, kept["sentence"], wants)
         if asking:
             made = lab.apply(kept["design"], [], "words", kept["rev"])
             parts, made.dropped = offers.made(
@@ -542,11 +629,11 @@ def words(
             if parts:
                 offer = _offered(kept, "words", basis.rev, parts, said=said_, reply=reply)
                 offer |= {"asked": ask or _still_asked(kept), "over": gone, "settled": list(settled)}
+                _to_go_through(offer, wide)
                 gone, settled = [], ()
             yes = []
         else:
-            first = taken(kept["design"], yes, kept["rev"])
-            made = followed(first, changes, kept["rev"], basis_rev=basis.rev, settles=settles)
+            made = would
         for row in yes:
             _put_idea(made, {**row, "state": "taken"})
             made.changed.append({"id": row["id"], "what": "kept"})
@@ -557,17 +644,148 @@ def words(
         more: dict[str, Any] = {"ask": ask["ask"]} if ask else {}
         if shown := _shown(made.design, steps):
             more["steps"] = shown
+        if wants:
+            more["wants"] = wants
         told = _round(
             labs, space_id, kept, "words", made,
             changes=[] if asking else [*(c for row in yes for c in row["changes"]), *changes],
             asked=ask, over=gone, settled=settled, offer=offer, said=said_, reply=reply, **more,
         )  # fmt: skip
+        if later is not None:
+            entry = {"round": told["id"], "rev": kept["rev"], "said": said_, "reply": reply, "way": way}
+            kept["unput"] = [*kept.get("unput", []), {**entry, **later, **({"ask": ask} if ask else {})}]
         if decide:
             wish = {"id": mint(WISH_PREFIX), "what": decide, "rev": kept["rev"]}
             kept["wishes"] = [*kept.get("wishes", []), wish]
+        _counts(kept, told, counts_on)
+        _to_decide(kept, "" if decide else fork)
         if look_up:
             _to_look_up(kept, [(look_up, "")], kept["rev"])
+        named = _name(daemon, space_id, kept, name)
+    if named:
+        daemon.events.publish({"type": "space_changed", "space_id": space_id})
     return _moved(daemon, space_id, told)
+
+
+def unput(kept: Kept) -> list[dict[str, Any]]:
+    """What they said that is still to be put on the map, the oldest first; not what could not be."""
+    return [x for x in kept.get("unput", []) if not x.get("failed")]
+
+
+def put(
+    daemon: Daemon,
+    space_id: str,
+    rounds_: Collection[str],
+    changes: list[Any],
+    ideas: Iterable[dict[str, Any]],
+    basis: Basis,
+    *,
+    wide: bool = False,
+) -> LabRound | None:
+    """What they said in those rounds, on the map: a round of its own, which goes when the words are taken
+    back. While they want to be asked first it makes an offer instead, as `words` does, and also when it is
+    something new that much would have to answer for (`wide`), or is said to such an offer: then she goes
+    through what it touches (lab/think.py). None when nothing of it belongs there, or when they took a step
+    back meanwhile."""
+    nothing: list[str] = []
+    try:
+        with _changing(daemon, space_id) as (labs, kept):
+            if _late(labs, space_id, basis.undone):
+                raise _Nothing
+            rows = [x for x in kept.get("unput", []) if x["round"] in rounds_]
+            if not rows:
+                raise _Nothing
+            design, rev = kept["design"], kept["rev"]
+            offer: offers.Offer | None = None
+            wide = wide or _gone_through(kept)
+            asking = wide or asks_first(kept) or any(x["way"] == "ask" for x in rows)
+            wanted = homed(design, changes)
+            made = lab.apply(design, [] if asking else wanted, "put", rev, basis_rev=basis.rev)
+            if asking:
+                parts, made.dropped = offers.made(design, wanted, "words", basis.rev, rev)
+                if parts:
+                    last = rows[-1]
+                    offer = _offered(kept, "words", basis.rev, parts, said=last["said"], reply=last["reply"])
+                    asked = next((x["ask"] for x in reversed(rows) if x.get("ask")), None)
+                    offer |= {"asked": asked or _still_asked(kept), "over": [], "settled": []}
+                    _to_go_through(offer, wide)
+            brought = _offer(kept, made, ideas, basis.rev)
+            if not made.before and offer is None and not brought:
+                nothing = [x["round"] for x in rows]
+                raise _Nothing
+            kept["unput"] = [x for x in kept["unput"] if x not in rows]
+            told = _round(
+                labs, space_id, kept, "put", made, changes=[] if asking else wanted, offer=offer, put=rows
+            )
+    except _Nothing:
+        if nothing:
+            with noting(daemon, space_id) as kept:
+                kept["unput"] = [x for x in kept.get("unput", []) if x["round"] not in nothing]
+        return None
+    return told
+
+
+def reached(daemon: Daemon, space_id: str, offer_id: str, found: dict[str, Any], basis: Basis) -> None:
+    """What the offer that waits touches, as parts of it. The design does not move; nothing is done when they
+    answered it, or it was changed, while she looked."""
+    try:
+        with _changing(daemon, space_id) as (labs, kept):
+            offer = kept.get("offer")
+            brings = [
+                c for p in (offer or {}).get("parts", []) for c in p["changes"] if c["do"] == "point_add"
+            ]
+            if offer is None or offer["id"] != offer_id or not brings or _late(labs, space_id, basis.undone):
+                raise _Nothing
+            whole = offers.reached(kept["design"], offer, found, basis.rev, kept["rev"])
+            kept["offer"], _ = offers.fitted(kept["design"], whole, kept["rev"])
+    except _Nothing:
+        return
+
+
+def not_put(daemon: Daemon, space_id: str, rounds_: Collection[str]) -> None:
+    """What they said could not be put on the map. It is kept, and tried again when they go on."""
+    with noting(daemon, space_id) as kept:
+        rows = kept.get("unput", [])
+        kept["unput"] = [{**x, "failed": True} if x["round"] in rounds_ else x for x in rows]
+
+
+def paged(daemon: Daemon, space_id: str, sheet: dict[str, Any], design: Design) -> None:
+    """The page as she wrote it for this design, in the place of an earlier one. The design does not move."""
+    with _changing(daemon, space_id) as (_, kept):
+        kept["sheet"] = {**sheet, "at": now_iso(), "of": lab.mark_of(design)}
+        kept.pop("sheet_due", None)
+
+
+def _whole(reply: str, made: Applied, sentence: str, wants: Iterable[str]) -> tuple[str, list[str]]:
+    """Her turn as they read it: every number worked out from the design it speaks of, and at its end what she
+    wants to know; and that by itself."""
+    now, sep = sums.worked(made.design), sums.style(made.design, sentence)
+    lines = [sums.filled(lab.given(x, made.ids), made.design, now, sep) for x in (reply, *wants)]
+    return "\n".join(lines), lines[1:]
+
+
+def _counts(kept: Kept, told: LabRound, what: str) -> None:
+    """What she named goes with its round: taken back it does not count as named (lab/prompts.py)."""
+    if what:
+        kept["counts_on"] = [*kept.get("counts_on", []), {"what": what, "round": told["id"]}][-COUNTS_KEPT:]
+
+
+def _to_decide(kept: Kept, fork: str) -> None:
+    """The fork she named takes the place of one no question came for. While a question waits for them she
+    writes none beside it."""
+    kept["wishes"] = [w for w in kept.get("wishes", []) if not w.get("hers")]
+    if fork and not kept["asks"] and not kept["wishes"]:
+        kept["wishes"].append({"id": mint(WISH_PREFIX), "what": fork, "rev": kept["rev"], "hers": True})
+
+
+def _name(daemon: Daemon, space_id: str, kept: Kept, name: str) -> bool:
+    """The project called `name`, once, while it still has the name made by rule."""
+    if not name or (first := kept.pop("first_name", None)) is None:
+        return False
+    if daemon.spaces.get(space_id)["name"] != first:
+        return False
+    daemon.spaces.update(space_id, {"name": name})
+    return True
 
 
 def _shown(design: Design, steps: Iterable[LabStep]) -> list[LabStep]:
@@ -577,8 +795,10 @@ def _shown(design: Design, steps: Iterable[LabStep]) -> list[LabStep]:
     for step in steps:
         ids = [k for k in step["ids"] if _stands(design, k)]
         lost = bool(step["ids"]) and not ids
+        # nothing is stepped into without a name
+        lost = lost or (not ids and step["near"] == "into")
         out.append({"ids": ids, "near": "near" if lost else step["near"]})
-    while out and not out[-1]["ids"] and out[-1]["near"] != "whole":
+    while out and not out[-1]["ids"] and out[-1]["near"] not in ("whole", "above"):
         out.pop()
     return out
 
@@ -609,6 +829,16 @@ def _offered(
 ) -> offers.Offer:
     head = {"id": mint(offers.OFFER_PREFIX), "at": now_iso(), "why": why, "basis_rev": basis_rev}
     return {**head, **said_, "parts": parts}
+
+
+def _gone_through(kept: Kept) -> bool:
+    """Whether she has said the reach of the offer that waits: what is said now is said to it."""
+    return bool((kept.get("offer") or {}).get("says"))
+
+
+def _to_go_through(offer: offers.Offer, wide: bool) -> None:
+    if wide and any(c["do"] == "point_add" for p in offer["parts"] for c in p["changes"]):
+        offer["reach_due"] = True
 
 
 def _still_asked(kept: Kept) -> Ask | None:
@@ -725,10 +955,12 @@ def undo(daemon: Daemon, space_id: str) -> LabMoved:
         gone = labs.standing_since(space_id, last["n"])
         back: list[Ask] = []
         wishes: list[dict[str, Any]] = kept.get("wishes", [])
+        unput_: list[dict[str, Any]] = kept.get("unput", [])
         for _, body in gone:
             design = lab.take_back(design, body["before"])
             back = [*body["left"], *back]
             wishes = [*body.get("settled", []), *wishes]
+            unput_ = [*body.get("put", []), *unput_]
             labs.mark_back(space_id, body)
         since, first = gone[-1]  # the person's own round, and the design it made
         asked: Ask | None = first.get("asked")
@@ -747,6 +979,7 @@ def undo(daemon: Daemon, space_id: str) -> LabMoved:
         kept["asks"], kept["design"] = fits, design
         kept["lookups"] = [x for x in kept.get("lookups", []) if x["rev"] < since]
         kept["wishes"] = [x for x in wishes if x["rev"] < since]
+        kept["unput"] = [x for x in unput_ if x["rev"] < since]
         kept["left"] = [x for x in kept.get("left", []) if x["rev"] < since]
         kept["offer"], _ = offers.fitted(design, first.get("offer"), kept["rev"])
         if kept["offer"] and (answered := kept["offer"].get("asked")):  # it waits with the offer again
@@ -767,7 +1000,7 @@ def undo(daemon: Daemon, space_id: str) -> LabMoved:
 
 
 #: What waits beside the design, as a step back finds it and a step forward gives it back.
-_WAITING = ("asks", "skipped", "lookups", "wishes", "owed", "drafted", "offer", "left")
+_WAITING = ("asks", "skipped", "lookups", "wishes", "unput", "owed", "moved", "drafted", "offer", "left")
 
 
 def stand_again(daemon: Daemon, space_id: str) -> LabMoved:
@@ -817,6 +1050,35 @@ def _between(was: Design, now: Design) -> list[LabChanged]:
     return list(out.values())
 
 
+def spoke(
+    daemon: Daemon,
+    space_id: str,
+    step: int,
+    reply: str,
+    wants: Collection[str],
+    fork: str,
+    basis: Basis,
+    counts_on: str = "",
+) -> LabRound | None:
+    """The turn she took by herself after the person's step number `step`: a round that changes nothing. None
+    when they have gone on meanwhile."""
+    try:
+        with _changing(daemon, space_id) as (labs, kept):
+            last = labs.last(space_id)
+            if _late(labs, space_id, basis.undone) or last is None or last["n"] != step:
+                raise _Nothing
+            made = lab.apply(kept["design"], [], "draft", kept["rev"])
+            whole, wants = _whole(reply, made, kept["sentence"], wants)
+            more: dict[str, Any] = {"wants": wants} if wants else {}
+            told = _round(labs, space_id, kept, "draft", made, reply=whole, **more)
+            _counts(kept, told, counts_on)
+            _to_decide(kept, fork)
+            kept["spoken"] = step
+    except _Nothing:
+        return None
+    return told
+
+
 # --- what Athena brings ----------------------------------------------------------------------------------
 
 
@@ -856,7 +1118,10 @@ def ready(
             words = {_same(a["ask"]) for a in [*kept["asks"], *kept["skipped"]]} if not wish else set()
             for raw in asks:
                 ask = {**raw, "id": mint(ASK_PREFIX), "basis_rev": basis_rev}
-                fits = _fitted(kept["design"], kept["design"], {**ask, "asked_for": True} if wish else ask)
+                asked_for = any(w["id"] == wish and not w.get("hers") for w in wishes)
+                fits = _fitted(
+                    kept["design"], kept["design"], {**ask, "asked_for": True} if asked_for else ask
+                )
                 if fits is None or _same(fits["ask"]) in words or not _may_ask(kept, fits):
                     continue
                 words.add(_same(fits["ask"]))
@@ -869,10 +1134,7 @@ def ready(
                 kept["wishes"] = [w for w in wishes if w["id"] != wish]
             kept["asks"] = stay
             kept["asks"].sort(key=_turn)
-            if name and (first := kept.pop("first_name", None)) is not None:
-                named = daemon.spaces.get(space_id)["name"] == first
-                if named:
-                    daemon.spaces.update(space_id, {"name": name})
+            named = _name(daemon, space_id, kept, name)
     except _Nothing:
         pass
     if named:
@@ -961,7 +1223,9 @@ def add(
             if asks_first(kept):
                 return _of_her_own(labs, space_id, kept, source, wanted, ideas, basis_rev, reply, looked_up)
             wanted = homed(kept["design"], wanted)
-            made = lab.apply(kept["design"], wanted, source, kept["rev"], basis_rev=basis_rev)
+            made = lab.apply(
+                kept["design"], wanted, source, kept["rev"], basis_rev=basis_rev, moved=kept.get("moved", {})
+            )
             offered = _offer(kept, made, ideas, basis_rev)
             if len(made.dropped) == len(wanted) and not offered and not reply:
                 raise _Nothing
@@ -985,8 +1249,12 @@ def _of_her_own(
     looked_up: str,
 ) -> LabRound | None:
     """`add` while they want to be asked first: the changes join the offer that waits, or make one, and the
-    design is as it was. A round only for ideas, which wait anyway, and for an answer they asked for."""
+    design is as it was, but for the reasons of ties that are there: those are her words about what the person
+    decided, and nobody decides them. A round only for such, for ideas, which wait anyway, and for an answer
+    they asked for."""
     design, rev, waited = kept["design"], kept["rev"], kept.get("offer")
+    reasons = [c for c in changes if _is_reason(design, c)]
+    changes = [c for c in changes if c not in reasons]
     had = waited["parts"] if waited else []
     basis = rev - 1 if basis_rev is None else basis_rev
     parts, dropped = offers.made(design, changes, source, basis, rev, waiting=had)
@@ -995,8 +1263,8 @@ def _of_her_own(
     if parts:
         offer = waited or _offered(kept, "own", basis, [])
         kept["offer"] = {**offer, "parts": [*had, *parts]}
-    made = lab.apply(design, [], source, rev)
-    brought = _offer(kept, made, ideas, basis_rev)
+    made = lab.apply(design, reasons, source, rev, basis_rev=basis_rev)
+    brought = _offer(kept, made, ideas, basis_rev) or bool(made.before)
     if not brought and not reply:
         if not parts:
             raise _Nothing
@@ -1006,11 +1274,24 @@ def _of_her_own(
     return _round(labs, space_id, kept, source, made, **more)
 
 
+def _is_reason(design: Design, change: Any) -> bool:
+    if not isinstance(change, dict) or change.get("do") != "link":
+        return False
+    return alive(design["links"].get(lab.link_id(str(change.get("point")), str(change.get("on")))))
+
+
 def drafted(
-    daemon: Daemon, space_id: str, areas: Collection[str], basis: Basis, *, no_idea: int | None = None
+    daemon: Daemon,
+    space_id: str,
+    areas: Collection[str],
+    basis: Basis,
+    *,
+    no_idea: int | None = None,
+    doubted: Collection[str] = (),
 ) -> None:
     """She has been over these areas, and the ones she drafted herself. One the person touched since is still
-    owed. `no_idea`: the person's step after which one was due and she had none."""
+    owed. `no_idea`: the person's step after which one was due and she had none. `doubted`: the reasons she
+    was to look at again; what she left as it was holds, unless a point got new words meanwhile."""
     labs = Labs(daemon.store)
     with daemon.store.tx():
         kept = labs.get(space_id)
@@ -1020,6 +1301,12 @@ def drafted(
         kept["drafted"] = list(dict.fromkeys([*kept.get("drafted", []), *areas, *hers]))
         owed: dict[str, int] = kept.get("owed", {})
         kept["owed"] = {k: rev for k, rev in owed.items() if k not in areas or rev > basis.rev}
+        kept["moved"] = {k: m for k, m in kept.get("moved", {}).items() if m["rev"] > basis.rev}
+        links, points = kept["design"]["links"], kept["design"]["points"]
+        for key in doubted:
+            ends = [points.get(links[key][end]) for end in ("point", "on")] if key in links else []
+            if ends and all(p is not None and p["at_rev"] <= basis.rev for p in ends):
+                links[key].pop("stale", None)
         if no_idea is not None:
             kept["no_idea"] = no_idea
         labs.note(space_id, kept)

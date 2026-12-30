@@ -67,10 +67,13 @@ export function evenly(text: Text, width: number): { lines: number; widest: numb
 }
 
 /** The word after its name: what would become of it, that it is an idea, or that it waits. */
-export const wordOf = (t: Pick<Twig, "sign" | "kind" | "draft">, says: Says): string => t.sign?.word ?? (t.kind === "idea" ? says.idea : t.draft ? says.draft : "");
+export const wordOf = (t: Pick<Twig, "sign" | "kind" | "draft" | "open" | "empty" | "apart">, says: Says): string => t.sign?.word ?? (t.kind === "idea" ? says.idea : t.open ? (says.open ?? "") : t.apart ? (says.apart?.(t.apart) ?? "") : t.empty ? (says.empty ?? "") : t.draft ? says.draft : "");
 export interface Says {
   draft: string;
   idea: string;
+  open?: string;
+  empty?: string;
+  apart?: (tool: string) => string;
   /** What stands at a branch that is folded, and under one of the few most rests on. */
   more?: (n: number) => string;
   carries?: (n: number) => string;

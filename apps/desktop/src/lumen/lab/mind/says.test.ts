@@ -34,6 +34,9 @@ describe("what an answer would do", () => {
   it("an answer that was given says what it brought, what it took out by the name it had", () => {
     expect(read(didSay([{ id: "y", what: "shaken" }, { id: "gone", what: "out" }, { id: "x", what: "changed" }], (id) => (id === "gone" ? "The cloud" : `Point ${id}`)))).toBe("Changed: [Point x]. Left out: [The cloud]. Look at these again: [Point y].");
   });
+  it("says which two go together again, and what settled it", () => {
+    expect(read(didSay([], (id) => `Point ${id}`, [{ a: "x", b: "y", why: "The hall has a yard." }]))).toBe("[Point x], [Point y] no longer clash. The hall has a yard.");
+  });
   it("and what rests on it is to be looked at again, once and only for this answer", () => {
     const again = new Map([["y", ["x"]], ["z", ["else"]], ["w", ["x"]]]);
     expect(shakenBy([{ id: "x", what: "changed" }, { id: "w", what: "shaken" }], again).map((c) => `${c.what} ${c.id}`)).toEqual(["changed x", "shaken w", "shaken y"]);

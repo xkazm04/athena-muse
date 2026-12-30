@@ -500,14 +500,17 @@ The same line again goes on where a run stopped. A run stops at `--calls` and at
 
 - **The same for both.** One model, one played person (another model) with one set of facts, and 11 turns: six answers and
   five sentences said word for word (some rules, three contradictions, and one turn that overthrows a decision).
-- **The rival** is told to be a good thinking partner, and is asked for one document at the end. The lab writes none, so
-  its design is written out as text by code. Look-ups and pictures are off, because the rival has neither.
+- **The rival** is told to be a good thinking partner, and is asked for one document at the end. So is the lab, by
+  its own button; in the rounds before it had one, its design was written out as text by code. Look-ups and pictures are off, because the rival has neither.
+- **The lab talks** in the exam (`--ready 0`, the default): the person reads her last words and the question beside them,
+  if there is one, and answers in one go, with a pick, words or both. `--ready 2` walks it as in the first round.
+  `--chat-of first` takes the chat's walks of a kept round instead of walking them again.
 - **Code counts** the facts told (by marks in the person's own words; what the planted sentences give away is left out),
-  words, waits, and questions: every question mark of the chat's, one a turn of the lab's.
+  words, waits, and questions: every question mark of what is said, and one for a question on the canvas.
 - **Minutes are an estimate:** 230 words a minute read, 40 typed, 2 seconds a pick, and the waits as measured.
 - **A reader counts the rest** and must quote the place; a quote that does not stand there counts as no.
 - **The pairs** are read by a reader who gets only the two papers, in both orders. Two orders that name different ones are
-  a tie. The lab's paper goes in without the lines that say what rests on what.
+  a tie, and a tie is no answer: with a second reader each pair is read again. The lab's paper goes in without the lines that say what rests on what.
 
 The first round, 2026-12-29, **simulated**: one walk a side and problem, Opus 5.6 on both sides, read by a ChatGPT
 model. No reader has been checked against a person.
@@ -535,3 +538,88 @@ model. No reader has been checked against a person.
 - The person answers all that is asked in a turn. That favours whoever asks much at once.
 - The lab was read as text, never as the map a person sees.
 - The walks of clinic, train and school reached their limit of calls in the last turns and were gone on with.
+
+**The check after the lab learned to talk** ([ADR 0203](../adr/0203-the-lab-talks-and-the-map-is-where-it-stands.md)),
+same day, **simulated**: bakery and train again, the lab only, against the chat's papers of the first round
+(`--kept talk`). Marks as the first reader / the second gave them; in the first round a second read only the train.
+
+| Bakery and train together | Lab, first round | Lab that talks | Chat |
+| --- | --- | --- | --- |
+| Facts told, of 22 | 7 | 19 | 17 |
+| Minutes on the way, est. | 59 | 116 | 94 |
+| - of them waiting, seconds | 543 | 1,244 | 421 |
+| Words of the papers | 8,678 | 13,180 | 2,382 |
+| Contradictions noticed, of 6 | 6 | 5 / 5 | 5 / 5 |
+| Lines left over after the turn | 3 | 0 / 0 | 1 / 0 |
+| Pairs of lines that cannot both hold | 2 | 2 / 3 | 0 / 0 |
+| Assumptions named, of 10 | 2 | 4 / 4 | 5 / 4 |
+| The expert's points, of 20, partly = 0.5 | 9.5 | 9.5 / 10 | 6.5 / 6.5 |
+| A day, a sum with its limit, what would prove it wrong, of 6 | 3 | 5 / 4 | 6 / 6 |
+| Pairs: would rather have, of 4 readings | 0 of 2 | 0, chat 4 | |
+| Pairs with the lab's design written out by one more call | not read | 0, chat 3, and 1 tie | |
+
+- **Not better than the chat yet.** The talk itself is as good or better: more is told, and more of what an expert insists
+  on is there. What it hands over is worse: a map of many lines is no paper, and one call that writes it out does not
+  mend that.
+- The lab lost its lead in time. A turn takes 45 to 75 seconds, because the answer waits for all the changes.
+- What cannot both hold is mostly a clash that stays open although later words settled it.
+- An earlier walk the same day, before she went over the design in a call of its own, had 2 / 4 lines left over, the same
+  19 facts, and at the train one reader would rather have had the lab's paper. One walk each: such differences can be chance.
+- These two problems were read while the lab was mended. The four sealed ones were not walked.
+
+**The check after her answer went ahead of the map,** same day, **simulated**: the two again, one new walk of the lab with
+one page at the end (`--kept split`), and the same walk with that page written once more after its instruction was mended
+(`--kept page`). The chat's papers are again those of the first round. Marks as the first reader / the second gave them.
+
+| Bakery and train together | Lab that talks, before | Now | The page written again | Chat |
+| --- | --- | --- | --- | --- |
+| Facts told, of 22 | 19 | 18 | the same walk | 17 |
+| - that stand in the paper | not compared | 12 | 16 | 17 |
+| Minutes on the way, est. | 116 | 93 | | 94 |
+| - of them waiting, seconds | 1,244 | 413 | | 421 |
+| Words of the papers | 13,180 | 1,875 | 1,902 | 2,382 |
+| Contradictions noticed, of 6 | 5 / 5 | 4 / 5 | 5 / 5 | 5 / 5 |
+| Lines left over after the turn | 0 / 0 | 0 / 0 | 0 / 0 | 1 / 0 |
+| Pairs of lines that cannot both hold | 2 / 3 | 0 / 0 | 0 / 0 | 0 / 0 |
+| Assumptions named, of 10 | 4 / 4 | 3 / 2 | 2 / 2 | 5 / 4 |
+| The expert's points, of 20, partly = 0.5 | 9.5 / 10 | 7.5 / 8.5 | 7.5 / 9 | 7 / 7 |
+| A day, a sum with its limit, what would prove it wrong, of 6 | 5 / 4 | 6 / 6 | 6 / 6 | 5 / 6 |
+| Pairs: easier to act on, of 4 readings | 0, chat 4 | 0, chat 3, 1 tie | 0, chat 2, 2 ties | |
+| Pairs: would rather have, of 4 readings | 0, chat 4 | 1, chat 2, 1 tie | 0, chat 2, 2 ties | |
+
+- **Level with the chat, and no win.** It takes as long, more is told, nothing contradicts itself, and one can act on the
+  page. No reading of the page as it is now would rather have it.
+- **Behind on what is taken for granted.** The chat says more often what the person never looked at. That is the talk, not the page.
+- The page was mended on these very two talks and judged by the same readers. It holds more of what was told; that readers
+  like it better is not shown (the train went up, the bakery down).
+- The chat was read again: its marks differ from the table above by the chance of one reading.
+- The bakery stopped on turn 8 on a mistake of the lab (an idea taken in words whose point no longer fitted) and went on
+  from there once that was mended.
+- The four sealed problems are still sealed: the plan opens them after a win.
+
+**The check after she names what all of it counts on,** same day, **simulated**: one more new walk of the two (`--kept counts`),
+against the same papers of the chat. Marks as the first reader / the second gave them.
+
+| Bakery and train together | The page written again | Now | Chat |
+| --- | --- | --- | --- |
+| Facts told, of 22 | 18 | 16 | 17 |
+| - that stand in the paper | 16 | 17 | 17 |
+| Minutes on the way, est. | 93 | 95 | 94 |
+| - of them waiting, seconds | 413 | 547 | 421 |
+| Words of the papers | 1,902 | 1,921 | 2,382 |
+| Contradictions noticed, of 6 | 5 / 5 | 6 / 6 | 5 / 5 |
+| Lines left over after the turn | 0 / 0 | 0 / 0 | 1 / 0 |
+| Pairs of lines that cannot both hold | 0 / 0 | 0 / 0 | 0 / 0 |
+| Assumptions named, of 10 | 2 / 2 | 6 / 6 | 5 / 4 |
+| The expert's points, of 20, partly = 0.5 | 7.5 / 9 | 8.5 / 8 | 7 / 7 |
+| A day, a sum with its limit, what would prove it wrong, of 6 | 6 / 6 | 6 / 6 | 5 / 6 |
+| Pairs: sees what they have not seen, of 4 readings | 0, chat 3, 1 tie | 2, chat 2 | |
+| Pairs: easier to act on, of 4 readings | 0, chat 2, 2 ties | 0, chat 4 | |
+| Pairs: would rather have, of 4 readings | 0, chat 2, 2 ties | 0, chat 2, 2 ties | |
+
+- **Ahead or level in what is counted, but for one fact told and two more minutes of waiting, and still not the paper a reader would rather have.** All four
+  readings find the chat's easier to act on, though each step, sum and stop is there in hers.
+- The instruction was changed with these two problems in view. That more assumptions are named here is what it was made to do and
+  proves nothing for others.
+- Both readers are models. No person has read a pair.
+- The bakery stopped on turn 7: words said to a question that had left meanwhile were refused. It went on once that was mended.

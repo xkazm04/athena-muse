@@ -6,7 +6,7 @@ import { areaOf, homeOf, ideaOf, nameOf, pointOf } from "../model";
 import type { Again } from "./again";
 import type { Reach } from "./reach";
 
-export type ListOf = "again" | "drafts" | "loose" | "ideas" | "clash" | { title: string; ids: readonly string[] };
+export type ListOf = "again" | "drafts" | "loose" | "ideas" | "clash" | "open" | { title: string; ids: readonly string[] };
 export const listKey = (which: ListOf): string => (typeof which === "string" ? which : `set:${which.title}`);
 
 export interface Row {
@@ -32,13 +32,21 @@ export function rowsOf(lab: Lab, reach: Pick<Reach, "alone">, again: Again, whic
     const name = nameOf(lab, id);
     if (!name || (!point && !idea)) continue;
     const area = point?.area ?? (idea ? homeOf(idea, lab) : null);
-    const about = which === "again" ? (again.get(id) ?? []) : which === "clash" ? against(lab, id) : idea ? idea.touches : [];
+    const about = which === "again" ? (again.get(id) ?? []) : which === "clash" ? against(lab, id) : which === "open" ? waitsFor(lab, id) : idea ? idea.touches : [];
     out.set(area, [...(out.get(area) ?? []), { id, name, about, kind: point ? "point" : "idea", draft: point?.state === "draft" }]);
   }
   const areas = lab.areas.filter((a) => out.has(a.id)).map((area): Rows => ({ area, rows: out.get(area.id)! }));
   const none = [...out].filter(([key]) => key === null || !areaOf(lab, key)).flatMap(([, rows]) => rows);
   return none.length ? [...areas, { area: null, rows: none }] : areas;
 }
+
+/** What only the person can decide, the one most waits for first. */
+export function openOnes(lab: Pick<Lab, "points" | "next">): string[] {
+  const open = lab.points.filter((p) => p.open).map((p) => p.id);
+  const here = new Set(open);
+  return [...new Set([...lab.next.map((w) => w.id).filter((id) => here.has(id)), ...open])];
+}
+export const waitsFor = (lab: Pick<Lab, "next">, id: string): readonly string[] => lab.next.find((w) => w.id === id)?.waits ?? [];
 
 const against = (lab: Lab, id: string): string[] => lab.clashes.flatMap((c) => (c.a === id ? [c.b] : c.b === id ? [c.a] : []));
 
@@ -50,6 +58,8 @@ function idsOf(lab: Lab, reach: Pick<Reach, "alone">, again: Again, which: Exclu
       return lab.points.filter((p) => p.state === "draft").map((p) => p.id);
     case "loose":
       return lab.points.filter((p) => reach.alone.has(p.id)).map((p) => p.id);
+    case "open":
+      return openOnes(lab);
     case "ideas":
       return lab.ideas.map((i) => i.id);
     case "clash":

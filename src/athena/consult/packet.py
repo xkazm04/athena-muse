@@ -189,9 +189,11 @@ def lab_ref(space_id: str, ask_id: str) -> str:
 
 def _would(design: dict[str, Any], changes: list[Any]) -> str:
     """What an answer changes, by name. Headings are English, like every other one of the call."""
+    from athena.lab.lists import in_numbers
+
     rows = {**design["areas"], **design["points"]}
     did: dict[str, list[str]] = {"Adds": [], "Changes": [], "Takes out": []}
-    for c in changes:
+    for c in in_numbers(design, changes):
         was = rows.get(c.get("id"), {}).get("name", "")
         if c["do"] in ("area_add", "point_add"):
             did["Adds"].append(c["name"])
@@ -227,6 +229,7 @@ def _bears(design: dict[str, Any], ask: dict[str, Any]) -> list[str]:
 def lab(daemon: Daemon, ref: str) -> Asked | Said | None:
     """A question that waits in Think lab (ADR 0101). What she would take and why, why she asks, the sentence
     the person began with and what is only a draft are left out."""
+    from athena.lab import sums
     from athena.lab.store import Labs
 
     space_id, _, ask_id = ref.partition(":")
@@ -240,7 +243,8 @@ def lab(daemon: Daemon, ref: str) -> Asked | Said | None:
     if ask["kind"] == "tool":
         return said("consult.tool")
     design = now.kept["design"]
-    rows = {**design["areas"], **design["points"]}
+    rows, worked = {**design["areas"], **design["points"]}, sums.worked(design)
+    sep = sums.style(design, now.kept["sentence"])
     return Asked(
         space_id=space_id,
         question=ask["ask"],
@@ -249,7 +253,7 @@ def lab(daemon: Daemon, ref: str) -> Asked | Said | None:
             for o in ask["options"]
         ),
         decided=tuple(
-            f"{rows[p['area']]['name']}: {p['name']}. {p['text']}"
+            f"{rows[p['area']]['name']}: {p['name']}. {sums.filled(p['text'], design, worked, sep)}"
             for p in (design["points"][k] for k in _bears(design, ask))
         ),
         names=(now.name, now.kept.get("first_name") or ""),

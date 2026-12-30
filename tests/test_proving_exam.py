@@ -92,7 +92,21 @@ def test_a_pick_that_would_lose_a_fact_is_asked_again_and_one_that_holds_it_is_n
     assert got["option"]["id"] == "b" and len(model.heard) == 2
 
 
-def test_both_sides_hear_the_same_and_the_paper_is_what_stands_on_the_map(tmp_path: Path) -> None:
+def test_an_option_and_words_beside_it_are_one_answer_and_no_question_is_answered_as_in_a_chat() -> None:
+    p = person.load("bakery")
+    options = [{"id": k, "label": k, "says": "."} for k in ("a", "b")]
+    model = answers(
+        ['{"touches": ["F9"], "option": 2, "words": "Emil is 63, it took seven months and nobody came."}',
+         '{"touches": [], "words": "Yes."}']
+    )  # fmt: skip
+    who = person.Person(p, model)
+    got = who.turn("Who bakes?", {"ask": "Which?", "options": options})
+    assert (got["option"]["id"], got["told"]) == ("b", ["F9"])
+    assert who.turn("And now?", None) == {"option": None, "words": "Yes.", "told": []}
+    assert 'You took: "b"' in model.heard[1][1]["content"]
+
+
+def test_both_sides_hear_the_same_and_the_paper_is_the_page_she_wrote(tmp_path: Path) -> None:
     round_ = walked(tmp_path / "round", ["bakery"])
     lab, chat = (round_.side("bakery", s) for s in exam.SIDES)
     assert lab is not None and chat is not None
@@ -111,8 +125,11 @@ def test_both_sides_hear_the_same_and_the_paper_is_what_stands_on_the_map(tmp_pa
     ]
     assert answered[0] - {12} == answered[1]
     for p in lab["lab"]["points"]:
-        assert p["text"] in lab["paper"]
-        assert p["state"] == "kept" or f"{p['text']} (proposed, not decided yet)" in lab["paper"]
+        assert p["text"] in lab["map"]
+        assert p["state"] == "kept" or f"{p['text']} (proposed, not decided yet)" in lab["map"]
+    assert lab["lab"]["sheet"]["first"] in lab["paper"] and lab["paper"].count("\n## ") == 5
+    heard = [t["text"] for t in lab["turns"] if t["who"] == "partner"]
+    assert any(t.startswith("On the map: ") for t in heard)  # what they said, once it stood there
 
 
 def walked(folder: Path, only: list[str]) -> exam.Exam:
@@ -121,7 +138,8 @@ def walked(folder: Path, only: list[str]) -> exam.Exam:
         port = s.getsockname()[1]
     args = argparse.Namespace(
         engine="scripted", model="", person="", readers=["scripted"], written=False, walks_only=True,
-        only=only, calls=0, stop_at=0.0, pace=0.0, port=port,
+        only=only, calls=0, stop_at=0.0, pace=0.0, port=port, ready=0,
+        chat_of=None,
     )  # fmt: skip
     assert exam.run(folder, args, False) == 0
     return exam.Exam(folder, sides.Calls(folder, 0, replay=True), args)
@@ -230,3 +248,13 @@ def test_the_kept_round_gives_its_table_again_without_a_model(
     for name in person.WORKED:
         assert f"| {name}, as it is |" in said
     assert "| - told in full | 4 | 9 | 3 | 8 | 4 | 9 | 5 | 10 | 16 | 36 |" in said
+    assert exam.main(["--kept", "talk"]) == 0  # its chat is the first round's
+    said = capsys.readouterr().out
+    assert "| - told in full | 9 | 8 | 10 | 9 | 19 | 17 |" in said and "written out [claude_code]" in said
+    for name, stand in (
+        ("split", "6 | 8 | 6 | 9 | 12 | 17"),
+        ("page", "6 | 8 | 10 | 9 | 16 | 17"),
+        ("counts", "8 | 8 | 9 | 9 | 17 | 17"),
+    ):
+        assert exam.main(["--kept", name]) == 0  # "page" is the walk of "split", its page written again
+        assert f"| - that stand in the paper | {stand} |" in capsys.readouterr().out

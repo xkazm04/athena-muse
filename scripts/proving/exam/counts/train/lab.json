@@ -1,0 +1,1734 @@
+{
+ "id": "train",
+ "side": "lab",
+ "turns": [
+  {
+   "who": "person",
+   "turn": 0,
+   "text": "I want to make a game about a night train. Every passenger boards with a secret, and what you write in the logbook at night changes what happens the next night. It should be quiet, something you play in bed.",
+   "way": "own",
+   "told": []
+  },
+  {
+   "who": "partner",
+   "turn": 1,
+   "text": "The logbook is the game, and everything else is there to serve it. It turns on one thing: whether a player can see the next night that something changed because of what they wrote. If they cannot tell, the logbook is only a diary; if it is too plain, the secrets turn into a puzzle to be solved. Free writing and quiet play in bed pull against each other: typing on a phone in the dark is work, and the game would have to understand any sentence at all. I lean towards choosing what to record from a few lines the game offers, including leaving something out. I would turn if typing your own words is the very reason you want to make this. All of it counts on something nobody has looked at: that a sleepy player still remembers last night's passengers a day later. If not, the changes go unnoticed. Write two nights on paper, read them to three friends on two evenings, and ask what they noticed.\nWhen you picture writing in the logbook, does the player type their own words or pick from lines?\nWho makes this with you, and how many hours a week do you have?\nIs there a day it should be finished, and money you can spend on it?\nHow long should one night last before the player puts it down and sleeps?"
+  },
+  {
+   "who": "person",
+   "turn": 1,
+   "text": "They type their own words, real sentences, no lines to pick from. I see the lamp low and someone writing about the woman two doors down, and in my grandfather's logbook it was never more than one sentence for each passenger, so maybe that's all it is. It has to work on a tablet and a phone, because nobody takes a computer to bed, and typing there is no bother. Me and my brother Sami. I draw, he programs, evenings and weekends, we both have jobs. Hours a week, I don't know. We have fourteen months, and there's a small festival in October that would show two nights if we're ready. There's 6,000 for the music, and nothing else. A night is about twenty minutes. Then one should be able to sleep.",
+   "way": "own",
+   "told": [
+    "F1",
+    "F3",
+    "F7",
+    "F8",
+    "F9",
+    "F10"
+   ]
+  },
+  {
+   "who": "partner",
+   "turn": 1,
+   "text": "One sentence for each passenger settles my doubt: typing is right, and I drop the lines to pick from. The hard part now sits with Sami, because the game has to do something fitting with any sentence a stranger writes. A paid service that reads text would cost money for as long as people play, and beyond the music you have none. So I would have the game look for only a few things: who was written about, whether the secret was told or hidden, whether the words were kind, and who was left out. All of it counts on real sentences fitting into those few. Find out this week: describe one passenger to ten friends, ask each for one sentence, and sort them by hand. If many fit nowhere, passengers should repeat or misread your words rather than seem to understand them. October is about nine months off, and I would build only those two nights until then. But two nights are 40 minutes, long for a visitor in a noisy hall, so the festival needs shorter ones.\nHow many passengers do you picture on board in one night?\nWhich language will players write in, and is it only one?\nHas Sami ever built something that reads typed sentences, or a game that was finished?\nBy when does the festival want to know, and what must you show them to get in?"
+  },
+  {
+   "who": "person",
+   "turn": 2,
+   "text": "You are the night attendant, the one with the keys and the tea. You go through the train and look after people. You can't lose. Nobody ever leaves the train because of you, and nothing is ever your fault. You write in your own words, whatever you like, real sentences. No list to choose from. I can draw twelve passengers, not one more.",
+   "way": "rules",
+   "told": []
+  },
+  {
+   "who": "partner",
+   "turn": 2,
+   "text": "The attendant is a good choice: someone with keys and tea has a reason to knock on every door. But two of your rules pull against each other. What you write changes the next night, yet nothing is ever your fault. If a told secret gets someone hurt or shamed, the player will feel guilty, whatever the game says. So I would let your words change what people show you: who opens the door, who sits with whom, who finally talks. A harsh sentence makes someone quieter, never worse off. Twelve is a good limit, but not all in one night: that would leave 100 seconds for each, tea and writing included. I would have a few on board at a time and let others board later. Nobody has looked at this yet: with nothing to lose, only curiosity brings a player back the next evening. Play one night on paper with five friends, and don't mention a second. If hardly anyone asks what happened next, each night must end on something left unsaid.\nHow long does it take you to draw one passenger, with all the poses and faces you want?\nDoes the journey end at a last station, and after roughly how many nights?\nIs there anything a player might write that you would not want the game to respond to?"
+  },
+  {
+   "who": "partner",
+   "turn": 3,
+   "text": "On the map: The game is set on a night train; Every passenger boards with a secret; The logbook changes the next night; A quiet game to play in bed.\nOn the map: Players type their own sentences; Grandfather wrote one sentence each; Writing happens by a low lamp; It works on a tablet and a phone; A night lasts about twenty minutes; You draw, your brother Sami programs; Work on evenings and weekends; There are fourteen months to make it; 6,000 for the music, nothing else; October festival can show two nights.\nOn the map: The player is the night attendant; The player cannot lose; Nothing is ever the player's fault; Players type their own sentences; You can draw twelve passengers."
+  },
+  {
+   "who": "partner",
+   "turn": 3,
+   "text": "When you write a sentence about a passenger, what does it change the next night?\nYou said that what you write changes the next night and that nothing is ever your fault, and how far a sentence reaches decides whether both can hold.\n- What people show you: Doors open or stay shut and people talk or fall silent, so nobody is harmed, but the changes are small and players must look closely to notice them.\n- What becomes of them: A sentence can mend or break something in a passenger's life, which gives every word weight, but it can leave a player lying awake over what they wrote.\n- The train around them: Write that she misses the snow and it snows the next night, which is easy to see and blames nobody, but you draw more and the people themselves change less.\nI would take \"What people show you\". It keeps your rule that nothing is ever the player's fault, and it lets the secrets come out slowly through the twelve people you can draw.",
+   "kind": "choice"
+  },
+  {
+   "who": "person",
+   "turn": 3,
+   "text": "What people show you",
+   "way": "pick",
+   "told": [],
+   "asked": "When you write a sentence about a passenger, what does it change the next night?"
+  },
+  {
+   "who": "person",
+   "turn": 3,
+   "text": "Three weeks for one passenger, with all the faces, drawn by hand in ink. Seven nights, from the sea up into the mountains, and then the last station. If somebody writes something cruel, or about a murder, maybe it just stays in the book, and nobody on the train answers it.",
+   "way": "own",
+   "told": [
+    "F2",
+    "F6"
+   ]
+  },
+  {
+   "who": "partner",
+   "turn": 3,
+   "text": "Your ink decides the calendar: twelve passengers at three weeks each is 36 weeks, out of about 60.7 in all. The carriages, the sea and the mountains have to fit into what is left. So I would draw four passengers first, 12 weeks, and build the two festival nights around them. If those four take longer, cut passengers, not faces. Seven nights is a good length: 140 minutes in all, one week of evenings. Letting cruelty stay in the book is right, but it rubs against two of your rules. Harsh words make someone quieter, and being left out also changes things. So a cruel line should count as neither, and the page should show it was read, perhaps by the ink drying darker. Otherwise silence looks like a fault. Nobody has checked whether fine ink lines survive on a small, dimmed phone. Photograph one face and look at it in bed tonight. If the expression is lost, you need bolder lines before you draw the first passenger.\nAre the three weeks for one passenger counted in evenings and weekends beside your job, or in full days?\nIs any of the twelve already drawn, or their secret already known?\nBesides the passengers, what else do you want to draw by hand: the carriages, the view from the window, the stations?\nWhat should the player find at the last station?"
+  },
+  {
+   "who": "person",
+   "turn": 4,
+   "text": "If you write something unkind about somebody, they get off at the next stop and never come back. That has to hurt.",
+   "way": "C1",
+   "told": []
+  },
+  {
+   "who": "partner",
+   "turn": 4,
+   "text": "That turns the game around: until now the logbook was a safe place, and now a sentence can cost you a person. Three rules fall with it: that nobody leaves because of you, that nothing is your fault, and that harsh words only make someone quieter. That you cannot lose can stay, as long as the train always reaches the last station. But someone unkind to everybody on the first night would ride 6 nights through empty carriages. I would keep the hurt, but not after one sentence. The game will sometimes take a sad or joking line for an unkind one, and then it punishes a tender player for good. So let the packed suitcase stand in the corridor for one night, and only a second unkind line makes them go. If Sami's reading hardly ever errs, I would drop the warning. Nobody has checked whether players will write anything unkind at all. If they don't, your strongest moment stays unseen. Show ten people one drawn face and a secret this week, and count the unkind sentences.\nShould one unkind sentence be enough, or may the player have one night to make it good?\nWhat happens now after something truly cruel or about a murder: does it still just stay in the book, or does that person leave too?\nMay a player start the journey again to get someone back, or is the loss final?"
+  },
+  {
+   "who": "partner",
+   "turn": 5,
+   "text": "On the map: Seven nights from sea to mountains; Passengers are drawn by hand in ink; Three weeks to draw one passenger; All passengers can be drawn in time; Cruel words just stay in the book; The logbook changes the next night; The logbook is read for four things; Words change what people show you; Unkind words make someone leave.\nThese two do not go together: \"Unkind words make someone leave\" and \"Cruel words just stay in the book\". Cruel words are unkind too, so the same sentence would make a passenger get off for good and also get no answer from anybody.\nOn the map: Words change what people show you; The logbook is read for four things; Passengers stay more than one night."
+  },
+  {
+   "who": "partner",
+   "turn": 5,
+   "text": "What happens after something truly cruel or about a murder: does it just stay in the book, or does that person leave too?\nCruel words are unkind too, so the same sentence would make a passenger get off for good and also get no answer from anybody.\n- It just stays in the book: The game never plays along with cruelty or murder. The cost is that the worst sentence has no consequence, while a milder unkind one loses a person.\n- That person leaves too: One rule holds for every unkind sentence, and the worst words cost a person as well. The cost is that the game now answers cruelty, and someone can use it to empty the train.",
+   "kind": "clash"
+  },
+  {
+   "who": "person",
+   "turn": 5,
+   "text": "That person leaves too",
+   "way": "pick",
+   "told": [],
+   "asked": "What happens after something truly cruel or about a murder: does it just stay in the book, or does that person leave too?"
+  },
+  {
+   "who": "person",
+   "turn": 5,
+   "text": "I see the suitcase standing in the corridor, the lamps half down. Yes, one night to make it good, and if you don't, they get off at the next stop and never come back. Something truly cruel, they leave too. Getting off isn't playing along, and if somebody empties the train, then they ride in an empty train. A murder written about no one on board just stays in the book. Not back on that journey. But you can start again from the sea and they're all there, I always thought people would play it a second time to see what else could have happened.",
+   "way": "own",
+   "told": []
+  },
+  {
+   "who": "partner",
+   "turn": 5,
+   "text": "The suitcase makes the loss fair, but it also makes it slow: an unkind line on the first night, the suitcase on the second, the empty compartment only on the third. The festival shows 2 nights, so nobody there would ever see anyone gone. I would start those two nights with a suitcase already in the corridor, because of a line written before the player came. Then the first sentence can save someone or lose them. Starting again from the sea is right, and the loss still hurts, because getting someone back costs a whole journey. But a second journey only pulls if people say something different in it, and that points to what nobody has looked at: who writes their words. Twelve passengers over seven nights is up to 84 meetings, most in several versions. You draw, Sami programs, and there is no money for a writer. Write one passenger for two nights this week, every version, and time it. If it takes more than a few evenings, I would have fewer passengers rather than thinner ones.\nWho writes what the passengers say, you or Sami, and has either of you written something like it before?\nWhat makes it good again: does it take a kind sentence, or is it enough to write nothing unkind that night?\nAfter something truly cruel, does the person leave at once, or does the suitcase stand there for a night too?\nOn a second journey, do the passengers carry the same secrets as the first time?"
+  },
+  {
+   "who": "person",
+   "turn": 6,
+   "text": "And there's no AI in it, none, and nothing that goes over the internet. I draw for a living, I won't have that.",
+   "way": "C2",
+   "told": []
+  },
+  {
+   "who": "partner",
+   "turn": 6,
+   "text": "That can be done, and it suits a logbook: what someone writes in bed stays on their own device. It does change how the game reads. If every passenger has their own line in the book, the game knows for certain who was written about and who was left out. Whether a secret was told, or a sentence was unkind, it can only guess from word lists you and Sami make by hand. \"Nobody would miss her\" has no unkind word in it, so no suitcase would appear. I would keep the typing and let the player show how a sentence is meant, for example by pressing the blotter gently or hard. If the lists read nearly all of your friends' test sentences correctly, I would drop that. Without the internet, a journey begun on the tablet also stays on the tablet. What nobody has looked at is whether your rule holds for the making too. Many programmers now use AI for code, and bought music can contain it. Ask Sami this week, and put it in writing with whoever makes the music, or you may promise players something that is not true.\nDoes your no to AI also cover how Sami writes the code and how the music is made, or only what is in the finished game?\nWould a small gesture that shows how a sentence is meant be all right for you, or must the words alone decide?\nIs it all right if a journey stays on the device it was started on?"
+  },
+  {
+   "who": "partner",
+   "turn": 7,
+   "text": "On the map: One night to make unkind words good; Cruel words make someone leave too; A murder of no one stays in the book; The logbook is read for four things; Words change what people show you; Passengers stay more than one night; An empty train still travels on; Start again and everyone is back.\nOn the map: There is no AI in the game; Nothing goes over the internet."
+  },
+  {
+   "who": "person",
+   "turn": 7,
+   "text": "The music too: a person makes it, for the 6,000, and I'll put it in writing with them. The code I hadn't thought about, but I don't want it made with AI either; I'll ask Sami what he does before I promise anybody anything. The blotter, yes, maybe. I see the hand resting on it, pressing hard or hardly at all, as long as it's just that and nothing pops up asking how you meant it. It can stay on the device. A logbook is one book, it lies where you left it.",
+   "way": "own",
+   "told": []
+  },
+  {
+   "who": "partner",
+   "turn": 7,
+   "text": "The blotter without any question popping up is the better version, and I would let the hand alone decide between kind and unkind. The words then only have to show who is meant and whether a secret was told, which leaves Sami far less to guess. The price is that a player may not know what the hand does until a suitcase stands in the corridor. Your one night to make it good covers that, so the first mistake teaches and does not punish. What nobody has looked at is whether the device can feel the hand at all. Most phones and tablets cannot measure how hard a finger presses, only where it is and for how long. If so, let the time the hand rests stand for the pressure, with the ink sinking darker into the paper as it does. Sami can try both on your own devices in an evening, and three friends can tell you whether they understood it unprompted. Asking him before you promise anything is the right order.\nWhat does a hard press mean to you: unkind words, or only strong feeling, which could also be love?\nIf someone writes something cruel but the hand hardly rests on it, which should count, the words or the hand?\nWhen a player starts again from the sea, is the first logbook still there to read, or is the book empty?\nDo you already have someone in mind for the music, and how many minutes would they write for the 6,000?"
+  },
+  {
+   "who": "person",
+   "turn": 8,
+   "text": "You're not the attendant after all. You're a passenger yourself, with a secret of your own, and the logbook isn't yours. You found it, and you write in it in secret.",
+   "way": "reversal",
+   "told": []
+  },
+  {
+   "who": "partner",
+   "turn": 8,
+   "text": "I think this is the stronger game: an attendant writes because it is the job, while a passenger who writes in secret already has something to lose. But it turns on one thing now: if nobody knows you write, why does anyone behave differently the next night? I lean towards the real attendant reading the book, believing it is their own, and acting on it. Then the suitcase in the corridor has a hand behind it, and that hurts more. It would cost one of your twelve drawings, leaving 11 for the others, unless we only ever see a sleeve and a lamp. The keys and the tea fall away, and so does the passenger who comes to you for tea. What nobody has looked at is whether players will knock on strangers' doors when no job sends them there. Tell three friends the first night aloud this week and only ask what they do next. If they stay in their cabin, the passengers must come to them, in the corridor or the dining car.\nWhat is the player's own secret: one you have in mind, the same for everyone, or something each player writes?\nCan somebody on the train catch you with the logbook, and what would happen then?\nWas your grandfather's logbook from a train, and who was meant to read it?"
+  },
+  {
+   "who": "partner",
+   "turn": 9,
+   "text": "On the map: A person makes the music, not AI; The code is made without AI too; A hand on the blotter shows the meaning; The logbook stays on its device.\nOn the map: You are a passenger with a secret; Every passenger boards with a secret; You write secretly in a found logbook; An empty train still travels on; Someone left out comes to you; Writing ends the night."
+  },
+  {
+   "who": "partner",
+   "turn": 9,
+   "text": "You write in secret in a logbook you found. Who reads it before the next night?\nYou said the logbook isn't yours and you write in it in secret, so something has to carry your sentence to the passengers, and the suitcase in the corridor hangs on what that is.\n- The attendant, who thinks it is theirs: Every change has a person behind it who trusts the book and is deceived by you, but the train gains a figure who has to be written and shown without using up a drawing.\n- The passengers read it themselves: Everyone knows what was written about them and wonders who did it, which hurts most directly, but a secret you tell is then known to the whole train and far more replies have to be written.\n- Nobody, the book does it by itself: It is the quietest way and only the player knows why someone leaves, but the train becomes uncanny and players may expect every sentence to come true.\nI would take \"The attendant, who thinks it is theirs\". The suitcase then has a hand behind it that you misled, and showing only a sleeve and a lamp keeps all twelve of your drawings for passengers.",
+   "kind": "choice"
+  },
+  {
+   "who": "person",
+   "turn": 9,
+   "text": "The attendant, who thinks it is theirs",
+   "way": "pick",
+   "told": [],
+   "asked": "You write in secret in a logbook you found. Who reads it before the next night?"
+  },
+  {
+   "who": "person",
+   "turn": 9,
+   "text": "Yes, the old man. He reads it in the morning and does what it says, and I only see his sleeve and the lamp. My own secret, I don't know yet. Maybe the same for everyone, so I can draw it into the berth. And being caught... I see him in the doorway while the book is open on my knees, but I don't know what happens after. My grandfather's was from the train, he was a sleeping-car attendant for 28 years. Who was meant to read it, I don't know.",
+   "way": "own",
+   "told": []
+  },
+  {
+   "who": "partner",
+   "turn": 9,
+   "text": "Being caught is the heart of it now, because the moment he sees you with the book, he knows the words are not his. After that he can no longer be fooled, and you have said the player cannot lose, so it cannot be a punishment either. I lean towards it happening once, on a fixed night late in the journey: he stands there, says nothing, and next morning still does what you wrote. From then on he has chosen it, and so have you. I would turn if you want the secret to stay whole to the last station. The same secret for everyone is right: it can be drawn, and nothing has to guess it. But the berth is one more drawing, and after the twelve passengers you have 5.69 for all the others. Nobody has looked at whether players can foresee what he does with a sentence that is no order, like \"She cries at night\". If not, the next night feels random. Ask three friends this week to write one sentence and say what he will do.\nCan you give me one or two sentences from your grandfather's logbook, as they stand there or as you remember them?\nIs the old man in the game your grandfather, and would anyone in the family have to agree to that?\nWhen you picture your own berth, what is lying there that nobody should see?"
+  },
+  {
+   "who": "person",
+   "turn": 10,
+   "text": "Every night four new people board, all seven nights, so there's always somebody new in the corridor.",
+   "way": "C3",
+   "told": []
+  },
+  {
+   "who": "partner",
+   "turn": 10,
+   "text": "Somebody new in the corridor every night is right, but not four of them. Four a night over seven nights is 28 passengers, and you can draw 12. At three weeks each they would take 19.4 months, and you have 14. Whoever boards on the last night also cannot stay the two nights you want for everyone. I lean towards two new people a night for the first six nights. That is exactly your twelve, and the last night belongs to those still on board. If each stays two nights, about four are there at once, which leaves 5 minutes for each. I would turn if some may stay undrawn: a voice behind a door, a hat on a hook. Nobody has looked at whether two nights are enough to grow fond of someone. If not, the suitcase in the corridor hurts nobody. Tell a friend about one passenger on two evenings, say on the third that she got off, and see whether they ask after her.\nCould some passengers be only heard or half seen, or must everyone who boards have a face?\nShould anyone ride all the way from the sea to the last station, and if so, how many?\nWho are the first people you see boarding at the sea?"
+  },
+  {
+   "who": "partner",
+   "turn": 11,
+   "text": "On the map: Attendant takes your words as his; Only the attendant's sleeve is seen; The old man catches you with the book; Every player has the same secret; Grandfather wrote one sentence each.\nThese two do not go together: \"Four new people board every night\" and \"You can draw twelve passengers\". Four new people on each of seven nights makes 28 passengers, but you can draw only twelve, and the four who board on the last night could not stay the two nights you want for everyone.\nOn the map: An empty train still travels on."
+  },
+  {
+   "who": "partner",
+   "turn": 11,
+   "text": "Should fewer people board, or may some passengers be only heard or half seen?\nFour new people on each of seven nights makes 28 passengers, but you can draw only twelve, and the four who board on the last night could not stay the two nights you want for everyone.\n- Two a night, for the first six nights: That is exactly your twelve, each one drawn, and everyone can stay two nights. It costs you the crowd at the door, and nobody new is in the corridor on the last night.\n- Four a night, most only half seen: Four new people board on all seven nights, and you still draw only twelve. It costs you a face for more than half of them, and whoever boards on the last night stays for one night only.",
+   "kind": "clash"
+  },
+  {
+   "who": "person",
+   "turn": 11,
+   "text": "Twelve it is, at three weeks each that's what my hand can do. One or two new ones a night and the others stay on, not off again after two nights, and everybody who boards has a face. Someone should ride from the sea all seven nights to the last station. One, maybe her. I see a woman getting on at the sea with a birdcage and no bird. She's going to a funeral nobody invited her to.",
+   "way": "own",
+   "told": [
+    "F12"
+   ]
+  },
+  {
+   "who": "partner",
+   "turn": 11,
+   "text": "She is the right one to ride to the end, if the funeral is up in the mountains: then every night brings her closer to a door that may stay shut. But your own rule reaches her too. One unkind sentence not made good, and she gets off and misses it. I would let that happen, because no other leaving would hurt as much. With two new people a night, the festival's two nights need four of your twelve, which is 12 weeks of drawing. The others cannot all stay to the end, though: twelve on board leaves 1.67 minutes for each. I lean towards about three nights for most of them, so around 6 are there at once, with 3.33 minutes each. Nobody has looked at whether one woman stays interesting for seven nights. Write one line she says on each night, in a single evening. If you run dry by the fourth, she needs a second secret under the first, or a later boarding.\nWhose funeral is it, and at which station does she have to get off for it?\nMay the player's words put her off the train too, or must she always reach the last station?\nWhat happened to the bird, or do you want nobody to ever learn it?\nShould the others get off at a stop of their own, even when nobody wrote anything unkind?"
+  },
+  {
+   "who": "partner",
+   "turn": 12,
+   "text": "Proposed, to keep or leave out:\n- [Quiet play] Falling asleep loses nothing: The game waits whenever the player stops, with no clock running. It opens again at the same moment, with every word in the logbook kept.\n- [The logbook] One sentence per passenger a night: Each night the player can write at most one sentence about each of the other passengers. A passenger may also be left out.\n- [The logbook] Unclear words never count as unkind: If neither the sentence nor the hand on the blotter makes clear whether something was meant kindly or unkindly, it counts as neither. The passenger still counts as written about, and no suitcase is put out because of that sentence.\n- [Making it] All replies are written beforehand: Everything a passenger can say is written by a person before the game is finished. The game only chooses which of these lines fits what stands in the logbook, and never makes up a line of its own.\n- [The logbook] Every other passenger has a line: In the logbook each of the other passengers on board has a line of their own, marked with their cabin, and the game knows who a sentence is about by the line it stands on. One free line at the bottom is for anything that concerns none of them.\n- [The logbook] One kind sentence makes it good: While a passenger's suitcase stands in the corridor, one kind sentence about them in the logbook that same night is enough, and they stay on board. Writing nothing about them, or something unclear, does not make it good."
+  },
+  {
+   "who": "person",
+   "turn": 12,
+   "text": "I keep 6 of the 6 and leave out 0.",
+   "way": "pick",
+   "told": []
+  }
+ ],
+ "waited": [
+  6.1,
+  14.2,
+  16.0,
+  0.0,
+  16.8,
+  16.8,
+  0.0,
+  18.7,
+  18.9,
+  0.0,
+  16.2,
+  16.2,
+  0.0,
+  18.2,
+  15.2,
+  0.0,
+  18.4,
+  63.9
+ ],
+ "read": 4213,
+ "typed": 746,
+ "picks": 4,
+ "minutes": 41.4,
+ "paper": "# Night train logbook\n\nYou and your brother Sami are making a quiet game for phone and tablet, played in bed: seven nights on a night train, where one sentence can cost a passenger their place. It hangs on whether the game, without AI, can tell a kind sentence from an unkind one. The day that decides it is 31 January, when your first passenger is drawn and you know whether three weeks is true.\n\n## The game\n- You play a passenger with a secret, on a train from the sea up into the mountains. By a low lamp you write in a logbook you found, at most one typed sentence about each other passenger, as in your grandfather's book from his 28 years as a sleeping-car attendant.\n- The old attendant, seen only as a sleeve and a lamp, reads it in the morning and takes your words for his own. The next night passengers open their doors or keep them shut, and someone you left out comes to you.\n- After an unkind sentence, the passenger's suitcase stands in the corridor for one night. Without a kind sentence that night they get off at the next stop; after a truly cruel one there is no such chance.\n- You cannot lose: even an empty train reaches the last station. Whoever got off is back only when you start again from the sea.\n- A woman boards at the sea with a birdcage and no bird, on her way to a funeral nobody invited her to.\n\n## How it is made\n- You draw every passenger by hand in ink and Sami programs, on evenings and weekends beside your jobs. Twelve is all your hand can do, so one or two people board each night.\n- There is no AI in the game or the music, because you draw for a living, and you want none in the code either. Every reply is written beforehand, and nothing goes over the internet.\n\n## What decides\n- Twelve passengers at three weeks each take 8.31 of your 14 months. That leaves 5.69 months for the train, the landscape and every delay.\n- The October festival would show two nights. With two people boarding on each, that is four passengers, or 12 weeks of drawing.\n- With all twelve on board, a night of 20 minutes leaves 1.67 minutes for each.\n- The 6,000 is for the music alone, so nothing is left to pay a writer.\n\n## Not looked at yet\n- Whether three weeks means evenings beside your job or full days. The first passenger shows it; if it meant full days, fewer passengers must do.\n- Who writes all the replies. Write one passenger for two nights in every version and time it; if it takes more than a few evenings, have fewer passengers, not thinner ones.\n- Whether a phone can feel how hard the hand presses on the blotter. Sami tries it on your own devices; if it fails, let the time the hand rests count instead.\n- Whether players write anything unkind of their own accord. Count it in your friends' sentences; if hardly any do, begin with a suitcase already in the corridor.\n\n## What happens next\n- By 30 December you ask Sami: \"Do you use AI for code, and would you make this without it? How many hours a week do you have?\" Until he answers, promise nobody anything about the code.\n- By 3 January you look at one inked face on a dimmed phone in bed. If you can read the expression, keep your line; if not, draw bolder.\n- By 10 January you ask the festival for its closing day. You also tell ten friends about the woman with the birdcage, and each writes one sentence and says how it was meant.\n- By 17 January you and Sami sort those sentences with a handmade list of kind, unkind and cruel words. If nearly all come out as meant, he builds on it; if not, the hand on the blotter should decide.\n- By 31 January you finish drawing the woman with the birdcage, begun on 11 January.\n- By 14 February you read two nights on paper to three friends on two evenings. It is good if they notice what changed; if not, make the changes plainer.\n- By 4 April you have four passengers drawn, and Sami joins them into the two festival nights.\n- Before any of the 6,000 is paid, you and the musician sign that the music is made without AI.\n\n## When to change course\n- If the first passenger is not finished by 31 January, count again. At more than 5.06 weeks each, twelve do not fit even if you draw nothing else, so cut passengers, not faces.\n- If four passengers are not drawn by 4 April, show one night in October or let the festival go.\n\n## Still to decide\n- May the player's words put off the one who rides all seven nights, perhaps the woman with the birdcage? You decide by 10 January; I would allow it, because no other leaving would hurt as much.\n- Does the old man carry out orders such as \"Bring her tea at ten\"? You and Sami decide by 17 January; I would have him take from a sentence only how to treat someone.\n- What is the player's secret, the same for everyone, and what happens once the old man sees you with the book? You decide by 4 April; I would have him say nothing and still do what you wrote.",
+ "map": "# Night train logbook\n\nI want to make a game about a night train. Every passenger boards with a secret, and what you write in the logbook at night changes what happens the next night. It should be quiet, something you play in bed.\n\n## The night train\nWhere the game takes place and who is on board\n\n- **The game is set on a night train.** The whole game is about a night train and the passengers who board it.\n- **Every passenger boards with a secret.** Each passenger who boards the train carries a secret, and so does the player. There is no passenger without one.\n- **Passengers stay on past two nights.** Whoever boards stays on and does not get off again after two nights, so the player meets them again after writing about them. The exceptions are someone who gets off earlier because of what the player wrote, and someone who boards so late that the journey ends first.\n  Rests on \"The logbook changes the next night\": What is written changes the next night, and the player can only see that in a passenger who is still on board.\n- **You are a passenger with a secret.** The player is not the attendant but a passenger on the night train, and has a secret of their own.\n  Rests on \"Every passenger boards with a secret\": The player carries a secret because every passenger does; if passengers could board without one, the player would not need one either.\n- **Seven nights from sea to mountains.** The journey lasts seven nights, from the sea up into the mountains, and ends at the last station. At the length of a night, the whole game comes to about 140.\n- **An empty train still travels on.** If the player's words make all the other passengers get off, the player rides on with nobody but the attendant until new people board. The train still runs through all seven nights and reaches the last station.\n  Rests on \"The player cannot lose\": The journey goes on without the other passengers because the player cannot lose; if losing were possible, an empty train could end the game.\n  Rests on \"One night to make unkind words good\": Unkind words that were not made good are one of the two ways passengers get off, next to truly cruel words; if nobody got off, the train could never be empty and this rule would not be needed.\n- **Start again and everyone is back.** The player can start the journey again from the sea, and all the passengers are on board again, also those who got off. A second journey is there to see what else could have happened.\n  Rests on \"The logbook changes the next night\": A second journey can only go differently because what is written changes the next night; without that, it would be the same journey twice.\n- **Only the attendant's sleeve is seen.** The attendant is an old man, but the player only ever sees his sleeve and the lamp, never his face. All twelve passenger drawings stay free for passengers.\n- **Every player has the same secret.** The player's own secret is the same for everyone who plays, so it can be drawn into the berth.\n  Rests on \"You are a passenger with a secret\": There is a secret to draw into the berth only because the player is a passenger with a secret of their own.\n- **One or two new people board a night.** One or two new passengers board each night, twelve over the whole journey. Spread over the seven nights, that is 1.71. (0.2857142857142857 passengers a night on average left to its limit)\n  Rests on \"You can draw twelve passengers\": Twelve people board because twelve is what you can draw and everybody who boards has a face; if you could draw more, more could board.\n- **A woman boards with an empty birdcage.** A woman gets on at the sea with a birdcage and no bird. She is going to a funeral nobody invited her to.\n- **One passenger rides all seven nights.** One passenger rides from the sea through all seven nights to the last station. The woman with the birdcage is the one you have in mind for it.\n\n## The logbook\nWhat the player does at night and what it changes\n\n- **The logbook changes the next night.** The player writes in the logbook at night. What is written there changes what happens the next night.\n- **Players type their own sentences.** The player types real sentences in their own words into the logbook, whatever they like. There is no list to choose from.\n- **Grandfather wrote one sentence each.** Your grandfather was a sleeping-car attendant for 28 years, and his logbook is from the train. There was never more than one sentence in it for each passenger, and that is your example for how short an entry can be.\n- **One sentence per passenger a night.** Each night the player can write at most one sentence about each of the other passengers. A passenger may also be left out.\n  Rests on \"Grandfather wrote one sentence each\": The limit is taken from the grandfather's logbook, which never had more than one sentence for each passenger.\n- **The logbook is read for four things.** The game looks only for who was written about, whether their secret was told or hidden, whether the words were kind or unkind, and who was left out. Only these four change how people behave the next night and whether they stay on board; something cruel about a passenger, or about their murder, counts as unkind, while a murder of no one on board counts for nothing.\n  Rests on \"Players type their own sentences\": Players can type anything, so the game needs a short fixed list of things to look for; with lines to pick from it would not.\n  Rests on \"The logbook changes the next night\": The four things are what turns an entry into a change the next night; if writing changed nothing, there would be no need to read it.\n- **Words change what people show you.** What is written about a passenger changes whether they open the door the next night, whom they sit with and what they tell, but not their past. Unkind words that are not made good, and truly cruel ones, make them get off for the rest of that journey.\n  Rests on \"The logbook changes the next night\": This says what the change on the next night is; if writing changed nothing, there would be nothing to show.\n- **One night to make unkind words good.** If the player writes something unkind about a passenger, the attendant puts that passenger's suitcase in the corridor the next night, with the lamps half down. The player has that one night to make it good; if they don't, the passenger gets off at the next stop and never comes back on that journey, and that has to hurt.\n  Rests on \"The logbook changes the next night\": Someone getting off is the hardest thing the logbook can change; if writing changed nothing, nobody would leave because of a sentence.\n  Rests on \"Attendant takes your words as his\": The attendant puts the suitcase out because of what he read in the morning; if he did not read the book, nobody would be there to do it.\n- **Cruel words make someone leave too.** If the player writes something truly cruel about a passenger, or about their murder, that passenger gets off at the next stop too and does not come back on that journey. Getting off is not playing along with what was written: this is the one kind of sentence the attendant does not carry out.\n  Rests on \"Players type their own sentences\": Cruel entries can only appear because players type whatever they like; with a list to pick from, this rule would not be needed.\n- **Someone left out comes to you.** A passenger nobody wrote about is overlooked by the attendant. If still on board the next night, they come to the player instead and start to talk.\n  Rests on \"The logbook is read for four things\": Being left out is one of the four things the game looks for, so it needs its own change the next night; if it were not looked for, this rule would go.\n- **A murder of no one stays in the book.** If the player writes about a murder that concerns no one on board, the sentence just stays in the logbook. Nobody gets off because of it.\n  Rests on \"Players type their own sentences\": Such a sentence can only appear because players type whatever they like; with a list to pick from, this rule would not be needed.\n- **Unclear words never count as unkind.** If neither the sentence nor the hand on the blotter makes clear whether something was meant kindly or unkindly, it counts as neither. The passenger still counts as written about, and no suitcase is put out because of that sentence.\n  Rests on \"The logbook is read for four things\": The game has to judge whether words are kind or unkind, and it will sometimes be unsure; if it did not look for that, this rule would not be needed.\n  Rests on \"One night to make unkind words good\": An unkind sentence can cost a passenger, so a misread one must not; if unkind words cost nothing, a wrong reading would do no harm.\n- **Writing ends the night.** The player first meets the other passengers, and writes in the logbook in secret after that. When the logbook is closed, the night is over and nothing written in it can be changed.\n  Rests on \"The logbook changes the next night\": What is written takes effect only the next night, so the writing can close the night before; if it worked at once, it would have to come earlier.\n- **A hand on the blotter shows the meaning.** The player's hand rests on the blotter, pressing hard or hardly at all, and that shows how the sentence was meant. It is only this gesture: nothing pops up to ask how the player meant it.\n  Rests on \"Players type their own sentences\": The gesture helps because typed sentences can be hard to read; with a list to pick from, the meaning would already be clear.\n- **The logbook stays on its device.** A journey and its logbook stay on the phone or tablet they were started on. A logbook is one book, and it lies where the player left it.\n  Rests on \"Nothing goes over the internet\": Nothing goes over the internet, so the logbook does not follow the player to another device; if it could, this rule would not be needed.\n- **Every other passenger has a line.** In the logbook each of the other passengers on board has a line of their own, marked with their cabin, and the game knows who a sentence is about by the line it stands on. One free line at the bottom is for anything that concerns none of them.\n  Rests on \"The logbook is read for four things\": The game has to know who was written about and who was left out, and the line shows it without guessing; if it did not look for that, no one would need a line of their own.\n  Rests on \"There is no AI in the game\": Without AI the game cannot reliably work out who is meant by words like the woman two doors down, so the place in the book has to say it.\n- **You write secretly in a found logbook.** The logbook does not belong to the player. They found it, and they write in it in secret.\n  Rests on \"You are a passenger with a secret\": The book is someone else's because the player is only a passenger; as the attendant they would be writing in their own logbook, with nothing to hide.\n- **Attendant takes your words as his.** The logbook belongs to the night attendant, an old man. He reads it in the morning, takes your sentences for his own notes, and does what they say, so each passenger is treated accordingly the next night.\n  Rests on \"You write secretly in a found logbook\": The old man can only be deceived because the book is not the player's and they write in it secretly; in a book of the player's own there would be nobody to mislead.\n- **The old man catches you with the book.** The attendant stands in the doorway while the logbook is open on the player's knees.\n  Rests on \"You write secretly in a found logbook\": The player can only be caught because the book is not theirs and they write in it in secret; with a book of their own, there would be nothing to catch.\n- **One kind sentence makes it good.** While a passenger's suitcase stands in the corridor, one kind sentence about them in the logbook that same night is enough, and they stay on board. Writing nothing about them, or something unclear, does not make it good.\n  Rests on \"One night to make unkind words good\": The player has one night to make unkind words good, so the game has to know what counts as making it good; without that night, this rule would not be needed.\n  Rests on \"The logbook is read for four things\": The game can tell that something was made good only because it looks for whether words are kind or unkind; if it did not, a kind sentence could not count.\n- **A handmade word list reads the tone.** You and Sami write lists of kind, unkind and cruel words and phrases, and for each passenger the words that give their secret away. The game compares every sentence with these lists, and when none of the kind, unkind or cruel words is in it, only the hand on the blotter can show how it was meant. (proposed, not decided yet)\n  Rests on \"There is no AI in the game\": Without AI the game cannot understand a typed sentence by itself, so people have to write down beforehand which words it looks for; with AI these lists would not be needed.\n  Rests on \"The logbook is read for four things\": The lists are there to find out whether words are kind or unkind and whether a secret was told; if the game did not look for that, there would be nothing to list.\n\n## Quiet play\nHow the game feels and where it is played\n\n- **A quiet game to play in bed.** The game is quiet, and it is made to be played in bed.\n- **Falling asleep loses nothing.** The game waits whenever the player stops, with no clock running. It opens again at the same moment, with every word in the logbook kept.\n  Rests on \"A quiet game to play in bed\": A game played in bed will often be cut off by sleep; if it were not played there, this rule would not be needed.\n- **Writing happens by a low lamp.** The lamp is low while someone writes in the logbook, for example about the woman two doors down.\n- **It works on a tablet and a phone.** The game has to work on both a tablet and a phone, because nobody takes a computer to bed. Typing on them is no bother.\n  Rests on \"A quiet game to play in bed\": Tablet and phone were chosen because the game is played in bed, where nobody takes a computer.\n- **A night lasts about twenty minutes.** One night in the game takes about 20 minutes. After it, the player should be able to sleep.\n  Rests on \"A quiet game to play in bed\": A night ends after about twenty minutes so that someone playing in bed can then sleep.\n- **The player cannot lose.** There is no way to lose the game, whatever the player does or writes.\n- **Passengers are drawn by hand in ink.** Everybody who boards has a face, and every passenger is drawn by hand in ink, with all their faces. No passenger is only heard or half seen.\n\n## Making it\nWho makes it, with what time and money, and what stays out\n\n- **You draw, your brother Sami programs.** Two people make the game: you draw, and your brother Sami programs.\n- **Work on evenings and weekends.** You both have jobs, so the game is made on evenings and weekends. (not known yet: week)\n- **There are fourteen months to make it.** You and Sami have 14 months for the game.\n- **6,000 for the music, nothing else.** There is 6,000 for the music. There is no other money for the game.\n- **October festival can show two nights.** A small festival in October would show two nights of the game if they are ready. At the length of a night, that comes to about 40.\n- You can draw twelve passengers for the game, and not one more.\n- **Three weeks to draw one passenger.** You need three weeks to draw one passenger by hand in ink, with all the faces.\n- **All passengers can be drawn in time.** Drawing all twelve passengers one after another takes about 8.31. That has to stay within the 14 months you have for the game. (5.6923076923076925 months left to its limit)\n  Rests on \"Three weeks to draw one passenger\": The drawing time is counted from three weeks for each passenger; without that figure there is nothing to add up.\n- There is no AI in the game, none at all. You draw for a living and will not have it.\n- **Nothing goes over the internet.** The game sends nothing over the internet and fetches nothing from it. That includes what the player writes in the logbook.\n- **All replies are written beforehand.** Everything a passenger can say is written by a person before the game is finished. The game only chooses which of these lines fits what stands in the logbook, and never makes up a line of its own.\n  Rests on \"There is no AI in the game\": Without AI the game cannot make up an answer to a typed sentence, so every answer has to be there already; with AI in the game this rule would not be needed.\n- **A person makes the music, not AI.** The music is made by a person, without AI, for the 6,000 set aside for it. You put that in writing with them.\n  Rests on \"6,000 for the music, nothing else\": The person is paid from the money for the music; without it there would be nothing to pay them with.\n- **The code is made without AI too.** You do not want the code made with AI either. You ask Sami how he works before you promise this to anybody.\n\n## What does not fit together yet\n- \"Attendant takes your words as his\" and \"The logbook is read for four things\": The attendant does what the sentences say, but the game looks for only four things, so an order like \"Bring her tea at ten\" would never be carried out.\n- \"One passenger rides all seven nights\" and \"One night to make unkind words good\": One passenger is to ride all seven nights to the last station, but unkind words that are not made good put any passenger off the train at the next stop.\n\n## Still to decide\n- May the player's words put off the one who rides to the end, or does that passenger always reach the last station?\n- Does the old man carry out what a sentence orders, or does he only take from it how to treat someone?\n- The old man stands in the doorway, the book open on your knees. What happens after that?\n\n## Ideas not taken up yet\n- **Hand your logbook to someone.** Other story games end by showing you what your choices led to, and then the save is worth nothing. Here you give your finished logbook to one person you know, who boards as the next attendant and reads your sentences about each passenger before writing their own, as you can read your grandfather's.\n- **The attendant before you was you.** In most games, starting again wipes out the first try or keeps it as an old saved game. Here your first logbook lies in the attendant's cabin on the second journey, as the book of whoever had the job before you, and you can read what that person wrote about each passenger before you meet them again.\n- **The logbook has a line about you.** In other games with a diary, the player writes about everyone and nobody writes about the player. Here you are a passenger too, so each night you open the old man's book and find one sentence he has written about you.",
+ "shape": {
+  "areas": 4,
+  "kept": 51,
+  "drafts": 1,
+  "links": 36,
+  "clashes_open": 2,
+  "clashes_opened": 4,
+  "dropped": 0
+ },
+ "talks": true,
+ "lab": {
+  "space_id": "spc_1308a9989ac6",
+  "name": "Night train logbook",
+  "sentence": "I want to make a game about a night train. Every passenger boards with a secret, and what you write in the logbook at night changes what happens the next night. It should be quiet, something you play in bed.",
+  "rev": 47,
+  "areas": [
+   {
+    "id": "a_train",
+    "name": "The night train",
+    "about": "Where the game takes place and who is on board",
+    "state": "kept",
+    "hue": 205
+   },
+   {
+    "id": "a_logbook",
+    "name": "The logbook",
+    "about": "What the player does at night and what it changes",
+    "state": "kept",
+    "hue": 262
+   },
+   {
+    "id": "a_mood",
+    "name": "Quiet play",
+    "about": "How the game feels and where it is played",
+    "state": "kept",
+    "hue": 150
+   },
+   {
+    "id": "a_making",
+    "name": "Making it",
+    "about": "Who makes it, with what time and money, and what stays out",
+    "state": "kept",
+    "hue": 330
+   }
+  ],
+  "points": [
+   {
+    "id": "p_setting",
+    "area": "a_train",
+    "name": "The game is set on a night train",
+    "text": "The whole game is about a night train and the passengers who board it.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 3
+   },
+   {
+    "id": "p_secrets",
+    "area": "a_train",
+    "name": "Every passenger boards with a secret",
+    "text": "Each passenger who boards the train carries a secret, and so does the player. There is no passenger without one.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 31
+   },
+   {
+    "id": "p_writing",
+    "area": "a_logbook",
+    "name": "The logbook changes the next night",
+    "text": "The player writes in the logbook at night. What is written there changes what happens the next night.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 19
+   },
+   {
+    "id": "p_bed",
+    "area": "a_mood",
+    "name": "A quiet game to play in bed",
+    "text": "The game is quiet, and it is made to be played in bed.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 3
+   },
+   {
+    "id": "p_asleep",
+    "area": "a_mood",
+    "name": "Falling asleep loses nothing",
+    "text": "The game waits whenever the player stops, with no clock running. It opens again at the same moment, with every word in the logbook kept.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 4
+   },
+   {
+    "id": "p_stay",
+    "area": "a_train",
+    "name": "Passengers stay on past two nights",
+    "text": "Whoever boards stays on and does not get off again after two nights, so the player meets them again after writing about them. The exceptions are someone who gets off earlier because of what the player wrote, and someone who boards so late that the journey ends first.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 43
+   },
+   {
+    "id": "p_own_words",
+    "area": "a_logbook",
+    "name": "Players type their own sentences",
+    "text": "The player types real sentences in their own words into the logbook, whatever they like. There is no list to choose from.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 9
+   },
+   {
+    "id": "p_grandfather",
+    "area": "a_logbook",
+    "name": "Grandfather wrote one sentence each",
+    "text": "Your grandfather was a sleeping-car attendant for 28 years, and his logbook is from the train. There was never more than one sentence in it for each passenger, and that is your example for how short an entry can be.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 36,
+    "fact": true,
+    "figures": [
+     {
+      "key": "years",
+      "n": 28,
+      "unit": "years"
+     }
+    ]
+   },
+   {
+    "id": "p_lamp",
+    "area": "a_mood",
+    "name": "Writing happens by a low lamp",
+    "text": "The lamp is low while someone writes in the logbook, for example about the woman two doors down.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 6
+   },
+   {
+    "id": "p_devices",
+    "area": "a_mood",
+    "name": "It works on a tablet and a phone",
+    "text": "The game has to work on both a tablet and a phone, because nobody takes a computer to bed. Typing on them is no bother.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 6
+   },
+   {
+    "id": "p_night",
+    "area": "a_mood",
+    "name": "A night lasts about twenty minutes",
+    "text": "One night in the game takes about 20 minutes. After it, the player should be able to sleep.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 6,
+    "figures": [
+     {
+      "key": "minutes",
+      "n": 20,
+      "unit": "minutes"
+     }
+    ]
+   },
+   {
+    "id": "p_team",
+    "area": "a_making",
+    "name": "You draw, your brother Sami programs",
+    "text": "Two people make the game: you draw, and your brother Sami programs.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 6,
+    "fact": true
+   },
+   {
+    "id": "p_hours",
+    "area": "a_making",
+    "name": "Work on evenings and weekends",
+    "text": "You both have jobs, so the game is made on evenings and weekends.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 6,
+    "fact": true,
+    "figures": [
+     {
+      "key": "week",
+      "unit": "hours a week"
+     }
+    ]
+   },
+   {
+    "id": "p_time",
+    "area": "a_making",
+    "name": "There are fourteen months to make it",
+    "text": "You and Sami have 14 months for the game.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 6,
+    "fact": true,
+    "figures": [
+     {
+      "key": "months",
+      "n": 14,
+      "unit": "months"
+     }
+    ]
+   },
+   {
+    "id": "p_money",
+    "area": "a_making",
+    "name": "6,000 for the music, nothing else",
+    "text": "There is 6,000 for the music. There is no other money for the game.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 6,
+    "fact": true,
+    "figures": [
+     {
+      "key": "music",
+      "n": 6000,
+      "unit": "for the music"
+     }
+    ]
+   },
+   {
+    "id": "p_festival",
+    "area": "a_making",
+    "name": "October festival can show two nights",
+    "text": "A small festival in October would show two nights of the game if they are ready. At the length of a night, that comes to about 40.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 6,
+    "fact": true,
+    "figures": [
+     {
+      "key": "nights",
+      "n": 2,
+      "unit": "nights"
+     }
+    ],
+    "sum": {
+     "rule": "p_festival.nights * p_night.minutes",
+     "unit": "minutes"
+    },
+    "worked": {
+     "n": 40
+    }
+   },
+   {
+    "id": "p_one_sentence",
+    "area": "a_logbook",
+    "name": "One sentence per passenger a night",
+    "text": "Each night the player can write at most one sentence about each of the other passengers. A passenger may also be left out.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 32
+   },
+   {
+    "id": "p_four_things",
+    "area": "a_logbook",
+    "name": "The logbook is read for four things",
+    "text": "The game looks only for who was written about, whether their secret was told or hidden, whether the words were kind or unkind, and who was left out. Only these four change how people behave the next night and whether they stay on board; something cruel about a passenger, or about their murder, counts as unkind, while a murder of no one on board counts for nothing.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 21
+   },
+   {
+    "id": "p_attendant",
+    "area": "a_train",
+    "name": "You are a passenger with a secret",
+    "text": "The player is not the attendant but a passenger on the night train, and has a secret of their own.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 31
+   },
+   {
+    "id": "p_no_losing",
+    "area": "a_mood",
+    "name": "The player cannot lose",
+    "text": "There is no way to lose the game, whatever the player does or writes.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 9
+   },
+   {
+    "id": "p_twelve",
+    "area": "a_making",
+    "name": "You can draw twelve passengers",
+    "text": "You can draw twelve passengers for the game, and not one more.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 9,
+    "fact": true,
+    "figures": [
+     {
+      "key": "passengers",
+      "n": 12,
+      "unit": "passengers"
+     }
+    ]
+   },
+   {
+    "id": "p_show",
+    "area": "a_logbook",
+    "name": "Words change what people show you",
+    "text": "What is written about a passenger changes whether they open the door the next night, whom they sit with and what they tell, but not their past. Unkind words that are not made good, and truly cruel ones, make them get off for the rest of that journey.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 21
+   },
+   {
+    "id": "p_quieter",
+    "area": "a_logbook",
+    "name": "One night to make unkind words good",
+    "text": "If the player writes something unkind about a passenger, the attendant puts that passenger's suitcase in the corridor the next night, with the lamps half down. The player has that one night to make it good; if they don't, the passenger gets off at the next stop and never comes back on that journey, and that has to hurt.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 34
+   },
+   {
+    "id": "p_seven_nights",
+    "area": "a_train",
+    "name": "Seven nights from sea to mountains",
+    "text": "The journey lasts seven nights, from the sea up into the mountains, and ends at the last station. At the length of a night, the whole game comes to about 140.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 14,
+    "figures": [
+     {
+      "key": "nights",
+      "n": 7,
+      "unit": "nights"
+     }
+    ],
+    "sum": {
+     "rule": "p_seven_nights.nights * p_night.minutes",
+     "unit": "minutes"
+    },
+    "worked": {
+     "n": 140
+    }
+   },
+   {
+    "id": "p_ink",
+    "area": "a_mood",
+    "name": "Passengers are drawn by hand in ink",
+    "text": "Everybody who boards has a face, and every passenger is drawn by hand in ink, with all their faces. No passenger is only heard or half seen.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 43
+   },
+   {
+    "id": "p_three_weeks",
+    "area": "a_making",
+    "name": "Three weeks to draw one passenger",
+    "text": "You need three weeks to draw one passenger by hand in ink, with all the faces.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 14,
+    "fact": true,
+    "figures": [
+     {
+      "key": "weeks",
+      "n": 3,
+      "unit": "weeks for one passenger"
+     }
+    ]
+   },
+   {
+    "id": "p_all_drawn",
+    "area": "a_making",
+    "name": "All passengers can be drawn in time",
+    "text": "Drawing all twelve passengers one after another takes about 8.31. That has to stay within the 14 months you have for the game.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 14,
+    "fact": true,
+    "sum": {
+     "rule": "p_twelve.passengers * p_three_weeks.weeks * 12 / 52",
+     "most": "p_time.months",
+     "unit": "months"
+    },
+    "worked": {
+     "n": 8.307692307692308,
+     "gap": 5.6923076923076925,
+     "breaks": false
+    }
+   },
+   {
+    "id": "p_cruel",
+    "area": "a_logbook",
+    "name": "Cruel words make someone leave too",
+    "text": "If the player writes something truly cruel about a passenger, or about their murder, that passenger gets off at the next stop too and does not come back on that journey. Getting off is not playing along with what was written: this is the one kind of sentence the attendant does not carry out.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 37
+   },
+   {
+    "id": "p_left_out",
+    "area": "a_logbook",
+    "name": "Someone left out comes to you",
+    "text": "A passenger nobody wrote about is overlooked by the attendant. If still on board the next night, they come to the player instead and start to talk.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 34
+   },
+   {
+    "id": "p_empty_train",
+    "area": "a_train",
+    "name": "An empty train still travels on",
+    "text": "If the player's words make all the other passengers get off, the player rides on with nobody but the attendant until new people board. The train still runs through all seven nights and reaches the last station.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 41
+   },
+   {
+    "id": "p_murder_no_one",
+    "area": "a_logbook",
+    "name": "A murder of no one stays in the book",
+    "text": "If the player writes about a murder that concerns no one on board, the sentence just stays in the logbook. Nobody gets off because of it.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 21
+   },
+   {
+    "id": "p_again",
+    "area": "a_train",
+    "name": "Start again and everyone is back",
+    "text": "The player can start the journey again from the sea, and all the passengers are on board again, also those who got off. A second journey is there to see what else could have happened.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 21
+   },
+   {
+    "id": "p_unclear",
+    "area": "a_logbook",
+    "name": "Unclear words never count as unkind",
+    "text": "If neither the sentence nor the hand on the blotter makes clear whether something was meant kindly or unkindly, it counts as neither. The passenger still counts as written about, and no suitcase is put out because of that sentence.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 29
+   },
+   {
+    "id": "p_write_last",
+    "area": "a_logbook",
+    "name": "Writing ends the night",
+    "text": "The player first meets the other passengers, and writes in the logbook in secret after that. When the logbook is closed, the night is over and nothing written in it can be changed.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 31
+   },
+   {
+    "id": "p_no_ai",
+    "area": "a_making",
+    "name": "There is no AI in the game",
+    "text": "There is no AI in the game, none at all. You draw for a living and will not have it.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 25
+   },
+   {
+    "id": "p_no_internet",
+    "area": "a_making",
+    "name": "Nothing goes over the internet",
+    "text": "The game sends nothing over the internet and fetches nothing from it. That includes what the player writes in the logbook.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 25
+   },
+   {
+    "id": "p_replies",
+    "area": "a_making",
+    "name": "All replies are written beforehand",
+    "text": "Everything a passenger can say is written by a person before the game is finished. The game only chooses which of these lines fits what stands in the logbook, and never makes up a line of its own.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 26
+   },
+   {
+    "id": "p_music",
+    "area": "a_making",
+    "name": "A person makes the music, not AI",
+    "text": "The music is made by a person, without AI, for the 6,000 set aside for it. You put that in writing with them.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 28
+   },
+   {
+    "id": "p_code_no_ai",
+    "area": "a_making",
+    "name": "The code is made without AI too",
+    "text": "You do not want the code made with AI either. You ask Sami how he works before you promise this to anybody.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 28
+   },
+   {
+    "id": "p_blotter",
+    "area": "a_logbook",
+    "name": "A hand on the blotter shows the meaning",
+    "text": "The player's hand rests on the blotter, pressing hard or hardly at all, and that shows how the sentence was meant. It is only this gesture: nothing pops up to ask how the player meant it.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 28
+   },
+   {
+    "id": "p_one_device",
+    "area": "a_logbook",
+    "name": "The logbook stays on its device",
+    "text": "A journey and its logbook stay on the phone or tablet they were started on. A logbook is one book, and it lies where the player left it.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 28
+   },
+   {
+    "id": "p_own_line",
+    "area": "a_logbook",
+    "name": "Every other passenger has a line",
+    "text": "In the logbook each of the other passengers on board has a line of their own, marked with their cabin, and the game knows who a sentence is about by the line it stands on. One free line at the bottom is for anything that concerns none of them.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 32
+   },
+   {
+    "id": "p_found_book",
+    "area": "a_logbook",
+    "name": "You write secretly in a found logbook",
+    "text": "The logbook does not belong to the player. They found it, and they write in it in secret.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 31
+   },
+   {
+    "id": "p_book_reader",
+    "area": "a_logbook",
+    "name": "Attendant takes your words as his",
+    "text": "The logbook belongs to the night attendant, an old man. He reads it in the morning, takes your sentences for his own notes, and does what they say, so each passenger is treated accordingly the next night.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 36
+   },
+   {
+    "id": "p_sleeve",
+    "area": "a_train",
+    "name": "Only the attendant's sleeve is seen",
+    "text": "The attendant is an old man, but the player only ever sees his sleeve and the lamp, never his face. All twelve passenger drawings stay free for passengers.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 36
+   },
+   {
+    "id": "p_caught",
+    "area": "a_logbook",
+    "name": "The old man catches you with the book",
+    "text": "The attendant stands in the doorway while the logbook is open on the player's knees.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 36
+   },
+   {
+    "id": "p_same_secret",
+    "area": "a_train",
+    "name": "Every player has the same secret",
+    "text": "The player's own secret is the same for everyone who plays, so it can be drawn into the berth.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 36
+   },
+   {
+    "id": "p_boarding",
+    "area": "a_train",
+    "name": "One or two new people board a night",
+    "text": "One or two new passengers board each night, twelve over the whole journey. Spread over the seven nights, that is 1.71.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 43,
+    "figures": [
+     {
+      "key": "each",
+      "n": 2,
+      "unit": "passengers a night at most"
+     }
+    ],
+    "sum": {
+     "rule": "p_twelve.passengers / p_seven_nights.nights",
+     "most": "p_boarding.each",
+     "unit": "passengers a night on average"
+    },
+    "worked": {
+     "n": 1.7142857142857142,
+     "gap": 0.2857142857142857,
+     "breaks": false
+    }
+   },
+   {
+    "id": "p_birdcage",
+    "area": "a_train",
+    "name": "A woman boards with an empty birdcage",
+    "text": "A woman gets on at the sea with a birdcage and no bird. She is going to a funeral nobody invited her to.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 43
+   },
+   {
+    "id": "p_through",
+    "area": "a_train",
+    "name": "One passenger rides all seven nights",
+    "text": "One passenger rides from the sea through all seven nights to the last station. The woman with the birdcage is the one you have in mind for it.",
+    "state": "kept",
+    "origin": "person",
+    "at_rev": 43
+   },
+   {
+    "id": "p_make_good",
+    "area": "a_logbook",
+    "name": "One kind sentence makes it good",
+    "text": "While a passenger's suitcase stands in the corridor, one kind sentence about them in the logbook that same night is enough, and they stay on board. Writing nothing about them, or something unclear, does not make it good.",
+    "state": "kept",
+    "origin": "athena",
+    "at_rev": 44
+   },
+   {
+    "id": "p_word_lists",
+    "area": "a_logbook",
+    "name": "A handmade word list reads the tone",
+    "text": "You and Sami write lists of kind, unkind and cruel words and phrases, and for each passenger the words that give their secret away. The game compares every sentence with these lists, and when none of the kind, unkind or cruel words is in it, only the hand on the blotter can show how it was meant.",
+    "state": "draft",
+    "origin": "athena",
+    "at_rev": 46
+   }
+  ],
+  "links": [
+   {
+    "point": "p_asleep",
+    "on": "p_bed",
+    "why": "A game played in bed will often be cut off by sleep; if it were not played there, this rule would not be needed."
+   },
+   {
+    "point": "p_stay",
+    "on": "p_writing",
+    "why": "What is written changes the next night, and the player can only see that in a passenger who is still on board."
+   },
+   {
+    "point": "p_devices",
+    "on": "p_bed",
+    "why": "Tablet and phone were chosen because the game is played in bed, where nobody takes a computer."
+   },
+   {
+    "point": "p_night",
+    "on": "p_bed",
+    "why": "A night ends after about twenty minutes so that someone playing in bed can then sleep."
+   },
+   {
+    "point": "p_one_sentence",
+    "on": "p_grandfather",
+    "why": "The limit is taken from the grandfather's logbook, which never had more than one sentence for each passenger."
+   },
+   {
+    "point": "p_four_things",
+    "on": "p_own_words",
+    "why": "Players can type anything, so the game needs a short fixed list of things to look for; with lines to pick from it would not."
+   },
+   {
+    "point": "p_four_things",
+    "on": "p_writing",
+    "why": "The four things are what turns an entry into a change the next night; if writing changed nothing, there would be no need to read it."
+   },
+   {
+    "point": "p_show",
+    "on": "p_writing",
+    "why": "This says what the change on the next night is; if writing changed nothing, there would be nothing to show."
+   },
+   {
+    "point": "p_all_drawn",
+    "on": "p_three_weeks",
+    "why": "The drawing time is counted from three weeks for each passenger; without that figure there is nothing to add up."
+   },
+   {
+    "point": "p_cruel",
+    "on": "p_own_words",
+    "why": "Cruel entries can only appear because players type whatever they like; with a list to pick from, this rule would not be needed."
+   },
+   {
+    "point": "p_left_out",
+    "on": "p_four_things",
+    "why": "Being left out is one of the four things the game looks for, so it needs its own change the next night; if it were not looked for, this rule would go."
+   },
+   {
+    "point": "p_quieter",
+    "on": "p_writing",
+    "why": "Someone getting off is the hardest thing the logbook can change; if writing changed nothing, nobody would leave because of a sentence."
+   },
+   {
+    "point": "p_empty_train",
+    "on": "p_no_losing",
+    "why": "The journey goes on without the other passengers because the player cannot lose; if losing were possible, an empty train could end the game."
+   },
+   {
+    "point": "p_empty_train",
+    "on": "p_quieter",
+    "why": "Unkind words that were not made good are one of the two ways passengers get off, next to truly cruel words; if nobody got off, the train could never be empty and this rule would not be needed."
+   },
+   {
+    "point": "p_murder_no_one",
+    "on": "p_own_words",
+    "why": "Such a sentence can only appear because players type whatever they like; with a list to pick from, this rule would not be needed."
+   },
+   {
+    "point": "p_again",
+    "on": "p_writing",
+    "why": "A second journey can only go differently because what is written changes the next night; without that, it would be the same journey twice."
+   },
+   {
+    "point": "p_unclear",
+    "on": "p_four_things",
+    "why": "The game has to judge whether words are kind or unkind, and it will sometimes be unsure; if it did not look for that, this rule would not be needed."
+   },
+   {
+    "point": "p_unclear",
+    "on": "p_quieter",
+    "why": "An unkind sentence can cost a passenger, so a misread one must not; if unkind words cost nothing, a wrong reading would do no harm."
+   },
+   {
+    "point": "p_write_last",
+    "on": "p_writing",
+    "why": "What is written takes effect only the next night, so the writing can close the night before; if it worked at once, it would have to come earlier."
+   },
+   {
+    "point": "p_replies",
+    "on": "p_no_ai",
+    "why": "Without AI the game cannot make up an answer to a typed sentence, so every answer has to be there already; with AI in the game this rule would not be needed."
+   },
+   {
+    "point": "p_music",
+    "on": "p_money",
+    "why": "The person is paid from the money for the music; without it there would be nothing to pay them with."
+   },
+   {
+    "point": "p_blotter",
+    "on": "p_own_words",
+    "why": "The gesture helps because typed sentences can be hard to read; with a list to pick from, the meaning would already be clear."
+   },
+   {
+    "point": "p_one_device",
+    "on": "p_no_internet",
+    "why": "Nothing goes over the internet, so the logbook does not follow the player to another device; if it could, this rule would not be needed."
+   },
+   {
+    "point": "p_own_line",
+    "on": "p_four_things",
+    "why": "The game has to know who was written about and who was left out, and the line shows it without guessing; if it did not look for that, no one would need a line of their own."
+   },
+   {
+    "point": "p_own_line",
+    "on": "p_no_ai",
+    "why": "Without AI the game cannot reliably work out who is meant by words like the woman two doors down, so the place in the book has to say it."
+   },
+   {
+    "point": "p_attendant",
+    "on": "p_secrets",
+    "why": "The player carries a secret because every passenger does; if passengers could board without one, the player would not need one either."
+   },
+   {
+    "point": "p_found_book",
+    "on": "p_attendant",
+    "why": "The book is someone else's because the player is only a passenger; as the attendant they would be writing in their own logbook, with nothing to hide."
+   },
+   {
+    "point": "p_book_reader",
+    "on": "p_found_book",
+    "why": "The old man can only be deceived because the book is not the player's and they write in it secretly; in a book of the player's own there would be nobody to mislead."
+   },
+   {
+    "point": "p_quieter",
+    "on": "p_book_reader",
+    "why": "The attendant puts the suitcase out because of what he read in the morning; if he did not read the book, nobody would be there to do it."
+   },
+   {
+    "point": "p_caught",
+    "on": "p_found_book",
+    "why": "The player can only be caught because the book is not theirs and they write in it in secret; with a book of their own, there would be nothing to catch."
+   },
+   {
+    "point": "p_same_secret",
+    "on": "p_attendant",
+    "why": "There is a secret to draw into the berth only because the player is a passenger with a secret of their own."
+   },
+   {
+    "point": "p_boarding",
+    "on": "p_twelve",
+    "why": "Twelve people board because twelve is what you can draw and everybody who boards has a face; if you could draw more, more could board."
+   },
+   {
+    "point": "p_make_good",
+    "on": "p_quieter",
+    "why": "The player has one night to make unkind words good, so the game has to know what counts as making it good; without that night, this rule would not be needed."
+   },
+   {
+    "point": "p_make_good",
+    "on": "p_four_things",
+    "why": "The game can tell that something was made good only because it looks for whether words are kind or unkind; if it did not, a kind sentence could not count."
+   },
+   {
+    "point": "p_word_lists",
+    "on": "p_no_ai",
+    "why": "Without AI the game cannot understand a typed sentence by itself, so people have to write down beforehand which words it looks for; with AI these lists would not be needed."
+   },
+   {
+    "point": "p_word_lists",
+    "on": "p_four_things",
+    "why": "The lists are there to find out whether words are kind or unkind and whether a secret was told; if the game did not look for that, there would be nothing to list."
+   }
+  ],
+  "clashes": [
+   {
+    "id": "c_2",
+    "a": "p_book_reader",
+    "b": "p_four_things",
+    "why": "The attendant does what the sentences say, but the game looks for only four things, so an order like \"Bring her tea at ten\" would never be carried out."
+   },
+   {
+    "id": "c_4",
+    "a": "p_through",
+    "b": "p_quieter",
+    "why": "One passenger is to ride all seven nights to the last station, but unkind words that are not made good put any passenger off the train at the next stop."
+   }
+  ],
+  "ideas": [
+   {
+    "id": "i_1",
+    "name": "Hand your logbook to someone",
+    "text": "Other story games end by showing you what your choices led to, and then the save is worth nothing. Here you give your finished logbook to one person you know, who boards as the next attendant and reads your sentences about each passenger before writing their own, as you can read your grandfather's.",
+    "state": "open",
+    "changes": [
+     {
+      "do": "point_add",
+      "id": "p_hand_on",
+      "area": "a_logbook",
+      "name": "The finished logbook can be handed on",
+      "text": "After the last station the player can give their logbook to another person. Every sentence in it stays as it was written, and nobody can change it."
+     },
+     {
+      "do": "point_add",
+      "id": "p_next_attendant",
+      "area": "a_train",
+      "name": "The next attendant finds your book",
+      "text": "Whoever is given a logbook starts the same seven nights as the next attendant, with the old book in the compartment. When they meet a passenger, they can read what was written about them before."
+     },
+     {
+      "do": "point_add",
+      "id": "p_book_file",
+      "area": "a_making",
+      "name": "The book goes out as one small file",
+      "text": "The logbook is sent as one small file, from one phone or tablet to another, in whatever way the player already sends things. The game needs no server and no accounts for it."
+     },
+     {
+      "do": "link",
+      "point": "p_hand_on",
+      "on": "p_own_words",
+      "why": "A book is only worth giving to someone because the player wrote it in their own words; with lines to pick from, every book would read alike."
+     },
+     {
+      "do": "link",
+      "point": "p_next_attendant",
+      "on": "p_attendant",
+      "why": "The second player takes over the same post on the train; if the player were not the night attendant, there would be no post to pass on."
+     },
+     {
+      "do": "link",
+      "point": "p_next_attendant",
+      "on": "p_hand_on",
+      "why": "The next attendant can only find an old book if the first player was able to hand it on."
+     },
+     {
+      "do": "link",
+      "point": "p_book_file",
+      "on": "p_money",
+      "why": "A server would cost money every month, and there is none besides the money for the music."
+     }
+    ],
+    "touches": []
+   },
+   {
+    "id": "i_2",
+    "name": "The attendant before you was you",
+    "text": "In most games, starting again wipes out the first try or keeps it as an old saved game. Here your first logbook lies in the attendant's cabin on the second journey, as the book of whoever had the job before you, and you can read what that person wrote about each passenger before you meet them again.",
+    "state": "open",
+    "changes": [
+     {
+      "do": "point_add",
+      "id": "p_before_you",
+      "area": "a_train",
+      "name": "Someone had this job before you",
+      "text": "On a second journey the passengers speak now and then of the attendant who was there before. They mean the player on the first journey, but nobody ever says so."
+     },
+     {
+      "do": "link",
+      "point": "p_before_you",
+      "on": "p_again",
+      "why": "There is only an attendant before you because the journey can be started again; with a single journey nobody would have come before."
+     },
+     {
+      "do": "point_add",
+      "id": "p_old_book",
+      "area": "a_logbook",
+      "name": "Your last logbook lies in the cabin",
+      "text": "When a new journey starts, the logbook of the journey before lies in the attendant's cabin, with every sentence as the player typed it. It can be read at any time, but nothing in it can be changed, and it has no effect on the new journey."
+     },
+     {
+      "do": "link",
+      "point": "p_old_book",
+      "on": "p_own_words",
+      "why": "The old book is worth reading because the sentences are the player's own; with lines picked from a list it would hold nothing personal."
+     },
+     {
+      "do": "link",
+      "point": "p_old_book",
+      "on": "p_again",
+      "why": "An old logbook can only lie there because a journey can be started again; without a second journey nobody would find it."
+     }
+    ],
+    "touches": []
+   },
+   {
+    "id": "i_3",
+    "name": "The logbook has a line about you",
+    "text": "In other games with a diary, the player writes about everyone and nobody writes about the player. Here you are a passenger too, so each night you open the old man's book and find one sentence he has written about you.",
+    "state": "open",
+    "changes": [
+     {
+      "do": "point_add",
+      "id": "p_about_you",
+      "area": "a_logbook",
+      "name": "He writes one sentence about you",
+      "text": "Each night, when the player opens the logbook, there is one new sentence in it by the attendant about the player. It is written beforehand by a person, and the game chooses it by how the player wrote about the others the night before; on the first night it is the same for everyone."
+     },
+     {
+      "do": "link",
+      "point": "p_about_you",
+      "on": "p_attendant",
+      "why": "The attendant notes something about the player because the player is one of his passengers; if they were the attendant, there would be nobody to write about them."
+     },
+     {
+      "do": "link",
+      "point": "p_about_you",
+      "on": "p_book_reader",
+      "why": "The sentence stands there because the book is the attendant's own and he uses it every day; in a book that nobody else used, no such line could appear."
+     },
+     {
+      "do": "point_add",
+      "id": "p_last_line",
+      "area": "a_train",
+      "name": "His last line tells your secret",
+      "text": "On the seventh night the attendant's sentence about the player names the player's own secret. The player learns that he has known it, and he does nothing about it."
+     },
+     {
+      "do": "link",
+      "point": "p_last_line",
+      "on": "p_same_secret",
+      "why": "The last sentence can be written beforehand because the secret is the same for everyone; if each player had a different one, the line could not name it."
+     },
+     {
+      "do": "link",
+      "point": "p_last_line",
+      "on": "p_about_you",
+      "why": "This is the last of the sentences he writes about the player; without those, there would be no last one."
+     }
+    ],
+    "touches": []
+   }
+  ],
+  "out": [
+   {
+    "id": "p_no_fault",
+    "name": "Nothing is ever the player's fault",
+    "why": "A passenger now gets off for good because of an unkind sentence, so people do leave because of the player, and it is meant to hurt."
+   },
+   {
+    "id": "p_what_shows",
+    "name": "Words change only what people show",
+    "why": "The two kept points about what people show and about harsh words already say this, and they now name the exception for cruel words."
+   }
+  ],
+  "asks": [
+   {
+    "id": "q_7661d8d14547",
+    "kind": "clash",
+    "ask": "May the player's words put off the one who rides to the end, or does that passenger always reach the last station?",
+    "why": "One passenger is to ride all seven nights to the last station, but unkind words that are not made good put any passenger off the train at the next stop.",
+    "options": [
+     {
+      "id": "can_leave",
+      "label": "The player's words can put them off too",
+      "says": "The rule is the same for everyone, and losing this passenger can hurt the most. It costs some players the rest of that passenger's story on that journey.",
+      "changes": [
+       {
+        "do": "point_change",
+        "id": "p_through",
+        "name": "One person can ride all seven nights",
+        "text": "One passenger rides from the sea through all seven nights to the last station, unless the player's unkind or cruel words make them get off earlier. The woman with the birdcage is the one you have in mind for it."
+       }
+      ],
+      "touches": [
+       "p_through"
+      ]
+     },
+     {
+      "id": "always_stays",
+      "label": "They always reach the last station",
+      "says": "Every player sees this story to its end. It costs you the rule that unkind words can drive anyone away, and the train is never quite empty.",
+      "changes": [
+       {
+        "do": "point_change",
+        "id": "p_through",
+        "name": "One passenger rides all seven nights",
+        "text": "One passenger rides from the sea through all seven nights to the last station, whatever the player writes about them. The woman with the birdcage is the one you have in mind for it."
+       },
+       {
+        "do": "point_change",
+        "id": "p_quieter",
+        "name": "One night to make unkind words good",
+        "text": "If the player writes something unkind about a passenger, the attendant puts that passenger's suitcase in the corridor the next night, with the lamps half down. The player has that one night to make it good; if they don't, the passenger gets off at the next stop and never comes back on that journey, and that has to hurt. The exception is the one passenger who rides all seven nights, who never gets off early."
+       },
+       {
+        "do": "point_change",
+        "id": "p_cruel",
+        "name": "Cruel words make someone leave too",
+        "text": "If the player writes something truly cruel about a passenger, or about their murder, that passenger gets off at the next stop too and does not come back on that journey; only the one who rides all seven nights stays. Getting off is not playing along with what was written: this is the one kind of sentence the attendant does not carry out."
+       },
+       {
+        "do": "point_change",
+        "id": "p_show",
+        "name": "Words change what people show you",
+        "text": "What is written about a passenger changes whether they open the door the next night, whom they sit with and what they tell, but not their past. Unkind words that are not made good, and truly cruel ones, make them get off for the rest of that journey, except for the one who rides all seven nights."
+       },
+       {
+        "do": "point_change",
+        "id": "p_empty_train",
+        "name": "A nearly empty train still travels on",
+        "text": "If the player's words make everyone get off who can, the player rides on with only the attendant and the one passenger who rides all seven nights, until new people board. The train still runs through all seven nights and reaches the last station."
+       },
+       {
+        "do": "link",
+        "point": "p_empty_train",
+        "on": "p_quieter",
+        "why": "Unkind words that were not made good are one of the two ways passengers get off, next to truly cruel words; if nobody got off, the train could never be nearly empty and this rule would not be needed."
+       },
+       {
+        "do": "link",
+        "point": "p_empty_train",
+        "on": "p_no_losing",
+        "why": "The journey goes on with almost nobody left because the player cannot lose; if losing were possible, a nearly empty train could end the game."
+       }
+      ],
+      "touches": [
+       "p_through",
+       "p_quieter",
+       "p_cruel",
+       "p_show",
+       "p_empty_train"
+      ]
+     }
+    ],
+    "basis_rev": 43,
+    "clash": "c_4",
+    "touches": [
+     "p_through",
+     "p_quieter",
+     "p_cruel",
+     "p_show",
+     "p_empty_train"
+    ]
+   },
+   {
+    "id": "q_c63b222d1a57",
+    "kind": "clash",
+    "ask": "Does the old man carry out what a sentence orders, or does he only take from it how to treat someone?",
+    "why": "The attendant does what the sentences say, but the game looks for only four things, so an order like \"Bring her tea at ten\" would never be carried out.",
+    "options": [
+     {
+      "id": "treats",
+      "label": "He only takes from it how to treat them",
+      "says": "The game keeps to its four things and Sami has less to build. A player who writes an exact order will not see it done.",
+      "changes": [
+       {
+        "do": "point_change",
+        "id": "p_book_reader",
+        "name": "Attendant takes your words as his",
+        "text": "The logbook belongs to the night attendant, an old man. He reads it in the morning, takes your sentences for his own notes, and learns from them how to treat each passenger the next night: kindly or coldly, as someone whose secret he knows, or not at all. He does not carry out exact orders."
+       }
+      ],
+      "touches": [
+       "p_book_reader"
+      ]
+     },
+     {
+      "id": "orders",
+      "label": "He also carries out a few simple orders",
+      "says": "Players see their own words done the next night. Sami has to build each order, and you have to choose which few there are.",
+      "changes": [
+       {
+        "do": "point_change",
+        "id": "p_four_things",
+        "name": "The logbook is read for five things",
+        "text": "The game looks only for who was written about, whether their secret was told or hidden, whether the words were kind or unkind, who was left out, and whether the sentence gives one of a few simple orders, such as bringing tea or locking a door. Only these five change what happens the next night; something cruel about a passenger, or about their murder, counts as unkind, while a murder of no one on board counts for nothing."
+       },
+       {
+        "do": "point_change",
+        "id": "p_book_reader",
+        "name": "Attendant takes your words as his",
+        "text": "The logbook belongs to the night attendant, an old man. He reads it in the morning, takes your sentences for his own notes, and treats each passenger accordingly the next night. He carries out an order only if it is one of the few simple ones the game knows."
+       },
+       {
+        "do": "link",
+        "point": "p_four_things",
+        "on": "p_writing",
+        "why": "The five things are what turns an entry into a change the next night; if writing changed nothing, there would be no need to read it."
+       },
+       {
+        "do": "link",
+        "point": "p_left_out",
+        "on": "p_four_things",
+        "why": "Being left out is one of the five things the game looks for, so it needs its own change the next night; if it were not looked for, this rule would go."
+       }
+      ],
+      "touches": [
+       "p_four_things",
+       "p_book_reader"
+      ]
+     }
+    ],
+    "basis_rev": 39,
+    "clash": "c_2",
+    "touches": [
+     "p_book_reader",
+     "p_four_things"
+    ]
+   },
+   {
+    "kind": "choice",
+    "ask": "The old man stands in the doorway, the book open on your knees. What happens after that?",
+    "why": "You see him in the doorway but don't know what happens next, and whether he can still be fooled afterwards decides how the last nights work.",
+    "options": [
+     {
+      "id": "he_knows",
+      "label": "He says nothing and still does it",
+      "says": "The last nights gain weight because he now acts knowingly, but the secret between you and him is over before the last station.",
+      "changes": [
+       {
+        "do": "point_change",
+        "id": "p_caught",
+        "name": "Caught once, and he says nothing",
+        "text": "On the fifth night of every journey the attendant stands in the doorway while the logbook is open on the player's knees. He sees who has been writing, says nothing, leaves the book there and goes.",
+        "figures": [
+         {
+          "key": "night",
+          "n": 5,
+          "unit": "th night"
+         }
+        ]
+       },
+       {
+        "do": "point_change",
+        "id": "p_book_reader",
+        "name": "Attendant does what the book says",
+        "text": "The logbook belongs to the night attendant, an old man, who reads it every morning and treats each passenger accordingly the next night. Until the fifth night he takes the player's sentences for his own notes; after it he knows whose they are and does what they say all the same."
+       },
+       {
+        "do": "point_change",
+        "id": "p_found_book",
+        "name": "You write secretly in a found logbook",
+        "text": "The logbook does not belong to the player. They found it and write in it in secret; from the fifth night on the old man knows, but none of the other passengers do."
+       },
+       {
+        "do": "link",
+        "point": "p_caught",
+        "on": "p_no_losing",
+        "why": "He leaves the book and the journey goes on because the player cannot lose; if losing were possible, being caught could end the game."
+       }
+      ],
+      "touches": [
+       "p_caught",
+       "p_book_reader",
+       "p_found_book"
+      ]
+     },
+     {
+      "id": "takes_book",
+      "label": "He takes the book back",
+      "says": "Being caught has a real price, and the last two nights are spent face to face, but the player writes on only five of the seven nights.",
+      "changes": [
+       {
+        "do": "point_change",
+        "id": "p_caught",
+        "name": "Caught, and the book is gone",
+        "text": "On the fifth night of every journey, after the last sentence, the attendant stands in the doorway while the logbook is open on the player's knees. He takes it back without a word, and the player rides the sixth and seventh nights without it.",
+        "figures": [
+         {
+          "key": "night",
+          "n": 5,
+          "unit": "th night"
+         }
+        ]
+       },
+       {
+        "do": "point_change",
+        "id": "p_book_reader",
+        "name": "Attendant takes your words as his",
+        "text": "The logbook belongs to the night attendant, an old man. He reads it in the morning, takes the player's sentences for his own notes and does what they say. On the fifth night he learns whose they are, and that night's sentences are the last he carries out."
+       },
+       {
+        "do": "point_change",
+        "id": "p_writing",
+        "name": "The logbook changes the next night",
+        "text": "The player writes in the logbook on the first five nights. What is written there changes what happens the next night, so the last sentences take effect on the sixth."
+       },
+       {
+        "do": "point_change",
+        "id": "p_one_sentence",
+        "name": "One sentence per passenger a night",
+        "text": "On each of the first five nights the player can write at most one sentence about each of the other passengers. A passenger may also be left out."
+       },
+       {
+        "do": "point_change",
+        "id": "p_write_last",
+        "name": "Writing ends the first five nights",
+        "text": "On the first five nights the player meets the other passengers, then writes in the logbook in secret, and the night is over when the book is closed or taken. Nothing written can be changed after that. The sixth and seventh nights end when the player lies down to sleep."
+       },
+       {
+        "do": "point_change",
+        "id": "p_quieter",
+        "name": "One night to make unkind words good",
+        "text": "If the player writes something unkind about a passenger, the attendant puts that passenger's suitcase in the corridor the next night, with the lamps half down. The player has that one night to make it good, on the sixth night only in person because the book is gone. If they don't, the passenger gets off at the next stop and never comes back on that journey, and that has to hurt."
+       },
+       {
+        "do": "point_change",
+        "id": "p_left_out",
+        "name": "Someone left out comes to you",
+        "text": "A passenger nobody wrote about on one of the first five nights is overlooked by the attendant. If still on board the next night, they come to the player instead and start to talk."
+       }
+      ],
+      "touches": [
+       "p_caught",
+       "p_book_reader",
+       "p_writing",
+       "p_one_sentence",
+       "p_write_last",
+       "p_quieter",
+       "p_left_out"
+      ]
+     },
+     {
+      "id": "never_knows",
+      "label": "He sees a book, but not whose it is",
+      "says": "The secret stays whole to the last station and every doorway scene is tense, but nothing between you and the old man ever comes into the open.",
+      "changes": [
+       {
+        "do": "point_change",
+        "id": "p_caught",
+        "name": "The old man sees but never knows",
+        "text": "The attendant stands in the doorway while the logbook is open on the player's knees. In the low light he takes it for any book, wishes the player good night and goes, and he never learns the truth on any journey."
+       },
+       {
+        "do": "point_change",
+        "id": "p_book_reader",
+        "name": "Attendant takes your words as his",
+        "text": "The logbook belongs to the night attendant, an old man. He reads it in the morning, takes the player's sentences for his own notes and does what they say, so each passenger is treated accordingly the next night. He believes this right up to the last station."
+       },
+       {
+        "do": "link",
+        "point": "p_caught",
+        "on": "p_found_book",
+        "why": "The moment in the doorway is tense only because the book is not the player's; with a book of their own, there would be nothing for him to notice."
+       }
+      ],
+      "touches": [
+       "p_caught",
+       "p_book_reader"
+      ]
+     }
+    ],
+    "advise": "he_knows",
+    "because": "It keeps your picture of him in the doorway, punishes nobody in a game that cannot be lost, and lets the player write on all seven nights.",
+    "id": "q_e10ab9750a6a",
+    "basis_rev": 36,
+    "touches": [
+     "p_caught",
+     "p_book_reader",
+     "p_found_book",
+     "p_writing",
+     "p_one_sentence",
+     "p_write_last",
+     "p_quieter",
+     "p_left_out"
+    ]
+   }
+  ],
+  "doing": [],
+  "rounds": 42,
+  "tools": {
+   "pictures": {
+    "on": false,
+    "why": "Pictures for a design are off in Settings.",
+    "why_code": {
+     "code": "lab.pictures.off",
+     "values": {}
+    }
+   },
+   "search": {
+    "on": false,
+    "why": "Looking things up for a design is off in Settings.",
+    "why_code": {
+     "code": "lab.search.off",
+     "values": {}
+    }
+   }
+  },
+  "look": "A hand-drawn ink picture of a night train compartment with the lamp turned low, quiet and dark, someone writing in a logbook about the woman two doors down, the train on its way from the sea up into the mountains",
+  "last": {
+   "id": "r_4fe99773b8b5",
+   "n": 41,
+   "at": "2026-12-29T21:16:50Z",
+   "source": "keep",
+   "changed": [
+    {
+     "id": "p_asleep",
+     "what": "kept"
+    },
+    {
+     "id": "p_one_sentence",
+     "what": "kept"
+    },
+    {
+     "id": "p_unclear",
+     "what": "kept"
+    },
+    {
+     "id": "p_replies",
+     "what": "kept"
+    },
+    {
+     "id": "p_own_line",
+     "what": "kept"
+    },
+    {
+     "id": "p_make_good",
+     "what": "kept"
+    }
+   ]
+  },
+  "turn": {
+   "id": "r_b5be43dee1cd",
+   "n": 38,
+   "at": "2026-12-29T21:15:42Z",
+   "source": "words",
+   "changed": [],
+   "said": "Twelve it is, at three weeks each that's what my hand can do. One or two new ones a night and the others stay on, not off again after two nights, and everybody who boards has a face. Someone should ride from the sea all seven nights to the last station. One, maybe her. I see a woman getting on at the sea with a birdcage and no bird. She's going to a funeral nobody invited her to.",
+   "reply": "She is the right one to ride to the end, if the funeral is up in the mountains: then every night brings her closer to a door that may stay shut. But your own rule reaches her too. One unkind sentence not made good, and she gets off and misses it. I would let that happen, because no other leaving would hurt as much. With two new people a night, the festival's two nights need four of your twelve, which is 12 weeks of drawing. The others cannot all stay to the end, though: twelve on board leaves 1.67 minutes for each. I lean towards about three nights for most of them, so around 6 are there at once, with 3.33 minutes each. Nobody has looked at whether one woman stays interesting for seven nights. Write one line she says on each night, in a single evening. If you run dry by the fourth, she needs a second secret under the first, or a later boarding.\nWhose funeral is it, and at which station does she have to get off for it?\nMay the player's words put her off the train too, or must she always reach the last station?\nWhat happened to the bird, or do you want nobody to ever learn it?\nShould the others get off at a stop of their own, even when nobody wrote anything unkind?",
+   "ask": "Should fewer people board, or may some passengers be only heard or half seen?",
+   "steps": [
+    {
+     "ids": [
+      "p_seven_nights"
+     ],
+     "near": "near"
+    },
+    {
+     "ids": [
+      "p_quieter"
+     ],
+     "near": "near"
+    },
+    {
+     "ids": [
+      "p_quieter",
+      "p_cruel"
+     ],
+     "near": "near"
+    }
+   ],
+   "wants": [
+    "Whose funeral is it, and at which station does she have to get off for it?",
+    "May the player's words put her off the train too, or must she always reach the last station?",
+    "What happened to the bird, or do you want nobody to ever learn it?",
+    "Should the others get off at a stop of their own, even when nobody wrote anything unkind?"
+   ]
+  },
+  "sheet": {
+   "first": "You and your brother Sami are making a quiet game for phone and tablet, played in bed: seven nights on a night train, where one sentence can cost a passenger their place. It hangs on whether the game, without AI, can tell a kind sentence from an unkind one. The day that decides it is 31 January, when your first passenger is drawn and you know whether three weeks is true.",
+   "parts": [
+    {
+     "kind": "decided",
+     "name": "The game",
+     "lines": [
+      "You play a passenger with a secret, on a train from the sea up into the mountains. By a low lamp you write in a logbook you found, at most one typed sentence about each other passenger, as in your grandfather's book from his 28 years as a sleeping-car attendant.",
+      "The old attendant, seen only as a sleeve and a lamp, reads it in the morning and takes your words for his own. The next night passengers open their doors or keep them shut, and someone you left out comes to you.",
+      "After an unkind sentence, the passenger's suitcase stands in the corridor for one night. Without a kind sentence that night they get off at the next stop; after a truly cruel one there is no such chance.",
+      "You cannot lose: even an empty train reaches the last station. Whoever got off is back only when you start again from the sea.",
+      "A woman boards at the sea with a birdcage and no bird, on her way to a funeral nobody invited her to."
+     ]
+    },
+    {
+     "kind": "decided",
+     "name": "How it is made",
+     "lines": [
+      "You draw every passenger by hand in ink and Sami programs, on evenings and weekends beside your jobs. Twelve is all your hand can do, so one or two people board each night.",
+      "There is no AI in the game or the music, because you draw for a living, and you want none in the code either. Every reply is written beforehand, and nothing goes over the internet."
+     ]
+    },
+    {
+     "kind": "sums",
+     "name": "What decides",
+     "lines": [
+      "Twelve passengers at three weeks each take 8.31 of your 14 months. That leaves 5.69 months for the train, the landscape and every delay.",
+      "The October festival would show two nights. With two people boarding on each, that is four passengers, or 12 weeks of drawing.",
+      "With all twelve on board, a night of 20 minutes leaves 1.67 minutes for each.",
+      "The 6,000 is for the music alone, so nothing is left to pay a writer."
+     ]
+    },
+    {
+     "kind": "checks",
+     "name": "Not looked at yet",
+     "lines": [
+      "Whether three weeks means evenings beside your job or full days. The first passenger shows it; if it meant full days, fewer passengers must do.",
+      "Who writes all the replies. Write one passenger for two nights in every version and time it; if it takes more than a few evenings, have fewer passengers, not thinner ones.",
+      "Whether a phone can feel how hard the hand presses on the blotter. Sami tries it on your own devices; if it fails, let the time the hand rests count instead.",
+      "Whether players write anything unkind of their own accord. Count it in your friends' sentences; if hardly any do, begin with a suitcase already in the corridor."
+     ]
+    },
+    {
+     "kind": "steps",
+     "name": "What happens next",
+     "lines": [
+      "By 30 December you ask Sami: \"Do you use AI for code, and would you make this without it? How many hours a week do you have?\" Until he answers, promise nobody anything about the code.",
+      "By 3 January you look at one inked face on a dimmed phone in bed. If you can read the expression, keep your line; if not, draw bolder.",
+      "By 10 January you ask the festival for its closing day. You also tell ten friends about the woman with the birdcage, and each writes one sentence and says how it was meant.",
+      "By 17 January you and Sami sort those sentences with a handmade list of kind, unkind and cruel words. If nearly all come out as meant, he builds on it; if not, the hand on the blotter should decide.",
+      "By 31 January you finish drawing the woman with the birdcage, begun on 11 January.",
+      "By 14 February you read two nights on paper to three friends on two evenings. It is good if they notice what changed; if not, make the changes plainer.",
+      "By 4 April you have four passengers drawn, and Sami joins them into the two festival nights.",
+      "Before any of the 6,000 is paid, you and the musician sign that the music is made without AI."
+     ]
+    },
+    {
+     "kind": "wrong",
+     "name": "When to change course",
+     "lines": [
+      "If the first passenger is not finished by 31 January, count again. At more than 5.06 weeks each, twelve do not fit even if you draw nothing else, so cut passengers, not faces.",
+      "If four passengers are not drawn by 4 April, show one night in October or let the festival go."
+     ]
+    },
+    {
+     "kind": "open",
+     "name": "Still to decide",
+     "lines": [
+      "May the player's words put off the one who rides all seven nights, perhaps the woman with the birdcage? You decide by 10 January; I would allow it, because no other leaving would hurt as much.",
+      "Does the old man carry out orders such as \"Bring her tea at ten\"? You and Sami decide by 17 January; I would have him take from a sentence only how to treat someone.",
+      "What is the player's secret, the same for everyone, and what happens once the old man sees you with the book? You decide by 4 April; I would have him say nothing and still do what you wrote."
+     ]
+    }
+   ],
+   "at": "2026-12-29T21:17:54Z",
+   "behind": false
+  }
+ }
+}

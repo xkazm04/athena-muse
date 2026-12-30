@@ -24,11 +24,11 @@ export function said(typed: string, most = NAME): { name: string; text?: string 
   return { name: `${words.slice(0, cut > most / 2 ? cut : most - 1).replace(/[\s,;:.–-]+$/, "")}…`, text: words };
 }
 
-/** A decision under an area, and what it rests on. Its text is its name until somebody says more. */
-export function addPoint(area: string, name: string, more: { group?: string; text?: string; on?: readonly string[]; carries?: readonly string[] } = {}): LabChange[] {
+/** A decision in an area, or as a part of another, and what it rests on. Its text is its name until somebody says more. */
+export function addPoint(area: string, name: string, more: { group?: string; text?: string; under?: string; on?: readonly string[]; carries?: readonly string[] } = {}): LabChange[] {
   const id = idOf("p", name);
   return [
-    { do: "point_add", id, area, name, text: more.text || name, ...(more.group ? { group: more.group } : {}) },
+    { do: "point_add", id, area, name, text: more.text || name, ...(more.under ? { under: more.under } : {}), ...(more.group ? { group: more.group } : {}) },
     ...(more.on ?? []).map((on): LabChange => tie(id, on)),
     ...(more.carries ?? []).map((point): LabChange => tie(point, id)),
   ];
@@ -47,10 +47,11 @@ export function kept(typed: string, most = NAME): { name: string; text: string }
   return { name, text: [text, rest].filter(Boolean).join(" ") || name };
 }
 /** New words for a decision, in place of all it said: what is not in them is gone. Null when they are the old ones. */
-export function reword(p: Pick<LabPoint, "id" | "name" | "text">, typed: string): LabChange | null {
+export function reword(p: Pick<LabPoint, "id" | "name" | "text" | "open">, typed: string): LabChange | null {
   const { name, text } = kept(typed);
   if (!name || (name === p.name && text === (p.text || p.name))) return null;
-  return { do: "point_change", id: p.id, ...(name === p.name ? {} : { name }), ...(text === p.text ? {} : { text }) };
+  // who says what it is has decided it
+  return { do: "point_change", id: p.id, ...(p.open ? { open: false } : {}), ...(name === p.name ? {} : { name }), ...(text === p.text ? {} : { text }) };
 }
 /** An area as the one text it is to a person: its name, and what it is about where that says more. */
 export const areaWords = (a: Pick<LabArea, "name" | "about">): string => (a.about && a.about !== a.name ? `${a.name}\n${a.about}` : a.name);
@@ -65,7 +66,7 @@ export const nameOnMap = (p: Pick<LabPoint, "name" | "text">): string => (p.name
 /** The person looked at it: it still holds, whatever changed under it. */
 export const hold = (id: string): LabChange => ({ do: "hold", id });
 export const renameArea = (id: string, name: string): LabChange => ({ do: "area_change", id, name });
-export const move = (id: string, area: string): LabChange => ({ do: "point_move", id, area });
+export const move = (id: string, area: string, under?: string): LabChange => ({ do: "point_move", id, area, ...(under ? { under } : {}) });
 export const regroup = (id: string, group: string): LabChange => ({ do: "point_change", id, group });
 export const takeOut = (id: string): LabChange => ({ do: "point_out", id, why: "Taken out by hand." });
 export const takeAreaOut = (id: string): LabChange => ({ do: "area_out", id, why: "Taken out by hand." });

@@ -8,20 +8,22 @@ import { useReading } from "../../voice/readout";
 import { Said } from "../Foot";
 import { useLab } from "../store";
 import { useLead } from "./lead";
-import { closeWords, endAnswer, lead, stopLeading, useLeading } from "./leading";
+import { closeWords, endAnswer, lead, stopLeading, tour, useLeading } from "./leading";
 
 /** Her answer to the person's words is read out and leads, once, until something else happens. */
 export function useHerLead(): void {
   const told = useLab((s) => s.told);
   const saying = useLab((s) => s.saying);
-  const led = useRef<string | null>(null);
+  const spoke = useLab((s) => s.spoke);
+  const led = useRef(new Set<string>());
   useEffect(() => {
     endAnswer();
-    const round = told?.round;
-    if (saying || !round || led.current === round.id || round.source !== "words") return;
-    led.current = round.id;
+    // what she says by herself, after a pick, comes later than the round of theirs
+    const round = spoke ?? told?.round;
+    if (saying || !round || led.current.has(round.id) || !(round.source === "words" || round === spoke)) return;
+    led.current.add(round.id);
     lead(round);
-  }, [told, saying]);
+  }, [told, spoke, saying]);
   useEffect(() => endAnswer, []);
 
   // the person's hand is on the map: she leads no more, also when she has nowhere further to go
@@ -62,8 +64,10 @@ export function useLeads(): boolean {
 export function HerVoice() {
   const seq = useLeading((s) => s.seq);
   const again = () => {
-    const { told } = useLab.getState();
-    if (told) lead(told.round);
+    if (useLeading.getState().tours) return void tour();
+    const { told, spoke } = useLab.getState();
+    const round = spoke ?? told?.round;
+    if (round) lead(round);
   };
   return seq !== null ? <ReadControls of={seq} again={again} /> : null;
 }

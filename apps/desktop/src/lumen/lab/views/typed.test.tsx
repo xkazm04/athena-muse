@@ -69,7 +69,7 @@ afterEach(() => {
 const PLACES: [string, string, () => string, string, (words: string) => boolean][] = [
   ["a new area", "Insert", () => HEART, "", (w) => d.lab.areas.some((a) => a.about === w)],
   ["a new thought in an area", "Insert", () => area, "", (w) => d.lab.points.some((p) => p.area === area && p.text === w)],
-  ["a new thought on another", "Insert", () => one.id, "", (w) => d.lab.points.some((p) => p.text === w && d.lab.links.some((l) => l.point === p.id && l.on === one.id))],
+  ["a new thought on another", "Insert", () => one.id, "", (w) => d.lab.points.some((p) => p.text === w && p.under === one.id)],
   ["the name of a decision", "F2", () => one.id, one.name, (w) => point(one.id).text.startsWith(w) && point(one.id).text.endsWith(one.text)],
   ["the name of an area", "F2", () => area, "", (w) => d.lab.areas.find((a) => a.id === area)!.about.startsWith(w)],
 ];
@@ -139,7 +139,7 @@ describe("writing on and on", () => {
       fireEvent.change(field(), { target: { value: words } });
       fireEvent.keyDown(field(), { key: by, ...more });
     });
-  const rests = (a: string, b: string) => d.lab.links.some((l) => l.point === points().find((p) => p.name === a)?.id && l.on === points().find((p) => p.name === b)?.id);
+  const rests = (a: string, b: string) => points().some((p) => p.name === a && !!p.under && p.under === points().find((q) => q.name === b)?.id);
 
   it("Enter goes on beside it, Tab under it, Shift and Tab one level out, faster than the daemon answers", async () => {
     act(() => name(area).focus());

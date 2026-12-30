@@ -19,7 +19,9 @@ from typing import Any, Literal
 from athena.clock import mint
 from athena.contracts import LabOrigin, LabSourceOf
 from athena.lab import changes as lab
+from athena.lab import sums
 from athena.lab.changes import Applied, Design
+from athena.lab.lists import in_numbers
 
 Offer = dict[str, Any]
 Part = dict[str, Any]
@@ -32,6 +34,7 @@ _ORIGIN: dict[By, LabOrigin] = {"words": "person", "idea": "athena", "draft": "a
 #: The door each is read at: what she brings by herself may do less than what the person said.
 _DOOR: dict[By, LabSourceOf] = {"words": "words", "idea": "idea", "draft": "draft", "page": "page"}
 _OURS = ("by", "rev")
+NEW_MAX = 12  # points something new still needs, which nobody named
 WOULD_MAX = 200  # characters of what a part would have done, as it is remembered
 
 
@@ -68,6 +71,54 @@ def made(
     return [p for p in stands if p["id"] not in old], done.dropped
 
 
+def reached(design: Design, offer: Offer, found: dict[str, Any], basis_rev: int, rev: int) -> Offer:
+    """The offer with what it touches (`reading.reach`): a clash, or a tie from the point touched to the new
+    one, as a part of its own, so that it is taken or left like any other; and the points it still needs. What
+    is tied already is told by the part that ties it."""
+    had: list[Part] = [dict(p) for p in offer["parts"]]
+    base = _with(design, had, rev)
+    names: dict[str, str] = {}
+    parts: list[Part] = []
+
+    def bring(change: dict[str, Any], by: By, **more: Any) -> bool:
+        nonlocal base
+        fits, done = lab.exact(base, [(change, basis_rev)], _DOOR[by], rev)
+        if not fits:
+            return False
+        names.update(done.ids)
+        base = done.design
+        changes = [c for _, c in fits]
+        parts.append({"id": mint(PART_PREFIX), "changes": changes, "by": by, "rev": basis_rev, **more})
+        return True
+
+    for one in found["new"][:NEW_MAX]:
+        up = names.get(one["under"], one["under"])
+        home = base["points"].get(up)
+        where = {"area": home["area"], "under": up} if home else {"area": up}
+        more = {"open": True} if one.get("open") else {}
+        bring(
+            {"do": "point_add", "id": one["id"], **where, "name": one["name"], "text": one["text"], **more},
+            "draft",
+        )
+    first = next(c["id"] for p in had for c in p["changes"] if c["do"] == "point_add")
+    for hit in found["hits"]:
+        by = names.get(hit["by"], hit["by"])
+        by = by if by in base["points"] and by not in design["points"] else first
+        told = [{k: hit[k] for k in ("id", "how", "why")}]
+        change = (
+            {"do": "clash", "a": by, "b": hit["id"], "why": hit["why"]}
+            if hit["how"] == "clash"
+            else {"do": "link", "point": hit["id"], "on": by, "why": hit["why"]}
+        )
+        if not bring(change, "words", hits=told):
+            part = next((p for p in (*had, *parts) if any(c.get("id") == by for c in p["changes"])), had[0])
+            part["hits"] = [*part.get("hits", []), *told]
+    _need(design, had, parts)
+    rest = {k: v for k, v in offer.items() if k not in ("reach_due", "says", "ask")}
+    more_ = {k: found[k] for k in ("says", "ask") if found.get(k)}
+    return {**rest, **more_, "parts": [*had, *_ordered(parts)]}
+
+
 def _grouped(
     fits: list[tuple[int, Any]], of_idea: list[dict[str, Any] | None], by: By, basis_rev: int
 ) -> list[Part]:
@@ -101,7 +152,9 @@ def _grouped(
 def _refs(change: Any) -> set[str]:
     """What a change names that has to be there before it."""
     own = () if change["do"] in ("point_add", "area_add") else ("id",)
-    out = {change[k] for k in (*own, "area", "beside", "point", "on", "a", "b") if k in change}
+    out = {change[k] for k in (*own, "area", "beside", "under", "point", "on", "a", "b") if change.get(k)}
+    named = f"{change.get('text', '')} {change['sum']}" if "sum" in change else str(change.get("text", ""))
+    out |= {p for p, _ in (sums.refs(named) if "sum" in change else sums.braced(named))} - {change.get("id")}
     if change["do"] == "order":
         out |= {k for part in change["sentence"] for k in part["areas"]} | set(change["under"])
     return out
@@ -127,6 +180,9 @@ def _need(design: Design, had: list[Part], parts: list[Part]) -> None:
             needs += [brings[k] for k in sorted(_refs(c)) if k in brings]
             if c["do"] == "clash":
                 needs += [rewords[k] for k in (c["a"], c["b"]) if k in rewords]
+            if c["do"] == "clash_over":  # what settled it, when that is offered too
+                ends = design["clashes"].get(c["id"], {})
+                needs += [rewords[k] for k in (ends.get("a"), ends.get("b")) if k in rewords]
             if c["do"] == "area_out":
                 needs += leaves.get(c["id"], [])
         _set_needs(part, needs)
@@ -285,10 +341,15 @@ def without(parts: list[Part], ids: Collection[str]) -> list[Part]:
     return [p for p in parts if not _all_needs([p["id"]], by_id) & set(ids)]
 
 
-def shown(offer: Offer) -> dict[str, Any]:
+def shown(design: Design, offer: Offer) -> dict[str, Any]:
     """As the wire carries it."""
-    out = {k: offer[k] for k in ("id", "at", "why", "said", "reply", "basis_rev") if offer.get(k)}
-    return {**out, "parts": [{k: v for k, v in p.items() if k not in _OURS} for p in offer["parts"]]}
+    out = {
+        k: offer[k] for k in ("id", "at", "why", "said", "reply", "says", "ask", "basis_rev") if offer.get(k)
+    }
+    # read together, since a sum in one part may add up what another brings
+    listed = iter(in_numbers(design, [c for p in offer["parts"] for c in p["changes"]]))
+    parts = [{**p, "changes": [next(listed) for _ in p["changes"]]} for p in offer["parts"]]
+    return {**out, "parts": [{k: v for k, v in p.items() if k not in _OURS} for p in parts]}
 
 
 # --- in words, for her calls and for what is remembered --------------------------------------------------
@@ -307,17 +368,17 @@ def would(design: Design, part: Part) -> str:
         return names.get(key, key)
 
     said: list[str] = []
-    for c in part["changes"]:
+    for c in in_numbers(design, part["changes"]):
         match c["do"]:
             case "point_add":
-                said.append(f"new in {name(c['area'])}: {c['name']}: {c['text']}")
+                said.append(f"new in {name(c.get('under') or c['area'])}: {c['name']}: {c['text']}")
             case "area_add":
                 said.append(f"a new area: {c['name']}: {c['about']}")
             case "point_change" | "area_change":
                 new = [c[k] for k in ("name", "text", "about") if c.get(k)]
                 said.append(f"{name(c['id'])} would say: {': '.join(new)}")
             case "point_move":
-                said.append(f"{name(c['id'])} would move to {name(c['area'])}")
+                said.append(f"{name(c['id'])} would move to {name(c.get('under') or c['area'])}")
             case "point_out" | "area_out":
                 said.append(f"{name(c['id'])} would go")
             case "link":
@@ -326,6 +387,8 @@ def would(design: Design, part: Part) -> str:
                 said.append(f"{name(c['point'])} would no longer rest on {name(c['on'])}")
             case "clash":
                 said.append(f"{name(c['a'])} and {name(c['b'])} would clash: {c['why']}")
+            case "clash_over":
+                said.append(f"a clash would be over: {c['why']}")
             case "order":
                 said.append(f"the cards would stand under: {' '.join(p['words'] for p in c['sentence'])}")
             case "look":

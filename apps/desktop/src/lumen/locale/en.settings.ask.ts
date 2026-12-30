@@ -228,6 +228,7 @@ export const settingsAsk = {
   "settings.f.lab_ahead": "draft drafts lab ahead design unasked",
   "settings.f.lab_pictures": "picture pictures design designs lab draw",
   "settings.f.lab_drafts_max": "draft drafts lab many waiting",
+  "settings.f.lab_drafts_step": "draft drafts lab once batch steps few",
   "settings.f.projects_max": "projects many open more limit",
 
   // the choices of the catalogue
@@ -364,6 +365,7 @@ export const settingsAsk = {
   "settings.s.pictures_generated_bytes_max": "A drawn picture is kept up to",
   "settings.s.lab_ahead": "Draft ahead while you think",
   "settings.s.lab_drafts_max": "Drafts that may wait for you, 0 for no limit",
+  "settings.s.lab_drafts_step": "Drafts she adds after one step of yours",
   "settings.s.lab_asks_ready": "Questions kept ready behind the one you read",
   "settings.s.lab_lookups_max": "Things looked up for one draft, at most",
   "settings.s.lab_pictures": "Draw a picture for each area of a design",

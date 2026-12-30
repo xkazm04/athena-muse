@@ -1,9 +1,10 @@
 // Where to on the map, in the person's own words, found with lists of words and without a model: at once and for nothing.
 // English and Arabic, typed or heard. Only a whole sentence that is such a wish is one. A thought about the design ("show the
 // money, I think it is too tight") goes to Athena whole, and so does whatever is in doubt. Nothing here changes the design,
-// except `undo`. Pure.
+// except `undo`, and what is said to something new while all it touches is in sight. Pure.
 
 import type { Lab } from "../../../lib/contract";
+import type { Lane } from "../above/design";
 import { phrases, type Phrases } from "../../meeting/understand/phrases";
 import { plain, sentence } from "../../meeting/understand/sentence";
 import type { Depth } from "./folds";
@@ -24,6 +25,21 @@ export type Wish =
   | { as: "read"; id: string | null }
   | { as: "close" }
   | { as: "waits"; ids: readonly string[]; near: Near }
+  /** One after the other: what only they can decide, or her drafts where nothing is open. */
+  | { as: "decide"; which: "open" | "drafts" | "clash" }
+  /** On all of it from above, or on the map again. */
+  | { as: "view"; view: "canvas" | "above" }
+  /** Into a place, so that it stands in the middle; null: one step out of it. */
+  | { as: "into"; id: string | null }
+  | { as: "move"; x: number; y: number }
+  /** The next of what is gone through, or the one before it. */
+  | { as: "next"; by: 1 | -1 }
+  /** Through what something new touches: the first of a kind, all with her reasons aloud, the one that is read left out or put
+   *  back, and all of it taken or left. */
+  | { as: "touches"; kind?: Lane }
+  | { as: "tour" }
+  | { as: "out"; out: boolean }
+  | { as: "take"; take: boolean }
   | { as: "undo" };
 
 type Design = Pick<Lab, "areas" | "points" | "ideas" | "clashes" | "links" | "name" | "sentence">;
@@ -34,6 +50,12 @@ export interface Around {
   answered?: readonly string[];
   /** She has just asked which of these: a name alone answers it, and so does "the second". */
   which?: { ids: readonly string[]; read: boolean } | null;
+  /** All of the design is seen from above. */
+  above?: boolean;
+  /** Something new is on the table, and all it touches was found. */
+  impact?: boolean;
+  /** Something is gone through one after the other. */
+  goes?: boolean;
 }
 
 // ---------- what needs no name ----------
@@ -45,6 +67,98 @@ const IN = phrases(`
 const OUT = phrases(`
   out, zoom out, smaller, step back, take a step back, one step back, further out, farther out, further away, farther away, further, farther, go out, go further out, move further out, move further away, go further away, move away, further back, farther back, zoom back out, pull back, pull out, shrink the map, make the map smaller, the map smaller,
   ابعد, اصغر, خطوة الى الوراء, خطوة الى الخلف, ارجعي خطوة, ابعدي, بعدي, ابتعدي, ابتعد, تبعيد, صغري, صغر, تصغير, صغري الخريطة, ابعدي الخريطة, الى الخارج, ابعديها, صغريها
+`);
+const ABOVE = phrases(`
+  from above, view from above, the view from above, show from above, show it from above, show me from above, show me it from above, show this from above, show that from above, show me this from above, show me that from above, show everything from above, show me everything from above, show all of it from above, show me all of it from above, show the design from above, show me the design from above, show the map from above, show me the map from above, see it from above, see all of it from above, see everything from above, look from above, look at it from above, look at all of it from above, go above, open the view from above, bird's eye view, the bird's eye view, a bird's eye view, show me a bird's eye view, the round tree, show the round tree, show me the round tree, the tree, show the tree, show me the tree,
+  من الاعلى, من فوق, المشهد من الاعلى, العرض من الاعلى, اريني من الاعلى, اعرضي من الاعلى, اريني كل شيء من الاعلى, اعرضي كل شيء من الاعلى, اريني التصميم من الاعلى, اعرضي التصميم من الاعلى, اريني الخريطة من الاعلى, اعرضي الخريطة من الاعلى, انظري من الاعلى, اريد ان ارى من الاعلى, الشجرة, اريني الشجرة, اعرضي الشجرة
+`);
+/** Said while one looks from above, these are the map one came from. */
+const MAP = phrases(`
+  canvas, the canvas, back to the canvas, go back to the canvas, show the canvas, show me the canvas, open the canvas, the map, show the map, show me the map, open the map, back to the map, go back to the map, go to the map, back on the map, to the map, take me back to the map, close this view, close the view, close the view from above, go back down, back down, down to the map,
+  اللوحة, عودي الى اللوحة, ارجعي الى اللوحة, اعرضي اللوحة, اريني اللوحة, الخريطة, عودي الى الخريطة, ارجعي الى الخريطة, اعرضي الخريطة, اريني الخريطة, الى الخريطة
+`);
+const UP = phrases(`
+  step out, step out of it, step out of here, step out of this, step outside, go up a level, go up one level, go one level up, one level up, up one level, a level up, up a level, leave this place, out of here, get out of here, take me out of here, out of this place,
+  اخرجي, اخرج, اخرجي من هنا, اخرجي منه, اخرجي منها, مستوى الى الاعلى, اصعدي مستوى, الى خارج هذا المكان
+`);
+const MOVES: readonly (readonly [x: number, y: number, Phrases])[] = [
+  [-1, 0, phrases("left, to the left, go left, move left, move to the left, go to the left, further left, scroll left, pan left, يسارا, الى اليسار, اذهبي يسارا, تحركي الى اليسار, اذهبي الى اليسار")],
+  [1, 0, phrases("right, to the right, go right, move right, move to the right, go to the right, further right, scroll right, pan right, يمينا, الى اليمين, اذهبي يمينا, تحركي الى اليمين, اذهبي الى اليمين")],
+  [0, -1, phrases("up, go up, move up, further up, scroll up, pan up, الى الاعلى, الى فوق, تحركي الى الاعلى, اذهبي الى الاعلى")],
+  [0, 1, phrases("down, go down, move down, further down, scroll down, pan down, الى الاسفل, الى تحت, تحركي الى الاسفل, اذهبي الى الاسفل")],
+];
+const ONWARDS = phrases(`
+  next, next one, the next, the next one, next please, go on, go on to the next, go on to the next one, on to the next, on to the next one, go to the next, go to the next one, show me the next one, show the next one, show me the next, continue, keep going, later, decide later, skip it, skip this one, skip that one, skip this,
+  التالي, التالية, الى التالي, اريني التالي, اعرضي التالي, تابعي, استمري, اكملي, لاحقا, تخطي هذا
+`);
+const BEFORE = phrases(`
+  previous, previous one, the previous, the previous one, go to the previous one, back to the previous one, show me the previous one, the one before, the one before it, the one before that, back to the one before, one before,
+  السابق, السابقة, الى السابق, اريني السابق, عودي الى السابق, الذي قبله
+`);
+const TOUR = phrases(`
+  take me through it, take me through this, take me through that, take me through all of it, take me through what it touches, take me through the impact, walk me through it, walk me through this, walk me through that, walk me through all of it, walk me through what it touches, walk me through the impact, go through it with me, go through it, go through this with me, go through them with me, take me through them, walk me through them, talk me through it, talk me through this, tell me what it touches, tell me what it would touch, read me what it touches, read it all to me, tell me why, explain it, explain it to me, explain this to me, guide me through it, lead me through it,
+  خذيني خلالها, خذيني خلاله, مري بي عليها, اشرحيها لي, اشرحيه لي, اشرحي لي, اخبريني بما يمسه, اخبريني بما تمسه, لنمر عليها معا, قوديني خلالها
+`);
+/** What something new touches, by kind; without a kind, what weighs most. */
+const TOUCHES: readonly (readonly [Lane | undefined, Phrases])[] = [
+  [
+    undefined,
+    phrases(`
+      what does it touch, what does this touch, what does that touch, what would it touch, what would this touch, what would that touch, what it touches, show what it touches, show me what it touches, show me what this touches, show me what that touches, show me what it would touch, show what it would touch, what does it do to the rest, what does this do to the rest, what would it do to the rest, what happens to the rest, what does it change, what would it change, what would this change, what would that change, show me what it changes, show me what it would change, the impact, impact, show the impact, show me the impact, what is the impact, what's the impact,
+      ماذا يمس, ماذا تمس, ما الذي يمسه, ما الذي تمسه, اريني ما يمسه, اريني ما تمسه, اعرضي ما يمسه, ماذا سيتغير, ماذا يغير, ماذا تغير, ما الاثر, الاثر, اريني الاثر, اعرضي الاثر
+    `),
+  ],
+  [
+    "clash",
+    phrases(`
+      the clashes, clashes, show the clashes, show me the clashes, show me the clash, the clash, what clashes, show me what clashes, what does it clash with, what does this clash with, what would it clash with, where does it clash, what cannot stay, what can't stay, show me what cannot stay, show me what can't stay, what cannot stay as it is, what does it break, what would it break, what breaks, show me what breaks, what does not fit, what doesn't fit, show me what does not fit, show me what doesn't fit, what does not go together, what doesn't go together,
+      التعارضات, اريني التعارضات, اعرضي التعارضات, ما الذي يتعارض, مع ماذا يتعارض, مع ماذا تتعارض, ما الذي لا يمكن ان يبقى, لا يمكن ان يبقى كما هو, ما الذي لا يتوافق
+    `),
+  ],
+  [
+    "changes",
+    phrases(`
+      what has to change, what must change, what needs to change, what would have to change, show me what has to change, show me what must change, show me what needs to change, what has to be redone, what do we have to redo, what has to be made anew, show me what has to be redone, what needs work, show me what needs work, has to change,
+      ما الذي يجب ان يتغير, ماذا يجب ان يتغير, اريني ما يجب ان يتغير, اعرضي ما يجب ان يتغير, يجب ان يتغير
+    `),
+  ],
+  [
+    "again",
+    phrases(`
+      what do i have to look at, what do i have to look at again, what do i need to look at, what do i need to look at again, what has to be looked at, what has to be looked at again, what needs a look, what needs another look, show me what needs a look, show me what needs another look, show me what to look at again, what should i check, what do i have to check, what might still hold, look at it again,
+      ما الذي يحتاج الى مراجعة, ماذا علي ان اراجع, اريني ما علي ان اراجعه, اريني ما يحتاج الى مراجعة, راجعه مرة اخرى
+    `),
+  ],
+  [
+    "helps",
+    phrases(`
+      what gets better, what would get better, show me what gets better, show me what would get better, what does it help, what would it help, what does it make better, what would it make better, what does it improve, what would it improve, what gets cheaper, show me what it helps, what is better with it, gets better,
+      ما الذي يتحسن, ماذا يتحسن, ما الذي يصبح افضل, اريني ما يتحسن, اريني ما يصبح افضل, يصبح افضل
+    `),
+  ],
+  [
+    "new",
+    phrases(`
+      what is new, what's new, show me what is new, show me what's new, what would be new, show me what would be new, what does it add, what would it add, show me what it adds, show me what it would add, the new places, show me the new places, show the new places, show me the new thing, show the new thing, the new thing, new,
+      ما الجديد, اريني الجديد, اعرضي الجديد, ماذا يضيف, ماذا تضيف, جديد
+    `),
+  ],
+];
+const LEFT_OUT = phrases(`
+  leave this out, leave that out, leave it out, leave this one out, leave that one out, leave out this one, leave out that one, take this out of it, without this, without that, without this one, without that one, without it, not this one, not that one,
+  استبعديه, استبعديها, استبعدي هذا, استبعدي هذه, بدون هذا, بدون هذه, بدونه, بدونها, ليس هذا, ليس هذه, اتركي هذا خارجا
+`);
+const PUT_BACK = phrases(`
+  put it back, put it back in, put this back, put this back in, put that back, put that back in, put this one back, put that one back, keep this one in, keep it in, keep that one in, with this one, with that one,
+  اعيديه, اعيديها, ارجعيه, ارجعيها, اعيدي هذا, اعيدي هذه, مع هذا, مع هذه
+`);
+const TAKE = phrases(`
+  take it, take it in, take it in like this, take it like this, take it like that, take all of it, take all of it in, take it all, take it all in, take the rest, take the rest in, i take it, i'll take it, i will take it, we take it, we'll take it, bring it in, bring it into the design, put it into the design, put it in the design, take it into the design,
+  خذيها, خذيه, خذيها كلها, خذيه كله, اقبلها, اقبله, ادخليها في التصميم, ادخليه في التصميم, اضيفيها الى التصميم, اضيفيه الى التصميم, خذي الباقي
+`);
+const LEAVE = phrases(`
+  leave it, leave all of it, leave it all, drop it, drop all of it, forget it, don't take it, do not take it, we leave it, we don't take it, i don't take it, throw it out, throw it away,
+  اتركيها, اتركيه, لا تاخذيها, لا تاخذيه, انسي الامر, دعيها, دعيه
 `);
 const WHOLE = phrases(`
   the whole map, whole map, show the whole map, show me the whole map, see the whole map, the entire map, show me the entire map, show the entire map, the full map, show me the full map, show the full map, all of the map, show me all of the map, the map, show me the map, show the map,
@@ -159,6 +273,8 @@ const READS = any("read, read me, read out, read aloud, read to me, اقرئي, 
 const NAMING = new RegExp(`^ (?:(?<show>${SHOWS})|(?<open>${OPENS})|(?<read>${READS})) (?<name>.+) $`);
 /** "Okay, now the vote": a name after a word that goes on is a wish, when it is an area or a whole name. */
 const ONWARD = new RegExp(` (?:${any("now, and now, next, on to, over to, now for, now on to, now to, next up, والان, الان, ثم الى, ننتقل الى, لننتقل الى")}) (?<name>.+) $`);
+/** "Go into the kitchen": it stands in the middle then. */
+const INTO = new RegExp(`^ (?:${any("go into, step into, get into, move into, go inside, step inside, get inside, dive into, take me into, take us into, bring me into, enter, into, inside, ادخلي الى, ادخل الى, ادخلي في, ادخل في, ادخلي, ادخل, خذيني الى داخل, الى داخل, داخل")}) (?<name>.+) $`);
 /** Everything of one: "the rest of care". */
 const REST = new RegExp(`^(?:${any("the rest of, rest of, all of, everything in, everything about, everything on, everything under, more of, the whole of, all about, all that hangs on, باقي, بقيه, كل ما في, كل ما يخص, كل")}) (?<name>.+)$`);
 const READ_TAIL = new RegExp(` (?:${any("to me, aloud, out loud, out, لي, بصوت عال")}) $`);
@@ -249,6 +365,9 @@ export function nearOf(lab: Design, ids: readonly string[]): Near {
   return ids.length === 1 && !lab.areas.some((a) => a.id === ids[0]) ? "near" : "area";
 }
 
+/** So many that wait are still told apart on the whole map; more are gone through one by one. */
+const AT_A_GLANCE = 40;
+
 /** What waits for the person: her question, what does not fit together, and what is a draft still. */
 export function waitingIn(lab: Design, ask: string | null | undefined): string[] {
   const drafts = [...lab.areas, ...lab.points].filter((x) => x.state === "draft").map((x) => x.id);
@@ -286,6 +405,25 @@ export function wishOf(text: string, lab: Design, around: Around = {}): Wish | n
   }
 
   const step = t.replace(SOME, "").trim();
+  if (is(ABOVE)) return { as: "view", view: "above" };
+  if (around.above && is(MAP)) return { as: "view", view: "canvas" };
+  if (around.impact) {
+    if (is(TOUR)) return { as: "tour" };
+    for (const [kind, list] of TOUCHES) if (is(list)) return { as: "touches", ...(kind ? { kind } : {}) };
+    // these change something: only while the person has all of it before them
+    if (around.above) {
+      if (is(LEFT_OUT)) return { as: "out", out: true };
+      if (is(PUT_BACK)) return { as: "out", out: false };
+      if (is(TAKE)) return { as: "take", take: true };
+      if (is(LEAVE)) return { as: "take", take: false };
+    }
+  } else if (lab.clashes.length && is(TOUCHES[1]![1])) return { as: "decide", which: "clash" };
+  if (around.goes) {
+    if (is(ONWARDS)) return { as: "next", by: 1 };
+    if (is(BEFORE)) return { as: "next", by: -1 };
+  }
+  if (is(UP)) return { as: "into", id: null };
+  for (const [x, y, list] of MOVES) if (is(list) || is(list, step)) return { as: "move", x, y };
   if (is(WHOLE)) return { as: "whole" };
   if (is(IN) || is(IN, step)) return { as: "zoom", by: 1 };
   if (is(OUT) || is(OUT, step)) return { as: "zoom", by: -1 };
@@ -298,6 +436,9 @@ export function wishOf(text: string, lab: Design, around: Around = {}): Wish | n
   for (const [depth, list] of DEPTH) if (is(list)) return { as: "depth", depth };
   if (is(WAITS)) {
     const ids = waitingIn(lab, around.ask);
+    const open = lab.points.some((p) => p.open);
+    // all at once so many are only dots on a map seen from afar
+    if ((open && !around.ask) || ids.length > AT_A_GLANCE) return { as: "decide", which: open ? "open" : "drafts" };
     return { as: "waits", ids, near: ids.length === 1 ? "near" : "whole" };
   }
 
@@ -328,6 +469,11 @@ function under(lab: Design, id: string): string[] {
 }
 
 function byName(t: string, lab: Design, around: Around): Wish | null {
+  const into = INTO.exec(t)?.groups?.name;
+  if (into) {
+    const ids = named(lab, into);
+    if (ids.length) return ids.length === 1 ? { as: "into", id: ids[0]! } : to(lab, ids, "show");
+  }
   const m = NAMING.exec(t)?.groups;
   if (!m) return null;
   const verb: Verb = m.show ? "show" : m.open ? "open" : "read";

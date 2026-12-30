@@ -2,11 +2,13 @@
 // it, each a way there, and what the person can do with it. Or the field they write in.
 
 import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
-import type { LabAsk, LabOption } from "../../../lib/contract";
+import type { Lab, LabAsk, LabOption, LabPoint } from "../../../lib/contract";
 import { ConsultButton } from "../../consult/ConsultButton";
 import type { Ground } from "../../consult/store";
 import { PickedBy } from "../../consult/Voices";
 import { isolated, t, type MessageKey } from "../../locale/t";
+import { Facts } from "../Account";
+import { factsAt } from "../beside";
 import type { Piece, Side } from "../views/before";
 import { useSettled } from "./settled";
 import { NO_WHY } from "../views/hand";
@@ -76,12 +78,17 @@ interface NoteProps {
   stop?: Stopped;
   name: string;
   text: string;
+  /** The point it is, with what it knows. */
+  point?: LabPoint;
+  lab: Lab;
   /** How many decisions rest on it in the end, and how many of them right on it. */
   carries?: { all: number; near: number };
   on: readonly Tied[];
   by: readonly Tied[];
   /** What it does not fit. */
   against?: readonly Tied[];
+  /** Tied to it one way or the other, and on another part of the map. */
+  away?: readonly Tied[];
   acts: readonly Act[];
   onGo: (id: string) => void;
 }
@@ -115,7 +122,26 @@ function TiedList({ word, of, go, warns }: { word: string; of: readonly Tied[]; 
   );
 }
 
-export function Note({ name, text, carries, on, by, against = [], acts, onGo, stop }: NoteProps) {
+/** What the tool its thing is built with says here. */
+function There({ lab, id }: { lab: Lab; id: string }) {
+  const facts = factsAt(lab, id);
+  if (!facts.length) return null;
+  return (
+    <>
+      <h4>{t("lab.beside.with", { tool: lab.beside!.tool })}</h4>
+      <ul>
+        {facts.map((f) => (
+          <li key={f.key}>
+            <b dir="auto">{f.name}</b> <small>{t(f.fails?.length ? "lab.beside.fails" : `lab.beside.is.${f.state}`)}</small>
+            {f.says ? <p dir="auto">{f.says}</p> : f.stands === "same" ? null : <p>{t(f.stands === "ours" ? "lab.beside.ours" : f.stands === "theirs" ? "lab.beside.theirs" : "lab.beside.both", { tool: lab.beside!.tool })}</p>}
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+export function Note({ name, text, point, lab, carries, on, by, against = [], away = [], acts, onGo, stop }: NoteProps) {
   const [list, setList] = useState<Act | null>(null);
   // what slid under a hand that lay still takes no press of it
   const meant = useSettled(name);
@@ -146,9 +172,13 @@ export function Note({ name, text, carries, on, by, against = [], acts, onGo, st
         )}
         <TiedList word={t("lab.mind.against")} of={against} go={onGo} warns />
         {text && <p dir="auto">{text}</p>}
+        {point && <Facts lab={lab} point={point} />}
+        {point?.fact && <p className="lm-mind-carries">{t("lab.fact.is")}</p>}
+        {point && <There lab={lab} id={point.id} />}
         {carries && <p className="lm-mind-carries">{t(!carries.all ? "lab.mind.carries.none" : carries.all > carries.near ? "lab.mind.carries.far" : "lab.mind.carries.all", { n: carries.all, near: carries.near })}</p>}
         <TiedList word={t("lab.mind.on")} of={on} go={onGo} />
         <TiedList word={t("lab.mind.by")} of={by} go={onGo} />
+        <TiedList word={t("lab.inside.elsewhere")} of={away} go={onGo} />
       </Rolls>
       <div className="lm-mind-acts" role="group" aria-label={t("lab.map.acts", { name: isolated(name) })}>
         {(list?.of ?? acts).map((a, i) => (

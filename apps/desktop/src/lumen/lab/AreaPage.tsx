@@ -4,8 +4,8 @@
 import { Fragment, useMemo, useRef } from "react";
 import type { Lab } from "../../lib/contract";
 import { t } from "../locale/t";
-import { Bang } from "./Canvas";
-import type { Room } from "./fit";
+import { Bang } from "./Bang";
+import type { Room } from "./room";
 import { nameOf, viewOf, type Marks } from "./model";
 import { AREA_STEPS, Page } from "./Page";
 import { Picture, type PictureLoader } from "./Picture";

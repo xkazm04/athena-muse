@@ -224,6 +224,15 @@
   letter-spacing: 0;
   color: var(--lm-mt-you);
 }
+/* nobody wrote it: it is seen, and weighs nothing */
+[data-lumen] .lm-mind-n[data-empty] > .lm-mind-name,
+[data-lumen] .lm-mind-n[data-empty] > .lm-mind-name > em {
+  color: var(--lm-mt-dim);
+}
+[data-lumen] .lm-mind-n[data-empty] > .lm-mind-name > span {
+  text-decoration: underline dashed 1px;
+  text-underline-offset: 0.3em;
+}
 /* a thought of hers waits for nobody */
 [data-lumen] .lm-mind-name > i[data-idea] {
   background: none;
@@ -448,6 +457,21 @@
   font-size: var(--lm-fs-lead);
   color: var(--lm-mt-dim);
 }
+/* the account of a point, on its card */
+[data-lumen] .lm-mind-note .lm-lab-facts {
+  margin-block-start: 10px;
+  border-color: var(--lm-mt-edge);
+}
+[data-lumen] .lm-mind-note .lm-lab-facts > div {
+  border-color: var(--lm-mt-edge);
+}
+[data-lumen] .lm-mind-note .lm-lab-facts :is(dt, small, dd[data-none]) {
+  color: var(--lm-mt-dim);
+}
+[data-lumen] .lm-mind-note .lm-lab-facts b[data-past] {
+  color: var(--lm-mt-you);
+}
+
 [data-lumen] .lm-mind-note h4 {
   margin: 13px 0 0;
   font: 430 var(--lm-fs-lead) / 1.4 var(--lm-sans);
@@ -756,6 +780,10 @@
   gap: 0 14px;
   color: var(--lm-mt-ink);
 }
+/* inside a place the way to it stands first */
+[data-lumen] .lm-lab-cv:has(> .lm-mind-way) .lm-mind-said {
+  margin-block-start: 28px;
+}
 [data-lumen] .lm-mind-words.lm-mind-said > span button {
   display: inline;
   padding: 0;
@@ -887,4 +915,55 @@
 }
 [data-lumen] .lm-mind-jot > .lm-mind-note {
   border-radius: 16px;
+}
+
+/* ---------- the way down to the place in the middle ---------- */
+[data-lumen] .lm-mind-way {
+  position: absolute;
+  z-index: var(--lm-z-in);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 0;
+  pointer-events: none;
+  font: 460 var(--lm-fs-lead) / 28px var(--lm-sans);
+  color: var(--lm-mt-dim);
+}
+[data-lumen] .lm-mind-way > * {
+  pointer-events: auto;
+  /* read over whatever of the map lies there */
+  background: color-mix(in srgb, var(--lm-mt-bg) 86%, transparent);
+  font: inherit;
+}
+[data-lumen] .lm-mind-way > button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+[data-lumen] .lm-mind-way > button:is(:hover, :focus-visible) {
+  color: var(--lm-mt-hot);
+}
+[data-lumen] .lm-mind-way > button::after {
+  content: "\203a" / "";
+  margin-inline: 9px;
+  color: var(--lm-mt-dim);
+}
+[data-lumen] .lm-mind-way > b {
+  font-weight: 560;
+  color: var(--lm-mt-ink);
+}
+[data-lumen] .lm-lab-cv > .lm-mind {
+  animation: lm-mind-in 0.26s ease-out;
+}
+@keyframes lm-mind-in {
+  from {
+    opacity: 0;
+    transform: scale(0.965);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] .lm-lab-cv > .lm-mind {
+    animation: none;
+  }
 }

@@ -169,8 +169,13 @@ def counted(problem: Row, side: Row) -> Row:
     # only what was told can stand in a paper: the marks of another fact are met by chance in a long one
     written = [k for k in [*full, *part] if all(holds(x, side["paper"]) for x in known[k])]
     asked = [t["text"] for t in side["turns"] if t["who"] == "partner" and not t.get("paper")]
-    # of the lab only its question counts, not the answers under it
-    questions = sum(1 if "kind" in t else 0 for t in side["turns"]) or sum(t.count("?") for t in asked)
+    # of a question on the canvas only itself counts, not the answers under it
+    questions = sum(1 if "kind" in t else 0 for t in side["turns"])
+    if side.get("talks") or not questions:
+        spoken = [t["text"] for t in side["turns"] if t["who"] == "partner" and "kind" not in t]
+        questions += (
+            sum(t.count("?") for t in spoken) if side.get("talks") else sum(t.count("?") for t in asked)
+        )
     paper = len(side["paper"].split())
     # the chat's paper is its last turn, the lab's stands beside the talk: left out of both, then put to both
     on_the_way = side["read"] - sum(len(t["text"].split()) for t in side["turns"] if t.get("paper"))

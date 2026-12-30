@@ -9625,6 +9625,8 @@ export const LAB_LOOSE = "a_loose";
 export const LAB_OWN_TEXT_MAX = 2000;
 /** what the person says at once */
 export const LAB_WORDS_MAX = 2000;
+/** things she asks for in one turn */
+export const LAB_WANTS_MAX = 4;
 /** where one reply of hers leads: one for each sentence */
 export const LAB_STEPS_MAX = 3;
 /** changes one answer of a model may hold */
@@ -9633,7 +9635,11 @@ export const LAB_AREAS_MAX = 30;
 /** of the sentence the cards stand under */
 export const LAB_PARTS_MIN = 2;
 export const LAB_PARTS_MAX = 7;
-export const LAB_POINTS_MAX = 300;
+export const LAB_POINTS_MAX = 4000;
+export const LAB_NEXT_MAX = 12;
+/** what each part of a place should have, by name */
+export const LAB_EACH_MAX = 12;
+export const LAB_EACH_NAME_MAX = 30;
 /** px a branch of the map is moved at most, either way */
 export const LAB_SPOT_MAX = 200_000;
 /** `draft`: Athena's, until the person keeps it or an answer settles it; `out`: taken out, never deleted. */
@@ -9650,10 +9656,12 @@ export type LabAskKind = "choice" | "clash" | "order" | "look" | "tool";
  * What a round came from. `page`: found on the web, so it lands as drafts only; `hand`: changed by the person
  * themselves where it stands, without a model; `again`: what was just taken back stands again; `offer`: the
  * person took or left parts of what she would change.
+ * `put`: what they said, put on the map after she answered it; it is taken back with those words.
  */
 export type LabSourceOf =
   | "answer"
   | "words"
+  | "put"
   | "hand"
   | "draft"
   | "idea"
@@ -9662,12 +9670,56 @@ export type LabSourceOf =
   | "again"
   | "page"
   | "offer";
-/** One decision to read, a branch with what hangs on it, or all of it from afar. */
-export type LabNear = "near" | "area" | "whole";
+/**
+ * One decision to read, a branch with what hangs on it, or all of it from afar. `above`: all of the design at
+ * once, seen from above, with these lit; `into`: the first of them stands in the middle, its parts around it.
+ */
+export type LabNear = "near" | "area" | "whole" | "above" | "into";
 /** `shaken`: kept, and it rested on something that was taken out. */
 export type LabWhat = "new" | "changed" | "kept" | "out" | "clash" | "shaken";
-export type LabDoingWhat = "asks" | "drafts" | "words" | "lookup" | "picture";
+/**
+ * `map`: she puts on the map what they said; `sheet`: she writes the design on one page; `beside`: she reads
+ * where the decisions of the tool beside it stand on the map; `reach`: she goes through all of it for what
+ * something new would touch.
+ */
+export type LabDoingWhat =
+  | "asks"
+  | "drafts"
+  | "words"
+  | "map"
+  | "reach"
+  | "sheet"
+  | "beside"
+  | "lookup"
+  | "picture";
+/**
+ * What something new does to a point that is there. `clash`: both cannot stand as they are; `changes`: it has
+ * to be made anew or added to; `again`: it may still hold, somebody has to look; `helps`: it gets better.
+ */
+export type LabHitHow = "clash" | "changes" | "again" | "helps";
+/**
+ * What a part of the page holds: what holds now and why, the sums that decide, what nobody has looked at yet,
+ * what comes next with its day, what would show that this way is wrong, what is not decided, anything else.
+ */
+export type LabSheetKind = "decided" | "sums" | "checks" | "steps" | "wrong" | "open" | "more";
 export type LabToolName = "pictures" | "search";
+/** How a decision stands in the tool the thing is built with. `proven`: the thing itself shows it. */
+export type LabFactState = "open" | "proposed" | "decided" | "locked" | "proven" | "blocked";
+/**
+ * How it and its places on the map stand to each other. Known by itself: `theirs`, `ours`, `both` moved since
+ * they were last compared; `new`: never compared; `open`: nothing is said there yet. Read by her: `same`,
+ * `differs`, `missing` on the map. Said by the person: `apart`, it needs no place.
+ */
+export type LabFactIs =
+  | "same"
+  | "theirs"
+  | "ours"
+  | "both"
+  | "new"
+  | "open"
+  | "differs"
+  | "missing"
+  | "apart";
 
 /** A page a point was read from. */
 export interface LabSource {
@@ -9689,6 +9741,8 @@ export interface LabAreaAdd {
   beside?: string;
   /** what a picture of it would show: one plain scene, no writing in it */
   draw?: string;
+  /** see LabArea */
+  each?: string[];
 }
 
 export interface LabAreaChange {
@@ -9697,6 +9751,7 @@ export interface LabAreaChange {
   name?: string;
   about?: string;
   draw?: string;
+  each?: string[];
 }
 
 /** Its points go out with it. */
@@ -9704,6 +9759,38 @@ export interface LabAreaOut {
   do: "area_out";
   id: string;
   why: string;
+}
+
+/** One figure of what the person told: a number, a day, or neither while nobody knows it. */
+export interface LabFigure {
+  key: string;
+  n?: number;
+  /** "EUR a month" */
+  unit?: string;
+  /** YYYY-MM-DD */
+  day?: string;
+}
+
+/** A sum over the figures of a design (`lab/sums.py`). What it comes to is never kept. */
+export interface LabSum {
+  /** "p_lease.rent * 12 + p_fit.price" */
+  rule: string;
+  unit?: string;
+  /** a rule too: what it may come to at most */
+  most?: string;
+  least?: string;
+}
+
+/** What a sum comes to now. Neither `n` nor `day`: it cannot be known yet. */
+export interface LabWorked {
+  n?: number;
+  day?: string;
+  /** how far it is from its limit, either way */
+  gap?: number;
+  /** with `gap`: whether it is on the wrong side of it */
+  breaks?: boolean;
+  /** what nobody knows of it; with `n`, that is left out of the sum */
+  missing?: string[];
 }
 
 export interface LabPointAdd {
@@ -9714,11 +9801,22 @@ export interface LabPointAdd {
   name: string;
   /** what it decides, one or two sentences */
   text: string;
+  /** the point it is a part of; it stands in that one's area */
+  under?: string;
+  /** see LabPoint */
+  open?: boolean;
+  each?: string[];
+  /** see LabPoint */
+  without?: string[];
   /** a named group within a large area */
   group?: string;
   /** how the known example does it, when this is done differently or taken over */
   like?: string;
   sources?: LabSource[];
+  /** something the person told, which nobody decided */
+  fact?: boolean;
+  figures?: LabFigure[];
+  sum?: LabSum;
 }
 
 export interface LabPointChange {
@@ -9726,20 +9824,35 @@ export interface LabPointChange {
   id: string;
   name?: string;
   text?: string;
+  open?: boolean;
+  each?: string[];
+  /** see LabPoint */
+  without?: string[];
   group?: string;
   like?: string;
+  /** hers, on a kept point: what the person changed that makes its words untrue */
+  follows?: string;
+  fact?: boolean;
+  /** those with a new value; the others stay */
+  figures?: LabFigure[];
+  sum?: LabSum;
 }
 
+/** With all that is under it. */
 export interface LabPointMove {
   do: "point_move";
   id: string;
   area: string;
+  /** the point it becomes a part of; omitted: right in the area */
+  under?: string;
 }
 
 export interface LabPointOut {
   do: "point_out";
   id: string;
   why: string;
+  /** hers, on a kept point: what the person took out that it was only there for */
+  follows?: string;
 }
 
 /** The person looked at it: it still holds, whatever changed under it. */
@@ -9748,7 +9861,7 @@ export interface LabHold {
   id: string;
 }
 
-/** `point` rests on `on`. */
+/** `point` rests on `on`. On a tie that is there it brings a new reason. */
 export interface LabLinkAdd {
   do: "link";
   point: string;
@@ -9783,6 +9896,14 @@ export interface LabClashAdd {
   ways?: LabWay[];
 }
 
+/** An open clash that was settled without its question: the two hold together as they are now. */
+export interface LabClashOver {
+  do: "clash_over";
+  id: string;
+  /** one sentence: what settled it */
+  why: string;
+}
+
 /** A part of the project's sentence, the head of a column of areas. */
 export interface LabPart {
   words: string;
@@ -9802,7 +9923,7 @@ export interface LabLookSet {
   words: string;
 }
 
-export type LabChange = LabAreaAdd | LabAreaChange | LabAreaOut | LabPointAdd | LabPointChange | LabPointMove | LabPointOut | LabHold | LabLinkAdd | LabLinkOut | LabClashAdd | LabOrderSet | LabLookSet;
+export type LabChange = LabAreaAdd | LabAreaChange | LabAreaOut | LabPointAdd | LabPointChange | LabPointMove | LabPointOut | LabHold | LabLinkAdd | LabLinkOut | LabClashAdd | LabClashOver | LabOrderSet | LabLookSet;
 
 export interface LabArea {
   id: string;
@@ -9811,6 +9932,8 @@ export interface LabArea {
   state: LabState;
   /** 0 to HUE_MAX: tells areas apart and means nothing else */
   hue: number;
+  /** what each thing right in it should have, by name: one that lacks it shows */
+  each?: string[];
   picture?: PictureRef;
 }
 
@@ -9823,9 +9946,21 @@ export interface LabPoint {
   origin: LabOrigin;
   /** the design's revision when its words last changed */
   at_rev: number;
+  /** the point it is a part of, in the same area; omitted: right in the area */
+  under?: string;
+  /** not decided: its text says what about, and only the person can */
+  open?: boolean;
+  each?: string[];
+  /** what the others beside it should have and it does not need */
+  without?: string[];
   group?: string;
   like?: string;
   sources?: LabSource[];
+  fact?: boolean;
+  figures?: LabFigure[];
+  sum?: LabSum;
+  /** with `sum` */
+  worked?: LabWorked;
 }
 
 export interface LabLink {
@@ -9839,6 +9974,19 @@ export interface LabClash {
   a: string;
   b: string;
   why: string;
+}
+
+/** Something only the person can decide, and what cannot go on before they did. */
+export interface LabWait {
+  id: string;
+  /** its own parts and what rests on it or on them, near and far */
+  waits: string[];
+}
+
+/** What a point should have as the ones beside it, and nobody wrote. */
+export interface LabLack {
+  id: string;
+  names: string[];
 }
 
 /** A point or an area taken out: named, so it can be asked back. */
@@ -9914,6 +10062,13 @@ export interface LabChanged {
   was?: LabWords;
 }
 
+/** What something new she offers would do to a point that is there. */
+export interface LabHit {
+  id: string;
+  how: LabHitHow;
+  why: string;
+}
+
 /** The smallest thing of an offer one can say yes or no to on its own. */
 export interface LabOfferPart {
   id: string;
@@ -9924,6 +10079,8 @@ export interface LabOfferPart {
   needs?: string[];
   /** the idea of hers it takes in */
   idea?: string;
+  /** one, when the part is the tie or the clash that stands for it */
+  hits?: LabHit[];
 }
 
 /**
@@ -9939,6 +10096,10 @@ export interface LabOffer {
   /** the person's words it answers */
   said?: string;
   reply?: string;
+  /** what it comes to for the whole design, once she has gone through all of it */
+  says?: string;
+  /** what only the person can answer before they take it */
+  ask?: string;
   /** each after those it needs */
   parts: LabOfferPart[];
   basis_rev: number;
@@ -9946,11 +10107,26 @@ export interface LabOffer {
 
 /**
  * Where the map goes while one sentence of her reply is read: the first step with the first sentence, and
- * so on. No ids and `whole`: all of it from afar; no ids otherwise: it is about nothing on the map.
+ * so on. No ids and `whole` or `above`: all of it; no ids otherwise: it is about nothing on the map.
  */
 export interface LabStep {
   ids: string[];
   near: LabNear;
+}
+
+/** A sum that comes out otherwise after a round. */
+export interface LabReworked {
+  id: string;
+  was: LabWorked;
+  now: LabWorked;
+}
+
+/** Two points that did not fit together and do now. */
+export interface LabEnded {
+  a: string;
+  b: string;
+  /** what settled it */
+  why: string;
 }
 
 /** One step of the design. Rounds are only ever added; taking one back is a round too. */
@@ -9973,8 +10149,14 @@ export interface LabRound {
   taken?: boolean;
   /** Athena's */
   reply?: string;
+  /** what she asked for, at most LAB_WANTS_MAX; `reply` ends with them */
+  wants?: string[];
   /** with `reply`, at most LAB_STEPS_MAX; omitted when it shows nothing */
   steps?: LabStep[];
+  /** the sums it made come out otherwise */
+  worked?: LabReworked[];
+  /** the clashes she found settled */
+  ended?: LabEnded[];
   /** of a `page` round: what was searched for */
   looked_up?: string;
   /** changes that did not fit and were left out; omitted when none */
@@ -10017,6 +10199,24 @@ export interface LabTrouble {
   reason_code?: Phrase;
 }
 
+export interface LabSheetPart {
+  kind: LabSheetKind;
+  /** its heading, in the person's language */
+  name: string;
+  lines: string[];
+}
+
+/** The design on one page, to act on: written when the person asks for it, and kept as it was written. */
+export interface LabSheet {
+  /** ISO 8601 UTC */
+  at: string;
+  /** what it all comes to, in a few sentences */
+  first: string;
+  parts: LabSheetPart[];
+  /** the design has changed since */
+  behind: boolean;
+}
+
 /**
  * Why she prepares nothing for now although nothing failed: a plan or a budget is running low. Answers
  * and the person's own words still work; she goes on by herself after the next round once there is room.
@@ -10024,6 +10224,66 @@ export interface LabTrouble {
 export interface LabHeld {
   reason: string;
   reason_code?: Phrase;
+}
+
+/** One decision of the tool beside the design. Its words are as they stand there. */
+export interface LabFact {
+  key: string;
+  name: string;
+  area: string;
+  asks: string;
+  /** empty while it is open */
+  words: string;
+  state: LabFactState;
+  /** checks of the thing itself that do not pass */
+  fails?: string[];
+  /** where it stands on the map */
+  points: string[];
+  stands: LabFactIs;
+  /** what it said when they were last compared, when it says something else now */
+  was?: string;
+  /** what differs, in her words */
+  says?: string;
+  /** what it would say, were the map right */
+  words_here?: string;
+}
+
+/**
+ * The tool the thing is built with, kept in step with the design. Nothing is written over on either side:
+ * what moved there is brought here by Athena, what moved here goes there as a proposal.
+ */
+export interface LabBeside {
+  tool: string;
+  address: string;
+  game: string;
+  title: string;
+  /** when it was last read */
+  at: string;
+  /** it did not answer when it was asked last; `facts` are of `at` */
+  trouble?: string;
+  trouble_code?: Phrase;
+  facts: LabFact[];
+}
+
+export interface LabGame {
+  id: string;
+  title: string;
+}
+
+export interface LabGames {
+  address: string;
+  games: LabGame[];
+}
+
+/** `games`: what stands at `address`, answers LabGames; `bring` answers LabMoved, all others the lab. */
+export interface LabBesideBody {
+  do: "games" | "connect" | "leave" | "look" | "compare" | "fits" | "bring" | "propose";
+  address?: string;
+  game?: string;
+  /** of `fits`; one of `bring` and `propose` */
+  keys?: string[];
+  /** of `propose` */
+  words?: string;
 }
 
 /** One design as it stands, without what was taken out. `rev` grows with everything here. */
@@ -10041,6 +10301,9 @@ export interface Lab {
   /** open ones */
   ideas: LabIdea[];
   out: LabOut[];
+  /** open points, the one most waits for first; at most LAB_NEXT_MAX */
+  next: LabWait[];
+  lacks: LabLack[];
   asks: LabAsk[];
   doing: LabDoing[];
   /** how many there are */
@@ -10048,6 +10311,8 @@ export interface Lab {
   tools: LabTools;
   order?: LabOrder;
   look?: string;
+  /** the round with her last words, which wait for an answer when it has `wants` */
+  turn?: LabRound;
   /** the person's newest round that stands, what "Take it back" takes */
   last?: LabRound;
   trouble?: LabTrouble;
@@ -10055,6 +10320,8 @@ export interface Lab {
   /** left out: `do` */
   way?: ChangeWay;
   offer?: LabOffer;
+  sheet?: LabSheet;
+  beside?: LabBeside;
 }
 
 export interface LabSummary {
@@ -10087,6 +10354,8 @@ export interface LabSayBody {
   about?: string[];
   /** an answer in the person's own words to that question */
   ask_id?: string;
+  /** of that question: picked first, and the words are what they say beside it */
+  option_id?: string;
   /** what they change is offered this time, also where she does things at once */
   first?: boolean;
 }
@@ -10937,6 +11206,8 @@ export const ROUTES = {
   lab_way: "/labs/{id}/way",
   lab_offer: "/labs/{id}/offer",
   lab_places: "/labs/{id}/places",
+  lab_sheet: "/labs/{id}/sheet",
+  lab_beside: "/labs/{id}/beside",
   // a question put to other makers' models (ADR 0135)
   consults: "/consults",
   consult: "/consults/{id}",

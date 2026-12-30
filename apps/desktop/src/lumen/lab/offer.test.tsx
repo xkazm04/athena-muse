@@ -13,12 +13,13 @@ import { resetShell } from "../shell/state";
 import { resetTurn } from "../shell/turn";
 import { resetVoice } from "../shell/words";
 import { linesOf, needing, partDid } from "./offers";
-import { resetLab } from "./store";
+import { panels, resetLab } from "./store";
 import { askFor, FakeLab } from "./testing/fake";
 import { show } from "./views/Switch";
 import { LABS } from "./testing/variants";
 
 vi.mock("../../lib/api");
+vi.mock("./views/CanvasView", () => import("./testing/plain"));
 vi.mock("../../lib/windows");
 vi.mock("../../theme/Backdrop", () => ({ Backdrop: () => null }));
 vi.mock("../../lib/daemon", async (real) => (await import("../../testing/quiet")).quietDaemon(await real()));
@@ -50,11 +51,10 @@ const list = () => screen.getByRole("region", { name: "What I would change" });
 const lines = () => within(list()).getAllByRole("listitem");
 const states = () => lines().map((l) => l.dataset.done ?? "waits");
 const told = () => document.querySelector(".lm-lab-way__says")!.textContent;
-const marked = () => [...document.querySelectorAll<HTMLElement>(".lm-lab-canvas [data-asked]")].map((e) => e.dataset.rove);
+const marked = () => [...document.querySelectorAll<HTMLElement>("[data-plain-view] [data-asked]")].map((e) => e.dataset.rove);
 
 beforeEach(() => {
-  // the list of cards; the canvas is tested in views/canvasView.test.tsx and map/
-  show("cards");
+  show("canvas");
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
   localStorage.clear();
   useLocalPrefs.getState().reread();
@@ -62,6 +62,7 @@ beforeEach(() => {
   resetVoice();
   resetTurn();
   resetLab();
+  panels.set(space.id, true); // the question stands open
   vi.mocked(api.setActiveSpace).mockImplementation(async (id) => ({ space_id: id }));
   vi.mocked(api.cards).mockResolvedValue([]);
   vi.mocked(api.labs).mockResolvedValue([]);

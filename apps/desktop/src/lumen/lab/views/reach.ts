@@ -106,13 +106,14 @@ export function reachOf(lab: Pick<Lab, "points" | "links">): Reach {
     height.set(k, at);
   }
   const layer = new Map(ids.map((id) => [id, height.get(knot.get(id)!)!]));
+  const parted = new Set(lab.points.flatMap((p) => p.under ?? []));
   return {
     on,
     by,
     layer,
     layers: ids.length ? Math.max(...layer.values()) + 1 : 0,
     weight: new Map(ids.map((id) => [id, follow([id], by).length])),
-    // what is not sorted yet is tied to nothing because nobody came to it
-    alone: new Set(lab.points.filter((p) => p.area !== LAB_LOOSE && !on.has(p.id) && !by.has(p.id)).map((p) => p.id)),
+    // what is not sorted yet is tied to nothing because nobody came to it; a part is tied to its thing
+    alone: new Set(lab.points.filter((p) => p.area !== LAB_LOOSE && !p.under && !parted.has(p.id) && !on.has(p.id) && !by.has(p.id)).map((p) => p.id)),
   };
 }

@@ -151,3 +151,41 @@ def test_a_repair_says_what_was_wrong_once() -> None:
     told = prompts.repair([{"role": "system", "content": "s"}], "{}", ["bad", "bad", "worse"])
     assert [m["role"] for m in told] == ["system", "assistant", "user"]
     assert str(told[-1]["content"]).count("- bad") == 1 and "- worse" in str(told[-1]["content"])
+
+
+def test_a_long_design_is_told_whole_where_they_stand_and_by_name_elsewhere() -> None:
+    design = lab.empty()
+    rows: list[dict[str, Any]] = []
+    for a in range(12):
+        rows.append({"do": "area_add", "id": f"a_{a}", "name": f"Area {a}", "about": "one of many"})
+        for b in range(8):
+            rows.append(point(f"p_{a}_{b}", f"Thing {a} {b}", f"a_{a}"))
+            for c in range(8):
+                part = {"id": f"p_{a}_{b}_{c}", "under": f"p_{a}_{b}", "name": f"Part {c}"}
+                rows.append({"do": "point_add", **part, "text": f"It holds {a}{b}{c} and says so at length."})
+    for i in range(0, len(rows), 40):
+        made = lab.apply(design, rows[i : i + 40], "words", i + 1)
+        assert not made.dropped
+        design = made.design
+    text, left = prompts.design_text(design, {"a_3"}, most=12_000, at=["p_3_4_5"])
+    assert len(text) < 13_500 and left > 500
+    assert "It holds 345 and says so" in text and "p_3_4 [kept] Thing 3 4: " in text
+    assert "It holds 712" not in text and "(8 more under it)" in text
+    assert all(f'"Area {a}"' in text for a in range(12))
+
+
+def test_she_hears_where_they_stand_what_is_open_and_what_nobody_wrote(daemon: Daemon) -> None:
+    space = begun(daemon)
+    more = [
+        point("p_night", "The night shift"),
+        {"do": "point_add", "id": "p_who", "under": "p_night", "name": "Who", "text": "Two?", "open": True},
+        {"do": "area_change", "id": "a_oven", "each": ["Who", "Costs"]},
+    ]
+    session.answer(
+        daemon, space, bring(daemon, space, ask("Night?", option("yes", *more), option("no")))[0], "yes"
+    )
+    now = session.stand(daemon, space)
+    said = user(prompts.talk(now.kept, now.rounds, "Two people.", ["p_who"], None))
+    assert "They stand at The oven > The night shift > Who" in said
+    assert "- p_who Who: nothing waits for it" in said
+    assert "nobody wrote its: Costs" in said

@@ -2,7 +2,7 @@
 
 import { comma } from "../../locale/format";
 import { t, type MessageKey } from "../../locale/t";
-import type { LabChanged, LabWhat } from "../../../lib/contract";
+import type { LabChanged, LabEnded, LabWhat } from "../../../lib/contract";
 import type { Would } from "../views/would";
 
 export interface Way {
@@ -46,10 +46,12 @@ export const shakenBy = (changed: readonly LabChanged[], again: ReadonlyMap<stri
   const said = new Set(changed.filter((c) => c.what === "shaken").map((c) => c.id));
   return [...changed, ...[...again].filter(([id, about]) => !said.has(id) && about.some((x) => by.has(x))).map(([id]) => ({ id, what: "shaken" as const }))];
 };
-/** What a step did. `nameOf` also knows what it took out. */
-export function didSay(changed: readonly LabChanged[], nameOf: NameOf): Words {
+/** What a step did, and which clashes ended with it. `nameOf` also knows what it took out. */
+export function didSay(changed: readonly LabChanged[], nameOf: NameOf, ended: readonly LabEnded[] = []): Words {
   const { out, says } = saying(nameOf);
   for (const [what, key] of DID) says(t(key, { names: HERE }), changed.filter((c) => c.what === what).map((c) => c.id));
+  // the two that go together again, and what settled it
+  for (const e of ended) says(`${t("lab.hand.settled", { names: HERE })} ${e.why}`.trimEnd(), [e.a, e.b]);
   return out.length ? out.filter((x) => x !== "") : [t("lab.says.would.none")];
 }
 

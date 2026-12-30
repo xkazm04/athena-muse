@@ -368,6 +368,18 @@ def test_taken_in_words_is_what_a_click_and_then_the_words_make() -> None:
         assert touched <= {c["id"] for c in one.changed}
 
 
+def test_an_idea_whose_sum_rests_on_what_has_gone_is_taken_without_that_point() -> None:
+    kept = [area("a_oven", "The oven"), {**point("p_pay", "The pay"), "figures": [{"key": "n", "n": 2}]}]
+    was = lab.apply(lab.empty(), kept, "words", 1).design
+    changes = [point("p_bell", "Bell"), {**point("p_waits", "It waits"), "sum": {"rule": "p_pay * 2"}}]
+    later = lab.apply(was, [out("p_pay")], "words", 2).design
+    first = taken(later, [{"changes": changes, "basis_rev": 1}], 3)
+    made = followed(first, [reword("p_bell", "Only at night.")], 3, basis_rev=2)
+    assert made.design["points"]["p_bell"]["text"] == "Only at night."
+    assert "p_waits" not in made.design["points"] and len(made.dropped) == 1
+    assert lab.take_back(made.design, made.before) == later
+
+
 # --- an idea of hers, by rule ---------------------------------------------------------------------------
 
 
