@@ -17,23 +17,36 @@
   overflow: hidden;
   outline: none;
 }
-[data-lumen] .lm-above-ring:focus-visible::after {
-  content: "";
-  position: absolute;
-  inset: 4px;
-  border: 1px solid color-mix(in srgb, var(--lm-mt-cool) 45%, transparent);
-  border-radius: 14px;
-  pointer-events: none;
+/* who goes by keys sees on the tree where the arrows go on from: a frame round the whole window says nothing */
+[data-lumen] .lm-above .lm-above-ring:focus-visible {
+  outline: none;
+  box-shadow: none;
 }
+/* the tree below, what changes on it above */
 [data-lumen] .lm-above-ring > canvas {
-  display: block;
+  position: absolute;
+  inset: 0;
   inline-size: 100%;
   block-size: 100%;
+  pointer-events: none;
+}
+[data-lumen] .lm-above-ring > canvas[data-above] {
   touch-action: none;
+  pointer-events: auto;
   cursor: grab;
 }
-[data-lumen] .lm-above-ring > canvas[data-over] {
-  cursor: pointer;
+[data-lumen] .lm-above-ring > canvas[data-above]:active {
+  cursor: grabbing;
+}
+/* the names round the ring go with the tree as one sheet */
+[data-lumen] .lm-above-round {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+[data-lumen] .lm-above-round button {
+  pointer-events: auto;
 }
 [data-lumen] .lm-above-letters {
   position: absolute;
@@ -72,16 +85,26 @@
   text-overflow: ellipsis;
   text-shadow: 0 0 4px var(--lm-mt-bg), 0 0 4px var(--lm-mt-bg), 0 0 8px var(--lm-mt-bg);
   white-space: nowrap;
+  transition: opacity 0.16s ease-out;
 }
 [data-lumen] .lm-above-name[data-area] {
   color: var(--lm-mt-area-name);
   font-size: var(--lm-fs-brand);
+}
+/* how many wait for the person there */
+[data-lumen] .lm-above-name i {
+  margin-inline-start: 7px;
+  color: var(--lm-mt-you);
+  font-size: var(--lm-fs-body);
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
 }
 [data-lumen] .lm-above-name:hover {
   color: var(--lm-mt-hot);
 }
 [data-lumen] .lm-above-tip {
   position: absolute;
+  inset-block-start: 0;
   z-index: var(--lm-z-pop);
   max-inline-size: 300px;
   padding: 10px 14px 11px;
@@ -173,6 +196,13 @@
 }
 
 /* what is one thing and what another */
+/* near, the tree is where it stood, and what is what one knows by then */
+[data-lumen] .lm-above[data-near] .lm-above-key {
+  opacity: 0;
+}
+[data-lumen] .lm-above-key > [data-state="open"] {
+  color: var(--lm-mt-you);
+}
 [data-lumen] .lm-above-key {
   position: absolute;
   inset-inline-start: var(--lm-gutter);
@@ -182,6 +212,7 @@
   color: var(--lm-mt-dim);
   font-size: var(--lm-fs-ui);
   pointer-events: none;
+  transition: opacity 0.25s ease-out;
 }
 [data-lumen] .lm-above-key i {
   display: inline-block;
@@ -198,24 +229,24 @@
   border-radius: 50%;
   vertical-align: -0.1em;
 }
-[data-lumen] .lm-above-key [data-state="kept"]::before {
+[data-lumen] .lm-above-key i[data-state="kept"]::before {
   inline-size: 100%;
   block-size: 2px;
   border-radius: 0;
   background: var(--lm-mt-cool);
   vertical-align: 0.1em;
 }
-[data-lumen] .lm-above-key [data-state="draft"]::before {
+[data-lumen] .lm-above-key i[data-state="draft"]::before {
   inline-size: 100%;
   block-size: 1px;
   border-radius: 0;
   background: color-mix(in srgb, var(--lm-mt-cool) 60%, transparent);
   vertical-align: 0.1em;
 }
-[data-lumen] .lm-above-key [data-state="open"]::before {
+[data-lumen] .lm-above-key i[data-state="open"]::before {
   background: var(--lm-mt-you);
 }
-[data-lumen] .lm-above-key [data-state="empty"]::before {
+[data-lumen] .lm-above-key i[data-state="empty"]::before {
   box-shadow: inset 0 0 0 1px var(--lm-mt-dim);
 }
 
@@ -329,6 +360,40 @@
 [data-lumen] .lm-above .lm-above-said {
   pointer-events: none;
 }
+/* near, the tree runs under the words: there the ground comes up from the window's corner, with no edge to see */
+[data-lumen] .lm-above .lm-above-said::before {
+  content: "";
+  position: absolute;
+  z-index: var(--lm-z-texture);
+  inset-block: -90px -130px;
+  inset-inline: calc(-1 * var(--lm-gutter) - 60px) -170px;
+  background: radial-gradient(farthest-side at var(--lm-above-from, 34%) 38%, var(--lm-mt-bg), color-mix(in srgb, var(--lm-mt-bg) 94%, transparent) 38%, color-mix(in srgb, var(--lm-mt-bg) 72%, transparent) 56%, color-mix(in srgb, var(--lm-mt-bg) 36%, transparent) 74%, color-mix(in srgb, var(--lm-mt-bg) 10%, transparent) 90%, transparent);
+  opacity: 0;
+  transition: opacity 0.35s ease-out;
+  pointer-events: none;
+}
+[data-lumen] .lm-above:dir(rtl) {
+  --lm-above-from: 66%;
+}
+[data-lumen] .lm-above[data-near] .lm-above-said::before {
+  opacity: 1;
+}
+[data-lumen] .lm-above :is(.lm-above-says, .lm-above-ask, .lm-above-do) {
+  animation: lm-above-in 0.26s ease-out 0.16s backwards;
+}
+/* while one is read her words step back to what was said and the way out */
+[data-lumen] .lm-above .lm-above-said h2 {
+  transition: color 0.3s ease-out;
+}
+[data-lumen] .lm-above[data-reading] .lm-above-said h2 {
+  color: color-mix(in srgb, var(--lm-mt-ink) 82%, transparent);
+}
+[data-lumen] .lm-above[data-reading] .lm-above-said .lm-above-do {
+  margin-block-start: 5px;
+}
+[data-lumen] .lm-above[data-reading] .lm-above-said .lm-above-kinds {
+  margin-block-start: 10px;
+}
 [data-lumen] .lm-above .lm-above-said p {
   color: color-mix(in srgb, var(--lm-mt-ink) 86%, transparent);
   font-size: var(--lm-fs-read);
@@ -368,11 +433,14 @@
   gap: 0;
   margin-block-start: 16px;
 }
-[data-lumen] .lm-above .lm-above-said .lm-above-kinds[data-low] {
+[data-lumen] .lm-above .lm-above-said[data-low] .lm-above-kinds {
   display: flex;
   flex-wrap: wrap;
   gap: 0 16px;
   margin-block-start: 8px;
+}
+[data-lumen] .lm-above .lm-above-said[data-low] {
+  inline-size: min(370px, 29vw);
 }
 [data-lumen] .lm-above .lm-above-said .lm-above-kinds button {
   display: flex;
@@ -386,6 +454,25 @@
 }
 [data-lumen] .lm-above .lm-above-said .lm-above-kinds button:is(:hover, [data-on]) {
   color: var(--lm-mt-hot);
+}
+/* how many of them were read already: a line that grows under their words */
+[data-lumen] .lm-above .lm-above-said .lm-above-kinds span {
+  position: relative;
+  padding-block: 1px 3px;
+}
+[data-lumen] .lm-above .lm-above-said .lm-above-kinds [data-read] span {
+  box-shadow: inset 0 -1px color-mix(in srgb, var(--lm-above-tone) 22%, transparent);
+}
+[data-lumen] .lm-above .lm-above-said .lm-above-kinds [data-read] span::after {
+  content: "";
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-start: 0;
+  inline-size: calc(100% * var(--lm-above-read));
+  block-size: 2px;
+  border-radius: 1px;
+  background: var(--lm-above-tone);
+  transition: inline-size 0.4s ease-out;
 }
 [data-lumen] .lm-above .lm-above-kinds i {
   display: grid;
@@ -423,13 +510,19 @@
 [data-lumen] .lm-above .lm-above-note {
   position: absolute;
   z-index: var(--lm-z-bp);
-  inline-size: min(390px, 34vw);
-  padding: 14px 20px 10px;
-  border: 1px solid color-mix(in srgb, var(--lm-above-tone) 34%, transparent);
-  border-radius: 14px;
-  background: color-mix(in oklab, var(--lm-above-tone) 7%, var(--lm-mt-bg));
-  box-shadow: 0 16px 44px color-mix(in srgb, var(--lm-mt-bg) 80%, transparent);
-  animation: lm-above-in 0.28s ease-out;
+  inset-block-start: 0;
+  inline-size: min(430px, 36vw);
+  padding: 15px 22px 11px;
+  border: 1px solid color-mix(in srgb, var(--lm-above-tone) 20%, transparent);
+  border-radius: 16px;
+  background: color-mix(in oklab, var(--lm-above-tone) 6%, var(--lm-mt-bg));
+  box-shadow: 0 18px 50px 6px color-mix(in srgb, var(--lm-mt-bg) 82%, transparent);
+  animation: lm-above-note 0.3s ease-out 0.08s backwards;
+}
+@keyframes lm-above-note {
+  from {
+    opacity: 0;
+  }
 }
 [data-lumen] .lm-above .lm-above-note em {
   display: flex;
@@ -448,7 +541,7 @@
   color: var(--lm-mt-dim);
 }
 [data-lumen] .lm-above .lm-above-note h3 {
-  margin: 3px 0 0;
+  margin: 4px 0 0;
   font-size: var(--lm-fs-brand);
   font-weight: 550;
   letter-spacing: -0.01em;
@@ -456,7 +549,7 @@
   text-wrap: balance;
 }
 [data-lumen] .lm-above .lm-above-note p {
-  margin: 7px 0 0;
+  margin: 6px 0 0;
   font-size: var(--lm-fs-lead);
   line-height: 1.45;
   text-wrap: pretty;
@@ -467,7 +560,7 @@
 [data-lumen] .lm-above .lm-above-note > div {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px 20px;
+  gap: 2px 16px;
   margin-block-start: 9px;
 }
 [data-lumen] .lm-above .lm-above-note button {
@@ -477,6 +570,10 @@
   font-weight: 500;
 }
 [data-lumen] .lm-above .lm-above-note button:first-child {
+  max-inline-size: 12.1em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--lm-mt-hot);
   box-shadow: inset 0 -1px color-mix(in srgb, var(--lm-mt-cool) 60%, transparent);
 }
@@ -501,6 +598,7 @@
 }
 [data-lumen] .lm-above .lm-above-here i {
   position: absolute;
+  inset-block-start: 0;
   border: 1px solid var(--lm-mt-hot);
   border-radius: 3px;
   background: color-mix(in srgb, var(--lm-mt-hot) 9%, transparent);
@@ -508,10 +606,20 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-lumen] .lm-above :is(.lm-above-note, .lm-above-here) {
+  [data-lumen] .lm-above :is(.lm-above-note, .lm-above-here, .lm-above-says, .lm-above-ask, .lm-above-do) {
     animation: none;
   }
+  [data-lumen] .lm-above :is(.lm-above-said h2, .lm-above-name, .lm-above-key),
+  [data-lumen] .lm-above .lm-above-said::before,
+  [data-lumen] .lm-above .lm-above-kinds span::after {
+    transition: none;
+  }
 }
-[data-lumen][data-motion="calm"] .lm-above :is(.lm-above-note, .lm-above-here) {
+[data-lumen][data-motion="calm"] .lm-above :is(.lm-above-note, .lm-above-here, .lm-above-says, .lm-above-ask, .lm-above-do) {
   animation: none;
+}
+[data-lumen][data-motion="calm"] .lm-above :is(.lm-above-said h2, .lm-above-name, .lm-above-key),
+[data-lumen][data-motion="calm"] .lm-above .lm-above-said::before,
+[data-lumen][data-motion="calm"] .lm-above .lm-above-kinds span::after {
+  transition: none;
 }

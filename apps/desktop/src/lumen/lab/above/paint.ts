@@ -1,282 +1,300 @@
-// The round tree on a canvas, and on it the light of something new: lit branches from where it
-// grows to all it touches, a mark of its kind on each touched place, and what a pointed place rests on.
+// The round tree on two canvases. The one below holds the tree as it stands; the one above what changes on it: the light of
+// something new from where it grows to all it touches, a mark of its kind on each touched place, what a pointed place rests
+// on, and names. Both are drawn in the tree's own measure and held before the window, so nothing is laid out for a picture.
 
 import type { Colors } from "./colors";
-import { outAt, spotAt, wayOf, type Eye, type Frame, type Point, type Ring, type Seat } from "./round";
-import type { Beam, Mark } from "./light";
+import { curve, curveTo, dot, Strokes, type Branch, type Plan, type Stroke } from "./plan";
+import type { Light, Mark } from "./light";
+import { wayOf, type Eye, type Frame, type Point } from "./round";
+import type { Label } from "./labels";
 
-export interface Glow {
-  origin: string | null;
-  beams: ReadonlyMap<string, Beam>;
-  marks: ReadonlyMap<string, Mark>;
-  far: ReadonlyMap<string, number>;
-  /** How far the light has come, in steps from where it begins; Infinity once it stands. */
-  came: number;
-  /** The one that is being read. */
-  focus: string | null;
-}
 export interface Box {
   x: number;
   y: number;
   w: number;
   h: number;
-  /** It has a ground of its own: names give way to it, and the tree does not step back. */
-  own?: boolean;
 }
 export interface Tied {
   id: string;
   /** The pointed place rests on it; otherwise it rests on the pointed one. */
   on: boolean;
 }
-export interface Scene {
-  ring: Ring;
-  seats: ReadonlyMap<string, Seat>;
-  hues: Readonly<Record<string, number>>;
-  frame: Frame;
-  eye: Eye;
-  colors: Colors;
-  /** Lit, each in its own colour; the rest steps back while there is one. */
-  lit: ReadonlyMap<string, string>;
-  glow?: Glow | null;
-  /** What the pointed place is tied to. */
-  ties?: readonly Tied[];
-  /** Where words stand over the tree: no name is drawn under them, and near, the tree steps back there. */
-  keep?: readonly Box[];
-  /** Where the person stands, and what is pointed at. */
-  at: string | null;
-  over: string | null;
-  /** A small one in a corner: thin lines, no names. */
-  small?: boolean;
-  /** Px of its window. */
-  size: { w: number; h: number };
-  /** Px of a name's letters where one is near enough to read them. */
-  letters: number;
+/** How the tree is held before the window: `k` px to its radius, its middle at `x` and `y`, lines `near` times as wide. */
+export interface Held {
+  k: number;
+  x: number;
+  y: number;
+  near: number;
+  w: number;
+  h: number;
+  /** Dots of the screen to a px. */
+  ratio: number;
+  small: boolean;
 }
+export const heldBy = (frame: Frame, eye: Eye, size: { w: number; h: number }, ratio: number, small = false): Held => ({ k: frame.r * eye.z, x: frame.cx + eye.x, y: frame.cy + eye.y, near: Math.pow(eye.z, 0.3), ...size, ratio, small });
 
 const FULL = Math.PI * 2;
-/** From this nearness on places say their names, as many as find room. */
-export const NAMES_FROM = 1.35;
 const unit = (n: number) => Math.min(1, Math.max(0, n));
-
-export function paint(pen: CanvasRenderingContext2D, s: Scene): ReadonlyMap<string, Point> {
-  const { ring, frame, eye, colors, lit, small, size } = s;
-  const glow = s.glow ?? null;
-  pen.clearRect(0, 0, size.w, size.h);
-  const near = Math.pow(eye.z, 0.3);
-  const spots = new Map<string, Point>();
-  for (const [id, seat] of s.seats) spots.set(id, spotAt(seat, ring.deep, frame, eye));
-  const way = new Set([...(s.at ? wayOf(ring, s.at) : []), ...(s.over ? wayOf(ring, s.over) : [])]);
-  const hueOf = (id: string) => s.hues[ring.areaOf.get(id) ?? ""] ?? 200;
-  const [mx, my] = [frame.cx + eye.x, frame.cy + eye.y];
-  const quiet = lit.size > 0 || !!glow;
-  const seen = (q: Point, by: number) => eye.z === 1 || !outside(q, q, size, by);
-  /** The branch from a place to what it hangs on: the tree's one curve. */
-  const curve = (path: Path2D, id: string, seat: Seat): void => {
-    const up = ring.places.get(id)!.up;
-    if (up === null) return;
-    const [p, q, above] = [spots.get(up)!, spots.get(id)!, s.seats.get(up)!];
-    if (eye.z > 1 && outside(p, q, size, frame.r * eye.z * 0.2)) return;
-    const m = ((outAt(above.d, ring.deep) + outAt(seat.d, ring.deep)) / 2) * frame.r * eye.z;
-    path.moveTo(p.x, p.y);
-    path.bezierCurveTo(mx + Math.cos(above.a) * m, my + Math.sin(above.a) * m, mx + Math.cos(seat.a) * m, my + Math.sin(seat.a) * m, q.x, q.y);
-  };
-  interface Stroke {
-    color: string;
-    alpha: number;
-    wide: number;
-    path: Path2D;
-  }
-  const into = (all: Map<string, Stroke>, color: string, alpha: number, wide: number): Path2D => {
-    const key = `${color}|${alpha}|${wide}`;
-    let stroke = all.get(key);
-    if (!stroke) all.set(key, (stroke = { color, alpha, wide, path: new Path2D() }));
-    return stroke.path;
-  };
-
-  // lines of one look are one stroke: a design of thousands of places is a few dozen of them
-  const strokes = new Map<string, Stroke>();
-  for (const [id, seat] of s.seats) {
-    const place = ring.places.get(id)!;
-    if (place.up === null) continue;
-    const mark = glow?.marks.get(id);
-    const fresh = mark === "new";
-    const on = !quiet || lit.has(id) || fresh;
-    const color = fresh ? colors.hot : place.state === "empty" ? colors.dim : colors.line(hueOf(id));
-    const alpha = fresh ? 0.95 : on || way.has(id) ? (place.state === "kept" ? 0.85 : place.state === "empty" ? 0.35 : 0.5) : glow ? 0.26 : 0.16;
-    const wide = (small ? 0.6 : near) * (way.has(id) ? 2.4 : fresh ? 1.6 : seat.d < 2 ? 2.2 : 1);
-    curve(into(strokes, color, alpha, wide), id, seat);
-  }
-  pen.lineCap = "round";
-  for (const { color, alpha, wide, path } of strokes.values()) {
-    pen.strokeStyle = color;
-    pen.globalAlpha = alpha;
-    pen.lineWidth = wide;
-    pen.stroke(path);
-  }
-
-  // the light: wide where many are reached through a branch, and red where a branch leads to nothing but clashes
-  if (glow) {
-    const beams = new Map<string, Stroke>();
-    // its glow is one stroke for the trunk and one for the twigs: where two branches meet, it is no brighter
-    const [trunk, twigs] = [new Path2D(), new Path2D()];
-    for (const [id, beam] of glow.beams) {
-      const seat = s.seats.get(id);
-      const there = Math.round(unit(glow.came - (beam.far - 1)) * 8) / 8;
-      if (!seat || !there) continue;
-      const wide = (small ? 0.5 : near) * (0.8 + 0.72 * Math.sqrt(beam.n));
-      curve(into(beams, beam.bad === beam.n ? colors.bad : colors.hot, there, Math.round(wide * 4) / 4), id, seat);
-      if (!small && there > 0.5) curve(beam.n > 5 ? trunk : twigs, id, seat);
-    }
-    pen.strokeStyle = colors.cool;
-    pen.globalAlpha = 0.11;
-    pen.lineWidth = near * 15;
-    pen.stroke(trunk);
-    pen.lineWidth = near * 7;
-    pen.stroke(twigs);
-    for (const { color, alpha, wide, path } of beams.values()) {
-      pen.strokeStyle = color;
-      pen.globalAlpha = 0.94 * alpha;
-      pen.lineWidth = wide;
-      pen.stroke(path);
-    }
-  }
-
-  for (const [id, q] of spots) {
-    if (!seen(q, 20) || glow?.marks.has(id)) continue;
-    const [place, light] = [ring.places.get(id)!, lit.get(id)];
-    const open = place.state === "open";
-    const r = (light ? (small ? 4 : 7) : open ? (small ? 2.2 : 4.6) : small ? 1 : Math.max(1.7, 3.6 - s.seats.get(id)!.d * 0.45)) * (light ? Math.min(near, 1.3) : near);
-    pen.globalAlpha = !quiet || light ? 1 : glow ? 0.32 : 0.25;
-    pen.beginPath();
-    pen.arc(q.x, q.y, r, 0, FULL);
-    if (place.state === "empty" && !light) {
-      if (small) continue;
-      pen.fillStyle = colors.bg;
-      pen.fill();
-      pen.strokeStyle = colors.dim;
-      pen.lineWidth = 1;
-      pen.stroke();
-      continue;
-    }
-    pen.fillStyle = light ?? (open ? colors.you : colors.line(hueOf(id)));
-    pen.fill();
-  }
-
-  if (glow) marks(pen, s, glow, spots, seen, near);
-  if (s.ties?.length && s.over && !small) ties(pen, s, spots, mx, my);
+/** In the tree's own measure from here, and in px of the window again. */
+const inTree = (pen: CanvasRenderingContext2D, v: Held) => pen.setTransform(v.ratio * v.k, 0, 0, v.ratio * v.k, v.ratio * v.x, v.ratio * v.y);
+const inWindow = (pen: CanvasRenderingContext2D, v: Held) => pen.setTransform(v.ratio, 0, 0, v.ratio, 0, 0);
+export function wipe(pen: CanvasRenderingContext2D, v: Held): void {
+  inWindow(pen, v);
   pen.globalAlpha = 1;
-  const here = s.at ? spots.get(s.at) : undefined;
-  if (here) {
-    pen.beginPath();
-    pen.arc(here.x, here.y, small ? 5 : 10, 0, FULL);
-    pen.strokeStyle = colors.ink;
-    pen.lineWidth = small ? 1.5 : 2;
-    pen.stroke();
+  pen.clearRect(0, 0, v.w, v.h);
+}
+/** `px` is one px of the window in the measure it is drawn in. */
+function draw(pen: CanvasRenderingContext2D, all: readonly Stroke[], k: number, alpha = 1, px = 1): void {
+  for (const s of all) {
+    pen.strokeStyle = s.color;
+    pen.globalAlpha = s.alpha * alpha;
+    let wide = s.wide * k;
+    if (s.most !== undefined) wide = Math.min(wide, Math.max(s.most, (s.least ?? 2.4) * px));
+    if (s.hole) wide -= 2 * px;
+    if (wide <= 0) continue;
+    pen.lineWidth = wide;
+    pen.stroke(s.path);
   }
-  // near, the tree runs under the words at the corners: there it steps back, on its own ground
-  if (!small && eye.z > 1 && s.keep?.length) {
-    pen.fillStyle = pen.shadowColor = colors.bg;
-    pen.shadowBlur = 26;
-    pen.globalAlpha = 0.9;
-    for (const b of s.keep) {
-      if (b.own) continue;
-      pen.beginPath();
-      if (pen.roundRect) pen.roundRect(b.x - 12, b.y - 8, b.w + 24, b.h + 16, 16);
-      else pen.rect(b.x - 12, b.y - 8, b.w + 24, b.h + 16);
-      pen.fill();
-    }
-    pen.shadowBlur = 0;
-    pen.globalAlpha = 1;
-  }
+}
 
-  if (!small && eye.z >= NAMES_FROM) names(pen, s, spots);
-  return spots;
+export function paintTree(pen: CanvasRenderingContext2D, v: Held, branches: readonly Branch[]): void {
+  wipe(pen, v);
+  inTree(pen, v);
+  pen.lineCap = "round";
+  const by = 24 / v.k;
+  const [l, t, r, b] = [-v.x / v.k - by, -v.y / v.k - by, (v.w - v.x) / v.k + by, (v.h - v.y) / v.k + by];
+  const seen = branches.filter((x) => x.r > l && x.l < r && x.b > t && x.t < b);
+  for (const x of seen) draw(pen, x.lines, (v.small ? 0.6 : v.near) / v.k);
+  for (const x of seen) draw(pen, x.dots, v.near / v.k, 1, 1 / v.k);
+}
+
+// ---------- the light ----------
+export interface Beams {
+  light: Light;
+  /** All of it, once it stands; and while one place is read the way to it, bright, before the rest. */
+  all: readonly Stroke[];
+  way: readonly Stroke[];
+  glow: { trunk: Path2D; twigs: Path2D; way: Path2D };
+  /** The touched places, the weighty ones last, each with what lies nearest to it. */
+  marks: readonly { i: number; id: string; mark: Mark; far: number; room: number; off: { x: number; y: number; far: number; size: number } | null }[];
+  each: readonly { i: number; far: number; wide: number; color: string; inward: boolean }[];
+}
+/** Px of a mark, from its middle. */
+const SIZE: Record<Mark, number> = { clash: 7.6, again: 6.4, changes: 5.2, out: 5.4, new: 4.2, helps: 3.4 };
+const WEIGHT: Record<Mark, number> = { out: 0, helps: 1, changes: 2, new: 3, again: 4, clash: 5 };
+/** Between the middle of a tree read and the touched one: the branches the light took to it. */
+export function wayTo(light: Light, plan: Plan, id: string | null): ReadonlySet<string> {
+  if (!id || !light.origin) return new Set();
+  const [from, to] = [wayOf(plan.ring, light.origin), wayOf(plan.ring, id)];
+  const both = new Set(from.filter((x) => to.includes(x)));
+  return new Set([...from, ...to].filter((x) => !both.has(x)));
+}
+export function beamsOf(plan: Plan, light: Light, colors: Colors, focus: string | null): Beams {
+  const inwards = new Set(light.origin ? wayOf(plan.ring, light.origin) : []);
+  const to = wayTo(light, plan, focus);
+  const [all, way, glow] = [new Strokes(), new Strokes(), { trunk: new Path2D(), twigs: new Path2D(), way: new Path2D() }];
+  const each = [...light.beams].flatMap(([id, beam]) => {
+    const i = plan.nth.get(id);
+    if (i === undefined) return [];
+    const wide = Math.round((0.8 + 0.72 * Math.sqrt(beam.n)) * 4) / 4;
+    const color = beam.bad === beam.n ? colors.bad : colors.hot;
+    if (to.has(id)) {
+      curve(way.of(color, 0.96, Math.max(wide, 2.4)), plan, i);
+      curve(glow.way, plan, i);
+    } else {
+      curve(all.of(color, 0.94, wide), plan, i);
+      curve(beam.n > 5 ? glow.trunk : glow.twigs, plan, i);
+    }
+    return [{ i, far: beam.far, wide, color, inward: inwards.has(id) }];
+  });
+  const touched = [...light.marks].flatMap(([id, mark]) => (plan.nth.has(id) ? [{ i: plan.nth.get(id)!, id, mark, far: light.far.get(id) ?? 0 }] : [])).sort((a, b) => WEIGHT[a.mark] - WEIGHT[b.mark]);
+  const marks = touched.map((m, nth) => {
+    let [room, off] = [9, null as Beams["marks"][number]["off"]];
+    touched.forEach((o, other) => {
+      if (o.i === m.i) return;
+      const [x, y] = [plan.x[m.i]! - plan.x[o.i]!, plan.y[m.i]! - plan.y[o.i]!];
+      const far = Math.hypot(x, y);
+      room = Math.min(room, far);
+      // it gives way to the weightier one beside it
+      if (other > nth && far > 0 && (!off || far < off.far)) off = { x: x / far, y: y / far, far, size: SIZE[o.mark] };
+    });
+    return { ...m, room, off };
+  });
+  return { light, all: all.list(), way: way.list(), glow, marks, each };
+}
+
+/** The light: wide where many are reached through a branch, and red where it leads to nothing but clashes. While it runs, each
+ *  branch is drawn as far as it has come, with a spark at its head; while one place is read, only the way to it is bright. */
+export function paintLight(pen: CanvasRenderingContext2D, v: Held, plan: Plan, beams: Beams, colors: Colors, came: number, reading: boolean): void {
+  inTree(pen, v);
+  pen.lineCap = "round";
+  const k = (v.small ? 0.5 : v.near) / v.k;
+  const rest = reading ? 0.34 : 1;
+  if (came === Infinity) {
+    if (!v.small) {
+      pen.strokeStyle = colors.cool;
+      pen.globalAlpha = 0.11 * rest;
+      pen.lineWidth = 15 * k;
+      pen.stroke(beams.glow.trunk);
+      pen.lineWidth = 7 * k;
+      pen.stroke(beams.glow.twigs);
+      pen.globalAlpha = 0.16;
+      pen.lineWidth = 13 * k;
+      pen.stroke(beams.glow.way);
+    }
+    draw(pen, beams.all, k, rest);
+    draw(pen, beams.way, k);
+    return;
+  }
+  const [strokes, glow, heads] = [new Strokes(), new Path2D(), new Path2D()];
+  for (const b of beams.each) {
+    const s = unit(came - (b.far - 1));
+    if (!s) continue;
+    if (s === 1) {
+      curve(strokes.of(b.color, 0.94, b.wide), plan, b.i);
+      curve(glow, plan, b.i);
+    } else {
+      const end = curveTo(strokes.of(b.color, 0.94, b.wide), plan, b.i, s, b.inward);
+      curveTo(glow, plan, b.i, s, b.inward);
+      dot(heads, end.x, end.y);
+    }
+  }
+  draw(pen, [{ color: colors.cool, alpha: 0.12, wide: 9, path: glow }, ...strokes.list(), { color: colors.cool, alpha: 0.2, wide: 17, path: heads }, { color: colors.hot, alpha: 1, wide: 5, path: heads }], k);
 }
 
 /** The colour a kind is said in: red-pink what cannot stand, amber what waits for the person's eye, the rest in the light's own. */
 export const toneOf = (mark: Mark, colors: Colors): string => (mark === "clash" ? colors.bad : mark === "again" ? colors.you : mark === "new" ? colors.hot : mark === "out" ? colors.dim : colors.cool);
 
+export interface Read {
+  /** The one that is read, the one that comes after it, and those that were read already. */
+  focus: string | null;
+  next: string | null;
+  seen: ReadonlySet<string>;
+}
 /** A mark on each touched place, as large as it weighs: a clash the largest and haloed, to look again a ring, a change a dot,
- *  a help a small one. They come up as the light reaches them. */
-function marks(pen: CanvasRenderingContext2D, s: Scene, glow: Glow, spots: ReadonlyMap<string, Point>, seen: (q: Point, by: number) => boolean, near: number): void {
-  const { colors, small } = s;
-  const k = small ? 0.42 : Math.min(near, 1.35);
-  const ring = (q: Point, r: number, color: string, alpha: number, wide: number) => {
+ *  a help a small one. Each has a rim of the ground round it, so two side by side stay two. One that was read has lost its
+ *  halo and has a hole; one left out is a struck ring. They come up as the light reaches them. */
+export function paintMarks(pen: CanvasRenderingContext2D, v: Held, plan: Plan, beams: Beams, colors: Colors, came: number, read: Read): void {
+  inWindow(pen, v);
+  const { small } = v;
+  const k = small ? 0.42 : Math.min(v.near, 1.35);
+  const ring = (x: number, y: number, r: number, color: string, alpha: number, wide: number) => {
     pen.beginPath();
-    pen.arc(q.x, q.y, r, 0, FULL);
+    pen.arc(x, y, r, 0, FULL);
     pen.globalAlpha = alpha;
     pen.strokeStyle = color;
     pen.lineWidth = wide;
     pen.stroke();
   };
-  const dot = (q: Point, r: number, color: string, alpha = 1) => {
+  const disc = (x: number, y: number, r: number, color: string, alpha = 1) => {
     pen.beginPath();
-    pen.arc(q.x, q.y, r, 0, FULL);
+    pen.arc(x, y, r, 0, FULL);
     pen.globalAlpha = alpha;
     pen.fillStyle = color;
     pen.fill();
   };
-  // the weighty ones last, on top
-  const order: Record<Mark, number> = { out: 0, helps: 1, changes: 2, new: 3, again: 4, clash: 5 };
-  const all = [...glow.marks].sort(([, a], [, b]) => order[a] - order[b]);
-  for (const [id, mark] of all) {
-    const q = spots.get(id);
-    if (!q || !seen(q, 30)) continue;
-    const up = unit(glow.came - (glow.far.get(id) ?? 0));
+  for (const { i, id, mark, far, room, off } of beams.marks) {
+    let [x, y] = [v.x + plan.x[i]! * v.k, v.y + plan.y[i]! * v.k];
+    if (x < -30 || y < -30 || x > v.w + 30 || y > v.h + 30) continue;
+    const up = unit(came - far);
     if (!up) {
-      dot(q, 2 * k, colors.dim, 0.5);
+      disc(x, y, 2 * k, colors.dim, 0.5);
       continue;
     }
-    // a little past its size, then back to it
-    const g = k * (up < 1 ? 0.3 + up * 0.95 : 1);
-    const color = toneOf(mark, colors);
+    // a little past its size, then back to it; where two are close, both are smaller
+    const [focus, seen, color] = [id === read.focus, read.seen.has(id), toneOf(mark, colors)];
+    const tight = small || focus ? 1 : Math.min(1, Math.max(mark === "clash" ? 0.8 : 0.62, (room * v.k) / (13 * k)));
+    const g = k * tight * (up < 1 ? 0.3 + up * 0.95 : 1);
+    const size = SIZE[mark];
+    // one that would lie under a weightier one goes aside for it, no further than its own size
+    if (off && !small) {
+      const by = Math.min(size * 1.8, Math.max(0, (size * tight + off.size) * k + 3 - off.far * v.k));
+      [x, y] = [x + off.x * by, y + off.y * by];
+    }
+    if (!small) disc(x, y, size * g + 2, colors.bg);
     if (mark === "out") {
-      dot(q, 4.6 * g, colors.bg);
-      ring(q, 4.6 * g, colors.dim, 0.8, 1);
-    } else if (mark === "clash") {
-      if (!small) ring(q, 12.5 * g, color, 0.32, 1.2);
-      dot(q, 7.6 * g, color);
+      ring(x, y, 4.8 * g, colors.dim, 1, small ? 1 : 1.3);
+      if (!small) {
+        pen.beginPath();
+        pen.moveTo(x - 7 * g, y + 7 * g);
+        pen.lineTo(x + 7 * g, y - 7 * g);
+        pen.stroke();
+      }
     } else if (mark === "again") {
-      dot(q, 6 * g, colors.bg);
-      ring(q, 5.4 * g, color, 1, small ? 1.2 : 2.2);
-    } else if (mark === "changes") dot(q, 5.2 * g, color);
-    else if (mark === "helps") dot(q, 3.3 * g, color, 0.95);
-    else {
-      const open = s.ring.places.get(id)!.state === "open";
-      dot(q, (open ? 5 : 3.8) * g, open ? colors.you : color);
+      ring(x, y, 5.2 * g, color, seen && !focus ? 0.62 : 1, small ? 1.2 : seen && !focus ? 1.3 : 2.4);
+    } else {
+      const open = mark === "new" && plan.ring.places.get(id)!.state === "open";
+      if (mark === "clash" && !small && !seen) ring(x, y, 12.5 * g, color, 0.36, 1.3);
+      disc(x, y, size * g, open ? colors.you : color, seen && !focus && !small ? 0.72 : 1);
+      if (seen && !focus && !small) disc(x, y, size * g * 0.46, colors.bg);
+    }
+    if (id === read.next && !small) ring(x, y, (size + 6) * k, colors.hot, 0.85, 1.3);
+    if (focus) {
+      ring(x, y, small ? 6 : 14 * k, small ? colors.hot : color, 0.9, small ? 1.4 : 1.4);
+      if (!small) ring(x, y, 21 * k, color, 0.3, 1);
     }
   }
   // where the light begins it stands in rings of its own
-  const from = glow.origin ? spots.get(glow.origin) : undefined;
-  if (from && !small && glow.marks.get(glow.origin!) !== "out") {
-    ring(from, 9 * k, colors.hot, 0.75, 1.2);
-    ring(from, 15 * k, colors.hot, 0.34, 1);
-    ring(from, 22 * k, colors.hot, 0.14, 1);
-  }
-  const read = glow.focus ? spots.get(glow.focus) : undefined;
-  if (read && !small) {
-    const color = toneOf(glow.marks.get(glow.focus!) ?? "changes", colors);
-    ring(read, 14 * k, color, 0.9, 1.2);
-    ring(read, 20 * k, color, 0.3, 1);
+  const from = beams.light.origin === null ? undefined : plan.nth.get(beams.light.origin);
+  if (from !== undefined && !small && beams.light.marks.get(beams.light.origin!) !== "out") {
+    const [x, y] = [v.x + plan.x[from]! * v.k, v.y + plan.y[from]! * v.k];
+    ring(x, y, 9.5 * k, colors.hot, 0.8, 1.3);
+    ring(x, y, 16 * k, colors.hot, 0.34, 1);
+    ring(x, y, 24 * k, colors.hot, 0.14, 1);
   }
   pen.globalAlpha = 1;
 }
 
+/** The way to the middle from a pointed place, and from where the person stands. */
+export function paintWay(pen: CanvasRenderingContext2D, v: Held, plan: Plan, ids: readonly (string | null)[], hue: (id: string) => string): void {
+  inTree(pen, v);
+  pen.lineCap = "round";
+  for (const id of ids) {
+    if (!id) continue;
+    const path = new Path2D();
+    for (const on of wayOf(plan.ring, id)) {
+      const i = plan.nth.get(on);
+      if (i !== undefined) curve(path, plan, i);
+    }
+    draw(pen, [{ color: hue(id), alpha: 0.95, wide: v.small ? 1.6 : 2.4, path }], (v.small ? 1 : v.near) / v.k);
+  }
+}
+
+/** Where the person stands; and, for whoever goes by keys, where the arrows go on from. */
+export function paintHere(pen: CanvasRenderingContext2D, v: Held, plan: Plan, at: string | null, keys: string | null, colors: Colors): void {
+  inWindow(pen, v);
+  for (const [id, r, color] of [[at, v.small ? 5 : 10, colors.ink], [keys, 15, colors.cool]] as const) {
+    const i = id === null ? undefined : plan.nth.get(id);
+    if (i === undefined) continue;
+    pen.beginPath();
+    pen.arc(v.x + plan.x[i]! * v.k, v.y + plan.y[i]! * v.k, r, 0, FULL);
+    pen.globalAlpha = 1;
+    pen.strokeStyle = color;
+    pen.lineWidth = v.small ? 1.5 : 2;
+    pen.stroke();
+  }
+}
+
 /** From the pointed place to all it rests on, and from all that rests on it: through the inside of the ring, where no branch runs along. */
-function ties(pen: CanvasRenderingContext2D, s: Scene, spots: ReadonlyMap<string, Point>, mx: number, my: number): void {
-  const from = spots.get(s.over!);
+export function paintTies(pen: CanvasRenderingContext2D, v: Held, plan: Plan, over: string, ties: readonly Tied[], colors: Colors): void {
+  const at = (id: string): Point | null => {
+    const i = plan.nth.get(id);
+    return i === undefined ? null : { x: v.x + plan.x[i]! * v.k, y: v.y + plan.y[i]! * v.k };
+  };
+  const from = at(over);
   if (!from) return;
-  pen.strokeStyle = s.colors.cool;
-  pen.lineWidth = 1.3;
-  for (const tie of s.ties!) {
-    const to = spots.get(tie.id);
+  inWindow(pen, v);
+  pen.strokeStyle = colors.cool;
+  pen.lineWidth = 1.4;
+  pen.globalAlpha = 0.8;
+  for (const tie of ties) {
+    const to = at(tie.id);
     if (!to) continue;
     const [hx, hy] = [(from.x + to.x) / 2, (from.y + to.y) / 2];
-    pen.globalAlpha = 0.8;
     pen.setLineDash(tie.on ? [] : [5, 4]);
     pen.beginPath();
     pen.moveTo(from.x, from.y);
-    pen.quadraticCurveTo(hx + (mx - hx) * 0.45, hy + (my - hy) * 0.45, to.x, to.y);
+    pen.quadraticCurveTo(hx + (v.x - hx) * 0.45, hy + (v.y - hy) * 0.45, to.x, to.y);
     pen.stroke();
     pen.setLineDash([]);
     pen.beginPath();
@@ -286,58 +304,47 @@ function ties(pen: CanvasRenderingContext2D, s: Scene, spots: ReadonlyMap<string
   pen.globalAlpha = 1;
 }
 
-const outside = (p: Point, q: Point, size: { w: number; h: number }, by: number): boolean =>
-  Math.max(p.x, q.x) < -by || Math.min(p.x, q.x) > size.w + by || Math.max(p.y, q.y) < -by || Math.min(p.y, q.y) > size.h + by;
+/** From the place that is read to what is said of it. */
+export function paintStem(pen: CanvasRenderingContext2D, v: Held, plan: Plan, id: string, box: Box, color: string): void {
+  const i = plan.nth.get(id);
+  if (i === undefined) return;
+  const [x, y] = [v.x + plan.x[i]! * v.k, v.y + plan.y[i]! * v.k];
+  const [tx, ty] = [x < box.x ? box.x : box.x + box.w, Math.min(box.y + box.h - 22, Math.max(box.y + 22, y))];
+  const far = Math.hypot(tx - x, ty - y);
+  const from = 14 * Math.min(v.near, 1.35) + 2;
+  if (far <= from) return;
+  inWindow(pen, v);
+  pen.strokeStyle = color;
+  pen.globalAlpha = 0.7;
+  pen.lineWidth = 1.4;
+  pen.beginPath();
+  pen.moveTo(x + ((tx - x) / far) * from, y + ((ty - y) / far) * from);
+  pen.lineTo(tx, ty);
+  pen.stroke();
+  pen.globalAlpha = 1;
+}
 
-/** What the new thing touches first, then the nearest to the middle, then what is lit or open: a name that would lie on
- *  another stays away. The one being read says its name in its note. */
-function names(pen: CanvasRenderingContext2D, s: Scene, spots: ReadonlyMap<string, Point>): void {
-  const { ring, size, colors, letters, lit } = s;
-  const glow = s.glow ?? null;
-  const tied = new Set(s.ties?.map((x) => x.id));
-  const quiet = lit.size > 0 || !!glow;
-  const taken = new Map<string, Box[]>();
-  const CELL = 90;
-  const cells = (b: Box): string[] => {
-    const out: string[] = [];
-    for (let x = Math.floor(b.x / CELL); x <= Math.floor((b.x + b.w) / CELL); x++) for (let y = Math.floor(b.y / CELL); y <= Math.floor((b.y + b.h) / CELL); y++) out.push(`${x},${y}`);
-    return out;
-  };
-  for (const b of s.keep ?? []) for (const c of cells(b)) taken.set(c, [...(taken.get(c) ?? []), b]);
-  const weight = (id: string): number => {
-    const mark = glow?.marks.get(id);
-    if (id === s.over) return -9;
-    if (mark === "clash") return -8;
-    if (tied.has(id)) return -7;
-    if (mark && mark !== "out") return -6;
-    if (lit.has(id)) return -5;
-    return s.seats.get(id)!.d * 2 - (ring.places.get(id)!.state === "open" ? 1 : 0);
-  };
-  const all = [...spots].filter(([, p]) => p.x > -40 && p.x < size.w + 40 && p.y > 0 && p.y < size.h).sort(([a], [b]) => weight(a) - weight(b));
+const LEFTWARDS = /[\u0590-\u08ff]/;
+/** Names, each with a rim of the ground so that a line under it does not cut it. */
+export function paintLabels(pen: CanvasRenderingContext2D, v: Held, labels: Iterable<{ label: Label; alpha: number }>, colors: Colors): void {
+  inWindow(pen, v);
   pen.textBaseline = "middle";
   pen.lineJoin = "round";
-  for (const [id, p] of all) {
-    const [place, seat] = [ring.places.get(id)!, s.seats.get(id)!];
-    if (place.up === null || id === glow?.focus) continue;
-    const mark = glow?.marks.get(id);
-    const told = !!mark && mark !== "out";
-    const px = seat.d === 1 ? letters * 1.35 : seat.d === 2 ? letters * 1.12 : letters;
-    pen.font = `${seat.d < 3 || told ? 500 : 400} ${px}px ${colors.font}`;
-    const left = Math.cos(seat.a) < 0;
-    const gap = told ? 13 : 9;
-    const w = pen.measureText(place.name).width;
-    const box = { x: left ? p.x - w - gap : p.x + gap, y: p.y - px * 0.62, w, h: px * 1.24 };
-    const at = cells(box);
-    if (at.some((c) => taken.get(c)?.some((b) => box.x < b.x + b.w + 6 && b.x < box.x + box.w + 6 && box.y < b.y + b.h && b.y < box.y + box.h))) continue;
-    for (const c of at) taken.set(c, [...(taken.get(c) ?? []), box]);
-    pen.globalAlpha = quiet && !lit.has(id) && !told && !tied.has(id) && id !== s.over ? 0.45 : 1;
-    pen.textAlign = left ? "right" : "left";
-    pen.lineWidth = 4;
-    pen.strokeStyle = colors.bg;
-    const x = left ? p.x - gap : p.x + gap;
-    pen.strokeText(place.name, x, p.y);
-    pen.fillStyle = mark === "clash" ? colors.bad : mark === "again" ? colors.you : mark === "new" ? colors.hot : place.state === "empty" ? colors.dim : place.state === "open" ? colors.you : seat.d === 1 ? colors.name(s.hues[id] ?? 200) : colors.ink;
-    pen.fillText(place.name, x, p.y);
+  pen.strokeStyle = colors.bg;
+  let font = "";
+  for (const { label: l, alpha } of labels) {
+    const [x, y] = [v.x + l.x * v.k + l.dx, v.y + l.y * v.k + l.dy];
+    if (alpha <= 0.01 || y < -20 || y > v.h + 20 || (l.left ? x < 0 || x - l.w > v.w : x > v.w || x + l.w < 0)) continue;
+    const now = `${l.bold ? 500 : 400} ${l.px}px ${colors.font}`;
+    if (now !== font) pen.font = font = now;
+    pen.direction = LEFTWARDS.test(l.text) ? "rtl" : "ltr";
+    pen.textAlign = l.left ? "right" : "left";
+    pen.globalAlpha = alpha;
+    pen.lineWidth = 4.5;
+    pen.strokeText(l.text, x, y);
+    pen.globalAlpha = alpha * l.alpha;
+    pen.fillStyle = l.color;
+    pen.fillText(l.text, x, y);
   }
   pen.globalAlpha = 1;
 }

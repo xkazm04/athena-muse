@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { withAdded, type AboveDesign, type AbovePlace, type Impact } from "./design";
 import { ringOf, spotAt } from "./round";
-import { eyeAt, headOf, laneOf, lightOf, stepFrom, zoomAt, zoomFor } from "./light";
+import { eyeAt, headOf, laneOf, lightOf, NOTE, noteAt, standFor, stepFrom, zoomAt, zoomFor } from "./light";
 
 const place = (id: string, up: string | null): AbovePlace => ({ id, up, name: id, text: "", state: "kept" });
 /** A small invented design: two areas, the first with two branches. */
@@ -101,6 +101,23 @@ describe("going to a place", () => {
     expect(zoomAt(wide, "e7", frame)).toBeCloseTo(330 / 80);
     expect(zoomAt(wide, "a", frame)).toBeCloseTo(1.8);
     expect(zoomAt(ring, "b2", frame)).toBe(2.1);
+  });
+});
+
+describe("what is said of a place", () => {
+  const insets = { top: 6, bottom: 46, left: 0, right: 0 };
+  it("stands beside it, in the window, and clear of the words at the corner", () => {
+    for (const w of [1280, 1440, 1920])
+      for (const side of ["left", "right"] as const)
+        for (const words of [{ left: 354, right: 0 }, { left: 0, right: 354 }]) {
+          const room = { size: { w, h: 604 }, insets };
+          const p = standFor(side, room, words);
+          const at = noteAt(p, side, NOTE, room);
+          expect(at.x).toBeGreaterThanOrEqual(words.left);
+          expect(at.x + NOTE.w).toBeLessThanOrEqual(w - words.right);
+          expect(side === "left" ? at.x + NOTE.w : p.x).toBeLessThan(side === "left" ? p.x : at.x);
+          expect(at.y).toBeGreaterThan(insets.top);
+        }
   });
 });
 
