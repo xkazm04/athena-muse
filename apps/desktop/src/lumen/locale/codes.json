@@ -578,6 +578,86 @@
     "en": "You made this Athena here, and this file holds another version. Take yours away first if you want this one.",
     "slots": []
   },
+  "both.closed": {
+    "en": "A closed project stays on this computer.",
+    "slots": []
+  },
+  "both.goal_elsewhere": {
+    "en": "{device} works on this goal, or its result waits there for your signature.",
+    "slots": [
+      "device"
+    ]
+  },
+  "both.here_already": {
+    "en": "This project is on this computer already.",
+    "slots": []
+  },
+  "both.no_device": {
+    "en": "That computer is not connected with this one.",
+    "slots": []
+  },
+  "both.no_folder_there": {
+    "en": "This project has no folder on {device}, so none can be named here.",
+    "slots": [
+      "device"
+    ]
+  },
+  "both.no_memory": {
+    "en": "{device} is connected without sharing what Athena remembers. Connect the two computers again and allow it.",
+    "slots": [
+      "device"
+    ]
+  },
+  "both.no_offer": {
+    "en": "That project is not offered any more.",
+    "slots": []
+  },
+  "both.no_people": {
+    "en": "This project is on two computers of yours. Such a project cannot be shared with people yet.",
+    "slots": []
+  },
+  "both.not_kept": {
+    "en": "Keep this as a project first.",
+    "slots": []
+  },
+  "both.not_known": {
+    "en": "What {device} can do is not known yet. Open Athena there first.",
+    "slots": [
+      "device"
+    ]
+  },
+  "both.not_on": {
+    "en": "This project is only on this computer.",
+    "slots": []
+  },
+  "both.not_reached": {
+    "en": "{device} cannot be reached now.",
+    "slots": [
+      "device"
+    ]
+  },
+  "both.off": {
+    "en": "This computer is not set up to work with other devices.",
+    "slots": []
+  },
+  "both.older": {
+    "en": "Athena on {device} is an older version that does not know this yet. Update her there first.",
+    "slots": [
+      "device"
+    ]
+  },
+  "both.other_repo": {
+    "en": "That folder holds another project: it did not begin with the same first version.",
+    "slots": []
+  },
+  "both.shared": {
+    "en": "This project is shared with other people, and such a project cannot be on two computers yet.",
+    "slots": []
+  },
+  "both.stale": {
+    "en": "How runs work there has changed since you read it. Read it again.",
+    "slots": []
+  },
   "cards.agent.left": {
     "en": "That agent is no longer connected, so nothing was allowed.",
     "slots": []

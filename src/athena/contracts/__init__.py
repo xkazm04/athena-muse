@@ -10,6 +10,7 @@ Vocabulary: the person's word is Project, the wire's is space (`spc_` ids); `pro
 
 from athena.contracts.athenas import *
 from athena.contracts.base import *
+from athena.contracts.both import *
 from athena.contracts.buildup import *
 from athena.contracts.character import *
 from athena.contracts.consult import *

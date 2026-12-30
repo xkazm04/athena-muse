@@ -48,6 +48,7 @@ from athena.store import (
     AGENT_TABLES,
     APP_TABLES,
     AUDIT_TABLES,
+    BOTH_TABLES,
     BUILDUP_TABLES,
     CONSULT_TABLES,
     COUNTED,
@@ -306,6 +307,10 @@ def _stays(engine: str, model: str) -> bool:
     return engine_id != "local" or not engine_mod.runs_elsewhere(model or engine_mod.engine_model(engine_id))
 
 
+#: A project's id, as `mint` makes one.
+SPACE_ID = re.compile(re.escape(SPACE_PREFIX) + r"[0-9a-f]{12}")
+
+
 class Spaces:
     def __init__(self, store: Store, busy: Busy, data_dir: Path | None = None) -> None:
         self._store = store
@@ -552,6 +557,30 @@ class Spaces:
             )
         return self.get(space_id)
 
+    def receive(self, space_id: str, name: str, brief: str, *, open_ended: bool) -> SpaceSummary:
+        """A project another computer of the person has, under the id it has there (ADR NEXT-ba). In the
+        caller's transaction."""
+        if not SPACE_ID.fullmatch(space_id):
+            raise _bad("that is no project's id")
+        now = now_iso()
+        with self._store.tx() as db:
+            self.ensure_room()
+            db.execute(
+                "INSERT INTO spaces(id, name, brief, apps, hue, created, updated, life)"
+                " VALUES (?,?,?,?,?,?,?,?)",
+                (
+                    space_id,
+                    _name(name),
+                    _brief(brief),
+                    "[]",
+                    int(space_id[len(SPACE_PREFIX) :], 16) % (HUE_MAX + 1),
+                    now,
+                    now,
+                    "open" if open_ended else None,
+                ),
+            )
+        return self.get(space_id)
+
     def update(self, space_id: str, patch: dict[str, Any]) -> SpaceSummary:
         with self._store.tx():  # what the patch leaves out is written back, so nothing comes between
             return self._update(space_id, patch)
@@ -752,6 +781,7 @@ class Spaces:
                 *BUILDUP_TABLES,  # ADR 0091: the build-ups that made or grow it, and its workspace spec
                 *DEVELOP_TABLES,  # ADR 0094: the path it signed and its outcome as it stood then
                 *RUN_TABLES,  # what agents did here (LIFECYCLE.md, 6); their folders go before this
+                *BOTH_TABLES,  # ADR NEXT-ba: what it knows of its copies elsewhere, which stay
                 *OPEN_TABLES,  # LIFECYCLE.md: its folder, roadmap and how it is worked
                 *READING_TABLES,  # ADR 0197: how she read it
                 *MANY_TABLES,  # ADR 0189: the folder it stands for, which is not touched

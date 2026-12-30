@@ -22,6 +22,7 @@ from typing import TYPE_CHECKING, Any, cast
 from athena.clock import mint, now_iso, parse_iso
 from athena.codes import Said, said
 from athena.contracts import (
+    BothWay,
     CodingAgent,
     Containment,
     Goal,
@@ -518,6 +519,64 @@ def change(daemon: Daemon, space_id: str, body: dict[str, Any]) -> Roadmap:
         _touch(daemon, space_id)
     _announce(daemon, space_id)
     return _view(folder, kept)
+
+
+# --- on several computers of one person (ADR NEXT-ba) ---------------------------------------------------
+
+_BEGAN = "began"  # in the row beside the roadmap: the first commit of the project's folder
+
+
+def began_with(daemon: Daemon, space_id: str, repo: str) -> None:
+    """Keeps by which first commit the project's folder is known on another computer."""
+    with daemon.store.tx():
+        folder, body = _row(daemon, space_id) or ("", empty())
+        if body.get(_BEGAN) != repo:
+            _put(daemon, space_id, folder, {**body, _BEGAN: repo})
+
+
+def began(daemon: Daemon, space_id: str) -> str | None:
+    row = _row(daemon, space_id)
+    found = row[1].get(_BEGAN) if row is not None else None
+    return found if isinstance(found, str) else None
+
+
+def way(daemon: Daemon, space_id: str) -> BothWay:
+    """How runs work in the project here, for a person on another computer to read."""
+    road = roadmap(daemon, space_id)
+    return {
+        "autonomy": road["autonomy"],
+        "containment": road["containment"],
+        "agents": road["agents"],
+        "checks": road["checks"],
+        "setup": road["setup"],
+    }
+
+
+def way_of(raw: Any) -> BothWay | None:
+    """The same as another computer sent it, held to what the person's own change is held to. None when it
+    does not pass."""
+    if not isinstance(raw, dict) or not isinstance(raw.get("agents"), list):
+        return None
+    try:
+        agents = [_one(a, AGENTS, "agents") for a in raw["agents"][: len(AGENTS)]]
+        found = {
+            "autonomy": _one(raw.get("autonomy"), typing.get_args(NightAutonomy), "autonomy"),
+            "containment": _one(raw.get("containment"), typing.get_args(Containment), "containment"),
+            "agents": list(dict.fromkeys(agents)),
+            "checks": _commands(raw.get("checks"), "checks"),
+            "setup": _commands(raw.get("setup"), "setup"),
+        }
+    except ApiError:
+        return None
+    return cast("BothWay", found)
+
+
+def agree_way(daemon: Daemon, space_id: str, agreed: BothWay) -> None:
+    """The person read on this computer how the project is worked on the other one and agreed to it here. What
+    runs without a sandbox is asked for here by itself."""
+    with daemon.store.tx():
+        folder, body = _row(daemon, space_id) or ("", empty())
+        _put(daemon, space_id, folder, {**body, **agreed, "unsandboxed_agreed": False})
 
 
 # --- what a chat turn in the project reads --------------------------------------------------------------

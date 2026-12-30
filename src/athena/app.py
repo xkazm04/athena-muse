@@ -11,6 +11,7 @@ from athena.agents.store import Agents
 from athena.apps.client import AppClients
 from athena.apps.store import Apps
 from athena.athenas.shelf import Shelf
+from athena.both.sync import Both
 from athena.browser.files import Files
 from athena.browser.relay import Relay
 from athena.browser.sites import Sites
@@ -102,6 +103,7 @@ class Daemon:
     friends: Friends = field(default_factory=Friends)  # whose Athenas are there now (ADR 0118)
     helping: Help = field(default_factory=Help)  # work done here for a paired computer (ADR 0193)
     away: Away = field(default_factory=Away)  # work given to a paired computer, being followed
+    both: Both = field(default_factory=Both)  # projects on several computers of the person (ADR NEXT-ba)
 
     @classmethod
     def open(

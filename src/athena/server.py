@@ -37,6 +37,7 @@ from athena.agents import routes as routes_agents
 from athena.app import Daemon
 from athena.apps import routes as routes_apps
 from athena.athenas import routes as routes_athenas
+from athena.both import routes as routes_both
 from athena.browser import routes as routes_browser
 from athena.buildup import routes as routes_buildup
 from athena.connectors import routes as routes_connectors
@@ -161,6 +162,7 @@ def create_app(daemon: Daemon, token: str, origins: tuple[str, ...] = APP_ORIGIN
         *routes_openwork.routes(daemon),
         *routes_many.routes(many),
         *routes_runs.routes(daemon),
+        *routes_both.routes(daemon),  # projects on several computers of the person
         *routes_helping.routes(daemon),  # which paired computers this one works for
         *routes_swarms.routes(daemon),
         *routes_people.routes(daemon),  # ADR 0066: a project shared with other people

@@ -545,10 +545,20 @@ class NightReport(TypedDict):
     night_min: NotRequired[int]
 
 
+class ElsewhereRun(TypedDict):
+    """A run another computer of the person made in the same project (ADR NEXT-ba): to read, not to act on.
+    Its branch, its card and its stop are there."""
+
+    device: str
+    device_name: str
+    run: AgentRun
+
+
 class AgentRuns(TypedDict):
     """GET /spaces/{id}/runs, newest first."""
 
     runs: list[AgentRun]
+    elsewhere: NotRequired[list[ElsewhereRun]]  # newest first; omitted when there are none
     tonight: NotRequired[Tonight]  # omitted for a project with no folder or no roadmap
     last_night: NotRequired[NightReport]  # omitted until a night had something to say
 

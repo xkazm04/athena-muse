@@ -347,793 +347,6 @@ export interface Catalogue {
   why_code?: Phrase;
 }
 
-// === src/athena/contracts/own.py
-// What a project keeps that is its own: kinds, values, figures, lists. One field a line, for the
-// generator gives a line's comment to its field.
-
-export const OWN_KINDS_MAX = 12;
-export const OWN_FIELDS_MAX = 24;
-export const OWN_CHOICES_MAX = 20;
-export const OWN_FIGURES_MAX = 40;
-export const OWN_LISTS_MAX = 20;
-export const OWN_READINGS_MAX = 12;
-export const OWN_WAS_MAX = 40;
-/** never the key of a field; no kind is called `value` either */
-export const OWN_RESERVED = ["kind", "key", "assumed", "asked", "source", "sources", "changed", "was"];
-
-export type OwnFieldType =
-  | "words"
-  | "number"
-  | "money"
-  | "day"
-  | "month"
-  | "time"
-  | "yes_no"
-  | "choice"
-  | "link"
-  | "links"
-  | "numbers"
-  | "file"
-  | "rhythm";
-
-export interface OwnField {
-  key: string;
-  label: string;
-  type: OwnFieldType;
-  /** number: a short word; money: always, the currency */
-  unit?: string;
-  /** link, links: the own kind it points to; kept is the other record's key, alone */
-  kind?: string;
-  /** choice */
-  choices?: string[];
-  /** choice: what holds until somebody says otherwise ("not paid") */
-  start?: string;
-  /** rhythm: the field beside it that holds the day it was last done */
-  last?: string;
-  /** rhythm: the field that holds a day set by hand; it holds once */
-  next?: string;
-  /** rhythm: the field that holds the last day of all */
-  until?: string;
-  /** rhythm: the field with the day of its first turn, until one is noted as done */
-  begins?: string;
-  /** rhythm: the yes_no beside it that says "away" */
-  paused?: string;
-  /** it keeps somebody safe: the frame asks before it changes or empties */
-  careful?: true;
-  /** its older keys: what was kept under them is read as this field */
-  was?: string[];
-  /** shown nowhere any more; what it holds stays */
-  retired?: true;
-}
-/**
- * Asked once, when the day has passed and `field` is empty or still holds its `start`; never on a kind
- * with a rhythm.
- */
-export interface OwnPassed {
-  /** the field with the day */
-  day: string;
-  /** "Was it fired?", in the page's language; {title} is the record's name */
-  asks: string;
-  /** what the answer changes: a yes_no or a choice */
-  field: string;
-}
-
-export interface OwnKind {
-  /** may be a word of the shared kinds too */
-  key: string;
-  name: string;
-  plural: string;
-  /** the key of the field that names a record */
-  title: string;
-  fields: OwnField[];
-  passed?: OwnPassed;
-  /** the yes_no, or the day field, that says a record is done; other yeses do not */
-  done?: string;
-  was?: string[];
-  retired?: true;
-}
-/** Told once for the whole project; kept as the row `value:<key>`, fields {value: x}. */
-export interface OwnValue {
-  key: string;
-  label: string;
-  type: OwnFieldType;
-  unit?: string;
-  choices?: string[];
-}
-/** Where one field came from, when that is not where the record came from. */
-export interface OwnSource {
-  origin: string;
-  day: string;
-  /** the place in the file it was read from (`FilePart.at`), or in the talk */
-  at?: string;
-}
-/** The body of a row of kind `own`; the key of the row is `<of>:<key>` ("exam:pharma"). */
-export interface OwnBody {
-  of: string;
-  fields: Record<string, unknown>;
-  /** the fields nobody told her; a record that has one is a draft */
-  guessed?: string[];
-  /** a guess that is usual in the trade: field -> where it is usual */
-  usual?: Record<string, string>;
-  /** field -> where it came from, each of them; the store alone writes it */
-  sources?: Record<string, OwnSource>;
-  /** the day its passed day was answered for, whatever the answer; `passed` skips it */
-  asked?: string;
-  /** how it was counted while it had no name (`PageRow.was`) */
-  was?: Record<string, unknown>;
-  /** taken out: shown nowhere, every revision stays, Undo brings it back */
-  gone?: true;
-}
-/** The grammar stands in the brief; only `own/rules.py` and the frame's `rules.js` read it. */
-export type OwnRule = Record<string, unknown>;
-/**
- * What a figure or a list says when its plain sentence would be nonsense ("room for -1 more"). {n} is the
- * number, or how many are on the list; the frame writes it.
- */
-export interface OwnStates {
-  known: string;
-  zero?: string;
-  /** below zero; {n} stands without its minus */
-  under?: string;
-  unknown?: string;
-}
-
-export interface OwnFigure {
-  key: string;
-  label: string;
-  unit?: string;
-  /** the sentence the person signs; what the rule leaves out stands in it */
-  says: string;
-  /** always for the figure that answers the page's question */
-  states?: OwnStates;
-  rule: OwnRule;
-  /** the day its sentence was signed; left out while it is new or changed since */
-  signed?: string;
-}
-
-export interface OwnOrder {
-  /** a field or a path; of several the first that is filled */
-  by: string | string[];
-  down?: true;
-  /** these before the others, in this order; true of a yes_no */
-  first?: (string | boolean)[];
-}
-/** Who or what is on it, in which order; every reader takes it from here. */
-export interface OwnList {
-  key: string;
-  label: string;
-  kind: string;
-  where?: OwnRule[];
-  order?: OwnOrder[];
-  /** when it answers the page's question */
-  states?: OwnStates;
-}
-/** What holds a day: a day or a rhythm of a kind ("turn.day", "visit.often"). */
-export interface OwnHeld {
-  on: string;
-  where?: OwnRule[];
-}
-/**
- * The days something is missing on ("Fridays nobody has said yes to"): those of the next ones that
- * nothing of `unless` holds. A day no record speaks of stands on it.
- */
-export interface OwnFreeDays {
-  /** never the key of a list of records */
-  key: string;
-  label: string;
-  /** days of the week, written as a rhythm: "every day", "fri", "sat sun" */
-  days: string;
-  /** today is the first of them, as long as it is today */
-  within_days: number;
-  /** one of them is enough */
-  unless: OwnHeld[];
-  states?: OwnStates;
-}
-/** How a word that can mean two things was read ("glazed": through the glaze firing). */
-export interface OwnReading {
-  word: string;
-  read: string;
-  /** the keys of the figures and lists it changes */
-  changes: string[];
-  signed?: string;
-}
-/** All a page stands on. */
-export interface OwnSet {
-  rev: number;
-  language: string;
-  /** whose public holidays are no working days ("CZ"); left out while unknown */
-  region?: string;
-  kinds: OwnKind[];
-  values: OwnValue[];
-  figures: OwnFigure[];
-  lists: (OwnList | OwnFreeDays)[];
-  readings?: OwnReading[];
-}
-/** The number of a figure as a sentence says it; the exact one stays in `value`. */
-export interface OwnFigureSaid {
-  n: number;
-  /** what goes before it when it is not exact ("about "); `in_words` has it already */
-  about: string;
-}
-
-export interface OwnFigureValue {
-  /** the key, or "key:record" where the rule makes one for each record */
-  id: string;
-  key: string;
-  of?: string;
-  /** left out when not known; the window writes the words */
-  value?: number | string | boolean | string[];
-  /** why it is not known, in her own words (`none`) */
-  why?: string;
-  /** why it is not known, a sentence of ours */
-  why_code?: Phrase;
-  /** the sentence of `states` for what it is now, {n} still in it; `says` is the signed one */
-  in_words?: string;
-  /** when it is said with fewer digits than it has (`own/spoken.py`) */
-  said?: OwnFigureSaid;
-  /** a total as it was told, on `day`; `since` is what came to it in single entries */
-  told?: number;
-  day?: string;
-  since?: number;
-  missing: number;
-  assumed: number;
-  /** "kind:key" of the records behind it, each once */
-  records: string[];
-  /** what each of them brings, in the same order; for the sum on the paper */
-  parts?: number[];
-}
-/** What a signed list holds today; the frame works out any other day itself. */
-export interface OwnListed {
-  key: string;
-  /** empty for a list of days */
-  records: string[];
-  /** a list of days: which ones, in order */
-  days?: string[];
-  in_words?: string;
-}
-
-// === src/athena/contracts/pages.py
-// A project's own page: what it promises, its versions, what a press does, what became of a sentence.
-
-export const PAGE_BYTES_MAX = 200_000;
-export const PAGE_BRIDGE = 1;
-
-export interface PageLeaves {
-  label: string;
-  does: "ask" | "propose" | "take";
-  to?: string;
-}
-/** What is known not to be counted yet; the page says it beside the answer it changes. */
-export interface PageOpen {
-  what: string;
-  changes: string;
-}
-
-/** A view of the page: its first one, or one that opens over the whole window (never a sidebar). */
-export interface PageViewName {
-  name: string;
-  /** the kind whose record opens it; without one a place or a day may, or nothing */
-  of?: string;
-}
-
-/**
- * Somebody who must not know of something. Only out of the talk, and signed with
- * the rest.
- */
-export interface PageKeptFrom {
-  /** as the project's records call them */
-  who: string;
-  what: string;
-  /** the day from which they may know */
-  until?: string;
-}
-
-export interface PagePromise {
-  bridge: number;
-  question: string;
-  /** the key of the figure or of the list that answers it */
-  answer: string;
-  /** own kind -> the fields the page is given, and no other */
-  reads: Record<string, string[]>;
-  /** keys out of OwnSet */
-  figures: string[];
-  lists: string[];
-  /** Own kind -> fields a press may change, "+" a new one, "-" take one out; "value" -> keys of values. */
-  changes: Record<string, string[]>;
-  leaves: PageLeaves[];
-  open: PageOpen[];
-  /** the first is what the page opens with; none: it has one view */
-  views?: PageViewName[];
-  kept_from?: PageKeptFrom[];
-  /** the sheets and messages the frame shows whole, to print or to copy */
-  papers?: string[];
-}
-/** What she is doing. What is SHOWN is `version`, and without one the plain view. */
-export type PageState = "none" | "plain" | "writing" | "checking" | "reading" | "in_use";
-export type PageBy = "athena" | "person" | "file" | "back";
-
-export interface PageFinding {
-  check: string;
-  ok: "yes" | "no" | "not_tried";
-  /** as she is told it, to mend by */
-  line?: string;
-  line_code?: Phrase;
-}
-
-export type PageDay = "today" | "first" | "tomorrow" | "week" | "two weeks";
-/** What the reader of two weeks found, and what became of it. */
-export interface PageRead {
-  day: PageDay;
-  where: string;
-  what: string;
-  should: string;
-  weight: "high" | "low";
-  mended?: boolean;
-}
-/** What sort of page it is. Others come beside it: nothing may take a scene, places or months for granted. */
-export type PageKind = "picture";
-/** The faces a page can be written in; all lie in the app, under a free licence (`pages/frame/fonts`). */
-export type ThemeFace =
-  | "Archivo"
-  | "Archivo Narrow"
-  | "Barlow"
-  | "Barlow Condensed"
-  | "Bricolage Grotesque"
-  | "Figtree"
-  | "Fraunces"
-  | "Geist"
-  | "Geist Mono"
-  | "Hanken Grotesk"
-  | "IBM Plex Mono"
-  | "IBM Plex Sans"
-  | "Instrument Serif"
-  | "Newsreader"
-  | "Source Serif 4"
-  | "Work Sans"
-  | "Zilla Slab";
-export type ThemeCorners = "square" | "soft" | "round";
-
-export interface ThemeFaces {
-  /** headings and the large facts */
-  say: ThemeFace;
-  /** everything else */
-  read: ThemeFace;
-  /** numbers in columns, days, units */
-  figure: ThemeFace;
-}
-/** The colours somebody chose for one light, as "#1c2523". The rest is worked out of them. */
-export interface ThemeLight {
-  ground: string;
-  ink: string;
-  /** what is chosen, and the one next step */
-  accent: string;
-  /** "this waits for you" */
-  waits: string;
-  /** a surface on the ground */
-  panel?: string;
-  /** at most six, for the sorts of things this project has */
-  sorts?: string[];
-}
-/** The look a project wears on its page (`pages/theme.py`). Kept are these choices, never what was worked out. */
-export interface PageTheme {
-  /** two or three words for it, in the page's language */
-  name: string;
-  faces: ThemeFaces;
-  corners: ThemeCorners;
-  /** of headings, 400 to 800 */
-  weight: number;
-  /** 1 to 1.25: how much larger than usual every letter is */
-  size: number;
-  day: ThemeLight;
-  night: ThemeLight;
-  /** the arithmetic it was made for */
-  rules: number;
-}
-
-export interface PageVersion {
-  n: number;
-  kind: PageKind;
-  /** its scene is there: it may come after the page is shown */
-  drawn?: true;
-  /** the folder under pages/looks whose sheet it wears, for pages of that look only */
-  look?: string;
-  /** the project's own look; without one it wears the window's */
-  theme?: PageTheme;
-  day: string;
-  by: PageBy;
-  asked: string;
-  /** sha256 of page.html */
-  code: string;
-  bytes: number;
-  promise: PagePromise;
-  found: PageFinding[];
-  read: PageRead[];
-  used: boolean;
-}
-/**
- * What Athena says on a page, written for one day and for what the records hold on it. The page gives it
- * room (`data-says="today"` or `"kind:key"`) and writes no such sentence itself.
- */
-export interface PageWord {
-  /** keeps {left}; the window puts the numbers in, in the page's language */
-  text: string;
-  /** "kind:key": it may stand beside these too */
-  about: string[];
-}
-/**
- * Words of hers about a month, a card or a fact, written in the service and never into the page's code. They
- * stand only while everything they rest on is as it was.
- */
-export interface PageLine {
-  /** "month:2026-09", "card:<kind>:<key>", "fact:<name>" */
-  id: string;
-  name: string;
-  line: string;
-  /** "kind:key.field", "kind:key", "value:key" or "figure:key" */
-  rests_on: string[];
-  /** what each of them was when it was written; null: not there */
-  held: Record<string, unknown>;
-}
-/** One record that was found, by what it holds. */
-export interface PageFound {
-  /** "kind:key" */
-  of: string;
-  title: string;
-  /** in the project's words */
-  kind: string;
-  /** where the words stand, when that is not its name */
-  field?: string;
-  text?: string;
-  /** whether the page shown holds this record */
-  opens: boolean;
-}
-
-export interface PageSays {
-  day: string;
-  /** the last change she knew of: behind the records', and she is asked anew */
-  turn: number;
-  /** at most three; none: there is nothing to say today */
-  words: PageWord[];
-}
-/**
- * What a record held before, as it stood from that change on. Its fields lie apart: a project may well have
- * one of its own called `day`.
- */
-export interface PageWas {
-  day: string;
-  /** that change's place among all of the project, as `PageRecord.turn` */
-  turn: number;
-  fields: Record<string, unknown>;
-}
-/** A record as the page and its rules get it, made of all its revisions. */
-export interface PageRecord {
-  /** `value`: a value of the project, fields {value: x} */
-  kind: string;
-  key: string;
-  fields: Record<string, unknown>;
-  guessed?: string[];
-  usual?: Record<string, string>;
-  /** where it came from first */
-  source: OwnSource;
-  /** field -> where that came from: another place, or its `at` */
-  sources?: Record<string, OwnSource>;
-  /** the day of its last change; the rules read this one */
-  changed: string;
-  /** the day its passed day was answered for (`OwnBody.asked`); `passed` skips it */
-  asked?: string;
-  /** that change's place among all of the project: a day holds many, a told total counts by it */
-  turn: number;
-  /** what it held before, the oldest first, at most OWN_WAS_MAX */
-  was?: PageWas[];
-}
-/** Where the writing of a page stands: there from the signature on, and kept when it has ended. */
-export interface PageRun {
-  id: string;
-  /** `trying` is the window's part: it opens version `n`, unseen, and tells `space_page_checked`. */
-  step: "waiting" | "writing" | "trying" | "mending" | "done" | "stopped" | "failed";
-  n?: number;
-  /** nobody knows yet whether it opens (`PageCheckedBody.first`) */
-  first?: true;
-  /**
-   * The version that may take the place of what is shown (`space_page_use`), as soon as nobody types there,
-   * nothing is open and nothing waits.
-   */
-  ready?: number;
-  /** until it can be used, then until she is through; none: longer than it took so far */
-  minutes?: number;
-  /** no window has tried it for a while: it goes on once one is open */
-  waits?: true;
-  /** the change under which a mended page took the place last, for its Undo */
-  line?: number;
-  /** what her answer said is on the page, and is not: done, and told so */
-  absent?: string[];
-  simulated?: true;
-}
-/** A page that is being written, whichever project the person looks at. */
-export interface PageAtWork {
-  space_id: string;
-  language: string;
-  /** the version in use, 0 for the plain view */
-  shown: number;
-  run: PageRun;
-}
-
-/** POST /pages/runs */
-export interface PagesAtWork {
-  runs: PageAtWork[];
-}
-/** One field of what she would change, as it stands and as it would. A side that holds nothing is left out. */
-export interface PagePartField {
-  label: string;
-  type: OwnFieldType;
-  unit?: string;
-  /** a link is given by the name of what it points to */
-  before?: unknown;
-  after?: unknown;
-  /** nobody told her: it would stand there as her draft */
-  draft?: true;
-}
-/** One thing she would do, taken or left by itself. */
-export interface PagePart {
-  id: string;
-  /** `stand`: what the page keeps and counts; `page`: the page itself, tried before it is shown. */
-  does: "new" | "change" | "out" | "stand" | "page";
-  /** "kind:key" */
-  of?: string;
-  /** what the record is called; "" for the page itself */
-  name: string;
-  fields?: PagePartField[];
-  /** `stand`: what is new to keep or to count, a line each */
-  lines?: string[];
-  /** taken with it: this one cannot stand without those */
-  needs?: string[];
-}
-/**
- * What she would change while the person wants to be asked first. Nothing of it stands on the page. One at a
- * time: the next takes its place.
- */
-export interface PageProposal {
-  id: string;
-  day: string;
-  /** what the person had typed; "" when it follows from an entry */
-  words: string;
-  /** with its numbers in it, as they are once all of it is taken */
-  say: string;
-  parts: PagePart[];
-}
-/** Words the page could not follow, back for the box: what was wished did not open. */
-export interface PageBack {
-  id: string;
-  words: string;
-  why: string;
-  why_code?: Phrase;
-}
-/** Something with a day that is due or was missed. */
-export interface PageNearRow {
-  /** "kind:key" */
-  of: string;
-  /** what it is called; of one whose day has passed and that asks, the question */
-  title: string;
-  day: string;
-  how: "today" | "tomorrow" | "near" | "late" | "asks";
-  /** she put that day there, and the person has not touched it since */
-  drafted?: true;
-  /** the name of what it is linked to first: whose turn it is, which exam */
-  who?: string;
-}
-/**
- * What is due today and tomorrow, then what is behind and still open, the latest first: the same days that
- * call on Home. One that she only drafted is told as hers and is never behind.
- */
-export interface PageNear {
-  /** today */
-  day: string;
-  rows: PageNearRow[];
-  /** so many are not named */
-  more: number;
-  /** "kind:key" of those: whether the page shows them is asked of the page */
-  rest?: string[];
-}
-
-export interface PageView {
-  space_id: string;
-  state: PageState;
-  own: OwnSet;
-  figures: OwnFigureValue[];
-  lists: OwnListed[];
-  /** "kind:key" of those whose passed day asks today */
-  passed: string[];
-  /**
-   * While no version is shown: the window draws the plain view itself. A page of hers is given its records
-   * by the frame, and no list of them goes over the wire.
-   */
-  records?: PageRecord[];
-  version?: PageVersion;
-  new?: PageVersion;
-  run?: PageRun;
-  says?: PageSays;
-  /** beside a page of hers, on a day that has something */
-  near?: PageNear;
-  /** left out: `do`, she changes it at once */
-  change_mode?: ChangeWay;
-  proposal?: PageProposal;
-  /** So long the person has entered nothing when an entry is carried on; left out: it is not. */
-  back?: PageBack;
-  carry_ms?: number;
-  /** day and hour of its first page: what lay before is neither late nor missed */
-  began?: string;
-  reason?: string;
-  reason_code?: Phrase;
-  cost_usd?: number;
-  simulated?: boolean;
-}
-/** What a press changes of a record, or what is to be put there. */
-export interface PageRow {
-  kind: string;
-  /** the frame makes a new one, so that the same act can point to it; one that is taken is refused */
-  key: string;
-  fields?: Record<string, unknown>;
-  /** fields to empty: made of every null, for null never stands on the wire */
-  empty?: string[];
-  /** how it was counted while it had no name: not counted a second time */
-  was?: Record<string, unknown>;
-}
-/**
- * One press, one call, one Undo, however many rows and whatever is done to them: a new name is both, rows
- * put and a row taken out. Each record stands in it once, as it is at the end of the act.
- */
-export interface PageActBody {
-  /** the version it was pressed on */
-  n: number;
-  /** what it did, in the page's words; stands beside Undo */
-  says?: string;
-  put?: PageRow[];
-  /** "That's right": these fields are no drafts any more */
-  keep?: PageRow[];
-  /** "kind:key" */
-  remove?: string[];
-  /** the frame asked about a `careful` field; without it: 409 */
-  sure?: true;
-}
-/** What stands after a press, or after an Undo. */
-export interface PageActed {
-  /** what Undo takes back, 0: all of it stood so already; after an Undo: the line taken back */
-  change: number;
-  rows: PageRecord[];
-  removed: string[];
-  figures: OwnFigureValue[];
-  lists: OwnListed[];
-  passed: string[];
-  /** rules or the page itself went back too: it is shown anew */
-  anew?: true;
-}
-/** The entries the person has just made, once they have stopped for a moment. */
-export interface PageCarryBody {
-  changes: number[];
-}
-/**
- * What she carried on from them to every other place they change: a line of its own, so that Undo takes
- * it back alone.
- */
-export interface PageCarried {
-  /** left out when nothing else changes */
-  change?: number;
-  say?: string;
-  rows: PageRecord[];
-  removed: string[];
-  figures: OwnFigureValue[];
-  lists: OwnListed[];
-  passed: string[];
-  /** the person is asked first: nothing was changed */
-  proposal?: PageProposal;
-}
-/**
- * One line of what was done to the page or its records. `of`: hers was carried on from these; taking one
- * of them back takes hers back too.
- */
-export interface PageChange {
-  n: number;
-  day: string;
-  by: PageBy;
-  words: string;
-  /** "kind:key" */
-  touched: string[];
-  of?: number[];
-  undone?: true;
-}
-/** What she advises, ready to be put on the page with one press. */
-export interface PageOffer {
-  label: string;
-  rows: PageRow[];
-}
-/** What was asked for to be sent: the person copies it. `[[the day of it]]` is a gap nobody has filled. */
-export interface PageLetter {
-  to: string;
-  words: string;
-}
-
-export interface PageSaid {
-  /** the last two changed nothing */
-  what: "told" | "wished" | "asked" | "elsewhere" | "not_done";
-  /** keeps {left}, {cost:jawa} and {value:rate}; the window puts the numbers in */
-  say: string;
-  /** what the values named in `say` hold, by their keys */
-  values?: Record<string, unknown>;
-  rows: PageRecord[];
-  figures: OwnFigureValue[];
-  lists: OwnListed[];
-  /** "kind:key" */
-  touched: string[];
-  removed: string[];
-  /** the keys of kinds, values, figures and lists that changed */
-  stands: string[];
-  offers: PageOffer[];
-  letter?: PageLetter;
-  change?: number;
-  /** the new version: the window tries it before it takes the place */
-  page?: number;
-  /** the person is asked first: nothing was changed */
-  proposal?: PageProposal;
-  cost_usd?: number;
-}
-
-/** POST /spaces/{id}/page/mode */
-export interface PageModeBody {
-  change_mode: ChangeWay;
-}
-/**
- * Parts of the proposal by their ids; both empty puts all of it away.
- * POST /spaces/{id}/page/proposal
- */
-export interface PageProposalBody {
-  id: string;
-  take: string[];
-  leave: string[];
-}
-/** `odd`: names of a hundred letters, markup, line breaks, a sum in a name, "about ten" where a number is. */
-export type PageTrial = "empty" | "one" | "many" | "drafts" | "gaps" | "odd";
-
-export interface PageShowBody {
-  n?: number;
-  look: "dark" | "light";
-  trial?: PageTrial | PageDay;
-  /** so many days from today; with `trial` or alone, always on a copy */
-  later?: number;
-  /**
-   * What the page wears from its first moment: the colours the person chose, by the names of
-   * `frame/look.css` ("ground", "accent"), and "calm" where nothing is to move.
-   */
-  dress?: Record<string, string>;
-  /** the frame's own sentences inside the page, out of the window's catalog */
-  words?: Record<string, string>;
-}
-/** What the page says on one of its five days; only the reader reads it. */
-export interface PageLived {
-  day: PageDay;
-  words: string;
-  leaves: string[];
-}
-/** Comes when it was opened, when it was looked at, and once more when it was used. */
-export interface PageCheckedBody {
-  /**
-   * Whether it can be shown at all: it opens, nothing is thrown, every place comes up, the signed figures
-   * are right.
-   */
-  first?: PageFinding[];
-  found?: PageFinding[];
-  days?: PageLived[];
-  used?: PageFinding[];
-  seconds: number;
-}
-
-export interface PageTakeBody {
-  name: string;
-  kind: "text" | "table" | "calendar" | "print";
-  body: string;
-  /** the signed list it carries, "key" or "key:day" */
-  list?: string;
-}
-
 // === src/athena/contracts/engines.py
 // Group `engines`: the engines, their keys and probes, and the voice.
 
@@ -5228,9 +4441,21 @@ export interface NightReport {
   night_min?: number;
 }
 
+/**
+ * A run another computer of the person made in the same project (ADR NEXT-ba): to read, not to act on.
+ * Its branch, its card and its stop are there.
+ */
+export interface ElsewhereRun {
+  device: string;
+  device_name: string;
+  run: AgentRun;
+}
+
 /** GET /spaces/{id}/runs, newest first. */
 export interface AgentRuns {
   runs: AgentRun[];
+  /** newest first; omitted when there are none */
+  elsewhere?: ElsewhereRun[];
   /** omitted for a project with no folder or no roadmap */
   tonight?: Tonight;
   /** omitted until a night had something to say */
@@ -5382,6 +4607,936 @@ export interface VersionFileText {
   cut?: boolean;
   /** a picture, as a data address */
   data?: string;
+}
+
+// === src/athena/contracts/both.py
+// Group `both`: one project kept on several computers of one person (ADR NEXT-ba).
+
+/**
+ * Where the copy on another computer stands, as this one knows it. `offered`: nobody has answered there yet;
+ * `declined`: the person said no there; `in_step`: both had the same when they last spoke; `catching_up`:
+ * one still lacks something; `away`: it cannot be reached; `ended`: it keeps its copy for itself now;
+ * `refused`: it no longer knows this computer, or does not let it in; `clock`: its clock is a day or more
+ * off.
+ */
+export type BothState =
+  | "offered"
+  | "declined"
+  | "in_step"
+  | "catching_up"
+  | "away"
+  | "ended"
+  | "refused"
+  | "clock";
+
+export interface BothDevice {
+  device: string;
+  name: string;
+  state: BothState;
+  /** when both last had the same; omitted while they never had */
+  heard?: string;
+}
+
+/** A connected computer the project is not on yet. */
+export interface BothCandidate {
+  device: string;
+  name: string;
+  /** Why it cannot be offered there, in plain words; omitted when it can. */
+  reason?: string;
+  reason_code?: Phrase;
+}
+
+/** GET /spaces/{id}/both, and what each act on it answers. */
+export interface BothView {
+  space_id: string;
+  /** it is on another computer too, or offered to one */
+  on: boolean;
+  devices: BothDevice[];
+  others: BothCandidate[];
+  /**
+   * The computer that does what nobody asked for by hand: routines and the nights. Omitted while `on` is
+   * false.
+   * a device id; this computer's own is `here`
+   */
+  charge?: string;
+  charge_name?: string;
+  /** this computer's device id */
+  here: string;
+  /** how many earlier versions were kept because the same thing was changed on both */
+  kept: number;
+  /** Why the project as a whole cannot be put on another computer; omitted when it can. */
+  reason?: string;
+  reason_code?: Phrase;
+}
+
+/** POST /spaces/{id}/both: offer it to a connected computer. */
+export interface BothOfferBody {
+  device: string;
+}
+
+/**
+ * How runs work in the project on the computer that offers it. Shown on the other one and agreed there by
+ * a person, never taken over by itself: these are commands. That runs without a sandbox were agreed to does
+ * not cross.
+ */
+export interface BothWay {
+  autonomy: NightAutonomy;
+  containment: Containment;
+  agents: CodingAgent[];
+  checks: string[];
+  setup: string[];
+}
+
+/** A project another computer of the person offers this one. */
+export interface BothOffer {
+  space_id: string;
+  device: string;
+  device_name: string;
+  name: string;
+  brief: string;
+  /** the first commit of its folder; omitted when it has no folder */
+  repo?: string;
+  /** what the folder is called there */
+  folder_name?: string;
+  /** Folders here with the same first commit, the likeliest first. Asked with `?look=1` alone. */
+  found?: string[];
+  way?: BothWay;
+  /** of `way`: the yes names what was read */
+  digest: string;
+}
+
+/** GET /both/offers */
+export interface BothOffers {
+  offers: BothOffer[];
+}
+
+/**
+ * POST /both/offers/{id}/take. Without `path` it is taken without a folder, and one can be named
+ * later.
+ */
+export interface BothTakeBody {
+  device: string;
+  path?: string;
+  /**
+   * The `digest` read, when the person agrees to work here in the same way; omitted: no command is taken
+   * over.
+   */
+  way?: string;
+}
+
+export interface BothDeclineBody {
+  device: string;
+}
+
+/** POST /spaces/{id}/both/folder: the project's folder on this computer. */
+export interface BothFolderBody {
+  path: string;
+}
+
+/** An earlier version that gave way because the same thing was changed on two computers. */
+export interface BothKept {
+  id: string;
+  /** the item's kind: goal, priority, record, memory, space ... */
+  what: string;
+  /** a few words of it */
+  title: string;
+  /** what it said */
+  text: string;
+  /** where that version was written */
+  device_name: string;
+  at: string;
+}
+
+/** GET /spaces/{id}/both/kept, newest first, 100 at most. */
+export interface BothKeptList {
+  kept: BothKept[];
+}
+
+// === src/athena/contracts/own.py
+// What a project keeps that is its own: kinds, values, figures, lists. One field a line, for the
+// generator gives a line's comment to its field.
+
+export const OWN_KINDS_MAX = 12;
+export const OWN_FIELDS_MAX = 24;
+export const OWN_CHOICES_MAX = 20;
+export const OWN_FIGURES_MAX = 40;
+export const OWN_LISTS_MAX = 20;
+export const OWN_READINGS_MAX = 12;
+export const OWN_WAS_MAX = 40;
+/** never the key of a field; no kind is called `value` either */
+export const OWN_RESERVED = ["kind", "key", "assumed", "asked", "source", "sources", "changed", "was"];
+
+export type OwnFieldType =
+  | "words"
+  | "number"
+  | "money"
+  | "day"
+  | "month"
+  | "time"
+  | "yes_no"
+  | "choice"
+  | "link"
+  | "links"
+  | "numbers"
+  | "file"
+  | "rhythm";
+
+export interface OwnField {
+  key: string;
+  label: string;
+  type: OwnFieldType;
+  /** number: a short word; money: always, the currency */
+  unit?: string;
+  /** link, links: the own kind it points to; kept is the other record's key, alone */
+  kind?: string;
+  /** choice */
+  choices?: string[];
+  /** choice: what holds until somebody says otherwise ("not paid") */
+  start?: string;
+  /** rhythm: the field beside it that holds the day it was last done */
+  last?: string;
+  /** rhythm: the field that holds a day set by hand; it holds once */
+  next?: string;
+  /** rhythm: the field that holds the last day of all */
+  until?: string;
+  /** rhythm: the field with the day of its first turn, until one is noted as done */
+  begins?: string;
+  /** rhythm: the yes_no beside it that says "away" */
+  paused?: string;
+  /** it keeps somebody safe: the frame asks before it changes or empties */
+  careful?: true;
+  /** its older keys: what was kept under them is read as this field */
+  was?: string[];
+  /** shown nowhere any more; what it holds stays */
+  retired?: true;
+}
+/**
+ * Asked once, when the day has passed and `field` is empty or still holds its `start`; never on a kind
+ * with a rhythm.
+ */
+export interface OwnPassed {
+  /** the field with the day */
+  day: string;
+  /** "Was it fired?", in the page's language; {title} is the record's name */
+  asks: string;
+  /** what the answer changes: a yes_no or a choice */
+  field: string;
+}
+
+export interface OwnKind {
+  /** may be a word of the shared kinds too */
+  key: string;
+  name: string;
+  plural: string;
+  /** the key of the field that names a record */
+  title: string;
+  fields: OwnField[];
+  passed?: OwnPassed;
+  /** the yes_no, or the day field, that says a record is done; other yeses do not */
+  done?: string;
+  was?: string[];
+  retired?: true;
+}
+/** Told once for the whole project; kept as the row `value:<key>`, fields {value: x}. */
+export interface OwnValue {
+  key: string;
+  label: string;
+  type: OwnFieldType;
+  unit?: string;
+  choices?: string[];
+}
+/** Where one field came from, when that is not where the record came from. */
+export interface OwnSource {
+  origin: string;
+  day: string;
+  /** the place in the file it was read from (`FilePart.at`), or in the talk */
+  at?: string;
+}
+/** The body of a row of kind `own`; the key of the row is `<of>:<key>` ("exam:pharma"). */
+export interface OwnBody {
+  of: string;
+  fields: Record<string, unknown>;
+  /** the fields nobody told her; a record that has one is a draft */
+  guessed?: string[];
+  /** a guess that is usual in the trade: field -> where it is usual */
+  usual?: Record<string, string>;
+  /** field -> where it came from, each of them; the store alone writes it */
+  sources?: Record<string, OwnSource>;
+  /** the day its passed day was answered for, whatever the answer; `passed` skips it */
+  asked?: string;
+  /** how it was counted while it had no name (`PageRow.was`) */
+  was?: Record<string, unknown>;
+  /** taken out: shown nowhere, every revision stays, Undo brings it back */
+  gone?: true;
+}
+/** The grammar stands in the brief; only `own/rules.py` and the frame's `rules.js` read it. */
+export type OwnRule = Record<string, unknown>;
+/**
+ * What a figure or a list says when its plain sentence would be nonsense ("room for -1 more"). {n} is the
+ * number, or how many are on the list; the frame writes it.
+ */
+export interface OwnStates {
+  known: string;
+  zero?: string;
+  /** below zero; {n} stands without its minus */
+  under?: string;
+  unknown?: string;
+}
+
+export interface OwnFigure {
+  key: string;
+  label: string;
+  unit?: string;
+  /** the sentence the person signs; what the rule leaves out stands in it */
+  says: string;
+  /** always for the figure that answers the page's question */
+  states?: OwnStates;
+  rule: OwnRule;
+  /** the day its sentence was signed; left out while it is new or changed since */
+  signed?: string;
+}
+
+export interface OwnOrder {
+  /** a field or a path; of several the first that is filled */
+  by: string | string[];
+  down?: true;
+  /** these before the others, in this order; true of a yes_no */
+  first?: (string | boolean)[];
+}
+/** Who or what is on it, in which order; every reader takes it from here. */
+export interface OwnList {
+  key: string;
+  label: string;
+  kind: string;
+  where?: OwnRule[];
+  order?: OwnOrder[];
+  /** when it answers the page's question */
+  states?: OwnStates;
+}
+/** What holds a day: a day or a rhythm of a kind ("turn.day", "visit.often"). */
+export interface OwnHeld {
+  on: string;
+  where?: OwnRule[];
+}
+/**
+ * The days something is missing on ("Fridays nobody has said yes to"): those of the next ones that
+ * nothing of `unless` holds. A day no record speaks of stands on it.
+ */
+export interface OwnFreeDays {
+  /** never the key of a list of records */
+  key: string;
+  label: string;
+  /** days of the week, written as a rhythm: "every day", "fri", "sat sun" */
+  days: string;
+  /** today is the first of them, as long as it is today */
+  within_days: number;
+  /** one of them is enough */
+  unless: OwnHeld[];
+  states?: OwnStates;
+}
+/** How a word that can mean two things was read ("glazed": through the glaze firing). */
+export interface OwnReading {
+  word: string;
+  read: string;
+  /** the keys of the figures and lists it changes */
+  changes: string[];
+  signed?: string;
+}
+/** All a page stands on. */
+export interface OwnSet {
+  rev: number;
+  language: string;
+  /** whose public holidays are no working days ("CZ"); left out while unknown */
+  region?: string;
+  kinds: OwnKind[];
+  values: OwnValue[];
+  figures: OwnFigure[];
+  lists: (OwnList | OwnFreeDays)[];
+  readings?: OwnReading[];
+}
+/** The number of a figure as a sentence says it; the exact one stays in `value`. */
+export interface OwnFigureSaid {
+  n: number;
+  /** what goes before it when it is not exact ("about "); `in_words` has it already */
+  about: string;
+}
+
+export interface OwnFigureValue {
+  /** the key, or "key:record" where the rule makes one for each record */
+  id: string;
+  key: string;
+  of?: string;
+  /** left out when not known; the window writes the words */
+  value?: number | string | boolean | string[];
+  /** why it is not known, in her own words (`none`) */
+  why?: string;
+  /** why it is not known, a sentence of ours */
+  why_code?: Phrase;
+  /** the sentence of `states` for what it is now, {n} still in it; `says` is the signed one */
+  in_words?: string;
+  /** when it is said with fewer digits than it has (`own/spoken.py`) */
+  said?: OwnFigureSaid;
+  /** a total as it was told, on `day`; `since` is what came to it in single entries */
+  told?: number;
+  day?: string;
+  since?: number;
+  missing: number;
+  assumed: number;
+  /** "kind:key" of the records behind it, each once */
+  records: string[];
+  /** what each of them brings, in the same order; for the sum on the paper */
+  parts?: number[];
+}
+/** What a signed list holds today; the frame works out any other day itself. */
+export interface OwnListed {
+  key: string;
+  /** empty for a list of days */
+  records: string[];
+  /** a list of days: which ones, in order */
+  days?: string[];
+  in_words?: string;
+}
+
+// === src/athena/contracts/pages.py
+// A project's own page: what it promises, its versions, what a press does, what became of a sentence.
+
+export const PAGE_BYTES_MAX = 200_000;
+export const PAGE_BRIDGE = 1;
+
+export interface PageLeaves {
+  label: string;
+  does: "ask" | "propose" | "take";
+  to?: string;
+}
+/** What is known not to be counted yet; the page says it beside the answer it changes. */
+export interface PageOpen {
+  what: string;
+  changes: string;
+}
+
+/** A view of the page: its first one, or one that opens over the whole window (never a sidebar). */
+export interface PageViewName {
+  name: string;
+  /** the kind whose record opens it; without one a place or a day may, or nothing */
+  of?: string;
+}
+
+/**
+ * Somebody who must not know of something. Only out of the talk, and signed with
+ * the rest.
+ */
+export interface PageKeptFrom {
+  /** as the project's records call them */
+  who: string;
+  what: string;
+  /** the day from which they may know */
+  until?: string;
+}
+
+export interface PagePromise {
+  bridge: number;
+  question: string;
+  /** the key of the figure or of the list that answers it */
+  answer: string;
+  /** own kind -> the fields the page is given, and no other */
+  reads: Record<string, string[]>;
+  /** keys out of OwnSet */
+  figures: string[];
+  lists: string[];
+  /** Own kind -> fields a press may change, "+" a new one, "-" take one out; "value" -> keys of values. */
+  changes: Record<string, string[]>;
+  leaves: PageLeaves[];
+  open: PageOpen[];
+  /** the first is what the page opens with; none: it has one view */
+  views?: PageViewName[];
+  kept_from?: PageKeptFrom[];
+  /** the sheets and messages the frame shows whole, to print or to copy */
+  papers?: string[];
+}
+/** What she is doing. What is SHOWN is `version`, and without one the plain view. */
+export type PageState = "none" | "plain" | "writing" | "checking" | "reading" | "in_use";
+export type PageBy = "athena" | "person" | "file" | "back";
+
+export interface PageFinding {
+  check: string;
+  ok: "yes" | "no" | "not_tried";
+  /** as she is told it, to mend by */
+  line?: string;
+  line_code?: Phrase;
+}
+
+export type PageDay = "today" | "first" | "tomorrow" | "week" | "two weeks";
+/** What the reader of two weeks found, and what became of it. */
+export interface PageRead {
+  day: PageDay;
+  where: string;
+  what: string;
+  should: string;
+  weight: "high" | "low";
+  mended?: boolean;
+}
+/** What sort of page it is. Others come beside it: nothing may take a scene, places or months for granted. */
+export type PageKind = "picture";
+/** The faces a page can be written in; all lie in the app, under a free licence (`pages/frame/fonts`). */
+export type ThemeFace =
+  | "Archivo"
+  | "Archivo Narrow"
+  | "Barlow"
+  | "Barlow Condensed"
+  | "Bricolage Grotesque"
+  | "Figtree"
+  | "Fraunces"
+  | "Geist"
+  | "Geist Mono"
+  | "Hanken Grotesk"
+  | "IBM Plex Mono"
+  | "IBM Plex Sans"
+  | "Instrument Serif"
+  | "Newsreader"
+  | "Source Serif 4"
+  | "Work Sans"
+  | "Zilla Slab";
+export type ThemeCorners = "square" | "soft" | "round";
+
+export interface ThemeFaces {
+  /** headings and the large facts */
+  say: ThemeFace;
+  /** everything else */
+  read: ThemeFace;
+  /** numbers in columns, days, units */
+  figure: ThemeFace;
+}
+/** The colours somebody chose for one light, as "#1c2523". The rest is worked out of them. */
+export interface ThemeLight {
+  ground: string;
+  ink: string;
+  /** what is chosen, and the one next step */
+  accent: string;
+  /** "this waits for you" */
+  waits: string;
+  /** a surface on the ground */
+  panel?: string;
+  /** at most six, for the sorts of things this project has */
+  sorts?: string[];
+}
+/** The look a project wears on its page (`pages/theme.py`). Kept are these choices, never what was worked out. */
+export interface PageTheme {
+  /** two or three words for it, in the page's language */
+  name: string;
+  faces: ThemeFaces;
+  corners: ThemeCorners;
+  /** of headings, 400 to 800 */
+  weight: number;
+  /** 1 to 1.25: how much larger than usual every letter is */
+  size: number;
+  day: ThemeLight;
+  night: ThemeLight;
+  /** the arithmetic it was made for */
+  rules: number;
+}
+
+export interface PageVersion {
+  n: number;
+  kind: PageKind;
+  /** its scene is there: it may come after the page is shown */
+  drawn?: true;
+  /** the folder under pages/looks whose sheet it wears, for pages of that look only */
+  look?: string;
+  /** the project's own look; without one it wears the window's */
+  theme?: PageTheme;
+  day: string;
+  by: PageBy;
+  asked: string;
+  /** sha256 of page.html */
+  code: string;
+  bytes: number;
+  promise: PagePromise;
+  found: PageFinding[];
+  read: PageRead[];
+  used: boolean;
+}
+/**
+ * What Athena says on a page, written for one day and for what the records hold on it. The page gives it
+ * room (`data-says="today"` or `"kind:key"`) and writes no such sentence itself.
+ */
+export interface PageWord {
+  /** keeps {left}; the window puts the numbers in, in the page's language */
+  text: string;
+  /** "kind:key": it may stand beside these too */
+  about: string[];
+}
+/**
+ * Words of hers about a month, a card or a fact, written in the service and never into the page's code. They
+ * stand only while everything they rest on is as it was.
+ */
+export interface PageLine {
+  /** "month:2026-09", "card:<kind>:<key>", "fact:<name>" */
+  id: string;
+  name: string;
+  line: string;
+  /** "kind:key.field", "kind:key", "value:key" or "figure:key" */
+  rests_on: string[];
+  /** what each of them was when it was written; null: not there */
+  held: Record<string, unknown>;
+}
+/** One record that was found, by what it holds. */
+export interface PageFound {
+  /** "kind:key" */
+  of: string;
+  title: string;
+  /** in the project's words */
+  kind: string;
+  /** where the words stand, when that is not its name */
+  field?: string;
+  text?: string;
+  /** whether the page shown holds this record */
+  opens: boolean;
+}
+
+export interface PageSays {
+  day: string;
+  /** the last change she knew of: behind the records', and she is asked anew */
+  turn: number;
+  /** at most three; none: there is nothing to say today */
+  words: PageWord[];
+}
+/**
+ * What a record held before, as it stood from that change on. Its fields lie apart: a project may well have
+ * one of its own called `day`.
+ */
+export interface PageWas {
+  day: string;
+  /** that change's place among all of the project, as `PageRecord.turn` */
+  turn: number;
+  fields: Record<string, unknown>;
+}
+/** A record as the page and its rules get it, made of all its revisions. */
+export interface PageRecord {
+  /** `value`: a value of the project, fields {value: x} */
+  kind: string;
+  key: string;
+  fields: Record<string, unknown>;
+  guessed?: string[];
+  usual?: Record<string, string>;
+  /** where it came from first */
+  source: OwnSource;
+  /** field -> where that came from: another place, or its `at` */
+  sources?: Record<string, OwnSource>;
+  /** the day of its last change; the rules read this one */
+  changed: string;
+  /** the day its passed day was answered for (`OwnBody.asked`); `passed` skips it */
+  asked?: string;
+  /** that change's place among all of the project: a day holds many, a told total counts by it */
+  turn: number;
+  /** what it held before, the oldest first, at most OWN_WAS_MAX */
+  was?: PageWas[];
+}
+/** Where the writing of a page stands: there from the signature on, and kept when it has ended. */
+export interface PageRun {
+  id: string;
+  /** `trying` is the window's part: it opens version `n`, unseen, and tells `space_page_checked`. */
+  step: "waiting" | "writing" | "trying" | "mending" | "done" | "stopped" | "failed";
+  n?: number;
+  /** nobody knows yet whether it opens (`PageCheckedBody.first`) */
+  first?: true;
+  /**
+   * The version that may take the place of what is shown (`space_page_use`), as soon as nobody types there,
+   * nothing is open and nothing waits.
+   */
+  ready?: number;
+  /** until it can be used, then until she is through; none: longer than it took so far */
+  minutes?: number;
+  /** no window has tried it for a while: it goes on once one is open */
+  waits?: true;
+  /** the change under which a mended page took the place last, for its Undo */
+  line?: number;
+  /** what her answer said is on the page, and is not: done, and told so */
+  absent?: string[];
+  simulated?: true;
+}
+/** A page that is being written, whichever project the person looks at. */
+export interface PageAtWork {
+  space_id: string;
+  language: string;
+  /** the version in use, 0 for the plain view */
+  shown: number;
+  run: PageRun;
+}
+
+/** POST /pages/runs */
+export interface PagesAtWork {
+  runs: PageAtWork[];
+}
+/** One field of what she would change, as it stands and as it would. A side that holds nothing is left out. */
+export interface PagePartField {
+  label: string;
+  type: OwnFieldType;
+  unit?: string;
+  /** a link is given by the name of what it points to */
+  before?: unknown;
+  after?: unknown;
+  /** nobody told her: it would stand there as her draft */
+  draft?: true;
+}
+/** One thing she would do, taken or left by itself. */
+export interface PagePart {
+  id: string;
+  /** `stand`: what the page keeps and counts; `page`: the page itself, tried before it is shown. */
+  does: "new" | "change" | "out" | "stand" | "page";
+  /** "kind:key" */
+  of?: string;
+  /** what the record is called; "" for the page itself */
+  name: string;
+  fields?: PagePartField[];
+  /** `stand`: what is new to keep or to count, a line each */
+  lines?: string[];
+  /** taken with it: this one cannot stand without those */
+  needs?: string[];
+}
+/**
+ * What she would change while the person wants to be asked first. Nothing of it stands on the page. One at a
+ * time: the next takes its place.
+ */
+export interface PageProposal {
+  id: string;
+  day: string;
+  /** what the person had typed; "" when it follows from an entry */
+  words: string;
+  /** with its numbers in it, as they are once all of it is taken */
+  say: string;
+  parts: PagePart[];
+}
+/** Words the page could not follow, back for the box: what was wished did not open. */
+export interface PageBack {
+  id: string;
+  words: string;
+  why: string;
+  why_code?: Phrase;
+}
+/** Something with a day that is due or was missed. */
+export interface PageNearRow {
+  /** "kind:key" */
+  of: string;
+  /** what it is called; of one whose day has passed and that asks, the question */
+  title: string;
+  day: string;
+  how: "today" | "tomorrow" | "near" | "late" | "asks";
+  /** she put that day there, and the person has not touched it since */
+  drafted?: true;
+  /** the name of what it is linked to first: whose turn it is, which exam */
+  who?: string;
+}
+/**
+ * What is due today and tomorrow, then what is behind and still open, the latest first: the same days that
+ * call on Home. One that she only drafted is told as hers and is never behind.
+ */
+export interface PageNear {
+  /** today */
+  day: string;
+  rows: PageNearRow[];
+  /** so many are not named */
+  more: number;
+  /** "kind:key" of those: whether the page shows them is asked of the page */
+  rest?: string[];
+}
+
+export interface PageView {
+  space_id: string;
+  state: PageState;
+  own: OwnSet;
+  figures: OwnFigureValue[];
+  lists: OwnListed[];
+  /** "kind:key" of those whose passed day asks today */
+  passed: string[];
+  /**
+   * While no version is shown: the window draws the plain view itself. A page of hers is given its records
+   * by the frame, and no list of them goes over the wire.
+   */
+  records?: PageRecord[];
+  version?: PageVersion;
+  new?: PageVersion;
+  run?: PageRun;
+  says?: PageSays;
+  /** beside a page of hers, on a day that has something */
+  near?: PageNear;
+  /** left out: `do`, she changes it at once */
+  change_mode?: ChangeWay;
+  proposal?: PageProposal;
+  /** So long the person has entered nothing when an entry is carried on; left out: it is not. */
+  back?: PageBack;
+  carry_ms?: number;
+  /** day and hour of its first page: what lay before is neither late nor missed */
+  began?: string;
+  reason?: string;
+  reason_code?: Phrase;
+  cost_usd?: number;
+  simulated?: boolean;
+}
+/** What a press changes of a record, or what is to be put there. */
+export interface PageRow {
+  kind: string;
+  /** the frame makes a new one, so that the same act can point to it; one that is taken is refused */
+  key: string;
+  fields?: Record<string, unknown>;
+  /** fields to empty: made of every null, for null never stands on the wire */
+  empty?: string[];
+  /** how it was counted while it had no name: not counted a second time */
+  was?: Record<string, unknown>;
+}
+/**
+ * One press, one call, one Undo, however many rows and whatever is done to them: a new name is both, rows
+ * put and a row taken out. Each record stands in it once, as it is at the end of the act.
+ */
+export interface PageActBody {
+  /** the version it was pressed on */
+  n: number;
+  /** what it did, in the page's words; stands beside Undo */
+  says?: string;
+  put?: PageRow[];
+  /** "That's right": these fields are no drafts any more */
+  keep?: PageRow[];
+  /** "kind:key" */
+  remove?: string[];
+  /** the frame asked about a `careful` field; without it: 409 */
+  sure?: true;
+}
+/** What stands after a press, or after an Undo. */
+export interface PageActed {
+  /** what Undo takes back, 0: all of it stood so already; after an Undo: the line taken back */
+  change: number;
+  rows: PageRecord[];
+  removed: string[];
+  figures: OwnFigureValue[];
+  lists: OwnListed[];
+  passed: string[];
+  /** rules or the page itself went back too: it is shown anew */
+  anew?: true;
+}
+/** The entries the person has just made, once they have stopped for a moment. */
+export interface PageCarryBody {
+  changes: number[];
+}
+/**
+ * What she carried on from them to every other place they change: a line of its own, so that Undo takes
+ * it back alone.
+ */
+export interface PageCarried {
+  /** left out when nothing else changes */
+  change?: number;
+  say?: string;
+  rows: PageRecord[];
+  removed: string[];
+  figures: OwnFigureValue[];
+  lists: OwnListed[];
+  passed: string[];
+  /** the person is asked first: nothing was changed */
+  proposal?: PageProposal;
+}
+/**
+ * One line of what was done to the page or its records. `of`: hers was carried on from these; taking one
+ * of them back takes hers back too.
+ */
+export interface PageChange {
+  n: number;
+  day: string;
+  by: PageBy;
+  words: string;
+  /** "kind:key" */
+  touched: string[];
+  of?: number[];
+  undone?: true;
+}
+/** What she advises, ready to be put on the page with one press. */
+export interface PageOffer {
+  label: string;
+  rows: PageRow[];
+}
+/** What was asked for to be sent: the person copies it. `[[the day of it]]` is a gap nobody has filled. */
+export interface PageLetter {
+  to: string;
+  words: string;
+}
+
+export interface PageSaid {
+  /** the last two changed nothing */
+  what: "told" | "wished" | "asked" | "elsewhere" | "not_done";
+  /** keeps {left}, {cost:jawa} and {value:rate}; the window puts the numbers in */
+  say: string;
+  /** what the values named in `say` hold, by their keys */
+  values?: Record<string, unknown>;
+  rows: PageRecord[];
+  figures: OwnFigureValue[];
+  lists: OwnListed[];
+  /** "kind:key" */
+  touched: string[];
+  removed: string[];
+  /** the keys of kinds, values, figures and lists that changed */
+  stands: string[];
+  offers: PageOffer[];
+  letter?: PageLetter;
+  change?: number;
+  /** the new version: the window tries it before it takes the place */
+  page?: number;
+  /** the person is asked first: nothing was changed */
+  proposal?: PageProposal;
+  cost_usd?: number;
+}
+
+/** POST /spaces/{id}/page/mode */
+export interface PageModeBody {
+  change_mode: ChangeWay;
+}
+/**
+ * Parts of the proposal by their ids; both empty puts all of it away.
+ * POST /spaces/{id}/page/proposal
+ */
+export interface PageProposalBody {
+  id: string;
+  take: string[];
+  leave: string[];
+}
+/** `odd`: names of a hundred letters, markup, line breaks, a sum in a name, "about ten" where a number is. */
+export type PageTrial = "empty" | "one" | "many" | "drafts" | "gaps" | "odd";
+
+export interface PageShowBody {
+  n?: number;
+  look: "dark" | "light";
+  trial?: PageTrial | PageDay;
+  /** so many days from today; with `trial` or alone, always on a copy */
+  later?: number;
+  /**
+   * What the page wears from its first moment: the colours the person chose, by the names of
+   * `frame/look.css` ("ground", "accent"), and "calm" where nothing is to move.
+   */
+  dress?: Record<string, string>;
+  /** the frame's own sentences inside the page, out of the window's catalog */
+  words?: Record<string, string>;
+}
+/** What the page says on one of its five days; only the reader reads it. */
+export interface PageLived {
+  day: PageDay;
+  words: string;
+  leaves: string[];
+}
+/** Comes when it was opened, when it was looked at, and once more when it was used. */
+export interface PageCheckedBody {
+  /**
+   * Whether it can be shown at all: it opens, nothing is thrown, every place comes up, the signed figures
+   * are right.
+   */
+  first?: PageFinding[];
+  found?: PageFinding[];
+  days?: PageLived[];
+  used?: PageFinding[];
+  seconds: number;
+}
+
+export interface PageTakeBody {
+  name: string;
+  kind: "text" | "table" | "calendar" | "print";
+  body: string;
+  /** the signed list it carries, "key" or "key:day" */
+  list?: string;
 }
 
 // === src/athena/contracts/buildup.py
@@ -9130,7 +9285,9 @@ export type AppEventType =
   | "journal_changed"
   // ADR 0192
   | "athenas_changed"
-  | "making_changed";
+  | "making_changed"
+  /** ADR NEXT-ba */
+  | "both_changed";
 
 /** One run of a schedule that found something new or saw a figure change: told once, by the run. */
 export interface FindsNotice {
@@ -9176,14 +9333,15 @@ export interface FindsNotice {
  * standing_changed: nothing more (the computer is kept awake or let go, went on or off mains, or the person
  * answered whether it may be: read `/standing` again).
  * athenas_changed: nothing more (one came, went, or has her films now: read `/athenas` again).
- * making_changed: `space_id`, `making_rev` (read that making again unless the revision drawn is newer).
- * partner: `space_id` (always core), `turn_id`, and `nudge` when it is one to tell the person of: she said
- * something first, or a task handed over to a project ended.
- * page_changed: `space_id`, `page_state`, and `page_n` when a version came into use (what she is doing on
- * the project's page moved, or what stands on it did: read `/spaces/{id}/page` again).
- * fill_changed: `space_id`, `fill_state` (what is being put into the page moved: read it again).
- * consult_changed: `consult_id`, `consult_state` (one of those asked answered, failed or was stopped, or the
- * person took or left what it offered: read it again).
+ * both_changed: `space_id` when it is about one project (where its copy on another computer stands, or who
+ * is in charge: read `/spaces/{id}/both` again), none when an offer came or went (read `/both/offers`
+ * again). making_changed: `space_id`, `making_rev` (read that making again unless the revision drawn is
+ * newer). partner: `space_id` (always core), `turn_id`, and `nudge` when it is one to tell the person of:
+ * she said something first, or a task handed over to a project ended. page_changed: `space_id`,
+ * `page_state`, and `page_n` when a version came into use (what she is doing on the project's page moved, or
+ * what stands on it did: read `/spaces/{id}/page` again). fill_changed: `space_id`, `fill_state` (what is
+ * being put into the page moved: read it again). consult_changed: `consult_id`, `consult_state` (one of
+ * those asked answered, failed or was stopped, or the person took or left what it offered: read it again).
  * journal_changed: nothing more (a page of her journal was written or taken away, or is shown no more or
  * again because something it was made of was forgotten or put back: read `/journal` again).
  */
@@ -10996,6 +11154,15 @@ export const ROUTES = {
   swarm_stop: "/swarms/{id}/stop",
   swarm_answer: "/swarms/{id}/answer",
   space_helping: "/spaces/{id}/helping",
+  // ADR NEXT-ba: one project on several computers of one person. GET, POST (offer), DELETE (this computer
+  // keeps its copy for itself); `charge` POST: this computer is in charge from now on
+  space_both: "/spaces/{id}/both",
+  space_both_charge: "/spaces/{id}/both/charge",
+  space_both_folder: "/spaces/{id}/both/folder",
+  space_both_kept: "/spaces/{id}/both/kept",
+  both_offers: "/both/offers",
+  both_take: "/both/offers/{id}/take",
+  both_decline: "/both/offers/{id}/decline",
   // ADR 0173: the versions of a project's folder; {version} is one's id, `own` or a waiting run's id
   space_versions: "/spaces/{id}/versions",
   space_version: "/spaces/{id}/versions/{version}",

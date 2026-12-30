@@ -523,6 +523,15 @@ CATALOGUE: tuple[Param, ...] = (
     ),
     Param("devices_findable", "Let your own other computers find Athena on this one", "flag", True),
     Param(
+        "both_look_s",
+        "Look at your other computers for news of the projects you have on both",
+        "number",
+        30.0,
+        5,
+        600,
+        "seconds",
+    ),
+    Param(
         "knock_wait_min",
         "Keep asking another computer of yours to connect for",
         "number",

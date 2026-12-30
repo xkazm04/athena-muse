@@ -35,6 +35,7 @@ from pathlib import Path
 from athena.codes import (
     alone,
     athenas,
+    both,
     cards,
     character,
     common,
@@ -96,6 +97,7 @@ AREAS: dict[str, Mapping[str, Entry]] = {
     "sandbox": sandbox.CODES,  # whether agents can be contained here
     "swarms": swarms.CODES,
     "helping": helping.CODES,  # work this computer does for a paired one, and the other way round
+    "both": both.CODES,  # one project on several computers of one person
     "standing": standing.CODES,
     "lab": lab.CODES,
     "data": data.CODES,  # a data folder this Athena does not open
