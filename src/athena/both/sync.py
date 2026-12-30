@@ -655,6 +655,8 @@ class Both:
                 self._gone_there(space_id, device, state)
             else:
                 self._stands(space_id, device, state, heard=state == "in_step")
+                if state == "in_step" != rows[0]["state"]:  # the other one may have looked too early to know
+                    self._call(device, "POST", "/peer/both/look", {"space_id": space_id})
             with self._lock:
                 self._settled.add((space_id, device))
             return state

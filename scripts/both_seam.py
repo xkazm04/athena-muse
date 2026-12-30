@@ -128,6 +128,8 @@ def main() -> int:
         step(f"words: a memory, {time.monotonic() - began:.1f} s", True)
         note = {"kind": "note", "body": {"title": "Doors", "text": "Doors open inwards"}, "key": "doors"}
         kept = desk.ask("POST", f"/spaces/{space}/records", note)
+        if "error" in kept:
+            raise ValueError(json.dumps(kept))
         until(
             lambda: "Doors open inwards" in json.dumps(laptop.ask("GET", f"/spaces/{space}/records")),
             "a note",

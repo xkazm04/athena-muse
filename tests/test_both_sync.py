@@ -320,3 +320,15 @@ def test_a_fact_that_is_cores_now_stays_with_the_project_on_the_other(pair: Pair
     pair.look_both()
     assert pair.facts(pair.laptop) == ["The game is called Poof"]
     assert pair.states() == ("in_step", "in_step")
+
+
+def test_one_that_gets_in_step_tells_the_other(pair: Pair) -> None:
+    pair.together()
+    pair.desk.store.run("UPDATE both_devices SET state = 'catching_up'")
+    pair.laptop.store.run("UPDATE both_devices SET state = 'catching_up'")
+    pair.desk.both.pull(pair.space, pair.id(pair.laptop))
+    assert pair.states() == ("in_step", "catching_up")
+    pair.laptop.both._looks()  # what its loop does next, without waiting for its regular look
+    assert pair.states() == ("in_step", "in_step")
+    pair.desk.both._looks()
+    assert pair.desk.both._asked == pair.laptop.both._asked == set()
