@@ -2,6 +2,9 @@
 --line:#283348;--soft:rgba(145,182,251,.135);--light:rgba(141,178,255,.55);--hover:#a8c7ff0d;--panel1:#172142;--panel2:#0a1021;--edge-line:#303f68;--panel-ink:#c2cde1;--field:#0b1120;--aura:rgba(73,116,218,.08);--halo:#adcaff80;
 --pad:clamp(34px,4.35vw,84px);--gap:clamp(28px,3.55vw,78px);--ft:clamp(17px,1.81vh,19px);--sm:clamp(15px,1.63vh,16.5px);--appbar:clamp(56px,7.8vh,78px);--dock:clamp(65px,9.5vh,104px)}
 :root[data-look="light"]{--ink:#0c292e;--hot:#052f34;--ink-2:#485e62;--ground:#f4f0e8;--cool:#11686f;--warm:#a0490d;--gold:#703408;--line:#b6c8c6;--soft:#1743471c;--light:#155e6780;--hover:#145a620c;--panel1:#fffdf9;--panel2:#edece2;--edge-line:#b4c6c0;--panel-ink:#334f54;--field:#faf9f4;--aura:#5e95800b;--halo:#28707551}
+/* a project with a look of its own: what this sheet calls by names of its own is made of the names every page has */
+:root[data-own]{--hot:var(--ink);--warm:var(--you);--gold:var(--you);--line:var(--rule-2);--soft:transparent;--aura:transparent;--halo:transparent;--light:color-mix(in oklab,var(--accent) 50%,transparent);--hover:color-mix(in oklab,var(--accent) 7%,transparent);
+--panel1:var(--panel);--panel2:var(--panel);--edge-line:var(--rule-3);--panel-ink:var(--ink-2);--field:var(--well);--ft:var(--t-read);--sm:var(--t-note)}
 /* the window's own light goes on into the page and fades: no edge under its bar */
 body{background:linear-gradient(180deg,transparent,var(--ground) clamp(150px,30vh,300px));color:var(--ink);font-size:var(--ft);letter-spacing:-.014em;line-height:1.4;font-weight:435;text-rendering:optimizeLegibility}
 body:before{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,transparent 0 4px,var(--soft) 4px 5px),radial-gradient(ellipse at 50% 26%,var(--aura),transparent 60%);mask-image:radial-gradient(ellipse 66% 60% at 50% 21%,#000 0,transparent 90%);opacity:.59}
@@ -16,6 +19,7 @@ b,strong,h2,h3{font-weight:560}
 h1,h2,h3,p,dl,dd,figure{margin:0}
 h1,h2,h3{line-height:1.18}
 h1{font-size:clamp(30px,3.94vh,44px);font-weight:475;letter-spacing:-.034em;text-wrap:pretty}
+:root[data-own] :is(h1,h2,h3,.display){font-family:var(--face-say);font-weight:var(--w-say)}
 h2{font-size:clamp(20px,2.38vh,26px);letter-spacing:-.023em}
 h3{font-size:1.1em}
 small,.small{font-size:var(--sm);color:var(--ink-2);font-weight:445;line-height:1.36;letter-spacing:-.007em}

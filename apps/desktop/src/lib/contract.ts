@@ -672,6 +672,63 @@ export interface PageRead {
 }
 /** What sort of page it is. Others come beside it: nothing may take a scene, places or months for granted. */
 export type PageKind = "picture";
+/** The faces a page can be written in; all lie in the app, under a free licence (`pages/frame/fonts`). */
+export type ThemeFace =
+  | "Archivo"
+  | "Archivo Narrow"
+  | "Barlow"
+  | "Barlow Condensed"
+  | "Bricolage Grotesque"
+  | "Figtree"
+  | "Fraunces"
+  | "Geist"
+  | "Geist Mono"
+  | "Hanken Grotesk"
+  | "IBM Plex Mono"
+  | "IBM Plex Sans"
+  | "Instrument Serif"
+  | "Newsreader"
+  | "Source Serif 4"
+  | "Work Sans"
+  | "Zilla Slab";
+export type ThemeCorners = "square" | "soft" | "round";
+
+export interface ThemeFaces {
+  /** headings and the large facts */
+  say: ThemeFace;
+  /** everything else */
+  read: ThemeFace;
+  /** numbers in columns, days, units */
+  figure: ThemeFace;
+}
+/** The colours somebody chose for one light, as "#1c2523". The rest is worked out of them. */
+export interface ThemeLight {
+  ground: string;
+  ink: string;
+  /** what is chosen, and the one next step */
+  accent: string;
+  /** "this waits for you" */
+  waits: string;
+  /** a surface on the ground */
+  panel?: string;
+  /** at most six, for the sorts of things this project has */
+  sorts?: string[];
+}
+/** The look a project wears on its page (`pages/theme.py`). Kept are these choices, never what was worked out. */
+export interface PageTheme {
+  /** two or three words for it, in the page's language */
+  name: string;
+  faces: ThemeFaces;
+  corners: ThemeCorners;
+  /** of headings, 400 to 800 */
+  weight: number;
+  /** 1 to 1.25: how much larger than usual every letter is */
+  size: number;
+  day: ThemeLight;
+  night: ThemeLight;
+  /** the arithmetic it was made for */
+  rules: number;
+}
 
 export interface PageVersion {
   n: number;
@@ -680,6 +737,8 @@ export interface PageVersion {
   drawn?: true;
   /** the folder under pages/looks whose sheet it wears, for pages of that look only */
   look?: string;
+  /** the project's own look; without one it wears the window's */
+  theme?: PageTheme;
   day: string;
   by: PageBy;
   asked: string;

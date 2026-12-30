@@ -12,8 +12,9 @@ from hashlib import sha256
 from importlib import resources
 from typing import Any
 
-from athena.contracts import OwnSet, PagePromise, PageRecord
+from athena.contracts import OwnSet, PagePromise, PageRecord, PageTheme
 from athena.own import uses
+from athena.pages import theme as themes
 
 #: Sent with every page, whatever is in it. The connection list closes what a content policy does not see: a
 #: name looked up, an early connection, a video call, the frame itself going elsewhere.
@@ -80,12 +81,14 @@ def _face(family: str, file: str, weight: str, reach: str) -> str:
     )
 
 
-def _faces(language: str) -> str:
+def _faces(language: str, more: Mapping[str, tuple[str, tuple[str, ...]]] | None = None) -> str:
     out = []
-    for family, (file, weight) in _FACES.items():
-        kind = "wght" if " " in weight else weight
-        out.append(_face(family, f"{file}-latin-{kind}-normal", weight, _LATIN))
-        out.append(_face(family, f"{file}-latin-ext-{kind}-normal", weight, _LATIN_EXT))
+    every = {family: (file, (weight,)) for family, (file, weight) in _FACES.items()} | dict(more or {})
+    for family, (file, weights) in every.items():
+        for weight in weights:
+            kind = "wght" if " " in weight else weight
+            out.append(_face(family, f"{file}-latin-{kind}-normal", weight, _LATIN))
+            out.append(_face(family, f"{file}-latin-ext-{kind}-normal", weight, _LATIN_EXT))
     if language == "ar":
         out.append(_face("Noto Kufi Arabic", "noto-kufi-arabic-arabic-wght-normal", "100 900", _ARABIC))
     return "\n".join(out)
@@ -238,17 +241,22 @@ def page(
     first: str = "",
     drawings: Mapping[str, str] | None = None,
     wears: str = "",
+    theme: PageTheme | None = None,
 ) -> tuple[bytes, dict[str, str]]:
     """The whole document and its headers, for the shell alone to load. `records` are written into it as they
     are given (`given`). `dress`: the window's colours. `more`: what else the bridge is told (its promise,
     her words, the person, a trial). `beside`: a script of ours that runs after the bridge, before hers;
     `first`: one before it. `drawings`: name -> `(p) => {...}`, each a file of its own that a page keeps.
-    `wears`: the look whose sheet goes before the page's own style."""
+    `wears`: the look whose sheet goes before the page's own style. `theme`: the project's own look; it stands
+    in the place of the window's colours, all of them, and only the wish that nothing moves stays."""
     code = html.replace("\r\n", "\n").replace("\r", "\n")
     language = own["language"] if re.fullmatch(r"[a-z]{2,3}", own["language"]) else "en"
     worn = {k: v for k, v in (dress or {}).items() if re.fullmatch(r"[a-z0-9-]{1,20}", k)}
     calm = worn.pop("calm", "") != ""
     colours = ";".join(f"--{k}:{v}" for k, v in worn.items() if _WORN.fullmatch(v) and "url" not in v.lower())
+    if theme:
+        worn = themes.bind(theme, look)
+        colours = ";".join(f"--{k}:{v}" for k, v in worn.items())
     boot = {
         **(more or {}),
         **{"own": own, "records": records, "today": day, "began": began, "look": look, "language": language},
@@ -269,11 +277,12 @@ def page(
     drawn = drawing_scripts(drawings or {})
     turned = "rtl" if language in ("ar", "fa", "he", "ur") else "ltr"
     light = "light" if look == "light" else "dark"
+    faces = _faces(language, themes.files(theme) if theme else None)
     head = (
         f'<!doctype html><html lang="{language}" dir="{turned}" data-look="{light}"'
-        f'{" data-calm" if calm else ""}><head><meta charset="utf-8">'
+        f'{" data-calm" if calm else ""}{" data-own" if theme else ""}><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1">'
-        f"<style>{_faces(language)}</style><style>{_part('look.css')}</style>"
+        f"<style>{faces}</style><style>{_part('look.css')}</style>"
         f"<style>{_part('shell.css')}</style>{_sheet(wears)}<style>:root:root{{{colours}}}</style>"
         f'<script type="application/json" id="athena-boot">{_data(boot)}</script>'
         f"<script>{ours}</script>{''.join(f'<script>{one}</script>' for one in drawn)}</head><body>"

@@ -245,6 +245,7 @@ def ticket(daemon: Daemon, space_id: str, body: PageShowBody) -> str:
         beside=compose.checks() if on_trial else "",
         drawings=versions.drawings(daemon, space_id, n),
         wears=version.get("look", ""),
+        theme=version.get("theme"),
     )
     given, now = secrets.token_hex(24), clock.monotonic_ms() / 1000
     with _lock:

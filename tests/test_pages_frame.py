@@ -265,7 +265,8 @@ def test_the_page_that_tries_the_walls_is_shut_in_like_any_other(client: TestCli
 def test_the_faces_are_the_windows_own_files() -> None:
     ours = resources.files("athena").joinpath("pages", "frame", "fonts")
     theirs = REPO / "apps" / "desktop" / "src" / "lumen" / "fonts"
-    names = [f.name for f in ours.iterdir()]
+    # the rest are the faces a project's own look may have (tests/test_pages_theme.py)
+    names = [f.name for f in ours.iterdir() if (theirs / f.name).is_file()]
     assert len(names) == 11
     for name in names:
         assert ours.joinpath(name).read_bytes() == (theirs / name).read_bytes(), name

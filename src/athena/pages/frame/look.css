@@ -1,11 +1,14 @@
 /* What a page of hers wears before it brings anything of its own: the window's faces and colours under plain names, a
  * scale of type, distances, and the plain elements dressed. It holds no component. The window sends its own colours with
- * the ticket (`PageShowBody.dress`) and they stand over these. The names are told in CALLS.md; what pages know stays. */
+ * the ticket (`PageShowBody.dress`) and they stand over these; a project with a look of its own (`pages/theme.py`,
+ * `data-own`) gives every name a value of its own instead. The names are told in CALLS.md; what pages know stays. */
 :root {
   color-scheme: dark;
   --face: "Geist", "Noto Kufi Arabic", system-ui, sans-serif;
   --mono: "Geist Mono", "Noto Kufi Arabic", ui-monospace, Consolas, monospace;
   --serif: "Instrument Serif", "Noto Kufi Arabic", Georgia, serif;
+  /* headings and large facts, and numbers in columns: a project's own look may set them in another face */
+  --face-say: var(--face); --face-figure: var(--face); --w-say: 500;
   --ground: #05060a; --ground-2: #0a0c13; --surface: rgba(255, 255, 255, .04); --raised: rgba(255, 255, 255, .08);
   --well: rgba(0, 0, 0, .28); --pop: #10121b;
   --ink: #eef1f8; --ink-2: #b3bacb; --ink-3: #aeb5c5; --faint: #636b82;
@@ -17,7 +20,7 @@
   --t-say: clamp(34px, 5.4vh, 46px); --t-title: 27px; --t-lead: 21px; --t-read: 17px; --t-note: 15px;
   /* distance: what belongs together at 1 or 2, groups at 4, the parts of a view at 5; and the height of what is pressed */
   --s-1: 6px; --s-2: 12px; --s-3: 20px; --s-4: 32px; --s-5: 52px; --hand: 46px;
-  --r: 24px; --r-s: 14px; --r-xs: 8px; --ease: cubic-bezier(.2, .8, .2, 1);
+  --r: 24px; --r-s: 14px; --r-xs: 8px; --r-hand: 999px; --ease: cubic-bezier(.2, .8, .2, 1);
   /* made of the window's colours, so that they go with every palette */
   --panel: linear-gradient(180deg, color-mix(in oklab, var(--glow) 55%, var(--ground)), color-mix(in oklab, var(--glow) 26%, var(--ground)));
   --panel-solid: color-mix(in oklab, var(--glow) 40%, var(--ground));
@@ -49,13 +52,13 @@
   :lang(ar) { letter-spacing: 0 !important; line-height: 1.6; }
   h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; padding: 0; }
   ul, ol { list-style: none; }
-  h1, h2, h3 { font-weight: 500; text-wrap: balance; }
+  h1, h2, h3 { font-family: var(--face-say); font-weight: var(--w-say); text-wrap: balance; }
   h1 { font-size: var(--t-say); line-height: 1.12; letter-spacing: -.032em; }
   h2 { font-size: var(--t-title); line-height: 1.18; letter-spacing: -.024em; }
   h3 { font-size: var(--t-lead); line-height: 1.25; letter-spacing: -.014em; }
   small { font-size: var(--t-note); color: var(--ink-2); }
   button, input, select, textarea { font: inherit; color: inherit; letter-spacing: inherit; }
-  button, summary { min-height: var(--hand); padding: 0 20px; border: 0; border-radius: 999px; background: var(--raise); box-shadow: var(--edge); cursor: pointer; text-align: center; transition: background .2s, transform .2s var(--ease); }
+  button, summary { min-height: var(--hand); padding: 0 20px; border: 0; border-radius: var(--r-hand); background: var(--raise); box-shadow: var(--edge); cursor: pointer; text-align: center; transition: background .2s, transform .2s var(--ease); }
   :is(button, summary):hover { background: var(--raise-2); }
   button:active { transform: scale(.985); }
   button:disabled { opacity: .5; cursor: default; }

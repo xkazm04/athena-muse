@@ -8,7 +8,7 @@ import json
 from collections.abc import Mapping, Sequence
 from hashlib import sha256
 from sqlite3 import Row
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, Any, Never, cast
 
 from athena import clock
 from athena.contracts import (
@@ -18,6 +18,7 @@ from athena.contracts import (
     PageFinding,
     PageLine,
     PagePromise,
+    PageTheme,
     PageVersion,
     PageView,
 )
@@ -62,6 +63,8 @@ def _version(r: Row) -> PageVersion:
     }
     if r["look"]:
         out["look"] = r["look"]
+    if theme := json.loads(r["theme"] or "{}"):
+        out["theme"] = theme
     if json.loads(r["drawings"] or "{}"):
         out["drawn"] = True
     return out
@@ -76,11 +79,13 @@ def add(
     by: PageBy,
     asked: str,
     look: str | None = None,
+    theme: PageTheme | Mapping[str, Never] | None = None,
     drawings: Mapping[str, str] | None = None,
     lines: Sequence[PageLine] | None = None,
 ) -> PageVersion:
     """Keeps a page as the next version, not in use yet; `asked`: the words it was written for, "" for the
-    first. The sheet (`looks/<look>`), the drawings and her words are those of the page in use, or of the one
+    first. The sheet (`looks/<look>`), the project's own look (`{}`: none, it wears
+    the window's), the drawings and her words are those of the page in use, or of the one
     before it, unless others are given: a page written anew keeps its scene."""
     if len(html.encode()) > PAGE_BYTES_MAX:
         raise ApiError("bad_request", "this page is too large")
@@ -98,12 +103,13 @@ def add(
         n = _next(daemon, space_id)
         db.execute(
             "INSERT INTO pages(space_id, n, day, by, asked, code, html, promise, found, read, used, kind,"
-            " look, drawings, lines, made) VALUES (?,?,?,?,?,?,?,?,'[]','[]',0,'picture',?,?,?,?)",
+            " look, theme, drawings, lines, made) VALUES (?,?,?,?,?,?,?,?,'[]','[]',0,'picture',?,?,?,?,?)",
             (
                 *(space_id, n, past.day_of(clock.now_iso()), by, asked),
                 *(sha256(html.encode()).hexdigest(), html, _json(promise)),
-                *(kept_look, stays(dict(drawings) if drawings is not None else None, "drawings")),
-                *(stays(lines, "lines"), clock.now_iso()),
+                *(kept_look, stays(theme, "theme")),
+                *(stays(dict(drawings) if drawings is not None else None, "drawings"), stays(lines, "lines")),
+                clock.now_iso(),
             ),
         )
         return _version(_row(daemon, space_id, n))
@@ -142,6 +148,14 @@ def drawings(daemon: Daemon, space_id: str, n: int) -> dict[str, str]:
     """The drawings that go with version `n`: name -> `(p) => {...}`. Every version keeps those of the one
     before it; they change only when the person asks."""
     return cast(dict[str, str], json.loads(_row(daemon, space_id, n)["drawings"] or "{}"))
+
+
+def dress(daemon: Daemon, space_id: str, n: int, theme: PageTheme) -> None:
+    """The look that was chosen after the page was written: only where it has none yet."""
+    daemon.store.run(
+        "UPDATE pages SET theme = ? WHERE space_id = ? AND n = ? AND theme IS NULL",
+        (_json(theme), space_id, n),
+    )
 
 
 def draw(daemon: Daemon, space_id: str, n: int, new: Mapping[str, str]) -> None:
