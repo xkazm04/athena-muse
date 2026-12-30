@@ -217,7 +217,7 @@
   inline-size: 100%;
   block-size: 100%;
   pointer-events: none;
-  opacity: calc(var(--lm-material-most, 0.12) * var(--lm-material-of, 1));
+  opacity: calc(var(--lm-material-most, 0.036) * var(--lm-material-of, 1));
 
   /* it is quietest in the middle, where the words are */
   mask-image: radial-gradient(ellipse 62% 58% at 50% 48%, color-mix(in srgb, var(--lm-mask) 35%, transparent), var(--lm-mask));
