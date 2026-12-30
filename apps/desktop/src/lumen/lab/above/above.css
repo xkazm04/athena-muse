@@ -253,3 +253,25 @@
 [data-lumen][data-motion="calm"] .lm-above-said {
   animation: none;
 }
+/* while the takes are tried (seats/Trial.tsx) */
+/* a take reaches over the gutter by itself, as the view around it has done already */
+[data-lumen] .lm-above-tried {
+  position: absolute;
+  inset: 6px var(--lm-gutter) var(--lm-gap);
+}
+[data-lumen] .lm-above-takes {
+  position: fixed;
+  z-index: var(--lm-z-threads);
+  inset-block-start: 18px;
+  inset-inline-start: 170px;
+  display: flex;
+  gap: 16px;
+}
+[data-lumen] .lm-above-takes button {
+  color: var(--lm-ink3);
+  font-size: var(--lm-fs-read);
+  text-transform: capitalize;
+}
+[data-lumen] .lm-above-takes button[aria-pressed="true"] {
+  color: var(--lm-ink);
+}

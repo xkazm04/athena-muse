@@ -6,6 +6,8 @@ import { needing } from "../offers";
 import { HEART } from "../mind/tree";
 import type { AbovePlace, Impact } from "./design";
 
+/** Characters of what they said that still read as a name. */
+const NAME = 48;
 const TIES: ReadonlySet<string> = new Set(["link", "clash"]);
 /** The part is only the tie or the clash that stands for what is touched. */
 export const onlyHits = (part: LabOfferPart): boolean => !!part.hits?.length && part.changes.every((c) => TIES.has(c.do));
@@ -20,7 +22,9 @@ export function impactOf(lab: Lab): Impact | null {
       return c.do === "point_add" ? [{ id: c.id, up: c.under ?? c.area, name: c.name, text: c.text, state: c.open ? "open" : "draft" }] : [];
     }),
   );
-  return { id: offer.id, said: offer.said ?? "", says: offer.says, ...(offer.ask ? { ask: offer.ask } : {}), hits: offer.parts.flatMap((p) => p.hits ?? []), added };
+  // a long sentence is no name: then the first new place has one
+  const said = offer.said && offer.said.length <= NAME ? offer.said : (added[0]?.name ?? offer.said ?? "");
+  return { id: offer.id, said, says: offer.says, ...(offer.ask ? { ask: offer.ask } : {}), hits: offer.parts.flatMap((p) => p.hits ?? []), added };
 }
 
 /** The parts to take and to leave when all is taken but these hits and new places. What needs one that is left is left too; a

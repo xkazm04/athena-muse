@@ -79,7 +79,7 @@ export async function up({ data, scripted = false, ports, dist }) {
 export const address = (d, hash = "#lab") => `${d.origin}/?daemon=${encodeURIComponent(d.url)}&token=${d.token}${hash}`;
 
 async function run() {
-  const { values } = parseArgs({ options: { from: { type: "string" }, fresh: { type: "boolean" }, scripted: { type: "boolean" }, "no-open": { type: "boolean" }, view: { type: "string" } } });
+  const { values } = parseArgs({ options: { from: { type: "string" }, fresh: { type: "boolean" }, scripted: { type: "boolean" }, "no-open": { type: "boolean" }, view: { type: "string" }, takes: { type: "boolean" } } });
   const from = values.from ? resolve(values.from) : MADE();
   const scripted = !!values.scripted;
   const data = join(TRY, scripted ? "scripted" : "data");
@@ -90,7 +90,7 @@ async function run() {
     cpSync(from, data, { recursive: true });
   }
   const d = await up({ data, scripted });
-  const at = address(d, values.view ? `&view=${values.view}#lab` : "#lab");
+  const at = address(d, `${values.view ? `&view=${values.view}` : ""}${values.takes ? "&takes" : ""}#lab`);
   console.log(`\n  ${Object.keys(d.designs).length} designs: ${Object.keys(d.designs).join(", ")}`);
   console.log(`  ${scripted ? "Simulated answers, no model is asked." : "Real answers: your plan is used when you answer or say something."}`);
   console.log(`  Open ${at}\n  Ctrl+C ends it.\n`);

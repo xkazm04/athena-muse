@@ -169,7 +169,12 @@ export function LabStage({ lab, panel, pill, start = null, stays = false, talks 
     const writes = (on instanceof HTMLTextAreaElement || on instanceof HTMLInputElement) && !!on.value.trim();
     if (said && !writes && view === "canvas") show("above");
   }, [said, view]);
-  const docked = !!panel && (open ?? (lab.areas.length && !talks ? cards && (besideFits || stays) : true));
+  // from above the window belongs to the design: her panel comes only when it is asked for there
+  const [overAbove, setOverAbove] = useState(false);
+  useEffect(() => {
+    if (!above) setOverAbove(false);
+  }, [above]);
+  const docked = !!panel && (above ? overAbove : open ?? (lab.areas.length && !talks ? cards && (besideFits || stays) : true));
   const roomOf = (width: number): Room | null => (size.width && size.height > 0 && width > 0 ? { width, height: size.height } : null);
   const beside = roomOf(size.width - DOCK - size.gap);
   const room = docked ? beside : roomOf(size.width);
@@ -309,10 +314,12 @@ export function LabStage({ lab, panel, pill, start = null, stays = false, talks 
   }, [under]);
   const fold = useCallback(() => {
     if (stepping.current) return;
+    if (above) return setOverAbove(false);
     setOpen(false);
     onPanel?.(false);
-  }, [onPanel]);
+  }, [above, onPanel]);
   const unfold = () => {
+    if (above) return setOverAbove(true);
     setOpen(true);
     onPanel?.(true);
   };

@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Lab } from "../../../lib/contract";
 import type { Insets } from "../../canvas/types";
 import { t } from "../../locale/t";
+import { writeAsk } from "../../shell/state";
 import { leadOver, useLead, type Lead } from "../mind/lead";
 import { HEART } from "../mind/tree";
 import type { Again } from "../views/again";
@@ -12,6 +13,7 @@ import { show } from "../views/Switch";
 import { aboveOf, withAdded, type Lit, type Tone, type ImpactHow } from "./design";
 import { impactOf, partsOf } from "./impact";
 import { Ring, type RingHands } from "./Ring";
+import { Trial, TRIED } from "./seats/Trial";
 import { sayingOf, type Shown } from "./shown";
 import { useStanding } from "./standing";
 
@@ -33,6 +35,7 @@ export interface AboveViewProps {
 
 /** Px it reaches out over its place at the top (above.css). */
 const OVER = 6;
+const NO_LIT: readonly Lit[] = [];
 const HOW: Record<ImpactHow, Tone> = { clash: "bad", again: "you", changes: "cool", helps: "soft" };
 
 /** To a place on the map: one with something in it stands in the middle there, an end is read beside its like. The map is
@@ -52,7 +55,8 @@ export function AboveView({ lab, again, shown, onShown, onParts, onAbout, free, 
   // something new she offers stands on it already, with all it touches lit, until it is taken or left
   const impact = useMemo(() => impactOf(lab), [lab]);
   const found = shown ? null : impact;
-  const design = useMemo(() => withAdded(aboveOf(lab), found?.added ?? []), [lab, found]);
+  const plain = useMemo(() => aboveOf(lab), [lab]);
+  const design = useMemo(() => withAdded(plain, found?.added ?? []), [plain, found]);
   const touched = useMemo<readonly Lit[]>(() => found?.hits.map((h) => ({ id: h.id, tone: HOW[h.how] })) ?? [], [found]);
   const answer = (without: readonly string[]) => {
     const { take, leave } = partsOf(lab, without);
@@ -109,9 +113,12 @@ export function AboveView({ lab, again, shown, onShown, onParts, onAbout, free, 
   }, []);
 
   const go = (id: string) => goFromAbove(lab, id);
+  const leave = () => onParts([], lab.offer!.parts.map((p) => p.id));
+  const lit = saying?.lit ?? touched;
+  const tried = TRIED ? <Trial design={plain} at={middle ?? HEART} impact={found} lit={saying?.lit ?? NO_LIT} insets={insets} onGo={go} onAbout={(ids) => ids.forEach(onAbout)} onAnswer={() => writeAsk()} onTake={answer} onLeave={leave} /> : null;
   return (
     <div ref={root} className="lm-above" role="region" aria-label={t("lab.map.view.above")}>
-      <Ring design={design} at={middle ?? HEART} lit={saying?.lit ?? touched} onGo={go} onBeside={() => shown && onShown(null)} insets={insets} hands={hands} />
+      {tried ?? <Ring design={design} at={middle ?? HEART} lit={lit} onGo={go} onBeside={() => shown && onShown(null)} insets={insets} hands={hands} />}
       {saying?.head ? (
         <section key={saying.id ?? saying.head} className="lm-above-said" style={{ insetBlockStart: insets.top + 14 }} aria-live="polite">
           <h2 dir="auto">{saying.head}</h2>
@@ -145,7 +152,7 @@ export function AboveView({ lab, again, shown, onShown, onParts, onAbout, free, 
           </div>
         </section>
       ) : null}
-      {found ? (
+      {found && !tried ? (
         <section key={found.id} className="lm-above-said" style={{ insetBlockStart: insets.top + 14 }} aria-live="polite">
           <h2 dir="auto">{found.said}</h2>
           <p dir="auto">{found.says}</p>
@@ -158,13 +165,13 @@ export function AboveView({ lab, again, shown, onShown, onParts, onAbout, free, 
             <button type="button" onClick={() => answer([])}>
               {t("lab.above.take")}
             </button>
-            <button type="button" onClick={() => onParts([], lab.offer!.parts.map((p) => p.id))}>
+            <button type="button" onClick={leave}>
               {t("lab.offer.leave")}
             </button>
           </div>
         </section>
       ) : null}
-      <p className="lm-above-key" style={{ insetBlockEnd: insets.bottom + 12 }} aria-hidden="true">
+      {tried ? null : <p className="lm-above-key" style={{ insetBlockEnd: insets.bottom + 12 }} aria-hidden="true">
         <span>
           <i data-state="kept" />
           {t("lab.above.kept")}
@@ -183,7 +190,7 @@ export function AboveView({ lab, again, shown, onShown, onParts, onAbout, free, 
             {t("lab.above.empty")}
           </span>
         ) : null}
-      </p>
+      </p>}
     </div>
   );
 }
