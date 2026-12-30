@@ -26,6 +26,8 @@ export const GUTTER = 22;
 const PAGE = 26;
 /** Over the columns of an area: its name, and the branch that leads to them. */
 export const HEAD = 42;
+/** The line over a column that goes on with what began in the one before. */
+export const AGAIN = 20;
 
 export interface Row {
   /** The place whose name it is, or the places whose lines stand in it. */
@@ -52,6 +54,8 @@ export interface Col {
   low: boolean;
   region: number;
   rows: Row[];
+  /** What its first rows still belong to, when that began in the column before. */
+  again?: string;
 }
 export interface Region {
   root: number;
@@ -113,6 +117,15 @@ interface Way {
   about: boolean;
 }
 
+/** What gives way first where there is little room: the lines come nearer to each other, then the names of the groups, then
+ *  those of the groups that hold nothing are lines as well, and at last all of them. */
+const STEPS = [[0, 1], [0, 0.85], [0, 0.7], [0, 0.58], [0, 0.48], [1, 0.7], [1, 0.48], [1, 0.36], [2, 0.48], [2, 0.33], [3, 0.33]] as const;
+
+interface Filled {
+  cols: Row[][];
+  again: (string | undefined)[];
+}
+
 export function lay(shape: Shape, root: number, wide: number, high: number, band: number, letters: Letters): Laid {
   const { nodes, order } = shape;
   const k = letters.scale;
@@ -122,14 +135,14 @@ export function lay(shape: Shape, root: number, wide: number, high: number, band
   const colH = Math.max(60, (high - band) / 2 - HEAD * k - 10);
   const kept = new Map<string, Row[]>();
 
-  const rowsOf = (g: number, { detail, about }: Way, tight: number): Row[] => {
-    const key = `${g}|${detail}|${about ? 1 : 0}|${tight}`;
+  const rowsOf = (g: number, { detail, about }: Way, tight: number, close = 0): Row[] => {
+    const key = `${g}|${detail}|${about ? 1 : 0}|${tight}|${close}`;
     const had = kept.get(key);
     if (had) return had;
     const rows: Row[] = [];
     const name = (n: Node, level: 1 | 2, x: number, pad: number): void => {
       const strong = level === 2 && n.kids.length > 0;
-      const words = wrap(n.place.name, colW - x, 3, (t) => letters.measure(t, level, strong));
+      const words = wrap(n.place.name, colW - x, close ? 1 : 3, (t) => letters.measure(t, level, strong));
       const says = about && n.place.text ? wrap(n.place.text, colW - x, 6, (t) => letters.measure(t, 1, false)) : [];
       const h = pad + (words.length * TYPE[level].line + says.length * TYPE[1].line + (says.length ? 6 : 0)) * k;
       rows.push({ ids: [n.i], level, x, words, about: says.length ? says : undefined, pad, h, block: h, col: 0, y: 0 });
@@ -161,8 +174,11 @@ export function lay(shape: Shape, root: number, wide: number, high: number, band
       }
     };
     const top = nodes[g]!;
-    name(top, 2, 0, 9 * k);
-    go(top.kids, 1, 13 * k);
+    if (detail < 0) for (let o = top.nth; o < top.end; o++) line(nodes[order[o]!]!, 0);
+    else {
+      name(top, 2, 0, (close ? 2 : 9) * k);
+      go(top.kids, 1, 13 * k);
+    }
     // the last line of a group keeps its distance from the next name
     if (rows.length > 1) rows[rows.length - 1]!.h += 2 * k;
     rows[0]!.block = tall(rows);
@@ -187,7 +203,7 @@ export function lay(shape: Shape, root: number, wide: number, high: number, band
       const take = r.block <= limit * 0.6 ? Math.max(r.h, r.block) : r.h + (next && next.level < r.level ? Math.min(Math.max(next.h, next.block <= limit * 0.6 ? next.block : 0), limit * 0.4) : 0);
       if (y > 0 && y + take > limit + 0.5) {
         col += 1;
-        y = 0;
+        y = r.x > 0 ? AGAIN * k : 0;
       }
       if (col >= most) return null;
       const lift = y === 0 ? r.pad : 0;
@@ -210,19 +226,21 @@ export function lay(shape: Shape, root: number, wide: number, high: number, band
   };
 
   /** As much of it written out as `most` columns hold. */
-  const fill = (groups: readonly number[], most: number): Row[][] => {
+  const fill = (groups: readonly number[], most: number): Filled => {
     const room = most * colH;
-    for (const tight of [1, 0.85, 0.7, 0.58, 0.48, 0.4, 0.33]) {
-      const ways: Way[] = groups.map(() => ({ detail: 0, about: false }));
-      const rowsAll = (): Row[] => groups.flatMap((g, i) => rowsOf(g, ways[i]!, tight));
+    for (const [close, tight] of STEPS) {
+      const ways: Way[] = groups.map((g) => ({ detail: close > 2 || (close > 1 && !nodes[g]!.kids.length) ? -1 : 0, about: false }));
+      const rowsAll = (): Row[] => groups.flatMap((g, i) => rowsOf(g, ways[i]!, tight, close));
       if (!flow(rowsAll(), colH, most)) {
-        if (tight > 0.33) continue;
+        if (close < 3) continue;
         // not even as the thinnest lines: what is left over is not drawn. The window is far too small for this design
-        return cutOff(rowsAll(), colH, most);
+        return { cols: cutOff(rowsAll(), colH, most), again: [] };
       }
       let used = tall(rowsAll());
       const deep = groups.map(deepest);
       const steps: [number, Way][] = [];
+      // those that hold the most get their names back first
+      if (close > 1) groups.map((g, i) => [i, nodes[g]!.size] as const).sort((a, b) => b[1] - a[1]).forEach(([i]) => ways[i]!.detail < 0 && steps.push([i, { detail: 0, about: false }]));
       const max = Math.max(0, ...deep) * 2;
       for (let d = 1; d <= max; d++) groups.forEach((_, i) => d <= deep[i]! * 2 && steps.push([i, { detail: d, about: false }]));
       groups.forEach((_, i) => steps.push([i, { detail: deep[i]! * 2, about: true }]));
@@ -232,11 +250,11 @@ export function lay(shape: Shape, root: number, wide: number, high: number, band
         // what places say is read of all of them or of none
         if (way.about && !whole) break;
         // a step is only taken from the one before it: a group left at its lines stays there
-        if (way.about ? was.detail < deep[i]! * 2 : was.detail < way.detail - 2) {
+        if (way.about ? was.detail < deep[i]! * 2 : was.detail < 0 ? way.detail > 0 : was.detail < way.detail - 2) {
           whole = false;
           continue;
         }
-        const more = tall(rowsOf(groups[i]!, way, tight)) - tall(rowsOf(groups[i]!, was, tight));
+        const more = tall(rowsOf(groups[i]!, way, tight, close)) - tall(rowsOf(groups[i]!, was, tight, close));
         if (used + more > room * 0.985) {
           whole = false;
           continue;
@@ -257,20 +275,29 @@ export function lay(shape: Shape, root: number, wide: number, high: number, band
       }
       const spots = flow(rows, Math.min(colH, Math.ceil(up / 28) * 28), most) ?? flow(rows, colH, most)!;
       const cols: Row[][] = Array.from({ length: most }, () => []);
-      rows.forEach((r, i) => cols[spots[i]!.col]!.push({ ...r, col: spots[i]!.col, y: spots[i]!.y }));
-      return cols;
+      const again: (string | undefined)[] = [];
+      rows.forEach((r, i) => {
+        const c = spots[i]!.col;
+        if (!cols[c]!.length && r.x > 0) {
+          let o = i - 1;
+          while (o > 0 && (rows[o]!.level === 0 || rows[o]!.x >= r.x)) o--;
+          again[c] = nodes[rows[o]!.ids[0]!]!.place.name;
+        }
+        cols[c]!.push({ ...r, col: c, y: spots[i]!.y });
+      });
+      return { cols, again };
     }
-    return [];
+    return { cols: [], again: [] };
   };
 
   const xOf = (c: number): number => PAGE * k + c * (colW + GUTTER * k);
   const out: Laid = { root, wide, high, band, colW, colH, cols: [], regions: [], letters };
   const put = (r: number, groups: readonly number[], from: number, most: number, low: boolean | null): void => {
-    const cols = fill(groups, low === null ? most * 2 : most);
+    const { cols, again } = fill(groups, low === null ? most * 2 : most);
     const region = out.regions.length;
-    const add = (part: Row[][], lowly: boolean, words: string[]): void => {
+    const add = (part: Row[][], lowly: boolean, words: string[], first: number): void => {
       out.regions.push({ root: r, from: out.cols.length, to: out.cols.length + part.length - 1, low: lowly, words, small });
-      part.forEach((rows, c) => out.cols.push({ x: xOf(from + c), low: lowly, region: region + (lowly && low === null ? 1 : 0), rows }));
+      part.forEach((rows, c) => out.cols.push({ x: xOf(from + c), low: lowly, region: region + (lowly && low === null ? 1 : 0), rows, again: again[first + c] === undefined ? undefined : wrap(`${again[first + c]} …`, colW, 1, (t) => letters.measure(t, 1, false))[0] }));
     };
     const n = nodes[r]!;
     const room = most * (colW + GUTTER * k) - GUTTER * k;
@@ -278,9 +305,9 @@ export function lay(shape: Shape, root: number, wide: number, high: number, band
     // the smaller letters are measured as the large ones and taken down
     const words = wrap(n.place.name, room, small ? 2 : 1, (t) => letters.measure(t, 3, false) * (small ? SMALL.size / TYPE[3].size : 1));
     if (low === null) {
-      add(cols.slice(0, most), false, words);
-      add(cols.slice(most), true, []);
-    } else add(cols, low, words);
+      add(cols.slice(0, most), false, words, 0);
+      add(cols.slice(most), true, [], most);
+    } else add(cols, low, words, 0);
   };
 
   const areas = nodes[root]!.kids;

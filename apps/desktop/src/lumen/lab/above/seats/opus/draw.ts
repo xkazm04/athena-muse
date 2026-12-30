@@ -2,7 +2,7 @@
 // elements of the page.
 
 import type { Shape } from "./shape";
-import { SMALL, TYPE, type Letters, type Level } from "./lay";
+import { AGAIN, SMALL, TYPE, type Letters, type Level } from "./lay";
 import type { Scene, Spot } from "./settle";
 import type { Line, Vein } from "./veins";
 
@@ -48,8 +48,10 @@ export interface Frame {
   beams: readonly Beam[];
   /** Those of the land that are bright although the rest has sunk. */
   bright: ReadonlyMap<number, string>;
-  /** Those drawn as elements over the land. */
-  over: ReadonlySet<number>;
+  /** Those drawn as elements over the land, and how far the light has to come first. */
+  over: ReadonlyMap<number, number>;
+  /** Beside the name of an area: how much it holds, or how much of it is touched. */
+  counts: ReadonlyMap<number, { words: string; hot: boolean }>;
   hover: number;
   cursor: number;
   at: number;
@@ -177,8 +179,18 @@ export function paint(ctx: CanvasRenderingContext2D, f: Frame): void {
   ctx.textAlign = flip ? "right" : "left";
   ctx.direction = flip ? "rtl" : "ltr";
   let font = "";
+  to.laid.cols.forEach((col, n) => {
+    if (!col.again) return;
+    ctx.font = font = fontOf(1, false, k, c.font);
+    ctx.fillStyle = c.dim;
+    ctx.globalAlpha = mix(0.75, 0.3, sunk) * (from ? e : 1);
+    ctx.fillText(col.again, flip ? wide - col.x : col.x, to.tops[n]! - (AGAIN - 14) * k);
+  });
   for (const [i, s] of names) {
-    if (f.over.has(i) && t >= 1) continue;
+    // it stands on the land until the light is there
+    const come = f.over.get(i);
+    const left = come === undefined ? 1 : f.run >= come ? 0 : 1;
+    if (left === 0 && t >= 1) continue;
     const n = shape.nodes[i]!;
     const level = s.spot.level as 1 | 2 | 3;
     const strong = level === 2 && n.kids.length > 0;
@@ -188,12 +200,22 @@ export function paint(ctx: CanvasRenderingContext2D, f: Frame): void {
     const lit = f.bright.get(i);
     const open = n.place.state === "open";
     const dim = level === 3 ? mix(1, 0.72, sunk) : mix(1, 0.42, sunk);
-    ctx.globalAlpha = s.words * (near || lit ? 1 : dim) * (f.over.has(i) ? 1 - e : 1);
+    ctx.globalAlpha = s.words * (near || lit ? 1 : dim) * (left === 0 ? 1 - e : 1);
     ctx.fillStyle = near ? c.hot : (lit ?? (level === 3 ? (c.areas.get(n.area)?.name ?? c.hot) : open && sunk < 0.5 ? c.you : level === 2 ? c.ink : n.place.state === "empty" ? c.faint : c.dim));
     const type = s.spot.small ? SMALL : TYPE[level];
     const base = type.line * k * 0.5 + type.size * k * 0.35;
     const x = flip ? X(s.x, 0) : s.x;
     s.spot.words.forEach((w, l) => ctx.fillText(w, x, s.y + base + l * type.line * k));
+    const count = level === 3 && s.spot.words.length === 1 ? f.counts.get(i) : undefined;
+    if (count) {
+      ctx.font = font = fontOf(1, false, k, c.font);
+      const from = s.w + 12 * k;
+      if (from + ctx.measureText(count.words).width <= (s.spot.room ?? 0)) {
+        ctx.fillStyle = count.hot ? c.hot : c.dim;
+        ctx.globalAlpha = s.words * (count.hot ? 1 : mix(0.9, 0.6, sunk));
+        ctx.fillText(count.words, flip ? x - from : x + from, s.y + base);
+      }
+    }
     if (s.spot.about?.length) {
       const y = s.y + s.spot.words.length * type.line * k + 4;
       ctx.font = font = fontOf(1, false, k, c.font);

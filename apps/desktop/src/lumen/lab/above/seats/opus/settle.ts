@@ -1,7 +1,7 @@
 // Something is on the table: the places it is about stand out where they are, with words under them where they are read, and
 // the rest sinks into lines. Columns and order stay; a place moves only up or down, and only when somebody needs its room. Pure.
 
-import { HEAD, PITCH, SMALL, TYPE, wrap, type Laid, type Level } from "./lay";
+import { AGAIN, HEAD, PITCH, SMALL, TYPE, wrap, type Laid, type Level } from "./lay";
 import type { Shape } from "./shape";
 
 export interface Lit {
@@ -29,6 +29,8 @@ export interface Spot {
   level: Level;
   words: string[];
   about?: string[];
+  /** How wide its area is, for what stands beside its name. */
+  room?: number;
   /** The smaller letters of a long name over a narrow column. */
   small?: boolean;
   /** The line's thickness goes with the room it has. */
@@ -91,7 +93,7 @@ interface Item {
   weight: number;
   put: (y: number, h: number) => void;
   /** Smaller, and when: the lowest first. */
-  less: { at: number; h: number; by?: number }[];
+  less: { at: number; h: number; by?: number; thin?: boolean }[];
 }
 export interface Asked {
   lit: ReadonlyMap<number, Lit>;
@@ -121,9 +123,16 @@ export function sceneOf(shape: Shape, laid: Laid, { lit, fresh, sink, band, call
   const keeps = new Set<number>();
   for (const i of [...lit.keys(), ...under.keys()]) for (let n = shape.nodes[i]!; n.up > 0; n = shape.nodes[n.up]!) keeps.add(n.up);
 
+  /** A line that is not the last of what is said. */
+  const dots = (line: string, width: number): string => {
+    let t = line.replace(/[\s.,;:]+$/, "");
+    while (t.includes(" ") && letters.measure(`${t}…`, 1, false) > width) t = t.slice(0, t.lastIndexOf(" "));
+    return `${t}…`;
+  };
   laid.cols.forEach((col, c) => {
     const headless = col.low && !laid.regions[col.region]!.words.length;
-    const top = col.low ? mid + band / 2 + (headless ? 12 * k : head) : head;
+    const lead = col.again ? AGAIN * k : 0;
+    const top = (col.low ? mid + band / 2 + (headless ? 12 * k : head) : head) + lead;
     const room = (col.low ? laid.high : mid - band / 2) - top - 8;
     tops.push(top);
     const items: Item[] = [];
@@ -139,6 +148,7 @@ export function sceneOf(shape: Shape, laid: Laid, { lit, fresh, sink, band, call
       // its words outlast the names of those that matter less: these stay as bright lines and say their name when pointed at
       if (full > nameH) less.push({ at: 50 + l.rank, h: nameH, by: 20 * k });
       less.push({ at: (l.rank >= 9 ? 70 : 30) + l.rank * 1.5 - (f ? f.deep * 3 : 0), h: f ? 0 : PITCH * k });
+      if (!f) less.push({ at: 48, h: 4 * k, thin: true });
       if (l.open) openAt.push(items.length);
       items.push({
         want,
@@ -152,7 +162,7 @@ export function sceneOf(shape: Shape, laid: Laid, { lit, fresh, sink, band, call
             return;
           }
           const lines = Math.max(0, Math.min(says.length, Math.floor((h - nameH - (l.acts ? ACTS * k : 0) - 8) / (20 * k))));
-          const read = lines < says.length && lines > 0 ? [...says.slice(0, lines - 1), `${says[lines - 1]!.replace(/[\s.,;:]+$/, "")}…`] : says.slice(0, lines);
+          const read = lines < says.length && lines > 0 ? [...says.slice(0, lines - 1), dots(says[lines - 1]!, colW - x)] : says.slice(0, lines);
           outs.push({ key, i, fresh: f, x: col.x + x, y: top + y, w: colW - x, words, says: read, level, acts: !!l.acts && h > nameH + 1, col: c, cut: lines < says.length, more: 0 });
           if (!f) spots[i] = { x: col.x + x, y: top + y, w: Math.max(...words.map((t) => letters.measure(t, level, strong)), 1), level, words, tight: 1 };
         },
@@ -167,7 +177,7 @@ export function sceneOf(shape: Shape, laid: Laid, { lit, fresh, sink, band, call
       return y;
     };
     for (const r of col.rows) {
-      const y = r.y + r.pad;
+      const y = r.y + r.pad - lead;
       if (r.level > 0) {
         const i = r.ids[0]!;
         const l = lit.get(i);
@@ -219,10 +229,12 @@ export function sceneOf(shape: Shape, laid: Laid, { lit, fresh, sink, band, call
     if (total > room) {
       // what is farthest from what is read gives way first
       const far = (n: number): number => (openAt.length ? Math.min(...openAt.map((o) => Math.abs(o - n))) : items.length - n) / (items.length + 1);
-      const cuts = items.flatMap((it, n) => it.less.map((l) => ({ it, h: l.h, by: l.by, at: l.at - far(n) }))).sort((a, b) => a.at - b.at);
+      const cuts = items.flatMap((it, n) => it.less.map((l) => ({ it, h: l.h, by: l.by, thin: l.thin, at: l.at - far(n) }))).sort((a, b) => a.at - b.at);
       for (const cut of cuts) {
         if (total <= room) break;
         if (cut.h >= cut.it.h) continue;
+        // only what is a line already gets thinner
+        if (cut.thin && cut.it.h > PITCH * k) continue;
         // words give way line by line, and two lines are the least that is worth reading
         const lines = cut.by ? cut.it.h - Math.ceil((total - room) / cut.by) * cut.by : 0;
         const to = cut.by && lines >= cut.h + cut.by * 2 + 8 ? lines : cut.h;
@@ -237,7 +249,7 @@ export function sceneOf(shape: Shape, laid: Laid, { lit, fresh, sink, band, call
   laid.regions.forEach((r) => {
     if (!r.words.length) return;
     const y = r.low ? mid + band / 2 + 6 * k : 2;
-    spots[r.root] = { x: laid.cols[r.from]!.x, y, w: Math.max(...r.words.map((w) => letters.measure(w, 3, false))) * (r.small ? SMALL.size / TYPE[3].size : 1), level: 3, words: r.words, tight: 1, small: r.small };
+    spots[r.root] = { x: laid.cols[r.from]!.x, y, w: Math.max(...r.words.map((w) => letters.measure(w, 3, false))) * (r.small ? SMALL.size / TYPE[3].size : 1), level: 3, words: r.words, tight: 1, small: r.small, room: laid.cols[r.to]!.x + colW - laid.cols[r.from]!.x };
   });
   // the first new one of a place answers for those that had no room
   for (const o of outs) {

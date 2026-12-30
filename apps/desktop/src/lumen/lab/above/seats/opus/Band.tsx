@@ -4,10 +4,10 @@
 import { useState, type RefObject } from "react";
 import type { AboveState, Impact, ImpactHow } from "../../design";
 import { MarkOf, type Mark } from "./marks";
+import { HOWS } from "./reach";
 import type { Shape } from "./shape";
 import { W } from "./words";
 
-export const HOWS: readonly ImpactHow[] = ["clash", "changes", "again", "helps"];
 export interface BandProps {
   shape: Shape;
   root: number;
@@ -20,6 +20,8 @@ export interface BandProps {
   found: number | null;
   field: RefObject<HTMLInputElement>;
   about: readonly string[];
+  /** The place whose inside is shown: what is said is about it. */
+  inside: string | null;
   onAbout: () => void;
   onSend: () => void;
   onKey: (e: React.KeyboardEvent<HTMLInputElement>) => void;
@@ -38,6 +40,8 @@ export function Band(p: BandProps) {
   const [live] = useState(() => `lm-ab-ask-${Math.random().toString(36).slice(2)}`);
   const has = shape.nodes[p.root]!.has;
   const hint = p.found === null ? null : W.found(p.found);
+  const asks = !!impact?.ask && !p.answered;
+  const words = p.inside && !p.about.length ? W.fieldIn(p.inside) : W.field;
   const field = (
     <form
       className="lm-ab-say"
@@ -47,14 +51,14 @@ export function Band(p: BandProps) {
       }}
     >
       {p.about.length > 0 && (
-        <button type="button" className="lm-ab-about" title={W.clear} aria-label={`${W.aboutLead} ${W.about(p.about)}. ${W.clear}`} onClick={p.onAbout}>
+        <button type="button" className="lm-ab-about" title={`${p.about.join(", ")}. ${W.clear}`} aria-label={`${W.aboutLead} ${W.about(p.about)}. ${W.clear}`} onClick={p.onAbout}>
           <span>{W.aboutLead}</span> <bdi>{W.about(p.about)}</bdi>
           <svg viewBox="0 0 12 12" aria-hidden="true">
             <path d="M3 3L9 9M9 3L3 9" />
           </svg>
         </button>
       )}
-      <input ref={p.field} dir="auto" value={p.typed} placeholder={impact?.ask && !p.answered ? W.answer : W.field} aria-label={impact?.ask && !p.answered ? impact.ask : W.field} onChange={(e) => p.onType(e.target.value)} onKeyDown={p.onKey} />
+      <input ref={p.field} dir="auto" value={p.typed} placeholder={asks ? W.answer : words} aria-label={asks ? impact.ask : words} onChange={(e) => p.onType(e.target.value)} onKeyDown={p.onKey} />
       <button type="submit" aria-label={W.send} disabled={!p.typed.trim()}>
         <svg viewBox="0 0 16 16" aria-hidden="true">
           <path d="M8 13V3.5M3.8 7.5L8 3.2L12.2 7.5" />
@@ -89,13 +93,13 @@ export function Band(p: BandProps) {
           {HOWS.filter((h) => counts[h] > 0).map((h) => (
             <button key={h} type="button" data-kind={h} aria-pressed={p.kind === h} onClick={() => p.onKind(p.kind === h ? null : h)}>
               <MarkOf kind={h} />
-              {W.how[h](counts[h])}
+              <span dir="auto">{W.how[h](counts[h])}</span>
             </button>
           ))}
           {impact.added.length > 0 && (
             <button type="button" data-kind="new" aria-pressed={p.kind === "new"} onClick={() => p.onKind(p.kind === "new" ? null : "new")}>
               <MarkOf kind="new" />
-              {W.fresh(impact.added.length)}
+              <span dir="auto">{W.fresh(impact.added.length)}</span>
             </button>
           )}
         </div>
@@ -121,11 +125,11 @@ export function Band(p: BandProps) {
           <b dir="auto">{shape.nodes[p.root]!.place.name}</b>
         </p>
         <p className="lm-ab-counts">
-          <span>{W.places(shape.nodes[p.root]!.size)}</span>
+          <span dir="auto">{W.places(shape.nodes[p.root]!.size)}</span>
           {(["open", "empty", "draft"] as const).filter((s) => has[s] > 0).map((s) => (
             <button key={s} type="button" data-state={s} aria-pressed={p.filter === s} onClick={() => p.onFilter(p.filter === s ? null : s)}>
               <i />
-              {W.state[s](has[s])}
+              <span dir="auto">{W.state[s](has[s])}</span>
             </button>
           ))}
         </p>

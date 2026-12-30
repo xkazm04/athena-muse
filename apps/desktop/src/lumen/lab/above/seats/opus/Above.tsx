@@ -4,14 +4,14 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { motionStilled } from "../../../../../ui/look";
-import type { AboveProps, AboveState, ImpactHow } from "../../design";
+import type { AboveProps, AboveState, Impact, ImpactHow } from "../../design";
 import "./above.css";
 import { Band } from "./Band";
 import { paint, seenAt, veinPaths, type Beam } from "./draw";
 import { lay } from "./lay";
 import { useLook } from "./look";
 import { MarkOf, type Mark } from "./marks";
-import { finder, gather, linksOf, tiesOf } from "./reach";
+import { finder, gather, HOWS, linksOf, tiesOf } from "./reach";
 import { sceneOf, type Asked, type Fresh, type Lit, type Out, type Scene } from "./settle";
 import { shapeOf, wayTo, within } from "./shape";
 import { columnsOf, endOf, endOfOut, longOf, veinsOf, wayAlong } from "./veins";
@@ -27,6 +27,8 @@ const READ = 8;
 /** As many as can stand as words of their own; more than that are bright lines. */
 const MOST = 90;
 const NONE: ReadonlySet<string> = new Set();
+/** What is read first: the worst there is. */
+const worst = (impact: Impact | null): Mark | null => HOWS.find((how) => impact?.hits.some((h) => h.how === how)) ?? (impact?.added.length ? "new" : null);
 
 export function Above({ design, at, impact, spoken, onGo, onSay, onTake, onLeave, onClose }: AboveProps) {
   const shape = useMemo(() => shapeOf(design), [design]);
@@ -42,7 +44,7 @@ export function Above({ design, at, impact, spoken, onGo, onSay, onTake, onLeave
   const [picked, setPicked] = useState<readonly string[]>([]);
   const [filter, setFilter] = useState<AboveState | null>(null);
   const [typed, setTyped] = useState("");
-  const [kind, setKind] = useState<Mark | null>("clash");
+  const [kind, setKind] = useState<Mark | null>(() => worst(impact));
   const [without, setWithout] = useState<ReadonlySet<string>>(NONE);
   const [answer, setAnswer] = useState<{ to: string; words: string } | null>(null);
   const [band, setBand] = useState(REST);
@@ -55,7 +57,7 @@ export function Above({ design, at, impact, spoken, onGo, onSay, onTake, onLeave
   const [table, setTable] = useState(impact);
   if (table !== impact) {
     setTable(impact);
-    setKind("clash");
+    setKind(worst(impact));
     setPicked([]);
     setFilter(null);
     setWithout(NONE);
@@ -117,6 +119,7 @@ export function Above({ design, at, impact, spoken, onGo, onSay, onTake, onLeave
       const i = shape.at.get(picked[0]!);
       if (i !== undefined) put(i, "pick", { rank: 30, says: shape.nodes[i]!.place.text, open: true, acts: true });
     }
+    if (!found?.length && picked.length > 1) quiet = true;
     if (!found?.length && spoken.length) {
       quiet = true;
       spoken.forEach((id) => {
@@ -172,7 +175,7 @@ export function Above({ design, at, impact, spoken, onGo, onSay, onTake, onLeave
         if (o.fresh && o.fresh.deep > 1) return;
         const off = Math.max(-8, Math.min(8, (n - (outs.length - 1) / 2) * Math.min(1.8, 16 / outs.length)));
         const lines = wayAlong(scene, bandH, start, endOfOut(scene, o), off);
-        beams.push({ key: o.key, lines, long: lines.reduce((s, l) => s + longOf(l), 0), color: color(mark), wide: mark === "clash" ? 1.9 : 1.2, alpha: without.has(o.key) ? 0.12 : mark === "clash" ? 0.95 : mark === "again" ? 0.42 : 0.6, dash: mark === "new" ? [2, 5] : undefined });
+        beams.push({ key: o.key, lines, long: lines.reduce((s, l) => s + longOf(l), 0), color: color(mark), wide: mark === "clash" ? 1.9 : 1.2, alpha: without.has(o.key) ? 0.12 : mark === "clash" ? 0.95 : mark === "again" ? 0.36 : 0.5, dash: mark === "new" ? [2, 5] : undefined });
       });
     return { beams, most: Math.max(0, ...beams.map((b) => b.long)) };
   }, [scene, look, asked, impact, ties, spoken, picked, bandH, shape, colOf, without]);
@@ -182,17 +185,40 @@ export function Above({ design, at, impact, spoken, onGo, onSay, onTake, onLeave
     if (!look) return m;
     const c = look.colors;
     if (found) for (const i of found) m.set(i, c.hot);
-    if (picked.length > 1) for (const id of picked) if (shape.at.has(id)) m.set(shape.at.get(id)!, c.hot);
+    if (picked.length > 1)
+      for (const id of picked) {
+        const n = shape.nodes[shape.at.get(id) ?? -1];
+        if (n) for (let o = n.nth; o < n.end; o++) m.set(shape.order[o]!, c.hot);
+      }
     if (filter && !impact && !found) for (const n of shape.nodes) if (n.place.state === filter) m.set(n.i, filter === "open" ? c.you : c.hot);
     if (ties) for (const i of [...ties.farOn, ...ties.farBy]) m.set(i, c.cool);
     if (impact) for (const h of impact.hits) if (shape.at.has(h.id)) m.set(shape.at.get(h.id)!, h.how === "clash" ? c.bad : h.how === "helps" ? c.her : h.how === "again" ? c.dim : c.hot);
     return m;
   }, [look, found, picked, filter, impact, ties, shape]);
 
+  const counts = useMemo(() => {
+    const m = new Map<number, { words: string; hot: boolean }>();
+    const touched = new Map<number, number>();
+    const add = (i: number | undefined): void => {
+      const a = i === undefined ? -1 : shape.nodes[i]!.area;
+      touched.set(a, (touched.get(a) ?? 0) + 1);
+    };
+    const some = found ?? (impact ? impact.hits.map((h) => shape.at.get(h.id)) : null);
+    some?.forEach(add);
+    for (const i of top ? [top] : shape.nodes[0]!.kids) {
+      const n = shape.nodes[i]!;
+      if (n.size > 1) m.set(i, some && !top ? { words: W.of(touched.get(i) ?? 0, n.size), hot: touched.has(i) } : { words: n.size.toLocaleString("en"), hot: false });
+    }
+    return m;
+  }, [shape, found, impact, top]);
+
   // ---------- drawing ----------
   const drawn = useRef<{ from: Scene | null; to: Scene; since: number; run: string; ran: number } | null>(null);
   const frame = useRef(0);
-  const over = useMemo(() => new Set(scene?.outs.filter((o) => !o.fresh).map((o) => o.i)), [scene]);
+  const over = useMemo(() => {
+    const long = new Map(lights.beams.map((b) => [b.key, b.long * 0.92]));
+    return new Map(scene?.outs.filter((o) => !o.fresh).map((o) => [o.i, long.get(o.key) ?? 0]));
+  }, [scene, lights]);
   const draw = useCallback(
     (now: number): boolean => {
       const el = canvas.current;
@@ -203,10 +229,10 @@ export function Above({ design, at, impact, spoken, onGo, onSay, onTake, onLeave
       const ran = Math.min(1, (now - d.ran) / RUN);
       const dpr = window.devicePixelRatio || 1;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      paint(ctx, { shape, letters: look.letters, colors: look.colors, wide: laid.wide, high: laid.high, flip: look.flip, from: d.from, to: d.to, t, veins: veins.paths, veinAreas: veins.of, run: ran >= 1 ? Infinity : ran * lights.most, beams: lights.beams, bright, over, hover: hover?.i ?? -1, cursor, at: here });
+      paint(ctx, { shape, letters: look.letters, colors: look.colors, wide: laid.wide, high: laid.high, flip: look.flip, from: d.from, to: d.to, t, veins: veins.paths, veinAreas: veins.of, run: ran >= 1 ? Infinity : ran * lights.most, beams: lights.beams, bright, over, counts, hover: hover?.i ?? -1, cursor, at: here });
       return t < 1 || ran < 1;
     },
-    [look, veins, laid, shape, lights, bright, over, hover, cursor, here],
+    [look, veins, laid, shape, lights, bright, over, counts, hover, cursor, here],
   );
   // what the light goes to: it runs again only when that is another thing
   const runKey = impact ? `impact ${impact.id}` : ties ? `ties ${picked[0]}` : spoken.length ? `said ${spoken.join()}` : "";
@@ -251,7 +277,7 @@ export function Above({ design, at, impact, spoken, onGo, onSay, onTake, onLeave
       const r = el.getBoundingClientRect();
       const x = look.flip ? r.right - cx : cx - r.left;
       const y = cy - r.top;
-      let [best, far] = [-1, near ? 1e9 : 1];
+      let [best, far] = [-1, near ? 1e9 : 26];
       to.spots.forEach((s, i) => {
         if (!s) return;
         const high = s.level === 0 ? 4 : s.words.length * (s.level === 3 ? 30 : s.level === 2 ? 22 : 19) * k;
@@ -263,6 +289,14 @@ export function Above({ design, at, impact, spoken, onGo, onSay, onTake, onLeave
     },
     [look, k],
   );
+  /** Twice on the same place goes into it, or there: its words may stand elsewhere by the second time. */
+  const last = useRef({ id: "", at: 0 });
+  const twiceOn = useCallback((id: string): boolean => {
+    const now = performance.now();
+    const same = last.current.id === id && now - last.current.at < 420;
+    last.current = same ? { id: "", at: 0 } : { id, at: now };
+    return same;
+  }, []);
   const into = useCallback(
     (i: number) => {
       const n = shape.nodes[i];
@@ -281,9 +315,10 @@ export function Above({ design, at, impact, spoken, onGo, onSay, onTake, onLeave
       if (more) return setPicked((p) => (p.includes(n.id) ? p.filter((x) => x !== n.id) : [...p, n.id]));
       if (i === top) return;
       if (n.depth === 1 && top === 0) return into(i);
+      if (twiceOn(n.id)) return n.kids.length && !impact ? into(i) : onGo(n.id);
       setPicked((p) => (p.length === 1 && p[0] === n.id ? [] : [n.id]));
     },
-    [shape, into, top],
+    [shape, into, top, twiceOn, impact, onGo],
   );
   const out = useCallback(() => {
     if (top === 0) return;
@@ -433,24 +468,41 @@ export function Above({ design, at, impact, spoken, onGo, onSay, onTake, onLeave
     setWithout(next);
   };
 
+  const heard = cursor > 0 && shape.nodes[cursor] ? shape.nodes[cursor] : null;
   const showing = hover ?? (cursor > 0 && scene?.spots[cursor] ? { i: cursor, x: scene.spots[cursor]!.x, y: scene.spots[cursor]!.y } : null);
   const tip = showing && scene ? shape.nodes[showing.i] : null;
   const tipHit = tip ? impact?.hits.find((h) => h.id === tip.id) : undefined;
   const spot = tip ? scene?.spots[tip.i] : undefined;
   const delay = useMemo(() => new Map(lights.beams.map((b) => [b.key, lights.most ? (b.long / lights.most) * RUN * 0.92 : 0])), [lights]);
   const waits = useMemo(() => new Set(impact?.added.filter((a) => a.state === "open").map((a) => a.id)), [impact]);
+  // what comes to stand out after the light has passed is there at once
+  const [passed, setPassed] = useState("");
+  useEffect(() => {
+    const t = setTimeout(() => setPassed(runKey), RUN);
+    return () => clearTimeout(t);
+  }, [runKey]);
   const said = useMemo(() => new Set(spoken), [spoken]);
   const dpr = typeof window === "undefined" ? 1 : window.devicePixelRatio || 1;
 
   return (
-    <div ref={stage} className="lm-ab" data-impact={impact ? "" : undefined} style={{ "--lm-ab-k": k } as React.CSSProperties} onKeyDown={onKeyDown}>
+    <div ref={stage} className="lm-ab" data-impact={impact ? "" : undefined} style={{ "--lm-ab-k": k } as React.CSSProperties}
+      onKeyDown={onKeyDown}
+      onDoubleClick={() => {
+        // the first press moved its words away from under the hand
+        const n = shape.nodes[shape.at.get(last.current.id) ?? -1];
+        if (!n || performance.now() - last.current.at > 700) return;
+        last.current = { id: "", at: 0 };
+        if (n.kids.length && !impact) into(n.i);
+        else onGo(n.id);
+      }}
+    >
       <canvas
         ref={canvas}
         width={Math.round(size.w * dpr)}
         height={Math.round(size.h * dpr)}
         tabIndex={0}
         role="application"
-        aria-label={tip && cursor > 0 ? [tip.place.name, ...wayTo(shape, tip.i).map((i) => shape.nodes[i]!.place.name).reverse(), W.one[tip.place.state], tip.place.text].filter(Boolean).join(". ") : W.stage}
+        aria-label={W.stage}
         data-over={hover ? "" : undefined}
         onPointerDown={(e) => {
           if (e.button !== 0) return;
@@ -465,15 +517,51 @@ export function Above({ design, at, impact, spoken, onGo, onSay, onTake, onLeave
           setBox(null);
         }}
         onPointerLeave={() => setHover(null)}
-        onDoubleClick={(e) => {
-          const i = placeAt(e.clientX, e.clientY, false);
-          if (i <= 0 || i === top) return;
-          if (shape.nodes[i]!.kids.length) into(i);
-          else onGo(shape.nodes[i]!.id);
-        }}
+        onFocus={(e) => e.currentTarget.matches(":focus-visible") && setCursor((c) => (c > 0 ? c : here > 0 && scene?.spots[here] ? here : (shape.nodes[top]!.kids[0] ?? -1)))}
         onBlur={() => setCursor(-1)}
       />
-      <ul className="lm-ab-outs" key={runKey}>
+      <div className="lm-ab-band" style={{ minBlockSize: REST * k }}>
+        <div ref={bandEl}>
+          <Band
+            shape={shape}
+            root={top}
+            way={wayTo(shape, top)}
+            onRoot={(i) => (i === 0 ? (setRoot(0), setPicked([])) : into(i))}
+            filter={filter}
+            onFilter={(s) => {
+              setPicked([]);
+              setFilter(s);
+            }}
+            typed={typed}
+            onType={setTyped}
+            found={found ? found.length : null}
+            field={field}
+            about={names}
+            inside={top ? shape.nodes[top]!.place.name : null}
+            onAbout={() => setPicked([])}
+            onSend={send}
+            onKey={(e) => {
+              if (e.key === "ArrowDown" && found?.length) {
+                e.preventDefault();
+                canvas.current?.focus();
+                setCursor(found.find((i) => scene?.spots[i]) ?? -1);
+              }
+            }}
+            onClose={onClose}
+            impact={impact}
+            answered={impact && answer?.to === impact.id ? answer.words : null}
+            kind={kind}
+            onKind={(m) => {
+              setPicked([]);
+              setKind(m);
+            }}
+            without={without.size}
+            onTake={() => onTake([...without])}
+            onLeave={onLeave}
+          />
+        </div>
+      </div>
+      <ul className="lm-ab-outs" key={runKey} data-passed={passed === runKey ? "" : undefined}>
         {scene?.outs.map((o) => {
           const mark = asked.marks.get(o.key) ?? "found";
           const n = o.fresh ? undefined : shape.nodes[o.i];
@@ -485,7 +573,7 @@ export function Above({ design, at, impact, spoken, onGo, onSay, onTake, onLeave
           return (
             <li key={o.key} className="lm-ab-out" data-mark={mark} data-level={o.level} data-open={o.says.length ? "" : undefined} data-own={own ? "" : undefined} data-said={said.has(o.key) ? "" : undefined} data-out={without.has(o.key) ? "" : undefined} data-waits={waits.has(o.key) ? "" : undefined} style={{ insetInlineStart: o.x, inlineSize: o.w, transform: `translateY(${o.y}px)`, animationDelay: `${Math.round(delay.get(o.key) ?? (o.fresh ? RUN * 0.8 : 0))}ms` }}>
               <MarkOf kind={mark} />
-              <button type="button" className="lm-ab-out__name" dir="auto" aria-expanded={own} aria-label={[word, W.inArea(o.fresh?.name ?? n!.place.name, area), why].filter(Boolean).join(". ")} onClick={(e) => setPicked((p) => (e.ctrlKey || e.metaKey || e.shiftKey ? (p.includes(o.key) ? p.filter((x) => x !== o.key) : [...p, o.key]) : own ? [] : [o.key]))} onDoubleClick={() => n && (n.kids.length && !impact ? into(n.i) : onGo(n.id))}>
+              <button type="button" className="lm-ab-out__name" dir="auto" aria-expanded={own} aria-label={[word, W.inArea(o.fresh?.name ?? n!.place.name, area), why].filter(Boolean).join(". ")} onClick={(e) => (n ? pick(n.i, e.ctrlKey || e.metaKey || e.shiftKey) : setPicked(own ? [] : [o.key]))}>
                 {o.words.map((w, i) => (
                   <span key={i}>
                     {w} {o.more > 0 && i === o.words.length - 1 && <small aria-label={W.more(o.more)}>{`+${o.more}`}</small>}
@@ -527,55 +615,23 @@ export function Above({ design, at, impact, spoken, onGo, onSay, onTake, onLeave
           );
         })}
       </ul>
-      {tip && spot && showing && (spot.level === 0 || !hover) && (
-        <div className="lm-ab-tip" style={{ insetInlineStart: Math.max(8, Math.min(size.w - 320 * k, look?.flip && hover ? size.w - showing.x - 20 : showing.x + (hover ? 14 : 0))), insetBlockStart: showing.y > size.h - 120 ? undefined : showing.y + (spot.level ? 24 : 14), insetBlockEnd: showing.y > size.h - 120 ? size.h - showing.y + 14 : undefined }}>
-          <b dir="auto">{tip.place.name}</b>
-          <small dir="auto">{wayTo(shape, tip.i).map((i) => shape.nodes[i]!.place.name).slice(-2).join(" › ")}</small>
+      {tip && spot && showing && (spot.level === 0 || (tip.place.text && !spot.about && spot.level < 3)) && (picked[0] !== tip.id || picked.length > 1) && (
+        <div key={tip.id} className="lm-ab-tip" data-name={spot.level > 0 ? "" : undefined} style={{ insetInlineStart: Math.max(8, Math.min(size.w - 320 * k, look?.flip && hover ? size.w - showing.x - 20 : showing.x + (hover ? 14 : 0))), insetBlockStart: showing.y > size.h - 120 ? undefined : showing.y + (spot.level ? 26 * k : 14), insetBlockEnd: showing.y > size.h - 120 ? size.h - showing.y + 14 : undefined }}>
+          {spot.level === 0 && (
+            <>
+              <b dir="auto">{tip.place.name}</b>
+              <small dir="auto">{wayTo(shape, tip.i).map((i) => shape.nodes[i]!.place.name).slice(-2).join(look?.flip ? " ‹ " : " › ")}</small>
+            </>
+          )}
+          {tip.place.text && !tipHit && <p dir="auto">{tip.place.text}</p>}
           {tipHit && <small data-why="">{`${W.hit[tipHit.how]}: ${tipHit.why}`}</small>}
           {tip.place.state !== "kept" && <small data-state={tip.place.state}>{W.one[tip.place.state]}</small>}
         </div>
       )}
       {box && <div className="lm-ab-box" style={{ left: box[0], top: box[1], width: box[2], height: box[3] }} />}
-      <div className="lm-ab-band" style={{ minBlockSize: REST * k }}>
-        <div ref={bandEl}>
-          <Band
-            shape={shape}
-            root={top}
-            way={wayTo(shape, top)}
-            onRoot={(i) => (i === 0 ? (setRoot(0), setPicked([])) : into(i))}
-            filter={filter}
-            onFilter={(s) => {
-              setPicked([]);
-              setFilter(s);
-            }}
-            typed={typed}
-            onType={setTyped}
-            found={found ? found.length : null}
-            field={field}
-            about={names}
-            onAbout={() => setPicked([])}
-            onSend={send}
-            onKey={(e) => {
-              if (e.key === "ArrowDown" && found?.length) {
-                e.preventDefault();
-                canvas.current?.focus();
-                setCursor(found.find((i) => scene?.spots[i]) ?? -1);
-              }
-            }}
-            onClose={onClose}
-            impact={impact}
-            answered={impact && answer?.to === impact.id ? answer.words : null}
-            kind={kind}
-            onKind={(m) => {
-              setPicked([]);
-              setKind(m);
-            }}
-            without={without.size}
-            onTake={() => onTake([...without])}
-            onLeave={onLeave}
-          />
-        </div>
-      </div>
+      <p className="lm-ab-hear" aria-live="polite">
+        {heard && [heard.place.name, ...wayTo(shape, heard.i).map((i) => shape.nodes[i]!.place.name).reverse(), tipHit ? `${W.hit[tipHit.how]}: ${tipHit.why}` : "", W.one[heard.place.state], heard.place.text].filter(Boolean).join(". ")}
+      </p>
     </div>
   );
 }

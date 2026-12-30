@@ -67,6 +67,9 @@
   transition: transform 0.38s cubic-bezier(0.2, 0.7, 0.2, 1);
   animation: lm-ab-comes 0.3s backwards;
 }
+[data-lumen] .lm-ab-outs[data-passed] > .lm-ab-out {
+  animation-delay: 0s !important;
+}
 @keyframes lm-ab-comes {
   from {
     opacity: 0;
@@ -120,6 +123,8 @@
 }
 [data-lumen] .lm-ab-out[data-out] > :is(.lm-ab-out__name, p) {
   opacity: 0.55;
+}
+[data-lumen] .lm-ab-out[data-out] > .lm-ab-out__name {
   text-decoration: line-through;
 }
 [data-lumen] .lm-ab-out[data-said] > .lm-ab-out__name {
@@ -200,16 +205,25 @@
   display: grid;
   gap: 1px;
   max-inline-size: calc(300px * var(--lm-ab-k));
+  animation: lm-ab-comes 0.12s 0.05s backwards;
   padding: 7px 11px 8px;
   border-radius: 9px;
   background: linear-gradient(var(--lm-mt-glass2), var(--lm-mt-glass)), var(--lm-mt-bg);
   box-shadow: 0 0 0 1px var(--lm-mt-edge), 0 14px 30px -12px var(--lm-mt-shade);
   pointer-events: none;
 }
+/* a name is read already: what it says comes when one stays on it */
+[data-lumen] .lm-ab-tip[data-name] {
+  animation-delay: 0.35s;
+}
 [data-lumen] .lm-ab-tip > b {
   font-size: calc(15px * var(--lm-ab-k));
   font-weight: 560;
   color: var(--lm-mt-hot);
+}
+[data-lumen] .lm-ab-tip > p {
+  font-size: calc(15px * var(--lm-ab-k));
+  line-height: 1.34;
 }
 [data-lumen] .lm-ab-tip > small {
   font-size: calc(13px * var(--lm-ab-k));
@@ -472,6 +486,9 @@
   gap: 2px 26px;
   font-size: calc(17px * var(--lm-ab-k));
 }
+[data-lumen] .lm-ab :is(.lm-ab-kinds, .lm-ab-counts) span {
+  display: inline-block;
+}
 [data-lumen] .lm-ab-kinds > button > svg {
   margin-inline-end: 8px;
 }
@@ -492,8 +509,19 @@
   clip-path: inset(50%);
 }
 
+/* a low window: the reasons need the room more than the person's own words, which they just said */
+@media (max-height: 660px) {
+  [data-lumen] .lm-ab-said {
+    display: none;
+  }
+  [data-lumen] .lm-ab-band__in[data-impact] {
+    row-gap: 2px;
+    padding-block: 6px 5px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  [data-lumen] .lm-ab-out {
+  [data-lumen] :is(.lm-ab-out, .lm-ab-tip) {
     transition: none;
     animation: none;
   }

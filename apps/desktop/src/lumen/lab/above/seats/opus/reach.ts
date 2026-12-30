@@ -2,8 +2,11 @@
 // fit the words one types. Pure.
 
 import { bare } from "../../../mind/find";
-import type { AboveTie } from "../../design";
+import type { AboveTie, ImpactHow } from "../../design";
 import type { Shape } from "./shape";
+
+/** The worst first. */
+export const HOWS: readonly ImpactHow[] = ["clash", "changes", "again", "helps"];
 
 export interface Ties {
   /** What it rests on, and what rests on it: the other place, and why. */

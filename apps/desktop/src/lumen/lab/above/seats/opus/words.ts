@@ -9,12 +9,14 @@ export const W = {
   back: "Back to the map",
   all: "The whole design",
   field: "Say something, or find a place",
+  fieldIn: (name: string): string => `Say something about ${name}, or find a place`,
+  of: (some: number, all: number): string => `${some} of ${all.toLocaleString("en")}`,
   answer: "Answer her",
   send: "Say it",
   found: (n: number): string => (n === 0 ? "No place has these words. Enter says them to her." : `${many(n, "place has", "places have")} these words. Enter says them to her.`),
   about: (names: readonly string[]): string => {
-    const shown = names.slice(0, 3).join(", ");
-    return names.length > 3 ? `${shown} and ${names.length - 3} more` : shown;
+    if (names.length < 2) return names[0] ?? "";
+    return `${names.length} places`;
   },
   aboutLead: "About",
   clear: "Not about these",
