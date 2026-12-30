@@ -2,7 +2,7 @@
 // takes. Pure: the parts are those of any offer (`LabOffer`), so what is taken here is taken like anywhere else.
 
 import type { Lab, LabOfferPart } from "../../../lib/contract";
-import { nameOf } from "../model";
+import { calledOf } from "../model";
 import { needing } from "../offers";
 import { HEART } from "../mind/tree";
 import type { AbovePlace, Impact } from "./design";
@@ -43,5 +43,5 @@ export function partsOf(lab: Lab, without: readonly string[]): { take: string[];
   return { take: parts.filter((p) => !leave.has(p.id)).map((p) => p.id), leave: [...leave] };
 }
 
-/** What a place is called, also one that is only offered so far. */
-export const calledIn = (lab: Lab, id: string): string | undefined => nameOf(lab, id) ?? impactOf(lab)?.added.find((p) => p.id === id)?.name;
+/** What a place is called, with what it is a part of where others share its name; also one that is only offered so far. */
+export const calledIn = (lab: Lab, id: string): string | undefined => calledOf(lab, id) ?? impactOf(lab)?.added.find((p) => p.id === id)?.name;

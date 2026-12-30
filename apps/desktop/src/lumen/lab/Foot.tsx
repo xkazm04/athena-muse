@@ -73,8 +73,8 @@ export function Foot({ lab, marks, empty, onDrafts, again = 0, loose = 0, onList
     <div ref={el} data-two={two || undefined} className="lm-lab-foot lm-mind-words" data-plain="">
       <div className="lm-lab-foot__now">
         {view}
-        {/* the map has a place of its own for it, so that neither this line nor what waits is cut for it */}
-        {above ? createPortal(news, above) : news}
+        {/* the map has a place of its own for it, so that neither this line nor what waits is cut for it; from above it stands here */}
+        {on === "above" ? null : above ? createPortal(news, above) : news}
         {hits && on !== "above" ? (
           <button type="button" className="lm-lab-foot__drafts" onClick={() => show("above")}>
             <Waits full={t("lab.above.touches", { n: hits })} />
@@ -131,6 +131,7 @@ export function Foot({ lab, marks, empty, onDrafts, again = 0, loose = 0, onList
         ) : null}
       </div>
       <div ref={place} className="lm-lab-foot__mind" />
+      {on === "above" && news ? <div className="lm-lab-foot__news">{news}</div> : null}
       {pill ? <div className="lm-lab-foot__pill">{pill}</div> : null}
     </div>
   );

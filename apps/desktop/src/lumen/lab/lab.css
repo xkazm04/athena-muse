@@ -832,6 +832,14 @@
   min-inline-size: 0;
 }
 
+/* from above: where a wish or she went, between what waits and her question */
+[data-lumen] .lm-lab-foot__news {
+  flex: 1 1 0;
+  min-inline-size: 0;
+  display: flex;
+  justify-content: center;
+}
+
 [data-lumen] .lm-lab-foot__doing {
   display: inline-flex;
   min-inline-size: 0;

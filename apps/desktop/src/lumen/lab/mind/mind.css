@@ -780,6 +780,10 @@
   gap: 0 14px;
   color: var(--lm-mt-ink);
 }
+/* inside a place the way to it stands first */
+[data-lumen] .lm-lab-cv:has(> .lm-mind-way) .lm-mind-said {
+  margin-block-start: 28px;
+}
 [data-lumen] .lm-mind-words.lm-mind-said > span button {
   display: inline;
   padding: 0;
