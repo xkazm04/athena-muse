@@ -4,7 +4,8 @@ judging, joining and changing the plan inside what was signed.
 A swarm is a row, and the row is the one truth. Whatever happens (an end heard, a Stop, an hour gone) only
 changes it, and the two loops ask it anew what is to be done: `start_next` gives work out, `settle_next` is
 the desk, which judges, joins, checks chapters and hands over, one thing at a time, so only one hand joins.
-Only the reading of what came in goes on side by side (`ahead.py`).
+The reading of what came in goes on side by side (`ahead.py`), also while the desk joins, and what is ready by
+then goes in together (`_together`): setting a copy up to try it on costs more than the tests do.
 Neither remembers why it was woken. What is to happen is written down before it is done, so after a crash it
 is done once more or not at all, never twice.
 
@@ -127,6 +128,8 @@ class Conductor:
         self._alone = alone
         self._lock = threading.RLock()  # one change of a row at a time
         self._one_whole = threading.Lock()
+        self._looking = threading.Lock()  # one begins looks at a time, from the row as it is then
+        self._most_together: dict[str, int] = {}  # after some that went in together failed
         self._cuts: dict[str, threading.Event] = {}  # ends what the desk does for a swarm
         self._known: set[str] = set()  # the swarms whose tries were asked after since this start
         self._began: dict[str, float] = {}  # when a try was first seen, in seconds awake
@@ -593,6 +596,7 @@ class Conductor:
                 return True
             if self._overdue(kept):
                 return True
+            self._look_on(kept)
             if self._passed(kept) >= WRITE_S:  # so a crash forgets little of the time it used
                 with self._change(kept.id) as kept:
                     pass
@@ -902,7 +906,7 @@ class Conductor:
         judging = next((p for p in kept.pieces if p["status"] == "judging"), None)
         if judging is not None and way is self and self._ahead is not None:
             judging = self._looked_at(self._ahead, kept, stop)
-            if judging is None:
+            if judging is None or self._together(self._ahead, kept, judging, stop):
                 return True
         if judging is not None:
             unread = any(row.to_judge(kept, t) for t in judging["tries"])  # a lost one was heard after all
@@ -958,12 +962,25 @@ class Conductor:
     def _looked_at(self, looks: ahead.Ahead, kept: Kept, stop: threading.Event) -> SwarmPiece | None:
         """Has every try that came in looked at, several at once, and answers a piece whose looks are done, or
         that is to be thought over. None when all are still under way."""
-        due = [p for p in kept.pieces if p["status"] == "judging"]
-        tries = {p["id"]: [t for t in p["tries"] if row.to_judge(kept, t)] for p in due}
-        looks.only([t["id"] for one in tries.values() for t in one])
-        sight = self._sight(kept, stop)
-        for piece in due:
-            for one in tries[piece["id"]]:
+        self._begin_looks(looks, kept.id, stop)
+        due = [(p, [t["id"] for t in p["tries"] if row.to_judge(kept, t)]) for p in kept.pieces]
+        done = [(p, ids) for p, ids in due if p["status"] == "judging" and looks.done(ids)]
+        for piece, ids in done:  # one that did not pass is told so at once; what goes in takes minutes
+            if all((seen := looks.seen(one)) is not None and seen.why is not None for one in ids):
+                return piece  # with none left it is to be thought over
+        if done:
+            return done[0][0]
+        looks.wait(LOOK_S)
+        return None
+
+    def _begin_looks(self, looks: ahead.Ahead, swarm_id: str, stop: threading.Event) -> None:
+        with self._looking:
+            kept = self.get(swarm_id)
+            due = [p for p in kept.pieces if p["status"] == "judging"]
+            tries = [(p, t) for p in due for t in p["tries"] if row.to_judge(kept, t)]
+            looks.only([t["id"] for _, t in tries])
+            sight = self._sight(kept, stop)
+            for piece, one in tries:
                 known = [piece, row.tests_for(kept, piece), row.asked_before(kept, piece, one["id"])]
                 known.append(kept.about(piece["id"]))
                 looks.begin(
@@ -971,11 +988,61 @@ class Conductor:
                     json.dumps(known, sort_keys=True, default=str),
                     lambda piece=piece, one=one: self._look(kept, piece, one, sight),  # type: ignore[misc]
                 )
-        for piece in due:
-            if looks.done([t["id"] for t in tries[piece["id"]]]):  # none left: it is to be thought over
-                return piece
-        looks.wait(LOOK_S)
-        return None
+
+    def _look_on(self, kept: Kept) -> None:
+        """What came in while the desk is at something long is looked at meanwhile."""
+        if self._ahead is None or self._way(kept) is not self or kept.place.get("resting"):
+            return
+        stop = self._cut_of(kept.id)
+        with call_limits(CallLimits(cancel=stop)):
+            self._begin_looks(self._ahead, kept.id, stop)
+
+    def _together(self, looks: ahead.Ahead, kept: Kept, first: SwarmPiece, stop: threading.Event) -> bool:
+        """Puts the builds that passed one on the other and tries them once, all in one copy. False when
+        there are no two of them, or `first` did not pass: then it goes by itself. When they fail, half as
+        many go together the next time, down to one, which is told what it broke."""
+        head: str = kept.place["head"]
+        chain: list[tuple[SwarmPiece, row.Seen, list[row.Seen], str]] = []
+        most = self._most_together.get(kept.id, len(kept.pieces))
+        sight, own = self._sight(kept, stop), list[str]()
+        for piece in kept.pieces:
+            if piece["status"] != "judging" or piece["kind"] != "build" or row.tidies(kept, piece):
+                continue
+            seen = [looks.seen(t["id"]) for t in piece["tries"] if row.to_judge(kept, t)]
+            good = [one for one in seen if one is not None and one.why is None]
+            if len(good) != 1 or None in seen:  # still read, or one of several has to be picked
+                if piece["id"] == first["id"]:
+                    return False
+                continue
+            one = good[0]
+            unfound = row.writes_own(kept, piece) and one.way is None  # only the whole's checks ran its tests
+            if (
+                unfound
+                or one.work is None
+                or len(chain) == most
+                or not all(row.nobodys(kept, piece["id"], f) for f in one.widen)
+            ):
+                continue
+            message = row.message(kept, piece["title"])
+            base = kept.held[one.id]["base"]
+            commit = join.onto(sight.git, sight.top, head, one.work.commit, base, message)
+            runs = [] if commit is None else self._own(sight, kept, piece, commit, one.work.files, one.way)
+            if commit is None or isinstance(runs, Said):
+                continue
+            own += runs
+            chain.append((piece, one, seen, commit))
+            head = commit
+        if len(chain) < 2:
+            self._most_together.pop(kept.id, None)
+            return False
+        joined = [pid for pid, p in row.builders(kept).items() if p["status"] == "joined"]
+        _, why = judge.passes(sight, head, plan.as_one(sight.ways, [*row.commands(kept, joined), *own]))
+        if why is not None:
+            self._most_together[kept.id] = len(chain) // 2
+            return True
+        for piece, one, seen, commit in chain:
+            self._take_in(self.get(kept.id), piece, one, seen, commit, sight)
+        return True
 
     def _look(self, kept: Kept, piece: SwarmPiece, one: SwarmTry, sight: judge.Sight) -> row.Seen:
         """What one try is worth, by the rules first and then by the other reader."""
@@ -1014,6 +1081,9 @@ class Conductor:
                 seen.checks, seen.why = judge.fails(sight, work.commit, plan.command(way, run))
         else:
             seen.checks, seen.why = self._pass(sight, kept, piece, work.commit, work.files)
+            if row.writes_own(kept, piece):
+                run = self._tests_in(sight, work.commit, work.files)
+                seen.way = judge.found_by(sight.ways, run, seen.checks)
         if seen.why is None:
             built = row.built_after(kept, piece)
             found = judge.review(
@@ -1028,6 +1098,7 @@ class Conductor:
                 row.tests_for(kept, piece),
                 own=row.writes_own(kept, piece) or row.tidies(kept, piece),
                 last=kept.used()["tries"] >= kept.body["limits"]["tries_max"],
+                beside=row.beside(kept, piece),
             )
             if isinstance(found, Said):
                 seen.why = found
@@ -1039,21 +1110,32 @@ class Conductor:
                 )
         return seen
 
+    @staticmethod
+    def _tests_in(sight: judge.Sight, commit: str, files: Collection[str]) -> list[str]:
+        there = sight.git.held(sight.top, commit)
+        return [f for f in files if is_test(f) and f in there]
+
     def _own(
-        self, sight: judge.Sight, kept: Kept, piece: SwarmPiece, commit: str, files: Collection[str]
+        self,
+        sight: judge.Sight,
+        kept: Kept,
+        piece: SwarmPiece,
+        commit: str,
+        files: Collection[str],
+        way: str | None = None,
     ) -> list[str] | Said:
-        """How a build's own tests run: those another agent wrote, or those among the files it changed."""
+        """How a build's own tests run: those another agent wrote, or those among the files it changed.
+        `way`: the one that found them before."""
         if not row.writes_own(kept, piece):
             return row.commands(kept, row.own_yardsticks(kept, piece))
-        there = sight.git.held(sight.top, commit)
-        run = [f for f in files if is_test(f) and f in there]
+        run = self._tests_in(sight, commit, files)
         if not run and kept.about(piece["id"]).get("mends_of") == kept.place.get("tidied", ""):
             return row.commands(kept, None)  # what was wrong with the tidying may be nothing a test can hold
         if not run:
             return said("swarms.try.wrote_none")
         if odd := next((f for f in run if not plan.runnable(f)), None):
             return said("swarms.try.name", path=odd)
-        way = plan.fitting(kept.body["test_with"], run)
+        way = way or plan.fitting(kept.body["test_with"], run)
         return said("swarms.try.other_tests") if way is None else [plan.command(way, run)]
 
     def _pass(
@@ -1088,10 +1170,12 @@ class Conductor:
         if row.tidies(kept, piece) and head == base:  # its own look ran all of them on these very files
             return commit
         if piece["kind"] == "build":
-            own = self._own(sight, kept, piece, commit, one.work.files)
+            own = self._own(sight, kept, piece, commit, one.work.files, one.way)
             assert not isinstance(own, Said)  # its own look found them
             if head != base or set(others) - set(own):  # else its own tests ran on these very files
-                checks, why = judge.passes(sight, commit, [*others, *own])
+                found = one.way is not None or not row.writes_own(kept, piece)
+                runs = plan.as_one(sight.ways, [*others, *own]) if found else [*others, *own]
+                checks, why = judge.passes(sight, commit, runs)
             else:
                 checks, why = [], None
         else:
@@ -1160,6 +1244,8 @@ class Conductor:
                     row.mend_work(now, mine, one.review["remarks"])
             elif row.writes_own(now, mine):
                 about["files"] = [f for f in one.work.files if is_test(f) and f in there]
+                if one.way is not None:
+                    about["way"] = one.way
                 if one.review is not None and one.review.get("open") and "mends_of" not in about:
                     row.mend_work(now, mine, one.review["remarks"])
             row.unchecked(now, mine["chapter"])
@@ -1583,6 +1669,7 @@ class Conductor:
         self._cut_off(swarm_id)
         self._pace.pop(swarm_id, None)
         self._known.discard(swarm_id)
+        self._most_together.pop(swarm_id, None)
 
     def _live(self) -> Kept | None:
         return next(iter(self._table().standing()), None) if self._daemon is not None else None

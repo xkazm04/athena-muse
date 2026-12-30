@@ -44,6 +44,8 @@ piece they are for with its words and files. Nothing of what other agents said. 
 the whole file, and the files the goal names as they were when it was signed. The first real swarms showed why: tests
 and build had chosen different names and nothing could pass, and a reader without the document called half of the tests
 a guess.
+It is also told which files the piece may change and what the others do (`row.beside`): five of nine mends in a real
+swarm had been asked for what only another piece could touch, and changed nothing.
 
 **Sent back.** The reader sends work back only for a fault that must be mended before anybody relies on it, and names
 all of them at once; a wish is said and accepted. The next version is read first for what was asked before. Tests go
@@ -70,6 +72,13 @@ cut smaller. What each way cost is in `docs/concepts/swarms/EXERCISES.md`.
 **Read side by side.** As many tries as there may be agents are read at once (`swarm/ahead.py`), so no agent waits for
 the review of another's work. What comes of a reading is written down and joined by the one desk, a piece at a time.
 
+**In together.** The looks go on while the desk joins, and what is ready by then goes in together
+(`Conductor._together`): each piece as its own commit on the one before, and the last tried once, in one copy and with
+one start of each test program. In a real swarm every join had cost a copy of all packages, some seven minutes, however
+many agents worked. When those together fail, half as many go in the next time, down to one, which is told what it
+broke. What did not pass is told so before anything goes in. Two tries for one piece, tests by another agent and the
+tidying go by themselves.
+
 **Red before it began.** While the first agents work, she runs the project's checks on the commit the swarm starts from. The window
 names those that fail there (`red_before`): in the sandbox that can be a test that makes a link or talks to another program.
 Such a check holds nothing up. What it says has failed is kept by name (`runs/output.failures`), and a name that was not there
@@ -86,7 +95,8 @@ more by themselves; what passes then breaks nothing, and the check goes on with 
 left out by the one at the top. Vitest and Jest then say that they found no test file (`runs/output.found_none`). That says nothing about the work. The plan's other ways are tried:
 a check of the roadmap that runs a part's tests (`npm run check:part`, by the script it names) gives one by rule. Else
 the checks agreed for the whole project stand for it, one try at a time, and at least one has to run a test. Tests that no agreed command reaches
-come back with that reason. A measured swarm lost twenty tries, and with them itself, to this: name such a folder's own check in the roadmap.
+come back with that reason. A measured swarm lost twenty tries, and with them itself, to this: name such a folder's own check in the roadmap. All ways are run in one copy, and the one that
+found a piece's tests runs them from then on (`about["way"]`).
 
 **Nobody has looked.** A contained agent cannot open a page. When such work changes files that make the screen, the card says
 so before the signature (`lumen/runs/card.tsx`): in a measured run every test passed on pages that looked unfinished.
@@ -107,7 +117,8 @@ whole says so (`whole`), and the signature runs it on that chapter before it goe
 is checked in full at once. Chapters that do not stand alone become one with the next. Stop hands over what is in, or drops it.
 
 **In the way.** An app that closes, a computer that sleeps or an agent that falls silent loses the try, never the
-swarm. Where nothing can work, the swarm says why and tries again by itself.
+swarm. Where nothing can work, the swarm says why and tries again by itself. An agent that breaks before
+it used a token is started once more on the spot (`here._agent`).
 
 | Route | |
 |---|---|

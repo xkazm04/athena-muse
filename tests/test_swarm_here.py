@@ -220,6 +220,22 @@ def test_nothing_changed_and_a_broken_agent_are_told_apart(kit: Kit) -> None:
     assert why(ear.outcome("swt_2")) == "runs.agent_failed"
 
 
+def test_an_agent_that_broke_at_its_start_is_started_once_more(
+    kit: Kit, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A real swarm lost a piece to a sandbox helper that hung before the agent had read a word."""
+    plays(kit, files={}, fixture="runs_codex_failed.jsonl")
+    turns, real = [], here._Desk._turn
+
+    def then_well(self: Any, *args: Any) -> Any:
+        turns.append(real(self, *args))
+        plays(kit, files={"calc.py": GOOD})
+        return turns[-1]
+
+    monkeypatch.setattr(here._Desk, "_turn", then_well)
+    assert tried(kit).status == "passed" and turns[0] is not None and turns[1:] == [None]
+
+
 def test_two_tries_at_once_do_not_meet(kit: Kit) -> None:
     before, ear, hands = checkout(kit), Ear(), HereHands(kit.daemon)
     hands.start(order(kit, "swt_a"), ear)

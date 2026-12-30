@@ -137,6 +137,20 @@ def test_the_reviewer_sees_the_goal_and_the_change_and_nothing_the_agent_said(ma
     assert "are not in the change: " in seen and "tests/test_b1.py" in seen
 
 
+def test_the_reviewer_knows_what_is_not_this_agents_to_do(made: World) -> None:
+    """In a real swarm five of nine mends were asked for files that only another piece could touch."""
+    world = made(GIVE, "b1 1 ends: sloppy", LOOK, plan=SIDE)
+    (seen,) = world.model.told(judge.REVIEW)
+    assert "It may change: src/b1.txt, tests/test_b1.py" in seen
+    assert (
+        "The pieces of the other agents:\n- b2: src/b2.txt says that b2 is done" in seen
+        and "- b1" not in seen
+    )
+    finish(world)
+    mended = next(told for told in world.model.told(judge.REVIEW) if "This piece: Mend: b1" in told)
+    assert "- b2" in mended and "- b1" not in mended and "- Mend" not in mended
+
+
 def test_the_reviewer_reads_what_the_goal_names_as_it_was_when_it_was_signed(made: World) -> None:
     world = made(*RED, GIVE)
     with world.daemon.swarms._change(world.id) as kept:
@@ -317,7 +331,7 @@ def test_of_several_that_pass_the_reader_picks_one_and_the_others_are_over(made:
 
 def test_candidates_are_shown_in_an_order_by_chance() -> None:
     shown: set[str] = set()
-    told = {"title": "x", "done_when": "y"}
+    told = {"kind": "yardstick", "title": "x", "done_when": "y"}
 
     def ask(messages: list[dict[str, Any]], tag: str) -> str:
         text = messages[1]["content"]
@@ -827,6 +841,73 @@ def test_looks_beyond_the_most_wait_and_a_forgotten_one_does_not_begin() -> None
     open_.set()
     until(lambda: looks.done(["a", "c"]))
     assert [looks.take("a"), looks.take("c"), ran] == ["a", "c", ["a", "c"]] and not looks.done(["b"])
+
+
+# --- several go in together --------------------------------------------------------------------------------
+
+THREE = planned(*(piece(f"b{n}", 1 if n < 3 else 2, area=[f"tests/test_b{n}.py"]) for n in (1, 2, 3)))
+ALL_THREE = f"{WAY.partition('{')[0]}tests/test_b1.py tests/test_b2.py tests/test_b3.py"
+
+
+def _all_ended(made: World, *how: str) -> SwarmWorld:
+    """Three builds at once, each ended as said, and all of them looked at."""
+    world = made(GIVE, GIVE, GIVE, plan=THREE, workers=3)
+    looks = _ahead(world)
+    after(world, *(f"b{n} 1 ends: {one}" for n, one in enumerate(how, 1)))
+    world.daemon.swarms.start_next()  # looks begin without the desk
+    until(lambda: looks.done([t["id"] for p in world.swarm().pieces for t in p["tries"]]))
+    world.bench.asked.clear()
+    return world
+
+
+def _states(world: SwarmWorld) -> list[str]:
+    return [p["status"] for p in world.swarm().pieces]
+
+
+def test_what_is_ready_goes_in_together_and_is_tried_once(made: World) -> None:
+    world = _all_ended(made, "well", "well", "well")
+    world.daemon.swarms.settle_next()
+    kept = world.swarm()
+    assert _states(world) == ["joined"] * 3 and world.bench.asked == [(kept.place["head"], ALL_THREE)]
+    joins = kept.place["joins"]
+    assert [j["before"] for j in joins] == [kept.place["base"], joins[0]["commit"], joins[1]["commit"]]
+    world.check()
+    assert finish(world).swarm().status == "handed_over"
+
+
+def test_one_that_did_not_pass_is_told_before_the_others_go_in(made: World) -> None:
+    world = _all_ended(made, "well", "well", "wrong")
+    world.daemon.swarms.settle_next()
+    assert _states(world) == ["judging", "judging", "waiting"] and world.bench.asked == []
+
+
+def test_those_that_break_each_other_go_in_one_by_one_and_the_right_one_is_told(made: World) -> None:
+    world = _all_ended(made, "well", "well", "well")
+    real = world.bench.one
+
+    def quarrels(command: str, files: dict[str, str]) -> Any:
+        if {"src/b1.txt", "src/b3.txt"} <= files.keys() and "again" not in files["src/b3.txt"]:
+            return {"command": command, "ok": False, "tail": "b3 does not go with b1"}
+        return real(command, files)
+
+    world.bench.one = quarrels  # type: ignore[method-assign]
+    until(lambda: not world.daemon.swarms.settle_next() or "judging" not in _states(world))
+    kept = world.swarm()
+    assert _states(world) == ["joined", "joined", "waiting"]
+    assert why(kept.pieces[2]["tries"][0]) == "swarms.try.together"
+    # all three, then b1 as it was read, then the other two together, and those one by one
+    assert len({commit for commit, _ in world.bench.asked}) == 4
+    world.check()
+
+
+def test_the_way_that_found_a_builds_tests_is_the_one_that_runs_them_later(made: World) -> None:
+    world, other = made(plan=OWN), "python -m pytest -q {files}"
+    world.bench.elsewhere, world.bench.counts = "tests/", True
+    with world.daemon.swarms._change(world.id) as kept:
+        kept.body["test_with"] = [WAY, other]
+    kept = finish(world).swarm()
+    assert [kept.about(p["id"])["way"] for p in kept.pieces] == [other, other]
+    assert row.commands(kept, None) == ["python -m pytest -q tests/test_b1.py tests/test_b2.py"]
 
 
 # --- who builds writes the tests ----------------------------------------------------------------------------

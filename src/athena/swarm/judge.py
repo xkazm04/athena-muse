@@ -15,7 +15,7 @@ from athena.calls import first_object
 from athena.codes import Said, said
 from athena.connectors._fence import wrap_untrusted
 from athena.contracts import RunCheck, SwarmPiece, SwarmReview
-from athena.openwork.facts import is_test
+from athena.openwork.facts import cut, is_test
 from athena.openwork.reader import redact
 from athena.runs.git import Git
 from athena.runs.output import failed_tests
@@ -38,6 +38,8 @@ BEYOND_MAX = 20
 WHOLE = 100_000
 #: What of each candidate is read when several passed and one is picked.
 RANK_CHARS = 30_000
+#: What the reader sees of what another agent's piece is done with.
+BESIDE_CHARS = 300
 #: So many files whose tests failed in a check of the whole are run once more by themselves.
 ALONE_MAX = 8
 _IN_FILE = re.compile(r"(?:^|\s)([^\s:]+\.[A-Za-z]+)(?=::| > |$)")
@@ -121,16 +123,17 @@ def outside(files: Iterable[str], area: Iterable[str]) -> list[str]:
 def passes(sight: Sight, commit: str, commands: Sequence[str]) -> tuple[list[RunCheck], Said | None]:
     """Runs the tests a piece must pass. A command that passed and does not say that a test ran is no pass.
     One that finds none of the files, since its program looks elsewhere, says nothing of the work: another of
-    the plan's ways may find them, and else the checks agreed for the whole project stand for it."""
-    checks, broke = sight.run(commit, commands)
+    the plan's ways may find them, and else the checks agreed for the whole project stand for it. All ways are
+    run in one go: a copy to run one in costs minutes, and one that finds nothing ends at once."""
+    also = {command: plan.others(sight.ways, command) for command in commands}
+    ran, broke = sight.run(commit, [*commands, *(way for ways in also.values() for way in ways)])
     if broke is not None:
-        return checks, broke
-    for at, check in enumerate(checks):
-        for command in plan.others(sight.ways, check["command"]) if finds_none(check) else ():
-            found, _ = sight.run(commit, [command])
-            if not finds_none(found[0]):
-                checks[at] = found[0]
-                break
+        return ran, broke
+    came = {c["command"]: c for c in ran}
+    checks = []
+    for command in dict.fromkeys(commands):
+        each = [came[command], *(came[way] for way in also[command])]
+        checks.append(next((c for c in each if not finds_none(c)), each[0]))
     if lost := [c for c in checks if finds_none(c)]:
         more, broken = sight.whole(commit) if sight.whole is not None else ([], [])
         if failed := next((c for c in more if c["command"] in broken), None):
@@ -141,6 +144,12 @@ def passes(sight: Sight, commit: str, commands: Sequence[str]) -> tuple[list[Run
         held, why = _all_pass(checks)
         return [*held, *more], why
     return _all_pass(checks)
+
+
+def found_by(ways: Sequence[str], files: Sequence[str], checks: Sequence[RunCheck]) -> str | None:
+    """The signed way that ran these test files: the first that fits may look elsewhere."""
+    ran = {c["command"] for c in checks if c["ok"] and c.get("tests")}
+    return next((way for way in ways if plan.command(way, files) in ran), None)
 
 
 def files_of(names: Sequence[str], there: Container[str]) -> list[str]:
@@ -190,13 +199,19 @@ kept from you. Read the change against what was asked. Look for: what was asked 
 written for the tests alone (a value the test expects, a case that only the test has); something broken beside
 it; a secret, or a way out to somewhere, that nobody asked for."""
 
+_NOT_ITS = (
+    "Nor is what is left in files it may not change: ask for nothing that could only be done there. Say it "
+    "only when its own work does harm there."
+)
+
 _BUILD = f"""{_CHANGED} Other agents do the rest of the goal, and
-wrote this piece's tests: that something of theirs is not in this change is no fault.
+wrote this piece's tests: that something of theirs is not in this change is no fault. {_NOT_ITS}
 {HOW}"""
 
 _WITH_TESTS = f"""{_CHANGED} It wrote its tests itself, and they
 stand in the change: one that holds whatever the work does is a fault. That one more could be written is none.
 Other agents do the rest of the goal: that something of theirs is not in this change is no fault.
+{_NOT_ITS}
 {HOW}"""
 
 _TESTS = f"""{REVIEW}
@@ -209,11 +224,18 @@ is read as well once it is there. That a cleverly wrong one could slip through i
 {HOW}"""
 
 
-def asked(goal: str, piece: SwarmPiece, build: SwarmPiece | None = None) -> str:
+def asked(
+    goal: str, piece: SwarmPiece, build: SwarmPiece | None = None, beside: Sequence[SwarmPiece] = ()
+) -> str:
     words = f"The whole goal: {goal}\nThis piece: {piece['title']}\nDone when: {piece['done_when']}"
+    if piece["kind"] == "build":
+        words += f"\nIt may change: {', '.join(piece['area'])}"
     if build is not None:
         words += f"\nThe tests are for this piece: {build['title']}\nIt is done when: {build['done_when']}"
         words += f"\nIt may change: {', '.join(build['area'])}"
+    if beside:
+        words += "\nThe pieces of the other agents:"
+        words += "".join(f"\n- {p['title']}: {cut(p['done_when'], BESIDE_CHARS)}" for p in beside)
     return wrap_untrusted(words, "asked")
 
 
@@ -229,6 +251,7 @@ def review(
     there: Sequence[str] = (),
     own: bool = False,
     last: bool = False,
+    beside: Sequence[SwarmPiece] = (),
 ) -> SwarmReview | Said:
     """What the other reader says of a change, read whole; why it cannot be. `build`: what a yardstick's tests
     are for; `wrong`: why they are written anew; `before`: what each one before was sent
@@ -236,8 +259,8 @@ def review(
     `named`: the files the goal names, with their text; `own`: who built it wrote its tests, and
     then it is not sent back at all: it goes in, and what is found is mended beside what follows.
     `last`: no try is left to send it back to, so what passed its tests goes in, and what is held against it
-    is written down."""
-    told = asked(goal, piece, build)
+    is written down. `beside`: the pieces of the other agents."""
+    told = asked(goal, piece, build, beside)
     for path, text in named:
         told += f"\nFile {path}, which the goal names:\n{wrap_untrusted(text, 'file')}"
     if wrong:

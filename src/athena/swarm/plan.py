@@ -101,17 +101,37 @@ def command(way: str, files: Iterable[str]) -> str:
     return way.replace(FILES, " ".join(files))
 
 
-def others(test_with: Sequence[str], asked: str) -> list[str]:
-    """The files of a command that one of the signed ways made, run by each other way that can run them."""
+def _made_by(test_with: Sequence[str], asked: str) -> tuple[str, list[str]] | None:
+    """The signed way a command came from, and its files."""
     for way in test_with:
         head, _, tail = way.partition(FILES)
         if asked.startswith(head) and asked.endswith(tail):
             files = asked[len(head) : len(asked) - len(tail)].split()
             if files and all(map(runnable, files)) and command(way, files) == asked:
-                wanted = {PurePosixPath(path).suffix.lower() for path in files}
-                runs = [(other, _endings(other)) for other in test_with if other != way]
-                return [command(other, files) for other, ends in runs if ends is None or wanted <= ends]
-    return []
+                return way, files
+    return None
+
+
+def others(test_with: Sequence[str], asked: str) -> list[str]:
+    """The files of a command that one of the signed ways made, run by each other way that can run them."""
+    if (made := _made_by(test_with, asked)) is None:
+        return []
+    way, files = made
+    wanted = {PurePosixPath(path).suffix.lower() for path in files}
+    runs = [(other, _endings(other)) for other in test_with if other != way]
+    return [command(other, files) for other, ends in runs if ends is None or wanted <= ends]
+
+
+def as_one(test_with: Sequence[str], asked: Iterable[str]) -> list[str]:
+    """Commands of the same signed way as one, so its program starts once for all their files."""
+    by_way: dict[str, set[str]] = {}
+    out: list[str] = []
+    for one in asked:
+        if (made := _made_by(test_with, one)) is None:
+            out.append(one)
+        else:
+            by_way.setdefault(made[0], set()).update(made[1])
+    return [*(command(way, sorted(files)) for way, files in by_way.items()), *out]
 
 
 # --- the rules ---------------------------------------------------------------------------------------

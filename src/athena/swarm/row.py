@@ -62,6 +62,7 @@ class Seen:
     review: SwarmReview | None = None
     widen: tuple[str, ...] = ()
     patch: str = ""
+    way: str | None = None  # the signed way that found the tests it wrote itself
 
 
 @dataclass(frozen=True)
@@ -526,10 +527,19 @@ def commands(kept: Kept, of: Collection[str] | None, there: Collection[str] | No
     by_way: dict[str, list[str]] = {}
     for pid in of:
         run = [f for f in yardsticks(kept).get(pid, []) if is_test(f) and (there is None or f in there)]
-        way = plan.fitting(kept.body["test_with"], run) if run else None
+        way = kept.about(pid).get("way") or plan.fitting(kept.body["test_with"], run) if run else None
         if way is not None:
             by_way.setdefault(way, []).extend(run)
     return [plan.command(way, sorted(set(files))) for way, files in by_way.items()]
+
+
+def beside(kept: Kept, piece: SwarmPiece) -> list[SwarmPiece]:
+    """What the other agents of the plan do: nothing that is left to one of them is missing here."""
+    if piece["kind"] != "build":
+        return []
+    mine = {piece["id"], kept.about(piece["id"]).get("mends_of")}
+    others = [p for p in kept.pieces if p["kind"] == "build" and p["id"] not in mine]
+    return [p for p in others if p["status"] != "dropped" and "mends_of" not in kept.about(p["id"])]
 
 
 def nobodys(kept: Kept, piece_id: str, path: str) -> bool:

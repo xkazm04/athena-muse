@@ -49,6 +49,13 @@ class Ahead:
         with self._lock:
             return all(name in self._by_id and self._by_id[name].seen.done() for name in names)
 
+    def seen(self, name: str) -> Any:
+        """What a look came to, left where it is; None while it is under way, and when something broke it."""
+        with self._lock:
+            one = self._by_id.get(name)
+        done = one is not None and one.seen.done() and not one.seen.cancelled()
+        return one.seen.result() if one is not None and done and one.seen.exception() is None else None
+
     def take(self, name: str) -> Any:
         """What a look came to, or what broke it; the next one begins anew."""
         with self._lock:

@@ -400,7 +400,15 @@ class _Desk:
             box.clear(slot, data)
 
     def _agent(self, at: _Seat, result: Result, minutes: int) -> Said | None:
-        """The agent's turn; why the try fails of it."""
+        """The agent's turn; why the try fails of it. One that broke before it read or said anything says
+        nothing of the work and is started once more: under load Codex's sandbox helper hangs at times."""
+        why = self._turn(at, result, minutes)
+        if why is not None and result.error and result.used is None and not at.stop.is_set():
+            log.info("an agent broke at its start and is started once more")
+            why = self._turn(at, result, minutes)
+        return why
+
+    def _turn(self, at: _Seat, result: Result, minutes: int) -> Said | None:
         name = at.agent.name
         try:
             command = at.agent.command(at.program, at.job)
