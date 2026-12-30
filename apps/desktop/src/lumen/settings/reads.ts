@@ -6,6 +6,7 @@
 import { useCallback, useState } from "react";
 import { create, type StoreApi, type UseBoundStore } from "zustand";
 import { DaemonError } from "../../lib/daemon";
+import { alike } from "../../lib/kept";
 import { refusal } from "../locale/said";
 import { t } from "../locale/t";
 import type { PanelState } from "../shell/types";
@@ -29,38 +30,49 @@ export interface ReadStore<T> extends Read<T> {
   reset: () => void;
 }
 
-/** The same answer once more is no news: whoever shows it is not drawn again. */
-const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
-
 /** One read of the daemon, shared by whatever shows it; a second load while one is out waits for it. */
 export function createRead<T>(fetch: () => Promise<T>): UseBoundStore<StoreApi<ReadStore<T>>> {
   let out: Promise<void> | null = null;
-  return create<ReadStore<T>>()((set, get) => ({
-    state: "idle",
-    value: null,
-    problem: "",
-    load: () => {
-      if (out) return out;
-      if (get().value === null) set({ state: "loading" });
-      out = (async () => {
-        try {
-          const value = (await fetch()) ?? null;
-          const was = get();
-          if (was.state !== "ready" || was.problem || !same(was.value, value)) set({ state: "ready", value, problem: "" });
-        } catch (e) {
-          set({ state: "error", problem: reasonOf(e) });
-        } finally {
-          out = null;
-        }
-      })();
-      return out;
-    },
-    put: (value) => set({ state: "ready", value, problem: "" }),
-    reset: () => {
-      out = null;
-      set({ state: "idle", value: null, problem: "" });
-    },
-  }));
+  let puts = 0;
+  return create<ReadStore<T>>()((set, get) => {
+    /** The same answer once more is no news, nor is what it says as before beside a change (lib/kept.ts): who shows only
+     *  that is not drawn again. */
+    const news = (answer: T | null) => {
+      const was = get();
+      const value = alike(was.value, answer);
+      if (was.state !== "ready" || was.problem || was.value !== value) set({ state: "ready", value, problem: "" });
+    };
+    return {
+      state: "idle",
+      value: null,
+      problem: "",
+      load: () => {
+        if (out) return out;
+        if (get().value === null) set({ state: "loading" });
+        const at = puts;
+        out = (async () => {
+          try {
+            const value = (await fetch()) ?? null;
+            if (at === puts) news(value); // what came another way meanwhile is newer than this answer
+          } catch (e) {
+            set({ state: "error", problem: reasonOf(e) });
+          } finally {
+            out = null;
+          }
+        })();
+        return out;
+      },
+      put: (value) => {
+        puts += 1;
+        news(value);
+      },
+      reset: () => {
+        out = null;
+        puts += 1;
+        set({ state: "idle", value: null, problem: "" });
+      },
+    };
+  });
 }
 
 /** A read as a panel's state: nothing yet, refused with nothing shown, shown but a later read failed, or shown. */

@@ -34,7 +34,12 @@ What each does (the three that change the machine run on Windows only; elsewhere
     carries the code for a PC and **never** the phone URL: its nonce is a claim credential. The window,
     its code and its URL go to this device's own window as ``pair.opened`` on the peer bus.
 
-``GET /peer/hello`` reports ``setup_phase`` from :class:`SetupState`, and while the conversation is
+An install and a sign-in are started and not awaited, so a signed one is watched: when the overlay does not
+show it done within ``setup_wait_min``, ``GET /devices`` says ``failed`` and why, until it is done or is
+started again. A card the person declined started nothing, so nothing of it can fail.
+
+``GET /peer/hello`` reports ``setup_phase`` from :class:`SetupState`, never ``failed``: an older Athena there
+does not know the word. While the conversation is
 open the peer listener stays up for :data:`SETUP_LISTEN_S`, so the other computer's probe finds Athena.
 """
 
@@ -61,6 +66,7 @@ from starlette.routing import BaseRoute, Route
 from athena import in_browser, person, regions
 from athena.app import Daemon
 from athena.clock import mint
+from athena.codes import Said, said
 from athena.contracts import TEXT_MAX, Card, Surface, tool_event
 from athena.engine import Engine, ToolCall
 from athena.errors import ApiError
@@ -68,6 +74,7 @@ from athena.peer.classify import peer_class
 from athena.peer.client import call
 from athena.peer.overlay import NO_WINDOW, _find_tailscale
 from athena.peer.registry import KINDS
+from athena.usage.params import BY_KEY, Params
 
 if TYPE_CHECKING:
     from athena.peer.listener import PeerHost
@@ -478,13 +485,31 @@ class SetupTools:
 # --- the conversation's state ---------------------------------------------------------------------
 
 
-class SetupState:
-    """Whether this device's person opened a setup conversation, and what it is waiting for."""
+#: The steps that are started and not awaited: what each leaves the phase at until it is done, and what is
+#: said when that does not come about.
+AWAITED: dict[str, tuple[str, str]] = {
+    "install_overlay": ("installing", "devices.setup.not_installed"),
+    "overlay_login": ("signing_in", "devices.setup.not_signed_in"),
+}
 
-    def __init__(self, host: PeerHost) -> None:
+
+def _wait_min_unset() -> float:
+    default = BY_KEY["setup_wait_min"].default
+    assert isinstance(default, float)
+    return default
+
+
+class SetupState:
+    """Whether this device's person opened a setup conversation, what it is waiting for, and whether a step
+    that was started came to nothing. `wait_min`: how many minutes such a step may take."""
+
+    def __init__(self, host: PeerHost, wait_min: Callable[[], float] = _wait_min_unset) -> None:
         self.host = host
+        self.wait_min = wait_min
         self._lock = threading.Lock()
         self.opened_at: datetime | None = None
+        self._awaited: tuple[str, datetime] | None = None  # the step started last, and when
+        self._seen: dict[str, Any] | None = None  # the view the windows were last told of
 
     def opened(self) -> None:
         with self._lock:
@@ -496,6 +521,60 @@ class SetupState:
             opened = self.opened_at
         return opened is not None and (self.host.now() - opened).total_seconds() < SETUP_LISTEN_S
 
+    def started(self, step: str) -> None:
+        """One of AWAITED was started just now. The conversation is open, also where the card was signed
+        after a restart."""
+        now = self.host.now()
+        with self._lock:
+            self._awaited = (step, now)
+            self.opened_at = self.opened_at or now
+        self.host.overlay(fresh=True)
+        self.look()
+
+    def _failed(self, phase: str | None) -> Said | None:
+        """Why the step started last came to nothing: None while it may still come, or when it is done."""
+        with self._lock:
+            awaited = self._awaited
+        if awaited is None:
+            return None
+        step, at = awaited
+        leaves, code = AWAITED[step]
+        if phase != leaves:  # done, or undone again since: what happens later is not this step's failure
+            with self._lock:
+                if self._awaited == awaited:
+                    self._awaited = None
+            return None
+        minutes = self.wait_min()
+        if (self.host.now() - at).total_seconds() <= minutes * 60:
+            return None
+        return said(code, n=int(minutes))
+
+    def view(self) -> dict[str, Any] | None:
+        """The `setup` of ``GET /devices``: the phase, or `failed` with why; None as `phase` says it."""
+        failed = self._failed(self.phase())
+        if failed is not None and (self._seen or {}).get("phase") != "failed":
+            self.host.overlay(fresh=True)  # it may be done since the overlay was last asked
+            failed = self._failed(self.phase())
+        phase = self.phase()
+        if phase is None:
+            return None
+        if failed is None:
+            return {"phase": phase, "why": None, "why_code": None}
+        return {"phase": "failed", "why": failed.text, "why_code": failed.code}
+
+    def look(self) -> None:
+        """Tells the windows to read ``GET /devices`` again when what it says of the setup has changed. Once
+        the conversation is long over and no step is awaited, nothing asks the overlay for it any more."""
+        with self._lock:
+            awaited = self._awaited is not None
+        if not awaited and not self.listening():
+            return
+        view = self.view()
+        with self._lock:
+            changed, self._seen = view != self._seen, view
+        if changed:
+            self.host.publish("peer.changed", peer_id=None)
+
     def phase(self) -> str | None:
         """``None`` until a setup conversation was opened here, then one word: ``installing`` (no
         overlay), ``signing_in`` (logged out), ``approving`` (a device waits for this person),
@@ -505,7 +584,7 @@ class SetupState:
             if self.opened_at is None:
                 return None
         host = self.host
-        state = host.overlay().state
+        state = host.overlay(told=True).state
         if state == "absent":
             return "installing"
         if state == "logged_out":
@@ -524,10 +603,15 @@ class SetupState:
 class Setup:
     """The setup conversation's parts for one peer host."""
 
-    def __init__(self, host: PeerHost, tools: SetupTools | None = None) -> None:
+    def __init__(
+        self,
+        host: PeerHost,
+        tools: SetupTools | None = None,
+        wait_min: Callable[[], float] = _wait_min_unset,
+    ) -> None:
         self.host = host
         self.tools = tools or SetupTools(host)
-        self.state = SetupState(host)
+        self.state = SetupState(host, wait_min)
 
 
 _SERVICES: weakref.WeakKeyDictionary[Any, Setup] = weakref.WeakKeyDictionary()
@@ -542,10 +626,15 @@ def of(daemon: Daemon, tools: SetupTools | None = None) -> Setup:
     with _SERVICES_LOCK:
         service = _SERVICES.get(host)
         if service is None or tools is not None:
-            service = Setup(host, tools)
+            before = service
+            service = Setup(host, tools, lambda: Params(daemon.settings).number("setup_wait_min"))
             _SERVICES[host] = service
             host.setup_phase = service.state.phase
             host.listen_for_setup = service.state.listening
+            host.setup_view = service.state.view
+            if before is not None:
+                host.on_tick.remove(before.state.look)
+            host.on_tick.append(service.state.look)
         return service
 
 
@@ -839,9 +928,12 @@ def sign(daemon: Daemon, card: Card) -> str:
     name = str(args.get("tool", ""))
     if name not in GATED:
         raise ApiError("bad_request", "that step cannot be signed")
-    done = of(daemon).tools.run(name, {"kind": args["kind"]} if "kind" in args else {})
+    service = of(daemon)
+    done = service.tools.run(name, {"kind": args["kind"]} if "kind" in args else {})
     if not done.ok:
         raise ApiError("bad_request", done.detail or "It could not be done, so nothing changed. Try again.")
+    if name in AWAITED and done.data.get("state") in ("started", "opened"):
+        service.state.started(name)
     return done.detail
 
 

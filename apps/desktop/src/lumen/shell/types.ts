@@ -7,10 +7,10 @@ import type { Block, BlockValue, Card, SpaceSummary } from "../../lib/contract";
 export type Phase = "build" | "use" | "develop";
 
 /** A place in Lumen that is not a project's phase (ADR 0099): home, every project, all that lie in one folder, a project's own page,
- *  memory, her book, Think lab (a design stands on that stage too, at its project's address),
+ *  Athena's own, Think lab (a design stands on that stage too, at its project's address),
  *  the page where she is chosen, and the one where an Athena of one's own is made (the same as a design). */
-export type PlaceKey = "home" | "projects" | "many" | "project" | "memory" | "book" | "lab" | "avatar" | "making";
-export const PLACE_KEYS: readonly PlaceKey[] = ["home", "projects", "many", "project", "memory", "book", "lab", "avatar", "making"];
+export type PlaceKey = "home" | "projects" | "many" | "project" | "athena" | "lab" | "avatar" | "making" | "devices" | "monitoring";
+export const PLACE_KEYS: readonly PlaceKey[] = ["home", "projects", "many", "project", "athena", "lab", "avatar", "making", "devices", "monitoring"];
 
 /** What can own the stage: one of a project's phases, the first-run setup, Settings, the twins (no project), or a place. */
 export type StageKey = Phase | "setup" | "settings" | "twins" | PlaceKey;
@@ -213,8 +213,8 @@ export interface StageProps {
    *  are being read. */
   project: SpaceSummary | null;
   phase: Phase | null;
-  /** The setup's step, from `#setup/<step>`; on a place, its own part of the address: the memory's project
-   *  ("core" for core), the book's page. */
+  /** The setup's step, from `#setup/<step>`; on a place, its own part of the address: which of
+   *  the four parts of Athena's page is open. */
   step: string | null;
 }
 
@@ -227,11 +227,29 @@ export interface StageStep {
 }
 
 /** Who draws a phase's stage. The shell keeps the bar, the dock, the lens, the replies and the sheet. */
+export type HerPlace = "seat" | "corner" | "none";
+
+/** The place in a page's address, and which of the homes is chosen. */
+export interface At {
+  step: string | null;
+  home: string;
+}
+export type By<T extends string> = T | ((at: At) => T);
+
 export interface StageOwner {
   key: StageKey;
   Component: ComponentType<StageProps>;
   /** Draws the whole stage (the setup, a build-up): the shell draws no head and no panel grid. */
   whole?: boolean;
+  /** Has the window for itself as Home has: Home's ground, bar and sizes hold there too, and no head is drawn. */
+  open?: boolean;
+  /** Where she is: on the page itself, which has a `<Seat>` for her (`seat`), in the dock's corner (`corner`, and where
+   *  nothing is said), or nowhere (`none`). It may follow the place in the address and the home that is chosen. */
+  her?: By<HerPlace>;
+  /** Who brings its parts in when somebody goes there: the shell, one after the other (`parts`, also where nothing is
+   *  said; motion/arrive.ts), or the page's own sheet (`own`). Never both. What the shell brings in has no animation of
+   *  its own that starts with the page; what lies inside such a part may have one, without a delay. */
+  entrance?: By<"parts" | "own">;
   /** Its own steps for the stepper, in place of Build-up, Use and Develop (the setup's). */
   steps?: (props: StageProps) => readonly StageStep[];
   /** What the Blueprint chip does: show how each panel was made (`panels`), hand B to the stage (`key`), or nothing. */

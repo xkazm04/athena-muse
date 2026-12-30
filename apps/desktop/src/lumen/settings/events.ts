@@ -4,11 +4,10 @@
 
 import type { AppEvent } from "../../lib/contract";
 import { useConnections } from "./accounts";
-import { useLedger } from "./costs";
+import { isEcho } from "./echo";
 import { useLabSettings } from "./lab";
 import { useLinks } from "./links";
 import { reloadPeople } from "./people/item";
-import { useSpend } from "./spend";
 import { loadVoice, takeStatus, useVoiceStatus } from "../voice/status";
 
 /** Reads again only what was read before: an item never opened is read when it is. */
@@ -30,17 +29,12 @@ export function onSettingsEvent(e: AppEvent): void {
     case "links":
       reread(useLinks);
       return;
-    case "spend_changed":
-      reread(useSpend);
-      reread(useLedger);
-      return;
     case "turn_done":
-      reread(useLedger);
-      reread(useSpend);
+      reread(useLabSettings); // she may have changed one of them (`usage_set`)
       return;
     case "usage":
-      // she changed one of these in a chat, or another window did
-      reread(useLabSettings);
+      // she changed one of these in a chat, or another window did; what was changed here is known here
+      if (!isEcho(e)) reread(useLabSettings);
       return;
     case "settings":
       // A key saved or removed, or local-only switched, changes what an account or a voice can do.
@@ -54,7 +48,7 @@ export function onSettingsEvent(e: AppEvent): void {
       void reloadPeople();
       return;
     case "resync":
-      for (const s of [useLinks, useSpend, useLedger, useConnections, useLabSettings]) reread(s);
+      for (const s of [useLinks, useConnections, useLabSettings]) reread(s);
       rereadVoice();
       void reloadPeople();
       return;

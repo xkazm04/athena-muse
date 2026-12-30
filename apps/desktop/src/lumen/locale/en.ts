@@ -12,9 +12,11 @@ import { figures } from "./en.figures";
 import { golden } from "./en.golden";
 import { journey } from "./en.journey";
 import { settings } from "./en.settings";
+import { settingsAsk } from "./en.settings.ask";
 import { settingsDevices } from "./en.settings.devices";
 import { settingsPeople } from "./en.settings.people";
 import { places } from "./en.places";
+import { athena } from "./en.athena";
 import { runs } from "./en.runs";
 import { lab } from "./en.lab";
 import { consult } from "./en.consult";
@@ -47,9 +49,13 @@ import { pages } from "./en.pages";
 import { say } from "./en.say";
 import { interview } from "./en.interview";
 import { fill } from "./en.fill";
+import { monitoring } from "./en.monitoring";
+import { devices } from "./en.devices";
+import { portfolio } from "./en.portfolio";
 
-export const en = { ...shell, ...setup, ...journey, ...use, ...develop, ...voice, ...settings, ...settingsDevices, ...settingsPeople, ...twins, ...places, ...golden, ...locale, ...figures, ...standing, ...once, ...runs, ...openwork, ...swarm, ...threads, ...character, ...gaps, ...decision, ...detail, ...overview, ...service, ...lab, ...meeting, ...home, ...around, ...partner, ...codes, ...avatar, ...athenas, ...making,
+export const en = { ...shell, ...setup, ...journey, ...use, ...develop, ...voice, ...settings, ...settingsAsk, ...settingsDevices, ...settingsPeople, ...twins, ...places, ...athena, ...golden, ...locale, ...figures, ...standing, ...once, ...runs, ...openwork, ...swarm, ...threads, ...character, ...gaps, ...decision, ...detail, ...overview, ...service, ...lab, ...meeting, ...home, ...around, ...partner, ...codes, ...avatar, ...athenas, ...making,
   // a page of her own (wave 1)
-  ...frame, ...bring, ...pages, ...say, ...interview, ...fill, ...consult, ...talk, ...many } as const;
+  ...frame, ...bring, ...pages, ...say, ...interview, ...fill, ...consult, ...talk, ...monitoring, ...devices, ...many,
+  ...portfolio } as const;
 
 export type MessageKey = keyof typeof en;

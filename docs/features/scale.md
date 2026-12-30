@@ -41,7 +41,7 @@ times slower ([dev modes](dev-modes.md)). What was changed for it, each read wit
   screen. Code: `lumen/needs/store.ts`, `main/store.ts` (`memoryRevs`).
 - **A long conversation** is read a page at a time: `GET /conversation?before=<turn>` answers the 200 turns before
   that one, and `earlier` how many questions came before them. Her book goes back to the first word, each page
-  under its own number. Code: `Conversation.page`, `lumen/places/Book.tsx`.
+  under its own number. Code: `Conversation.page`, `lumen/places/athena/Days.tsx`.
 - **The reports and sites** of the last eight projects opened stay in the window; an earlier one is read again
   when it is opened again. Code: `main/store.ts` (`heldLast`).
 - **One event stream** serves the whole window. Code: `lib/daemon.ts` (`subscribe`).
@@ -52,8 +52,8 @@ times slower ([dev modes](dev-modes.md)). What was changed for it, each read wit
   part as it is scrolled to, and its foot says how many are left. Code: `lumen/places/parts.tsx` (`Fit`,
   `useDrawn`).
 - **The needs** have a box that finds one, with more than 12. Code: `lumen/needs/NeedList.tsx`.
-- **Projects** draws 24 and grows; core memory and the closed ones then stand before them. Code:
-  `lumen/places/Projects.tsx`.
+- **Projects** draws every star on one canvas, and of the names those that wait. Tried with 120 made projects, 28 of
+  them waiting: 27 names stood at 1440 x 900, the others are said when pointed at. Code: `lumen/places/projects/sky.ts`.
 - **One of many projects** is picked by its words: with more than 12 the lists of projects in Memory, her book
   and Settings become a box with the first matches under it, and the settings that list every project get the
   same find box. Code: `lumen/places/ProjectPick.tsx`, `useFound`, `ui/ProjectPill.tsx`, `lib/find.ts`.

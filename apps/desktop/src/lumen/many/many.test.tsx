@@ -108,7 +108,7 @@ describe("the folder", () => {
     vi.mocked(shell.takesDrops).mockReturnValue(false);
   });
 
-  it("on the projects page leads to the list there is", async () => {
+  it("where a project begins leads to the list there is", async () => {
     answer(LIST);
     const navigate = vi.fn();
     useMain.setState({ navigate });

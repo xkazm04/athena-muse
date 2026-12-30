@@ -468,7 +468,7 @@
 }
 
 @container lm-bar (max-width: 1440px) {
-  [data-lumen] :is(.lm-chip--setup, .lm-chip--her, .lm-chip--bp, .lm-chip--pages) > span {
+  [data-lumen] :is(.lm-chip--setup, .lm-chip--bp, .lm-chip--pages) > span {
     display: none;
   }
 }
@@ -496,7 +496,7 @@
 
 [data-lumen][data-reply="header"] .lm-proj:not([aria-current="page"]) .lm-proj__nm,
 [data-lumen][data-reply="header"] .lm-proj__rl,
-[data-lumen][data-reply="header"] :is(.lm-chip--setup, .lm-chip--her, .lm-chip--bp, .lm-chip--pages) > span,
+[data-lumen][data-reply="header"] :is(.lm-chip--setup, .lm-chip--bp, .lm-chip--pages) > span,
 [data-lumen][data-reply="header"] .lm-clock {
   display: none;
 }
@@ -876,10 +876,10 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 14px 10px;
-  block-size: 16px;
+  block-size: calc(16px + var(--fs-grow));
   min-inline-size: 0;
   overflow: hidden;
-  font: 500 var(--lm-fs-label) / 16px var(--lm-mono);
+  font: 500 var(--lm-fs-label) / calc(16px + var(--fs-grow)) var(--lm-mono);
   letter-spacing: var(--lm-track-label);
   text-transform: uppercase;
   white-space: nowrap;

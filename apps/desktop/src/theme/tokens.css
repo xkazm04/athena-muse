@@ -200,6 +200,11 @@
   --fs-lg: 18px;
   --fs-xl: 24px;
   --fs-2xl: 32px;
+  /* the step the chosen text size adds to the body letters: 0 at standard (ui/look.css raises --fs-md).
+   * A size that is not on the six grows by it, so the scale stays one list (ADR 0196). */
+  --fs-grow: calc(var(--fs-md) - 15px);
+  /* inline code, a touch under the words around it */
+  --fs-code: 0.92em;
   /* the marquee: one line of large, light words (her state, the first act) */
   --fs-display: 48px;
   /* a depth's title: heavy, beside its one-line summary */
@@ -235,15 +240,15 @@
   --page-l: color-mix(in srgb, var(--recessed) 55%, var(--card-bg));
   --page-r: radial-gradient(120% 95% at 35% 0%, var(--depth-0), var(--card-bg) 72%);
   /* what you asked, as the left page's title; it grows with the window */
-  --fs-ask: clamp(24px, 2.5vw, 34px);
+  --fs-ask: clamp(calc(24px + var(--fs-grow)), calc(2.5vw + var(--fs-grow)), calc(34px + var(--fs-grow)));
   /* her answer at a reading measure, and a heading inside it */
-  --fs-read: 17px;
-  --fs-read-head: 22px;
+  --fs-read: calc(17px + var(--fs-grow));
+  --fs-read-head: calc(22px + var(--fs-grow));
   /* a short answer, set large */
-  --fs-answer: clamp(22px, 2.2vw, 30px);
+  --fs-answer: clamp(calc(22px + var(--fs-grow)), calc(2.2vw + var(--fs-grow)), calc(30px + var(--fs-grow)));
   /* at her window's width the two grow no further */
-  --fs-ask-folded: 24px;
-  --fs-answer-folded: 21px;
+  --fs-ask-folded: calc(24px + var(--fs-grow));
+  --fs-answer-folded: calc(21px + var(--fs-grow));
   --dur-turn: 480ms;
   --dur-page: 380ms;
   --dur-rise: 520ms;

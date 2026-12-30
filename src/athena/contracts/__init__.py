@@ -24,6 +24,7 @@ from athena.contracts.many import *
 from athena.contracts.own import *
 from athena.contracts.pages import *
 from athena.contracts.partner import *
+from athena.contracts.portfolio import *
 from athena.contracts.projects import *
 from athena.contracts.reach import *
 from athena.contracts.records import *

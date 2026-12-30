@@ -36,7 +36,7 @@ import { t, type MessageKey } from "../../locale/t";
 import { openSheet } from "../../shell/state";
 import { Glyph } from "../../setup/marks";
 import { ProjectPick } from "../../places/ProjectPick";
-import { CopyButton, Field, Glance, Options, Refused, Section, Switch, saveFile, when } from "../parts";
+import { CopyButton, Field, Options, Refused, Section, Switch, saveFile, when } from "../parts";
 import { createRead, panelState, reasonOf, useWrites, type Read } from "../reads";
 import type { ItemDef, Standing } from "../types";
 import { fromB64url, invitationFile, readBytes, readPeopleFile } from "./files";
@@ -157,7 +157,7 @@ function sizeWords(bytes: number): string {
 }
 
 /** This computer is still in it: neither left nor removed. */
-const inIt = (s: SharedProject) => s.state !== "left" && s.state !== "removed";
+export const inIt = (s: SharedProject) => s.state !== "left" && s.state !== "removed";
 
 const admitCards = (waiting: readonly Card[]) => waiting.filter((c) => c.action === "people_admit");
 
@@ -173,7 +173,6 @@ function bothRead(a: Read<unknown>, b: Read<unknown>): Read<true> {
 export function usePeopleItem(): ItemDef {
   const offersRead = useOffers();
   const projects = useProjects();
-  const self = useSelf((s) => s.value);
   const waiting = useMain((s) => s.waiting);
   useEffect(() => {
     if (offersRead.state === "idle") void useOffers.getState().load();
@@ -198,33 +197,11 @@ export function usePeopleItem(): ItemDef {
   return {
     id: "people",
     title: t("settings.people.title"),
-    sub: t("settings.people.sub"),
-    question: t("settings.people.question"),
-    span: 4,
     state: panelState(r, r.value !== null && nothing),
     problem: r.problem,
     retry: () => void reloadPeople(),
-    empty: t("settings.people.emptyShort"),
     standing,
     word: r.value ? word : undefined,
-    glance:
-      r.value && !nothing ? (
-        <Glance
-          figure={
-            <>
-              <b>{shares ? t("settings.people.glance.shares", { n: shares }) : t("settings.people.glance.none")}</b>
-              {self ? <small className="lm-st-mono">{self.code}</small> : null}
-            </>
-          }
-          line={
-            admits
-              ? t("settings.people.glance.admit", { n: admits })
-              : open
-                ? t("settings.people.glance.offers", { n: open })
-                : t("settings.people.glance.quiet")
-          }
-        />
-      ) : null,
     detail: () => <PeopleDetail />,
     about: () => <PeopleAbout />,
   };

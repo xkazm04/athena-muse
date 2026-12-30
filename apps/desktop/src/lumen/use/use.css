@@ -42,6 +42,11 @@
   white-space: nowrap;
 }
 
+/* With larger letters a figure in words wraps before it is cut; at standard it is as it was. */
+[data-lumen]:is([data-type-scale="large"] *, [data-type-scale="largest"] *) .lm-u-figure {
+  white-space: normal;
+}
+
 [data-lumen] .lm-u-line {
   flex: 1 1 14ch;
   min-inline-size: 0;

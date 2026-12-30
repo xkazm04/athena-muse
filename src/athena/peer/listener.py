@@ -507,6 +507,10 @@ class PeerHost:
         #: whether that conversation was opened recently enough to keep the listener up.
         self.setup_phase: Callable[[], str | None] = lambda: None
         self.listen_for_setup: Callable[[], bool] = lambda: False
+        #: Set there too: the `setup` of ``GET /devices``.
+        self.setup_view: Callable[[], dict[str, Any] | None] = lambda: None
+        #: Looked at on every tick, for what changes by itself: each publishes what it saw change.
+        self.on_tick: list[Callable[[], None]] = []
         #: Set by :mod:`athena.people.delivery` (ADR 0066): whether this daemon waits on envelopes from
         #: people it shares a project with over the overlay (an invitation out, a yes waiting for its
         #: welcome, or a member in a shared project who has an address).
@@ -532,7 +536,9 @@ class PeerHost:
         self._tick_thread: threading.Thread | None = None
         self._outbound_thread: threading.Thread | None = None
         self._stop = threading.Event()
+        #: When the overlay client was asked, and what it said; and whether it is being asked behind that.
         self._overlay: tuple[float, Overlay] | None = None
+        self._asking = False
         #: Is each paired PC there right now (``presence`` on ``GET /devices``).
         self.presence = PresenceProbe(self)
         for route in peer_routes(self):
@@ -572,15 +578,50 @@ class PeerHost:
 
     # -- the overlay and the socket ------------------------------------------------------------
 
-    def overlay(self, *, fresh: bool = False) -> Overlay:
+    def overlay(self, *, fresh: bool = False, told: bool = False) -> Overlay:
+        """What the overlay client said within :data:`OVERLAY_TTL_S`, or, ``fresh``, what it says now.
+
+        The client is a program and takes its time. Who is ``told`` when the answer is another (by a
+        ``peer.changed``, or on the next tick) has the last one at once, and the client is asked behind it.
+        Who writes the answer down, an address in an invitation say, waits."""
         with self._lock:
-            cached = self._overlay
-            if not fresh and cached is not None and time.monotonic() - cached[0] < OVERLAY_TTL_S:
-                return cached[1]
+            kept = self._overlay
+            if kept is not None and not fresh:
+                if time.monotonic() - kept[0] < OVERLAY_TTL_S:
+                    return kept[1]
+                if told:
+                    if not self._asking:
+                        self._asking = True
+                        threading.Thread(target=self._ask_behind, name="peer-overlay", daemon=True).start()
+                    return kept[1]
+        return self._ask()
+
+    def _ask(self) -> Overlay:
+        asked = time.monotonic()
         answer = self.probe()
         with self._lock:
-            self._overlay = (time.monotonic(), answer)
+            # one asked later may have answered sooner, and it knows more
+            if self._overlay is None or self._overlay[0] <= asked:
+                self._overlay = (asked, answer)
         return answer
+
+    def _ask_behind(self) -> None:
+        """Ask while nobody waits; the listener follows a new answer first, then the windows are told."""
+        try:
+            with self._lock:
+                before = self._overlay
+            self._ask()
+            with self._lock:
+                now = self._overlay
+            if self._stop.is_set() or before is None or now is None or before[1] == now[1]:
+                return
+            self.reconcile()
+            self.publish("peer.changed", peer_id=None)
+        except Exception as exc:
+            log(f"the overlay's ask raised {type(exc).__name__}")
+        finally:
+            with self._lock:
+                self._asking = False
 
     @property
     def bound(self) -> tuple[str, int] | None:
@@ -606,13 +647,17 @@ class PeerHost:
         held = self.pairings.active() or self.beacon or self.listen_for_setup() or self.listen_for_people()
         return self.registry.live_count() > 0 or held
 
-    def reconcile(self) -> None:
-        """Bind the listener if it is wanted and the overlay is up; close it if not wanted."""
+    def reconcile(self, *, told: bool = False) -> None:
+        """Bind the listener if it is wanted and the overlay is up; close it if not wanted. ``told``: as in
+        :meth:`overlay`, for the tick, which looks again in a moment."""
+        # before the lock: a program is asked, and nobody waits for it on the lock
+        if self.wanted():
+            self.overlay(told=told)
         with self._lock:
-            if not self.wanted():
+            if self._stop.is_set() or self._overlay is None or not self.wanted():
                 self._close_server()
                 return
-            overlay = self.overlay()
+            overlay = self._overlay[1]
             address = overlay.address if overlay.state == "up" else None
             bound = self.bound
             if bound is not None and (address is None or bound[0] != address):
@@ -719,7 +764,9 @@ class PeerHost:
     def _settle(self, changed: bool) -> None:
         if changed:
             self.publish("peer.changed", peer_id=None)
-        self.reconcile()
+        self.reconcile(told=True)
+        for look in self.on_tick:
+            look()
 
     def close(self) -> None:
         self._stop.set()

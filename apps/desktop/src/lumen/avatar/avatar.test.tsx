@@ -45,9 +45,16 @@ vi.mock("../meeting/stage/line", () => ({ createLine: () => Object.assign(quietL
 const scene = () => made.at(-1)!;
 const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
 const says = () => document.querySelector(".lm-mt-say")?.textContent?.trim() ?? "";
-const page = () => screen.getByRole("region", { name: "Athena, as you see her" });
+const page = () => screen.getByRole("region", { name: "Theming" });
 const foot = () => within(screen.getByRole("navigation", { name: "What you can choose" }));
 const sent = () => vi.mocked(api.setLook).mock.calls.map(([b]) => b);
+
+/** Another question is asked, and its cards hang there: what hung there goes, and the next comes out of the line. */
+async function ask(step: string) {
+  act(() => useMain.setState({ route: parseHash(`#avatar/${step}`) }));
+  await pass(350);
+  await pass(20);
+}
 
 /** The page as the shell shows it: the step comes from the address, and she from the frame. */
 function Page({ gone = false }: { gone?: boolean }) {
@@ -225,6 +232,121 @@ describe("her page", () => {
     expect(sent()).toEqual([{ palette: "dune", light_by: "hand" }]);
     expect([page().dataset.light, scene().stage.light]).toEqual(["dusk", "dusk"]);
     expect(says()).not.toBe(asks);
+  });
+
+  it("marks the light that was touched at once, and stands in it when she is ready for it", async () => {
+    await open("#avatar/light");
+    const checked = () => screen.getAllByRole("radio").filter((c) => c.getAttribute("aria-checked") === "true").map((c) => c.dataset.card);
+    let ready = () => {};
+    vi.spyOn(scene().stage, "have").mockImplementation(() => new Promise<void>((done) => (ready = done)));
+    fireEvent.click(screen.getByRole("radio", { name: /^Day/ }));
+    expect([checked(), page().dataset.light]).toEqual([["day"], "night"]);
+    ready();
+    await pass(1500);
+    expect([checked(), page().dataset.light]).toEqual([["day"], "day"]);
+    // the way back is refused: the card says what is kept
+    vi.mocked(api.setLook).mockRejectedValueOnce(new DaemonError(400, "bad_request", "Not now."));
+    fireEvent.click(screen.getByRole("radio", { name: /^By your clock/ }));
+    expect(checked()).toEqual(["clock"]);
+    await pass(1500);
+    expect(checked()).toEqual(["day"]);
+    // and the one that is there is taken back while another is on its way
+    fireEvent.click(screen.getByRole("radio", { name: /^Night/ }));
+    fireEvent.click(screen.getByRole("radio", { name: /^Day/ }));
+    ready();
+    await pass(1500);
+    expect([checked(), page().dataset.light]).toEqual([["day"], "day"]);
+  });
+
+  it("says the same at the foot as on the card, from the click on, and takes both back together when it is refused", async () => {
+    await open("#avatar/light");
+    const card = () => screen.getAllByRole("radio").find((c) => c.getAttribute("aria-checked") === "true")!.dataset.card;
+    const said = () => [card(), foot().getByRole("link", { name: /^Her light/ }).querySelector("b")!.textContent];
+    let ready = () => {};
+    vi.spyOn(scene().stage, "have").mockImplementation(() => new Promise<void>((done) => (ready = done)));
+    fireEvent.click(screen.getByRole("radio", { name: /^Day/ }));
+    expect([said(), page().dataset.light]).toEqual([["day", "Day"], "night"]);
+    // it breaks before the daemon has said whether it keeps it
+    let refuse: (why: Error) => void = () => {};
+    vi.mocked(api.setLook).mockImplementationOnce(() => new Promise((_, no) => (refuse = no)));
+    ready();
+    await pass(1500);
+    expect([said(), page().dataset.light]).toEqual([["day", "Day"], "day"]);
+    refuse(new DaemonError(400, "bad_request", "Not now."));
+    await pass(100);
+    expect([said(), page().dataset.light]).toEqual([["night", "Night"], "night"]);
+    let no: (why: Error) => void = () => {};
+    vi.mocked(api.setLook).mockImplementationOnce(() => new Promise((_, refused) => (no = refused)));
+    fireEvent.click(screen.getByRole("radio", { name: /^By your clock/ }));
+    expect(said()).toEqual(["clock", "By your clock"]);
+    no(new DaemonError(400, "bad_request", "Not now."));
+    await pass(100);
+    expect(said()).toEqual(["night", "Night"]);
+  });
+
+  it("does not let the clock take back a light that was touched after it", async () => {
+    vi.setSystemTime(new Date(2026, 11, 27, 23));
+    await open("#avatar/light");
+    let kept: (view: SettingsView) => void = () => {};
+    vi.mocked(api.setLook).mockImplementationOnce(() => new Promise((done) => (kept = done)));
+    fireEvent.click(screen.getByRole("radio", { name: /^By your clock/ }));
+    await pass(50);
+    fireEvent.click(screen.getByRole("radio", { name: /^Day/ }));
+    const now = useMain.getState().settings!;
+    kept({ ...now, look: lookAfter(now.look, { light_by: "clock" }) });
+    await pass(1500);
+    expect(page().dataset.light).toBe("day");
+    expect(screen.getByRole("radio", { name: /^Day/ }).getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("makes her ready for the light a hand or the keyboard rests on, and not for one that is only passed", async () => {
+    vi.setSystemTime(new Date(2026, 11, 27, 12));
+    await open("#avatar/light");
+    const have = vi.spyOn(scene().stage, "have");
+    const card = (name: RegExp) => screen.getByRole("radio", { name });
+    fireEvent.pointerEnter(card(/^Day/));
+    await pass(60);
+    fireEvent.pointerLeave(card(/^Day/));
+    await pass(300);
+    expect(have).not.toHaveBeenCalled();
+    fireEvent.pointerEnter(card(/^Day/));
+    await pass(200);
+    expect(have.mock.calls).toEqual([["flock", "day"]]);
+    fireEvent.pointerLeave(card(/^Day/));
+    // the clock's light is the one of this hour
+    act(() => card(/^By your clock/).focus());
+    await pass(120); // and all of this before the cards have hung there long enough for her to be made ready anyway
+    expect(have).toHaveBeenCalledTimes(2);
+    expect(have).toHaveBeenLastCalledWith("flock", "day");
+    expect(sent()).toEqual([]);
+  });
+
+  it("makes her ready for the other light once the question of it stands there, and gives that back when it is left", async () => {
+    await open("#avatar");
+    const have = vi.spyOn(scene().stage, "have");
+    const keep = vi.spyOn(scene().stage, "keep");
+    await ask("light");
+    await pass(600);
+    // the cards are still on their way
+    expect(have).not.toHaveBeenCalled();
+    await pass(150);
+    expect(have.mock.calls).toEqual([["flock", "day"]]);
+    expect(keep).not.toHaveBeenCalled();
+    await ask("colour");
+    expect(keep).toHaveBeenCalledOnce();
+  });
+
+  it("gives her other body back also when it comes after the question was left", async () => {
+    await open("#avatar");
+    let ready = () => {};
+    vi.spyOn(scene().stage, "have").mockImplementation(() => new Promise<void>((done) => (ready = done)));
+    await ask("light");
+    await pass(750);
+    await ask("colour");
+    const keep = vi.spyOn(scene().stage, "keep");
+    ready();
+    await pass(10);
+    expect(keep).toHaveBeenCalledOnce();
   });
 
   it("breaks the chosen light at the line, over the whole window, and keeps it by hand", async () => {

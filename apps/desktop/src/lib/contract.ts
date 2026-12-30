@@ -1502,8 +1502,8 @@ export interface VoiceNote {
 // Settings (ADR 0012): the look both windows paint, and how the engine is chosen.
 /** auto follows the system */
 export type ThemeChoice = "auto" | "dark" | "light";
-/** large adds 2 px to every size under the headings */
-export type TypeScale = "standard" | "large";
+/** each step is larger letters, headings too */
+export type TypeScale = "standard" | "large" | "largest";
 /** calm stills every animation, whatever the system asks */
 export type MotionChoice = "system" | "calm";
 /** ADR 0082: the palette over the one token layer; Pearl and Dune are the UAE looks of the setup. */
@@ -2177,6 +2177,12 @@ export const REVIEW_EPISODES = 20;
 export const REVIEW_CARDS = 20;
 /** calendar months `GET /ledger?months=` totals (ADR 0083) */
 export const LEDGER_MONTHS_MAX = 24;
+/** hours, 62 days: how far back `GET /ledger?called=` tells when calls were */
+export const LEDGER_CALLED_HOURS_MAX = 1488;
+/** into so many parts it cuts that time; calls in one part are told once */
+export const LEDGER_CALLED_STEPS = 400;
+/** what `GET /ledger?by=` tells the calls of a month apart by */
+export type LedgerBy = "space" | "surface";
 /** the largest limit a project may set, in US dollars */
 export const SPEND_CAP_MAX = 10_000;
 /** the shape of an action receipt (ADR 0041); a new shape is a new version */
@@ -2235,6 +2241,10 @@ export type Surface =
   | "fill_read"
   | "consult"
   | "reading_file"
+  /** a project read for its kind, its stand and its road */
+  | "reading"
+  /** the page of a day */
+  | "journal"
   /** her memory gone over by herself, once a day */
   | "tidy";
 export type ActionName =
@@ -2522,6 +2532,11 @@ export interface MemoryConflicts {
   total: number;
 }
 
+/**
+ * GET /spaces/{id}/memory?kind&limit, newest first, narrowed by `q` (every word is in it), `since` and
+ * `until` (when it was kept), `before` (a row's id, for the next page) and `everywhere=1` (core and every
+ * project). `total` counts all that is asked for, whatever `before` says.
+ */
 export interface MemoryPage {
   rows: MemoryRow[];
   showing: number;
@@ -2717,6 +2732,11 @@ export interface LedgerRow {
   tag?: string;
   /** how hard the program was asked to think; omitted at its own default */
   effort?: string;
+  /**
+   * The Claude account it ran on (`UsageAccount.id`). Omitted on another engine, which has one account on a
+   * computer, and on a call from before this was kept: whose it was is not known.
+   */
+  account?: string;
 }
 
 /**
@@ -2734,6 +2754,8 @@ export interface LedgerTotals {
   plan_calls?: number;
   /** what those that have a price would cost at list prices (est.) */
   plan_usd?: number;
+  /** calls no account paid for: on this computer's own model, or simulated */
+  free_calls?: number;
 }
 
 export interface LedgerPage {
@@ -2744,6 +2766,26 @@ export interface LedgerPage {
    * same rows as `totals`. Omitted when not asked.
    */
   months?: LedgerMonth[];
+  /**
+   * With `?months=N&by=space` or `by=surface`, and no `space`: each of those months in its parts, newest
+   * month first and within one the part with the most calls first. The parts of a month add up to it.
+   */
+  by?: LedgerPart[];
+  /**
+   * With `?called=N`, and no `space`: when each engine was called in the last N hours, however many calls
+   * that were. An engine that was not called then is not among them.
+   */
+  called?: LedgerCalled[];
+}
+
+/**
+ * When one engine was called, for a picture of it: no call is left out, and those in the same
+ * `LEDGER_CALLED_STEPS`th of the time asked for are told once.
+ */
+export interface LedgerCalled {
+  engine: EngineId;
+  /** where each such part begins, seconds since 1970 (UTC), the oldest first */
+  at: number[];
 }
 
 /**
@@ -2771,6 +2813,22 @@ export interface LedgerMonth {
   unpriced?: number;
   plan_calls?: number;
   plan_usd?: number;
+  free_calls?: number;
+}
+
+/** One project's calls of a month, or those of one kind of work, its figures as in `LedgerTotals`. */
+export interface LedgerPart {
+  /** YYYY-MM */
+  month: string;
+  /** By space a project's id, "" for the core and `erased` for all that were erased; else a `Surface`. */
+  key: string;
+  calls: number;
+  cost_usd: number;
+  cost_estimated: boolean;
+  unpriced?: number;
+  plan_calls?: number;
+  plan_usd?: number;
+  free_calls?: number;
 }
 
 export interface UnmeteredEngine {
@@ -3307,6 +3365,171 @@ export interface HandedPart {
   /** its turn ran to its end */
   ok: boolean;
   at_ms?: number;
+}
+
+// === src/athena/contracts/portfolio.py
+// Group `projects`: how each project stands in her reading, her journal, and what she did on her own.
+
+/** steps one reading holds, at most */
+export const READING_STEPS_MAX = 6;
+/** letters of a category's name */
+export const CATEGORY_MAX = 32;
+/** letters of a step */
+export const STEP_MAX = 60;
+/** Where a step of a project's road stands. At most one is `now`. */
+export type RoadState = "done" | "now" | "ahead";
+/** Whose word a reading is: hers, or the person's, which she never writes over. */
+export type ReadingBy = "athena" | "person";
+
+export interface ReadingStep {
+  text: string;
+  state: RoadState;
+}
+
+/** How a project stands, as she read it: a judgement, never a count, and shown as hers. */
+export interface ProjectReading {
+  /** what kind of project it is, in her words: a few names over all projects */
+  category: string;
+  category_by: ReadingBy;
+  /** one sentence: where it is now */
+  stand: string;
+  /** its road in order, the oldest first; empty when she could not tell one */
+  steps: ReadingStep[];
+  steps_by: ReadingBy;
+  /** The steps are the project's own goals and what is done of them (an open-ended one), not her reading. */
+  goals: boolean;
+  /** when she read it (ISO 8601 UTC) */
+  at: string;
+  /** the project changed since, and she has not read it again */
+  stale: boolean;
+}
+
+/**
+ * POST /spaces/{id}/reading: the person's word on it; an omitted key is kept as it is. A category or
+ * steps given here stay until DELETE gives them back to her.
+ */
+export interface ReadingBody {
+  category?: string;
+  steps?: ReadingStep[];
+}
+
+/** POST and DELETE /spaces/{id}/reading, POST /spaces/{id}/reading/again. */
+export interface ReadingAnswer {
+  /** omitted when she has not read the project yet */
+  reading?: ProjectReading;
+}
+
+export interface Category {
+  name: string;
+  /** how many are in it, closed ones not counted */
+  projects: number;
+}
+
+/** GET /categories: the most projects first. */
+export interface CategoryList {
+  categories: Category[];
+  /** projects without a reading, closed ones not counted */
+  unread: number;
+}
+
+/** One page of her journal: what she wrote at the end of a day, out of what was done and said on it. */
+export interface JournalDay {
+  /** YYYY-MM-DD, in the person's time */
+  day: string;
+  /** her words; a blank line parts two paragraphs */
+  page: string;
+  /** when she wrote it (ISO 8601 UTC) */
+  at: string;
+  /** the ids of the projects it speaks of */
+  projects: string[];
+}
+
+/** When a page is written, and so what it tells of: from the hour of the page before it to its own. */
+export interface JournalHours {
+  /** the setting `journal_hour` */
+  hour: number;
+  /** the hour the person's day begins at: until then it is the day before */
+  starts: number;
+}
+
+/** GET /journal?before=<day>&limit=: the newest first. A day without a page is not listed. */
+export interface JournalPages {
+  days: JournalDay[];
+  more: boolean;
+  hours: JournalHours;
+}
+
+/** DELETE /journal/{day} */
+export interface JournalRemoved {
+  ok: boolean;
+}
+/**
+ * What she did without being asked at that moment: a night's run, a schedule's look, something kept or
+ * tidied in her memory, a step in a project.
+ */
+export type AloneKind = "run" | "schedule" | "memory" | "action";
+export type AloneOutcome = "ok" | "nothing" | "waiting" | "failed" | "unknown";
+
+/** What takes it back: POST /spaces/{space_id}/memory/{mem_id}/undo. */
+export interface AloneUndo {
+  space_id: string;
+  mem_id: string;
+}
+
+export interface AloneItem {
+  id: string;
+  kind: AloneKind;
+  /** when it ended, or began while it still goes on (ISO 8601 UTC) */
+  at: string;
+  /** in plain words */
+  what: string;
+  /** the same in the app's language, where the app wrote it */
+  what_code?: Phrase;
+  /** what had her do it: a schedule's name, a goal; omitted when nothing says it */
+  why?: string;
+  /** omitted for what belongs to no project */
+  space_id?: string;
+  outcome: AloneOutcome;
+  /** omitted when it cannot be taken back here */
+  undo?: AloneUndo;
+}
+
+/**
+ * GET /alone?before=<ISO time>&limit=&day=<YYYY-MM-DD>: the newest first, read out of what each part of
+ * her keeps; with `day`, only what the page of that day tells of: from journal hour to journal hour.
+ */
+export interface AloneList {
+  items: AloneItem[];
+  more: boolean;
+}
+
+/**
+ * How many things came to what in one project on one day; an outcome none came to is omitted. `unknown`
+ * still goes on, or may have gone.
+ */
+export interface AloneCount {
+  /** omitted for what belongs to no project */
+  space_id?: string;
+  ok?: number;
+  waiting?: number;
+  failed?: number;
+  unknown?: number;
+}
+
+export interface AloneDay {
+  /** YYYY-MM-DD, as her journal names it */
+  day: string;
+  /** the one she did something in last comes first */
+  projects: AloneCount[];
+}
+
+/**
+ * GET /alone/days?before=<YYYY-MM-DD>&limit=: the days before `before`, the newest first. A day on which
+ * nothing came of what she did is left out, and what came to nothing is not counted.
+ */
+export interface AloneDays {
+  days: AloneDay[];
+  more: boolean;
 }
 
 // === src/athena/contracts/sketch.py
@@ -4407,6 +4630,8 @@ export interface SpaceSummary {
   onboarding?: boolean;
   /** How many of an open-ended project's goals are done; omitted when it has none. */
   goals?: SpaceGoals;
+  /** How it stands in her reading (GET /spaces and GET /spaces/{id} only); omitted until she has read it. */
+  reading?: ProjectReading;
   /** She looks after it and works nothing in it (ADR 0189); omitted for every other project. */
   looked?: SpaceLooked;
   /**
@@ -7593,7 +7818,8 @@ export interface OpeningAnswer {
 
 /**
  * `GET /conversation?space_id=&before=<turn id>`: the last 200 turns, oldest first, or the last 200
- * before the one named. With earlier ones left it begins with a question.
+ * before the one named. With earlier ones left it begins with a question. With `since=&until=` it is what
+ * was asked in that time, and with `everywhere=1` in every conversation at once.
  */
 export interface TurnList {
   turns: Turn[];
@@ -8829,6 +9055,8 @@ export type AppEventType =
   | "page_changed"
   | "fill_changed"
   | "consult_changed"
+  /** ADR 0197 */
+  | "journal_changed"
   // ADR 0192
   | "athenas_changed"
   | "making_changed";
@@ -8885,6 +9113,8 @@ export interface FindsNotice {
  * fill_changed: `space_id`, `fill_state` (what is being put into the page moved: read it again).
  * consult_changed: `consult_id`, `consult_state` (one of those asked answered, failed or was stopped, or the
  * person took or left what it offered: read it again).
+ * journal_changed: nothing more (a page of her journal was written or taken away, or is shown no more or
+ * again because something it was made of was forgotten or put back: read `/journal` again).
  */
 export interface AppEvent {
   type: AppEventType;
@@ -10436,6 +10666,14 @@ export const ROUTES = {
   partner_focus: "/partner/focus",
   partner_opening: "/partner/opening",
   space_partner_sight: "/spaces/{id}/partner-sight",
+  // how each project stands in her reading, her journal, and what she did on her own (ADR 0197)
+  space_reading: "/spaces/{id}/reading",
+  space_reading_again: "/spaces/{id}/reading/again",
+  categories: "/categories",
+  journal: "/journal",
+  journal_day: "/journal/{day}",
+  alone: "/alone",
+  alone_days: "/alone/days",
   health: "/health",
   // ADR 0180: a key, a press or a scroll in a window, told once a minute at most
   present: "/present",
@@ -10460,8 +10698,9 @@ export const ROUTES = {
   memory_undo: "/spaces/{id}/memory/{mem_id}/undo",
   memory_forgotten: "/spaces/{id}/forgotten",
   memory_restore: "/spaces/{id}/forgotten/{mem_id}/restore",
-  // what she tidied in it by herself
-  tidied: "/spaces/{id}/tidied",
+  // what she tidied by herself, in every place
+  tidied: "/tidied",
+  tidied_day: "/tidied/{day}",
   tidied_undo: "/spaces/{id}/tidied/{line_id}/undo",
   tidied_day_undo: "/spaces/{id}/tidied/days/{day}/undo",
   settings_memory: "/settings/memory",
@@ -11054,8 +11293,6 @@ export interface WorkState {
 
 /** How often she asks a model for it in one day, at most. Settings says the number beside the switch. */
 export const TIDY_CALLS_A_DAY = 6;
-/** The days with something in them that the page shows, the last first. */
-export const TIDY_DAYS_SHOWN = 14;
 /**
  * `kept`: a fact out of what was said; `changed`: a fact another one took the place of; `ended`: one that
  * holds no more, with nothing in its place; `joined`: two that said the same.
@@ -11071,6 +11308,8 @@ export interface TidiedSaid {
 
 export interface TidiedLine {
   id: string;
+  /** where it stands, "" for core: there it is taken back */
+  space_id: string;
   what: TidiedWhat;
   /** the fact that stands; for `ended`, the one that does not any more */
   line: string;
@@ -11083,6 +11322,10 @@ export interface TidiedLine {
   undone?: true;
 }
 
+/**
+ * GET /tidied/{day}: any day, core's lines first and then project by project, in the order they were
+ * written. None when nothing was tidied on it, or nothing of it is left.
+ */
 export interface TidiedDay {
   /** the person's day, YYYY-MM-DD */
   day: string;
@@ -11095,12 +11338,13 @@ export interface TidiedOlder {
   of: number;
 }
 
-/** GET /spaces/{id}/tidied: exactly this space's, core's under `core`. */
-export interface TidiedPage {
+/** GET /tidied: that she does it at all, over core and every project. */
+export interface Tidying {
   /** the setting `memory_tidy` */
   on: boolean;
-  days: TidiedDay[];
-  /** while some of them are left */
+  /** the last day with a line that can be read */
+  last?: string;
+  /** of the places where some are left */
   older?: TidiedOlder;
 }
 

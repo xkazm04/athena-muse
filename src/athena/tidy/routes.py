@@ -7,6 +7,7 @@ from starlette.responses import JSONResponse, Response
 from starlette.routing import BaseRoute, Route
 
 from athena.app import Daemon
+from athena.codes import DAY
 from athena.contracts import ROUTES, TidiedUndone
 from athena.errors import ApiError
 from athena.tidy import write
@@ -20,8 +21,14 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
             raise ApiError("unknown_ref", "no such project")
         return space_id
 
-    def tidied(request: Request) -> Response:
-        return JSONResponse(write.page(daemon, known(request)))
+    def tidied(_: Request) -> Response:
+        return JSONResponse(write.tidying(daemon))
+
+    def tidied_day(request: Request) -> Response:
+        day = str(request.path_params["day"])
+        if not DAY.fullmatch(day):
+            raise ApiError("bad_request", "a day is YYYY-MM-DD")
+        return JSONResponse(write.day_of(daemon, day))
 
     def answered(space_id: str, what: str, done: TidiedUndone) -> Response:
         if done["undone"]:
@@ -45,6 +52,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
     return [
         Route(ROUTES["present"], present, methods=["POST"]),
         Route(ROUTES["tidied"], tidied, methods=["GET"]),
+        Route(ROUTES["tidied_day"], tidied_day, methods=["GET"]),
         Route(ROUTES["tidied_undo"], line_undo, methods=["POST"]),
         Route(ROUTES["tidied_day_undo"], day_undo, methods=["POST"]),
     ]

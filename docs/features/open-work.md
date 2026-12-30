@@ -6,7 +6,7 @@ how she may work on it, and from then on she keeps its roadmap. A project adopte
 
 ## Adopting a folder
 
-The projects page has **Work on a folder**: a path field (the shell has no folder picker). `POST /adopt
+The other ways to begin (`#start`) have **Work on a folder**: a path field (the shell has no folder picker). `POST /adopt
 {path}` makes a project and its onboarding. A path is refused, with a code the window words
 (`openwork.adopt.*`), when it is not an absolute path of a folder, is a drive root or the home folder,
 holds Athena's data folder or lies inside it, is not the top of a git repository with a commit, git is not
@@ -38,7 +38,7 @@ reads and signs.
 
 [ADR 0189](../adr/0189-all-the-persons-projects-come-in-through-one-list-they-check.md), `athena.many`, `lumen/many`.
 
-**All your projects at once** on the projects page asks where they lie: the folder is chosen in the system's dialog, let
+**All your projects at once** among the other ways to begin asks where they lie: the folder is chosen in the system's dialog, let
 go of over the window (Windows), typed, or, with one press, the one their other projects lie in (`POST /many {path}`).
 Then the list opens (`#projects/all`). She looks one level down, and one further where a folder only holds others, with
 code and no model. The reader above reads the documents, under the same never-read rules; of all other files only name,

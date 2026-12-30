@@ -14,6 +14,7 @@ from typing import Any
 
 import pytest
 
+from athena import clock
 from athena.app import Daemon
 from athena.contracts import FriendsAnswer, UsageAcross
 from athena.server import create_app
@@ -33,6 +34,7 @@ def _script(name: str) -> ModuleType:
 
 @pytest.fixture(scope="module")
 def scripts() -> tuple[ModuleType, ModuleType]:
+    _script("home_setup")  # `home_around` asks for it by its name
     return _script("home_fixture"), _script("home_around")
 
 
@@ -124,3 +126,95 @@ def test_the_years_have_every_way_and_every_state(
     assert [(s["name"], s["online"]) for s in ways["silent"]] == [("Attic PC", False)]
     assert daemon.peers is not None and {r.kind for r in daemon.peers.registry.rows()} == {"pc", "phone"}
     assert (friends["online"], len(friends["items"])) == (7, 23)
+
+
+@pytest.mark.usefixtures("nothing_leaves")
+@pytest.mark.parametrize("life", ["month", "years"])
+@pytest.mark.parametrize("when", ["2026-12-28T17:00:00+00:00", "2027-01-01T00:20:00+00:00"])
+def test_the_calls_come_to_what_the_keys_have_spent(
+    scripts: tuple[ModuleType, ModuleType],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    life: str,
+    when: str,
+) -> None:
+    """Whatever day of the month it is, on its first morning too."""
+    fixture, around = scripts
+    monkeypatch.setattr(fixture, "EXCHANGES", {"month": 60, "years": 300})
+    now = datetime.fromisoformat(when)
+    monkeypatch.setattr(clock, "now", lambda: now)
+    daemon = fixture.open_new(tmp_path / life)
+    fixture.fill(daemon, life, now)
+    said = {k["provider"]: k["spent_usd"] for k in around.LIVES[life](now).keys}
+    kept = {k["provider"]: k["spent_usd"] for k in daemon.usage.money.view(daemon, now) if k["spent_usd"]}
+    assert kept == pytest.approx(said, abs=0.004)
+    page = daemon.ledger.page(500, months=24)
+    this, *before = page["months"]
+    assert this["month"] == when[:7] and this["cost_usd"] == pytest.approx(sum(said.values()), abs=0.004)
+    assert this["unpriced"] == 0 and len(before) == {"month": 1, "years": 23}[life]
+    stamps = [r["ts"] for r in page["rows"]]  # the newest first, as the page lists them
+    assert stamps == sorted(stamps, reverse=True) and stamps[0] <= clock.iso(now)
+    daemon.store.close()
+
+
+@pytest.mark.usefixtures("nothing_leaves")
+@pytest.mark.parametrize("life", ["month", "years"])
+def test_every_plan_was_read_since_long_ago_and_last_as_it_stands(
+    scripts: tuple[ModuleType, ModuleType], tmp_path: Path, monkeypatch: pytest.MonkeyPatch, life: str
+) -> None:
+    fixture, around = scripts
+    monkeypatch.setattr(fixture, "EXCHANGES", {"month": 60, "years": 300})
+    now = datetime(2026, 12, 28, 17, tzinfo=UTC)
+    monkeypatch.setattr(clock, "now", lambda: now)
+    daemon = fixture.open_new(tmp_path / life)
+    around.put(daemon, life, fixture.fill(daemon, life, now), tmp_path / life)
+    began = daemon.store.query("SELECT MIN(created) AS at FROM spaces")[0]["at"]
+    since = max(datetime.fromisoformat(began), now - timedelta(days=90))
+    plans = [
+        w
+        for w in daemon.usage.across.view(daemon, now)["ways"]
+        if w["kind"] == "plan" and "peer_id" not in w["on"][0] and w["engine"] != "muse_code"
+    ]
+    assert len(plans) == {"month": 2, "years": 3}[life]
+    for plan in plans:
+        for window in plan["windows"]:
+            read = daemon.usage.plans.history(plan["id"], window["id"], 90, now)["readings"]
+            last = read[-1]
+            assert (last["used_pct"], last["resets_at"]) == (window["used_pct"], window["resets_at"])
+            assert last["at"] == window["read_at"] == clock.iso(now)
+            assert datetime.fromisoformat(read[0]["at"]) - since < timedelta(days=2)
+            assert len(read) < 1000  # bounded, whatever the ledger holds
+    # which account a call ran on is said of the newest only, as in a folder from before that was kept
+    calls = daemon.store.query("SELECT ts, account FROM ledger WHERE engine = 'claude_code' ORDER BY ts")
+    said = [r["account"] for r in calls]
+    ids = [row["id"] for row in daemon.usage.accounts.rows()]
+    assert said[0] is None and said == sorted(said, key=lambda a: -1 if a is None else ids.index(a))
+    assert {a for a in said if a} <= set(ids) and said[-1] == ids[-1]
+    daemon.store.close()
+
+
+@pytest.mark.usefixtures("nothing_leaves")
+def test_a_week_with_few_calls_is_a_quiet_one_of_the_plan(
+    scripts: tuple[ModuleType, ModuleType], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fixture, around = scripts
+    monkeypatch.setattr(fixture, "EXCHANGES", {"years": 300})
+    now = datetime(2026, 12, 28, 17, tzinfo=UTC)
+    monkeypatch.setattr(clock, "now", lambda: now)
+    daemon = fixture.open_new(tmp_path / "years")
+    around.put(daemon, "years", fixture.fill(daemon, "years", now), tmp_path / "years")
+    ends: dict[str, float] = {}
+    for r in daemon.usage.plans.history("plan:codex", "week", 90, now)["readings"]:
+        ends[r["resets_at"]] = r["used_pct"]
+    *weeks, _ = list(ends.items())[1:]  # the first began before the readings, and the last is not over
+    calls = [
+        daemon.store.query(
+            "SELECT COUNT(*) AS n FROM ledger WHERE engine = 'codex' AND ts >= ? AND ts < ?",
+            (clock.iso(datetime.fromisoformat(end) - timedelta(days=7)), end),
+        )[0]["n"]
+        for end, _ in weeks
+    ]
+    assert len(weeks) >= 11
+    quiet, busy = calls.index(min(calls)), calls.index(max(calls))
+    assert weeks[quiet][1] < weeks[busy][1]
+    daemon.store.close()

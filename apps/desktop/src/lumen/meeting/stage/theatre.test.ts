@@ -123,8 +123,13 @@ beforeEach(() => {
   stage.size(1280, 720, 1);
   stage.jump(SEEN);
 });
-afterEach(() => {
+afterEach(async () => {
+  // a stage gives its card back a little later: here, not when the window of these tests is already gone
+  vi.useFakeTimers();
   stage.dispose();
+  vi.runAllTimers();
+  vi.useRealTimers();
+  await settled();
   vi.restoreAllMocks();
 });
 

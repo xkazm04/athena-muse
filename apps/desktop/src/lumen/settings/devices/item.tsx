@@ -11,6 +11,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { JoinView, PeerView } from "../../../lib/fleet";
 import { t } from "../../locale/t";
+import { useMain } from "../../../main/store";
 import { useLayers } from "../../shell/state";
 import { Glance, Refused, Section, Switch } from "../parts";
 import type { ItemDef, Standing } from "../types";
@@ -82,9 +83,16 @@ function useDevicesModel(tick: boolean): DevicesModel {
 }
 
 export function useDevicesItem(): ItemDef {
-  // Read now and follow the nudges while Settings is on screen; counted, so the page's own hold is one more.
-  useEffect(() => startDevices(), []);
-  const model = useDevicesModel(false);
+  // Read now and follow the nudges while Settings is on screen; counted, so the page's own hold is one more. Who is
+  // near is asked when that page opens: only its join form shows them.
+  useEffect(() => startDevices(false), []);
+  // the line says who there is and whether one could be read; what is being done on the page is the page's own
+  const view = useDevices((s) => s.view);
+  const problem = useDevices((s) => s.problem);
+  const model = useMemo<DevicesModel>(() => {
+    const state = useDevices.getState();
+    return { state: { ...state, view, problem }, now: Date.now(), actions: state };
+  }, [view, problem]);
   const focused = useLayers((s) => s.focused) === "devices";
   return devicesItem(model, focused);
 }
@@ -168,6 +176,13 @@ export function DevicesDetail({ model: given, opening = {}, live = false }: { mo
   const alone = peers.length === 0 && view.joining.length === 0;
   return (
     <>
+      <Section title={t("settings.devices.page")} hint={t("settings.devices.page.hint")}>
+        <div className="lm-st-acts">
+          <button type="button" className="lm-btn lm-st-mini" onClick={() => useMain.getState().navigate({ view: "devices" })}>
+            {t("settings.devices.page.open")}
+          </button>
+        </div>
+      </Section>
       {pending.length ? (
         <Section title={t("settings.devices.sec.waiting")} hint={t("settings.devices.sec.waiting.hint")}>
           <ul className="lm-st-list">

@@ -348,6 +348,39 @@ CATALOGUE: tuple[Param, ...] = (
     # A question put to other makers' models (ADR 0135, consult.md): read by consult/seats.py and run.py.
     Param("consult_seats", "Makers asked about one question, at most", "number", 3.0, 1, 5, "makers"),
     Param("consult_wait_s", "Wait for another maker's answer this long", "number", 90.0, 20, 600, "seconds"),
+    # Setting up the person's devices (ADR 0017): read by peer/setup.py.
+    Param(
+        "setup_wait_min",
+        "Say that installing or signing in to the private network failed when it is not done after",
+        "number",
+        10.0,
+        2,
+        60,
+        "minutes",
+    ),
+    # How the projects stand in her reading (ADR 0197): read by athena/portfolio/.
+    Param("portfolio_on", "Read your projects by herself, to say how each one stands", "flag", True),
+    Param(
+        "portfolio_quiet_min",
+        "Read a project once it has been quiet for",
+        "number",
+        30.0,
+        5,
+        1440,
+        "minutes",
+    ),
+    Param("portfolio_per_day", "Read this many projects a day, at most", "number", 40.0, 1, 500, "projects"),
+    Param(
+        "portfolio_categories_max",
+        "Sort the projects into this many kinds, at most",
+        "number",
+        8.0,
+        2,
+        20,
+        "kinds",
+    ),
+    Param("journal_on", "Write a page about each day, out of what was done and said on it", "flag", True),
+    Param("journal_hour", "Write the day's page from this hour", "number", 21.0, 0, 23, "o'clock"),
     # An Athena of one's own (ADR 0192, athenas.md): read by makings/rounds.py.
     Param(
         "making_pictures_round",

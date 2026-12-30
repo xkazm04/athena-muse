@@ -19,6 +19,20 @@ describe("a read that is made once more", () => {
     expect(read.getState().value).toEqual(answer);
   });
 
+  it("does not put an older answer over one that came another way meanwhile", async () => {
+    let answer: (v: number) => void = () => undefined;
+    const read = createRead(() => new Promise<number>((r) => (answer = r)));
+    const out = read.getState().load();
+    read.getState().put(2);
+    answer(1);
+    await out;
+    expect(read.getState()).toMatchObject({ state: "ready", value: 2 });
+    const told = vi.fn();
+    read.subscribe(told);
+    read.getState().put(2);
+    expect(told).not.toHaveBeenCalled(); // and what is known already is no news
+  });
+
   it("is ready again after a read that failed, also with the answer it had before", async () => {
     let fails = false;
     const read = createRead(async () => {

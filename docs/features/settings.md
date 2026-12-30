@@ -12,7 +12,7 @@ overview in the variant's mind idiom (ADR 0016): five instruments, each a glyph 
 | Tile | Standing | Level (`#settings/<item>`) |
 |---|---|---|
 | Engine | set / not yet / needs you / checking | Choose which engine runs her turns (Muse, Muse Code, Claude Code, Codex, the Claude API, the local model, Simulated). An engine that cannot run here is shown with the reason and cannot be picked. The Muse key section (add, replace, remove, check) sits below. |
-| Look | the theme | Theme (auto, dark, light), text size (standard, large), motion (system, calm). Both windows change at once. |
+| Look | the theme | Theme (auto, dark, light), text size (standard, large, largest), motion (system, calm). Both windows change at once. |
 | Athena's manner (daemon only, no tile yet) | - | How she speaks to you: length (brief, balanced, detailed), warmth (plain, friendly, warm), challenge (rarely, sometimes, often), check-ins (off, sometimes, often). Hers alone; a twin keeps its own dials ([ADR 0040](../adr/0040-athenas-manner-is-the-persons-choice-and-hers-alone.md)). |
 | Accounts | set / not yet / needs you | Gmail and Notion as connected for Twins, read-only, with a link to Twins where they are connected. |
 | Data | local | The folder this computer's Athena keeps everything in, and what is in it. |
@@ -26,7 +26,7 @@ and the stored choice is shown again.
 
 **A newer version.** An installed copy asks GitHub's release page once a day whether a newer Athena is out, and one quiet line in the bar says so; it opens the release's page and can be put away for that version. Nothing is downloaded or installed. The switch and the hours (`update_check`, `update_check_hours`) can be changed in a chat; Local-only and a copy run from its source ask nobody. `src/athena/updates.py`, `lumen/shell/updates.ts` ([ADR 0184](../adr/0184-an-installed-copy-asks-once-a-day-whether-a-newer-one-is-out.md)).
 
-**Tidying her memory.** Your data has a switch, "Go over what I said once a day" (`memory_tidy`, on by default), and says beside it that she asks the engine at most 6 times a day for it. Off, nothing is read, and the memory page says it is off ([Memory](memory.md#what-she-tidies-by-herself-adr-0180)).
+**Tidying her memory.** The setting "Tidy her memory once a day" (`memory_tidy`, on by default) says beside it that she asks the engine at most 6 times a day for it. Off, nothing is read, and Athena's page says it is off ([Memory](memory.md#what-she-tidies-by-herself-adr-0180)).
 
 ## How it works
 
@@ -91,8 +91,12 @@ and the stored choice is shown again.
   OpenAI key is kept like the others (`provider: "openai"`, `OPENAI_API_KEY`). Engines that sign
   in through their program carry `sign_in` (`signed_in`, `signed_out`, `unknown`) and, when it is not
   `signed_in`, `sign_in_reason` with the fix: Claude Code is asked `claude auth status --json` on this
-  computer (no network, no token read; kept 15 s), Codex's `codex login status` is read the same way
-  once it is built, and Muse Code reads `unknown` (`src/athena/engine/sign_in.py`, ADR 0095). `GET /ledger?months=N`
+  computer (no network, no token read), Codex's `codex login status` is read the same way
+  once it is built, and Muse Code reads `unknown` (`src/athena/engine/sign_in.py`, ADR 0095). `GET /settings`
+  and every write that answers the same view say what is kept, and wait for a program only the first time;
+  the read asks again behind an answer older than 5 s, and an `engine` event tells the windows when it is
+  another. A sign-in that ends in a window Athena opened is kept and told (`usage`) as it ends; for one made in a
+  terminal, an open Settings page reads again as its window comes back to the front. `GET /ledger?months=N`
   adds each calendar month's totals. `GET /export` answers the person's data as
   one bundle with no secret in it ([Leave with your data](export.md)).
 - **Athena's manner (ADR 0040).** `src/athena/manner.py` turns the four preferences into a "How to
@@ -196,10 +200,11 @@ and the stored choice is shown again.
   - A design turn and an engine that runs its own tools end as they did.
   - When she says nothing, she still says what she filed ("I filed 3 cards for you to sign.").
 - **Stop and the time limit** (`engine/cli.py` `CallLimits`, `engine/wire.py`, ADR NEXT-p). Stop reaches
-  every engine: a CLI's process tree is killed, and an HTTP engine's read is made in 0.1 s slices with the
-  limits looked at between them, so it ends within a second while waiting for the first byte, between
-  words or in a retry's wait, and its connection is closed. Connecting and the TLS handshake are bounded by
-  the 10 s connect timeout only.
+  every engine: a CLI's process tree is killed (on Windows the program is put in its job before its first
+  step, `cli.start`, so a child it starts at any moment ends with it), and an HTTP engine's read is made in
+  0.1 s slices with the limits looked at between them, so it ends within a second while waiting for the
+  first byte, between words or in a retry's wait, and its connection is closed. Connecting and the TLS
+  handshake are bounded by the 10 s connect timeout only.
   - A turn the person stopped is kept: their question, the words that had come (or none), the line "You
     stopped it here." as the window said it, with its code (`Turn.stopped_code`), and what its calls cost; `turn_done` is published as for any
     ended turn. A design turn stores nothing. Like any stopped turn, the reply is not
@@ -226,6 +231,8 @@ and the stored choice is shown again.
     design's, which keeps no reply. So are a design's and a connected app's. A turn
     that failed unexpectedly is not called closed: nothing is added for it.
   - A reply that ended in an error keeps what its calls cost, as a stopped one does.
+  - A window's own change comes back to it as a `usage` event too; it reads nothing again for that one
+    (`settings/echo.ts`), since the answer to the change said it all.
   - A window that missed events (`resync`) reads again what it holds, and a reply it was waiting for.
 - **The model chosen is the model that runs** (ADR NEXT-u). `POST /settings/engine` takes `model` beside
   the engine; both are stored together, so a model never follows to another engine, and choosing without
@@ -277,7 +284,7 @@ and the stored choice is shown again.
   sealed key always wins), and a delete that leaves the key behind says so
   ([ADR 0059](../adr/0059-engines-fail-closed.md)).
 - **Look.** `ui/look.ts` paints `data-theme` (through the theme's `applyTheme`), `data-type-scale`
-  and `data-motion` on the document; `ui/look.css` holds the large-text sizes and the calm rule.
+  and `data-motion` on the document; `ui/look.css` holds the two larger text sizes, which raise every step, headings too ([ADR 0196](../adr/0196-three-text-sizes.md)), and the calm rule.
   Each window reads `/settings` at boot; a write
   publishes `{type: "settings", look}` and both windows repaint.
 - **Page.** `apps/desktop/src/lumen/settings/` ([lumen-settings.md](lumen-settings.md)); its Voice reads the
@@ -383,7 +390,7 @@ and the stored choice is shown again.
 - A window paints the default look until `/settings` answers on boot (a loopback round trip).
 - "Ready" for a CLI engine means the program is on PATH, not that it is signed in; the first turn
   or the probe says that.
-- Large text overrides three `--fs-*` tokens outside `tokens.css`; a re-themed size fails
-  `ui/look.test.ts` until `look.css` follows.
+- The larger text sizes override the `--fs-*` steps outside `tokens.css`; a new size that they do not
+  reach fails `ui/type.test.ts`. Her own pages are made larger as a whole (`lumen/pages/frame/door.ts`).
 - Not ported: voice and the microphone, tabs, the brain folder, skins and avatars (no counterpart
   here; reasons in the ADR).

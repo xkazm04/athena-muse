@@ -131,7 +131,7 @@ def _row(daemon: Daemon, space: str, cost: float | None, at: str) -> None:
 
 
 def _apart(*, unpriced: int = 0) -> dict[str, float]:
-    return {"unpriced": unpriced, "plan_calls": 0, "plan_usd": 0.0}
+    return {"unpriced": unpriced, "plan_calls": 0, "plan_usd": 0.0, "free_calls": 0}
 
 
 def test_the_ledger_totals_calendar_months_when_asked(client: TestClient, daemon: Daemon) -> None:

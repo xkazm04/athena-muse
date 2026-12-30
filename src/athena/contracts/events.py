@@ -49,6 +49,7 @@ AppEventType = Literal[
     "page_changed",
     "fill_changed",
     "consult_changed",
+    "journal_changed",  # ADR 0197
     # ADR 0192
     "athenas_changed",
     "making_changed",
@@ -105,6 +106,8 @@ class AppEvent(TypedDict):
     fill_changed: `space_id`, `fill_state` (what is being put into the page moved: read it again).
     consult_changed: `consult_id`, `consult_state` (one of those asked answered, failed or was stopped, or the
     person took or left what it offered: read it again).
+    journal_changed: nothing more (a page of her journal was written or taken away, or is shown no more or
+    again because something it was made of was forgotten or put back: read `/journal` again).
     """
 
     type: AppEventType

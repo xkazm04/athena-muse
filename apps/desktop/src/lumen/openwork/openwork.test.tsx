@@ -891,8 +891,9 @@ describe("the way in", () => {
   it("opens the onboarding for a folder, and keeps a refusal by the form", async () => {
     vi.mocked(api.adoptFolder).mockRejectedValueOnce(new DaemonError(400, "bad_request", "That folder has no history of versions yet."));
     vi.mocked(api.adoptFolder).mockResolvedValue({ space_id: "spc_new", buildup_id: "bld_new" });
-    await openShell("#projects", { spaces: [project] });
-    const way = panel("Work on a folder");
+    await openShell("#start", { spaces: [project] });
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Begin another way" })));
+    const way = screen.getByRole("region", { name: "Work on a folder" });
     fireEvent.change(within(way).getByRole("textbox"), { target: { value: "  C:/code/shop  " } });
     await act(async () => void fireEvent.click(within(way).getByRole("button", { name: "Read it" })));
     expect(within(way).getByRole("alert").textContent).toContain("no history of versions");

@@ -1,4 +1,4 @@
-/* The places (ADR 0099): home, the projects, a project's page, memory and her book, in the
+/* The places (ADR 0099): home, the projects, a project's page, in the
  * stage's own vocabulary (panels, rows, fields, chips). Type only through tokens, colours only through the
  * palette, logical properties only (ADR 0087). */
 
@@ -10,7 +10,7 @@
   grid-template-rows: repeat(3, min((100% - 2 * var(--lm-gap) - 44px) / 3, 220px));
 }
 
-[data-lumen][data-stage="home"] .lm-canvas > :is([data-lm-panel="book"], [data-lm-panel="memory"]) {
+[data-lumen][data-stage="home"] .lm-canvas > :is([data-lm-panel="days"], [data-lm-panel="memory"]) {
   grid-column: span 4;
 }
 
@@ -117,24 +117,8 @@
   color: var(--lm-ink3);
 }
 
-/* A project's brief and what she keeps, close together under its actions. */
-[data-lumen] .lm-pl-about {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-inline-size: 0;
-}
-
 /* One line that gives way with an ellipsis; the whole is in its title and one layer down. */
 [data-lumen] .lm-pl-one,
-[data-lumen] .lm-pl-brief > .lm-pl-one {
-  display: block;
-  overflow: hidden;
-  min-inline-size: 0;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 /* A line that gives way after two: the whole of it is one layer down, or in its title. */
 [data-lumen] .lm-pl-clamp {
   display: -webkit-box;
@@ -294,16 +278,6 @@
   line-height: 1.4;
   color: var(--lm-ink3);
   overflow-wrap: anywhere;
-}
-
-[data-lumen] .lm-pl-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-[data-lumen] .lm-pl-chips .lm-chip:disabled {
-  opacity: 0.4;
 }
 
 /* ---------- fields ---------- */
@@ -504,12 +478,6 @@
   overflow-wrap: anywhere;
 }
 
-[data-lumen] .lm-pl-prose {
-  font-size: var(--lm-fs-body);
-  line-height: 1.55;
-  color: var(--lm-ink2);
-}
-
 /* ---------- home and the projects ---------- */
 
 [data-lumen] .lm-pl-project__name {
@@ -517,23 +485,6 @@
   align-items: center;
   gap: 10px;
   min-inline-size: 0;
-}
-
-[data-lumen] .lm-pl-brief {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  margin: 0;
-  font-size: var(--lm-fs-body);
-  line-height: 1.5;
-  color: var(--lm-ink2);
-}
-
-[data-lumen] .lm-pl-brief > span {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
 }
 
 [data-lumen] .lm-pl-brieftext {
@@ -551,12 +502,6 @@
   margin: 0;
   padding: 0;
   list-style: none;
-}
-
-/* Every project's, two beside each other, so that more of them are in sight at once. */
-[data-lumen] .lm-pl-everywhere {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 [data-lumen] .lm-pl-routine {
@@ -577,12 +522,6 @@
   font-weight: 500;
   font-size: var(--lm-fs-body);
   color: var(--lm-ink);
-}
-
-[data-lumen] .lm-pl-routine__where .lm-link {
-  min-block-size: 24px;
-  margin-inline: -4px;
-  font-size: inherit;
 }
 
 [data-lumen] .lm-pl-routine__last {
@@ -663,55 +602,7 @@
   color: var(--lm-ink2);
 }
 
-/* ---------- memory ---------- */
-
-[data-lumen] .lm-pl-mem b {
-  font-weight: 400;
-}
-
-/* what she always holds to, two beside each other where there is room */
-[data-lumen] .lm-pl-always {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
-}
-
-/* a fact, and its pin beside it */
-[data-lumen] .lm-pl-fact {
-  position: relative;
-}
-
-[data-lumen] .lm-pl-fact:has(.lm-pl-pin) > .lm-row {
-  padding-inline-end: 46px;
-}
-
-[data-lumen] .lm-pl-pin {
-  position: absolute;
-  inset-block-start: 7px;
-  inset-inline-end: 8px;
-  display: grid;
-  place-items: center;
-  inline-size: 30px;
-  block-size: 30px;
-  border-radius: var(--lm-r-sm);
-  color: var(--lm-ink3);
-}
-
-[data-lumen] .lm-pl-pin svg {
-  inline-size: 17px;
-  block-size: 17px;
-}
-
-[data-lumen] .lm-pl-pin:hover {
-  background: var(--lm-hover);
-  color: var(--lm-ink);
-}
-
-[data-lumen] .lm-pl-pin[aria-pressed="true"] {
-  color: var(--lm-a1);
-}
-
-[data-lumen] .lm-pl-pin[aria-pressed="true"] svg {
-  fill: currentcolor;
-}
+/* ---------- what she kept while she answered ---------- */
 
 /* what she kept while she answered, with its way back */
 [data-lumen] .lm-kept {
@@ -748,61 +639,9 @@
   flex: none;
 }
 
-/* what she tidied by herself, by day */
-[data-lumen] .lm-pl-tidied {
-  display: grid;
-  gap: 6px;
-  align-content: start;
-}
-
-[data-lumen] .lm-pl-tidied-day {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding-inline-end: 7px;
-}
-
-[data-lumen] .lm-pl-tidied-day h3 {
-  margin: 0;
-  font-size: var(--lm-fs-meta);
-  font-weight: 600;
-  color: var(--lm-ink2);
-}
-
-/* whose a memory is, and who else finds it */
-[data-lumen] .lm-pl-mem .lm-pl-found {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
-  margin-block-start: 4px;
-}
-
-[data-lumen] .lm-pl-gone {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
 [data-lumen] .lm-pl-copy + b {
   font-weight: 500;
   font-size: var(--lm-fs-body);
-  color: var(--lm-ink);
-}
-
-/* ---------- her book ---------- */
-
-[data-lumen] .lm-pl-exchange section {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-[data-lumen] .lm-pl-exchange .lm-pl-pre {
-  font-size: var(--lm-fs-read);
-  line-height: 1.55;
   color: var(--lm-ink);
 }
 

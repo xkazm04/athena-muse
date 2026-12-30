@@ -9,7 +9,7 @@ from athena.contracts.engines import EngineOption, EngineSource, KeySources
 
 # Settings (ADR 0012): the look both windows paint, and how the engine is chosen.
 ThemeChoice = Literal["auto", "dark", "light"]  # auto follows the system
-TypeScale = Literal["standard", "large"]  # large adds 2 px to every size under the headings
+TypeScale = Literal["standard", "large", "largest"]  # each step is larger letters, headings too
 MotionChoice = Literal["system", "calm"]  # calm stills every animation, whatever the system asks
 #: ADR 0082: the palette over the one token layer; Pearl and Dune are the UAE looks of the setup.
 Palette = Literal["lumen", "pearl", "dune"]

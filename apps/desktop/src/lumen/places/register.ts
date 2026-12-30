@@ -1,22 +1,25 @@
-// The places (ADR 0099): home, every project, a project's own page, memory, her book and Think
+// The places (ADR 0099): home, every project, a project's own page, Athena's and Think
 // lab. A place owns the stage like a phase does; none has a blueprint of its own.
 
 import { HomePlace } from "../home/Home";
 import { LabPlace } from "../lab/LabPlace";
 import { ManyPlace } from "../many/ManyPlace";
+import { PAGES } from "../shell/pages";
 import { registerStage } from "../shell/registry";
-import { BookPlace } from "./Book";
-import { MemoryPlace } from "./Memory";
+import { AthenaPlace } from "./athena/Athena";
+import { DevicesPlace } from "./devices/DevicesPlace";
+import { MonitoringPlace } from "./monitoring/Page";
 import { ProjectPlace } from "./project/ProjectPlace";
-import { ProjectsPlace } from "./Projects";
+import { ProjectsPlace } from "./projects/SkyPage";
 import "./places.css";
 
 export function registerPlaces(): void {
-  registerStage({ key: "home", Component: HomePlace, blueprint: "none" });
-  registerStage({ key: "projects", Component: ProjectsPlace, blueprint: "none" });
-  registerStage({ key: "many", Component: ManyPlace, blueprint: "none" });
-  registerStage({ key: "project", Component: ProjectPlace, blueprint: "none" });
-  registerStage({ key: "memory", Component: MemoryPlace, blueprint: "none" });
-  registerStage({ key: "book", Component: BookPlace, blueprint: "none" });
-  registerStage({ key: "lab", Component: LabPlace, blueprint: "none" });
+  registerStage({ key: "home", ...PAGES.home, Component: HomePlace });
+  registerStage({ key: "projects", ...PAGES.projects, Component: ProjectsPlace });
+  registerStage({ key: "many", ...PAGES.many, Component: ManyPlace });
+  registerStage({ key: "project", ...PAGES.project, Component: ProjectPlace });
+  registerStage({ key: "athena", ...PAGES.athena, Component: AthenaPlace });
+  registerStage({ key: "monitoring", ...PAGES.monitoring, Component: MonitoringPlace });
+  registerStage({ key: "devices", ...PAGES.devices, Component: DevicesPlace });
+  registerStage({ key: "lab", ...PAGES.lab, Component: LabPlace });
 }

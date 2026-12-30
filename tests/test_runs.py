@@ -87,6 +87,7 @@ def test_a_run_works_on_its_own_branch_checks_commits_and_asks_to_merge(kit: Kit
     assert card["label_code"]["code"] == "runs.merge_card"
     row = kit.daemon.ledger.page(5, kit.space)["rows"][0]
     assert (row["surface"], row["engine"], row["ok"]) == ("run", agent, True)
+    assert row.get("account") == ("acc_default" if agent == "claude_code" else None)
 
 
 def test_claude_code_gets_an_allow_list_and_no_key(kit: Kit, monkeypatch: pytest.MonkeyPatch) -> None:

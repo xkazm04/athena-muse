@@ -2,6 +2,7 @@
 // the app reads its code only when somebody goes there.
 
 import { lazy, Suspense } from "react";
+import { PAGES } from "../shell/pages";
 import { registerStage } from "../shell/registry";
 import type { StageProps } from "../shell/types";
 
@@ -14,5 +15,5 @@ const MakingStage = (props: StageProps) => (
 );
 
 export function registerMaking(): void {
-  registerStage({ key: "making", Component: MakingStage, whole: true, blueprint: "none" });
+  registerStage({ key: "making", ...PAGES.making, Component: MakingStage, whole: true });
 }

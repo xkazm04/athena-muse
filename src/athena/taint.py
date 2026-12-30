@@ -249,6 +249,17 @@ A_LOOKUP = Fence(
     "draft points alone, told by name to a call that may search until the person keeps them",
 )
 
+A_READING = Fence(
+    None,
+    "a reading of a project: its call offers no tools; its answer is checked part by part, shown to the "
+    "person, and read by no turn",
+)
+A_PAGE = Fence(
+    None,
+    "the page of a day in her journal: its call offers no tools; the page is shown to the person, and read "
+    "by no turn",
+)
+
 A_SEAT = Fence(
     None,
     "another model's words in an answer to a build-up's question: the call that reads it offers no tools; "
@@ -321,6 +332,8 @@ FENCES: dict[str, Fence] = {
     "athena.needs.detail._pages_text": A_LAYER,  # COMPOSITION.md 4: the suppliers a search found
     "athena.needs.overview._rows": AN_OVERVIEW,  # COMPOSITION.md 7: similar listings, read
     "athena.openwork.draft._messages": A_KEPT_NEED,  # LIFECYCLE.md, 6: a need kept as open-ended
+    "athena.portfolio.journal._told": A_PAGE,  # ADR 0197
+    "athena.portfolio.reader._by_engine": A_READING,  # ADR 0197
     "athena.records.actions._fence": THE_RECORDS,
     "athena.records.actions._list": THE_RECORDS,
     "athena.records.actions._tell": THE_RECORDS,

@@ -1,4 +1,4 @@
-// The panel on the projects page that leads to all the person's projects at once (ADR 0189), and says so when
+// The part of the other ways to begin (interview/Others.tsx) that leads to all the person's projects at once (ADR 0189), and says so when
 // there is a list already.
 
 import { useMain } from "../../main/store";

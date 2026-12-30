@@ -602,6 +602,15 @@ class Gate:
         )
         return [_card(r) for r in rows]
 
+    def decided_between(self, since: str, before: str) -> builtins.list[Card]:
+        """The cards decided from `since` on and before `before`, in every project, as they came."""
+        rows = self._store.query(
+            "SELECT * FROM cards WHERE state != 'waiting' AND COALESCE(resolved, created) >= ?"
+            " AND COALESCE(resolved, created) < ? ORDER BY COALESCE(resolved, created), rowid",
+            (since, before),
+        )
+        return readable("a decided card", rows, _card)
+
     def waiting(self) -> builtins.list[Card]:
         """Every card that waits, in every project, the oldest first. One whose row cannot be read is left
         out and logged."""

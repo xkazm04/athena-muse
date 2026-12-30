@@ -112,13 +112,13 @@ describe("the doors", () => {
   const route = () => useMain.getState().route;
   const thing = (over: Parameters<typeof wait>[0]) => thingsOf(aHome({ waits: [wait(over)] }), places)[0]!;
 
-  it("lead to a project where it stands, to a need as it is, and else to her own book, or to their talk for what she answered there", () => {
+  it("lead to a project where it stands, to a need as it is, and else to the days of her page, or to their talk for what she answered there", () => {
     openPlace(places.get("spc_cafe")!);
     expect(route()).toEqual({ view: "lumen", id: "spc_cafe", phase: "use" });
     openPlace(places.get("spc_oven")!);
     expect(route()).toEqual({ view: "lumen", id: "spc_oven", phase: null });
     openPlace(null);
-    expect(route()).toEqual({ view: "athena" });
+    expect(route()).toEqual({ view: "athena", in: "days" });
     openPlace(null, true);
     expect([route(), useHomeKind.getState().kind]).toEqual([{ view: "home" }, "panels"]);
     const over = placesOf([aProject({ id: "spc_c", phase: "delivered" })], []);

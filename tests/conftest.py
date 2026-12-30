@@ -19,6 +19,7 @@ hermetic.install()
 quick.install()
 
 from athena.app import Daemon  # noqa: E402
+from athena.engine import sign_in  # noqa: E402
 from athena.report import compose  # noqa: E402
 from athena.server import create_app  # noqa: E402
 
@@ -81,6 +82,7 @@ def _no_cli_on_path(monkeypatch: pytest.MonkeyPatch) -> None:
     """No CLI engine is installed in a test: with nothing chosen the default would otherwise start the
     developer's own `claude` (ADR 0012). A test that wants one puts it on the path itself."""
     monkeypatch.setattr("athena.engine.cli.which", lambda _name: None)
+    sign_in.forget()  # nor does what one test's program said reach the next
 
 
 @pytest.fixture(autouse=True)

@@ -5,6 +5,7 @@ import films from "../films.json";
 import { ALL_FORMS } from "../forms";
 import type { AthenaForm, Light } from "../types";
 import { type Hanging, HungRow, type RowGoal } from "./hung";
+import { KEEPS_MS, shelf } from "./shelf";
 import { fakeFilms } from "./testing/films";
 
 const LIGHTS: readonly Light[] = ["night", "dusk", "day"];
@@ -88,13 +89,14 @@ describe("the row as it hangs", () => {
         row.set({ ...ASLEEP, light: LIGHTS[oneIn(4) ? under(3) : 0]!, near: one(), away: one(), called: one() });
       }
       row.set(ASLEEP);
-      await vi.advanceTimersByTimeAsync(7000);
+      await vi.advanceTimersByTimeAsync(12_000 + KEEPS_MS);
       expect(vi.getTimerCount(), `seed ${seed}`).toBe(0);
       expect(told.hung.map((s) => [s.id, s.near])).toEqual(ALL_FORMS.map((id) => [id, 0]));
       // the moment she rests at, and not one of a film that stopped on its way
       expect(drawn, `seed ${seed}`).toEqual(ALL_FORMS.map(() => films.width));
       expect(open.size, `seed ${seed}`).toBe(COUNT);
       row.dispose();
+      shelf.clear();
       expect(open.size, `seed ${seed}`).toBe(0);
     }
   });
@@ -157,7 +159,7 @@ describe("the row as it hangs", () => {
     }
     expect(told.hung.every((s) => s.x > 0 && s.x < 1280)).toBe(true);
     row.set(at);
-    await vi.advanceTimersByTimeAsync(7000);
+    await vi.advanceTimersByTimeAsync(7000 + KEEPS_MS);
     expect(vi.getTimerCount()).toBe(0);
     row.dispose();
   });

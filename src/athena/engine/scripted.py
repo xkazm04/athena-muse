@@ -615,6 +615,8 @@ class ScriptedEngine:
                 reply = ""
             else:
                 reply = showcase.after(system, person, messages) or said["done"].format(first=first)
+        elif "overlay_status" in offered:  # setting up a device: the steps are a model's to take
+            reply = said["setup"]
         elif played is not None:  # a showcase project's question, answered with parts (ADR 0098)
             reply, call = played[0], ToolCall(showcase.CALL_ID, "show_blocks", played[1])
         else:
@@ -688,6 +690,9 @@ SAID: dict[str, str] = {
     "that": "that",
     "echo": "(Simulated reply, no Meta key yet.) You said: {topic}",
     "done": "(Simulated) Done. {first}",
+    "setup": (
+        "(Simulated) No engine here can set up a device. Choose one in Settings, or add the device by hand."
+    ),
     "aloud": "Simulated.",
 }
 #: The same lines when her frame asks for Arabic (ADR 0089): a draft for a native speaker to review, still
@@ -701,6 +706,7 @@ SAID_AR: dict[str, str] = {
     "that": "ذلك",
     "echo": "(رد محاكاة، دون مفتاح Meta بعد.) رسالتك: \u2068{topic}\u2069",
     "done": "(محاكاة) تم. \u2068{first}\u2069",
+    "setup": "(محاكاة) لا محرك هنا يمكنه إعداد جهاز. اختر محركًا في الإعدادات، أو أضف الجهاز يدويًا.",
     "aloud": "محاكاة.",
 }
 

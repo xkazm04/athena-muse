@@ -56,6 +56,7 @@ from athena.runs.git import GIT_TIMEOUT_S, Copy, Git, GitError, Lines, LinkedFol
 from athena.runs.limits import PlanReadings
 from athena.runs.process import Program, watched
 from athena.runs.store import Run, RunTable, kept
+from athena.usage.accounts import account_at
 from athena.usage.readers import LocalOnly
 
 if TYPE_CHECKING:
@@ -172,6 +173,7 @@ class _Live:
     program: Program | None = None
     thread: threading.Thread | None = None
     done: threading.Event | None = None  # a merge's checks: set when they are over, on a caller's thread
+    account: Path | None = None  # the Claude account's folder it works on; None is the computer's own
 
     def end(self, why: str) -> None:
         self.why = self.why or why
@@ -438,7 +440,7 @@ class Runs:
                 own_tests=own,
                 place=_place(daemon.data_dir, work, top) if boxed else None,
             )
-            live = _Live(space_id)
+            live = _Live(space_id, account=job.account)
             live.thread = threading.Thread(
                 target=self._work, args=(live, run, chosen, job, copy), name="agent-run", daemon=True
             )
@@ -1866,6 +1868,7 @@ class Runs:
                 cost_usd=result.used.cost_usd if result.used else None,
                 cost_estimated=result.used is not None and result.used.cost_usd is not None,
                 error=reason.text if reason is not None and run.status == "failed" else None,
+                account=account_at(daemon.store, live.account) if chosen.agent.id == "claude_code" else None,
             )
         if run.status == "review":
             self._file_card(run)

@@ -21,12 +21,12 @@
   --lm-mt-halo: 0 0 22px var(--lm-mt-bg), 0 0 8px var(--lm-mt-bg), 0 0 3px var(--lm-mt-bg);
 
   /* her words are the largest text on the page; nothing is under 12 px */
-  --lm-fs-mt-say: clamp(calc(var(--fs-lg) + 3px), 3.5vh, calc(var(--fs-2xl) + 6px));
-  --lm-fs-mt-long: clamp(calc(var(--fs-lg) + 1px), 2.95vh, var(--fs-2xl));
-  --lm-fs-mt-big: clamp(var(--fs-xl), 4.5vh, calc(var(--fs-2xl) + 18px));
-  --lm-fs-mt-thought: clamp(var(--fs-xl), 3.7vh, calc(var(--fs-2xl) + 10px));
-  --lm-fs-mt-end: clamp(calc(var(--fs-lg) + 1px), 2.9vh, calc(var(--fs-2xl) - 2px));
-  --lm-fs-mt-you: clamp(var(--fs-lg), 3vh, var(--fs-2xl));
+  --lm-fs-mt-say: clamp(calc(var(--fs-lg) + 3px), calc(3.5vh + var(--fs-grow)), calc(var(--fs-2xl) + 6px));
+  --lm-fs-mt-long: clamp(calc(var(--fs-lg) + 1px), calc(2.95vh + var(--fs-grow)), var(--fs-2xl));
+  --lm-fs-mt-big: clamp(var(--fs-xl), calc(4.5vh + var(--fs-grow)), calc(var(--fs-2xl) + 18px));
+  --lm-fs-mt-thought: clamp(var(--fs-xl), calc(3.7vh + var(--fs-grow)), calc(var(--fs-2xl) + 10px));
+  --lm-fs-mt-end: clamp(calc(var(--fs-lg) + 1px), calc(2.9vh + var(--fs-grow)), calc(var(--fs-2xl) - 2px));
+  --lm-fs-mt-you: clamp(var(--fs-lg), calc(3vh + var(--fs-grow)), var(--fs-2xl));
   --lm-fs-mt-title: calc((var(--fs-lg) - 0.5px) * var(--lm-mt-z, 1));
   --lm-fs-mt-text: calc(var(--fs-md) * var(--lm-mt-z, 1));
   --lm-fs-mt-sub: calc((var(--fs-md) - 1px) * var(--lm-mt-z, 1));

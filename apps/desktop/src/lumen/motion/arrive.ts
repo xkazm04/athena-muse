@@ -3,11 +3,8 @@
 // stage registers nothing. A panel that comes later, once its data is read, comes in by itself.
 
 import { offsets, type Course } from "./course";
-import { enter, land } from "./move";
-import { tempoOf, TIME } from "./tokens";
-
-/** A stage that brings its own parts in: the setup's world and its card, and her page. A head still comes with the page. */
-const BY_ITSELF = ".lm-su, .lm-av";
+import { canMove, enter, land } from "./move";
+import { LAST_STARTS, tempoOf, TIME } from "./tokens";
 
 /** More parts than this are one part: nobody could follow them. */
 const MOST = 16;
@@ -24,16 +21,26 @@ const until = (at: number) => Math.max(0, at - performance.now()) / 1000;
 /** How long a word over the page waits for its turn, when the page is still coming in (seconds). */
 export const wordsWait = (): number => until(turn.words);
 
-const shown = (el: Element): el is HTMLElement => el instanceof HTMLElement && el.checkVisibility?.() !== false;
+/** What the person sees come. Not she: she stands in the window and goes from page to page by herself (her/Seat.tsx).
+ *  Not a heading for a screen reader alone, nor an empty place for words: nobody would see it take its turn, and what
+ *  follows would only come later. */
+const shown = (el: Element): el is HTMLElement =>
+  el instanceof HTMLElement &&
+  el.checkVisibility?.() !== false &&
+  !el.matches("[data-seat]") &&
+  getComputedStyle(el).clipPath !== "inset(50%)" &&
+  (el.hasChildNodes() || (el.offsetWidth > 0 && el.offsetHeight > 0));
+
+/** What she stands in is no part: with it she would fade away and come again. What stands beside her there is. */
+const besideHer = (el: HTMLElement): HTMLElement[] => (el.querySelector("[data-seat]") ? [...el.children].filter(shown).flatMap(besideHer) : [el]);
 
 /** The parts of a page: a grid's panels, or what stands side by side in a stage that draws itself. */
 export function partsOf(body: Element): HTMLElement[] {
-  if (body.querySelector(BY_ITSELF)) return [];
   const parts = [...body.children].filter(shown).flatMap((el) => {
     const inside = [...el.children].filter(shown);
     return el.classList.contains("lm-canvas") || (inside.length > 1 && inside.length <= MOST) ? inside : [el];
   });
-  return parts.length > MOST ? [...body.children].filter(shown) : parts;
+  return (parts.length > MOST ? [...body.children].filter(shown) : parts).flatMap(besideHer);
 }
 
 function headOf(stage: Element, stepsStay: boolean): HTMLElement[] {
@@ -51,8 +58,11 @@ export interface Coming {
   stepsStay?: boolean;
 }
 
-/** Brings the page on `stage` in. */
-export function arrive(stage: HTMLElement, course: Course, { over, stepsStay = false }: Coming = {}): void {
+/** Brings the page on `stage` in. One that brings its own parts in says so (`StageOwner.entrance`, on the stage as
+ *  `data-entrance`): two movements over each other are twice as long, and each hides the other. A head still comes with
+ *  the page. Answers for how long its parts are on their way, in seconds from when `over` is settled; 0 where nothing
+ *  moves. One that brings its own in is given as long. */
+export function arrive(stage: HTMLElement, course: Course, { over, stepsStay = false }: Coming = {}): number {
   waiting.clear();
   land(stage);
   const body = stage.querySelector(".lm-stage__body");
@@ -61,7 +71,7 @@ export function arrive(stage: HTMLElement, course: Course, { over, stepsStay = f
   const delay = over ? AFTER_THE_OLD : 0;
   const tempo = tempoOf(stage);
   // the words over the page are one part, however many pieces they have
-  enter([...(head.length ? [head] : []), ...(body ? partsOf(body) : [])], from, { delay, tempo, start: over });
+  enter([...(head.length ? [head] : []), ...(body && stage.dataset.entrance !== "own" ? partsOf(body) : [])], from, { delay, tempo, start: over });
   const mine = (turn = { words: 0, parts: 0 });
   const begin = () => {
     mine.words = performance.now() + delay * tempo * 1000;
@@ -69,6 +79,7 @@ export function arrive(stage: HTMLElement, course: Course, { over, stepsStay = f
   };
   begin();
   void over?.then(begin);
+  return canMove() ? (delay + LAST_STARTS + TIME.enter) * tempo : 0;
 }
 
 const waiting = new Set<HTMLElement>();

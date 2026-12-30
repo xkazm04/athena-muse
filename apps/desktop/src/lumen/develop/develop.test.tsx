@@ -4,7 +4,7 @@
 // build-up planned while it answers 501, a partial outcome, a refusal with a retry, a project not
 // delivered yet, and a closed project's archive.
 
-import { act, fireEvent, screen, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
 import type { BuildUp, DevelopAnswer, DevelopView, KeepDecision, KeepItem, Outcome, Receipt, SpaceSummary } from "../../lib/contract";
@@ -441,5 +441,7 @@ describe("The Develop stage", () => {
     fireEvent.change(within(card).getByRole("textbox", { name: "What is this run for?" }), { target: { value: "Quotes for the attic" } });
     await act(async () => void fireEvent.click(within(card).getByRole("button", { name: "Start" })));
     expect(api.startBuildUp).toHaveBeenCalledWith({ sentence: "Quotes for the attic", reuses: "rpb_1" });
+    await waitFor(() => expect(document.querySelector(".lm-tl")).toBeTruthy());
+    await new Promise((r) => setTimeout(r, 50)); // the talk about it begins a moment after it is there
   });
 });

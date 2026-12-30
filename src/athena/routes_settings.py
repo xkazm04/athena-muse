@@ -25,7 +25,7 @@ from athena import export
 from athena import tone as tone_mod
 from athena.app import Daemon
 from athena.contracts import ROUTES, EngineId, EngineStatus, SettingsView
-from athena.engine import EngineError
+from athena.engine import EngineError, sign_in
 from athena.errors import ApiError
 from athena.keys import KeyStore
 from athena.offloop import body_of
@@ -62,7 +62,9 @@ def _held_by(held: list[tuple[str, str]]) -> str:
     return named + (f" And {more} more project(s) hold it." if more > 0 else "")
 
 
-def view(daemon: Daemon, keys: KeyStore) -> SettingsView:
+def view(daemon: Daemon, keys: KeyStore, changed: Callable[[], object] | None = None) -> SettingsView:
+    """Settings as they stand. Whether an engine's program is signed in is what is kept of it; `changed` has
+    an older answer asked for again and is called when that is another (`sign_in.known`)."""
     stored = daemon.settings.engine_choice()
     local_only = daemon.settings.local_only()
     engine_id: EngineId
@@ -85,7 +87,9 @@ def view(daemon: Daemon, keys: KeyStore) -> SettingsView:
         "model": engine_mod.daemon_status(daemon, keys)["model"],
         "local_only": local_only,
         "keys": keys.sources(),
-        "engines": engine_mod.options(keys, local_only=local_only),
+        "engines": engine_mod.options(
+            keys, local_only=local_only, ask=lambda engine, program: sign_in.known(engine, program, changed)
+        ),
         "projects_max": int(Params(daemon.settings).number("projects_max")),
     }
     chosen = engine_mod.known(stored)
@@ -104,8 +108,8 @@ def routes(daemon: Daemon, keys: KeyStore, announce: Callable[[], EngineStatus])
     """`announce` publishes the engine status the windows' lamps show (routes_turn owns it)."""
 
     def settings(_: Request) -> Response:
-        # a plan engine's program is asked whether it is signed in (ADR 0095): off the event loop
-        return JSONResponse(view(daemon, keys))
+        # the first time a plan engine's program is waited for (ADR 0095), so this is off the event loop
+        return JSONResponse(view(daemon, keys, announce))
 
     def look(request: Request) -> Response:
         chosen = daemon.settings.set_look(body_of(_body, request))
@@ -156,7 +160,7 @@ def routes(daemon: Daemon, keys: KeyStore, announce: Callable[[], EngineStatus])
     def runnable_or_refuse(wanted: object) -> EngineId:
         if wanted not in ENGINE_IDS:
             raise ApiError("bad_request", f"engine must be one of {', '.join(ENGINE_IDS)}")
-        offered = engine_mod.options(keys, local_only=daemon.settings.local_only())
+        offered = engine_mod.options(keys, local_only=daemon.settings.local_only(), ask=sign_in.known)
         option = next(o for o in offered if o["id"] == wanted)
         if option["readiness"] in ("no_key", "not_installed", "refused", "planned"):
             raise ApiError("engine_unavailable", option.get("reason", "that engine cannot run here"))

@@ -48,6 +48,14 @@ ROUTES = {
     "partner_focus": "/partner/focus",
     "partner_opening": "/partner/opening",
     "space_partner_sight": "/spaces/{id}/partner-sight",
+    # how each project stands in her reading, her journal, and what she did on her own (ADR 0197)
+    "space_reading": "/spaces/{id}/reading",
+    "space_reading_again": "/spaces/{id}/reading/again",
+    "categories": "/categories",
+    "journal": "/journal",
+    "journal_day": "/journal/{day}",
+    "alone": "/alone",
+    "alone_days": "/alone/days",
     "health": "/health",
     # ADR 0180: a key, a press or a scroll in a window, told once a minute at most
     "present": "/present",
@@ -72,8 +80,9 @@ ROUTES = {
     "memory_undo": "/spaces/{id}/memory/{mem_id}/undo",
     "memory_forgotten": "/spaces/{id}/forgotten",
     "memory_restore": "/spaces/{id}/forgotten/{mem_id}/restore",
-    # what she tidied in it by herself
-    "tidied": "/spaces/{id}/tidied",
+    # what she tidied by herself, in every place
+    "tidied": "/tidied",
+    "tidied_day": "/tidied/{day}",
     "tidied_undo": "/spaces/{id}/tidied/{line_id}/undo",
     "tidied_day_undo": "/spaces/{id}/tidied/days/{day}/undo",
     "settings_memory": "/settings/memory",

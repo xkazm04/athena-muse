@@ -67,7 +67,7 @@ stands outside. The twelve hours that were are drawn, the twelve that come are d
   how much is new, and what she does there now, did last, found or does next. Of one where nothing goes on, since when it is
   quiet: the last day its hills show. Of a need, until when it is kept.
 - What belongs to no project has a chain too, once there is any of it. It is called "Outside any project" and opens
-  her book. What she answered in [the talk](partner.md) there is called "You and Athena" and opens the whole talk, on *Today*
+  her days. What she answered in [the talk](partner.md) there is called "You and Athena" and opens the whole talk, on *Today*
   too, and here where the row tells nothing else. A closed project has one only while
   something waits there. So all the beads together are the number she says.
 - A project nobody has touched for 28 days, in which nothing waits and nothing comes, is asleep. It lies flat at the
@@ -366,7 +366,7 @@ In the window:
 
 - **Each of the four** still needs its features thought through again and its design adjusted (ADR 0117).
 - **The last visit is kept on each computer.** What was seen on one is still new on a paired one.
-- **A build-up that was broken off** is not told. It stands on the page with every project.
+- **A build-up that was broken off** is not told. It stands among the other ways to begin (`#start`).
 - **Her small window** (400 × 620) has no picture of her.
 - **Friends are only shown** in the bar. Inviting somebody and ending it are in Settings, People.
 

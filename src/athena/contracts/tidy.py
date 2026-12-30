@@ -6,8 +6,6 @@ from typing import Literal, NotRequired, TypedDict
 
 #: How often she asks a model for it in one day, at most. Settings says the number beside the switch.
 TIDY_CALLS_A_DAY = 6
-#: The days with something in them that the page shows, the last first.
-TIDY_DAYS_SHOWN = 14
 
 #: `kept`: a fact out of what was said; `changed`: a fact another one took the place of; `ended`: one that
 #: holds no more, with nothing in its place; `joined`: two that said the same.
@@ -24,6 +22,7 @@ class TidiedSaid(TypedDict):
 
 class TidiedLine(TypedDict):
     id: str
+    space_id: str  # where it stands, "" for core: there it is taken back
     what: TidiedWhat
     line: str  # the fact that stands; for `ended`, the one that does not any more
     was: NotRequired[str]  # `changed`: what held before; `joined`: the one that went into it
@@ -33,6 +32,9 @@ class TidiedLine(TypedDict):
 
 
 class TidiedDay(TypedDict):
+    """GET /tidied/{day}: any day, core's lines first and then project by project, in the order they were
+    written. None when nothing was tidied on it, or nothing of it is left."""
+
     day: str  # the person's day, YYYY-MM-DD
     lines: list[TidiedLine]
 
@@ -44,12 +46,12 @@ class TidiedOlder(TypedDict):
     of: int
 
 
-class TidiedPage(TypedDict):
-    """GET /spaces/{id}/tidied: exactly this space's, core's under `core`."""
+class Tidying(TypedDict):
+    """GET /tidied: that she does it at all, over core and every project."""
 
     on: bool  # the setting `memory_tidy`
-    days: list[TidiedDay]
-    older: NotRequired[TidiedOlder]  # while some of them are left
+    last: NotRequired[str]  # the last day with a line that can be read
+    older: NotRequired[TidiedOlder]  # of the places where some are left
 
 
 class TidiedUndone(TypedDict):

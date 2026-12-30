@@ -7,9 +7,21 @@
   background: var(--lm-bg);
 }
 
+/* She stands on the page that comes while the picture of this one still fades over it (motion/motion.css): with its ground
+ * in the picture she would be covered and seem to go out. The window has the same ground. */
+[data-lumen] .lm-stage[data-leaving]:not([data-her-goes]) .lm-av {
+  background: none;
+  transition: none;
+}
+
 /* The window's own light lies behind this page, where nobody sees it, and a blur is drawn all the same. */
 [data-lumen][data-stage="avatar"] > .lm-atmo {
   visibility: hidden;
+}
+
+/* The page is not of a project: which form its answers have and which plan it follows is not asked here. */
+[data-lumen][data-stage="avatar"] :is(.lm-chip--bp, .lm-popwrap:has(> .lm-chip--reply)) {
+  display: none;
 }
 
 /* Her world is painted on a ground of its own. By night and at dusk only what is brighter than the app's ground is

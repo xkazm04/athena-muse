@@ -8,6 +8,7 @@ from athena.contracts.base import EngineId, ExportLeftOut, NeedLife, Phrase, Rec
 from athena.contracts.character import Character
 from athena.contracts.many import SpaceLooked
 from athena.contracts.partner import SightClosed
+from athena.contracts.portfolio import ProjectReading
 from athena.contracts.routines import SkipReason
 from athena.contracts.settings import Look, Manner, MemorySettings, Person
 
@@ -92,6 +93,8 @@ class SpaceSummary(TypedDict):
     onboarding: NotRequired[bool]
     #: How many of an open-ended project's goals are done; omitted when it has none.
     goals: NotRequired[SpaceGoals]
+    #: How it stands in her reading (GET /spaces and GET /spaces/{id} only); omitted until she has read it.
+    reading: NotRequired[ProjectReading]
     #: She looks after it and works nothing in it (ADR 0189); omitted for every other project.
     looked: NotRequired[SpaceLooked]
     #: How its page wears Lumen (ADR NEXT-a, lumen.md); omitted when none was chosen, and the window wears

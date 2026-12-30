@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any, NamedTuple, cast
 from urllib.parse import urlsplit
 
-from athena import copies, leftovers
+from athena import copies, leftovers, memory_told
 from athena import engine as engine_mod
 from athena.busy import Busy
 from athena.clock import mint, now_iso
@@ -61,6 +61,7 @@ from athena.store import (
     PAGE_TABLES,
     PEOPLE_TABLES,
     READ_TABLES,
+    READING_TABLES,
     RECORD_TABLES,
     REPLAY_TABLES,
     RUN_TABLES,
@@ -253,6 +254,14 @@ _TURNS_ABOUT_IT = (
     "space_id = '' AND (focus_space = :id OR (role = 'athena' "
     "AND json_extract(parts, '$[0].kind') IN ('opening', 'nudge', 'handed') AND instr(parts, :id) > 0))"
 )
+
+
+def _its_words(db: sqlite3.Connection, space_id: str, its_turns: str) -> set[str]:
+    """Before its rows go: the ids of every memory that goes with the project, and of `its_turns`."""
+    held = "SELECT id FROM {} WHERE space_id = :id OR (space_id = '' AND about = :id AND personal IS NULL)"
+    tables = ("memory", "memory_trash", "memory_was")
+    found = " UNION ".join([*map(held.format, tables), f"SELECT id FROM turns WHERE {its_turns}"])
+    return {r[0] for r in db.execute(found, {"id": space_id})}
 
 
 def _forget_cards(db: sqlite3.Connection, space_id: str) -> None:
@@ -716,6 +725,7 @@ class Spaces:
             ]
             leftovers.owe(self._data_dir, space_id, drafts)  # ADR NEXT-ag: before the rows go
             copies.owe(self._data_dir)  # ADR 0174: a copy made before an upgrade holds its words too
+            its_words = _its_words(db, space_id, its_turns)
             keep_gone(db, space_id, now_iso())  # ADR 0058: its facts' ids, no words, no project
             also = forget_about(db, space_id, now_iso())  # ADR 0119: before the turns that name it go
             db.execute(f"DELETE FROM turns WHERE {its_turns}", {"id": space_id})
@@ -743,6 +753,7 @@ class Spaces:
                 *DEVELOP_TABLES,  # ADR 0094: the path it signed and its outcome as it stood then
                 *RUN_TABLES,  # what agents did here (LIFECYCLE.md, 6); their folders go before this
                 *OPEN_TABLES,  # LIFECYCLE.md: its folder, roadmap and how it is worked
+                *READING_TABLES,  # ADR 0197: how she read it
                 *MANY_TABLES,  # ADR 0189: the folder it stands for, which is not touched
                 *LAB_TABLES,  # ADR 0101: its design and every round of it
                 *CONSULT_TABLES,  # ADR 0135: what others said to its questions
@@ -755,6 +766,13 @@ class Spaces:
             for table in (*kept, *erased):
                 db.execute(f"DELETE FROM {table} WHERE space_id = ?", (space_id,))
             db.execute("DELETE FROM composer_drafts WHERE space_id = ?", (space_id,))  # ADR 0050
+            # ADR 0197: a page of her journal that speaks of it holds its words, so the page goes
+            pages = db.execute(
+                "DELETE FROM journal WHERE EXISTS (SELECT 1 FROM json_each(projects) WHERE value = ?)",
+                (space_id,),
+            ).rowcount
+            if memory_told.drop(db, its_words, now_iso()) or pages:
+                self._store.tell(("journal", ""))
             # ADR 0058: what its model calls cost stays true on the costs page, under no project and
             # without what a row said about the project (its layout tag, an engine's error).
             db.execute(

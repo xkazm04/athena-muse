@@ -220,7 +220,7 @@ describe("today", () => {
   it("tells her answers in their talk apart from what else lies outside any project, each with its door", async () => {
     await home("day", { done: [mark({ kind: "answered", space_id: "", at: at(18), came: "At the flour." }), mark({ space_id: "", at: at(12), title: "Fairs nearby" })] });
     await click(screen.getByRole("button", { name: /^.*Outside any project.*Fairs nearby/ }));
-    expect(route()).toEqual({ view: "athena" });
+    expect(route()).toEqual({ view: "athena", in: "days" });
     await go("#home");
     await click(await screen.findByRole("button", { name: /You and Athena.*At the flour/ }));
     expect([kind(), route()]).toEqual(["panels", { view: "home" }]);
@@ -417,13 +417,13 @@ describe("everything", () => {
     expect([inFlat, inCafe]).toEqual(["3 new finds", "2 new"]);
   });
 
-  it("has a row for what belongs to no project, once there is any, and it leads to her own book", async () => {
+  it("has a row for what belongs to no project, once there is any, and it leads to the days of her page", async () => {
     await home("far", { days: { until: "2026-12-27", spaces: { "": [[2, 5], [9, 1]] } } }, { spaces: [shed] });
     const core = rows().find((li) => li.querySelector("b")?.textContent === "Outside any project")!;
     expect(core.textContent).toContain("Quiet since Friday");
     expect(said()).toBe("1 project and 1 need. Nothing waits for you.");
     await click(within(core).getByRole("button"));
-    expect(route()).toEqual({ view: "athena" });
+    expect(route()).toEqual({ view: "athena", in: "days" });
   });
 
   it("calls that row their talk only where all it tells is what she answered there", async () => {
@@ -498,7 +498,7 @@ describe("the distances", () => {
     expect(said()).toContain("5 things wait for you.");
     const beads = [...document.querySelectorAll<HTMLElement>(".lm-far__beads[title]")].map((el) => Number.parseInt(el.title, 10));
     expect(beads.sort()).toEqual([1, 1, 1, 2]);
-    await go("#projects");
+    await go("#lab");
     expect(button(/^Athena: /).getAttribute("aria-label")).toContain("5 things wait for you.");
   });
 

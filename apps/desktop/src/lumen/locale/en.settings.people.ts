@@ -6,14 +6,6 @@ import type { Entry } from "./entry";
 export const settingsPeople = {
   // the item
   "settings.people.title": "People",
-  "settings.people.sub": "Share a project with another person",
-  "settings.people.question": "Who do you share projects with?",
-  "settings.people.emptyShort": "Nothing is shared yet.",
-  "settings.people.glance.shares": { one: "{n} shared project", other: "{n} shared projects" },
-  "settings.people.glance.none": "Nothing shared",
-  "settings.people.glance.offers": { one: "{n} invitation waits for your answer.", other: "{n} invitations wait for your answer." },
-  "settings.people.glance.admit": { one: "{n} person waits for you to let them in.", other: "{n} people wait for you to let them in." },
-  "settings.people.glance.quiet": "No invitation waits for you.",
   "settings.people.standing.offers": { one: "{n} invitation", other: "{n} invitations" },
   "settings.people.standing.admit": { one: "{n} waits", other: "{n} wait" },
   "settings.people.standing.shared": "Shared",

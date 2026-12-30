@@ -30,7 +30,7 @@ from pathlib import Path
 from typing import Any, cast
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
-from athena import memory_past, person
+from athena import memory_past, memory_told, person
 from athena.athenas.manifest import is_id
 from athena.contracts import (
     EPISODE_DAYS_MAX,
@@ -59,12 +59,14 @@ from athena.settings import (
 )
 from athena.store import PAGE_TABLES, TWIN_TABLES
 
+GIVEN = "which memories it was made of, to hide it when one is forgotten: ids, no words"
+
 #: The tables a bundle carries, each with the columns it never carries and why.
 TABLES: dict[str, dict[str, str]] = {
     "spaces": {},
     "memory": {},
     "memory_was": {},  # what held before a kept fact, and until when
-    "turns": {},
+    "turns": {"untold": "a mark on what was said around something you had her forget"},
     "cards": {},
     "records": {},
     "item_details": {},  # the layer under a checklist line: its options, the one chosen, a plan, a letter
@@ -120,6 +122,9 @@ TABLES: dict[str, dict[str, str]] = {
     # A design in Think lab and every round of it (ADR 0101): the person's sentence, answers and points.
     "labs": {},
     "lab_rounds": {},
+    # How she read each project with the person's word on it, and her journal (ADR 0197).
+    "project_readings": {"given": GIVEN, "lost": GIVEN},
+    "journal": {"given": GIVEN},
     # The questions put to other makers' models (ADR 0135): what was sent, and what each said.
     "consults": {},
     # A page of her own: what the project keeps, the page's code in every version, and what was changed on it.
@@ -140,8 +145,11 @@ TABLES: dict[str, dict[str, str]] = {
 }
 
 #: The rows of a table that are taken along, where that is not all of them: the past of a deleted memory is
-#: left out with it.
-ONLY = {"memory_was": f"id IN ({memory_past.KEPT})"}
+#: left out with it, and so is a page of her journal that was made of one.
+ONLY = {
+    "memory_was": f"id IN ({memory_past.KEPT})",
+    "journal": f"day NOT IN ({memory_told.HIDDEN_PAGES})",
+}
 
 #: Tables kept out on purpose, and why.
 KEPT_OUT: dict[str, str] = {
@@ -332,6 +340,7 @@ def bundle(db: sqlite3.Connection, *, now: datetime | None = None) -> ExportBund
             continue
         drop = TABLES[table]
         only = f" WHERE {ONLY[table]}" if table in ONLY else ""
+        hidden = _unshown(db) if table == "project_readings" else frozenset()
         cursor = db.execute(f"SELECT * FROM {table}{only} ORDER BY rowid")  # a name from TABLES
         names = [d[0] for d in cursor.description]
         for column in names:
@@ -340,6 +349,8 @@ def bundle(db: sqlite3.Connection, *, now: datetime | None = None) -> ExportBund
         rows: list[dict[str, Any]] = []
         for raw in cursor:
             row = {n: _read(v) for n, v in zip(names, raw, strict=True) if n not in drop}
+            if row.get("space_id") in hidden:  # hers goes, the person's word on the project stays
+                row |= {"body": {}, "at": ""}
             rows.append(scrub.value(row, "own" if table == "records" and row["kind"] == "own" else table))
         data[table] = rows
     settings = _settings(db, left_out) if "settings" in present else _settings_empty()
@@ -359,6 +370,11 @@ def bundle(db: sqlite3.Connection, *, now: datetime | None = None) -> ExportBund
         "settings": settings,
         "data": data,
     }
+
+
+def _unshown(db: sqlite3.Connection) -> frozenset[str]:
+    """The projects whose reading was made of something that lies in the trash."""
+    return frozenset(str(r[0]) for r in db.execute(memory_told.HIDDEN_READINGS))
 
 
 def _settings_empty() -> ExportSettings:

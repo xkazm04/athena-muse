@@ -25,8 +25,8 @@ def test_it_stands_in_the_list_with_a_mark(hand: Hand, disk: Daemon) -> None:
     listed = {s["id"]: s for s in hand.client.get("/spaces").json()["spaces"]}
     disk.store.db.set_trace_callback(None)
     assert (
-        len([q for q in seen if q.lstrip().upper().startswith(("SELECT", "WITH"))]) <= 13
-    )  # ADR 0061, and one for the pages (0188)
+        len([q for q in seen if q.lstrip().upper().startswith(("SELECT", "WITH"))]) <= 14
+    )  # ADR 0061, one for the pages (0188) and one for her readings (0197)
     mine = listed[hand.id]
     assert mine["making"] is True and mine["name"] == "Your Athena"
     assert "empty" not in mine  # it has no needs to ask about, and is not one nobody began

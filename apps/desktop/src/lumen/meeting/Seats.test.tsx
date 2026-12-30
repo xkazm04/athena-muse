@@ -3,6 +3,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Seats, type SeatsProps } from "./Seats";
+import { KEEPS_MS, shelf } from "./seats/shelf";
 import { fakeFilms } from "./seats/testing/films";
 import type { AthenaForm } from "./types";
 
@@ -262,6 +263,8 @@ describe("the row of her forms", () => {
     await pass(3000);
     expect(films.asked).toHaveLength(10);
     expect(films.asked[9]).toMatch(/ink-day\.webp$/);
+    // the small ones stay a while for the next row (seats/shelf.ts)
+    await pass(KEEPS_MS);
     expect(films.open.size).toBe(5);
   });
 
@@ -274,6 +277,7 @@ describe("the row of her forms", () => {
     told.near.mockClear();
     told.hang.mockClear();
     await pass(3000);
+    shelf.clear(); // what stays for the next row (seats/shelf.ts)
     expect(films.open.size).toBe(0);
     expect(told.near).not.toHaveBeenCalled();
     expect(told.hang).not.toHaveBeenCalled();

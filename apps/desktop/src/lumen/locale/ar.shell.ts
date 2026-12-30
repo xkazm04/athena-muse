@@ -28,8 +28,6 @@ export const shell = {
   "update.away": "أخفِ إشعار الإصدار {version}",
   "chip.setup": "التهيئة",
   "chip.setup.title": "تهيئة Athena: المحرك والأسلوب والتوأم",
-  "chip.her": "الهيئة",
-  "chip.her.title": "هيئتها وضوؤها ولونك",
   "chip.blueprint": "المخطط",
   "chip.blueprint.title": "عرض كيف بُنيت كل لوحة",
   "chip.blueprint.key": "عرض المخطط كاملًا (B)",
@@ -68,6 +66,8 @@ export const shell = {
   "pages.sub": "الصفحات إلى جانب مشاريعك: ما تحفظه Athena، وما تستطيع القيام به، وكيف ضُبطت.",
   "pages.twins": "التوائم",
   "pages.devices": "الأجهزة",
+  "pages.monitoring": "المراقبة",
+  "pages.theming": "المظهر",
   "pages.settings": "الإعدادات",
 
   // the stage and its head

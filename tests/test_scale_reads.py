@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 from collections.abc import Iterator
 from contextlib import contextmanager
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -13,9 +14,11 @@ from starlette.testclient import TestClient
 
 from athena import clock
 from athena.app import Daemon
-from athena.clock import mint, now_iso
-from athena.contracts import RecordKind
+from athena.clock import iso, mint, now_iso
+from athena.contracts import LEDGER_CALLED_STEPS, RecordKind
+from athena.memory import Look
 from athena.needs import lifecycle
+from athena.portfolio import store as readings
 from athena.standing import since
 from athena.store import Store
 from athena.usage.params import Params
@@ -51,6 +54,28 @@ def test_the_list_reads_what_is_over_through_no_table(daemon: Daemon) -> None:
     plans = [plan(daemon, sql) for sql in seen]
     for index in ("routine_runs_news", "records_open", "turns_last", "lab_rounds_worked"):
         assert any(index in p for p in plans), (index, plans)
+
+
+def test_the_list_with_her_readings_takes_as_many_reads_for_500_projects_as_for_one(
+    client: TestClient, daemon: Daemon
+) -> None:
+    def add(names: range) -> None:
+        with daemon.store.tx():
+            for n in names:
+                space_id = daemon.spaces.create({"name": f"P{n}", "brief": "One."})["id"]
+                readings.put_reading(daemon.store, space_id, f"Kind {n % 8}", "It stands.", [])
+
+    def reads(path: str) -> int:
+        client.get(path)  # what is read once in a process is read
+        with said(daemon) as seen:
+            assert client.get(path).status_code == 200
+        return len(seen)
+
+    add(range(1))
+    few = [reads("/spaces"), reads("/categories")]
+    add(range(1, 500))
+    assert [reads("/spaces"), reads("/categories")] == few
+    assert all("reading" in s for s in client.get("/spaces").json()["spaces"])
 
 
 def test_a_body_that_is_no_json_stops_neither_a_write_nor_the_opening(tmp_path: Path) -> None:
@@ -188,6 +213,105 @@ def test_the_totals_take_in_each_new_call_and_stay_what_adding_up_gives(daemon: 
     assert not any("SUM(" in s for s in seen)  # nothing new: nothing is added up
 
 
+def test_a_month_in_its_parts_adds_up_to_it_and_takes_in_each_new_call(
+    client: TestClient, daemon: Daemon
+) -> None:
+    one, two = (daemon.spaces.create({"name": n})["id"] for n in ("One", "Two"))
+    for space, usd, ts in ((one, 1.0, "2026-11-02T10:00:00Z"), (two, 2.0, "2026-12-01T10:00:00Z")):
+        _call(daemon, space, usd, ts)
+    ask = "/ledger?limit=1&months=12&by="
+    assert [(p["month"], p["key"], p["cost_usd"]) for p in client.get(ask + "space").json()["by"]] == [
+        ("2026-12", two, 2.0),
+        ("2026-11", one, 1.0),
+    ]
+    row = daemon.ledger.record(
+        surface="report", space_id="", engine="claude_code", model="m", latency_ms=1, ok=True, cost_usd=9.0
+    )
+    daemon.store.run("UPDATE ledger SET ts = '2026-12-03T10:00:00Z' WHERE id = ?", (row["id"],))
+    _call(daemon, two, 0.5, "2026-12-04T10:00:00Z")
+    page = client.get(ask + "surface").json()
+    december = [p for p in page["by"] if p["month"] == "2026-12"]
+    assert [(p["key"], p["calls"], p["cost_usd"], p["plan_usd"]) for p in december] == [
+        ("turn", 2, 2.5, 0.0),
+        ("report", 1, 0.0, 9.0),
+    ]
+    for by in ("space", "surface"):
+        page = client.get(ask + by).json()
+        for month in page["months"]:
+            parts = [p for p in page["by"] if p["month"] == month["month"]]
+            for figure in ("calls", "cost_usd", "plan_calls", "plan_usd", "unpriced", "free_calls"):
+                assert sum(p[figure] for p in parts) == pytest.approx(month[figure])
+    assert {p["month"] for p in client.get("/ledger?months=1&by=space").json()["by"]} == {"2026-12"}
+    assert "by" not in client.get("/ledger?months=1").json()
+
+
+def test_an_erased_projects_calls_are_told_under_no_project_also_when_summed_before(
+    client: TestClient, daemon: Daemon
+) -> None:
+    gone, stays = (daemon.spaces.create({"name": n})["id"] for n in ("Gone", "Stays"))
+    for space in (gone, stays, gone):
+        _call(daemon, space, 1.0, "2026-12-01T10:00:00Z")
+    assert len(daemon.ledger.page(1, months=1, by="space")["by"]) == 2
+    daemon.spaces.erase(gone)
+    for ledger in (daemon.ledger, type(daemon.ledger)(daemon.store)):  # the one that had summed it, a new one
+        told = {p["key"]: p["calls"] for p in ledger.page(1, months=1, by="space")["by"]}
+        assert told == {"erased": 2, stays: 1}
+
+
+def test_a_call_on_the_computers_own_model_stands_apart_from_those_an_account_paid_for(
+    client: TestClient, daemon: Daemon
+) -> None:
+    space = daemon.spaces.create({"name": "One"})["id"]
+    for engine in ("local", "scripted", "claude_code", "muse"):
+        daemon.ledger.record(
+            surface="turn", space_id=space, engine=engine, model="m", latency_ms=1, ok=True, cost_usd=1.0
+        )
+    page = client.get("/ledger?limit=9&months=1&by=space").json()
+    for part in (page["totals"], page["months"][0], page["by"][0]):
+        assert (part["calls"], part["free_calls"], part["plan_calls"]) == (4, 2, 1)
+        assert (part["cost_usd"], part["plan_usd"]) == (1.0, 1.0)
+    assert [r["engine"] for r in page["rows"]] == ["muse", "claude_code", "scripted", "local"]
+
+
+@pytest.mark.parametrize("ask", ["by=space", "months=2&by=engine", "months=2&by=space&space=core"])
+def test_parts_are_of_the_months_of_every_project(client: TestClient, ask: str) -> None:
+    assert client.get(f"/ledger?{ask}").status_code == 400
+
+
+def test_the_moments_of_calls_reach_as_far_back_as_asked_however_many_there_were(
+    client: TestClient, daemon: Daemon
+) -> None:
+    one, two = (daemon.spaces.create({"name": n})["id"] for n in ("One", "Two"))
+    part = 200 * 3600 // LEDGER_CALLED_STEPS
+    now = clock.now()
+    # 900 calls in one part of the time, one long before them, and one before all that is asked for
+    here = int(now.timestamp()) // part * part - 3 * part
+    long_ago = here - 300 * part
+    for at in (here - 500 * part, long_ago, *(here + n % part for n in range(900))):
+        _call(daemon, one, 0.1, iso(datetime.fromtimestamp(at, UTC)))
+    daemon.ledger.record(
+        surface="report", space_id=two, engine="codex", model="m", latency_ms=1, ok=False, at=iso(now)
+    )
+    with said(daemon) as seen:
+        page = client.get("/ledger?limit=1&called=200").json()
+    assert page["called"] == [
+        {"engine": "codex", "at": [int(now.timestamp()) // part * part]},
+        {"engine": "muse", "at": [long_ago, here]},
+    ]
+    assert "called" not in client.get("/ledger?limit=1").json()
+    asked = next(s for s in seen if "strftime" in s)
+    assert "SCAN l" not in plan(daemon, asked)  # one range of the index a project, and no other call
+    daemon.spaces.erase(one)
+    assert client.get("/ledger?limit=1&called=200").json()["called"] == page["called"]
+
+
+@pytest.mark.parametrize("ask", ["called=0", "called=week", "called=1489", "called=24&space=core"])
+def test_the_moments_of_calls_are_of_every_project_and_of_a_time_there_is(
+    client: TestClient, ask: str
+) -> None:
+    assert client.get(f"/ledger?{ask}").status_code == 400
+
+
 def added_up(daemon: Daemon) -> object:
     """The same totals added up again from the first call, by a ledger that has kept nothing."""
     return type(daemon.ledger)(daemon.store).page(1)["totals"]
@@ -257,3 +381,18 @@ def test_every_projects_routines_are_one_answer(client: TestClient, daemon: Daem
     with said(daemon) as seen:
         daemon.routines.everywhere()
     assert len(seen) <= 2 + 5 * len(every)  # by the routines there are, not by the projects
+
+
+# --- the days on Athena's page ----------------------------------------------------------------------
+
+
+def test_what_was_kept_and_said_on_a_day_is_read_by_the_day(daemon: Daemon) -> None:
+    since, until = "2026-12-01T00:00:00Z", "2026-12-02T00:00:00Z"
+    with said(daemon) as seen:
+        for kind in ("fact", "episode"):
+            daemon.memory.page("", kind, 200, Look(since=since, until=until, everywhere=True))
+        daemon.conversation.between(since, until, 200)
+    memory = [plan(daemon, s) for s in seen if "FROM memory" in s]
+    assert memory and all("memory_day" in p for p in memory), memory
+    turns = plan(daemon, next(s for s in seen if "FROM turns" in s))
+    assert "turns_created" in turns, turns

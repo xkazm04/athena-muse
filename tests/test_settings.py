@@ -57,13 +57,15 @@ def test_the_look_is_written_and_both_windows_hear_it(client: TestClient, daemon
     # A partial body keeps the rest.
     again = client.post("/settings/look", json={"type_scale": "large"}).json()["look"]
     assert again == {**DEFAULT_LOOK, "theme": "light", "type_scale": "large", "motion": "calm"}
+    third = client.post("/settings/look", json={"type_scale": "largest"}).json()["look"]
+    assert third == {**again, "type_scale": "largest"}
 
 
 @pytest.mark.parametrize(
     ("body", "said"),
     [
         ({"theme": "sepia"}, "theme must be one of auto, dark, light"),
-        ({"type_scale": "compact"}, "type_scale must be one of standard, large"),
+        ({"type_scale": "compact"}, "type_scale must be one of standard, large, largest"),
         ({"motion": "full"}, "motion must be one of system, calm"),
         ({"palette": "neon"}, "palette must be one of lumen, pearl, dune"),
         ({"light_by": "sun"}, "light_by must be one of hand, clock"),
@@ -196,3 +198,16 @@ def test_the_data_dir_is_said_when_there_is_one(on_disk: Daemon, tmp_path: Path)
         assert reopened.settings.look()["theme"] == "dark"  # a row, not a window's memory
     finally:
         reopened.store.close()
+
+
+def test_a_usage_setting_is_told_once_for_each_change_and_not_when_it_is_refused(
+    daemon: Daemon, client: TestClient
+) -> None:
+    """The window that made a change counts on it: the first `usage` after it is its own."""
+    told = heard(daemon)
+    for value in (4, 4):  # also a change that changes nothing
+        answer = client.post("/usage/settings", json={"key": "night_max_runs", "value": value})
+        assert answer.status_code == 200
+    assert told == [{"type": "usage"}] * 2
+    assert client.post("/usage/settings", json={"key": "night_max_runs", "value": 9999}).status_code == 400
+    assert len(told) == 2

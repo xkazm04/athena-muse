@@ -38,9 +38,9 @@ export function loadNeeds(): Promise<void> {
   });
 }
 
-/** Whether what is on screen is drawn from the needs: Home, and a page that may be a need's own. */
+/** Whether what is on screen is drawn from the needs: Home, Athena's page, which names them, and a page that may be a need's own. */
 const shown = ({ route, spaces }: MainState): boolean =>
-  route.view === "home" || (route.view === "lumen" && !!route.id && !spaces.some((s) => s.id === route.id));
+  route.view === "home" || route.view === "athena" || (route.view === "lumen" && !!route.id && !spaces.some((s) => s.id === route.id));
 
 /** Something changed the needs while nothing on screen was drawn from them: they are read when it is. */
 let behind = false;

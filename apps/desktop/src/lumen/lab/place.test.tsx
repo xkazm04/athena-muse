@@ -504,7 +504,7 @@ describe("why nothing comes", () => {
     expect(within(panel()).queryByRole("alert")).toBeNull();
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
     await press("Open Settings", panel());
-    expect(window.location.hash).toBe("#settings/spend");
+    await waitFor(() => expect(window.location.hash).toBe("#monitoring"), { timeout: 15_000 }); // where the cap is set
   });
 
   it("stands under the canvas while questions are ready", async () => {

@@ -4,7 +4,7 @@ Lumen is the main window's view of a project once the app has booted (ADR 0085).
 frame: the bar, the stage's head and panel grid, the dock, Athena's voice in its three places, the lens
 and threads, the signature sheet, the keyboard and the routes. A track owns a **stage**: the setup, a
 project's build-up, its Use workspace or Develop, or one of the **places** (home, every project, a
-project's own page, memory, her book; ADR 0099). The design is the prototype in
+project's own page, Athena's; ADR 0099). The design is the prototype in
 `docs/concepts/next-gen-ui/` (`DESIGN.md`, `lumen/`); the port plan is `PORT.md` beside it.
 
 ## Where things are
@@ -32,19 +32,26 @@ project's own page, memory, her book; ADR 0099). The design is the prototype in
 ## A stage
 
 ```tsx
+import { PAGES } from "./shell/pages";
 import { registerStage } from "./shell/registry";
 import type { StageProps } from "./shell/types";
 
 function SetupStage({ step }: StageProps) { /* ... */ }
 
 registerStage({
-  key: "setup",               // "build" | "use" | "develop" | "setup" | "settings" | "twins", or a place: "home" | "projects" | "project" | "memory" | "book" | "chores"
+  key: "setup",               // `StageKey` (shell/types.ts)
+  ...PAGES.setup,             // what the window knows of it before it is there: open, her, blueprint
   Component: SetupStage,
   steps: () => [{ id: "engine", label: t("setup.engine"), sub: t("setup.required") }, /* ... */],
-  blueprint: "key",           // the Blueprint chip: "panels" toggles each panel's blueprint, "key" hands B to you, "none" disables it
   whole: false,               // true: you draw the whole stage, head and stepper included (export Stepper from Head.tsx)
 });
 ```
+
+`shell/pages.ts` has an entry for each stage. `her` says where she is: on the page itself (`"seat"`, and the page has a
+`<Seat id="home">`), in the dock's corner (`"corner"`, also when nothing is said) or nowhere (`"none"`); a function of the
+step and the chosen version where that decides. `blueprint` is what the chip does: `"panels"` toggles each panel's
+blueprint, `"key"` hands B to you, `"none"` disables it. `shell/pages.test.tsx` walks from every page to every other and
+holds each entry against the page that comes.
 
 `StageProps` is `{ project, phase, step }`: the open project (`SpaceSummary`, null on the setup), its
 phase, and the setup's step from `#setup/<step>`. On a place, `project` is the project the address
@@ -56,11 +63,18 @@ and resets the layers, threads, lens and any running turn when the stage or proj
 
 Your page comes and goes by itself (`lumen/motion/`, "How pages change" in `docs/features/lumen.md`): the shell takes a
 picture of the page before yours, and your panels, or whatever stands side by side in your stage, come in one after the
-other. You register nothing. Two rules: read your address with `useShownRoute()` (`motion/passage.tsx`), never from the
+other. One hand moves a page's parts: `entrance` in `shell/pages.ts` is `"parts"` for the shell's, or `"own"` when your
+sheet brings all of them in (your title and stepper still come with the shell). With `"parts"`, no sheet of yours gives
+what stands side by side in the stage an `animation`, a `transition` or a delay for its entrance. Two rules: read your address with `useShownRoute()` (`motion/passage.tsx`), never from the
 store, or your page changes under the picture taken of it; and give what moves inside it the durations and eases of
 `theme/tokens.css` (`--lm-t-enter`, `--lm-t-leave`, `--lm-t-move`, `--lm-t-settle`, `--lm-t-step`; `--lm-ease`,
 `--lm-ease-leave`), or `enter`, `settle` and `leave` of `motion/move.ts`. A question that gives way to the next one uses
 `<CardLeaves>`.
+
+What your page reads is best held (`lib/held.ts`): a page that comes back is drawn from what is there, and reads again
+only what may have changed, once it stands; a store of your own does it with `readBehind`. Whatever else nobody waits for goes through `afterStanding`
+(`motion/turns.ts`), called in an effect that returns its answer. A piece that is dear to draw and whose room is kept
+without it (a drawing, a chart; never words) stands in a `<Later order={i}>`: the page's first picture comes sooner.
 
 Inside a stage:
 

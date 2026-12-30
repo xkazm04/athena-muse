@@ -25,12 +25,23 @@ describe("a stage that comes later", () => {
   it("is brought once, and every other one when the window is quiet", async () => {
     const quiet = vi.fn(async () => undefined);
     await bringRest(quiet);
-    expect(quiet).toHaveBeenCalledTimes(7);
+    expect(quiet).toHaveBeenCalledTimes(8);
     const { settings, build, setup } = useRegistry.getState().stages;
     expect(build!.blueprint).toBe("key");
     expect(setup!.steps).toBeTypeOf("function");
     await bringStage("settings");
     expect(useRegistry.getState().stages.settings).toBe(settings);
+  }, 20_000);
+
+  it("is her page too: it has the whole window from the start, and is drawn at once when it was brought", async () => {
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null); // jsdom draws nothing
+    const owner = () => useRegistry.getState().stages.avatar!;
+    expect(owner().whole).toBe(true);
+    await bringStage("avatar");
+    const Stage = owner().Component;
+    render(<Stage project={null} phase={null} step={null} />);
+    // nothing is waited for: it is there with the first picture
+    expect(document.querySelector(".lm-av")).toBeTruthy();
   }, 20_000);
 
   it("leaves no sheet of its own behind: each comes with the window, in its place", () => {

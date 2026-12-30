@@ -23,6 +23,10 @@ export const interview = {
   "interview.beside.shows": "It will show",
   "interview.beside.all": "Everything so far",
   // all of it
+  "interview.others": "Begin another way",
+  "interview.others.title": "Other ways to begin",
+  "interview.others.unfinished": { one: "{n} not finished", other: "{n} not finished" },
+  "interview.others.name": "Only a name",
   "interview.told.title": "Everything so far",
   "interview.told.answers": "Your answers",
   "interview.told.again": "Change",

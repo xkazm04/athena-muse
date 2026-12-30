@@ -282,6 +282,7 @@ class Hold:
     cost_estimated: bool
     tag: str | None = None
     effort: str = ""
+    account: str | None = None  # the Claude account it runs on
     #: The hold's row in `spend_holds`; None when the call holds nothing (an engine not paid per call,
     #: or an unlisted rate).
     id: str | None = None
@@ -633,6 +634,8 @@ class Spend:
                 self._may(engine.id, space_id, guessed, turn, limit, what)
                 if amount:
                     hold_id = self._take(db, engine, space_id, amount, surface, tag)
+        from athena.usage.accounts import account_of  # the usage service reads what this one wrote
+
         hold = Hold(
             space_id,
             guessed,
@@ -643,6 +646,7 @@ class Spend:
             engine.cost_estimated,
             tag=tag,
             effort=str(getattr(engine, "effort", "")),
+            account=account_of(self._store, engine),
             id=hold_id,
             _reach=self._reached if hold_id is not None else None,
         )
@@ -720,6 +724,7 @@ class Spend:
             error=hold.error,
             tag=hold.tag,
             effort=hold.effort,
+            account=hold.account,
             at=clock.iso(clock.now()),
         )
 

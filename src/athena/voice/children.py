@@ -16,7 +16,6 @@ import threading
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import cast
 
 from athena.apps.client import end_tree
 from athena.engine import cli
@@ -48,17 +47,17 @@ def threads() -> int:
 
 class Tree:
     """A running program and everything it starts, ended in one step: the engines' Windows job (ADR 0067),
-    which no child slips out of as `taskkill` lets one."""
+    which no child slips out of as `taskkill` lets one. Both come from `cli.start`."""
 
-    def __init__(self, proc: subprocess.Popen[bytes]) -> None:
+    def __init__(self, proc: subprocess.Popen[bytes], job: cli._Job) -> None:
         self._proc = proc
-        self._job = cli._Job(cast("subprocess.Popen[str]", proc))
+        self._job = job
         self._lock = threading.Lock()
 
     def kill(self) -> None:
         """The processes only: the pipes are closed by the thread that reads them."""
         with self._lock:
-            cli.kill_tree(cast("subprocess.Popen[str]", self._proc), self._job)
+            cli.kill_tree(self._proc, self._job)
 
     def end(self) -> None:
         """The processes and the pipes. May be called again."""
@@ -90,7 +89,7 @@ class Children:
         """Runs one program to its end. The caller holds the side's `turn`."""
         flags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
         try:
-            proc = subprocess.Popen(
+            proc, job = cli.start(
                 argv,
                 cwd=cwd,
                 env=bare_env(),
@@ -102,7 +101,7 @@ class Children:
             )
         except (OSError, ValueError) as e:
             raise ChildFailure("it could not be started") from e
-        tree = Tree(proc)
+        tree = Tree(proc, job)
         with self._lock:
             self._running[side] = tree
         try:

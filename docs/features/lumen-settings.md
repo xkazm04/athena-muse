@@ -7,18 +7,18 @@ Decisions needing an ADR number are listed under [Decisions](#decisions).
 
 ## What it does
 
-`#settings` opens Settings as a Lumen place, in the palette the person chose, so a look is judged where it
-is chosen. The Pages menu in the bar reaches it. The overview (L0) shows one panel per setting, each with a
-figure, a line and where it stands: Set, Not set, Needs you or Not read yet. A click, or `#settings/<item>`,
-gives one setting the stage (L1): its controls, and beside them what it does and where it is kept. The
-address follows the open setting both ways, Escape steps back to every setting, and the head's buttons go
-to the previous and next one. The old addresses (`#settings/engine`, `look`, `accounts`, `data`,
-`devices`) open their settings; an unknown one says so over the overview.
+`#settings` asks what should change ([ADR 0197](../adr/0197-the-pages-beside-home-show-one-thing-first.md)). What is
+typed is looked for among everything that can be changed, in the person's words, without a model, and the answer is the
+control itself, changed where it stands. Under the question stands what needs the person or was changed lately, and
+everything there is by name: six threads, a bead for what stands together. A bead that glows waits for the person, a lit
+ring is not as she came. A press opens a group with the window to itself: its parts by name, one of them open.
+`#settings/<item>` opens the part that item is in, the old addresses (`engine`, `look`, `accounts`, `data`, `devices`)
+too. What was spent and the monthly cap are on [Monitoring](lumen-places.md); `#settings/costs` and `#settings/spend`
+lead there.
 
 | Setting | What it does here | On the daemon |
 |---|---|---|
 | Engine | Every engine with its readiness, its plan's sign-in and the daemon's reason; choose one (a switch a project holds can be made anyway); try one first: its models, then what a try would send, with nothing sent, then the real try with its cost stated before it goes; use the model that was tried; each provider's key (where it rests, add, replace, remove: never shown back); keep everything on this computer | `GET /settings`, `POST /settings/engine`, `GET /engines/{id}/models`, `POST /engines/{id}/probe` (`preview` first), `POST DELETE /engine/key`, `POST /settings/local-only` |
-| Monthly cap | This month's spend on the person's keys at list prices (est. where a call reported no tokens), against a cap: 5, 10 (suggested), 20, 50, their own or none; what is counted and what is not, with why | `GET /spend`, `POST /spend` |
 | Look and language | The palette (Lumen, Pearl, Dune) or "By my clock", her form (all eleven, in the row the first meeting has, and a link to [her page](lumen.md#her-page)), the person's own colour (eight hues, or without a choice what her form brings or the palette has; one is shown while the hand is on it), the language (English; Arabic with the locale's own draft sentence `locale.ar.draft` under it, as the bar's Look menu says it), where her replies appear (Floating, Header, Corner: the bar's Replies chip, kept on this computer), and the theme, text size and motion of her window and the classic pages | `POST /settings/look`, `POST /settings/locale`; the reply placement stays local (`lumen/prefs.ts`) |
 | Manner | What she calls the person; a style (three presets or her own mix) on four writing dials, a sample reply that changes as they move and is kept only when asked; check-ins | `POST /settings/person`, `POST /settings/tone`, `POST /settings/manner` |
 | Voice | Reading her out and hearing you, each off, on this computer or on the ChatGPT plan; a download's size shown before it starts, its progress, stop and remove; the voice, the pace, what she reads out and how; the hold-to-talk key; a sample | `GET /voice`, `POST /settings/voice`, `POST DELETE /voice/install`, `POST /voice/say`, `POST /settings/tone` |
@@ -26,7 +26,6 @@ to the previous and next one. The old addresses (`#settings/engine`, `look`, `ac
 | Connected apps | Claude Desktop or ChatGPT: name it, tick what it may do, every project or some, then sign its card in the trusted frame; what to paste into the app, copied; revoke | `GET POST /links`, `DELETE /links/{id}`, `GET /links/{id}/config` |
 | Devices | This computer first, then the paired devices with their standing and room, then what waits for you; pairing a phone (a QR) or a computer (a code shown or typed) as steps inside the page; approvals armed after a pause, grants only narrowed; rename, the phone switch, revoke (asked once), messages, the apps this computer offers ([devices](devices.md)) | `GET /devices` and `/devices/events`, `PUT /devices/self`, `PUT /devices/beacon`, `POST /devices/pairing`, `POST /devices/pending/{id}`, `DELETE /devices/{id}`, `POST /devices/join`, `GET /devices/overlay`, device apps |
 | People | This person's code to read aloud; invitations they were given (read from a file, say yes with a name, decline); share a project and invite a person (viewer or contributor, up to 7 days), the invitation saved as a file; every shared project and unused invitation, the people of each, removing one saying what they keep, leaving; where each person's copy stands and how much is still to go, files still arriving or left out; a bundle saved and one read in ([people](people.md)) | `GET /people/self`, `GET /people/projects`, `GET /people/invites`, `GET /people/offers`, `POST /people/offers/import`, `POST /people/offers/{id}/accept`, `DELETE /people/offers/{id}`, `POST /people/projects/{space_id}/share`, `POST /people/invites`, `DELETE /people/invites/{id}`, `GET /people/projects/{share_id}/members`, `DELETE .../members/{fp}`, `POST .../leave`, `POST /people/bundles/export`, `POST /people/bundles/import` |
-| Costs | The ledger by month and by call: where, which engine and model, tokens in and out, cost (est. marked), how long (measured); by project | `GET /ledger?months=6` |
 | Your data | The folder it lives in; an export saved as `athena-export-<day>.json`, with what it left out and why; how long conversations are kept; erasing a project, held to confirm | `GET /export`, `POST /settings/memory`, `DELETE /spaces/{id}` |
 | Version | The version that runs; what the last look for a newer one said and when; Look now; the switch; a newer version's page, opened in the browser. A copy that runs from its source, the switch off and Local-only each say that nobody is asked | `GET /updates`, `POST /updates/check`, `POST /usage/settings` |
 
@@ -40,7 +39,8 @@ and channels.
 
 ## How it works
 
-- `apps/desktop/src/lumen/settings/`: `SettingsStage.tsx` (the stage: panels, the address, the head),
+- `apps/desktop/src/lumen/settings/`: `ask/` (the page: the question, everything by name, a group open; `find.ts` finds,
+  `controls.tsx` has every single thing that can be changed), `items.ts`,
   one module per setting returning an `ItemDef` (`types.ts`), `reads.ts` (a read that keeps the last
   answer and why a later one failed; writes that keep each refusal beside its control), `parts.tsx`
   (options, switches, fields, the refusal, a meter, copy, a file saved from the window), `events.ts` (what
@@ -57,8 +57,7 @@ and channels.
 
 These need an ADR number from the Director:
 
-1. **Settings is a Lumen place.** One stage, `settings`, in the person's palette: an overview of every
-   setting and one setting per layer, at `#settings/<item>`, the old item names kept.
+1. **Settings is a Lumen place**, in the person's palette, at `#settings/<item>`, the old item names kept.
 2. **A try is shown before it is sent.** The engine's try asks the daemon for a preview first (nothing
    leaves), shows what would be sent and what a real try costs (billed to a key, counted against a plan,
    or nothing), and sends only on a second press.

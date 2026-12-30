@@ -421,7 +421,9 @@ def drive(base: str, page_port: int, seeded: dict[str, Any], only: list[str]) ->
             pg = page(ctx)
             pg.goto(f"{app_url(page_port)}/{q}#{hash_}")
             pg.wait_for_selector(f'[data-lumen][data-stage="{stage}"]', timeout=30000)
-            if stage != "build":
+            if stage == "athena":
+                pg.wait_for_function("() => !document.querySelector('[aria-busy=\"true\"]')", timeout=30000)
+            elif stage != "build":
                 pg.wait_for_selector("[data-lm-panel]", timeout=30000)
                 settled(pg)
             if before:

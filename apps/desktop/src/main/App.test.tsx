@@ -261,25 +261,6 @@ describe("live events", () => {
     await act(async () => emit({ type: "engine", status: noKey }));
     expect(screen.getByText("Simulated")).toBeTruthy();
   });
-
-  it("turn_done reads again what her book's costs say", async () => {
-    daemonAnswers(muse);
-    window.location.hash = "#athena";
-    resetMain();
-    await boot();
-    const costs = () => screen.getByRole("region", { name: "What it cost" });
-    expect(within(costs()).getByText("No calls here yet.")).toBeTruthy();
-    vi.mocked(api.ledger).mockResolvedValue({
-      rows: [
-        { id: 1, ts: "2026-10-26T12:00:00Z", surface: "turn", space_id: "", engine: "muse", model: "muse-spark",
-          input_tokens: 1200, output_tokens: 80, cost_usd: 0.00123, cost_estimated: true, latency_ms: 940, ok: true },
-      ],
-      totals: { calls: 1, cost_usd: 0, cost_estimated: false, plan_calls: 1, plan_usd: 0.00123 },
-    });
-    await act(async () => emit({ type: "turn_done", space_id: "", turn_id: "turn_1" }));
-    expect(within(costs()).getByText("Nothing billed")).toBeTruthy();
-    expect(within(costs()).getByText(/worth \$0\.0012 at list prices/)).toBeTruthy();
-  });
 });
 
 describe("the open project's report follows the daemon", () => {
@@ -381,11 +362,7 @@ describe("routes", () => {
     "#home",
     "#projects",
     "#projects/spc_a",
-    "#projects/core",
-    "#projects/spc_a/memory",
-    "#projects/core/memory",
     "#athena",
-    "#athena/p3",
     "#lab",
     "#start",
     "#twins",

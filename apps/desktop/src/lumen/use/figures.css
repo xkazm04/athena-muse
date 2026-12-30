@@ -160,7 +160,8 @@
   column-gap: 4px;
   row-gap: 2px;
   min-block-size: 0;
-  overflow: hidden;
+  /* rows that do not fit are a scroll away, never cut */
+  overflow: hidden auto;
 }
 
 [data-lumen] .lm-f-grow {

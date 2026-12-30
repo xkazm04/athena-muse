@@ -193,6 +193,32 @@ class Conversation:
         )
         return {"turns": [_turn(r) for r in rows], "earlier": int(earlier[0]["n"])}
 
+    def between(self, since: str, until: str, limit: int, space_id: str | None = None) -> TurnList:
+        """What was asked from `since` until before `until`, oldest first, in every conversation or in one: a
+        reply that names its question is told with it, whenever it was given. The last `limit` turns, and
+        how many questions of that time came before them."""
+        inside = "" if space_id is None else " AND t.space_id = ?"
+        spaces = () if space_id is None else (space_id,)
+        # `+`: by the days, not by going back over every turn there ever was in the order they were written
+        rows = self._store.query(
+            "SELECT t.* FROM turns t LEFT JOIN turns q ON q.id = t.answers"
+            f" WHERE t.created >= ? AND COALESCE(q.created, t.created) >= ?"
+            f" AND COALESCE(q.created, t.created) < ?{inside} ORDER BY +t.rowid DESC LIMIT ?",
+            (since, since, until, *spaces, limit + 1),
+        )
+        whole = len(rows) <= limit
+        rows = rows[:limit][::-1]
+        if whole:
+            return {"turns": [_turn(r) for r in rows]}
+        rows = rows[next((i for i, r in enumerate(rows) if r["role"] != "athena"), 0) :]
+        asked = self._store.query(
+            "SELECT COUNT(*) AS n FROM turns t"
+            f" WHERE t.created >= ? AND t.created < ? AND t.role != 'athena'{inside}",
+            (since, until, *spaces),
+        )
+        shown = sum(r["role"] != "athena" for r in rows)
+        return {"turns": [_turn(r) for r in rows], "earlier": int(asked[0]["n"]) - shown}
+
     @contextmanager
     def awaiting(self, space_id: str, question_id: str, turn_id: str) -> Iterator[None]:
         """A question whose reply will be kept, while its turn runs. It is forgotten when the turn ends,

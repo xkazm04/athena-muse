@@ -22,6 +22,7 @@ import type { AthenaForm, Light } from "../meeting/types";
 import type { RowAt } from "../meeting/seats/hung";
 import { createView } from "../meeting/view";
 import { choosePref, letGo, useTrying, type Accent } from "../prefs";
+import { afterStanding } from "../motion/turns";
 import { useWrites } from "../settings/reads";
 import type { StageProps } from "../shell/types";
 import "../meeting/page/meeting.css";
@@ -37,6 +38,8 @@ import "./page.css";
 
 /** What hangs there goes back into the line before the next comes out of it. */
 const ROLLS_UP_MS = 340;
+/** The cards have come out of the line by then. */
+const CARDS_MS = 700;
 /** The question and what hangs under it wait for her, but no longer than this. */
 const PATIENCE_MS = 900;
 
@@ -86,6 +89,13 @@ export function AvatarPlace({ step: address }: StageProps) {
   const line = useRef<{ at: AvatarStep; of: AthenaForm; says: string } | null>(null);
   /** The light that is on its way: the last one that was touched counts, not the one the page still stands in. */
   const wants = useRef<LightPick | null>(null);
+  /** The same for what is read: the card that was touched and the foot say so at once, however long the light takes. */
+  const [coming, setComing] = useState<LightPick | null>(null);
+  const picked = coming ?? (byClock ? "clock" : light);
+  const want = (pick: LightPick | null) => {
+    wants.current = pick;
+    setComing(pick);
+  };
   const writes = useWrites();
   const calm = motionStilled();
   const lay = useView(view, (v) => v.lay);
@@ -148,7 +158,22 @@ export function AvatarPlace({ step: address }: StageProps) {
     };
   }, [her, alive, who, waits]);
   useEffect(() => her?.follow(light), [her, light]);
-  useEffect(() => void (wants.current = null), [light, byClock]);
+  // the question of her light stands there: she is made ready for the other one, so that whichever is chosen breaks at once
+  const chooses = shown === "light" && hang === "down";
+  useEffect(() => {
+    if (!her || !chooses) return;
+    let off = () => {};
+    const soon = setTimeout(() => (off = afterStanding(() => her.bothLights(true))), CARDS_MS);
+    return () => {
+      clearTimeout(soon);
+      off();
+      her.bothLights(false);
+    };
+  }, [her, chooses]);
+  useEffect(() => {
+    wants.current = null;
+    setComing(null);
+  }, [light, byClock]);
 
   const chooseForm = (next: AthenaForm) => {
     // a touch on the one who is missed asks for her again
@@ -164,18 +189,25 @@ export function AvatarPlace({ step: address }: StageProps) {
 
   const chooseLight = (pick: LightPick, x: number) => {
     if (pick === (wants.current ?? (byClock ? "clock" : light))) return;
-    wants.current = pick;
+    want(pick);
     const breaks = async (to: Light, put: () => void, says: MessageKey) => {
-      if (!her) return put();
-      if (await her.light(to, put, x)) her.say(t(says));
+      // from here on the card says what is kept, also when that is a refusal
+      const change = () => {
+        put();
+        want(null);
+      };
+      if (!her) return change();
+      if (await her.light(to, change, x)) her.say(t(says));
     };
     if (pick === "clock") {
       // the settings say when the clock takes over, and then the light of this hour breaks
       void writes.run("light", async () => {
         const settings = await api.setLook({ light_by: "clock" }).catch((e) => {
-          wants.current = null;
+          if (wants.current === "clock") want(null);
           throw e;
         });
+        // another light was touched meanwhile: it is the one they want
+        if (wants.current !== "clock") return;
         const put = () => {
           useMain.getState().putSettings(settings);
           letGo("palette");
@@ -195,7 +227,7 @@ export function AvatarPlace({ step: address }: StageProps) {
 
   const value: Record<AvatarStep, ReactNode> = {
     form: nameOf(who),
-    light: t(byClock ? "meet.light.clock" : `meet.light.${light}`),
+    light: t(`meet.light.${picked}`),
     colour: <ColourName kept={accent} form={who} />,
   };
   const refused = writes.refused[step];
@@ -222,7 +254,7 @@ export function AvatarPlace({ step: address }: StageProps) {
       <div ref={string} className="lm-mt-string" aria-hidden="true" />
       <Words view={view} meeting={null} scene={her?.scene ?? null} root={root} />
       {shown === "form" ? <FormDeck her={her} light={light} hang={hang} form={who} calls={calls === who ? null : calls} calm={calm} onChoose={chooseForm} /> : null}
-      {shown === "light" ? <LightDeck hang={hang} picked={byClock ? "clock" : light} onChoose={chooseLight} /> : null}
+      {shown === "light" ? <LightDeck her={her} hang={hang} picked={picked} onChoose={chooseLight} /> : null}
       {shown === "colour" ? <ColourDeck her={her} hang={hang} accent={accent} form={who} palette={kept.palette} onChoose={chooseColour} /> : null}
       <WhyNot form={form} />
       {refused ? (
