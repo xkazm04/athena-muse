@@ -1,0 +1,148 @@
+/* The free trial (docs/features/trial.md): the ways on when it is used up, wherever they stand, and an invitation being
+ * taken in Settings. They are drawn of what the talk and the panels are drawn of. */
+
+[data-lumen] .lm-trial-end {
+  display: grid;
+  gap: 12px;
+  inline-size: 100%;
+  max-inline-size: 46rem;
+}
+
+[data-lumen] .lm-trial-end > p,
+[data-lumen] .lm-trial-put {
+  margin: 0;
+  font-size: var(--lm-fs-body);
+  line-height: 1.5;
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-trial-end > p > b {
+  font-weight: 500;
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-trial-end[data-ready] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+/* in one row and all alike, whatever the language: none of them is pushed */
+[data-lumen] .lm-trial-ways {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 8px;
+}
+
+[data-lumen] .lm-trial-way {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 11px 14px 12px;
+  border: 1px solid var(--lm-line2);
+  border-radius: var(--lm-r-sm);
+  background: var(--lm-wash);
+  color: var(--lm-ink);
+  text-align: start;
+  text-decoration: none;
+  transition:
+    background 0.2s,
+    border-color 0.2s;
+}
+
+[data-lumen] .lm-trial-way:hover {
+  border-color: var(--lm-line3);
+  background: var(--lm-raised);
+}
+
+[data-lumen] .lm-trial-way b {
+  font-size: var(--lm-fs-body);
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+[data-lumen] .lm-trial-way small {
+  font-size: var(--lm-fs-meta);
+  line-height: 1.45;
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-trial-end .lm-trial-refused {
+  color: var(--lm-warn);
+}
+
+/* in the panel under the bar it belongs to its way, and stands under its name */
+[data-lumen] .lm-wp__trial > td {
+  padding-block: 2px 4px;
+  padding-inline-start: 24px;
+  font-size: var(--lm-fs-label);
+  line-height: 1.45;
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-wp__trial > td > p {
+  margin: 0 0 3px;
+}
+
+[data-lumen] .lm-wp__trial > td > a {
+  color: var(--lm-ink2);
+  text-decoration: underline;
+  text-decoration-color: var(--lm-line2);
+  text-underline-offset: 0.25em;
+}
+
+[data-lumen] .lm-wp__trial > td > a:hover {
+  color: var(--lm-ink);
+  text-decoration-color: currentColor;
+}
+
+[data-lumen] .lm-wp__trial .lm-trial-end {
+  gap: 10px;
+  padding-block: 4px;
+}
+
+[data-lumen] .lm-wp__trial .lm-trial-ways {
+  gap: 6px;
+}
+
+[data-lumen] .lm-wp__trial .lm-trial-way {
+  padding: 9px 10px 10px;
+}
+
+/* ---------- in Settings ---------- */
+
+[data-lumen] .lm-trial-set {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+  max-inline-size: 46rem;
+}
+
+[data-lumen] .lm-trial-set p {
+  margin: 0;
+}
+
+[data-lumen] .lm-trial-set > :is(.lm-st-meter, .lm-st-facts) {
+  justify-self: stretch;
+  max-inline-size: 24rem;
+}
+
+/* a code is short: its field and what takes it stand in one line */
+[data-lumen] .lm-trial-code {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 10px;
+}
+
+[data-lumen] .lm-trial-code .lm-st-input {
+  inline-size: 12em;
+  text-transform: uppercase;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] .lm-trial-way {
+    transition: none;
+  }
+}

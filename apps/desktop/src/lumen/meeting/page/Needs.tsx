@@ -4,6 +4,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { t } from "../../locale/t";
+import { CODE_LIKE } from "../../trial/words";
 import type { Meeting } from "../talk";
 import type { Deck } from "../view";
 import { Mark } from "./marks";
@@ -75,6 +76,69 @@ export function Ready({ deck, meeting }: { deck: Extract<Deck, { kind: "ready" }
         </button>
       </div>
     </section>
+  );
+}
+
+/** An invitation: its page is open in the browser, and the code it shows is the second way. */
+export function InviteIn({ deck, meeting }: { deck: Extract<Deck, { kind: "invite" }>; meeting: Meeting | null }) {
+  const [code, setCode] = useState("");
+  return (
+    <form
+      className="lm-mt-card lm-mt-need"
+      data-need="invite"
+      style={nth(0)}
+      autoComplete="off"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (code.trim() && !deck.busy) meeting?.deck({ do: "code", code: code.trim() });
+      }}
+    >
+      <header className="lm-mt-need__head">
+        <span className="lm-mt-card__mark">
+          <Mark id="theta" />
+        </span>
+        <h2 className="lm-mt-card__title">{t("meet.invite.title")}</h2>
+        <p className="lm-mt-need__state" role="status" data-looking={deck.waiting ? "" : undefined}>
+          {deck.waiting ? <i aria-hidden="true" /> : null}
+          {deck.waiting ? t("meet.invite.waiting") : ""}
+        </p>
+      </header>
+      {/* what went wrong stands in the place of what is to be done, so nothing under it moves out of sight */}
+      {deck.problem ? (
+        <p className="lm-mt-problem" role="alert" dir={dirFor(deck.problem)}>
+          {deck.problem}
+        </p>
+      ) : (
+        <p className="lm-mt-need__reason">{t(deck.waiting ? "meet.invite.there" : "meet.invite.how")}</p>
+      )}
+      <div className="lm-mt-need__code">
+        <label htmlFor="lm-mt-code">{t("meet.invite.code")}</label>
+        <input
+          id="lm-mt-code"
+          className="lm-mt-need__key"
+          dir="ltr"
+          value={code}
+          maxLength={12}
+          autoComplete="off"
+          autoCapitalize="characters"
+          spellCheck={false}
+          placeholder={CODE_LIKE}
+          disabled={deck.busy}
+          onChange={(e) => setCode(e.target.value)}
+        />
+        <button type="submit" className="lm-mt-go" disabled={deck.busy || !code.trim()}>
+          {t(deck.busy ? "meet.invite.using" : "meet.invite.use")}
+        </button>
+      </div>
+      <div className="lm-mt-does">
+        <button type="button" className="lm-mt-go" data-plain={deck.waiting ? "" : undefined} onClick={() => meeting?.deck({ do: "open" })}>
+          {t(deck.waiting ? "meet.invite.again" : "meet.invite.open")}
+        </button>
+        <button type="button" className="lm-mt-go" data-plain="" onClick={() => meeting?.deck({ do: "other" })}>
+          {t("meet.ready.other")}
+        </button>
+      </div>
+    </form>
   );
 }
 

@@ -13,7 +13,8 @@ The rules, each a pure function here:
 2. **Only a metered engine spends money per call** (`METERED`: every engine whose manifest bills the
    person's own key per token, ADR 0034: the Muse API and the Claude API). An engine on the person's
    plan (Claude Code, Muse Code) or on this computer (a local model, the scripted stand-in) is never
-   refused and never counted against a cap: its calls are not money per call.
+   refused and never counted against a cap: its calls are not money per call. Nor is one on the free trial
+   (`GIFT`): its calls are priced and kept, but they are ours to pay, and our service holds their limit.
 3. **A refusal** (`refusal`) comes in plain words, before the call. It is given when:
    - the next call, at its estimate, would pass the project's monthly cap (this calendar month in
      UTC: the project's metered calls on the ledger, plus its calls still running);
@@ -55,6 +56,7 @@ The core has no cap of its own.
 from __future__ import annotations
 
 import json
+import logging
 import math
 import threading
 import time
@@ -80,7 +82,7 @@ from athena.contracts import (
     Surface,
     UnmeteredEngine,
 )
-from athena.engine import EngineError, Usage
+from athena.engine import EngineError, Usage, exists
 from athena.engine.cli import reporting
 from athena.engine.manifest import MANIFESTS
 from athena.engine.prices import estimate
@@ -97,10 +99,15 @@ if TYPE_CHECKING:
 #: Engines paid per token on the person's own key, read from their manifests (ADR 0034); every other
 #: engine is on the person's plan or on this computer.
 METERED: frozenset[EngineId] = frozenset(i for i, m in MANIFESTS.items() if m.billing == "own_key")
+#: Engines whose calls cost us and not the person: priced like a metered one, held to no limit of theirs, and
+#: never added to their money (docs/features/trial.md).
+GIFT: frozenset[EngineId] = frozenset(i for i, m in MANIFESTS.items() if m.billing == "gift")
 #: Why an engine that is not metered is never held to a cap, by how its manifest bills (ADR 0083, 5).
 UNMETERED_WHY: dict[EngineBilling, str] = {
     "plan": "It runs on your plan with the provider, not paid per call: it is never metered and never "
     "refused by a spending limit.",
+    "gift": "It is a gift to you and costs you nothing: it is never metered and never refused by a "
+    "spending limit.",
     "none": "It runs on this computer and nothing is billed: it is never metered and never refused by a "
     "spending limit.",
 }
@@ -121,6 +128,7 @@ LEFT = "The reply was left before it finished"
 CUT_OFF = "Athena stopped before this call ended"
 UNANSWERED = "Athena stopped before this call was answered"
 _T = TypeVar("_T")
+log = logging.getLogger(__name__)
 
 
 class SpendRefused(Exception):
@@ -135,8 +143,8 @@ class SpendRefused(Exception):
 
 @dataclass(frozen=True)
 class Guess:
-    """A call's estimate before it is made. `cost_usd` is None when the rate is unknown or the engine
-    is not metered."""
+    """A call's estimate before it is made. `cost_usd` is None when the rate is unknown, or nothing is paid
+    per call. A gift has one and is not `metered`."""
 
     model: str
     input_tokens: int
@@ -193,7 +201,7 @@ def guess(
     output = bound if isinstance(bound, int) and bound > 0 else OUTPUT_TOKENS
     inp = prompt_tokens(messages, tools) + pictures * PICTURE_TOKENS
     metered = engine.id in METERED
-    cost = estimate(engine.model, inp, output) if metered else None
+    cost = estimate(engine.model, inp, output) if metered or engine.id in GIFT else None
     return Guess(engine.model, inp, output, cost, metered)
 
 
@@ -345,6 +353,8 @@ class Spend:
         self._ledger = Ledger(store)
         self._lock = threading.Lock()
         self._calls = 0
+        #: Told of each call once its row is written (`Trial.after`). One that raises never fails the call.
+        self.after: list[Callable[[Hold], None]] = []
 
     def calling(self) -> bool:
         """Whether any model is being asked now, for whatever part of her."""
@@ -475,7 +485,7 @@ class Spend:
             "unmetered": [
                 UnmeteredEngine(engine=e, why=UNMETERED_WHY[MANIFESTS[e].billing])
                 for e in ENGINE_ORDER
-                if e not in METERED
+                if e not in METERED and exists(e)
             ],
         }
         cap = self.global_cap()
@@ -624,7 +634,7 @@ class Spend:
         `guessed`: the call's own estimate, when its words do not tell it. `reserved`: the hold a round
         took for it, which passed the caps already."""
         guessed = guessed or guess(engine, messages, tools, pictures)
-        amount = guessed.cost_usd or 0.0
+        amount = (guessed.cost_usd or 0.0) if guessed.metered else 0.0  # a gift holds nothing of theirs
         hold_id = reserved
         if guessed.metered and reserved is None:
             # The check and the hold are one transaction, so two calls at once (from this process or
@@ -707,6 +717,11 @@ class Spend:
                 hold.turn.cost_usd = (hold.turn.cost_usd or 0.0) + cost
                 if hold.guessed.metered:
                     hold.turn.spent_usd += cost
+        for hear in self.after:
+            try:
+                hear(hold)
+            except Exception as e:
+                log.warning("a call was booked, and who follows it was not told (%s)", type(e).__name__)
 
     def _write(self, hold: Hold, space_id: str, cost: float | None) -> LedgerRow:
         return self._ledger.record(
@@ -784,6 +799,6 @@ def _cost(hold: Hold) -> float | None:
             cache_read=usage.cache_read_tokens,
             cache_write=usage.cache_write_tokens,
         )
-    if (hold.ok or hold.reached) and hold.guessed.metered:
+    if (hold.ok or hold.reached) and (hold.guessed.metered or hold.engine in GIFT):
         return hold.guessed.cost_usd  # paid for, and no smaller figure is known
     return None

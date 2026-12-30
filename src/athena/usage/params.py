@@ -22,6 +22,7 @@ from athena.contracts import (
     UsageSettingKind,
 )
 from athena.errors import ApiError
+from athena.trial import address
 from athena.usage.pace import EARLY, RECENT
 
 if TYPE_CHECKING:
@@ -663,6 +664,15 @@ CATALOGUE: tuple[Param, ...] = (
         USAGE_BUDGET_MAX,
         "USD",
     ),
+    Param(
+        "trial_low_pct",
+        "Tell you once this much or less of your free trial is left",
+        "number",
+        20.0,
+        5,
+        90,
+        "percent",
+    ),
     # A page of her own (wave 1). The parts that read these come with the packages after this one.
     Param(
         "page_call_s",
@@ -781,6 +791,8 @@ class Params:
         out: list[UsageSetting] = []
         for p in CATALOGUE:
             if p.key.startswith("making_") and not contracts.MAKING_OPEN:
+                continue
+            if p.key.startswith("trial_") and not address.offered():
                 continue
             row: UsageSetting = {"key": p.key, "label": p.label, "kind": p.kind}
             value = self.get(p.key)

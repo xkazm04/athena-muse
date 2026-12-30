@@ -31,8 +31,17 @@ ErrorWord = Literal[
 ]
 #: ADR 0083: `openai_api` (OpenAI's API on the person's key) and `codex` (the Codex CLI on their plan)
 #: are planned until the engines track builds them: offered with the reason, never chosen.
+#: `athena_trial` is Claude on our key, for an invited person (docs/features/trial.md): chosen, never given.
 EngineId = Literal[
-    "muse", "muse_code", "claude_code", "claude_api", "openai_api", "codex", "local", "scripted"
+    "muse",
+    "muse_code",
+    "claude_code",
+    "claude_api",
+    "openai_api",
+    "codex",
+    "athena_trial",
+    "local",
+    "scripted",
 ]
 #: docs/concepts/next-gen-ui/LIFECYCLE.md: answered once; a project that waits; one with more work than time.
 NeedLife = Literal["once", "static", "open"]

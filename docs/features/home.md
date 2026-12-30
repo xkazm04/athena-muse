@@ -152,7 +152,8 @@ is there enough left, is the other computer on, who is there. A group with nothi
 has one figure in it. Each group opens a panel under it.
 
 **What she can think with** stands left of the switch: every plan, key and model on
-[all of the person's computers](usage.md), each with its maker's mark, two or three words and a line.
+[all of the person's computers](usage.md), and a [free trial](trial.md) where somebody was invited, each with its maker's mark, two or
+three words and a line.
 
 - **The words say what can be done with it.** "62% used", or what a key cost this month. As soon as it matters more, until
   when: "out Tue est." for a plan that ends before it starts again, "back 7:09 PM" for one that is used up, "$41 of $50 est."

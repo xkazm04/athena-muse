@@ -51,6 +51,8 @@ logger = logging.getLogger(__name__)
 class KeyStore:
     def __init__(self, data_dir: Path | None, *, seal: SealPort | None = None) -> None:
         """`seal` replaces the platform's choice (tests). With no data dir the keys are kept in memory."""
+        #: Where this computer's keys rest: the trial's pass does beside them (`trial/custody.py`).
+        self.folder = data_dir
         self._legacy = data_dir / FILE_NAME if data_dir is not None else None
         self._seal: SealPort | None
         if seal is not None:

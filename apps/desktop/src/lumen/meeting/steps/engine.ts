@@ -3,24 +3,29 @@
 // here. Whatever still needs something is shown with the daemon's own words for it, and she looks by herself
 // until it is there.
 //
+// Where there is a free trial, an invitation is a fifth way (docs/features/trial.md). It is never what she suggests
+// while anything of the person's own is ready, and nobody is given it who did not say so.
+//
 // Nothing is chosen in the settings here. That happens with the first message, once it is signed and an
 // answer has come back (steps/sign.ts), so nobody ends up with an engine that does not work.
 
-import type { EngineId, EngineModel, EngineOption, KeyProvider } from "../../../lib/contract";
+import type { EngineId, EngineModel, EngineOption, KeyProvider, TrialView } from "../../../lib/contract";
 import { wholeUsdOf } from "../../locale/format";
 import { wordsOf } from "../../locale/said";
 import { t, type MessageKey } from "../../locale/t";
-import type { CardView, Deck, MarkId } from "../view";
+import type { CardView, Deck, InviteView, MarkId } from "../view";
 import { enginePickOf, type EnginePick } from "../talk/her";
 import { stepChoices } from "../talk/choices";
 import type { LineId, Meet, StepEnd } from "../talk/meet";
 import { choicesOf } from "./common";
 
 const PICKS: readonly EnginePick[] = ["claude", "chatgpt", "key", "local"];
+/** The ways there are here: an invitation only where the daemon knows a service it can be taken to. */
+const picksOf = (m: Meet): readonly EnginePick[] => (m.out.daemon.settings()?.engines?.some((o) => o.id === "athena_trial") ? [...PICKS, "invite"] : PICKS);
 const PROGRAM = { claude_code: "Claude Code", codex: "Codex" } as const;
 type Program = keyof typeof PROGRAM;
 const KEY_ENGINE: Record<KeyProvider & ("anthropic" | "openai"), EngineId> = { anthropic: "claude_api", openai: "openai_api" };
-const MARK: Record<EnginePick, MarkId> = { claude: "claude", chatgpt: "openai", key: "key", local: "local" };
+const MARK: Record<EnginePick, MarkId> = { claude: "claude", chatgpt: "openai", key: "key", local: "local", invite: "theta" };
 
 export const CAPS = [5, 10, 20, 50] as const;
 const CAP_FIRST = 10;
@@ -31,6 +36,8 @@ const LOCAL_USUAL = "llama3.2";
 
 /** She looks this often whether somebody has signed in, or installed what was missing. */
 const LOOK_MS = 4000;
+/** And this often whether the browser is back with an invitation. */
+const INVITED_MS = 1500;
 
 type State =
   | "ready"
@@ -41,6 +48,8 @@ type State =
   /** Not on this computer. */
   | "missing"
   | "nokey"
+  /** The free trial, before an invitation was taken here. */
+  | "nopass"
   /** Not possible here: planned, or refused by a setting. */
   | "closed";
 
@@ -48,6 +57,7 @@ export function stateOf(o: EngineOption | undefined): State {
   if (!o) return "closed";
   if (o.readiness === "ready") return o.sign_in === "signed_out" ? "out" : o.sign_in === "unknown" ? "unread" : "ready";
   if (o.readiness === "no_key") return "nokey";
+  if (o.readiness === "no_pass") return "nopass";
   if (o.readiness === "not_installed") return "missing";
   return "closed";
 }
@@ -71,7 +81,8 @@ function read(m: Meet, id: EngineId): Now {
 
 const kept = (m: Meet, p: "anthropic" | "openai") => read(m, KEY_ENGINE[p]).state === "ready";
 
-/** What she would take: the one they gave her before, else a plan, then a key that is here, then this computer. */
+/** What she would take: the one they gave her before, else a plan, then a key that is here, then this computer, and an
+ *  invitation that was taken here when there is nothing else. */
 function best(m: Meet, local: boolean): EnginePick | undefined {
   const given = m.out.daemon.settings()?.choice;
   const held = given ? m.her.enginePick(enginePickOf(given) ?? "") : null;
@@ -79,31 +90,33 @@ function best(m: Meet, local: boolean): EnginePick | undefined {
   if (read(m, "claude_code").state === "ready") return "claude";
   if (read(m, "codex").state === "ready") return "chatgpt";
   if (kept(m, "anthropic") || kept(m, "openai")) return "key";
-  return local ? "local" : undefined;
+  return local ? "local" : read(m, "athena_trial").state === "ready" ? "invite" : undefined;
 }
 
-const ASKS: Record<EnginePick, LineId> = { claude: "e.q", chatgpt: "e.q.gpt", key: "e.q.key", local: "e.q.local" };
+const ASKS: Record<EnginePick, LineId> = { claude: "e.q", chatgpt: "e.q.gpt", key: "e.q.key", local: "e.q.local", invite: "e.q.invite" };
 
 function cards(m: Meet, suggested: EnginePick | undefined, model: string): CardView[] {
   const plan = (id: Program): Pick<CardView, "sub" | "closed"> => {
     const { state } = read(m, id);
     if (state === "closed") return { sub: t("meet.engine.closed"), closed: true };
-    const sub: Record<Exclude<State, "closed" | "nokey">, MessageKey> = {
+    const sub: Record<Exclude<State, "closed" | "nokey" | "nopass">, MessageKey> = {
       ready: "meet.engine.plan.ready",
       out: "meet.engine.plan.out",
       unread: "meet.engine.plan.unknown",
       missing: "meet.engine.plan.get",
     };
-    return { sub: t(sub[state === "nokey" ? "unread" : state]) };
+    return { sub: t(sub[state === "nokey" || state === "nopass" ? "unread" : state]) };
   };
   const local = read(m, "local").state;
+  const invited = read(m, "athena_trial").state;
   const rest: Record<EnginePick, Pick<CardView, "sub" | "closed">> = {
     claude: plan("claude_code"),
     chatgpt: plan("codex"),
     key: { sub: kept(m, "anthropic") || kept(m, "openai") ? t("meet.engine.key.kept") : t("meet.engine.key.sub") },
     local: local === "closed" ? { sub: t("meet.engine.closed"), closed: true } : { sub: model ? t("meet.engine.local.ready", { model }) : t("meet.engine.local.get") },
+    invite: invited === "closed" ? { sub: t("meet.engine.closed"), closed: true } : { sub: t(invited === "ready" ? "meet.engine.invite.kept" : "meet.engine.invite.sub") },
   };
-  return PICKS.map((id) => ({ id, mark: MARK[id], title: t(`meet.engine.${id}`), suggested: id === suggested, ...rest[id] }));
+  return picksOf(m).map((id) => ({ id, mark: MARK[id], title: t(`meet.engine.${id}`), suggested: id === suggested, ...rest[id] }));
 }
 
 /** The model this computer would use, null when there is none, and whether a server answers here at all. */
@@ -272,6 +285,95 @@ async function aKey(m: Meet, provider: "anthropic" | "openai"): Promise<"there" 
   return a.id === "there" ? "there" : instead(m, a.id);
 }
 
+// ---------- an invitation ----------
+
+/** A code as the page shows it, typed into the field at the foot. */
+const CODE = /^\s*(?=.*[\d-])[a-z0-9]{4}[\s-]?[a-z0-9]{4}\s*$/i;
+
+/** The invitation is taken in the browser, or by the code its page shows. The browser is opened at once, since that is
+ *  what they asked for. She notices when it is back, and says each thing that went wrong in the daemon's words. */
+async function invitation(m: Meet): Promise<"there" | "back"> {
+  const { daemon } = m.out;
+  let now: InviteView = { waiting: false, busy: false, problem: "" };
+  const deck = (): Deck => ({ kind: "invite", ...now });
+  const mine: Parameters<typeof m.asks.ask>[0] = {
+    step: "engine",
+    line: "e.invite",
+    why: "y.e",
+    about: "mind",
+    deck: deck(),
+    choices: [{ id: "there", words: t("meet.ready.words").split("|") }, ...others("invite")],
+    can: { later: false, decide: false },
+    need: "e.need",
+    words(text, x) {
+      if (CODE.test(text)) void give(text);
+      else if (x.kind === "yes" || (x.kind === "pick" && x.id === "there")) void look(true);
+      else if (x.kind === "no") m.asks.answer({ kind: "back" });
+      else return false;
+      return true;
+    },
+    on(act) {
+      if (act.do === "open") void open();
+      if (act.do === "code") void give(act.code);
+      if (act.do === "other") m.asks.answer({ kind: "back" });
+    },
+  };
+  const here = () => m.asks.waiting && m.asks.now === mine;
+  const show = (more: Partial<InviteView>) => {
+    now = { ...now, ...more };
+    if (here()) m.asks.change(deck());
+    else mine.deck = deck();
+  };
+  const wrong = (problem: string) => {
+    show({ waiting: false, busy: false, problem });
+    if (here()) void m.run.quiet(m.asks.reply("e.invite.no"));
+  };
+  const taken = (trial: TrialView): boolean => {
+    if (trial.left_usd === undefined) return false;
+    if (here()) m.asks.answer({ kind: "pick", id: "there", by: "hand" });
+    return true;
+  };
+  async function open(): Promise<void> {
+    try {
+      const trial = await daemon.trial.ask();
+      if (!taken(trial)) show({ waiting: trial.asking !== undefined, problem: "" });
+    } catch (e) {
+      wrong(daemon.why(e));
+    }
+  }
+  async function give(code: string): Promise<void> {
+    if (now.busy) return;
+    show({ busy: true, problem: "" });
+    try {
+      taken(await daemon.trial.code(code));
+    } catch (e) {
+      const { waiting } = now;
+      wrong(daemon.why(e));
+      if (waiting) show({ waiting });
+    }
+  }
+  async function look(asked: boolean): Promise<void> {
+    const trial = await daemon.trial.read().catch(() => null);
+    if (!here() || !trial || taken(trial)) return;
+    if (now.waiting && !trial.asking) wrong(wordsOf(trial, "reason") ?? "");
+    else if (asked) void m.run.quiet(m.asks.reply("e.still"));
+  }
+  const watch = setInterval(() => void look(false), INVITED_MS);
+  void open();
+  try {
+    const a = await m.asks.ask(mine);
+    if (a.kind !== "pick" || a.id !== "there") {
+      void daemon.trial.unask().catch(() => {}); // nobody waits for that page any more
+      return a.kind === "pick" ? instead(m, a.id) : "back";
+    }
+  } finally {
+    clearInterval(watch);
+  }
+  await m.run.keep(daemon.read().catch(() => null));
+  await m.mouth.speak("e.there", { hold: 160 });
+  return "there";
+}
+
 /** How much she may spend in a month. The limit is set at once: it only ever stops something. */
 async function limit(m: Meet): Promise<"ok" | "back"> {
   const { daemon } = m.out;
@@ -325,7 +427,7 @@ async function limit(m: Meet): Promise<"ok" | "back"> {
 
 // ---------- the step ----------
 
-const ID: Record<Exclude<EnginePick, "key">, EngineId> = { claude: "claude_code", chatgpt: "codex", local: "local" };
+const ID: Record<Exclude<EnginePick, "key">, EngineId> = { claude: "claude_code", chatgpt: "codex", local: "local", invite: "athena_trial" };
 
 /** Everything the chosen one still needs. `looking`: it is being asked already. */
 async function engage(m: Meet, pick: EnginePick, looking: ReturnType<typeof look> | undefined): Promise<EngineId | "back"> {
@@ -337,6 +439,7 @@ async function engage(m: Meet, pick: EnginePick, looking: ReturnType<typeof look
     return KEY_ENGINE[provider];
   }
   const id = ID[pick];
+  if (pick === "invite") return read(m, id).state === "ready" || (await invitation(m)) === "there" ? id : "back";
   return (await until(m, id, pick, looking)) === "back" ? "back" : id;
 }
 
@@ -359,7 +462,7 @@ export const engine = (m: Meet) => async (): Promise<StepEnd> => {
   /** It is asked while she speaks of it. */
   let looking: ReturnType<typeof look> | undefined;
   const asks = (p: EnginePick) => {
-    if (p !== "key") looking = look(m, ID[p]);
+    if (p !== "key" && p !== "invite") looking = look(m, ID[p]);
   };
   if (pick) {
     asks(pick);
@@ -393,8 +496,7 @@ export const engine = (m: Meet) => async (): Promise<StepEnd> => {
       hint(id) {
         const p = m.her.enginePick(id);
         if (!p) return null;
-        const o = p === "claude" ? "claude_code" : p === "chatgpt" ? "codex" : p === "local" ? "local" : null;
-        const now = o ? read(m, o) : null;
+        const now = p === "key" ? null : read(m, ID[p]);
         if (now?.state !== "closed") return `e.${p}.h`;
         m.note({ text: now.reason }, 9000);
         return "e.no";

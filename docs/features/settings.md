@@ -152,6 +152,8 @@ and the stored choice is shown again.
   there is switched off (`CLAUDE_CODE_DISABLE_MODEL_ACCESS_FALLBACK=1`), and the call says which model answered.
   **Fable** is offered for it only where the sign-in in use names a plan that includes it (Max, Ultra):
   elsewhere `claude -p` bills it as extra usage without asking, while a plan's call shows as costing nothing.
+- **Athena's trial** (`athena_trial`): Claude on our key for an invited person, offered only while this version knows our service.
+  Its readiness is `no_pass` until an invitation was taken here ([A free trial](trial.md)).
 - **The Claude API** (`claude_api`, `src/athena/engine/claude_api.py`). Claude over Anthropic's
   Messages API on the person's own Anthropic key, streamed over httpx (no SDK), default model
   `claude-sonnet-5-5` (`ATHENA_MODEL` overrides). The turn's Chat Completions messages and tools are

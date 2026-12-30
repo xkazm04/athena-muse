@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fifty things people might ask Athena</title>
+<meta name="description" content="Fifty invented requests in people's own words: answer what Athena would ask, see the map grow, what waits for your yes, and what she will not do.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../shared/base.css">
+<link rel="stylesheet" href="a.css">
+<style>
+/* the first screen: a title on the line, she beside it, and three sentences to begin with */
+.head{--line:56vh;height:100vh;min-height:760px;max-height:1200px}
+@supports (height:1svh){.head{--line:56svh;height:100svh}}
+.head .seat1{position:absolute;left:0;right:0;top:0;height:calc(var(--line) + 30px)}
+.head h1{position:absolute;z-index:3;left:calc(var(--m) - .04em);bottom:calc(100% - var(--line) + 30px);font-size:clamp(64px,7.4vw,136px);line-height:.95;letter-spacing:-.05em}
+.first{position:absolute;z-index:3;left:var(--m);right:var(--m);top:calc(var(--line) + var(--d1));--d1:78px;--d2:112px;--d3:62px;display:grid;grid-template-columns:1.5fr 1.16fr 1fr;gap:0 6%;align-items:start}
+.first .said:nth-child(1){--drop:var(--d1);font-size:clamp(31px,2.9vw,52px);letter-spacing:-.036em;line-height:1.12}
+.first .said:nth-child(2){--drop:var(--d2);top:calc(var(--d2) - var(--d1));font-size:clamp(23px,1.9vw,34px);letter-spacing:-.026em;line-height:1.2}
+.first .said:nth-child(3){--drop:var(--d3);top:calc(var(--d3) - var(--d1));font-size:clamp(20px,1.6vw,29px);line-height:1.26}
+
+.hint{position:absolute;z-index:3;left:var(--m);bottom:40px;font-size:18px}
+
+/* all fifty: one stem, a branch for every part of life, as in the app's own maps */
+.all{position:relative;z-index:2;padding:70px var(--m) 0}
+.all .say{display:grid;grid-template-columns:1fr 1fr;gap:0 210px;align-items:end}
+.all h2{max-width:8em}
+.tree{position:relative;margin-top:160px;display:grid;grid-template-columns:1fr 1fr;gap:0 210px;align-items:start}
+.col{display:flex;flex-direction:column;gap:74px}
+.col.l{padding-top:120px;text-align:right}
+.grp h3{font-size:clamp(34px,3vw,54px);letter-spacing:-.042em;font-weight:500;line-height:1.05;color:var(--c);padding-bottom:12px;scroll-margin-top:40vh}
+.grp ul{list-style:none;padding:16px 0 0;margin:0}
+.req{display:block;width:100%;text-align:inherit;padding:9px 0;font-size:clamp(19px,1.45vw,26px);line-height:1.3;letter-spacing:-.018em;color:var(--dim);transition:color .16s,transform .22s cubic-bezier(.3,.1,.2,1);text-wrap:balance}
+.grp li:first-child .req{font-size:clamp(24px,1.95vw,35px);line-height:1.2;letter-spacing:-.028em;color:var(--ink);padding:9px 0 13px}
+.req:hover,.req:focus-visible{color:var(--you)!important;transform:translateX(8px)}
+.l .req:hover,.l .req:focus-visible{transform:translateX(-8px)}
+
+/* one of them, opened: she stands in it, and it can be answered */
+dialog{border:0;padding:0;margin:0;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;background:var(--bg);color:var(--ink);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-color:var(--faint) transparent}
+dialog::backdrop{background:var(--bg)}
+dialog[open]{animation:open .28s both}
+@keyframes open{from{opacity:0}to{opacity:1}}
+.leafed{position:relative;min-height:100%;padding:0 var(--m) 70px;overflow:clip}
+.bar{position:sticky;top:0;z-index:4;background:linear-gradient(var(--bg) 62%,transparent);margin:0 calc(var(--m) * -1);padding:0 var(--m);display:flex;align-items:center;gap:6px;height:84px}
+.bar button{min-height:48px;padding:0 14px;color:var(--dim);font-weight:500;font-size:18px;letter-spacing:-.01em}
+.bar button:hover{color:var(--ink)}
+.bar .go1{margin-left:-14px}
+.bar p{margin-left:26px;color:var(--dim);font-size:18px}
+.bar .shutit{margin-left:auto;margin-right:-14px;color:var(--ink)}
+.leafed .talk{--floor:250px;margin-top:14px}
+.facts{position:relative;z-index:2;display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:0 4.5%;margin-top:30px}
+.facts section{position:relative;padding-top:42px}
+.facts section::before{content:"";position:absolute;left:0;top:0;width:1px;height:28px;background:var(--cool)}
+.facts .you::before{background:linear-gradient(var(--cool),var(--you))}.facts .you h3{color:var(--you)}
+.facts h3{font-size:18px;font-weight:500;color:var(--cool);line-height:1.3}
+.facts ul{list-style:none;padding:0;margin:8px 0 0}
+.facts li{font-size:20px;line-height:1.32;padding:5px 0;letter-spacing:-.014em}
+.facts .soft li{color:var(--dim);font-size:18px;padding:3px 0}
+
+@media (max-width:1180px){.bar p{display:none}.all .say,.tree{gap:0 130px}.facts{grid-template-columns:1fr 1fr;gap:20px 8%}.facts section:nth-child(n+3)::before{display:none}.facts section:nth-child(n+3){padding-top:10px}}
+@media (max-width:720px){
+  .head{--line:42svh;height:auto;min-height:0;max-height:none;padding-top:var(--line)}
+  .head h1{position:relative;left:auto;bottom:auto;margin:0 16px 0 47px;padding-top:26px;font-size:52px}
+  .first{position:relative;left:auto;right:auto;top:auto;margin:30px 20px 0 48px;display:block}
+  .first .said{padding:14px 0;top:0!important}.first .said::before,.first .said::after{display:none}
+  .first .said:nth-child(1){font-size:29px}.first .said:nth-child(2){font-size:24px}.first .said:nth-child(3){font-size:21px}
+  .hint{position:static;margin:18px 20px 0 48px}
+  .all{padding:90px 20px 0 48px}.all .say{display:block}.all .say .lead{margin-top:16px}
+  .tree{display:flex;flex-direction:column;gap:60px;margin-top:56px}.col{display:contents}.col.l{text-align:left}.grp{text-align:left;order:var(--o)}
+  .grp h3{font-size:34px;padding-bottom:9px}.req{font-size:19px;padding:11px 0}.grp li:first-child .req{font-size:23px}
+  .req:hover,.l .req:hover{transform:none}
+  .leafed{padding:0 20px 50px}.bar{height:66px;margin:0 -20px;padding:0 20px}.bar p{display:none}.bar button{padding:0 11px}.bar .go1{margin-left:-11px}.bar .shutit{margin-right:-11px}
+  .leafed .talk{--floor:170px}
+  .facts{display:block;margin:40px 0 0 28px}.facts section,.facts section:nth-child(n+3){padding-top:22px}.facts section::before{display:none}
+}
+</style>
+</head>
+<body data-light="night">
+<main id="main">
+  <section class="stage head" id="head">
+    <div class="seat1" id="seat1"><canvas id="her" data-alive role="img" aria-label="Athena on the line, looking on"></canvas></div>
+    <h1>Fifty things<br>to get off<br>your mind.</h1>
+    <div class="first" id="first"></div>
+    <p class="small hint">Open one, and answer her questions.</p>
+  </section>
+  <section class="all" id="all">
+    <div class="say"><h2>From every part of a life.</h2><p class="lead">Invented requests, in the words people use. Open one and answer her: you see its map grow, what waits for your yes, and what she will not do.</p></div>
+    <div class="tree" id="tree"><div class="col l" id="left"></div><div class="col r" id="right"></div></div>
+  </section>
+</main>
+<dialog id="open" aria-label="One request, opened"></dialog>
+<script src="../assets/forms.js"></script>
+<script src="../assets/examples.js"></script>
+<script src="../shared/alive.js"></script>
+<script src="../shared/site.js"></script>
+<script src="a.js"></script>
+<script src="map.js"></script>
+<script>{
+const { el, string, wire, reader, run, inside, calm, wait, phone, margin, rooms, stand } = LINE, $ = id => document.getElementById(id), main = $('main');
+const head = $('head'), probe = el('i'); probe.style.cssText = 'position:absolute;top:var(--line);visibility:hidden'; head.append(probe); const lineY = () => probe.offsetTop;
+const taut = string(head, { y: lineY, to: () => phone.matches ? head.clientWidth : head.clientWidth - margin() / 2 - 90, open: () => !phone.matches });
+SITE.on(() => LINE.tone());
+
+// ---------- three to begin with ----------
+const byId = id => EXAMPLES.find(e => e.id === id), quote = e => `“${e.request}”`;
+$('first').append(...['dinner-plan', 'parent-care', 'wedding-toast'].map(id => el('button.said', quote(byId(id)), { 'data-id': id, 'aria-haspopup': 'dialog', onclick: e => { taut.pluck(.3, 8); open(id, e.currentTarget); } })));
+
+// ---------- all fifty, on one stem ----------
+const ORDER = ['Home', 'Health & care', 'Hobbies', 'Travel & events', 'Money & tax', 'Learning', 'Community', 'Legal & admin', 'Writing', 'Creative', 'Business', 'Hiring & people', 'Data & research', 'Software'];
+const TONES = ['#f3a9ae', '#5fdcf2', '#f0dfa8', '#b6a5ff', '#a5e6dd', '#8fb2ff', '#d5d9de'], all = ORDER.flatMap(d => EXAMPLES.filter(e => e.domain === d)), high = { l: 1, r: 0 };
+const groups = ORDER.map((d, i) => {
+  const list = all.filter(e => e.domain === d), side = high.r <= high.l ? 'r' : 'l'; high[side] += list.length + 2.4;
+  const g = el('div.grp.tone', [el('h3', d), el('ul', list.map(e => el('li', [el('button.req', quote(e), { 'data-id': e.id, 'aria-haspopup': 'dialog', onclick: ev => open(e.id, ev.currentTarget) })])))]); g.style.setProperty('--t', TONES[i % 7]); g.style.setProperty('--o', i); g.side = side; g.t = TONES[i % 7]; $(side === 'l' ? 'left' : 'right').append(g); return g;
+});
+
+// ---------- one of them, opened ----------
+const dialog = $('open'), sheet = el('div.leafed'), who = el('p'), prev = el('button.go1', 'Previous', { onclick: () => step(-1) }), next = el('button', 'Next', { onclick: () => step(1) }), shut = el('button.shutit', 'Close', { onclick: () => dialog.close() });
+const box = el('div'), facts = el('div.facts'); sheet.append(el('div.bar', [prev, next, who, shut]), box, facts); dialog.append(sheet);
+let from = null, now = null, own = null; const step = d => open(all[(all.indexOf(now) + d + all.length) % all.length].id);
+const T = TALK(box, { on: { think: b => house?.her?.state(b ? 'thinking' : 'idle'), done: { q: 'That is all she needs. You sign one paper, and she writes its page.', why: 'You can still take an answer back.', opts: () => [el('a.tab.send', 'Ask for a key', { href: 'try.html' }), el('button.tab', 'Answer again', { onclick: () => T.set(now) })] } } });
+const part = (title, items, cls = '') => items.length ? el('section' + cls, [el('h3', title), el('ul', items.map(t => el('li', t)))]) : null;
+function open(id, by) {
+  now = byId(id); if (!now) return; history.replaceState(null, '', '#' + id); who.textContent = now.who.replace(/ \(Lumen.*\)$/, ''); dialog.setAttribute('aria-label', now.request);
+  if (!dialog.open) { from = by; dialog.showModal(); document.documentElement.style.overflow = 'hidden'; }
+  facts.replaceChildren(...[part('Waits for your yes', now.gates, '.you'), part('What she will not do', now.locks), part('Done when', now.done), part('What she would read, if you let her', now.sources.map(s => s.label), '.soft')].filter(Boolean));
+  T.set(now); inView(); shut.focus({ preventScroll: true }); if (!own) { own = wire(sheet, plan); T.wire(own); } own.draw(); house?.hold(room);
+}
+dialog.addEventListener('close', () => { house?.hold(null); document.documentElement.style.overflow = ''; const id = location.hash.slice(1); history.replaceState(null, '', location.pathname); (from || document.querySelector(`.req[data-id="${id}"]`))?.focus?.(); });
+dialog.addEventListener('keydown', e => { if (e.key === 'ArrowRight') step(1); else if (e.key === 'ArrowLeft') step(-1); });
+/** A long map is tall: then it opens where she asks, with the sentence above. */
+const inView = () => { const o = inside(box.querySelector('.ask'), sheet).b; dialog.scrollTop = phone.matches ? 0 : Math.max(0, o + 16 - dialog.clientHeight); };
+function plan() {
+  if (!now) return null; const w = T.ways(sheet), W = sheet.clientWidth, R = W - margin() / 2, L = margin() / 2, f = inside(facts, sheet).t;
+  if (phone.matches) return [{ way: 1, pts: [[20, w.top - 40], [20, sheet.clientHeight - 60]] }, { pts: [[20, w.top - 60], [20, w.top], [W, w.top]], r: 30 }, { pts: [[20, w.floor - 60], [20, w.floor], [W, w.floor]], r: 30 }];
+  return [{ way: 1, pts: [[w.x, 0], [w.x, w.top]] }, { way: 1, pts: [[w.x, w.low], [w.x, w.floor, 68], [R, w.floor, 34], [R, f], [L, f], [L, sheet.clientHeight]] }];
+}
+
+// ---------- she is on the first screen, and in the one that is open ----------
+const house = rooms($('her'), [{ box: $('seat1'), place: () => stand(phone.matches ? .5 : LINE.form === 'flock' ? .79 : .78, { line: lineY() / $('seat1').clientHeight, top: phone.matches ? 58 : 70 }), taut }]), room = { box: T.seat, place: T.place, taut: T.taut };
+
+// ---------- the line ----------
+const bow = LINE.bow('And the one you are thinking of now.', 'For now she opens to people we invite. A key is a package worth $5 of her thinking, paid by us. No subscription, no card.', ['See one become a map', 'index.html#think']);
+const way = wire(main, () => {
+  const W = main.clientWidth, H = lineY(), tree = inside($('tree'), main), key = LINE.bowWay(bow, main), out = [], cx = W / 2, L = margin(), R = W - margin() / 2;
+  if (phone.matches) { out.push({ way: 1, pts: [[20, H], [20, key.y], [W, key.y]], r: 34 }); for (const g of groups) { const b = inside(g.querySelector('h3'), main); out.push({ pts: [[20, b.b - 70], [20, b.b], [W - 20, b.b]], r: 34, t: g.t, glow: false }); } return out; }
+  const over = tree.t - 104, low = tree.b + 40; out.push({ way: 1, pts: [[R - 90, H], [R, H], [R, over], [cx, over], [cx, low], [R, low], [R, key.y], [key.end, key.y]] });
+  for (const g of groups) { const b = inside(g.querySelector('h3'), main); out.push({ pts: [[cx, Math.max(b.b - 150, over + 92)], [cx, b.b], [g.side === 'l' ? L : W - L, b.b]], r: 74, t: g.t, glow: false }); } return out;
+});
+reader(main, way); document.fonts.ready.then(() => { taut.size(); way.draw(); });
+const wish = location.hash.slice(1) || LINE.passed(); if (wish && byId(wish)) open(wish);
+}</script>
+</body>
+</html>

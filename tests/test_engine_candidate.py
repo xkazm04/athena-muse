@@ -477,7 +477,8 @@ def test_codex_s_record_names_the_instruction_too() -> None:
 def test_every_engine_s_record_carries_its_words_as_codes(first: str | None, typed: bool) -> None:
     keys = KeyStore(None, seal=MemorySeal())
     for engine in MANIFESTS:
-        assert len(worded(record(engine, "a-model", keys, typed=typed, first=first))) == 5, engine
+        fields = 6 if engine == "athena_trial" else 5  # and what our service in between keeps
+        assert len(worded(record(engine, "a-model", keys, typed=typed, first=first))) == fields, engine
 
 
 def test_a_first_message_is_refused_by_the_same_rules(

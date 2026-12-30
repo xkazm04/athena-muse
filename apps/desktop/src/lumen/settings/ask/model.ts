@@ -52,7 +52,7 @@ const PLACED: { [G in Group]?: { [T in (typeof TOPICS)[G][number]]?: readonly st
   },
   manner: {
     first: ["partner_nudges_a_day", "partner_nudge_gap_minutes", "partner_quiet_from", "partner_quiet_to", "partner_silent_days", "partner_waiting_hours", "partner_balance_hours"],
-    tells: ["notify_finds", "notices", "notify_budget_pct", "notify_early_h", "notify_unused_pct", "notify_unused_within_h", "blind_after_runs"],
+    tells: ["notify_finds", "notices", "notify_budget_pct", "trial_low_pct", "notify_early_h", "notify_unused_pct", "notify_unused_within_h", "blind_after_runs"],
     asks: ["questions_first", "asks_max", "options_max", "trade_asks", "fill_asks_at_once"],
   },
   reach: {

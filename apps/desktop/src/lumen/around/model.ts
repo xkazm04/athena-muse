@@ -60,11 +60,20 @@ export function budgetOf({ spent }: UsageWay, now: number): Share | null {
   return { used: part(spent.used_pct / 100), gone: part((now - from) / (to - from)), ends: null };
 }
 
+/** How much of the free trial is used; null while our service does not say. It ends once and comes back never, so no
+ *  notch stands for its time. */
+export function trialShare({ trial }: UsageWay): Share | null {
+  if (!trial || trial.state === "paused" || trial.state === "unreachable") return null;
+  if (trial.state !== "active") return { used: 1, gone: null, ends: null };
+  return { used: trial.granted_usd > 0 ? part(1 - trial.left_usd / trial.granted_usd) : 1, gone: null, ends: null };
+}
+
 /** The limit that ends her work first: a way's one figure is about it. */
 export const firstOf = (way: UsageWay): UsageWindow | undefined => way.windows.find((w) => w.id === way.first);
 
 export function lineOf(way: UsageWay, now: number): Share | null {
   const limit = firstOf(way);
+  if (way.kind === "trial") return trialShare(way);
   return way.kind === "key" ? budgetOf(way, now) : limit ? shareOf(limit) : null;
 }
 
@@ -80,10 +89,11 @@ export function oldestOf(ways: readonly UsageWay[]): number | null {
   return read.length ? Math.min(...read) : null;
 }
 
-/** Every way she can think: the plan and the key of each provider, and a model on a computer of the person's. */
-export type Kind = `${UsageProvider}.${Exclude<UsageWayKind, "local">}` | "local";
+/** Every way she can think: the plan and the key of each provider, a model on a computer of the person's, and the free
+ *  trial, which is never named among what is not in use: who has no invitation is not told of one here. */
+export type Kind = `${UsageProvider}.${Exclude<UsageWayKind, "local" | "trial">}` | "local" | "trial";
 const KINDS: readonly Kind[] = ["anthropic.plan", "anthropic.key", "openai.plan", "openai.key", "meta.plan", "meta.key", "local"];
-export const kindOf = (way: UsageWay): Kind => (way.kind === "local" || !way.provider ? "local" : `${way.provider}.${way.kind}`);
+export const kindOf = (way: UsageWay): Kind => (way.kind === "trial" ? "trial" : way.kind === "local" || !way.provider ? "local" : `${way.provider}.${way.kind}`);
 
 /** Those nobody goes. */
 export const unusedOf = (ways: readonly UsageWay[]): Kind[] => KINDS.filter((k) => !ways.some((w) => kindOf(w) === k));

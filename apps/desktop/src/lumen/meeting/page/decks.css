@@ -886,6 +886,23 @@
   border-radius: 12px;
 }
 
+/* a code is short: its field, its name and what takes it stand in one line */
+[data-lumen] .lm-mt-need__code {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+[data-lumen] .lm-mt-need__code .lm-mt-need__key {
+  inline-size: 11em;
+  text-transform: uppercase;
+}
+
+[data-lumen] .lm-mt-need__code .lm-mt-need__key::placeholder {
+  color: var(--lm-mt-faint);
+}
+
 /* ---------- your twin ---------- */
 
 [data-lumen] .lm-mt-twin {

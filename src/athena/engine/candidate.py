@@ -27,12 +27,13 @@ from urllib.parse import urlsplit
 import httpx
 
 from athena import meeting_words
-from athena.codes import Said, said
+from athena.codes import Said, said, sentence
 from athena.contracts import CandidateProbe, EngineId, ProbeSent
 from athena.engine import (
     KEYED,
     LABELS,
     NO_KEYS,
+    NO_PASS,
     NOT_HERE,
     NOT_INSTALLED,
     PLANNED,
@@ -48,6 +49,7 @@ from athena.engine import (
     engine_model,
     key_locked,
     leaves_device,
+    runnable,
     runs_elsewhere,
     sign_in,
 )
@@ -95,6 +97,8 @@ def _to(engine_id: EngineId) -> Said:
         return said("engines.sent.to.nowhere")
     if engine_id == "local":
         return said("engines.sent.to.local", host=_host(engine_id))
+    if engine_id == "athena_trial":
+        return said("engines.sent.to.trial")
     company = manifest(engine_id).provider.split(", through ")[0]  # "Anthropic, through Claude Code"
     if engine_id in PROGRAMS:
         return said("engines.sent.to.program", company=company, program=LABELS[engine_id])
@@ -112,6 +116,8 @@ def _credential(engine_id: EngineId, keys: KeyStore, typed: bool) -> Said:
         return said("engines.sent.credential.kept", company=name)
     if engine_id in PROGRAMS:
         return said("engines.sent.credential.program", program=LABELS[engine_id])
+    if engine_id == "athena_trial":
+        return said("engines.sent.credential.trial")
     return said("engines.sent.credential.none")
 
 
@@ -149,14 +155,16 @@ def _cost(
     m = manifest(engine_id)
     if m.billing == "plan":
         return said("engines.sent.cost.plan"), None
-    if m.billing != "own_key":
+    if m.billing == "none":
         return said("engines.sent.cost.none"), None
+    gift = m.billing == "gift"
     if counted is not None:
-        return said("engines.sent.cost.counted", sum=money(counted)), counted
+        code = "engines.sent.cost.gift_counted" if gift else "engines.sent.cost.counted"
+        return said(code, sum=money(counted)), counted
     bound = estimate(model, tokens, MAX_TOKENS)
     if bound is None:
         return said("engines.sent.cost.unpriced", model=model), None
-    return said("engines.sent.cost.most", sum=money(bound)), bound
+    return said("engines.sent.cost.gift" if gift else "engines.sent.cost.most", sum=money(bound)), bound
 
 
 def record(
@@ -186,6 +194,9 @@ def record(
     }
     if figure is not None:
         sent["cost_usd"] = round(figure, 6)
+    if engine_id == "athena_trial":
+        kept = said("engines.sent.kept.trial")
+        sent["kept"], sent["kept_code"] = kept.text, kept.code
     return sent
 
 
@@ -204,6 +215,8 @@ def _refused(engine_id: EngineId, keys: KeyStore, *, typed: bool, local_only: bo
             return f"{NO_KEYS[engine_id]}, or type one here to try it first"
     if engine_id in PROGRAMS and cli.which(PROGRAMS[engine_id]) is None:
         return NOT_INSTALLED[engine_id]
+    if engine_id == "athena_trial" and not runnable(engine_id, keys):
+        return NO_PASS
     return None
 
 
@@ -248,8 +261,7 @@ def try_engine(
             if found.state == "signed_out":
                 why = found.reason
     if why is not None:
-        answer["error"] = why
-        return answer
+        return _failed(answer, why)
     if preview:
         answer["ok"] = True
         return answer
@@ -296,8 +308,7 @@ def _call(
             )
         )
     except EngineError as e:
-        answer["error"] = e.reason
-        return answer
+        return _failed(answer, e.reason, e)
     bound_reply(engine)
     answer["model"] = engine.model
     sent = answer["sent"]
@@ -311,12 +322,10 @@ def _call(
                 if isinstance(chunk, TextDelta):
                     parts.append(chunk.text)
     except SpendRefused as e:  # refused before anything was sent
-        answer["error"] = e.reason
-        return answer
+        return _failed(answer, e.reason, e)
     except EngineError as e:
-        answer["error"] = e.reason
         _settled(answer, hold)
-        return answer
+        return _failed(answer, e.reason, e)
     finally:
         close = getattr(engine, "close", None)
         if callable(close):
@@ -326,10 +335,17 @@ def _call(
     if first is not None:
         reply = meeting_words.aloud(reply)
         if not reply:
-            answer["error"] = NO_WORDS
-            return answer
+            return _failed(answer, NO_WORDS)
     answer["ok"] = True
     answer["reply"] = reply if len(reply) <= REPLY_SHOWN else reply[: REPLY_SHOWN - 1].rstrip() + "…"
+    return answer
+
+
+def _failed(answer: CandidateProbe, why: str, stop: Exception | None = None) -> CandidateProbe:
+    """What stopped it, with the code of its words where they have one."""
+    answer["error"] = why
+    if (code := getattr(stop, "code", None) or sentence(why)) is not None:
+        answer["error_code"] = code
     return answer
 
 
@@ -356,7 +372,7 @@ def _settled(answer: CandidateProbe, hold: Hold | None) -> None:
         sent["cost"], sent["cost_code"] = cost.text, cost.code
         if figure is not None:
             sent["cost_usd"] = round(figure, 6)
-    elif manifest(answer["engine"]).billing == "own_key" and hold.reached:
+    elif manifest(answer["engine"]).billing in ("own_key", "gift") and hold.reached:
         cost = said("engines.sent.cost.uncounted")
         sent["cost"], sent["cost_code"] = cost.text, cost.code
         sent.pop("cost_usd", None)

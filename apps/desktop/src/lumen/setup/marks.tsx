@@ -88,6 +88,13 @@ export const Glyph = {
       <path d="M14.5 9.5c-.5-1-1.5-1.5-2.5-1.5-1.4 0-2.5.8-2.5 2s1 1.6 2.5 2 2.5.8 2.5 2-1.1 2-2.5 2c-1 0-2-.5-2.5-1.5M12 6.5v1.5M12 16v1.5" />
     </>,
   ),
+  /** Athena's own sign: the oval that holds her, crossed by the line. */
+  theta: line(
+    <>
+      <ellipse cx="12" cy="12" rx="7.87" ry="9.12" />
+      <path d="M.96 12h22.08" />
+    </>,
+  ),
   chip: line(
     <>
       <rect x="6" y="6" width="12" height="12" rx="2" />

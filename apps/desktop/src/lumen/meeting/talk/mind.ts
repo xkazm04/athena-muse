@@ -68,6 +68,7 @@ export function engineName(id: EngineId): string {
   if (id === "openai_api") return t("meet.engine.key.openai");
   if (id === "claude_api") return t("meet.engine.claude");
   if (id === "scripted") return t("meet.engine.simulated.name");
+  if (id === "athena_trial") return t("meet.engine.invite.name");
   if (id === "local") return t("meet.engine.local.name");
   return pick ? t(`meet.engine.${pick}` as MessageKey) : id;
 }

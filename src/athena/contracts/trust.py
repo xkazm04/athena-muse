@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any, Literal, NotRequired, TypedDict
 
 from athena.contracts.base import AnswerSource, EngineId, ErrorBody, FactSuggest, Phrase
+from athena.contracts.trial import TrialGrantKind, TrialState
 
 MEMORY_LIMIT_DEFAULT = 50
 MEMORY_LIMIT_MAX = 200
@@ -525,6 +526,10 @@ class LedgerTotals(TypedDict):
     plan_calls: NotRequired[int]  # calls on a plan the person pays for
     plan_usd: NotRequired[float]  # what those that have a price would cost at list prices (est.)
     free_calls: NotRequired[int]  # calls no account paid for: on this computer's own model, or simulated
+    #: Calls on the free trial, and what they cost us at list prices (est.): a gift, never the person's money.
+    #: Both are absent where there were none.
+    gift_calls: NotRequired[int]
+    gift_usd: NotRequired[float]
 
 
 class LedgerPage(TypedDict):
@@ -575,6 +580,8 @@ class LedgerMonth(TypedDict):
     plan_calls: NotRequired[int]
     plan_usd: NotRequired[float]
     free_calls: NotRequired[int]
+    gift_calls: NotRequired[int]
+    gift_usd: NotRequired[float]
 
 
 class LedgerPart(TypedDict):
@@ -590,11 +597,13 @@ class LedgerPart(TypedDict):
     plan_calls: NotRequired[int]
     plan_usd: NotRequired[float]
     free_calls: NotRequired[int]
+    gift_calls: NotRequired[int]
+    gift_usd: NotRequired[float]
 
 
 class UnmeteredEngine(TypedDict):
     engine: EngineId
-    why: str  # plain words: on the person's plan, or on this computer
+    why: str  # plain words: on the person's plan, on the free trial, or on this computer
 
 
 class GlobalSpend(TypedDict):
@@ -699,7 +708,14 @@ UsageHoldReason = Literal["plan_low", "budget_reached"]
 UsageSettingKind = Literal["number", "flag", "choice"]
 UsageAccountState = Literal["signed_in", "signed_out", "unknown"]
 UsageNoticeKind = Literal[
-    "runs_out_early", "unused_near_reset", "plan_low", "budget_near", "budget_reached", "switched"
+    "runs_out_early",
+    "unused_near_reset",
+    "plan_low",
+    "budget_near",
+    "budget_reached",
+    "switched",
+    "trial_low",
+    "trial_used_up",
 ]
 
 
@@ -768,7 +784,7 @@ class UsageHold(TypedDict):
     """Why routines marked able to wait are held now."""
 
     reason: UsageHoldReason
-    source: str  # a plan's source, or `key:<provider>`
+    source: str  # a plan's source, `key:<provider>`, or `trial`
     words: str  # plain words
     until: NotRequired[str]  # the reset, when known
 
@@ -782,7 +798,7 @@ class UsageView(TypedDict):
 
 
 # What she can think with on all of the person's computers (ADR 0118).
-UsageWayKind = Literal["plan", "key", "local"]
+UsageWayKind = Literal["plan", "key", "trial", "local"]
 #: How much room a way has, by the settings the notices go by. `low`: at this pace it runs out well before it
 #: starts again, or most of its budget is spent (est.). `out`: used up to where routines wait. `unknown`: no
 #: figure stands now; the way's `state` says why, and with `ok` a window that just began was not read yet.
@@ -813,12 +829,23 @@ class UsageSpent(TypedDict):
     unpriced_calls: NotRequired[int]
 
 
-class UsageWay(TypedDict):
-    """One way Athena can think: a provider's plan, a key of the person's, or a model on a computer of theirs.
-    A plan several of their computers are signed in to is one way, with its newest reading. A key's calls are
-    counted by each computer, so a key is a way on each."""
+class UsageTrial(TypedDict):
+    """What the free trial on one computer has, as our service gave it last."""
 
-    #: A plan's source, `key:<provider>`, `plan:muse_code` or `local`; after `<peer_id>/` when it is not here.
+    kind: TrialGrantKind  # `month` once a monthly plan pays for it
+    state: TrialState
+    granted_usd: float
+    left_usd: float
+    until: NotRequired[str]  # when the grant that is used first ends
+
+
+class UsageWay(TypedDict):
+    """One way Athena can think: a provider's plan, a key of the person's, the free trial, or a model on a
+    computer of theirs. A plan several of their computers are signed in to is one way, with its newest
+    reading. A key's calls are counted by each computer, so a key is a way on each."""
+
+    #: A plan's source, `key:<provider>`, `plan:muse_code`, `trial` or `local`; after `<peer_id>/` when it is
+    #: not here.
     id: str
     kind: UsageWayKind
     engine: EngineId
@@ -833,6 +860,7 @@ class UsageWay(TypedDict):
     until: NotRequired[str]  # `out`: when there is room again, if that is known
     holds: NotRequired[bool]  # routines that can wait are held for it on this computer
     spent: NotRequired[UsageSpent]  # a key's
+    trial: NotRequired[UsageTrial]  # the free trial's
 
 
 class UsageAcross(TypedDict):
@@ -932,3 +960,4 @@ class UsageNotice(TypedDict):
     kind: UsageNoticeKind
     source: str
     words: str  # plain words
+    words_code: NotRequired[Phrase]

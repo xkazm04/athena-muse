@@ -1,7 +1,7 @@
 // Her answer follows the person (ADR NEXT-i): leaving a page mid-reply leaves the reply coming, its words
 // wait with their project and are shown whole there, read aloud once and never as a fragment, and a lost
 // stream says so and reads the kept reply back.
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
 import type { Turn, VoiceStatus } from "../../lib/contract";
@@ -10,12 +10,14 @@ import { Shell } from "../../main/App";
 import { resetMain, useMain } from "../../main/store";
 import { setLocale } from "../locale/t";
 import { resetReading } from "../voice/readout";
+import { resetTrial } from "../trial/store";
+import { USED_UP } from "../trial/testing/trials";
 import { useVoiceStatus } from "../voice/status";
 import { resetTurn, runTurn, useTurn } from "./turn";
 import { resetVoice, say, useVoice } from "./words";
 import { aProject, engine } from "../../testing/made";
 import { frame, go } from "../../testing/hands";
-import { ask, done, heldRuns, send, text } from "./testing/runs";
+import { ask, done, heldRuns, runs, send, text } from "./testing/runs";
 
 vi.mock("../../lib/api");
 vi.mock("../../lib/windows");
@@ -141,6 +143,29 @@ describe("her answer follows the person", () => {
     expect(useVoice.getState().full).toBe("Two \nMeta is rate limiting");
     expect(bubble()!.textContent).toContain("Meta is rate limiting");
     expect(useVoice.getState().failed).toBe(true);
+  });
+});
+
+describe("a free trial that ends under a reply in a project", () => {
+  const over = { type: "error", error: "engine_unavailable", reason: "Your free trial is used up.", reason_code: { code: "trial.refused.used_up", values: {} } };
+
+  it("shows the ways on in her bubble in place of the reason, and does not fold away while they wait", async () => {
+    resetTrial();
+    vi.mocked(api.trial).mockResolvedValue(USED_UP);
+    await open("#p/spc_a/use");
+    await act(async () => useMain.setState({ engine: { engine: "athena_trial", model: "", key: "absent", simulated: false } }));
+    const run = await ask("What waits?", "turn_1");
+    vi.useFakeTimers();
+    await send(run, over);
+    await act(async () => run.end());
+    await act(async () => void (await vi.advanceTimersByTimeAsync(20_000)));
+    expect(bubble()!.querySelector(".lm-trial-ways")).toBeTruthy();
+    expect(bubble()!.hasAttribute("data-folded")).toBe(false);
+    expect(bubble()!.querySelector(".lm-why")).toBeNull();
+    vi.useRealTimers();
+    await act(async () => useMain.setState({ engine: { engine: "codex", model: "", key: "absent", simulated: false } }));
+    await act(async () => void fireEvent.click(within(bubble()!).getByRole("button", { name: "Ask again" })));
+    expect(runs.at(-1)!.body).toMatchObject({ text: "What waits?", space_id: "spc_a" });
   });
 });
 

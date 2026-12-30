@@ -159,10 +159,13 @@ def routes(daemon: Daemon, keys: KeyStore, announce: Callable[[], EngineStatus])
 
     def runnable_or_refuse(wanted: object) -> EngineId:
         if wanted not in ENGINE_IDS:
-            raise ApiError("bad_request", f"engine must be one of {', '.join(ENGINE_IDS)}")
+            here = [e for e in ENGINE_IDS if engine_mod.exists(cast("EngineId", e))]
+            raise ApiError("bad_request", f"engine must be one of {', '.join(here)}")
+        if not engine_mod.exists(cast("EngineId", wanted)):
+            raise ApiError("engine_unavailable", engine_mod.NO_TRIAL)
         offered = engine_mod.options(keys, local_only=daemon.settings.local_only(), ask=sign_in.known)
         option = next(o for o in offered if o["id"] == wanted)
-        if option["readiness"] in ("no_key", "not_installed", "refused", "planned"):
+        if option["readiness"] in ("no_key", "no_pass", "not_installed", "refused", "planned"):
             raise ApiError("engine_unavailable", option.get("reason", "that engine cannot run here"))
         return cast("EngineId", wanted)
 

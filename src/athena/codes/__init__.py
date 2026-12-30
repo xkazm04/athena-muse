@@ -68,6 +68,7 @@ from athena.codes import (
     standing,
     swarms,
     tools,
+    trial,
     twins,
 )
 from athena.contracts import Phrase, PhraseValue
@@ -113,6 +114,7 @@ AREAS: dict[str, Mapping[str, Entry]] = {
     "devices": devices.CODES,  # why setting up the devices came to a stop
     "athenas": athenas.CODES,  # those beside the fourteen, and the catalogue
     "makings": makings.CODES,  # one of the person's own, being made
+    "trial": trial.CODES,  # the free trial: how it stands, and our service's refusals
 }
 
 
@@ -196,8 +198,8 @@ def english(phrase: Phrase) -> str:
 
 #: The areas whose sentences are said word for word where they are written, so a caller need not name the
 #: code: a refusal (`errors.ApiError`), an engine's readiness, a twin's or a routine's note, why a lab's call
-#: ended (the ledger keeps the words alone).
-SAID_AS_IS = (refusals, engines, twins, routines, lab)
+#: ended or one on the trial was refused (the ledger keeps the words alone).
+SAID_AS_IS = (refusals, engines, twins, routines, lab, trial)
 
 
 def _sentences() -> dict[str, str]:

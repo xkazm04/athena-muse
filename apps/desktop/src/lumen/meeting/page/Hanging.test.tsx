@@ -270,6 +270,34 @@ describe("what an engine still needs", () => {
   });
 });
 
+describe("an invitation", () => {
+  const invite = (more: Partial<Extract<Deck, { kind: "invite" }>> = {}): Deck => ({ kind: "invite", waiting: true, busy: false, problem: "", ...more });
+  const field = () => screen.getByLabelText<HTMLInputElement>("Or type the code it shows");
+
+  it("waits for the browser and says so, and takes a typed code as well", () => {
+    const { meeting } = show(invite());
+    expect(screen.getByRole("status").textContent).toBe("Waiting for your browser");
+    expect(button("Use it").disabled).toBe(true);
+    fireEvent.change(field(), { target: { value: " abcd-2345 " } });
+    fireEvent.submit(field().form!);
+    fireEvent.click(button("Open it again"));
+    fireEvent.click(button("Take another one"));
+    expect(meeting.deck.mock.calls).toEqual([[{ do: "code", code: "abcd-2345" }], [{ do: "open" }], [{ do: "other" }]]);
+  });
+
+  it("says what went wrong, and keeps the code that was typed", () => {
+    const { meeting, now } = show(invite());
+    fireEvent.change(field(), { target: { value: "abcd-2345" } });
+    now(invite({ busy: true }));
+    fireEvent.submit(field().form!);
+    expect(meeting.deck).not.toHaveBeenCalled();
+    now(invite({ waiting: false, problem: "That code did not work." }));
+    expect(screen.getByRole("alert").textContent).toBe("That code did not work.");
+    expect(field().value).toBe("abcd-2345");
+    expect(button("Open the page")).toBeTruthy();
+  });
+});
+
 describe("a key", () => {
   const key = (more: Partial<Extract<Deck, { kind: "key" }>> = {}): Deck => ({ kind: "key", provider: "openai", kept: false, busy: false, problem: "", ...more });
   const field = () => screen.getByLabelText<HTMLInputElement>(/key$/);

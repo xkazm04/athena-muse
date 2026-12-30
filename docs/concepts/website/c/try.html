@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Athena: ask for a key</title>
+<meta name="description" content="Ask for a key to try Athena: a package worth $5 of her thinking for invited people, with no subscription and no card. On Windows 11 so far.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../shared/base.css">
+<link rel="stylesheet" href="c.css">
+<style>
+.talk{position:absolute;z-index:4;left:var(--pad);top:72px;width:min(53%,760px);height:calc(var(--line) - 72px);overflow-y:auto;scrollbar-width:none;display:flex;flex-direction:column;padding:26px 0 22px;-webkit-mask:linear-gradient(transparent,#000 34px);mask:linear-gradient(transparent,#000 34px);outline:none}
+.talk>:first-child{margin-top:auto}
+.talk h1{font-size:clamp(46px,6vw,92px);letter-spacing:-.045em;line-height:.98}
+.talk .lead{color:var(--dim);font-size:clamp(17px,1.4vw,20px);margin:20px 0 0;max-width:32em}
+.turn{margin-top:26px;transition:opacity .3s}
+.turn .h{letter-spacing:-.02em;font-weight:500;font-size:clamp(18px,1.4vw,20px);line-height:1.35;color:var(--dim);max-width:34em}
+.turn .y{font-family:var(--mine);color:var(--you);font-size:clamp(23px,2vw,29px);line-height:1.12;text-align:left;margin-top:5px;min-height:34px}
+.turn .y:hover{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
+.turn.now .h{color:var(--ink);font-size:clamp(25px,2.5vw,38px);line-height:1.14;letter-spacing:-.03em;text-wrap:balance}
+.turn.now .n{color:var(--dim);margin-top:12px;font-size:17px;max-width:34em}
+.turn.now.in{animation:rise .4s var(--ease) both}
+.turn:not(.now) .n,.turn:not(.now) .code{display:none}
+.code{font:500 clamp(38px,4.6vw,68px)/1 "Geist Mono",monospace;letter-spacing:.02em;color:var(--hot);margin-top:20px}
+.answers{position:absolute;z-index:4;left:var(--pad);top:calc(var(--line) + 1px);width:min(58%,860px);display:flex;gap:14px;align-items:flex-start}
+.answers>*{animation:drop .34s var(--ease) both;animation-delay:calc(var(--k,0)*55ms + 90ms)}
+.answers .pick{flex:0 1 auto;min-width:170px;max-width:340px}
+.answers .google{background:var(--you)}
+.answers .google .t{font:550 18px/1.2 Geist,"Segoe UI",sans-serif;color:var(--on-you)}
+.answers .google:hover{background:var(--you);filter:brightness(1.06)}
+.answers .google .hint{color:var(--on-you);opacity:.86}
+.answers:has(.step){width:auto;right:var(--pad)}
+.answers .step{max-width:300px;flex:1 1 0;border-top:2px solid var(--cool);padding:13px 6px 0 0;font-size:16px;line-height:1.38}
+.answers .step b{display:block;font-weight:550;font-size:18px;letter-spacing:-.01em;margin-bottom:3px}
+.answers .step span{color:var(--dim)}
+.way{position:absolute;z-index:4;left:var(--pad);right:var(--pad);bottom:12px;display:flex;justify-content:space-between;gap:0 30px;align-items:center;flex-wrap:wrap}
+.way ol{list-style:none;padding:0;display:flex;gap:0 6px;flex-wrap:wrap}
+.way li button{min-height:44px;padding:0 9px;color:var(--dim);font-size:15px}
+.way li button:hover{color:var(--ink)}
+.way li button[aria-current]{color:var(--ink);box-shadow:inset 0 -1.5px var(--cool)}
+.back{max-width:1440px;margin:0 auto;padding:clamp(80px,10vw,150px) var(--pad) 0}
+.back h2{font-size:clamp(32px,4vw,58px);letter-spacing:-.04em;margin-bottom:clamp(20px,3vw,40px)}
+.back dl{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr)}
+.back dt,.back dd{border-top:1px solid var(--edge);padding:24px 0 28px}
+.back dt{font-size:clamp(25px,2.3vw,33px);padding-right:30px}
+.back dd{font-size:18px;max-width:none}
+.back dd p{max-width:37em}
+@media (max-width:760px){
+  .talk{width:auto;right:var(--pad);top:62px;height:calc(var(--line) - 62px);padding-bottom:16px}
+  .talk>:first-child{margin:0 0 auto}
+  .talk h1{font-size:46px}.talk .lead{font-size:16px;line-height:1.42;margin-top:10px}
+  .turn{margin-top:20px;max-width:calc(100% - var(--her,130px))}.turn.now .h{font-size:22px}.turn.now .n{font-size:15px;margin-top:8px;line-height:1.4}
+  .answers{width:auto;right:var(--pad);flex-wrap:wrap;gap:0}
+  .answers .pick{width:100%;max-width:none;border-top:0;border-bottom:1px solid var(--edge);border-radius:0;background:none;padding:11px 0;gap:2px}
+  .answers .google{background:var(--you);border-radius:12px;border:0;padding:12px 16px;margin-top:14px}
+  .answers .step{max-width:none;flex:1 1 100%;border-top:0;border-bottom:1px solid var(--edge);padding:9px 0;font-size:15px}.answers .step b{font-size:16px}
+  .way ol button{padding:0 7px}.way{bottom:6px}
+  .back dl{grid-template-columns:1fr}.back dt{padding:22px 0 0}.back dd{border:0;padding:6px 0 22px}
+}
+</style>
+</head>
+<body data-light="dusk">
+<main>
+<section class="stage" id="stage" aria-label="Ask for a key">
+  <canvas data-alive role="img" aria-label="Athena, listening to you"></canvas>
+  <div class="talk" id="talk" tabindex="-1"><header><h1>Ask for a key.</h1><p class="lead">A key lets an invited person try her: a package worth $5 of her thinking, paid by us, with no subscription and no card.</p></header></div>
+  <div class="answers" id="answers" role="group" aria-label="What you can answer"></div>
+  <div class="way"><ol id="way" aria-label="The way to a key"></ol><button type="button" class="quiet" id="undo">Take it back</button></div>
+  <p class="sr" aria-live="polite" id="live"></p>
+</section>
+<section class="back">
+  <h2>You may ask back.</h2>
+  <dl>
+    <dt class="mine">Who hears what I say to you?</dt><dd><p>During the trial your words with me go through our service to Anthropic, whose Claude answers. We keep how much was used and when, never the words. Everything else stays on your computer.</p></dd>
+    <dt class="mine">What does it cost me?</dt><dd><p>Nothing. The package is worth $5 of my thinking, and we pay it. There is one for one person. By our estimates it is enough for a first meeting, some questions, and a first project with its page; that is not yet measured.</p></dd>
+    <dt class="mine">And when it is used up?</dt><dd><p>I say so, and I keep everything you made. We go on with your own Claude or ChatGPT plan, a key of your own, or a model on your computer.</p></dd>
+    <dt class="mine">Why will Windows warn me?</dt><dd><p>The installer is not signed yet, so Windows will ask whether you trust it. You can read what I am made of first: <a href="https://github.com/xkazm04/athena-muse">github.com/xkazm04/athena-muse</a>.</p></dd>
+    <dt class="mine">Are you finished?</dt><dd><p>No. I am in development, only invited people have me, and I run on Windows 11 only so far.</p></dd>
+  </dl>
+</section>
+</main>
+<script src="../assets/forms.js"></script>
+<script src="../shared/alive.js"></script>
+<script src="../shared/site.js"></script>
+<script src="c.js"></script>
+<script>{
+  const $ = id => document.getElementById(id), { esc, el } = C, stage = $('stage'), talk = $('talk'), answers = $('answers'), phone = () => stage.clientWidth <= 760;
+  C.header('try'); C.footer('try');
+  // Her side of the talk. h: what she says, n: said more quietly, a: what you can answer and where it leads, at: which part of the way it is.
+  const TALK = {
+    ask: { at: 0, h: 'Which computer would I live on?', a: [['Windows 11', 'google'], ['Another one', 'other']] },
+    other: { at: 0, h: 'Then I cannot come to you yet. So far I only run on Windows 11.', n: 'You can join the list all the same.', a: [['Put me on the list', 'google'], ['I do have Windows 11', 'google']] },
+    google: { at: 0, h: 'Only invited people have me so far, so there is a list. You join it with Google.', a: [['Continue with Google', 'list', 'google', 'Prototype: nothing is sent.']] },
+    list: { at: 1, h: 'You are on the list. When we invite you, a mail comes.', n: 'Until then there is nothing you need to do. Prototype: nothing was sent, and nobody is on a list.', a: [['And when the mail comes?', 'mail']] },
+    mail: { at: 2, h: 'You are invited. Three steps, and I am with you.', steps: [['Download Athena', 'The installer is not signed yet: Windows asks whether you trust it.'], ['Press “I have an invitation”', 'Your browser opens by itself.'], ['Sign in with the same account', 'The one you joined the list with.']], a: [['Done', 'there'], ['The browser cannot reach you', 'code']] },
+    code: { at: 2, h: 'Then type this into me.', n: 'Your own code would stand here. This one is made up.', code: 'K7M 2XQ', a: [['I have typed it', 'there']] },
+    there: { at: 3, speak: 'hello', h: 'There you are. You have $5 of my thinking.', n: 'By our estimates that is a first meeting, some questions, and a first project with its page.', a: [['And when it is used up?', 'after'], ['What do I say first?', 'first']] },
+    after: { at: 3, h: 'Then I say so, and I keep everything you made.', n: 'We go on with your own Claude or ChatGPT plan, a key of your own, or a model on your computer.', a: [['What do I say first?', 'first']] },
+    first: { at: 3, h: 'Whatever you want off your mind. One sentence is enough.', a: [['Let me try one here', '>index.html'], ['Show me the fifty examples', '>examples.html']] }
+  };
+  const WAY = [['ask', 'Asking'], ['list', 'On the list'], ['mail', 'Invited'], ['there', 'With you']], UPTO = { ask: [], list: [['ask', 0], ['google', 0]], mail: [['ask', 0], ['google', 0], ['list', 0]], there: [['ask', 0], ['google', 0], ['list', 0], ['mail', 0]] };
+  let past = [], now = 'ask', turn = 0, first = true;
+
+  const need = () => { const kids = [...answers.children]; return kids.length ? Math.max(...kids.map(k => k.offsetTop + k.offsetHeight)) : 100; };
+  const spot = () => { const H = stage.clientHeight; if (phone()) { const line = Math.round(H - Math.max(210, need() + 104)), tall = Math.min(250, line * .44); stage.style.setProperty('--her', Math.round(tall * .64) + 'px'); return { line, x: 1 - tall * .36 / stage.clientWidth, top: line - tall, zoom: 1 }; } return { line: Math.round(H - 190), x: .79, top: 66, zoom: 1.02 }; };
+  const lay = ms => { const p = spot(); stage.style.setProperty('--line', p.line + 'px'); room.move(p, ms); talk.scrollTop = 1e6; };
+  const room = C.makeRoom(stage, { line: stage.clientHeight - 190, x: .79, top: 66 }); addEventListener('resize', () => lay(0));
+
+  function draw(ms = 500) {
+    const t = TALK[now]; for (const e of talk.querySelectorAll('.turn')) e.remove();
+    past.forEach(([k, i], n) => talk.append(el('div', 'turn', `<p class="h">${esc(TALK[k].h)}</p><button type="button" class="y" data-n="${n}" title="Say something else here" aria-label="You said: ${esc(TALK[k].a[i][0])}. Say something else here.">${esc(TALK[k].a[i][0])}</button>`)));
+    talk.append(el('div', 'turn now in', `<p class="h">${esc(t.h)}</p>${t.code ? `<p class="code" aria-label="The code K 7 M 2 X Q">${t.code}</p>` : ''}${t.n ? `<p class="n">${esc(t.n)}</p>` : ''}`));
+    answers.innerHTML = (t.steps || []).map(([b, s], k) => `<p class="step" style="--k:${k}"><b>${b}</b><span>${s}</span></p>`).join('') + t.a.map(([s, , c, n], k) => `<button type="button" class="pick ${c || ''}" data-a="${k}" style="--k:${k + (t.steps ? 3 : 0)}"><span class="t">${esc(s)}</span>${n ? `<span class="hint">${esc(n)}</span>` : ''}</button>`).join('');
+    $('way').innerHTML = WAY.map(([k, n], i) => `<li><button type="button" data-k="${k}"${i === t.at ? ' aria-current="step"' : ''}>${n}</button></li>`).join(''); $('undo').hidden = !past.length; lay(ms); $('live').textContent = first ? '' : t.h;
+    if (t.speak && room.her && !first) { room.state('idle'); room.her.speak(t.speak, { sound: true }).then(() => { if (now === 'there') room.state('listening'); }); } else room.talk(t.h); first = false;
+  }
+  function say(i) {
+    const t = TALK[now], to = t.a[i][1]; if (to[0] === '>') return C.go(to.slice(1)); past.push([now, i]); now = to; const mine = ++turn;
+    const l = talk.lastElementChild; l.classList.remove('now', 'in'); l.append(el('p', 'y', esc(t.a[i][0]))); answers.innerHTML = ''; talk.scrollTop = 1e6; room.think(420, () => { if (mine === turn) { draw(); answers.querySelector('button').focus({ preventScroll: true }); } });
+  }
+  answers.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) say(+b.dataset.a); });
+  const to = n => { turn++; now = past[n][0]; past = past.slice(0, n); draw(); };
+  talk.addEventListener('click', e => { const b = e.target.closest('.y[data-n]'); if (b) to(+b.dataset.n); }); $('undo').onclick = () => to(past.length - 1);
+  $('way').onclick = e => { const b = e.target.closest('button'); if (!b) return; turn++; now = b.dataset.k; past = UPTO[now].map(x => [...x]); draw(); };
+  draw(0);
+}</script>
+</body>
+</html>

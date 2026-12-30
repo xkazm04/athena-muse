@@ -16,6 +16,11 @@ describe("the first run", () => {
     expect(needsSetup(ready)).toBe(false);
   });
 
+  it("stays shut when a free trial is used up: she can still be opened and read", () => {
+    // the daemon says `blocked` only of a trial that has no pass here (tests/test_trial_standing.py)
+    expect(needsSetup({ ...ready, engine: "athena_trial", model: "claude-sonnet-5-6" })).toBe(false);
+  });
+
   it("stays shut once skipped on this computer", () => {
     markSkipped();
     expect(localStorage.getItem(SKIP_KEY)).toBe("1");

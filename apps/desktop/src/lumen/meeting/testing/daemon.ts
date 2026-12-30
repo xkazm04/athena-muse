@@ -10,6 +10,7 @@ import type {
   Piece,
   Sample,
   SettingsView,
+  TrialView,
   TwinDetail,
   TwinPreview,
   VoiceStatus,
@@ -94,6 +95,13 @@ const HABITS = [
 
 const NO_TWIN = { pieces: [], samples: [], dials: ["length", "detail", "warmth"].map((id) => ({ id, value: 3 })) } as unknown as TwinDetail;
 
+/** The fifth way, where this Athena knows a service it can be taken to. */
+export const invited = (over: Partial<EngineOption> = {}): EngineOption =>
+  option("athena_trial", { readiness: "no_pass", provider: "Athena's trial, through our service to Anthropic", billing: "gift", auth: "invitation", reason: "No invitation was taken on this computer.", ...over });
+const NO_TRIAL: TrialView = { offered: true, state: "none", in_use: false, plan_offered: false, grants: [] };
+/** What a pass has when it is new. */
+export const TAKEN: Partial<TrialView> = { state: "active", left_usd: 5, granted_usd: 5, spent_usd: 0, grants: [{ kind: "gift", granted_usd: 5, spent_usd: 0 }] };
+
 export interface SmallDaemon extends Daemon {
   /** The settings as they are by now. */
   view: SettingsView;
@@ -110,6 +118,10 @@ export interface SmallDaemon extends Daemon {
   answer: string;
   practising: boolean;
   spent: number | null;
+  /** How the free trial stands. A service for it is there once `engines` has one. */
+  trial_: TrialView;
+  /** The browser came back with this. */
+  tellTrial(trial: Partial<TrialView>): void;
   /** The models a server on this computer has; null: no server answers. */
   local: readonly string[] | null;
   live_: LiveStatus;
@@ -176,6 +188,11 @@ export function smallDaemon(over: Partial<SmallDaemon> = {}): SmallDaemon {
     answer: "Only what you give me.",
     practising: false,
     spent: null,
+    trial_: NO_TRIAL,
+    tellTrial(trial) {
+      d.trial_ = { ...NO_TRIAL, ...trial };
+      if (trial.left_usd !== undefined) d.view = { ...d.view, engines: d.view.engines.map((e) => (e.id === "athena_trial" ? { ...e, readiness: "ready" as const, reason: undefined } : e)) };
+    },
     local: null,
     live_: { ears: { ...absent(92), offered: true }, voice: { ...absent(84), offered: false } },
     voice_: voiceHere(),
@@ -222,6 +239,22 @@ export function smallDaemon(over: Partial<SmallDaemon> = {}): SmallDaemon {
       await on("saveKey", { provider, letters: key.length });
       const id: EngineId = provider === "anthropic" ? "claude_api" : "openai_api";
       d.view = { ...d.view, engines: d.view.engines.map((e) => (e.id === id ? { ...e, readiness: "ready", reason: undefined } : e)) };
+    },
+    trial: {
+      read: async () => d.trial_,
+      async ask() {
+        await on("askTrial", null);
+        return (d.trial_ = { ...NO_TRIAL, state: "asking", asking: { url: "https://trial.example/try", until: "2026-12-30T10:10:00Z" } });
+      },
+      async unask() {
+        await on("unaskTrial", null);
+        return (d.trial_ = NO_TRIAL);
+      },
+      async code(code) {
+        await on("trialCode", code);
+        d.tellTrial(TAKEN);
+        return d.trial_;
+      },
     },
     cap: async () => d.spent,
     async setCap(usd) {

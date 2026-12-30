@@ -11,7 +11,7 @@ Athena is a personal AI agent as a desktop app. What is built lives in `docs/fea
 node scripts/preflight.mjs   # toolchain
 node scripts/check.mjs       # docs gate: links, and no machine path in any text file
 uv sync && pnpm install      # dependencies
-uv run ruff check src tests && uv run ruff format --check src tests && uv run mypy && uv run pytest -q
+uv run ruff check src tests services && uv run ruff format --check src tests services && uv run mypy && uv run pytest -q
 pnpm -C apps/desktop typecheck && pnpm -C apps/desktop lint && pnpm -C apps/desktop test
 ```
 
@@ -40,7 +40,8 @@ in Settings, never picked for the person (ADR 0006, ADR 0012, ADR 0032). `local`
 computer (Ollama's `/v1` by default); local-only in Settings refuses every engine whose words leave
 the computer (ADR 0034). `claude_api` is Claude over Anthropic's API on the person's own key, run
 only when chosen; each provider's key is sealed on its own (ADR 0033). `codex` is Codex on the person's
-ChatGPT plan, run only when chosen, with every tool of its own off (ADR 0067). A project may choose its own
+ChatGPT plan, run only when chosen, with every tool of its own off (ADR 0067). `athena_trial` is Claude on our key for
+an invited person, run only when chosen and shown nowhere while `trial/address.py` is empty ([features/trial](docs/features/trial.md)). A project may choose its own
 engine and model, which every surface of that project runs on, under the same stop-and-ask rule.
 
 Tests are hermetic (`tests/hermetic.py`, applied by `tests/conftest.py` before any product module

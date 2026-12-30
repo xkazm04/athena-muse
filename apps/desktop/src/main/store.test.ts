@@ -376,3 +376,12 @@ describe("a project erased", () => {
     await vi.waitFor(() => expect(useMain.getState().active).toBe(""));
   });
 });
+
+it("the free trial moved: it is one of the ways she can think, and whether it can be chosen stands in the settings", () => {
+  vi.clearAllMocks();
+  vi.mocked(api.settings).mockResolvedValue(settings());
+  const { waysRev, trialRev } = useMain.getState();
+  useMain.getState().handleEvent({ type: "trial" });
+  expect([useMain.getState().waysRev, useMain.getState().trialRev]).toEqual([waysRev + 1, trialRev + 1]);
+  expect(api.settings).toHaveBeenCalledOnce();
+});

@@ -1836,6 +1836,12 @@
     "en": "Every model call in this project: billed at list prices for its tokens (est.).",
     "slots": []
   },
+  "develop.outcome.cost.gift": {
+    "en": "{usd} of your free trial",
+    "slots": [
+      "usd"
+    ]
+  },
   "develop.outcome.cost.label": {
     "en": "What it cost",
     "slots": []
@@ -2681,6 +2687,18 @@
       "sum"
     ]
   },
+  "engines.sent.cost.gift": {
+    "en": "Nothing: at most est. {sum} of the gift",
+    "slots": [
+      "sum"
+    ]
+  },
+  "engines.sent.cost.gift_counted": {
+    "en": "Nothing: est. {sum} of the gift",
+    "slots": [
+      "sum"
+    ]
+  },
   "engines.sent.cost.most": {
     "en": "At most est. {sum}",
     "slots": [
@@ -2727,11 +2745,19 @@
       "program"
     ]
   },
+  "engines.sent.credential.trial": {
+    "en": "Your invitation's pass, with this computer's signature",
+    "slots": []
+  },
   "engines.sent.credential.typed": {
     "en": "The {company} key typed here, for this call only: it is not stored",
     "slots": [
       "company"
     ]
+  },
+  "engines.sent.kept.trial": {
+    "en": "Our service keeps what each call cost and when, never a word of it. Anthropic keeps calls for a time, by its own terms.",
+    "slots": []
   },
   "engines.sent.never": {
     "en": "Your files, contacts, memories, other conversations and keys",
@@ -2760,6 +2786,10 @@
       "company",
       "program"
     ]
+  },
+  "engines.sent.to.trial": {
+    "en": "Our service, then Anthropic",
+    "slots": []
   },
   "engines.sent.with.claude_code": {
     "en": "Claude Code sends it to {model} with the instruction \"{told}\", Athena's note that the account and the computer are not the person's, and its own request framing, which names the signed-in account's email address, this folder and the system; every tool is off.",
@@ -6713,6 +6743,142 @@
     "en": "It needed {files} too, which no other piece holds.",
     "slots": [
       "files"
+    ]
+  },
+  "trial.code_form": {
+    "en": "A code has eight letters and digits, such as ABCD-2345.",
+    "slots": []
+  },
+  "trial.denied": {
+    "en": "You said no on the page, so nothing was taken.",
+    "slots": []
+  },
+  "trial.holds": {
+    "en": "The free trial is used up, so routines that can wait are held.",
+    "slots": []
+  },
+  "trial.late": {
+    "en": "The page in your browser was not answered within ten minutes. Open it again.",
+    "slots": []
+  },
+  "trial.local_only": {
+    "en": "Local-only is on, and the trial thinks through our service. Turn local-only off first.",
+    "slots": []
+  },
+  "trial.locked": {
+    "en": "Your trial does not open on this computer. Take your invitation again with the same Google account: what is left goes on.",
+    "slots": []
+  },
+  "trial.no_page": {
+    "en": "The page for invitations is not open yet. If you have a code, type it.",
+    "slots": []
+  },
+  "trial.no_pass": {
+    "en": "No invitation was taken on this computer. Take yours in Settings, with the engines.",
+    "slots": []
+  },
+  "trial.no_seal": {
+    "en": "This computer has no safe place to keep your trial, so nothing was taken.",
+    "slots": []
+  },
+  "trial.not_offered": {
+    "en": "This version of Athena has no free trial.",
+    "slots": []
+  },
+  "trial.refused.busy": {
+    "en": "Too much runs on your free trial at once. Try again in a moment.",
+    "slots": []
+  },
+  "trial.refused.code_wrong": {
+    "en": "That code did not work. It may be mistyped, used already, or older than ten minutes.",
+    "slots": []
+  },
+  "trial.refused.no_plan": {
+    "en": "There is no monthly plan to take yet.",
+    "slots": []
+  },
+  "trial.refused.not_allowed": {
+    "en": "The free trial does not take this kind of call.",
+    "slots": []
+  },
+  "trial.refused.not_found": {
+    "en": "Our service does not know this call. A newer Athena may be needed.",
+    "slots": []
+  },
+  "trial.refused.not_invited": {
+    "en": "This Google account has no invitation yet.",
+    "slots": []
+  },
+  "trial.refused.pass_unknown": {
+    "en": "Your trial goes on at another computer, or was given back. Take your invitation again to have it here.",
+    "slots": []
+  },
+  "trial.refused.paused": {
+    "en": "The free trial is paused for a while. Nothing is lost: try again in a little while.",
+    "slots": []
+  },
+  "trial.refused.plan_exists": {
+    "en": "You have a monthly plan already.",
+    "slots": []
+  },
+  "trial.refused.sign_in": {
+    "en": "Sign in again on the page, then take your invitation once more.",
+    "slots": []
+  },
+  "trial.refused.signature_wrong": {
+    "en": "Our service did not accept this computer's signature. Check that its clock is right, then try again.",
+    "slots": []
+  },
+  "trial.refused.stopped": {
+    "en": "Your free trial was ended. If that is a mistake, write to us.",
+    "slots": []
+  },
+  "trial.refused.too_little_left": {
+    "en": "What is left of your free trial is too little for this.",
+    "slots": []
+  },
+  "trial.refused.too_many_tries": {
+    "en": "Too many wrong codes came from here. Try again in an hour.",
+    "slots": []
+  },
+  "trial.refused.used_up": {
+    "en": "Your free trial is used up.",
+    "slots": []
+  },
+  "trial.time_over": {
+    "en": "The time of your free trial is over.",
+    "slots": []
+  },
+  "trial.told.low": {
+    "en": "{usd} is left of your free trial.",
+    "slots": [
+      "usd"
+    ]
+  },
+  "trial.told.month_used_up": {
+    "en": "What you had for this month is used up. Everything you made stays.",
+    "slots": []
+  },
+  "trial.told.used_up": {
+    "en": "Your free trial is used up. Everything you made stays. How to go on stands in Settings, with the engines.",
+    "slots": []
+  },
+  "trial.unfinished": {
+    "en": "Taking the invitation did not finish. Try again.",
+    "slots": []
+  },
+  "trial.unreachable": {
+    "en": "Our service could not be reached. Check the internet connection and try again.",
+    "slots": []
+  },
+  "trial.unreadable": {
+    "en": "Our service answered in a way Athena could not read. Try again in a little while.",
+    "slots": []
+  },
+  "trial.upstream": {
+    "en": "Anthropic turned our service away ({status}). That is on our side, not yours. Try again in a little while.",
+    "slots": [
+      "status"
     ]
   },
   "twins.beat.file": {

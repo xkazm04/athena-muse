@@ -13,6 +13,10 @@ import { closePop, togglePop, usePop } from "../shell/state";
 import { Line } from "./Line";
 import { hereOn, lineOf, oldestOf, reachable, toSee } from "./model";
 import { followWays, readAgain, useAround } from "./store";
+import { toHash } from "../../main/route";
+import { TrialEnded } from "../trial/Ended";
+import { useTrial } from "../trial/store";
+import { costsOf } from "../trial/words";
 import "./around.css";
 import { agoOf, amountOf, briefOf, nameOf, noteOf, rowsOf, sayOf, silentOf, unusedWords, whereOf } from "./words";
 
@@ -22,6 +26,7 @@ const MARKS: Record<UsageWay["engine"], BrandId | GlyphId> = {
   claude_api: "anthropic",
   codex: "openai",
   openai_api: "openai",
+  athena_trial: "theta",
   muse_code: "meta",
   muse: "meta",
   local: "chip",
@@ -92,8 +97,8 @@ function Group({ across }: { across: UsageAcross }) {
   );
 }
 
-/** A plan has a line, and so has a key with a budget. What has no limit has none. */
-const lined = (way: UsageWay): boolean => way.kind === "plan" || way.spent?.budget_usd !== undefined;
+/** A plan has a line, the free trial has one, and so has a key with a budget. What has no limit has none. */
+const lined = (way: UsageWay): boolean => way.kind === "plan" || way.kind === "trial" || way.spent?.budget_usd !== undefined;
 
 function Slot({ way, now, off }: { way: UsageWay; now: number; off: boolean }) {
   return (
@@ -140,7 +145,7 @@ function Panel({ across: { ways, silent }, now, old }: { across: UsageAcross; no
     >
       <div className="lm-long">
         <table className="lm-wp">
-          {ways.some((w) => rowsOf(w, now).length) ? (
+          {ways.some((w) => w.kind !== "trial" && rowsOf(w, now).length) ? (
             <thead>
               <tr>
                 <td />
@@ -175,8 +180,9 @@ function Panel({ across: { ways, silent }, now, old }: { across: UsageAcross; no
 
 function Way({ way, now, alone }: { way: UsageWay; now: number; alone: boolean }) {
   const [amount, where, note] = [amountOf(way), whereOf(way, alone), noteOf(way, now)];
+  const here = hereOn(way);
   return (
-    <tbody data-room={way.room} data-here={hereOn(way)?.in_use ? "" : undefined}>
+    <tbody data-room={way.room} data-here={here?.in_use ? "" : undefined}>
       <tr className="lm-wp__way">
         <th colSpan={4} scope="rowgroup">
           <span className="lm-way__mark">
@@ -191,7 +197,7 @@ function Way({ way, now, alone }: { way: UsageWay; now: number; alone: boolean }
         <tr key={r.id} className="lm-wp__limit" data-first={r.id === way.first ? "" : undefined}>
           <th scope="row">{r.name}</th>
           <td>
-            <Line share={r.share} room={r.id === way.first || way.kind === "key" ? way.room : "ok"} />
+            <Line share={r.share} room={r.id === way.first || way.kind !== "plan" ? way.room : "ok"} />
           </td>
           <td>{r.used}</td>
           <td>{r.again}</td>
@@ -202,6 +208,29 @@ function Way({ way, now, alone }: { way: UsageWay; now: number; alone: boolean }
           <td colSpan={4}>{note}</td>
         </tr>
       ) : null}
+      {way.kind === "trial" && here ? <Trial /> : null}
     </tbody>
+  );
+}
+
+/** The free trial of this computer: how far it reached so far, and how to go on. */
+function Trial() {
+  const trial = useTrial();
+  if (!trial) return null;
+  const costs = costsOf(trial);
+  const over = trial.state === "used_up";
+  return (
+    <tr className="lm-wp__trial">
+      <td colSpan={4}>
+        {costs ? <p>{costs}</p> : null}
+        {over ? (
+          <TrialEnded onLeave={closePop} />
+        ) : (
+          <a href={toHash({ view: "settings", item: "engine" })} onClick={closePop}>
+            {t("trial.way_on")}
+          </a>
+        )}
+      </td>
+    </tr>
   );
 }

@@ -1,5 +1,5 @@
 // What a set of model calls came to, in words (ADR NEXT-ae): money billed on the person's keys first, plan use
-// apart as what it would be worth at list prices, calls with no known price said and never shown as $0. Every
+// apart as what it would be worth at list prices, the free trial as what it took of the gift, calls with no known price said and never shown as $0. Every
 // place that shows a sum of calls words it here.
 
 import type { EngineId, LedgerRow, LedgerTotals } from "../../lib/contract";
@@ -22,11 +22,12 @@ function unbilled(x: LedgerTotals): string[] {
   const parts: string[] = [];
   if (x.plan_usd) parts.push(t("settings.money.plan", { cost: money(x.plan_usd) }));
   else if (x.plan_calls) parts.push(t("settings.money.planCalls", { n: x.plan_calls }));
+  if (x.gift_calls) parts.push(t("settings.money.gift", { cost: money(x.gift_usd ?? 0, true) }));
   if (x.unpriced) parts.push(t("settings.money.unpriced", { n: x.unpriced }));
   return parts;
 }
 
-/** What stands beside the billed figure: plan use and unpriced calls; empty when there are neither. */
+/** What stands beside the billed figure: plan use, the free trial and unpriced calls; empty when there are none. */
 export const apartWords = (x: LedgerTotals): string => unbilled(x).join(comma());
 
 /** The billed part in words, for where there is no room for the rest. */
@@ -40,6 +41,7 @@ export function costWords(x: LedgerTotals): string {
 
 /** One call's cost. `metered` is the daemon's list of engines billed on the person's keys (GET /spend). */
 export function callCost(row: LedgerRow, metered: readonly EngineId[]): string {
+  if (row.engine === "athena_trial") return row.cost_usd ? t("settings.money.gift", { cost: money(row.cost_usd, true) }) : t("settings.money.notBilled");
   if (!metered.includes(row.engine)) return row.cost_usd ? t("settings.money.worth", { cost: money(row.cost_usd) }) : t("settings.money.notBilled");
   if (row.cost_usd !== undefined) return money(row.cost_usd, row.cost_estimated);
   // as the daemon counts unpriced: not a call that failed before any answer, nor a check of a key

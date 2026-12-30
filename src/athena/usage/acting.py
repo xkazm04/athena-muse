@@ -16,8 +16,10 @@ from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING
 
 from athena import clock
+from athena.codes import said
 from athena.contracts import (
     EngineId,
+    TrialView,
     UsageAccount,
     UsageHold,
     UsageKey,
@@ -44,6 +46,7 @@ WHOLE = ("session", "week")
 MODEL_WEEK = "week:"
 #: How long a told notice is remembered: longer than any window or month it could be about.
 TOLD_KEPT = timedelta(days=60)
+TRIAL = "trial"
 LAST_SWITCH = "last_switch"  # the row of `usage_notices` with the time of the last switch
 PLAN_NAMES: dict[EngineId, str] = {"claude_code": "Claude", "codex": "ChatGPT"}
 PROVIDER_NAMES: dict[UsageProvider, str] = {"meta": "Meta", "anthropic": "Anthropic", "openai": "OpenAI"}
@@ -123,6 +126,8 @@ class Acting:
         if engine in KEYED:
             key = self._money.key_for(daemon, KEYED[engine], now)
             return self._key_hold(key, now) if key is not None else None
+        if engine == "athena_trial" and daemon.trial.view()["state"] == "used_up":
+            return {"reason": "plan_low", "source": TRIAL, "words": said("trial.holds").text}
         return None
 
     def _plan_hold(self, daemon: Daemon, plan: UsagePlan, model: str, now: datetime) -> UsageHold | None:
@@ -324,7 +329,9 @@ class Acting:
         """After a poll: switches account when it should, and answers the notices not yet given. With `tell`
         false (no window is listening) nothing is told and nothing marked as told: the next round tells."""
         now = now or clock.now()
-        self._store.run("DELETE FROM usage_notices WHERE at < ?", (clock.iso(now - TOLD_KEPT),))
+        self._store.run(  # what was told of the trial is kept: a package used up stays so
+            "DELETE FROM usage_notices WHERE at < ? AND key NOT LIKE 'trial%'", (clock.iso(now - TOLD_KEPT),)
+        )
         switched = self._switch(daemon, now)
         if not tell or not self._params.on("notices"):
             # Nothing is marked as told, so turning them on, or opening a window, still tells.
@@ -339,7 +346,7 @@ class Acting:
                     out += self._about_window(plan, window, held, now)
         for key in self._money.view(daemon, now):
             out += self._about_budget(key, held, now)
-        return out
+        return out + self._about_trial(daemon.trial.view(), now)
 
     def _about_window(
         self, plan: UsagePlan, window: UsageWindow, held: list[UsageHold], now: datetime
@@ -416,6 +423,22 @@ class Acting:
         if not self._first(kind, source, "month", next_month(key["month"]), now):
             return []
         return [{"kind": kind, "source": source, "words": words}]
+
+    def _about_trial(self, view: TrialView, now: datetime) -> list[UsageNotice]:
+        """That little is left, and that nothing is: once each for every package, and for every paid month."""
+        ending = "until" in view and any(g["kind"] == "month" for g in view["grants"])
+        month = view["until"][:10] if ending else ""
+        used_up = view["state"] == "used_up"
+        if not used_up and not view.get("low"):
+            return []
+        kind: UsageNoticeKind = "trial_used_up" if used_up else "trial_low"
+        if not self._first(kind, TRIAL, month or "gift", None, now):
+            return []
+        if used_up:
+            words = said("trial.told.month_used_up" if month else "trial.told.used_up")
+        else:
+            words = said("trial.told.low", usd=view.get("left_usd", 0.0))
+        return [{"kind": kind, "source": TRIAL, "words": words.text, "words_code": words.code}]
 
     # --- told once ----------------------------------------------------------------------------------------
 

@@ -7,7 +7,8 @@ import { daysApart, dayWord } from "../home/words";
 import { andList, comma, dateFormat, lengthOf, numberFormat, usdOf, wholeUsdOf } from "../locale/format";
 import { t } from "../locale/t";
 import { ago, presenceCaption } from "../settings/devices/words";
-import { budgetOf, firstOf, isOn, kindOf, monthOf, readAt, type Share, shareOf, timeOf, unusedOf, usedOn } from "./model";
+import { budgetOf, firstOf, isOn, kindOf, monthOf, readAt, type Share, shareOf, timeOf, trialShare, unusedOf, usedOn } from "./model";
+import { trialBrief, trialName, trialNote, trialSum } from "../trial/words";
 
 const HOUR = 3_600_000;
 const capital = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
@@ -48,13 +49,14 @@ const PLAN: Partial<Record<UsageWay["engine"], string>> = { claude_code: "Claude
 export function nameOf(way: UsageWay): string {
   const model = way.kind === "local" ? way.on.find((o) => o.model)?.model : undefined;
   const plan = way.plan ? PLAN[way.engine]?.replace("{plan}", capital(way.plan)) : undefined;
-  const name = model ?? plan ?? t(`around.kind.${kindOf(way)}`);
+  const kind = kindOf(way);
+  const name = model ?? plan ?? (kind === "trial" ? trialName(way.trial?.kind ?? "gift") : t(`around.kind.${kind}`));
   return way.name ? `${name} · ${way.name}` : name;
 }
 
 /** What could be used too; "" when everything is. */
 export function unusedWords(ways: readonly UsageWay[]): string {
-  const kinds = unusedOf(ways);
+  const kinds = unusedOf(ways).filter((k) => k !== "trial");
   return kinds.length ? t("around.unused", { list: kinds.map((k) => t(`around.kind.${k}`)).join(comma()) }) : "";
 }
 
@@ -91,6 +93,7 @@ function notKnown(way: UsageWay): string {
 /** How it stands, for the bar. */
 export function briefOf(way: UsageWay, now: number): string {
   if (way.kind === "local") return t("around.free");
+  if (way.trial) return trialBrief(way.trial);
   if (way.room === "unknown") return notKnown(way);
   const { spent } = way;
   if (spent) return way.room !== "ok" && spent.budget_usd ? ofBudget(spent, spent.budget_usd, true) : t("around.spent", { sum: sumOf(spent, true) });
@@ -117,6 +120,7 @@ export function sayOf(way: UsageWay, now: number): string {
 /** Beside its name: what a key cost, and of how much, or that nothing limits it. */
 export function amountOf(way: UsageWay): string {
   const { spent } = way;
+  if (way.trial) return trialSum(way.trial);
   if (!spent) return way.kind === "local" ? t("around.free") : "";
   return spent.budget_usd ? ofBudget(spent, spent.budget_usd, false) : t("around.spent", { sum: sumOf(spent, false) });
 }
@@ -132,8 +136,13 @@ export interface LimitRow {
 
 const usedWord = (share: Share | null): string => (share ? shareWord(share.used) : "");
 
-/** A plan's limits as its program tells them; a key's month, when it has a budget. */
+/** A plan's limits as its program tells them; a key's month, when it has a budget; the free trial as one. */
 export function rowsOf(way: UsageWay, now: number): LimitRow[] {
+  if (way.trial) {
+    const share = trialShare(way);
+    const until = timeOf(way.trial.until);
+    return [{ id: "trial", name: t("trial.set.used"), share, used: usedWord(share), again: until === null || way.room === "out" ? "" : t("trial.ends", { day: dayWord(until, now) }) }];
+  }
   if (way.spent) {
     const share = budgetOf(way, now);
     if (!share) return [];
@@ -166,6 +175,7 @@ export function noteOf(way: UsageWay, now: number): string {
   const program = PROGRAM[way.engine] ?? "";
   const last = readAt(way);
   if (way.kind === "local") return "";
+  if (way.trial) return trialNote(way.trial) || (way.room === "low" ? t("trial.note.low") : "");
   if (way.room === "out") {
     const until = timeOf(way.until);
     const said = way.spent

@@ -53,12 +53,13 @@ import { fill } from "./en.fill";
 import { monitoring } from "./en.monitoring";
 import { devices } from "./en.devices";
 import { portfolio } from "./en.portfolio";
+import { trial } from "./en.trial";
 import { translate, type MessageKey } from "./t";
 
 const FILES: Record<string, Record<string, unknown>> = { shell, setup, journey, use, develop, voice, settings, settingsAsk, settingsDevices, settingsPeople, twins, places, athena, golden, locale, figures, standing, once, runs, openwork, swarm, threads, character, gaps, decision, detail, overview, service, lab, meeting, home, around, partner, codes, avatar, athenas, making,
   // a page of her own (wave 1)
   frame, bring, pages, say, interview, fill, consult, talk, monitoring, devices, many,
-  portfolio, both };
+  portfolio, trial, both };
 
 describe("the English catalog's files", () => {
   it("never define one key twice, so no file silently overrides another", () => {

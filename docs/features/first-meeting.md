@@ -17,7 +17,8 @@ across it, above it her, below it the person. The window's first picture is that
 - **The cards speak the language of the line.** On each stands the line in small: what she does is above it, in her colour,
   and what the person does is below it, in theirs. Speaking is a wave, writing is dashes, and what nobody has decided is a
   dashed line. A card for a wish carries the picture that rises beside her when it is taken.
-- **One question at a time.** May she listen, a name, what is on their mind, then what she thinks with. After the first
+- **One question at a time.** May she listen, a name, what is on their mind, then what she thinks with: a plan, a key, a model on
+  this computer, or, where there is a service for it, [an invitation](trial.md). After the first
   message come six short ones: her voice (five, by ear), her light (night, dusk, day, or by the clock), her form (ten,
   all at once, by eye), how she puts things (a point between plain and kind, short and full, heard as an example that
   changes with it), what she does when she thinks they are wrong, and how the two talk from tomorrow. Then, if they like,
@@ -91,6 +92,7 @@ stopped and thrown away before the new one is made.
 | What is on their mind, while she works on it | To the same engine, as any need does. The paper says so before it is signed ("From then on"). |
 | Messages pasted for the twin | Read once by the engine, then kept here, with the twin. One that is taken out is erased. |
 | The last sent messages of a connected account | Shown to the person first; nothing is read or stored before their yes. Then the engine reads them once: their own words, to whom, the subject and the date. The twin keeps how the last ones begin. |
+| An invitation | Taken on a page in the browser, or by a code. The pass that comes rests sealed on this computer. What is said on it goes through our service to Anthropic; the paper says so ([the free trial](trial.md)). |
 | A key | Into the daemon's own store on this computer. It is never shown again, and goes to its company only. |
 | Her recorded voice, her ears | Files on this computer. Her ears (88 MB) and her quick voice (99 MB) are downloaded only after a yes to a card that names the size of both. |
 

@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Athena: how do you want to see her?</title>
+<meta name="description" content="Eleven ways to see Athena, by night, at dusk and by day. Try her asleep, listening, thinking and speaking, and take one with you.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../shared/base.css">
+<link rel="stylesheet" href="c.css">
+<style>
+.stage{min-height:720px}
+.stage>canvas{cursor:default}
+.shade{position:absolute;z-index:1;right:0;top:0;height:calc(var(--line) - 1px);width:42%;background:linear-gradient(90deg,transparent,var(--bg) 52%);opacity:.93;pointer-events:none}
+.who{position:absolute;z-index:4;left:var(--pad);top:96px;width:min(31%,420px);display:flex;flex-direction:column;height:calc(var(--line) - 96px - 26px)}
+.who h1{font-size:clamp(36px,3.7vw,58px);letter-spacing:-.042em;line-height:1}
+.who .one{margin-top:auto}
+.who h2{font-size:clamp(28px,2.6vw,40px)}
+.who .what{color:var(--dim);margin-top:10px;max-width:23em}
+.who .says{color:var(--cool);font-size:clamp(20px,1.75vw,26px);line-height:1.24;letter-spacing:-.015em;margin-top:20px;min-height:5em;text-wrap:balance}
+.who .says i{font-style:normal;opacity:.26;transition:opacity .2s}
+.who .says i.on{opacity:1}
+.others{position:absolute;z-index:4;right:var(--pad);top:84px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 14px;width:min(21%,290px);height:calc(var(--line) - 84px - 10px);grid-template-rows:repeat(5,minmax(0,1fr))}
+.others button{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;font-size:14px;color:var(--dim);line-height:1.2;border-radius:12px;padding-bottom:5px;transition:color .2s,background .2s}
+.others button:hover{color:var(--ink);background:var(--glass)}
+.others canvas{flex:1 1 0;min-height:0;width:auto;aspect-ratio:288/352;max-width:100%;object-fit:contain}
+.ways{position:absolute;z-index:4;left:var(--pad);right:var(--pad);top:calc(var(--line) + 1px);display:flex;align-items:flex-start;gap:clamp(18px,3vw,48px);flex-wrap:wrap}
+.ways fieldset{border:0;margin:0;padding:0;display:flex}
+.ways legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.ways fieldset button{min-height:54px;padding:4px clamp(9px,1vw,16px) 0;color:var(--dim);font-size:17px;border-top:2px solid transparent;margin-top:-1px;transition:color .2s,border-color .2s;white-space:nowrap}
+.ways fieldset button:hover{color:var(--ink)}
+.ways fieldset button[aria-pressed=true]{color:var(--you);border-color:var(--you)}
+.take{margin-left:auto;display:flex;align-items:center;gap:16px;padding-top:14px}
+.take p{font-size:15px;color:var(--dim);max-width:17em}
+.key:disabled{background:none;color:var(--you);box-shadow:inset 0 0 0 1.5px var(--you);cursor:default;filter:none}
+[data-at=corner].stage[data-form=flock]::before{display:none}
+.stage[data-form=flock]::before{width:48%}
+.stage[data-form=flock] .shade{width:27%}
+.work{position:absolute;z-index:3;left:clamp(150px,13vw,200px);width:min(60%,880px);bottom:calc(100% - var(--line) + 1px);opacity:0;visibility:hidden;transform:translateY(24px);transition:opacity .4s,transform .6s var(--ease),visibility 0s .4s}
+.work img{display:block;width:100%;height:auto;max-height:calc(var(--line) - 190px);object-fit:cover;object-position:top;border-radius:12px 12px 0 0;box-shadow:0 0 0 1px var(--edge),0 30px 90px -20px var(--shade)}
+.work p{font-size:clamp(20px,1.75vw,26px);line-height:1.2;letter-spacing:-.02em;margin-bottom:4px}
+.work .note{font-size:14px;letter-spacing:0;margin-bottom:14px}
+[data-at=corner] .work{opacity:1;visibility:visible;transform:none;transition-delay:.25s,.25s,0s}
+[data-at=corner] .who{opacity:0;visibility:hidden}
+.who{transition:opacity .3s}
+
+.lights{padding-top:clamp(80px,10vw,150px)}
+.lights h2{font-size:clamp(32px,4vw,58px);letter-spacing:-.04em;line-height:1.02;padding:0 var(--pad);max-width:1440px;margin:0 auto clamp(28px,3.5vw,50px)}
+.panes{display:grid;grid-template-columns:repeat(3,1fr)}
+.panes button{position:relative;height:clamp(380px,41vw,640px);text-align:left;overflow:hidden;color:var(--k);background:var(--g)}
+.panes canvas{position:absolute;left:50%;bottom:64px;height:calc(100% - 110px);width:auto;aspect-ratio:288/352;transform:translateX(-50%);transition:transform .6s var(--ease);max-width:none}
+.panes button:hover canvas{transform:translateX(-50%) scale(1.03)}
+.panes span{position:absolute;left:var(--pad);bottom:22px;font-size:20px;letter-spacing:-.015em}
+.panes button::after{content:"";position:absolute;left:0;right:0;bottom:64px;height:1.5px;background:var(--l)}
+.panes [aria-pressed=true] span{text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:6px}
+.byday{max-width:1440px;margin:0 auto;padding:22px var(--pad) 0;display:flex;justify-content:space-between;gap:24px 60px;align-items:flex-start;flex-wrap:wrap}
+.byday p{max-width:34em;color:var(--dim)}
+@media (max-width:1180px) and (min-width:761px){.take p{display:none}.ways{gap:10px}.ways fieldset button{font-size:16px;padding:4px 8px 0}}
+@media (max-width:760px){
+  .stage{height:auto;min-height:0;display:flex;flex-direction:column}
+  .shade{display:none}
+  .who{position:static;width:auto;height:auto;padding:76px var(--pad) 0;display:contents}
+  .who h1{position:absolute;z-index:4;left:var(--pad);top:74px;font-size:33px;max-width:8em}
+  .who .one{position:relative;z-index:4;margin:calc(var(--line) + 60px) var(--pad) 0;order:1}
+  .who h2{font-size:27px}.who .what{margin-top:4px;font-size:16px;line-height:1.4}.who .says{font-size:19px;margin-top:8px;min-height:3.8em}
+  .ways{left:0;right:0;padding:0 var(--pad);gap:0;justify-content:space-between;order:2;flex-wrap:wrap;top:calc(var(--line) + 1px)}
+  .ways fieldset button{font-size:15px;padding:0 6px;min-height:46px}
+  .ways fieldset.tl{position:static}
+  .others{position:relative;order:3;right:auto;top:auto;width:auto;height:auto;display:flex;overflow-x:auto;gap:4px;padding:4px var(--pad) 0;scrollbar-width:none}
+  .others button{flex:none;width:92px}.others canvas{flex:none;height:104px}
+  .low{position:relative!important;order:4;top:auto!important;margin-top:8px}
+  .take{margin:0;padding:10px 0 0;width:100%;flex-direction:row-reverse;justify-content:flex-end}
+  .work{left:var(--pad);width:auto;right:var(--pad);bottom:auto;top:78px}.work img{max-height:none}
+  [data-at=corner] .who h1{opacity:0;visibility:hidden}[data-at=corner] .who{opacity:1;visibility:visible}
+  .panes{grid-template-columns:1fr}.panes button{height:330px}
+}
+</style>
+</head>
+<body data-light="dusk">
+<main>
+<section class="stage" id="stage" aria-label="The dressing room">
+  <canvas data-alive role="img" id="her" aria-label="Athena"></canvas>
+  <div class="shade"></div>
+  <div class="who"><h1>How do you want to see her?</h1><div class="one"><h2 id="name"></h2><p class="what" id="what"></p><p class="says" id="says" aria-live="polite"></p></div></div>
+  <div class="work" id="work" aria-hidden="true"><p>Small, in the corner, while you work.</p><p class="note">The page is a design study of a project's page, for an invented bakery.</p><img src="../assets/pictures/page-bakery.webp" width="1440" height="900" alt="A bakery's page: rolls, pretzels and cakes on a green tiled shelf with yesterday's sales, and below what waits, tomorrow, money and what is done"></div>
+  <div class="others" id="others" role="group" aria-label="The ten others" data-wide></div>
+  <div class="ways" id="ways">
+    <fieldset id="does"><legend>What she does</legend><button type="button" data-v="">Awake</button><button type="button" data-v="asleep">Asleep</button><button type="button" data-v="listening">Listening</button><button type="button" data-v="thinking">Thinking</button><button type="button" data-v="speaking">Speaking</button></fieldset>
+    <fieldset id="light" class="tl"><legend>The light</legend><button type="button" data-v="night">Night</button><button type="button" data-v="dusk">Dusk</button><button type="button" data-v="day">Day</button></fieldset>
+    <fieldset id="where" class="tl"><legend>Where she is</legend><button type="button" data-v="large">Large</button><button type="button" data-v="corner">In the corner</button></fieldset>
+    <div class="take"><p id="taken"></p><button type="button" class="key" id="take">This one</button></div>
+  </div>
+</section>
+<section class="lights"><h2 id="same"></h2><div class="panes" id="panes"></div><div class="byday"><p id="byday"></p><a class="key" href="try.html">Ask for a key</a></div></section>
+</main>
+<script src="../assets/forms.js"></script>
+<script src="../shared/alive.js"></script>
+<script src="../shared/site.js"></script>
+<script src="c.js"></script>
+<script>{
+  const $ = id => document.getElementById(id), { esc, el, keep } = C, stage = $('stage'), ALL = Object.keys(FORMS), phone = () => stage.clientWidth <= 760;
+  C.header('athenas'); C.footer('athenas');
+  let form = C.formNow(), at = 'large', does = '', turn = 0;
+  const LINES = ['hello', 'about', 'short', 'ask']; let said = 0;
+
+  const spot = () => { const H = stage.clientHeight, W = stage.clientWidth;
+    if (phone()) { const line = 430; return at === 'corner' ? { line, x: .12, top: line - 60, zoom: 1 } : { line, x: form === 'flock' ? .6 : .55, top: 144, zoom: 1 }; }
+    const line = Math.round(H - 118); return at === 'corner' ? { line, x: Math.min(96, W * .068) / W, top: line - 150, zoom: 1 } : { line, x: form === 'flock' ? .53 : .52, top: 62, zoom: 1 }; };
+  const lay = ms => { const p = spot(); stage.style.setProperty('--line', p.line + 'px'); room.move(p, ms); };
+  const room = C.makeRoom(stage, spot()); lay(0); addEventListener('resize', () => lay(0));
+
+  // the ten others: the one that goes up gives its place to the one that comes down
+  const slots = ALL.filter(f => f !== form), films = []; $('others').innerHTML = slots.map((f, i) => `<button type="button" data-i="${i}"><canvas aria-hidden="true"></canvas><span></span></button>`).join('');
+  [...$('others').children].forEach((b, i) => { films[i] = window.film(b.firstChild, slots[i], SITE.light); b.lastChild.textContent = FORMS[slots[i]].name; b.onclick = () => { const f = slots[i]; slots[i] = form; films[i].show(form, SITE.light); b.lastChild.textContent = FORMS[form].name; choose(f); }; });
+
+  const GROUND = { night: ['#04060c', '#eff4ff', '#aac4ff', 'Night'], dusk: ['#120b0b', '#fff5e8', '#a5e6dd', 'Dusk'], day: ['#f4f0e8', '#0b2227', '#0d5d64', 'Day'] }, panes = {};
+  $('panes').innerHTML = Object.entries(GROUND).map(([l, [g, k, c, n]]) => `<button type="button" data-l="${l}" style="--g:${g};--k:${k};--l:${c}"><canvas aria-hidden="true"></canvas><span>${n}</span></button>`).join('');
+  for (const b of $('panes').children) { panes[b.dataset.l] = window.film(b.firstChild, form, b.dataset.l); b.onclick = () => SITE.set(b.dataset.l); }
+
+  function dress() {
+    const f = FORMS[form], day = SITE.light === 'day'; $('name').textContent = f.name; $('what').textContent = day ? f.day : f.what; $('says').textContent = f.says; $('her').setAttribute('aria-label', `Athena as ${f.name}. ${f.what}`);
+    $('same').textContent = `${f.name} by night, at dusk and by day.`; $('byday').textContent = f.day; for (const l in panes) { panes[l].show(form, l); const t = l !== 'day' && f.tone, b = $('panes').querySelector(`[data-l=${l}]`); b.style.setProperty('--l', t ? t.cool : GROUND[l][2]); }
+    const mine = keep.get('form') === form || (!keep.get('form') && form === C.formNow()); $('take').disabled = mine; $('take').textContent = mine ? 'With you' : 'This one'; $('taken').textContent = mine ? `${f.name} is on every page here.` : 'She comes along to the other pages.';
+  }
+  function choose(f) { form = f; does = ''; dress(); room.wear(f); lay(); act(''); }
+  const press = (id, v) => { for (const b of $(id).querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.v === v); };
+  function act(v) {
+    const mine = ++turn; does = v; press('does', v); if (v !== 'speaking') { room.state(v || 'idle'); $('says').textContent = FORMS[form].says; return; }
+    room.state('idle'); const her = room.her; if (!her) return; const key = LINES[said++ % LINES.length], show = t => { $('says').innerHTML = t.map(w => `<i>${esc(w)}</i>`).join(' '); }; $('says').textContent = '';
+    her.speak(key, { sound: true, word: (n, all) => { if (mine !== turn) return; if (!$('says').children.length) show(all); for (let k = 0; k <= n; k++) $('says').children[k]?.classList.add('on'); } }).then(() => { if (mine === turn) { does = ''; press('does', ''); } });
+  }
+  $('does').onclick = e => { const b = e.target.closest('button'); if (b) act(b.dataset.v); };
+  $('light').onclick = e => { const b = e.target.closest('button'); if (b) SITE.set(b.dataset.v); };
+  $('where').onclick = e => { const b = e.target.closest('button'); if (!b) return; at = b.dataset.v; stage.dataset.at = at; $('work').setAttribute('aria-hidden', at !== 'corner'); press('where', at); lay(); };
+  $('take').onclick = () => { keep.set('form', form); dress(); if (does !== 'asleep') { room.talk('This one'); setTimeout(() => { if (!does) room.state('idle'); }, 1500); } };
+  press('does', ''); press('where', 'large');
+  // on a phone the light, the place and "This one" stand below the row of the others
+  const low = el('div', 'ways low'), sort = () => { if (phone()) { stage.append(low); low.append($('light'), $('where'), stage.querySelector('.take')); } else { low.remove(); $('ways').append($('light'), $('where'), $('take').parentNode); } }; sort(); addEventListener('resize', sort);
+  SITE.on(({ light }) => { press('light', light); films.forEach((m, i) => m.show(slots[i], light)); for (const b of $('panes').children) b.setAttribute('aria-pressed', b.dataset.l === light); dress(); });
+}</script>
+</body>
+</html>

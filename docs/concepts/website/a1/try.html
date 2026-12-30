@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ask for a key to Athena</title>
+<meta name="description" content="Athena opens to invited people. A key is a package worth $5 of her thinking, paid by us, with no subscription and no card.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../shared/base.css">
+<link rel="stylesheet" href="a.css">
+<style>
+/* She and the paper share one line: outside it is light, on the paper it is ink, and there one signs. */
+.desk{--line:max(560px,68vh);height:max(100vh,840px);isolation:auto;z-index:auto}
+@supports (height:1svh){.desk{--line:max(560px,68svh);height:max(100svh,840px)}}
+.desk .seat1{position:absolute;inset:0}
+.leaf{position:absolute;z-index:3;left:53%;right:var(--m);max-width:760px}
+.leaf.up{top:0;height:var(--line)}
+.leaf.down{top:var(--line)}
+.on{position:absolute;left:0;right:0;bottom:0;padding:42px 52px 0;height:calc(var(--line) - 64px);border-radius:3px 3px 0 0;display:flex;flex-direction:column}
+.off{position:relative;padding:0 52px 26px;min-height:190px;border-radius:0 0 3px 3px}
+.on h1{font-size:clamp(44px,4.3vw,72px);line-height:1;margin-bottom:20px}
+.on p{font-size:19px;line-height:1.45;letter-spacing:-.008em;max-width:30em}
+.on p+p{margin-top:14px}
+.on .soft{color:var(--dim)}
+.on dl{margin-top:20px;display:grid;gap:15px}
+.on dt{font-size:17px;color:var(--cool);font-weight:500}
+.on dd{font-size:18px;line-height:1.42;letter-spacing:-.006em;margin-top:2px}
+.on .fill{flex:1;min-height:16px}
+.on .x{font-size:17px;color:var(--dim);padding-bottom:10px}
+.on .date{margin-left:auto}
+.on .code{font:500 clamp(38px,3.9vw,62px)/1 "Geist Mono",monospace;letter-spacing:-.01em;padding-bottom:14px;user-select:all}
+.leaf .inkline{z-index:4;top:calc(100% - 60px)}
+.off .hang{gap:10px 12px}
+.off .tab{border-color:var(--edge)}
+.off .small{margin-top:15px;max-width:32em;font-size:17px}
+.off .g{width:21px;height:21px;margin-right:12px}
+.leaf .in{animation:in .32s both}
+@keyframes in{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+#on:focus{outline:none}
+/* the way in, hung under her */
+.way{position:absolute;z-index:3;top:var(--line);left:var(--m);width:calc(53% - var(--m) - 64px);display:grid;grid-template-columns:1fr 1.15fr;gap:6px 30px}
+.way button{position:relative;padding:34px 0 8px 0;text-align:left;font-size:clamp(23px,1.9vw,32px);letter-spacing:-.026em;font-weight:500;line-height:1.15;color:var(--dim);transition:color .18s}
+.way button:nth-child(n+3){padding-top:20px}
+.way button::before{content:"";position:absolute;left:0;top:0;width:1px;height:20px;background:linear-gradient(var(--cool),var(--you));opacity:0}
+.way button::after{content:"";position:absolute;left:-4px;top:14px;width:9px;height:9px;border-radius:50%;background:var(--you);opacity:0;transform:scale(.3);transition:transform .25s,opacity .2s}
+.way button:nth-child(n+3)::before{display:none}.way button:nth-child(n+3)::after{top:4px}
+.way button:hover{color:var(--ink)}
+.way button[aria-selected=true]{color:var(--ink)}
+.way button[aria-selected=true]::after{opacity:1;transform:none}.way button[aria-selected=true]::before{opacity:1}
+.way small{display:block;font-size:17px;font-weight:400;letter-spacing:-.005em;color:var(--dim);margin-top:4px}
+/* the package as a length of line */
+.pack{position:relative;height:96px;margin:22px 0 6px}
+.pack i{position:absolute;left:0;right:0;top:12px;height:2px;border-radius:2px;background:linear-gradient(90deg,var(--you) 82%,transparent)}
+.pack span{position:absolute;top:0;padding-top:32px;font-size:18px;line-height:1.25;font-weight:500}
+.pack span::before{content:"";position:absolute;left:0;top:8px;width:10px;height:10px;border-radius:50%;background:var(--you)}
+
+/* where the words go: a sentence goes along the line, and one sees what stays behind at each place */
+.kept{position:relative;z-index:2;padding:120px var(--m) 0}
+.kept h2{max-width:12em}
+.path{position:relative;margin-top:60px;height:450px;--y:150px}
+.stands{position:absolute;bottom:calc(100% - var(--y) + 20px);font-size:clamp(25px,2.2vw,38px);letter-spacing:-.032em;font-weight:500;line-height:1.15;white-space:nowrap;transition:opacity .3s}
+.stands.off{opacity:0}
+.stands.dots{letter-spacing:.06em;color:var(--dim)}
+.stop{position:absolute;top:var(--y)}
+.stop::before{content:"";position:absolute;left:0;top:0;width:1px;height:34px;background:var(--cool)}
+.stop h3{padding-top:48px;font-size:clamp(25px,2.2vw,38px);letter-spacing:-.032em;font-weight:500;line-height:1.1}
+.stop p{font-size:19px;line-height:1.42;color:var(--dim);margin-top:12px;max-width:17em}
+.s1{left:0;width:33%}.s2{left:40.5%;width:30%}.s3{left:78%;width:22%}
+.stands.s1{width:auto}.stands.s2{width:auto}.stands.s3{width:auto}
+.tally{list-style:none;padding:0;margin:18px 0 0;font-size:18px}
+.tally li{display:flex;align-items:center;gap:14px;min-height:32px;animation:in .3s both}
+.tally b{font-weight:500}
+.tally i{height:3px;border-radius:2px;background:var(--you)}
+.send{position:absolute;left:19%;top:var(--y)}
+.send .tab{box-shadow:inset 0 2px 0 var(--you)}
+.invented{position:absolute;left:0;bottom:0}
+#end{margin-top:90px}
+
+@media (max-width:1180px){.on{padding:30px 32px 0}.off{padding:0 32px 22px}.on p{font-size:17px}.on dd{font-size:16px;line-height:1.38}.on dt{font-size:16px}.on dl{gap:10px;margin-top:14px}.on h1{margin-bottom:14px}.way{gap:4px 18px}.way button{font-size:21px}.way small{font-size:16px}.way{width:calc(53% - var(--m) - 34px)}.stands{font-size:22px}.stop p{font-size:17px}}
+@media (max-width:720px){
+  .desk{--line:270px;height:auto;padding-top:var(--line)}
+  .desk .seat1{inset:0 0 auto;height:calc(var(--line) + 22px)}
+  .leaf,.leaf.up,.leaf.down{position:relative;left:auto;right:auto;top:auto;height:auto;margin:0 0 0 20px;max-width:none}
+  .on{position:relative;height:auto;min-height:430px;padding:28px 22px 0;border-radius:0}
+  .off{padding:0 22px 22px;min-height:160px;border-radius:0 0 0 3px}
+  .on h1{font-size:41px}.on p{font-size:18px}.on dd{font-size:17px}.on .fill{min-height:40px}
+  .way{position:relative;top:auto;left:auto;width:auto;margin:44px 20px 0 48px;display:block}
+  .way button,.way button:nth-child(n+3){display:block;width:100%;padding:11px 0;font-size:24px}.way button::before{display:none}.way button::after,.way button:nth-child(n+3)::after{left:-32.5px;top:20px}
+  .way::before{content:"";position:absolute;left:-28px;top:-44px;bottom:-96px;width:1.6px;background:var(--cool)}
+  .kept{padding:96px 20px 0 48px}
+  .path{height:auto;margin-top:30px;display:flex;flex-direction:column}.path>*{order:2}.path #say{order:0}.path .send{order:1;align-self:flex-start}.stop{position:relative;left:auto;top:auto;width:auto;padding-top:14px}.stop::before{display:none}.stop h3{padding-top:18px;font-size:25px}.stop p{font-size:18px;margin-top:8px}
+  .stands,.stands.s1,.stands.s2,.stands.s3{position:static;font-size:23px;white-space:normal;margin-top:26px;min-height:28px}
+  .send{position:static;margin-top:12px}.invented{position:static;margin-top:26px}
+}
+</style>
+</head>
+<body data-light="night">
+<main id="main">
+  <section class="stage desk" id="desk">
+    <div class="seat1" id="seat1"><canvas id="her" data-alive role="img" aria-label="Athena stands beside the paper"></canvas></div>
+    <div class="leaf up" id="up"><div class="paper on" id="on" role="tabpanel" aria-live="polite" tabindex="-1"></div></div>
+    <div class="leaf down"><div class="paper off" id="off"></div></div>
+    <div class="way" id="way" role="tablist" aria-label="How you get in"></div>
+  </section>
+
+  <section class="kept" id="kept">
+    <h2>Where your words go, and what is kept.</h2>
+    <div class="path" id="path">
+      <p class="stands s1" id="say">“How is my week?”</p>
+      <div class="stop s1"><h3>Your computer</h3><p>Everything else stays here: what you make, and the folder with what she knows about you.</p></div>
+      <p class="stands s2 dots off" id="pass" aria-hidden="true">••• •• •• ••••</p>
+      <div class="stop s2"><h3>Our service</h3><p>Your words with her go through it. We keep how much was used and when, never the words.</p><ul class="tally" id="tally" aria-live="polite"></ul></div>
+      <p class="stands s3 off" id="there" aria-hidden="true">Claude</p>
+      <div class="stop s3"><h3>Anthropic</h3><p>Its Claude answers.</p></div>
+      <div class="send"><button class="tab" id="send">Send it</button></div>
+      <p class="small invented">An invented sentence. Nothing leaves this page.</p>
+    </div>
+  </section>
+</main>
+<script src="../assets/forms.js"></script>
+<script src="../shared/alive.js"></script>
+<script src="../shared/site.js"></script>
+<script src="a.js"></script>
+<script>{
+const { el, svg, string, signature, calm, wait, run, inside, phone, margin, rooms, stand } = LINE, $ = id => document.getElementById(id), desk = $('desk'), main = $('main');
+const CODE = 'K7RM-4QPX'; let now = 'ask';
+const probe = el('i'); probe.style.cssText = 'position:absolute;top:var(--line);visibility:hidden'; desk.append(probe); const Y = () => probe.offsetTop;
+const taut = string(desk, { y: Y, to: () => phone.matches ? desk.clientWidth : desk.clientWidth - margin() / 2 - 90, open: () => !phone.matches });
+SITE.on(() => LINE.tone());
+
+const G = () => { const s = svg('svg', { class: 'g', viewBox: '0 0 48 48', 'aria-hidden': 'true' }); svg('path', { fill: '#fff', d: 'M24 9.5c3.5 0 6.7 1.2 9.2 3.6l6.9-6.9C35.9 2.4 30.5 0 24 0 14.6 0 6.5 5.4 2.6 13.2l8 6.2C12.4 13.7 17.7 9.5 24 9.5z M47 24.6c0-1.6-.2-3.1-.4-4.6H24v9h12.9c-.6 3-2.3 5.5-4.8 7.2l7.7 6C44.4 38 47 31.8 47 24.6z M10.5 28.6a14.5 14.5 0 0 1 0-9.2l-8-6.2a24 24 0 0 0 0 21.6l8-6.2z M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.2 1.4-4.9 2.3-8.2 2.3-6.3 0-11.6-4.2-13.5-9.9l-8 6.2C6.5 42.6 14.6 48 24 48z' }, s); return s; };
+const go = (text, to, cls = '.tab.go', kids) => el('button' + cls, kids || text, { onclick: () => show(to, true) });
+const today = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date());
+
+/** What the paper says in each state: above the line and under it. */
+const STATES = {
+  ask: { name: 'You ask', hint: 'Sign with Google', her: 'idle',
+    on: () => [el('h1', 'A key to Athena'),
+      el('p', 'Athena is a personal companion that lives on your own computer. For now she opens to people we invite.'),
+      el('dl', [
+        el('div', [el('dt', 'What you get'), el('dd', 'A package worth $5 of her thinking, paid by us. No subscription, no card. By our estimates, not yet measured, that is a first meeting, questions, and a first project with its page.')]),
+        el('div', [el('dt', 'What is kept'), el('dd', 'How much was used and when, never your words. They go through our service to Anthropic, whose Claude answers. Everything else stays on your computer.')])]),
+      el('div.fill'), el('p.x', 'Your name')],
+    off: () => [el('div.hang', [go('', 'list', '.tab.go', [G(), 'Continue with Google'])]), el('p.small', 'This puts you on the list. When we invite you, a mail comes. One package for one person. Prototype: nothing is sent.')] },
+  list: { name: 'You wait', hint: 'A mail will come', her: 'asleep', signed: 1,
+    on: () => [el('h1', 'You are on the list.'), el('p', 'There is nothing to do now. When we invite you, a mail comes to the account you signed with.'), el('p.soft', 'She sleeps until then.'), el('div.fill'), el('p.x.date', today)],
+    off: () => [el('div.hang', [go('Open the invitation', 'in'), go('Take my name off', 'ask', '.tab')]), el('p.small', 'In the real thing, the mail brings you to the next step. Prototype: nothing is sent.')] },
+  in: { name: 'You come in', hint: 'Download, then sign in', her: 'idle',
+    on: () => [el('h1', 'You are invited.'), el('p', 'Download Athena and press “I have an invitation”. The browser opens, you sign in with the same account, and that is all.'), el('p.soft', 'She runs on Windows 11. The installer is not signed yet, so Windows will ask whether you trust it.'), el('div.fill'), el('p.soft', 'If the browser cannot reach her, type this into Athena:'), el('p.code', CODE, { style: 'margin-top:14px' })],
+    off: () => [el('div.hang', [go('Download Athena', 'then'), copy()]), el('p.small', 'The invitation and its code are made up. Prototype: nothing is downloaded.')] },
+  then: { name: 'She is there', hint: 'And then it is yours', her: 'speak',
+    on: () => [el('h1', '“There you are.”'), el('p', 'The first words are hers. Your package lasts, by our estimates, for about this much:'),
+      el('div.pack', [el('i'), el('span', 'A first meeting', { style: 'left:0;width:28%' }), el('span', 'Questions', { style: 'left:33%' }), el('span', 'A first project with its page', { style: 'left:60%;width:38%' })]),
+      el('p', 'When it is used up, she says so and keeps everything you made. You go on with your own Claude or ChatGPT plan, a key of your own, or a model on your computer.'), el('div.fill')],
+    off: () => [el('div.hang', [el('a.tab.go', 'See what people ask', { href: 'examples.html' }), go('Back to the start', 'ask', '.tab')]), el('p.small', 'She never switches to another AI by herself.')] }
+};
+function copy() { const b = el('button.tab', 'Copy the code'); b.onclick = async () => { try { await navigator.clipboard.writeText(CODE); b.textContent = 'Copied'; } catch { getSelection().selectAllChildren(document.querySelector('.code')); b.textContent = 'Selected'; } }; return b; }
+
+const keys = Object.keys(STATES), tabs = keys.map(k => el('button', [STATES[k].name, el('small', STATES[k].hint)], { role: 'tab', id: 'tab-' + k, 'aria-controls': 'on', onclick: () => show(k) }));
+$('way').append(...tabs);
+$('way').addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d) return; e.preventDefault(); const k = keys[(keys.indexOf(now) + d + 4) % 4]; show(k); $('tab-' + k).focus(); });
+const ink = svg('svg', { class: 'inkline', 'aria-hidden': 'true' }); $('up').append(ink);
+/** On the paper the line is ink. Signed, it writes the name and goes on. */
+function write(anew) {
+  const w = $('up').clientWidth, x = parseFloat(getComputedStyle($('on')).paddingLeft), k = phone.matches ? 1.15 : 1.6, end = x + 212 * k; ink.replaceChildren();
+  if (!STATES[now].signed) return void svg('path', { d: `M0 60H${w}` }, ink);
+  svg('path', { d: `M0 60H${x}` }, ink); svg('path', { d: `M${end} 60H${w}` }, ink); svg('path', { d: signature(end, x, k).replace(/^M0 60/, `M${x} 60`), class: 'name' + (anew && !calm ? ' write' : ''), pathLength: 1 }, ink);
+}
+const house = rooms($('her'), [{ box: $('seat1'), place: () => stand(phone.matches ? .5 : LINE.form === 'flock' ? .3 : .27, { line: Y() / $('seat1').clientHeight, top: phone.matches ? 58 : 80 }), taut }]);
+function mood() { const her = house.her; if (!her) return; her.hush(); taut.hum(0); const s = STATES[now].her; if (s !== 'speak') return her.state(s); her.state('idle'); setTimeout(() => { if (now === 'then') { taut.hum(1); her.speak('hello').then(() => taut.hum(0)); } }, 500); }
+function show(k, move) {
+  now = k; const s = STATES[k]; $('on').replaceChildren(...s.on().map(x => (x.classList.add('in'), x))); $('off').replaceChildren(...s.off()); $('on').setAttribute('aria-labelledby', 'tab-' + k); write(true);
+  tabs.forEach((t, i) => { const on = keys[i] === k; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1; });
+  if (move) { $('on').focus({ preventScroll: true }); taut.pluck(.72, 9); if (phone.matches) $('on').scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' }); } mood();
+}
+show('ask'); house.on(h => { SITE.on(() => setTimeout(mood, 400)); mood(); });
+
+// ---------- where the words go ----------
+const road = $('path'), roadY = () => parseFloat(getComputedStyle(road).getPropertyValue('--y')); let busy = false, sent = 0;
+$('send').onclick = async () => {
+  if (busy) return; busy = true; const flat = !phone.matches, y = roadY(), x = s => inside(road.querySelector('.stop.' + s), road).l, a = 60, b = x('s2'), c = x('s3'), say = $('say'), pass = $('pass'), there = $('there'), leg = (p, q, hers) => flat ? run(road, `M${p} ${y}H${q}`, { ms: 850, hers }) : wait(500);
+  say.textContent = '“How is my week?”'; await leg(a, b); pass.classList.remove('off'); sent++;
+  const t = new Date(), row = el('li', [el('b', `${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`), el('i', null, { style: `width:${34 + sent * 13 % 40}px` }), el('span', 'used')]); $('tally').append(row); while ($('tally').children.length > 3) $('tally').firstChild.remove();
+  await wait(250); await leg(b, c); pass.classList.add('off'); there.textContent = 'Claude'; there.classList.remove('off'); await wait(600); await leg(c, b, true); pass.classList.remove('off'); await wait(200); await leg(b, a, true); pass.classList.add('off'); there.classList.add('off'); say.textContent = '“Two things. One is for today.”'; busy = false;
+};
+
+const bow = LINE.bow('What to know before you sign.', 'Athena is in development, and only invited people get in. So far she runs on Windows 11, and the installer is not signed yet: Windows will ask whether you trust it. She is free and open source, and everything she is made of can be read.', ['Read it on GitHub', 'https://github.com/xkazm04/athena-muse'], ['Up to the paper', '#desk']);
+const way = LINE.wire(main, () => {
+  const W = main.clientWidth, m = margin(), H = Y(), key = LINE.bowWay(bow, main), a = inside(road, main).t + roadY();
+  if (phone.matches) { const S = 20, t = inside($('kept'), main).t, out = [{ way: 1, pts: [[S, t], [S, key.y], [W, key.y]], r: 34 }]; for (const h of road.querySelectorAll('h3')) { const b = inside(h, main); out.push({ pts: [[S, b.b - 56], [S, b.b + 5], [W * .8, b.b + 5]], r: 26, glow: false }); } return out; }
+  const L = m / 2, R = W - m / 2; return [{ way: 1, pts: [[R - 90, H], [R, H], [R, a], [L, a], [L, inside(road, main).b + 56], [R, inside(road, main).b + 56], [R, key.y], [key.end, key.y]] }];
+});
+LINE.reader(main, way);
+let had = 0; const again = () => { write(); taut.size(); way.draw(); }; addEventListener('resize', () => { if (innerWidth !== had) { had = innerWidth; again(); } }); document.fonts.ready.then(again);
+}</script>
+</body>
+</html>

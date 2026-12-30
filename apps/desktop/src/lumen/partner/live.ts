@@ -44,6 +44,8 @@ export interface Talk {
   byYou: boolean;
   /** The daemon's word for a failure. */
   error?: ErrorWord;
+  /** And the code of its reason, where that has one. */
+  code?: string;
   /** The stream was lost before the reply ended: reads the kept reply back. */
   lost: (() => void) | null;
 }
@@ -82,7 +84,7 @@ export function talks(asked: string, voice: number): Pick<TurnWords, "end" | "lo
     hear: (e) => {
       if (e.type === "start") return put(() => ({ turnId: e.turn_id, simulated: e.simulated }));
       if (e.type === "focus") return put(() => ({ focus: e.focus }));
-      if (e.type === "error") return put(() => ({ error: e.error }));
+      if (e.type === "error") return put(() => ({ error: e.error, code: e.reason_code?.code }));
       const part = partOf(e);
       if (part) put((talk) => ({ parts: addTalk(talk.parts, part) }));
     },
