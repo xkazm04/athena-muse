@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Athena: fifty sentences to try her on</title>
+<meta name="description" content="Fifty worked examples of what one can say to Athena. Take one, answer her questions and watch the map change. Everyone in them is invented.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../shared/base.css">
+<link rel="stylesheet" href="c.css">
+<style>
+.table{display:grid;grid-template-columns:minmax(0,38fr) minmax(0,62fr);max-width:1720px;margin:0 auto}
+.shelf{padding:104px clamp(16px,2vw,30px) 0 var(--pad)}
+.shelf h1{font-size:clamp(38px,4vw,62px);letter-spacing:-.042em;line-height:1}
+.shelf .lead{color:var(--dim);margin-top:18px;max-width:30em}
+.stage{position:sticky;top:0;grid-column:2;grid-row:1}
+.parts-of-life{display:flex;flex-wrap:wrap;gap:0 16px;margin:26px 0 14px;padding:0}
+.parts-of-life button{min-height:44px;color:var(--dim);font-size:16px;white-space:nowrap;border-bottom:1.5px solid transparent;transition:color .2s}
+.parts-of-life button:hover{color:var(--ink)}
+.parts-of-life button[aria-pressed=true]{color:var(--ink);border-color:var(--cool)}
+.parts-of-life sup{font-size:13px;color:var(--dim);margin-left:3px;vertical-align:4px;line-height:0;font-variant-numeric:tabular-nums}
+.fifty{list-style:none;padding:0}
+.fifty button{display:block;width:100%;text-align:left;padding:15px 0 16px;border-top:1px solid var(--edge);position:relative;transition:padding .25s var(--ease)}
+.fifty .t{font:400 clamp(21px,1.75vw,26px)/1.14 var(--mine);color:var(--ink);transition:color .2s;display:block}
+.fifty .w{font-size:14px;color:var(--dim);display:block;margin-top:5px}
+.fifty button:hover .t,.fifty [aria-current] .t{color:var(--you)}
+.fifty [aria-current]{padding-left:20px}
+.fifty [aria-current]::before{content:"";position:absolute;left:0;top:16px;bottom:16px;width:2px;background:var(--you)}
+.toall{display:none}
+@media (max-width:999px) and (min-width:761px){.table{grid-template-columns:minmax(0,36fr) minmax(0,64fr)}}
+@media (max-width:760px){
+  .table{display:block}
+  .shelf{padding:0 var(--pad)}
+  .intro{padding-top:74px}
+  .shelf h1{font-size:33px}
+  .shelf .lead{font-size:16px;line-height:1.4;margin-top:8px}
+  .toall{display:inline-flex;align-items:center}
+  .stage{position:relative;height:calc(100svh - 226px);min-height:650px;margin:4px calc(var(--pad)*-1) 0}
+  .parts-of-life{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:34px calc(var(--pad)*-1) 10px;padding:0 var(--pad)}
+}
+</style>
+</head>
+<body data-light="dusk">
+<main class="table" id="table">
+  <section class="shelf" id="shelf">
+    <div class="intro"><h1>Fifty sentences to try her on.</h1><p class="lead">Worked examples with invented people. Take one, answer two of her questions, and watch what she would build change.</p></div>
+    <div class="rest"><div class="parts-of-life" id="life" role="group" aria-label="Parts of life" data-wide></div><ul class="fifty" id="fifty"></ul></div>
+  </section>
+  <section class="stage" id="stage" aria-label="The example being played"><canvas data-alive role="img" aria-label="Athena, listening to your answers"></canvas></section>
+</main>
+<script src="../assets/forms.js"></script>
+<script src="../assets/examples.js"></script>
+<script src="../shared/alive.js"></script>
+<script src="../shared/site.js"></script>
+<script src="c.js"></script>
+<script src="play.js"></script>
+<script>{
+  const $ = id => document.getElementById(id), { esc, el } = C, stage = $('stage'), fifty = $('fifty'), life = $('life'), phone = () => innerWidth <= 760;
+  C.header('examples'); C.footer('examples');
+  // On a phone the example comes first and the shelf after it; on a desk they stand side by side.
+  const place = () => { const shelf = $('shelf'), intro = shelf.querySelector('.intro'), first = shelf.compareDocumentPosition(stage) & 4; if (phone() && stage.parentNode !== shelf) intro.after(stage); else if (!phone() && stage.parentNode === shelf) $('table').append(stage); return first; };
+  place(); addEventListener('resize', place);
+
+  const room = C.makeRoom(stage, { line: stage.clientHeight * .7, x: .8, top: stage.clientHeight * .7 - 200 });
+  const play = window.play(room, { top: () => phone() ? 0 : 64, on: { leave: next } });
+  const KINDS = [...new Set(EXAMPLES.map(e => e.domain))].sort((a, b) => a.localeCompare(b)); let kind = '';
+  const list = () => EXAMPLES.filter(e => !kind || e.domain === kind);
+  life.innerHTML = `<button type="button" data-k="" aria-pressed="true">All</button>` + KINDS.map(k => `<button type="button" data-k="${esc(k)}" aria-pressed="false">${esc(k)}<sup>${EXAMPLES.filter(e => e.domain === k).length}</sup></button>`).join('');
+  const who = e => e.who.replace(/\s*\(.*?\)\s*$/, '');
+  function shelve() { fifty.innerHTML = list().map(e => `<li><button type="button" data-id="${e.id}"${play.example === e ? ' aria-current="true"' : ''}><span class="t">${esc(e.request)}</span><span class="w">${esc(who(e))}</span></button></li>`).join(''); }
+  function open(e, move) {
+    play.start(e); for (const b of fifty.querySelectorAll('button')) b.dataset.id === e.id ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current');
+    if (move && phone()) stage.scrollIntoView({ behavior: C.calm ? 'auto' : 'smooth', block: 'start' });
+  }
+  function next() { const l = list(), i = l.indexOf(play.example); const e = l[(i + 1) % l.length] === play.example ? EXAMPLES[(EXAMPLES.indexOf(play.example) + 1) % 50] : l[(i + 1) % l.length]; open(e, true); const b = fifty.querySelector(`[data-id="${e.id}"]`); if (b && !phone()) b.scrollIntoView({ block: 'nearest', behavior: C.calm ? 'auto' : 'smooth' }); }
+  life.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; kind = b.dataset.k; for (const x of life.children) x.setAttribute('aria-pressed', x === b); shelve(); if (kind && play.example.domain !== kind) open(list()[0]); });
+  fifty.addEventListener('click', e => { const b = e.target.closest('button'); if (b) open(EXAMPLES.find(x => x.id === b.dataset.id), true); });
+  shelve(); open(EXAMPLES.find(e => e.id === location.hash.slice(1)) || EXAMPLES.find(e => e.id === 'family-trip'));
+}</script>
+</body>
+</html>

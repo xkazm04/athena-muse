@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Eleven ways to see Athena</title>
+<meta name="description" content="Swallows, smoke, ink, stone or northern light: choose how you see Athena, by night, at dusk and by day.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../shared/base.css">
+<link rel="stylesheet" href="a.css">
+<style>
+.hall{--line:66vh;height:100vh;min-height:780px;max-height:1080px}
+@supports (height:1svh){.hall{--line:66svh;height:100svh}}
+.stage.hall::after{bottom:0;height:auto;opacity:1;mask-image:none;background:linear-gradient(transparent,var(--bg) 16px)}
+.who{position:absolute;z-index:3;left:57%;right:var(--m);bottom:calc(100% - var(--line) + 20px)}
+.who h1{font-size:clamp(58px,8.2vw,122px);line-height:.94;letter-spacing:-.05em;margin-left:-.05em}
+.who .what{font-size:22px;line-height:1.38;letter-spacing:-.01em;max-width:21em;margin-bottom:22px;color:var(--dim)}
+.who .says{font-size:22px;line-height:1.36;letter-spacing:-.01em;min-height:2.72em;max-width:21em;margin-bottom:8px;display:flex;align-items:flex-end}
+.who .says span{transition:opacity .15s}
+.who .says .yet{opacity:.32}
+.who .text{transition:opacity .22s,transform .3s}
+.who .text.off{opacity:0;transform:translateY(8px)}
+.who.left{left:var(--m);right:55%}
+.tune{position:absolute;z-index:4;bottom:10px;right:calc(var(--m) - 12px);display:flex;align-items:center;gap:2px}
+.tune button{display:flex;align-items:center;gap:9px;min-height:46px;padding:0 12px;color:var(--dim);font-size:16px;font-weight:500;transition:color .18s}
+.tune button:hover,.tune button[aria-checked=true]{color:var(--ink)}
+.tune svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;overflow:visible}
+.tune [aria-checked=true] circle{fill:var(--you);stroke:var(--you)}
+.row{position:absolute;z-index:3;left:calc(var(--m) * .55);right:calc(var(--m) * .55);top:calc(var(--line) + 8px);display:grid;grid-template-columns:repeat(11,minmax(0,1fr))}
+.one{position:relative;display:block;text-align:center;color:var(--dim);font-size:15px;font-weight:500;padding-bottom:10px;border-radius:12px;transition:color .18s}
+.one canvas{display:block;width:120%;max-width:none;margin:0 -10%;transition:opacity .3s;transform-origin:50% 0}
+.one:hover,.one[aria-checked=true]{color:var(--ink)}
+.one[aria-checked=true]{color:var(--you)}
+.one[aria-checked=true] canvas{opacity:.16}
+.one::before{content:"";position:absolute;left:50%;top:-12px;width:7px;height:7px;margin-left:-3.5px;border-radius:50%;background:var(--you);opacity:0;transition:opacity .2s;z-index:1}
+.one[aria-checked=true]::before{opacity:1}
+.keys{position:absolute;z-index:4;left:calc(var(--m) - 2px);bottom:10px;display:flex;align-items:center;gap:26px;color:var(--dim);font-size:15.5px}
+.hear{display:inline-flex;align-items:center;gap:11px;min-height:46px;font-size:17px;font-weight:500;color:var(--ink)}
+.hear svg{width:30px;height:22px;fill:none;stroke:var(--you);stroke-width:1.7;stroke-linecap:round;overflow:visible}
+.hear:hover{color:var(--hot)}
+.hear[aria-pressed=true] svg path{animation:beat .9s ease-in-out infinite alternate;transform-origin:50% 50%;transform-box:fill-box}
+.hear[aria-pressed=true] svg path:nth-child(2n){animation-delay:-.45s}
+@keyframes beat{from{transform:scaleY(.35)}to{transform:scaleY(1)}}
+
+/* the same one in three lights: the sun goes under the line, onto it, above it; she and the line stay */
+.three{position:relative;z-index:2;margin-top:120px}
+.three .say{display:grid;grid-template-columns:1fr 1fr;gap:20px 0;align-items:end;padding:0 var(--m) 50px}
+.three .say .lead{max-width:25em}
+.lights{display:grid;grid-template-columns:29fr 27fr 44fr;position:relative}
+.light{position:relative;display:block;height:600px;overflow:hidden;text-align:left;background:var(--b);color:var(--i);--at:438px}
+.light canvas{position:absolute;left:50%;top:calc(var(--at) - 426px);height:460px;width:auto;max-width:none;transform:translateX(-50%);z-index:1}
+.light .sun{position:absolute;right:38px;top:var(--at);width:112px;height:112px;margin:-56px 0 0;border-radius:50%;border:1.5px solid var(--c);opacity:.55;transition:transform .5s cubic-bezier(.3,.7,.2,1)}
+.light[data-l=night] .sun{transform:translateY(80px)}
+.light[data-l=dusk] .sun{background:color-mix(in srgb,var(--y) 16%,transparent);border-color:var(--y);opacity:.8}
+.light[data-l=day] .sun{transform:translateY(-330px);right:70px;background:color-mix(in srgb,var(--y) 14%,transparent);border-color:var(--y);opacity:.75}
+.light i{position:absolute;z-index:2;left:0;right:0;top:var(--at);height:1.6px;margin-top:-.8px;background:var(--c)}
+.light b{position:absolute;z-index:2;left:var(--pad,34px);top:calc(var(--at) + 30px);font-weight:500;font-size:clamp(30px,3.2vw,46px);letter-spacing:-.035em;line-height:1}
+.light em{position:absolute;z-index:2;left:var(--pad,34px);top:calc(var(--at) + 92px);font-style:normal;font-size:15.5px;opacity:.8;display:flex;align-items:center;gap:9px}
+.light.on em::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--y)}
+.light p{position:absolute;z-index:2;right:34px;left:52%;top:calc(var(--at) + 32px);font-size:16px;line-height:1.45;opacity:.86}
+.light[data-l=day] canvas{left:36%}
+.light:first-child{--pad:var(--m)}
+.light:focus-visible{outline-offset:-6px}
+
+/* what each of them says, on one line that goes down the page as a flight does */
+.voices{position:relative;z-index:2;padding:150px var(--m) 0}
+.voices .say{display:grid;grid-template-columns:1fr 1fr;gap:20px 0;align-items:end;padding-bottom:70px}
+.voices .say .lead{max-width:25em}
+.choir{list-style:none;padding:0;position:relative}
+.choir li{margin-left:calc(var(--in) * 1%)}
+.voice{position:relative;display:grid;grid-template-columns:8.2em 1fr;align-items:baseline;gap:0 26px;width:fit-content;max-width:100%;min-height:68px;padding:9px 0 9px 34px;text-align:left;transition:transform .25s cubic-bezier(.3,.7,.2,1)}
+.voice::before{content:"";position:absolute;left:-4px;top:50%;width:9px;height:9px;margin-top:-4.5px;border-radius:50%;background:var(--t);transition:transform .2s}
+.voice small{font-size:16px;font-weight:500;color:var(--dim);white-space:nowrap}
+.voice span{font-size:clamp(25px,2.9vw,42px);letter-spacing:-.03em;line-height:1.1;font-weight:500;color:var(--t)}
+.voice:hover,.voice:focus-visible{transform:translateX(10px)}
+.voice:hover::before,.voice[aria-current=true]::before{transform:scale(1.8)}
+.voice[aria-current=true] small{color:var(--ink)}
+.flight{position:absolute;left:0;top:0;pointer-events:none;overflow:visible;max-width:none}
+.flight path{fill:none;stroke:var(--cool);stroke-width:1.5;stroke-linecap:round}
+.flight .thin{stroke-width:.8;opacity:.34}
+.closing{position:relative;z-index:2;display:grid;grid-template-columns:1fr 1fr;padding:150px var(--m) 100px;align-items:end}
+.closing h2{grid-column:2;padding-bottom:30px;max-width:9.5em}
+.closing .hang{position:absolute;left:var(--m);bottom:48px}
+.closing .herline{top:auto;bottom:100px}
+
+@media (max-width:1180px){.who{left:55%}.who .what,.who .says{font-size:19px}.one{font-size:14px}.one canvas{width:136%;margin:0 -18%}.keys span{display:none}
+  .light{height:520px;--at:372px}.light canvas{height:380px;top:calc(var(--at) - 352px)}.light .sun{width:84px;height:84px;margin-top:-42px;right:22px}.light[data-l=night] .sun{transform:translateY(62px)}.light[data-l=day] .sun{transform:translateY(-290px);right:auto;left:7%}
+  .light p{position:absolute;left:var(--pad,34px);right:24px;top:auto;bottom:16px;font-size:14.5px}.light[data-l=day] em{top:calc(var(--at) + 62px)}.light[data-l=day] b{top:calc(var(--at) + 20px)}.light[data-l=day] canvas{left:50%}
+  .voice{grid-template-columns:6.6em 1fr}}
+@media (max-width:720px){
+  .hall{--line:52svh;height:auto;min-height:0;max-height:none;padding-top:var(--line)}
+  .hall canvas[data-alive],.hall .string{height:100svh}
+  .tune{position:absolute;right:6px;top:60px;bottom:auto;flex-direction:column;gap:0;align-items:flex-end}.tune button{padding:0 10px;min-height:44px;font-size:14.5px;flex-direction:row-reverse}.who .clear{text-shadow:none}
+  .who,.who.left{position:relative;left:auto;right:auto;bottom:auto;margin:0 20px;padding-top:150px;display:flex;flex-direction:column}
+  .who .text{display:flex;flex-direction:column}
+  .who h1{order:-1;font-size:60px;margin-bottom:12px}
+  .who .what,.who .says{font-size:19px;margin-bottom:10px;min-height:0}
+  .row{left:0;right:0;top:calc(var(--line) + 6px);display:flex;overflow-x:auto;padding:0 20px;scrollbar-width:none;scroll-snap-type:x proximity}
+  .row::-webkit-scrollbar{display:none}
+  .one{flex:0 0 78px;scroll-snap-align:center;font-size:13.5px}
+  .one canvas{width:112%;margin:0 -6%}
+  .one::before{top:0}
+  .keys{position:relative;left:auto;bottom:auto;margin:6px 20px 0}.keys span{display:none}
+  .three{margin-top:84px}.three .say,.voices .say,.closing{display:block}.three .say .lead,.voices .say .lead{margin-top:16px}.three .say{padding:0 20px 30px}
+  .lights{grid-template-columns:1fr}.light,.light:first-child{height:330px;--at:232px;--pad:20px}.light canvas,.light[data-l=day] canvas{height:250px;top:calc(var(--at) - 232px);left:66%}
+  .light .sun{width:68px;height:68px;margin-top:-34px;right:26px}.light[data-l=night] .sun{transform:translateY(50px)}.light[data-l=day] .sun{transform:translateY(-150px);right:auto;left:9%}
+  .light b{font-size:30px;top:calc(var(--at) + 18px)}.light em{top:calc(var(--at) + 58px)}.light[data-l=day] em{display:flex}.light[data-l=day] b{top:calc(var(--at) + 18px)}
+  .light[data-l=day]{height:auto;padding:calc(var(--at) + 96px) 20px 22px}.light p{position:static;font-size:15.5px}
+  .voices{padding:90px 20px 0}.voices .say{padding-bottom:36px}
+  .choir li{margin-left:calc(var(--in) * .32% + 14px)}
+  .voice{display:block;padding:10px 0 12px 24px;min-height:0}.voice small{display:block;font-size:15px;margin-bottom:3px}.voice span{font-size:25px}.voice::before{top:19px;margin-top:0}
+  .closing{padding:90px 20px 120px}.closing h2{padding-bottom:18px}.closing .herline{bottom:96px}.closing .hang{left:20px;bottom:36px}
+}
+</style>
+</head>
+<body data-light="night">
+<main id="main">
+  <section class="stage hall" id="hall" aria-label="Athena on her stage">
+    <canvas id="her" data-alive role="img" aria-label="Athena"></canvas>
+    <div class="who">
+      <div class="text clear" id="text"><p class="says" id="says"></p><p class="what" id="what"></p><h1 id="name"></h1></div>
+    </div>
+    <div class="row" id="row" role="radiogroup" aria-label="Eleven ways to see her" data-wide></div>
+    <div class="tune" id="tune" role="radiogroup" aria-label="Her light"></div>
+    <div class="keys"><button class="hear" id="hear" aria-pressed="false"><svg viewBox="0 0 30 22" aria-hidden="true"><path d="M3 8v6"/><path d="M9 4v14"/><path d="M15 1v20"/><path d="M21 5v12"/><path d="M27 8v6"/></svg>Hear her</button><span>Touch one, or use the arrow keys.</span></div>
+  </section>
+
+  <section class="three" id="three">
+    <div class="say"><h2 id="lightsname">By night, at dusk, by day.</h2><p class="lead">Each of the eleven has a look for every light. The sun goes under the line, onto it and above it. She stays where she stands.</p></div>
+    <div class="lights" id="lights"></div>
+  </section>
+
+  <section class="voices" id="voices">
+    <div class="say"><h2>She speaks, and you can speak to her.</h2><p class="lead">Each of the eleven says who she is in a line of her own. Press one, and she comes up to the stage.</p></div>
+    <svg class="flight" id="flight" aria-hidden="true"></svg>
+    <ol class="choir" id="choir"></ol>
+  </section>
+
+  <section class="closing" id="closing">
+    <h2>She is one. You choose how you see her.</h2>
+    <i class="herline"></i>
+    <div class="hang"><a class="tab go" href="try.html">Ask for a key</a><a class="tab" href="examples.html">See examples</a></div>
+  </section>
+</main>
+<script src="../assets/forms.js"></script>
+<script src="../shared/alive.js"></script>
+<script src="../shared/site.js"></script>
+<script src="a.js"></script>
+<script>{
+const { el, svg, string, calm } = LINE, $ = id => document.getElementById(id), phone = matchMedia('(max-width:720px)'), names = Object.keys(FORMS), LIGHTS = ['night', 'dusk', 'day'], root = document.documentElement;
+const wanted = () => { const k = location.hash.slice(1) || LINE.passed(); return FORMS[k] ? k : null; };
+let now = wanted() || 'flock', her = null, busy = 0, dayText = null;
+
+// ---------- the stage ----------
+const hall = $('hall'), Y = () => phone.matches ? parseFloat(getComputedStyle(hall).paddingTop) : hall.clientHeight - parseFloat(getComputedStyle(document.querySelector('.who')).bottom) + 20;
+const place = f => ({ line: Y() / $('her').clientHeight, x: phone.matches ? (f === 'flock' ? .5 : .46) : f === 'flock' ? .37 : f === 'eclipse' ? .67 : .3, top: phone.matches ? 62 : 78, zoom: 1 });
+const taut = string(hall, { y: Y });
+function words() { $('says').replaceChildren(el('span', FORMS[now].says)); }
+function tell() {
+  const f = FORMS[now]; document.querySelector('.who').classList.toggle('left', now === 'eclipse'); $('name').textContent = f.name; $('what').textContent = f.what; words(); if (dayText) dayText.textContent = f.day; $('her').setAttribute('aria-label', `${f.name}. ${f.what}`);
+  for (const b of $('row').children) { const on = b.dataset.form === now; b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1; }
+}
+function tone() { const t = SITE.light !== 'day' && FORMS[now].tone; for (const k of ['cool', 'hot', 'you']) t ? root.style.setProperty('--' + k, t[k]) : root.style.removeProperty('--' + k); }
+async function bring(f, { focus = false } = {}) {
+  if (!FORMS[f] || f === now) return; now = f; const mine = ++busy; history.replaceState(null, '', '#' + f); $('text').classList.add('off'); tone();
+  taut.pluck((names.indexOf(f) + .5) / names.length, 12); const b = $('row').children[names.indexOf(f)];
+  for (const x of $('row').children) x.setAttribute('aria-checked', x === b); if (focus) b.focus({ preventScroll: true });
+  if (phone.matches) $('row').scrollTo({ left: b.offsetLeft - innerWidth / 2 + b.clientWidth / 2, behavior: calm ? 'auto' : 'smooth' });
+  setTimeout(() => { if (mine === busy) { tell(); $('text').classList.remove('off'); } }, calm ? 0 : 230); lights(); tints();
+  $('hear').setAttribute('aria-pressed', false); if (her) { hum(false); await Promise.all([her.form(f), new Promise(r => setTimeout(() => { her.place(place(f)); r(); }, calm ? 0 : 270))]); }
+}
+$('row').append(...names.map(k => { const c = el('canvas', null, { width: 288, height: 352, 'aria-hidden': 'true' }), b = el('button.one', [c, el('span', FORMS[k].name)], { role: 'radio', 'data-form': k, onclick: () => bring(k) }); b.pic = film(c, k, SITE.light); return b; }));
+addEventListener('keydown', e => { if (e.altKey || e.ctrlKey || e.metaKey || e.target.closest?.('#tune,input,textarea')) return; const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return; e.preventDefault(); bring(names[(names.indexOf(now) + d + names.length) % names.length], { focus: !!e.target.closest?.('#row') }); });
+addEventListener('hashchange', () => { const k = wanted(); if (k) bring(k); });
+
+// ---------- her light: where the sun is against the line ----------
+function light(l) { SITE.set(l); }
+$('tune').append(...LIGHTS.map(l => {
+  const s = svg('svg', { viewBox: '0 0 28 28', 'aria-hidden': 'true' }); svg('path', { d: 'M1 16h26' }, s); const cy = { night: 23, dusk: 16, day: 8 }[l]; svg('circle', { cx: 14, cy, r: 4.4 }, s);
+  return el('button', [s, el('span', l[0].toUpperCase() + l.slice(1))], { role: 'radio', 'data-light': l, 'aria-label': l[0].toUpperCase() + l.slice(1), onclick: () => light(l) });
+}));
+$('tune').addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d) return; e.preventDefault(); light(LIGHTS[(LIGHTS.indexOf(SITE.light) + d + 3) % 3]); $('tune').querySelector('[aria-checked=true]').focus(); });
+const C = { night: ['#04060c', '#eff4ff', '#aac4ff', '#ffbe7a'], dusk: ['#120b0b', '#fff5e8', '#a5e6dd', '#ffb858'], day: ['#f4f0e8', '#0b2227', '#0d5d64', '#a04f12'] };
+const bands = LIGHTS.map(l => { const c = el('canvas', null, { width: 288, height: 352, 'aria-hidden': 'true' }), t = el('em', ''), p = l === 'day' ? (dayText = el('p', FORMS[now].day)) : null, b = el('button.light', [el('span.sun'), c, el('i'), el('b', { night: 'Night', dusk: 'Dusk', day: 'Day' }[l]), t, p], { 'data-l': l, onclick: () => { light(l); scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' }); } }); ['b', 'i', 'c', 'y'].forEach((k, i) => b.style.setProperty('--' + k, C[l][i])); b.t = t; b.l = l; b.i = b.querySelector('i'); b.pic = film(c, now, l, { hover: false }); b.addEventListener('pointerenter', b.pic.play); b.addEventListener('pointerleave', b.pic.rest); b.addEventListener('focus', b.pic.play); b.addEventListener('blur', b.pic.rest); return b; });
+$('lights').append(...bands);
+function lights() { for (const b of bands) { b.pic.show(now, b.l); const t = b.l !== 'day' && FORMS[now].tone; b.i.style.background = t ? t.cool : ''; b.classList.toggle('on', b.l === SITE.light); b.t.textContent = b.l === SITE.light ? 'On the stage now' : 'Put her in this light'; } }
+
+// ---------- what each of them says ----------
+const IN = [0, 5, 11, 16, 19, 20, 18, 14, 9, 4, 0];
+const lines = names.map((k, i) => { const b = el('button.voice', [el('small', FORMS[k].name), el('span', FORMS[k].says)], { 'data-form': k, onclick: () => { bring(k); scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' }); } }), li = el('li', [b]); li.style.setProperty('--in', IN[i]); return li; });
+$('choir').append(...lines);
+function tints() { for (const li of lines) { const b = li.firstChild, t = SITE.light !== 'day' && FORMS[b.dataset.form].tone; b.style.setProperty('--t', t ? t.cool : 'var(--cool)'); b.setAttribute('aria-current', b.dataset.form === now); } }
+/** The line through the eleven lines: down from the top of the section, through each dot, and out to where one asks. */
+function flight() {
+  const box = $('voices'), s = $('flight'), pts = lines.map(li => { const r = LINE.inside(li.firstChild, box); return [r.l, r.t + (phone.matches ? 23.5 : r.h / 2)]; }), f = x => x.toFixed(1); s.setAttribute('width', box.clientWidth); s.setAttribute('height', box.clientHeight);
+  const way = k => { let d = `M${f(pts[0][0])} ${f(pts[0][1] - (phone.matches ? 26 : 90))}L${f(pts[0][0])} ${f(pts[0][1])}`; for (let i = 1; i < pts.length; i++) { const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], m = y0 + (y1 - y0) * k; d += `C${f(x0)} ${f(m)} ${f(x1)} ${f(y1 - (y1 - y0) * k)} ${f(x1)} ${f(y1)}`; } const z = pts[pts.length - 1], end = LINE.inside(document.querySelector('.closing .herline'), box).t; return d + `L${f(z[0])} ${f(end)}`; };
+  s.replaceChildren(svg('path', { d: way(.5) }), svg('path', { d: way(.3), class: 'thin' }), svg('path', { d: way(.72), class: 'thin' }));
+}
+new ResizeObserver(flight).observe($('voices')); document.fonts.ready.then(flight);
+
+SITE.on(({ light: l }) => { tone(); for (const b of $('tune').children) { const on = b.dataset.light === l; b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1; } for (const b of $('row').children) b.pic.show(b.dataset.form, l); lights(); tints(); if (her) her.light(l); });
+tell(); tone(); { const b = $('row').children[names.indexOf(now)]; if (phone.matches) $('row').scrollLeft = b.offsetLeft - innerWidth / 2 + b.clientWidth / 2; }
+
+// ---------- she comes, and she speaks ----------
+const hum = on => { taut.hum(on); };
+alive($('her'), { form: now, light: SITE.light, showLine: 0, ...place(now) }).then(h => { her = h; h.light(SITE.light); if (h.options.form !== now) h.form(now); h.place(place(now)); addEventListener('resize', () => h.place(place(now))); taut.pluck(.4, 6); });
+$('hear').onclick = async () => {
+  if (!her) return; const mine = ++busy, box = $('says'), b = $('hear'); let spans = null;
+  if (b.getAttribute('aria-pressed') === 'true') { her.hush(); her.state('idle'); hum(false); b.setAttribute('aria-pressed', false); words(); return; }
+  hum(true); b.setAttribute('aria-pressed', true);
+  await her.speak('short', { sound: true, word: (i, all) => { if (mine !== busy) return; if (!spans) { spans = all.map(w => el('span.yet', w + '\u00a0')); const p = el('span'); all.forEach((w, k) => p.append(spans[k], document.createElement('wbr'))); box.replaceChildren(p); } spans[i].classList.remove('yet'); } });
+  if (mine === busy) { hum(false); b.setAttribute('aria-pressed', false); setTimeout(() => { if (mine === busy) words(); }, 2600); }
+};
+}</script>
+</body>
+</html>

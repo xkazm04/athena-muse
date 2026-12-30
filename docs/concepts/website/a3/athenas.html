@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Eleven ways to see Athena</title>
+<meta name="description" content="Swallows, smoke, ink, stone or northern light: choose how you see Athena, by night, at dusk and by day.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../shared/base.css">
+<link rel="stylesheet" href="a.css">
+<style>
+.hall{--height:clamp(532px,min(66svh,51vw),860px)}
+.hall canvas[data-alive]{height:calc(var(--height) + 22px)}
+.bill{height:var(--height);margin:0 var(--m) 0 56%;padding-top:5vw;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:2.1em}
+.hall.left .bill{margin:0 56% 0 var(--m)}
+#name{font-size:clamp(78px,11vw,224px);margin:0 0 .16em -.02em}
+#name.long{font-size:7.95vw}
+#what{max-width:22em;text-wrap:pretty;font-size:clamp(21px,1.8vw,36px);line-height:1.28;letter-spacing:-.026em}
+.controls,#speak,.tune,.tune button{display:flex;align-items:center}
+.controls{gap:2em;font-size:clamp(16px,1.2vw,22px)}
+#speak{gap:.65em;font-weight:510;color:var(--you);white-space:nowrap;min-width:7.45em}
+.play{width:44px;height:44px;border-radius:50%;border:1px solid var(--you);display:grid;place-items:center}
+.play::before{content:"";margin-left:3px;border-block:7px solid transparent;border-left:11px solid}
+#speak:hover .play{background:var(--you);color:var(--on-you)}
+#speak.speaking .play::before{border:6px solid;margin:0}
+.tune{gap:.85em}
+.tune button{gap:.3em;color:var(--dim);min-width:44px}
+.tune svg{width:1.65em;fill:none;stroke:currentColor;stroke-width:1.6}
+.tune [aria-checked=true],.tune button:hover{color:var(--ink)}
+.tune [aria-checked=true] circle{fill:var(--you);stroke:var(--you)}
+.tune button:disabled{opacity:1}
+#wave{position:absolute;left:62%;top:-21px;height:42px;width:23%;display:flex;align-items:center;gap:3px}
+.left #wave{left:10%}
+#wave i{flex:1;background:var(--hot);height:2px;opacity:0}
+#row{display:grid;grid-template-columns:repeat(11,1fr);margin:0 5.2%;background:var(--bg)}
+.one{text-align:center;position:relative;font-size:clamp(15px,1.18vw,22px);font-weight:490;align-self:start;padding:14px 0 8px;line-height:1.25;color:var(--dim)}
+.one canvas{display:block;width:118%;margin:0 -9% .5em;max-width:none;transition:transform .35s}
+.one:hover canvas{transform:translateY(-5px)}
+.one[aria-checked=true],.one:hover{color:var(--you)}
+.one[aria-checked=true]::before{content:"";position:absolute;left:50%;top:-5px;width:11px;height:11px;background:var(--you);border-radius:50%;z-index:4}
+.keys{display:flex;align-items:center;justify-content:space-between;margin:1.3em var(--m) 0;color:var(--dim)}
+.voice,.farewell{margin:0 var(--m);display:grid;grid-template-columns:1fr 1.15fr;align-items:center;gap:6%}
+.voice{padding:clamp(80px,8vw,168px) 0}
+#quote{font-size:clamp(26px,2.52vw,52px);line-height:1.25;letter-spacing:-.035em;margin-bottom:.65em}
+#quote span{color:var(--cool)}
+#quote span.yet{color:var(--dim)}
+#quote span.now{color:var(--you)}
+.split{--size:clamp(365px,33vw,655px);position:relative;height:calc(var(--size) * 1.36);overflow:hidden;background:#04060c;color:#eff4ff}
+.evening,.morning,.slider{position:absolute;inset:0;overflow:hidden}
+.evening,.morning{display:grid;place-items:center}
+.morning{background:#f4f0e8;transform:translateX(50%)}
+.split canvas{width:var(--size);max-width:none;height:auto}
+.caption,.daylight{position:absolute;z-index:1;top:50%;transform:translateY(-50%);width:25%;pointer-events:none}
+.caption{left:var(--m);color:#eff4ff}
+.caption h2{font-size:clamp(52px,6.1vw,108px);margin-bottom:.31em}
+#says{font-size:clamp(22px,1.96vw,38px);letter-spacing:-.02em;line-height:1.28}
+.daylight{right:var(--m);box-shadow:none;background:none;line-height:1.45}
+.daylight p{max-width:22em}
+.slider{cursor:ew-resize;z-index:2;left:32%;right:32%;overflow:visible}
+.slider input{appearance:none;touch-action:pan-y}
+.slider input::-webkit-slider-thumb{appearance:none;width:1px;height:100%}
+.slider input{opacity:0;position:absolute;inset:0;width:100%;height:100%;margin:0;cursor:ew-resize}
+#dial{position:absolute;top:0;bottom:0;left:0;width:1px;background:var(--you)}
+#dial::before{position:absolute;content:"↔";bottom:6%;left:-24px;width:48px;height:48px;display:grid;place-items:center;border-radius:50%;background:var(--you);color:var(--on-you);font-size:26px}
+.slider:focus-within #dial::before{outline:2px solid #aac4ff;outline-offset:3px}
+.operate,.operate button{display:flex;align-items:center;justify-content:space-between}
+.operate{padding:1em var(--m)}
+.operate button{gap:.9em;color:var(--cool);font-size:1.15em;min-width:44px}
+.operate button:hover{color:var(--hot)}
+.operate p{color:var(--dim)}
+.farewell{display:block;padding:clamp(86px,9vw,186px) 0 6em}
+.farewell .hang{margin-top:2em}
+#count{display:none}
+@media(max-width:760px){#count{display:block;color:var(--dim);font-size:15px}.keys{margin-right:32px}.operate{padding-right:32px}}
+@media(min-width:761px) and (max-width:1170px){
+  .bill{margin-left:54%}.controls{gap:1em}.tune{gap:.55em}
+  #name{font-size:10vw}.one{font-size:14px}
+  .split{--size:34vw}
+}
+@media(min-width:761px) and (max-width:970px){
+  .controls{flex-direction:column;align-items:start;gap:.45em}
+  .hall{--height:518px}
+  .split{height:480px}
+}
+@media(max-width:760px){
+  .hall{--height:clamp(290px,44svh,500px);padding-top:var(--height);display:flex;flex-direction:column}
+  #base{order:-2}#base::before,#base::after{right:0}
+  .hall canvas[data-alive]{height:calc(var(--height) + 12px)}
+  .hall .bill,.hall.left .bill{margin:0 31px 0 var(--m);height:auto;padding:14px 0 0;gap:20px}
+  #name,#name.long{font-size:clamp(58px,16vw,86px)}
+  #what{font-size:19px}
+  .controls{order:-1;width:100%;justify-content:space-between;gap:8px;font-size:15px}
+  #speak{gap:7px;min-width:0}.play{width:36px;height:36px}
+  .tune{gap:9px}.tune svg{width:21px}
+  .tune button{flex-direction:column;gap:0;line-height:1.1}
+  #row{display:flex;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity;margin:18px 22px 0 0;padding:5px var(--m) 0}
+  .one{flex:none;width:84px;scroll-snap-align:center;padding-top:7px;font-size:15px}
+  .one[aria-checked=true]::before{top:-3px}
+  .keys p{display:none}.one{font-size:15px}.keys{margin-top:6px}
+  .voice{display:block;padding:60px 0}
+  #quote{margin-top:26px;font-size:24px}
+  .split{--size:min(69vw,340px);height:auto;padding-top:calc(var(--size)*1.32);display:grid;grid-template-columns:1fr 1fr}
+  .slider{left:6%;right:6%}
+  .evening,.morning,.slider{height:calc(var(--size)*1.32)}
+  .caption,.daylight{position:static;width:auto;transform:none;padding:20px 16px 27px;background:#04060c}
+  .caption h2{font-size:clamp(32px,8.2vw,49px)}
+  #says{font-size:19px}.daylight{font-size:16px;background:#f4f0e8}
+  .operate{padding:12px var(--m);display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .operate p{grid-area:1/1/2/3;text-align:center;font-size:16px}
+  .operate button{justify-content:start;gap:6px;font-size:17px}
+  #next{justify-content:end}
+  .farewell{padding:58px 0 74px}
+  #wave{left:55%;width:32%}
+}
+#what .yet{color:var(--dim)}#what .now{color:var(--you)}
+@media(max-width:760px){.hall #base::before,.hall #base::after{right:0}}
+#listen{display:flex;align-items:center;gap:24px;width:100%;color:var(--cool);font-size:max(16px,.96em)}
+#label{flex:none}
+#score{display:flex;align-items:center;gap:1px;flex:auto;height:44px}
+#score i{flex:1;background:var(--cool);opacity:.57}
+#listen:hover i{opacity:1}
+#listen:hover #label{text-decoration:underline;text-underline-offset:.35em}
+#listen.playing #score i{background:var(--you);opacity:1}
+#speak:focus-visible,#listen:focus-visible{outline-offset:6px}
+@media(min-width:761px){#row{margin-right:5.7%}.one{z-index:2}}
+@media(max-width:760px){#listen{gap:14px}#dial::before{left:-22px;width:44px;height:44px}}
+@media(max-width:364px){.controls{font-size:14px}.tune{gap:2px}.tune button{min-width:44px}.play{width:30px;height:30px}#speak{gap:4px}}
+</style>
+</head>
+<body data-light="night">
+<main id="main">
+<section class="stage hall" aria-label="Eleven ways to see Athena">
+  <canvas id="her" data-alive role="img" aria-label="Athena"></canvas>
+  <div class="bill">
+    <div id="copy" aria-live="polite">
+      <h1 id="name"></h1>
+      <p class="lead" id="what"></p>
+    </div>
+    <div class="controls">
+    <button id="speak"><span class="play"></span><span id="verb">Hear her</span></button>
+    <div class="tune" id="tune" role="radiogroup" aria-label="Her light"></div></div>
+  </div>
+  <div id="base"><span id="wave"></span></div>
+  <div id="row" role="radiogroup" aria-label="Choose an Athena" data-wide></div>
+  <div class="keys"><p>Choose one of the eleven, or use the arrow keys.</p><a class="quiet" href="#compare">Watch the light change</a><span id="count"></span></div>
+</section>
+<section class="voice">
+  <h2>She speaks.<br>You can too.</h2>
+  <div><p id="quote"></p>
+    <button id="listen"><span id="label">Listen to this line</span><span id="score" aria-hidden="true"></span></button>
+  </div>
+</section>
+<section id="compare" tabindex="-1">
+  <div class="split" id="split">
+    <div class="evening"><canvas id="dark" aria-hidden="true"></canvas></div>
+    <div class="morning"><canvas id="bright" aria-hidden="true"></canvas></div>
+    <div class="caption"><h2 id="caption" aria-live="polite"></h2><p id="says"></p></div>
+    <div class="daylight paper"><p id="day"></p></div>
+    <div class="slider">
+      <div id="dial" aria-hidden="true"></div>
+      <input id="sun" dir="rtl" type="range" min="0" max="100" value="50" aria-label="Amount of daylight">
+    </div>
+  </div>
+  <div class="operate">
+    <button id="prev" aria-label="Previous Athena"></button>
+    <p>Slide the line from night to day.</p>
+    <button id="next" aria-label="Next Athena"></button>
+  </div>
+</section>
+<section class="farewell">
+  <h2>What would you ask her?</h2>
+  <div class="hang" id="ask"><a class="go" href="try.html">Ask for a key</a><a class="quiet" href="examples.html">See examples</a></div>
+</section>
+</main>
+<script src="../assets/forms.js"></script>
+<script src="../shared/alive.js"></script>
+<script src="../shared/site.js"></script>
+<script src="a.js"></script>
+<script>{
+const { $, el, svg, stage, phone, calm, group, portrait, arrow, behavior, connect } = LINE;
+const names = Object.keys(FORMS), lights = ['night','dusk','day'];
+const read = () => names.find(k=>k===(location.hash.slice(1)||LINE.passed()));
+let now = read() || 'flock', playing = false, take = 0;
+const hall = document.querySelector('.hall');
+const small = names.map(k=>{
+  const b = el('button.one',FORMS[k].name,{role:'radio',onclick:()=>choose(k)});
+  portrait(k,b);
+  return b;
+});
+$('row').append(...small);
+group($('row'));
+const view = stage(now,()=>({
+  x:phone.matches ? (now==='flock'?.44:.49) : now==='flock' ? .33 : now==='eclipse' ? .69 : .30,
+  top:phone.matches ? 68 : 84, span:now==='flock'&&!phone.matches?.63:0
+}),her=>{
+  her.form(now);
+  if (!her.live) {
+    $('speak').hidden=true;
+    $('listen').hidden=true;
+  }
+});
+const dark = film($('dark'),now,'night',{hover:false,at:35});
+const bright = film($('bright'),now,'day',{hover:false,at:35});
+function tone() {
+  const tones = SITE.light !== 'day' && FORMS[now].tone;
+  const css = document.documentElement.style;
+  for(const key of ['cool','hot','you']) tones ? css.setProperty('--'+key,tones[key]) : css.removeProperty('--'+key);
+}
+function offset(d) { return names[(names.indexOf(now)+d+names.length)%names.length]; }
+function choose(k) {
+  if (!k || k===now) return;
+  stop();
+  now = k;
+  history.replaceState(null,'','#'+k);
+  show();
+  view.her?.form(k);
+  view.fit();
+}
+function show() {
+  const f = FORMS[now], i = names.indexOf(now);
+  tone();
+  hall.classList.toggle('left',now==='eclipse');
+  $('name').textContent=f.name;
+  $('name').classList.toggle('long',f.name.length>7);
+  $('what').textContent=f.what;
+  $('her').setAttribute('aria-label',f.name+'. '+f.what);
+  small.forEach((b,j)=>{
+    b.tabIndex=j===i?0:-1;
+    b.setAttribute('aria-checked',j===i);
+  });
+  const b = small[i];
+  $('row').scrollTo({left:b.offsetLeft + (b.clientWidth-$('row').clientWidth)/2,behavior});
+  $('count').textContent=(i+1)+' of '+names.length;
+  $('caption').textContent=f.name;
+  $('says').textContent='“'+f.says+'”';
+  $('day').textContent=f.day;
+  $('prev').replaceChildren(arrow(180),FORMS[offset(-1)].name);
+  $('next').replaceChildren(FORMS[offset(1)].name,arrow());
+  dark.show(now,'night'); bright.show(now,'day');
+  if (!calm) $('copy').animate([{opacity:.25,transform:'translateY(7px)'},{opacity:1,transform:'none'}],{duration:420});
+}
+$('prev').onclick=()=>choose(offset(-1));
+$('next').onclick=()=>choose(offset(1));
+addEventListener('keydown',e=>{
+  if(e.target.closest?.('#row,#tune,input')||e.ctrlKey||e.altKey||e.metaKey)return;
+  if(['ArrowLeft','ArrowRight'].includes(e.key)) { e.preventDefault();choose(offset(e.key==='ArrowRight'?1:-1)); }
+});
+addEventListener('hashchange',()=>choose(read()));
+$('tune').append(...lights.map((l,i)=>{
+  const s=svg('svg',{viewBox:'0 0 28 28','aria-hidden':true});
+  svg('path',{d:'M1 15h26'},s); svg('circle',{cx:14,cy:[22,15,8][i],r:4.7},s);
+  return el('button',[s,l[0].toUpperCase()+l.slice(1)],{role:'radio',onclick:()=>{if(!SITE.held) SITE.set(l)}});
+}));
+group($('tune'));
+SITE.on(({light})=>{
+  tone();
+  [...$('tune').children].forEach((b,i)=>{
+    const on = light===lights[i];
+    b.setAttribute('aria-checked',on);b.tabIndex=on?0:-1;b.disabled=!!SITE.held;
+  });
+});
+
+// Two matched films in their own light. Translate the window and counter-translate its contents.
+function reveal() {
+  const slider = $('sun').parentNode, offset=slider.clientWidth*(1-$('sun').value/100);
+  const x = slider.offsetLeft + offset;
+  document.querySelector('.morning').style.transform='translateX('+x+'px)';
+  $('bright').style.transform='translateX('+(-x)+'px)';
+  $('dial').style.transform='translateX('+offset+'px)';
+  $('sun').setAttribute('aria-valuetext',$('sun').value+'% daylight');
+}
+$('sun').oninput=reveal;
+$('sun').onkeydown=e=>{
+  const delta={ArrowRight:-1,ArrowLeft:1}[e.key];
+  if (!delta) return;
+  e.preventDefault();
+  $('sun').valueAsNumber+=delta*5;
+  reveal();
+};
+new ResizeObserver(reveal).observe($('split'));
+show(); reveal();
+
+// A press speaks. Each recorded word picks up the line at a new place.
+const bars = Array.from({length:42},()=>el('i'));
+$('wave').append(...bars);
+// Peak levels of the short recording in equal intervals. The resting shape is also the play control.
+const peaks=[0,13,29,26,26,15,13,13,16,24,19,2,12,27,27,29,28,24,18,16,21,21,20,18,4,3,10,14,16,18,18,17,17,19,17,17,12,14,14,1,3,2,14,16,13,14,13,7,9,9,10,8,6,3,0,4,6,8,8,4,0,0,0,0,0,0,0,0,0,0,0,12,26,28,13,7,7,23,26,21,6,0,3,30,30,9,20,18,11,12,22,22,22,14,10,12,12,7,6,6,7,7,8,9,7,4,0,0,0,0];
+const amplitude=peaks.map(n=>el('i',null,{style:'height:'+(n+2)+'px'}));
+$('score').append(...amplitude);
+const script = 'I take on the work around your projects. You keep the decisions.';
+$('quote').textContent='“'+script+'”';
+function stop() {
+  take++; playing=false;
+  $('listen').classList.remove('playing');
+  amplitude.forEach(b=>b.getAnimations().forEach(a=>a.cancel()));
+  view.her?.hush();view.her?.state('idle');
+  $('verb').textContent='Hear her';
+  $('speak').classList.remove('speaking');
+  $('label').textContent='Listen to this line';
+  $('quote').textContent='“'+script+'”';
+  $('what').textContent=FORMS[now].what;
+}
+async function speak(from) {
+  if (playing) return stop();
+  const her=view.her;
+  if (!her?.live) return;
+  playing=true;
+  const mine=++take;
+  $('verb').textContent='Stop';
+  $('speak').classList.add('speaking');
+  $('label').textContent='Stop';
+  const box=from==='stage'?$('what'):$('quote');
+  const track=from==='stage'?'about':'short';
+  const text=from==='stage'?"I'm an AI. I live on this computer, and I keep my notes here.":script;
+  const words=text.split(' ').map(w=>el('span.yet',w+' '));
+  box.replaceChildren(...words);
+  await her.speak(track,{sound:true,word:(i,all)=>{
+    if (mine!==take) {if(!playing)her.hush();return}
+    if(words[i-1]) words[i-1].className='';
+    if(words[i]) words[i].className='now';
+    if(calm) return;
+    if (i===0 && from!=='stage') {
+      $('listen').classList.add('playing');
+      amplitude.forEach((b,j)=>b.animate([{opacity:.4,transform:'scaleY(1)'},{opacity:1,transform:'scaleY(1.48)'},{opacity:.4,transform:'scaleY(1)'}],{duration:270,delay:j*TRACKS.short.ms/amplitude.length,fill:'both'}));
+    }
+    bars.forEach((bar,j)=>{
+      const distance = Math.abs(j-i*(bars.length-1)/(all.length-1));
+      if(distance>9) return;
+      bar.animate([{opacity:0,transform:'scaleY(1)'},{opacity:1,transform:'scaleY('+(2+(10-distance)*(.7+Math.sin(j*2.4)*.5))+')'},{opacity:0,transform:'scaleY(1)'}],{duration:410,delay:distance*13});
+    });
+  }});
+  if(mine===take)stop();
+}
+$('speak').onclick=()=>speak('stage');
+$('listen').onclick=()=>speak('below');
+connect(({W,L,R,B,rect})=>[
+  {pts:[[W*.91,B],[R,B],[R,rect('split').t+2]],r:54},
+  {pts:[[R,rect('split').b-2],[R,rect('ask').t],[rect('ask').l,rect('ask').t]],r:phone.matches?26:56}
+]);
+}</script>
+</body>
+</html>

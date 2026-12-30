@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Athena, a personal companion on your own computer</title>
+<meta name="description" content="Say what you want off your mind. Athena lives on your own computer, thinks it through with you and builds each project a page of its own.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../shared/base.css">
+<link rel="stylesheet" href="a.css">
+<style>
+/* The flock and the question share a sight line. */
+.hero{--height:clamp(550px,min(69svh,51vw),870px)}
+.hero canvas[data-alive]{height:calc(var(--height) + 32px)}
+.opening{height:var(--height);margin:0 var(--m) 0 57%;display:flex;flex-direction:column;justify-content:center;align-items:start;padding-top:4.45vw;gap:clamp(24px,2.1vw,44px)}
+.opening h1{margin-left:-.03em}
+.opening p{max-width:24em}
+.suspended{display:grid;grid-template-columns:1fr auto;align-items:start;padding:0 10.1% 0 var(--m);gap:4vw}
+.suspended .go{grid-column:2;grid-row:1}
+#people{display:grid;grid-template-columns:repeat(3,1fr);gap:4vw;grid-column:1;grid-row:1}
+#people button{--drop:clamp(32px,3.8vw,72px);font-size:clamp(22px,1.88vw,36px);line-height:1.24;letter-spacing:-.032em;text-wrap:balance;font-weight:440}
+#people button:nth-child(2){--drop:clamp(50px,5.9vw,100px)}
+#people button:nth-child(3){--drop:clamp(24px,2.7vw,50px)}
+#people .arrow{color:var(--you);margin-left:.35em;width:.8em;height:.8em}
+#people button:hover{color:var(--you)}
+.intro,.privacy,.talk,.last{display:grid;grid-template-columns:1.08fr 1fr;gap:7%;align-items:center}
+.think{padding:clamp(80px,7vw,140px) var(--m) 0}
+.think .intro{padding-bottom:clamp(34px,3vw,60px)}
+.intro p{max-width:26em}
+.intro .quiet{margin-top:12px}
+#map{position:relative;isolation:isolate;display:grid;align-items:center}
+#map::before{inset:-10% -5%}
+#tree,.heart{grid-area:1/1}
+#tree{display:grid;grid-template-columns:33.5% 33.5%;justify-content:space-between;align-items:center;row-gap:clamp(60px,6.6vw,140px);padding:clamp(62px,5.5vw,120px) 0}
+.heart{justify-self:center;align-self:center;text-align:center;width:22%}
+#guide{height:clamp(128px,11vw,205px)}
+#guide canvas{height:120%;margin-top:-10%;width:auto;max-width:none}
+.heart h3{margin-top:8px;font-size:clamp(24px,2vw,40px);text-wrap:balance}
+.limb{display:grid;grid-template-columns:1.2fr 1fr;align-items:center;column-gap:18%;text-align:right}
+.limb:nth-child(even){text-align:left;grid-template-columns:1fr 1.2fr}
+.limb:nth-child(odd) .branch{grid-area:1/2}
+.limb .branch{display:block;font-weight:510;line-height:1.16;letter-spacing:-.03em;font-size:clamp(20px,1.7vw,32px);padding-bottom:8px;color:var(--branch)}
+.limb .leaves span{display:block;padding:5px 0 7px;font-size:clamp(16px,1.24vw,22px);line-height:1.25;font-weight:460}
+.limb .pending{color:var(--dim);font-weight:400}
+#map path{stroke:var(--branch)}
+#map .core{stroke-width:1.25}
+#map .echo{stroke-width:.7;opacity:.5}
+#map .glow.echo{display:none}
+.reply{display:flex;justify-content:space-between;gap:2em;align-items:start;min-height:157px}
+#ask h3{font-size:clamp(25px,2.15vw,44px);margin:5px 0 18px}
+#ask .choices{display:flex;flex-wrap:wrap;gap:10px}
+#undo{flex:none}
+#sign{padding:clamp(62px,5.6vw,110px) var(--m) clamp(86px,9vw,176px);display:grid;grid-template-columns:1fr 1.12fr;gap:6.4%;align-items:center}
+.consent p{margin-top:1.45em;max-width:24em}
+.contract{padding:clamp(32px,3.1vw,64px) clamp(32px,3.5vw,72px) 2em;border-radius:3px;--paper-pad:clamp(32px,3.5vw,72px)}
+.contract h3{font:400 clamp(36px,3.3vw,60px)/1.02 var(--serif);margin:12px 0 .76em;text-wrap:pretty}
+.contract dl{display:grid;grid-template-columns:38% 1fr;font-size:max(16px,.96em)}
+.contract :is(dt,dd){border-top:1px solid var(--edge);padding:.5em 0}
+.contract dt{color:var(--dim)}
+.contract .hang{gap:8px 20px}
+#ink{position:relative;height:78px;border-bottom:1.5px solid var(--cool);margin-inline:calc(-1 * var(--paper-pad))}
+#ink .hand{left:var(--paper-pad)}
+#signit{font-size:1em}
+#signed .quiet{color:var(--you);font-size:16px}
+#study{padding:clamp(68px,7.6vw,150px) 0 clamp(56px,6vw,114px);box-shadow:none}
+#study .intro,.study-nav,.talk,.timing{margin:0 var(--m)}
+#study h2{font-size:clamp(108px,12vw,248px);line-height:.83}
+#study .intro p{font-size:clamp(22px,2.07vw,38px);letter-spacing:-.026em;line-height:1.34}
+.study-nav{display:flex;justify-content:space-between;gap:12px 30px;align-items:center;margin-top:clamp(54px,6vw,122px);margin-bottom:12px}
+.study-nav p{font-weight:510}
+.study-nav .dim{font-weight:400}
+#views{display:flex;gap:1.38em}
+#views button{position:relative;color:var(--dim);font-weight:510}
+#views [aria-pressed=true],#views button:hover{color:var(--you)}
+#views [aria-pressed=true]::after{content:"";position:absolute;inset:auto 0 0;background:currentColor;height:2px}
+.folio{position:relative}
+#panorama{overflow:auto;scrollbar-width:thin}
+#enlarge,#pictures{position:relative;display:block;width:100%;overflow:hidden}
+#enlarge{cursor:zoom-in;border-block:1px solid var(--edge)}
+#enlarge:focus-visible{outline-offset:-6px}
+#pictures{aspect-ratio:1440/755}
+#pictures img{position:absolute;inset:-7.68% auto auto 0;width:100.8%;height:auto;max-width:none;opacity:0;transition:opacity .42s}
+#pictures img.on{opacity:1}
+.zoom{position:absolute;right:var(--m);bottom:20px;padding:8px 18px;background:var(--paper);border:1px solid var(--edge);border-radius:24px;box-shadow:0 1px 5px var(--edge);display:flex;align-items:center;gap:6px;font-size:16px}
+#large{width:100%;height:100%;max-width:none;max-height:none}
+#large>div:first-child{padding:10px var(--m);text-align:right}
+.pan{overflow:auto;max-height:calc(100dvh - 64px)}
+.pan img{display:block;width:max(1152px,100%);height:auto;max-width:none}
+.talk{margin-top:clamp(52px,5.5vw,108px)}
+.talk blockquote{margin:0;font:400 clamp(50px,5vw,108px)/1 var(--serif);letter-spacing:-.035em;color:var(--you);text-wrap:balance}
+.timing{margin-top:3em}
+.own{padding:clamp(80px,7vw,142px) var(--m) 0}
+.privacy{align-items:start;padding:2.4em 0 0;margin-top:2.5em}
+.memory p+p,#route{margin-top:1em;color:var(--dim)}
+#only{display:flex;align-items:center;gap:16px;font-weight:500;letter-spacing:-.02em;font-size:1.22em}
+#only i{position:relative;display:inline-block;width:52px;height:29px;border:1.5px solid var(--dim);border-radius:16px}
+#only i::before{content:"";position:absolute;left:4px;top:3.5px;width:20px;height:20px;border-radius:50%;background:var(--dim);transition:transform .23s}
+#only[aria-checked=true] i{background:var(--you);border-color:transparent}
+#only[aria-checked=true] i::before{transform:translateX(21px);background:var(--on-you)}
+.end{padding:clamp(90px,9vw,180px) var(--m) 5em}
+.ending{display:flex;justify-content:space-between;align-items:baseline}
+#eleven{display:grid;grid-template-columns:repeat(11,1fr);margin:3em 0 0}
+#eleven a{display:block}
+#eleven canvas{display:block;width:120%;max-width:none;margin:0 -10%}
+.last{align-items:start}
+.last .go{justify-self:end}
+.last p{padding-top:1.5em}
+@media(min-width:761px) and (max-width:1160px){
+  .opening{margin-left:56%}.opening p{max-width:96%}
+  #people{gap:2vw}#people button{font-size:20px}
+  .suspended{gap:2.8vw}.suspended .go{padding:1em;gap:.6em}
+  #tree{grid-template-columns:35% 35%}.limb{column-gap:10%}
+  #sign{gap:4%;grid-template-columns:.94fr 1.06fr}
+  .contract{--paper-pad:24px;padding:28px var(--paper-pad)}.contract dl{grid-template-columns:36% 1fr}
+  .consent h2{font-size:6.1vw}
+}
+@media(max-width:940px) and (min-width:761px){
+  .hero{--height:515px}.opening{padding-top:60px}.opening h1{font-size:8.6vw}
+  .suspended{padding-right:7%}.suspended .go{font-size:16px}
+  #people button{font-size:18px}
+  #guide{height:108px}
+  .limb,.limb:nth-child(even){display:block}.limb .leaves span{display:block;font-size:16px}.limb .branch{padding-bottom:6px}
+  
+  .contract dl{grid-template-columns:1fr}.contract dt{padding-bottom:0}.contract dd{border-top:none;padding-top:0}
+}
+@media(max-width:760px){
+  .hero{--height:clamp(262px,38svh,420px)}
+  .hero canvas[data-alive]{height:calc(var(--height) + 10px)}
+  .hero{padding-top:var(--height);display:flex;flex-direction:column}
+  #base{order:-2}
+  .opening{margin:0 31px 0 var(--m);padding:32px 0 0;height:auto;gap:15px}
+  .opening h1{font-size:clamp(54px,13.2vw,83px);line-height:.95}
+  .opening p{font-size:18px}
+  .suspended{padding:0}
+  .suspended .go{position:absolute;top:var(--height);right:25px;font-size:16px;padding:.7em .8em;min-height:49px;gap:.45em}
+  #people{display:flex;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x mandatory;gap:28px;padding-bottom:10px}
+  #people button:nth-child(n){--drop:21px;flex:none;width:100%;scroll-snap-align:start;font-size:21px}
+  .think,.own,.end{padding:56px var(--m) 0 32px}
+  .intro,.privacy,.talk,.last{display:flex;flex-direction:column;align-items:start;gap:20px}
+  .think .intro{padding-bottom:24px}
+  .heart{align-self:start;width:100%;display:flex;align-items:center;justify-content:center;gap:12px;padding-top:12px}
+  #guide{height:96px}.heart h3{max-width:6.5em;text-align:left}
+  #tree{padding:146px 0 32px;grid-template-columns:43% 43%;row-gap:24px;align-items:start}
+  .limb,.limb:nth-child(even){display:block}
+  .limb .branch{font-size:19px}.limb .leaves span{display:block;padding:6px 0 0}
+  .reply{display:block}#ask h3{font-size:23px}
+  #undo{margin-top:10px}
+  #sign{padding:64px var(--m) 75px 32px;display:block}
+  .contract{--paper-pad:22px;padding:26px var(--paper-pad);margin:28px -8px 0}
+  .contract dl{grid-template-columns:1fr}.contract dt{padding-bottom:0}.contract dd{border-top:0;padding-top:0}
+  .contract h3{font-size:32px}
+  #study h2{font-size:24vw}
+  #study .intro p{font-size:20px}
+  .study-nav{display:block;margin-top:38px}
+  #views{justify-content:space-between;gap:6px;margin-top:13px;font-size:16px}
+  #enlarge{width:clamp(875px,245vw,1152px)}
+  .zoom{bottom:18px;right:15px}
+  .talk blockquote{font-size:43px}.timing{margin-top:24px}
+  .privacy{gap:28px;margin-top:26px;padding-top:26px}
+  .end{padding-bottom:52px}.ending{display:block}.ending .quiet{margin-top:10px}
+  #eleven{display:flex;overflow-x:auto;scrollbar-width:none;margin:1.5em calc(-1 * var(--m)) 0 0;padding-right:24px}
+  #eleven a{flex:none;width:90px}
+  .last{flex-direction:column-reverse}.last p{padding-top:0}
+}
+@media(max-width:379px){.opening h1{font-size:46px}.suspended .go{font-size:15px}}
+.b0{--branch:var(--cool)}.b1{--branch:color-mix(in srgb,var(--cool) 68%,var(--you))}
+.b2{--branch:color-mix(in srgb,var(--cool) 70%,var(--hot))}.b3{--branch:var(--you)}
+@media(max-width:760px){.hero #base::before,.hero #base::after{right:0}}
+#another{display:none}
+.limb:hover .branch,.limb[aria-pressed=true] .branch{color:var(--you)}
+.limb:hover .leaves span{color:var(--ink)}
+.limb[aria-pressed=true] .leaves .pending{color:var(--you)}
+.leaves span+span{margin-top:6px}
+@media(min-width:761px){
+  .consent{align-self:end;padding-bottom:calc(138px + 1em)}
+  .consent p{margin-top:1.15em}
+}
+@media(max-width:760px){
+  .suspended{margin:24px 13px 0 0;border-top:1px solid var(--cool);padding:0 20px 0 var(--m);display:flex;gap:12px;justify-content:space-between}
+  #people{flex:auto}
+  #another{display:grid;place-items:center;min-width:44px;width:44px;min-height:44px;margin-top:22px;border-radius:50%;border:1px solid var(--faint);color:var(--you)}
+  #another .arrow{width:24px;height:24px}
+  .leaves span+span{margin-top:1px}
+  .limb .leaves span{font-size:15px}
+  .limb{align-self:start}
+}
+@keyframes arrive{from{opacity:.25}to{opacity:1}}
+.arrive{animation:arrive .58s both}
+@media(min-width:761px) and (max-width:1160px){.heart h3{font-size:clamp(21px,2.1vw,25px)}}
+@media(min-width:761px) and (max-width:940px){.limb .leaves span+span{margin:0}}
+@media(max-width:760px){.opening p{max-width:25em}}
+@media(max-width:379px){.hero .opening{padding-top:56px}}
+</style>
+</head>
+<body data-light="night">
+<main id="main">
+<section class="stage hero" aria-labelledby="claim">
+  <canvas id="her" data-alive role="img" aria-label="Athena looks at you through a flock of swallows"></canvas>
+  <div class="opening">
+    <h1 id="claim">What’s on<br>your mind?</h1>
+    <p class="lead">Tell Athena what you want off your mind. She’s a personal companion on your own computer. She thinks it through with you and builds each project a page of its own.</p>
+  </div>
+  <div id="base"></div>
+  <div class="suspended">
+    <a class="go" href="try.html">Ask for a key</a>
+    <div id="people" role="group" aria-label="Try an example" data-wide></div>
+    <button id="another" aria-label="Next request"></button>
+  </div>
+</section>
+<section class="think" id="think" tabindex="-1">
+  <div class="intro">
+    <h2>One sentence<br>becomes a map.</h2>
+    <div><p class="lead">She asks one question at a time. Each answer changes the map. Pick a branch to revise an answer, or undo any step.</p>
+    <a class="quiet" href="examples.html">Browse fifty examples</a></div>
+  </div>
+  <div id="map" class="pool">
+    <div id="tree"></div>
+    <div class="heart"><div id="guide"></div><h3 id="subject"></h3></div>
+  </div>
+  <div class="reply">
+    <div id="ask" aria-live="polite"></div>
+    <button class="quiet" id="undo">Undo last answer</button>
+  </div>
+</section>
+<section id="sign" tabindex="-1">
+  <div class="consent">
+    <h2>One paper.<br>Your signature.</h2>
+    <p class="lead">You sign for what she’ll build. She still needs your yes to spend money, act in your name outside your computer or do anything you can’t undo.</p>
+  </div>
+  <div class="paper contract">
+    <p class="small">Example agreement</p>
+    <h3 id="request"></h3>
+    <dl id="terms"></dl>
+    <div id="ink"></div>
+    <div class="hang"><button class="go" id="signit">Sign the example</button><span class="small" id="signed" role="status"></span></div>
+  </div>
+</section>
+<section id="study" class="paper" tabindex="-1">
+  <div class="intro">
+    <h2>A page of<br>its own.</h2>
+    <p class="lead">Then she writes the page. Your project gets its own rules and its own look. You don’t need a template or a line of code.</p>
+  </div>
+  <div class="study-nav">
+    <p>A design study of a project’s page <span class="dim">for an invented bakery</span></p>
+    <div id="views" role="group" aria-label="Bakery views"></div>
+  </div>
+  <div class="folio">
+    <div id="panorama" data-wide>
+      <button id="enlarge" aria-label="Enlarge the bakery study" aria-haspopup="dialog"><span id="pictures"></span></button>
+    </div>
+    <button class="zoom" aria-haspopup="dialog">Enlarge</button>
+  </div>
+  <div class="talk">
+    <blockquote>“Three more hours yesterday.”</blockquote>
+    <p class="lead">You can change a page by talking to her. The hours go where they belong. Every change has an Undo.</p>
+  </div>
+  <p class="small timing">In three simulated projects, the pages were ready five to six minutes after signing.</p>
+</section>
+<section class="own">
+  <h2>On your computer.</h2>
+  <div class="privacy" id="privacy">
+    <div class="memory">
+      <p class="lead">What she knows about you lives in a folder here. You can see each memory with the words it came from and undo it. The pages she writes run without the internet.</p>
+      <p>Every cost is on record. You set the limits.</p>
+    </div>
+    <div>
+      <button role="switch" aria-checked="false" id="only"><i></i>Only this computer</button>
+      <p id="route" aria-live="polite"></p>
+    </div>
+  </div>
+</section>
+<section class="end">
+  <div class="ending"><h2>Meet the eleven.</h2><a class="quiet" href="athenas.html">Choose how you see her</a></div>
+  <div id="eleven" data-wide></div>
+  <div class="last"><p class="lead">Athena is free and open source. We’re inviting people to try her with $5 of thinking, paid by us. No subscription, no card.</p><a class="go" href="try.html">Ask for a key</a></div>
+</section>
+</main>
+<dialog id="large" aria-label="Bakery design study">
+  <div><button class="quiet" id="close">Close study</button></div><div class="pan" tabindex="0"><img width="1440" height="900" alt=""></div>
+</dialog>
+<script src="../assets/forms.js"></script>
+<script src="../assets/examples.js"></script>
+<script src="../shared/alive.js"></script>
+<script src="../shared/site.js"></script>
+<script src="a.js"></script>
+<script>{
+const { $, el, phone, stage, portrait, arrow, wire, connect, travel, signature, move, inside } = LINE;
+stage('flock', () => ({ x:phone.matches ? .444 : innerWidth < 1180 ? .329 : .345, top:phone.matches ? 68 : 83, span:phone.matches ? 0 : .635 }));
+// Four decisions in each short, invented example. The signed sheet reads the very same answers.
+const cases = [
+  ['Tomorrow’s bake','How much should we bake for New Year’s Eve?',[
+    ['Baking','What should go on the list?', 'Everything','Just doughnuts'],
+    ['Sales','Which sales should I go by?', 'Last New Year’s Eve','Last four Thursdays','Both periods'],
+    ['Orders','Should the list include orders for pickup?', 'Include pickups','Keep them separate'],
+    ['Approval','Who gets the list first?', 'I’ll check it','The head baker']
+  ]],
+  ['Four vegetable beds','What should I grow in my four vegetable beds?',[
+    ['Space','How many beds are in full sun?', 'Two of the four','All four'],
+    ['Harvest','What would you like to pick?', 'Salad leaves','Root vegetables','A bit of both'],
+    ['Time','When can you tend the beds?', 'Weekends','Most evenings'],
+    ['Priority','What matters most?', 'Less work','Healthy soil','More food']
+  ]],
+  ['My sister’s toast','Help me write a toast for my sister’s wedding.',[
+    ['Length','How long do you want to speak?', 'Five minutes','Two minutes'],
+    ['Stories','Where should the stories come from?', 'What I tell you','A few photos too'],
+    ['Opening','Where would you like to start?', 'When we were kids','What she taught me'],
+    ['Ending','How would you like to finish?', 'A wish for them','A memory we share']
+  ]]
+];
+let current = 0, answers = [0,2], signed = false, lines, trail, editing = -1;
+const historyOfAnswers = [[],[0]];
+
+const guide = portrait('flock',$('guide'),false);
+const requests = cases.map(([,text],i) => el('button.drop', ['“'+text+'”',arrow(45)], {
+  onclick:() => {
+    if (i !== current) {
+      current = i; answers = [0,i ? 0 : 2]; editing = -1;
+      historyOfAnswers.splice(0,historyOfAnswers.length,[],[0]);
+      render();
+    }
+    move($('think'));
+    travel(trail.svg.querySelector('.core'),false,1100);
+  }
+}));
+$('people').append(...requests);
+$('another').append(arrow());
+$('another').onclick=()=>{
+  const list=$('people');
+  const step = requests[1].offsetLeft - requests[0].offsetLeft;
+  const focusRequest = (Math.round(list.scrollLeft / step)+1) % requests.length;
+  list.scrollTo({left:step*focusRequest,behavior:LINE.behavior});
+};
+
+// Each fan of fine strands passes under the title, then forks out to the answer.
+const map = $('map');
+function branches() {
+  const box = e => inside(e,map), ways = [], mid = box($('subject'));
+  [...$('tree').children].forEach((arm,i) => {
+    const k = i%2 ? 1 : -1, h = box(arm.firstChild);
+    const y = h.b, x = k > 0 ? h.l : h.r, end = k > 0 ? h.r : h.l;
+    const sx = phone.matches ? map.clientWidth/2 : mid.l + mid.w/2 + k*mid.w*.52;
+    const sy = phone.matches ? mid.b+16 : mid.t + (i<2 ? -mid.h*.35 : mid.h*1.14);
+    const dx = (x-sx)*.56, dy = i<2 ? -1 : 1;
+    const emit = (d,extra='') => ways.push({d,cls:'b'+i+' '+extra});
+    for (const z of [-1,0,1]) {
+      const curve = phone.matches ? 'V'+(y-27)+' Q'+sx+' '+y+' '+x+' '+y
+        : ' C'+(sx+dx*.6+z*4)+' '+(sy+dy*7)+' '+(x-dx+z*9)+' '+(y+z*3)+' '+x+' '+y;
+      emit('M'+sx+' '+sy+curve+' H'+end, z ? 'echo' : '');
+    }
+    if (!phone.matches && innerWidth>940) {
+      for (const label of arm.lastChild.children) {
+        const a = box(label);
+        const ax = k>0 ? a.l : a.r, ay = a.b, m = (end+ax)*.5;
+        emit('M'+end+' '+y+' C'+m+' '+y+' '+m+' '+ay+' '+ax+' '+ay+' H'+(k>0 ? a.r : a.l));
+      }
+    }
+  });
+  return ways;
+}
+function render(changed = -1) {
+  const [name,request,steps] = cases[current], n = steps.findIndex((_,i)=>answers[i]===undefined);
+  const value = i => steps[i][2+answers[i]] || 'Still open';
+  const leaves = i => {
+    if (answers[i]===undefined) return ['Still open'];
+    if (current===0 && i===0 && answers[i]===0) return ['Bread & rolls','Cakes & pastries'];
+    if (current===0 && i===1 && answers[i]===2) return ['Last New Year’s Eve','Last four Thursdays'];
+    return [value(i)];
+  };
+  $('subject').textContent = name;
+  $('request').textContent = '“'+request+'”';
+  requests.forEach((b,i) => b.setAttribute('aria-pressed',i===current));
+  $('tree').replaceChildren(...steps.map(([tag],i) =>
+    el('button.limb.b'+i,[el('span.branch',tag),el('span.leaves',leaves(i).map(t=>el(answers[i]!==undefined?'span':'span.pending',t)))],{
+      'aria-pressed':i===(editing<0?n:editing),
+      onclick:()=>{
+        editing=i;
+        render();
+        move($('ask').querySelector('button'),'nearest');
+      }
+    })));
+  if (changed>=0) $('tree').children[changed].lastChild.classList.add('arrive');
+  $('terms').replaceChildren(...steps.flatMap(([tag],i) => [el('dt',tag),el('dd',leaves(i).join(', '))]));
+  const index = editing < 0 ? n : editing, q = steps[index], ask = $('ask');
+  const advance = i => {
+    historyOfAnswers.push([...answers]);
+    answers[index]=i;
+    editing=-1;
+    render(index);
+    guide.play();
+    setTimeout(guide.rest,900);
+    travel(lines.svg.querySelector('.core.b'+index+':not(.echo)'));
+    ask.querySelector('button').focus({preventScroll:true});
+  };
+  ask.replaceChildren(el('p.cool',q?'Athena asks':'Athena'),el('h3',q?q[1]:'Ready to look over the paper?'),
+    el('div.choices',q ? q.slice(2).map((a,i)=>el('button.option',a,{onclick:()=>advance(i)}))
+      : [el('button.option',['Read the paper',arrow(90)],{onclick:()=>move($('sign'))})]));
+  $('undo').disabled = !historyOfAnswers.length;
+  if(editing<0) setSignature(false);
+  lines?.draw();
+  trail?.draw();
+}
+$('undo').onclick = () => {
+  answers = historyOfAnswers.pop(); editing=-1; render();
+  if (!answers.length) $('ask').querySelector('button').focus({preventScroll:true});
+};
+function setSignature(on) {
+  signed = on;
+  $('ink').replaceChildren(...(on?[signature()]:[]));
+  $('signit').textContent = on ? 'Undo signature' : 'Sign the example';
+  const follow=el('button.quiet',['See the page study',arrow(90)],{onclick:()=>move($('study'))});
+  $('signed').replaceChildren(...(on?[follow]:[]));
+}
+$('signit').onclick = () => {
+  setSignature(!signed);
+  trail.draw();
+  if (signed && !LINE.calm) setTimeout(()=>{
+    if (signed) travel(trail.svg.querySelector('.inkRun.core'),false,950);
+  },760);
+};
+render();
+lines = wire(map,branches);
+new ResizeObserver(lines.draw).observe($('tree'));
+
+const gallery = [
+  ['page-bakery','Counter','Rows of bread and cakes above the day’s sales and decisions waiting for the baker'],
+  ['page-bakery-baking','Baking','A list for New Year’s Eve, with orders, recent sales and a proposed count for each type of doughnut'],
+  ['page-bakery-goods','Goods','The bakery’s goods and ingredients'],
+  ['page-bakery-money','Money','The bakery’s income, bills and balance']
+];
+const images = gallery.map(([file])=>el('img',null,{src:'../assets/pictures/'+file+'.webp',alt:'',width:1440,height:900}));
+$('pictures').append(...images);
+let shown = 0;
+function view(i) {
+  shown=i;
+  $('panorama').scrollLeft=0;
+  images.forEach((img,j)=>{
+    img.classList.toggle('on',j===i); img.alt = j===i ? gallery[j][2] : '';
+    $('views').children[j].setAttribute('aria-pressed',i===j);
+  });
+}
+$('views').append(...gallery.map(([,name],i)=>el('button',name,{onclick:()=>view(i)})));
+view(0);
+const zoom = document.querySelector('.zoom');
+zoom.append(arrow(-45));
+zoom.onclick=()=>$('enlarge').click();
+LINE.group($('views'));
+$('enlarge').onclick=()=>{
+  const img = $('large').querySelector('img');
+  img.src=images[shown].src; img.alt=images[shown].alt;
+  $('large').showModal(); img.parentNode.scrollTo(0,0);
+};
+$('close').onclick=()=>$('large').close();
+
+function route(only) {
+  $('only').setAttribute('aria-checked',only);
+  $('route').textContent=only ? 'With this on, nothing goes to a model outside your computer. You can choose a model that runs here.' : 'You choose the AI she thinks with. Use your Claude or ChatGPT plan, your own key or a model on this computer. She never switches on her own.';
+}
+route(false);
+$('only').onclick=()=>route($('only').getAttribute('aria-checked')!=='true');
+for (const [k,f] of Object.entries(FORMS)) {
+  const a=el('a',null,{href:'athenas.html#'+k,'aria-label':f.name});
+  $('eleven').append(a); portrait(k,a);
+}
+
+trail = connect(({W,L,R,B,rect})=>{
+  const y=rect(map).t, b=rect(map).b, ink=rect('ink'), p=rect('privacy').t, row=rect('eleven').b;
+  const first = [[W*.91,B],[R,B],[R,y],[L,y],[L,b],[L,ink.b-1],[ink.l,ink.b-1]];
+  return [
+    {pts:first,r:phone.matches?28:W*.065},
+    {pts:[[ink.r,ink.b-1],[R,ink.b-1],[R,rect('study').t+2]],r:56,cls:'inkRun you'},
+    {pts:[[R,rect('study').b-2],[R,p],[L,p],[L,row],[W*.95,row]],r:phone.matches?25:W*.05}
+  ];
+});
+addEventListener('resize',()=>{lines.draw();trail.draw()});
+}</script>
+</body>
+</html>

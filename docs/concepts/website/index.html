@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Athena website directions</title>
+<meta name="claude:search" content="Three clickable versions of the public website of Athena, a personal AI companion for the desktop, and the first round they grew from. She stands alive on one glowing line that runs through every page. Each version has four pages: home, the eleven Athenas, examples of what people could ask, and a page to try her. A bar on top switches version, page and light (night, dusk, day). Prototype: nothing typed is sent.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;background:#04060c;color:#eff4ff;font:500 14px/1.3 "Segoe UI",system-ui,sans-serif}
+body{display:flex;flex-direction:column}
+#bar{display:flex;align-items:center;gap:6px 18px;padding:6px 14px;background:#151a2a;border-bottom:1px solid #2a3350;overflow-x:auto;flex:none;scrollbar-width:none}
+#bar fieldset{display:flex;align-items:center;gap:2px;border:0;padding:0;margin:0;flex:none}
+#bar legend{float:left;color:#9fb0d8;padding:0 6px 0 0;font-weight:400}
+#bar button{border:0;background:none;color:#cfdaf5;font:inherit;padding:9px 11px;border-radius:8px;cursor:pointer;white-space:nowrap}
+#bar button:hover{background:#232c48}
+#bar button[aria-pressed=true]{background:#eff4ff;color:#0b1020}
+#bar button:focus-visible{outline:2px solid #ffbe7a;outline-offset:1px}
+iframe{flex:1;border:0;width:100%;background:#04060c}
+</style>
+</head>
+<body>
+<div id="bar"></div>
+<iframe id="page" title="The page being tried"></iframe>
+<script>{
+const SETS = { way: ['Version', [['a1', '1'], ['a2', '2'], ['a3', '3'], ['a', 'First round']]], page: ['Page', [['home', 'Home'], ['athenas', 'Athenas'], ['examples', 'Examples'], ['try', 'Try her']]], light: ['Light', [['', 'As designed'], ['night', 'Night'], ['dusk', 'Dusk'], ['day', 'Day']]] };
+const now = { way: 'a1', page: 'home', light: '', mark: 'theta' }, bar = document.getElementById('bar'), frame = document.getElementById('page');
+const file = p => p === 'home' ? 'index' : p, tell = () => frame.contentWindow.postMessage({ to: 'athena-site', light: now.light, mark: now.mark }, '*');
+let at = '', part = '';
+const show = () => { for (const b of bar.querySelectorAll('button')) b.setAttribute('aria-pressed', now[b.dataset.k] === b.dataset.v); const src = now.way + '/' + file(now.page) + '.html' + part; part = ''; if (src.replace(/#.*/, '') !== at.replace(/#.*/, '') || /#/.test(src)) { at = src; frame.src = src; } else tell(); };
+bar.innerHTML = Object.entries(SETS).map(([k, [n, v]]) => `<fieldset><legend>${n}</legend>${v.map(([x, t]) => `<button data-k="${k}" data-v="${x}">${t}</button>`).join('')}</fieldset>`).join('');
+bar.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; now[b.dataset.k] = b.dataset.v; if (b.dataset.k === 'way' || b.dataset.k === 'page') location.hash = now.way + '-' + now.page; show(); });
+addEventListener('message', e => { const d = e.data; if (e.source !== frame.contentWindow || !d || d.from !== 'athena-site') return; if (d.ready) tell(); if (d.go) { const p = d.go.replace(/\.html.*/, ''); part = (/#.*/.exec(d.go) || [''])[0]; now.page = p === 'index' ? 'home' : p; location.hash = now.way + '-' + now.page; show(); } });
+const read = () => { const m = /^#(a[123]?)-(home|athenas|examples|try)$/.exec(location.hash); if (m) { now.way = m[1]; now.page = m[2]; } show(); };
+addEventListener('hashchange', read); read();
+}</script>
+</body>
+</html>

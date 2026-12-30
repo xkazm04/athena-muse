@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fifty things people might ask Athena</title>
+<meta name="description" content="Fifty invented requests in people's own words: what Athena would ask, what waits for your yes, and what she will not do.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../shared/base.css">
+<link rel="stylesheet" href="a.css">
+<style>
+.scene{--height:clamp(580px,min(69svh,51vw),900px)}
+.scene canvas[data-alive]{height:calc(var(--height) + 32px)}
+.exchange{display:grid;grid-template-columns:34% 34%;justify-content:space-between;align-items:center;padding:80px var(--m) 15px;min-height:var(--height)}
+.request{padding-bottom:1.75em}
+#request{font-size:clamp(48px,4.85vw,98px);line-height:1.025;letter-spacing:-.03em;margin:.32em 0 0;text-wrap:pretty}
+#request.medium{font-size:clamp(44px,4.1vw,80px)}
+#request.long{font-size:clamp(38px,3.55vw,72px)}
+#step h3{margin:.44em 0 .76em;font-size:clamp(25px,2.1vw,44px);text-wrap:balance}
+#options{display:flex;flex-direction:column;align-items:start}
+#options button{position:relative;text-align:left;display:flex;align-items:center;gap:.8em;width:100%;padding:.55em 0;line-height:1.28;min-height:51px;border-bottom:1px solid var(--edge);font-size:clamp(17px,1.42vw,28px)}
+#options .arrow{color:var(--you);width:1em}
+#options button:hover{color:var(--you)}
+#options button:hover .arrow{transform:translateX(4px)}
+#options .locked{color:var(--dim)}
+#options [aria-pressed]::before{content:"";flex:none;width:15px;height:15px;border:1px solid var(--dim);border-radius:4px}
+#options [aria-pressed=true]::before{background:var(--you);box-shadow:inset 0 0 0 3px var(--bg);border-color:var(--you)}
+#options .use{border:none;font-weight:510;color:var(--you)}
+#reason:not(:empty){margin-top:.8em}
+.actions{position:relative;display:grid;grid-template-columns:34% auto 34%;padding:0 var(--m);justify-content:space-between;align-items:start}
+.actions>.quiet{margin-top:.65em}
+.browse{display:flex;align-items:center;gap:14px;padding-top:.45em;margin-left:-9px}
+.browse button{display:grid;place-items:center;min-width:44px;color:var(--cool)}
+.browse .arrow{width:26px;height:26px}
+.browse button:hover{color:var(--hot)}
+#position{font-variant-numeric:tabular-nums}
+#view{justify-self:start;border-radius:0 0 14px 14px;border-top:none;padding:.85em 1.16em}
+#record{padding:1em var(--m) 0}
+#record:empty{padding:0}
+#record>div{display:flex;align-items:baseline;gap:1.2em}
+#record p{font-size:1.16em}
+#record button{flex:none}
+#library,.close{padding:clamp(84px,8vw,164px) var(--m) 0}
+.catalog,.shelf,.close{display:grid;grid-template-columns:37% 1fr;gap:6.5%;align-items:start}
+.catalog{align-items:center;padding-bottom:clamp(40px,4vw,86px)}
+.catalog p{max-width:31em}
+#topics{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 1.4em;align-content:start;margin-top:3em}
+#topics button{display:flex;align-items:baseline;gap:.45em;padding:8px 0;font-size:clamp(18px,1.54vw,30px);color:var(--dim);text-align:left;line-height:1.28}
+#topics span{font:400 15px/1 "Geist Mono",monospace;color:var(--cool)}
+#topics button:hover{color:var(--ink)}
+#topics button[aria-checked=true],#topics button[aria-checked=true] span{color:var(--you)}
+#topics [aria-checked=true]{text-decoration:underline;text-underline-offset:.35em}
+#items{position:relative}
+#items button{width:100%;display:flex;align-items:baseline;gap:1.2em;justify-content:space-between;text-align:left;padding:1.2em 0;border-bottom:1px solid var(--edge)}
+#items button:first-child{padding-top:2.55em}
+#items span{font-size:clamp(21px,1.72vw,32px);line-height:1.32;letter-spacing:-.025em}
+#items button:first-child span{font:400 clamp(38px,3.6vw,78px)/1.07 var(--serif);letter-spacing:-.024em}
+#items button:hover span{color:var(--you)}
+#items .arrow{color:var(--you);align-self:center;width:1.35em;height:1.35em}
+#items button:hover .arrow{transform:translate(4px,-4px)}
+.close{align-items:center;padding-bottom:7em}
+.close .hang{position:relative}
+.close .hang::before{content:"";position:absolute;inset:0 0 auto;height:1px;background:var(--cool)}
+#open{width:100%;max-width:none;max-height:none;height:100dvh;padding:0 var(--m) 80px}
+.bar{display:flex;justify-content:space-between;align-items:center;min-height:90px}
+#title{max-width:20em;font-size:clamp(46px,5vw,110px);margin:.42em 0 .75em}
+.details{display:grid;grid-template-columns:1.3fr 1fr;gap:8%;border-top:1.5px solid var(--cool)}
+.details h3{font-size:1.35em;margin-bottom:.6em}
+.details ul,.details ol{list-style:none;padding:0}
+.details li,.details aside p{padding:9px 0;line-height:1.35}
+.details aside h3:not(:first-child){margin-top:1.1em}
+.details ol li{padding:0;border-bottom:1px solid var(--edge)}
+.details .question{display:flex;text-align:left;justify-content:space-between;gap:1em;align-items:center;width:100%;font-size:1.15em;line-height:1.32;padding:14px 0}
+.question::after{content:"+";color:var(--cool)}
+.question[aria-expanded=true]::after{content:"−"}
+.details .answers{padding:0 0 1.3em 1em;color:var(--dim)}
+.answers p{padding:4px 0}
+.answers .small{margin-top:8px}
+.details .quiet{margin-top:24px}
+@media(min-width:761px) and (max-width:1070px){
+  .scene{--height:550px}.exchange{grid-template-columns:32% 35%}
+  #request{font-size:4.7vw}#request.medium{font-size:4.35vw}#request.long{font-size:4vw}
+  .actions{grid-template-columns:31% auto 35%}
+  #view{font-size:16px;padding:.9em}
+}
+@media(max-width:760px){
+  .scene{--height:clamp(320px,42svh,475px)}
+  .scene canvas[data-alive]{height:calc(var(--height) + 12px)}
+  .exchange{display:contents}
+  .request{width:55%;padding:76px 0 18px var(--m);min-height:var(--height);display:flex;flex-direction:column;justify-content:center}
+  #request{font-size:clamp(32px,8.5vw,54px)}
+  #request.medium{font-size:clamp(29px,7.5vw,49px)}
+  #request.long{font-size:clamp(26px,6.65vw,44px)}
+  #domain{font-size:15px}
+  .respond{padding:28px var(--m) 20px 34px}
+  #record:not(:empty){order:-1;padding:20px var(--m) 0 34px}
+  #record p{font-size:18px}
+  #record>div{justify-content:space-between}
+  .scene{display:flex;flex-direction:column}
+  .request{order:-2}#base{order:-1}
+  #base::before,#base::after{right:0}
+  .actions{display:flex;flex-wrap:wrap;align-items:center;padding:0 var(--m) 0 34px;gap:10px}
+  .actions>.quiet{margin:0;font-size:16px}
+  #view{border-radius:12px;border-top:1px solid var(--edge);width:100%;order:-1;padding:.7em}
+  .browse{font-size:16px;gap:1px;margin-left:-11px;padding-top:0}
+  .browse .arrow{width:21px}
+  #record{padding-left:34px}
+  .catalog,.shelf,.close,.details{display:block}
+  #library,.close{padding:70px var(--m) 0 34px}
+  .catalog p{margin-top:18px}
+  #topics{flex-wrap:nowrap;overflow-x:auto;gap:22px;margin:0 calc(-1*var(--m)) 0 0;padding:16px var(--m) 12px 0;scrollbar-width:thin}
+  #topics button{flex:none;white-space:nowrap}
+  #items button:first-child{padding-top:25px}
+  #items button:first-child span{font-size:33px}
+  .close{padding-bottom:65px}.close .hang{margin-top:25px}
+  .bar{min-height:70px}#title{font-size:38px}
+}
+#topics span{display:inline-flex;justify-content:center;min-width:1em}
+#topics button[aria-checked=true] span{text-decoration:none}
+#options button[disabled]{opacity:.85}
+#options .small{margin-left:auto}
+#record .quiet{color:var(--ink)}
+#record p{line-height:1.25}
+@media(min-width:761px){#record>div{justify-content:space-between;padding-top:1.15em;border-top:1px solid var(--edge)}}
+@media(max-width:760px){.details aside{margin-top:24px;border-top:1px solid var(--edge)}.details .question{font-size:19px}}
+
+.wire .voice{opacity:0}
+</style>
+</head>
+<body data-light="night">
+<main id="main">
+<section class="stage scene" id="scene" tabindex="-1">
+  <canvas data-alive id="her" role="img" aria-label="Athena as Sky, between your request and her question"></canvas>
+  <div class="exchange">
+    <div class="request">
+      <p class="warm" id="domain"></p>
+      <h1 id="request"></h1>
+    </div>
+    <div class="respond" id="respond">
+      <div id="step" aria-live="polite"></div>
+      <div id="options"></div>
+      <p class="small" id="reason" role="status"></p>
+    </div>
+  </div>
+  <div id="base"></div>
+  <div class="actions">
+    <div class="browse"><button id="prev" aria-label="Previous example"></button><span id="position"></span><button id="next" aria-label="Next example"></button></div>
+    <a class="quiet" href="#library">Browse by subject</a>
+    <button class="option" id="view">See the whole example</button>
+  </div>
+  <div id="record" aria-live="polite"></div>
+</section>
+<section id="library" tabindex="-1">
+  <div class="catalog">
+    <h2>Fifty examples.</h2>
+    <p class="lead">The people and their requests are invented. Try one to see what she would ask and what would wait for your yes.</p>
+  </div>
+  <div class="shelf" id="shelf">
+    <div id="topics" role="radiogroup" aria-label="Subject" data-wide></div>
+    <div id="items" aria-live="polite"></div>
+  </div>
+</section>
+<section class="close"><h2>And yours?</h2>
+  <div class="hang" id="finish"><a href="try.html" class="go">Ask for a key</a><a href="index.html#think" class="quiet">See a map</a></div>
+</section>
+</main>
+<dialog id="open" aria-labelledby="title"></dialog>
+<script src="../assets/forms.js"></script>
+<script src="../assets/examples.js"></script>
+<script src="../shared/alive.js"></script>
+<script src="../shared/site.js"></script>
+<script src="a.js"></script>
+<script>{
+const { $, el, phone, stage, move, behavior, arrow, group, connect, travel } = LINE;
+const topics = ['Writing','Home','Hobbies','Travel & events','Learning','Health & care','Community','Creative','Money & tax','Business','Hiring & people','Legal & admin','Data & research','Software'];
+const all=topics.flatMap(t=>EXAMPLES.filter(x=>x.domain===t)).sort((a,b)=>Number(b.id==='wedding-toast')-Number(a.id==='wedding-toast'));
+const sizes = new ResizeObserver(()=>fit());
+let line, current, picked = [], topic;
+const view = stage('sky',()=>({
+  x:phone.matches?.803:.488,top:phone.matches?80:98,span:phone.matches?.39:.257
+}));
+function fit(){
+  const target=$('scene').querySelector(phone.matches?'.request':'.exchange');
+  $('her').style.height=target.offsetHeight+12+'px';
+  view.fit(); line?.draw();
+}
+sizes.observe(document.querySelector('.request')); sizes.observe(document.querySelector('.exchange'));
+function play(x,focus=false) {
+  current=x; picked=[];
+  $('request').textContent='“'+x.request+'”';
+  $('request').className=x.request.length>78?'long':x.request.length>60?'medium':'';
+  $('domain').textContent='Example · '+x.domain;
+  $('position').textContent=(all.indexOf(x)+1)+' of '+all.length;
+  if (topic!==x.domain) shelve(x.domain);
+  if (focus) {history.replaceState(null,'','#'+x.id);move($('scene'));}
+  ask();fit();
+}
+function shift(d) {
+  const b=document.activeElement;
+  play(all[(all.indexOf(current)+d+all.length)%all.length],true);
+  if (b===$('prev')||b===$('next')) b.focus({preventScroll:true});
+}
+$('prev').append(arrow(180)); $('next').append(arrow());
+$('prev').onclick=()=>shift(-1);$('next').onclick=()=>shift(1);
+
+function ask(focus=false){
+  const n=picked.length,q=current.questions[n];
+  const options=$('options'),reason=$('reason');
+  $('record').replaceChildren(); reason.textContent='';
+  if (n) {
+    const back=el('button.quiet','Undo',{onclick:()=>{picked.pop();ask(true)}});
+    $('record').append(el('div',[el('p.warm.settle','“'+picked[n-1].join(', ')+'”'),back]));
+  }
+  $('step').replaceChildren(el('p.cool',q?'Athena asks':'Your example'), el('h3.settle',q?q.q:current.title));
+  if (q) {
+    const multi=q.kind==='multi', marked=new Set(q.rec);
+    const answer=values=>{
+      picked.push(values);
+      ask(true);
+      travel(line.svg.querySelector('.voice.core'),false,760);
+    };
+    const apply=el('button.use',['Use these',arrow()],{onclick:()=>answer(q.options.filter(o=>marked.has(o.v)).map(o=>o.label))});
+    options.replaceChildren(...q.options.map(o=>{
+      const b=el('button',[multi?null:arrow(),o.label]);
+      if(multi) b.setAttribute('aria-pressed',marked.has(o.v));
+      if(o.required) {marked.add(o.v);b.setAttribute('aria-pressed',true);b.append(el('span.small','Required'));b.disabled=true}
+      if(o.locked) {b.className='locked';b.setAttribute('aria-label',o.label+' — show why this is unavailable')}
+      b.onclick=()=>{
+        if(o.locked){reason.textContent=o.locked;return}
+        if(!multi) return answer([o.label]);
+        marked.has(o.v)?marked.delete(o.v):marked.add(o.v);
+        b.setAttribute('aria-pressed',marked.has(o.v));apply.disabled=!marked.size;
+      };
+      return b;
+    }));
+    if(multi) options.append(apply);
+  } else {
+    options.replaceChildren(el('p',current.done.join(' ')),el('button.use',[arrow(180),'Start again'],{onclick:()=>{picked=[];ask(true)}}));
+  }
+  if(focus) {
+    options.querySelector('button:not(:disabled)')?.focus({preventScroll:true});
+    if (phone.matches && $('record').getBoundingClientRect().top<0) $('record').scrollIntoView({block:'start',behavior});
+  }
+  fit();
+}
+const buttons=topics.map(t=>el('button',[t,el('span',all.filter(x=>x.domain===t).length)],{
+  role:'radio',onclick:()=>shelve(t)
+}));
+$('topics').append(...buttons);
+group($('topics'));
+function shelve(t) {
+  topic=t;
+  buttons.forEach((b,i)=>{
+    const on=t===topics[i];
+    b.tabIndex=on?0:-1;
+    b.setAttribute('aria-checked',on);
+    if (on && phone.matches) $('topics').scrollTo({left:b.offsetLeft-$('topics').offsetLeft-24,behavior});
+  });
+  const list=all.filter(x=>x.domain===t);
+  $('items').replaceChildren(...list.map(x=>el('button.settle',[el('span','“'+x.request+'”'),arrow(-45)],{onclick:()=>play(x,true)})));
+  line?.draw();
+}
+
+// All the questions stay available, including the choices that need permission.
+const dialog=$('open');
+$('view').onclick=()=>{
+  const x=current;
+  const qs=x.questions.map((q,i)=>{
+    const summary=picked[i];
+    const expanded=i===Math.min(picked.length,x.questions.length-1);
+    const more=el('div.answers',q.options.map(o=>{
+      const chosen=summary?.includes(o.label);
+      const note=chosen?'Your answer':!summary&&q.rec.includes(o.v)?'She suggests':o.locked;
+      return el('p'+(chosen?'.warm':''),[o.label,note?el('span.cool',' · '+note):null]);
+    }),{id:'choice'+i});
+    more.hidden=!expanded;
+    more.append(el('p.small',q.why||q.because));
+    const b=el('button.question',q.q,{'aria-controls':more.id,'aria-expanded':expanded,onclick:()=>{
+      more.hidden=!more.hidden;
+      b.setAttribute('aria-expanded',!more.hidden);
+    }});
+    return el('li',[b,more]);
+  });
+  const notes=(title,rows)=>rows.length?[el('h3',title),el('ul',rows.map(t=>el('li',t)))]:[];
+  const close=el('button.quiet','Close example',{onclick:()=>dialog.close()});
+  const who=x.who.split(' (Lumen')[0];
+  const sources=x.sources.map(s=>s.id==='market'&&x.id==='learn-spanish'?'Tutor listings':s.label);
+  dialog.replaceChildren(
+    el('div.bar',[el('p.cool',x.domain+' example'),close]),
+    el('p.dim','An invented request from '+who),el('h2','“'+x.request+'”',{id:'title'}),
+    el('div.details',[
+      el('div.drop',[el('h3.cool','What she would ask'),el('ol',qs)]),
+      el('aside.drop',[
+        ...notes('Waits for your yes',x.gates), ...notes('What she won’t do',x.locks),
+        ...notes('Done when',x.done),
+        ...(sources.length?[el('h3','What she could read with your permission'),el('p.dim',sources.join(', '))]:[]),
+        el('a.quiet','Ask for a key',{href:'try.html'})
+      ])
+    ]));
+  dialog.showModal();dialog.scrollTop=0;close.focus({preventScroll:true});
+};
+const start=()=>all.find(x=>x.id===(location.hash.slice(1)||LINE.passed()));
+play(start()||all[0]);
+addEventListener('hashchange',()=>{if(start())play(start())});
+line=connect(({W,L,R,B,rect})=>{
+  const y=rect('shelf').t, end=rect('finish');
+  const exchange={pts:[[W*.8,B],[W*.21,B]],cls:'voice',strands:false};
+  return phone.matches ? [
+    exchange, {pts:[[W*.21,B],[L,B],[L,end.t],[end.r,end.t]],r:24},
+    {pts:[[L,y-40],[L,y],[end.r,y]],r:20}
+  ] : [exchange,{pts:[[W*.91,B],[R,B],[R,y],[L,y],[L,end.t+96],[R,end.t+96],[R,end.t],[end.r,end.t]],r:50}];
+});
+}</script>
+</body>
+</html>
