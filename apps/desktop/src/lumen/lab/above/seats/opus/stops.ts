@@ -6,8 +6,6 @@ import type { Ring } from "../../round";
 
 export type Kind = ImpactHow | "new";
 export const KINDS: readonly Kind[] = ["clash", "new", "changes", "again", "helps"];
-/** So many reasons are read beside one another at most. */
-export const FEW = 3;
 
 export interface Stop {
   kind: Kind;
@@ -23,7 +21,8 @@ export function sourceOf(impact: Impact): string | null {
   return (impact.hits.find((h) => h.how === "changes") ?? impact.hits[0])?.id ?? first?.id ?? null;
 }
 
-export function stopsOf(impact: Impact, ring: Ring, few = FEW): Stop[] {
+/** `few`: so many are read beside one another at most; `left`: they are read at the left of the tree, where its order goes up. */
+export function stopsOf(impact: Impact, ring: Ring, few = 3, left = false): Stop[] {
   const out: Stop[] = impact.hits.filter((h) => h.how === "clash" && ring.seats.has(h.id)).map((h) => ({ kind: "clash", ids: [h.id] }));
   for (const kind of KINDS.slice(1)) {
     const ids = (kind === "new" ? impact.added : impact.hits.filter((h) => h.how === kind)).map((x) => x.id).filter((id) => ring.seats.has(id));
@@ -31,7 +30,8 @@ export function stopsOf(impact: Impact, ring: Ring, few = FEW): Stop[] {
     for (const id of ids) areas.set(ring.areaOf.get(id) ?? id, [...(areas.get(ring.areaOf.get(id) ?? id) ?? []), id]);
     for (const row of areas.values()) {
       // round the tree, and what holds others before them: so the words beside it stand in the order of their places
-      row.sort((a, b) => ring.seats.get(a)!.from - ring.seats.get(b)!.from || ring.seats.get(a)!.d - ring.seats.get(b)!.d);
+      const [s, way] = [(id: string) => ring.seats.get(id)!, left ? -1 : 1];
+      row.sort((a, b) => way * (left ? s(a).to - s(b).to : s(a).from - s(b).from) || s(a).d - s(b).d);
       const parts = Math.ceil(row.length / few);
       for (let i = 0; i < parts; i++) out.push({ kind, ids: row.slice(Math.round((i * row.length) / parts), Math.round(((i + 1) * row.length) / parts)) });
     }

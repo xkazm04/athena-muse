@@ -5,7 +5,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import type { Impact } from "../../design";
 import type { Insets } from "../../../../canvas/types";
 import type { Ring } from "../../round";
-import { spotAt, stacked } from "./eye";
+import { footOf, isAll, LOW, spotAt, stacked } from "./eye";
 import type { View } from "./Ring";
 import { firstOf, KINDS, type Kind, type Stop } from "./stops";
 import { W } from "./words";
@@ -23,6 +23,7 @@ export interface SideProps {
   rest: Kind | null;
   without: ReadonlySet<string>;
   onNext: () => void;
+  onAll: () => void;
   onKind: (k: Kind) => void;
   onSolo: (k: Kind | null) => void;
   onToggle: (id: string) => void;
@@ -33,7 +34,7 @@ export interface SideProps {
   onLeave: () => void;
 }
 
-export function Side({ view, ring, impact, insets, wide, here, place, counts, rest, without, onNext, onKind, onSolo, onToggle, onAbout, onGo, onAnswer, onTake, onLeave }: SideProps) {
+export function Side({ view, ring, impact, insets, wide, here, place, counts, rest, without, onNext, onAll, onKind, onSolo, onToggle, onAbout, onGo, onAnswer, onTake, onLeave }: SideProps) {
   const words = useRef<HTMLDivElement>(null);
   const foot = useRef<HTMLDivElement>(null);
   // where the words of each place stand: level with it, once they are measured
@@ -51,6 +52,7 @@ export function Side({ view, ring, impact, insets, wide, here, place, counts, re
     setAt({ of: here, tops, lines: tops.map((y, i) => y + first[i]!) });
   }, [here, ring, frame, goal, size, insets, wide]);
   const n = without.size;
+  const last = !!place && place.nth >= place.n;
   const order = here ? here.ids : [];
   const edge = reading.left ? wide + 10 : size.w - wide - 10;
   return (
@@ -73,7 +75,8 @@ export function Side({ view, ring, impact, insets, wide, here, place, counts, re
               const hit = impact.hits.find((h) => h.id === id);
               const off = without.has(id);
               const up = here.kind === "new" ? spot.up : ring.areaOf.get(id);
-              const whose = up && up !== id && !here.ids.includes(up) ? ring.places.get(up)?.name : undefined;
+              // a few of one area are read beside its name on the tree
+              const whose = up && (here.kind === "new" || here.ids.length === 1) && up !== id && !here.ids.includes(up) ? ring.places.get(up)?.name : undefined;
               return (
                 <section key={id} data-kind={here.kind} data-out={off ? "" : undefined} style={{ top: at.of === here ? at.tops[i] : 0, visibility: at.of === here ? undefined : "hidden" }}>
                   <h3>
@@ -108,12 +111,17 @@ export function Side({ view, ring, impact, insets, wide, here, place, counts, re
             ) : null}
           </div>
         )}
-        <div ref={foot} className="lm-above-foot" style={{ insetBlockEnd: insets.bottom + 12 }}>
+        <div ref={foot} className="lm-above-foot" data-low={size.h < LOW ? "" : undefined} style={{ insetBlockEnd: insets.bottom + footOf(size.h, view.letters).lift }}>
           <div>
             <button type="button" className="lm-above-next" onClick={onNext}>
-              {here ? (place!.nth < place!.n ? W.next : W.all) : W.begin[rest ?? KINDS.find((k) => counts[k])!]}
+              {here ? (last ? W.all : W.next) : W.begin[rest ?? KINDS.find((k) => counts[k])!]}
             </button>
-            {here ? <span>{W.of(place!.nth, place!.n)}</span> : null}
+            {place ? <bdi>{W.of(place.nth, place.n)}</bdi> : null}
+            {!last && !isAll(goal) ? (
+              <button type="button" onClick={onAll}>
+                {W.all}
+              </button>
+            ) : null}
           </div>
           <div data-end={here || rest === "clash" ? undefined : ""}>
             <button type="button" onClick={onTake}>
@@ -127,7 +135,9 @@ export function Side({ view, ring, impact, insets, wide, here, place, counts, re
             {KINDS.filter((k) => counts[k]).map((k) => (
               <button key={k} type="button" data-kind={k} aria-pressed={here?.kind === k} onPointerEnter={() => onSolo(k)} onPointerLeave={() => onSolo(null)} onClick={() => onKind(k)}>
                 <i />
-                {counts[k]} {W.kind[k]}
+                <bdi>
+                  {counts[k]} {W.kind[k]}
+                </bdi>
               </button>
             ))}
           </div>

@@ -7,7 +7,7 @@ import type { Insets } from "../../../../canvas/types";
 import { t } from "../../../../locale/t";
 import { useColors } from "../../colors";
 import { around, between, type Frame, type Named, type Point, type Ring as Laid, type Seat } from "../../round";
-import { ALL, frameOf, held, isAll, nearer, readAt, seenFrom, shorter, spotAt, type Eye, type Reading } from "./eye";
+import { ALL, footOf, frameOf, held, isAll, nearer, readAt, seenFrom, shorter, spotAt, type Eye, type Reading } from "./eye";
 import type { Light } from "./light";
 import { NAMES_FROM, paint, type Mark } from "./paint";
 
@@ -51,7 +51,8 @@ export interface RingProps {
   light: { key: string; light: Light } | null;
   ray: { key: string; light: Light } | null;
   only: ReadonlySet<string> | null;
-  hush: boolean;
+  /** How far the rest of the tree steps back, 0 to 1. */
+  hush: number;
   labels: readonly Label[];
   /** The labels stand round the whole circle, a line leads to each. */
   led: boolean;
@@ -71,6 +72,8 @@ export interface RingProps {
 }
 
 const REACH = 16;
+/** Px a tip takes at most, with its gap. */
+const TIP = 326;
 const DRAG = 5;
 const FLIES = 760;
 const GROWS = 900;
@@ -129,7 +132,7 @@ export function Ring({ ring, hues, at, over, onOver, marks, light, ray, only, hu
   const eye = useRef<Eye>(ALL);
   const goal = useRef<Eye>(ALL);
   const seats = useRef<{ was: Laid | null; now: Laid; at: ReadonlyMap<string, Seat> }>({ was: null, now: ring, at: ring.seats });
-  const heads = useRef({ light: DONE, ray: DONE, hush: hush ? 1 : 0 });
+  const heads = useRef({ light: DONE, ray: DONE, hush });
 
   useLayoutEffect(() => {
     const el = root.current;
@@ -149,7 +152,8 @@ export function Ring({ ring, hues, at, over, onOver, marks, light, ray, only, hu
     return frameOf(ring, room, NAMES, RIM);
   }, [ring, size, insets, aside, rtl]);
   const reading = useMemo<Reading>(() => {
-    const [top, bottom] = [insets.top + 14, size.h - insets.bottom - (aside ? size.letters * 11 : 14)];
+    const foot = footOf(size.h, size.letters);
+    const [top, bottom] = [insets.top + 14, size.h - insets.bottom - (aside ? foot.high + foot.lift : 14)];
     const end = aside ? aside + 34 : Math.min(250, size.w * 0.2);
     return { x: rtl ? insets.left + end : size.w - insets.right - end, y: top + (bottom - top) * (aside ? 0.44 : 0.5), h: (size.h - insets.top - insets.bottom) * (aside ? 0.72 : 0.94), left: rtl };
   }, [size, insets, aside, rtl]);
@@ -195,8 +199,7 @@ export function Ring({ ring, hues, at, over, onOver, marks, light, ray, only, hu
   }, [ray?.key, clock]);
   useLayoutEffect(() => {
     const from = heads.current.hush;
-    const to = hush ? 1 : 0;
-    if (from !== to) clock.run("hush", 420, (u) => (heads.current.hush = mix(from, to, out(u))));
+    if (from !== hush) clock.run("hush", 420, (u) => (heads.current.hush = mix(from, hush, out(u))));
   }, [hush, clock]);
 
   const home = useCallback(() => {
@@ -321,7 +324,7 @@ export function Ring({ ring, hues, at, over, onOver, marks, light, ray, only, hu
       <canvas ref={canvas} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => (drag.current = null)} onPointerLeave={() => !drag.current && point(null)} data-over={over ? "" : undefined} />
       <Names view={view} ring={ring} labels={labels} led={led} hues={hues} insets={insets} aside={aside} rtl={rtl} reach={light?.light.reach ?? none} head={lightAt} only={only} onOver={point} onPress={onPress} />
       {children?.(view)}
-      <Tip view={view} id={over}>
+      <Tip view={view} id={over} wide={size.w - aside}>
         {over ? tip(over) : null}
       </Tip>
     </div>
@@ -347,7 +350,7 @@ interface NamesProps {
 function Names({ view, ring, labels, led, hues, insets, aside, rtl, reach, head, only, onOver, onPress }: NamesProps) {
   const { eye, size, spot, frame } = view;
   const words = useRef<HTMLDivElement>(null);
-  const [at, setAt] = useState<readonly Named[]>([]);
+  const [at, setAt] = useState<readonly (Named & { tight: boolean })[]>([]);
   useLayoutEffect(() => {
     const el = words.current;
     if (!el || !size.w) return;
@@ -358,7 +361,8 @@ function Names({ view, ring, labels, led, hues, insets, aside, rtl, reach, head,
       const s = ring.seats.get(id)!;
       return { id, a: kind === "area" ? (s.from + s.to) / 2 : s.a, w: wide.get(id) ?? 80 };
     });
-    setAt(around(row, dots, frame, room, (led ? LINE.lit : LINE.some) * (view.letters / 15), led));
+    // where a name and what is said after it do not both fit, the name does
+    setAt(around(row, dots, frame, room, (led ? LINE.lit : LINE.some) * (view.letters / 15), led).map((n) => ({ ...n, tight: (n.left ? n.x - room.left : room.right - n.x) < (wide.get(n.id) ?? 0) })));
   }, [labels, led, ring, frame, size, view.letters, insets, aside, rtl]);
   const seen = Math.max(0, 1 - Math.max((eye.z - 1) / (NAMES_FROM - 1), Math.abs(eye.a) / 0.5));
   const [cos, sin] = [Math.cos(eye.a) * eye.z, Math.sin(eye.a) * eye.z];
@@ -391,6 +395,8 @@ function Names({ view, ring, labels, led, hues, insets, aside, rtl, reach, head,
               data-area-hue={l.kind === "area" ? "" : undefined}
               data-quiet={l.quiet || (only && !only.has(l.id)) ? "" : undefined}
               data-lit={lit(l) ? "" : undefined}
+              data-back={n && n.left !== rtl ? "" : undefined}
+              data-tight={n?.tight ? "" : undefined}
               style={style as CSSProperties}
               onPointerEnter={() => onOver(l.id)}
               onPointerLeave={() => onOver(null)}
@@ -406,10 +412,15 @@ function Names({ view, ring, labels, led, hues, insets, aside, rtl, reach, head,
   );
 }
 
-function Tip({ view, id, children }: { view: View; id: string | null; children: ReactNode }) {
+/** `wide`: px of the window that are the tree's; a tip does not lie on her words. */
+function Tip({ view, id, wide, children }: { view: View; id: string | null; wide: number; children: ReactNode }) {
   const p = id ? view.spot(id) : null;
   const { w, h } = view.size;
-  const [left, high] = [!!p && p.x > w * 0.58, !!p && p.y > h * 0.55];
+  // outwards, where the window is free: it would hide what the light just reached
+  const [from, to] = view.reading.left ? [w - wide, w] : [0, wide];
+  const outwards = p ? p.x < view.frame.cx + view.eye.x : false;
+  const fits = p ? (outwards ? p.x - from : to - p.x) > TIP : false;
+  const [left, high] = [p ? (fits ? outwards : p.x - from > to - p.x) : false, !!p && p.y > h * 0.55];
   return (
     <div className="lm-above-tip" role="status" hidden={!children || !p} style={p ? { ...(left ? { right: w - p.x + 18 } : { left: p.x + 18 }), ...(high ? { bottom: Math.max(8, h - p.y + 14) } : { top: Math.max(8, p.y + 14) }) } : undefined}>
       {children}

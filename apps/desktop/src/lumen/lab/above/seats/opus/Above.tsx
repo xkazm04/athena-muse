@@ -5,11 +5,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { t } from "../../../../locale/t";
 import { withAdded, type AboveProps, type Lit } from "../../design";
 import { ringOf, underOf, wayOf, type Ring as Laid } from "../../round";
+import { fewIn, isAll } from "./eye";
 import { lightOf } from "./light";
 import type { Mark } from "./paint";
 import { Ring, type Hands, type Label, type Look } from "./Ring";
 import { Side } from "./Side";
-import { countsOf, KINDS, sourceOf, stopsOf, type Kind } from "./stops";
+import { countsOf, sourceOf, stopsOf, type Kind } from "./stops";
 import { W } from "./words";
 import "../../above.css";
 import "./opus.css";
@@ -22,7 +23,8 @@ const NO_MARKS: ReadonlyMap<string, Mark> = new Map();
 interface Walk {
   of: string | null;
   stop: number | null;
-  seen: ReadonlySet<Kind>;
+  /** The stops one has been at. */
+  seen: ReadonlySet<number>;
   without: ReadonlySet<string>;
 }
 const fresh = (of: string | null): Walk => ({ of, stop: null, seen: new Set(), without: new Set() });
@@ -35,11 +37,11 @@ export function Above({ design, at, impact, lit, insets, onGo, onAbout, onAnswer
   const [over, setOver] = useState<string | null>(null);
   const [solo, setSolo] = useState<Kind | null>(null);
   const [area, setArea] = useState<string | null>(null);
-  const [wide, setWide] = useState(0);
+  const [room, setRoom] = useState({ w: 0, h: 0, letters: 15 });
   useEffect(() => {
     const el = root.current;
     if (!el) return;
-    const read = () => setWide(el.clientWidth);
+    const read = () => setRoom({ w: el.clientWidth, h: el.clientHeight, letters: parseFloat(getComputedStyle(el.querySelector(".lm-above-letters")!).fontSize) || 15 });
     read();
     if (typeof ResizeObserver === "undefined") return;
     const seen = new ResizeObserver(read);
@@ -49,7 +51,9 @@ export function Above({ design, at, impact, lit, insets, onGo, onAbout, onAnswer
 
   const ring = useMemo(() => ringOf(impact ? withAdded(design, impact.added) : design), [design, impact]);
   const { stop, without, seen } = walk;
-  const stops = useMemo(() => (impact ? stopsOf(impact, ring) : []), [impact, ring]);
+  const rtl = typeof document !== "undefined" && document.documentElement.dir === "rtl";
+  const few = fewIn(room.h || 600, insets, room.letters);
+  const stops = useMemo(() => (impact ? stopsOf(impact, ring, few, rtl) : []), [impact, ring, few, rtl]);
   const source = useMemo(() => (impact ? sourceOf(impact) : null), [impact]);
   const here = stop === null ? null : (stops[stop] ?? null);
 
@@ -115,17 +119,22 @@ export function Above({ design, at, impact, lit, insets, onGo, onAbout, onAnswer
     setArea(null);
     setOver(null);
     setSolo(null);
-    setWalk((w) => ({ ...w, stop: nth, seen: nth === null || !stops[nth] ? w.seen : new Set([...w.seen, stops[nth].kind]) }));
+    setWalk((w) => ({ ...w, stop: nth, seen: nth === null || !stops[nth] ? w.seen : new Set([...w.seen, nth]) }));
   }, [stops]);
-  const rest = KINDS.find((k) => !seen.has(k) && stops.some((s) => s.kind === k)) ?? null;
+  const left = stops.findIndex((_, i) => !seen.has(i));
+  const rest = stops[left]?.kind ?? null;
   const next = useCallback(() => {
-    if (stop === null) return to(Math.max(0, stops.findIndex((s) => s.kind === (rest ?? stops[0]?.kind))));
+    if (stop === null) return to(Math.max(0, left));
     to(stops[stop + 1]?.kind === stops[stop]?.kind ? stop + 1 : null);
-  }, [stop, stops, rest, to]);
+  }, [stop, stops, left, to]);
   const back = useCallback(() => {
     setArea(null);
     setWalk((w) => (w.stop === null ? w : { ...w, stop: null }));
   }, []);
+  const all = () => {
+    hands.current?.home();
+    back();
+  };
   const press = (id: string) => {
     const nth = stops.findIndex((s) => s.ids.includes(id));
     if (nth >= 0 && nth !== stop) return to(nth);
@@ -148,7 +157,6 @@ export function Above({ design, at, impact, lit, insets, onGo, onAbout, onAnswer
 
   const near = stop !== null || area !== null;
   useEffect(() => {
-    const rtl = document.documentElement.dir === "rtl";
     const key = (e: globalThis.KeyboardEvent) => {
       const on = e.target instanceof Element ? e.target : null;
       if (e.defaultPrevented || on?.closest("input, textarea, [contenteditable], dialog") || !(on === document.body || root.current?.contains(on))) return;
@@ -162,9 +170,9 @@ export function Above({ design, at, impact, lit, insets, onGo, onAbout, onAnswer
     };
     window.addEventListener("keydown", key, true);
     return () => window.removeEventListener("keydown", key, true);
-  }, [near, stop, stops, next, to, back]);
+  }, [near, rtl, stop, stops, next, to, back]);
 
-  const aside = impact ? Math.round(Math.min(470, Math.max(320, wide * 0.31))) : 0;
+  const aside = impact ? Math.round(Math.min(470, Math.max(320, room.w * 0.34))) : 0;
   const tip = (id: string) => {
     const place = ring.places.get(id);
     if (!place || (ring.areas.includes(id) && !place.text && !tied)) return null;
@@ -191,7 +199,7 @@ export function Above({ design, at, impact, lit, insets, onGo, onAbout, onAnswer
   };
   return (
     <div ref={root} className="lm-above opus">
-      <Ring ring={ring} hues={design.hues} at={at} over={over} onOver={setOver} marks={marks} light={light} ray={ray} only={only} hush={!!impact || lit.length > 0} labels={labels} led={!impact && lit.length > 0 && labels[0]?.kind !== "area"} named={named} within={here ? null : area} look={look} insets={insets} aside={aside} onPress={press} onBeside={back} onHome={back} tip={tip} hands={hands}>
+      <Ring ring={ring} hues={design.hues} at={at} over={over} onOver={setOver} marks={marks} light={light} ray={ray} only={only} hush={impact || lit.length ? 1 : tied ? 0.6 : 0} labels={labels} led={!impact && lit.length > 0 && labels[0]?.kind !== "area"} named={named} within={here ? null : area} look={look} insets={insets} aside={aside} onPress={press} onBeside={back} onHome={back} tip={tip} hands={hands}>
         {(view) => (
           <>
             {impact ? (
@@ -208,6 +216,7 @@ export function Above({ design, at, impact, lit, insets, onGo, onAbout, onAnswer
                 rest={rest}
                 without={without}
                 onNext={next}
+                onAll={all}
                 onKind={(k) => to(stops.findIndex((s) => s.kind === k))}
                 onSolo={setSolo}
                 onToggle={toggle}
@@ -218,8 +227,8 @@ export function Above({ design, at, impact, lit, insets, onGo, onAbout, onAnswer
                 onLeave={onLeave}
               />
             ) : null}
-            {view.goal.z > 1.001 ? (
-              <button type="button" className="lm-above-all" style={{ insetBlockStart: insets.top + 12 }} onClick={() => { hands.current?.home(); back(); }}>
+            {!impact && !isAll(view.goal) ? (
+              <button type="button" className="lm-above-all" style={{ insetBlockStart: insets.top + 12 }} onClick={all}>
                 {W.all}
               </button>
             ) : null}

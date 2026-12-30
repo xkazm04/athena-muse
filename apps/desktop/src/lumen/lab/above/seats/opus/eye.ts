@@ -91,6 +91,15 @@ export function readAt(ring: Ring, ids: readonly string[], f: Frame, to: Reading
   return { z, a: shorter((to.left ? Math.PI : 0) - mid, from.a), x: to.x - f.cx + (to.left ? 1 : -1) * edge * r, y: to.y - f.cy };
 }
 
+/** A low window keeps what is pressed in fewer px, a high one lifts it towards the words. */
+export const LOW = 480;
+export const footOf = (h: number, letters: number): { high: number; lift: number } => ({ high: letters * (h < LOW ? 7.4 : 10), lift: 12 + Math.max(0, h - 620) * 0.3 });
+/** So many reasons have room over it, three at most. */
+export const fewIn = (h: number, insets: { top: number; bottom: number }, letters: number): number => {
+  const foot = footOf(h, letters);
+  return Math.min(3, Math.max(1, Math.floor((h - insets.top - insets.bottom - foot.high - foot.lift - 10) / (letters * 6.7))));
+};
+
 /** Words beside the places they are about: each as near to its place's height as those above and below it let it. */
 export function stacked(ideal: readonly number[], high: readonly number[], top: number, bottom: number, gap: number): number[] {
   const out: number[] = [];

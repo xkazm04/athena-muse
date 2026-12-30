@@ -14,6 +14,17 @@
   color: var(--lm-mt-dim);
   font-size: var(--lm-fs-ui);
   font-weight: 400;
+  white-space: nowrap;
+}
+[data-lumen] .lm-above.opus .lm-above-name > bdi {
+  flex: none;
+}
+/* the name stands next to its place, what is said of it further out */
+[data-lumen] .lm-above.opus .lm-above-name[data-back] {
+  flex-direction: row-reverse;
+}
+[data-lumen] .lm-above.opus .lm-above-name[data-tight] > small {
+  visibility: hidden;
 }
 [data-lumen] .lm-above.opus .lm-above-name[data-quiet] {
   opacity: 0.55;
@@ -82,8 +93,8 @@
   content: "";
   position: absolute;
   inset-block: 0;
-  inset-inline: -20px 0;
-  background: linear-gradient(to var(--opus-end, right), transparent, color-mix(in srgb, var(--lm-mt-bg) 88%, transparent) 34px);
+  inset-inline: -44px 0;
+  background: linear-gradient(to var(--opus-end, right), transparent, color-mix(in srgb, var(--lm-mt-bg) 97%, transparent) 40px);
 }
 [dir="rtl"] [data-lumen] .lm-above.opus,
 [data-lumen][dir="rtl"] .lm-above.opus {
@@ -204,6 +215,9 @@
   display: grid;
   gap: 10px;
 }
+[data-lumen] .lm-above.opus .lm-above-foot[data-low] {
+  gap: 1px;
+}
 [data-lumen] .lm-above.opus .lm-above-foot > div {
   display: flex;
   flex-wrap: wrap;
@@ -239,7 +253,7 @@
   box-shadow: inset 0 -1px color-mix(in srgb, var(--lm-mt-cool) 60%, transparent);
 }
 [data-lumen] .lm-above.opus .lm-above-foot .lm-above-kinds {
-  gap: 0 15px;
+  gap: 0 14px;
 }
 [data-lumen] .lm-above.opus .lm-above-kinds button {
   color: var(--lm-mt-dim);
@@ -254,7 +268,7 @@
   display: inline-block;
   inline-size: 10px;
   block-size: 10px;
-  margin-inline-end: 7px;
+  margin-inline-end: 6px;
   border-radius: 50%;
   background: var(--lm-mt-cool);
   vertical-align: -0.06em;
