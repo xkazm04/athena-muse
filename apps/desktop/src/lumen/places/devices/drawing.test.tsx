@@ -72,10 +72,10 @@ const EVERYONE = [...ALL_FORMS, "x-0123456789ab"];
 const DEVICES = ["desk", "laptop", "tablet", "phone"] as const;
 
 describe("what she is made of", () => {
-  it("is another thing for each of the eleven, and embers for whoever was made here", () => {
+  it("is another thing for each of the fourteen, and embers for whoever was made here", () => {
     const seen = (who: string) => motifOf(who).pieces(GLASS, 40, 7).map((p) => p.d).join("");
-    expect(new Set(EVERYONE.map(seen)).size).toBe(12);
-    expect(new Set(EVERYONE.map((who) => motifOf(who).waits)).size).toBe(12);
+    expect(new Set(EVERYONE.map(seen)).size).toBe(15);
+    expect(new Set(EVERYONE.map((who) => motifOf(who).waits)).size).toBe(15);
     expect(motifOf("x-ba9876543210")).toBe(motifOf("x-0123456789ab"));
   });
 

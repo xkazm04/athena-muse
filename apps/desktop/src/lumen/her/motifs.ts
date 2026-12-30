@@ -1,4 +1,4 @@
-// What she herself is made of, to be drawn small in a screen or large behind a page (ADR 0208, 0211). Each of the eleven has a
+// What she herself is made of, to be drawn small in a screen or large behind a page (ADR 0208, 0211). Each of the fourteen has a
 // motif of her own, and whoever was made on this computer has embers. A motif is a number of small pieces over the line
 // of a screen, laid down as outlines and filled with one colour of the sheet: the drawing deals them into a few paths
 // (Drawing.tsx). Nothing here is drawn by chance: the same screen has the same pieces, whenever it is opened.
@@ -194,7 +194,7 @@ function brushed(x: number, y: number, radius: number, thick: number, hairs: num
   });
 }
 
-// ---------- the eleven, and whoever was made here ----------
+// ---------- the fourteen, and whoever was made here ----------
 
 const flock: Motif = {
   share: 1,
@@ -500,6 +500,121 @@ const first: Motif = {
   waits: "M0-29C1.2-17 4-14.4 14-13 4-11.6 1.2-9 0 3-1.2-9-4-11.6-14-13-4-14.4-1.2-17 0-29Z",
 };
 
+/** The cut edges of nine sheets that hang one behind the other: the same opening in each, a little smaller further back. */
+const SHEETS = 9;
+const paper: Motif = {
+  share: 0.4,
+  behind: [90, 0.55],
+  light: "falls",
+  pieces(box, n, seed) {
+    const { x, y, w, h } = box;
+    const [cx, foot] = [x + w * (0.53 + (some(seed, 1) - 0.5) * 0.08), y + h * (LINE - 0.012)];
+    const turn = some(seed, 2) * TAU;
+    const wide = Math.min(w * 0.5, h * 0.95);
+    const each = Math.max(1, Math.ceil(n / SHEETS));
+    /** Where the scissors were on their way from the left foot of an opening to the right one. */
+    const cut = (sheet: number, u: number): At => {
+      const a = Math.PI * (1 - u);
+      const k = 0.24 + (0.76 * (sheet + 1)) / SHEETS;
+      const waver = 1 + 0.13 * Math.sin(3 * a + turn) + 0.06 * Math.sin(7 * a + turn * 2) + 0.02 * Math.sin(13 * a + sheet);
+      return [cx + Math.cos(a) * wide * k * waver, Math.min(foot, foot - Math.sin(a) * h * 0.72 * k * waver)];
+    };
+    return Array.from({ length: SHEETS * each }, (_, i): Piece => {
+      const [sheet, part] = [i % SHEETS, Math.floor(i / SHEETS)];
+      // the parts of an edge overlap a little, so that no notch is left between two of them
+      const points = along(Math.max(7, Math.round(40 / each)), (u) => cut(sheet, Math.min(1, Math.max(0, (part - 0.1 + 1.2 * u) / each))));
+      // the shadow a sheet throws is broad at the top of an opening and gone at its foot
+      const thick = (u: number) => hairOf(box) * (0.5 + 1.9 * Math.sin(Math.PI * Math.min(1, (part + u) / each))) * (0.65 + (0.6 * sheet) / SHEETS);
+      return { d: ribbon(points, thick), y: points[points.length >> 1]![1] };
+    });
+  },
+  flies: "M-12-2L-2-6 12-3 3 1 5 6-4 2Z",
+  waits: "M-12 0L-10-23-1-27-2-3ZM0-2L2-24 11-20 10 0Z",
+};
+
+/** Stars that drift along like a river, and between the great ones the lines somebody saw there. */
+const constellation: Motif = {
+  share: 0.9,
+  behind: [330, 1],
+  pieces(box, n, seed) {
+    const { x, y, w, h } = box;
+    const hair = hairOf(box);
+    const figures = Math.max(1, Math.min(4, Math.round(n / 45)));
+    const each = Math.max(4, Math.min(8, Math.round((n * 0.2) / figures)));
+    const great = figures * each;
+    const river = flight(box, Math.max(3, n - great - figures * (each - 1)), seed);
+    const wide = Math.min((w / figures) * 1.12, h * 0.62);
+    /** One figure: a way from star to star that turns a little each time and never far back, as one draws a plough. */
+    const figure = (f: number): At[] => {
+      const from: At = [x + (w * (f + 0.5)) / figures, y + h * (0.27 + 0.2 * some(f, seed + 1))];
+      let a = (some(f, seed + 2) - 0.5) * 1.6;
+      const way: At[] = [[0, 0]];
+      for (let i = 1; i < each; i++) {
+        const [px, py] = way[i - 1]!;
+        const step = 0.7 + 0.7 * some(f * 9 + i, seed + 3);
+        way.push([px + Math.cos(a) * step, py + Math.sin(a) * step]);
+        a += (some(f * 9 + i, seed + 4) - 0.45) * 2.1;
+      }
+      const [xs, ys] = [way.map((p) => p[0]), way.map((p) => p[1])];
+      const mid: At = [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
+      const size = (wide * 0.82) / Math.max(1, Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+      return way.map(([px, py]) => [from[0] + (px - mid[0]) * size, from[1] + (py - mid[1]) * size]);
+    };
+    const drawn = Array.from({ length: figures }, (_, i) => figure(i));
+    const joined = drawn.flatMap((way) =>
+      way.slice(1).map(([bx, by], i): Piece => {
+        const [ax, ay] = way[i]!;
+        const long = Math.hypot(bx - ax, by - ay) || 1;
+        const [ox, oy] = [((by - ay) / long) * hair * 0.5, ((bx - ax) / long) * hair * 0.5];
+        return { d: `M${r(ax + ox)} ${r(ay - oy)}L${r(bx + ox)} ${r(by - oy)} ${r(bx - ox)} ${r(by + oy)} ${r(ax - ox)} ${r(ay + oy)}Z`, y: (ay + by) / 2 };
+      }),
+    );
+    return [
+      ...joined,
+      ...drawn.flat().map(([px, py], i): Piece => ({ d: laid(LAID.star, { x: px, y: py, a: 0, s: hair * (0.34 + 0.46 * some(i, seed + 5) ** 2) }), y: py })),
+      ...river.map((b, i): Piece => ({ d: circle(r(b.x), r(b.y), hair * (0.6 + 1.7 * some(i, seed + 6) ** 3)), y: b.y })),
+    ];
+  },
+  flies: "M-14 0L5-1.5 8-5 9.4-1.4 14 0 9.4 1.4 8 5 5 1.5Z",
+  waits: "M-9-1.4L-8.4-4.4-5.4-5-8.4-5.6-9-8.6-9.6-5.6-12.6-5-9.6-4.4ZM-7-5.6L-0.6-19.4-0.2-19-6.4-5.2ZM0-13.4L1.2-19.8 7.6-21 1.2-22.2 0-28.6-1.2-22.2-7.6-21-1.2-19.8ZM0.6-19L8.6-9 8.2-8.6 0-18.6ZM9-2.4L9.7-6.3 13.6-7 9.7-7.7 9-11.6 8.3-7.7 4.4-7 8.3-6.3Z",
+};
+
+/** Hills with moonlight along their edges, which are somebody who lies on her back, and the star over her eye. */
+const ridge: Motif = {
+  share: 0.3,
+  behind: [46, 0.62],
+  light: "falls",
+  pieces(box, n, seed) {
+    const { x, y, w, h } = box;
+    const foot = y + h * (LINE - 0.012);
+    const lines = Math.max(6, n - 1);
+    const hill = (u: number, at: number, broad: number) => Math.exp(-(((u - at) / broad) ** 2));
+    const slip = (some(seed, 1) - 0.5) * 0.06;
+    /** Brow, nose and chin to the left, then the breast and the raised knee. */
+    const land = (u: number) => {
+      const v = u + slip;
+      return 0.4 * hill(v, 0.2, 0.09) + 0.13 * hill(v, 0.262, 0.018) + 0.1 * hill(v, 0.325, 0.022) + 0.62 * hill(v, 0.5, 0.095) + 0.3 * hill(v, 0.66, 0.1) + 0.74 * hill(v, 0.84, 0.075);
+    };
+    const star: At = [x + w * (0.235 - slip), y + h * 0.16];
+    return [
+      { d: laid(LAID.star, { x: star[0], y: star[1], a: 0, s: hairOf(box) * 1.5 }), y: star[1] },
+      ...Array.from({ length: lines }, (_, i): Piece => {
+        // further down the land is smoother, and its lines lie closer
+        const deep = (i / lines) ** 0.8;
+        const from = some(i, seed + 2) * 0.3 * (i ? 1 : 0);
+        const to = 1 - some(i, seed + 3) * 0.3 * (i ? 1 : 0);
+        const points = along(Math.round(18 + 16 * (1 - deep)), (k) => {
+          const u = from + (to - from) * k;
+          return [x + w * (u * 1.06 - 0.03), foot - h * (0.03 + 0.62 * (1 - deep)) * (0.16 + land(u + deep * 0.03)) - h * 0.004 * Math.sin(u * 40 + i)];
+        });
+        return { d: ribbon(points, (k) => hairOf(box) * (i ? 0.95 - 0.45 * deep : 1.7) * Math.sin(Math.PI * k) ** 0.7), y: points[points.length >> 1]![1] };
+      }),
+    ];
+  },
+  flies: "M-12 3C-13-1-8-3-6-1-5-6 2-7 4-2 8-4 13-1 12 3 6 4.4-6 4.4-12 3Z",
+  waits: "M-14 0C-10-9-7-12-4-12-1-12 0-7 3-6 6-5 8-3 13 0ZM5-14L5.9-19.1 11-20 5.9-20.9 5-26 4.1-20.9-1-20 4.1-19.1Z",
+};
+
 /** Whoever was made here glows from within: embers that rise from the line and go out. */
 const embers: Motif = {
   share: 0.85,
@@ -517,7 +632,7 @@ const embers: Motif = {
   waits: "M0-28C6-19 10-14 10-7.6 10-3 6 0 0 0-6 0-10-3-10-7.6-10-12-6-14-5-19-2-17-1-22 0-28Z",
 };
 
-const MOTIFS: Readonly<Record<BuiltInForm, Motif>> = { flock, glass, narrator, sky, stone, eclipse, breath, battoulah, frost, ink, first };
+const MOTIFS: Readonly<Record<BuiltInForm, Motif>> = { flock, glass, narrator, sky, stone, eclipse, breath, battoulah, frost, ink, first, paper, constellation, ridge };
 
 /** What she is made of, whoever she is. */
 export const motifOf = (id: AthenaForm): Motif => (isBuiltIn(id) ? MOTIFS[id] : embers);
