@@ -86,10 +86,6 @@ export const devices = {
   "devices.add.phone": "أضف هاتفًا",
   "devices.add.pc": "أضف حاسوبًا",
   "devices.add.hint": "تُعدّه Athena معك",
-  // temporary, with places/devices/trial.tsx
-  "devices.try": "مظهران للتجربة",
-  "devices.try.her": "Athena",
-  "devices.try.made": "ما صُنعت منه",
   "devices.add.phone.tells": "أعدّي هاتفي",
   "devices.add.pc.tells": "أعدّي حاسوبًا آخر",
   "devices.add.phone.title": "هاتفك",

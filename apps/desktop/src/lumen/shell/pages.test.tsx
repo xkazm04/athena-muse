@@ -47,10 +47,12 @@ async function walk(hash: string): Promise<string[]> {
   return came;
 }
 /** What is wrong after a step, in words; "" nothing. */
-function wrong(to: HerPlace, came: string[]): string {
+function wrong(to: HerPlace, came: string[], beside = false): string {
+  const layers = document.querySelectorAll(".lm-material").length;
   const places = document.querySelectorAll(".lm-her").length;
   const { seat } = quiet.her;
   if (places > 1) return `${places} places for her`;
+  if (layers !== (beside ? 1 : 0)) return `${layers} layers of what she is made of, and a page beside Home has one`;
   if (seat && !document.querySelector(`.lm-her[data-seat="${seat}"]`) && seat !== "avatar" && seat !== "making") return `she is in ${seat}, which is not there`;
   // a talk that begins a project has her on it: only a talk knows that it is one (interview/here.ts)
   if ((seat === "corner" ? "corner" : seat ? "seat" : "none") !== to && seat !== "talk") return `she is in ${seat}, and pages.ts says ${to}`;
@@ -91,7 +93,7 @@ describe("her place", () => {
     let from = keys[0]!;
     const step = async (to: StageKey) => {
       const came = await walk(AT[to]);
-      const say = wrong(whereSheIs(PAGES[to], { step: null, home: "day" }), came);
+      const say = wrong(whereSheIs(PAGES[to], { step: null, home: "day" }), came, PAGES[to].open || to === "avatar");
       if (say) bad.push(`${from} to ${to}: ${say}`);
       from = to;
     };
@@ -108,20 +110,20 @@ describe("her place", () => {
   it("follows the version of a page, and the place in its address", async () => {
     await begin("#lab");
     const bad: string[] = [];
-    const see = async (name: string, hash: string, place: HerPlace) => {
+    const see = async (name: string, hash: string, place: HerPlace, beside: boolean) => {
       // a version is brought when it is first shown
       await walk(hash);
       await waitFor(() => expect(document.querySelector('.lm-stage__body > [aria-busy="true"]')).toBeNull());
       await walk("#lab");
-      const say = wrong(place, await walk(hash));
+      const say = wrong(place, await walk(hash), beside);
       if (say) bad.push(`${name}: ${say}`);
       await walk("#lab");
     };
     for (const version of HOMES) {
       act(() => useHomeKind.getState().choose(version as HomeKind));
-      await see(`home ${version}`, "#home", whereSheIs(PAGES.home, { step: null, home: version }));
+      await see(`home ${version}`, "#home", whereSheIs(PAGES.home, { step: null, home: version }), false);
     }
-    for (const step of ["days", "you", "projects", "us"]) await see(`athena ${step}`, `#athena/${step}`, whereSheIs(PAGES.athena, { step, home: "day" }));
+    for (const step of ["days", "you", "projects", "us"]) await see(`athena ${step}`, `#athena/${step}`, whereSheIs(PAGES.athena, { step, home: "day" }), true);
     expect(bad).toEqual([]);
     expect(useMain.getState().route.view).toBe("lab");
   }, 30_000);

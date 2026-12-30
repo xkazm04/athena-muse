@@ -1,10 +1,10 @@
-// What stands in a screen she is in: a piece of what she herself is made of (ADR 0208). Each of the eleven has a
+// What she herself is made of, to be drawn small in a screen or large behind a page (ADR 0208, 0211). Each of the eleven has a
 // motif of her own, and whoever was made on this computer has embers. A motif is a number of small pieces over the line
 // of a screen, laid down as outlines and filled with one colour of the sheet: the drawing deals them into a few paths
 // (Drawing.tsx). Nothing here is drawn by chance: the same screen has the same pieces, whenever it is opened.
 
-import type { AthenaForm, BuiltInForm } from "../../../lib/contract";
-import { isBuiltIn } from "../../meeting/forms";
+import type { AthenaForm, BuiltInForm } from "../../lib/contract";
+import { isBuiltIn } from "../meeting/forms";
 
 export interface Box {
   x: number;
@@ -23,6 +23,9 @@ export interface Motif {
   pieces(box: Box, n: number, seed: number): Piece[];
   /** So many pieces of it for one swallow. */
   share: number;
+  /** Behind a whole page: so many pieces, and how much of the strength the lightest of them has. What covers much is
+   *  dimmer, so that all of them are equally quiet. */
+  behind: readonly [many: number, strength: number];
   /** Light that rises thins out at the top; what is heavy has the light on it from above. Without either it is of one
    *  strength. */
   light?: "rises" | "falls";
@@ -195,6 +198,7 @@ function brushed(x: number, y: number, radius: number, thick: number, hairs: num
 
 const flock: Motif = {
   share: 1,
+  behind: [420, 1],
   pieces: (box, n, seed) => flight(box, n, seed).map((b) => ({ d: laid(SWALLOW, b), y: b.y })),
   flies: BIRD,
   waits: SITS,
@@ -203,6 +207,7 @@ const flock: Motif = {
 /** Splinters that have found their places: all of them lie in the current. */
 const glass: Motif = {
   share: 0.6,
+  behind: [260, 0.95],
   light: "falls",
   pieces: (box, n, seed) => flight(box, n, seed, { turns: 9, large: 1.15 }).map((b) => ({ d: laid(SHARD, b), y: b.y })),
   flies: SPLINTER,
@@ -212,6 +217,7 @@ const glass: Motif = {
 /** The one stroke of the brush behind the storyteller, and the grass in front of him. */
 const narrator: Motif = {
   share: 0.3,
+  behind: [44, 0.5],
   pieces(box, n, seed) {
     const { x, y, w, h } = box;
     const radius = Math.min(w * 0.34, h * 0.3);
@@ -235,6 +241,7 @@ const narrator: Motif = {
 /** Curtains of northern light. */
 const sky: Motif = {
   share: 1.1,
+  behind: [260, 0.34],
   light: "rises",
   pieces({ x, y, w, h }, n, seed) {
     const turn = some(seed, 2) * 1.4;
@@ -257,6 +264,7 @@ const sky: Motif = {
 /** Plates of stone: whole to one side, and coming apart to the other. */
 const stone: Motif = {
   share: 0.62,
+  behind: [420, 0.3],
   light: "falls",
   pieces({ x, y, w, h }, n, seed) {
     const across = Math.max(4, Math.round(Math.sqrt((n * w * 1.5) / h)));
@@ -297,6 +305,7 @@ const stone: Motif = {
 const discOf = ({ x, y, w, h }: Box): [number, number, number] => [x + w * 0.52, y + h * 0.42, Math.min(w * 0.29, h * 0.24)];
 const eclipse: Motif = {
   share: 0.8,
+  behind: [190, 0.5],
   body: (box) => circle(...discOf(box)),
   pieces(box, n, seed) {
     const [cx, cy, radius] = discOf(box);
@@ -328,6 +337,7 @@ const eclipse: Motif = {
 /** Smoke that drifts through: threads that lie close, open, and close again. */
 const breath: Motif = {
   share: 0.3,
+  behind: [40, 0.62],
   pieces(box, n, seed) {
     const { x, y, w, h } = box;
     const hair = hairOf(box);
@@ -349,6 +359,7 @@ const breath: Motif = {
 /** Folds of cloth that hang from one shoulder, and the braid along their hem. */
 const battoulah: Motif = {
   share: 0.75,
+  behind: [170, 0.45],
   pieces(box, n, seed) {
     const { x, y, w, h } = box;
     const hair = hairOf(box);
@@ -383,6 +394,7 @@ const battoulah: Motif = {
 /** Feathers of frost that grow in from the edge. */
 const frost: Motif = {
   share: 0.95,
+  behind: [230, 0.5],
   pieces(box, n, seed) {
     const { x, y, w, h } = box;
     const hair = hairOf(box);
@@ -428,6 +440,7 @@ const frost: Motif = {
 /** Ink that stands up out of its pool in spikes, and the drops that have left it. */
 const ink: Motif = {
   share: 0.5,
+  behind: [150, 0.55],
   light: "falls",
   pieces(box, n, seed) {
     const { x, y, w, h } = box;
@@ -463,6 +476,7 @@ const ink: Motif = {
 /** Currents of light that flow from one star, to both sides. */
 const first: Motif = {
   share: 0.46,
+  behind: [56, 0.6],
   pieces(box, n, seed) {
     const { x, y, w, h } = box;
     const hair = hairOf(box);
@@ -489,6 +503,7 @@ const first: Motif = {
 /** Whoever was made here glows from within: embers that rise from the line and go out. */
 const embers: Motif = {
   share: 0.85,
+  behind: [360, 0.95],
   pieces({ x, y, w, h }, n, seed) {
     const size = Math.sqrt((w * h) / n) / 25;
     return Array.from({ length: n }, (_, i) => {

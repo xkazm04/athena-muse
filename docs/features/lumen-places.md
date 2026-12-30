@@ -84,16 +84,18 @@ again. A place's blueprint chip says nothing on it was composed for the person.
   person allows, est.), and with each the devices at work on it. A lane pressed has the whole of it; what the months cost
   and where it went is a view of its own. **What can wait** lists everything she does on her own, in all projects: its
   project, when it runs next, and whether it is held while there is little room ([usage](usage.md)).
-- **Devices** (`#devices`). Everything the person has stands on her line, what is here now large, what was away for long
+- **Devices** (`#devices`). Everything the person has stands on one line, what is here now large, what was away for long
   small and together. Adding one starts with her: she looks at what is there, does what she can and says the one step
   that is the person's; by hand it is only offered beside a step that came to a stop ([devices](devices.md)).
   - Metal, light and lines are in the person's colour, or hers where none was chosen (ADR 0208); amber still means that
     something waits for the person.
-  - A screen she is in shows what she is made of: swallows, splinters, a brushed ring, northern lights, plates of stone, a
-    corona, smoke, cloth, frost, spikes of ink, currents of light, and embers for whoever was made here. One piece of it
-    waits at the door of a device that asks.
-  - For now a switch at the lower edge, *Two looks to try*, puts Athena herself in the screens instead. It is kept on this
-    computer and goes when one look is picked (`places/devices/trial.tsx`).
+  - Athena is in the screens that are lit, as she was chosen, and nowhere else on the page (ADR 0211). A piece of what she
+    is made of waits at the door of a device that asks.
+  - A thread leads from this computer to each of the others; while one is added it shows how far that has come.
+- **The ground of these pages** (ADR 0211). Projects, Athena, Monitoring, Devices, Settings and Theming have what she is made
+  of behind them, very quietly: swallows, splinters, a brushed ring, northern lights, plates of stone, a corona, smoke,
+  cloth, frost, spikes of ink, currents of light, and embers for whoever was made here. It has the quiet tone of the
+  person's colour, or hers, and does not move (`lumen/her/Material.tsx`, `lumen/her/motifs.ts`).
 - **Theming** (`#avatar`): her form, the palette and the light ([Lumen](lumen.md#her-page)).
 - **Old addresses.** Every hash of the older views lands on its home; `#stage...` is rewritten to
   `#start`, and `#chores...` to `#projects` (ADR 0132). The setup's "Start your first project" opens the build-up.

@@ -461,6 +461,11 @@
 
 /* the horizon is there before she is, and the sky is a little lighter over it. While one project is talked about the
    sky is all round, and the line she stands on is the road of that project: this one goes, and comes back after it. */
+/* what she is made of stays behind the stars, which say something */
+[data-lumen] .lm-portfolio .lm-material {
+  --lm-material-most: 0.07;
+}
+
 [data-lumen] .lm-sky__horizon {
   position: absolute;
   inset-inline: 0;

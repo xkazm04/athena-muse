@@ -10,6 +10,7 @@
 
 import { type CSSProperties, memo, type MutableRefObject, type PointerEvent, type RefObject, useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type WheelEvent } from "react";
 import { localKey } from "../../../lib/local";
+import { Material } from "../../her/Material";
 import { Seat } from "../../her/Seat";
 import { useHer } from "../../her/store";
 import { t } from "../../locale/t";
@@ -63,6 +64,7 @@ export function ProjectsPlace() {
     <>
       <Her board={board} />
       <Night sky={sky} w={board.w} h={board.h} />
+      <Material />
     </>
   );
   const lengths = ({ w, h }: Board): CSSProperties => {

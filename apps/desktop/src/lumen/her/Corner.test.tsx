@@ -65,7 +65,7 @@ describe("her corner", () => {
     expect(document.querySelector('.lm-her[data-seat="home"]')).toBeTruthy();
   });
 
-  it.each([{ view: "settings", item: null }, { view: "devices" }, { view: "monitoring" }] as const)("does not take her on the way from Home to $view, where she stands herself", async (to) => {
+  it.each([{ view: "settings", item: null }, { view: "monitoring" }] as const)("does not take her on the way from Home to $view, where she stands herself", async (to) => {
     await open("#home");
     herIn("home");
     await act(async () => undefined);
@@ -78,6 +78,15 @@ describe("her corner", () => {
     seen.disconnect();
     expect(seats).not.toContain("corner");
     expect(useHer.getState().her!.seat).toBe("home");
+  });
+
+  it("has no place on Devices, not even the corner: there she is in the screens (ADR 0211)", async () => {
+    await open("#home");
+    herIn("home");
+    await act(async () => useMain.getState().navigate({ view: "devices" }));
+    await waitFor(() => expect(document.querySelector(".lm-devices")).toBeTruthy());
+    expect(document.querySelector(".lm-her")).toBeNull();
+    expect(useHer.getState().her!.seat).toBeNull();
   });
 
   it("goes by what is known here until home could be read", async () => {

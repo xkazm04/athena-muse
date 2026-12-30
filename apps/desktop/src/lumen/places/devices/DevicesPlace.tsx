@@ -1,17 +1,14 @@
 // Devices (ADR 0197): everything the person has stands on her line. The ones that are here now, and the ones that ask,
-// are large; the ones that are away for long stand small and together, under her; pale outlines at the end are what can be
-// added. A thread of light goes from her to each. The one that is pressed comes forward on the same line and the others
-// go. The first view is shape and light: a name stands under what is here, and the rest is said to who points at it or
+// are large; the ones that are away for long stand small and together; pale outlines at the end are what can be added. She
+// is in the screens and nowhere else on the page (ADR 0211), and a thread of light goes from this computer to each of the
+// others. The one that is pressed comes forward on the same line and the others go. The first view is shape and light: a name stands under what is here, and the rest is said to who points at it or
 // goes along the line with the arrow keys.
 
 import { type CSSProperties, type KeyboardEvent, type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { motionStilled } from "../../../ui/look";
-import type { Stand } from "../../her/scene";
-import { Seat } from "../../her/Seat";
-import { useHer } from "../../her/store";
+import { Material } from "../../her/Material";
 import { frameOf } from "../../home/poses";
 import { t } from "../../locale/t";
-import { OVAL } from "../../meeting/stage/camera";
 import { Later } from "../../motion/turns";
 import { type Stopped, useAdding, useStopped } from "./adding";
 import { Drawing, Knocks, type Look, lookOf, seedOf } from "./Drawing";
@@ -20,7 +17,6 @@ import { connectingOf } from "../../settings/devices/connecting";
 import { useDevices } from "../../settings/devices/store";
 import { Acts, Adding, Answer, Back, Checked, Facts, Miles, Nothing, type Page, Stale, StopAsking, thingOf, usePage, useWay, type Way } from "./parts";
 import { useWorn } from "./portrait";
-import { Trial, useTrial } from "./trial";
 import { headOf, lineOf, needsWords, othersWait } from "./words";
 
 /** Px between the line and the question box: the words of a device. The most of the window a device is high; the room a
@@ -46,13 +42,14 @@ const NEAR_AT = 0.28;
 const NEAR_WIDE = 0.4;
 /** Its knocks are so much larger then, and no more: they would reach the bar. */
 const KNOCKS = 1.5;
-/** One that is being added stands between her and the words. */
+/** One that is being added stands between this computer and the words; this one is so high then, and stands there. */
 const COMES = 0.4;
 const COMES_AT = 0.475;
 /** So much of the width it takes at most, or it would stand in the words. */
 const COMES_WIDE = 0.24;
-/** Her eyes: a share of the width, how large she is between the bar and the line, and how far to her side her face goes. */
-const EYES = { x: 0.215, near: 0.14, of: 0.335, side: 1.02 };
+const FROM = 0.3;
+const FROM_AT = 0.185;
+const FROM_WIDE = 0.2;
 /** So often something moves in a screen, in ms, and for so long. */
 const LIVES = { least: 5000, most: 11_000, ms: 5200 };
 
@@ -73,10 +70,8 @@ export function DevicesPlace() {
   const stopped = useStopped(page.view);
   const { w, h, all, at, open, now, mirror, grow } = page;
   const name = NAME * (1 + (grow - 1) * NAME_GROWS);
-  const there = useHer((s) => s.seen === "home");
   const { bar, dock } = frameOf(h);
   const ly = Math.round(h - dock - WORDS * grow) + 0.5;
-  const stand = useMemo(() => poseOf(w, h, bar, ly, at?.what ?? null), [w, h, bar, ly, at?.what]);
 
   const things = useMemo<Thing[]>(() => {
     const thing = (d: Device, group: "near" | "far"): Thing => ({ key: d.key, form: d.form, look: lookOf(d), name: d.name, line: lineOf(d, now), in: group, device: d });
@@ -94,11 +89,7 @@ export function DevicesPlace() {
 
   const root = useRef<HTMLDivElement>(null);
   const said = useSaid(root, page);
-  const edge = Math.max(24, w * 0.03);
-  // she looks to the right: her face ends there, and her chin is as high as the ones under her may be
-  const ry = ovalOf(w, bar, ly);
-  const [ex, ey] = [w * EYES.x, bar + ry * 1.22];
-  const [hx, hy] = [ex + ry * 0.13, ey + ry];
+  const edge = Math.max(28, w * 0.05);
   const line = useMemo(
     () =>
       standAll({
@@ -107,37 +98,29 @@ export function DevicesPlace() {
         adds: things.filter((x) => x.in === "adds").map((x) => x.form),
         w,
         edge,
-        face: ex + ry * EYES.side,
         high: Math.max(LEAST, Math.min(h * HIGH, ly - said - CLEAR)),
-        under: ly - hy - CLEAR,
         name,
         said: stopped ? Math.min(w * 0.26, WHY * grow, (w - ASK) / 2 - edge - 16) : name * 1.3,
         mirror,
       }),
-    [things, w, h, ly, said, ex, ry, hy, edge, name, grow, stopped, mirror],
+    [things, w, h, ly, said, edge, name, grow, stopped, mirror],
   );
-  const worn = useWorn(useTrial((s) => s.way) === "her");
+  const worn = useWorn();
   const placed = [...line.near, ...line.far.at, ...line.adds.at];
 
-  // what she is made of steps back where they stand
-  const her = useHer((s) => s.her);
   const read = !!page.view;
-  const [alone, adds] = [at?.what === "device", at?.what === "add"];
-  const low = placed.length ? Math.min(...placed.map((p) => p.x - p.w / 2)) : 0;
-  const top = Math.min(ly, ...placed.map((p) => ly - p.h));
-  useEffect(() => {
-    if (!her || !there || !read) return;
-    if (adds) her.words({ left: w * (COMES_AT - 0.07), right: w * (COMES_AT + 0.07), top: h * 0.4, bottom: ly }, true);
-    else her.words({ left: alone ? 0 : low, right: w, top: alone ? 0 : Math.max(top, hy), bottom: ly - 3 }, true);
-    return () => her.words(null);
-  }, [her, there, read, w, h, ly, hy, top, low, alone, adds]);
+  // the threads begin at this computer, which steps aside while another one is being added
+  const own = things.findIndex((x) => x.device?.standing === "self");
+  const adding = at?.what === "add";
+  const from = placed[own];
+  const begins: [number, number] | null = from ? (adding ? [w * FROM_AT, ly - nearH(things[own]!.form, h, FROM, w, FROM_WIDE)] : [from.x, ly - from.h]) : null;
 
   useLives(root, !at && read);
   const { tab, onKeyDown, onFocus } = useAlong(things, placed);
   const picked = at?.what === "device" ? at.key : at ? `add.${at.kind}` : null;
   return (
-    <div ref={root} className="lm-devices" data-at={at?.what} data-there={there || undefined} style={{ "--dl-ly": `${ly}px`, "--dl-top": `${bar}px` } as CSSProperties}>
-      <Seat id="home" stand={stand} />
+    <div ref={root} className="lm-devices" data-at={at?.what} style={{ "--dl-ly": `${ly}px`, "--dl-top": `${bar}px` } as CSSProperties}>
+      <Material />
       <h1 className="lm-dl-hear">{t("devices.title")}</h1>
       <i className="lm-dl-line" aria-hidden="true" />
       {page.view ? (
@@ -146,14 +129,14 @@ export function DevicesPlace() {
             {things.map((x, i) => {
               const p = placed[i]!;
               const on = picked === x.key;
-              if (x.add ? !on : at) return null;
+              if (!begins || i === own || (x.add ? !on : at)) return null;
               const to: [number, number] = [on ? w * COMES_AT : p.x, ly - (on ? nearH(x.form, h, COMES, w, COMES_WIDE) : p.h)];
-              return <Thread key={x.key} of={on ? "coming" : x.look} small={x.in === "far"} far={on ? (way?.far ?? 0) : 1} from={[hx, hy]} to={to} under={at ? 0 : said + CLEAR / 4} />;
+              return <Thread key={x.key} of={on ? "coming" : x.look} small={x.in === "far"} far={on ? (way?.far ?? 0) : 1} from={begins} to={to} under={at ? 0 : said + CLEAR / 4} />;
             })}
           </svg>
           <ul className="lm-dl-row" aria-label={t("devices.list")} onKeyDown={onKeyDown} onFocus={onFocus} {...(at ? { inert: "" } : {})}>
             {things.map((x, i) => (
-              <Stands key={x.key} of={x} at={placed[i]!} i={i} words={x.in === "near" ? (line.named ? null : groupOf(line.near)) : line[x.in]} page={page} on={picked === x.key} way={way} ly={ly} tab={tab === x.key} name={name} worn={worn} />
+              <Stands key={x.key} of={x} at={placed[i]!} i={i} words={x.in === "near" ? (line.named ? null : groupOf(line.near)) : line[x.in]} page={page} on={picked === x.key} aside={adding && i === own} way={way} ly={ly} tab={tab === x.key} name={name} worn={worn} />
             ))}
           </ul>
           {at ? null : (
@@ -162,7 +145,6 @@ export function DevicesPlace() {
               {line.far.at.length > 1 ? <Together of="far" at={line.far} page={page} words={t("devices.group.away", { n: line.far.at.length })} /> : null}
               {stopped ? <Stop of={stopped} at={line.adds} page={page} told={!all[0] || !waitsForYou(all[0])} /> : <Together of="adds" at={line.adds} page={page} words={t("devices.add")} />}
               <Head page={page} stopped={stopped} />
-              <Trial />
             </>
           )}
           {open ? <Whole page={page} of={open} /> : null}
@@ -184,20 +166,21 @@ const groupOf = (at: readonly Placed[]) => {
 };
 
 /** One of them on the line. `words`: where its name stands when it shares that place with others; null: under itself. */
-function Stands({ of: x, at: p, i, words, page, on, way, ly, tab, name, worn: { who, portrait } }: { of: Thing; at: Placed; i: number; words: { x: number; w: number } | null; page: Page; on: boolean; way: Way | null; ly: number; tab: boolean; name: number; worn: ReturnType<typeof useWorn> }) {
+function Stands({ of: x, at: p, i, words, page, on, aside, way, ly, tab, name, worn: { who, portrait } }: { of: Thing; at: Placed; i: number; words: { x: number; w: number } | null; page: Page; on: boolean; aside: boolean; way: Way | null; ly: number; tab: boolean; name: number; worn: ReturnType<typeof useWorn> }) {
   const { w, h, mirror } = page;
   const coming = !!x.add && on;
-  const big = nearH(x.form, h, coming ? COMES : NEAR, w, coming ? COMES_WIDE : NEAR_WIDE) / p.h;
-  const goal = coming ? w * COMES_AT : mirror ? w - w * NEAR_AT : w * NEAR_AT;
+  const moves = on || aside;
+  const big = (aside ? nearH(x.form, h, FROM, w, FROM_WIDE) : nearH(x.form, h, coming ? COMES : NEAR, w, coming ? COMES_WIDE : NEAR_WIDE)) / p.h;
+  const goal = aside ? w * FROM_AT : coming ? w * COMES_AT : mirror ? w - w * NEAR_AT : w * NEAR_AT;
   // the only one that is away has the place of its words to itself, and they stand there at once
   const shared = words && !(x.in === "far" && words.w <= name);
   const room = words ? Math.max(words.w, name) : p.slot;
   const mid = words ? words.x + words.w / 2 : p.x;
   const birds = Math.max(14, Math.round(Math.sqrt(p.w * p.h) / 1.7));
   return (
-    <li data-in={x.in} data-on={on || undefined} style={{ left: p.x - p.slot / 2, inlineSize: p.slot, insetBlockStart: ly - p.h, "--dl-i": i } as CSSProperties}>
+    <li data-in={x.in} data-on={moves || undefined} style={{ left: p.x - p.slot / 2, inlineSize: p.slot, insetBlockStart: ly - p.h, "--dl-i": i } as CSSProperties}>
       <button type="button" data-key={x.key} data-look={x.look} tabIndex={tab ? 0 : -1} onClick={() => page.show(x.add ? { what: "add", kind: x.add } : { what: "device", key: x.key })}>
-        <span className="lm-dl-pic" style={{ inlineSize: p.w, blockSize: p.h, transform: on ? `translateX(${(goal - p.x).toFixed(1)}px) scale(${big.toFixed(4)})` : undefined, "--dl-k": on ? big.toFixed(3) : 1, "--dl-knock": (on ? KNOCKS / big : Math.max(0.5, Math.min(1, p.h / 96))).toFixed(3) } as CSSProperties}>
+        <span className="lm-dl-pic" style={{ inlineSize: p.w, blockSize: p.h, transform: moves ? `translateX(${(goal - p.x).toFixed(1)}px) scale(${big.toFixed(4)})` : undefined, "--dl-k": moves ? big.toFixed(3) : 1, "--dl-knock": (moves ? KNOCKS / big : Math.max(0.5, Math.min(1, p.h / 96))).toFixed(3) } as CSSProperties}>
           <Later order={i}>
             <Drawing form={x.form} seed={seedOf(x.key)} look={coming ? (way?.done ? "lit" : way?.asks ? "asking" : "coming") : x.look} far={coming ? (way?.far ?? 0) : 0} birds={birds} near={on} who={who} portrait={portrait} />
           </Later>
@@ -318,36 +301,11 @@ function useSaid(root: RefObject<HTMLElement>, { all, w, h, now, grow, at }: Pag
   return end;
 }
 
-/** Half the height of the oval around her face. */
-const ovalOf = (w: number, bar: number, ly: number) => Math.min((ly - bar) * EYES.of, w * 0.15);
-
-/** She stands to the left whichever way the page is read: her hair flies there. */
-function poseOf(w: number, h: number, bar: number, ly: number, at: "device" | "add" | null): Stand {
-  const ry = ovalOf(w, bar, ly);
-  const x = w * (at === "add" ? EYES.near : EYES.x);
-  return {
-    line: ly / h,
-    her: {
-      eyeX: x / w,
-      eyeY: (bar + ry * 1.22) / h,
-      zoom: Math.min(h, w / 1.12) / (ry / OVAL.ry),
-      near: 0.9,
-      ringA: 0,
-      ringR: 1,
-      rel: 0,
-      cutA: ly / h - 0.03,
-      cutB: ly / h - 0.24,
-      field: at === "device" ? 0.4 : 1,
-      below: at === "device" ? 0.2 : 0.35,
-      turn: 0.2,
-    },
-  };
-}
-
-/** From her to one of them; it never rises above `under`, where the words and the answer are. */
+/** From this computer to one of the others, over what stands between; it never rises above `under`, where the words are. */
 function Thread({ of, small, far, from: [x1, y1], to: [x2, y2], under }: { of: Look; small: boolean; far: number; from: [number, number]; to: [number, number]; under: number }) {
   const wide = Math.abs(x2 - x1);
-  const d = `M${x1.toFixed(1)} ${y1.toFixed(1)}C${(x1 + (x2 - x1) * 0.3).toFixed(1)} ${Math.max(under, y1 - wide * 0.05).toFixed(1)} ${x2.toFixed(1)} ${Math.max(under, y2 - 30 - wide * 0.14).toFixed(1)} ${x2.toFixed(1)} ${(y2 - 5).toFixed(1)}`;
+  const top = Math.max(under, Math.min(y1, y2) - 26 - wide * 0.09).toFixed(1);
+  const d = `M${x1.toFixed(1)} ${(y1 - 5).toFixed(1)}C${(x1 + (x2 - x1) * 0.12).toFixed(1)} ${top} ${x2.toFixed(1)} ${top} ${x2.toFixed(1)} ${(y2 - 5).toFixed(1)}`;
   return (
     <g data-look={of} data-small={small || undefined}>
       {of === "coming" ? <path d={d} className="lm-dl-ahead" /> : null}

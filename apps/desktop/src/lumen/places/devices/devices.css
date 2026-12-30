@@ -177,7 +177,7 @@
   stroke-width: calc(1px / var(--dl-k, 1));
 }
 
-/* light falls on it from above, where she is */
+/* light falls on it from above */
 [data-lumen] .lm-dl-rim {
   fill: none;
   stroke-width: calc(1.5px / var(--dl-k, 1));
@@ -841,10 +841,6 @@
   animation: lm-dl-comes 0.5s backwards;
 }
 
-[data-lumen] .lm-devices[data-there] .lm-dl-line {
-  opacity: 0;
-}
-
 [data-lumen] .lm-dl-threads {
   position: absolute;
   inset: 0;
@@ -1079,21 +1075,13 @@
 [data-lumen] .lm-dl-head {
   position: absolute;
   inset-block-start: calc(var(--dl-top) + 4.4vh);
+  inset-inline-start: max(28px, 5%);
   display: grid;
   justify-items: start;
   gap: 18px;
   inline-size: min(38%, 34em);
   text-shadow: var(--dl-halo);
   animation: lm-dl-rises 0.55s var(--lm-home-ease) 0.12s backwards;
-}
-
-/* she stands to the left, whichever way the page is read, so what is said stands to the right of her */
-[data-lumen] .lm-dl-head:dir(ltr) {
-  inset-inline-start: 56%;
-}
-
-[data-lumen] .lm-dl-head:dir(rtl) {
-  inset-inline-start: 6%;
 }
 
 /* in a low window what it may do stands in as few rows as it can, so the devices keep their height */
@@ -1230,42 +1218,6 @@
     font-size: var(--lm-fs-home-value);
     font-weight: 500;
   }
-}
-
-/* ---------- TEMPORARY: the switch between two ways to fill the screens (trial.tsx) ---------- */
-
-[data-lumen] .lm-dl-trial {
-  position: absolute;
-  inset-block-end: 92px;
-  inset-inline-end: max(24px, 3vw);
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding-block: 4px;
-  padding-inline: 14px 4px;
-  border: 1px dashed var(--lm-mt-edge);
-  border-radius: 999px;
-  font-size: var(--lm-fs-home-text);
-  color: var(--lm-mt-dim);
-}
-
-[data-lumen] .lm-dl-trial span {
-  margin-inline-end: 6px;
-}
-
-[data-lumen] .lm-dl-trial button {
-  padding: 0.3em 0.9em;
-  border-radius: 999px;
-  color: var(--lm-mt-ink);
-}
-
-[data-lumen] .lm-dl-trial button:hover {
-  background: var(--lm-mt-glass);
-}
-
-[data-lumen] .lm-dl-trial button[aria-pressed="true"] {
-  background: var(--lm-mt-ink);
-  color: var(--lm-mt-bg);
 }
 
 @media (prefers-reduced-motion: reduce) {
