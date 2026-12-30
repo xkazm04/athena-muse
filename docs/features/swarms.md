@@ -84,6 +84,8 @@ names those that fail there (`red_before`): in the sandbox that can be a test th
 Such a check holds nothing up. What it says has failed is kept by name (`runs/output.failures`), and a name that was not there
 before is the swarm's: it is mended like any other fault, and an ordinary run's card names it (`anew`). Where a program names
 nothing, or not all, the check says nothing about the swarm's work; leave those tests out of the command, and it says something again.
+Before the work is blamed, the check runs on the start once more: a test that goes by the date began to fail at midnight, outside
+every file the swarm might change, and three agents were sent to mend it. What fails there by then is added to the names.
 
 **Once more.** A check that failed within three minutes is run again at once (`here.AGAIN_S`), and what passes then goes on with
 `second`, which the card says: a sound version went back because its test measured time while others worked.

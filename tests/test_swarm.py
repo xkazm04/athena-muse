@@ -1064,6 +1064,40 @@ def test_new_faults_in_a_check_that_was_red_are_mended_by_name(made: World) -> N
     assert last["already"] is True and "anew" not in last
 
 
+def test_a_test_that_begins_to_fail_by_the_date_is_nobodys_fault(made: World) -> None:
+    """Midnight passed: it fails where the swarm began as well, which it did not when that was looked at."""
+    world = made(plan=TWO)
+    late = ["old"]
+    world.bench.others["check"] = lambda files: False
+    world.bench.names = lambda files: late
+    after(world, GIVE, GIVE)
+    while "ground" not in world.swarm().place:
+        quiet(world)
+    assert world.swarm().place["ground_failed"] == {"check": ["old"]}
+    late.append("by the date")
+    kept = finish(world).swarm()
+    assert kept.status == "handed_over" and decided(world) == []  # nobody was sent to mend it
+    assert kept.place["ground_failed"] == {"check": ["old", "by the date"]}
+    checks = [c for r in world.runs() for c in r.body["checks"] if c["command"] == "check" and not c["ok"]]
+    assert checks and all(c["already"] is True and "anew" not in c for c in checks)
+
+
+def test_who_mends_the_whole_is_not_blamed_for_what_the_date_did(made: World) -> None:
+    world = made(plan=TWO)
+    late: list[str] = []
+    world.bench.others["check"] = lambda files: clean(files) and not late
+    world.bench.names = lambda files: [*late, *(["new"] if not clean(files) else [])]
+    after(world, GIVE, GIVE, "b1 1 ends: clashes", "b2 1 ends: well")
+    for _ in range(12):
+        if world.swarm().pieces[-1]["title"].startswith("Make the checks pass"):
+            break
+        quiet(world)
+    late.append("by the date")
+    kept = finish(world).swarm()
+    assert kept.status == "handed_over" and decided(world) == ["add"]
+    assert [t["status"] for t in kept.pieces[-1]["tries"]] == ["passed"]
+
+
 def test_one_tidies_up_after_everything_is_in(made: World) -> None:
     world = finish(made(plan=TWO, tidies=True))
     kept, order = world.swarm(), world.here.orders[-1]

@@ -1152,7 +1152,8 @@ class Conductor:
         if why is None and mends:
             more, why = sight.run(commit, mends)
             checks += more
-            if why is None and (broke := next((c for c in more if self._broke(kept, c)), None)) is not None:
+            broke = next((c for c in more if self._breaks(kept, sight, c)), None) if why is None else None
+            if broke is not None:
                 why = said("swarms.try.tests_fail", command=broke["command"])
         return checks, why
 
@@ -1330,6 +1331,22 @@ class Conductor:
             return bool(new)
         return True
 
+    def _breaks(self, kept: Kept, sight: judge.Sight, check: RunCheck) -> bool:
+        """`_broke`, and where that says yes, asked of the start as it is today: a test that goes by the date
+        begins to fail by itself, and nobody in the swarm may mend what lies outside its files."""
+        command = check["command"]
+        if not self._broke(kept, check):
+            return False
+        (was, *_), unset = sight.run(kept.place["base"], [command])
+        if unset is not None or was["ok"]:
+            return True
+        with self._change(kept.id) as now:
+            failed = now.place.setdefault("ground_failed", {})
+            failed[command] = [*dict.fromkeys([*(failed.get(command) or ()), *was.get("failed", ())])] or None
+            now.place["ground"] = [*dict.fromkeys([*now.place.get("ground", ()), command])]
+        check.pop("anew", None)
+        return self._broke(now, check)
+
     def _settle_rest(self, kept: Kept, last: str, stop: threading.Event) -> None:
         """The chapters before the last, once that holds. What was tried on all of them is not run on each:
         its own tests are, and signing a chapter runs all checks on it before it goes in. A check that had to
@@ -1418,6 +1435,8 @@ class Conductor:
                     check["ok"], check["tests"] = True, True
                     for told in ("already", "failed", "tail"):
                         check.pop(told, None)  # type: ignore[misc]
+            elif not check.get("already") and check["command"] in kept.place.get("ground", ()):
+                check["already"] = not self._breaks(kept, sight, check)
         return checks, [c["command"] for c in failed if not c["ok"] and not c.get("already")]
 
     def _holds_alone(self, kept: Kept, sight: judge.Sight, state: str, check: RunCheck) -> bool:
