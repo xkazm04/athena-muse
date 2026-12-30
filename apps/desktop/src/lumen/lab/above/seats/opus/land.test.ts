@@ -69,7 +69,7 @@ describe("the page seen from a height", () => {
   it("breaks names into lines that fit and never loses a word without saying so", () => {
     const m = (t: string): number => t.length;
     expect(wrap("flour from the mill", 10, 3, m)).toEqual(["flour from", "the mill"]);
-    expect(wrap("flour from the old mill", 10, 2, m)).toEqual(["flour from", "the old m…"]);
+    expect(wrap("flour from the old mill", 10, 2, m)).toEqual(["flour from", "the old…"]);
     expect(wrap("", 10, 2, m)).toEqual([]);
   });
 

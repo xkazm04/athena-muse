@@ -5,11 +5,12 @@ import type { AboveState, ImpactHow } from "../../design";
 const many = (n: number, one: string, more: string): string => `${n.toLocaleString("en")} ${n === 1 ? one : more}`;
 
 export const W = {
-  stage: "The whole design from above",
+  stage: "The whole design from above. The arrow keys move over it, Enter reads a place, Control and Enter goes there",
   back: "Back to the map",
   all: "The whole design",
   field: "Say something, or find a place",
-  fieldIn: (name: string): string => `Say something about ${name}, or find a place`,
+  fieldAbout: "Say something",
+  fieldIn: (name: string): string => `Say something about ${name}`,
   of: (some: number, all: number): string => `${some} of ${all.toLocaleString("en")}`,
   answer: "Answer her",
   send: "Say it",

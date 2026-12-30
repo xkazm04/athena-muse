@@ -8,11 +8,13 @@
 [data-lumen]:has(.lm-ab) > .lm-atmo {
   visibility: hidden;
 }
+/* She sits in the dock: without a size her first drawing holds the whole window for seconds, so it is unseen and not gone */
 [data-lumen]:has(.lm-ab) .lm-dock {
-  display: none;
+  grid-area: 3 / 1;
+  visibility: hidden;
 }
 [data-lumen]:has(.lm-ab) .lm-stage {
-  grid-row: 2 / -1;
+  grid-area: 2 / 1 / -1 / 2;
 }
 [data-lumen] .lm-ab {
   position: absolute;
@@ -108,6 +110,9 @@
 }
 [data-lumen] .lm-ab-out[data-waits] > .lm-ab-mark {
   stroke: var(--lm-mt-you);
+}
+[data-lumen] .lm-ab-out[data-waits] > .lm-ab-mark > [data-full] {
+  fill: var(--lm-mt-you);
 }
 [data-lumen] .lm-ab-out__name small {
   margin-inline-start: 4px;
@@ -488,6 +493,9 @@
 }
 [data-lumen] .lm-ab :is(.lm-ab-kinds, .lm-ab-counts) span {
   display: inline-block;
+}
+[data-lumen] .lm-ab .lm-ab-kinds > .lm-ab-back {
+  margin-inline-start: auto;
 }
 [data-lumen] .lm-ab-kinds > button > svg {
   margin-inline-end: 8px;

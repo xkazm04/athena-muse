@@ -40,7 +40,7 @@ export function Above({ design, at, impact, spoken, onGo, onSay, onTake, onLeave
   const bandEl = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLInputElement>(null);
   const { look, size } = useLook(stage, areas);
-  const [root, setRoot] = useState(0);
+  const [root, setRoot] = useState<string | null>(null);
   const [picked, setPicked] = useState<readonly string[]>([]);
   const [filter, setFilter] = useState<AboveState | null>(null);
   const [typed, setTyped] = useState("");
@@ -54,23 +54,23 @@ export function Above({ design, at, impact, spoken, onGo, onSay, onTake, onLeave
   const here = shape.at.get(at) ?? 0;
 
   // another thing on the table: whatever was looked at before is put away
-  const [table, setTable] = useState(impact);
-  if (table !== impact) {
-    setTable(impact);
+  const [table, setTable] = useState(impact?.id ?? null);
+  if (table !== (impact?.id ?? null)) {
+    setTable(impact?.id ?? null);
     setKind(worst(impact));
     setPicked([]);
     setFilter(null);
     setWithout(NONE);
     setTyped("");
-    if (impact) setRoot(0);
+    if (impact) setRoot(null);
   }
-  const top = root < shape.nodes.length ? root : 0;
+  const top = shape.at.get(root ?? "") ?? 0;
 
   // ---------- where everything stands ----------
   const k = look?.letters.scale ?? 1;
   const laid = useMemo(() => (look && size.w > 0 ? lay(shape, top, size.w, size.h, REST * look.letters.scale, look.letters) : null), [look, shape, top, size]);
 
-  const found = useMemo(() => (impact?.ask && !(answer?.to === impact.id) ? null : typed.trim().length < 2 ? null : find(typed)), [typed, find, impact, answer]);
+  const found = useMemo(() => (impact?.ask && !picked.length && !(answer?.to === impact.id) ? null : typed.trim().length < 2 ? null : find(typed)), [typed, find, impact, answer, picked]);
   const ties = useMemo(() => {
     const i = !impact && !found && picked.length === 1 ? shape.at.get(picked[0]!) : undefined;
     return i === undefined || i === 0 ? null : tiesOf(shape, links, i);
@@ -91,7 +91,12 @@ export function Above({ design, at, impact, spoken, onGo, onSay, onTake, onLeave
     let quiet = false;
     if (found?.length) {
       sink = true;
-      found.forEach((i, n) => put(i, "found", { rank: 9 - n * 0.05 }));
+      const text = (i: number): string => shape.nodes[i]!.place.text;
+      for (const id of picked.length === 1 ? picked : []) {
+        const i = shape.at.get(id);
+        if (i !== undefined) put(i, "found", { rank: 30, says: text(i), open: true, acts: true });
+      }
+      found.forEach((i, n) => put(i, "found", { rank: 9 - n * 0.05, says: text(i) }));
     } else if (impact) {
       sink = true;
       for (const h of impact.hits) {
@@ -143,7 +148,13 @@ export function Above({ design, at, impact, spoken, onGo, onSay, onTake, onLeave
   const bandH = Math.max(REST * k, band);
   const scene = useMemo<Scene | null>(() => {
     if (!laid) return null;
-    const a: Asked = { lit: asked.lit, fresh: asked.fresh, sink: asked.sink, band: bandH, called: (i) => (asked.sink && !shape.nodes[i]!.kids.length && twice.has(shape.nodes[i]!.place.name) ? `${shape.nodes[i]!.place.name}, ${shape.nodes[shape.nodes[i]!.up]!.place.name}` : shape.nodes[i]!.place.name) };
+    const names = new Map<string, number>();
+    for (const i of asked.lit.keys()) names.set(shape.nodes[i]!.place.name, (names.get(shape.nodes[i]!.place.name) ?? 0) + 1);
+    const named = new Set([...asked.lit.keys()].filter((i) => {
+      const { place, kids } = shape.nodes[i]!;
+      return asked.marks.get(place.id) !== "here" && (names.get(place.name)! > 1 || (!kids.length && twice.has(place.name)));
+    }));
+    const a: Asked = { lit: asked.lit, fresh: asked.fresh, sink: asked.sink, band: bandH, called: (i) => (named.has(i) ? `${shape.nodes[i]!.place.name}, ${shape.nodes[shape.nodes[i]!.up]!.place.name}` : shape.nodes[i]!.place.name) };
     const s = sceneOf(shape, laid, a);
     return asked.quiet ? { ...s, sunk: true } : s;
   }, [laid, asked, shape, bandH, twice]);
@@ -173,9 +184,9 @@ export function Above({ design, at, impact, spoken, onGo, onSay, onTake, onLeave
       outs.forEach((o, n) => {
         const mark = asked.marks.get(o.key);
         if (o.fresh && o.fresh.deep > 1) return;
-        const off = Math.max(-8, Math.min(8, (n - (outs.length - 1) / 2) * Math.min(1.8, 16 / outs.length)));
+        const off = Math.max(-8, Math.min(8, (n - (outs.length - 1) / 2) * Math.min(1.8, (ties ? 7 : 14) / outs.length)));
         const lines = wayAlong(scene, bandH, start, endOfOut(scene, o), off);
-        beams.push({ key: o.key, lines, long: lines.reduce((s, l) => s + longOf(l), 0), color: color(mark), wide: mark === "clash" ? 1.9 : 1.2, alpha: without.has(o.key) ? 0.12 : mark === "clash" ? 0.95 : mark === "again" ? 0.36 : 0.5, dash: mark === "new" ? [2, 5] : undefined });
+        beams.push({ key: o.key, lines, long: lines.reduce((s, l) => s + longOf(l), 0), color: color(mark), wide: mark === "clash" ? 1.9 : 1.2, alpha: without.has(o.key) ? 0.12 : mark === "clash" ? 0.95 : mark === "again" ? 0.36 : ties ? 0.42 : 0.5, dash: mark === "new" ? [2, 5] : undefined });
       });
     return { beams, most: Math.max(0, ...beams.map((b) => b.long)) };
   }, [scene, look, asked, impact, ties, spoken, picked, bandH, shape, colOf, without]);
@@ -197,7 +208,7 @@ export function Above({ design, at, impact, spoken, onGo, onSay, onTake, onLeave
   }, [look, found, picked, filter, impact, ties, shape]);
 
   const counts = useMemo(() => {
-    const m = new Map<number, { words: string; hot: boolean }>();
+    const m = new Map<number, { words: string; short: string; hot: boolean }>();
     const touched = new Map<number, number>();
     const add = (i: number | undefined): void => {
       const a = i === undefined ? -1 : shape.nodes[i]!.area;
@@ -207,7 +218,7 @@ export function Above({ design, at, impact, spoken, onGo, onSay, onTake, onLeave
     some?.forEach(add);
     for (const i of top ? [top] : shape.nodes[0]!.kids) {
       const n = shape.nodes[i]!;
-      if (n.size > 1) m.set(i, some && !top ? { words: W.of(touched.get(i) ?? 0, n.size), hot: touched.has(i) } : { words: n.size.toLocaleString("en"), hot: false });
+      if (n.size > 1) m.set(i, some && !top ? { words: W.of(touched.get(i) ?? 0, n.size), short: String(touched.get(i) ?? 0), hot: touched.has(i) } : { words: n.size.toLocaleString("en"), short: "", hot: false });
     }
     return m;
   }, [shape, found, impact, top]);
@@ -304,7 +315,7 @@ export function Above({ design, at, impact, spoken, onGo, onSay, onTake, onLeave
       setHover(null);
       setPicked([]);
       setCursor(-1);
-      setRoot(i);
+      setRoot(n.id);
     },
     [shape],
   );
@@ -423,7 +434,7 @@ export function Above({ design, at, impact, spoken, onGo, onSay, onTake, onLeave
     else if (picked.length) setPicked([]);
     else if (filter) setFilter(null);
     else if (top !== 0) out();
-    else if (!impact) onClose();
+    else onClose();
   };
   const onKeyDown = (e: React.KeyboardEvent): void => {
     if (e.key === "Escape") {
@@ -452,7 +463,7 @@ export function Above({ design, at, impact, spoken, onGo, onSay, onTake, onLeave
   const send = (): void => {
     const words = typed.trim();
     if (!words) return;
-    if (impact) setAnswer({ to: impact.id, words });
+    if (impact && !picked.length) setAnswer({ to: impact.id, words });
     setTyped("");
     onSay(words, about);
   };
@@ -465,6 +476,8 @@ export function Above({ design, at, impact, spoken, onGo, onSay, onTake, onLeave
       impact?.added.forEach((a) => a.up === one && go(a.id));
     };
     go(id);
+    // one that comes back brings along what it hangs on
+    if (!off) for (let up = impact?.added.find((a) => a.id === id)?.up; up && next.has(up); up = impact?.added.find((a) => a.id === up)?.up) next.delete(up);
     setWithout(next);
   };
 
@@ -474,7 +487,7 @@ export function Above({ design, at, impact, spoken, onGo, onSay, onTake, onLeave
   const tipHit = tip ? impact?.hits.find((h) => h.id === tip.id) : undefined;
   const spot = tip ? scene?.spots[tip.i] : undefined;
   const delay = useMemo(() => new Map(lights.beams.map((b) => [b.key, lights.most ? (b.long / lights.most) * RUN * 0.92 : 0])), [lights]);
-  const waits = useMemo(() => new Set(impact?.added.filter((a) => a.state === "open").map((a) => a.id)), [impact]);
+  const waits = useMemo(() => new Set<string>(impact ? impact.added.filter((a) => a.state === "open").map((a) => a.id) : filter === "open" ? asked.marks.keys() : []), [impact, filter, asked]);
   // what comes to stand out after the light has passed is there at once
   const [passed, setPassed] = useState("");
   useEffect(() => {
@@ -526,7 +539,7 @@ export function Above({ design, at, impact, spoken, onGo, onSay, onTake, onLeave
             shape={shape}
             root={top}
             way={wayTo(shape, top)}
-            onRoot={(i) => (i === 0 ? (setRoot(0), setPicked([])) : into(i))}
+            onRoot={(i) => (i === 0 ? (setRoot(null), setPicked([])) : into(i))}
             filter={filter}
             onFilter={(s) => {
               setPicked([]);

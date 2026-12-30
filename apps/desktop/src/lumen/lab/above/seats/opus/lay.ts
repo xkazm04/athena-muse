@@ -18,7 +18,7 @@ export const TYPE = {
   3: { size: 24, line: 30 },
 } as const;
 /** An area's name in two lines, where it has a single narrow column. */
-export const SMALL = { size: 18, line: 20 } as const;
+export const SMALL = { size: 18, line: 18 } as const;
 /** From one line of lines to the next, and between two in a line. */
 export const PITCH = 6;
 const GAP = 5;
@@ -88,6 +88,9 @@ export function wrap(text: string, width: number, most: number, measure: (t: str
   const cut = (t: string): string => {
     let s = t;
     while (s.length > 1 && measure(`${s}…`) > width) s = s.slice(0, -1);
+    // rather a word less than half of one
+    const word = s === t ? -1 : s.lastIndexOf(" ");
+    if (word > s.length * 0.45 && t[s.length] !== " ") s = s.slice(0, word);
     return `${s.trimEnd()}…`;
   };
   const words = all.split(" ");
@@ -115,11 +118,13 @@ export const roomy = (n: number): number => (n <= 1 ? 1 : Math.pow(STEP, Math.ce
 interface Way {
   detail: number;
   about: boolean;
+  /** Its name has one line, and may end in dots. */
+  cut?: boolean;
 }
 
 /** What gives way first where there is little room: the lines come nearer to each other, then the names of the groups, then
  *  those of the groups that hold nothing are lines as well, and at last all of them. */
-const STEPS = [[0, 1], [0, 0.85], [0, 0.7], [0, 0.58], [0, 0.48], [1, 0.7], [1, 0.48], [1, 0.36], [2, 0.48], [2, 0.33], [3, 0.33]] as const;
+const STEPS = [[0, 1], [0, 0.85], [0, 0.7], [0, 0.58], [0, 0.48], [0, 0.4], [0, 0.33], [1, 0.48], [1, 0.36], [2, 0.48], [2, 0.33], [3, 0.33]] as const;
 
 interface Filled {
   cols: Row[][];
@@ -135,14 +140,14 @@ export function lay(shape: Shape, root: number, wide: number, high: number, band
   const colH = Math.max(60, (high - band) / 2 - HEAD * k - 10);
   const kept = new Map<string, Row[]>();
 
-  const rowsOf = (g: number, { detail, about }: Way, tight: number, close = 0): Row[] => {
-    const key = `${g}|${detail}|${about ? 1 : 0}|${tight}|${close}`;
+  const rowsOf = (g: number, { detail, about, cut }: Way, tight: number, close = 0): Row[] => {
+    const key = `${g}|${detail}|${about ? 1 : 0}|${cut ? 1 : 0}|${tight}|${close}`;
     const had = kept.get(key);
     if (had) return had;
     const rows: Row[] = [];
     const name = (n: Node, level: 1 | 2, x: number, pad: number): void => {
       const strong = level === 2 && n.kids.length > 0;
-      const words = wrap(n.place.name, colW - x, close ? 1 : 3, (t) => letters.measure(t, level, strong));
+      const words = wrap(n.place.name, colW - x, cut ? 1 : 3, (t) => letters.measure(t, level, strong));
       const says = about && n.place.text ? wrap(n.place.text, colW - x, 6, (t) => letters.measure(t, 1, false)) : [];
       const h = pad + (words.length * TYPE[level].line + says.length * TYPE[1].line + (says.length ? 6 : 0)) * k;
       rows.push({ ids: [n.i], level, x, words, about: says.length ? says : undefined, pad, h, block: h, col: 0, y: 0 });
@@ -229,7 +234,7 @@ export function lay(shape: Shape, root: number, wide: number, high: number, band
   const fill = (groups: readonly number[], most: number): Filled => {
     const room = most * colH;
     for (const [close, tight] of STEPS) {
-      const ways: Way[] = groups.map((g) => ({ detail: close > 2 || (close > 1 && !nodes[g]!.kids.length) ? -1 : 0, about: false }));
+      const ways: Way[] = groups.map((g) => ({ detail: close > 2 || (close > 1 && !nodes[g]!.kids.length) ? -1 : 0, about: false, cut: close > 0 }));
       const rowsAll = (): Row[] => groups.flatMap((g, i) => rowsOf(g, ways[i]!, tight, close));
       if (!flow(rowsAll(), colH, most)) {
         if (close < 3) continue;
@@ -239,22 +244,17 @@ export function lay(shape: Shape, root: number, wide: number, high: number, band
       let used = tall(rowsAll());
       const deep = groups.map(deepest);
       const steps: [number, Way][] = [];
-      // those that hold the most get their names back first
-      if (close > 1) groups.map((g, i) => [i, nodes[g]!.size] as const).sort((a, b) => b[1] - a[1]).forEach(([i]) => ways[i]!.detail < 0 && steps.push([i, { detail: 0, about: false }]));
+      // where even the names had to give way, those that hold the most get theirs back first, then in full
+      if (close > 1) groups.map((g, i) => [i, nodes[g]!.size] as const).sort((a, b) => b[1] - a[1]).forEach(([i]) => ways[i]!.detail < 0 && steps.push([i, { detail: 0, about: false, cut: true }]));
+      if (close > 0) groups.forEach((_, i) => steps.push([i, { detail: 0, about: false }]));
       const max = Math.max(0, ...deep) * 2;
       for (let d = 1; d <= max; d++) groups.forEach((_, i) => d <= deep[i]! * 2 && steps.push([i, { detail: d, about: false }]));
-      groups.forEach((_, i) => steps.push([i, { detail: deep[i]! * 2, about: true }]));
       let whole = true;
       for (const [i, way] of steps) {
         const was = ways[i]!;
-        // what places say is read of all of them or of none
-        if (way.about && !whole) break;
         // a step is only taken from the one before it: a group left at its lines stays there
-        if (way.about ? was.detail < deep[i]! * 2 : was.detail < 0 ? way.detail > 0 : was.detail < way.detail - 2) {
-          whole = false;
-          continue;
-        }
-        const more = tall(rowsOf(groups[i]!, way, tight, close)) - tall(rowsOf(groups[i]!, was, tight, close));
+        const next = was.detail < 0 ? way.detail === 0 : was.cut ? way.detail === 0 && !way.cut : was.detail >= way.detail - 2;
+        const more = next ? tall(rowsOf(groups[i]!, way, tight, close)) - tall(rowsOf(groups[i]!, was, tight, close)) : Infinity;
         if (used + more > room * 0.985) {
           whole = false;
           continue;
@@ -264,6 +264,13 @@ export function lay(shape: Shape, root: number, wide: number, high: number, band
           ways[i] = was;
           whole = false;
         } else used += more;
+      }
+      // what places say is read of all of them or of none
+      if (whole) {
+        const had = [...ways];
+        ways.forEach((w, i) => (ways[i] = { ...w, about: true }));
+        if (flow(rowsAll(), colH, most)) used = tall(rowsAll());
+        else had.forEach((w, i) => (ways[i] = w));
       }
       const rows = rowsAll();
       // even columns, in coarse steps: a line more does not break them anew

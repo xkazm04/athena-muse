@@ -51,7 +51,7 @@ export interface Frame {
   /** Those drawn as elements over the land, and how far the light has to come first. */
   over: ReadonlyMap<number, number>;
   /** Beside the name of an area: how much it holds, or how much of it is touched. */
-  counts: ReadonlyMap<number, { words: string; hot: boolean }>;
+  counts: ReadonlyMap<number, { words: string; short: string; hot: boolean }>;
   hover: number;
   cursor: number;
   at: number;
@@ -131,7 +131,7 @@ export function paint(ctx: CanvasRenderingContext2D, f: Frame): void {
   // the light that runs along them
   for (const b of f.beams) {
     ctx.strokeStyle = b.color;
-    for (const pass of c.day ? [0] : [1, 0]) {
+    for (const pass of c.day || (f.beams.length > 6 && b.wide < 1.5) ? [0] : [1, 0]) {
       ctx.globalAlpha = b.alpha * (pass ? 0.09 : 1);
       ctx.lineWidth = b.wide * (pass ? 5 : 1);
       let gone = 0;
@@ -175,6 +175,8 @@ export function paint(ctx: CanvasRenderingContext2D, f: Frame): void {
   ctx.restore();
 
   // every place that stands as its name
+  // from right to left each piece keeps its own way of reading
+  const write = (words: string, x: number, y: number): void => ctx.fillText(flip ? `\u2068${words}\u2069` : words, x, y);
   ctx.textBaseline = "alphabetic";
   ctx.textAlign = flip ? "right" : "left";
   ctx.direction = flip ? "rtl" : "ltr";
@@ -184,7 +186,7 @@ export function paint(ctx: CanvasRenderingContext2D, f: Frame): void {
     ctx.font = font = fontOf(1, false, k, c.font);
     ctx.fillStyle = c.dim;
     ctx.globalAlpha = mix(0.75, 0.3, sunk) * (from ? e : 1);
-    ctx.fillText(col.again, flip ? wide - col.x : col.x, to.tops[n]! - (AGAIN - 14) * k);
+    write(col.again, flip ? wide - col.x : col.x, to.tops[n]! - (AGAIN - 14) * k);
   });
   for (const [i, s] of names) {
     // it stands on the land until the light is there
@@ -205,15 +207,16 @@ export function paint(ctx: CanvasRenderingContext2D, f: Frame): void {
     const type = s.spot.small ? SMALL : TYPE[level];
     const base = type.line * k * 0.5 + type.size * k * 0.35;
     const x = flip ? X(s.x, 0) : s.x;
-    s.spot.words.forEach((w, l) => ctx.fillText(w, x, s.y + base + l * type.line * k));
-    const count = level === 3 && s.spot.words.length === 1 ? f.counts.get(i) : undefined;
+    s.spot.words.forEach((w, l) => write(w, x, s.y + base + l * type.line * k));
+    const count = level === 3 ? f.counts.get(i) : undefined;
     if (count) {
+      const from = ctx.measureText(s.spot.words[s.spot.words.length - 1]!).width + 12 * k;
       ctx.font = font = fontOf(1, false, k, c.font);
-      const from = s.w + 12 * k;
-      if (from + ctx.measureText(count.words).width <= (s.spot.room ?? 0)) {
+      const says = [count.words, count.short].find((w) => from + ctx.measureText(w).width <= (s.spot.room ?? 0));
+      if (says) {
         ctx.fillStyle = count.hot ? c.hot : c.dim;
         ctx.globalAlpha = s.words * (count.hot ? 1 : mix(0.9, 0.6, sunk));
-        ctx.fillText(count.words, flip ? x - from : x + from, s.y + base);
+        write(says, flip ? x - from : x + from, s.y + base + (s.spot.words.length - 1) * type.line * k);
       }
     }
     if (s.spot.about?.length) {
@@ -221,7 +224,7 @@ export function paint(ctx: CanvasRenderingContext2D, f: Frame): void {
       ctx.font = font = fontOf(1, false, k, c.font);
       ctx.fillStyle = c.dim;
       ctx.globalAlpha *= 0.82;
-      s.spot.about.forEach((w, l) => ctx.fillText(w, x, y + (TYPE[1].line * 0.5 + TYPE[1].size * 0.35 + l * TYPE[1].line) * k));
+      s.spot.about.forEach((w, l) => write(w, x, y + (TYPE[1].line * 0.5 + TYPE[1].size * 0.35 + l * TYPE[1].line) * k));
     }
     if (i === f.cursor) ctx.fillRect(X(s.x, s.w), s.y + type.line * k * s.spot.words.length + 1, s.w, 2);
   }

@@ -248,7 +248,7 @@ export function sceneOf(shape: Shape, laid: Laid, { lit, fresh, sink, band, call
 
   laid.regions.forEach((r) => {
     if (!r.words.length) return;
-    const y = r.low ? mid + band / 2 + 6 * k : 2;
+    const y = (r.low ? mid + band / 2 + 6 * k : 2) - (r.words.length > 1 ? 4 : 0);
     spots[r.root] = { x: laid.cols[r.from]!.x, y, w: Math.max(...r.words.map((w) => letters.measure(w, 3, false))) * (r.small ? SMALL.size / TYPE[3].size : 1), level: 3, words: r.words, tight: 1, small: r.small, room: laid.cols[r.to]!.x + colW - laid.cols[r.from]!.x };
   });
   // the first new one of a place answers for those that had no room

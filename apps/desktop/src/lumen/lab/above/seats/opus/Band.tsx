@@ -40,8 +40,9 @@ export function Band(p: BandProps) {
   const [live] = useState(() => `lm-ab-ask-${Math.random().toString(36).slice(2)}`);
   const has = shape.nodes[p.root]!.has;
   const hint = p.found === null ? null : W.found(p.found);
-  const asks = !!impact?.ask && !p.answered;
-  const words = p.inside && !p.about.length ? W.fieldIn(p.inside) : W.field;
+  // with places picked one speaks about these, and does not answer her
+  const asks = !!impact?.ask && !p.answered && !p.about.length;
+  const words = p.about.length ? W.fieldAbout : p.inside ? W.fieldIn(p.inside) : W.field;
   const field = (
     <form
       className="lm-ab-say"
@@ -102,6 +103,9 @@ export function Band(p: BandProps) {
               <span dir="auto">{W.fresh(impact.added.length)}</span>
             </button>
           )}
+          <button type="button" className="lm-ab-back" onClick={p.onClose}>
+            {W.back}
+          </button>
         </div>
         <p className="lm-ab-hear" aria-live="polite">
           {W.sum(counts, impact.added.length, shape.nodes.length)}
