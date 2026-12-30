@@ -9680,6 +9680,8 @@ export interface LabPointAdd {
   /** see LabPoint */
   open?: boolean;
   each?: string[];
+  /** see LabPoint */
+  without?: string[];
   /** a named group within a large area */
   group?: string;
   /** how the known example does it, when this is done differently or taken over */
@@ -9698,6 +9700,8 @@ export interface LabPointChange {
   text?: string;
   open?: boolean;
   each?: string[];
+  /** see LabPoint */
+  without?: string[];
   group?: string;
   like?: string;
   /** hers, on a kept point: what the person changed that makes its words untrue */
@@ -9821,6 +9825,8 @@ export interface LabPoint {
   /** not decided: its text says what about, and only the person can */
   open?: boolean;
   each?: string[];
+  /** what the others beside it should have and it does not need */
+  without?: string[];
   group?: string;
   like?: string;
   sources?: LabSource[];

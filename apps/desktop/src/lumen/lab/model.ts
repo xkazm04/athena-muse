@@ -143,6 +143,13 @@ export const ideaOf = (lab: Lab, id: string): LabIdea | undefined => lab.ideas.f
 
 /** The name of anything on the canvas, or of what was taken out of it. */
 export const nameOf = (lab: Lab, id: string): string | undefined => (pointOf(lab, id) ?? areaOf(lab, id) ?? ideaOf(lab, id) ?? lab.out.find((o) => o.id === id))?.name;
+/** Its name, and what it is a part of where others share it: four acts have their missions. */
+export function calledOf(lab: Pick<Lab, "areas" | "points" | "ideas">, id: string): string | undefined {
+  const name = nameOf(lab as Lab, id);
+  const up = lab.points.find((p) => p.id === id)?.under;
+  const shared = up && lab.points.some((p) => p.id !== id && p.name === name);
+  return shared ? `${name} · ${nameOf(lab as Lab, up)}` : name;
+}
 
 /** What is lit with `id` while it is pointed at: itself and what belongs to it. An area is its points. */
 export function belongs(lab: Lab, id: string): Set<string> {

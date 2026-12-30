@@ -86,6 +86,8 @@ interface NoteProps {
   by: readonly Tied[];
   /** What it does not fit. */
   against?: readonly Tied[];
+  /** Tied to it one way or the other, and on another part of the map. */
+  away?: readonly Tied[];
   acts: readonly Act[];
   onGo: (id: string) => void;
 }
@@ -119,7 +121,7 @@ function TiedList({ word, of, go, warns }: { word: string; of: readonly Tied[]; 
   );
 }
 
-export function Note({ name, text, point, lab, carries, on, by, against = [], acts, onGo, stop }: NoteProps) {
+export function Note({ name, text, point, lab, carries, on, by, against = [], away = [], acts, onGo, stop }: NoteProps) {
   const [list, setList] = useState<Act | null>(null);
   // what slid under a hand that lay still takes no press of it
   const meant = useSettled(name);
@@ -155,6 +157,7 @@ export function Note({ name, text, point, lab, carries, on, by, against = [], ac
         {carries && <p className="lm-mind-carries">{t(!carries.all ? "lab.mind.carries.none" : carries.all > carries.near ? "lab.mind.carries.far" : "lab.mind.carries.all", { n: carries.all, near: carries.near })}</p>}
         <TiedList word={t("lab.mind.on")} of={on} go={onGo} />
         <TiedList word={t("lab.mind.by")} of={by} go={onGo} />
+        <TiedList word={t("lab.inside.elsewhere")} of={away} go={onGo} />
       </Rolls>
       <div className="lm-mind-acts" role="group" aria-label={t("lab.map.acts", { name: isolated(name) })}>
         {(list?.of ?? acts).map((a, i) => (

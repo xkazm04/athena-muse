@@ -97,7 +97,8 @@ known example: how that one does it"}}
 the person can. "each":["Wants","Hides","Voice"], on an area or a point: what every thing right under it \
 should have, in the order one reads it, for things of one kind that are made alike (characters, machines, \
 branches). One that lacks such a part shows an empty place on the canvas, so never add a point only to say \
-that something is missing; a part that fills it bears exactly that name
+that something is missing; a part that fills it bears exactly that name; \
+"without":["Hides"] on a point: it needs no such part
    A point may also hold what was told and what follows from it by arithmetic:
    "fact":true when it is something the person told about how things are, which nobody decides
    "figures":[{{"key":"rent","n":2350,"unit":"EUR a month"}},{{"key":"until","day":"2027-03-31"}},\

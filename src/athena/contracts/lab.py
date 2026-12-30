@@ -134,6 +134,7 @@ class LabPointAdd(TypedDict):
     under: NotRequired[str]  # the point it is a part of; it stands in that one's area
     open: NotRequired[bool]  # see LabPoint
     each: NotRequired[list[str]]
+    without: NotRequired[list[str]]  # see LabPoint
     group: NotRequired[str]  # a named group within a large area
     like: NotRequired[str]  # how the known example does it, when this is done differently or taken over
     sources: NotRequired[list[LabSource]]
@@ -149,6 +150,7 @@ class LabPointChange(TypedDict):
     text: NotRequired[str]
     open: NotRequired[bool]
     each: NotRequired[list[str]]
+    without: NotRequired[list[str]]  # see LabPoint
     group: NotRequired[str]
     like: NotRequired[str]
     follows: NotRequired[str]  # hers, on a kept point: what the person changed that makes its words untrue
@@ -280,6 +282,7 @@ class LabPoint(TypedDict):
     under: NotRequired[str]  # the point it is a part of, in the same area; omitted: right in the area
     open: NotRequired[bool]  # not decided: its text says what about, and only the person can
     each: NotRequired[list[str]]
+    without: NotRequired[list[str]]  # what the others beside it should have and it does not need
     group: NotRequired[str]
     like: NotRequired[str]
     sources: NotRequired[list[LabSource]]

@@ -55,7 +55,7 @@ export interface FootProps {
   /** How many are tied to nothing: they rest on nothing, and nothing rests on them. */
   loose?: number;
   /** Goes to them instead of holding them on the canvas; then what waits otherwise is a button too. */
-  onList?: (which: "drafts" | "again" | "clash" | "loose" | "ideas") => void;
+  onList?: (which: "drafts" | "again" | "clash" | "loose" | "ideas" | "open") => void;
   /** Shows what was taken out. */
   onOut?: () => void;
   /** What she is on, or what the person just did, in place of its bare words; null says nothing. */
@@ -74,6 +74,7 @@ const PARTS = 18;
 export function Foot({ lab, marks, offered, pointed, empty, quiet, onDrafts, held, onHold, again = 0, loose = 0, onList, onOut, said, pill, view, plain }: FootProps) {
   const drafts = marks.drafts.size;
   const sorts = lab.points.filter((p) => p.area === LAB_LOOSE).length;
+  const open = lab.points.filter((p) => p.open).length;
   const ideas = lab.ideas.filter((i) => i.state === "open").length;
   const above = useAttention((s) => s.news);
   const news = said !== undefined ? said : lab.doing.length && !empty ? <Said text={doingWords(lab, lab.doing[0]!)} /> : null;
@@ -107,13 +108,18 @@ export function Foot({ lab, marks, offered, pointed, empty, quiet, onDrafts, hel
     const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(look);
     for (const e of [foot, ...foot.children]) ro?.observe(e);
     return () => ro?.disconnect();
-  }, [plain, drafts, again, loose, sorts, ideas, lab.clashes.length, lab.out.length, pill, onList]);
+  }, [plain, open, drafts, again, loose, sorts, ideas, lab.clashes.length, lab.out.length, pill, onList]);
   return (
     <div ref={el} data-two={two || undefined} className={`lm-lab-foot${plain ? " lm-mind-words" : ""}`} data-plain={plain || undefined}>
       <div className="lm-lab-foot__now">
         {view}
         {/* the map has a place of its own for it, so that neither this line nor what waits is cut for it */}
         {plain && above ? createPortal(news, above) : news}
+        {onList && open ? (
+          <button type="button" className="lm-lab-foot__drafts" title={t("lab.what.title")} onClick={() => onList("open")}>
+            <Waits plain={plain} full={t("lab.what.full", { n: open })} short={t("lab.what")} />
+          </button>
+        ) : null}
         {drafts ? (
           <button type="button" className="lm-lab-foot__drafts" onPointerEnter={() => onDrafts(true)} onPointerLeave={() => onDrafts(false)} onFocus={() => onDrafts(true)} onBlur={() => onDrafts(false)} aria-pressed={onList ? undefined : held} title={onList ? undefined : t(held ? "lab.drafts.less" : "lab.drafts.all")} onClick={onList ? () => onList("drafts") : onHold}>
             <Waits plain={plain} full={t("lab.drafts", { n: drafts })} short={t("lab.wait.drafts", { n: drafts })} />

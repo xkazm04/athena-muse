@@ -75,10 +75,10 @@ export function withHers(tree: Tree, { would, parts, again, clash, sums = new Ma
   while (left.length) {
     const waiting = new Set(left.map((a) => a.id));
     // one that rests on another that comes hangs on that one, so that has to be there first; a ring begins anywhere
-    const now = left.filter((a) => !a.on.some((on) => on !== a.id && waiting.has(on)));
+    const now = left.filter((a) => ![a.under, ...a.on].some((on) => on && on !== a.id && waiting.has(on)));
     for (const a of now.length ? now : left.slice(0, 1)) {
       const home = twigs.get(a.area)!;
-      const on = a.on.find((id) => twigs.get(id)?.area === a.area && twigs.get(id)!.kind !== "area");
+      const on = a.under && twigs.has(a.under) && a.under !== a.area ? a.under : a.on.find((id) => twigs.get(id)?.area === a.area && twigs.get(id)!.kind !== "area");
       hang({ id: a.id, kind: on ? "sub" : "one", name: a.name, text: a.text, up: on ?? a.area, area: a.area, hue: home.hue, side: home.side });
       waiting.delete(a.id);
     }

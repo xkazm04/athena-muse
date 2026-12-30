@@ -10,6 +10,8 @@ export interface WouldAdd {
   name: string;
   text: string;
   area: string;
+  /** The point it would be a part of. */
+  under?: string;
   group?: string;
   /** What it would rest on: points of the design, or others the same list adds. */
   on: string[];
@@ -27,6 +29,8 @@ export interface Would {
   whys: Map<string, string>;
   /** The area each point would move to. */
   moves: Map<string, string>;
+  /** What each of those would be a part of there; null: right in the area. */
+  unders: Map<string, string | null>;
   links: { point: string; on: string }[];
   unlinks: { point: string; on: string }[];
   /** Two points that would no longer fit each other. */
@@ -54,11 +58,11 @@ export function apart(lab: Lab, lists: readonly (readonly LabChange[])[]): LabCh
     }),
   );
 }
-const NAMES = ["id", "area", "beside", "point", "on", "a", "b"] as const;
+const NAMES = ["id", "area", "under", "beside", "point", "on", "a", "b"] as const;
 
 export function wouldOf(lab: Lab, reach: Reach, given: readonly LabChange[]): Would {
   const changes = apart(lab, [given])[0]!;
-  const out: Would = { areas: [], adds: [], changes: new Map(), texts: new Map(), outs: new Set(), whys: new Map(), moves: new Map(), links: [], unlinks: [], clashes: [], again: [], further: [], also: new Set(changes.flatMap((c) => (c.do === "order" || c.do === "look" ? [c.do] : c.do === "area_change" ? ["about" as const] : []))), none: !changes.length };
+  const out: Would = { areas: [], adds: [], changes: new Map(), texts: new Map(), outs: new Set(), whys: new Map(), moves: new Map(), unders: new Map(), links: [], unlinks: [], clashes: [], again: [], further: [], also: new Set(changes.flatMap((c) => (c.do === "order" || c.do === "look" ? [c.do] : c.do === "area_change" ? ["about" as const] : []))), none: !changes.length };
   const name = new Map(lab.points.map((p) => [p.id, p.name]));
   for (const c of changes) {
     switch (c.do) {
@@ -69,7 +73,7 @@ export function wouldOf(lab: Lab, reach: Reach, given: readonly LabChange[]): Wo
         for (const p of lab.points) if (p.area === c.id) out.outs.add(p.id);
         break;
       case "point_add":
-        out.adds.push({ id: c.id, name: c.name, text: c.text, area: c.area, on: [], ...(c.group ? { group: c.group } : {}) });
+        out.adds.push({ id: c.id, name: c.name, text: c.text, area: c.area, ...(c.under ? { under: c.under } : {}), on: [], ...(c.group ? { group: c.group } : {}) });
         break;
       case "point_change":
         if (!name.has(c.id)) break;
@@ -77,11 +81,15 @@ export function wouldOf(lab: Lab, reach: Reach, given: readonly LabChange[]): Wo
         if (c.text) out.texts.set(c.id, c.text);
         break;
       case "point_move":
-        if (name.has(c.id)) out.moves.set(c.id, c.area);
+        if (!name.has(c.id)) break;
+        out.moves.set(c.id, c.area);
+        out.unders.set(c.id, c.under ?? null);
         break;
       case "point_out":
         if (!name.has(c.id)) break;
         out.outs.add(c.id);
+        // its parts go with it
+        for (const id of out.outs) for (const p of lab.points) if (p.under === id) out.outs.add(p.id);
         if (c.why) out.whys.set(c.id, c.why);
         break;
       case "link": {
@@ -114,8 +122,8 @@ export function wouldBe(lab: Lab, would: Would): Lab {
   const here = new Set(areas.map((a) => a.id));
   const loose = new Set(would.unlinks.map((l) => `${l.point}>${l.on}`));
   const points: LabPoint[] = [
-    ...lab.points.filter((p) => !would.outs.has(p.id)).map((p) => ({ ...p, name: would.changes.get(p.id) ?? p.name, text: would.texts.get(p.id) ?? p.text, area: would.moves.get(p.id) ?? p.area })),
-    ...would.adds.filter((a) => here.has(a.area)).map((a) => ({ id: a.id, area: a.area, name: a.name, text: a.text, state: "kept" as const, origin: "athena" as const, at_rev: lab.rev })),
+    ...lab.points.filter((p) => !would.outs.has(p.id)).map((p) => ({ ...p, name: would.changes.get(p.id) ?? p.name, text: would.texts.get(p.id) ?? p.text, area: would.moves.get(p.id) ?? p.area, ...(would.unders.has(p.id) ? { under: would.unders.get(p.id) ?? undefined } : {}) })),
+    ...would.adds.filter((a) => here.has(a.area)).map((a) => ({ id: a.id, area: a.area, name: a.name, text: a.text, ...(a.under ? { under: a.under } : {}), state: "kept" as const, origin: "athena" as const, at_rev: lab.rev })),
   ];
   return { ...lab, areas, points, links: [...lab.links.filter((l) => !loose.has(`${l.point}>${l.on}`)), ...would.links.map((l) => ({ ...l, why: "" }))] };
 }

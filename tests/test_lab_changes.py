@@ -398,6 +398,8 @@ def test_parts_of_two_things_may_share_a_name_and_an_empty_place_is_known_by_it(
     assert design.design["points"]["p_b_v"]["name"] == "voice"
     lacks = lab.lacks(design.design)
     assert lacks["p_a"] == ["Hides"] == lacks["p_b"] and lacks["p_team"] == ["Voice", "Hides"]
+    calm = {"do": "point_change", "id": "p_a", "without": ["hides"]}
+    assert "p_a" not in lab.lacks(lab.apply(design.design, [calm], "words", 3).design)
     none = lab.apply(design.design, [{**each, "each": []}], "words", 3).design
     assert lab.lacks(none) == {}
 

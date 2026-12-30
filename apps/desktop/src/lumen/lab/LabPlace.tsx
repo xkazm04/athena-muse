@@ -23,9 +23,10 @@ import { Fit } from "../places/parts";
 import { LabStage } from "./LabStage";
 import { HerWords, Leading, useHerLead, useLeads } from "./mind/Led";
 import { obey, useWished } from "./mind/obey";
+import { emptyOf } from "./mind/tree";
 import { useSettled } from "./mind/settled";
 import { Wished } from "./mind/Wished";
-import { areaOf, asksOf, nameOf, pointOf } from "./model";
+import { areaOf, asksOf, calledOf, nameOf, pointOf } from "./model";
 import { picturesOf } from "./pictures";
 import { choose, LabNote, LabPanel, LabPill, Now } from "./Panel";
 import { answerOffer, askOf, beginLab, closeLab, decide, hand, keep, loadLabs, looked, onLabEvent, openLab, panels, putAway, say, stepAhead, stepBack, take, useLab, useLabs, write } from "./store";
@@ -101,9 +102,12 @@ function Design({ space }: { space: SpaceSummary }) {
   const picture = useMemo<PictureLoader>(() => picturesOf((ref) => api.spacePicture(id, ref.src.split("/").pop() ?? "")), [id]);
   const about = useCallback((of: string) => {
     const now = useLab.getState().lab;
-    const label = now && nameOf(now, of);
-    if (label) addRef({ label, el: null, id: of });
-    writeAsk();
+    // a place nobody wrote is asked for where it is missing
+    const none = emptyOf(of);
+    const at = none?.of ?? of;
+    const label = now && calledOf(now, at);
+    if (label) addRef({ label, el: null, id: at });
+    writeAsk(none ? t("lab.empty.words", { name: none.name }) : undefined);
   }, []);
   const sorts = useCallback((ids: readonly string[]) => void say(t("lab.sort.ask"), ids, undefined, true), []);
   const back = useCallback((of: string) => {

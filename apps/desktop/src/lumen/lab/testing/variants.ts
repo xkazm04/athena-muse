@@ -8,6 +8,9 @@ import raw from "./labs.json";
 export type LabName = "empty" | "first" | "proposal" | "ordered" | "whole" | "drafts" | "pictures";
 const FIXED = raw as unknown as Record<Exclude<LabName, "drafts" | "pictures">, Lab>;
 
+/** A person's own design stays on their computer: git ignores *.private.json. */
+const OWN = Object.fromEntries(Object.entries(import.meta.glob<Lab>("./*.private.json", { eager: true, import: "default" })).map(([k, v]) => [k.slice(2, -".private.json".length), v]));
+
 /** Every area with a picture. */
 export function drawn(lab: Lab): Lab {
   const picture = (a: LabArea): PictureRef => ({ src: `/simulated/${a.hue}`, alt: "", origin: "generated" });
@@ -20,7 +23,7 @@ export function drafty(lab: Lab): Lab {
 }
 
 /** The fixture's, then a whole design mostly of drafts and a grid, both with their pictures. */
-export const LABS: Record<LabName, Lab> = { ...FIXED, drafts: drawn(drafty(FIXED.whole)), pictures: drawn(FIXED.proposal) };
+export const LABS: Record<LabName, Lab> = { ...OWN, ...FIXED, drafts: drawn(drafty(FIXED.whole)), pictures: drawn(FIXED.proposal) };
 
 /** What the fixture has none of: an idea of no area, sources, an area that is a draft, a text as long as it may be. */
 export function extra(lab: Lab): Lab {

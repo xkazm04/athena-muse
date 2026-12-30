@@ -224,6 +224,15 @@
   letter-spacing: 0;
   color: var(--lm-mt-you);
 }
+/* nobody wrote it: it is seen, and weighs nothing */
+[data-lumen] .lm-mind-n[data-empty] > .lm-mind-name,
+[data-lumen] .lm-mind-n[data-empty] > .lm-mind-name > em {
+  color: var(--lm-mt-dim);
+}
+[data-lumen] .lm-mind-n[data-empty] > .lm-mind-name > span {
+  text-decoration: underline dashed 1px;
+  text-underline-offset: 0.3em;
+}
 /* a thought of hers waits for nobody */
 [data-lumen] .lm-mind-name > i[data-idea] {
   background: none;
@@ -902,4 +911,55 @@
 }
 [data-lumen] .lm-mind-jot > .lm-mind-note {
   border-radius: 16px;
+}
+
+/* ---------- the way down to the place in the middle ---------- */
+[data-lumen] .lm-mind-way {
+  position: absolute;
+  z-index: var(--lm-z-in);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 0;
+  pointer-events: none;
+  font: 460 var(--lm-fs-lead) / 28px var(--lm-sans);
+  color: var(--lm-mt-dim);
+}
+[data-lumen] .lm-mind-way > * {
+  pointer-events: auto;
+  /* read over whatever of the map lies there */
+  background: color-mix(in srgb, var(--lm-mt-bg) 86%, transparent);
+  font: inherit;
+}
+[data-lumen] .lm-mind-way > button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+[data-lumen] .lm-mind-way > button:is(:hover, :focus-visible) {
+  color: var(--lm-mt-hot);
+}
+[data-lumen] .lm-mind-way > button::after {
+  content: "\203a" / "";
+  margin-inline: 9px;
+  color: var(--lm-mt-dim);
+}
+[data-lumen] .lm-mind-way > b {
+  font-weight: 560;
+  color: var(--lm-mt-ink);
+}
+[data-lumen] .lm-lab-cv > .lm-mind {
+  animation: lm-mind-in 0.26s ease-out;
+}
+@keyframes lm-mind-in {
+  from {
+    opacity: 0;
+    transform: scale(0.965);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] .lm-lab-cv > .lm-mind {
+    animation: none;
+  }
 }

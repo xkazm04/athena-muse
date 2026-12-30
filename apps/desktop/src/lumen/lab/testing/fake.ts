@@ -220,13 +220,13 @@ export class FakeLab {
         lab.areas = lab.areas.map((a) => (a.id === c.id ? { ...a, name: c.name ?? a.name, about: c.about ?? a.about } : a));
         changed.push({ id: c.id, what: "changed" });
       } else if (c.do === "point_add") {
-        lab.points = [...lab.points, { id: c.id, area: c.area, name: c.name, text: c.text, state: "kept", origin: "person", at_rev: lab.rev + 1 }];
+        lab.points = [...lab.points, { id: c.id, area: c.area, name: c.name, text: c.text, state: "kept", origin: "person", at_rev: lab.rev + 1, ...(c.under ? { under: c.under } : {}), ...(c.open ? { open: true } : {}) }];
         changed.push({ id: c.id, what: "new" });
       } else if (c.do === "point_change") {
-        lab.points = lab.points.map((p) => (p.id === c.id ? { ...p, name: c.name ?? p.name, text: c.text ?? p.text } : p));
+        lab.points = lab.points.map((p) => (p.id === c.id ? { ...p, name: c.name ?? p.name, text: c.text ?? p.text, open: c.open ?? p.open, without: c.without ?? p.without } : p));
         changed.push({ id: c.id, what: "changed" });
       } else if (c.do === "point_move") {
-        lab.points = lab.points.map((p) => (p.id === c.id ? { ...p, area: c.area, group: undefined } : p));
+        lab.points = lab.points.map((p) => (p.id === c.id ? { ...p, area: c.area, under: c.under, group: undefined } : p));
         changed.push({ id: c.id, what: "changed" });
       } else if (c.do === "link") {
         lab.links = [...lab.links, { point: c.point, on: c.on, why: c.why }];

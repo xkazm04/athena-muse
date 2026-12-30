@@ -1,6 +1,6 @@
-// A design as a tree: the middle, its areas, under each its first decisions, and under those what rests on them. Of what a
-// decision rests on in its own area, the one most rests on directly is its branch; every other tie is no branch and is
-// shown only for what is open. Pure.
+// A design as a tree: the middle, its areas, under each its first decisions, and under those their parts. A decision that is
+// a part of nothing and has none hangs on what it rests on in its own area, of several on the one most rests on directly;
+// every other tie is no branch and is shown only for what is open. Pure.
 
 import { LAB_LOOSE, type Lab, type LabArea, type LabAsk } from "../../../lib/contract";
 import { homeOf } from "../model";
@@ -41,6 +41,10 @@ export interface Twig {
   near: number;
   /** One of the few most of the design rests on: it says so on the map. */
   most?: boolean;
+  /** Not decided, and only the person can. */
+  open?: boolean;
+  /** Those beside it have one of these and it has not: nobody wrote it. It is no part of the design. */
+  empty?: boolean;
   sign?: Sign;
 }
 export interface Tree {
@@ -64,6 +68,12 @@ export const HEART = "heart";
 export const askTwig = (ask: Pick<LabAsk, "id">): string => `ask:${ask.id}`;
 /** Decisions the name of an area counts as when the sides are weighed: a small one takes room too. */
 const NAMED = 3;
+export const emptyTwig = (id: string, name: string): string => `none:${id}:${name}`;
+/** What lacks it, and what it would be called; null for all that is there. */
+export function emptyOf(id: string): { of: string; name: string } | null {
+  const [is, of, ...name] = id.split(":");
+  return is === "none" && of ? { of, name: name.join(":") } : null;
+}
 
 /** Whose question it is: the area of the first decision it touches; null when it touches none. */
 export function areaOfAsk(ask: Pick<LabAsk, "touches">, tree: Pick<Tree, "twigs">): string | null {
@@ -98,8 +108,17 @@ export function treeOf(lab: Lab, ask: LabAsk | null = null, was?: ReadonlyMap<st
   const carries = reachOf({ points: [...points.values()], links }).weight;
 
   const up = new Map<string, string>();
+  const parted = new Set<string>();
   for (const p of points.values()) {
-    const own = (rests.get(p.id) ?? []).filter((on) => points.get(on)!.area === p.area).sort((a, b) => heavy(b) - heavy(a) || nth.get(a)! - nth.get(b)!);
+    if (!p.under || !points.has(p.under)) continue;
+    up.set(p.id, p.under);
+    parted.add(p.under);
+  }
+  const part = new Set(up.keys());
+  for (const p of points.values()) {
+    // a thing with parts of its own, or a part of another, is hung nowhere else for what it rests on
+    if (part.has(p.id) || parted.has(p.id)) continue;
+    const own = (rests.get(p.id) ?? []).filter((on) => points.get(on)!.area === p.area && !part.has(on)).sort((a, b) => heavy(b) - heavy(a) || nth.get(a)! - nth.get(b)!);
     for (const on of own) {
       // a ring is cut where it would come back to itself
       let at: string | undefined = on;
@@ -114,6 +133,14 @@ export function treeOf(lab: Lab, ask: LabAsk | null = null, was?: ReadonlyMap<st
     const at = up.get(p.id) ?? p.area;
     kids.set(at, [...(kids.get(at) ?? []), p.id]);
   }
+  // where all that stands somewhere should have the same, one that lacks it says so
+  const none = new Map<string, { name: string; up: string }>();
+  for (const { id, names } of lab.lacks) {
+    if (!points.has(id) && !alive.has(id)) continue;
+    const all = names.map((name) => [emptyTwig(id, name), { name, up: id }] as const);
+    for (const [key, x] of all) none.set(key, x);
+    kids.set(id, [...(kids.get(id) ?? []), ...all.map(([key]) => key)]);
+  }
   const below = new Map<string, number>();
   const count = (id: string): void => {
     let n = 0;
@@ -125,12 +152,20 @@ export function treeOf(lab: Lab, ask: LabAsk | null = null, was?: ReadonlyMap<st
   };
   areas.forEach(count);
   // what rests on a decision counts wherever it hangs: the heaviest of an area is never what is folded away
-  const heavier = (a: string, b: string) => carries.get(b)! - carries.get(a)! || heavy(b) - heavy(a) || nth.get(a)! - nth.get(b)!;
-  for (const row of kids.values()) row.sort(heavier);
+  const last = (id: string) => nth.get(id) ?? Infinity;
+  const heavier = (a: string, b: string) => +none.has(a) - +none.has(b) || (carries.get(b) ?? 0) - (carries.get(a) ?? 0) || heavy(b) - heavy(a) || (last(a) === last(b) ? 0 : last(a) - last(b));
+  const eachOf = (id: string) => points.get(id)?.each ?? alive.get(id)?.each;
+  for (const [id, row] of kids) {
+    // things that are made alike are read alike: their parts stand in one order
+    const home = points.get(id)?.under ?? points.get(id)?.area;
+    const each = (home ? eachOf(home) : undefined)?.map((n) => n.toLowerCase()) ?? [];
+    const nthIn = (k: string) => (each.indexOf((none.get(k)?.name ?? points.get(k)!.name).toLowerCase()) + each.length + 1) % (each.length + 1);
+    row.sort((a, b) => nthIn(a) - nthIn(b) || heavier(a, b));
+  }
   const most = new Set(
     areas
       .flatMap((id) => (kids.get(id) ?? []).slice(0, 1))
-      .filter((id) => carries.get(id)! >= MUCH)
+      .filter((id) => (carries.get(id) ?? 0) >= MUCH)
       .sort(heavier)
       .slice(0, MOST),
   );
@@ -144,7 +179,11 @@ export function treeOf(lab: Lab, ask: LabAsk | null = null, was?: ReadonlyMap<st
   }
   for (const p of points.values()) {
     const on = up.get(p.id);
-    twigs.set(p.id, { id: p.id, kind: on ? "sub" : "one", name: nameOnMap(p), text: p.text === nameOnMap(p) ? "" : p.text, draft: p.state === "draft", up: on ?? p.area, kids: kids.get(p.id) ?? [], area: p.area, hue: alive.get(p.area)!.hue, side: side.get(p.area)!, below: below.get(p.id)!, carries: carries.get(p.id)!, near: heavy(p.id), most: most.has(p.id) });
+    twigs.set(p.id, { id: p.id, kind: on ? "sub" : "one", name: nameOnMap(p), text: p.text === nameOnMap(p) ? "" : p.text, draft: p.state === "draft", up: on ?? p.area, kids: kids.get(p.id) ?? [], area: p.area, hue: alive.get(p.area)!.hue, side: side.get(p.area)!, below: below.get(p.id)!, carries: carries.get(p.id)!, near: heavy(p.id), most: most.has(p.id), ...(p.open ? { open: true } : {}) });
+  }
+  for (const [id, { name, up }] of none) {
+    const home = twigs.get(up)!;
+    twigs.set(id, { id, kind: "sub", name, text: "", draft: false, up, kids: [], area: home.area, hue: home.hue, side: home.side, below: 0, carries: 0, near: 0, empty: true });
   }
   const roots = [...areas];
   const tree = { twigs, areas, roots, ties: links.filter((l) => up.get(l.point) !== l.on).map((l) => ({ from: l.point, to: l.on, why: l.why })) };

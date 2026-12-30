@@ -169,6 +169,7 @@ def lacks(design: Design) -> dict[str, list[str]]:
         if not alive(row) or not home or not home.get("each"):
             continue
         has = {points[k]["name"].casefold() for k in kids.get(key, [])}
+        has |= {n.casefold() for n in row.get("without", ())}
         if missing := [n for n in home["each"] if n.casefold() not in has]:
             out[key] = missing
     return out
@@ -462,8 +463,9 @@ class _Work:
             row["under"] = up
         if c.get("open") is True:
             row["open"] = True
-        if each := _each(c.get("each")):
-            row["each"] = each
+        for names in ("each", "without"):
+            if listed := _each(c.get(names)):
+                row[names] = listed
         if figures:
             row["figures"] = figures
         self.put("points", key, row)
@@ -511,8 +513,9 @@ class _Work:
             said["fact"] = c["fact"]
         if isinstance(c.get("open"), bool) and c["open"] != row.get("open", False):
             said["open"] = c["open"]
-        if (each := _each(c.get("each"))) is not None and each != row.get("each"):
-            said["each"] = each
+        for names in ("each", "without"):
+            if (listed := _each(c.get(names))) is not None and listed != row.get(names, []):
+                said[names] = listed
         if given_ := _figures(c.get("figures")):
             had = {f["key"]: f for f in row.get("figures", [])}
             said["figures"] = list({**had, **{f["key"]: f for f in given_}}.values())[:FIGURES_MAX]
@@ -529,7 +532,7 @@ class _Work:
             said["name"] = self.fresh_name("points", str(said["name"]), but=key, under=row.get("under"))
         state = row["state"] if follows else self.state
         new_row = {**row, **said, "state": state, "at_rev": self.rev}
-        for bare in ("open", "each"):  # settled, or expected no more: it says nothing of either
+        for bare in ("open", "each", "without"):  # settled, or expected no more: it says nothing of either
             if not new_row.get(bare, True):
                 del new_row[bare]
         self.put("points", key, new_row)
@@ -595,7 +598,10 @@ class _Work:
         # a group belongs to the area it left
         moved = {k: v for k, v in row.items() if k not in ("group", "under")}
         name = self.fresh_name("points", row["name"], but=key, under=up)
-        put = {**moved, "name": name, "area": area, "at_rev": self.rev}
+        # what it says is the same: only in another area is it looked at anew
+        put = {**moved, "name": name, "area": area}
+        if area != row["area"]:
+            put["at_rev"] = self.rev
         self.put("points", key, {**put, "under": up} if up else put)
         for part in parts:
             if points[part]["area"] != area:
