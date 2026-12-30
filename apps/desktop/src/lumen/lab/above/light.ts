@@ -102,6 +102,31 @@ export function eyeAt(ring: Ring, id: string, f: Frame, at: Point, z: number): E
   return { z, x: at.x - f.cx - Math.cos(seat.a) * r, y: at.y - f.cy - Math.sin(seat.a) * r };
 }
 
+/** Px a note beside the place one reads takes at most, and how far from the place it begins. */
+export const NOTE = { w: 430, h: 210, gap: 34 };
+interface Room {
+  size: { w: number; h: number };
+  insets: { top: number; bottom: number; left: number; right: number };
+}
+/** Where a place is brought to be read: a little beside the middle, with room for its note on its outer side, and the note
+ *  clear of the words at a corner (`words`, px at the left or the right). */
+export function standFor(outwards: "left" | "right", { size, insets }: Room, words: { left: number; right: number }): Point {
+  const [w, h] = [size.w - insets.left - insets.right, size.h - insets.top - insets.bottom];
+  const aside = Math.min(200, w * 0.15);
+  const [low, high] = [insets.left + 60, size.w - insets.right - 60];
+  const takes = NOTE.w + NOTE.gap + 14;
+  const x = outwards === "left" ? Math.max(insets.left + w / 2 + aside, insets.left + words.left + takes) : Math.min(insets.left + w / 2 - aside, size.w - insets.right - words.right - takes);
+  return { x: Math.min(high, Math.max(low, x)), y: insets.top + h / 2 };
+}
+/** Where a note of this size stands beside a place at `p`, and always in the window. */
+export function noteAt(p: Point, outwards: "left" | "right", own: { w: number; h: number }, { size, insets }: Room): Point {
+  const held = (n: number, low: number, high: number) => Math.max(low, Math.min(high, n));
+  return {
+    x: held(outwards === "left" ? p.x - NOTE.gap - own.w : p.x + NOTE.gap, insets.left + 10, size.w - insets.right - own.w - 10),
+    y: held(p.y - own.h / 2, insets.top + 10, size.h - insets.bottom - own.h - 10),
+  };
+}
+
 /** The person's own words as a head: their first sentence, while it is short. */
 export function headOf(impact: Pick<Impact, "said" | "added">, most = 64): string {
   const first = /^.*?[.!?](?=\s|$)/.exec(impact.said)?.[0] ?? impact.said;

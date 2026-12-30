@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { LABS, full } from "../testing/variants";
 import { aboveOf, withAdded, type AboveDesign, type AbovePlace } from "./design";
-import { ALL, around, between, eyeOn, held, nearer, outAt, ringOf, spotAt, underOf, wayOf, type Frame } from "./round";
+import { ALL, around, between, eyeOn, flight, frameOf, held, nearer, outAt, reachOf, ringOf, spotAt, underOf, wayOf, whoseOf, type Frame } from "./round";
 
 const place = (id: string, up: string | null): AbovePlace => ({ id, up, name: id, text: "", state: "draft" });
 const small: AboveDesign = { id: "s", ties: [], hues: {}, places: [place("m", null), place("a", "m"), place("a1", "a"), place("a2", "a"), place("a21", "a2"), place("b", "m")] };
@@ -45,6 +45,49 @@ describe("the ring", () => {
     expect(begun.get("b")).toEqual(was.seats.get("b"));
     expect(between(was, now, 1)).toBe(now.seats);
     expect(between(null, now, 0)).toBe(now.seats);
+  });
+});
+
+describe("room for what is looked at", () => {
+  it("gives a new end more of the rim, and nobody loses their order", () => {
+    const [ring, even] = [ringOf(small, new Set(["a1"])), ringOf(small)];
+    const gap = (r: typeof ring) => r.seats.get("a21")!.a - r.seats.get("a1")!.a;
+    expect(gap(ring)).toBeGreaterThan(gap(even) * 1.5);
+    expect(ring.seats.get("b")!.a).toBeGreaterThan(ring.seats.get("a21")!.a);
+  });
+  it("says whose a name is only where two are called the same", () => {
+    const twins: AboveDesign = { ...small, places: [...small.places, { ...place("b1", "b"), name: "a1" }] };
+    const ring = ringOf(twins);
+    expect([whoseOf(ring, "b1"), whoseOf(ring, "a1"), whoseOf(ring, "a21"), whoseOf(ring, "a")]).toEqual(["b", "a", null, null]);
+  });
+  const INSETS = { top: 6, bottom: 46, left: 0, right: 0 };
+  it("fills the window and stands clear of the words at a corner", () => {
+    const reach = reachOf(ringOf(aboveOf(LABS.whole)));
+    for (const [w, h] of [[1440, 604], [1280, 412], [1920, 770]] as const) {
+      const free = frameOf({ w, h }, INSETS, reach, { left: 0, right: 0 });
+      expect(free.cy - free.r * reach.top).toBeGreaterThanOrEqual(INSETS.top + 29.9);
+      expect(free.cy + free.r * reach.bottom).toBeLessThanOrEqual(h - INSETS.bottom - 29.9);
+      const [left, right] = [frameOf({ w, h }, INSETS, reach, { left: 354, right: 0 }), frameOf({ w, h }, INSETS, reach, { left: 0, right: 354 })];
+      expect(left.r).toBe(free.r);
+      expect(left.cx - left.r * reach.left).toBeGreaterThan(354 + 120);
+      expect(right.cx + right.r * reach.right).toBeLessThan(w - 354 - 120);
+    }
+  });
+});
+
+describe("flying", () => {
+  it("begins and ends where it should, and rises between places far apart", () => {
+    const [from, to] = [{ x: -900, y: 0, z: 4 }, { x: 900, y: 200, z: 4 }];
+    const way = flight(from, to, 1000);
+    const at = way.at(0);
+    expect([at.x, at.y, at.z].map(Math.round)).toEqual([-900, 0, 4]);
+    expect(way.at(1)).toBe(to);
+    const near = way.at(0.999);
+    expect(Math.hypot(near.x - to.x, near.y - to.y)).toBeLessThan(12);
+    expect(way.at(0.5).z).toBeLessThan(4);
+    expect(way.at(0.5).z).toBeGreaterThanOrEqual(1);
+    expect(flight(ALL, ALL, 1000).long).toBeCloseTo(0);
+    expect(flight(ALL, to, 1000).at(1)).toBe(to);
   });
 });
 
@@ -92,6 +135,18 @@ describe("names round the ring", () => {
     const [free] = around(one, [], F, room, 24, false);
     const [moved] = around(one, [{ x: free!.x + 30, y: free!.y }], F, room, 24, false);
     expect(moved!.x).toBeGreaterThan(free!.x + 30);
+  });
+});
+
+describe("a line to a name", () => {
+  it("runs through no other name", () => {
+    const room = { top: 0, bottom: 600, left: 0, right: 1000 };
+    // the lit one lies further in, and its line would pass under the area's name
+    const got = around([{ id: "area", a: 1.15, w: 100, rim: false }, { id: "lit", a: 1.45, w: 120, rim: true, from: { x: 515, y: 400 } }], [], F, room, 26, true);
+    const [area, lit] = [got.find((n) => n.id === "area")!, got.find((n) => n.id === "lit")!];
+    const s = (area.y - 400) / (lit.y - 400);
+    const x = 515 + (lit.x - 515) * s;
+    expect(s <= 0 || s >= 1 || x < area.x || x > area.x + 100).toBe(true);
   });
 });
 
