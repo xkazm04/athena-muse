@@ -10,7 +10,7 @@ import subprocess
 import sys
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -47,10 +47,17 @@ def _rows(found: Any, way: str) -> int:
     return len(found) if isinstance(found, list | dict) else int(bool(found))
 
 
+#: What was done "today" is little just after midnight.
+A_DAY_AGO = f"{datetime.now(UTC) - timedelta(days=1):%Y-%m-%dT%H:%M:%SZ}"
 #: Every page of the header's list, Home, and the pages inside a project and in Settings: what its window
 #: asks for, where the rows are in the answer, and how many there have to be.
 PAGES = {
-    "home": [("/home", "waits", 5), ("/home", "done", 5), ("/home", "next", 3), ("/home", "days", 1)],
+    "home": [
+        ("/home", "waits", 5),
+        (f"/home?since={A_DAY_AGO}", "done", 5),
+        ("/home", "next", 3),
+        ("/home", "days", 1),
+    ],
     "projects": [("/spaces", "spaces", 8), ("/categories", "categories", 5), ("/needs", "needs", 1)],
     "athena": [("/spaces/core/memory", "rows", 20), ("/journal", "days", 5), ("/alone", "items", 20)],
     "think lab": [
