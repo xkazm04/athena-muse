@@ -18,6 +18,10 @@ when one agent would do (`Swarm.alone`), and it can be signed all the same. Code
 (`plan.one_would_do`): fewer than two parts at once on the average means that most wait for another one, and then a swarm
 is one agent after the other. Otherwise the planner's own word counts.
 
+A goal that is only to be done sooner needs no swarm: several agents can stand in the one copy of an ordinary run
+([ADR 0198](../adr/0198-several-agents-in-one-copy.md)). A swarm is for goals that do not touch, for several computers,
+and for work the person wants to sign in parts.
+
 ## The plan and what becomes of it
 
 What happens is decided in `athena.swarm` ([ADR 0195](../adr/0195-one-signed-plan-many-agents-chapters-at-the-end.md)).

@@ -380,6 +380,13 @@ died. In the tests' own fake repository (two files, a check that starts Python o
 added 0.4 s to a run of 2 s (median of 7, Windows, 2026-12-23). That is not a real project: there it costs
 the setup again and the checks again.
 
+**Several agents in one copy.** With `run_hands` above 1 (the default is 1) a contained run may have several agents at
+once ([ADR 0198](../adr/0198-several-agents-in-one-copy.md), `runs/together.py`): one call without tools cuts the
+goal into parts, each agent gets one and is told what the others do, and when all have finished one more goes over the
+whole. A goal that is not worth cutting, one that goes on from earlier work, and one no model can cut are one agent's,
+as before. `hands` on the run names the parts. It is faster and costs more tokens. All of them share
+`run_max_minutes`, and what the run used is the sum.
+
 **Another reader.** Work whose checks pass is read before its card is filed (ADR 0190, `runs/reading.py`): a model
 of the project's own engine, with no tools, is told the goal and the files it names and shown the whole change, not
 what the agent says of it. What has to be mended goes back to an agent in the same copy, `run_sent_back` times at
