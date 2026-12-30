@@ -306,6 +306,16 @@ describe("the work view", () => {
     expect(panel("Runs").textContent).toContain("core.hookspath, hooks/pre-commit");
   });
 
+  it("names the parts of a run that several agents did at once, and says nothing of it for one", async () => {
+    const run: AgentRun = { id: "run_h", goal: "goal_1", agent: "codex", sandboxed: true, branch: "athena/x", started: "2026-12-20T22:05:00Z", status: "review", checks: [], hands: ["The readme", "The guide"] };
+    vi.mocked(api.agentRuns).mockResolvedValue({ runs: [run, { ...run, id: "run_1", hands: undefined }] });
+    await open();
+    await waitFor(() => expect(panel("Runs").querySelectorAll("li").length).toBe(2));
+    const [several, one] = [...panel("Runs").querySelectorAll("li")].map((li) => li.textContent);
+    expect(several).toContain("then one went over the whole: The readme, The guide");
+    expect(one).not.toContain("Several agents");
+  });
+
   it("does not count a check that ran no test, and names the tests a run deleted", async () => {
     const run: AgentRun = {
       id: "run_t",
