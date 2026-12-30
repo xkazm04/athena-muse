@@ -258,12 +258,57 @@ def evening(_: datetime) -> Around:
     return Around(claude=(Plan(CLAUDE, (Limit("session", 21, 110, 3.4), Limit("week", 8, 6, 151))),))
 
 
+#: The studio's Claude accounts: name, how much of a week is used, how much of it a day, and its hours left.
+TEAMS = (
+    ("Studio", 71, 9.0, 52),
+    ("Research", 28, 3.5, 90),
+    ("Support", 9, 1.5, 120),
+    ("Archive", 3, 0.4, 30),
+)
+
+
 def sample(filled: datetime) -> Around:
-    """The month, and a device that waits to be let in (`sample_world.py`)."""
-    return replace(month(filled), asking="Kitchen tablet (simulated)")
+    """The month, a device that waits to be let in (`sample_world.py`), and as many accounts as a small studio
+    has: five Claude plans, a key of Anthropic on each of five computers, and one of each other."""
+
+    def keyed(*keys: tuple[Any, ...]) -> Callable[[datetime], list[dict[str, Any]]]:
+        engines = {"anthropic": "claude_api", "openai": "openai_api"}
+        return lambda now: [
+            _told(f"key:{k[0]}", engines[k[0]], None, filled, now, spent=_month_of(_key(*k), now))
+            for k in keys
+        ]
+
+    def team(now: datetime, name: str, used: float, a_day: float, hours: float) -> dict[str, Any]:
+        limits = (Limit("session", used / 2, 40, 2.4), Limit("week", used, a_day, hours))
+        plan = Plan(f"{name.lower()}@studio.example", limits)
+        more = {"in_use": True, "model": MODEL} if name == "Studio" else {}
+        return _told(source_of(f"acc_{name.lower()}"), "claude_code", plan, filled, now, name=name, **more)
+
+    def studio(now: datetime) -> list[dict[str, Any]]:
+        muse = Plan("made-up-muse-account", (Limit("week", 22, 3, 70),))
+        keys = keyed(("anthropic", 31.6, 40.0, 38.2), ("openai", 12.7, 25.0, 15.0))
+        plans = [team(now, *one) for one in TEAMS]
+        return [*plans, _told("plan:muse_code", "muse_code", muse, filled, now), *keys(now)]
+
+    calm = month(filled)
+    laptop, *rest = calm.computers
+    own = laptop.ways or keyed()
+    return replace(
+        calm,
+        asking="Kitchen tablet (simulated)",
+        computers=(
+            replace(laptop, ways=lambda now: own(now) + keyed(("anthropic", 4.1, 10.0, 5.2))(now)),
+            *rest,
+            Computer("Studio PC", ways=studio),
+            Computer("Workshop PC", ways=keyed(("anthropic", 0.9, None, 1.1))),
+            Computer("Kitchen PC", ways=keyed(("anthropic", 7.4, 15.0, 9.0))),
+        ),
+    )
 
 
 LIVES = {"evening": evening, "month": month, "years": years, "many": years, "sample": sample}
+#: The sample for a picture: nobody asks to be let in, which a notice on every page would tell.
+LIVES["sample_quiet"] = lambda filled: replace(sample(filled), asking="")
 
 
 # --- the programs ---------------------------------------------------------------------------------------
