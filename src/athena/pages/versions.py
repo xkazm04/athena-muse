@@ -222,8 +222,9 @@ def shown(daemon: Daemon, space_id: str, n: int) -> None:
             new = _next(daemon, space_id)
             db.execute(
                 "INSERT INTO pages(space_id, n, day, by, asked, code, html, promise, found, read, used, kind,"
-                " look, drawings, lines, made) SELECT space_id, ?, ?, 'back', asked, code, html, promise,"
-                " found, read, 0, kind, look, drawings, lines, ? FROM pages WHERE space_id = ? AND n = ?",
+                " look, theme, drawings, lines, made) SELECT space_id, ?, ?, 'back', asked, code, html,"
+                " promise, found, read, 0, kind, look, theme, drawings, lines, ? FROM pages"
+                " WHERE space_id = ? AND n = ?",
                 (new, past.day_of(clock.now_iso()), clock.now_iso(), space_id, n),
             )
             n = new
