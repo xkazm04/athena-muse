@@ -25,21 +25,60 @@
   const over = (top, under) => [0, 1, 2].map((i) => top[i] * top[3] + under[i] * (1 - top[3])).concat(1);
   const light = ([r, g, b]) => { const f = (v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
   const SHADES = /\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\([^()]*\)/g;
-  /** What lies under a point of the words, as every colour it may be there: a run of colours is each of its ends. Null where a
-   *  picture makes it unsure. */
-  const ground = (p, x, y) => {
-    const all = p.getRootNode().elementsFromPoint(x, y), at = all.indexOf(p), stack = [];
-    for (const e of at < 0 ? [] : all.slice(at)) {
-      const s = getComputedStyle(e), shape = e instanceof SVGElement && !/^(svg|g|text|tspan)$/.test(e.tagName);
-      if (s.backgroundImage !== "none") { if (/url\(|image|element\(/.test(s.backgroundImage)) return null; for (const run of s.backgroundImage.split(/(?=(?:repeating-)?(?:linear|radial|conic)-gradient\()/)) { const ends = (run.match(SHADES) ?? []).map(colour); if (!ends.length) return null; stack.push(ends); if (ends.every((c) => c[3] >= 0.99)) break; } if (stack.at(-1).every((c) => c[3] >= 0.99)) break; }
-      const c = shape ? (s.fill === "none" || s.fill.startsWith("url") ? [0, 0, 0, 0] : [...colour(s.fill)]) : [...colour(s.backgroundColor)];
-      if (shape) c[3] *= +s.fillOpacity * +s.opacity;
-      if (c[3] > 0) stack.push([c]);
-      if (c[3] >= 0.99) break;
+  const PICTURE = /^(img|canvas|video|image|picture|object)$/i, two = (n) => Math.round(n).toString(16).padStart(2, "0"), hexed = (c) => `#${two(c[0])}${two(c[1])}${two(c[2])}`;
+  const opaque = (l) => l.length > 0 && l.every((c) => c[3] >= 0.99);
+  const veil = (e, p) => { let o = 1; for (let a = e; a && !(p && a.contains(p)); a = a.parentElement) o *= +getComputedStyle(a).opacity; return o; };
+  const ground = (s) => {
+    const out = [], part = /none/.test(s.maskImage) ? [] : [[0, 0, 0, 0]]; // what is masked may be there or not
+    if (s.backgroundImage !== "none" && !/\btext\b/.test(s.backgroundClip)) {
+      if (/url\(|image|element\(/.test(s.backgroundImage)) return null;
+      for (const run of s.backgroundImage.split(/(?<!repeating-)(?=(?:repeating-)?(?:linear|radial|conic)-gradient\()/)) { const ends = (run.match(SHADES) ?? []).map(colour); if (!ends.length) return null; out.push([...ends, ...(s.backgroundSize === "auto" ? part : [[0, 0, 0, 0]])]); }
     }
-    if (!stack.length || stack.at(-1).some((c) => c[3] < 0.99)) return null;
-    let g = stack.pop(); while (stack.length) { const tops = stack.pop(); g = tops.flatMap((t) => g.map((u) => over(t, u))).slice(0, 24); }
-    return g;
+    const c = colour(s.backgroundColor); if (c[3] > 0) out.push([c, ...part]);
+    return out;
+  };
+  /** What an element paints under the words, the uppermost first, each layer as every colour it may have there: a run of colours is
+   *  each of its ends. `null` where a picture makes it unsure. */
+  const paints = (e, x, y) => {
+    const s = getComputedStyle(e), tag = e.tagName, shape = e instanceof SVGElement && !/^(svg|g|text|tspan|image)$/.test(tag), out = [];
+    if (tag === "CANVAS") {
+      const r = e.getBoundingClientRect(), brush = e.getContext("2d");
+      if (!brush || brush.getImageData(((x - r.left) * e.width) / r.width, ((y - r.top) * e.height) / r.height, 1, 1).data[3] > 0) return null;
+    } else if (PICTURE.test(tag)) return null;
+    if (shape) { if (s.fill === "none") return []; if (s.fill.startsWith("url")) return null; const c = [...colour(s.fill)]; c[3] *= +s.fillOpacity; return [[c]]; }
+    const own = ground(s); if (!own) return null;
+    // what a sheet alone lays there (a line, a light) is no element, and nobody who asks for elements hears of it
+    for (const more of ["::after", "::before"]) {
+      const q = getComputedStyle(e, more); if (q.content === "none" || q.content === "normal" || !/absolute|fixed/.test(q.position) || +q.opacity === 0) continue;
+      const r = q.position === "fixed" ? { left: 0, top: 0 } : e.getBoundingClientRect(), at = [r.left + parseFloat(q.left), r.top + parseFloat(q.top)];
+      if (q.transform === "none" && (x < at[0] || y < at[1] || x > at[0] + parseFloat(q.width) || y > at[1] + parseFloat(q.height))) continue;
+      const laid = ground(q); if (!laid) return null;
+      out.push(...laid.map((ends) => [...ends.map((c) => [c[0], c[1], c[2], c[3] * +q.opacity]), ...(q.transform === "none" ? [] : [[0, 0, 0, 0]])]));
+    }
+    out.push(...own);
+    return out;
+  };
+  /** How far the words stand from what is really behind them at this point: `[best, worst, ground, ink]`, two numbers only where a run
+   *  of colours is behind them. "unsure" where a picture is, null where they are not seen there at all. */
+  const apart = (p, given, x, y) => {
+    const root = p.getRootNode(), all = root.elementsFromPoint(x, y), at = all.indexOf(p); if (at < 0) return null;
+    for (const e of all.slice(0, at)) { if (p.contains(e)) continue; const over_ = paints(e, x, y); if (!over_) return "unsure"; const most = Math.max(0, ...over_.flat().map((c) => c[3])) * veil(e, p); if (most > 0.85) return null; if (most > 0.02) return "unsure"; }
+    const layers = []; let held = false;
+    for (const e of all.slice(at)) {
+      const mine = e.contains(p), fades = mine ? +getComputedStyle(e).opacity : 1, thin = mine ? 1 : veil(e, p), l = paints(e, x, y);
+      if (!l) return "unsure";
+      for (const ends of l) layers.push({ ends: ends.map((c) => [c[0], c[1], c[2], c[3] * thin]) });
+      if (fades < 1) layers.push({ fades });
+      if (l.some(opaque) && thin === 1 && veil(e) === 1) { held = true; break; }
+    }
+    // where a page lets the window through, its ground is what shines there, by the name it was sent under
+    if (!held) { const w = colour(getComputedStyle(document.documentElement).getPropertyValue("--ground")); if (w[3] < 0.99) return "unsure"; layers.push({ ends: [w] }); }
+    // a part of the page that is faded fades as one: its ground and its words, over what stood there before it
+    let ways = [{ g: null, under: [] }];
+    for (const { ends, fades } of layers.reverse()) ways = fades ? ways.map((w) => ({ g: w.g, under: [...w.under, [w.g, fades]] })) : ways.flatMap((w) => ends.map((c) => ({ g: w.g ? over(c, w.g) : [...c.slice(0, 3), 1], under: w.under }))).slice(0, 32);
+    const got = ways.map(({ g, under }) => { let ink = over(given, g), ground = g; for (const [was, o] of [...under].reverse()) { if (!was) continue; const thin = (c) => over([c[0], c[1], c[2], o], was); ink = thin(ink); ground = thin(ground); } const [a, b] = [light(ink), light(ground)]; return { ink, ground, a, b, far: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) }; });
+    const best = got.reduce((m, n) => (n.far > m.far ? n : m)), darker = got.some((n) => n.b < n.a), lighter = got.some((n) => n.b > n.a);
+    return [best.far, darker && lighter ? 1 : Math.min(...got.map((n) => n.far)), best.ground, best.ink];
   };
 
   // ---- the words that stand on the page --------------------------------------------------------------------------------
@@ -85,9 +124,59 @@
       return n / (data.length / 4) > 0.05 ? [x] : [];
     });
   });
+  /** The names a page may draw words in, by what they are worth in this light: whoever mends it writes names and never a colour. */
+  const NAMES = ["ink", "ink-2", "ink-3", "faint", "accent", "on-accent", "you", "good", "warn", "bad", "sky", "amber", "rose", "mint", "violet", "sand", "ground", "rule-3", "rule-2", "rule"];
+  const inks = () => { const s = getComputedStyle(document.documentElement), out = new Map(); for (const n of NAMES) { const c = hexed(colour(s.getPropertyValue(`--${n}`).trim())); if (!out.has(c)) out.set(c, `--${n}`); } return out; };
+  const spot = (e) => { const own = (x) => `${x.tagName.toLowerCase()}${[...x.classList].slice(0, 2).map((c) => `.${c}`).join("")}`, up = e.parentElement?.closest("[class],[data-list],[id]"); return up && up !== document.body && !/^a-/.test(up.id || up.className) ? `${own(e)} in ${up.id ? `#${up.id}` : own(up)}` : own(e); };
+  /** Words too near to what is behind them: 4.5 to 1, and 3 for large ones. At the beginning, the middle and the end of each line, and
+   *  down the whole of a view that is longer than the window. Of what stands over a picture or a run of colours it says that nobody
+   *  measured it, unless even the best or the worst place of that run settles it. */
+  const POINTS = 1200, SCREENS = 4;
+  const pales = (all) => {
+    const pale = [], unsure = [], told = new Set(), names = inks(), left_ = new Set(all.filter((x) => !x.p.closest(":disabled,[aria-disabled=true]")));
+    for (const e of document.querySelectorAll("input,select,textarea")) { // what stands in a field is no text of the page
+      if (!seen(e) || e.disabled || e.closest(OURS) || /^(checkbox|radio|range|hidden|color)$/.test(e.type)) continue;
+      const t = e.tagName === "SELECT" ? e.selectedOptions[0]?.text : e.value || e.placeholder; if (!sq(t)) continue;
+      const cs = e.tagName !== "SELECT" && !e.value ? getComputedStyle(e, "::placeholder") : getComputedStyle(e);
+      left_.add({ p: e, t: sq(t), cs, size: parseFloat(cs.fontSize) });
+    }
+    // what lets a press through is behind the words or over them all the same
+    const sheet = new CSSStyleSheet(), sheets = document.adoptedStyleSheets; sheet.replaceSync("*{pointer-events:auto!important}");
+    const view = [...document.querySelectorAll(".a-view")].filter(seen).at(-1) ?? document.scrollingElement, from = view?.scrollTop ?? 0;
+    let points = 0;
+    const one_ = (x) => {
+      const lines_ = x.n ? (() => { const r = document.createRange(); r.selectNodeContents(x.n); return [...r.getClientRects()].filter((q) => q.width > 1 && q.height > 1); })() : [x.p.getBoundingClientRect()];
+      const boxes = lines_.map((q) => left({ ...x, r: q }, q)).filter((q) => q && (q.t + q.b) / 2 > 0 && (q.t + q.b) / 2 < innerHeight && q.r > 0 && q.l < innerWidth); if (!boxes.length) return;
+      left_.delete(x);
+      const bold = +x.cs.fontWeight >= 700, need = x.size >= 24 || (bold && x.size >= 18.6) ? 3 : 4.5, ink = [...colour(x.svg ? x.cs.fill : x.cs.webkitTextFillColor || x.cs.color)];
+      if (x.svg) ink[3] *= +x.cs.fillOpacity;
+      if (/\btext\b/.test(x.cs.backgroundClip) || x.cs.mixBlendMode !== "normal") return void unsure.push(short(x.t, 30));
+      let bad = null, open = false;
+      for (const q of boxes.slice(0, 4)) for (const cx of x.n ? new Set([q.l + Math.min((q.r - q.l) / 2, 6), (q.l + q.r) / 2, q.r - Math.min((q.r - q.l) / 2, 6)].map(Math.round)) : [q.l + Math.min((q.r - q.l) / 2, 24)]) {
+        if (points++ > POINTS) return;
+        const got = apart(x.p, ink, cx, (q.t + q.b) / 2); if (!got) continue;
+        if (got === "unsure") open = true;
+        else if (got[0] < need - 0.05) { if (!bad || got[0] < bad[0]) bad = got; }
+        else if (got[1] < need - 0.05) open = true;
+      }
+      if (!bad) return void (open && unsure.push(short(x.t, 30)));
+      const [far, , ground, seen_] = bad, name = names.get(hexed(ink)), faded = hexed(seen_) !== hexed(ink), sort = `${spot(x.p)} ${hexed(seen_)} ${hexed(ground)}`;
+      if (told.has(sort)) return; // forty rows are one fault
+      told.add(sort);
+      pale.push(`"${short(x.t, 40)}" (${spot(x.p)}): ${name ?? hexed(ink)}${faded ? `, faded to ${hexed(seen_)}` : name ? ` ${hexed(ink)}` : ""}, on ${hexed(ground)} is ${far.toFixed(2)}:1, ${need}:1 is needed`);
+    };
+    try {
+      document.adoptedStyleSheets = [...sheets, sheet];
+      for (let screen = 0; screen < SCREENS && left_.size && points < POINTS; screen++) {
+        if (screen) { const was = view.scrollTop; view.scrollTo({ top: from + screen * innerHeight * 0.85, behavior: "instant" }); if (view.scrollTop === was) break; }
+        boxes_ = new Map(); for (const x of [...left_]) one_(x);
+      }
+    } finally { document.adoptedStyleSheets = sheets; if (view && view.scrollTop !== from) view.scrollTo({ top: from, behavior: "instant" }); boxes_ = new Map(); }
+    return { pale, unsure };
+  };
   const words = (all) => {
     boxes_ = new Map();
-    const small = [], marks = [], cut = [], broken = [], lying = [], pale = [], bad = [], raw = [];
+    const small = [], marks = [], cut = [], broken = [], lying = [], bad = [], raw = [];
     for (const x of all) {
       const isWords = /\p{L}{3}/u.test(x.t) && x.t.length > 5;
       if (x.paper) { /* on paper a point is a point */ } else if (isWords && x.size < 14.95) small.push(`${short(x.t)} (${x.size.toFixed(1)} px)`); else if (!isWords && x.size < 12.95) marks.push(`${short(x.t)} (${x.size.toFixed(1)} px)`);
@@ -103,13 +192,6 @@
       if (gone) continue;
       const out_ = !x.svg && !x.paper && spills(x); if (out_) cut.push(`out of its box: ${short(x.t)}`);
       if (x.r.right > innerWidth + 1.5 && x.r.left < innerWidth && !x.p.closest("[data-list]")?.matches?.(":popover-open")) { if (!around(x.p).some((a) => rolls(a.x))) cut.push(`past the edge: ${short(x.t)}`); }
-      const q = x.rects[0], cx = q.left + Math.min(q.width / 2, 40), cy = q.top + q.height / 2;
-      if (cx < 0 || cy < 0 || cx > innerWidth || cy > innerHeight || x.p.closest(":disabled,[aria-disabled=true]")) continue;
-      const g = ground(x.p, cx, cy); if (!g) continue;
-      let faint = 1; for (let a = x.p; a; a = a.parentElement) faint *= +getComputedStyle(a).opacity;
-      const ink = [...colour(x.svg ? x.cs.fill : x.cs.color)]; ink[3] *= faint;
-      const ratio = Math.max(...g.map((u) => { const [a, b] = [light(over(ink, u)), light(u)].sort((m, n) => n - m); return (a + 0.05) / (b + 0.05); })), big = x.size >= 24 || (x.size >= 18.6 && +x.cs.fontWeight >= 700);
-      if (ratio < (big ? 2.95 : 4.45)) pale.push(`${short(x.t)} (${ratio.toFixed(2)}:1)`);
     }
     const boxes = all.slice(0, 1500).flatMap((x) => x.rects.map((q) => ({ x, q: left(x, q) }))).filter((y) => y.q && y.q.b > 0 && y.q.t < innerHeight).sort((a, b) => a.q.t - b.q.t), area = (q) => (q.r - q.l) * (q.b - q.t);
     for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length && boxes[j].q.t < boxes[i].q.b; j++) {
@@ -123,7 +205,7 @@
       else if (h > 0.6 * Math.min(a.q.b - a.q.t, b.q.b - b.q.t) && w > -0.2 * Math.min(a.x.size, b.x.size) && w <= 14 && [a, b].every((y) => /\p{L}{3}/u.test(y.x.t)) && block(a.x.p) !== block(b.x.p) && !afloat(a.x, b.x) && !afloat(b.x, a.x) && !covered(a.x, a.q) && !covered(b.x, b.q)) lying.push(`${short(a.x.t, 30)} runs into ${short(b.x.t, 30)}`);
     }
     for (const x of overArt(boxes)) lying.push(`${short(x.t, 30)} stands over the drawing`);
-    return { small, marks, cut, broken, lying, pale, bad, raw };
+    return { small, marks, cut, broken, lying, ...pales(all), bad, raw };
   };
 
   // ---- the controls -----------------------------------------------------------------------------------------------------

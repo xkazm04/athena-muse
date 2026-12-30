@@ -10,7 +10,7 @@ from athena.app import Daemon
 from athena.contracts import PageActBody, PagePromise, PageRow
 from athena.errors import ApiError
 from athena.own import kinds
-from athena.pages import compose, live, run, show, store, versions, visits
+from athena.pages import compose, live, run, show, store, theme, versions, visits
 from own_kit import on, pottery
 from pages_kit import project
 
@@ -315,3 +315,33 @@ def test_every_window_hears_that_another_page_is_in_use(daemon: Daemon, space: s
         versions.use(daemon, space, n)
         versions.use(daemon, space, n)
     assert heard == [{"type": "page_changed", "space_id": space, "page_state": "in_use", "page_n": n}]
+
+
+def test_a_look_of_its_own_stays_with_its_version_and_comes_back_with_it(daemon: Daemon) -> None:
+    space = daemon.spaces.create({"name": "Records"})["id"]
+    look = theme.read(
+        {
+            "name": "Record shop",
+            "faces": {"say": "Archivo", "read": "Archivo", "figure": "IBM Plex Mono"},
+            "corners": "square",
+            "weight": 700,
+            "size": 1.0,
+            "day": {"ground": "#f0f0ec", "ink": "#19191d", "accent": "#ad2c0f", "waits": "#5842bc"},
+            "night": {"ground": "#19191d", "ink": "#f6f5f0", "accent": "#ff7959", "waits": "#b9abff"},
+        }
+    )
+    one = versions.add(daemon, space, "<p>One</p>", promise(), by="athena", asked="", theme=look)
+    assert one.get("theme") == look
+    versions.shown(daemon, space, one["n"])
+    stays = versions.add(daemon, space, "<p>Two</p>", promise(), by="athena", asked="Two")
+    assert stays.get("theme") == look
+    windows = versions.add(daemon, space, "<p>Two</p>", promise(), by="person", asked="Yours", theme={})
+    assert "theme" not in windows
+    versions.shown(daemon, space, windows["n"])
+    # chosen to be without one: a look that comes late does not take its place
+    versions.dress(daemon, space, windows["n"], look)
+    now = versions.used(daemon, space)
+    assert now is not None and "theme" not in now
+    versions.shown(daemon, space, one["n"])
+    back = versions.used(daemon, space)
+    assert back is not None and back["by"] == "back" and back.get("theme") == look

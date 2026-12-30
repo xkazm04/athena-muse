@@ -30,6 +30,29 @@ PROMISE: Any = {
     "leaves": [],
     "open": [],
 }
+#: A look of its own, as she answers it.
+LABEL: dict[str, Any] = {
+    "world": "The worktable of a small record label.",
+    "name": "Record label",
+    "faces": {"say": "Archivo", "read": "Archivo", "figure": "IBM Plex Mono"},
+    "corners": "square",
+    "weight": 700,
+    "size": 1.0,
+    "day": {
+        "ground": "#f0f0ec",
+        "panel": "#faf9f5",
+        "ink": "#19191d",
+        "accent": "#ad2c0f",
+        "waits": "#5842bc",
+    },
+    "night": {
+        "ground": "#19191d",
+        "panel": "#28282e",
+        "ink": "#f6f5f0",
+        "accent": "#ff7959",
+        "waits": "#b9abff",
+    },
+}
 
 
 def project(daemon: Daemon, name: str = "Exams") -> str:

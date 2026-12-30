@@ -1,17 +1,19 @@
 """Making a page from the signature to the day it is used, and the only place that calls the steps (ADR
 0179). It begins by itself when the person signs.
 
-The first records are waited for, then the page is written, and its scene is drawn beside it and never waited
-for. The window opens the page unseen (`trying`): once it opens, nothing is thrown, every place comes up and
-the signed figures are right, it may take the place of the plain view. Behind it the window looks it over and
-uses it, and what is found is mended, at most `page_mends` times. A mend that makes it worse is thrown away.
-The window alone puts a version in use, when nobody types and nothing is open (`use`).
+The first records are waited for, then the page is written. Its scene is drawn and its look is chosen beside
+it, and neither is waited for. The window opens the page unseen (`trying`): once it opens, nothing is thrown,
+every place comes up and the signed figures are right, it may take the place of the plain view. Behind it the
+window looks it over and uses it, and what is found is mended, at most `page_mends` times. A mend that makes
+it worse is thrown away. The window alone puts a version in use, when nobody types and nothing is open
+(`use`).
 
 Each step is kept when it ends (`runs`). While the window has its part nothing runs here, so a window that
 goes away in the middle costs nothing: the next one is told the same."""
 
 from __future__ import annotations
 
+import json
 import logging
 import sqlite3
 import threading
@@ -55,7 +57,7 @@ FILL_WAIT_S = 90.0
 #: So often a window may fail to tell whether the page opens, before the person is asked to try again.
 TRIES = 3
 
-Part = Literal["page", "scene"]
+Part = Literal["page", "scene", "theme"]
 
 #: Starts the work; a test puts one that works at once.
 RUNNER: Callable[[Callable[[], None]], threading.Thread | None]
@@ -378,7 +380,8 @@ def _mine(daemon: Daemon, space_id: str) -> list[_Live]:
 def _anew(
     daemon: Daemon, space_id: str, promise: PagePromise | None, before: int, *, anew: bool = False
 ) -> None:
-    """A run from the beginning. A scene that was drawn once is kept."""
+    """A run from the beginning. A scene that was drawn once is kept, and so is the look that was chosen, or
+    that the person took off."""
     with daemon.store.tx():
         old = runs.get(daemon.store, space_id)
         body = runs.fresh(before, promise or plain.promise(kinds.of(daemon, space_id)), anew=anew)
@@ -386,6 +389,9 @@ def _anew(
             body["scene"] = versions.drawings(daemon, space_id, before).get("scene", "")
         elif old is not None and old.body["scene"]:
             body["scene"] = old.body["scene"]
+        body["theme"] = _look_of(daemon, space_id, before) if before else None
+        if body["theme"] is None and old is not None:
+            body["theme"] = old.body.get("theme") or None
         runs.put(daemon.store, space_id, runs.Row("running", body, clock.now_iso()))
     _go_on(daemon, space_id)
 
@@ -397,8 +403,21 @@ def _go_on(daemon: Daemon, space_id: str) -> None:
         return
     if now.body["scene"] is None:
         _begin(daemon, space_id, now.body["id"], "scene")
+    if _chooses(daemon, now.body):
+        _begin(daemon, space_id, now.body["id"], "theme")
     if now.body["phase"] != "trying":
         _begin(daemon, space_id, now.body["id"], "page")
+
+
+def _look_of(daemon: Daemon, space_id: str, n: int) -> dict[str, Any] | None:
+    """The look version `n` wears: {} when it was taken off, None when none was ever chosen."""
+    rows = daemon.store.query("SELECT theme FROM pages WHERE space_id = ? AND n = ?", (space_id, n))
+    return json.loads(rows[0]["theme"]) if rows and rows[0]["theme"] is not None else None
+
+
+def _chooses(daemon: Daemon, body: dict[str, Any]) -> bool:
+    """Whether this project is still to get a look of its own. A run begun before there were any gets none."""
+    return body.get("theme", {}) is None and Params(daemon.settings).on("page_own_look")
 
 
 def _begin(daemon: Daemon, space_id: str, run: str, part: Part) -> None:
@@ -413,7 +432,7 @@ def _begin(daemon: Daemon, space_id: str, run: str, part: Part) -> None:
     def once() -> None:
         try:
             step = _Step(daemon, space_id, live.stop)
-            step.scene() if part == "scene" else step.page()
+            {"scene": step.scene, "theme": step.theme, "page": step.page}[part]()
         except (_Over, sqlite3.ProgrammingError):  # stopped, erased, or the daemon closed
             return
         except EngineError as e:
@@ -436,8 +455,8 @@ def _begin(daemon: Daemon, space_id: str, run: str, part: Part) -> None:
 
 
 def _end(daemon: Daemon, space_id: str, run: str, part: Part, stopped: threading.Event, why: Phrase) -> None:
-    """A step did not come to its end. Without a scene the page is whole; one that was stopped is drawn when
-    the run goes on."""
+    """A step did not come to its end. Without a scene or a look of its own the page is whole; what was
+    stopped is made when the run goes on."""
     if stopped.is_set():
         return
     try:
@@ -447,6 +466,8 @@ def _end(daemon: Daemon, space_id: str, run: str, part: Part, stopped: threading
                 return
             if part == "scene":
                 now.body["scene"] = ""
+            elif part == "theme":
+                now.body["theme"] = {}
             else:
                 _fail(now, why)
             runs.put(daemon.store, space_id, now)
@@ -534,12 +555,20 @@ class _Step:
             now.body["simulated"] = call.engine.simulated
             _took(now, "page", clock.awake_s() - begun)
             scene = now.body["scene"]
-            self._try(now, drawn.html, lines, promise, {"scene": scene} if scene else {}, records)
+            theme = now.body.get("theme") or None
+            self._try(now, drawn.html, lines, promise, {"scene": scene} if scene else {}, records, theme)
 
     def _try(
-        self, now: runs.Row, html: str, lines: Any, promise: PagePromise, drawings: Any, records: Any
+        self,
+        now: runs.Row,
+        html: str,
+        lines: Any,
+        promise: PagePromise,
+        drawings: Any,
+        records: Any,
+        theme: Any,
     ) -> None:
-        """Keeps a version for the window to try."""
+        """Keeps a version for the window to try. `theme`: its look, None for that of the page in use."""
         made = versions.add(
             self.daemon,
             self.space,
@@ -548,6 +577,7 @@ class _Step:
             by="athena",
             asked=now.body["wish"]["words"] if "wish" in now.body else "",
             look=writer.LOOK,
+            theme=theme,
             drawings=drawings,
             lines=lines,
         )
@@ -587,7 +617,9 @@ class _Step:
                 worked = figures.figures(own, records, self.day)
                 lines = writer.lines(new.words, records, worked, before)
                 drawings = versions.drawings(self.daemon, self.space, best)
-                self._try(now, new.html, lines, page["promise"], drawings, records)
+                # the look of the page that is mended: a wish may have left that of the one in use behind
+                theme = _look_of(self.daemon, self.space, best)
+                self._try(now, new.html, lines, page["promise"], drawings, records, theme)
 
     # --- the scene
 
@@ -605,5 +637,24 @@ class _Step:
             now.body["scene"] = code
             for n in now.body["ours"] if code else []:
                 versions.draw(self.daemon, self.space, n, {"scene": code})
+            runs.put(self.daemon.store, self.space, now)
+        _say(self.daemon, self.space)
+
+    # --- its own look
+
+    def theme(self) -> None:
+        """The look of the project, laid into every page of this run that has none, also one that is shown."""
+        if not _chooses(self.daemon, self._now().body):
+            return
+        try:
+            chosen = writer.theme(self._call(), self._talk()[0])
+        finally:
+            self._paid()
+        with self.daemon.store.tx():
+            now = self._now()
+            now.body["theme"] = chosen or {}
+            if chosen:
+                for n in now.body["ours"]:
+                    versions.dress(self.daemon, self.space, n, chosen)
             runs.put(self.daemon.store, self.space, now)
         _say(self.daemon, self.space)

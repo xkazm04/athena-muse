@@ -16,7 +16,8 @@
 //   node scripts/frame.mjs still      a page scrolls inside itself, and nothing around it moves
 //   node scripts/frame.mjs real       a page in its project: opened from the project, a field changed on its record, Undo,
 //                                     closed and opened, nine days later; `--page <folder>` holds case.json, page.html and,
-//                                     where there are any, drawings.json and says.json; without it the kept example
+//                                     where there are any, drawings.json, says.json and theme.json, the project's own look;
+//                                     without it the kept example
 //   node scripts/frame.mjs writing    from the signature to a page: the plain view, the first draft, the mend behind it, while
 //                                     somebody types; `--page <folder>` as above, with mend.txt (scripts/frame_fixture.py).
 //                                     `--engine claude_code` asks that model for real, for real money; `--minutes 30`

@@ -14,7 +14,7 @@ const AT_ONCE = 3;
 
 /** What one look finds, by the names of checks.js. */
 export interface Seen {
-  small: string[]; marks: string[]; cut: string[]; broken: string[]; lying: string[]; pale: string[]; bad: string[]; raw: string[]; nameless: string[];
+  small: string[]; marks: string[]; cut: string[]; broken: string[]; lying: string[]; pale: string[]; unsure: string[]; bad: string[]; raw: string[]; nameless: string[];
   keys: string[]; veiled: string[]; bare: string[]; beside: string[]; turned: string[]; names: string[];
   lists: string[]; figures: string[]; unmarked: string[]; keptFrom: string[]; typedIn: string[]; minus: string[]; markup: string[]; wide: number; many: number; failed?: string;
 }
@@ -27,7 +27,7 @@ export const LOOKS = {
   cut: "Words are cut off",
   broken: "A word is broken in the middle",
   lying: "Words lie on each other, or run into each other",
-  pale: "Words are too pale against what is behind them (4.5:1 at least)",
+  pale: "Words are too pale against what is behind them (4.5:1 at least, 3:1 for large ones)",
   nameless: "A control has no name",
   keys: "Something acts on a press and the keyboard cannot reach or press it",
   veiled: "Something that cannot be seen lies over a control and takes the press",
@@ -54,6 +54,7 @@ export class Findings<N extends string> {
   private readonly lines = new Map<N, string[]>();
   private readonly tried = new Set<N>();
   private readonly unfinished = new Map<N, string>();
+  private readonly beside = new Map<N, string[]>();
   constructor(private readonly says: Record<N, string>) {}
   add(name: N, where: string, found: readonly string[]): void {
     this.tried.add(name);
@@ -65,6 +66,12 @@ export class Findings<N extends string> {
   partly(name: N, line: string): void {
     this.unfinished.set(name, line);
   }
+  /** What a check cannot tell of a thing: no fault, and it never passes for looked at. */
+  unsure(name: N, where: string, of: readonly string[]): void {
+    const l = this.beside.get(name) ?? [];
+    this.beside.set(name, l);
+    for (const f of of) if (!l.some((x) => x === f || x.startsWith(`${f} [`))) l.push(where ? `${f} [${where}]` : f);
+  }
   /** This check has found something. */
   fault(name?: string): boolean {
     return !!this.lines.get(name as N)?.length;
@@ -75,6 +82,8 @@ export class Findings<N extends string> {
       if (l.length) return { check, ok: "no", line: `${this.says[check]}: ${l.slice(0, 8).join(" | ")}${l.length > 8 ? ` | and ${l.length - 8} more` : ""}` };
       const rest = this.unfinished.get(check);
       if (rest) return { check, ok: "not_tried", line: rest };
+      const open = this.beside.get(check);
+      if (this.tried.has(check) && open?.length) return { check, ok: "yes", line: `Not measured, a picture or a run of colours is behind them: ${open.slice(0, 8).join(" | ")}${open.length > 8 ? ` | and ${open.length - 8} more` : ""}` };
       return this.tried.has(check) ? { check, ok: "yes" } : { check, ok: "not_tried" };
     });
   }
@@ -93,6 +102,7 @@ export function put(found: Findings<LookName>, where: string, seen: Seen | null,
   }
   found.add("hangs", where, []);
   for (const [name, key] of SEEN) if (!but.includes(name)) found.add(name, where, seen[key] as string[]);
+  if (!but.includes("pale")) found.unsure("pale", where, seen.unsure);
   if (!but.includes("wide")) found.add("wide", where, seen.wide > 1 ? [`by ${seen.wide} px`] : []);
   heard(found, where, room);
 }
@@ -154,7 +164,7 @@ async function stood(room: Room, at: string, shown: Shown): Promise<void> {
 }
 
 /** Opens each view once, from what stands there, and each paper. What no press leads to today is named, not guessed. */
-async function everyView(found: Findings<LookName>, room: Room, over: () => boolean, but: readonly LookName[] = [], most = VIEWS_MAX, shown?: Shown): Promise<{ late: string[]; never: string[] }> {
+async function everyView(found: Findings<LookName>, room: Room, over: () => boolean, but: readonly LookName[] = [], most = VIEWS_MAX, shown?: Shown, light = ""): Promise<{ late: string[]; never: string[] }> {
   const home = await room.ask<Doors>("doors");
   if (!home) return { late: ["the views below the first"], never: [] };
   if (!home.views.length) return { late: [], never: [] };
@@ -171,7 +181,7 @@ async function everyView(found: Findings<LookName>, room: Room, over: () => bool
     const went = await room.ask<{ at: string }>("go", { path });
     if (!went) late.push(id);
     else if (went.at === id) {
-      put(found, id, await room.ask<Seen>("look", {}), room, but);
+      put(found, light ? `${id}, ${light}` : id, await room.ask<Seen>("look", {}), room, but);
       if (shown) await stood(room, id, shown);
       const doors = await room.ask<Doors>("doors");
       if (!doors) late.push(`what "${id}" opens`);
@@ -189,6 +199,7 @@ export async function look(eye: Eye, seconds = LOOK_S): Promise<{ found: PageFin
   const from = performance.now(), over = () => performance.now() - from > seconds * 1000 || !!eye.signal?.aborted || found.fault(eye.until);
   const see = (room: Room, first = false) => room.ask<Seen>("look", { first });
   const other: Partial<PageShowBody> = { look: eye.show.look === "dark" ? "light" : "dark", dress: {} };
+  const by = `by ${other.look === "light" ? "day" : "night"}`;
   const one = async (where: string, body: Partial<PageShowBody>, more?: (room: Room, seen: Seen | null) => Promise<void>, size: Size = DESK, but: readonly LookName[] = []) => {
     if (over()) return void missed.push(where);
     const room = await openRoom(eye, body, size);
@@ -257,7 +268,11 @@ export async function look(eye: Eye, seconds = LOOK_S): Promise<{ found: PageFin
     }),
     () => one("300 records", { trial: "many" }),
     () => one("a field missing", { trial: "gaps" }),
-    () => one(`by ${other.look === "light" ? "day" : "night"}`, { trial: "today", ...other }),
+    () => one(by, { trial: "today", ...other }, async (room) => {
+      // what is laid out stands there by either light; only its colours are looked at twice
+      const { late } = await everyView(found, room, over, (Object.keys(LOOKS) as LookName[]).filter((n) => n !== "pale"), VIEWS_MAX, undefined, by);
+      if (late.length) found.partly("pale", `${LATE}, ${by}: ${late.join(" | ")}`);
+    }),
     () => one("odd words", { trial: "odd" }, undefined, DESK, ["small", "cut", "broken", "lying", "pale", "unmarked"]), // names of a hundred letters everywhere at once: no project is like that
   ];
   await Promise.all(Array.from({ length: AT_ONCE }, async () => {

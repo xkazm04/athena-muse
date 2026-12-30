@@ -82,11 +82,63 @@ class PageRead(TypedDict):
 PageKind = Literal["picture"]
 
 
+#: The faces a page can be written in; all lie in the app, under a free licence (`pages/frame/fonts`).
+ThemeFace = Literal[
+    "Archivo",
+    "Archivo Narrow",
+    "Barlow",
+    "Barlow Condensed",
+    "Bricolage Grotesque",
+    "Figtree",
+    "Fraunces",
+    "Geist",
+    "Geist Mono",
+    "Hanken Grotesk",
+    "IBM Plex Mono",
+    "IBM Plex Sans",
+    "Instrument Serif",
+    "Newsreader",
+    "Source Serif 4",
+    "Work Sans",
+    "Zilla Slab",
+]
+ThemeCorners = Literal["square", "soft", "round"]
+
+
+class ThemeFaces(TypedDict):
+    say: ThemeFace  # headings and the large facts
+    read: ThemeFace  # everything else
+    figure: ThemeFace  # numbers in columns, days, units
+
+
+#: The colours somebody chose for one light, as "#1c2523". The rest is worked out of them.
+class ThemeLight(TypedDict):
+    ground: str
+    ink: str
+    accent: str  # what is chosen, and the one next step
+    waits: str  # "this waits for you"
+    panel: NotRequired[str]  # a surface on the ground
+    sorts: NotRequired[list[str]]  # at most six, for the sorts of things this project has
+
+
+#: The look a project wears on its page (`pages/theme.py`). Kept are these choices, never what was worked out.
+class PageTheme(TypedDict):
+    name: str  # two or three words for it, in the page's language
+    faces: ThemeFaces
+    corners: ThemeCorners
+    weight: int  # of headings, 400 to 800
+    size: float  # 1 to 1.25: how much larger than usual every letter is
+    day: ThemeLight
+    night: ThemeLight
+    rules: int  # the arithmetic it was made for
+
+
 class PageVersion(TypedDict):
     n: int
     kind: PageKind
     drawn: NotRequired[Literal[True]]  # its scene is there: it may come after the page is shown
     look: NotRequired[str]  # the folder under pages/looks whose sheet it wears, for pages of that look only
+    theme: NotRequired[PageTheme]  # the project's own look; without one it wears the window's
     day: str
     by: PageBy
     asked: str

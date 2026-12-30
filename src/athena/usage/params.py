@@ -662,6 +662,7 @@ CATALOGUE: tuple[Param, ...] = (
     ),
     Param("page_read", "Live two weeks with a new page and read it before you get it", "flag", True),
     Param("page_says", "Say on a page what matters today", "flag", True),
+    Param("page_own_look", "Give a project's page a look of its own", "flag", True),
     Param(
         "page_reread",
         "Read a page once more before you come, on a day after you entered something",

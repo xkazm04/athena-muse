@@ -627,6 +627,7 @@ _ADDED = (
     ("memory_was", "tidied", "INTEGER"),
     ("pages", "kind", "TEXT"),  # ADR 0177: what sort of page; NULL is "picture"
     ("pages", "look", "TEXT"),  # the folder under pages/looks whose sheet it wears; NULL: the frame's alone
+    ("pages", "theme", "TEXT"),  # its own look (`PageTheme`), JSON; NULL or {}: the window's
     ("pages", "drawings", "TEXT"),  # name -> code, JSON
     ("pages", "lines", "TEXT"),  # her words on it, each with what it rests on (`PageLine`), JSON
     ("pages", "made", "TEXT"),  # day and hour

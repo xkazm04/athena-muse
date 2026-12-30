@@ -7,6 +7,7 @@ import re
 from pathlib import Path
 
 import athena.pages
+from athena.pages import theme, wish, write
 
 PAGES = Path(athena.pages.__file__).parent
 LOOK = PAGES / "looks" / "scene"
@@ -66,3 +67,23 @@ def test_every_word_of_hers_says_what_it_rests_on() -> None:
     for name, said in json.loads(text(LOOK / "example.json")).items():
         assert said.get("name") or said.get("line"), name
         assert said["rests_on"] and all(":" in one for one in said["rests_on"]), name
+
+
+def test_the_look_is_told_with_the_faces_there_are_and_two_that_can_be_worn() -> None:
+    said = text(PAGES / "THEME.md")
+    told = said[said.index("- `faces`") : said.index("- `weight`")]
+    assert set(re.findall(r"`([A-Z][\w ]+)`", told)) == set(theme.FACES)
+    _, *two = (
+        json.loads(b) if "..." not in b else None for b in re.findall(r"```json\n(.*?)\n```", said, re.S)
+    )
+    assert len(two) == 2 and all(write.worn(one) for one in two)
+
+
+def test_larger_letters_know_the_sizes_a_page_has() -> None:
+    """The line that makes them larger is made of the frame's sizes and of the two the scene's sheet adds."""
+    scene, frame = text(LOOK / "look.css"), text(PAGES / "frame" / "look.css")
+    for name, size in wish._SCENE_TYPE.items():
+        assert f"--{name}:{size.replace(', ', ',')}" in scene
+    for name, px in theme._TYPE.items():
+        assert f"--{name}: {px}px" in frame
+    assert "--t-say: clamp(34px, 5.4vh, 46px)" in frame and "--hand: 46px" in frame

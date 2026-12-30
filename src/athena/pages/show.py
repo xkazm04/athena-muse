@@ -21,6 +21,7 @@ from athena.own import figures, kinds, workdays
 from athena.pages import bodies, compose, kept, store, versions, visits
 from athena.pages.live import standing
 from athena.settings import PERSON_NAME_KEY
+from athena.usage.params import Params
 
 if TYPE_CHECKING:
     from athena.app import Daemon
@@ -245,6 +246,7 @@ def ticket(daemon: Daemon, space_id: str, body: PageShowBody) -> str:
         beside=compose.checks() if on_trial else "",
         drawings=versions.drawings(daemon, space_id, n),
         wears=version.get("look", ""),
+        theme=version.get("theme") if Params(daemon.settings).on("page_own_look") else None,
     )
     given, now = secrets.token_hex(24), clock.monotonic_ms() / 1000
     with _lock:

@@ -206,6 +206,20 @@
   font-style: normal;
 }
 
+[data-lumen] .lm-versions__look {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+[data-lumen] .lm-versions__look svg {
+  flex: none;
+  inline-size: 30px;
+  block-size: 14px;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px var(--lm-line3);
+}
+
 [data-lumen] .lm-versions .lm-btn {
   flex: none;
 }
@@ -255,6 +269,17 @@
 
 [data-lumen] :is(.lm-own__name, .lm-own__more, .lm-making-over) > button:hover {
   color: var(--lm-ink);
+}
+
+/* On a ground that is the project's own the window's words stand in its full ink: the quieter one is made for the window's
+   ground, and falls to 3.3 to 1 on the darkest a day may have (theme.py). A press is told by the line under it */
+[data-lumen] .lm-own[data-worn] :is(.lm-own__name, .lm-own__more, .lm-making-over) > button {
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-own[data-worn] :is(.lm-own__name, .lm-own__more, .lm-making-over) > button:hover {
+  text-decoration: underline;
+  text-underline-offset: 5px;
 }
 
 [data-lumen] .lm-own__find {

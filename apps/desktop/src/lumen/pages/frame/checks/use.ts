@@ -314,8 +314,9 @@ export async function tryOut(eye: Eye, seconds = USE_S, most = seconds === USE_S
     if (waits) for (const n of ["walk", "several", "dead", "focus", "double", "cover"] as const) found.partly(n, `${waits} controls were not pressed in time`);
     if (!wrote && !over()) for (const n of ["several", "second"] as const) found.add(n, "", []);
     if (!over()) for (const n of ["entries", "leaves", "double", "dead", "focus", "cover", "typing"] as const) found.add(n, "", []);
-    // the copy nobody touched must still answer; one that stopped is a fault wherever the presses were quicker than it
-    if (idle && !over() && !(await idle.ask("list")) && !idle.lives()) found.add("walk", "", ["left alone, the page stopped answering"]);
+    // the copy nobody touched must still answer; one that stopped is a fault wherever the presses were quicker than it. It is
+    // asked when the time is over too: on a busy computer that is always so, and a page that stands still passed for untried
+    if (idle && !eye.signal?.aborted && !idle.lives() && !(await idle.ask("list")) && !idle.lives()) found.add("walk", "", ["left alone, the page stopped answering"]);
     if (!idle) found.partly("idle", LATE);
     else found.add("idle", "", idle.heard.flatMap((m) => (m.type === "act" || m.type === "unpressed" || m.type === "ask" || m.type === "out" || m.type === "propose" ? [m.type === "unpressed" ? m.of : m.type] : [])));
   } finally {
