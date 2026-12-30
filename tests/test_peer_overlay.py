@@ -8,10 +8,12 @@ import threading
 import time
 from collections.abc import Callable, Iterator
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
 from athena.peer import devices as peer_devices
+from athena.peer import listener
 from athena.peer import overlay as overlay_mod
 from athena.peer.listener import OVERLAY_TTL_S, PeerHost
 from athena.peer.overlay import Overlay, TailscaleProbe
@@ -116,7 +118,12 @@ def test_nobody_waits_for_the_client_on_the_lock(host: PeerHost, client: Client)
     assert took
 
 
-def test_an_older_ask_does_not_undo_a_newer_one(host: PeerHost, client: Client) -> None:
+def test_an_older_ask_does_not_undo_a_newer_one(
+    host: PeerHost, client: Client, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # both asked in one step of the clock, which is 16 ms wide on Windows
+    at = time.monotonic()
+    monkeypatch.setattr(listener, "time", SimpleNamespace(monotonic=lambda: at))
     client.free.clear()
     slow = threading.Thread(target=lambda: host.overlay(fresh=True), daemon=True)
     slow.start()

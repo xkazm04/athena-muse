@@ -538,6 +538,7 @@ class PeerHost:
         self._stop = threading.Event()
         #: When the overlay client was asked, and what it said; and whether it is being asked behind that.
         self._overlay: tuple[float, Overlay] | None = None
+        self._asked = self._told = 0  # the asks so far, and the one `_overlay` answers
         self._asking = False
         #: Is each paired PC there right now (``presence`` on ``GET /devices``).
         self.presence = PresenceProbe(self)
@@ -597,12 +598,15 @@ class PeerHost:
         return self._ask()
 
     def _ask(self) -> Overlay:
-        asked = time.monotonic()
+        with self._lock:
+            self._asked += 1
+            mine, asked = self._asked, time.monotonic()
         answer = self.probe()
         with self._lock:
-            # one asked later may have answered sooner, and it knows more
-            if self._overlay is None or self._overlay[0] <= asked:
-                self._overlay = (asked, answer)
+            # one asked later may have answered sooner, and it knows more. Counted, for the clock goes in
+            # steps and two asks can fall into one
+            if mine > self._told:
+                self._told, self._overlay = mine, (asked, answer)
         return answer
 
     def _ask_behind(self) -> None:
