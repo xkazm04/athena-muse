@@ -9,6 +9,9 @@ export declare const LIVES_ROOT: string;
 export declare const SHOWCASE_PORTS: { daemon: number; window: number };
 export declare const EMPTY_PORTS: { daemon: number; window: number };
 export declare const LIFE_PORTS: { daemon: number; window: number };
+export declare const SAMPLE_ROOT: string;
+export declare const SAMPLE_PORTS: { daemon: number; window: number };
+export declare const SAMPLE_APP: { identifier: string; productName: string };
 export declare function runId(now?: Date): string;
 export interface Plan {
   args: string[];
@@ -24,6 +27,15 @@ export interface Plan {
   daemon: { command: string; args: string[] } | null;
   /** browser: the window's dev server, instead of the app. */
   browser: { port: number; origin: string } | null;
+  /** sample: its folder, the window's own configuration, and what opens. */
+  sample: {
+    root: string;
+    conf: string;
+    fresh: boolean;
+    window: boolean;
+    inspect: boolean;
+    says: { identifier: string; productName: string; build: { devUrl: string; beforeDevCommand: string } };
+  } | null;
 }
 export declare function isLinked(folder: string): boolean;
 export declare function plan(

@@ -20,7 +20,8 @@
     "app:showcase": "node scripts/app.mjs showcase",
     "app:showcase:browser": "node scripts/app.mjs showcase browser",
     "app:month": "node scripts/app.mjs month",
-    "app:month:browser": "node scripts/app.mjs month browser"
+    "app:month:browser": "node scripts/app.mjs month browser",
+    "app:sample": "node scripts/app.mjs sample"
   },
   "dependencies": {
     "@fontsource/outfit": "^5.1.0",

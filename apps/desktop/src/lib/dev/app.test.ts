@@ -99,8 +99,31 @@ describe("the dev-mode launcher", () => {
     expect(plan(["showcase", "empty"], shell)).toEqual({ error: expect.stringContaining("leave out empty") });
     expect(plan(["month", "showcase"], shell)).toEqual({ error: "showcase starts its own fresh folder; leave out month." });
     expect(plan(["month", "years"], shell)).toEqual({ error: "month starts its own fresh folder; leave out years." });
-    expect(plan(["browser"], shell)).toEqual({ error: "browser only goes with showcase, empty or a life." });
+    expect(plan(["browser"], shell)).toEqual({ error: "browser only goes with showcase, empty, sample or a life." });
     expect(plan(["showcase", "keep-keys"], shell)).toEqual({ error: "keep-keys only goes with empty." });
+  });
+
+  it("opens the sample world as another app: its own name, folder, profile and ports, and nothing of the shell's that steers or unlocks", () => {
+    const theirs = { ...shell, ATHENA_DATA_DIR: "the person's", OPENAI_API_KEY: "o", GH_TOKEN: "g", Claude_Code_Oauth_Token: "c", MY_PASSWORD: "w", VITE_X: "v" };
+    const p = plan(["sample"], theirs, { root, now, linked: true });
+    if ("error" in p) throw new Error(p.error);
+    expect(p.dataDir).toBe(join(root, "data"));
+    expect(p.env).toMatchObject({ PATH: "p", HOME: "h", ATHENA_DATA_DIR: p.dataDir, WEBVIEW2_USER_DATA_FOLDER: join(root, "webview"), VITE_ATHENA_SHOWCASE: "1" });
+    expect(p.left.sort()).toEqual(["ATHENA_DATA_DIR", "ATHENA_ENGINE", "Anthropic_Api_Key", "Claude_Code_Oauth_Token", "GH_TOKEN", "META_API_KEY", "MY_PASSWORD", "OPENAI_API_KEY", "VITE_X"]);
+    const secrets = ["k", "a", "o", "g", "c", "w", "v", "muse", "the person's"];
+    expect(Object.values(p.env).filter((v) => secrets.includes(v ?? ""))).toEqual([]);
+    expect(p.seed?.args.slice(2)).toEqual(["scripts/sample_world.py", p.dataDir, "--serve", "8861", "--origin", "http://localhost:5861"]);
+    expect(p.args).toEqual(["dev", "--no-watch", "--config", join(root, "window.conf.json")]);
+    expect(p.sample).toMatchObject({ window: true, fresh: false, says: { identifier: "ai.athena.sample", build: { devUrl: "http://localhost:5861", beforeDevCommand: "" } } });
+  });
+
+  it("keeps the sample world between runs, starts it over only when told, and shows it in a browser too", () => {
+    const later = plan(["sample"], shell, { now: new Date("2027-03-01") }) as Plan;
+    expect(later.dataDir).toBe((plan(["sample"], shell, { now }) as Plan).dataDir);
+    expect(made(["sample", "fresh"]).sample?.fresh).toBe(true);
+    expect(made(["sample", "browser"]).sample?.window).toBe(false);
+    expect(plan(["fresh"], shell)).toEqual({ error: expect.stringContaining("fresh only goes with sample") });
+    expect(plan(["sample", "month"], shell)).toEqual({ error: "sample starts its own fresh folder; leave out month." });
   });
 
   it("keeps a linked working copy off the person's own data, unless told so in words", () => {
@@ -131,7 +154,7 @@ describe("the dev-mode launcher", () => {
   }, 60_000);
 
   it("refuses a word it does not know, and keep-keys without empty", () => {
-    expect(plan(["fresh"], shell)).toEqual({ error: expect.stringContaining("Unknown word: fresh") });
+    expect(plan(["sideways"], shell)).toEqual({ error: expect.stringContaining("Unknown word: sideways") });
     expect(plan(["keep-keys"], shell)).toEqual({ error: "keep-keys only goes with empty." });
   });
 
